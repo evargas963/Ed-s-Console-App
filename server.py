@@ -109,7 +109,14 @@ from state.price_level_store import (
     canonical_price_level_snapshot,
     materialize_price_level_snapshot,
 )
-from stream_spine import CAPTURE_HELD, CAPTURE_STORED, StoredFirst, cross_ids
+from stream_spine import (
+    CAPTURE_HELD,
+    CAPTURE_STORED,
+    StoredFirst,
+    chart_fields,
+    cross_ids,
+    unarchived,
+)
 from time_et import (
     ET,
     ct_label,
@@ -136,6 +143,9 @@ log = logging.getLogger("ed_server")
 
 #: where the bars come from, named in every level's provenance
 BAR_SOURCE = "Schwab /pricehistory 1-minute bars and CHART_EQUITY"
+#: how far back from its newest a start reads the archived 1-minute bars (_load_stored_bars):
+#: 13 weeks, at least 62 sessions, the most the bar store keeps (state.bar_store.BARS_KEPT)
+STORED_BARS_SEC = 92 * 86_400.0
 
 
 def _schwab_bar(
@@ -326,11 +336,13 @@ def start_services() -> None:
     """Start the program's services beside its pages (capture.serve_console, the one start).
 
     The recorded market sessions first, so everything priced from here on has them (the daemon's
-    answers then replace them); then the levels loop (the stored levels at startup, then the
+    answers then replace them), and the recorded 1-minute bars, queued for the bar writer before
+    it starts; then the levels loop (the stored levels at startup, then the
     status line and the price levels; the chains arrive from the daemon, _on_chain) and the bar
     writer, its own always-on service, never a side effect of rendering.
     """
     _load_stored_sessions(canonical_db_path())
+    _load_stored_bars(canonical_db_path())
     start_terrain_loop()
     start_bar_writer()
 
@@ -1554,6 +1566,41 @@ def _load_stored_sessions(path: Path) -> None:
     for (answer,) in rows:
         record_markets(json.loads(answer))
     log.info("Recorded market answers held: %d", len(rows))
+
+
+def _load_stored_bars(path: Path) -> int:
+    """Schwab's CHART_EQUITY bars as the daemon recorded them in the stream database at `path`.
+
+    The bars the record holds, the archive's (stream_archive) within STORED_BARS_SEC of its
+    newest and then the live table's, in the order received, each read as the stream's
+    (stream_spine.chart_fields) and queued for the bar writer, which keeps it as it keeps a
+    streamed bar (_write_streamed_bar): Schwab's 1-minute history, which reaches back about 48
+    days, then adds only the minutes not held, and the hold rates count the sessions the record
+    holds before it (HOLD_WINDOW_SESSIONS). Queued before the writer starts, so they are written
+    first. No database or table yet is no bar; one that cannot be read stops the start with its
+    error. Returns how many were queued.
+    """
+    archived = unarchived(
+        body
+        for (body,) in stored_rows(
+            path,
+            "stream_archive",
+            "SELECT body FROM stream_archive WHERE source = 'stream_bars_raw' AND last_ts >= "
+            "(SELECT MAX(last_ts) FROM stream_archive WHERE source = 'stream_bars_raw') - ? "
+            "ORDER BY first_ts, rowid",
+            STORED_BARS_SEC,
+        )
+    )
+    live = stored_rows(  # the table's columns, as the archive keeps each row (_archive_part)
+        path,
+        "stream_bars_raw",
+        "SELECT ts_recv, symbol, native_json, schwab_ts FROM stream_bars_raw "
+        "ORDER BY ts_recv, rowid",
+    )
+    for _ts_recv, symbol, native, _schwab_ts in [*archived, *live]:
+        streamed_bars.put({"symbol": symbol, **chart_fields(json.loads(native))})
+    log.info("Recorded 1-minute bars queued: %d", len(archived) + len(live))
+    return len(archived) + len(live)
 
 
 def _load_stored_levels(watchlist: list[str]) -> int:

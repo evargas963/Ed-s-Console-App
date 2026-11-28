@@ -55,6 +55,7 @@ from stream_spine import (
     VerbatimMessage,
     bar_msg,
     book_msg,
+    chart_fields,
     quote_msg,
     subscription_msg,
     verbatim_msg,
@@ -134,14 +135,6 @@ LEVELONE_FIELDS = {
     "QUOTE_TIME_MILLIS": "quote_time_ms",
     "TRADE_TIME_MILLIS": "trade_time_ms",
 }
-CHART_FIELDS = {
-    "OPEN_PRICE": "open",
-    "HIGH_PRICE": "high",
-    "LOW_PRICE": "low",
-    "CLOSE_PRICE": "close",
-    "VOLUME": "volume",
-    "CHART_TIME_MILLIS": "bar_start_ms",
-}
 #: The highest field number Schwab accepts on each service: every number above it, asked alone, is
 #: answered code 22 "SUBS command failed"
 #: (tests/fixtures/real_schwab_field_number_replies_2026_10_12.json). The daemon asks for every
@@ -213,8 +206,7 @@ def _message(
         fields: dict[str, Any] = {name: item.get(k) for k, name in LEVELONE_FIELDS.items()}
         return kind, quote_msg(symbol=sym, native=item, **at, **fields)
     if service == "CHART_EQUITY":
-        fields = {name: item.get(k) for k, name in CHART_FIELDS.items()}
-        return kind, bar_msg(symbol=sym, native=item, **at, **fields)
+        return kind, bar_msg(symbol=sym, native=item, **at, **chart_fields(item))
     if service == "LEVELONE_OPTIONS":
         return kind, verbatim_msg(symbol=sym, content=item, **at)
     if service == "NEWS_HEADLINE":

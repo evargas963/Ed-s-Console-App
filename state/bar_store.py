@@ -19,9 +19,9 @@ from open_gap import OpenGapRecord
 
 #: one RTH day of 1-minute bars
 CANDLE_1M_MAX_BARS: int = 390
-#: the newest bars kept per ticker: 62 sessions of 390 regular bars and 10 days of extended hours
-#: (~9,600)
-BARS_KEPT = 40_000
+#: the newest bars kept per ticker: 64 of Schwab's whole stock-market days, pre-market, regular and
+#: post-market (07:00 to 20:00 ET, 780 bars), the recorded bars' span (server._load_stored_bars)
+BARS_KEPT = 50_000
 #: the daemon's /pricehistory series of 1-minute bars, both kept in the ticker's bars
 MINUTE_SERIES = ("1m", "1m60")
 

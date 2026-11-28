@@ -227,8 +227,10 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   counted when its 1-minute bars and Schwab's hours for it are held; Schwab answers the bars back
   about 48 days (34 sessions) and /markets only 7 days back, and the record holds its hours for 19
   past open days (2026-11-02 to 11-27), so the screen counts 19 (live 2026-11-28, every watchlist
-  ticker). 60 are counted only if the keep rule keeps the 1-minute bars and the /markets answers
-  about three months (his: Standard of care 6).
+  ticker). Both are kept: the bars archived from 2026-11-09, the /markets answers never removed. A
+  start reads the recorded bars (operator 2026-11-28: "build it"), so from about 2026-12-28, when
+  Schwab's 48 days no longer reach 11-09, the count keeps growing a session a day, to 60 about early
+  February.
 - SIGNED-ZERO (OPERATOR): two formatters write a signed number (rule 13's one formatter per format):
   `numeric_contract.signed_text` and `change_percent_text` write a zero "+0.00" and a rounded
   negative zero "-0.00" (the watchlist's flat $VIX reads "+0.00%"), while the matrix's

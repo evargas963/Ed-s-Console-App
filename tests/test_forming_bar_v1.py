@@ -22,9 +22,9 @@ from typing import Any
 import live_market_plane as lmp
 import server
 from app.market_data.schwab.streaming.live_ui import Asked
-from feed.connection import CHART_FIELDS
 from push import bars as push_bars
 from state import bar_store
+from stream_spine import CHART_FIELDS
 from time_et import ET, ct_label
 
 TK = "SPY"
