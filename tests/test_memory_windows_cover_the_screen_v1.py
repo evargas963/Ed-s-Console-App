@@ -60,17 +60,27 @@ def test_the_tape_holds_the_longest_pressure_window_at_the_busiest_rate_schwab_s
 
 
 def test_the_bars_hold_the_sessions_the_hold_rates_read_and_schwabs_extended_hours():
-    """BARS_KEPT holds the hold rates' sessions of regular minutes and Schwab's 1-minute history.
+    """BARS_KEPT holds the hold rates' sessions of whole days and Schwab's 1-minute history.
 
     The hold rates read HOLD_WINDOW_SESSIONS completed sessions; a session's regular minutes are
     its regular window as Schwab's /markets sent it; the 1-minute history with extended hours is
-    Schwab's answer as sent.
+    Schwab's answer as sent. The recorded bars a start reads (server._load_stored_bars) cover
+    each whole day Schwab's /markets sends, pre-market, regular and post-market.
     """
     held = sessions()
     regular = next(s for s in held.values() if s.regular)
     minutes = sum((end - start).total_seconds() for start, end in regular.regular) / 60.0
     extended = len(price_history("SPY", "1m")["body"]["candles"])
     assert HOLD_WINDOW_SESSIONS * minutes + extended <= bar_store.BARS_KEPT
+    whole = (
+        sum(
+            (end - start).total_seconds()
+            for w in (regular.pre, regular.regular, regular.post)
+            for start, end in w
+        )
+        / 60.0
+    )
+    assert HOLD_WINDOW_SESSIONS * whole <= bar_store.BARS_KEPT, "the recorded whole days"
 
 
 def test_the_crosses_held_cover_the_trade_desks_longest_window():

@@ -28,7 +28,7 @@ import sqlite3
 import sys
 import threading
 from collections import Counter
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -419,6 +419,33 @@ def verbatim_msg(
         "content": content,
         "src": src,
     }
+
+
+#: CHART_EQUITY's fields as schwab-py names them, by the bar message's own names
+CHART_FIELDS = {
+    "OPEN_PRICE": "open",
+    "HIGH_PRICE": "high",
+    "LOW_PRICE": "low",
+    "CLOSE_PRICE": "close",
+    "VOLUME": "volume",
+    "CHART_TIME_MILLIS": "bar_start_ms",
+}
+
+
+def chart_fields(item: dict[str, Any]) -> dict[str, Any]:
+    """Return one CHART_EQUITY item's bar fields as sent, by the bar message's names.
+
+    The one reader of them: the stream's item as it arrives (feed.connection) and as the
+    Recorder kept it (server._load_stored_bars).
+    """
+    return {name: item.get(k) for k, name in CHART_FIELDS.items()}
+
+
+def unarchived(bodies: Iterable[bytes]) -> list[tuple[Any, ...]]:
+    """Return the rows of archive blocks `bodies`, in order, as their columns held them."""
+    return [
+        tuple(json.loads(line)) for body in bodies for line in decode_text_blob(body).split("\n")
+    ]
 
 
 def bar_msg(
@@ -1363,12 +1390,12 @@ def archive_block(rows: list[tuple[Any, ...]]) -> bytes:
 
 def archived_rows(conn: sqlite3.Connection, source: str) -> list[tuple[Any, ...]]:
     """Every archived row of table `source`, in the order received, as its columns held it."""
-    out: list[tuple[Any, ...]] = []
-    for (body,) in conn.execute(
-        "SELECT body FROM stream_archive WHERE source = ? ORDER BY first_ts, rowid", (source,)
-    ):
-        out.extend(tuple(json.loads(line)) for line in decode_text_blob(body).split("\n"))
-    return out
+    return unarchived(
+        body
+        for (body,) in conn.execute(
+            "SELECT body FROM stream_archive WHERE source = ? ORDER BY first_ts, rowid", (source,)
+        )
+    )
 
 
 def _every_message(_topic: str, _msg: Any) -> bool:
