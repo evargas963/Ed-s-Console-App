@@ -352,9 +352,9 @@ class ChainSweep:
     (sorted, a ticker a page has selected before each other one, `rotation`): every watchlist
     ticker (`watchlist`, which the daemon replaces on
     each add or removal: an added ticker is in the next rotation, a removed one is asked for no
-    more). For each ticker, Schwab's expiration
-    chain once per ET date, then one chain request per expiry (strike_range=ALL), as Schwab says
-    to break up a large chain, once in an option window (fetch_chain). The chain's own Greeks
+    more). For each ticker and each chain, Schwab's expiration chain, then one chain request per
+    expiry (strike_range=ALL), as Schwab says to break up a large chain (fetch_chain): an
+    exchange may list a series, or an expiry, while the options trade. The chain's own Greeks
     (GREEK_FIELDS, rounded by Schwab) are never kept. A contract Schwab streams (its
     LEVELONE_OPTIONS record on the bus, `streamed`) with
     every Greek sent takes the stream's, each with its field's Schwab time (`greeksTime`,
@@ -410,7 +410,6 @@ class ChainSweep:
         self.began: float | None = None  # this run's first rotation began: a chain since is ours
         self.round_sec: float | None = None
         self.waiting: str | None = None  # why no chain is asked for (waits), else None
-        self._expiries: dict[str, tuple[date, list[date]]] = {}  # ticker -> (ET date, expiries)
         self._markets_day: dict[str, date] = {}  # market date -> the ET date Schwab answered it
         self._optioned: set[str] = set()  # tickers Schwab has answered a chain for
         self._fetched: dict[str, float] = {}  # ticker -> when its newest delivered chain began
@@ -690,28 +689,26 @@ class ChainSweep:
         at once when none is queued. A stop asked between two
         expiries ends it there: no expiry more is asked for, and the part fetched is not a chain.
 
-        Every chain asks Schwab's /chains answers again: the listed contracts, their terms and
-        open interest. The list can change inside a session, an exchange adding series during
-        it (docs/SOURCES.md, sec-34-60365, cboe-rules-4-5-4-7), so a series listed at 11:00 is
-        in the next chain; the open interest Schwab sends is the prior trading day's
-        (docs/schwab/schwab_support_emails_2026_10_12.txt, item 5), the same figure each time.
+        Every chain asks Schwab's expiration chain again, then its /chains answers: the listed
+        contracts, their terms and open interest. The list can change inside a session, an
+        exchange adding series during it (docs/SOURCES.md, sec-34-60365, cboe-rules-4-5-4-7), so
+        a series listed at 11:00 is in the next chain; the open interest Schwab sends is the prior
+        trading day's (docs/schwab/schwab_support_emails_2026_10_12.txt, item 5), the same figure
+        each time.
         """
         chain = _Chain(ticker, self.clock())
         try:
             client = schwab_client()
             today = datetime.fromtimestamp(chain.started, ET).date()
-            listed = self._expiries.get(ticker)
-            if listed is None or listed[0] != today:
-                expiries, resp = option_expiries(client, ticker, today)
-                if expiries is None:
-                    return self.fail([chain], f"expiration chain returned HTTP {resp.status_code}")
-                listed = self._expiries[ticker] = (today, expiries)
-            self.fetch_markets(schwab_client, [expiry.isoformat() for expiry in listed[1]])
+            listed, resp = option_expiries(client, ticker, today)
+            if listed is None:
+                return self.fail([chain], f"expiration chain returned HTTP {resp.status_code}")
+            self.fetch_markets(schwab_client, [expiry.isoformat() for expiry in listed])
             # REQUESTS_AT_ONCE expiries asked together, their answers taken in expiry order
             answers = list(
-                self._asking.map(partial(self.ask_expiry, client, ticker, stop=stop), listed[1])
+                self._asking.map(partial(self.ask_expiry, client, ticker, stop=stop), listed)
             )
-            for expiry, resp in zip(listed[1], answers, strict=True):
+            for expiry, resp in zip(listed, answers, strict=True):
                 if resp is None:
                     return None
                 self.publish(*chain_answer_message(ticker, expiry, resp, self.clock()))

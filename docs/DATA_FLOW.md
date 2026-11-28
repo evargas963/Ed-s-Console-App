@@ -368,7 +368,7 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   `tests/test_data_path_snapshot_time_v1.py`, `tests/e2e/console-gamma-levels.spec.js`,
   `tests/e2e/console-gamma-heatmap.spec.js`, `tests/e2e/console-trade-desk.spec.js`.
 - **Option chain.** The chain sweep (`chain_sweep.ChainSweep`, on its own thread) asks each
-  watchlist ticker's expiration chain once per ET date, then `/chains` per expiry (`range=ALL`;
+  watchlist ticker's expiration chain with every chain, then `/chains` per expiry (`range=ALL`;
   Schwab's gateway, Apigee, refuses an answer over about 10 MB with 502 "Body buffer overflow",
   SPY's first 23 expiries answered and 24 refused, $SPX's 14 and 15, measured 2026-11-28) with every
   chain while its options trade and once more after the ticker's option close
