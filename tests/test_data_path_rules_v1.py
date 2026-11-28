@@ -778,19 +778,18 @@ def test_d5_at_the_option_close_a_ticker_is_fetched_once_more_then_nothing_until
     assert after_close == 1, "one chain asked after the close: the close values"
     assert quiet == 0, "nothing asked through the weekend"
     assert reopened >= 2, "delivered again and again from Monday's option window"
-    assert asked_at_open == 1, "its /chains answer asked once in the window, then taken again"
+    assert asked_at_open >= reopened, "its /chains answer asked by every chain delivered"
 
 
-def test_d5_the_list_and_the_open_interest_are_asked_once_in_an_option_window(tmp_path):
-    """Thursday 2026-10-01 into Friday: Schwab's /chains answer is asked once a window.
+def test_d5_the_list_is_asked_with_every_chain_and_once_more_after_the_close(tmp_path):
+    """Thursday 2026-10-01 into Friday: Schwab's /chains answer is asked with every chain.
 
     What the program reads of a /chains answer is the contract list, each contract's terms and
-    its open interest, which Schwab says is the prior trading day's all day
-    (docs/schwab/schwab_support_emails_2026_10_12.txt, item 5). It is asked at the first chain
-    of an option window and not again in that window, six minutes on or five minutes before the
-    close: every chain between takes it again and asks only for what moves, its quotes. It is
-    asked once more after the close, for the stored close values, and again at the next day's
-    window, for that day's open interest.
+    its open interest. The list can change in the session, an exchange listing a series during
+    it (docs/SOURCES.md sec-34-60365), so every chain while the options trade asks it again: at
+    the window's first chains, six minutes on and five minutes before the close (operator
+    2026-11-28: the chains are live). It is asked once more after the close, for the stored close
+    values, and with every chain of the next day's window.
     """
     swept = _Swept(tmp_path, "2026-10-01 10:00", ["SPY"])
     try:
@@ -811,10 +810,10 @@ def test_d5_the_list_and_the_open_interest_are_asked_once_in_an_option_window(tm
         again = len(swept.chains) - delivered
     finally:
         swept.close()
-    assert at_first == 1, "asked at the window's first chain"
-    assert (six_minutes_on, before_the_close) == (0, 0), "not asked again in the same window"
+    assert at_first >= 2, "asked by each of the window's first two chains"
+    assert min(six_minutes_on, before_the_close) >= 2, "asked again by every chain in the window"
     assert after_the_close == 1, "asked once more for the close values"
-    assert (at_the_next_window, again) == (1, 2), "and once at the next window, for two chains"
+    assert again == 2 and at_the_next_window >= again, "and by every chain at the next window"
 
 
 def test_d5_a_close_fetch_that_fails_is_tried_again_at_once_until_it_lands(tmp_path):
@@ -927,12 +926,11 @@ def test_d5_the_chain_is_asked_until_the_last_option_close_and_its_close_values_
     """SPY's options trade to 16:15 ET; Schwab's /markets sends EQO to 16:00, IND to 16:15.
 
     That is Schwab's answer of 2026-10-07. At 16:10 SPY's chain is delivered again and again,
-    its /chains answers asked once in that capture window; at 16:20 once more (its close
-    values), then not. Levels from that chain stand at 17:00
-    (After-Hours), not stale; levels from 15:00 are stale at 16:10, while the options are open.
-    The clock moves with the sweep at rest (_Swept.move): a request is counted by the clock it
-    was made at, never by when it arrived (a 16:10 request that lands after the clock moves is
-    not one at 16:20).
+    each chain asking its /chains answers; at 16:20 once more (its close values), then not.
+    Levels from that chain stand at 17:00 (After-Hours), not stale; levels from 15:00 are stale
+    at 16:10, while the options are open. The clock moves with the sweep at rest (_Swept.move):
+    a request is counted by the clock it was made at, never by when it arrived (a 16:10 request
+    that lands after the clock moves is not one at 16:20).
     """
     chains = "/marketdata/v1/chains"
     swept = _Swept(tmp_path, "2026-10-07 16:10", ["SPY"])
@@ -945,8 +943,9 @@ def test_d5_the_chain_is_asked_until_the_last_option_close_and_its_close_values_
         swept.close()
     before_close = [q["fromDate"] for p, q, *_ in swept.schwab.requests[:closed] if p == chains]
     after_close = [q["fromDate"] for p, q, *_ in swept.schwab.requests[closed:] if p == chains]
-    assert open_chains == ["SPY"] * 3 and before_close == sorted(set(before_close)), (
-        "delivered again and again while the last option market is open, each expiry asked once"
+    assert open_chains == ["SPY"] * 3 and all(before_close.count(e) >= 3 for e in before_close), (
+        "delivered again and again while the last option market is open, every expiry asked by "
+        "each chain"
     )
     assert sorted(after_close) == sorted(set(before_close)), (
         "each expiry once more after the 16:15 close"

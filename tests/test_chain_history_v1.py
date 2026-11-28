@@ -265,16 +265,14 @@ def test_the_history_is_written_once_a_day_at_the_close_and_never_in_the_session
     )
 
 
-def test_schwabs_chains_answers_are_asked_once_in_the_window_and_its_quotes_every_chain(
-    tmp_path, schwab
-):
-    """Operator 2026-11-22: open interest is updated once a day, so it is not asked for again.
+def test_every_chain_in_the_session_asks_schwabs_chains_answers_and_its_quotes(tmp_path, schwab):
+    """Operator 2026-11-28: the chains are live; an exchange may list a series in the session.
 
-    Three chains of SPY in the regular session: 10:01, 10:04 and 10:07. The first asks /chains;
-    the second and the third, six minutes after the answers were asked for, ask /chains for
-    nothing and take those answers again, as sent, each with its own /quotes for every contract,
-    delivered at its own time. Each chain carries every contract with the same open interest
-    and its quote's gamma, and no chain's quote reaches another's contracts.
+    Three chains of SPY in the regular session: 10:01, 10:04 and 10:07. Each asks /chains again
+    (the contract list as live as the rotation, docs/SOURCES.md sec-34-60365) and its own
+    /quotes for every contract, delivered at its own time. Each carries every contract with the
+    same open interest (the prior day's, the one figure Schwab sends all day) and its quote's
+    gamma, and no chain's quote reaches another's contracts.
     """
     clock = {"now": 0.0}
     sweep, published, client = _sweep(tmp_path, schwab, lambda: clock["now"])
@@ -284,7 +282,7 @@ def test_schwabs_chains_answers_are_asked_once_in_the_window_and_its_quotes_ever
         assert _rotate(sweep, client) == {"SPY"}
         asked.append((len(schwab.asked(CHAIN)), len(schwab.asked(QUOTES))))
     (one, quotes), (two, quotes_two), (three, quotes_three) = asked
-    assert one >= 1 and (two, three) == (one, one), "/chains: once in the window"
+    assert one >= 1 and (two, three) == (2 * one, 3 * one), "/chains: every chain"
     assert (quotes_two, quotes_three) == (2 * quotes, 3 * quotes), "/quotes: every chain"
     chains = [msg for _t, msg in published if "contracts" in msg]
     assert [_et(m["ts_recv"]) for m in chains if m["part"] == 0] == [
@@ -306,15 +304,14 @@ def test_schwabs_chains_answers_are_asked_once_in_the_window_and_its_quotes_ever
     assert written == [], "a chain in the session is live, never stored"
 
 
-def test_schwabs_chains_answers_are_asked_once_in_each_option_window_schwab_sends(tmp_path, schwab):
+def test_every_chain_of_the_day_asks_schwabs_chains_answers_in_schwabs_windows(tmp_path, schwab):
     """Monday 2026-11-02, Schwab's own windows: pre-market 07:30 to 09:25 ET, regular from 09:30.
 
-    Seven chains of SPY. 07:00, before any window, asks /chains. 07:31 asks (the pre-market's
-    first chain) and 08:00 takes its answers again; 09:31 asks (the regular session's first) and
-    10:06 and 16:05 take those: the stock options' post-market begins at 16:00 inside the index
-    options' regular window, and the options did not stop there. 16:16, after SPY's option
-    close, asks once more: the close capture. Each chain asks its own quotes and is delivered at
-    its own time.
+    Seven chains of SPY: 07:00, 07:31 and 08:00 (the pre-market), 09:31, 10:06 and 16:05 (the
+    regular session; the stock options' post-market begins at 16:00 inside the index options'
+    regular window), and 16:16, after SPY's option close, the close capture. Each asks /chains
+    again, a series listed in a window being in the next chain, and its own quotes, and is
+    delivered at its own time.
     """
     _hold_schwabs_windows_of_2026_11_02()
     clock = {"now": 0.0}
@@ -327,8 +324,8 @@ def test_schwabs_chains_answers_are_asked_once_in_each_option_window_schwab_send
         sweep.send_quotes(client, threading.Event(), part_full=True)
         asked.append((len(schwab.asked(CHAIN)), len(schwab.asked(QUOTES))))
     one, quotes = asked[0]
-    assert one >= 1 and [c for c, _q in asked] == [one * n for n in (1, 2, 2, 3, 3, 3, 4)], (
-        "/chains: once in each window"
+    assert one >= 1 and [c for c, _q in asked] == [one * n for n in range(1, 8)], (
+        "/chains: every chain"
     )
     assert [q for _c, q in asked] == [quotes * n for n in range(1, 8)], "/quotes: every chain"
     delivered = [_et(m["ts_recv"]) for _t, m in published if "contracts" in m and m["part"] == 0]
