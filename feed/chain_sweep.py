@@ -68,7 +68,6 @@ from time_et import (
     ET,
     ct_label,
     option_close_product,
-    option_window_began,
     options_closed_at,
     options_open,
     record_markets,
@@ -322,7 +321,6 @@ class _Chain:
     named_invalid: set[str] = field(default_factory=set[str])
     pushed: int = 0  # contracts whose Greeks the stream pushed (LEVELONE_OPTIONS)
     requested: int = 0  # contracts asked for on /quotes for their Greeks
-    answers_age: float = 0.0  # seconds from its /chains answers' request to its own (fetch_chain)
     # expiry -> Schwab's /chains answer body, the text exactly as received
     bodies: dict[str, str] = field(default_factory=dict[str, str])
 
@@ -342,18 +340,6 @@ class _Capture:
 
 #: a contract of a chain whose quote is not in, with its chain
 type _Queued = tuple[_Chain, dict[str, Any]]
-#: while a ticker's /chains answers stand: the close they are the capture of (its time), before
-#: it the start of the option window they were asked in, None outside one (ChainSweep.fetch_chain)
-type _AskedIn = float | datetime | None
-#: a ticker's /chains answers: (when they stand, when they were asked for, each expiry's
-#: underlyingPrice, each expiry's contracts as sent, each expiry's answer body as received)
-type _Answers = tuple[
-    _AskedIn,
-    float,
-    dict[str, float | None],
-    dict[str, list[dict[str, Any]]],
-    dict[str, str],
-]
 #: the daemon's Schwab client, built on each ask (capture.OneSchwabClient)
 type _SchwabClient = Callable[[], Client]
 
@@ -436,7 +422,6 @@ class ChainSweep:
         self.capture_wait_sec = capture_wait_sec  # a capture's wait for its commit, then held
         self._held: list[_Capture] = []  # captures not committed in their wait, oldest first
         self._asking = ThreadPoolExecutor(REQUESTS_AT_ONCE, thread_name_prefix="asking")
-        self._answers: dict[str, _Answers] = {}  # ticker -> its newest /chains answers
 
     def work(self, schwab_client: _SchwabClient, stop: threading.Event) -> None:
         """Run the thread's life, until `stop`.
@@ -705,29 +690,13 @@ class ChainSweep:
         at once when none is queued. A stop asked between two
         expiries ends it there: no expiry more is asked for, and the part fetched is not a chain.
 
-        Schwab's /chains answers (the listed contracts, their terms and open interest, which
-        Schwab says is the prior trading day's: docs/schwab/schwab_support_emails_2026_10_12.txt,
-        item 5) are asked once in an option window (time_et.option_window_began: Schwab's
-        pre-market, then its regular session), by its first chain, and taken again, as sent, by
-        every other chain begun in it: that chain asks only for what moves, its Greeks and
-        quotes. Outside every window they stand the same way. The first chain after the ticker's
-        option close (capture_slot: the close capture the history stores) asks for them once
-        more, and there a series an exchange added during the trading day (it may:
-        docs/SOURCES.md, sec-34-60365) is seen.
+        Every chain asks Schwab's /chains answers again: the listed contracts, their terms and
+        open interest. The list can change inside a session, an exchange adding series during
+        it (docs/SOURCES.md, sec-34-60365, cboe-rules-4-5-4-7), so a series listed at 11:00 is
+        in the next chain; the open interest Schwab sends is the prior trading day's
+        (docs/schwab/schwab_support_emails_2026_10_12.txt, item 5), the same figure each time.
         """
         chain = _Chain(ticker, self.clock())
-        closed = capture_slot(chain.started, ticker)
-        window = (
-            option_window_began(datetime.fromtimestamp(chain.started, ET))
-            if closed is None
-            else closed
-        )
-        held = self._answers.get(ticker)
-        if held is not None and held[0] == window:
-            chain.answers_age, chain.spots = chain.started - held[1], dict(held[2])
-            chain.by_expiry = {e: [dict(ct) for ct in cts] for e, cts in held[3].items()}
-            chain.bodies = dict(held[4])
-            return self.take_greeks(chain)
         try:
             client = schwab_client()
             today = datetime.fromtimestamp(chain.started, ET).date()
@@ -758,9 +727,6 @@ class ChainSweep:
         except Exception as e:  # that ticker's answer is the failure; the rotation goes on
             log.warning("chain %s failed: %s: %s", ticker, type(e).__name__, e, exc_info=True)
             return self.fail([chain], f"{type(e).__name__}: {e}")
-        # as sent: take_greeks writes each chain's own Greeks and quote
-        sent = {e: [dict(ct) for ct in cts] for e, cts in chain.by_expiry.items()}
-        self._answers[ticker] = (window, chain.started, dict(chain.spots), sent, dict(chain.bodies))
         return self.take_greeks(chain)
 
     @staticmethod
@@ -951,14 +917,12 @@ class ChainSweep:
         self._delivered.add(chain.ticker)
         self._fetched[chain.ticker] = chain.started
         log.info(
-            "CHAIN %s: %d contracts in %d expiries, /chains answers (open interest) asked %.0f s "
-            "before | Greeks: %d "
+            "CHAIN %s: %d contracts in %d expiries | Greeks: %d "
             "pushed by LEVELONE_OPTIONS, %d requested on /quotes, %d Schwab named invalid | "
             "%.1f s from the first request",
             chain.ticker,
             len(contracts),
             len(chain.by_expiry),
-            chain.answers_age,
             chain.pushed,
             chain.requested,
             len(chain.named_invalid),

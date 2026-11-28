@@ -370,15 +370,15 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
 - **Option chain.** The chain sweep (`chain_sweep.ChainSweep`, on its own thread) asks each
   watchlist ticker's expiration chain once per ET date, then `/chains` per expiry (`range=ALL`;
   Schwab's gateway, Apigee, refuses an answer over about 10 MB with 502 "Body buffer overflow",
-  SPY's first 23 expiries answered and 24 refused, $SPX's 14 and 15, measured 2026-11-28) once in an
-  option window Schwab sends (its pre-market, then its regular session:
-  `time_et.option_window_began`) and once more after the ticker's option close, every other chain
-  taking those answers again (`ChainSweep.fetch_chain`): the contract list, terms and open interest
-  change once a day. `schwab_client.REQUESTS_AT_ONCE` of its `/chains` and `/quotes` requests are
-  with Schwab at a time, the next sent as an answer is taken (`ChainSweep.send_quotes`), and a
-  request answered 429 is sent again at once, then after 1 and 2 seconds
-  (`chain_sweep.REFUSED_WAITS_SEC`), keeping its place meanwhile, so the rate falls to what Schwab
-  takes (`chain_sweep.asked_again_if_refused`). A chain is asked while the option windows of
+  SPY's first 23 expiries answered and 24 refused, $SPX's 14 and 15, measured 2026-11-28) with every
+  chain while its options trade and once more after the ticker's option close
+  (`ChainSweep.fetch_chain`): an exchange may list a series during the session (`docs/SOURCES.md`
+  sec-34-60365, cboe-rules-4-5-4-7), so the contract list is as live as the rotation; the open
+  interest in each answer is the prior trading day's. `schwab_client.REQUESTS_AT_ONCE` of its
+  `/chains` and `/quotes` requests are with Schwab at a time, the next sent as an answer is taken
+  (`ChainSweep.send_quotes`), and a request answered 429 is sent again at once, then after 1 and 2
+  seconds (`chain_sweep.REFUSED_WAITS_SEC`), keeping its place meanwhile, so the rate falls to what
+  Schwab takes (`chain_sweep.asked_again_if_refused`). A chain is asked while the option windows of
   Schwab's /markets answer are open (`ChainSweep.chain_due`), and once more after the close. The
   rotation is sorted, a ticker a page shows before each other one (`ChainSweep.rotation`). Greeks
   are never the chain's (Schwab rounds them): a streamed contract takes the stream's, every other
