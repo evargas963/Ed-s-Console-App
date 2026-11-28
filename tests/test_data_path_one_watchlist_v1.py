@@ -130,6 +130,11 @@ def _forget_price(ticker: str) -> None:
     lmp._fields_by_ticker.pop(ticker, None)
 
 
+async def _one_connection(daemon, schwab: _Schwab) -> None:
+    """Run the daemon's one connection to the stand-in until it ends."""
+    await daemon.connection.run_connection(schwab.client, asyncio.Event())
+
+
 def test_the_daemon_subscribes_once_and_each_of_schwabs_answers_reaches_its_own_request(tmp_path):
     """2026-10-07 (stream_capture.log 04:40:39): Schwab answered a refused ADD twice.
 
@@ -462,13 +467,13 @@ def test_a_request_schwab_never_answers_ends_the_connection(tmp_path):
     schwab.streamer.answer = lambda req: [] if req["service"] == "NYSE_BOOK" else answer(req)
     daemon = capture.Daemon(MessageBus(), HealthRegistry(), ["SPY"])
     started = time_et.elapsed()
-
-    async def go():
-        await daemon.connection.run_connection(schwab.client, asyncio.Event())
-
     try:
         try:
-            asyncio.run(asyncio.wait_for(go(), connection.REQUEST_TIMEOUT_SEC + 10))
+            asyncio.run(
+                asyncio.wait_for(
+                    _one_connection(daemon, schwab), connection.REQUEST_TIMEOUT_SEC + 10
+                )
+            )
             raise AssertionError("the connection did not end")
         except ConnectionError as e:
             assert (
@@ -483,8 +488,7 @@ def test_a_request_schwab_never_answers_ends_the_connection(tmp_path):
 def test_an_answer_to_a_request_this_connection_never_sent_is_logged_and_held_nothing(
     tmp_path, caplog
 ):
-    """INDUCED: the streamer answers the NYSE_BOOK request twice, the second under a requestid
-    the connection never sent.
+    """INDUCED: NYSE_BOOK answered twice, the second under a requestid the connection never sent.
 
     That answer is logged as Schwab sent it and changes nothing: the request it does not match
     stays answered once, and NYSE_BOOK holds what its own answer kept.
@@ -521,10 +525,12 @@ def test_an_answer_to_a_request_this_connection_never_sent_is_logged_and_held_no
 
 
 def test_a_frame_the_daemon_cannot_take_is_logged_and_the_stream_read_on(tmp_path, caplog):
-    """INDUCED: Schwab's LEVELONE_EQUITIES data entry (tests/fixtures) sent with its content not
-    a list of items, and two notices that are no heartbeat, ahead of its answer, then its real
-    entry. Schwab's Streamer API (§1.3) sends a heartbeat as its notice; the two are SPY's item as
-    sent, on LEVELONE_EQUITIES, and an answer's code and message on ADMIN.
+    """INDUCED: a data entry whose content is no list, and two notices that are no heartbeat.
+
+    Schwab's LEVELONE_EQUITIES data entry (tests/fixtures) sent with its content not a list of
+    items, and the two notices, ahead of its answer, then its real entry. Schwab's Streamer API
+    (§1.3) sends a heartbeat as its notice; the two are SPY's item as sent, on
+    LEVELONE_EQUITIES, and an answer's code and message on ADMIN.
 
     The data frame that cannot be taken is logged with what failed, and each notice as sent; none
     is published, so SPY's one quote is its real entry, its fields named, and the next frame is
@@ -583,13 +589,9 @@ def test_a_stream_that_goes_silent_ends_the_connection(tmp_path):
     """
     schwab = _Schwab(tmp_path, limits={}, data={}, beat=connection.DEAD_SEC * 10)
     daemon = capture.Daemon(MessageBus(), HealthRegistry(), ["SPY"])
-
-    async def go():
-        await daemon.connection.run_connection(schwab.client, asyncio.Event())
-
     try:
         try:
-            asyncio.run(asyncio.wait_for(go(), connection.DEAD_SEC + 20))
+            asyncio.run(asyncio.wait_for(_one_connection(daemon, schwab), connection.DEAD_SEC + 20))
             raise AssertionError("the connection did not end")
         except ConnectionError as e:  # raised only once no frame came for DEAD_SEC (watch)
             assert str(e) == f"no frame from Schwab for {connection.DEAD_SEC:.0f} s"

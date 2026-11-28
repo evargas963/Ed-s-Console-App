@@ -42,10 +42,11 @@ REPO = Path(__file__).resolve().parent.parent
 def test_every_date_time_and_number_the_program_writes_is_written_by_its_one_formatter(
     tracked_files,
 ):
-    """A date or a time is written by time_et; a number to set digits, as a percent or with
-    thousands, by numeric_contract (rule 13), in every file of the program (all but tests/ and
-    tools/). A strftime call anywhere else, or an f-string whose format sets digits (`.0f`), a
-    percent (`.0%`) or thousands (`,`), is a second formatter of that format.
+    """A date or a time is written by time_et, a set-digit number by numeric_contract (rule 13).
+
+    A number to set digits, as a percent or with thousands, in every file of the program (all
+    but tests/ and tools/). A strftime call anywhere else, or an f-string whose format sets
+    digits (`.0f`), a percent (`.0%`) or thousands (`,`), is a second formatter of that format.
     """
     found = []
     for f in tracked_files:
