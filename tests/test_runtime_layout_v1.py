@@ -62,6 +62,36 @@ def test_linked_worktree_metadata_failure_refuses_local_runtime(tmp_path: Path) 
     assert "git rev-parse --git-common-dir answered" in default_root().stderr
 
 
+def test_a_linked_worktree_resolves_to_its_primary_checkout(tmp_path: Path) -> None:
+    """A real Git repository with a linked worktree (git worktree add), as this machine's are.
+
+    A standalone checkout is its own runtime root; a linked worktree's is its primary checkout,
+    as git names it; a linked worktree whose .git marker names a folder git cannot use is
+    refused with git's answer. With ED_RUNTIME_ROOT unset, this checkout's runtime root is the
+    one worked out here.
+    """
+    primary, linked = tmp_path / "primary", tmp_path / "linked"
+
+    def git(*args: str) -> None:
+        subprocess.run(["git", *args], check=True, capture_output=True, text=True, timeout=60)
+
+    git("init", "-q", str(primary))
+    who = ("-c", "user.name=test", "-c", "user.email=test@example.invalid")
+    git("-C", str(primary), *who, "commit", "-q", "--allow-empty", "-m", "first")
+    git("-C", str(primary), "worktree", "add", "-q", str(linked))
+    assert _default_runtime_root(primary) == primary, "a standalone checkout is its own"
+    assert _default_runtime_root(linked).resolve() == primary.resolve(), "a linked one, its primary"
+    broken = tmp_path / "broken"  # git makes a worktree's own .git marker read-only on Windows
+    broken.mkdir()
+    (broken / ".git").write_text(f"gitdir: {tmp_path / 'nowhere'}", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="git rev-parse --git-common-dir answered"):
+        _default_runtime_root(broken)
+    env = {k: v for k, v in os.environ.items() if k != "ED_RUNTIME_ROOT"}
+    unset = _python("import runtime_layout; print(runtime_layout.runtime_root())", env)
+    assert unset.returncode == 0, unset.stderr
+    assert Path(unset.stdout.strip().splitlines()[-1]) == _default_runtime_root()
+
+
 def test_a_named_runtime_root_never_works_out_the_default(tmp_path):
     """ED_RUNTIME_ROOT set: the checkout's own root is not resolved (it was, on every call).
 

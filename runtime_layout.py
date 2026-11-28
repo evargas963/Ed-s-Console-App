@@ -49,19 +49,19 @@ def _dir_from_env(name: str, default: Callable[[], Path]) -> Path:
     return resolved
 
 
-def _default_runtime_root() -> Path:
-    """Return Git's primary worktree, or this standalone checkout.
+def _default_runtime_root(source: Path = SOURCE_ROOT) -> Path:
+    """Return Git's primary worktree, or `source` (this checkout) when it stands alone.
 
     A linked worktree (its ``.git`` a file) asks git for the primary's ``.git`` directory
     (``git rev-parse --path-format=absolute --git-common-dir``), so every linked checkout
     converges on the same runtime identity. A worktree git cannot read is refused with git's
     reason, never run against a runtime of its own.
     """
-    if not (SOURCE_ROOT / ".git").is_file():
-        return SOURCE_ROOT
+    if not (source / ".git").is_file():
+        return source
     answer = subprocess.run(
         ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
-        cwd=SOURCE_ROOT,
+        cwd=source,
         capture_output=True,
         text=True,
         check=False,
@@ -69,7 +69,7 @@ def _default_runtime_root() -> Path:
     common_git = Path(answer.stdout.strip())
     if answer.returncode != 0 or common_git.name != ".git":
         raise RuntimeError(
-            f"cannot resolve canonical runtime root from linked worktree {SOURCE_ROOT}: "
+            f"cannot resolve canonical runtime root from linked worktree {source}: "
             f"git rev-parse --git-common-dir answered {answer.returncode}: "
             f"{(answer.stderr or answer.stdout).strip()}"
         )

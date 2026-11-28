@@ -266,6 +266,8 @@ def test_the_window_shows_each_second_what_schwab_streamed(caplog):
         for m in messages:
             frame = {"timestamp": m["schwab_ts"], "content": [m["item"]]}
             connection._publisher(m["service"], bus, health)(frame, m["ts_recv"])
+        # on the bus beside them, a message that is no stream item: no line of the window's
+        bus.publish("pricehistory.SPY.1d", {"symbol": "SPY", "series": "1d", "answer": {}})
         services = {m["service"] for m in messages}
 
         def unshown() -> set[str]:
@@ -283,6 +285,9 @@ def test_the_window_shows_each_second_what_schwab_streamed(caplog):
     with caplog.at_level(logging.INFO, logger="capture"):
         asyncio.run(run())
     shown = [r.getMessage() for r in caplog.records if r.getMessage().startswith("PUSH ")]
+    assert {s.split(":", 1)[0].removeprefix("PUSH ") for s in shown} == {
+        m["service"] for m in messages
+    }
     for service in {m["service"] for m in messages}:
         sent = [m for m in messages if m["service"] == service]
         newest = sent[-1]["item"]
