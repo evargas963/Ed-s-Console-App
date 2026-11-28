@@ -414,6 +414,28 @@ def test_a_login_that_fails_leaves_no_socket_open_and_the_daemon_logs_in_again(t
     assert sockets == 1
 
 
+def test_a_watchlist_request_that_ends_on_an_error_is_logged_with_its_traceback(caplog):
+    """INDUCED: a watchlist request with no ticker, which no console page sends.
+
+    The request's task ends on the error; it is logged with its traceback, never left unseen in
+    a task no one awaits.
+    """
+    daemon = capture.Daemon(MessageBus(), HealthRegistry(), ["SPY"])
+
+    def logged() -> list[logging.LogRecord]:
+        return [r for r in caplog.records if r.getMessage().startswith("watchlist request:")]
+
+    async def go():
+        daemon.console_frame({"op": "watchlist", "action": "add", "id": 1})
+        await until(logged, 10)
+
+    with caplog.at_level(logging.ERROR, logger="capture"):
+        asyncio.run(go())
+    (record,) = logged()
+    assert record.getMessage() == "watchlist request: ended on KeyError: 'ticker'"
+    assert record.exc_info is not None
+
+
 def test_the_status_line_says_how_many_watchlist_tickers_have_a_live_price():
     """The console window's line, before the daemon's first beat and with it.
 
