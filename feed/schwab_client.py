@@ -302,7 +302,7 @@ class OneRefreshSession(OAuth2Client):
             leaves = self._server_errors[path].leaves
         left = leaves - request.extensions["sent"]
         if left > 0:
-            self._ending.wait(left)
+            time_et.set_within_at_least(self._ending, left)
             request_sent(request)  # stamped again as it leaves
 
     def _took(self, method: str, response: httpx.Response) -> None:
