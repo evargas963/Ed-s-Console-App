@@ -193,7 +193,7 @@ def test_a_rotation_asks_schwab_as_documented_one_request_at_a_time_with_exact_g
     assert {s.split()[0] for s in across} == {"SPY", "TSLA"}, "a request is filled across tickers"
     assert all(b[2] >= a[3] for a, b in zip(first, first[1:])), "one request at a time"
     assert len({r[4] for r in first}) == 1, "on one connection"
-    assert [p for p, *_ in second].count(EXPIRATIONS) == 0, "the expiration chain once per day"
+    assert [p for p, *_ in second].count(EXPIRATIONS) == 2, "the expiration chain every chain"
     assert [p for p, *_ in second].count(MARKETS) == 0, "each date's market hours once per day"
 
     spy, tsla = delivered(published, "SPY"), delivered(published, "TSLA")
