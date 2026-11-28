@@ -11,7 +11,7 @@ from datetime import date, datetime
 
 from calc.liquidity_value_engine import (
     Bar,
-    HoldCount,
+    HoldCounts,
     PriceLevelSnapshot,
     build_price_level_snapshot,
     hold_counts,
@@ -34,9 +34,7 @@ _MATERIALIZE_LOCK = threading.Lock()
 #: ticker -> its hold counts (calc.liquidity_value_engine.hold_counts), with the fingerprint of
 #: their input: the bars to the newest closed session's close, Schwab's daily candles and its
 #: /markets answers. A bar of the session still open is no input, so it recounts nothing.
-_HOLD_COUNTS: dict[
-    str, tuple[tuple[tuple[str, str, str, int, str], str], dict[str, dict[int, HoldCount]]]
-] = {}
+_HOLD_COUNTS: dict[str, tuple[tuple[tuple[str, str, str, int, str], str], HoldCounts]] = {}
 #: the counts' own lock: a count takes seconds, and the levels' builds never wait on it
 _HOLD_LOCK = threading.Lock()
 
@@ -81,7 +79,7 @@ def materialize_hold_counts(
     *,
     daily: list[Candle],
     now: datetime,
-) -> dict[str, dict[int, HoldCount]]:
+) -> HoldCounts:
     """Count once per input; return the SAME counts while the input is the same.
 
     The counts at `now` read only the bars before the newest closed session's close

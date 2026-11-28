@@ -1,8 +1,9 @@
 """The `confluence` panel: the Confluence matrix of one expiry, its key levels and its summary.
 
-Read from State: the published levels (state.level_store), the price-level snapshot and the hold
-counts (state.price_level_store), the 1-minute bars (state.bar_store), each option contract's
-look-back record (app.options.order_flow.state) and the live price.
+Read from State: the published levels (state.level_store), the price-level snapshot
+(state.price_level_store), the hold counts (push.liquidity.held_counts), the 1-minute bars
+(state.bar_store), each option contract's look-back record (app.options.order_flow.state) and the
+live price.
 """
 
 from __future__ import annotations
@@ -49,13 +50,13 @@ from numeric_contract import fixed_text, iv_text, price_text
 from option_contract import OptionContract
 from push.answers import NotAvailable, not_available
 from push.levels import pin_note
-from push.liquidity import hold_text
+from push.liquidity import held_counts, hold_text
 from push.spot import resolve_spot
 from push.strike_rows import WindowView, centre_asked, expiry_unreadable, window
 from push.verdict import LevelsVerdict, terrain_staleness
 from state import bar_store
 from state.level_store import PublishedLevels, published_levels
-from state.price_level_store import canonical_price_level_snapshot, materialize_hold_counts
+from state.price_level_store import canonical_price_level_snapshot
 from time_et import (
     ET,
     age_text,
@@ -207,12 +208,7 @@ class Marker(TypedDict):
 
 def _hold_rate(tk: str, now: datetime) -> str:
     """Return the prior close's hold rate at 15 and 30 minutes, as the Liquidity page words it."""
-    counts = materialize_hold_counts(
-        tk,
-        bars_from_candles(bar_store.bars_1m(tk, bar_store.BARS_KEPT)),
-        daily=bar_store.series(tk, "1d"),
-        now=now,
-    )[HOLD_MEASURED]
+    counts = held_counts(tk, now).levels[HOLD_MEASURED]
     return f"hold rate: {hold_text(counts[15])} [30 min: {hold_text(counts[30])}]"
 
 
