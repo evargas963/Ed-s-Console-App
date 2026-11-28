@@ -18,6 +18,7 @@ from calc.liquidity_value_engine import (
     LEVEL_NAMES,
     ZONE_OPTION_LEVELS,
     HoldCount,
+    HoldCounts,
     bars_from_candles,
     build_zone_snapshot,
     wilson_interval,
@@ -140,15 +141,19 @@ VWAP_RELATION_TEXT: dict[str | None, str | None] = {
 }
 #: what the map's zone list says when the session's levels make no zone
 NO_ZONES_TEXT = "no zones for this session yet"
-#: what the bounce frequencies are, shown on hover beside them
-HOLD_NOTE = (
-    f"Over the last {HOLD_WINDOW_SESSIONS} completed sessions held: a hit is a 1-minute bar "
-    "reaching the level from one side, once per approach; it bounced when the close 15 minutes "
-    "later (30 in brackets) is still on that side. Random is the same count for "
-    f"{HOLD_BASELINE_LEVELS} levels a session spread over the open +- the month's largest move "
-    "(Osler 2000): random levels bounce about half the time, so only the difference means "
-    f"anything. '-' below {HOLD_MIN_TOUCHES} hits. A past frequency, not a forecast."
-)
+
+
+def hold_note(sessions: int) -> str:
+    """What the bounce frequencies are, shown on hover beside them, with the sessions counted."""
+    return (
+        f"Sessions counted: {sessions}, the newest completed ones whose 1-minute bars are held "
+        f"(at most {HOLD_WINDOW_SESSIONS}). A hit is a 1-minute bar reaching the level from one "
+        "side, once per approach; it bounced when the close 15 minutes later (30 in brackets) is "
+        f"still on that side. Random is the same count for {HOLD_BASELINE_LEVELS} levels a "
+        "session spread over the open +- the month's largest move (Osler 2000): random levels "
+        "bounce about half the time, so only the difference means anything. '-' below "
+        f"{HOLD_MIN_TOUCHES} hits. A past frequency, not a forecast."
+    )
 
 
 def hold_text(c: HoldCount) -> str:
@@ -167,24 +172,28 @@ def hold_text(c: HoldCount) -> str:
     )
 
 
-def hold_rates(tk: str, now: datetime) -> list[HoldRate]:
-    """Each fixed level type's hold rate at 15 and 30 minutes over the ticker's held bars.
+def held_counts(tk: str, now: datetime) -> HoldCounts:
+    """The ticker's hold counts at `now`, over the bars it holds.
 
     calc.liquidity_value_engine.hold_counts over every 1-minute bar the bar writer holds and
     Schwab's daily candles, counted once per input (state.price_level_store).
     """
-    counts = materialize_hold_counts(
+    return materialize_hold_counts(
         tk,
         bars_from_candles(bar_store.bars_1m(tk, bar_store.BARS_KEPT)),
         daily=bar_store.series(tk, "1d"),
         now=now,
     )
+
+
+def hold_rates(counts: HoldCounts) -> list[HoldRate]:
+    """Each fixed level type's hold rate at 15 and 30 minutes, from the counts."""
     return [
         {
             "level": LEVEL_NAMES[lid][0],
             "text": hold_text(by[15]) + " [30 min: " + hold_text(by[30]) + "]",
         }
-        for lid, by in counts.items()
+        for lid, by in counts.levels.items()
     ]
 
 
@@ -291,6 +300,7 @@ def liquidity_snapshot(ticker: str, now: datetime) -> LiquidityPanel | NoLiquidi
     if spot_for_zones is not None:
         spot = spot_for_zones
         zones_payload.sort(key=lambda x: _distance_to_spot(x["zone_low"], x["zone_high"], spot))
+    counts = held_counts(ticker_upper, now)
     return {
         "ticker": out.ticker,
         **verdict,
@@ -300,6 +310,6 @@ def liquidity_snapshot(ticker: str, now: datetime) -> LiquidityPanel | NoLiquidi
         "no_zones_text": None if zones_payload else NO_ZONES_TEXT,
         "summary": _summary(out.summary),
         "location_said": _location_said(zones_payload, spot_for_zones),
-        "hold_rates": hold_rates(ticker_upper, now),
-        "hold_note": HOLD_NOTE,
+        "hold_rates": hold_rates(counts),
+        "hold_note": hold_note(counts.sessions),
     }
