@@ -223,12 +223,12 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   expiry a request, as Schwab support advised (`schwab-support-2026-10-06`, guidance, rule 3), so
   packing expiries to the measured size cuts `/chains` requests about tenfold (every 429 recorded
   was a `/chains` burst) and changes the record, one answer per span of expiries, not per expiry.
-  The hold rates' 60 sessions (`calc.liquidity_value_engine.HOLD_WINDOW_SESSIONS`): Schwab answers
-  1-minute bars back about 48 days, 34 sessions, and the record keeps them from 2026-11-19, so 60
-  are held only if the keep rule keeps 1-minute bars about three months (his: Standard of care 6).
-  HTTP/2: Schwab's host speaks h2 (TLS 1.3 ALPN); no environment here has the h2 package (httpx's
-  `http2` extra): measuring it needs h2, hpack and hyperframe downloaded from PyPI into a scratch
-  environment, and the program's use of it the pin decision for production.
+  The hold rates' 60 sessions (`calc.liquidity_value_engine.HOLD_WINDOW_SESSIONS`): a session is
+  counted when its 1-minute bars and Schwab's hours for it are held; Schwab answers the bars back
+  about 48 days (34 sessions) and /markets only 7 days back, and the record holds its hours for 19
+  past open days (2026-11-02 to 11-27), so the screen counts 19 (live 2026-11-28, every watchlist
+  ticker). 60 are counted only if the keep rule keeps the 1-minute bars and the /markets answers
+  about three months (his: Standard of care 6).
 - SIGNED-ZERO (OPERATOR): two formatters write a signed number (rule 13's one formatter per format):
   `numeric_contract.signed_text` and `change_percent_text` write a zero "+0.00" and a rounded
   negative zero "-0.00" (the watchlist's flat $VIX reads "+0.00%"), while the matrix's

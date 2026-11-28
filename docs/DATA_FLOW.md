@@ -192,7 +192,11 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   (`connection.MAX_REQUEST_BYTES`, `Connection.send_requests`: one byte more and Schwab closes the
   stream, 1009 "Text message too large"; both measured 2026-11-28).
 - **Schwab → daemon, REST:** option chains, option quotes, price history and market hours, by the
-  chain sweep (`feed/chain_sweep.py`); every request logged once (`schwab_client.log_request`).
+  chain sweep (`feed/chain_sweep.py`); every request logged once (`schwab_client.log_request`). Over
+  HTTP/1.1, gzip: Schwab's host offers HTTP/2 (100 streams a connection, 32,768 bytes of headers),
+  but its edge takes the same 8,897-character URL there, and four at once ran slower (543 a minute
+  against 701) with 15 of 371 streams reset by the server (RST_STREAM PROTOCOL_ERROR) against no
+  failure in 296 over HTTP/1.1 (measured 2026-11-28).
 - **Daemon part → console part:** the bus in memory, a LATEST subscription
   (`order_flow.streaming._bus_loop`): each topic's current record as it changes, a chain in parts,
   and each message that is its own item, every trade among them (D3), each applied as taken. A
