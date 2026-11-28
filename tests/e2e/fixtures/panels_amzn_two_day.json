@@ -68745,6 +68745,14 @@
       "iv_change": null,
       "flow": null
     },
+    "view": {
+      "centre": 270.0
+    },
+    "ticker": "AMZN",
+    "available": true,
+    "reason": null,
+    "expiry": "2026-11-13",
+    "status_text": "LIVE \u00b7 chain as of Thu 11/12 09:39 AM CT, 0s old",
     "rows": [
       {
         "strike": 282.5,
@@ -69579,14 +69587,6 @@
         "tags": []
       }
     ],
-    "view": {
-      "centre": 270.0
-    },
-    "ticker": "AMZN",
-    "available": true,
-    "reason": null,
-    "expiry": "2026-11-13",
-    "status_text": "LIVE \u00b7 chain as of Thu 11/12 09:39 AM CT, 0s old",
     "levels_above": [],
     "levels_below": [
       {
@@ -69731,6 +69731,14 @@
       "iv_change": null,
       "flow": null
     },
+    "view": {
+      "centre": 270.0
+    },
+    "ticker": "AMZN",
+    "available": true,
+    "reason": null,
+    "expiry": "2026-11-16",
+    "status_text": "LIVE \u00b7 chain as of Thu 11/12 09:39 AM CT, 0s old",
     "rows": [
       {
         "strike": 282.5,
@@ -70565,14 +70573,6 @@
         "tags": []
       }
     ],
-    "view": {
-      "centre": 270.0
-    },
-    "ticker": "AMZN",
-    "available": true,
-    "reason": null,
-    "expiry": "2026-11-16",
-    "status_text": "LIVE \u00b7 chain as of Thu 11/12 09:39 AM CT, 0s old",
     "levels_above": [],
     "levels_below": [
       {
@@ -80309,7 +80309,7 @@
         "text": "- (0 hits) [30 min: - (0 hits)]"
       }
     ],
-    "hold_note": "Over the last 60 completed sessions held: a hit is a 1-minute bar reaching the level from one side, once per approach; it bounced when the close 15 minutes later (30 in brackets) is still on that side. Random is the same count for 100 levels a session spread over the open +- the month's largest move (Osler 2000): random levels bounce about half the time, so only the difference means anything. '-' below 100 hits. A past frequency, not a forecast."
+    "hold_note": "Sessions counted: 1, the newest completed ones whose 1-minute bars are held (at most 60). A hit is a 1-minute bar reaching the level from one side, once per approach; it bounced when the close 15 minutes later (30 in brackets) is still on that side. Random is the same count for 100 levels a session spread over the open +- the month's largest move (Osler 2000): random levels bounce about half the time, so only the difference means anything. '-' below 100 hits. A past frequency, not a forecast."
   },
   "levels": {
     "1": {
