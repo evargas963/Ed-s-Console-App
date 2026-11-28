@@ -69,11 +69,6 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
 
 ## Next
 
-- HOLD-NOTE (NEXT): the bounce note beside the hold rates (`push.liquidity.HOLD_NOTE`) says "Over
-  the last 60 completed sessions held" (`HOLD_WINDOW_SESSIONS`), while the 1-minute bars held cover
-  what Schwab answers, about 48 days (34 sessions; measured 2026-11-28), and the record keeps them
-  from 2026-11-19: a sentence that states a number it does not hold. Next: the count of sessions
-  `hold_counts` reads (`_closed_sessions`) served with the rates, the note saying it.
 - STREAM-ONE (NEXT): what Schwab streams comes only from the stream (AGENTS.md rule 3). Left: a
   streamed contract's open interest, volume and quote fields, which `/chains` still sends, read from
   the stream alone (open interest stays the chain's, rule 3's exception).
