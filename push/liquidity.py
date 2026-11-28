@@ -144,7 +144,7 @@ NO_ZONES_TEXT = "no zones for this session yet"
 
 
 def hold_note(sessions: int) -> str:
-    """What the bounce frequencies are, shown on hover beside them, with the sessions counted."""
+    """Return what the bounce frequencies are, shown on hover beside them, and sessions counted."""
     return (
         f"Sessions counted: {sessions}, the newest completed ones whose 1-minute bars are held "
         f"(at most {HOLD_WINDOW_SESSIONS}). A hit is a 1-minute bar reaching the level from one "
@@ -173,7 +173,7 @@ def hold_text(c: HoldCount) -> str:
 
 
 def held_counts(tk: str, now: datetime) -> HoldCounts:
-    """The ticker's hold counts at `now`, over the bars it holds.
+    """Return the ticker's hold counts at `now`, over the bars it holds.
 
     calc.liquidity_value_engine.hold_counts over every 1-minute bar the bar writer holds and
     Schwab's daily candles, counted once per input (state.price_level_store).
