@@ -5,8 +5,9 @@ Run: python reauth_schwab.py  (or: python -m reauth_schwab)
 1. Deletes the existing token file (if present)
 2. Ensures the local callback server is bound before opening the browser
 3. Opens your browser to Schwab's OAuth page
-4. After you sign in and approve, saves a new token to schwab_token.json
-5. Verifies the token file exists — raises RuntimeError if missing
+4. After you sign in and approve, saves a new token to schwab_token.json, whole (the save
+   writes it whole or fails, and the failure is printed)
+5. Prints what the saved token holds (no secret values)
 
 401 on /accounts/accountNumbers: If market data works but accounts returns 401,
 your Schwab app is likely registered for "Market Data" only. At developer.schwab.com,
@@ -16,7 +17,6 @@ Then run: python reauth_schwab.py to get a new token with account scope.
 
 from __future__ import annotations
 
-import logging
 import os
 import sys
 
@@ -29,8 +29,6 @@ from feed.schwab_client import (
     run_manual_flow,
     token_file_lock,
 )
-
-log = logging.getLogger(__name__)
 
 
 def _redirect_url_arg() -> str | None:
@@ -46,8 +44,6 @@ def _print_post_reauth_validation(token_path: str) -> None:
         "No restart: the capture daemon takes it at once if Schwab refused the old "
         "sign-in, else when its token next comes due (within about 30 minutes)."
     )
-    if not os.path.exists(token_path):
-        return
     inv = inspect_token_file(token_path)
     print("\n--- Post-reauth token validation (secrets redacted) ---")
     print(f"  token path:        {token_path}")
@@ -70,25 +66,20 @@ def _redirect_flow(
     """Exchange a pasted callback URL for the token file; exit 1 when Schwab refuses it."""
     print("Using REDIRECT-URL flow — exchanging pasted callback for token file.")
     print()
-    try:
-        ok, msg = complete_oauth_from_redirect_url(
-            redirect_url,
-            api_key=api_key,
-            app_secret=app_secret,
-            callback_url=callback_url,
-            token_path=token_path,
-        )
-        if ok:
-            _print_post_reauth_validation(token_path)
-            return
-        print(f"\nFAILURE: {msg}")
-        print("\nIf the code was already used, run a fresh login:")
-        print("  python reauth_schwab.py --manual")
-        sys.exit(1)
-    except Exception as e:
-        print(f"\nFAILURE: {e}")
-        log.exception("reauth failed")
-        sys.exit(1)
+    ok, msg = complete_oauth_from_redirect_url(
+        redirect_url,
+        api_key=api_key,
+        app_secret=app_secret,
+        callback_url=callback_url,
+        token_path=token_path,
+    )
+    if ok:
+        _print_post_reauth_validation(token_path)
+        return
+    print(f"\nFAILURE: {msg}")
+    print("\nIf the code was already used, run a fresh login:")
+    print("  python reauth_schwab.py --manual")
+    sys.exit(1)
 
 
 def _remove_old_token(token_path: str) -> None:

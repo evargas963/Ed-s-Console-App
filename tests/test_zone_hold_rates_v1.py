@@ -23,6 +23,7 @@ import pytest
 import server
 from calc.liquidity_value_engine import (
     HOLD_MIN_TOUCHES,
+    HOLD_WINDOW_SESSIONS,
     HoldCount,
     _touch_outcomes,
     bars_from_candles,
@@ -149,10 +150,11 @@ def test_each_level_touch_and_hold_is_counted_by_the_stated_rule(symbol, minutes
     )
     for lid, field in (("PDH", "high"), ("PDL", "low"), ("PDC", "close")):
         want = _expected(symbol, lambda d, _r, f=field: _prior_daily(symbol, d, f), minutes)
-        assert got[lid][minutes] == want, lid
+        assert got.levels[lid][minutes] == want, lid
     want = _expected(symbol, _first_15_high, minutes, after_open=15)
-    assert got["ORB_HIGH"][minutes] == want
-    for lid, by in got.items():
+    assert got.levels["ORB_HIGH"][minutes] == want
+    assert got.sessions == len(_closed_days(symbol, EVENING)), "every closed session counted"
+    for lid, by in got.levels.items():
         c = by[minutes]
         assert 0 <= c.holds <= c.touches and 0 <= c.baseline_holds <= c.baseline_touches, lid
 
@@ -248,8 +250,8 @@ def test_ten_days_are_too_few_touches_to_show_a_rate():
         EVENING,
         sessions=sessions(),
     )
-    assert all(by[15].touches < HOLD_MIN_TOUCHES for by in got.values())
-    pdh = got["PDH"][15]
+    assert all(by[15].touches < HOLD_MIN_TOUCHES for by in got.levels.values())
+    pdh = got.levels["PDH"][15]
     assert push_liquidity.hold_text(pdh) == f"- ({pdh.touches} hits)"
 
 
@@ -270,7 +272,8 @@ def test_the_liquidity_panel_serves_each_level_types_rate_with_its_note():
         server._write_price_history(
             {"symbol": "SPY", "series": series, "answer": _answer("SPY", series)}
         )
-    rows = push_liquidity.hold_rates("SPY", EVENING)
+    held = push_liquidity.held_counts("SPY", EVENING)
+    rows = push_liquidity.hold_rates(held)
     names = [r["level"] for r in rows]
     assert names[0] == "Prior day high" and "Opening range (15 min) high" in names
     pdh = hold_counts(
@@ -278,11 +281,13 @@ def test_the_liquidity_panel_serves_each_level_types_rate_with_its_note():
         bar_store.series("SPY", "1d"),
         EVENING,
         sessions=sessions(),
-    )["PDH"]
+    ).levels["PDH"]
     assert rows[0]["text"] == (
         push_liquidity.hold_text(pdh[15]) + " [30 min: " + push_liquidity.hold_text(pdh[30]) + "]"
     )
-    assert "Osler 2000" in push_liquidity.HOLD_NOTE and "not a forecast" in push_liquidity.HOLD_NOTE
+    note = push_liquidity.hold_note(held.sessions)
+    assert "Osler 2000" in note and "not a forecast" in note
+    assert note.startswith(f"Sessions counted: {len(_closed_days('SPY', EVENING))}, ")
 
 
 #: SPY's 1m, 1m60 and 1d answers as Schwab sent them, received 2026-11-28 (34 sessions of 1-minute
@@ -303,12 +308,18 @@ def test_a_level_hit_often_enough_shows_how_often_it_held_against_random_levels(
     tk, now = "ZZHOLD", datetime(2026, 11, 28, 6, 0, tzinfo=ET)  # every session closed
     for series, sent in _SPY_34["answers"].items():
         server._write_price_history({"symbol": tk, "series": series, "answer": sent["answer"]})
-    orb = hold_counts(
+    counted = hold_counts(
         bars_from_candles(bar_store.bars_1m(tk, bar_store.BARS_KEPT)),
         bar_store.series(tk, "1d"),
         now,
         sessions=sessions(),
-    )["ORB_HIGH"]
+    )
+    orb = counted.levels["ORB_HIGH"]
+    # the sessions Schwab's 1-minute answer holds, by its own candles' dates: 34, under the 60
+    days = {
+        datetime.fromtimestamp(c["datetime"] / 1000, ET).date()
+        for c in _SPY_34["answers"]["1m60"]["answer"]["candles"]
+    }
 
     def said(c: HoldCount) -> str:
         rate, base = c.holds / c.touches, c.baseline_holds / c.baseline_touches
@@ -319,5 +330,10 @@ def test_a_level_hit_often_enough_shows_how_often_it_held_against_random_levels(
         )
 
     assert orb[15].touches >= HOLD_MIN_TOUCHES and orb[30].touches >= HOLD_MIN_TOUCHES
-    (row,) = [r for r in push_liquidity.hold_rates(tk, now) if r["level"].endswith(") high")]
+    held = push_liquidity.held_counts(tk, now)
+    (row,) = [r for r in push_liquidity.hold_rates(held) if r["level"].endswith(") high")]
     assert row["text"] == f"{said(orb[15])} [30 min: {said(orb[30])}]"
+    assert counted.sessions == held.sessions == len(days) == 34 < HOLD_WINDOW_SESSIONS
+    assert push_liquidity.hold_note(held.sessions).startswith("Sessions counted: 34, "), (
+        "the note says the sessions counted, not the window's 60"
+    )

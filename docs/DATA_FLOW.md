@@ -186,7 +186,11 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
 
 - **Schwab → daemon, stream:** equity quotes, option quotes, both equity books, option books,
   1-minute bars, news (`feed.connection.Connection`, one request per change, each answer matched by
-  its request id and recorded in `stream_subscriptions`).
+  its request id and recorded in `stream_subscriptions`), on Schwab's one connection a user may hold
+  (a second login closes the first, code 12: "Each user may only have one connection open at a
+  time"). A request goes in parts, each message as sent filled to Schwab's 65,535 bytes
+  (`connection.MAX_REQUEST_BYTES`, `Connection.send_requests`: one byte more and Schwab closes the
+  stream, 1009 "Text message too large"; both measured 2026-11-28).
 - **Schwab → daemon, REST:** option chains, option quotes, price history and market hours, by the
   chain sweep (`feed/chain_sweep.py`); every request logged once (`schwab_client.log_request`).
 - **Daemon part → console part:** the bus in memory, a LATEST subscription
@@ -300,18 +304,22 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   `tests/test_data_path_released_contract_v1.py`.
 - **Schwab's symbol limit on a service.** Schwab states it in the message of a refusal (code 19:
   "(LEVELONE_OPTIONS=3000, DISCARDED=1362)"; `docs/SOURCES.md`, `schwab-symbol-limit-recorded`),
-  read once by `feed.connection.stated_limit` (a `SymbolLimit`). It is the service's, not the
-  connection's, and it stands until Schwab states another, so a request past a limit Schwab has
-  stated is not sent again: the connection that hears it holds it (`Connection.limit`) and keeps it
-  when it reconnects, and a start reads each service's newest statement from the record of Schwab's
-  answers (`capture.stored_limits`, from `stream_subscriptions`, once, before the connection is
-  built). A service Schwab has stated no limit for, in the rows the record keeps (D4), is asked for
-  the whole order once and Schwab states it; a refusal that states another number replaces the one
-  held, and one that states none changes nothing. No number of ours is typed anywhere. Its lifecycle
-  owner is the connection: a read of the record that fails ends the start with its error
-  (`capture.run`). Enforced by: `tests/test_option_contract_rule_v1.py` (a new connection and a
-  restart ask within it, and hold the same contracts as a start that knew none),
-  `tests/test_stream_limit_remembered_v1.py` (Schwab's recorded answers, and the record's read).
+  read once by `feed.connection.stated_limit` (a `SymbolLimit`, with when it was received). It is
+  the service's, not the connection's, and it stands for a day (`LIMIT_STANDS_SEC`), so within the
+  day a request past it is not sent again: the connection that hears it holds it
+  (`Connection.limit`) and keeps it when it reconnects, and a start reads each service's newest
+  statement, with its time, from the record of Schwab's answers (`capture.stored_limits`, from
+  `stream_subscriptions`, once, before the connection is built). A day after it was stated, the
+  service is asked past it once, the whole order (operator 2026-11-28: once a day, so a limit Schwab
+  raises is found): Schwab's refusal states it again and the first that many are asked; taken whole,
+  the old limit no longer holds and none is held. A service Schwab has stated no limit for, in the
+  rows the record keeps (D4), is asked for the whole order once and Schwab states it; a refusal that
+  states another number replaces the one held, and one that states none changes nothing. No number
+  of ours is typed anywhere. Its lifecycle owner is the connection: a read of the record that fails
+  ends the start with its error (`capture.run`). Enforced by:
+  `tests/test_option_contract_rule_v1.py` (a new connection and a restart ask within it, and hold
+  the same contracts as a start that knew none), `tests/test_stream_limit_remembered_v1.py`
+  (Schwab's recorded answers, and the record's read).
 - **1-minute bars and price history.** CHART_EQUITY → the bus → the Recorder (`stream_bars_raw`) and
   the console's bar writer (`server._bar_writer`) → `state/bar_store.py`. The chain sweep asks
   `/pricehistory` for the 10 series of `chain_sweep.PRICE_HISTORY`, each when due
@@ -319,8 +327,10 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   other one (`ChainSweep.candles`, which reads the pages' tickers before each ticker's history, so
   one selected while the round is asked has its own next) → the bus
   (`pricehistory.<ticker>.<series>`) → the Recorder (`stream_pricehistory_raw`) and the bar writer.
-  A bar is checked once (`server._schwab_bar`); no bar built from quotes enters the bar store. → the
-  `bars`, `liquidity` and `desk` panels (`server.BARS_PANELS`). Enforced by:
+  Asked from a start date, Schwab answers 1-minute bars back about 48 days and the 5-, 10-, 15- and
+  30-minute bars back about 260 days, whatever start is asked (SPY, measured 2026-11-28: from 10-12
+  and from 03-13). A bar is checked once (`server._schwab_bar`); no bar built from quotes enters the
+  bar store. → the `bars`, `liquidity` and `desk` panels (`server.BARS_PANELS`). Enforced by:
   `tests/test_data_path_pricehistory_v1.py`,
   `tests/test_data_path_rules_v1.py::test_d5_a_start_asks_every_tickers_price_history_before_any_chain`,
   `tests/test_data_path_rules_v1.py::test_d5_a_ticker_selected_while_the_price_history_is_asked_has_its_own_next`.
@@ -354,8 +364,10 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   `tests/test_data_path_snapshot_time_v1.py`, `tests/e2e/console-gamma-levels.spec.js`,
   `tests/e2e/console-gamma-heatmap.spec.js`, `tests/e2e/console-trade-desk.spec.js`.
 - **Option chain.** The chain sweep (`chain_sweep.ChainSweep`, on its own thread) asks each
-  watchlist ticker's expiration chain once per ET date, then `/chains` per expiry (`range=ALL`) once
-  in an option window Schwab sends (its pre-market, then its regular session:
+  watchlist ticker's expiration chain once per ET date, then `/chains` per expiry (`range=ALL`;
+  Schwab's gateway, Apigee, refuses an answer over about 10 MB with 502 "Body buffer overflow",
+  SPY's first 23 expiries answered and 24 refused, $SPX's 14 and 15, measured 2026-11-28) once in an
+  option window Schwab sends (its pre-market, then its regular session:
   `time_et.option_window_began`) and once more after the ticker's option close, every other chain
   taking those answers again (`ChainSweep.fetch_chain`): the contract list, terms and open interest
   change once a day. `schwab_client.REQUESTS_AT_ONCE` of its `/chains` and `/quotes` requests are
@@ -366,10 +378,10 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   Schwab's /markets answer are open (`ChainSweep.chain_due`), and once more after the close. The
   rotation is sorted, a ticker a page shows before each other one (`ChainSweep.rotation`). Greeks
   are never the chain's (Schwab rounds them): a streamed contract takes the stream's, every other
-  one its `/quotes` answer, `schwab_client.QUOTES_BATCH_MAX` symbols a request
-  (`ChainSweep.send_quotes`), each answer to the console at once
-  (`order_flow.state.push_rest_quotes`): every answer, since each carries its own contracts (D3),
-  and a contract keeps the answer received last. Each contract is read once
+  one its `/quotes` answer, as many symbols a request as the measured URL holds
+  (`schwab_client.quotes_batch`, `QUOTES_URL_MAX`) (`ChainSweep.send_quotes`), each answer to the
+  console at once (`order_flow.state.push_rest_quotes`): every answer, since each carries its own
+  contracts (D3), and a contract keeps the answer received last. Each contract is read once
   (`option_contract.read_chain`, in `chain_sweep.chain_messages`) → the bus in parts of
   `chain_sweep.CHAIN_PART_CONTRACTS` → the console (`order_flow.streaming.assemble_chain_part`; a
   chain missing a part is never priced) → `server._on_chain` → the pricing thread. The first chain

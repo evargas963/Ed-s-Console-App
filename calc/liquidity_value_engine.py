@@ -1109,6 +1109,18 @@ class HoldCount:
     baseline_holds: int
 
 
+@dataclass(frozen=True)
+class HoldCounts:
+    """Each fixed level type's counts at each horizon, and how many sessions they were counted in.
+
+    `sessions`: the completed sessions with regular-hours bars counted, the newest
+    HOLD_WINDOW_SESSIONS at most, fewer when fewer are held.
+    """
+
+    sessions: int
+    levels: dict[str, dict[int, HoldCount]]
+
+
 def _touch_outcomes(rth: list[Bar], level: float, start: datetime, minutes: int) -> tuple[int, int]:
     """(touches, holds) of `level` in one session's regular-hours bars, oldest first.
 
@@ -1146,10 +1158,11 @@ def hold_counts(
     now: datetime,
     *,
     sessions: Mapping[str, Session],
-) -> dict[str, dict[int, HoldCount]]:
+) -> HoldCounts:
     """Count each level type's touches and holds over the sessions whose close is past at `now`.
 
-    The newest HOLD_WINDOW_SESSIONS such sessions with regular-hours bars. Each session's levels are
+    The newest HOLD_WINDOW_SESSIONS such sessions with regular-hours bars, fewer when fewer are
+    held, and how many they were (HoldCounts.sessions). Each session's levels are
     the one level producer's (build_price_level_snapshot) over the bars to that session's close,
     with Schwab's daily candle of the session before. The baseline: HOLD_BASELINE_LEVELS levels
     evenly spaced over the session's open +- the largest open-to-high or open-to-low move of a
@@ -1191,7 +1204,8 @@ def hold_counts(
                     t, h = _touch_outcomes(rth, price, opened[lid], m)
                     row = found[lid][m]
                     row[:] = [row[0] + t, row[1] + h, row[2] + base_t, row[3] + base_h]
-    return {lid: {m: HoldCount(*found[lid][m]) for m in HOLD_MINUTES} for lid in HOLD_LEVELS}
+    levels = {lid: {m: HoldCount(*found[lid][m]) for m in HOLD_MINUTES} for lid in HOLD_LEVELS}
+    return HoldCounts(len(days), levels)
 
 
 def visits(
