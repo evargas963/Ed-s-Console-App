@@ -325,8 +325,11 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   the same contracts as a start that knew none), `tests/test_stream_limit_remembered_v1.py`
   (Schwab's recorded answers, and the record's read).
 - **1-minute bars and price history.** CHART_EQUITY → the bus → the Recorder (`stream_bars_raw`) and
-  the console's bar writer (`server._bar_writer`) → `state/bar_store.py`. The chain sweep asks
-  `/pricehistory` for the 10 series of `chain_sweep.PRICE_HISTORY`, each when due
+  the console's bar writer (`server._bar_writer`) → `state/bar_store.py`. A start first reads the
+  bars the Recorder kept (`server._load_stored_bars`: the archive's within `STORED_BARS_SEC` of its
+  newest, then the live table's) through the stream's one reader (`stream_spine.chart_fields`) onto
+  the bar writer's queue, so the hold rates count sessions older than Schwab's 1-minute history. The
+  chain sweep asks `/pricehistory` for the 10 series of `chain_sweep.PRICE_HISTORY`, each when due
   (`ChainSweep.series_due`), before the chains, ticker by ticker, a ticker a page shows before each
   other one (`ChainSweep.candles`, which reads the pages' tickers before each ticker's history, so
   one selected while the round is asked has its own next) → the bus
