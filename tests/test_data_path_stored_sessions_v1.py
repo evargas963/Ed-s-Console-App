@@ -1,12 +1,14 @@
-"""A restart prices the stored chains on Schwab's stored /markets answers.
+"""A restart prices the stored chains on Schwab's stored /markets answers, and holds its bars.
 
 $SPX's AM-settled monthly
 contracts of 2026-10-16 as captured 2026-09-28, and Schwab's answers of 2026-10-07 as the daemon
-stores them, in a fresh console process, which holds no answer when it starts.
+stores them, in a fresh console process, which holds no answer when it starts. SPY's
+CHART_EQUITY bars as the Recorder kept them, archived and live, read at start.
 """
 
 from __future__ import annotations
 
+import gzip
 import json
 import os
 import sqlite3
@@ -18,9 +20,12 @@ from pathlib import Path
 
 import pytest
 
+import app.options.order_flow.streaming as ofs
+import server
 from calc.math_levels import compute_charm_by_strike, pick_charm_wall_strikes
 from option_contract import read_chain
-from stream_spine import STREAM_SCHEMA_SQL
+from state import bar_store
+from stream_spine import STREAM_SCHEMA_SQL, archive_block
 from tests.test_console_startup_waits_v1 import program_env, run_until
 from time_et import ET, INDEX_OPTIONS, sessions, valuation_instant
 
@@ -147,3 +152,87 @@ def test_the_console_holds_the_answers_before_its_loops_and_its_feed(tmp_path, s
     assert at < text.index(waited) and at < text.index(fed)
     assert text.count("Recorded market answers held:") == 1, "the answers are loaded once"
     assert "no capture daemon runs in this program" not in text, "the console found its daemon"
+
+
+#: SPY's CHART_EQUITY rows as the Recorder kept them: 2026-11-10 from the archive, 2026-11-24 from
+#: the live table (the fixture names its source), each (ts_recv, symbol, native_json, schwab_ts)
+RECORDED = json.loads(gzip.decompress((FX / "real_spy_recorded_bars_2026_11.json.gz").read_bytes()))
+#: STAND-IN: the ticker SPY's recorded rows are stored under, so no other test's SPY is touched
+BARS_TK = "ZZSTORED"
+
+
+def test_a_start_reads_every_recorded_bar_from_the_archive_and_the_live_table(tmp_path):
+    """The bars the record holds, archived and live, are held at start as Schwab sent them.
+
+    SPY's recorded rows of two days, stored as the Recorder stores them: one day in an archive
+    block (stream_spine.archive_block, the table's columns without rowid, as _archive_part keeps
+    them), the other in the live table. A start reads them (server._load_stored_bars) and the
+    bar writer keeps each as it keeps a streamed bar: every recorded minute is held, in time
+    order, each with Schwab's prices and volume (worked out here from the rows), a minute sent
+    twice held once, its newest. An archive block older than STORED_BARS_SEC before the
+    archive's newest is not read.
+    """
+    archived = [(ts, BARS_TK, n, schwab_ts) for ts, _s, n, schwab_ts in RECORDED["archived"]]
+    live = [(ts, BARS_TK, n, schwab_ts) for ts, _s, n, schwab_ts in RECORDED["live"]]
+    # INDUCED: the archived day again, 93 days earlier, past what a start reads (STORED_BARS_SEC)
+    back = 93 * 86_400.0
+    older = [
+        (
+            ts - back,
+            BARS_TK,
+            json.dumps(
+                {
+                    **(n := json.loads(native)),
+                    "CHART_TIME_MILLIS": n["CHART_TIME_MILLIS"] - back * 1000,
+                }
+            ),
+            schwab_ts,
+        )
+        for ts, _s, native, schwab_ts in archived
+    ]
+    path = tmp_path / "ed.db"
+    with closing(sqlite3.connect(path)) as conn, conn:
+        conn.executescript(STREAM_SCHEMA_SQL)
+        for block in (older, archived):
+            conn.execute(
+                "INSERT INTO stream_archive(source, first_ts, last_ts, rows, columns, body) "
+                "VALUES (?,?,?,?,?,?)",
+                (
+                    "stream_bars_raw",
+                    block[0][0],
+                    block[-1][0],
+                    len(block),
+                    json.dumps(["ts_recv", "symbol", "native_json", "schwab_ts"]),
+                    archive_block(block),
+                ),
+            )
+        conn.executemany(
+            "INSERT INTO stream_bars_raw(ts_recv,symbol,native_json,schwab_ts) VALUES(?,?,?,?)",
+            live,
+        )
+    conn.close()
+    while not ofs.streamed_bars.empty():
+        ofs.streamed_bars.get_nowait()
+    try:
+        queued = server._load_stored_bars(path)
+        while not ofs.streamed_bars.empty():
+            server._write_streamed_bar(ofs.streamed_bars.get_nowait())  # as the bar writer does
+        held = bar_store.bars_1m(BARS_TK, bar_store.BARS_KEPT)
+    finally:
+        bar_store._bars.pop(BARS_TK, None)
+    want: dict[float, tuple] = {}
+    for _ts, _s, native, _schwab_ts in [*archived, *live]:
+        n = json.loads(native)
+        want[n["CHART_TIME_MILLIS"] / 1000.0] = (
+            n["OPEN_PRICE"],
+            n["HIGH_PRICE"],
+            n["LOW_PRICE"],
+            n["CLOSE_PRICE"],
+            n["VOLUME"],
+        )
+    assert queued == len(archived) + len(live)
+    assert {b.ts: (b.open, b.high, b.low, b.close, b.volume) for b in held} == want
+    assert [b.ts for b in held] == sorted(want), "every recorded minute, in time order"
+    days = {datetime.fromtimestamp(b.ts, ET).date().isoformat() for b in held}
+    sent = {datetime.fromtimestamp(t, ET).date().isoformat() for t in want}
+    assert {"2026-11-10", "2026-11-24"} <= days == sent, "the archived day and the live one"

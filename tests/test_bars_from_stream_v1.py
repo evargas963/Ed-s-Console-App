@@ -13,13 +13,8 @@ missing, not a number, or a reported 0.
 
 from __future__ import annotations
 
-import gzip
-import json
-import sqlite3
 import threading
-from contextlib import closing
 from datetime import datetime
-from pathlib import Path
 
 import pytest
 
@@ -29,7 +24,6 @@ import time_et
 from app.market_data.schwab.streaming.live_push import is_forwarded
 from push import bars as push_bars
 from state import bar_store
-from stream_spine import STREAM_SCHEMA_SQL, archive_block
 from tests.feed_live_helper import daemon_bars, hold_schwab_daily, newest_bars, price_history
 from time_et import ET, ct_label
 
@@ -238,85 +232,3 @@ def test_a_daily_series_an_earlier_test_held_is_not_held_for_the_next():
     (6.79 against none) in mutmut's runs, which put the tests in another order.
     """
     assert bar_store.series("SPY", "1d") == []
-
-
-#: SPY's CHART_EQUITY rows as the Recorder kept them: 2026-11-10 from the archive, 2026-11-24 from
-#: the live table (the fixture names its source), each (ts_recv, symbol, native_json, schwab_ts)
-_RECORDED = json.loads(
-    gzip.decompress(
-        (Path(__file__).parent / "fixtures" / "real_spy_recorded_bars_2026_11.json.gz").read_bytes()
-    )
-)
-
-
-def test_a_start_reads_every_recorded_bar_from_the_archive_and_the_live_table(tmp_path):
-    """The bars the record holds, archived and live, are held at start as Schwab sent them.
-
-    SPY's recorded rows of two days (STAND-IN: under TK, so no other test's SPY is touched),
-    stored as the Recorder stores them: one day in an archive block (stream_spine.archive_block,
-    the table's columns without rowid, as _archive_part keeps them), the other in the live table.
-    A start reads them (server._load_stored_bars) and the bar writer keeps each as it keeps a
-    streamed bar: every recorded minute is held, in time order, each with Schwab's prices and
-    volume (worked out here from the rows), a minute sent twice held once, its newest. An archive
-    block older than STORED_BARS_SEC before the archive's newest is not read.
-    """
-    archived = [(ts, TK, native, schwab_ts) for ts, _s, native, schwab_ts in _RECORDED["archived"]]
-    live = [(ts, TK, native, schwab_ts) for ts, _s, native, schwab_ts in _RECORDED["live"]]
-    # INDUCED: the archived day again, 93 days earlier, past what a start reads (STORED_BARS_SEC)
-    back = 93 * 86_400.0
-    older = [
-        (
-            ts - back,
-            TK,
-            json.dumps(
-                {
-                    **(n := json.loads(native)),
-                    "CHART_TIME_MILLIS": n["CHART_TIME_MILLIS"] - back * 1000,
-                }
-            ),
-            schwab_ts,
-        )
-        for ts, _s, native, schwab_ts in archived
-    ]
-    path = tmp_path / "ed.db"
-    with closing(sqlite3.connect(path)) as conn, conn:
-        conn.executescript(STREAM_SCHEMA_SQL)
-        for block in (older, archived):
-            conn.execute(
-                "INSERT INTO stream_archive(source, first_ts, last_ts, rows, columns, body) "
-                "VALUES (?,?,?,?,?,?)",
-                (
-                    "stream_bars_raw",
-                    block[0][0],
-                    block[-1][0],
-                    len(block),
-                    json.dumps(["ts_recv", "symbol", "native_json", "schwab_ts"]),
-                    archive_block(block),
-                ),
-            )
-        conn.executemany(
-            "INSERT INTO stream_bars_raw(ts_recv,symbol,native_json,schwab_ts) VALUES(?,?,?,?)",
-            live,
-        )
-    while not ofs.streamed_bars.empty():
-        ofs.streamed_bars.get_nowait()
-    queued = server._load_stored_bars(path)
-    while not ofs.streamed_bars.empty():
-        server._write_streamed_bar(ofs.streamed_bars.get_nowait())  # as the bar writer does
-    want: dict[float, tuple] = {}
-    for _ts, _s, native, _schwab_ts in [*archived, *live]:
-        n = json.loads(native)
-        want[n["CHART_TIME_MILLIS"] / 1000.0] = (
-            n["OPEN_PRICE"],
-            n["HIGH_PRICE"],
-            n["LOW_PRICE"],
-            n["CLOSE_PRICE"],
-            n["VOLUME"],
-        )
-    held = bar_store.bars_1m(TK, bar_store.BARS_KEPT)
-    assert queued == len(archived) + len(live)
-    assert {b.ts: (b.open, b.high, b.low, b.close, b.volume) for b in held} == want
-    assert [b.ts for b in held] == sorted(want), "every recorded minute, in time order"
-    days = {datetime.fromtimestamp(b.ts, ET).date().isoformat() for b in held}
-    sent = {datetime.fromtimestamp(t, ET).date().isoformat() for t in want}
-    assert {"2026-11-10", "2026-11-24"} <= days == sent, "the archived day and the live one"
