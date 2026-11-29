@@ -44,7 +44,8 @@ commit listed NOT_PROVEN -->
 ## Proof
 
 <!-- commands + exit codes + output, each with its tier (unit, integration, browser, deployed
-app, live market); a check shown failing on the old code -->
+app, live market); a check shown failing on the old code; for what no test checks, how to check
+it by hand: what to run, what to look at, what correct looks like (AGENTS.md, Testability) -->
 
 ## Screen check
 

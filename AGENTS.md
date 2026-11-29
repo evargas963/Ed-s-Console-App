@@ -169,6 +169,57 @@ approves past it. No step waits on the operator's click, and none is built: enfo
 that fail outright. `gh` is allowed by a list and `gh api` only reads, in the forms
 `tests/test_operator_law_guard_action_bans_v1.py` checks (`tools/operator_law_guard.py`).
 
+## The seven qualities
+
+The repository's quality standard (operator 2026-11-29): each change has all seven. Each says when a
+change passes it and what holds it.
+
+1. **Maintainability.** A competent programmer new to the repository can read any file, see what it
+   does and why, and change it without breaking something elsewhere: small functions with one job,
+   names that say what things are, no hidden side effect, no clever trick. Passes when a change to
+   one feature touches only that feature's files and its builder can say it back in plain words.
+   Held by rules 1, 12 and 13: ruff and `ruff format` at commit and in `hardening`, pyright strict
+   in `hardening` (in force); a function's size and complexity (ruff `C901`, `PLR0911` to `PLR0915`)
+   are the census's reported counts, never a gate, and no number is set for them (Fix what you
+   find); that a change stays in its feature — the builder's audit (rule 14), no machine check.
+2. **Correctness.** The code does what it claims and every value it serves is true: never made up,
+   interpolated or put in another's place; a reported 0 is 0 and a missing value is "-"; what cannot
+   be computed or reached says so where it shows. Passes when every number on screen traces to its
+   source and every failure shows. Held by the first rule, the order of every decision (3 to 5) and
+   rules 2, 3, 5 and 15: each value's source and producer in `docs/DATA_FLOW.md` and
+   `docs/derived_register.md`; `tools/check_one_reader.py` in `hardening`,
+   `tools/check_end_to_end.py` and `tools/check_integrity.py` in `locks`, and the tests each rule
+   names (in force); that a fix's test failed before it — the builder's audit (rule 14), no machine
+   check, ENF-12.
+3. **Simplicity.** The smallest thing that solves the stated problem: no feature before it is asked
+   for, no framework for a problem not yet here, no abstraction before the same pattern has appeared
+   three times (the rule of three, Fowler's "Refactoring"), boring and obvious code over clever
+   code. Passes when the change is the smallest diff that does the job and removing any part of it
+   would break the feature. Held by the order of every decision (2) and rule 1: no patch shape and
+   no finding that rises, `tools/check_end_to_end.py` and `tools/check_locks.py` in `locks` (in
+   force); the rest, judged by rule 1 and never by a number — the builder's audit (rule 14) and
+   `/simplify` on every change, no machine check, ENF-12.
+4. **Testability.** Every change can be verified: one that can be tested carries its test, one that
+   cannot says how to check it by hand (what to run, what to look at, what correct looks like), and
+   none is called working before its check has run. Passes when a reviewer can verify the change in
+   minutes from its pull request alone. Held by rules 9, 14 and 15 and Before saying done: the
+   required jobs green on the final commit, coverage.py's per-test record in `pytest-full`, mutation
+   testing (`.github/workflows/mutation.yml`) as SIZE runs it, and the pull request's `## Proof`
+   section, which `locks` refuses empty (`.github/workflows/locks.yml`) (in force); that the proof
+   verifies the change — the builder's audit (rule 14), no machine check.
+5. **Consistency.** The repository as it is: its patterns, names, layout and error handling; what it
+   does one way in ten places it does that way in the eleventh, and a pattern thought wrong is
+   proposed for change everywhere, never left different in one spot. Passes when the change reads as
+   if the rest of the repository's author wrote it. Held by The shape and rules 12, 13 and 17: ruff
+   and `ruff format --check .` at commit and in `hardening`; each part in its place (Feed in
+   `feed/`, State in `state/`, the Calculators in `calc/`, Push's panels in `push/`, the Recorder in
+   `stream_spine.py`; `docs/ARCHITECTURE.md`) and its imports held by import-linter
+   (`locks.imports.toml`, locks); each census row names the rule it counts
+   (`tools/census/census.py`) (in force); the rest — the builder's audit (rule 14), no machine
+   check.
+6. **Security.** Rule 18.
+7. **Reliability.** Rule 19.
+
 ## Rules and what enforces them
 
 Each rule names what enforces it and where it runs. "(in force)" means it runs today: at commit
@@ -396,6 +447,38 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
     one list, `calc.terrain_engine.OPTION_LEVELS`. Enforced by: `tests/test_industry_names_v1.py`
     (no screen says a name that was replaced), `tests/test_level_names_one_list_v1.py` (in force); a
     new name's source — the builder's audit (rule 14)
+18. **Security** (serves 11). The account and the machine are protected. A secret (Schwab's token,
+    the app's key and secret) is read from the token file and the environment alone, is written in
+    no code, log line, error message or served value, and goes to Schwab alone, through Feed (rule
+    10). The program listens on 127.0.0.1 alone and serves its pages, its `/api` answers, the files
+    under `static/` and its one socket: nothing it serves runs a command or reads a file it was not
+    asked for. A package comes from PyPI or npm at the version a requirement file or
+    `package-lock.json` pins. Passes when a stranger reading the repository finds no secret and the
+    running program shows nothing beyond its own screen. Enforced by: gitleaks at commit and in
+    `hardening`; `tests/test_data_path_rules_v1.py` (Schwab's errors logged without its tokens),
+    `tests/test_data_path_startup_v1.py` (127.0.0.1 alone) and
+    `tests/test_static_asset_revalidation_v1.py` (no path out of `static/`); pip-audit over the pins
+    in `hardening` (in force); npm audit over the lockfile, the census (an issue each); a secret in
+    a log line other than Schwab's errors, and a request that runs a command — the builder's audit
+    (rule 14), no machine check; hashes on the pins — the operator's decision, open.
+19. **Reliability** (serves 5, 6, 7). The program stays up through the trading day and keeps
+    capturing. A stream connection that ends is made again on its own after the waits
+    `feed.connection.RECONNECT_BACKOFF_SEC` lists, in turn (1, 2, 5, 10, 30, then 60 s each), the
+    first again after a connection that lasted `STEADY_CONNECTION_SEC`, and asks Schwab for
+    everything again; a request Schwab refuses or fails is sent again as rule 3 says (a 429 at once,
+    then after 1 and 2 s, `feed.chain_sweep.REFUSED_WAITS_SEC`; after a server error, 1 s doubled up
+    to 30 s, each wait from half of it to all of it at random; a GET with no answer once more).
+    While Schwab is not connected the header says NOT CONNECTED, since when and why, and the
+    daemon's log names each gap: the connection's end with its reason, then the next connection.
+    What Schwab sent is written whole (rule 6). A deploy is confirmed by the running commit equal to
+    `origin/main` and Schwab AVAILABLE (the `deploy` skill). Passes when, after a Schwab outage or a
+    restart, the program runs and captures again with nothing missing and the gap named. Enforced
+    by: `tests/test_stream_unreadable_frame_v1.py` (a dropped connection made again on its waits,
+    asked again and streaming, the gap said and logged),
+    `tests/test_data_path_rest_one_connection_v1.py` (a 429 sent again on its waits),
+    `tests/test_data_path_rules_v1.py` (a server error's waits, a GET with no answer sent once more)
+    and `tests/test_data_path_startup_v1.py` (why Schwab is not connected, on `/api/health`) (in
+    force); the option stream empty after a start in regular hours — RESTART-GAP.
 
 ## Fix what you find
 

@@ -127,6 +127,7 @@ class LocalStreamer:
         beat: float = HEARTBEAT_SEC,
         keeps_what_fits: bool = True,
     ):
+        """Start serving on a port of the system's pick, on a thread of its own."""
         self.limits = dict(limits)
         self.lag = lag
         self.beat = beat
@@ -134,6 +135,9 @@ class LocalStreamer:
         #: induced condition: a LOGOUT gets no answer and the socket stays open, as on a
         #: connection that has gone silent
         self.silent_on_logout = False
+        #: induced condition: this many connections, in turn, are closed once logged in, as a
+        #: dropped connection is
+        self.drops = 0
         #: per service, a data entry Schwab sent, streamed once a SUBS on that service is accepted
         self.data = dict(data)
         self.requests: list = []
@@ -182,7 +186,7 @@ class LocalStreamer:
             await asyncio.gather(*tasks, return_exceptions=True)
 
     def _take(self, req: dict, out: _Outbox) -> bool:
-        """Answer one request; False once it is the LOGOUT, after which the socket closes."""
+        """Answer one request; False once the socket closes after it: the LOGOUT, or a drop."""
         self.requests.append(req)
         frames = self.answer(req)
         for frame in frames:
@@ -190,6 +194,10 @@ class LocalStreamer:
             out.send(frame)
         if req["command"] == "LOGIN":
             out.lag = self.lag
+            if self.drops:
+                self.drops -= 1
+                out.send(None)
+                return False
         if req["command"] == "LOGOUT":
             out.send(None)
             return False
@@ -203,6 +211,7 @@ class LocalStreamer:
         return True
 
     def answer(self, req: dict) -> list[dict]:
+        """Return the frames Schwab answers `req` with, holding or releasing its keys."""
         service, command = req["service"], req["command"]
 
         def response(code: int, msg: str) -> dict:

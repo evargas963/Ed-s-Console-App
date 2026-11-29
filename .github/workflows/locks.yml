@@ -61,16 +61,19 @@ jobs:
           python ../judge/tools/check_integrity.py --base "$base"
           cd ..
           lint-imports --config judge/locks.imports.toml --no-cache
-      - name: the pull request lists how it can fail and gives measured before and after counts
+      - name: the pull request lists how it can fail, how to check it, and measured counts
         env:
           BODY: ${{ github.event.pull_request.body }}
         run: |
+          # a section's lines, the template's comments taken out whole (a comment may span lines)
           section() {
-            printf '%s\n' "$BODY" | tr -d '\r' \
+            printf '%s\n' "$BODY" | tr -d '\r' | perl -0777 -pe 's/<!--.*?-->//gs' \
               | awk -v h="## $1" '$0 == h { on = 1; next } /^## / { on = 0 } on' \
-              | grep -v -e '^[[:space:]]*$' -e '^[[:space:]]*<!--'
+              | grep -v '^[[:space:]]*$'
           }
           section 'Failure modes' | grep -q . \
             || { echo "::error::no '## Failure modes' section with content"; exit 1; }
+          section 'Proof' | grep -q . \
+            || { echo "::error::no '## Proof' section with content"; exit 1; }
           section 'Census before and after' | grep -Eq '[0-9][0-9,]* -> [0-9]' \
             || { echo "::error::'## Census before and after' has no count (N -> M)"; exit 1; }

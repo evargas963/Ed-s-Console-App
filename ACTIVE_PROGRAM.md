@@ -80,6 +80,12 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   4.4 s behind on 2026-11-18, before #1194 showed each streamed value as it arrives). Then the $SPX
   levels computation. The requests a minute and every answer that is not 200 are the census's (M,
   each machine run's newest ended session).
+- RESTART-GAP (NEXT): after a start in regular hours the option stream stays empty until each
+  ticker's chain is read again: the contracts asked for (`capture.Daemon.option_order`) start empty
+  and are picked only as a chain arrives (`pick_options`). Seven starts on 2026-11-20 left gaps of
+  3.5 to 8 minutes in the recorded option stream, and Schwab sends no time and sales to ask for
+  again (AGENTS.md rule 19). Next: measure it at the next start in regular hours, then fix it at its
+  source.
 
 ## Queued
 
