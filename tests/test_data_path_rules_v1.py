@@ -1621,6 +1621,30 @@ def test_after_a_server_error_an_endpoint_waits_and_its_first_good_answer_ends_t
     ) in told
 
 
+def test_a_request_asked_once_its_endpoints_wait_has_passed_is_sent_at_once(tmp_path):
+    """The wait after a server error counts from Schwab's answer, so it can be over already.
+
+    After one server error the wait is at most 1 s; a request asked once that has passed finds
+    nothing left to wait and goes at once (its gap after the ask well under any wait). INDUCED:
+    the stand-in answers /quotes 500 with Schwab's body of 2026-11-23, then 200; the extra 0.1 s
+    covers a clock tick (Windows can end a timed wait a tick early).
+    """
+    schwab = LocalSchwab()
+    try:
+        client = schwab.client(tmp_path)
+        symbols = sorted(SPY_QUOTES)[:5]
+        schwab.quotes_status, schwab.quotes_error = 500, SERVER_ERROR_BODY
+        assert client.get_quotes(symbols).status_code == 500
+        threading.Event().wait(sc.SERVER_ERROR_FIRST_WAIT_SEC + 0.1)
+        schwab.quotes_status = 200
+        asked = time_et.elapsed()
+        assert client.get_quotes(symbols).status_code == 200
+    finally:
+        schwab.close()
+    quotes = [r for r in _gets(schwab) if r[0].endswith("/quotes")]
+    assert quotes[1][2] - asked < sc.SERVER_ERROR_FIRST_WAIT_SEC / 2, "held after its wait"
+
+
 def test_the_daemons_stop_ends_a_wait_after_a_server_error(tmp_path):
     """The stop never waits on Schwab's server errors (launch.py waits STOP_WAIT_SEC).
 

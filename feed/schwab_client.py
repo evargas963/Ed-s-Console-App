@@ -10,12 +10,11 @@ import logging
 import os
 import random
 import re
-import socket
 import tempfile
 import threading
 import time
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from http import HTTPStatus
 from pathlib import Path
@@ -48,12 +47,16 @@ type Json = dict[str, Json] | list[Json] | str | int | float | bool | None
 class SchwabClientState:
     ok: bool
     message: str
-    client: Client | None
+    client: "FeedClient | None"
 
 
 @dataclass
 class TokenInspectionResult:
-    """Structured result from inspect_token_file (no secret values)."""
+    """Structured result from inspect_token_file; its repr shows no secret value.
+
+    `sign_in`: the token and its creation time as the file holds them, when they are a sign-in
+    a client can use (sign_in_problem is None), the one read of the file; else None.
+    """
 
     file_exists: bool = False
     json_valid: bool = False
@@ -64,6 +67,7 @@ class TokenInspectionResult:
     has_expires_at: bool = False
     scope_value: Json = None  # the token's scope as sent; None when not sent
     message: str = ""
+    sign_in: tuple[dict[str, Json], int] | None = field(default=None, repr=False)
 
 
 def _resolve_token_path(token_path: str) -> str:
@@ -117,18 +121,11 @@ def write_token_file_atomically(token_path: str, payload: dict[str, Any]) -> Non
     path = Path(_resolve_token_path(token_path))
     path.parent.mkdir(parents=True, exist_ok=True)
     with token_file_lock(str(path)):
-        for attempt in range(1, TOKEN_REPLACE_ATTEMPTS + 1):
-            fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f"{path.name}.", suffix=".tmp")
+        for attempt in range(1, TOKEN_REPLACE_ATTEMPTS):
             try:
-                with os.fdopen(fd, "w", encoding="utf-8", newline=chr(10)) as fh:
-                    json.dump(payload, fh, indent=2, default=str)
-                    fh.flush()
-                    os.fsync(fh.fileno())
-                os.replace(tmp, path)
+                _replace_whole(path, payload)
+                return
             except PermissionError as e:
-                Path(tmp).unlink(missing_ok=True)
-                if attempt == TOKEN_REPLACE_ATTEMPTS:
-                    raise
                 log.warning(
                     "token replace blocked by another reader (attempt %s/%s): %s",
                     attempt,
@@ -136,8 +133,24 @@ def write_token_file_atomically(token_path: str, payload: dict[str, Any]) -> Non
                     e,
                 )
                 time.sleep(0.05 * attempt)
-            else:
-                return
+        _replace_whole(path, payload)  # the last attempt: a refusal is raised
+
+
+def _replace_whole(path: Path, payload: dict[str, Any]) -> None:
+    """Write `payload` to a temp file beside `path`, synced, then put it in its place.
+
+    The temp file is removed when any step fails, and the failure raised.
+    """
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f"{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline=chr(10)) as fh:
+            json.dump(payload, fh, indent=2, default=str)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
 
 
 def _token_update_func(resolved: str) -> Callable[..., None]:
@@ -456,28 +469,45 @@ class OneRefreshSession(OAuth2Client):
         if seen is not None and seen == self._seen:
             return
         self._seen = seen
-        problem = sign_in_problem(inspect_token_file(self._token_file), self._token_file)
-        if problem is None:
-            try:
-                saved = _token_read_func(self._token_file)()
-                token: dict[str, Any] = dict(saved["token"])
-                created: int = saved["creation_timestamp"]
-            except (OSError, ValueError, KeyError, TypeError) as e:
-                problem = repr(e)
-            else:
-                self._unread = None
-                if created != self._metadata.creation_timestamp:
-                    self._metadata.token, self._metadata.creation_timestamp = token, created
-                    self.token = token
-                    if self._refused is not None:
-                        log.info("a new Schwab sign-in was saved: taken")
-                    self._refused = None
-                return
+        inspected = inspect_token_file(self._token_file)
+        if inspected.sign_in is not None:
+            held, created = inspected.sign_in
+            self._unread = None
+            if created != self._metadata.creation_timestamp:
+                token: dict[str, Any] = dict(held)
+                self._metadata.token, self._metadata.creation_timestamp = token, created
+                self.token = token
+                if self._refused is not None:
+                    log.info("a new Schwab sign-in was saved: taken")
+                self._refused = None
+            return
+        problem = sign_in_problem(inspected, self._token_file)
         if problem != self._unread:
             log.warning(
                 "the token file %s holds no sign-in to take (%s)", self._token_file, problem
             )
         self._unread = problem
+
+
+class FeedClient(Client):
+    """schwab-py's client as Feed builds it (client_from_token_file_atomic), on Feed's session.
+
+    `feed_session` is that session as its own type (OneRefreshSession), which schwab-py's
+    `session` does not say.
+    """
+
+    def __init__(
+        self,
+        api_key: str,
+        session: OneRefreshSession,
+        *,
+        token_metadata: auth.TokenMetadata,
+        enforce_enums: bool,
+    ) -> None:
+        super().__init__(
+            api_key, session, token_metadata=token_metadata, enforce_enums=enforce_enums
+        )
+        self.feed_session = session
 
 
 def client_from_token_file_atomic(
@@ -486,7 +516,7 @@ def client_from_token_file_atomic(
     app_secret: str,
     *,
     enforce_enums: bool = False,
-):
+) -> FeedClient:
     """Build schwab-py's client from the token file.
 
     It is built as auth.client_from_access_functions builds it, with four differences: every
@@ -513,17 +543,16 @@ def client_from_token_file_atomic(
         limits=CONNECTIONS,
         event_hooks={"request": [request_sent], "response": [log_request]},
     )
-    return Client(api_key, session, token_metadata=metadata, enforce_enums=enforce_enums)
+    return FeedClient(api_key, session, token_metadata=metadata, enforce_enums=enforce_enums)
 
 
-def end_waits(client: Client) -> None:
+def end_waits(client: FeedClient) -> None:
     """End every wait for a server error on `client`'s session (OneRefreshSession.end_waits).
 
     The program's stop calls it, so the stop never waits on Schwab's server errors (launch.py
     waits STOP_WAIT_SEC).
     """
-    if isinstance(client.session, OneRefreshSession):
-        client.session.end_waits()
+    client.feed_session.end_waits()
 
 
 def inspect_token_file(token_path: str) -> TokenInspectionResult:
@@ -550,7 +579,8 @@ def inspect_token_file(token_path: str) -> TokenInspectionResult:
         out.message = "Token file root must be a JSON object"
         return out
 
-    out.has_creation_timestamp = "creation_timestamp" in data
+    created = data.get("creation_timestamp")  # schwab-py's, whole seconds
+    out.has_creation_timestamp = isinstance(created, int)
     tok = data.get("token")  # the schwab-py token file
     if isinstance(tok, dict):
         out.has_token_object = True
@@ -564,7 +594,7 @@ def inspect_token_file(token_path: str) -> TokenInspectionResult:
     issues = [
         issue
         for present, issue in (
-            (out.has_creation_timestamp, "missing creation_timestamp"),
+            (out.has_creation_timestamp, "missing or invalid creation_timestamp"),
             (out.has_token_object, "missing or invalid token object"),
             (out.has_access_token, "missing or empty access_token"),
             (out.has_refresh_token, "missing or empty refresh_token (not refreshable)"),
@@ -577,6 +607,8 @@ def inspect_token_file(token_path: str) -> TokenInspectionResult:
         if issues
         else "Token file structure OK; refreshable."
     )
+    if not issues and isinstance(tok, dict) and isinstance(created, int):
+        out.sign_in = (tok, created)
     return out
 
 
@@ -646,64 +678,33 @@ def build_client_from_token(
         raise ConnectionError(e) from e
 
 
-def _wait_for_callback_port(host: str, port: int, timeout: float = 5.0) -> bool:
-    """Poll until the callback port is accepting connections. Returns True if ready."""
-    deadline = time_et.elapsed() + timeout
-    while time_et.elapsed() < deadline:
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.settimeout(0.5)
-            if s.connect_ex((host, port)) == 0:  # 0: connected; else the error's number
-                return True
-        time.sleep(0.1)
-    return False
-
-
 def run_login_flow(
     api_key: str, app_secret: str, callback_url: str, token_path: str
 ) -> tuple[bool, str]:
+    """Run the browser sign-in (blocking); save the token file at token_path whole.
+
+    schwab-py starts its callback server, waits until it answers, opens the browser at Schwab's
+    sign-in, and exchanges the code the browser returns for the token (auth.client_from_login_flow).
     """
-    Run the browser-assisted login flow (blocking).
-
-    Creates token file at token_path on success. Waits for callback port to be ready before
-    proceeding; verifies token exists after flow.
-    """
-    exc_holder: list[BaseException] = []
-
-    def _run():
-        try:
-            auth.client_from_login_flow(
-                api_key=api_key,
-                app_secret=app_secret,
-                callback_url=callback_url,
-                token_path=token_path,
-                token_write_func=_token_update_func(_resolve_token_path(token_path)),  # atomic
-                enforce_enums=False,
-                interactive=False,
-                callback_timeout=OAUTH_CALLBACK_TIMEOUT_SEC,
-            )
-        except BaseException as e:
-            log.warning("OAuth login flow failed", exc_info=True)
-            exc_holder.append(e)
-
     # the callback URL as configured (e.g. https://127.0.0.1:8182): one that names no host or no
-    # port is refused, never a host or port filled in
+    # port is refused, never a host or port filled in (schwab-py would take port 443)
     parsed = urlparse(callback_url)
-    host, port = parsed.hostname, parsed.port
-    if host is None or port is None:
+    if parsed.hostname is None or parsed.port is None:
         return False, f"the callback URL names no host or no port: {callback_url!r}"
-    t = threading.Thread(target=_run, daemon=False)
-    t.start()
-
-    if not _wait_for_callback_port(host, port, timeout=5.0):
-        return False, (
-            f"Callback server on {host}:{port} did not become ready within 5 seconds. "
-            "The browser may have opened before the local listener was ready."
+    try:
+        auth.client_from_login_flow(
+            api_key=api_key,
+            app_secret=app_secret,
+            callback_url=callback_url,
+            token_path=token_path,
+            token_write_func=_token_update_func(_resolve_token_path(token_path)),  # atomic
+            enforce_enums=False,
+            interactive=False,
+            callback_timeout=OAUTH_CALLBACK_TIMEOUT_SEC,
         )
-
-    t.join()
-
-    if exc_holder:
-        return False, f"OAuth flow failed: {exc_holder[0]}"
+    except Exception as e:
+        log.warning("OAuth login flow failed", exc_info=True)
+        return False, f"OAuth flow failed: {e}"
     return True, f"Token created: {token_path}"  # the writer wrote it whole, or raised
 
 

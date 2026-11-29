@@ -27,18 +27,27 @@ STAND-INS: the expiration chains; an answer other than 200 (its body); the refre
 (REFRESHED); the body of Schwab's refusal of the sign-in (REFUSED); the user preferences
 (`stream_url`: where schwab-py's StreamClient finds the streamer, tests/schwab_stream_standin.py);
 a /markets date outside the capture, answered with Schwab's captured 400 for that side (2026-09-29:
-more than 7 days back; 2027-10-08: more than a year ahead).
+more than 7 days back; 2027-10-08: more than a year ahead); Schwab's host's certificate and the
+authority that signs it (`tunnel_env`).
 """
 
 from __future__ import annotations
 
 import json
 import socket
+import ssl
 import struct
 import threading
+from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
+
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
+from schwab import auth
 
 import time_et
 from feed import schwab_client as sc
@@ -128,6 +137,67 @@ INVALID_TOKEN = (
 )
 
 
+#: Schwab's host, as schwab-py names it for the sign-in (auth.TOKEN_ENDPOINT)
+SCHWAB_HOST = urlparse(auth.TOKEN_ENDPOINT).hostname
+#: the key usage of each certificate tunnel_env makes: the authority signs, the host's key signs
+#: its side of the TLS handshake (an EC key)
+_SIGNS = {
+    "content_commitment": False,
+    "key_encipherment": False,
+    "data_encipherment": False,
+    "key_agreement": False,
+    "encipher_only": False,
+    "decipher_only": False,
+}
+
+
+#: the name of the certificate authority tunnel_env makes, which signs the stand-in's certificate
+_AUTHORITY = "Ed Console test authority"
+
+
+def _certified(
+    subject: str,
+    key: ec.EllipticCurvePrivateKey,
+    issuer: str,
+    signer: ec.EllipticCurvePrivateKey,
+    authority: bool,
+) -> x509.Certificate:
+    """Return a certificate for `subject`'s key, signed by `signer`, a day either side of now.
+
+    With what Python's strict check (ssl.VERIFY_X509_STRICT, on by default in Python 3.13) asks
+    of each: basic constraints and key usage, each key's identifier, and the authority's on the
+    host's; the host's names its host (subject alternative name) and serves TLS.
+    """
+    now = datetime.fromtimestamp(time_et.now(), UTC)
+    public = key.public_key()
+    built = (
+        x509.CertificateBuilder()
+        .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, subject)]))
+        .issuer_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, issuer)]))
+        .public_key(public)
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - timedelta(days=1))
+        .not_valid_after(now + timedelta(days=1))
+        .add_extension(x509.BasicConstraints(ca=authority, path_length=None), critical=True)
+        .add_extension(
+            x509.KeyUsage(
+                digital_signature=True, key_cert_sign=authority, crl_sign=authority, **_SIGNS
+            ),
+            critical=True,
+        )
+        .add_extension(x509.SubjectKeyIdentifier.from_public_key(public), critical=False)
+    )
+    if not authority:
+        built = (
+            built.add_extension(x509.SubjectAlternativeName([x509.DNSName(subject)]), False)
+            .add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), False)
+            .add_extension(
+                x509.AuthorityKeyIdentifier.from_issuer_public_key(signer.public_key()), False
+            )
+        )
+    return built.sign(signer, hashes.SHA256())
+
+
 def chain_payload(ticker: str) -> dict:
     """Return the captured chain in Schwab's chain shape."""
     expiry, contracts, spot = CHAINS[ticker]
@@ -165,6 +235,8 @@ class _Handler(BaseHTTPRequestHandler):
             self._edge(url.path, query, started)
             return
         if self.headers.get("Authorization") in {f"Bearer {a}" for a in outer.expired}:
+            if outer.refused_together:
+                outer.hold_refused()
             self._send(
                 url.path,
                 query,
@@ -188,22 +260,37 @@ class _Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         outer = self.server.schwab
         started = time_et.elapsed()
-        self.rfile.read(int(self.headers["Content-Length"]))
+        sent = self.rfile.read(int(self.headers["Content-Length"])).decode()
+        form = {k: v[0] for k, v in parse_qs(sent).items()}  # recorded as the request's query
         if outer.token == "edge":
-            self._edge(TOKEN, {}, started)
+            self._edge(TOKEN, form, started)
             return
         if outer.token == "drops":
-            self._drop(TOKEN, {}, started, "close")
+            self._drop(TOKEN, form, started, "close")
             return
         refused = outer.token == "refuses"
         self._send(
             TOKEN,
-            {},
+            form,
             started,
             400 if refused else 200,
             "application/json",
             json.dumps(REFUSED if refused else REFRESHED).encode(),
         )
+
+    def do_CONNECT(self):
+        """Open the tunnel a client asks its proxy for (RFC 9110 §9.3.6), and answer inside it.
+
+        Inside, the stand-in speaks TLS as Schwab's host (tunnel_env's certificate), so each
+        request the client sends Schwab's host is answered here as any other.
+        """
+        outer = self.server.schwab
+        outer.tunnels.append(self.path)
+        self.send_response(200, "Connection established")
+        self.end_headers()
+        self.connection = outer.tls.wrap_socket(self.connection, server_side=True)
+        self.rfile = self.connection.makefile("rb")
+        self.wfile = self.connection.makefile("wb")
 
     def _drop(self, path: str, query: dict, started: float, how: str):
         # no answer. "close": the connection ends once this returns (the server's
@@ -240,16 +327,19 @@ class _Handler(BaseHTTPRequestHandler):
         headers: tuple = (),
     ):
         # recorded before the answer leaves, so a client holding the answer finds its request
-        self.server.schwab.requests.append(
-            (
-                path,
-                query,
-                started,
-                time_et.elapsed(),
-                self.client_address[1],
-                self.headers.get("Authorization"),
+        outer = self.server.schwab
+        with outer.arrived:
+            outer.requests.append(
+                (
+                    path,
+                    query,
+                    started,
+                    time_et.elapsed(),
+                    self.client_address[1],
+                    self.headers.get("Authorization"),
+                )
             )
-        )
+            outer.arrived.notify_all()
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
@@ -295,12 +385,16 @@ class LocalSchwab:
     endpoint's answer ("refreshes": REFRESHED; "refuses": REFUSED, 400; "edge": EDGE_403;
     "drops": the connection ended with no answer, INDUCED);
     `expired`: access tokens a data request carrying one is answered 401 for, with Schwab's
-    INVALID_TOKEN challenge; `edge`:
+    INVALID_TOKEN challenge; `refused_together`: while set, the first such request is answered
+    once a second has come, and each after it once a request carries the refreshed token
+    (REFRESHED), 5 s at most (hold_refused); `edge`:
     while set, every data request is answered with EDGE_403; `drop_next`: how each of the next
     data requests' connections is ended with no answer, in order: "close" (the server closes it)
     or "reset" (it resets it), INDUCED, as Schwab's end reset two on 2026-11-18 and 2026-11-20.
     Each request is recorded as (path, query, started, answered, the client's port, its
-    Authorization); a dropped one as answered None.
+    Authorization), a token request's form as its query, and a dropped one as answered None;
+    each tunnel a client opened through it as a proxy, by the host and port it asked for
+    (`tunnels`, tunnel_env).
     """
 
     #: every stand-in not yet closed; tests/conftest.py closes them after each test
@@ -310,8 +404,15 @@ class LocalSchwab:
         self.stream_url = stream_url
         self.clients: list = []  # each client handed out, closed with the stand-in
         self.requests: list = []
+        self.arrived = threading.Condition()  # notified as each request is recorded
+        self.tunnels: list[str] = []
+        self.tls: ssl.SSLContext | None = (
+            None  # Schwab's host's side of TLS, once tunnel_env made it
+        )
         self.token = "refreshes"
         self.expired: set[str] = set()
+        self.refused_together = False
+        self._refused_seen = 0
         self.edge = False
         self.drop_next: list[str] = []
         self.quotes_status = 200
@@ -429,6 +530,52 @@ class LocalSchwab:
     def asked(self, path: str) -> list[dict]:
         """Return the query of each request to `path`, in order."""
         return [q for p, q, *_ in self.requests if p == path]
+
+    def hold_refused(self) -> None:
+        """Hold a request refused for its token (`refused_together`).
+
+        The first until a second is refused too, each after it until a request carries the
+        refreshed token: the second is answered once the first has been refreshed and sent again.
+        """
+        carried = f"Bearer {REFRESHED['access_token']}"
+        with self.arrived:
+            self._refused_seen += 1
+            self.arrived.notify_all()
+            if self._refused_seen == 1:
+                self.arrived.wait_for(lambda: self._refused_seen >= 2, 5)
+            else:
+                self.arrived.wait_for(lambda: any(r[5] == carried for r in self.requests), 5)
+
+    def tunnel_env(self, folder: Path) -> dict[str, str]:
+        """Return the settings that send a process's requests for Schwab's host here.
+
+        httpx's own (schwab-py's sign-in builds its own httpx client, naming Schwab's host
+        itself): its proxy, which it asks to tunnel to Schwab's host (HTTPS_PROXY), inside which
+        the stand-in speaks TLS as that host, and the one certificate authority it trusts
+        (SSL_CERT_FILE): one made here, which signs the stand-in's certificate for Schwab's host.
+        A request that reached Schwab's own host would fail its TLS check, so none can. The local
+        addresses are reached directly (NO_PROXY): the sign-in's own callback server.
+        """
+        authority_key, host_key = (ec.generate_private_key(ec.SECP256R1()) for _ in range(2))
+        authority = _certified(_AUTHORITY, authority_key, _AUTHORITY, authority_key, True)
+        host = _certified(SCHWAB_HOST, host_key, _AUTHORITY, authority_key, False)
+        trusted, served = folder / "authority.pem", folder / "schwab_host.pem"
+        trusted.write_bytes(authority.public_bytes(serialization.Encoding.PEM))
+        served.write_bytes(
+            host.public_bytes(serialization.Encoding.PEM)
+            + host_key.private_bytes(
+                serialization.Encoding.PEM,
+                serialization.PrivateFormat.PKCS8,
+                serialization.NoEncryption(),
+            )
+        )
+        self.tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        self.tls.load_cert_chain(served)
+        return {
+            "HTTPS_PROXY": f"http://127.0.0.1:{self.server.server_address[1]}",
+            "SSL_CERT_FILE": str(trusted),
+            "NO_PROXY": "127.0.0.1",
+        }
 
     def client(self, tmp_path, expires_in_sec: float = 3600):
         """Return the daemon's client, its requests delivered here, from token_file's file."""

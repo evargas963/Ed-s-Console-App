@@ -172,7 +172,7 @@
     {
       "verdict": "ok",
       "category": "clock taken",
-      "pattern": "in (read_for|_wait_for|unhealthy_for|_wait_for_callback_port|wait_for_pages|_take_round)\\b",
+      "pattern": "in (read_for|_wait_for|unhealthy_for|wait_for_pages|_take_round)\\b",
       "reason": "a wait loop's own timer (time_et.elapsed)"
     },
     {

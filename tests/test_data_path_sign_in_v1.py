@@ -22,6 +22,7 @@ import subprocess
 import sys
 import threading
 import traceback
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
@@ -162,6 +163,33 @@ def test_a_token_schwab_calls_invalid_is_refreshed_once_whatever_its_expiry_says
         (EXPIRATIONS, "Bearer new-access"),
         (EXPIRATIONS, "Bearer new-access"),
     ]
+
+
+def test_two_requests_refused_together_refresh_the_token_once(tmp_path):
+    """Two requests in flight when Schwab stops taking their token (a round sends four at once).
+
+    Each is answered 401 invalid_token. The first refreshes the token and is sent again; the
+    second, answered after that refresh, is sent again with the new token and never refreshes
+    it again: one refresh. INDUCED: the stand-in answers the second once the first has come back
+    with the new token (refused_together).
+    """
+    schwab = LocalSchwab()
+    schwab.expired = {"a"}
+    schwab.refused_together = True
+    try:
+        client = schwab.client(tmp_path)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            codes = list(
+                pool.map(lambda _: client.get_option_expiration_chain("SPY").status_code, range(2))
+            )
+    finally:
+        schwab.close()
+    assert codes == [200, 200]
+    assert _posts(schwab) == 1
+    assert (
+        sorted(_asked(schwab))
+        == [(EXPIRATIONS, "Bearer a")] * 2 + [(EXPIRATIONS, "Bearer new-access")] * 2
+    )
 
 
 def test_once_schwab_refuses_the_sign_in_no_request_of_any_kind_reaches_schwab(tmp_path):
@@ -730,6 +758,95 @@ def test_a_sign_in_saved_while_another_process_reads_the_old_one_lands_whole(tmp
     assert not saving.is_alive()
     assert json.loads(token.read_text(encoding="utf-8"))["token"]["access_token"] == "new"
     assert list(tmp_path.glob("*.tmp")) == [], "no write's temp file left"
+
+
+def test_a_reader_holding_the_file_through_every_attempt_fails_the_save_whole(tmp_path, caplog):
+    """Another process holds the token file open through all TOKEN_REPLACE_ATTEMPTS attempts.
+
+    On Windows, as production runs, each attempt is refused (a sharing violation): each but the
+    last is logged, the last one's refusal is raised, the file still holds the old sign-in
+    whole and no temp file is left. Where the system lets an open file be replaced, the save
+    lands at once.
+    """
+    windows = sys.platform == "win32"
+    token = tmp_path / "schwab_token.json"
+    _new_sign_in(token, "old")
+    with subprocess.Popen(
+        [sys.executable, "-c", _READER, str(token)],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+    ) as reader:
+        assert reader.stdout.readline().strip() == "held"
+        try:
+            with caplog.at_level(logging.WARNING, logger=sc.log.name):
+                if windows:
+                    with pytest.raises(PermissionError):
+                        _new_sign_in(token, "new")
+                else:
+                    _new_sign_in(token, "new")
+        finally:
+            reader.communicate("\n")
+    blocked = [r for r in caplog.records if r.getMessage().startswith("token replace blocked")]
+    assert len(blocked) == (sc.TOKEN_REPLACE_ATTEMPTS - 1 if windows else 0)
+    held = json.loads(token.read_text(encoding="utf-8"))["token"]["access_token"]
+    assert held == ("old" if windows else "new")
+    assert list(tmp_path.glob("*.tmp")) == [], "no write's temp file left"
+
+
+def test_a_save_that_fails_while_it_is_written_leaves_the_old_sign_in_and_no_temp_file(tmp_path):
+    """A save that fails while its temp file is written (as a full disk fails it) raises.
+
+    The token file still holds the old sign-in whole, and the temp file goes with the failure.
+    INDUCED: a sign-in that cannot be written as JSON (it holds itself).
+    """
+    token = tmp_path / "schwab_token.json"
+    _new_sign_in(token, "old")
+    unwritable: dict = {"creation_timestamp": 1}
+    unwritable["token"] = unwritable
+    with pytest.raises(ValueError, match="Circular reference"):
+        sc.write_token_file_atomically(str(token), unwritable)
+    assert json.loads(token.read_text(encoding="utf-8"))["token"]["access_token"] == "old"
+    assert list(tmp_path.glob("*.tmp")) == [], "the failed write's temp file was left"
+
+
+#: another process locking the token file's bytes, as a backup or a scanner can (msvcrt.locking:
+#: Windows holds every reader to it): "held" once locked, unlocked when the test sends a line
+_LOCKER = """
+import msvcrt, sys
+with open(sys.argv[1], "r+b") as f:
+    msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1 << 20)
+    print("held", flush=True)
+    sys.stdin.readline()
+"""
+
+
+def test_a_token_file_that_cannot_be_read_is_said_so_with_the_systems_reason(tmp_path):
+    """A token file that exists and cannot be read: said so, never missing or not JSON.
+
+    INDUCED: on Windows another process locks the file's bytes (_LOCKER); elsewhere its
+    permissions deny reading it.
+    """
+    token = tmp_path / "schwab_token.json"
+    _new_sign_in(token, "a")
+    if sys.platform == "win32":
+        with subprocess.Popen(
+            [sys.executable, "-c", _LOCKER, str(token)],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            text=True,
+        ) as locker:
+            assert locker.stdout.readline().strip() == "held"
+            got = sc.inspect_token_file(str(token))
+            locker.communicate("\n")
+    else:
+        token.chmod(0)
+        try:
+            got = sc.inspect_token_file(str(token))
+        finally:
+            token.chmod(0o600)
+    assert got.file_exists and not got.json_valid and got.sign_in is None
+    assert got.message.startswith("Cannot read token file: "), got.message
 
 
 def test_a_token_file_that_is_not_utf8_text_is_reported_unreadable(tmp_path):
