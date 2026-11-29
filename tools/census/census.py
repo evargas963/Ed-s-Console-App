@@ -560,37 +560,55 @@ def private_reach(tree):
             and not (isinstance(node.value, ast.Name) and node.value.id in ("self", "cls"))
         )
 
-    def found(node, kind, rows):
-        rows.add(node.lineno)
-        if isinstance(node, ast.Name):
-            imported.add((node.lineno, kind, imports[node.id]))
+    found = {"checked": answers_checked(tree, private), "written": stores_written(tree, private)}
+    imported = {
+        (node.lineno, kind, imports[node.id])
+        for kind, nodes in found.items()
+        for node in nodes
+        if isinstance(node, ast.Name)
+    }
+    return {n.lineno for n in found["checked"]}, {n.lineno for n in found["written"]}, imported
 
-    checked, written, imported = set(), set(), set()
+
+def answers_checked(tree, private):
+    """Return the private calls whose answer a test checks (private_reach), as their nodes.
+
+    A call is checked when it is inside an assert, or is assigned to a name an assert of the same
+    test function reads.
+    """
+    calls = []
     for fn in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef)]:
         asserts = [n for n in ast.walk(fn) if isinstance(n, ast.Assert)]
         asserted = {n.id for a in asserts for n in ast.walk(a) if isinstance(n, ast.Name)}
-        for c in [c for a in asserts for c in ast.walk(a) if isinstance(c, ast.Call)]:
-            if private(c.func):
-                found(c.func, "checked", checked)
-        for node in ast.walk(fn):
-            if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call):
-                bound = {n.id for t in node.targets for n in ast.walk(t) if isinstance(n, ast.Name)}
-                if private(node.value.func) and bound & asserted:
-                    found(node.value.func, "checked", checked)
+        calls += [c.func for a in asserts for c in ast.walk(a) if isinstance(c, ast.Call)]
+        calls += [
+            node.value.func
+            for node in ast.walk(fn)
+            if isinstance(node, ast.Assign)
+            and isinstance(node.value, ast.Call)
+            and {n.id for t in node.targets for n in ast.walk(t) if isinstance(n, ast.Name)}
+            & asserted
+        ]
+    return [c for c in calls if private(c)]
+
+
+def stores_written(tree, private):
+    """Return the private stores a test writes (private_reach), as their nodes.
+
+    A store is written when it, or an item of it, is assigned, or it grows (GROWS).
+    """
+    stores = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign | ast.AugAssign | ast.AnnAssign):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
-            owners = [t.value if isinstance(t, ast.Subscript) else t for t in targets]
-            for o in [o for o in owners if private(o)]:
-                found(o, "written", written)
+            stores += [t.value if isinstance(t, ast.Subscript) else t for t in targets]
         elif (
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Attribute)
             and node.func.attr in GROWS
-            and private(node.func.value)
         ):
-            found(node.func.value, "written", written)
-    return checked, written, imported
+            stores.append(node.func.value)
+    return [s for s in stores if private(s)]
 
 
 # what ruff holds of PEP 8's names (pep8-naming) and of a module's private names reached from
@@ -2656,9 +2674,11 @@ report = json_findings(
 for fr in report:
     for msg in fr["messages"]:
         rule = msg["ruleId"] if msg["ruleId"] else "parse error"
+        # a function over complexity 10 is judged by a person, as in Python (MCCABE_DEFAULT)
+        judged = ": functions over 10, each judged (check)" if rule == "complexity" else ""
         add(
             S,
-            f"JavaScript: ESLint {rule}",
+            f"JavaScript: ESLint {rule}{judged}",
             "13/LINTERS",
             "eslint recommended",
             f"{rel(fr['filePath'])}:{msg['line']}: {msg['message'][:110]}",
@@ -3196,7 +3216,8 @@ out = run(
         "--exit-zero",
     ]
 )
-#: ruff's mccabe max-complexity when none is set (McCabe's own suggested limit)
+#: ruff's mccabe max-complexity when none is set (McCabe's own suggested limit, NIST SP 500-235);
+#: ESLint's complexity over the page's scripts is held to it too (eslint.config.mjs)
 MCCABE_DEFAULT = 10
 scores = collections.defaultdict(list)
 for ln in out.splitlines():
@@ -3211,7 +3232,10 @@ for a, fs in sorted(scores.items()):
         "ruff C901",
         count=sum(s for s, _ in fs),
     )
-    over = f"complexity, McCabe, {a}: functions over {MCCABE_DEFAULT}, ruff's default (reported)"
+    # a function over it is judged by a person, never refused (AGENTS.md, Size is not a rule):
+    # split where it does more than one job, or kept with its reason in decisions.json, whose
+    # pattern names the function and its score, so a verdict ends when the function changes
+    over = f"complexity, McCabe, {a}: functions over {MCCABE_DEFAULT}, each judged (check)"
     add(S, over, "1", "ruff C901")
     for s, it in sorted(fs, reverse=True):
         if s > MCCABE_DEFAULT:
