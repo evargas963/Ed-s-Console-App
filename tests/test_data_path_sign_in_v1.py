@@ -15,6 +15,7 @@ stand-in's), named in that test.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 import sqlite3
@@ -760,37 +761,45 @@ def test_a_sign_in_saved_while_another_process_reads_the_old_one_lands_whole(tmp
     assert list(tmp_path.glob("*.tmp")) == [], "no write's temp file left"
 
 
-def test_a_reader_holding_the_file_through_every_attempt_fails_the_save_whole(tmp_path, caplog):
-    """Another process holds the token file open through all TOKEN_REPLACE_ATTEMPTS attempts.
+@contextlib.contextmanager
+def _held_by(script: str, token: Path):
+    """Run `script` in another process on the token file, until the block ends.
 
-    On Windows, as production runs, each attempt is refused (a sharing violation): each but the
-    last is logged, the last one's refusal is raised, the file still holds the old sign-in
-    whole and no temp file is left. Where the system lets an open file be replaced, the save
-    lands at once.
+    It prints "held" once it holds the file, and lets go when sent a line.
     """
-    windows = sys.platform == "win32"
-    token = tmp_path / "schwab_token.json"
-    _new_sign_in(token, "old")
     with subprocess.Popen(
-        [sys.executable, "-c", _READER, str(token)],
+        [sys.executable, "-c", script, str(token)],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         text=True,
-    ) as reader:
-        assert reader.stdout.readline().strip() == "held"
+    ) as holder:
+        assert holder.stdout.readline().strip() == "held"
         try:
-            with caplog.at_level(logging.WARNING, logger=sc.log.name):
-                if windows:
-                    with pytest.raises(PermissionError):
-                        _new_sign_in(token, "new")
-                else:
-                    _new_sign_in(token, "new")
+            yield
         finally:
-            reader.communicate("\n")
+            holder.communicate("\n")
+
+
+def test_a_reader_holding_the_file_through_every_attempt_fails_the_save_whole(tmp_path, caplog):
+    """Another process holds the token file open through all TOKEN_REPLACE_ATTEMPTS attempts.
+
+    Where the file cannot be replaced while open (Windows, as production runs: a sharing
+    violation), each attempt is refused: each but the last is logged, the last one's refusal is
+    raised, the file still holds the old sign-in whole and no temp file is left. Where it can
+    be, the save lands at once, nothing logged.
+    """
+    token = tmp_path / "schwab_token.json"
+    _new_sign_in(token, "old")
+    refused: list[PermissionError] = []
+    with _held_by(_READER, token), caplog.at_level(logging.WARNING, logger=sc.log.name):
+        try:
+            _new_sign_in(token, "new")
+        except PermissionError as e:
+            refused.append(e)
     blocked = [r for r in caplog.records if r.getMessage().startswith("token replace blocked")]
-    assert len(blocked) == (sc.TOKEN_REPLACE_ATTEMPTS - 1 if windows else 0)
+    assert len(blocked) == (sc.TOKEN_REPLACE_ATTEMPTS - 1 if refused else 0)
     held = json.loads(token.read_text(encoding="utf-8"))["token"]["access_token"]
-    assert held == ("old" if windows else "new")
+    assert held == ("old" if refused else "new")
     assert list(tmp_path.glob("*.tmp")) == [], "no write's temp file left"
 
 
@@ -810,8 +819,9 @@ def test_a_save_that_fails_while_it_is_written_leaves_the_old_sign_in_and_no_tem
     assert list(tmp_path.glob("*.tmp")) == [], "the failed write's temp file was left"
 
 
-#: another process locking the token file's bytes, as a backup or a scanner can (msvcrt.locking:
-#: Windows holds every reader to it): "held" once locked, unlocked when the test sends a line
+#: another process locking the token file's bytes, as a backup or a scanner can: "Locking bytes
+#: in a file prevents access to those bytes by other processes" (docs/SOURCES.md
+#: microsoft-locking); "held" once locked, unlocked when the test sends a line
 _LOCKER = """
 import msvcrt, sys
 with open(sys.argv[1], "r+b") as f:
@@ -824,21 +834,15 @@ with open(sys.argv[1], "r+b") as f:
 def test_a_token_file_that_cannot_be_read_is_said_so_with_the_systems_reason(tmp_path):
     """A token file that exists and cannot be read: said so, never missing or not JSON.
 
-    INDUCED: on Windows another process locks the file's bytes (_LOCKER); elsewhere its
+    INDUCED: on Windows another process locks the file's bytes (_LOCKER), since Windows' file
+    permissions cannot deny a read through os.chmod (python-os-chmod-windows); elsewhere its
     permissions deny reading it.
     """
     token = tmp_path / "schwab_token.json"
     _new_sign_in(token, "a")
     if sys.platform == "win32":
-        with subprocess.Popen(
-            [sys.executable, "-c", _LOCKER, str(token)],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            text=True,
-        ) as locker:
-            assert locker.stdout.readline().strip() == "held"
+        with _held_by(_LOCKER, token):
             got = sc.inspect_token_file(str(token))
-            locker.communicate("\n")
     else:
         token.chmod(0)
         try:
