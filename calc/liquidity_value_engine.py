@@ -1121,7 +1121,7 @@ class HoldCounts:
     levels: dict[str, dict[int, HoldCount]]
 
 
-def _touch_outcomes(rth: list[Bar], level: float, start: datetime, minutes: int) -> tuple[int, int]:
+def touch_outcomes(rth: list[Bar], level: float, start: datetime, minutes: int) -> tuple[int, int]:
     """(touches, holds) of `level` in one session's regular-hours bars, oldest first.
 
     A touch: a bar from `start` on whose range reaches the level while the bar before it closed
@@ -1196,12 +1196,12 @@ def hold_counts(
             lid: after_range if lid in _AFTER_OPENING_RANGE else hours[0] for lid in HOLD_LEVELS
         }
         for m in HOLD_MINUTES:
-            base = [_touch_outcomes(rth, g, hours[0], m) for g in grid]
+            base = [touch_outcomes(rth, g, hours[0], m) for g in grid]
             base_t, base_h = sum(t for t, _h in base), sum(h for _t, h in base)
             for lid in HOLD_LEVELS:
                 price = snap.price(lid)
                 if price is not None:
-                    t, h = _touch_outcomes(rth, price, opened[lid], m)
+                    t, h = touch_outcomes(rth, price, opened[lid], m)
                     row = found[lid][m]
                     row[:] = [row[0] + t, row[1] + h, row[2] + base_t, row[3] + base_h]
     levels = {lid: {m: HoldCount(*found[lid][m]) for m in HOLD_MINUTES} for lid in HOLD_LEVELS}
@@ -1213,7 +1213,7 @@ def visits(
 ) -> dict[float, tuple[int, int]]:
     """Return each strike's (touches, holds) in the regular session of `now`'s ET date so far.
 
-    By the hold rates' own rule (_touch_outcomes, at HOLD_MINUTES' first horizon, 15) over that
+    By the hold rates' own rule (touch_outcomes, at HOLD_MINUTES' first horizon, 15) over that
     session's regular-hours bars from its open; a touch counts once its 15 minutes have passed.
     Empty before that session opens, or with no regular session that day (or its hours not held).
     """
@@ -1221,7 +1221,7 @@ def visits(
     if hours is None or now < hours[0]:
         return {}
     rth = sorted((b for b in bars_norm if hours[0] <= b["_dt"] < hours[1]), key=lambda b: b["_dt"])
-    return {s: _touch_outcomes(rth, s, hours[0], HOLD_MINUTES[0]) for s in strikes}
+    return {s: touch_outcomes(rth, s, hours[0], HOLD_MINUTES[0]) for s in strikes}
 
 
 def hold_window(bars_norm: list[Bar], now: datetime, sessions: Mapping[str, Session]) -> list[Bar]:

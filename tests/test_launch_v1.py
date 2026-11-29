@@ -582,7 +582,7 @@ def test_a_process_that_ends_during_the_scan_has_no_folder_and_is_logged(caplog)
     seen = psutil.Process(ended.pid)
     ended.wait(30)
     with caplog.at_level(logging.WARNING, logger=launch.log.name):
-        assert launch._folder(seen) is None
+        assert launch.process_folder(seen) is None
     assert f"pid {ended.pid} runs the program; its folder is unknown" in caplog.text
 
 

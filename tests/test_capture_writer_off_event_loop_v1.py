@@ -28,7 +28,7 @@ _MIX = json.loads(
     )
 )
 _BURST = [
-    connection._message(m["service"], m["item"]["key"], m["item"], m["schwab_ts"], m["ts_recv"])
+    connection.bus_message(m["service"], m["item"]["key"], m["item"], m["schwab_ts"], m["ts_recv"])
     for m in _MIX["messages"]
     if m["service"] in ("LEVELONE_EQUITIES", "LEVELONE_OPTIONS")
 ]
@@ -199,7 +199,7 @@ def test_a_rounds_rows_of_one_table_go_to_sqlite_in_one_statement(tmp_path):
     statements: list[str] = []
     with closing(sqlite3.connect(str(tmp_path / "many.db"))) as conn:
         conn.set_trace_callback(statements.append)
-        stored = many._stored_all(conn, burst)
+        stored = many.stored_all(conn, burst)
         conn.commit()
     for item in burst:
         one.insert(*item)
@@ -226,7 +226,7 @@ def test_a_message_that_cannot_be_a_row_is_kept_and_its_tables_other_rows_writte
     burst = [*burst[:bad], (kind, {k: v for k, v in msg.items() if k != "schwab_ts"})]
     burst += _BURST[bad + 1 : writer.batch_rows]
     with closing(sqlite3.connect(str(tmp_path / "cap.db"))) as conn:
-        stored = [out for _item, out in writer._stored_all(conn, burst)]
+        stored = [out for _item, out in writer.stored_all(conn, burst)]
         conn.commit()
     kept = [out for out in stored if isinstance(out, KeptFailure)]
     assert [k.topic for k in kept] == ["optquote"]

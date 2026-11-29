@@ -49,7 +49,7 @@ def _dir_from_env(name: str, default: Callable[[], Path]) -> Path:
     return resolved
 
 
-def _default_runtime_root(source: Path = SOURCE_ROOT) -> Path:
+def default_runtime_root(source: Path = SOURCE_ROOT) -> Path:
     """Return Git's primary worktree, or `source` (this checkout) when it stands alone.
 
     A linked worktree (its ``.git`` a file) asks git for the primary's ``.git`` directory
@@ -82,7 +82,7 @@ def runtime_root() -> Path:
     Linked worktrees share the primary root. Read on each call, so an entry point that loads
     `.env` and a test that sets ED_RUNTIME_ROOT need not do it before this module is imported.
     """
-    return _dir_from_env("ED_RUNTIME_ROOT", _default_runtime_root)
+    return _dir_from_env("ED_RUNTIME_ROOT", default_runtime_root)
 
 
 def data_dir() -> Path:

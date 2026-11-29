@@ -192,7 +192,7 @@ def news_headline(item: dict[str, Any]) -> NewsHeadline:
     )
 
 
-def _message(
+def bus_message(
     service: str, sym: str, item: dict[str, Any], schwab_ts: int | None, ts_recv: float
 ) -> tuple[str, QuoteMessage | BarMessage | VerbatimMessage | NewsMessage | BookMessage]:
     """Return (topic kind, bus message) for one Schwab item.
@@ -238,7 +238,7 @@ def _publisher(
                 log.warning("%s: an item with no symbol, not taken: %.500r", service, item)
                 continue
             sym = key.upper()
-            kind, out = _message(service, sym, item, schwab_ts, received)
+            kind, out = bus_message(service, sym, item, schwab_ts, received)
             bus.publish(f"{kind}.{sym}", out)
             published = True
         if published:

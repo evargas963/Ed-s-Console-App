@@ -25,10 +25,10 @@ from calc.liquidity_value_engine import (
     HOLD_MIN_TOUCHES,
     HOLD_WINDOW_SESSIONS,
     HoldCount,
-    _touch_outcomes,
     bars_from_candles,
     hold_counts,
     hold_window,
+    touch_outcomes,
     wilson_interval,
 )
 from calc.micro_structure import Candle
@@ -175,7 +175,7 @@ def test_a_level_at_each_price_a_bar_closed_at_is_counted_by_the_stated_rule(sym
         for tape in (rth, [b for b in rth if b["dt"] != noon]):
             bars = [by_time[b["dt"]] for b in tape]
             for level in sorted({b["close"] for b in tape}):
-                got = _touch_outcomes(bars, level, tape[0]["dt"], 15)
+                got = touch_outcomes(bars, level, tape[0]["dt"], 15)
                 assert got == _one_day(tape, level, tape[0]["dt"], 15), (tape[0]["dt"], level)
 
 

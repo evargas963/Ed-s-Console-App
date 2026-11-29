@@ -748,7 +748,7 @@ def _standing(points: Points, venue: str, view: str, first: int, last: int) -> l
     return out
 
 
-def _tilt(pct: float | None) -> str | None:
+def tilt_of(pct: float | None) -> str | None:
     if pct is None:
         return None
     if abs(pct) < OF_TILT_PCT:
@@ -761,7 +761,7 @@ def _tilts(values: list[float | None], first: int) -> list[tuple[str | None, int
     shown: list[tuple[str | None, int | None]]
     shown, since, prev = [], None, None
     for k, value in enumerate(values):
-        tilt = _tilt(value)
+        tilt = tilt_of(value)
         if tilt != prev:
             since = None if tilt is None else first + k
         prev = tilt

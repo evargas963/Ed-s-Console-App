@@ -48,8 +48,8 @@ from stream_spine import (
     CaptureWriter,
     HealthRegistry,
     MessageBus,
-    _refuses_every_write,
     quote_msg,
+    refuses_every_write,
     verbatim_msg,
 )
 from tests.feed_live_helper import mark_feed_down
@@ -80,9 +80,9 @@ def test_a_refusal_is_read_from_the_engines_code_and_an_error_without_one_is_a_r
         with pytest.raises(sqlite3.OperationalError) as rejected:
             conn.execute("SELECT nothing FROM nowhere")
     assert full.value.sqlite_errorcode == sqlite3.SQLITE_FULL
-    assert _refuses_every_write(full.value) is True
-    assert _refuses_every_write(rejected.value) is False
-    assert _refuses_every_write(sqlite3.OperationalError("no engine code")) is True
+    assert refuses_every_write(full.value) is True
+    assert refuses_every_write(rejected.value) is False
+    assert refuses_every_write(sqlite3.OperationalError("no engine code")) is True
 
 
 def _failures(db) -> list:
@@ -1447,7 +1447,7 @@ def _pages_for_the_mix(db, *, indexes: bool) -> int:
             for m in _MIX["messages"]:
                 key = m["item"]["key"].upper()
                 at = m["ts_recv"] - 3.0 * (8 - copy)
-                kind, msg = connection._message(m["service"], key, m["item"], m["schwab_ts"], at)
+                kind, msg = connection.bus_message(m["service"], key, m["item"], m["schwab_ts"], at)
                 writer.insert(f"{kind}.{key}", msg, conn=conn)
         page = conn.execute("PRAGMA page_size").fetchone()[0]
         conn.commit()

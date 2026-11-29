@@ -544,7 +544,7 @@ def test_a_message_missing_its_receive_time_is_dropped_whole(caplog):
 #: production's stream of 2026-10-05 14:00:00-14:00:03 CT (RTH): every LEVELONE_OPTIONS item
 #: Schwab sent, in receive order, as stored, as the daemon publishes each
 _OPTION_BURST = [
-    connection._message(m["service"], m["item"]["key"], m["item"], m["schwab_ts"], m["ts_recv"])
+    connection.bus_message(m["service"], m["item"]["key"], m["item"], m["schwab_ts"], m["ts_recv"])
     for m in json.loads(
         (Path(__file__).parent / "fixtures" / "real_stream_mix_2026_10_05_1400ct.json").read_text(
             encoding="utf-8"
