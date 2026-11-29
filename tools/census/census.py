@@ -532,9 +532,10 @@ GROWS = {"update", "append", "add", "setdefault", "extend", "insert"}
 
 
 def private_reach(tree):
-    """Return a test file's rows where a private function's answer is checked, and where a private
-    store is written, and the imported private names among them: (checked, written, imported).
+    """Return a test file's private reaches: (checked, written, imported).
 
+    `checked` holds the rows where a private function's answer is checked, `written` the rows
+    where a private store is written, and `imported` the imported private names among them.
     A private name is one with a single leading underscore read off another object (PEP 8's
     internal use; ruff's SLF001), or imported by its private name from a module the tests do not
     hold (`from server import _x`, which SLF001 does not see). Its answer is checked when the call
