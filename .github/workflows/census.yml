@@ -55,8 +55,20 @@ jobs:
       - name: Install the program's and the census's Python checkers
         working-directory: head
         run: >-
-          uv pip install --system --require-hashes -r requirements-dev.txt -r requirements.txt -r
-          tools/census/requirements.txt
+          uv pip install --system --require-hashes --only-binary :all: -r requirements-dev.txt -r
+          requirements.txt -r tools/census/requirements.txt
+
+      # actionlint publishes no wheel (actionlint-py builds from source and fetches the program
+      # unchecked): its release file, checked against the release's own checksum
+      - name: Install actionlint
+        run: |
+          curl -sSfL -o actionlint.tar.gz \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tar.gz" \
+            | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/actionlint"
+          tar -xzf actionlint.tar.gz -C "$RUNNER_TEMP/actionlint" actionlint
+          echo "$RUNNER_TEMP/actionlint" >> "$GITHUB_PATH"
 
       - name: Install the census's checkers for every other language
         run: npm ci --prefix head/tools/census
