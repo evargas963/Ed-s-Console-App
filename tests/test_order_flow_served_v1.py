@@ -66,6 +66,16 @@ def test_each_cell_carries_its_dominant_side_and_the_scale_top(heat):
     assert heat["max_size"] == max(v for c in heat["cells"] for v in _sizes(c))
 
 
+def test_each_cell_names_the_price_its_sizes_rest_at(heat):
+    """A cell's readout names its own price: the level Schwab sent, as the screen shows a price.
+
+    The page's pin shows it beside the cell's sizes; a click lands anywhere on the scale, often
+    between two levels, so the click's place is never the cell's price.
+    """
+    for c in heat["cells"]:
+        assert c["price_text"] == f"{c['price']:.2f}", c
+
+
 def test_the_default_window_drops_the_thin_tails(heat):
     totals = {}
     for c in heat["cells"]:
