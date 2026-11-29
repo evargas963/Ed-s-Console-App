@@ -1196,12 +1196,11 @@ def test_the_look_back_since_the_open_starts_at_schwabs_open_and_before_it_says_
 
 
 def test_an_expiry_sent_without_its_days_or_its_strikes_says_why():
-    """INDUCED on MRVL's captured chain of 20 expiries: one sent without daysToExpiration, another
-    whose every contract is sent without strikePrice.
+    """INDUCED: an expiry sent without daysToExpiration, another whose contracts lack strikePrice.
 
-    The expiry with no days to expiration is listed last and, chosen, says why. The one with no
-    strike has a matrix of no rows: nothing inside it, above or below, and a contract with no
-    strike is read at none.
+    On MRVL's captured chain of 20 expiries. The expiry with no days to expiration is listed last
+    and, chosen, says why. The one with no strike has a matrix of no rows: nothing inside it,
+    above or below, and a contract with no strike is read at none.
     """
     tk = "MRVL"
     expiries = sorted({str(c["expirationDate"])[:10] for c in MRVL.chain})

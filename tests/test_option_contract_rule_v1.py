@@ -604,7 +604,7 @@ def test_a_connection_lost_before_schwabs_refusal_arrives_learns_the_limit_on_th
 
 
 def _limits(market) -> dict[str, int | None]:
-    """The connection's limit per service, the number Schwab stated (None: none held)."""
+    """Return the connection's limit per service, the number Schwab stated (None: none held)."""
     return {s: None if v is None else v.limit for s, v in market.daemon.connection.limit.items()}
 
 

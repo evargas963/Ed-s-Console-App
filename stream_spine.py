@@ -421,24 +421,31 @@ def verbatim_msg(
     }
 
 
-#: CHART_EQUITY's fields as schwab-py names them, by the bar message's own names
-CHART_FIELDS = {
-    "OPEN_PRICE": "open",
-    "HIGH_PRICE": "high",
-    "LOW_PRICE": "low",
-    "CLOSE_PRICE": "close",
-    "VOLUME": "volume",
-    "CHART_TIME_MILLIS": "bar_start_ms",
-}
+class BarFields(TypedDict):
+    """One CHART_EQUITY item's bar fields as Schwab sent them, by the bar message's names."""
+
+    bar_start_ms: Any
+    open: Any
+    high: Any
+    low: Any
+    close: Any
+    volume: Any
 
 
-def chart_fields(item: dict[str, Any]) -> dict[str, Any]:
+def chart_fields(item: dict[str, Any]) -> BarFields:
     """Return one CHART_EQUITY item's bar fields as sent, by the bar message's names.
 
-    The one reader of them: the stream's item as it arrives (feed.connection) and as the
-    Recorder kept it (server._load_stored_bars).
+    The one reader of them, by the names schwab-py gives them: the stream's item as it arrives
+    (feed.connection) and as the Recorder kept it (server._load_stored_bars).
     """
-    return {name: item.get(k) for k, name in CHART_FIELDS.items()}
+    return BarFields(
+        bar_start_ms=item.get("CHART_TIME_MILLIS"),
+        open=item.get("OPEN_PRICE"),
+        high=item.get("HIGH_PRICE"),
+        low=item.get("LOW_PRICE"),
+        close=item.get("CLOSE_PRICE"),
+        volume=item.get("VOLUME"),
+    )
 
 
 def unarchived(bodies: Iterable[bytes]) -> list[tuple[Any, ...]]:
