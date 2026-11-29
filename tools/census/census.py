@@ -528,11 +528,69 @@ for d in json.loads(out):
             "ruff S",
             f"{f}:{d['location']['row']}: {d['message'][:120]}",
         )
+GROWS = {"update", "append", "add", "setdefault", "extend", "insert"}
+
+
+def private_reach(tree):
+    """Return a test file's rows where a private function's answer is checked, and where a private
+    store is written: (checked, written).
+
+    A private name is one with a single leading underscore read off another object (PEP 8's
+    internal use; ruff's SLF001). Its answer is checked when the call is inside an assert, or is
+    assigned to a name an assert of the same function reads: the test pins a private helper
+    (.claude/rules/tests.md). A store is written when a private name, or an item of it, is
+    assigned, or it grows (GROWS): the test puts in a value past the code that fills it.
+    """
+
+    def private(node):
+        return (
+            isinstance(node, ast.Attribute)
+            and node.attr.startswith("_")
+            and not node.attr.startswith("__")
+            and not (isinstance(node.value, ast.Name) and node.value.id in ("self", "cls"))
+        )
+
+    checked, written = set(), set()
+    for fn in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef)]:
+        asserts = [n for n in ast.walk(fn) if isinstance(n, ast.Assert)]
+        asserted = {n.id for a in asserts for n in ast.walk(a) if isinstance(n, ast.Name)}
+        for a in asserts:
+            checked |= {
+                c.func.lineno for c in ast.walk(a) if isinstance(c, ast.Call) and private(c.func)
+            }
+        for node in ast.walk(fn):
+            if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call):
+                bound = {n.id for t in node.targets for n in ast.walk(t) if isinstance(n, ast.Name)}
+                if private(node.value.func) and bound & asserted:
+                    checked.add(node.value.func.lineno)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign | ast.AugAssign | ast.AnnAssign):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            owners = [t.value if isinstance(t, ast.Subscript) else t for t in targets]
+            written |= {o.lineno for o in owners if private(o)}
+        elif (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in GROWS
+            and private(node.func.value)
+        ):
+            written.add(node.func.value.lineno)
+    return checked, written
+
+
 # what ruff holds of PEP 8's names (pep8-naming) and of a module's private names reached from
-# outside it (SLF001; .claude/rules/tests.md: a test never pins a private helper), over the files
-# locks.ruff.toml reads; a function's size (pylint's returns, branches, arguments and statements)
-# is counted and reported, never judged (AGENTS.md, Fix what you find); a bare number compared
-# (PLR2004) is checked by hand, an expected value in an assert being a test's own data
+# outside it (SLF001), over the files locks.ruff.toml reads. A private name reached is an issue
+# where a test checks a private function's answer or writes into a private store (private_reach);
+# reached to set the code up, reset it or drive it, it is reported. A function's size (pylint's
+# returns, branches, arguments and statements) is counted and reported, never judged (AGENTS.md,
+# Fix what you find); a bare number compared (PLR2004) is checked by hand, an expected value in an
+# assert being a test's own data
+PINNED = "tests that check a private function's answer (a private helper pinned, rule 9)"
+WRITTEN = "tests that write into a private store, past the code that fills it (rule 9)"
+REACHED = "ruff SLF001: a private name reached to set up, reset or drive the code (reported)"
+for cat in (PINNED, WRITTEN):
+    add(S, cat, "9", "ruff SLF001 + ast")
+reach = {f: private_reach(trees[f]) for f in ALL_PY if area(f) == "tests"}
 out = run(
     [
         *(PY, "-m", "ruff", "check", ".", "--config", "locks.ruff.toml"),
@@ -549,6 +607,12 @@ for d in json.loads(out):
         cat = f"ruff {code}: a function's size, noqa ignored (reported)"
     elif code == "PLR2004":
         cat = f"ruff {code}: a bare number compared, noqa ignored (check each)"
+    elif code == "SLF001" and f in reach:
+        checked, written = reach[f]
+        row = d["location"]["row"]
+        cat = PINNED if row in checked else WRITTEN if row in written else REACHED
+    elif code == "SLF001":  # the program's or a tool's: no test, so neither of the two above
+        cat = REACHED
     else:
         cat = f"ruff {code}: names and private reach, noqa ignored"
     add(S, cat, "13", "ruff", f"{f}:{d['location']['row']}: {d['message'][:120]}")
