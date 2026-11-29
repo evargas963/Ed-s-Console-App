@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import json
 import os
-import sqlite3
 import subprocess
 import sys
 from contextlib import closing
@@ -29,12 +28,13 @@ from calc.liquidity_value_engine import (
     posted_snapshot,
     snapshot_from_posted,
 )
+from db import stored_rows
 from json_blob_codec import decode_json_blob, encode_json_blob
 from push import levels as push_levels
 from push import liquidity as push_liquidity
 from state import price_level_store
 from state.price_level_store import canonical_price_level_snapshot
-from stream_spine import STREAM_SCHEMA_SQL, CaptureWriter, writer_connection
+from stream_spine import CaptureWriter, writer_connection
 from tests.feed_live_helper import (
     daemon_bars,
     forget_bars,
@@ -116,11 +116,12 @@ def _slots(snap: PriceLevelSnapshot) -> tuple:
 
 
 def _rows(path: Path) -> list[tuple]:
-    """Return every row of posted_price_levels at `path`."""
-    with closing(sqlite3.connect(path)) as conn:
-        return conn.execute(
-            "SELECT ticker, session_date, posted_ts, body FROM posted_price_levels"
-        ).fetchall()
+    """Return every row of posted_price_levels at `path`, read as the console reads the record."""
+    return stored_rows(
+        path,
+        "posted_price_levels",
+        "SELECT ticker, session_date, posted_ts, body FROM posted_price_levels",
+    )
 
 
 def test_a_posted_snapshot_reads_back_as_it_was_built():
@@ -233,20 +234,16 @@ def test_a_row_posted_in_another_shape_is_not_held_and_the_rest_are(tmp_path, ca
     """A row an earlier program posted, of a shape this one does not read, is logged, not held.
 
     INDUCED: a second ticker's row lacking the snapshot's bars_used, as a program before that slot
-    would have posted it. The start goes on: the other ticker's levels are held.
+    would have posted it, through the Recorder. The start goes on: the other ticker's levels are
+    held.
     """
     path = tmp_path / "ed.db"
-    recorder(path)
+    writer = recorder(path)
     forget_bars(TK)
     try:
         built = _build(friday_bars(), FRIDAY)
         older = {k: v for k, v in posted_snapshot(built).items() if k != "bars_used"}
-        with closing(sqlite3.connect(path)) as conn, conn:
-            conn.execute(
-                "INSERT INTO posted_price_levels(ticker,session_date,posted_ts,body) "
-                "VALUES(?,?,?,?)",
-                ("ZZOLDER", "2026-10-02", 1.0, encode_json_blob(older, default=None)),
-            )
+        writer.post({"ticker": "ZZOLDER", "posted_ts": 1.0, "snapshot": older})
         forget_bars(TK)
         with caplog.at_level("WARNING", logger="ed_server"):
             held = server._load_posted_price_levels(path)
@@ -309,14 +306,11 @@ def test_a_fresh_program_shows_the_posted_levels_at_once_for_their_own_session_a
     published: Friday's levels are never shown as Monday's.
     """
     path = tmp_path / "data" / "ed.db"
-    path.parent.mkdir(parents=True)
-    with closing(sqlite3.connect(path)) as conn, conn:
-        conn.executescript(STREAM_SCHEMA_SQL)
-        conn.executemany(
-            "INSERT INTO stream_markets_raw(ts_recv,date,status,native_json) VALUES(?,?,?,?)",
-            [(n + 1.0, d, a["status"], a["body"]) for n, (d, a) in enumerate(MARKETS.items())],
-        )
-    recorder(path)
+    writer = recorder(path)
+    for n, (day, a) in enumerate(MARKETS.items()):  # as the daemon's Recorder writes each answer
+        if a["status"] == 200:
+            sent = {"ts_recv": n + 1.0, "date": day, "status": 200, "answer": json.loads(a["body"])}
+            writer.insert(f"markets.{day}", sent)
     forget_bars(TK)
     try:
         _build(friday_bars(), FRIDAY)
