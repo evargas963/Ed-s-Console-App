@@ -236,3 +236,44 @@ def test_a_start_reads_every_recorded_bar_from_the_archive_and_the_live_table(tm
     days = {datetime.fromtimestamp(b.ts, ET).date().isoformat() for b in held}
     sent = {datetime.fromtimestamp(t, ET).date().isoformat() for t in want}
     assert {"2026-11-10", "2026-11-24"} <= days == sent, "the archived day and the live one"
+
+
+def test_a_start_reads_back_each_series_newest_recorded_answer(tmp_path):
+    """Schwab's daily candles the record holds are held from the start, as the daemon pushed them.
+
+    $SPX's /pricehistory daily answer of 2026-11-03, a row of stream_pricehistory_raw as the
+    Recorder stored it (real_schwab_daily_spx_2026_10.json), under a stand-in ticker, with an
+    older answer of the same series before it. A start reads back the newest
+    (server._load_stored_price_history) and the bar writer takes it as a pushed answer: every
+    daily candle held, with Schwab's prices, worked out here from the answer. INDUCED: the older
+    answer, the same one a day earlier without its newest candle.
+    """
+    row = json.loads((FX / "real_schwab_daily_spx_2026_10.json").read_text(encoding="utf-8"))
+    answer = row["message"]
+    older = {**answer, "candles": answer["candles"][:-1]}
+    path = tmp_path / "ed.db"
+    with closing(sqlite3.connect(path)) as conn, conn:
+        conn.executescript(STREAM_SCHEMA_SQL)
+        conn.executemany(
+            "INSERT INTO stream_pricehistory_raw(ts_recv,symbol,series,native_json) "
+            "VALUES(?,?,?,?)",
+            [
+                (row["ts_recv"] - 86_400.0, BARS_TK, "1d", json.dumps(older)),
+                (row["ts_recv"], BARS_TK, "1d", json.dumps(answer)),
+            ],
+        )
+    conn.close()
+    while not ofs.streamed_bars.empty():
+        ofs.streamed_bars.get_nowait()
+    try:
+        queued = server._load_stored_price_history(path)
+        while not ofs.streamed_bars.empty():
+            server._write_price_history(ofs.streamed_bars.get_nowait())  # as the bar writer does
+        held = bar_store.series(BARS_TK, "1d")
+    finally:
+        bar_store._series.pop((BARS_TK, "1d"), None)
+    assert queued == 1, "each series' newest answer, once"
+    assert [(c.ts, c.open, c.high, c.low, c.close, c.volume) for c in held] == [
+        (k["datetime"] / 1000.0, k["open"], k["high"], k["low"], k["close"], k["volume"])
+        for k in answer["candles"]
+    ]

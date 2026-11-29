@@ -41,7 +41,7 @@ from calibration.complete_chain_capture import CAPTURE_BASIS
 from feed.chain_sweep import chain_messages
 from feed.schwab_client import build_client_from_token
 from option_contract import read_chain
-from state import level_store
+from state import level_store, price_level_store
 from stream_spine import CaptureWriter, HealthRegistry, MessageBus, quote_msg
 from tests.call_count import calls
 from tests.capture_store import store_capture
@@ -903,6 +903,47 @@ def test_the_levels_loop_logs_its_status_each_time_one_is_due(caplog):
             loop.join(10)
     assert not loop.is_alive(), "the stop did not end the loop's wait"
     assert all(" | last watchlist: 1 tickers (daemon not reporting) | " in s for s in statuses())
+
+
+def test_the_first_levels_wait_for_the_record_the_start_read_back(caplog):
+    """A start's first price levels are built once the bar writer has written the record read back.
+
+    The record a start reads back (its recorded bars and price history) is written by the bar
+    writer first, which then says so (SERVICES.read_back); until then the levels loop builds no
+    levels, so none is built from bars and candles not yet held, each family shown absent though
+    the record holds it. INDUCED: the bar writer still writing (its read-back not yet said), and a
+    watchlist of one stand-in ticker held nowhere, in a heartbeat at MRVL's captured chain's
+    instant, long past.
+    """
+    tk = "ZZREADBACK"
+    lmp.record_feed_heartbeat(
+        daemon_status(MRVL.now.timestamp(), schwab_socket_open=True, watchlist=[tk])
+    )
+    said, server.SERVICES.read_back = server.SERVICES.read_back, threading.Event()
+    stop = threading.Event()
+    loop = threading.Thread(target=server._terrain_loop, args=(stop, 3600.0), name="terrain-loop")
+
+    def published() -> list[str]:
+        return [d for t, d in price_level_store._MATERIALIZED_SNAPSHOTS if t == tk]
+
+    def waiting() -> list[str]:
+        return [r.getMessage() for r in caplog.records if "the record read back" in r.getMessage()]
+
+    with caplog.at_level("INFO", logger="ed_server"):
+        loop.start()
+        try:
+            # the loop's first step once the heartbeat is in: its wait, or levels built at once
+            asyncio.run(until(lambda: waiting() or published(), 30, state=waiting))
+            before = published()
+            server.SERVICES.read_back.set()  # the bar writer has written the record read back
+            asyncio.run(until(published, 30, state=published))
+        finally:
+            stop.set()
+            loop.join(10)
+            server.SERVICES.read_back = said
+            for key in [k for k in price_level_store._MATERIALIZED_SNAPSHOTS if k[0] == tk]:
+                price_level_store._MATERIALIZED_SNAPSHOTS.pop(key)
+    assert before == [], "levels built before the record read back was written"
 
 
 def _levels_loops() -> set[threading.Thread]:

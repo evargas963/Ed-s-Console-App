@@ -8,7 +8,7 @@ import threading
 from collections.abc import AsyncGenerator, Callable, Collection, Iterable, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import asynccontextmanager
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from html import escape as html_escape
 from pathlib import Path
@@ -282,19 +282,35 @@ def _write_streamed_bars(msgs: list[dict[str, Any]], now: datetime) -> None:
 def _bar_writer() -> None:
     """Run the bar writer, the one writer of the bars and candles in memory (state.bar_store).
 
-    It writes every streamed bar and price history the capture daemon pushes, as it arrives, with
-    those already waiting behind it. Ends at stop_bar_writer's None, once everything queued before
-    it is written.
+    First what was queued before it started, the record a start reads back (_load_stored_bars,
+    _load_stored_price_history), and then it says so (SERVICES.read_back), as a bank recovers its
+    books from its journal before it opens; then every streamed bar and price history the capture
+    daemon pushes, as it arrives, with those already waiting behind it. Ends at stop_bar_writer's
+    None, once everything queued before it is written.
     """
+    msgs = _waiting([])  # the record a start reads back, queued before the writer started
     while True:
-        msgs = [streamed_bars.get()]
-        while not streamed_bars.empty():
-            msgs.append(streamed_bars.get_nowait())
         _write_streamed_bars(
             [m for m in msgs if m is not None], datetime.fromtimestamp(time_et.now(), ET)
         )
+        SERVICES.read_back.set()  # the record read back is written: the levels may be built
         if None in msgs:
             return
+        msgs = _waiting([streamed_bars.get()])
+
+
+def _waiting(msgs: list[dict[str, Any] | None]) -> list[dict[str, Any] | None]:
+    """Return `msgs` with every message waiting behind them in the bar writer's queue."""
+    while not streamed_bars.empty():
+        msgs.append(streamed_bars.get_nowait())
+    return msgs
+
+
+def _none_to_read_back() -> threading.Event:
+    """Return the read-back said written: no bar writer has started, so none is to come."""
+    said = threading.Event()
+    said.set()
+    return said
 
 
 @dataclass
@@ -302,11 +318,15 @@ class Services:
     """The program's services beside its pages (start_services and stop_services own them).
 
     The bar writer's thread, and the running levels loop's stop: its own for each start, so a
-    stopped loop never takes a later start for its own; None while no loop runs.
+    stopped loop never takes a later start for its own; None while no loop runs. `read_back` is set
+    once the bar writer has written the record a start read back, the levels loop's wait before
+    its first levels: each writer's start its own, and set while no writer started, which has
+    nothing to read back.
     """
 
     bar_writer: threading.Thread | None = None
     levels_stop: threading.Event | None = None
+    read_back: threading.Event = field(default_factory=_none_to_read_back)
 
 
 #: the program's one Services
@@ -314,6 +334,7 @@ SERVICES = Services()
 
 
 def start_bar_writer() -> None:
+    SERVICES.read_back = threading.Event()  # set by this writer once it wrote the record read back
     SERVICES.bar_writer = threading.Thread(target=_bar_writer, name="bar-writer", daemon=True)
     SERVICES.bar_writer.start()
 
@@ -341,15 +362,17 @@ def start_services() -> None:
     """Start the program's services beside its pages (capture.serve_console, the one start).
 
     The recorded market sessions first, so everything priced from here on has them (the daemon's
-    answers then replace them), and the recorded 1-minute bars, queued for the bar writer before
-    it starts; then the levels loop (the stored levels at startup, then the
-    status line and the price levels; the chains arrive from the daemon, _on_chain) and the bar
-    writer, its own always-on service, never a side effect of rendering.
+    answers then replace them), and the recorded 1-minute bars and price history, queued for the
+    bar writer before it starts; then the bar writer, its own always-on service, never a side
+    effect of rendering, which writes them first; then the levels loop (the stored levels at
+    startup, then the status line and the price levels; the chains arrive from the daemon,
+    _on_chain), whose first levels wait for the record written.
     """
     _load_stored_sessions(canonical_db_path())
     _load_stored_bars(canonical_db_path())
-    start_terrain_loop()
+    _load_stored_price_history(canonical_db_path())
     start_bar_writer()
+    start_terrain_loop()
 
 
 def stop_services() -> None:
@@ -1519,10 +1542,12 @@ def refresh_not_live_pages(now: float) -> None:
 def _terrain_loop(stop: threading.Event, status_every: float = STATUS_EVERY_SEC) -> None:
     """Run the levels loop until `stop`: the stored levels, then the status every `status_every`.
 
-    The stored levels come once the daemon has said what the watchlist is (queued behind the
-    delivered chains: _load_stored_levels); then every `status_every` seconds the status line is
-    logged, each open page whose price or levels are not live is told to read its levels again
-    (refresh_not_live_pages) and the price levels of a new session or a new ticker are published.
+    The price levels and the stored levels come once the daemon has said what the watchlist is
+    and the bar writer has written the record the start read back (SERVICES.read_back), the
+    stored levels queued behind the delivered chains (_load_stored_levels); then every
+    `status_every` seconds the status line is logged, each open page whose price or levels are not
+    live is told to read its levels again (refresh_not_live_pages) and the price levels of a new
+    session or a new ticker are published.
     The loop waits for each status itself, and the stop ends that wait at once. The chains, and the
     bars each ticker's price levels are built from, arrive from the daemon (_on_chain,
     _bar_writer).
@@ -1536,6 +1561,9 @@ def _terrain_loop(stop: threading.Event, status_every: float = STATUS_EVERY_SEC)
     if watchlist is None:  # the stop came first: the daemon never said what the watchlist is
         return
     cross_store.load(watchlist)
+    # the record a start read back, written first, so no ticker's first levels are built before
+    # its recorded bars and candles are held
+    _wait_for("the record read back, written by the bar writer", SERVICES.read_back.is_set, stop)
     started = datetime.fromtimestamp(time_et.now(), ET)
     _publish_missing_price_levels(watchlist, started)
     queued = _load_stored_levels(watchlist)
@@ -1609,6 +1637,29 @@ def _load_stored_bars(path: Path) -> int:
         streamed_bars.put({"symbol": symbol, **chart_fields(json.loads(native))})
     log.info("Recorded 1-minute bars queued: %d", len(archived) + len(live))
     return len(archived) + len(live)
+
+
+def _load_stored_price_history(path: Path) -> int:
+    """Schwab's newest /pricehistory answer of each ticker's series, as the daemon recorded it.
+
+    Each series' newest answer in the stream database at `path` (stream_pricehistory_raw, the
+    whole answer), queued for the bar writer as the daemon pushes it, behind the recorded bars, so
+    it is taken as a pushed one is (_write_price_history): the daily candles the prior day's levels
+    read are held from the start, as the 1-minute bars are, until the daemon's answer replaces
+    them. No database or table yet is no answer; one that cannot be read stops the start with its
+    error. Returns how many were queued.
+    """
+    rows = stored_rows(
+        path,
+        "stream_pricehistory_raw",
+        "SELECT symbol, series, native_json FROM stream_pricehistory_raw AS p WHERE ts_recv = "
+        "(SELECT MAX(ts_recv) FROM stream_pricehistory_raw WHERE symbol = p.symbol AND "
+        "series = p.series) ORDER BY ts_recv, rowid",
+    )
+    for symbol, series, answer in rows:
+        streamed_bars.put({"symbol": symbol, "series": series, "answer": json.loads(answer)})
+    log.info("Recorded price history answers queued: %d", len(rows))
+    return len(rows)
 
 
 def _load_stored_levels(watchlist: list[str]) -> int:
