@@ -1,0 +1,18 @@
+# Dev / test dependencies, held to the program's own pins (requirements.txt). uv compiles them,
+# with every package they pull in, into requirements-dev.txt, each pinned with its hashes;
+# installed with the program's: pip install -r requirements.txt -r requirements-dev.txt
+-c requirements.txt
+pytest==9.1.1
+pytest-xdist==3.8.0
+pytest-cov==6.2.1
+coverage==7.10.6
+ruff==0.17.3
+pip-audit==2.10.1
+pyright==1.1.414
+mypy==2.4.1
+import-linter==2.15
+grimp==3.18
+# mutation testing, run by .github/workflows/mutation.yml (Linux: it needs fork)
+mutmut==3.8.1
+# the installer, which pip-audit pulls in (pip-api): held at production's version
+pip==26.2.1

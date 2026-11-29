@@ -49,6 +49,7 @@ from pathlib import Path
 
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
+from pip_requirements_parser import RequirementsFile
 
 import db
 import time_et
@@ -1004,12 +1005,25 @@ ci_text = "\n".join(
     if x in TEXT
     and (x.startswith(".github/") or x in ("Makefile", "pyproject.toml", ".pre-commit-config.yaml"))
 )
+
+
+def requirements_in(path: Path) -> list[tuple[int, Requirement]]:
+    """Return each requirement of a pip requirements file with its line, as pip reads the file.
+
+    pip's own grammar (pip-requirements-parser, pip-audit's reader): a pin's hashes and its line
+    continuations are pip's options, never part of the requirement; its marker is.
+    """
+    return [
+        (r.line_number, Requirement(f"{r.req}; {r.marker}" if r.marker else str(r.req)))
+        for r in RequirementsFile.from_file(str(path)).requirements
+    ]
+
+
 required = [
-    (req, Requirement(ln.split("#")[0].strip()))
+    (req, pin)
     for req in ("requirements.txt", "requirements-dev.txt", "tools/census/requirements.txt")
     if req in TEXT
-    for ln in TEXT[req].splitlines()
-    if ln.split("#")[0].strip() and not ln.startswith("-")
+    for _, pin in requirements_in(HEAD / req)
 ]
 #: each installed package's declared requirements (one that declares none has none)
 declared = collections.defaultdict(list)
@@ -2181,12 +2195,9 @@ for cat in (UNPINNED, VULNERABLE):
     add(S, cat, "Standard of care 11", "pip-audit + npm audit")
 pinned = []
 for f in [f for f in FILES if re.fullmatch(r"(.*/)?requirements[\w-]*\.txt", f)]:
-    for n, ln in enumerate(TEXT[f].splitlines(), 1):
-        req = ln.split("#")[0].strip()
-        if req.startswith("-") or not req:
-            continue
-        if "==" in req:
-            pinned.append(req)
+    for n, req in requirements_in(HEAD / f):
+        if "==" in str(req.specifier):
+            pinned.append(str(req))
         else:
             add(S, UNPINNED, "Standard of care 11", "requirements", f"{f}:{n}: {req}")
 (LINT / "pinned.txt").write_text("\n".join(sorted(set(pinned))) + "\n", encoding="utf-8")
@@ -2200,8 +2211,8 @@ for ln in run([PY, "-m", "pip", "freeze"], stdout_only=True).splitlines():
     if "==" in ln and canonicalize_name(ln.split("==")[0]) not in named:
         add(S, TRANSITIVE, "Standard of care 11", "pip freeze", ln)
 # the program's own packages, which CI never installs: each one at a version no requirements file
-# pins runs untested, and the pip-audit below never reads it (pip, the installer, is pinned
-# nowhere: pip freeze and pip-tools leave it out)
+# pins runs untested, and the pip-audit below never reads it (pip, the installer, included: it is
+# pinned in requirements-dev.in, as pip-audit pulls it in)
 DRIFT = "the program's packages (<repo>/.venv) at a version no requirements file pins"
 TOOL = "importlib.metadata"
 if not MACHINE:
@@ -2214,7 +2225,7 @@ if MACHINE:
     (site,) = [*REPO.glob(".venv/Lib/site-packages"), *REPO.glob(".venv/lib/python*/site-packages")]
     for d in metadata.distributions(path=[str(site)]):
         name = canonicalize_name(d.metadata["Name"])
-        if name != "pip" and d.version not in pins[name]:
+        if d.version not in pins[name]:
             pinned_at = "".join(f", pinned {v}" for v in sorted(pins[name]))
             add(S, DRIFT, "Standard of care 11", TOOL, f"{name}=={d.version}{pinned_at}")
 audit = run(

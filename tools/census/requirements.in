@@ -1,0 +1,9 @@
+# The census's own checkers, held to the program's and the dev pins. uv compiles them, with every
+# package they pull in, into requirements.txt here, each pinned with its hashes.
+-c ../../requirements.txt
+-c ../../requirements-dev.txt
+vulture==2.16
+pyright==1.1.414
+yamllint==1.35.1
+actionlint-py==1.7.12.25
+Blinter==1.1.68

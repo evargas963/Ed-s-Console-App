@@ -453,15 +453,21 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
     no code, log line, error message or served value, and goes to Schwab alone, through Feed (rule
     10). The program listens on 127.0.0.1 alone and serves its pages, its `/api` answers, the files
     under `static/` and its one socket: nothing it serves runs a command or reads a file it was not
-    asked for. A package comes from PyPI or npm at the version a requirement file or
-    `package-lock.json` pins. Passes when a stranger reading the repository finds no secret and the
-    running program shows nothing beyond its own screen. Enforced by: gitleaks at commit and in
+    asked for. A package comes from PyPI or npm at the version, and with the file hashes, a
+    requirement file or `package-lock.json` pins: each requirement file is compiled by uv from its
+    `.in`, which names the direct dependencies (the command at the file's top), and every package
+    they pull in, pip included, is pinned with the hash of each of its files, so an install refuses
+    a file whose bytes differ and a pin with no hash (`docs/SOURCES.md` pip-secure-installs; the
+    operator's yes, 2026-11-29). Passes when a stranger reading the repository finds no secret and
+    the running program shows nothing beyond its own screen. Enforced by: gitleaks at commit and in
     `hardening`; `tests/test_data_path_rules_v1.py` (Schwab's errors logged without its tokens),
     `tests/test_data_path_startup_v1.py` (127.0.0.1 alone) and
     `tests/test_static_asset_revalidation_v1.py` (no path out of `static/`); pip-audit over the pins
-    in `hardening` (in force); npm audit over the lockfile, the census (an issue each); a secret in
-    a log line other than Schwab's errors, and a request that runs a command — the builder's audit
-    (rule 14), no machine check; hashes on the pins — the operator's decision, open.
+    in `hardening`; every install in CI with each hash required, pip's `--require-hashes` in
+    `hardening` and `locks`, uv's in `pytest-full`, `pytest-windows`, the census and mutation (in
+    force); npm audit over the lockfile, the census (an issue each); a secret in a log line other
+    than Schwab's errors, and a request that runs a command — the builder's audit (rule 14), no
+    machine check.
 19. **Reliability** (serves 5, 6, 7). The program stays up through the trading day and keeps
     capturing. A stream connection that ends is made again on its own after the waits
     `feed.connection.RECONNECT_BACKOFF_SEC` lists, in turn (1, 2, 5, 10, 30, then 60 s each), the
@@ -692,9 +698,9 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
   requirement files pin, each at its pinned version, so CI installs and tests what production runs;
   a package for research lives in an environment of its own outside the checkout (operator
   2026-11-29). A package enters or changes in production only through a requirement file's change
-  and the operator's yes. Enforced by: the census's `--machine` row of the program's packages at a
-  version no requirements file pins (`tools/census/census.py`, an issue each); pip-audit over the
-  pins in `hardening` (in force).
+  (its `.in`, compiled with every hash) and the operator's yes. Enforced by: the census's
+  `--machine` row of the program's packages at a version no requirements file pins
+  (`tools/census/census.py`, an issue each); pip-audit over the pins in `hardening` (in force).
 - Never `git reset`, `git checkout --`, `git stash` or a force push. Enforced by:
   `tools/process_lock_guard.py` for the forms its test table refuses
   (`tests/test_reset_guard_v1.py`); a git alias — ENF-13; every other form — ENF-12.
