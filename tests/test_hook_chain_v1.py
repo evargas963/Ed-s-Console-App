@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.hook_chain import _argv_members, run_chain
+from tools.hook_chain import argv_members, run_chain
 
 pytestmark = pytest.mark.rail
 
@@ -129,10 +129,10 @@ def _wired_commands() -> dict[str, list[str]]:
 
 
 def test_argv_roster_maps_hook_spellings_to_modules():
-    assert _argv_members(
+    assert argv_members(
         ["tools/process_lock_guard.py", "tools\\operator_law_guard.py", "x.py"]
     ) == ("tools.process_lock_guard", "tools.operator_law_guard", "tools.x")
-    assert _argv_members([]) == ()
+    assert argv_members([]) == ()
 
 
 def test_no_guard_named_is_refused_not_passed():

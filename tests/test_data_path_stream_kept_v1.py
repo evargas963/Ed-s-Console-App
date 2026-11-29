@@ -778,7 +778,7 @@ def _dies_holding(db, cap: int, eleventh: dict, *, stop: bool) -> dict:
 def _eleventh() -> dict:
     m = [m for m in _MIX["messages"] if m["service"] == "LEVELONE_EQUITIES"][10]
     key = m["item"]["key"].upper()
-    return connection._message(m["service"], key, m["item"], m["schwab_ts"], m["ts_recv"])[1]
+    return connection.bus_message(m["service"], key, m["item"], m["schwab_ts"], m["ts_recv"])[1]
 
 
 def test_a_writer_that_dies_while_spilling_counts_as_not_recorded_only_what_was_not_yet_held(
@@ -1012,7 +1012,7 @@ def test_rows_older_than_the_sessions_move_into_the_archive_exactly_books_in_the
         for m in _MIX["messages"]:
             key = m["item"]["key"].upper()
             at = m["ts_recv"] - 5 * 86_400 + shift
-            kind, msg = connection._message(m["service"], key, m["item"], m["schwab_ts"], at)
+            kind, msg = connection.bus_message(m["service"], key, m["item"], m["schwab_ts"], at)
             writer.insert(f"{kind}.{key}", msg, conn=conn)
     conn.commit()
     before = {t: conn.execute(f"SELECT * FROM {t} ORDER BY rowid").fetchall() for t in ARCHIVED}

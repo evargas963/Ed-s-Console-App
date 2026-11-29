@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from runtime_layout import _default_runtime_root
+from runtime_layout import default_runtime_root
 
 pytestmark = pytest.mark.rail
 
@@ -44,7 +44,7 @@ def test_linked_worktree_metadata_failure_refuses_local_runtime(tmp_path: Path) 
 
     def default_root() -> subprocess.CompletedProcess:
         return subprocess.run(
-            [sys.executable, "-c", "import runtime_layout; runtime_layout._default_runtime_root()"],
+            [sys.executable, "-c", "import runtime_layout; runtime_layout.default_runtime_root()"],
             cwd=str(linked),
             env=base,
             capture_output=True,
@@ -79,17 +79,17 @@ def test_a_linked_worktree_resolves_to_its_primary_checkout(tmp_path: Path) -> N
     who = ("-c", "user.name=test", "-c", "user.email=test@example.invalid")
     git("-C", str(primary), *who, "commit", "-q", "--allow-empty", "-m", "first")
     git("-C", str(primary), "worktree", "add", "-q", str(linked))
-    assert _default_runtime_root(primary) == primary, "a standalone checkout is its own"
-    assert _default_runtime_root(linked).resolve() == primary.resolve(), "a linked one, its primary"
+    assert default_runtime_root(primary) == primary, "a standalone checkout is its own"
+    assert default_runtime_root(linked).resolve() == primary.resolve(), "a linked one, its primary"
     broken = tmp_path / "broken"  # git makes a worktree's own .git marker read-only on Windows
     broken.mkdir()
     (broken / ".git").write_text(f"gitdir: {tmp_path / 'nowhere'}", encoding="utf-8")
     with pytest.raises(RuntimeError, match="git rev-parse --git-common-dir answered"):
-        _default_runtime_root(broken)
+        default_runtime_root(broken)
     env = {k: v for k, v in os.environ.items() if k != "ED_RUNTIME_ROOT"}
     unset = _python("import runtime_layout; print(runtime_layout.runtime_root())", env)
     assert unset.returncode == 0, unset.stderr
-    assert Path(unset.stdout.strip().splitlines()[-1]) == _default_runtime_root()
+    assert Path(unset.stdout.strip().splitlines()[-1]) == default_runtime_root()
 
 
 def test_a_named_runtime_root_never_works_out_the_default(tmp_path):
@@ -199,8 +199,8 @@ def test_serial_pytest_runs_get_distinct_temporary_databases():
     assert first["db"] != second["db"]
     assert Path(first["db"]).parent == Path(first["runtime"]) / "data"
     assert Path(second["db"]).parent == Path(second["runtime"]) / "data"
-    assert not Path(first["db"]).is_relative_to(_default_runtime_root().resolve())
-    assert not Path(second["db"]).is_relative_to(_default_runtime_root().resolve())
+    assert not Path(first["db"]).is_relative_to(default_runtime_root().resolve())
+    assert not Path(second["db"]).is_relative_to(default_runtime_root().resolve())
 
 
 def test_xdist_workers_get_distinct_temporary_databases():

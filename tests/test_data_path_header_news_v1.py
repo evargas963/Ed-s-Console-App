@@ -58,8 +58,8 @@ def _no_news_before_or_after():
 
 
 def _published(m: dict) -> dict:
-    """Return the bus message Feed makes of one captured item (feed.connection._message)."""
-    kind, msg = connection._message(
+    """Return the bus message Feed makes of one captured item (feed.connection.bus_message)."""
+    kind, msg = connection.bus_message(
         "NEWS_HEADLINE", m["symbol"], m["item"], m["schwab_ts"], m["ts_recv"]
     )
     assert kind == "news"

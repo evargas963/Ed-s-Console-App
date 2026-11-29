@@ -101,7 +101,7 @@ def run_chain(raw_payload: str, members: tuple[str, ...]) -> int:
     return 2 if worst else 0
 
 
-def _argv_members(argv: list[str]) -> tuple[str, ...]:
+def argv_members(argv: list[str]) -> tuple[str, ...]:
     """Roster from the command line: 'tools/operator_law_guard.py' -> 'tools.operator_law_guard'."""
     out = []
     for a in argv:
@@ -112,7 +112,7 @@ def _argv_members(argv: list[str]) -> tuple[str, ...]:
 
 
 def main() -> int:
-    members = _argv_members(sys.argv[1:])
+    members = argv_members(sys.argv[1:])
     if not members:
         sys.stderr.write("HOOK CHAIN: no guard named; the event cannot be judged and is refused.\n")
         return 2
