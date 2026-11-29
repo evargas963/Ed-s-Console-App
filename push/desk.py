@@ -102,7 +102,7 @@ class DeskQueue(TypedDict):
     none_said: str | None
 
 
-def _desk_window_start(tf: str, now: datetime) -> float:
+def desk_window_start(tf: str, now: datetime) -> float:
     """Start of the Trade Desk's event window for chart timeframe `tf`.
 
     `now` minus its lookback, or the open of the latest regular session that has begun (Schwab's
@@ -131,7 +131,7 @@ def desk_events_payload(tk: str, tf: str, now: datetime, limit: object) -> DeskQ
     (the `bars` panel's): a marker before the first of those chart bars has no bar to stand on,
     and those are counted with their words (`markers_off_chart`, `markers_off_chart_text`).
     """
-    start = _desk_window_start(tf, now)
+    start = desk_window_start(tf, now)
     in_window = sorted(cross_store.merged_since(tk, start), key=lambda c: c.cross.ts_utc)
     cross_items = _cross_items(in_window)
     marked = [it for it in cross_items if it["marker"]]

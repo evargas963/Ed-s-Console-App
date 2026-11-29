@@ -128,11 +128,11 @@ def running(start: list[str], root: Path = ROOT) -> list[psutil.Process]:
         for p in psutil.process_iter(["cmdline"])
         if p.info["cmdline"] is not None
         and p.info["cmdline"][1 : len(start) + 1] == start
-        and _folder(p) == root.resolve()
+        and process_folder(p) == root.resolve()
     ]
 
 
-def _folder(p: psutil.Process) -> Path | None:
+def process_folder(p: psutil.Process) -> Path | None:
     """Return the folder process `p` runs in, or None when it cannot be read or has ended."""
     try:
         return Path(p.cwd()).resolve()

@@ -307,7 +307,7 @@ class BookMessage(VerbatimMessage):
 class NewsMessage(VerbatimMessage):
     """news.* (NEWS_HEADLINE): Schwab's item and Feed's read of its fields (`headline`).
 
-    Feed builds it (feed.connection._message, its fields read by feed.connection.news_headline);
+    Feed builds it (feed.connection.bus_message, its fields read by feed.connection.news_headline);
     the header's news line takes `headline`.
     """
 
@@ -1294,7 +1294,7 @@ DATABASE_REFUSALS = (sqlite3.DatabaseError,)
 REFUSAL_CODES = frozenset({3, 5, 6, 7, 8, 10, 11, 13, 14, 15, 26})
 
 
-def _refuses_every_write(error: sqlite3.DatabaseError) -> bool:
+def refuses_every_write(error: sqlite3.DatabaseError) -> bool:
     # an error Python's sqlite3 raises itself carries no code attribute: no row of its own
     return not hasattr(error, "sqlite_errorcode") or error.sqlite_errorcode & 0xFF in REFUSAL_CODES
 
@@ -1302,7 +1302,7 @@ def _refuses_every_write(error: sqlite3.DatabaseError) -> bool:
 def _its_own(error: Exception) -> bool:
     """Whether `error`, from one row or statement, is that one's alone (else every write's)."""
     return isinstance(error, ROW_FAILURES) or (
-        isinstance(error, sqlite3.DatabaseError) and not _refuses_every_write(error)
+        isinstance(error, sqlite3.DatabaseError) and not refuses_every_write(error)
     )
 
 
@@ -2304,14 +2304,12 @@ class CaptureWriter:
         A refusal on the way leaves none of them counted: the open transaction is rolled back
         and the whole round is held (_refused).
         """
-        stored = self._stored_all(conn, self._round)
+        stored = self.stored_all(conn, self._round)
         with self._lock:
             self._batch += stored
             self._stored = len(self._round)
 
-    def _stored_all(
-        self, conn: sqlite3.Connection, items: list[Item]
-    ) -> list[tuple[Item, Outcome]]:
+    def stored_all(self, conn: sqlite3.Connection, items: list[Item]) -> list[tuple[Item, Outcome]]:
         """Store `items`, each with its outcome; each table's rows in one INSERT of many rows.
 
         SQLite gives up Python's interpreter lock for each statement, and the writer then waits
@@ -2632,7 +2630,7 @@ class CaptureWriter:
         records = spill.read(SPILL_CHUNK, self.clock())
         if records:
             self._batch_spilled = True
-            self._batch += self._stored_all(conn, [item for item, _end in records])
+            self._batch += self.stored_all(conn, [item for item, _end in records])
             end = records[-1][1]
             progress = {"spill": spill.path.name, "written_back": spill.written_back + len(records)}
             try:

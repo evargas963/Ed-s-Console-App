@@ -21,9 +21,9 @@ from app.options.order_flow import streaming as ofs
 from calc.liquidity_value_engine import LEVEL_NAMES, PHASE2A_LEVEL_IDS
 from calc.order_flow import (
     FlowInput,
-    _tilt,
     book_readout,
     compute_book_microstructure,
+    tilt_of,
 )
 from calc.terrain_engine import (
     SAME_DAY_LEVELS,
@@ -80,7 +80,7 @@ def test_the_book_side_is_served_from_the_real_book():
     # (440 bid, 1,840 ask: -61.4%) is OFFER_HEAVY
     readout = book_readout({"NYSE_BOOK": book, "NASDAQ_BOOK": None})["NYSE_BOOK"]
     assert readout.views["5"].pct == pytest.approx((bid5 - ask5) / (bid5 + ask5) * 100)
-    assert _tilt(readout.views["5"].pct) == "OFFER_HEAVY"
+    assert tilt_of(readout.views["5"].pct) == "OFFER_HEAVY"
 
 
 def _desk_events(tk, crosses, now, tf, limit=12000):
@@ -787,19 +787,18 @@ def test_the_desk_window_is_schwabs_last_session_open_and_its_words_are_served()
     """
     sat = datetime(2026, 10, 3, 11, 0, tzinfo=ET)  # Saturday: Friday's open
     assert (
-        push_desk._desk_window_start("30", sat)
+        push_desk.desk_window_start("30", sat)
         == datetime(2026, 10, 2, 9, 30, tzinfo=ET).timestamp()
     )
     mon = datetime(2026, 10, 5, 10, 0, tzinfo=ET)
     assert (
-        push_desk._desk_window_start("30", mon)
+        push_desk.desk_window_start("30", mon)
         == datetime(2026, 10, 5, 9, 30, tzinfo=ET).timestamp()
     )
-    assert push_desk._desk_window_start("1", mon) == mon.timestamp() - 900
+    assert push_desk.desk_window_start("1", mon) == mon.timestamp() - 900
     # the reference's 5-minute Market Map lists the session's events (its queue: "since open")
     assert (
-        push_desk._desk_window_start("5", mon)
-        == datetime(2026, 10, 5, 9, 30, tzinfo=ET).timestamp()
+        push_desk.desk_window_start("5", mon) == datetime(2026, 10, 5, 9, 30, tzinfo=ET).timestamp()
     )
     words = {tf: words for tf, (_lb, words) in push_desk.DESK_LOOKBACK.items()}
     assert words["30"] == words["5"] == "this session"
