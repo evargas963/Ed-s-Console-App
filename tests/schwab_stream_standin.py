@@ -33,6 +33,7 @@ import asyncio
 import json
 import threading
 from collections import defaultdict
+from collections.abc import Callable
 from pathlib import Path
 
 from websockets.asyncio.server import serve
@@ -73,9 +74,10 @@ def refusal(service: str, limit: int, discarded: int) -> str:
 class _Outbox:
     """One connection's frames, each delivered `lag` seconds after it was made, in order."""
 
-    def __init__(self, ws, every: float) -> None:
+    def __init__(self, ws, every: float, clock: Callable[[], float]) -> None:
         self.ws = ws
         self.every = every  # how often the heartbeat is sent
+        self.clock = clock  # the time each heartbeat carries
         self.lag = 0.0  # the login is answered at once
         self.queue: asyncio.Queue = asyncio.Queue()
 
@@ -97,7 +99,7 @@ class _Outbox:
     async def beat(self) -> None:
         while True:
             await asyncio.sleep(self.every)
-            self.send({"notify": [{"heartbeat": str(int(time_et.now() * 1000))}]})
+            self.send({"notify": [{"heartbeat": str(int(self.clock() * 1000))}]})
 
 
 class LocalStreamer:
@@ -111,9 +113,9 @@ class LocalStreamer:
     command failed") when it kept none. UNSUBS releases them, and a new connection holds
     nothing.
 
-    Each frame carries the time it was made; every frame after the login's answer reaches the
-    daemon `lag` seconds after it, in order, as frames reach a reader that runs that far behind
-    Schwab's stream. Its heartbeat is sent every `beat` seconds.
+    Each frame carries the time it was made, read on `clock`; every frame after the login's answer
+    reaches the daemon `lag` seconds after it, in order, as frames reach a reader that runs that
+    far behind Schwab's stream. Its heartbeat is sent every `beat` seconds.
     """
 
     #: every streamer not yet closed; tests/conftest.py closes them after each test
@@ -126,14 +128,20 @@ class LocalStreamer:
         lag: float = 0.0,
         beat: float = HEARTBEAT_SEC,
         keeps_what_fits: bool = True,
+        clock: Callable[[], float] = time_et.now,
     ):
+        """Start serving on a port of the system's pick, on a thread of its own."""
         self.limits = dict(limits)
         self.lag = lag
         self.beat = beat
+        self.clock = clock
         self.keeps_what_fits = keeps_what_fits
         #: induced condition: a LOGOUT gets no answer and the socket stays open, as on a
         #: connection that has gone silent
         self.silent_on_logout = False
+        #: induced condition: this many connections, in turn, are closed once logged in, as a
+        #: dropped connection is
+        self.drops = 0
         #: per service, a data entry Schwab sent, streamed once a SUBS on that service is accepted
         self.data = dict(data)
         self.requests: list = []
@@ -161,7 +169,7 @@ class LocalStreamer:
 
     async def _client(self, ws) -> None:
         self.held.clear()
-        out = _Outbox(ws, self.beat)
+        out = _Outbox(ws, self.beat, self.clock)
         tasks = [asyncio.create_task(out.deliver()), asyncio.create_task(out.beat())]
         self.open_sockets += 1
         try:
@@ -182,7 +190,7 @@ class LocalStreamer:
             await asyncio.gather(*tasks, return_exceptions=True)
 
     def _take(self, req: dict, out: _Outbox) -> bool:
-        """Answer one request; False once it is the LOGOUT, after which the socket closes."""
+        """Answer one request; False once the socket closes after it: the LOGOUT, or a drop."""
         self.requests.append(req)
         frames = self.answer(req)
         for frame in frames:
@@ -190,6 +198,10 @@ class LocalStreamer:
             out.send(frame)
         if req["command"] == "LOGIN":
             out.lag = self.lag
+            if self.drops:
+                self.drops -= 1
+                out.send(None)
+                return False
         if req["command"] == "LOGOUT":
             out.send(None)
             return False
@@ -203,6 +215,7 @@ class LocalStreamer:
         return True
 
     def answer(self, req: dict) -> list[dict]:
+        """Return the frames Schwab answers `req` with, holding or releasing its keys."""
         service, command = req["service"], req["command"]
 
         def response(code: int, msg: str) -> dict:
@@ -213,7 +226,7 @@ class LocalStreamer:
                         "command": command,
                         "requestid": req["requestid"],
                         "SchwabClientCorrelId": req["SchwabClientCorrelId"],
-                        "timestamp": int(time_et.now() * 1000),
+                        "timestamp": int(self.clock() * 1000),
                         "content": {"code": code, "msg": msg},
                     }
                 ]
