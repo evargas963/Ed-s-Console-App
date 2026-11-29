@@ -906,11 +906,12 @@ required = [
     if ln.split("#")[0].strip() and not ln.startswith("-")
 ]
 #: what a pin needs through an extra it names (uvicorn[standard]'s), which pip show's Required-by
-#: leaves out (PEP 508: a dependency of an extra carries the marker `extra == "<name>"`)
+#: leaves out (PEP 508: a dependency of an extra carries the marker `extra == "<name>"`, so a
+#: package with an extra always declares requirements)
 through_extras = {
     canonicalize_name(dep.name)
     for _, pin in required
-    for dep in map(Requirement, (metadata.requires(pin.name) or []) if pin.extras else [])
+    for dep in map(Requirement, metadata.requires(pin.name) if pin.extras else [])
     if dep.marker is not None and any(dep.marker.evaluate({"extra": e}) for e in pin.extras)
 }
 # a pin whose marker leaves this system out is not installed here, and is judged where it is
@@ -2093,8 +2094,8 @@ if MACHINE:
     for d in metadata.distributions(path=[str(site)]):
         name = canonicalize_name(d.metadata["Name"])
         if name != "pip" and d.version not in pins[name]:
-            at = ", ".join(sorted(pins[name])) or "pinned nowhere"
-            add(S, DRIFT, "Standard of care 11", TOOL, f"{name}=={d.version} ({at})")
+            pinned_at = "".join(f", pinned {v}" for v in sorted(pins[name]))
+            add(S, DRIFT, "Standard of care 11", TOOL, f"{name}=={d.version}{pinned_at}")
 audit = run(
     [PY, "-m", "pip_audit", "--disable-pip", "--no-deps", "-r", LINT / "pinned.txt", "-f", "json"],
     stdout_only=True,
