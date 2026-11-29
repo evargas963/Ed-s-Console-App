@@ -13,6 +13,7 @@ unknown. Past the year Schwab answers, a contract's expiry runs to its expiratio
 from __future__ import annotations
 
 import asyncio
+import threading
 import time
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -99,6 +100,19 @@ def elapsed() -> float:
     is not a time of day.
     """
     return time.monotonic()
+
+
+def set_within_at_least(event: threading.Event, seconds: float) -> bool:
+    """Wait `seconds` by the one stopwatch, or until `event` is set; True when it was set.
+
+    A timed wait may wake before its time: on Windows the lock's timeout counts whole
+    milliseconds on the system timer (about 15.6 ms a tick) and does not look at the clock again
+    when it wakes. So the wait goes on for what is left until the stopwatch reaches the end.
+    """
+    end = elapsed() + seconds
+    while not event.is_set() and (left := end - elapsed()) > 0:
+        event.wait(left)
+    return event.is_set()
 
 
 def worked() -> float:
