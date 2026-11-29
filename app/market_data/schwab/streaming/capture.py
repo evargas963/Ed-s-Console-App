@@ -86,6 +86,7 @@ from feed.chain_sweep import ChainSweep
 from feed.connection import SERVICES, SYMBOL_LIMIT, Connection, SymbolLimit, stated_limit
 from feed.schwab_client import (
     Client,
+    FeedClient,
     SchwabClientState,
     build_client_from_token,
     check_ticker,
@@ -1225,7 +1226,7 @@ class OneSchwabClient:
 
     def __init__(self, build: Callable[[], SchwabClientState]) -> None:
         self._build = build
-        self._built: list[Client] = []
+        self._built: list[FeedClient] = []
         self._building = threading.Lock()
 
     def __call__(self) -> Client:
