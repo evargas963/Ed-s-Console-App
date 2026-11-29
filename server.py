@@ -1269,8 +1269,7 @@ def _arm_reprice(tk: str, wait: float) -> None:
 
 
 def _reprice_due(tk: str, now: float) -> None:
-    """Queue the reprice a tick of `tk` waited for (its timer, woken at `now`), while a page still
-    shows it.
+    """Queue the reprice a tick of `tk` waited for, woken at `now`, while a page still shows it.
 
     Windows counts a timed wait in clock ticks, so the timer can wake a fraction of a millisecond
     before its second by time_et.elapsed (Microsoft, Sleep: "the wait can be anywhere between one
