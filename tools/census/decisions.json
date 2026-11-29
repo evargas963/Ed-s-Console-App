@@ -280,8 +280,8 @@
     {
       "verdict": "ok",
       "category": "workarounds: Python",
-      "pattern": "^tests/(test_console_startup_waits_v1\\.py:\\d+: a platform special case: WINDOWS = sys\\.platform == \"win32\"|test_data_path_startup_v1\\.py:\\d+: a platform special case: sys\\.platform != \"win32\", reason=\"the daemon's (window is a Windows console window|batch and its window are Windows')\"|test_launch_v1\\.py:\\d+: a platform special case: sys\\.platform != \"win32\", reason=\"console windows and their Ctrl events are Windows'\")$",
-      "reason": "the program's console window and its Ctrl-Break are Windows' (python-windows-signals)"
+      "pattern": "^tests/(test_console_startup_waits_v1\\.py:\\d+: a platform special case: WINDOWS = sys\\.platform == \"win32\"|test_data_path_startup_v1\\.py:\\d+: a platform special case: sys\\.platform != \"win32\", reason=\"the daemon's (window is a Windows console window|batch and its window are Windows')\"|test_launch_v1\\.py:\\d+: a platform special case: (sys\\.platform != \"win32\", reason=\"console windows and their Ctrl events are Windows'\"|if sys\\.platform == \"win32\":))$",
+      "reason": "the program's console window and its Ctrl-Break are Windows' (python-windows-signals); a Ctrl+C reaches a POSIX process's main thread as a signal (signal.pthread_kill), which Windows has not"
     },
     {
       "verdict": "ok",

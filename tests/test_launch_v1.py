@@ -521,9 +521,11 @@ def test_a_stop_between_two_runs_ends_the_windows_wait_and_nothing_runs_again(tm
 
 
 #: the program's window (launch.window) with Ctrl+C pressed while its program runs. INDUCED: the
-#: window raises Ctrl+C's signal in itself once its program has noted its run, as a console's
-#: Ctrl+C reaches the window (the program, which in a console gets it too, is the test's own: it
-#: notes its run, ends 1 once its input closes, and notes its end)
+#: window takes Ctrl+C's signal once its program has noted its run, as a console's Ctrl+C reaches
+#: it: on POSIX the signal to its main thread, which the terminal's reaches and which ends its
+#: wait for the program at once (EINTR); Windows has no pthread_kill, and its wait takes the
+#: signal once it returns. The program, which in a console gets Ctrl+C too, is the test's own: it
+#: notes its run, ends 1 once its input closes, and notes its end.
 _WINDOW_CTRL_C = """
 import asyncio, signal, sys, threading
 from pathlib import Path
@@ -536,9 +538,13 @@ program = [
     " sys.stdin.read(); ran.with_name('ended').write_text('ended'); sys.exit(1)",
     str(runs),
 ]
+main = threading.main_thread().ident
 def press():
     asyncio.run(until(runs.exists, 60))
-    signal.raise_signal(signal.SIGINT)
+    if sys.platform == "win32":
+        signal.raise_signal(signal.SIGINT)
+    else:
+        signal.pthread_kill(main, signal.SIGINT)
     pressed.write_text("pressed")
 threading.Thread(target=press, daemon=True).start()
 sys.exit(launch.window(program, db))
