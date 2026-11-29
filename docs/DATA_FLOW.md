@@ -332,8 +332,11 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   then the newest `/pricehistory` answer of each ticker's series the Recorder kept
   (`server._load_stored_price_history`), so the daily candles the prior day's levels read are held
   from the start. The bar writer writes that read-back first and then says so
-  (`server.SERVICES.read_back`), and the levels loop builds no levels before it, as a bank recovers
-  its books from its journal before it opens (`tests/test_data_path_startup_v1.py`,
+  (`server.SERVICES.read_back`), and the levels loop builds no price levels before it, as a bank
+  recovers its books from its journal before it opens; the stored chains, whose levels read no bar,
+  are priced at once. Measured at the 2026-11-29 16:58 start: the read-back written 28 s after it
+  was queued, while the daemon's own first answers and the pages' sockets ran beside it (its own
+  work alone, 8 s) (`tests/test_data_path_startup_v1.py`,
   `tests/test_data_path_stored_sessions_v1.py`). The chain sweep asks `/pricehistory` for the 10
   series of `chain_sweep.PRICE_HISTORY`, each when due (`ChainSweep.series_due`), before the chains,
   ticker by ticker, a ticker a page shows before each other one (`ChainSweep.candles`, which reads
