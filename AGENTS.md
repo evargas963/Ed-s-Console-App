@@ -179,9 +179,10 @@ change passes it and what holds it.
    names that say what things are, no hidden side effect, no clever trick. Passes when a change to
    one feature touches only that feature's files and its builder can say it back in plain words.
    Held by rules 1, 12 and 13: ruff and `ruff format` at commit and in `hardening`, pyright strict
-   in `hardening` (in force); a function's size and complexity (ruff `C901`, `PLR0911` to `PLR0915`)
-   are the census's reported counts, never a gate, and no number is set for them (Fix what you
-   find); that a change stays in its feature — the builder's audit (rule 14), no machine check.
+   in `hardening` (in force); a function's size and complexity (ruff `C901`, `PLR0911` to `PLR0915`,
+   ESLint's `complexity`) are the census's counts, never a gate, and a function over complexity 10
+   is judged with its verdict written (Fix what you find, "Size is not a rule"); that a change stays
+   in its feature — the builder's audit (rule 14), no machine check.
 2. **Correctness.** The code does what it claims and every value it serves is true: never made up,
    interpolated or put in another's place; a reported 0 is 0 and a missing value is "-"; what cannot
    be computed or reached says so where it shows. Passes when every number on screen traces to its
@@ -529,9 +530,13 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
     ENF-12). A function's or a file's length, its complexity and its count of arguments are census
     counts, reported: a prompt for a person to ask whether it does one thing or five, judged case by
     case with correctness first, never a gate, and no working code is split or reshaped only to meet
-    a count (operator 2026-11-28). Enforced by: the census's size rows, each reported
-    (`tools/census/census.py`); that no code is reshaped only for a count — the builder's audit
-    (rule 14), no machine check.
+    a count (operator 2026-11-28). A function over complexity 10 (McCabe's limit, `docs/SOURCES.md`
+    nist-complexity-limit; ruff `C901` in Python, ESLint's `complexity` in JavaScript) is judged,
+    and the verdict written: split where it does more than one job, or kept with its reason in
+    `tools/census/decisions.json`, which names the function and its score, so the verdict ends when
+    the function changes (operator 2026-11-29). Enforced by: the census's size rows, each reported,
+    and its rows of functions over 10, each a candidate until judged (`tools/census/census.py`);
+    that no code is reshaped only for a count — the builder's audit (rule 14), no machine check.
   - A test is known by what it asserts, not by its name: a test renamed with an assertion dropped is
     a lost assertion. A machine cannot tell that from a test deleted beside a new one, so it is the
     builder's audit (rule 14, no machine check). No test duplicates another
