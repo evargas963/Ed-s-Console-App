@@ -19,7 +19,7 @@ from calc.math_exposure_core import (
     strike_total_oi,
 )
 from calc.math_levels import compute_max_pain
-from calc.terrain_engine import _per_strike_rows, compute_terrain
+from calc.terrain_engine import compute_terrain, per_strike_rows
 from option_contract import read_chain
 from time_et import ET, sessions
 
@@ -71,13 +71,13 @@ def test_per_strike_bars_are_dollar_gex_on_valid_gamma_only():
     ]  # invalid gamma
     cts[0]["totalVolume"] = 0  # a REAL zero volume
     ex, _ = _book(cts)
-    rows = _per_strike_rows(ex)
+    rows = per_strike_rows(ex)
     assert [r[:2] for r in rows][1] == (510.0, None)  # no bar for the invalid-gamma strike
     assert rows[0][2] == 0  # reported zero stays zero
     ex2, _ = _book([_c(500.0, "CALL", delta=0.5, gamma=0.02)])
-    assert _per_strike_rows(ex2)[0][2] is None
+    assert per_strike_rows(ex2)[0][2] is None
     ex3, _ = _book(cts, spot=None)
-    assert _per_strike_rows(ex3) == []  # no spot -> no dollar bars, no raw ones
+    assert per_strike_rows(ex3) == []  # no spot -> no dollar bars, no raw ones
 
 
 # ── max pain is PER EXPIRY (standard definition) -- the front expiry, labelled ────

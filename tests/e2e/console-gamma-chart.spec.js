@@ -2,7 +2,7 @@
 /**
  * Options/Gamma "Chart" subview (Price + GEX Profile / Bubbles). The strikes panel is a
  * genuine all-expiry aggregate -- no single mark has one real expiry to attribute, confirmed by
- * reading terrain_engine.py's _per_strike_rows and compute_exposures_by_strike (they collapse
+ * reading terrain_engine.py's per_strike_rows and compute_exposures_by_strike (they collapse
  * call+put across EVERY expiry sharing a strike; there is no principled way to pick "the" call
  * and put symbol for an aggregate row without first choosing one specific expiry, which the
  * aggregate deliberately does not track). But clicking a mark is still a deliberate strike

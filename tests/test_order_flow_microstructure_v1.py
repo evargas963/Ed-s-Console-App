@@ -149,15 +149,16 @@ def test_microprice_is_computed_from_every_quote_schwab_sent():
     "we use what schwab gives us and we display it". Absent only with a leg Schwab did not send,
     or no size to weight.
     """
-    ok = ofe._microprice(712.47, 712.49, 300, 500)
+    ok = ofe.compute_microprice(712.47, 712.49, 300, 500)
     assert abs(ok - 712.4775) < 1e-9
     assert (
-        ofe._microprice(712.50, 712.49, 300, 500) == (712.50 * 500 + 712.49 * 300) / 800
+        ofe.compute_microprice(712.50, 712.49, 300, 500) == (712.50 * 500 + 712.49 * 300) / 800
     )  # crossed
-    assert ofe._microprice(712.47, 712.49, 0, 0) is None  # zero total size: nothing to weight
-    assert ofe._microprice(None, 712.49, 300, 500) is None  # missing leg
+    # zero total size: nothing to weight
+    assert ofe.compute_microprice(712.47, 712.49, 0, 0) is None
+    assert ofe.compute_microprice(None, 712.49, 300, 500) is None  # missing leg
     # locked book (bid == ask, spread 0) is a valid input, returns the common price.
-    assert ofe._microprice(712.49, 712.49, 300, 500) == 712.49
+    assert ofe.compute_microprice(712.49, 712.49, 300, 500) == 712.49
 
 
 def test_ages_from_native_timestamps():
@@ -437,11 +438,12 @@ def test_changed_ladder_under_same_book_time_is_not_served_stale():
 
 def test_top_prices_and_sizes_are_carried_exactly():
     data = _read({"content": [], "top": StreamedTop(bid=0.58, ask=0.59, bid_size=11, ask_size=23)})
-    bid, ask = ofe._resolve_bid_ask_prices(data)
+    cb = ofe.extract_canonical_book(data)  # the one book read: its bid and ask as Schwab sent them
+    bid, ask = cb.bid, cb.ask
     assert (bid, ask) == (0.58, 0.59)
-    assert ofe._extract_canonical_book(data).mark is None
-    assert ofe._compute_top_book_pressure(data) == (11 - 23) / (11 + 23)
-    cb = ofe._extract_canonical_book(data)
+    assert ofe.extract_canonical_book(data).mark is None
+    assert ofe.compute_top_book_pressure(data) == (11 - 23) / (11 + 23)
+    cb = ofe.extract_canonical_book(data)
     assert (cb.bid_size, cb.ask_size) == (11, 23)
 
 
@@ -450,10 +452,10 @@ def test_zero_size_is_a_real_value_not_a_fallback_trigger():
         "content": [_book_snapshot()],
         "top": StreamedTop(bid=0.10, ask=0.12, bid_size=0, ask_size=5),
     }
-    assert ofe._compute_top_book_pressure(_read(data)) == (0 - 5) / (0 + 5), (
+    assert ofe.compute_top_book_pressure(_read(data)) == (0 - 5) / (0 + 5), (
         "a real BID_SIZE=0 is not missing"
     )
-    assert ofe._extract_canonical_book(_read(data)).bid_size == 0
+    assert ofe.extract_canonical_book(_read(data)).bid_size == 0
     assert _micro(data, now_ts=1787233772.0)["top_of_book"]["bid_size"] == 0
     # INDUCED: no size on either side. Each 0 is a value, and 0 against 0 is no share of
     # anything: the pressure is not a number, so "-"
@@ -464,8 +466,9 @@ def test_zero_size_is_a_real_value_not_a_fallback_trigger():
 
 def test_no_top_resolves_to_none():
     data = _read({"content": [{"LAST_PRICE": 0.55, "LAST_SIZE": 3}], "top": NO_TOP})  # print only
-    assert ofe._resolve_bid_ask_prices(data) == (None, None)
-    assert ofe._compute_top_book_pressure(data) is None
+    cb = ofe.extract_canonical_book(data)
+    assert (cb.bid, cb.ask) == (None, None)
+    assert ofe.compute_top_book_pressure(data) is None
 
 
 def test_a_contracts_record_merges_real_partial_ticks_per_field():
@@ -577,9 +580,8 @@ def test_book_top_never_stands_in_for_a_missing_l1_price():
             "BOOK_TIME": 1,
         }
     ]
-    bid, ask = ofe._resolve_bid_ask_prices(
-        _read({"content": items, "top": StreamedTop(ask_size=12)})
-    )
+    cb = ofe.extract_canonical_book(_read({"content": items, "top": StreamedTop(ask_size=12)}))
+    bid, ask = cb.bid, cb.ask
     assert (bid, ask) == (None, None)
 
 

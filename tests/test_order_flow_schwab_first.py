@@ -12,7 +12,7 @@ the bus as the daemon puts it and read as the console reads a contract's top
 from __future__ import annotations
 
 from app.options.order_flow.state import read_book, streamed_record
-from calc.order_flow import FlowInput, _compute_top_book_pressure
+from calc.order_flow import FlowInput, compute_top_book_pressure
 from stream_spine import MessageBus
 from tests.feed_live_helper import on_the_bus
 from tests.shared_helpers import fixture_json
@@ -50,7 +50,7 @@ def test_rest_quote_blocks_never_stand_in_for_streamed_l1():
         prints=[_REST_QUOTE["quote"], _CHAIN_UNDERLYING],
     )
     assert _BOOK["BIDS"] and _BOOK["ASKS"]
-    assert _compute_top_book_pressure(rest) is None
+    assert compute_top_book_pressure(rest) is None
 
 
 def test_top_book_pressure_streaming_uses_bid_ask_size_leaves_only():
@@ -58,9 +58,9 @@ def test_top_book_pressure_streaming_uses_bid_ask_size_leaves_only():
     bid, ask = _OPTION_TOP["BID_SIZE"], _OPTION_TOP["ASK_SIZE"]
     assert (bid, ask) == (250, 149)
     top = streamed_record(record).top
-    assert _compute_top_book_pressure(FlowInput(book=None, top=top)) == (bid - ask) / (bid + ask)
+    assert compute_top_book_pressure(FlowInput(book=None, top=top)) == (bid - ask) / (bid + ask)
 
 
 def test_top_book_pressure_ignores_non_canonical_streaming_bid_ask_size_keys():
     """Streaming CSV leaves are BID_SIZE/ASK_SIZE — not REST quote.bidSize/askSize."""
-    assert _compute_top_book_pressure(FlowInput(book=None, prints=[_REST_QUOTE["quote"]])) is None
+    assert compute_top_book_pressure(FlowInput(book=None, prints=[_REST_QUOTE["quote"]])) is None

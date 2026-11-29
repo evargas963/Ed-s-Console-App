@@ -129,7 +129,7 @@ def _book_imbalance_from_totals(bid_total: float | None, ask_total: float | None
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-def _compute_top_book_pressure(data: FlowInput) -> float | None:
+def compute_top_book_pressure(data: FlowInput) -> float | None:
     """Top-of-book pressure: (bid_size - ask_size) / (bid_size + ask_size), streamed sizes."""
     return _book_imbalance_from_totals(data.top.bid_size, data.top.ask_size)
 
@@ -147,7 +147,7 @@ def _resolve_quote_mark(data: FlowInput) -> float | None:
 # ─────────────────────────────────────────────────────────────────────────────
 # CANONICAL BOOK MICROSTRUCTURE  (ORDER_FLOW_MARKET_MICROSTRUCTURE_V1)
 # ─────────────────────────────────────────────────────────────────────────────
-# ONE canonical book path. `_extract_canonical_book` walks + validates + SORTS the live
+# ONE canonical book path. `extract_canonical_book` walks + validates + SORTS the live
 # book EXACTLY ONCE into a normalized state; every metric is derived from that single
 # result. Nothing re-walks or re-sums the raw book. `compute_book_microstructure` is its one
 # producer: the book panel (`push.book.book`) and a contract's Flow panel both call it.
@@ -178,7 +178,7 @@ def _sorted_valid_levels(
 
 
 class CanonicalBook(NamedTuple):
-    """The live book of one symbol, read and normalized once (_extract_canonical_book).
+    """The live book of one symbol, read and normalized once (extract_canonical_book).
 
     Whether a book is held and its Schwab service, the top of book as Schwab last sent it, each
     side's valid levels best first, and Schwab's BOOK_TIME and MARK.
@@ -196,7 +196,7 @@ class CanonicalBook(NamedTuple):
     mark: float | None
 
 
-def _extract_canonical_book(data: FlowInput) -> CanonicalBook:
+def extract_canonical_book(data: FlowInput) -> CanonicalBook:
     """Extract and normalize the live book: THE single extraction/normalization.
 
     Reads the book (``data.book``, the newest of its Schwab service; a one-sided one included:
@@ -226,7 +226,7 @@ def _extract_canonical_book(data: FlowInput) -> CanonicalBook:
     )
 
 
-def _microprice(
+def compute_microprice(
     bid: float | None, ask: float | None, bid_size: float | None, ask_size: float | None
 ) -> float | None:
     """Return the size-weighted top-of-book fair price.
@@ -421,14 +421,14 @@ def compute_book_microstructure(data: FlowInput, *, now_ts: float) -> BookMicros
     Fail-closed: no book snapshot -> status 'no_book' with null metrics (no fabricated values).
     """
     now = now_ts
-    cb = _extract_canonical_book(data)
+    cb = extract_canonical_book(data)
     bid, ask = cb.bid, cb.ask
     bid_size, ask_size = cb.bid_size, cb.ask_size
     bid_levels, ask_levels = cb.bid_levels, cb.ask_levels
     # unknown without both quotes
     crossed = None if bid is None or ask is None else bid > ask
 
-    microprice = _microprice(bid, ask, bid_size, ask_size)
+    microprice = compute_microprice(bid, ask, bid_size, ask_size)
     spread_pts = None if bid is None or ask is None else ask - bid
     mark = cb.mark
     exch_ts = data.exchange_quote_ts
@@ -1012,7 +1012,7 @@ def _window_start_ms(now: float, window_sec: float) -> float:
     return now * 1000.0 - int(window_sec * 1000)
 
 
-def _compute_cum_delta_slope(
+def compute_cum_delta_slope(
     prints: list[KeptPrint], now: float, window_sec: float = 60.0
 ) -> float | None:
     """Slope of the estimated cumulative delta in receive order (l1_trade_observation's walk)."""
@@ -1074,7 +1074,7 @@ class OrderFlowEngine:
         # each flow number: the pressures, each value's unsigned share of the size it covers,
         # the cumulative delta
         # top-of-book SIZE pressure (streamed BID_SIZE / ASK_SIZE), not a depth imbalance
-        top = _compute_top_book_pressure(data)
+        top = compute_top_book_pressure(data)
         pressure_30s = compute_tape_pressure(prints, OF_TAPE_WINDOW_30S_SEC, ms)
         pressure_2m = compute_tape_pressure(prints, OF_TAPE_WINDOW_2M_SEC, ms)
         pressure_5m = compute_tape_pressure(prints, OF_TAPE_WINDOW_5M_SEC, ms)
@@ -1083,7 +1083,7 @@ class OrderFlowEngine:
         unsigned_5m = unsigned_share(prints, _window_start_ms(now, OF_TAPE_WINDOW_5M_SEC))
         unsigned = unsigned_share(prints)
         proxy = compute_cum_delta_proxy(prints)
-        slope = _compute_cum_delta_slope(prints, now)
+        slope = compute_cum_delta_slope(prints, now)
 
         return {
             "top_book_pressure": top,

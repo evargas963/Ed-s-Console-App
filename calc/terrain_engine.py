@@ -457,7 +457,7 @@ def side_total(values: list[float | None]) -> float | None:
     return sum(known) if values and len(known) == len(values) else None
 
 
-def _per_strike_rows(exposures: dict[float, Bucket]) -> list[StrikeRow]:
+def per_strike_rows(exposures: dict[float, Bucket]) -> list[StrikeRow]:
     """Each strike's StrikeRow: its net GEX $ (1% move) and session volume.
 
     THE one producer of GEX-by-strike rows (live panel AND the prior-day ghost).
@@ -881,7 +881,7 @@ def _per_strike_measure_rows(exposures: dict[float, Bucket]) -> MeasureRows:
 
 
 def _strike_rows(exposures: dict[float, Bucket], charm: dict[float, CharmBucket]) -> StrikeRows:
-    """Return one book's GEX rows (_per_strike_rows), DEX, OI and vanna rows, and charm rows.
+    """Return one book's GEX rows (per_strike_rows), DEX, OI and vanna rows, and charm rows.
 
     A charm row is each strike's net charm exposure of `charm` (compute_charm_by_strike's map, the
     largest charm strikes' own), ascending; a strike whose net charm is not known keeps its row
@@ -889,7 +889,7 @@ def _strike_rows(exposures: dict[float, Bucket], charm: dict[float, CharmBucket]
     charm's map was priced from.
     """
     return {
-        "gex": _per_strike_rows(exposures),
+        "gex": per_strike_rows(exposures),
         **_per_strike_measure_rows(exposures),
         "charm": sorted(
             (StrikeValue(k, b["net_charm"]) for k, b in charm.items()), key=lambda r: r.strike
