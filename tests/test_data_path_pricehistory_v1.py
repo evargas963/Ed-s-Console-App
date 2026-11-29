@@ -237,6 +237,31 @@ _DAY = json.loads(
 )
 
 
+def test_a_ticker_removed_from_the_watchlist_while_its_history_waits_is_not_asked(tmp_path):
+    """SPY's and TSLA's series due, and TSLA taken off the watchlist before its turn.
+
+    The watchlist is replaced whole on each change (the daemon's list): SPY's series are asked,
+    TSLA's are not, and only SPY's are published. INDUCED: the change, between the two tickers'
+    turns, as Ed's edit can come while a round runs.
+    """
+    schwab = LocalSchwab()
+    published: list = []
+    clock = {"now": et_ts("2026-10-01 09:05")}
+    sweep = _sweep(tmp_path, clock, lambda topic, msg: published.append((topic, msg)))
+    sweep.watchlist = ["SPY", "TSLA"]
+    client = schwab.client(tmp_path)
+    at = datetime.fromtimestamp(clock["now"], ET)
+    due = {tk: sweep.candles_due(tk, at) for tk in ("SPY", "TSLA")}
+    sweep.watchlist = ["SPY"]
+    try:
+        sweep.candles(lambda: client, due, threading.Event())
+    finally:
+        schwab.close()
+    assert {q["symbol"] for q in schwab.asked(PRICEHISTORY)} == {"SPY"}
+    assert len(schwab.asked(PRICEHISTORY)) == len(PRICE_HISTORY)
+    assert {msg["symbol"] for _topic, msg in published} == {"SPY"}
+
+
 def test_today_s_candle_is_the_one_schwab_pushes():
     """Today's daily candle is Schwab's pushed open, high, low and regular session's last.
 

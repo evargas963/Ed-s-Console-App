@@ -254,14 +254,17 @@ def _dispatch(
 ) -> None:
     """Hand a frame's data, its fields named (label), to their services' publishers.
 
-    Each goes with the time the stream read the frame (`received`). A notice is a heartbeat
-    (Streamer API §1.3), which carries no data; one that is not is no data entry either, and is
-    logged as Schwab sent it.
+    Each goes with the time the stream read the frame (`received`). A data entry of a service
+    the program takes none of is logged as Schwab sent it. A notice is a heartbeat (Streamer API
+    §1.3), which carries no data; one that is not is no data entry either, and is logged as
+    Schwab sent it.
     """
     data: list[dict[str, Any]] = msg["data"] if "data" in msg else []
     for d in data:
         if d["service"] in publishers:
             publishers[d["service"]](label(d), received)
+        else:
+            log.warning("schwab: data of a service the program takes none of: %.500r", d)
     notify: list[dict[str, Any]] = msg["notify"] if "notify" in msg else []
     for d in notify:
         if "heartbeat" not in d:

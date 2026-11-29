@@ -33,6 +33,23 @@ def chain_ladder(raw, spot):
     return _chain_ladder(contracts, spot, shown)
 
 
+def test_a_field_schwab_did_not_send_is_not_on_the_chain_row():
+    """A contract sent without its symbol, settlement, multiplier, flag or Greeks (INDUCED).
+
+    CRWD's first real contract with those six fields taken out: the row the chain screens show
+    holds none of them (each shows "-"), never a value of ours; its LISTED terms stay as sent.
+    """
+    raw = dict(FX["chain"][0])
+    for name in ("symbol", "settlementType", "multiplier", "nonStandard", "gamma", "delta"):
+        raw.pop(name, None)
+    [contract] = read_chain([raw])
+    row = chain_row(contract)
+    assert not {"symbol", "settlementType", "multiplier", "nonStandard", "gamma", "delta"} & set(
+        row
+    ), row
+    assert row == dict(contract.listing)
+
+
 def test_every_contract_on_one_row_strikes_high_to_low():
     rows, unplaced = chain_ladder(FX["chain"], FX["spot"])
     assert unplaced == 0

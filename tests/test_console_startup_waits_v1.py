@@ -22,7 +22,7 @@ import pytest
 
 import launch
 import time_et
-from app.market_data.schwab.streaming import capture
+from app.market_data.schwab.streaming import capture, capture_main
 from app.market_data.schwab.streaming.program_lock import Ports, program_ports
 from tests.shared_helpers import until
 
@@ -30,6 +30,15 @@ pytestmark = pytest.mark.rail
 
 REPO = Path(__file__).resolve().parent.parent
 WINDOWS = sys.platform == "win32"
+
+
+def test_the_daemons_start_imported_starts_nothing():
+    """The daemon's start module runs the program only as a program (`python -m`, its window).
+
+    Imported, as this file imports it and as any tool reading the repository's modules may, it
+    starts nothing: the import returned, and it holds the daemon's module as it is.
+    """
+    assert capture_main.capture is capture
 
 
 def held_ports(tmp_path: Path) -> Ports | None:

@@ -250,13 +250,13 @@ _row_listeners: list[Callable[[str], object]] = []
 
 
 def add_row_listener(fn: Callable[[str], object]) -> None:
-    if fn not in _row_listeners:
-        _row_listeners.append(fn)
+    """Tell `fn` the ticker of every published row from now on (each listener added once)."""
+    _row_listeners.append(fn)
 
 
 def remove_row_listener(fn: Callable[[str], object]) -> None:
-    if fn in _row_listeners:
-        _row_listeners.remove(fn)
+    """Stop telling `fn`, a listener added (add_row_listener)."""
+    _row_listeners.remove(fn)
 
 
 def get_quote(ticker: str) -> QuoteRow:

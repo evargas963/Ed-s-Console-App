@@ -83,6 +83,29 @@ def test_no_counted_open_is_no_record():
     assert open_gap_record(TSLA["regular"], []) is None
 
 
+def test_an_open_with_no_gap_or_no_move_has_no_direction_and_is_not_counted():
+    """TSLA's 2026-11-03 to 11-05 (the cut above), each open's bars changed (INDUCED).
+
+    Nov 4's first five minutes closed where they opened (no move), and Nov 5's last pre-market
+    close is Nov 4's last close (no gap): neither has a direction, so neither is counted, and
+    with no open counted there is no record.
+    """
+    lo, hi = et_ts("2026-11-03 00:00") * 1000, et_ts("2026-11-06 00:00") * 1000
+    regular = [dict(c) for c in TSLA["regular"] if lo <= c["datetime"] < hi]
+    extended = [dict(c) for c in TSLA["extended"] if lo <= c["datetime"] < hi]
+    nov4, nov5_day, nov5 = (
+        et_ts(t) * 1000 for t in ("2026-11-04 09:30", "2026-11-05 00:00", "2026-11-05 09:30")
+    )
+    first = next(c for c in regular if c["datetime"] == nov4)
+    first["close"] = first["open"]
+    nov4_close = max((c for c in regular if c["datetime"] < nov5_day), key=lambda c: c["datetime"])
+    pre = max(
+        (c for c in extended if nov5_day <= c["datetime"] < nov5), key=lambda c: c["datetime"]
+    )
+    pre["close"] = nov4_close["close"]
+    assert open_gap_record(regular, extended) is None
+
+
 def test_today_s_open_from_schwab_s_bars_is_the_record_s_own_once_its_bar_has_closed():
     """2026-10-07, a day whose /markets answer tests/conftest.py holds, and 2026-10-06 before it.
 

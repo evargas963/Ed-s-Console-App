@@ -6,7 +6,6 @@ by each message's `src` (anything else published on the same topics is refused, 
   quote.SYM    src "schwab_l1"          LEVELONE_EQUITIES
   book.SYM     src "schwab_book"        NASDAQ_BOOK / NYSE_BOOK / OPTIONS_BOOK (by `service`)
   optquote.SYM src "schwab_options_l1"  LEVELONE_OPTIONS
-  news.SYM     src "schwab_news"        NEWS_HEADLINE
   bar1m.SYM    src "schwab_chart"       CHART_EQUITY
   chain.TK     src "schwab_chain"       the REST option chain, in parts (the daemon's chain sweep)
   pricehistory.TK.SERIES src "schwab_pricehistory"  Schwab's minute bars and its daily, weekly
@@ -33,7 +32,6 @@ _FORWARDED = {
     "quote.": "schwab_l1",
     "book.": "schwab_book",
     "optquote.": "schwab_options_l1",
-    "news.": "schwab_news",
     "bar1m.": "schwab_chart",
     "chain.": "schwab_chain",
     "optquotes": "schwab_quotes",

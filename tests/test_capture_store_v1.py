@@ -9,6 +9,9 @@ stored as one day's capture and delivered as the next day's.
 
 from __future__ import annotations
 
+from dataclasses import replace
+from datetime import date, timedelta
+
 import server
 from calibration.complete_chain_capture import CAPTURE_BASIS
 from db import last_capture_per_day
@@ -76,6 +79,24 @@ def test_a_chain_that_is_not_a_capture_is_not_kept(tmp_path):
     finally:
         server.stop_terrain_loop()
     assert [c.ts_utc for c in capture_store.captures(db, "MRVL")] == [first]
+
+
+def test_a_capture_for_a_ticker_not_yet_loaded_is_held_by_its_first_load_not_kept_twice(
+    tmp_path,
+):
+    """The sweep stores a capture before it delivers it (feed.chain_sweep.deliver).
+
+    One that arrives before the ticker's captures were first asked for is kept nowhere: the
+    first ask loads the database, which holds it, and holds it once. INDUCED: the next day's
+    capture is MRVL's stored one, dated a day on.
+    """
+    db = tmp_path / "ed.db"
+    first = MRVL.now.timestamp()
+    _stored(db, first)
+    [stored] = last_capture_per_day(db, "MRVL", capture_store.CAPTURE_DAYS)
+    next_day = (date.fromisoformat(stored.et_date) + timedelta(days=1)).isoformat()
+    capture_store.keep("MRVL", replace(stored, et_date=next_day, ts_utc=first + _DAY))
+    assert capture_store.captures(db, "MRVL") == [stored]
 
 
 def test_a_capture_of_a_day_already_held_replaces_it(tmp_path):

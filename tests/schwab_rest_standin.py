@@ -368,8 +368,10 @@ class LocalSchwab:
 
     `quotes_status`: the quotes endpoint's answer while not 200, with `quotes_error` as its body
     (SERVER_ERROR_BODY: Schwab's to its 500s); `throttle_quotes`: how many of
-    the next quotes requests are answered 429; `quotes_hold`: (a contract, n): the quotes request
-    that begins with it is answered only once n quotes requests have arrived, and 503 after 5
+    the next quotes requests are answered 429; `throttle_markets`: how many of the next /markets
+    requests are answered 429 (an empty JSON body, INDUCED); `quotes_hold`: (a contract, n): the
+    quotes request that begins with it is answered only once n quotes requests have arrived, and
+    503 after 5
     seconds without them; `quotes_body`: while set, the
     quotes endpoint answers 200 with these bytes as its body;
     `refuse_chain`: tickers whose next chain request is answered 502; `throttle_chain`: tickers
@@ -419,6 +421,7 @@ class LocalSchwab:
         self.quotes_status = 200
         self.quotes_error: dict | bytes = {}
         self.throttle_quotes = 0
+        self.throttle_markets = 0
         self.quotes_hold: tuple[str, int] | None = None
         self._quotes_arrived = threading.Condition()  # with how many quotes requests have come
         self._quotes_seen = 0
@@ -473,8 +476,10 @@ class LocalSchwab:
     def _pricehistory(query: dict) -> tuple[int, dict]:
         return 200, HISTORY[(query["symbol"], query["frequencyType"], query["frequency"])]["body"]
 
-    @staticmethod
-    def _markets(query: dict) -> tuple[int, bytes]:
+    def _markets(self, query: dict) -> tuple[int, bytes]:
+        if self.throttle_markets:
+            self.throttle_markets -= 1
+            return 429, b"{}"
         day = query["date"]
         a = MARKETS_ANSWERS[
             day
