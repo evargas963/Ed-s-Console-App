@@ -82,6 +82,17 @@ def test_a_bar_missing_a_field_is_not_written():
     assert bar_store.bars_1m(TK) == []
 
 
+def test_a_bar_missing_a_field_among_others_is_left_out_and_the_rest_written():
+    """The bar writer takes what arrived together: the bar with no close is left out, and logged.
+
+    INDUCED: the 06:00 CT bar with no close sent, then the 06:01 bar as sent.
+    """
+    server._write_streamed_bars(
+        [_bar(T0, close=None), _bar(T0 + 60)], datetime.fromtimestamp(T0 + 120, ET)
+    )
+    assert [b.ts for b in bar_store.bars_1m(TK)] == [T0 + 60]
+
+
 def test_a_bar_without_its_volume_is_written_with_its_volume_absent():
     """A missing volume is absent, never 0; the price levels take the bar as written."""
     assert server._write_streamed_bar(_bar(T0, volume=None))  # INDUCED: no volume sent

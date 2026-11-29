@@ -18,6 +18,7 @@ from pathlib import Path
 import app.options.order_flow.state as ofls
 import app.options.order_flow.streaming as ofs
 import live_market_plane as lmp
+from app.options.order_flow import history as recent
 from app.options.order_flow.state import read_book
 from push import book as push_book
 from stream_spine import book_msg, quote_msg
@@ -113,6 +114,22 @@ def test_a_book_message_lands_as_the_one_reader_reads_it(tmp_path):
     held = read_book(content, "NASDAQ_BOOK")
     assert ofls.newest_book("SPY", "NASDAQ_BOOK") == held
     assert [p for p, _v in held.pairs("BIDS")] == [lv["BID_PRICE"] for lv in content["BIDS"]]
+
+
+def test_a_book_message_with_neither_side_leaves_the_venues_book_as_it_was(tmp_path):
+    """The real SPY NASDAQ_BOOK message, then one of SPY's with its time and no side (INDUCED).
+
+    The second carries no book (read_book: None): the venue's newest book stays the real one,
+    and the books kept for the heatmap and the Liquidity card take nothing from it.
+    """
+    _reset(tmp_path)
+    fx = Path(__file__).resolve().parent / "fixtures" / "real_spy_nyse_nasdaq_books.json"
+    content = json.loads(fx.read_text(encoding="utf-8"))["books"]["NASDAQ_BOOK"]["content"]
+    _push_book("SPY", content, ts_recv=RTH_INSTANT)
+    kept = recent.BOOKS.window("SPY", "NASDAQ_BOOK", 60.0)
+    _push_book("SPY", {"key": "SPY", "BOOK_TIME": content["BOOK_TIME"]}, ts_recv=RTH_INSTANT + 1)
+    assert ofls.newest_book("SPY", "NASDAQ_BOOK") == read_book(content, "NASDAQ_BOOK")
+    assert recent.BOOKS.window("SPY", "NASDAQ_BOOK", 60.0) == kept and kept
 
 
 def test_a_book_in_a_shape_schwab_does_not_send_is_read_for_what_it_holds_alone():

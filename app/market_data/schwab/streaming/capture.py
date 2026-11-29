@@ -1177,7 +1177,7 @@ def _worker_ended(worker: asyncio.Future[None]) -> None:
 async def run_chains(
     daemon: Daemon,
     db_path: Path | str,
-    schwab_client: Callable[[], Client],
+    schwab_client: Callable[[], FeedClient],
     stop: asyncio.Event,
     *,
     failures: CaptureWriter,
@@ -1229,7 +1229,7 @@ class OneSchwabClient:
         self._built: list[FeedClient] = []
         self._building = threading.Lock()
 
-    def __call__(self) -> Client:
+    def __call__(self) -> FeedClient:
         with self._building:
             if not self._built:
                 state = self._build()

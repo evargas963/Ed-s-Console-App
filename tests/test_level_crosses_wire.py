@@ -779,6 +779,35 @@ def test_levels_crossed_together_are_one_event_naming_every_level() -> None:
     assert max(len(e.level_names) for e in events) == 6
 
 
+def test_a_cross_recorded_twice_is_one_event_naming_its_level_once():
+    """The same stored row held twice (a cross that arrived twice) is one event, its level once.
+
+    And a ticker that has no cross held, given none, holds none. INDUCED: the newest real SPY row
+    of tests/fixtures/real_spy_level_crosses.json, added twice.
+    """
+    rows = json.loads(
+        (Path(__file__).parent / "fixtures" / "real_spy_level_crosses.json").read_text(
+            encoding="utf-8"
+        )
+    )["rows"]
+    stored = {f.name for f in fields(StoredCross)}
+    row = StoredCross(**{k: v for k, v in rows[0].items() if k in stored})
+    tk = "ZZTWICE"
+    with cross_store._lock:
+        cross_store._crosses[tk] = []
+    try:
+        cross_store.add(tk, [])
+        none_held = list(cross_store._crosses[tk])
+        cross_store.add(tk, [row])
+        cross_store.add(tk, [row])
+        events = cross_store.merged_since(tk, 0.0)
+    finally:
+        with cross_store._lock:
+            cross_store._crosses.pop(tk, None)
+    assert none_held == []
+    assert [(e.cross, e.level_names) for e in events] == [(row, [row.level_name])]
+
+
 def test_every_cross_of_the_longest_window_is_held_and_read_however_many():
     """Every cross of a window is held and read, never the newest so many.
 

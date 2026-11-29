@@ -126,6 +126,27 @@ def test_market_hours_are_not_asked_for_a_date_beyond_the_year_schwab_answers(tm
     assert [topic for topic, _msg in published] == ["markets.2026-10-09"]
 
 
+def test_a_markets_answer_schwab_throttled_is_published_and_the_date_asked_again(tmp_path):
+    """A date's /markets answered 429 (INDUCED: its body an empty JSON object).
+
+    It is published as Schwab sent it, and the date is not taken as answered: the next pass
+    asks it again, and its 200 is published.
+    """
+    schwab = LocalSchwab()
+    schwab.throttle_markets = 1
+    _daemon, sweep, client, published = _setup(tmp_path, schwab, et_ts("2026-10-01 10:15"))
+    try:
+        sweep.fetch_markets(client, ["2026-10-09"])
+        sweep.fetch_markets(client, ["2026-10-09"])
+    finally:
+        schwab.close()
+    assert [q["date"] for path, q, *_ in schwab.requests if path == MARKETS] == ["2026-10-09"] * 2
+    assert [(topic, msg["status"]) for topic, msg in published] == [
+        ("markets.2026-10-09", 429),
+        ("markets.2026-10-09", 200),
+    ]
+
+
 def test_market_hours_are_asked_to_the_last_day_schwab_answered(tmp_path):
     """At the capture's own moment, 2026-10-07 22:16 ET, the last day Schwab answered is asked.
 

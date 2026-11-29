@@ -525,16 +525,17 @@ def test_an_answer_to_a_request_this_connection_never_sent_is_logged_and_held_no
 
 
 def test_a_frame_the_daemon_cannot_take_is_logged_and_the_stream_read_on(tmp_path, caplog):
-    """INDUCED: a data entry whose content is no list, and two notices that are no heartbeat.
+    """INDUCED: a data entry whose content is no list, two notices that are no heartbeat, and data.
 
     Schwab's LEVELONE_EQUITIES data entry (tests/fixtures) sent with its content not a list of
-    items, and the two notices, ahead of its answer, then its real entry. Schwab's Streamer API
-    (§1.3) sends a heartbeat as its notice; the two are SPY's item as sent, on
-    LEVELONE_EQUITIES, and an answer's code and message on ADMIN.
+    items, the two notices, and the entry under a service the program takes none of, ahead of
+    its answer, then its real entry. Schwab's Streamer API (§1.3) sends a heartbeat as its
+    notice; the two are SPY's item as sent, on LEVELONE_EQUITIES, and an answer's code and
+    message on ADMIN.
 
-    The data frame that cannot be taken is logged with what failed, and each notice as sent; none
-    is published, so SPY's one quote is its real entry, its fields named, and the next frame is
-    read.
+    The data frame that cannot be taken is logged with what failed, each notice and the untaken
+    data as sent; none is published, so SPY's one quote is its real entry, its fields named, and
+    the next frame is read.
     """
     real = FIELD_REPLIES["level_one_equities_data"]
     spy = next(i for i in real["content"] if i["key"] == "SPY")
@@ -542,6 +543,8 @@ def test_a_frame_the_daemon_cannot_take_is_logged_and_the_stream_read_on(tmp_pat
         {"service": "LEVELONE_EQUITIES", "timestamp": real["timestamp"], "content": [spy]},
         {"service": "ADMIN", "timestamp": real["timestamp"], "content": {"code": 30, "msg": "-"}},
     ]
+    # a data entry of a service the program takes none of (INDUCED: SPY's entry, renamed)
+    untaken = {**real, "service": "LEVELONE_FUTURES"}
     schwab = _Schwab(tmp_path, limits={}, data={"LEVELONE_EQUITIES": real})
     answer = schwab.streamer.answer
 
@@ -549,7 +552,7 @@ def test_a_frame_the_daemon_cannot_take_is_logged_and_the_stream_read_on(tmp_pat
         frames = answer(req)
         if req["service"] == "LEVELONE_EQUITIES" and req["command"] == "SUBS":
             broken = {"data": [{**real, "content": "not a list of items"}]}
-            return [broken, {"notify": notices}, *frames]
+            return [broken, {"notify": notices}, {"data": [untaken]}, *frames]
         return frames
 
     schwab.streamer.answer = broken_first
@@ -570,10 +573,11 @@ def test_a_frame_the_daemon_cannot_take_is_logged_and_the_stream_read_on(tmp_pat
     finally:
         schwab.close()
     lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("schwab: ")]
-    assert lines[:3] == [
+    assert lines[:4] == [
         "schwab: skipped a frame (AttributeError: 'str' object has no attribute 'items')",
         f"schwab: a notice that is no heartbeat: {notices[0]!r}",
         f"schwab: a notice that is no heartbeat: {notices[1]!r}",
+        "schwab: data of a service the program takes none of: " + repr(untaken)[:500],
     ]
     (topic, msg), *after = [quotes.queue.get_nowait() for _ in range(quotes.queue.qsize())]
     assert (topic, after) == ("quote.SPY", [])
@@ -1079,3 +1083,21 @@ def test_two_requests_the_daemon_answers_in_one_turn_each_get_their_own_answer()
     )
     assert listed.request_id != unlisted.request_id
     assert daemon.watchlist == ["SPY"]
+
+
+def test_a_watchlist_record_no_request_waits_for_is_logged_with_what_it_says(caplog):
+    """The daemon's record for a request the console no longer waits on.
+
+    The console stopped waiting after WATCHLIST_ANSWER_SEC and the page was told the daemon did
+    not answer, or the request was answered already (a record that came twice): the record is
+    logged with what it says, for the list the page shows is the daemon's. INDUCED: the daemon's
+    record of an add (capture.watchlist_message), for a request no one waits on.
+    """
+    _topic, late = capture.watchlist_message(
+        ["SPY", "QQQ"], op=capture.ADDED, ticker="QQQ", request_id=-1, ts_recv=0.0
+    )
+    with caplog.at_level(logging.WARNING, logger=ofs.log.name):
+        ofs._answer_watchlist_request(late)
+    assert [r.getMessage() for r in caplog.records if r.name == ofs.log.name] == [
+        f"watchlist: the daemon's record for request -1 came when none waited: {capture.ADDED} QQQ"
+    ]

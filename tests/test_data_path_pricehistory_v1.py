@@ -237,6 +237,31 @@ _DAY = json.loads(
 )
 
 
+def test_a_ticker_removed_from_the_watchlist_while_its_history_waits_is_not_asked(tmp_path):
+    """SPY's and TSLA's series due, and TSLA taken off the watchlist before its turn.
+
+    The watchlist is replaced whole on each change (the daemon's list): SPY's series are asked,
+    TSLA's are not, and only SPY's are published. INDUCED: the change, between the two tickers'
+    turns, as Ed's edit can come while a round runs.
+    """
+    schwab = LocalSchwab()
+    published: list = []
+    clock = {"now": et_ts("2026-10-01 09:05")}
+    sweep = _sweep(tmp_path, clock, lambda topic, msg: published.append((topic, msg)))
+    sweep.watchlist = ["SPY", "TSLA"]
+    client = schwab.client(tmp_path)
+    at = datetime.fromtimestamp(clock["now"], ET)
+    due = {tk: sweep.candles_due(tk, at) for tk in ("SPY", "TSLA")}
+    sweep.watchlist = ["SPY"]
+    try:
+        sweep.candles(lambda: client, due, threading.Event())
+    finally:
+        schwab.close()
+    assert {q["symbol"] for q in schwab.asked(PRICEHISTORY)} == {"SPY"}
+    assert len(schwab.asked(PRICEHISTORY)) == len(PRICE_HISTORY)
+    assert {msg["symbol"] for _topic, msg in published} == {"SPY"}
+
+
 def test_today_s_candle_is_the_one_schwab_pushes():
     """Today's daily candle is Schwab's pushed open, high, low and regular session's last.
 
@@ -482,6 +507,26 @@ def test_a_price_history_that_brings_minutes_not_held_adds_exactly_those():
             (c["datetime"] / 1000, c["open"], c["high"], c["low"], c["close"], c["volume"])
             for c in sent
         ], tk
+
+
+def test_a_minute_candle_without_a_valid_field_is_not_taken_and_the_rest_are():
+    """SPY's 1-minute answer with one candle's close not sent (INDUCED): that minute is not held.
+
+    Every other minute is Schwab's candle as sent (AGENTS.md rule 2: a value not sent is not
+    filled in, so the minute stays missing).
+    """
+    a = HISTORY[("SPY", "minute", "1")]
+    sent = [dict(c) for c in a["body"]["candles"]]
+    gone = sent[5]
+    del gone["close"]
+    now = datetime.fromtimestamp(a["answered_utc"], ET)
+    bar_store._bars.pop("SPY", None)
+    try:
+        _held("SPY", "1m", now, sent)
+        held = [b.ts for b in bar_store.bars_1m("SPY", bar_store.BARS_KEPT)]
+    finally:
+        bar_store._bars.pop("SPY", None)
+    assert held == [c["datetime"] / 1000 for c in sent if c is not gone]
 
 
 def test_new_daily_candles_reach_the_open_page_and_the_same_candles_again_do_not():
