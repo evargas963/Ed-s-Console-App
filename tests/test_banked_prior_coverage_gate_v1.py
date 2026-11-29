@@ -62,7 +62,11 @@ def test_thin_banked_prior_session_is_stamped_degraded():
             tk,
             "the thin tape still serves — the defect was silence, not existence",
         )
-        stamps = [d for d in snap.degraded if d.startswith("prior_day: ")]
+        stamps = [
+            d
+            for d in snap.degraded
+            if d.startswith("Prior day POC and value area estimated from a partial tape: ")
+        ]
         assert stamps and "prior session 2026-10-02" in stamps[0], (tk, snap.degraded)
         assert "estimated from a partial tape" in stamps[0], (tk, stamps)
         assert "291" in stamps[0], (tk, stamps)

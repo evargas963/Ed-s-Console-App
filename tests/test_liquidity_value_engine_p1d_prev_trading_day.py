@@ -177,13 +177,30 @@ def test_each_family_with_no_bar_in_its_window_is_declared_absent_by_name_with_w
         bar_source="real_pricehistory_spy_tsla_2026_10_07.json",
         sessions=sessions(),
     )
+    # each absence as the screen says it, whole: the family's name and why
     assert snap.families_absent == [
-        {"family": "vwap", "reason": "no RTH volume for session VWAP in available bars"},
-        {"family": "opening_range", "reason": "no bar in the opening minutes, or no open known"},
-        {"family": "extended_hours", "reason": "no extended-hours bars in the bars held"},
+        {
+            "family": "vwap",
+            "reason": "no RTH volume for session VWAP in available bars",
+            "said": "VWAP not shown: no RTH volume for session VWAP in available bars",
+        },
+        {
+            "family": "opening_range",
+            "reason": "no bar in the opening minutes, or no open known",
+            "said": "Opening range (15 min) not shown: no bar in the opening minutes, or no open "
+            "known",
+        },
+        {
+            "family": "extended_hours",
+            "reason": "no extended-hours bars in the bars held",
+            "said": "Extended-hours high and low not shown: no extended-hours bars in the bars "
+            "held",
+        },
         {
             "family": "value_area",
             "reason": "no RTH volume for the volume profile in available bars",
+            "said": "Point of control and value area not shown: no RTH volume for the volume "
+            "profile in available bars",
         },
     ]
     assert set(snap.levels) == {"PDH", "PDL", "PDC", "PD_POC", "PD_VAH", "PD_VAL"}
@@ -211,9 +228,8 @@ def test_a_prior_session_whose_bars_do_not_cover_its_regular_window_is_a_partial
     assert (hours[0][0].strftime("%H:%M"), hours[-1][1].strftime("%H:%M")) == ("09:30", "16:00")
     assert len(_regular_bars(minutes, MONDAY)) == 390
     partial = (
-        f"prior_day: prior session 2026-10-05 holds only {kept} RTH bars of its 390 "
-        "regular-session minutes (Schwab's /markets); its POC and value area are estimated from "
-        "a partial tape"
+        "Prior day POC and value area estimated from a partial tape: the prior session 2026-10-05 "
+        f"holds only {kept} RTH bars of its 390 regular-session minutes (Schwab's /markets)"
     )
     assert snap.degraded == ([] if kept == 390 else [partial])
     assert snap.families_absent == (
@@ -221,6 +237,8 @@ def test_a_prior_session_whose_bars_do_not_cover_its_regular_window_is_a_partial
             {
                 "family": "prior_value_area",
                 "reason": "no RTH bars of the prior session 2026-10-05 in available bars",
+                "said": "Prior day POC and value area not shown: no RTH bars of the prior session "
+                "2026-10-05 in available bars",
             }
         ]
         if kept == 0

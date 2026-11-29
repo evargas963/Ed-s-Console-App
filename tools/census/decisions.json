@@ -760,7 +760,7 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-gamma-levels\\.js:\\d+: Function 'render' has a complexity of 17\\.",
+      "pattern": "^static/js/ed-gamma-levels\\.js:\\d+: Function 'render' has a complexity of 13\\.",
       "reason": "one job: the Levels table, its head and foot, from one served panel (AGENTS.md, Size is not a rule)"
     },
     {

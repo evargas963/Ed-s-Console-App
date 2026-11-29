@@ -743,6 +743,14 @@ def test_no_prior_value_area_band_when_the_prior_session_has_none():
     assert absent["prior_value_area"] == (
         "no RTH volume in the prior session 2026-10-01's bars for its volume profile"
     )
+    # what the Levels foot shows of each: the family's name and why, never its id
+    assert [f["said"] for f in body["families_absent"]] == [
+        "Prior day POC and value area not shown: no RTH volume in the prior session "
+        "2026-10-01's bars for its volume profile",
+        "VWAP not shown: no RTH volume for session VWAP in available bars",
+        "Point of control and value area not shown: no RTH volume for the volume profile in "
+        "available bars",
+    ]
     assert {r["id"] for r in body["levels"]} >= {"PDH", "PDL", "PDC"}
     assert body["prior_value_area"] is None
     assert body["volume_profile"] is None and body["vwap_text"] is None

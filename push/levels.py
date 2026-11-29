@@ -15,6 +15,7 @@ from calc.liquidity_value_engine import (
     AbsentFamily,
     PriceLevelFields,
     PriceLevelSnapshot,
+    absent_family,
 )
 from calc.terrain_engine import OPTION_LEVELS, SAME_DAY_LEVELS, TerrainSnapshot
 from calc.terrain_read import from_spot_text, level_side
@@ -424,7 +425,7 @@ def levels_payload(tk: str, tf: str, now: datetime) -> LevelsPanel:
     families_absent: list[AbsentFamily] = []
     if snap is None:
         session = NO_SNAPSHOT
-        families_absent.append({"family": "price_levels", "reason": NO_PRICE_LEVELS_REASON})
+        families_absent.append(absent_family("price_levels", NO_PRICE_LEVELS_REASON))
     else:
         session = _snapshot(snap, tf, served_ts)
         levels += _session_rows(snap, spot)
