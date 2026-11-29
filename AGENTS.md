@@ -600,6 +600,13 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
   fast-forward (`git pull --ff-only`, or `launch.bring_to_origin_main` at a start); work happens in
   a worktree. Enforced by: `tools/process_lock_guard.py` (`tests/test_operating_process_lock_v1.py`,
   `tests/test_hook_chain_v1.py`).
+- The program's environment, the production checkout's `.venv`, holds exactly the packages the
+  requirement files pin, each at its pinned version, so CI installs and tests what production runs;
+  a package for research lives in an environment of its own outside the checkout (operator
+  2026-11-29). A package enters or changes in production only through a requirement file's change
+  and the operator's yes. Enforced by: the census's `--machine` row of the program's packages at a
+  version no requirements file pins (`tools/census/census.py`, an issue each); pip-audit over the
+  pins in `hardening` (in force).
 - Never `git reset`, `git checkout --`, `git stash` or a force push. Enforced by:
   `tools/process_lock_guard.py` for the forms its test table refuses
   (`tests/test_reset_guard_v1.py`); a git alias — ENF-13; every other form — ENF-12.
