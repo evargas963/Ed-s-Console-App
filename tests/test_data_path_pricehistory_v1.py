@@ -484,6 +484,26 @@ def test_a_price_history_that_brings_minutes_not_held_adds_exactly_those():
         ], tk
 
 
+def test_a_minute_candle_without_a_valid_field_is_not_taken_and_the_rest_are():
+    """SPY's 1-minute answer with one candle's close not sent (INDUCED): that minute is not held.
+
+    Every other minute is Schwab's candle as sent (AGENTS.md rule 2: a value not sent is not
+    filled in, so the minute stays missing).
+    """
+    a = HISTORY[("SPY", "minute", "1")]
+    sent = [dict(c) for c in a["body"]["candles"]]
+    gone = sent[5]
+    del gone["close"]
+    now = datetime.fromtimestamp(a["answered_utc"], ET)
+    bar_store._bars.pop("SPY", None)
+    try:
+        _held("SPY", "1m", now, sent)
+        held = [b.ts for b in bar_store.bars_1m("SPY", bar_store.BARS_KEPT)]
+    finally:
+        bar_store._bars.pop("SPY", None)
+    assert held == [c["datetime"] / 1000 for c in sent if c is not gone]
+
+
 def test_new_daily_candles_reach_the_open_page_and_the_same_candles_again_do_not():
     """The daily candles the ATR is computed from.
 

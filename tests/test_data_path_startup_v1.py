@@ -932,6 +932,30 @@ def test_a_stop_then_a_start_ends_the_stopped_levels_loop():
         server.stop_terrain_loop()
 
 
+def test_a_second_start_runs_no_second_levels_loop_and_the_stop_ends_a_waiting_reprice():
+    """A start while the levels loop runs starts none; the stop cancels a reprice that waits.
+
+    Through the real start and stop: the second start leaves the one loop; a reprice timer armed
+    (as a tick sooner than REPRICE_EVERY_SEC arms it) is cancelled by the stop, and a timer that
+    fires after the stop queues nothing (it finds itself dropped).
+    """
+    before = _levels_loops()
+    server.start_terrain_loop()
+    server.start_terrain_loop()
+    try:
+        assert len(_levels_loops() - before) == 1
+        with server._reprice_lock:
+            server._arm_reprice("ZZSTOPPED", 30.0)
+            armed = server._reprice_timers["ZZSTOPPED"]
+    finally:
+        server.stop_terrain_loop()
+    armed.join(timeout=5)
+    assert not armed.is_alive() and "ZZSTOPPED" not in server._reprice_timers
+    server._reprice_due("ZZSTOPPED")  # its handler, run after the stop
+    with server._chains_waiting_lock:
+        assert "ZZSTOPPED" not in server._chains_waiting
+
+
 def test_the_program_listens_on_this_computer_alone():
     """The program's one listening socket, its pages and /ws, is bound to 127.0.0.1 alone.
 
