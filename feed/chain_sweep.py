@@ -37,7 +37,7 @@ from calibration.complete_chain_capture import capture_message
 from feed.schwab_client import (
     REQUESTS_AT_ONCE,
     Answer,
-    OneRefreshSession,
+    FeedClient,
     flatten_chain_contracts,
     get_market_hours,
     get_price_history,
@@ -342,8 +342,8 @@ class _Capture:
 
 #: a contract of a chain whose quote is not in, with its chain
 type _Queued = tuple[_Chain, dict[str, Any]]
-#: the daemon's Schwab client, built on each ask (capture.OneSchwabClient)
-type _SchwabClient = Callable[[], Client]
+#: the daemon's Schwab client, built on each ask (capture.OneSchwabClient), on Feed's session
+type _SchwabClient = Callable[[], FeedClient]
 
 
 class ChainSweep:
@@ -469,10 +469,7 @@ class ChainSweep:
         logged once, until it passes.
         """
         try:
-            session = schwab_client().session
-            if not isinstance(session, OneRefreshSession):  # the daemon builds every client on it
-                raise TypeError(f"the Schwab client's session is a {type(session).__name__}")
-            self.waiting = session.refusal()
+            self.waiting = schwab_client().feed_session.refusal()
         except (ConnectionError, TimeoutError) as e:
             why = (
                 f"the daemon holds no Schwab sign-in to ask with ({e}); a new one is saved by "
