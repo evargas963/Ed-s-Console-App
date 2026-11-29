@@ -28,7 +28,6 @@ import sys
 import time
 import urllib.request
 import webbrowser
-from http import HTTPStatus
 from pathlib import Path
 
 import psutil
@@ -85,11 +84,12 @@ def bring_to_origin_main(root: Path) -> tuple[str, str | None, str]:
         return COMMIT_UNKNOWN, None, f"git did not answer: {type(e).__name__}: {e}"
 
 
-def _bring(root: Path) -> tuple[str, str, str]:
+def _bring(root: Path) -> tuple[str, str | None, str]:
     def git(*args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, timeout=60)
 
-    head = git("rev-parse", "HEAD").stdout.strip()
+    at = git("rev-parse", "HEAD")
+    head = at.stdout.strip() if at.returncode == 0 else None  # None: git names no commit there
     fetched = git("fetch", "--quiet", "origin", "main")
     if fetched.returncode != 0:
         return COMMIT_UNKNOWN, head, f"origin could not be fetched: {fetched.stderr.strip()}"
@@ -227,12 +227,13 @@ def stop() -> int:
 
 
 def wait_for_pages(seconds: float, db_path: Path | None = None) -> Ports:
-    """Return the program's ports once its pages answer /api/health with 200, the answer read whole.
+    """Return the program's ports once its pages answer /api/health, the answer read whole.
 
     A connection closed on an unread answer is reset, which the program's stop then waits on.
-    The ports are the ones it wrote in its lock (program_ports; `db_path` is for tests). Raises
-    TimeoutError when `seconds` pass first, with the last answer: no ports written yet, an error
-    status, a refused connection or a timeout.
+    urllib raises on any answer but a success (HTTPError, its HTTPErrorProcessor), and the
+    program's health answers 200. The ports are the ones it wrote in its lock (program_ports;
+    `db_path` is for tests). Raises TimeoutError when `seconds` pass first, with the last
+    answer: no ports written yet, an error status, a refused connection or a timeout.
     """
     deadline = time_et.elapsed() + seconds
     why = "it has not opened its ports"
@@ -244,11 +245,10 @@ def wait_for_pages(seconds: float, db_path: Path | None = None) -> Ports:
                     f"http://127.0.0.1:{ports.console}/api/health", timeout=min(left, 2.0)
                 ) as r:
                     r.read()
-                    if r.status == HTTPStatus.OK:
-                        return ports
-                    why = f"HTTP {r.status}"
             except OSError as e:
                 why = f"{type(e).__name__}: {e}"
+            else:
+                return ports
         time.sleep(min(0.25, max(deadline - time_et.elapsed(), 0)))
     raise TimeoutError(why)
 

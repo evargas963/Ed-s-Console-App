@@ -438,9 +438,9 @@ def test_the_stop_ends_the_real_daemon_and_says_when_it_could_not_ask(tmp_path):
     daemon's runtime, that page connected, ends the daemon and the page's socket with it, exit 0.
     Induced test condition: the runtime folders a stop reads, of the test's own.
     """
-    home, other = tmp_path / "checkout", tmp_path / "other_checkout"
+    home, other = tmp_path / "checkout", tmp_path / "other" / "checkout"
     for folder in (home, other):
-        folder.mkdir()
+        folder.mkdir(parents=True)
         shutil.copy(launch.ROOT / "launch.py", folder)
     gone = subprocess.Popen([sys.executable, "-c", "pass"])
     gone.wait(30)

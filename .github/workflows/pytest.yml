@@ -202,8 +202,9 @@ jobs:
       - name: The product lines no test runs on either system
         run: |
           python -m coverage combine --keep systems/coverage-*/.coverage
-          # a test's copy of a module in its temporary folder exists only on the runner that ran
-          # it, and is no file of the repository
+          # a test's copy of the checkout's files (a folder named `checkout`) is the checkout's
+          # own (pyproject.toml [tool.coverage.paths]); any other file in a test's temporary
+          # folder exists only on the runner that ran it, and is no file of the repository
           copies="*/pytest-of-*/*"
           python -m coverage report --sort=cover --skip-covered --show-missing --omit="$copies" \
             | tee coverage.txt

@@ -37,8 +37,8 @@ def _python(script: str, env: dict) -> subprocess.CompletedProcess:
 
 def test_linked_worktree_metadata_failure_refuses_local_runtime(tmp_path: Path) -> None:
     """The module's own file in a linked checkout whose .git marker cannot be followed."""
-    linked = tmp_path / "linked"
-    linked.mkdir()
+    linked = tmp_path / "linked" / "checkout"
+    linked.mkdir(parents=True)
     (linked / "runtime_layout.py").write_bytes((REPO / "runtime_layout.py").read_bytes())
     base = {k: v for k, v in os.environ.items() if k != "ED_RUNTIME_ROOT"}
 
