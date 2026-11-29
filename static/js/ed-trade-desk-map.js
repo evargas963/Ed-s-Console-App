@@ -569,15 +569,19 @@
         : '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none">' + svg + "</svg>";
   }
   function paintCards() {
-    var m = S.micro,
-      t = S.terrain,
-      c;
     paintLiqSoon();
-    // ORDER FLOW — what Schwab reports of the trading: session volume, the last trade, the top of
-    // book and the level crosses. Schwab sends no trade side, so none is claimed.
-    c = $("tdmCardFlow");
+    paintFlowCard();
+    paintOptionsCard();
+    paintVolCard();
+    paintCardCharts();
+  }
+  // ORDER FLOW — what Schwab reports of the trading: session volume, the last trade, the top of
+  // book and the level crosses. Schwab sends no trade side, so none is claimed.
+  function paintFlowCard() {
+    var c = $("tdmCardFlow");
     if (c) {
-      var q = S.quotes[window.EdShell.getState().key],
+      var m = S.micro,
+        q = S.quotes[window.EdShell.getState().key],
         tob = m && m.top_of_book;
       var cc = S.events ? S.events.cross_counts : null; // served for the window
       // Schwab's values with Schwab's trade time; the outage stays beside that time, and the feed state beside them
@@ -622,8 +626,11 @@
           cc ? cc.up + " up · " + cc.down + " down" : "-",
         );
     }
-    // OPTIONS POSITIONING — full-chain terrain
-    c = $("tdmCardOpt");
+  }
+  // OPTIONS POSITIONING — full-chain terrain
+  function paintOptionsCard() {
+    var c = $("tdmCardOpt"),
+      t = S.terrain;
     if (c) {
       if (!t || why(t)) {
         var W = window.EdShell.pageWords;
@@ -655,8 +662,11 @@
       }
       paintLean(c);
     }
-    // VOLATILITY
-    c = $("tdmCardVol");
+  }
+  // VOLATILITY
+  function paintVolCard() {
+    var c = $("tdmCardVol"),
+      t = S.terrain;
     if (c) {
       state(
         c,
@@ -675,7 +685,6 @@
         '<span class="tdm-r" id="tdmVolIdx"></span>';
       paintVolIndex();
     }
-    paintCardCharts();
   }
   // The Volatility card's last row: the market context's volatility index (served: which one),
   // as the shell marks it. Painted with the card, and when the index's own row arrives.

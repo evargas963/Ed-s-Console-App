@@ -618,6 +618,90 @@
       "category": "JS packages required but never used",
       "pattern": "^tools/census/package\\.json: @taplo/cli$",
       "reason": "its command is taplo, not its package's name: the census runs it for its TOML rows (TOML: taplo lint errors, files taplo would format)"
+    },
+    {
+      "verdict": "ok",
+      "category": "JavaScript: ESLint complexity",
+      "pattern": "^tools/census/census_js\\.mjs:\\d+: Function 'isString' has a complexity of 15\\.",
+      "reason": "one job: whether one expression is text, one branch for each kind of expression it can be (AGENTS.md, Size is not a rule)"
+    },
+    {
+      "verdict": "ok",
+      "category": "JavaScript: ESLint complexity",
+      "pattern": "^tools/census/census_js\\.mjs:\\d+: Arrow function has a complexity of 20\\.",
+      "reason": "one job: the walk's step that names what kind of computation one node of a page script is (value or layout arithmetic, a comparison, a Math call), one branch for each kind (AGENTS.md, Size is not a rule)"
+    },
+    {
+      "verdict": "ok",
+      "category": "JavaScript: ESLint complexity",
+      "pattern": "^scripts/run-pytest-full\\.mjs:\\d+: Function 'runWithFileSink' has a complexity of 11\\.",
+      "reason": "one job: run one command with its output in a file and return its exit code; the branches are a shell or not, and the two ways a run can end without a code of its own (AGENTS.md, Size is not a rule)"
+    },
+    {
+      "verdict": "ok",
+      "category": "JavaScript: ESLint complexity",
+      "pattern": "^tests/e2e/console-liquidity-card\\.spec\\.js:\\d+: Async arrow function has a complexity of 11\\.",
+      "reason": "one test of one thing, that every Desk card shows whole, at each window and each served state; its branches are the test's own loops and checks (AGENTS.md, Size is not a rule)"
+    },
+    {
+      "verdict": "ok",
+      "category": "JavaScript: ESLint complexity",
+      "pattern": "^tests/e2e/console-header\\.spec\\.js:\\d+: Async arrow function has a complexity of 11\\.",
+      "reason": "one test of one thing, that the header holds its height with nothing wrapped or outside it, at each width, face and state; its branches are the test's own loops and checks (AGENTS.md, Size is not a rule)"
+    },
+    {
+      "verdict": "ok",
+      "category": "JavaScript: ESLint complexity",
+      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintFlowCard' has a complexity of 23\\.",
+      "reason": "one job: the Order Flow card from the served quote, book and crosses; its branches are each served value shown or '-' and the feed's state (split from paintCards, which painted three cards) (AGENTS.md, Size is not a rule)"
+    },
+    {
+      "verdict": "ok",
+      "category": "JavaScript: ESLint complexity",
+      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintOptionsCard' has a complexity of 11\\.",
+      "reason": "one job: the Options Positioning card from the served terrain, or its served reason when there is none (split from paintCards) (AGENTS.md, Size is not a rule)"
+    },
+    {
+      "verdict": "ok",
+      "category": "JavaScript: ESLint complexity",
+      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintVolCard' has a complexity of 13\\.",
+      "reason": "one job: the Volatility card from the served terrain, each value shown or '-' (split from paintCards) (AGENTS.md, Size is not a rule)"
+    },
+    {
+      "verdict": "issue",
+      "category": "JavaScript: ESLint complexity",
+      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintLiq' has a complexity of 29\\.",
+      "reason": "more than one job: it holds its own repaint for a second (a timer) and builds every section of the Liquidity card (the headline, the bars, the venues, the gauges, the facts); split the hold from the painting, and each section into its own builder (AGENTS.md, Size is not a rule)"
+    },
+    {
+      "verdict": "ok",
+      "category": "JavaScript: ESLint complexity",
+      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintTrust' has a complexity of 26\\.",
+      "reason": "one job: the Desk's one strip of four trust pills (price, book, levels, gamma), each a few lines choosing its served state (AGENTS.md, Size is not a rule)"
+    },
+    {
+      "verdict": "ok",
+      "category": "JavaScript: ESLint complexity",
+      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'takePanel' has a complexity of 23\\.",
+      "reason": "one job: take one served answer into its place and paint what it changes, one branch for each kind of answer (AGENTS.md, Size is not a rule)"
+    },
+    {
+      "verdict": "ok",
+      "category": "JavaScript: ESLint complexity",
+      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintAgreement' has a complexity of 22\\.",
+      "reason": "one job: the agreement strip, five served labels in a row, each shown or '-' (AGENTS.md, Size is not a rule)"
+    },
+    {
+      "verdict": "ok",
+      "category": "JavaScript: ESLint complexity",
+      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintChartLevels' has a complexity of 15\\.",
+      "reason": "one job: hand the chart its served level overlays (the lines, the value-area band, the volume profile, the VWAP), one call each (AGENTS.md, Size is not a rule)"
+    },
+    {
+      "verdict": "ok",
+      "category": "JavaScript: ESLint complexity",
+      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintCardCharts' has a complexity of 11\\.",
+      "reason": "one job: each Desk card's small chart, one sparkline call per card from its served series (AGENTS.md, Size is not a rule)"
     }
   ]
 }
