@@ -1,5 +1,5 @@
-# Dev / test dependencies. Install: pip install -r requirements-dev.txt
-# numpy is pinned for CI reproducibility (a floating resolution segfaulted the runner).
+# Dev / test dependencies, installed with the runtime's:
+# pip install -r requirements.txt -r requirements-dev.txt
 pytest==9.1.1
 pytest-xdist==3.8.0
 pytest-cov==6.2.1
@@ -10,6 +10,44 @@ pyright==1.1.414
 mypy==2.4.1
 import-linter==2.15
 grimp==3.18
-numpy==2.3.5
 # mutation testing, run by .github/workflows/mutation.yml (Linux: it needs fork)
 mutmut==3.8.1
+
+# pulled in by the pins above (requirements.txt pins those it shares), each by the one named
+ast-serialize==0.13.1  # mypy
+boolean-py==5.0  # license-expression
+cachecontrol==0.15.0  # pip-audit
+charset-normalizer==3.5.2  # requests
+colorama==0.4.6; sys_platform == "win32"  # pytest, on Windows
+cyclonedx-python-lib==9.1.0  # pip-audit
+defusedxml==0.7.1  # py-serializable
+execnet==2.1.2  # pytest-xdist
+iniconfig==2.3.0  # pytest
+libcst==1.9.0  # mutmut
+librt==0.17.0  # mypy
+license-expression==30.4.4  # cyclonedx-python-lib
+linkify-it-py==2.2.0  # markdown-it-py
+markdown-it-py==4.2.0  # rich
+mdit-py-plugins==0.7.0  # textual
+mdurl==0.1.2  # markdown-it-py
+msgpack==1.2.4  # cachecontrol
+mypy-extensions==1.2.0  # mypy
+nodeenv==1.12.0  # pyright
+packageurl-python==0.17.6  # cyclonedx-python-lib
+packaging==26.3  # pytest
+pathspec==1.1.1  # mypy
+pip-api==0.0.35  # pip-audit
+pip-requirements-parser==32.0.1  # pip-audit
+platformdirs==4.14.8  # textual
+pluggy==1.6.0  # pytest
+py-serializable==2.2.0  # cyclonedx-python-lib
+pygments==2.21.0  # rich
+pyparsing==3.3.3  # pip-requirements-parser
+pyyaml-ft==8.0.0  # libcst
+requests==2.34.2  # pip-audit
+rich==15.0.0  # import-linter
+setproctitle==1.3.8  # mutmut
+sortedcontainers==2.4.0  # cyclonedx-python-lib
+textual==8.2.8  # mutmut
+tomli==2.5.0  # pip-audit
+tomli-w==1.2.0  # pip-audit

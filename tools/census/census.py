@@ -11,7 +11,8 @@ statements and branches no test runs are counted; --page-coverage the lines of t
 each browser test worker ran (tests/e2e/fixtures/test.js), whose code lines no test runs are
 counted. --machine
 counts what only the working machine holds: its database (--data, default <repo>/data), its
-branches, stashes and worktrees, and the files on its disk git does not hold; a clone (CI's)
+branches, stashes and worktrees, the files on its disk git does not hold, and the packages installed
+in <repo>/.venv, the program's own; a clone (CI's)
 reports those rows as not counted, never as 0. Writes
 <out>/census_<date>_<sha>.md (the report) and <out>/items_<date>_<sha>.txt (every item);
 `python -m tools.census.compare <before.md> <after.md>` prints what changed.
@@ -43,7 +44,11 @@ import sys
 import tarfile
 import tokenize
 from http import HTTPStatus
+from importlib import metadata
 from pathlib import Path
+
+from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
 
 import db
 import time_et
@@ -873,7 +878,6 @@ IMPORT_NAME = {
     "pyyaml": "yaml",
     "schwab-py": "schwab",
     "python-multipart": "multipart",
-    "uvicorn[standard]": "uvicorn",
     "import-linter": "importlinter",
     "pytest-xdist": "xdist",
     "pytest-timeout": "pytest_timeout",
@@ -894,35 +898,38 @@ ci_text = "\n".join(
     if x in TEXT
     and (x.startswith(".github/") or x in ("Makefile", "pyproject.toml", ".pre-commit-config.yaml"))
 )
-for req in [
-    r
-    for r in ("requirements.txt", "requirements-dev.txt", "tools/census/requirements.txt")
-    if r in TEXT
-]:
-    for ln in TEXT[req].splitlines():
-        pkg = re.split(r"[<>=!~;\s\[]", ln.strip(), maxsplit=1)[0]
-        if not pkg or pkg.startswith(("#", "-")):
-            continue
-        mod = (
-            IMPORT_NAME[pkg.lower()]
-            if pkg.lower() in IMPORT_NAME
-            else pkg.lower().replace("-", "_")
+required = [
+    (req, Requirement(ln.split("#")[0].strip()))
+    for req in ("requirements.txt", "requirements-dev.txt", "tools/census/requirements.txt")
+    if req in TEXT
+    for ln in TEXT[req].splitlines()
+    if ln.split("#")[0].strip() and not ln.startswith("-")
+]
+#: what a pin needs through an extra it names (uvicorn[standard]'s), which pip show's Required-by
+#: leaves out (PEP 508: a dependency of an extra carries the marker `extra == "<name>"`)
+through_extras = {
+    canonicalize_name(dep.name)
+    for _, pin in required
+    for dep in map(Requirement, (metadata.requires(pin.name) or []) if pin.extras else [])
+    if dep.marker is not None and any(dep.marker.evaluate({"extra": e}) for e in pin.extras)
+}
+# a pin whose marker leaves this system out is not installed here, and is judged where it is
+for req, pin in [(r, p) for r, p in required if p.marker is None or p.marker.evaluate()]:
+    pkg = pin.name
+    mod = IMPORT_NAME[pkg.lower()] if pkg.lower() in IMPORT_NAME else pkg.lower().replace("-", "_")
+    cli = CLI[pkg.lower()] if pkg.lower() in CLI else pkg
+    needed_by = canonicalize_name(pkg) in through_extras or re.search(
+        r"(?m)^Required-by: (.+)$", run([PY, "-m", "pip", "show", pkg], stdout_only=True)
+    )
+    census_runs = req.startswith("tools/census/")
+    if not (mod in top_imports or needed_by or cli in ci_text or cli in entry_text or census_runs):
+        add(
+            S,
+            "Python packages required that nothing imports, needs or runs",
+            "1",
+            "requirements + pip show",
+            f"{req}: {pkg}",
         )
-        cli = CLI[pkg.lower()] if pkg.lower() in CLI else pkg
-        needed_by = re.search(
-            r"(?m)^Required-by: (.+)$", run([PY, "-m", "pip", "show", pkg], stdout_only=True)
-        )
-        census_runs = req.startswith("tools/census/")
-        if not (
-            mod in top_imports or needed_by or cli in ci_text or cli in entry_text or census_runs
-        ):
-            add(
-                S,
-                "Python packages required that nothing imports, needs or runs",
-                "1",
-                "requirements + pip show",
-                f"{req}: {pkg}",
-            )
 #: what a JavaScript package is used by: every text file but the manifests and their locks, which
 #: name every package they hold (a script, a config or a workflow that runs it names it), and the
 #: manifest's own scripts
@@ -2070,6 +2077,24 @@ named = {re.split(r"[=<>!~\[ ]", p)[0].lower().replace("_", "-") for p in pinned
 for ln in run([PY, "-m", "pip", "freeze"], stdout_only=True).splitlines():
     if "==" in ln and ln.split("==")[0].lower().replace("_", "-") not in named:
         add(S, TRANSITIVE, "Standard of care 11", "pip freeze", ln)
+# the program's own packages, which CI never installs: each one at a version no requirements file
+# pins runs untested, and the pip-audit below never reads it (pip, the installer, is pinned
+# nowhere: pip freeze and pip-tools leave it out)
+DRIFT = "the program's packages (<repo>/.venv) at a version no requirements file pins"
+TOOL = "importlib.metadata"
+if not MACHINE:
+    add(S, f"the program's installed packages: {NOT_HERE}", "Standard of care 11", TOOL)
+if MACHINE:
+    add(S, DRIFT, "Standard of care 11", TOOL)
+    pins = collections.defaultdict(set)
+    for r in map(Requirement, pinned):
+        pins[canonicalize_name(r.name)] |= {s.version for s in r.specifier}
+    (site,) = [*REPO.glob(".venv/Lib/site-packages"), *REPO.glob(".venv/lib/python*/site-packages")]
+    for d in metadata.distributions(path=[str(site)]):
+        name = canonicalize_name(d.metadata["Name"])
+        if name != "pip" and d.version not in pins[name]:
+            at = ", ".join(sorted(pins[name])) or "pinned nowhere"
+            add(S, DRIFT, "Standard of care 11", TOOL, f"{name}=={d.version} ({at})")
 audit = run(
     [PY, "-m", "pip_audit", "--disable-pip", "--no-deps", "-r", LINT / "pinned.txt", "-f", "json"],
     stdout_only=True,
