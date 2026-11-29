@@ -64,3 +64,15 @@ def test_a_head_file_that_is_not_text_has_no_head(tmp_path):
     repo = _repo(tmp_path)
     (repo / ".git" / "HEAD").write_bytes(b"\xff\xfe not text")
     assert server.checkout_head(repo) is None
+
+
+def test_a_head_that_names_no_commit_is_none_and_logged(tmp_path, caplog):
+    """A HEAD file holding text that is no commit id (INDUCED): no head, said why.
+
+    Never a commit made up from it: the build route reports the checkout's head as not known.
+    """
+    repo = _repo(tmp_path)
+    (repo / ".git" / "HEAD").write_text("not a commit\n", encoding="utf-8")
+    with caplog.at_level("WARNING", logger=server.log.name):
+        assert server.checkout_head(repo) is None
+    assert "the checkout's HEAD is not a commit: 'not a commit'" in caplog.text

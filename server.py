@@ -319,8 +319,13 @@ def start_bar_writer() -> None:
 
 
 def stop_bar_writer(thread: threading.Thread | None = None) -> None:
-    """Write every bar already queued, then end the bar writer (`thread`: the one started)."""
-    thread = thread or SERVICES.bar_writer
+    """Write every bar already queued, then end the bar writer.
+
+    `thread` is a test's own writer; else the one started, which the stop lets go of, so a stop
+    that finds none (never started, or stopped already) asks nothing.
+    """
+    if thread is None:
+        thread, SERVICES.bar_writer = SERVICES.bar_writer, None
     if thread is None:
         return
     streamed_bars.put(None)

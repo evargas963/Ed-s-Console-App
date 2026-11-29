@@ -1213,6 +1213,13 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
         writer.start()
         server.stop_bar_writer(writer)
         assert not writer.is_alive()
+        # the program's own writer, stopped twice: the second stop finds none and asks nothing
+        server.start_bar_writer()
+        started = server.SERVICES.bar_writer
+        server.stop_bar_writer()
+        server.stop_bar_writer()
+        assert started is not None and not started.is_alive()
+        assert server.SERVICES.bar_writer is None and server.streamed_bars.empty()
         for r in pushed:
             tk = r["symbol"]
             candles = history[tk]["body"]["candles"]
