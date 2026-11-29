@@ -14,7 +14,8 @@ Git holds the source, tests and docs (the market's sessions are Schwab's /market
 
 ## After clone on a new machine
 
-1. `git clone`, then the `.venv` from `requirements.txt` (a worktree's own:
+1. `git clone`, then the `.venv` from `requirements.txt` and `requirements-dev.txt`, which pin every
+   package it holds and nothing else (AGENTS.md, the program's environment; a worktree's own:
    `python tools/bootstrap_worktree_venv.py`).
 2. `copy .env.example .env` (every setting the code reads) and fill values.
 3. `python reauth_schwab.py` creates `schwab_token.json` (its shape: `schwab_token.json.example`).
