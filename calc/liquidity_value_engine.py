@@ -816,9 +816,22 @@ class PostedSnapshot(TypedDict):
     volume_profile: PostedProfile | None
 
 
+def _posted_profile(vp: VolumeProfile | None) -> PostedProfile | None:
+    """Return a snapshot's volume profile as the Recorder keeps it; None without one."""
+    if vp is None:
+        return None
+    return {
+        "bins": list(vp.bins),
+        "poc": vp.poc,
+        "vah": vp.vah,
+        "val": vp.val,
+        "bars": vp.bars,
+        "bars_without_volume": vp.bars_without_volume,
+    }
+
+
 def posted_snapshot(snap: PriceLevelSnapshot) -> PostedSnapshot:
     """Return `snap` as the Recorder keeps it: every slot, each number with every digit."""
-    vp = snap.volume_profile
     return {
         "session_date": snap.session_date.isoformat(),
         "bar_source": snap.bar_source,
@@ -841,16 +854,7 @@ def posted_snapshot(snap: PriceLevelSnapshot) -> PostedSnapshot:
         "families_absent": list(snap.families_absent),
         "degraded": list(snap.degraded),
         "bars_used": snap.bars_used,
-        "volume_profile": None
-        if vp is None
-        else {
-            "bins": list(vp.bins),
-            "poc": vp.poc,
-            "vah": vp.vah,
-            "val": vp.val,
-            "bars": vp.bars,
-            "bars_without_volume": vp.bars_without_volume,
-        },
+        "volume_profile": _posted_profile(snap.volume_profile),
     }
 
 
