@@ -790,12 +790,13 @@ def test_a_reader_holding_the_file_through_every_attempt_fails_the_save_whole(tm
     """
     token = tmp_path / "schwab_token.json"
     _new_sign_in(token, "old")
-    refused: list[PermissionError] = []
-    with _held_by(_READER, token), caplog.at_level(logging.WARNING, logger=sc.log.name):
-        try:
-            _new_sign_in(token, "new")
-        except PermissionError as e:
-            refused.append(e)
+    with (
+        _held_by(_READER, token),
+        caplog.at_level(logging.WARNING, logger=sc.log.name),
+        ThreadPoolExecutor(max_workers=1) as saving,
+    ):
+        refused = saving.submit(_new_sign_in, token, "new").exception(timeout=30)
+    assert refused is None or isinstance(refused, PermissionError), refused
     blocked = [r for r in caplog.records if r.getMessage().startswith("token replace blocked")]
     assert len(blocked) == (sc.TOKEN_REPLACE_ATTEMPTS - 1 if refused else 0)
     held = json.loads(token.read_text(encoding="utf-8"))["token"]["access_token"]
