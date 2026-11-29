@@ -15,7 +15,6 @@ from __future__ import annotations
 import asyncio
 import logging
 
-import time_et
 from app.market_data.schwab.streaming import capture
 from feed import connection
 from stream_spine import HealthRegistry, MessageBus, held_key
@@ -68,25 +67,28 @@ def test_a_dropped_connection_is_made_again_on_its_waits_and_streams_again(tmp_p
     nothing is down.
     """
     quote = FIELD_REPLIES["level_one_equities_data"]
-    streamer = LocalStreamer({}, {"LEVELONE_EQUITIES": quote})
+    # the clock handed in to the connection and the streamer: it stands at the time Schwab put on
+    # its frame, and moves past a steady connection's length as the second connection starts
+    at = quote["timestamp"] / 1000
+    tries = 0
+
+    def clock() -> float:
+        return at
+
+    def schwab_client():
+        """Return the one client; the second connection lasts past a steady one, by `clock`."""
+        nonlocal at, tries
+        tries += 1
+        if tries == 2:
+            at += connection.STEADY_CONNECTION_SEC + 1
+        return client
+
+    streamer = LocalStreamer({}, {"LEVELONE_EQUITIES": quote}, clock=clock)
     streamer.drops = 3
     rest = LocalSchwab(streamer.url)
     client = rest.client(tmp_path)
     bus = MessageBus()
     symbols = [item["key"] for item in quote["content"]]
-    ahead = 0.0  # how far the clock handed in runs ahead of time_et's
-    tries = 0
-
-    def clock() -> float:
-        return time_et.now() + ahead
-
-    def schwab_client():
-        """Return the one client; the second connection lasts past a steady one, by `clock`."""
-        nonlocal ahead, tries
-        tries += 1
-        if tries == 2:
-            ahead = connection.STEADY_CONNECTION_SEC + 1
-        return client
 
     conn = connection.Connection(
         bus, HealthRegistry(), lambda: {"LEVELONE_EQUITIES": ("SPY",)}, clock, ()
