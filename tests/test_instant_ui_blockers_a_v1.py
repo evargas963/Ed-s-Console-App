@@ -266,13 +266,12 @@ def test_a_timer_woken_before_its_second_waits_out_the_rest():
             assert "ZZEARLY" in srv._chains_waiting
             del srv._chains_waiting["ZZEARLY"]
         with srv._reprice_lock:
-            # the first reprice moved half a second back: the second is half out
-            srv._repriced_at["ZZEARLY"] -= srv.REPRICE_EVERY_SEC / 2
             first_at = srv._repriced_at["ZZEARLY"]
             srv._arm_reprice("ZZEARLY", 30.0)  # stands for the timer a tick sets
             stand_in = srv._reprice_timers["ZZEARLY"]
         stand_in.cancel()
-        srv._reprice_due("ZZEARLY")  # the timer woken half a second early
+        # the timer woken half a second into the second: half a second early
+        srv._reprice_due("ZZEARLY", first_at + srv.REPRICE_EVERY_SEC / 2)
         with srv._chains_waiting_lock:
             assert "ZZEARLY" not in srv._chains_waiting, "an early wake queues nothing"
         with srv._reprice_lock:
