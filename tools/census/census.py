@@ -594,12 +594,14 @@ def private_reach(tree):
 
 # what ruff holds of PEP 8's names (pep8-naming) and of a module's private names reached from
 # outside it (SLF001), over the files locks.ruff.toml reads. A private name reached is an issue
-# where a test checks a private function's answer or writes into a private store (private_reach);
-# reached to set the code up, reset it or drive it, it is reported. A function's size (pylint's
-# returns, branches, arguments and statements) is counted and reported, never judged (AGENTS.md,
-# Fix what you find); a bare number compared (PLR2004) is checked by hand, an expected value in an
-# assert being a test's own data
-PINNED = "tests that check a private function's answer (a private helper pinned, rule 9)"
+# where a test writes into a private store (private_reach): a value put in past the code that
+# fills it. A test that checks a private function's answer is counted and reported: the guidance
+# is to prefer a public path, not never to test a step (operator 2026-11-29). Reached to set the
+# code up, reset it or drive it, it is reported. A function's size (pylint's returns, branches,
+# arguments and statements) is counted and reported, never judged (AGENTS.md, Fix what you find);
+# a bare number compared (PLR2004) is checked by hand, an expected value in an assert being a
+# test's own data
+PINNED = "tests that check a private function's answer (reported)"
 WRITTEN = "tests that write into a private store, past the code that fills it (rule 9)"
 REACHED = "ruff SLF001: a private name reached to set up, reset or drive the code (reported)"
 for cat in (PINNED, WRITTEN):
