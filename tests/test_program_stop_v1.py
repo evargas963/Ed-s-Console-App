@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import subprocess
+import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
@@ -21,6 +23,7 @@ from app.market_data.schwab.streaming.program_lock import (
     StopRequest,
     acquire_owner_lock,
     ask_to_stop,
+    owner_lock_path,
     release_owner_lock,
     stop_event_name,
 )
@@ -73,6 +76,21 @@ def test_a_stop_with_no_program_running_is_an_error_to_report(tmp_path):
     """
     with pytest.raises(OSError):
         ask_to_stop(tmp_path / "stream_capture.db")
+
+
+def test_a_stop_where_the_lock_names_a_program_that_ended_is_an_error_to_report(tmp_path):
+    """The lock left by a program that ended without releasing it (its window closed).
+
+    No program runs to ask: the stop says why with an OSError, as with no lock (on POSIX the
+    lock's process is gone; on Windows no program holds the stop event). INDUCED: the lock
+    holds the pid of a process of the test's own that has ended.
+    """
+    db = tmp_path / "stream_capture.db"
+    ended = subprocess.Popen([sys.executable, "-c", "pass"])
+    ended.wait(30)
+    owner_lock_path(db).write_text(f"{ended.pid}\n", encoding="utf-8")
+    with pytest.raises(OSError):
+        ask_to_stop(db)
 
 
 def test_a_stop_asked_twice_stops_the_program_once(tmp_path, caplog):
