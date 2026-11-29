@@ -505,11 +505,12 @@ def test_a_message_missing_its_receive_time_is_dropped_whole(caplog):
     the daemon's constructor (stream_spine.quote_msg) never makes. Each fails to apply: its trade
     has no receive time to be stamped with (each field's is none), so nothing of it reaches a
     tape, each is counted (Feed.apply_failures) and the daemon's status beat carries the count,
-    the failure the count reaches a power of two at is logged with its traceback, and SPY's
-    trade published after them is applied.
+    the failure the count reaches a power of two at is logged with its traceback, the one before
+    it (a count that is none) is not, and SPY's trade published after them is applied.
     """
     before = ofs.FEED.apply_failures
-    failing = 1 << before.bit_length()  # the count's next power of two: that failure is logged
+    # a power of two at least two failures on: the one before it is not one, and not logged
+    failing = 1 << (before + 2).bit_length()
     bad = [f"ZZZNOPE{i}" for i in range(failing - before)]
     clock = clock_from(RTH_INSTANT)
 
@@ -535,6 +536,7 @@ def test_a_message_missing_its_receive_time_is_dropped_whole(caplog):
         if r.name == ofs.log.name and f"record not applied ({failing} failures)" in r.getMessage()
     ]
     assert len(logged) == 1 and logged[0].exc_info is not None, logged
+    assert not [r for r in caplog.records if f"({failing - 1} failures)" in r.getMessage()]
     # the record is named, and the receive times its trade's fields hold are none
     assert "quote.ZZZNOPE" in logged[0].getMessage() and "NoneType" in logged[0].getMessage()
 

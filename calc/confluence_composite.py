@@ -274,7 +274,7 @@ def _why_none(*readings: tuple[str, float | None]) -> str:
     return next(f"{name} is 0" for name, x in readings if x == 0)
 
 
-def _voted_text(family: str, vote: int, reading: float | None) -> str:
+def _voted_text(family: str, vote: int, reading: float) -> str:
     """Return what a family that voted read, in words: its reading and its vote."""
     words = VOTE_WORDS[vote]
     if family == "positioning":
@@ -288,8 +288,15 @@ def _voted_text(family: str, vote: int, reading: float | None) -> str:
 def _family(
     family: str, vote: int | None, reading: float | None, *readings: tuple[str, float | None]
 ) -> FamilyVote:
-    """One family's vote, with its card's words: voted (_voted_text), or why not (_why_none)."""
-    text = _why_none(*readings) if vote is None else _voted_text(family, vote, reading)
+    """One family's vote, with its card's words: voted (_voted_text), or why not (_why_none).
+
+    A vote is cast only on a reading that is known (_vote_sign), so a family that voted has one.
+    """
+    text = (
+        _voted_text(family, vote, reading)
+        if vote is not None and reading is not None
+        else _why_none(*readings)
+    )
     return FamilyVote(family, vote, reading, text)
 
 
@@ -590,10 +597,8 @@ def at_price(
     return shown
 
 
-def _signed(n: float | None, digits: int) -> str | None:
+def _signed(n: float, digits: int) -> str:
     """Format a number signed: a positive one keeps its plus. Zero and a rounded zero do not."""
-    if n is None:
-        return None
     shown = f"{float(n):.{digits}f}"
     if shown.startswith("-"):
         if float(shown) == 0:

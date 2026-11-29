@@ -335,9 +335,7 @@ def _ingest_pushed(topic: str, msg: dict[str, Any]) -> None:
     if kind in ("bar1m", "pricehistory"):  # the bar writer's: a streamed bar, a price history
         streamed_bars.put(msg)
         return
-    apply = _APPLY_BY_KIND.get(kind)
-    if apply is not None:
-        apply(topic, msg)
+    _APPLY_BY_KIND[kind](topic, msg)
 
 
 def _apply_chain_part(msg: dict[str, Any]) -> None:
@@ -359,9 +357,21 @@ def _apply_rest_quotes(msg: dict[str, Any]) -> None:
 
 
 def _answer_watchlist_request(msg: dict[str, Any]) -> None:
-    """Resolve the watchlist request the daemon's record answers, while it still waits."""
+    """Resolve the watchlist request the daemon's record answers, while it still waits.
+
+    A record whose request no longer waits (it waited WATCHLIST_ANSWER_SEC, and the page was
+    told the daemon did not answer; or it was answered already) is logged with what it says:
+    the list the page shows is the daemon's, in its beat.
+    """
     answer = _watchlist_answers.get(msg["request_id"])
-    if answer is not None and not answer.done():
+    if answer is None or answer.done():
+        log.warning(
+            "watchlist: the daemon's record for request %s came when none waited: %s %s",
+            msg["request_id"],
+            msg["op"],
+            msg["ticker"],
+        )
+    else:
         answer.set_result(
             WatchlistAnswer(
                 op=msg["op"],
@@ -458,12 +468,13 @@ async def _bus_loop(bus: MessageBus) -> None:
 
     A record that fails to apply is counted (Feed.apply_failures) and logged with its traceback
     (at the 1st, 2nd, 4th, 8th... failure: one on every message would flood the log), and the
-    next is applied: one record never ends the console's data.
+    next is applied: one record never ends the console's data. It reads until its task is
+    cancelled (stop_order_flow_stream).
     """
     sub = bus.subscribe("", policy=LATEST)
     record: dict[str, Any] | list[dict[str, Any]]
     try:
-        while FEED.running:
+        while True:
             for topic, record in [await sub.get(), *sub.taken(RECORDS_PER_TURN - 1)]:
                 if is_forwarded(topic, record):
                     for msg in record if isinstance(record, list) else [record]:
@@ -478,9 +489,10 @@ async def _bus_loop(bus: MessageBus) -> None:
 async def _beat_loop() -> None:
     """Every HEARTBEAT_SEC, the daemon's status beat: the console restamps what is live.
 
-    The beat is live_ui's, the one record of whether the daemon and Schwab are live.
+    The beat is live_ui's, the one record of whether the daemon and Schwab are live. It beats
+    until its task is cancelled (stop_order_flow_stream).
     """
-    while FEED.running:
+    while True:
         await asyncio.sleep(HEARTBEAT_SEC)
         if FEED.on_feed is not None:
             FEED.on_feed()
