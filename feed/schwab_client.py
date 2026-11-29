@@ -124,7 +124,6 @@ def write_token_file_atomically(token_path: str, payload: dict[str, Any]) -> Non
         for attempt in range(1, TOKEN_REPLACE_ATTEMPTS):
             try:
                 _replace_whole(path, payload)
-                return
             except PermissionError as e:
                 log.warning(
                     "token replace blocked by another reader (attempt %s/%s): %s",
@@ -133,6 +132,8 @@ def write_token_file_atomically(token_path: str, payload: dict[str, Any]) -> Non
                     e,
                 )
                 time.sleep(0.05 * attempt)
+            else:
+                return
         _replace_whole(path, payload)  # the last attempt: a refusal is raised
 
 

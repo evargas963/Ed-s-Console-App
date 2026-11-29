@@ -38,7 +38,7 @@ import socket
 import ssl
 import struct
 import threading
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -153,6 +153,8 @@ _SIGNS = {
 
 #: the name of the certificate authority tunnel_env makes, which signs the stand-in's certificate
 _AUTHORITY = "Ed Console test authority"
+#: when each certificate tunnel_env makes is valid: fixed, so no test reads the clock for it
+_VALID = (datetime(2026, 1, 1, tzinfo=UTC), datetime(2126, 1, 1, tzinfo=UTC))
 
 
 def _certified(
@@ -162,13 +164,12 @@ def _certified(
     signer: ec.EllipticCurvePrivateKey,
     authority: bool,
 ) -> x509.Certificate:
-    """Return a certificate for `subject`'s key, signed by `signer`, a day either side of now.
+    """Return a certificate for `subject`'s key, signed by `signer`, valid through _VALID.
 
     With what Python's strict check (ssl.VERIFY_X509_STRICT, on by default in Python 3.13) asks
     of each: basic constraints and key usage, each key's identifier, and the authority's on the
     host's; the host's names its host (subject alternative name) and serves TLS.
     """
-    now = datetime.fromtimestamp(time_et.now(), UTC)
     public = key.public_key()
     built = (
         x509.CertificateBuilder()
@@ -176,8 +177,8 @@ def _certified(
         .issuer_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, issuer)]))
         .public_key(public)
         .serial_number(x509.random_serial_number())
-        .not_valid_before(now - timedelta(days=1))
-        .not_valid_after(now + timedelta(days=1))
+        .not_valid_before(_VALID[0])
+        .not_valid_after(_VALID[1])
         .add_extension(x509.BasicConstraints(ca=authority, path_length=None), critical=True)
         .add_extension(
             x509.KeyUsage(
