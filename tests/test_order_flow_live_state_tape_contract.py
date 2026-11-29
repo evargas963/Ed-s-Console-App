@@ -80,5 +80,5 @@ def test_live_state_present_last_size_reaches_order_flow_consumers():
     finally:
         live_state.clear_all_live_state()
 
-    assert [size for _x, size, _s in l1._signed_walk(content, None)] == [40, 40, 49, 250]
+    assert [size for _x, size, _s in l1.signed_walk(content, None)] == [40, 40, 49, 250]
     assert l1.compute_cum_delta_proxy(content) is None

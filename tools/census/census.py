@@ -533,49 +533,63 @@ GROWS = {"update", "append", "add", "setdefault", "extend", "insert"}
 
 def private_reach(tree):
     """Return a test file's rows where a private function's answer is checked, and where a private
-    store is written: (checked, written).
+    store is written, and the imported private names among them: (checked, written, imported).
 
     A private name is one with a single leading underscore read off another object (PEP 8's
-    internal use; ruff's SLF001). Its answer is checked when the call is inside an assert, or is
-    assigned to a name an assert of the same function reads: the test pins a private helper
-    (.claude/rules/tests.md). A store is written when a private name, or an item of it, is
-    assigned, or it grows (GROWS): the test puts in a value past the code that fills it.
+    internal use; ruff's SLF001), or imported by its private name from a module the tests do not
+    hold (`from server import _x`, which SLF001 does not see). Its answer is checked when the call
+    is inside an assert, or is assigned to a name an assert of the same function reads: the test
+    pins a private helper (.claude/rules/tests.md). A store is written when a private name, or an
+    item of it, is assigned, or it grows (GROWS): the test puts in a value past the code that
+    fills it. `imported` holds each imported name's (row, "checked" or "written", name).
     """
+    imports = {
+        a.asname or a.name: a.name
+        for n in ast.walk(tree)
+        if isinstance(n, ast.ImportFrom) and n.module and not n.module.startswith("tests")
+        for a in n.names
+        if a.name.startswith("_") and not a.name.startswith("__")
+    }
 
     def private(node):
-        return (
+        return (isinstance(node, ast.Name) and node.id in imports) or (
             isinstance(node, ast.Attribute)
             and node.attr.startswith("_")
             and not node.attr.startswith("__")
             and not (isinstance(node.value, ast.Name) and node.value.id in ("self", "cls"))
         )
 
-    checked, written = set(), set()
+    def found(node, kind, rows):
+        rows.add(node.lineno)
+        if isinstance(node, ast.Name):
+            imported.add((node.lineno, kind, imports[node.id]))
+
+    checked, written, imported = set(), set(), set()
     for fn in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef)]:
         asserts = [n for n in ast.walk(fn) if isinstance(n, ast.Assert)]
         asserted = {n.id for a in asserts for n in ast.walk(a) if isinstance(n, ast.Name)}
-        for a in asserts:
-            checked |= {
-                c.func.lineno for c in ast.walk(a) if isinstance(c, ast.Call) and private(c.func)
-            }
+        for c in [c for a in asserts for c in ast.walk(a) if isinstance(c, ast.Call)]:
+            if private(c.func):
+                found(c.func, "checked", checked)
         for node in ast.walk(fn):
             if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call):
                 bound = {n.id for t in node.targets for n in ast.walk(t) if isinstance(n, ast.Name)}
                 if private(node.value.func) and bound & asserted:
-                    checked.add(node.value.func.lineno)
+                    found(node.value.func, "checked", checked)
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign | ast.AugAssign | ast.AnnAssign):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
             owners = [t.value if isinstance(t, ast.Subscript) else t for t in targets]
-            written |= {o.lineno for o in owners if private(o)}
+            for o in [o for o in owners if private(o)]:
+                found(o, "written", written)
         elif (
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Attribute)
             and node.func.attr in GROWS
             and private(node.func.value)
         ):
-            written.add(node.func.value.lineno)
-    return checked, written
+            found(node.func.value, "written", written)
+    return checked, written, imported
 
 
 # what ruff holds of PEP 8's names (pep8-naming) and of a module's private names reached from
@@ -608,7 +622,7 @@ for d in json.loads(out):
     elif code == "PLR2004":
         cat = f"ruff {code}: a bare number compared, noqa ignored (check each)"
     elif code == "SLF001" and f in reach:
-        checked, written = reach[f]
+        checked, written, _imported = reach[f]
         row = d["location"]["row"]
         cat = PINNED if row in checked else WRITTEN if row in written else REACHED
     elif code == "SLF001":  # the program's or a tool's: no test, so neither of the two above
@@ -616,6 +630,11 @@ for d in json.loads(out):
     else:
         cat = f"ruff {code}: names and private reach, noqa ignored"
     add(S, cat, "13", "ruff", f"{f}:{d['location']['row']}: {d['message'][:120]}")
+# a private name a test imports, which SLF001 does not see, counted the same way
+for f, (_checked, _written, imported) in sorted(reach.items()):
+    for row, kind, name in sorted(imported):
+        cat = PINNED if kind == "checked" else WRITTEN
+        add(S, cat, "9", "ast", f"{f}:{row}: private name imported and used: `{name}`")
 stats = run(
     [
         PY,

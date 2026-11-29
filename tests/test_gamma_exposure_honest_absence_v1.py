@@ -12,7 +12,7 @@ import copy
 import server
 import time_et
 from calc.math_exposure_core import compute_exposures_by_strike, exposure_books
-from calc.terrain_engine import _per_strike_rows
+from calc.terrain_engine import per_strike_rows
 from option_contract import read_chain
 from push import strike_bars as push_strike_bars
 from server import project_gamma_surface
@@ -84,7 +84,7 @@ def test_real_chain_reported_zero_oi_shows_zero_and_unreported_shows_absent():
     assert cell[gone_k]["gex"] == [None]
     exposures, _ = compute_exposures_by_strike(records, spot=CRWD.spot, now=CRWD.now, sessions=held)
     assert exposures[zero_k]["net_gex_1pct"] == 0 and exposures[gone_k]["oi_unreported"] > 0
-    rows = {r[0]: r[1] for r in _per_strike_rows(exposures)}
+    rows = {r[0]: r[1] for r in per_strike_rows(exposures)}
     assert rows[zero_k] == 0 and rows[gone_k] is None
 
 
@@ -128,5 +128,5 @@ def test_real_oi_that_nets_to_exactly_zero_terrain_row_is_zero_not_dropped():
     exposures, _diag = compute_exposures_by_strike(
         read_chain(chain), spot=SPOT, now=CRWD.now, sessions=time_et.sessions()
     )
-    rows = _per_strike_rows(exposures)
+    rows = per_strike_rows(exposures)
     assert len(rows) == 1 and rows[0][0] == 100.0 and rows[0][1] == 0.0

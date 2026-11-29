@@ -184,7 +184,7 @@ def test_each_print_is_signed_against_the_quote_its_record_held():
     walked = _walked()
     want = _expected()
     assert len(prints) <= state.MAX_TAPE_PRINTS  # the tape kept every print of the two minutes
-    got = [(size, signed) for _x, size, signed in l1._signed_walk(prints, None)]
+    got = [(size, signed) for _x, size, signed in l1.signed_walk(prints, None)]
     assert got == want
     # the quote carried on each print is Schwab's quote in force when it traded
     assert [(p.bid, p.ask) for p in prints] == [w["in_force"] for w in walked]

@@ -203,7 +203,7 @@ def trade_sign(price: float | None, bid: float | None, ask: float | None, tick: 
 type _Walked = tuple[float, float, float | None]
 
 
-def _signed_walk(prints: list[KeptPrint], cutoff_ms: float | None) -> Iterator[_Walked]:
+def signed_walk(prints: list[KeptPrint], cutoff_ms: float | None) -> Iterator[_Walked]:
     """Walk the prints by Lee and Ready (trade_sign); THE one signed-size walk.
 
     Each print with a size and a trade time, traded at or after `cutoff_ms` (every one when
@@ -226,11 +226,11 @@ def _signed_walk(prints: list[KeptPrint], cutoff_ms: float | None) -> Iterator[_
 
 
 def unsigned_share(prints: list[KeptPrint], cutoff_ms: float | None = None) -> float | None:
-    """Return the share of the size traded at or after `cutoff_ms` that _signed_walk left unsigned.
+    """Return the share of the size traded at or after `cutoff_ms` that signed_walk left unsigned.
 
     0 to 1; None when no size traded in it.
     """
-    walk = list(_signed_walk(prints, cutoff_ms))
+    walk = list(signed_walk(prints, cutoff_ms))
     total = sum(size for _x, size, _signed in walk)
     if total <= 0:
         return None
@@ -241,11 +241,11 @@ def iter_signed_cum_points(prints: list[KeptPrint], cutoff_ms: float) -> list[tu
     """Return (trade time in seconds, cumulative signed size) at each print of the walk.
 
     It is for the slope of the cumulative delta: the prints traded at or after `cutoff_ms`
-    (_signed_walk), each of which has a trade time.
+    (signed_walk), each of which has a trade time.
     """
     points: list[tuple[float, float]] = []
     cum = 0.0
-    for t, _size, signed in _signed_walk(prints, cutoff_ms):
+    for t, _size, signed in signed_walk(prints, cutoff_ms):
         if signed is not None:
             cum += signed
         points.append((t / 1000.0, cum))
@@ -256,9 +256,9 @@ def compute_cum_delta_proxy(prints: list[KeptPrint]) -> float | None:
     """Sum the signed size over every print with a size and a trade time (a size of 0 adds 0).
 
     None when no print was signed: nothing classified is no value, never 0. The prints it sums
-    are cum_delta_window's (_signed_walk).
+    are cum_delta_window's (signed_walk).
     """
-    walk = list(_signed_walk(prints, None))
+    walk = list(signed_walk(prints, None))
     if all(signed is None for _x, _size, signed in walk):
         return None
     return sum(signed for _x, _size, signed in walk if signed is not None)
@@ -282,12 +282,12 @@ def compute_tape_pressure(
 ) -> float | None:
     """Return the signed size over the size of the signed prints traded in the window.
 
-    The window is the `window_sec` before `now_ms` (_signed_walk); None when no signed print
+    The window is the `window_sec` before `now_ms` (signed_walk); None when no signed print
     traded in it. The unsigned prints' share is unsigned_share's, served beside it.
     """
     walk = [
         (size, signed)
-        for _x, size, signed in _signed_walk(prints, now_ms - int(window_sec * 1000))
+        for _x, size, signed in signed_walk(prints, now_ms - int(window_sec * 1000))
         if signed is not None
     ]
     total_sz = sum(size for size, _signed in walk)
