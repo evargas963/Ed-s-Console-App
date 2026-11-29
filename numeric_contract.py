@@ -92,6 +92,13 @@ def price_text(value: float | None) -> str | None:
     return f"{float(value):.2f}"
 
 
+def dte_text(days: float | None) -> str | None:
+    """Return Schwab's daysToExpiration as the screen shows it: 18DTE, 0DTE; None when unknown."""
+    if days is None:
+        return None
+    return f"{days:g}DTE"
+
+
 @overload
 def strike_text(value: float) -> str: ...
 @overload

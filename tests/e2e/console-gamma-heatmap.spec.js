@@ -74,7 +74,7 @@ function allWindow() {
   const all = REAL.surface_all;
   return Object.assign({}, all, {
     expirations: all.expirations.map((e, i) =>
-      i === 0 ? Object.assign({}, e, { expired: true, front: false }) : e,
+      i === 0 ? Object.assign({}, e, { expired: true, front: false, dte_text: "EXPIRED" }) : e,
     ),
   });
 }
@@ -1238,6 +1238,31 @@ test.describe("Ed Console shell + gamma heatmap", () => {
       .evaluate((el) => el.scrollWidth > el.clientWidth + 40);
     expect(scrollsX).toBe(true);
     await page.screenshot({ path: "test-results/gamma-real-88x24-all.png", fullPage: false });
+  });
+
+  // INDUCED: AMZN's All window with one column's day count unsent (Schwab's daysToExpiration
+  // absent): each column shows the day count it is served, and the unsent one "-", never blank
+  test("each column shows its served day count, and one Schwab did not send '-'", async ({
+    page,
+  }) => {
+    const stamped = allWindow();
+    const unsent = stamped.expirations.findIndex((e) => !e.expired);
+    stamped.expirations[unsent] = Object.assign({}, stamped.expirations[unsent], {
+      dte: null,
+      dte_text: null,
+    });
+    panels.surface = () => stamped;
+    await page.setViewportSize({ width: 1672, height: 941 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const days = page.locator("#heatBody .heat thead .hexp .dte");
+    await expect(days.first()).toBeVisible();
+    const shown = await days.allTextContents();
+    expect(shown).toEqual(
+      stamped.expirations
+        .slice(0, shown.length)
+        .map((e) => (e.dte_text === null ? "-" : e.dte_text)),
+    );
+    expect(shown[unsent]).toBe("-");
   });
 
   test("workspace switching + editable watchlist foundation", async ({ page }) => {

@@ -27,6 +27,7 @@ from numeric_contract import (
     compact_text,
     count_text,
     dollars_text,
+    dte_text,
     greek_text,
     iv_text,
     share_text,
@@ -412,6 +413,32 @@ def test_a_share_is_a_whole_percent_and_a_lean_is_signed_with_two_decimals():
         sign = "-" if lean[key] < 0 else "+"
         assert lean[f"{key}_text"] == signed_text(lean[key], 2) == f"{sign}{abs(lean[key]):.2f}"
     assert (share_text(None), signed_text(None, 2)) == (None, None)
+
+
+def test_a_day_count_is_written_by_its_one_formatter_wherever_it_is_served():
+    """Schwab's daysToExpiration as every screen shows it: the count Schwab sent, then DTE.
+
+    One formatter writes it (dte_text): each heatmap column, an expired one saying EXPIRED, and
+    max pain's row, its name with the day count of the one expiry it is computed on, as the
+    browser tests' panels serve them, worked out here from the count each panel serves. A count
+    Schwab did not send is unknown: no text, drawn "-".
+    """
+    assert (dte_text(0), dte_text(18.0), dte_text(None)) == ("0DTE", "18DTE", None)
+    for name in (
+        "panels_spy_two_day.json",
+        "panels_amzn_two_day.json",
+        "vanna_charm_panels_crwd.json",
+    ):
+        panels = json.loads((E2E / name).read_text(encoding="utf-8"))
+        columns = panels["surface"]["expirations"]
+        assert columns, name
+        for c in columns:
+            days = c["dte"]
+            want = "EXPIRED" if c["expired"] else None if days is None else f"{days:g}DTE"
+            assert c["dte_text"] == want, (name, c["expiry"])
+        days = panels["terrain"]["max_pain_dte"]
+        label = "Max Pain" if days is None else f"Max Pain ({days:g}DTE)"
+        assert panels["terrain"]["max_pain_label"] == label, name
 
 
 def test_a_value_not_known_has_no_text_and_zero_is_a_value():

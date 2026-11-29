@@ -712,6 +712,7 @@
  "expirations": [
   {
    "dte": 0,
+   "dte_text": "0DTE",
    "expired": false,
    "expiry": "2026-10-22",
    "front": true

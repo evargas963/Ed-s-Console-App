@@ -7075,6 +7075,7 @@
     "put_wall_text": "250.00",
     "gamma_flip_text": "238.12",
     "max_pain_text": "215.00",
+    "max_pain_label": "Max Pain (9DTE)",
     "absolute_gamma_strike_text": "260.00",
     "pin_candidate_text": null,
     "gsf_text": "255.17",
@@ -7148,7 +7149,8 @@
         "expiry": "2026-10-16",
         "dte": 9,
         "expired": false,
-        "front": true
+        "front": true,
+        "dte_text": "9DTE"
       }
     ],
     "strikes": [257.5, 260.0, 262.5, 265.0, 267.5, 270.0, 272.5, 275.0, 277.5, 280.0, 282.5],

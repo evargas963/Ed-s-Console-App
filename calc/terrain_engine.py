@@ -61,6 +61,7 @@ from calc.terrain_read import (
 from numeric_contract import (
     count_text,
     dollars_text,
+    dte_text,
     fixed_text,
     price_text,
 )
@@ -203,6 +204,9 @@ class TerrainFields(TypedDict):
     put_wall_text: str | None
     gamma_flip_text: str | None
     max_pain_text: str | None
+    #: max pain's name with the day count of the one expiry it is computed on: Max Pain (3DTE),
+    #: or its name alone when Schwab sent no day count
+    max_pain_label: str
     absolute_gamma_strike_text: str | None
     pin_candidate_text: str | None
     gsf_text: str | None
@@ -415,6 +419,7 @@ class TerrainSnapshot:
             "put_wall_text": price_text(self.put_wall),
             "gamma_flip_text": price_text(self.gamma_flip),
             "max_pain_text": price_text(self.max_pain),
+            "max_pain_label": _max_pain_label(self.max_pain_dte),
             "absolute_gamma_strike_text": price_text(self.absolute_gamma_strike),
             "pin_candidate_text": price_text(self.pin_candidate),
             "gsf_text": price_text(self.gsf),
@@ -1114,6 +1119,14 @@ OPTION_LEVELS = (
     ("call_charm_wall", "Charm Call"),
     ("put_charm_wall", "Charm Put"),
 )
+
+
+def _max_pain_label(days: float | None) -> str:
+    """Return max pain's name (OPTION_LEVELS) with its expiry's day count, as a screen shows it."""
+    name, count = dict(OPTION_LEVELS)["max_pain"], dte_text(days)
+    return name if count is None else f"{name} ({count})"
+
+
 #: The levels a same-day clock can move: all but the two read on the whole book alone.
 SAME_DAY_LEVELS = tuple(
     level for level in OPTION_LEVELS if level[0] not in ("max_pain", "pin_candidate")

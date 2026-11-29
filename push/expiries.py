@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TypedDict
 
+from numeric_contract import dte_text
 from push.verdict import terrain_cache_get
 
 
@@ -32,17 +33,17 @@ def expiries(ticker: str, now: float) -> Expiries:
     server.PAGE_PANELS) when the page subscribes on the ticker and on each new chain.
     """
     levels, verdict = terrain_cache_get(ticker, now)
-    exps = dte = labels = dte_text = None
+    exps = dte = labels = dte_texts = None
     reason = verdict["levels_stale_reason"]
     if levels is not None:
         exps, dte = levels.snap.expiries, levels.snap.expiry_dte
         labels = {e: expiry_label(e) for e in exps}
-        dte_text = {e: None if dte[e] is None else f"{dte[e]:g}DTE" for e in exps}
+        dte_texts = {e: dte_text(dte[e]) for e in exps}
         reason = None if exps else "no expiry listed in the published chain"
     return {
         "expiries": exps,
         "dte": dte,
         "labels": labels,
-        "dte_text": dte_text,
+        "dte_text": dte_texts,
         "reason": reason,
     }
