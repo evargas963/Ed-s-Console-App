@@ -646,6 +646,34 @@ def test_the_reader_gives_the_last_full_capture_of_each_day(tmp_path):
     assert [(c.et_date, c.spot) for c in prior] == [("2026-09-24", 11.0)]
 
 
+def test_a_prior_day_captured_without_its_price_has_no_levels(tmp_path):
+    """The prior day's levels are computed at its capture's own price (the chain's one spot).
+
+    One stored when the daemon held no price has none, as such a capture reads back: the prior
+    day's levels are absent, never computed at another price. INDUCED: ZZ's two full close
+    captures, the prior day's stored with no chain spot.
+    """
+    db = tmp_path / "ed_console.db"
+    ct = {"symbol": "ZZ 2030-01-04", "expirationDate": "2030-01-04T20:00:00.000+00:00"}
+    for day, chain_spot in (("2026-09-25", None), ("2026-09-28", 5.0)):
+        store_capture(
+            db,
+            ticker="ZZ",
+            expiry="2030-01-04",
+            contracts=[ct],
+            spot=5.0,
+            chain_spot=chain_spot,
+            chain_spot_ts=None if chain_spot is None else et_ts(f"{day} 16:14"),
+            completeness_basis=cch.CAPTURE_BASIS,
+            ts_utc=et_ts(f"{day} 16:15"),
+        )
+    caps = last_capture_per_day(db, "ZZ", 2)
+    after = et_ts("2026-09-28 16:20")
+    prior = server._prior_capture(caps, after)
+    assert prior is not None and (prior.et_date, prior.spot) == ("2026-09-25", None)
+    assert server._prior_day("ZZ", prior) is None
+
+
 def test_a_partial_morning_capture_is_never_the_prior_day(tmp_path):
     """2026-09-28: the only 09-25 captures were the partial morning chains (expiries to 37 days).
 
