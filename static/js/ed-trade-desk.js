@@ -259,11 +259,8 @@
       ["Gamma Call", orDash(d.call_wall_text)],
       ["Gamma Put", orDash(d.put_wall_text)],
       ["Gamma Flip", orDash(d.gamma_flip_text)],
-      // max pain is per expiry: label it with the expiry the server computed it on (front)
-      [
-        "Max Pain" + (d.max_pain_dte != null ? " (" + d.max_pain_dte + "DTE)" : ""),
-        orDash(d.max_pain_text),
-      ],
+      // max pain is per expiry: its served name carries the day count of the one it is on
+      [d.max_pain_label, orDash(d.max_pain_text)],
       ["Net GEX @ spot", orDash(d.net_gex_at_spot_text)],
     ];
     if (d.flip_note != null) rows.push(["Gamma Flip note", d.flip_note]); // served: the flip's note

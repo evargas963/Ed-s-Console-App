@@ -3242,6 +3242,7 @@
     "put_wall_text": "270.00",
     "gamma_flip_text": "243.91",
     "max_pain_text": "260.00",
+    "max_pain_label": "Max Pain (1DTE)",
     "absolute_gamma_strike_text": "270.00",
     "pin_candidate_text": null,
     "gsf_text": "259.33",
@@ -3396,145 +3397,169 @@
         "expiry": "2026-11-13",
         "dte": 1,
         "expired": false,
-        "front": true
+        "front": true,
+        "dte_text": "1DTE"
       },
       {
         "expiry": "2026-11-16",
         "dte": 4,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "4DTE"
       },
       {
         "expiry": "2026-11-18",
         "dte": 6,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "6DTE"
       },
       {
         "expiry": "2026-11-20",
         "dte": 8,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "8DTE"
       },
       {
         "expiry": "2026-11-23",
         "dte": 11,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "11DTE"
       },
       {
         "expiry": "2026-11-25",
         "dte": 13,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "13DTE"
       },
       {
         "expiry": "2026-11-27",
         "dte": 15,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "15DTE"
       },
       {
         "expiry": "2026-12-04",
         "dte": 22,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "22DTE"
       },
       {
         "expiry": "2026-12-11",
         "dte": 29,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "29DTE"
       },
       {
         "expiry": "2026-12-18",
         "dte": 36,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "36DTE"
       },
       {
         "expiry": "2026-12-24",
         "dte": 42,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "42DTE"
       },
       {
         "expiry": "2026-12-31",
         "dte": 49,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "49DTE"
       },
       {
         "expiry": "2027-01-15",
         "dte": 64,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "64DTE"
       },
       {
         "expiry": "2027-02-19",
         "dte": 99,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "99DTE"
       },
       {
         "expiry": "2027-03-19",
         "dte": 127,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "127DTE"
       },
       {
         "expiry": "2027-04-16",
         "dte": 155,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "155DTE"
       },
       {
         "expiry": "2027-06-17",
         "dte": 217,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "217DTE"
       },
       {
         "expiry": "2027-07-16",
         "dte": 246,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "246DTE"
       },
       {
         "expiry": "2027-09-17",
         "dte": 309,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "309DTE"
       },
       {
         "expiry": "2027-12-17",
         "dte": 400,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "400DTE"
       },
       {
         "expiry": "2028-01-21",
         "dte": 435,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "435DTE"
       },
       {
         "expiry": "2028-06-16",
         "dte": 582,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "582DTE"
       },
       {
         "expiry": "2028-12-15",
         "dte": 764,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "764DTE"
       },
       {
         "expiry": "2029-01-19",
         "dte": 799,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "799DTE"
       }
     ],
     "strikes": [257.5, 260.0, 262.5, 265.0, 267.5, 270.0, 272.5, 275.0, 277.5, 280.0, 282.5],
@@ -10966,7 +10991,8 @@
         "expiry": "2026-11-16",
         "dte": 4,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "4DTE"
       }
     ],
     "strikes": [257.5, 260.0, 262.5, 265.0, 267.5, 270.0, 272.5, 275.0, 277.5, 280.0, 282.5],
@@ -11593,145 +11619,169 @@
         "expiry": "2026-11-13",
         "dte": 1,
         "expired": false,
-        "front": true
+        "front": true,
+        "dte_text": "1DTE"
       },
       {
         "expiry": "2026-11-16",
         "dte": 4,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "4DTE"
       },
       {
         "expiry": "2026-11-18",
         "dte": 6,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "6DTE"
       },
       {
         "expiry": "2026-11-20",
         "dte": 8,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "8DTE"
       },
       {
         "expiry": "2026-11-23",
         "dte": 11,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "11DTE"
       },
       {
         "expiry": "2026-11-25",
         "dte": 13,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "13DTE"
       },
       {
         "expiry": "2026-11-27",
         "dte": 15,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "15DTE"
       },
       {
         "expiry": "2026-12-04",
         "dte": 22,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "22DTE"
       },
       {
         "expiry": "2026-12-11",
         "dte": 29,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "29DTE"
       },
       {
         "expiry": "2026-12-18",
         "dte": 36,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "36DTE"
       },
       {
         "expiry": "2026-12-24",
         "dte": 42,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "42DTE"
       },
       {
         "expiry": "2026-12-31",
         "dte": 49,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "49DTE"
       },
       {
         "expiry": "2027-01-15",
         "dte": 64,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "64DTE"
       },
       {
         "expiry": "2027-02-19",
         "dte": 99,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "99DTE"
       },
       {
         "expiry": "2027-03-19",
         "dte": 127,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "127DTE"
       },
       {
         "expiry": "2027-04-16",
         "dte": 155,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "155DTE"
       },
       {
         "expiry": "2027-06-17",
         "dte": 217,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "217DTE"
       },
       {
         "expiry": "2027-07-16",
         "dte": 246,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "246DTE"
       },
       {
         "expiry": "2027-09-17",
         "dte": 309,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "309DTE"
       },
       {
         "expiry": "2027-12-17",
         "dte": 400,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "400DTE"
       },
       {
         "expiry": "2028-01-21",
         "dte": 435,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "435DTE"
       },
       {
         "expiry": "2028-06-16",
         "dte": 582,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "582DTE"
       },
       {
         "expiry": "2028-12-15",
         "dte": 764,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "764DTE"
       },
       {
         "expiry": "2029-01-19",
         "dte": 799,
         "expired": false,
-        "front": false
+        "front": false,
+        "dte_text": "799DTE"
       }
     ],
     "strikes": [
