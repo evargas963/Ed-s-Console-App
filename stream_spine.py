@@ -725,10 +725,14 @@ class Subscription:
             self.changed[key] = None
         self.wake.set()
 
-    def _take(self, key: str) -> tuple[str, Any] | None:
-        """Take what waits at `key`: an item itself, or its topic's current record."""
+    def _take(self, key: str) -> tuple[str, Any]:
+        """Take what waits at `key`: an item itself, or its topic's current record.
+
+        A topic is marked changed only once the bus holds its record (MessageBus.publish writes
+        it first), and the bus never lets one go.
+        """
         item = self.changed.pop(key)
-        return self.current.get(key) if item is None else item
+        return self.current[key] if item is None else item
 
     async def get(self) -> tuple[str, Any]:
         """Return the next message (LOG), or the next of what waits (LATEST).
@@ -739,10 +743,8 @@ class Subscription:
         if self.policy == LOG:
             return await self.queue.get()
         while True:
-            while self.changed:
-                entry = self._take(next(iter(self.changed)))
-                if entry is not None:
-                    return entry
+            if self.changed:
+                return self._take(next(iter(self.changed)))
             self.wake.clear()
             await self.wake.wait()
 
@@ -752,7 +754,7 @@ class Subscription:
         A changed topic's current record, or an item's message.
         """
         keys = list(itertools.islice(self.changed, most))
-        return [entry for key in keys if (entry := self._take(key)) is not None]
+        return [self._take(key) for key in keys]
 
 
 async def _end_at(stop: asyncio.Event, sub: Subscription) -> None:
@@ -812,8 +814,8 @@ class MessageBus:
         return sub
 
     def unsubscribe(self, sub: Subscription) -> None:
-        if sub in self._subs:
-            self._subs.remove(sub)
+        """Stop delivering to `sub`, a subscription of this bus (each reader ends its own once)."""
+        self._subs.remove(sub)
 
     def publish(self, topic: str, msg: BusMessage) -> None:
         key = current_key(topic, msg)

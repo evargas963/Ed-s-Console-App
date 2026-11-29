@@ -120,6 +120,31 @@ def test_the_newest_45_days_are_kept(tmp_path):
     ]
 
 
+def test_an_old_days_file_that_cannot_be_deleted_is_logged_and_left_for_the_next_day(
+    tmp_path, caplog
+):
+    """50 earlier days, the oldest one's name held by a folder, which no file removal takes.
+
+    INDUCED, as a file another process holds open is not deleted on Windows: at the next day's
+    first line the other old files go, this one stays, and why is logged (the next day tries
+    it again).
+    """
+    days = [date(2026, 8, 1) + timedelta(days=i) for i in range(50)]
+    held = runtime_layout.daemon_log_path(tmp_path, days[0])
+    held.mkdir()
+    for d in days[1:]:
+        runtime_layout.daemon_log_path(tmp_path, d).write_text(f"{d}\n", encoding="utf-8")
+    handler = capture.DailyLog(tmp_path)
+    with caplog.at_level(logging.WARNING, logger=capture.log.name):
+        _line(handler, datetime(2026, 9, 20, 9, 0), "the next day")
+    handler.close()
+    assert held.is_dir()
+    assert sorted(tmp_path.glob("stream_capture.*.log")) == [held] + [
+        runtime_layout.daemon_log_path(tmp_path, d) for d in days[6:]
+    ] + [runtime_layout.daemon_log_path(tmp_path, date(2026, 9, 20))]
+    assert f"log: {held.name} not deleted, tried again the next day: " in caplog.text
+
+
 def test_the_daemons_log_has_every_line_with_its_wall_time(tmp_path):
     """The daemon's log as it starts it (_start_log), under a runtime root of its own.
 
