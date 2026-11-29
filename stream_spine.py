@@ -36,6 +36,7 @@ from typing import IO, TYPE_CHECKING, Any, TypedDict, cast, override
 
 import time_et
 from calc.l1_trade_observation import PRINT_FIELDS
+from calc.liquidity_value_engine import PostedSnapshot
 from calc.order_flow import Book, Exchanges, Json, Level
 from calibration.complete_chain_capture import CAPTURE_BASIS, CaptureMessage
 from db_authority import resolve_stream_db_path
@@ -220,6 +221,17 @@ CREATE TABLE IF NOT EXISTS level_crosses (
     timeframe       TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_cross_ticker_ts ON level_crosses(ticker, ts_utc);
+-- Each ticker's price-level snapshot as its producer last posted it (server._publish_price_levels),
+-- one row per ticker, replaced at each posting: the balance a start shows at once, until the first
+-- build from the bars replaces it. It is the program's own, never Schwab's, whose records stay
+-- append-only. `body` is calc.liquidity_value_engine.posted_snapshot's, gzip-compressed JSON
+-- (json_blob_codec.encode_json_blob); `posted_ts` the instant of the posting.
+CREATE TABLE IF NOT EXISTS posted_price_levels (
+    ticker TEXT PRIMARY KEY,
+    session_date TEXT NOT NULL,
+    posted_ts REAL NOT NULL,
+    body BLOB NOT NULL
+);
 -- How far each spill file's write-back got, written in the same transaction as each part it
 -- wrote: how many of its records are in the database.
 CREATE TABLE IF NOT EXISTS stream_spill_progress (
@@ -941,6 +953,23 @@ class HealthRegistry:
 
 # ---------------------------------------------------------------------------- the writer
 
+#: the topic kind of a ticker's price levels as posted (PostedLevelsMessage), the console's own
+#: (CaptureWriter.post), each replacing the ticker's row of posted_price_levels
+POSTED_LEVELS = "postedlevels"
+
+
+class PostedLevelsMessage(TypedDict):
+    """A ticker's price levels as posted at `posted_ts`, its row of posted_price_levels.
+
+    The snapshot as calc.liquidity_value_engine.posted_snapshot keeps it; its session is the
+    row's session_date.
+    """
+
+    ticker: str
+    posted_ts: float
+    snapshot: PostedSnapshot
+
+
 #: each kind's insert and the row it binds, built from the message. The builder is handed every
 #: message of its kind as it came, one without the shape its table needs included: what it raises
 #: then is the message's own failure (ROW_FAILURES), so its parameter is not a dict by type.
@@ -1049,6 +1078,18 @@ _INSERTS: dict[str, tuple[str, Callable[[Any], tuple[Any, ...]]]] = {
             json.dumps(m["symbols"]),
             m["code"],
             m["reason"],
+        ),
+    ),
+    # the ticker's one row, replaced (CaptureWriter.post): a statement's later row for a ticker
+    # replaces its earlier one, so the newest posted stands
+    POSTED_LEVELS: (
+        "INSERT OR REPLACE INTO posted_price_levels(ticker,session_date,posted_ts,body) "
+        "VALUES(?,?,?,?)",
+        lambda m: (
+            m["ticker"],
+            m["snapshot"]["session_date"],
+            m["posted_ts"],
+            encode_json_blob(m["snapshot"], default=None),
         ),
     ),
 }
@@ -1321,11 +1362,11 @@ _STATE_WORD = {
     WRITER_DEAD: "DEAD",
     WRITER_STOPPED: "STOPPED",
 }
-#: each table's name and columns, from its insert
+#: each table's name and columns, from its insert (INSERT INTO, or INSERT OR REPLACE INTO)
 _TABLES = {
     kind: (name, tuple(c.strip() for c in columns.split(",")))
     for kind, (sql, _row) in _INSERTS.items()
-    for name, _, columns in [sql.removeprefix("INSERT INTO ").partition(")")[0].partition("(")]
+    for name, _, columns in [sql.partition(" INTO ")[2].partition(")")[0].partition("(")]
 }
 #: what the writer holds in memory while the database refuses writes, before newer messages go to
 #: a spill file (the operator's setting: about 2 GB of memory), each held message counted once at
@@ -2018,19 +2059,34 @@ class CaptureWriter:
     def keep_failure(self, topic: str, msg: Any, error: BaseException, now: float) -> None:
         """Keep `msg`, which another thread could not store, as sent.
 
-        Another thread: a chain whose history write failed. While the writer thread runs it
-        takes it in turn, the one writer; a writer whose thread is not running (not started, or
-        stopped) writes it here, on a connection of its own.
+        Another thread: a chain whose history write failed (_take).
         """
-        kept = KeptFailure(topic, msg, f"{type(error).__name__}: {error}", now)
+        self._take(KeptFailure(topic, msg, f"{type(error).__name__}: {error}", now))
+
+    def post(self, msg: PostedLevelsMessage) -> None:
+        """Write a ticker's price levels as posted (POSTED_LEVELS), replacing its row.
+
+        Another thread: the console's producer of them (server._publish_price_levels), which
+        waits for no commit: the row is what the next start shows first, and that start's first
+        build from the bars replaces it (_take).
+        """
+        self._take((f"{POSTED_LEVELS}.{msg['ticker']}", dict(msg)))
+
+    def _take(self, item: Item) -> None:
+        """Take `item` from another thread, as the one writer.
+
+        While the writer thread runs it takes it in turn; a writer whose thread is not running
+        (not started, or stopped) writes it here, on a connection of its own; a dead one counts
+        it unrecorded.
+        """
         with self._lock:
             standalone = self.state in (WRITER_NOT_STARTED, WRITER_STOPPED)
             if self.state == WRITER_DEAD:
                 self.unrecorded += 1
             elif not standalone:
-                self._q.put(kept)
+                self._q.put(item)
         if standalone:
-            self._write_alone(kept)
+            self._write_alone(item)
 
     def _write_alone(self, item: Item) -> None:
         """Write `item` on a connection of its own: the writer's thread is not running."""

@@ -774,6 +774,114 @@ class PriceLevelSnapshot:
         return None if lv is None else lv.price
 
 
+class PostedLevel(TypedDict):
+    """A PriceLevelValue as the Recorder keeps it (posted_snapshot): each of its slots."""
+
+    level_id: str
+    price: float
+    family: str
+    semantic_scope: str
+    evidence_tier: str
+    producer: str
+    window: str
+    vendor_basis: str
+    as_of_ts_utc: float | None
+
+
+class PostedProfile(TypedDict):
+    """A VolumeProfile as the Recorder keeps it: each bin (price, volume), in price order."""
+
+    bins: list[tuple[float, float]]
+    poc: float
+    vah: float
+    val: float
+    bars: int
+    bars_without_volume: int
+
+
+class PostedSnapshot(TypedDict):
+    """A PriceLevelSnapshot as the Recorder keeps it (posted_snapshot), every slot as JSON holds it.
+
+    The session as its ISO date, the levels in their order, each VWAP point (epoch_sec, vwap).
+    """
+
+    session_date: str
+    bar_source: str
+    as_of_ts_utc: float | None
+    levels: list[PostedLevel]
+    vwap_series: list[tuple[float, float]]
+    families_absent: list[AbsentFamily]
+    degraded: list[str]
+    bars_used: int
+    volume_profile: PostedProfile | None
+
+
+def posted_snapshot(snap: PriceLevelSnapshot) -> PostedSnapshot:
+    """Return `snap` as the Recorder keeps it: every slot, each number with every digit."""
+    vp = snap.volume_profile
+    return {
+        "session_date": snap.session_date.isoformat(),
+        "bar_source": snap.bar_source,
+        "as_of_ts_utc": snap.as_of_ts_utc,
+        "levels": [
+            {
+                "level_id": v.level_id,
+                "price": v.price,
+                "family": v.family,
+                "semantic_scope": v.semantic_scope,
+                "evidence_tier": v.evidence_tier,
+                "producer": v.producer,
+                "window": v.window,
+                "vendor_basis": v.vendor_basis,
+                "as_of_ts_utc": v.as_of_ts_utc,
+            }
+            for v in snap.levels.values()
+        ],
+        "vwap_series": list(snap.vwap_series),
+        "families_absent": list(snap.families_absent),
+        "degraded": list(snap.degraded),
+        "bars_used": snap.bars_used,
+        "volume_profile": None
+        if vp is None
+        else {
+            "bins": list(vp.bins),
+            "poc": vp.poc,
+            "vah": vp.vah,
+            "val": vp.val,
+            "bars": vp.bars,
+            "bars_without_volume": vp.bars_without_volume,
+        },
+    }
+
+
+def snapshot_from_posted(posted: PostedSnapshot) -> PriceLevelSnapshot:
+    """Return the snapshot posted_snapshot kept, read back from JSON, each slot as it was built.
+
+    JSON holds a pair as a list, so each VWAP point and each profile bin is made a pair again.
+    """
+    vp = posted["volume_profile"]
+    return PriceLevelSnapshot(
+        session_date=date.fromisoformat(posted["session_date"]),
+        bar_source=posted["bar_source"],
+        as_of_ts_utc=posted["as_of_ts_utc"],
+        levels={v["level_id"]: PriceLevelValue(**v) for v in posted["levels"]},
+        vwap_series=[(t, v) for t, v in posted["vwap_series"]],
+        families_absent=list(posted["families_absent"]),
+        degraded=list(posted["degraded"]),
+        bars_used=posted["bars_used"],
+        volume_profile=None
+        if vp is None
+        else VolumeProfile(
+            bins=tuple((p, v) for p, v in vp["bins"]),
+            poc=vp["poc"],
+            vah=vp["vah"],
+            val=vp["val"],
+            bars=vp["bars"],
+            bars_without_volume=vp["bars_without_volume"],
+        ),
+    )
+
+
 # A reported volume and a missing one are different inputs (a reported 0 is 0). They are
 # packed with different layouts so the digest cannot treat an absent volume as zero.
 _BAR_PRESENT = struct.Struct("<qdddddB")

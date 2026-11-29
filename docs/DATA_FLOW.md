@@ -239,8 +239,10 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
 - **`ed.db`** (`db_authority.canonical_db_path`): the stream's tables (D4), written by
   `stream_spine.CaptureWriter`; the chain captures (`complete_chain_captures`), written by the same
   writer (`CaptureWriter.store_capture`); the level crosses (`level_crosses`), written by the same
-  writer (`CaptureWriter.store_crosses`). The console part reads it read-only (`db.EdDB`, SQLite's
-  `mode=ro`). A new database gets its receipt-time indexes with its tables
+  writer (`CaptureWriter.store_crosses`); each ticker's price levels as last posted
+  (`posted_price_levels`, one row per ticker, replaced at each posting: the program's own, never
+  Schwab's), written by the same writer (`CaptureWriter.post`). The console part reads it read-only
+  (`db.EdDB`, SQLite's `mode=ro`). A new database gets its receipt-time indexes with its tables
   (`stream_spine.RECEIPT_TIME_INDEXES`); an existing table is never reindexed at a start.
 - **Spill files** (`ed.<ms>.<n>.spill`, beside `ed.db`): the writer's held messages while the
   database refuses writes (D4).
@@ -372,7 +374,20 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   profile's POC label (`volume_profile.poc_label`). Both panels serve the snapshot's time and age
   with its levels (`push.levels.snapshot_stamp`), and every screen that draws them shows both: the
   Levels view in its two homes, Key Levels' reference levels, the zones chart, Right Now's Frame and
-  the Desk's LEVELS pill. Enforced by: `tests/test_e2e_panels_two_day_v1.py`,
+  the Desk's LEVELS pill. Each changed snapshot is posted to the Recorder, which replaces the
+  ticker's row of `posted_price_levels` with it (`server._post_price_levels`, every slot as
+  `calc.liquidity_value_engine.posted_snapshot` keeps it; the builds and their postings one at a
+  time, so the row is the newest), as a bank keeps each account's posted balance beside its journal.
+  A start holds each row before the bar writer starts, for its own session
+  (`server._load_posted_price_levels`, `state.price_level_store.hold_posted`), so a page that
+  connects shows the last posted levels at once, with their time and age, and only while that is the
+  market's session: a Monday start never shows Friday's as Monday's. The bar writer's first build
+  from the bars replaces it, the reconciliation; until then the hold rates, counted from bars that
+  may be part of the record still read back, are "-" with why (`state.price_level_store.posted`,
+  `push.liquidity.held_counts`). The lifecycle owner is the producer: with no Recorder running a
+  posting is logged, not made, and the next start shows the levels once built; a row of a shape this
+  program does not read (posted by an earlier one) is logged and not held. Enforced by:
+  `tests/test_posted_price_levels_v1.py`, `tests/test_e2e_panels_two_day_v1.py`,
   `tests/test_data_path_snapshot_time_v1.py`, `tests/e2e/console-gamma-levels.spec.js`,
   `tests/e2e/console-gamma-heatmap.spec.js`, `tests/e2e/console-trade-desk.spec.js`.
 - **Option chain.** The chain sweep (`chain_sweep.ChainSweep`, on its own thread) asks each
