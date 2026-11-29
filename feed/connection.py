@@ -94,7 +94,7 @@ SERVICES = (
 #: Codes: 19 REACHED_SYMBOL_LIMIT, which does not sever the connection)
 SYMBOL_LIMIT = 19
 #: how long a symbol limit Schwab stated stands, seconds: then a service is asked past it once,
-#: so a limit Schwab has raised is found (operator 2026-11-28: once a day)
+#: so a limit Schwab has raised is found: once a day
 LIMIT_STANDS_SEC = 86_400.0
 
 

@@ -102,11 +102,12 @@ def test_a_page_frame_the_daemon_cannot_read_is_logged_with_what_arrived(caplog)
 
 
 def test_a_subscribes_panels_the_program_cannot_take_are_counted_and_the_rest_served(caplog):
-    """A subscribe's panels that are no object, a panel the program has not, and parameters
-    that are no object are each refused: counted (`page_refused`) and logged with what arrived.
+    """A subscribe's malformed panels and parameters are each refused, counted and logged.
 
-    The page is still served its symbols, and a panel named with its parameters is served.
-    INDUCED: the frames are a test's; no page of the program sends one.
+    Panels that are no object, a panel the program has not, and parameters that are no object:
+    each counted (`page_refused`) and logged with what arrived. The page is still served its
+    symbols, and a panel named with its parameters is served. INDUCED: the frames are a test's;
+    no page of the program sends one.
     """
 
     async def go():

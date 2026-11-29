@@ -24,7 +24,7 @@ import server
 from app.market_data.schwab.streaming.live_ui import Asked
 from push import bars as push_bars
 from state import bar_store
-from stream_spine import CHART_FIELDS
+from stream_spine import chart_fields
 from time_et import ET, ct_label
 
 TK = "SPY"
@@ -44,7 +44,7 @@ def _take(msg: dict[str, Any]) -> None:
     """Take one fixture message through the program's own intake."""
     n = msg["native"]
     if msg["service"] == "CHART_EQUITY":
-        server._write_streamed_bar({"symbol": TK, **{v: n.get(k) for k, v in CHART_FIELDS.items()}})
+        server._write_streamed_bar({"symbol": TK, **chart_fields(n)})
     else:
         lmp.record_from_level_one_equity(TK, n, received_ts=msg["ts_recv"])
 

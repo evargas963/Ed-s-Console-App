@@ -443,7 +443,7 @@ def test_a_429_on_one_quotes_request_does_not_cost_its_tickers_their_round(tmp_p
 
 
 def _schwab_url(symbols: list[str]) -> int:
-    """The length of GET /quotes for `symbols` at Schwab's host, worked out here (urlencode)."""
+    """Return the length of GET /quotes for `symbols` at Schwab's host, worked out (urlencode)."""
     query = urlencode({"symbols": ",".join(symbols), "fields": "quote"})
     return len(f"https://api.schwabapi.com/marketdata/v1/quotes?{query}")
 
