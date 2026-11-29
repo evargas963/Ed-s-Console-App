@@ -905,30 +905,36 @@ required = [
     for ln in TEXT[req].splitlines()
     if ln.split("#")[0].strip() and not ln.startswith("-")
 ]
-#: what a pin needs through an extra it names (uvicorn[standard]'s), which pip show's Required-by
-#: leaves out (PEP 508: a dependency of an extra carries the marker `extra == "<name>"`, so a
-#: package with an extra always declares requirements)
-through_extras = {
+extras = collections.defaultdict(set)
+for _, pin in required:
+    extras[canonicalize_name(pin.name)] |= pin.extras
+#: every package an installed one requires, under the markers that hold here, with the extras the
+#: pins name (PEP 508: a dependency of an extra carries `extra == "<name>"`, as uvicorn[standard]'s
+#: httptools does), which pip show's Required-by leaves out
+needed = {
     canonicalize_name(dep.name)
-    for _, pin in required
-    for dep in map(Requirement, metadata.requires(pin.name) if pin.extras else [])
-    if dep.marker is not None and any(dep.marker.evaluate({"extra": e}) for e in pin.extras)
+    for d in metadata.distributions()
+    if d.requires is not None
+    for dep in map(Requirement, d.requires)
+    if dep.marker is None
+    or any(
+        dep.marker.evaluate({"extra": e})
+        for e in extras[canonicalize_name(d.metadata["Name"])] | {""}
+    )
 }
 # a pin whose marker leaves this system out is not installed here, and is judged where it is
 for req, pin in [(r, p) for r, p in required if p.marker is None or p.marker.evaluate()]:
     pkg = pin.name
     mod = IMPORT_NAME[pkg.lower()] if pkg.lower() in IMPORT_NAME else pkg.lower().replace("-", "_")
     cli = CLI[pkg.lower()] if pkg.lower() in CLI else pkg
-    needed_by = canonicalize_name(pkg) in through_extras or re.search(
-        r"(?m)^Required-by: (.+)$", run([PY, "-m", "pip", "show", pkg], stdout_only=True)
-    )
+    used = mod in top_imports or canonicalize_name(pkg) in needed
     census_runs = req.startswith("tools/census/")
-    if not (mod in top_imports or needed_by or cli in ci_text or cli in entry_text or census_runs):
+    if not (used or cli in ci_text or cli in entry_text or census_runs):
         add(
             S,
             "Python packages required that nothing imports, needs or runs",
             "1",
-            "requirements + pip show",
+            "requirements + importlib.metadata",
             f"{req}: {pkg}",
         )
 #: what a JavaScript package is used by: every text file but the manifests and their locks, which
