@@ -789,11 +789,8 @@
       "</div>"
     );
   }
-  function paintLiq() {
-    var c = $("tdmCardLiq");
-    if (!c) return;
-    S.liqPaints++;
-    // the next second is held: a push in it paints when it ends (paintLiqSoon), no clock read
+  // the next second is held: a push in it paints when it ends (paintLiqSoon), no clock read
+  function holdLiq() {
     clearTimeout(S.liqHold);
     S.liqHold = setTimeout(function () {
       S.liqHold = null;
@@ -802,6 +799,12 @@
         paintLiq();
       }
     }, 1000);
+  }
+  function paintLiq() {
+    var c = $("tdmCardLiq");
+    if (!c) return;
+    S.liqPaints++;
+    holdLiq();
     var m = S.micro,
       rd = m && m.readout,
       key = liqKey(),
@@ -811,27 +814,7 @@
     // venue button beside it); the title's place fits no more on the 1920×950 Desk
     $("tdmLiqTitle").textContent = orDash(m && m.ticker) + " shares";
     c.querySelector("[data-liqvenue]").classList.toggle("on", key === "COMPOSITE");
-    // the depth switch, first on the card whatever it shows
-    var depth =
-      '<div class="liq-depth"><small>Depth: price levels per side, not timeframes</small><span>' +
-      [
-        ["1", "Top 1"],
-        ["3", "Top 3"],
-        ["5", "Top 5"],
-      ]
-        .map(function (d) {
-          return (
-            '<button type="button" class="scbtn' +
-            (d[0] === view ? " on" : "") +
-            '" data-liqview="' +
-            d[0] +
-            '">' +
-            d[1] +
-            "</button>"
-          );
-        })
-        .join("") +
-      "</span></div>";
+    var depth = liqDepth(view);
     var body = c.querySelector(".liq-body"),
       r = rd && rd.venues[key];
     body.classList.toggle("stale", !!(r && !r.live && r.status !== "no_book"));
@@ -860,12 +843,46 @@
       return;
     }
     var v = r.views[view],
-      one = r.status === "one_sided",
-      tone = one || !v.tilt ? "" : TILT_TONE[v.tilt];
+      one = r.status === "one_sided";
     // laid out as the other cards: the switch, the state and its number, the chart (the bars) and
     // its caption, the three gauges, then the facts
-    var h =
+    body.innerHTML =
       depth +
+      liqNow(r, v, view, one) +
+      liqChart(r, v, one) +
+      (rd.auction_text ? '<div class="liq-flag liq-keep">' + esc(rd.auction_text) + "</div>" : "") +
+      liqGauges(rd, r, v, view, key) +
+      liqFacts(rd, r, view, one) +
+      (S.liqDetail ? liqDetail(rd, key) : "");
+  }
+  // the depth switch, first on the card whatever it shows
+  function liqDepth(view) {
+    return (
+      '<div class="liq-depth"><small>Depth: price levels per side, not timeframes</small><span>' +
+      [
+        ["1", "Top 1"],
+        ["3", "Top 3"],
+        ["5", "Top 5"],
+      ]
+        .map(function (d) {
+          return (
+            '<button type="button" class="scbtn' +
+            (d[0] === view ? " on" : "") +
+            '" data-liqview="' +
+            d[0] +
+            '">' +
+            d[1] +
+            "</button>"
+          );
+        })
+        .join("") +
+      "</span></div>"
+    );
+  }
+  // the book's state and its number, opening the detail
+  function liqNow(r, v, view, one) {
+    var tone = one || !v.tilt ? "" : TILT_TONE[v.tilt];
+    return (
       '<div class="liq-now liq-keep"><div class="liq-lbl liq-keep"><span>' +
       "ORDER BOOK IMBALANCE · TOP " +
       view +
@@ -887,7 +904,12 @@
           '">' +
           esc(orDash(v.pct_text)) +
           "</span></div>") +
-      "</div>" +
+      "</div>"
+    );
+  }
+  // the chart: the bars and their caption
+  function liqChart(r, v, one) {
+    return (
       // the side Schwab sent levels for fills its track; a missing side draws no bar and "-"
       '<figure class="tdm-chartbox"><div class="liq-bars">' +
       liqBar("bid", "Bids", v.bid_text, v.bid_total, one ? v.bid_total : v.total_depth) +
@@ -903,8 +925,12 @@
           " shares · Total depth: " +
           esc(orDash(v.total_text)) +
           " shares</span>") +
-      "</figcaption></figure>" +
-      (rd.auction_text ? '<div class="liq-flag liq-keep">' + esc(rd.auction_text) + "</div>" : "") +
+      "</figcaption></figure>"
+    );
+  }
+  // the three gauges: the venues' dots, the top of book, the imbalance's lean
+  function liqGauges(rd, r, v, view, key) {
+    return (
       '<div class="liq-gr"><div><div class="liq-lbl"><span>VENUES</span></div>' +
       '<div class="liq-strip">' +
       ["NYSE_BOOK", "NASDAQ_BOOK", "COMPOSITE"]
@@ -946,7 +972,12 @@
       (v.flips_2m != null
         ? '<span class="liq-pill">' + v.flips_2m + " flips in 2 min</span>"
         : "") +
-      "</div></div>" +
+      "</div></div>"
+    );
+  }
+  // the facts under the gauges
+  function liqFacts(rd, r, view, one) {
+    return (
       '<div class="tdm-rows liq-facts liq-keep">' +
       (r.levels_text ? '<span class="tdm-r">' + esc(r.levels_text) + "</span>" : "") +
       (r.dedup_partial_text && !one
@@ -958,9 +989,8 @@
       "</span>" +
       '<span class="tdm-r">NYSE + Nasdaq only — not the whole market · Book ' +
       esc(orDash(r.book_time_ct)) +
-      "</span></div>" +
-      (S.liqDetail ? liqDetail(rd, key) : "");
-    body.innerHTML = h;
+      "</span></div>"
+    );
   }
   // paints at most once a second; the reads stay on the pushes
   function paintLiqSoon() {

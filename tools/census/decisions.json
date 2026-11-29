@@ -668,10 +668,10 @@
       "reason": "one job: the Volatility card from the served terrain, each value shown or '-' (split from paintCards) (AGENTS.md, Size is not a rule)"
     },
     {
-      "verdict": "issue",
+      "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintLiq' has a complexity of 29\\.",
-      "reason": "more than one job: it holds its own repaint for a second (a timer) and builds every section of the Liquidity card (the headline, the bars, the venues, the gauges, the facts); split the hold from the painting, and each section into its own builder (AGENTS.md, Size is not a rule)"
+      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintLiq' has a complexity of 13\\.",
+      "reason": "one job: the Liquidity card's frame and which of its three states it shows (no answer yet, no number, the readout); its repaint hold (holdLiq) and each section (liqDepth, liqNow, liqChart, liqGauges, liqFacts) split out, where it held a timer and built every section itself (AGENTS.md, Size is not a rule)"
     },
     {
       "verdict": "ok",
