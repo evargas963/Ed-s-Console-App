@@ -73,6 +73,7 @@ from time_et import (
     record_markets,
     session,
     session_label,
+    set_within_at_least,
 )
 
 log = logging.getLogger("chain_history")
@@ -113,14 +114,15 @@ REFUSED_WAITS_SEC = (0.0, 1.0, 2.0)
 def asked_again_if_refused(ask: Callable[[], Answer], stop: threading.Event) -> Answer:
     """Return Schwab's answer to the request `ask` sends, sent again while it is a 429.
 
-    It is sent again after each of REFUSED_WAITS_SEC; a 429 after the last is the answer, and a
-    stop ends the wait. A waiting request keeps its place among the REQUESTS_AT_ONCE, so the
-    more Schwab refuses the fewer requests are sent: the rate settles at what Schwab takes, and
-    a refused request does not cost its ticker a round.
+    It is sent again after each of REFUSED_WAITS_SEC, at least that long by the one stopwatch
+    (time_et.set_within_at_least); a 429 after the last is the answer, and a stop ends the wait.
+    A waiting request keeps its place among the REQUESTS_AT_ONCE, so the more Schwab refuses the
+    fewer requests are sent: the rate settles at what Schwab takes, and a refused request does
+    not cost its ticker a round.
     """
     resp = ask()
     for wait in REFUSED_WAITS_SEC:
-        if resp.status_code != HTTPStatus.TOO_MANY_REQUESTS or stop.wait(wait):
+        if resp.status_code != HTTPStatus.TOO_MANY_REQUESTS or set_within_at_least(stop, wait):
             break
         resp = ask()
     return resp

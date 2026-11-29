@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import threading
 from datetime import datetime
 from pathlib import Path
 
@@ -22,6 +23,7 @@ from time_et import (
     elapsed,
     sessions,
     set_within,
+    set_within_at_least,
     time_to_expiry_years,
 )
 
@@ -48,6 +50,36 @@ def test_a_wait_for_an_event_answers_whether_it_was_set_and_leaves_no_task_behin
     unset, waited, is_set, took, left = asyncio.run(go())
     assert (unset, is_set, left) == (False, True, [])
     assert waited >= 0.05 and took < 1.0
+
+
+class _WakesEarly(threading.Event):
+    """INDUCED: a timed wait that wakes 50 ms before its time, as one on Windows may.
+
+    The lock's timeout counts whole milliseconds on the system timer and does not look at the
+    clock again when it wakes; CI's Windows runner sent a refused request again after 0.991 s.
+    """
+
+    def wait(self, timeout: float | None = None) -> bool:
+        return super().wait(None if timeout is None else max(timeout - 0.05, 0.0))
+
+
+def test_a_promised_wait_lasts_its_time_though_the_timer_wakes_early():
+    """time_et.set_within_at_least: the wait a request is promised lasts its time, or its stop.
+
+    A refused request's wait before it is sent again (chain_sweep.asked_again_if_refused) and a
+    server error's (schwab_client's pace): on a timer that wakes early it waits again for what is
+    left, False with the event unset; True at once with it set.
+    """
+    early = _WakesEarly()
+    started = elapsed()
+    unset = set_within_at_least(early, 0.3)
+    waited = elapsed() - started
+    early.set()
+    started = elapsed()
+    is_set = set_within_at_least(early, 5.0)
+    took = elapsed() - started
+    assert (unset, is_set) == (False, True)
+    assert waited >= 0.3 and took < 1.0
 
 
 def test_dst_offset_differs_summer_vs_winter():
