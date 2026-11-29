@@ -4,16 +4,20 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import math
 import subprocess
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
+import psutil
+
 import time_et
 from time_et import ET
 
 _FX = Path(__file__).resolve().parent / "fixtures"
+log = logging.getLogger(__name__)
 
 
 async def until(ok: Callable[[], object], seconds: float = 30.0, state=lambda: None):
@@ -29,6 +33,19 @@ async def until(ok: Callable[[], object], seconds: float = 30.0, state=lambda: N
         assert time_et.elapsed() < end, f"not reached in {seconds} s: {state()}"
         await asyncio.sleep(0.02)
     return seen
+
+
+def end_processes(found: list[psutil.Process]) -> None:
+    """Kill each process found; one that has ended since it was found is passed over, said.
+
+    A process can end between being found and being killed (a window that closes on its own):
+    psutil's own recipe for ending a tree of processes passes it over rather than raise.
+    """
+    for p in found:
+        try:
+            p.kill()
+        except psutil.NoSuchProcess as e:
+            log.info("it had ended before the kill: %s", e)
 
 
 class TimerCountingLoop(asyncio.SelectorEventLoop):

@@ -48,7 +48,7 @@ from app.market_data.schwab.streaming.program_lock import (
     record_ports,
     release_owner_lock,
 )
-from tests.shared_helpers import git, until
+from tests.shared_helpers import end_processes, git, until
 
 pytestmark = pytest.mark.rail
 
@@ -283,8 +283,7 @@ def test_the_launcher_starts_the_one_program_opens_its_pages_and_the_stop_ends_i
         stopped = launcher("stop")
         assert (stopped.returncode, stopped.stdout) == (0, "Ed Console: stopped\n"), stopped.stderr
     finally:
-        for p in _running_in(home):
-            p.kill()
+        end_processes(_running_in(home))
 
 
 @windows_only
@@ -312,9 +311,8 @@ def test_the_daemons_window_closes_when_its_batch_ends(tmp_path):
     try:
         asyncio.run(until(lambda: not psutil.pid_exists(window), 30.0))
     finally:
-        still_open = psutil.pid_exists(window)
-        if still_open:
-            psutil.Process(window).kill()
+        still_open = [p for p in psutil.process_iter() if p.pid == window]
+        end_processes(still_open)
     assert not still_open, "the daemon's window stayed open after its batch ended"
 
 
@@ -411,8 +409,7 @@ def test_the_stop_finds_and_ends_the_daemon_its_batch_started(tmp_path):
             )
             time.sleep(0.2)
     finally:
-        for p in _running_in(home):
-            p.kill()
+        end_processes(_running_in(home))
 
 
 def _console(home: Path) -> subprocess.CompletedProcess:
@@ -587,6 +584,23 @@ def test_a_process_that_ends_during_the_scan_has_no_folder_and_is_logged(caplog)
     with caplog.at_level(logging.WARNING, logger=launch.log.name):
         assert launch._folder(seen) is None
     assert f"pid {ended.pid} runs the program; its folder is unknown" in caplog.text
+
+
+def test_a_process_that_ends_before_the_cleanup_kills_it_is_passed_over_and_logged(caplog):
+    """The tests' cleanup (shared_helpers.end_processes) of a process that ended once found.
+
+    The daemon's window closes on its own READ_WAIT_SEC after its program ends, so a cleanup that
+    found it open can reach it closed: psutil says there is no such process, and the cleanup
+    passes it over, said, rather than raise. INDUCED: a process found while it ran, then ended.
+    """
+    ending = subprocess.Popen([sys.executable, "-c", "pass"])
+    found = psutil.Process(ending.pid)
+    ending.wait(30)
+    with caplog.at_level(logging.INFO, logger=end_processes.__module__):
+        end_processes([found])
+    assert f"it had ended before the kill: process no longer exists (pid={ending.pid})" in (
+        caplog.text
+    )
 
 
 class _Unavailable(BaseHTTPRequestHandler):

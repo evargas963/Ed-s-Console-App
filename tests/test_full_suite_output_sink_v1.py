@@ -20,7 +20,7 @@ from pathlib import Path
 
 import psutil
 
-from tests.shared_helpers import until
+from tests.shared_helpers import end_processes, until
 
 ROOT = Path(__file__).resolve().parent.parent
 log = logging.getLogger(__name__)
@@ -112,11 +112,7 @@ def _stop_tree(proc: subprocess.Popen) -> None:
     except psutil.NoSuchProcess as e:
         log.info("the runner had ended: %s", e)
         children = []
-    for child in children:
-        try:
-            child.kill()
-        except psutil.NoSuchProcess as e:
-            log.info("a process it started had ended: %s", e)
+    end_processes(children)
     proc.kill()
     proc.wait(timeout=30)
 
