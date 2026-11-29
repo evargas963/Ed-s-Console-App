@@ -541,6 +541,21 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await expect(page.locator("#klSpot")).toHaveText("601.23"); // the price row's, not terrain's
   });
 
+  test("Key Levels: with no levels yet the rail says the program's own reason, its last chain error with it", async ({
+    page,
+  }) => {
+    // INDUCED: the terrain panel before a chain has arrived, as push.terrain serves it: its
+    // `error` names why, with the last chain error the program knows (here a made-up one)
+    const notReady =
+      "terrain_not_ready: no chain from the daemon yet for this ticker (last chain error: HTTP 502)";
+    panels.terrain = Object.assign({}, TERRAIN, { error: notReady });
+    await socketWith(page, [priceRow("SPY", 601.23)]);
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#klSrc")).toHaveText(notReady);
+    await expect(page.locator("#klCall")).toHaveText("-");
+    await expect(page.locator("#klBody")).toHaveClass(/recede/);
+  });
+
   test('Right Now says when the page cannot draw its answers, never "no console serving"', async ({
     page,
   }) => {

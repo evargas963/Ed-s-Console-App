@@ -145,9 +145,9 @@
       r5 = vr && vr.views["5"];
     var tilt = r5 ? r5.tilt : null;
     var heroVal = r5 && r5.pct_text != null ? r5.pct_text : "-";
-    // its lean (the tilt, or the book's state that is why it has none) and the venue's served name
-    var heroUnit =
-      r5 && r5.tilt_text != null ? r5.tilt_text + " (" + esc(vr.name) + ", top 5)" : "";
+    // its lean (the tilt, or the book's state that is why it has none) and the venue's served name,
+    // escaped once, where stage() draws the unit
+    var heroUnit = r5 && r5.tilt_text != null ? r5.tilt_text + " (" + vr.name + ", top 5)" : "";
     // the served words: the top of book's while it is not live, else the book's (book_feed_label);
     // no book age served reads "-" (AGENTS.md rule 5), never live
     var bs = d.ages.book_stale;
