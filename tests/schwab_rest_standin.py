@@ -47,7 +47,6 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
-from schwab import auth
 
 import time_et
 from feed import schwab_client as sc
@@ -137,8 +136,9 @@ INVALID_TOKEN = (
 )
 
 
-#: Schwab's host, as schwab-py names it for the sign-in (auth.TOKEN_ENDPOINT)
-SCHWAB_HOST = urlparse(auth.TOKEN_ENDPOINT).hostname
+#: Schwab's host, as schwab-py names it for the sign-in (auth.TOKEN_ENDPOINT, read through Feed,
+#: the one module that imports schwab-py)
+SCHWAB_HOST = urlparse(sc.auth.TOKEN_ENDPOINT).hostname
 #: the key usage of each certificate tunnel_env makes: the authority signs, the host's key signs
 #: its side of the TLS handshake (an EC key)
 _SIGNS = {
