@@ -968,7 +968,8 @@
       var b = barAt(S.pinned.time);
       var cell = !b && heat.h ? heat.cellAt(S.pinned.time, S.pinned.price) : null;
       if (!b && heat.h) {
-        // the heatmap's readout: the served cell under the pin, its own bid and ask
+        // the heatmap's readout: the served cell under the pin, its own price, bid and ask (the
+        // price its sizes rest at, never the click's place between two levels)
         pinBox.hidden = false;
         pinBox.innerHTML =
           '<div class="tvc-pin-h"><span>' +
@@ -976,7 +977,7 @@
           "</span>" +
           '<button type="button" class="tvc-pin-x" title="Close (Esc)">&#215;</button></div>' +
           '<div class="tvc-pin-g"><span>Price</span><b>' +
-          cursorPrice(S.pinned.price) +
+          esc(orDash(cell ? cell.price_text : null)) +
           "</b><span>Bid size</span><b>" +
           esc(orDash(cell ? cell.bid_text : null)) +
           "</b><span>Ask size</span><b>" +

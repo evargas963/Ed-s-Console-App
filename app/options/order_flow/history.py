@@ -46,6 +46,9 @@ class Cell(TypedDict):
 
     t: int
     price: float
+    #: the book level's price as the screen shows it (numeric_contract.price_text): the price the
+    #: cell's sizes rest at, which a readout of the cell names
+    price_text: str
     bid: float | None
     ask: float | None
     #: each side's size as the screen shows it (numeric_contract.count_text)
@@ -388,6 +391,7 @@ def _heatmap_cells(
             {
                 "t": k[0],
                 "price": k[1],
+                "price_text": price_text(k[1]),
                 "bid": v["bid"],
                 "ask": v["ask"],
                 "bid_text": count_text(v["bid"]),

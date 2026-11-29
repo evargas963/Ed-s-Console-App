@@ -221,6 +221,7 @@
     {
       "t": 0,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -230,6 +231,7 @@
     {
       "t": 0,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -239,6 +241,7 @@
     {
       "t": 0,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -248,6 +251,7 @@
     {
       "t": 0,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -257,6 +261,7 @@
     {
       "t": 0,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -266,6 +271,7 @@
     {
       "t": 0,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -275,6 +281,7 @@
     {
       "t": 0,
       "price": 372.5,
+      "price_text": "372.50",
       "bid": 143.0,
       "ask": null,
       "bid_text": "143",
@@ -284,6 +291,7 @@
     {
       "t": 0,
       "price": 372.53,
+      "price_text": "372.53",
       "bid": null,
       "ask": 140.0,
       "bid_text": null,
@@ -293,6 +301,7 @@
     {
       "t": 0,
       "price": 372.78,
+      "price_text": "372.78",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -302,6 +311,7 @@
     {
       "t": 0,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -311,6 +321,7 @@
     {
       "t": 0,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -320,6 +331,7 @@
     {
       "t": 0,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -329,6 +341,7 @@
     {
       "t": 0,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -338,6 +351,7 @@
     {
       "t": 0,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -347,6 +361,7 @@
     {
       "t": 2,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -356,6 +371,7 @@
     {
       "t": 2,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -365,6 +381,7 @@
     {
       "t": 2,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -374,6 +391,7 @@
     {
       "t": 2,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -383,6 +401,7 @@
     {
       "t": 2,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -392,6 +411,7 @@
     {
       "t": 2,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -401,6 +421,7 @@
     {
       "t": 2,
       "price": 372.5,
+      "price_text": "372.50",
       "bid": 143.0,
       "ask": null,
       "bid_text": "143",
@@ -410,6 +431,7 @@
     {
       "t": 2,
       "price": 372.53,
+      "price_text": "372.53",
       "bid": null,
       "ask": 180.0,
       "bid_text": null,
@@ -419,6 +441,7 @@
     {
       "t": 2,
       "price": 372.78,
+      "price_text": "372.78",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -428,6 +451,7 @@
     {
       "t": 2,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -437,6 +461,7 @@
     {
       "t": 2,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -446,6 +471,7 @@
     {
       "t": 2,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -455,6 +481,7 @@
     {
       "t": 2,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -464,6 +491,7 @@
     {
       "t": 2,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -473,6 +501,7 @@
     {
       "t": 4,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -482,6 +511,7 @@
     {
       "t": 4,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -491,6 +521,7 @@
     {
       "t": 4,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -500,6 +531,7 @@
     {
       "t": 4,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -509,6 +541,7 @@
     {
       "t": 4,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -518,6 +551,7 @@
     {
       "t": 4,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -527,6 +561,7 @@
     {
       "t": 4,
       "price": 372.5,
+      "price_text": "372.50",
       "bid": 143.0,
       "ask": null,
       "bid_text": "143",
@@ -536,6 +571,7 @@
     {
       "t": 4,
       "price": 372.53,
+      "price_text": "372.53",
       "bid": null,
       "ask": 180.0,
       "bid_text": null,
@@ -545,6 +581,7 @@
     {
       "t": 4,
       "price": 372.78,
+      "price_text": "372.78",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -554,6 +591,7 @@
     {
       "t": 4,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -563,6 +601,7 @@
     {
       "t": 4,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -572,6 +611,7 @@
     {
       "t": 4,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -581,6 +621,7 @@
     {
       "t": 4,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -590,6 +631,7 @@
     {
       "t": 4,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -599,6 +641,7 @@
     {
       "t": 5,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -608,6 +651,7 @@
     {
       "t": 5,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -617,6 +661,7 @@
     {
       "t": 5,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -626,6 +671,7 @@
     {
       "t": 5,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -635,6 +681,7 @@
     {
       "t": 5,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -644,6 +691,7 @@
     {
       "t": 5,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -653,6 +701,7 @@
     {
       "t": 5,
       "price": 372.5,
+      "price_text": "372.50",
       "bid": 143.0,
       "ask": null,
       "bid_text": "143",
@@ -662,6 +711,7 @@
     {
       "t": 5,
       "price": 372.53,
+      "price_text": "372.53",
       "bid": null,
       "ask": 180.0,
       "bid_text": null,
@@ -671,6 +721,7 @@
     {
       "t": 5,
       "price": 372.78,
+      "price_text": "372.78",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -680,6 +731,7 @@
     {
       "t": 5,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -689,6 +741,7 @@
     {
       "t": 5,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -698,6 +751,7 @@
     {
       "t": 5,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -707,6 +761,7 @@
     {
       "t": 5,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -716,6 +771,7 @@
     {
       "t": 5,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -725,6 +781,7 @@
     {
       "t": 6,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -734,6 +791,7 @@
     {
       "t": 6,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -743,6 +801,7 @@
     {
       "t": 6,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -752,6 +811,7 @@
     {
       "t": 6,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -761,6 +821,7 @@
     {
       "t": 6,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -770,6 +831,7 @@
     {
       "t": 6,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -779,6 +841,7 @@
     {
       "t": 6,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -788,6 +851,7 @@
     {
       "t": 6,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -797,6 +861,7 @@
     {
       "t": 6,
       "price": 372.5,
+      "price_text": "372.50",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -806,6 +871,7 @@
     {
       "t": 6,
       "price": 372.51,
+      "price_text": "372.51",
       "bid": 10.0,
       "ask": null,
       "bid_text": "10",
@@ -815,6 +881,7 @@
     {
       "t": 6,
       "price": 372.53,
+      "price_text": "372.53",
       "bid": null,
       "ask": 180.0,
       "bid_text": null,
@@ -824,6 +891,7 @@
     {
       "t": 6,
       "price": 372.78,
+      "price_text": "372.78",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -833,6 +901,7 @@
     {
       "t": 6,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -842,6 +911,7 @@
     {
       "t": 6,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -851,6 +921,7 @@
     {
       "t": 6,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -860,6 +931,7 @@
     {
       "t": 6,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -869,6 +941,7 @@
     {
       "t": 6,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -878,6 +951,7 @@
     {
       "t": 7,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -887,6 +961,7 @@
     {
       "t": 7,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -896,6 +971,7 @@
     {
       "t": 7,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -905,6 +981,7 @@
     {
       "t": 7,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -914,6 +991,7 @@
     {
       "t": 7,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -923,6 +1001,7 @@
     {
       "t": 7,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -932,6 +1011,7 @@
     {
       "t": 7,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -941,6 +1021,7 @@
     {
       "t": 7,
       "price": 372.5,
+      "price_text": "372.50",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -950,6 +1031,7 @@
     {
       "t": 7,
       "price": 372.51,
+      "price_text": "372.51",
       "bid": 10.0,
       "ask": null,
       "bid_text": "10",
@@ -959,6 +1041,7 @@
     {
       "t": 7,
       "price": 372.53,
+      "price_text": "372.53",
       "bid": null,
       "ask": 180.0,
       "bid_text": null,
@@ -968,6 +1051,7 @@
     {
       "t": 7,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -977,6 +1061,7 @@
     {
       "t": 7,
       "price": 372.78,
+      "price_text": "372.78",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -986,6 +1071,7 @@
     {
       "t": 7,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -995,6 +1081,7 @@
     {
       "t": 7,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -1004,6 +1091,7 @@
     {
       "t": 7,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -1013,6 +1101,7 @@
     {
       "t": 7,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1022,6 +1111,7 @@
     {
       "t": 7,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1031,6 +1121,7 @@
     {
       "t": 8,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -1040,6 +1131,7 @@
     {
       "t": 8,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -1049,6 +1141,7 @@
     {
       "t": 8,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -1058,6 +1151,7 @@
     {
       "t": 8,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -1067,6 +1161,7 @@
     {
       "t": 8,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -1076,6 +1171,7 @@
     {
       "t": 8,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -1085,6 +1181,7 @@
     {
       "t": 8,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -1094,6 +1191,7 @@
     {
       "t": 8,
       "price": 372.5,
+      "price_text": "372.50",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -1103,6 +1201,7 @@
     {
       "t": 8,
       "price": 372.51,
+      "price_text": "372.51",
       "bid": 10.0,
       "ask": null,
       "bid_text": "10",
@@ -1112,6 +1211,7 @@
     {
       "t": 8,
       "price": 372.53,
+      "price_text": "372.53",
       "bid": null,
       "ask": 180.0,
       "bid_text": null,
@@ -1121,6 +1221,7 @@
     {
       "t": 8,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1130,6 +1231,7 @@
     {
       "t": 8,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1139,6 +1241,7 @@
     {
       "t": 8,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -1148,6 +1251,7 @@
     {
       "t": 8,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -1157,6 +1261,7 @@
     {
       "t": 8,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1166,6 +1271,7 @@
     {
       "t": 8,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1175,6 +1281,7 @@
     {
       "t": 9,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -1184,6 +1291,7 @@
     {
       "t": 9,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -1193,6 +1301,7 @@
     {
       "t": 9,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -1202,6 +1311,7 @@
     {
       "t": 9,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -1211,6 +1321,7 @@
     {
       "t": 9,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -1220,6 +1331,7 @@
     {
       "t": 9,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -1229,6 +1341,7 @@
     {
       "t": 9,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": 240.0,
       "ask": null,
       "bid_text": "240",
@@ -1238,6 +1351,7 @@
     {
       "t": 9,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": 33.0,
       "ask": null,
       "bid_text": "33",
@@ -1247,6 +1361,7 @@
     {
       "t": 9,
       "price": 372.53,
+      "price_text": "372.53",
       "bid": null,
       "ask": 180.0,
       "bid_text": null,
@@ -1256,6 +1371,7 @@
     {
       "t": 9,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1265,6 +1381,7 @@
     {
       "t": 9,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1274,6 +1391,7 @@
     {
       "t": 9,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -1283,6 +1401,7 @@
     {
       "t": 9,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -1292,6 +1411,7 @@
     {
       "t": 9,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1301,6 +1421,7 @@
     {
       "t": 9,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1310,6 +1431,7 @@
     {
       "t": 10,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -1319,6 +1441,7 @@
     {
       "t": 10,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -1328,6 +1451,7 @@
     {
       "t": 10,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -1337,6 +1461,7 @@
     {
       "t": 10,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -1346,6 +1471,7 @@
     {
       "t": 10,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -1355,6 +1481,7 @@
     {
       "t": 10,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -1364,6 +1491,7 @@
     {
       "t": 10,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": 240.0,
       "ask": null,
       "bid_text": "240",
@@ -1373,6 +1501,7 @@
     {
       "t": 10,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": 33.0,
       "ask": null,
       "bid_text": "33",
@@ -1382,6 +1511,7 @@
     {
       "t": 10,
       "price": 372.53,
+      "price_text": "372.53",
       "bid": null,
       "ask": 180.0,
       "bid_text": null,
@@ -1391,6 +1521,7 @@
     {
       "t": 10,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1400,6 +1531,7 @@
     {
       "t": 10,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1409,6 +1541,7 @@
     {
       "t": 10,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -1418,6 +1551,7 @@
     {
       "t": 10,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -1427,6 +1561,7 @@
     {
       "t": 10,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1436,6 +1571,7 @@
     {
       "t": 10,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1445,6 +1581,7 @@
     {
       "t": 11,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -1454,6 +1591,7 @@
     {
       "t": 11,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -1463,6 +1601,7 @@
     {
       "t": 11,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -1472,6 +1611,7 @@
     {
       "t": 11,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -1481,6 +1621,7 @@
     {
       "t": 11,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -1490,6 +1631,7 @@
     {
       "t": 11,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -1499,6 +1641,7 @@
     {
       "t": 11,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": 240.0,
       "ask": null,
       "bid_text": "240",
@@ -1508,6 +1651,7 @@
     {
       "t": 11,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": 33.0,
       "ask": null,
       "bid_text": "33",
@@ -1517,6 +1661,7 @@
     {
       "t": 11,
       "price": 372.51,
+      "price_text": "372.51",
       "bid": null,
       "ask": 5.0,
       "bid_text": null,
@@ -1526,6 +1671,7 @@
     {
       "t": 11,
       "price": 372.53,
+      "price_text": "372.53",
       "bid": null,
       "ask": 80.0,
       "bid_text": null,
@@ -1535,6 +1681,7 @@
     {
       "t": 11,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1544,6 +1691,7 @@
     {
       "t": 11,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1553,6 +1701,7 @@
     {
       "t": 11,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -1562,6 +1711,7 @@
     {
       "t": 11,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -1571,6 +1721,7 @@
     {
       "t": 11,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1580,6 +1731,7 @@
     {
       "t": 11,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1589,6 +1741,7 @@
     {
       "t": 12,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -1598,6 +1751,7 @@
     {
       "t": 12,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -1607,6 +1761,7 @@
     {
       "t": 12,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -1616,6 +1771,7 @@
     {
       "t": 12,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -1625,6 +1781,7 @@
     {
       "t": 12,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -1634,6 +1791,7 @@
     {
       "t": 12,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -1643,6 +1801,7 @@
     {
       "t": 12,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": 240.0,
       "ask": null,
       "bid_text": "240",
@@ -1652,6 +1811,7 @@
     {
       "t": 12,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": 33.0,
       "ask": null,
       "bid_text": "33",
@@ -1661,6 +1821,7 @@
     {
       "t": 12,
       "price": 372.51,
+      "price_text": "372.51",
       "bid": null,
       "ask": 5.0,
       "bid_text": null,
@@ -1670,6 +1831,7 @@
     {
       "t": 12,
       "price": 372.53,
+      "price_text": "372.53",
       "bid": null,
       "ask": 80.0,
       "bid_text": null,
@@ -1679,6 +1841,7 @@
     {
       "t": 12,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1688,6 +1851,7 @@
     {
       "t": 12,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1697,6 +1861,7 @@
     {
       "t": 12,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -1706,6 +1871,7 @@
     {
       "t": 12,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -1715,6 +1881,7 @@
     {
       "t": 12,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1724,6 +1891,7 @@
     {
       "t": 12,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1733,6 +1901,7 @@
     {
       "t": 14,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -1742,6 +1911,7 @@
     {
       "t": 14,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -1751,6 +1921,7 @@
     {
       "t": 14,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -1760,6 +1931,7 @@
     {
       "t": 14,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -1769,6 +1941,7 @@
     {
       "t": 14,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -1778,6 +1951,7 @@
     {
       "t": 14,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -1787,6 +1961,7 @@
     {
       "t": 14,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": 240.0,
       "ask": null,
       "bid_text": "240",
@@ -1796,6 +1971,7 @@
     {
       "t": 14,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": 33.0,
       "ask": null,
       "bid_text": "33",
@@ -1805,6 +1981,7 @@
     {
       "t": 14,
       "price": 372.51,
+      "price_text": "372.51",
       "bid": null,
       "ask": 5.0,
       "bid_text": null,
@@ -1814,6 +1991,7 @@
     {
       "t": 14,
       "price": 372.53,
+      "price_text": "372.53",
       "bid": null,
       "ask": 80.0,
       "bid_text": null,
@@ -1823,6 +2001,7 @@
     {
       "t": 14,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1832,6 +2011,7 @@
     {
       "t": 14,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1841,6 +2021,7 @@
     {
       "t": 14,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -1850,6 +2031,7 @@
     {
       "t": 14,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -1859,6 +2041,7 @@
     {
       "t": 14,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1868,6 +2051,7 @@
     {
       "t": 14,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1877,6 +2061,7 @@
     {
       "t": 15,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -1886,6 +2071,7 @@
     {
       "t": 15,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -1895,6 +2081,7 @@
     {
       "t": 15,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -1904,6 +2091,7 @@
     {
       "t": 15,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -1913,6 +2101,7 @@
     {
       "t": 15,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -1922,6 +2111,7 @@
     {
       "t": 15,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -1931,6 +2121,7 @@
     {
       "t": 15,
       "price": 372.44,
+      "price_text": "372.44",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -1940,6 +2131,7 @@
     {
       "t": 15,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": 240.0,
       "ask": null,
       "bid_text": "240",
@@ -1949,6 +2141,7 @@
     {
       "t": 15,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": 33.0,
       "ask": null,
       "bid_text": "33",
@@ -1958,6 +2151,7 @@
     {
       "t": 15,
       "price": 372.5,
+      "price_text": "372.50",
       "bid": null,
       "ask": 100.0,
       "bid_text": null,
@@ -1967,6 +2161,7 @@
     {
       "t": 15,
       "price": 372.53,
+      "price_text": "372.53",
       "bid": null,
       "ask": 160.0,
       "bid_text": null,
@@ -1976,6 +2171,7 @@
     {
       "t": 15,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1985,6 +2181,7 @@
     {
       "t": 15,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -1994,6 +2191,7 @@
     {
       "t": 15,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -2003,6 +2201,7 @@
     {
       "t": 15,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -2012,6 +2211,7 @@
     {
       "t": 15,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2021,6 +2221,7 @@
     {
       "t": 15,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2030,6 +2231,7 @@
     {
       "t": 16,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2039,6 +2241,7 @@
     {
       "t": 16,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2048,6 +2251,7 @@
     {
       "t": 16,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -2057,6 +2261,7 @@
     {
       "t": 16,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -2066,6 +2271,7 @@
     {
       "t": 16,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2075,6 +2281,7 @@
     {
       "t": 16,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -2084,6 +2291,7 @@
     {
       "t": 16,
       "price": 372.41,
+      "price_text": "372.41",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2093,6 +2301,7 @@
     {
       "t": 16,
       "price": 372.47,
+      "price_text": "372.47",
       "bid": 2.0,
       "ask": null,
       "bid_text": "2",
@@ -2102,6 +2311,7 @@
     {
       "t": 16,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -2111,6 +2321,7 @@
     {
       "t": 16,
       "price": 372.53,
+      "price_text": "372.53",
       "bid": null,
       "ask": 160.0,
       "bid_text": null,
@@ -2120,6 +2331,7 @@
     {
       "t": 16,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2129,6 +2341,7 @@
     {
       "t": 16,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2138,6 +2351,7 @@
     {
       "t": 16,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -2147,6 +2361,7 @@
     {
       "t": 16,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -2156,6 +2371,7 @@
     {
       "t": 16,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2165,6 +2381,7 @@
     {
       "t": 16,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2174,6 +2391,7 @@
     {
       "t": 17,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2183,6 +2401,7 @@
     {
       "t": 17,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2192,6 +2411,7 @@
     {
       "t": 17,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -2201,6 +2421,7 @@
     {
       "t": 17,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -2210,6 +2431,7 @@
     {
       "t": 17,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2219,6 +2441,7 @@
     {
       "t": 17,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -2228,6 +2451,7 @@
     {
       "t": 17,
       "price": 372.41,
+      "price_text": "372.41",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2237,6 +2461,7 @@
     {
       "t": 17,
       "price": 372.47,
+      "price_text": "372.47",
       "bid": 2.0,
       "ask": null,
       "bid_text": "2",
@@ -2246,6 +2471,7 @@
     {
       "t": 17,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -2255,6 +2481,7 @@
     {
       "t": 17,
       "price": 372.53,
+      "price_text": "372.53",
       "bid": null,
       "ask": 160.0,
       "bid_text": null,
@@ -2264,6 +2491,7 @@
     {
       "t": 17,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2273,6 +2501,7 @@
     {
       "t": 17,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2282,6 +2511,7 @@
     {
       "t": 17,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -2291,6 +2521,7 @@
     {
       "t": 17,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -2300,6 +2531,7 @@
     {
       "t": 17,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2309,6 +2541,7 @@
     {
       "t": 17,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2318,6 +2551,7 @@
     {
       "t": 18,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2327,6 +2561,7 @@
     {
       "t": 18,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2336,6 +2571,7 @@
     {
       "t": 18,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -2345,6 +2581,7 @@
     {
       "t": 18,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -2354,6 +2591,7 @@
     {
       "t": 18,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2363,6 +2601,7 @@
     {
       "t": 18,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -2372,6 +2611,7 @@
     {
       "t": 18,
       "price": 372.41,
+      "price_text": "372.41",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2381,6 +2621,7 @@
     {
       "t": 18,
       "price": 372.47,
+      "price_text": "372.47",
       "bid": 2.0,
       "ask": null,
       "bid_text": "2",
@@ -2390,6 +2631,7 @@
     {
       "t": 18,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -2399,6 +2641,7 @@
     {
       "t": 18,
       "price": 372.53,
+      "price_text": "372.53",
       "bid": null,
       "ask": 160.0,
       "bid_text": null,
@@ -2408,6 +2651,7 @@
     {
       "t": 18,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2417,6 +2661,7 @@
     {
       "t": 18,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2426,6 +2671,7 @@
     {
       "t": 18,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -2435,6 +2681,7 @@
     {
       "t": 18,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -2444,6 +2691,7 @@
     {
       "t": 18,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2453,6 +2701,7 @@
     {
       "t": 18,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2462,6 +2711,7 @@
     {
       "t": 20,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2471,6 +2721,7 @@
     {
       "t": 20,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2480,6 +2731,7 @@
     {
       "t": 20,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -2489,6 +2741,7 @@
     {
       "t": 20,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -2498,6 +2751,7 @@
     {
       "t": 20,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2507,6 +2761,7 @@
     {
       "t": 20,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -2516,6 +2771,7 @@
     {
       "t": 20,
       "price": 372.41,
+      "price_text": "372.41",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2525,6 +2781,7 @@
     {
       "t": 20,
       "price": 372.47,
+      "price_text": "372.47",
       "bid": 2.0,
       "ask": null,
       "bid_text": "2",
@@ -2534,6 +2791,7 @@
     {
       "t": 20,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -2543,6 +2801,7 @@
     {
       "t": 20,
       "price": 372.53,
+      "price_text": "372.53",
       "bid": null,
       "ask": 160.0,
       "bid_text": null,
@@ -2552,6 +2811,7 @@
     {
       "t": 20,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2561,6 +2821,7 @@
     {
       "t": 20,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2570,6 +2831,7 @@
     {
       "t": 20,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -2579,6 +2841,7 @@
     {
       "t": 20,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -2588,6 +2851,7 @@
     {
       "t": 20,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2597,6 +2861,7 @@
     {
       "t": 20,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2606,6 +2871,7 @@
     {
       "t": 21,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2615,6 +2881,7 @@
     {
       "t": 21,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2624,6 +2891,7 @@
     {
       "t": 21,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -2633,6 +2901,7 @@
     {
       "t": 21,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -2642,6 +2911,7 @@
     {
       "t": 21,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2651,6 +2921,7 @@
     {
       "t": 21,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -2660,6 +2931,7 @@
     {
       "t": 21,
       "price": 372.41,
+      "price_text": "372.41",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2669,6 +2941,7 @@
     {
       "t": 21,
       "price": 372.47,
+      "price_text": "372.47",
       "bid": 2.0,
       "ask": null,
       "bid_text": "2",
@@ -2678,6 +2951,7 @@
     {
       "t": 21,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -2687,6 +2961,7 @@
     {
       "t": 21,
       "price": 372.53,
+      "price_text": "372.53",
       "bid": null,
       "ask": 160.0,
       "bid_text": null,
@@ -2696,6 +2971,7 @@
     {
       "t": 21,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2705,6 +2981,7 @@
     {
       "t": 21,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2714,6 +2991,7 @@
     {
       "t": 21,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -2723,6 +3001,7 @@
     {
       "t": 21,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -2732,6 +3011,7 @@
     {
       "t": 21,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2741,6 +3021,7 @@
     {
       "t": 21,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2750,6 +3031,7 @@
     {
       "t": 22,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2759,6 +3041,7 @@
     {
       "t": 22,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2768,6 +3051,7 @@
     {
       "t": 22,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -2777,6 +3061,7 @@
     {
       "t": 22,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -2786,6 +3071,7 @@
     {
       "t": 22,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2795,6 +3081,7 @@
     {
       "t": 22,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -2804,6 +3091,7 @@
     {
       "t": 22,
       "price": 372.41,
+      "price_text": "372.41",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2813,6 +3101,7 @@
     {
       "t": 22,
       "price": 372.47,
+      "price_text": "372.47",
       "bid": 2.0,
       "ask": null,
       "bid_text": "2",
@@ -2822,6 +3111,7 @@
     {
       "t": 22,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -2831,6 +3121,7 @@
     {
       "t": 22,
       "price": 372.53,
+      "price_text": "372.53",
       "bid": null,
       "ask": 160.0,
       "bid_text": null,
@@ -2840,6 +3131,7 @@
     {
       "t": 22,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2849,6 +3141,7 @@
     {
       "t": 22,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2858,6 +3151,7 @@
     {
       "t": 22,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -2867,6 +3161,7 @@
     {
       "t": 22,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -2876,6 +3171,7 @@
     {
       "t": 22,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2885,6 +3181,7 @@
     {
       "t": 22,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2894,6 +3191,7 @@
     {
       "t": 25,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2903,6 +3201,7 @@
     {
       "t": 25,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2912,6 +3211,7 @@
     {
       "t": 25,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -2921,6 +3221,7 @@
     {
       "t": 25,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -2930,6 +3231,7 @@
     {
       "t": 25,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2939,6 +3241,7 @@
     {
       "t": 25,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -2948,6 +3251,7 @@
     {
       "t": 25,
       "price": 372.41,
+      "price_text": "372.41",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -2957,6 +3261,7 @@
     {
       "t": 25,
       "price": 372.46,
+      "price_text": "372.46",
       "bid": 5.0,
       "ask": null,
       "bid_text": "5",
@@ -2966,6 +3271,7 @@
     {
       "t": 25,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -2975,6 +3281,7 @@
     {
       "t": 25,
       "price": 372.53,
+      "price_text": "372.53",
       "bid": null,
       "ask": 160.0,
       "bid_text": null,
@@ -2984,6 +3291,7 @@
     {
       "t": 25,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -2993,6 +3301,7 @@
     {
       "t": 25,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3002,6 +3311,7 @@
     {
       "t": 25,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -3011,6 +3321,7 @@
     {
       "t": 25,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -3020,6 +3331,7 @@
     {
       "t": 25,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3029,6 +3341,7 @@
     {
       "t": 25,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3038,6 +3351,7 @@
     {
       "t": 26,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3047,6 +3361,7 @@
     {
       "t": 26,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3056,6 +3371,7 @@
     {
       "t": 26,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -3065,6 +3381,7 @@
     {
       "t": 26,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -3074,6 +3391,7 @@
     {
       "t": 26,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3083,6 +3401,7 @@
     {
       "t": 26,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 160.0,
       "ask": null,
       "bid_text": "160",
@@ -3092,6 +3411,7 @@
     {
       "t": 26,
       "price": 372.41,
+      "price_text": "372.41",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3101,6 +3421,7 @@
     {
       "t": 26,
       "price": 372.44,
+      "price_text": "372.44",
       "bid": 13.0,
       "ask": null,
       "bid_text": "13",
@@ -3110,6 +3431,7 @@
     {
       "t": 26,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3119,6 +3441,7 @@
     {
       "t": 26,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -3128,6 +3451,7 @@
     {
       "t": 26,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3137,6 +3461,7 @@
     {
       "t": 26,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3146,6 +3471,7 @@
     {
       "t": 26,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -3155,6 +3481,7 @@
     {
       "t": 26,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -3164,6 +3491,7 @@
     {
       "t": 26,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3173,6 +3501,7 @@
     {
       "t": 26,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3182,6 +3511,7 @@
     {
       "t": 28,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3191,6 +3521,7 @@
     {
       "t": 28,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3200,6 +3531,7 @@
     {
       "t": 28,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -3209,6 +3541,7 @@
     {
       "t": 28,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -3218,6 +3551,7 @@
     {
       "t": 28,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3227,6 +3561,7 @@
     {
       "t": 28,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 160.0,
       "ask": null,
       "bid_text": "160",
@@ -3236,6 +3571,7 @@
     {
       "t": 28,
       "price": 372.41,
+      "price_text": "372.41",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3245,6 +3581,7 @@
     {
       "t": 28,
       "price": 372.44,
+      "price_text": "372.44",
       "bid": 13.0,
       "ask": null,
       "bid_text": "13",
@@ -3254,6 +3591,7 @@
     {
       "t": 28,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3263,6 +3601,7 @@
     {
       "t": 28,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -3272,6 +3611,7 @@
     {
       "t": 28,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3281,6 +3621,7 @@
     {
       "t": 28,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3290,6 +3631,7 @@
     {
       "t": 28,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -3299,6 +3641,7 @@
     {
       "t": 28,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -3308,6 +3651,7 @@
     {
       "t": 28,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3317,6 +3661,7 @@
     {
       "t": 28,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3326,6 +3671,7 @@
     {
       "t": 29,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3335,6 +3681,7 @@
     {
       "t": 29,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3344,6 +3691,7 @@
     {
       "t": 29,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -3353,6 +3701,7 @@
     {
       "t": 29,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -3362,6 +3711,7 @@
     {
       "t": 29,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3371,6 +3721,7 @@
     {
       "t": 29,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 160.0,
       "ask": null,
       "bid_text": "160",
@@ -3380,6 +3731,7 @@
     {
       "t": 29,
       "price": 372.41,
+      "price_text": "372.41",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3389,6 +3741,7 @@
     {
       "t": 29,
       "price": 372.44,
+      "price_text": "372.44",
       "bid": 13.0,
       "ask": null,
       "bid_text": "13",
@@ -3398,6 +3751,7 @@
     {
       "t": 29,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3407,6 +3761,7 @@
     {
       "t": 29,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 46.0,
       "bid_text": null,
@@ -3416,6 +3771,7 @@
     {
       "t": 29,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3425,6 +3781,7 @@
     {
       "t": 29,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -3434,6 +3791,7 @@
     {
       "t": 29,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -3443,6 +3801,7 @@
     {
       "t": 29,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3452,6 +3811,7 @@
     {
       "t": 29,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3461,6 +3821,7 @@
     {
       "t": 31,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3470,6 +3831,7 @@
     {
       "t": 31,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3479,6 +3841,7 @@
     {
       "t": 31,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -3488,6 +3851,7 @@
     {
       "t": 31,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -3497,6 +3861,7 @@
     {
       "t": 31,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3506,6 +3871,7 @@
     {
       "t": 31,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 160.0,
       "ask": null,
       "bid_text": "160",
@@ -3515,6 +3881,7 @@
     {
       "t": 31,
       "price": 372.41,
+      "price_text": "372.41",
       "bid": 100.0,
       "ask": null,
       "bid_text": "100",
@@ -3524,6 +3891,7 @@
     {
       "t": 31,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3533,6 +3901,7 @@
     {
       "t": 31,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 46.0,
       "bid_text": null,
@@ -3542,6 +3911,7 @@
     {
       "t": 31,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3551,6 +3921,7 @@
     {
       "t": 31,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -3560,6 +3931,7 @@
     {
       "t": 31,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -3569,6 +3941,7 @@
     {
       "t": 31,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3578,6 +3951,7 @@
     {
       "t": 31,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3587,6 +3961,7 @@
     {
       "t": 32,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3596,6 +3971,7 @@
     {
       "t": 32,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3605,6 +3981,7 @@
     {
       "t": 32,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -3614,6 +3991,7 @@
     {
       "t": 32,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -3623,6 +4001,7 @@
     {
       "t": 32,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3632,6 +4011,7 @@
     {
       "t": 32,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 160.0,
       "ask": null,
       "bid_text": "160",
@@ -3641,6 +4021,7 @@
     {
       "t": 32,
       "price": 372.41,
+      "price_text": "372.41",
       "bid": 100.0,
       "ask": null,
       "bid_text": "100",
@@ -3650,6 +4031,7 @@
     {
       "t": 32,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3659,6 +4041,7 @@
     {
       "t": 32,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 46.0,
       "bid_text": null,
@@ -3668,6 +4051,7 @@
     {
       "t": 32,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3677,6 +4061,7 @@
     {
       "t": 32,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -3686,6 +4071,7 @@
     {
       "t": 32,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -3695,6 +4081,7 @@
     {
       "t": 32,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3704,6 +4091,7 @@
     {
       "t": 32,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3713,6 +4101,7 @@
     {
       "t": 33,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3722,6 +4111,7 @@
     {
       "t": 33,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3731,6 +4121,7 @@
     {
       "t": 33,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -3740,6 +4131,7 @@
     {
       "t": 33,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -3749,6 +4141,7 @@
     {
       "t": 33,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3758,6 +4151,7 @@
     {
       "t": 33,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -3767,6 +4161,7 @@
     {
       "t": 33,
       "price": 372.41,
+      "price_text": "372.41",
       "bid": 10.0,
       "ask": null,
       "bid_text": "10",
@@ -3776,6 +4171,7 @@
     {
       "t": 33,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3785,6 +4181,7 @@
     {
       "t": 33,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 46.0,
       "bid_text": null,
@@ -3794,6 +4191,7 @@
     {
       "t": 33,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3803,6 +4201,7 @@
     {
       "t": 33,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -3812,6 +4211,7 @@
     {
       "t": 33,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -3821,6 +4221,7 @@
     {
       "t": 33,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3830,6 +4231,7 @@
     {
       "t": 33,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3839,6 +4241,7 @@
     {
       "t": 34,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3848,6 +4251,7 @@
     {
       "t": 34,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3857,6 +4261,7 @@
     {
       "t": 34,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -3866,6 +4271,7 @@
     {
       "t": 34,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -3875,6 +4281,7 @@
     {
       "t": 34,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3884,6 +4291,7 @@
     {
       "t": 34,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -3893,6 +4301,7 @@
     {
       "t": 34,
       "price": 372.41,
+      "price_text": "372.41",
       "bid": 10.0,
       "ask": null,
       "bid_text": "10",
@@ -3902,6 +4311,7 @@
     {
       "t": 34,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3911,6 +4321,7 @@
     {
       "t": 34,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 46.0,
       "bid_text": null,
@@ -3920,6 +4331,7 @@
     {
       "t": 34,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3929,6 +4341,7 @@
     {
       "t": 34,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -3938,6 +4351,7 @@
     {
       "t": 34,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -3947,6 +4361,7 @@
     {
       "t": 34,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3956,6 +4371,7 @@
     {
       "t": 34,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -3965,6 +4381,7 @@
     {
       "t": 35,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3974,6 +4391,7 @@
     {
       "t": 35,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -3983,6 +4401,7 @@
     {
       "t": 35,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -3992,6 +4411,7 @@
     {
       "t": 35,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -4001,6 +4421,7 @@
     {
       "t": 35,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4010,6 +4431,7 @@
     {
       "t": 35,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -4019,6 +4441,7 @@
     {
       "t": 35,
       "price": 372.41,
+      "price_text": "372.41",
       "bid": 10.0,
       "ask": null,
       "bid_text": "10",
@@ -4028,6 +4451,7 @@
     {
       "t": 35,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4037,6 +4461,7 @@
     {
       "t": 35,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 46.0,
       "bid_text": null,
@@ -4046,6 +4471,7 @@
     {
       "t": 35,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4055,6 +4481,7 @@
     {
       "t": 35,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -4064,6 +4491,7 @@
     {
       "t": 35,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -4073,6 +4501,7 @@
     {
       "t": 35,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4082,6 +4511,7 @@
     {
       "t": 35,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4091,6 +4521,7 @@
     {
       "t": 36,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4100,6 +4531,7 @@
     {
       "t": 36,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4109,6 +4541,7 @@
     {
       "t": 36,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -4118,6 +4551,7 @@
     {
       "t": 36,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -4127,6 +4561,7 @@
     {
       "t": 36,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4136,6 +4571,7 @@
     {
       "t": 36,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -4145,6 +4581,7 @@
     {
       "t": 36,
       "price": 372.41,
+      "price_text": "372.41",
       "bid": 10.0,
       "ask": null,
       "bid_text": "10",
@@ -4154,6 +4591,7 @@
     {
       "t": 36,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4163,6 +4601,7 @@
     {
       "t": 36,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 46.0,
       "bid_text": null,
@@ -4172,6 +4611,7 @@
     {
       "t": 36,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4181,6 +4621,7 @@
     {
       "t": 36,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -4190,6 +4631,7 @@
     {
       "t": 36,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -4199,6 +4641,7 @@
     {
       "t": 36,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4208,6 +4651,7 @@
     {
       "t": 36,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4217,6 +4661,7 @@
     {
       "t": 37,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4226,6 +4671,7 @@
     {
       "t": 37,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4235,6 +4681,7 @@
     {
       "t": 37,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -4244,6 +4691,7 @@
     {
       "t": 37,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -4253,6 +4701,7 @@
     {
       "t": 37,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4262,6 +4711,7 @@
     {
       "t": 37,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -4271,6 +4721,7 @@
     {
       "t": 37,
       "price": 372.41,
+      "price_text": "372.41",
       "bid": 10.0,
       "ask": null,
       "bid_text": "10",
@@ -4280,6 +4731,7 @@
     {
       "t": 37,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4289,6 +4741,7 @@
     {
       "t": 37,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 46.0,
       "bid_text": null,
@@ -4298,6 +4751,7 @@
     {
       "t": 37,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4307,6 +4761,7 @@
     {
       "t": 37,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -4316,6 +4771,7 @@
     {
       "t": 37,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -4325,6 +4781,7 @@
     {
       "t": 37,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4334,6 +4791,7 @@
     {
       "t": 37,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4343,6 +4801,7 @@
     {
       "t": 38,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4352,6 +4811,7 @@
     {
       "t": 38,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4361,6 +4821,7 @@
     {
       "t": 38,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -4370,6 +4831,7 @@
     {
       "t": 38,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -4379,6 +4841,7 @@
     {
       "t": 38,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4388,6 +4851,7 @@
     {
       "t": 38,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -4397,6 +4861,7 @@
     {
       "t": 38,
       "price": 372.41,
+      "price_text": "372.41",
       "bid": 10.0,
       "ask": null,
       "bid_text": "10",
@@ -4406,6 +4871,7 @@
     {
       "t": 38,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4415,6 +4881,7 @@
     {
       "t": 38,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 46.0,
       "bid_text": null,
@@ -4424,6 +4891,7 @@
     {
       "t": 38,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4433,6 +4901,7 @@
     {
       "t": 38,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -4442,6 +4911,7 @@
     {
       "t": 38,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -4451,6 +4921,7 @@
     {
       "t": 38,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4460,6 +4931,7 @@
     {
       "t": 38,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4469,6 +4941,7 @@
     {
       "t": 39,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4478,6 +4951,7 @@
     {
       "t": 39,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4487,6 +4961,7 @@
     {
       "t": 39,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -4496,6 +4971,7 @@
     {
       "t": 39,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -4505,6 +4981,7 @@
     {
       "t": 39,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4514,6 +4991,7 @@
     {
       "t": 39,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -4523,6 +5001,7 @@
     {
       "t": 39,
       "price": 372.41,
+      "price_text": "372.41",
       "bid": 10.0,
       "ask": null,
       "bid_text": "10",
@@ -4532,6 +5011,7 @@
     {
       "t": 39,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4541,6 +5021,7 @@
     {
       "t": 39,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 46.0,
       "bid_text": null,
@@ -4550,6 +5031,7 @@
     {
       "t": 39,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4559,6 +5041,7 @@
     {
       "t": 39,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -4568,6 +5051,7 @@
     {
       "t": 39,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -4577,6 +5061,7 @@
     {
       "t": 39,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4586,6 +5071,7 @@
     {
       "t": 39,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4595,6 +5081,7 @@
     {
       "t": 40,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4604,6 +5091,7 @@
     {
       "t": 40,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4613,6 +5101,7 @@
     {
       "t": 40,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -4622,6 +5111,7 @@
     {
       "t": 40,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -4631,6 +5121,7 @@
     {
       "t": 40,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4640,6 +5131,7 @@
     {
       "t": 40,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 250.0,
       "ask": null,
       "bid_text": "250",
@@ -4649,6 +5141,7 @@
     {
       "t": 40,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4658,6 +5151,7 @@
     {
       "t": 40,
       "price": 372.47,
+      "price_text": "372.47",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -4667,6 +5161,7 @@
     {
       "t": 40,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 46.0,
       "bid_text": null,
@@ -4676,6 +5171,7 @@
     {
       "t": 40,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4685,6 +5181,7 @@
     {
       "t": 40,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -4694,6 +5191,7 @@
     {
       "t": 40,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -4703,6 +5201,7 @@
     {
       "t": 40,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4712,6 +5211,7 @@
     {
       "t": 40,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4721,6 +5221,7 @@
     {
       "t": 41,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4730,6 +5231,7 @@
     {
       "t": 41,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4739,6 +5241,7 @@
     {
       "t": 41,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -4748,6 +5251,7 @@
     {
       "t": 41,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -4757,6 +5261,7 @@
     {
       "t": 41,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4766,6 +5271,7 @@
     {
       "t": 41,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 250.0,
       "ask": null,
       "bid_text": "250",
@@ -4775,6 +5281,7 @@
     {
       "t": 41,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 80.0,
       "bid_text": null,
@@ -4784,6 +5291,7 @@
     {
       "t": 41,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 46.0,
       "bid_text": null,
@@ -4793,6 +5301,7 @@
     {
       "t": 41,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4802,6 +5311,7 @@
     {
       "t": 41,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -4811,6 +5321,7 @@
     {
       "t": 41,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -4820,6 +5331,7 @@
     {
       "t": 41,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4829,6 +5341,7 @@
     {
       "t": 41,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4838,6 +5351,7 @@
     {
       "t": 42,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4847,6 +5361,7 @@
     {
       "t": 42,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4856,6 +5371,7 @@
     {
       "t": 42,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -4865,6 +5381,7 @@
     {
       "t": 42,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -4874,6 +5391,7 @@
     {
       "t": 42,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4883,6 +5401,7 @@
     {
       "t": 42,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 250.0,
       "ask": null,
       "bid_text": "250",
@@ -4892,6 +5411,7 @@
     {
       "t": 42,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 80.0,
       "bid_text": null,
@@ -4901,6 +5421,7 @@
     {
       "t": 42,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -4910,6 +5431,7 @@
     {
       "t": 42,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4919,6 +5441,7 @@
     {
       "t": 42,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4928,6 +5451,7 @@
     {
       "t": 42,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -4937,6 +5461,7 @@
     {
       "t": 42,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -4946,6 +5471,7 @@
     {
       "t": 42,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4955,6 +5481,7 @@
     {
       "t": 42,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -4964,6 +5491,7 @@
     {
       "t": 43,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4973,6 +5501,7 @@
     {
       "t": 43,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -4982,6 +5511,7 @@
     {
       "t": 43,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -4991,6 +5521,7 @@
     {
       "t": 43,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -5000,6 +5531,7 @@
     {
       "t": 43,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5009,6 +5541,7 @@
     {
       "t": 43,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 250.0,
       "ask": null,
       "bid_text": "250",
@@ -5018,6 +5551,7 @@
     {
       "t": 43,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 80.0,
       "bid_text": null,
@@ -5027,6 +5561,7 @@
     {
       "t": 43,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -5036,6 +5571,7 @@
     {
       "t": 43,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5045,6 +5581,7 @@
     {
       "t": 43,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5054,6 +5591,7 @@
     {
       "t": 43,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -5063,6 +5601,7 @@
     {
       "t": 43,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -5072,6 +5611,7 @@
     {
       "t": 43,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5081,6 +5621,7 @@
     {
       "t": 43,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5090,6 +5631,7 @@
     {
       "t": 44,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5099,6 +5641,7 @@
     {
       "t": 44,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5108,6 +5651,7 @@
     {
       "t": 44,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -5117,6 +5661,7 @@
     {
       "t": 44,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -5126,6 +5671,7 @@
     {
       "t": 44,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5135,6 +5681,7 @@
     {
       "t": 44,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 255.0,
       "ask": null,
       "bid_text": "255",
@@ -5144,6 +5691,7 @@
     {
       "t": 44,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 80.0,
       "bid_text": null,
@@ -5153,6 +5701,7 @@
     {
       "t": 44,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -5162,6 +5711,7 @@
     {
       "t": 44,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5171,6 +5721,7 @@
     {
       "t": 44,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5180,6 +5731,7 @@
     {
       "t": 44,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -5189,6 +5741,7 @@
     {
       "t": 44,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -5198,6 +5751,7 @@
     {
       "t": 44,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5207,6 +5761,7 @@
     {
       "t": 44,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5216,6 +5771,7 @@
     {
       "t": 45,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5225,6 +5781,7 @@
     {
       "t": 45,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5234,6 +5791,7 @@
     {
       "t": 45,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -5243,6 +5801,7 @@
     {
       "t": 45,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -5252,6 +5811,7 @@
     {
       "t": 45,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5261,6 +5821,7 @@
     {
       "t": 45,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 215.0,
       "ask": null,
       "bid_text": "215",
@@ -5270,6 +5831,7 @@
     {
       "t": 45,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 160.0,
       "bid_text": null,
@@ -5279,6 +5841,7 @@
     {
       "t": 45,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -5288,6 +5851,7 @@
     {
       "t": 45,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5297,6 +5861,7 @@
     {
       "t": 45,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5306,6 +5871,7 @@
     {
       "t": 45,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -5315,6 +5881,7 @@
     {
       "t": 45,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -5324,6 +5891,7 @@
     {
       "t": 45,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5333,6 +5901,7 @@
     {
       "t": 45,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5342,6 +5911,7 @@
     {
       "t": 46,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5351,6 +5921,7 @@
     {
       "t": 46,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5360,6 +5931,7 @@
     {
       "t": 46,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -5369,6 +5941,7 @@
     {
       "t": 46,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -5378,6 +5951,7 @@
     {
       "t": 46,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5387,6 +5961,7 @@
     {
       "t": 46,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 215.0,
       "ask": null,
       "bid_text": "215",
@@ -5396,6 +5971,7 @@
     {
       "t": 46,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 160.0,
       "bid_text": null,
@@ -5405,6 +5981,7 @@
     {
       "t": 46,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -5414,6 +5991,7 @@
     {
       "t": 46,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5423,6 +6001,7 @@
     {
       "t": 46,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5432,6 +6011,7 @@
     {
       "t": 46,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -5441,6 +6021,7 @@
     {
       "t": 46,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -5450,6 +6031,7 @@
     {
       "t": 46,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5459,6 +6041,7 @@
     {
       "t": 46,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5468,6 +6051,7 @@
     {
       "t": 47,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5477,6 +6061,7 @@
     {
       "t": 47,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5486,6 +6071,7 @@
     {
       "t": 47,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -5495,6 +6081,7 @@
     {
       "t": 47,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -5504,6 +6091,7 @@
     {
       "t": 47,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5513,6 +6101,7 @@
     {
       "t": 47,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 215.0,
       "ask": null,
       "bid_text": "215",
@@ -5522,6 +6111,7 @@
     {
       "t": 47,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 160.0,
       "bid_text": null,
@@ -5531,6 +6121,7 @@
     {
       "t": 47,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -5540,6 +6131,7 @@
     {
       "t": 47,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5549,6 +6141,7 @@
     {
       "t": 47,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5558,6 +6151,7 @@
     {
       "t": 47,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -5567,6 +6161,7 @@
     {
       "t": 47,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -5576,6 +6171,7 @@
     {
       "t": 47,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5585,6 +6181,7 @@
     {
       "t": 47,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5594,6 +6191,7 @@
     {
       "t": 49,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5603,6 +6201,7 @@
     {
       "t": 49,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5612,6 +6211,7 @@
     {
       "t": 49,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -5621,6 +6221,7 @@
     {
       "t": 49,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -5630,6 +6231,7 @@
     {
       "t": 49,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5639,6 +6241,7 @@
     {
       "t": 49,
       "price": 372.35,
+      "price_text": "372.35",
       "bid": 600.0,
       "ask": null,
       "bid_text": "600",
@@ -5648,6 +6251,7 @@
     {
       "t": 49,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 175.0,
       "ask": null,
       "bid_text": "175",
@@ -5657,6 +6261,7 @@
     {
       "t": 49,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 160.0,
       "bid_text": null,
@@ -5666,6 +6271,7 @@
     {
       "t": 49,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -5675,6 +6281,7 @@
     {
       "t": 49,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5684,6 +6291,7 @@
     {
       "t": 49,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5693,6 +6301,7 @@
     {
       "t": 49,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -5702,6 +6311,7 @@
     {
       "t": 49,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -5711,6 +6321,7 @@
     {
       "t": 49,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5720,6 +6331,7 @@
     {
       "t": 49,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5729,6 +6341,7 @@
     {
       "t": 50,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5738,6 +6351,7 @@
     {
       "t": 50,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5747,6 +6361,7 @@
     {
       "t": 50,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -5756,6 +6371,7 @@
     {
       "t": 50,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -5765,6 +6381,7 @@
     {
       "t": 50,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5774,6 +6391,7 @@
     {
       "t": 50,
       "price": 372.35,
+      "price_text": "372.35",
       "bid": 600.0,
       "ask": null,
       "bid_text": "600",
@@ -5783,6 +6401,7 @@
     {
       "t": 50,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 175.0,
       "ask": null,
       "bid_text": "175",
@@ -5792,6 +6411,7 @@
     {
       "t": 50,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 160.0,
       "bid_text": null,
@@ -5801,6 +6421,7 @@
     {
       "t": 50,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 30.0,
       "bid_text": null,
@@ -5810,6 +6431,7 @@
     {
       "t": 50,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5819,6 +6441,7 @@
     {
       "t": 50,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5828,6 +6451,7 @@
     {
       "t": 50,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -5837,6 +6461,7 @@
     {
       "t": 50,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -5846,6 +6471,7 @@
     {
       "t": 50,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5855,6 +6481,7 @@
     {
       "t": 50,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5864,6 +6491,7 @@
     {
       "t": 51,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5873,6 +6501,7 @@
     {
       "t": 51,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5882,6 +6511,7 @@
     {
       "t": 51,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -5891,6 +6521,7 @@
     {
       "t": 51,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -5900,6 +6531,7 @@
     {
       "t": 51,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5909,6 +6541,7 @@
     {
       "t": 51,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 215.0,
       "ask": null,
       "bid_text": "215",
@@ -5918,6 +6551,7 @@
     {
       "t": 51,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 160.0,
       "bid_text": null,
@@ -5927,6 +6561,7 @@
     {
       "t": 51,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 30.0,
       "bid_text": null,
@@ -5936,6 +6571,7 @@
     {
       "t": 51,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5945,6 +6581,7 @@
     {
       "t": 51,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5954,6 +6591,7 @@
     {
       "t": 51,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -5963,6 +6601,7 @@
     {
       "t": 51,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -5972,6 +6611,7 @@
     {
       "t": 51,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5981,6 +6621,7 @@
     {
       "t": 51,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -5990,6 +6631,7 @@
     {
       "t": 52,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -5999,6 +6641,7 @@
     {
       "t": 52,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6008,6 +6651,7 @@
     {
       "t": 52,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -6017,6 +6661,7 @@
     {
       "t": 52,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -6026,6 +6671,7 @@
     {
       "t": 52,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6035,6 +6681,7 @@
     {
       "t": 52,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 215.0,
       "ask": null,
       "bid_text": "215",
@@ -6044,6 +6691,7 @@
     {
       "t": 52,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 100.0,
       "bid_text": null,
@@ -6053,6 +6701,7 @@
     {
       "t": 52,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 200.0,
       "bid_text": null,
@@ -6062,6 +6711,7 @@
     {
       "t": 52,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6071,6 +6721,7 @@
     {
       "t": 52,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6080,6 +6731,7 @@
     {
       "t": 52,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -6089,6 +6741,7 @@
     {
       "t": 52,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -6098,6 +6751,7 @@
     {
       "t": 52,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6107,6 +6761,7 @@
     {
       "t": 52,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6116,6 +6771,7 @@
     {
       "t": 53,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6125,6 +6781,7 @@
     {
       "t": 53,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6134,6 +6791,7 @@
     {
       "t": 53,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -6143,6 +6801,7 @@
     {
       "t": 53,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -6152,6 +6811,7 @@
     {
       "t": 53,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6161,6 +6821,7 @@
     {
       "t": 53,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 215.0,
       "ask": null,
       "bid_text": "215",
@@ -6170,6 +6831,7 @@
     {
       "t": 53,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 94.0,
       "bid_text": null,
@@ -6179,6 +6841,7 @@
     {
       "t": 53,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 200.0,
       "bid_text": null,
@@ -6188,6 +6851,7 @@
     {
       "t": 53,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6197,6 +6861,7 @@
     {
       "t": 53,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6206,6 +6871,7 @@
     {
       "t": 53,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -6215,6 +6881,7 @@
     {
       "t": 53,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -6224,6 +6891,7 @@
     {
       "t": 53,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6233,6 +6901,7 @@
     {
       "t": 53,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6242,6 +6911,7 @@
     {
       "t": 54,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6251,6 +6921,7 @@
     {
       "t": 54,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6260,6 +6931,7 @@
     {
       "t": 54,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -6269,6 +6941,7 @@
     {
       "t": 54,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -6278,6 +6951,7 @@
     {
       "t": 54,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6287,6 +6961,7 @@
     {
       "t": 54,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 215.0,
       "ask": null,
       "bid_text": "215",
@@ -6296,6 +6971,7 @@
     {
       "t": 54,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 94.0,
       "bid_text": null,
@@ -6305,6 +6981,7 @@
     {
       "t": 54,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 200.0,
       "bid_text": null,
@@ -6314,6 +6991,7 @@
     {
       "t": 54,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6323,6 +7001,7 @@
     {
       "t": 54,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6332,6 +7011,7 @@
     {
       "t": 54,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -6341,6 +7021,7 @@
     {
       "t": 54,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -6350,6 +7031,7 @@
     {
       "t": 54,
       "price": 375.0,
+      "price_text": "375.00",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6359,6 +7041,7 @@
     {
       "t": 54,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6368,6 +7051,7 @@
     {
       "t": 55,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6377,6 +7061,7 @@
     {
       "t": 55,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6386,6 +7071,7 @@
     {
       "t": 55,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -6395,6 +7081,7 @@
     {
       "t": 55,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -6404,6 +7091,7 @@
     {
       "t": 55,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6413,6 +7101,7 @@
     {
       "t": 55,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 215.0,
       "ask": null,
       "bid_text": "215",
@@ -6422,6 +7111,7 @@
     {
       "t": 55,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 94.0,
       "bid_text": null,
@@ -6431,6 +7121,7 @@
     {
       "t": 55,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 200.0,
       "bid_text": null,
@@ -6440,6 +7131,7 @@
     {
       "t": 55,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6449,6 +7141,7 @@
     {
       "t": 55,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6458,6 +7151,7 @@
     {
       "t": 55,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -6467,6 +7161,7 @@
     {
       "t": 55,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6476,6 +7171,7 @@
     {
       "t": 55,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -6485,6 +7181,7 @@
     {
       "t": 55,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6494,6 +7191,7 @@
     {
       "t": 56,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6503,6 +7201,7 @@
     {
       "t": 56,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6512,6 +7211,7 @@
     {
       "t": 56,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -6521,6 +7221,7 @@
     {
       "t": 56,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -6530,6 +7231,7 @@
     {
       "t": 56,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6539,6 +7241,7 @@
     {
       "t": 56,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 215.0,
       "ask": null,
       "bid_text": "215",
@@ -6548,6 +7251,7 @@
     {
       "t": 56,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 94.0,
       "bid_text": null,
@@ -6557,6 +7261,7 @@
     {
       "t": 56,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 200.0,
       "bid_text": null,
@@ -6566,6 +7271,7 @@
     {
       "t": 56,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6575,6 +7281,7 @@
     {
       "t": 56,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6584,6 +7291,7 @@
     {
       "t": 56,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -6593,6 +7301,7 @@
     {
       "t": 56,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6602,6 +7311,7 @@
     {
       "t": 56,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -6611,6 +7321,7 @@
     {
       "t": 56,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6620,6 +7331,7 @@
     {
       "t": 57,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6629,6 +7341,7 @@
     {
       "t": 57,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6638,6 +7351,7 @@
     {
       "t": 57,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -6647,6 +7361,7 @@
     {
       "t": 57,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -6656,6 +7371,7 @@
     {
       "t": 57,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6665,6 +7381,7 @@
     {
       "t": 57,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 215.0,
       "ask": null,
       "bid_text": "215",
@@ -6674,6 +7391,7 @@
     {
       "t": 57,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 94.0,
       "bid_text": null,
@@ -6683,6 +7401,7 @@
     {
       "t": 57,
       "price": 372.44,
+      "price_text": "372.44",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6692,6 +7411,7 @@
     {
       "t": 57,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6701,6 +7421,7 @@
     {
       "t": 57,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6710,6 +7431,7 @@
     {
       "t": 57,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -6719,6 +7441,7 @@
     {
       "t": 57,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6728,6 +7451,7 @@
     {
       "t": 57,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -6737,6 +7461,7 @@
     {
       "t": 57,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6746,6 +7471,7 @@
     {
       "t": 58,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6755,6 +7481,7 @@
     {
       "t": 58,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6764,6 +7491,7 @@
     {
       "t": 58,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -6773,6 +7501,7 @@
     {
       "t": 58,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -6782,6 +7511,7 @@
     {
       "t": 58,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6791,6 +7521,7 @@
     {
       "t": 58,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 215.0,
       "ask": null,
       "bid_text": "215",
@@ -6800,6 +7531,7 @@
     {
       "t": 58,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 94.0,
       "bid_text": null,
@@ -6809,6 +7541,7 @@
     {
       "t": 58,
       "price": 372.44,
+      "price_text": "372.44",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6818,6 +7551,7 @@
     {
       "t": 58,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6827,6 +7561,7 @@
     {
       "t": 58,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6836,6 +7571,7 @@
     {
       "t": 58,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -6845,6 +7581,7 @@
     {
       "t": 58,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6854,6 +7591,7 @@
     {
       "t": 58,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -6863,6 +7601,7 @@
     {
       "t": 58,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6872,6 +7611,7 @@
     {
       "t": 59,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6881,6 +7621,7 @@
     {
       "t": 59,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6890,6 +7631,7 @@
     {
       "t": 59,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -6899,6 +7641,7 @@
     {
       "t": 59,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -6908,6 +7651,7 @@
     {
       "t": 59,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -6917,6 +7661,7 @@
     {
       "t": 59,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 215.0,
       "ask": null,
       "bid_text": "215",
@@ -6926,6 +7671,7 @@
     {
       "t": 59,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 94.0,
       "bid_text": null,
@@ -6935,6 +7681,7 @@
     {
       "t": 59,
       "price": 372.44,
+      "price_text": "372.44",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6944,6 +7691,7 @@
     {
       "t": 59,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 200.0,
       "bid_text": null,
@@ -6953,6 +7701,7 @@
     {
       "t": 59,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6962,6 +7711,7 @@
     {
       "t": 59,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6971,6 +7721,7 @@
     {
       "t": 59,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -6980,6 +7731,7 @@
     {
       "t": 59,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -6989,6 +7741,7 @@
     {
       "t": 59,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -6998,6 +7751,7 @@
     {
       "t": 59,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7007,6 +7761,7 @@
     {
       "t": 60,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7016,6 +7771,7 @@
     {
       "t": 60,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7025,6 +7781,7 @@
     {
       "t": 60,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -7034,6 +7791,7 @@
     {
       "t": 60,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -7043,6 +7801,7 @@
     {
       "t": 60,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7052,6 +7811,7 @@
     {
       "t": 60,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 215.0,
       "ask": null,
       "bid_text": "215",
@@ -7061,6 +7821,7 @@
     {
       "t": 60,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 94.0,
       "bid_text": null,
@@ -7070,6 +7831,7 @@
     {
       "t": 60,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 200.0,
       "bid_text": null,
@@ -7079,6 +7841,7 @@
     {
       "t": 60,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7088,6 +7851,7 @@
     {
       "t": 60,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7097,6 +7861,7 @@
     {
       "t": 60,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -7106,6 +7871,7 @@
     {
       "t": 60,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7115,6 +7881,7 @@
     {
       "t": 60,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -7124,6 +7891,7 @@
     {
       "t": 60,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7133,6 +7901,7 @@
     {
       "t": 61,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7142,6 +7911,7 @@
     {
       "t": 61,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7151,6 +7921,7 @@
     {
       "t": 61,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -7160,6 +7931,7 @@
     {
       "t": 61,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -7169,6 +7941,7 @@
     {
       "t": 61,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7178,6 +7951,7 @@
     {
       "t": 61,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 120.0,
       "ask": null,
       "bid_text": "120",
@@ -7187,6 +7961,7 @@
     {
       "t": 61,
       "price": 372.42,
+      "price_text": "372.42",
       "bid": 90.0,
       "ask": null,
       "bid_text": "90",
@@ -7196,6 +7971,7 @@
     {
       "t": 61,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 94.0,
       "bid_text": null,
@@ -7205,6 +7981,7 @@
     {
       "t": 61,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 200.0,
       "bid_text": null,
@@ -7214,6 +7991,7 @@
     {
       "t": 61,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7223,6 +8001,7 @@
     {
       "t": 61,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7232,6 +8011,7 @@
     {
       "t": 61,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -7241,6 +8021,7 @@
     {
       "t": 61,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7250,6 +8031,7 @@
     {
       "t": 61,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -7259,6 +8041,7 @@
     {
       "t": 61,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7268,6 +8051,7 @@
     {
       "t": 63,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7277,6 +8061,7 @@
     {
       "t": 63,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7286,6 +8071,7 @@
     {
       "t": 63,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -7295,6 +8081,7 @@
     {
       "t": 63,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -7304,6 +8091,7 @@
     {
       "t": 63,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7313,6 +8101,7 @@
     {
       "t": 63,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 160.0,
       "ask": null,
       "bid_text": "160",
@@ -7322,6 +8111,7 @@
     {
       "t": 63,
       "price": 372.42,
+      "price_text": "372.42",
       "bid": 26.0,
       "ask": null,
       "bid_text": "26",
@@ -7331,6 +8121,7 @@
     {
       "t": 63,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 81.0,
       "bid_text": null,
@@ -7340,6 +8131,7 @@
     {
       "t": 63,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 200.0,
       "bid_text": null,
@@ -7349,6 +8141,7 @@
     {
       "t": 63,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7358,6 +8151,7 @@
     {
       "t": 63,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7367,6 +8161,7 @@
     {
       "t": 63,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -7376,6 +8171,7 @@
     {
       "t": 63,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7385,6 +8181,7 @@
     {
       "t": 63,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -7394,6 +8191,7 @@
     {
       "t": 63,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7403,6 +8201,7 @@
     {
       "t": 64,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7412,6 +8211,7 @@
     {
       "t": 64,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7421,6 +8221,7 @@
     {
       "t": 64,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -7430,6 +8231,7 @@
     {
       "t": 64,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -7439,6 +8241,7 @@
     {
       "t": 64,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7448,6 +8251,7 @@
     {
       "t": 64,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 120.0,
       "ask": null,
       "bid_text": "120",
@@ -7457,6 +8261,7 @@
     {
       "t": 64,
       "price": 372.42,
+      "price_text": "372.42",
       "bid": 90.0,
       "ask": null,
       "bid_text": "90",
@@ -7466,6 +8271,7 @@
     {
       "t": 64,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 15.0,
       "bid_text": null,
@@ -7475,6 +8281,7 @@
     {
       "t": 64,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 200.0,
       "bid_text": null,
@@ -7484,6 +8291,7 @@
     {
       "t": 64,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7493,6 +8301,7 @@
     {
       "t": 64,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7502,6 +8311,7 @@
     {
       "t": 64,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -7511,6 +8321,7 @@
     {
       "t": 64,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7520,6 +8331,7 @@
     {
       "t": 64,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -7529,6 +8341,7 @@
     {
       "t": 64,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7538,6 +8351,7 @@
     {
       "t": 65,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7547,6 +8361,7 @@
     {
       "t": 65,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7556,6 +8371,7 @@
     {
       "t": 65,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -7565,6 +8381,7 @@
     {
       "t": 65,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -7574,6 +8391,7 @@
     {
       "t": 65,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7583,6 +8401,7 @@
     {
       "t": 65,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 120.0,
       "ask": null,
       "bid_text": "120",
@@ -7592,6 +8411,7 @@
     {
       "t": 65,
       "price": 372.42,
+      "price_text": "372.42",
       "bid": 90.0,
       "ask": null,
       "bid_text": "90",
@@ -7601,6 +8421,7 @@
     {
       "t": 65,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 15.0,
       "bid_text": null,
@@ -7610,6 +8431,7 @@
     {
       "t": 65,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 200.0,
       "bid_text": null,
@@ -7619,6 +8441,7 @@
     {
       "t": 65,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7628,6 +8451,7 @@
     {
       "t": 65,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7637,6 +8461,7 @@
     {
       "t": 65,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -7646,6 +8471,7 @@
     {
       "t": 65,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7655,6 +8481,7 @@
     {
       "t": 65,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -7664,6 +8491,7 @@
     {
       "t": 65,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7673,6 +8501,7 @@
     {
       "t": 66,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7682,6 +8511,7 @@
     {
       "t": 66,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7691,6 +8521,7 @@
     {
       "t": 66,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -7700,6 +8531,7 @@
     {
       "t": 66,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -7709,6 +8541,7 @@
     {
       "t": 66,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7718,6 +8551,7 @@
     {
       "t": 66,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 120.0,
       "ask": null,
       "bid_text": "120",
@@ -7727,6 +8561,7 @@
     {
       "t": 66,
       "price": 372.42,
+      "price_text": "372.42",
       "bid": 90.0,
       "ask": null,
       "bid_text": "90",
@@ -7736,6 +8571,7 @@
     {
       "t": 66,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 15.0,
       "bid_text": null,
@@ -7745,6 +8581,7 @@
     {
       "t": 66,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 200.0,
       "bid_text": null,
@@ -7754,6 +8591,7 @@
     {
       "t": 66,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7763,6 +8601,7 @@
     {
       "t": 66,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7772,6 +8611,7 @@
     {
       "t": 66,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -7781,6 +8621,7 @@
     {
       "t": 66,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7790,6 +8631,7 @@
     {
       "t": 66,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -7799,6 +8641,7 @@
     {
       "t": 66,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7808,6 +8651,7 @@
     {
       "t": 67,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7817,6 +8661,7 @@
     {
       "t": 67,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7826,6 +8671,7 @@
     {
       "t": 67,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -7835,6 +8681,7 @@
     {
       "t": 67,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -7844,6 +8691,7 @@
     {
       "t": 67,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7853,6 +8701,7 @@
     {
       "t": 67,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 120.0,
       "ask": null,
       "bid_text": "120",
@@ -7862,6 +8711,7 @@
     {
       "t": 67,
       "price": 372.42,
+      "price_text": "372.42",
       "bid": 90.0,
       "ask": null,
       "bid_text": "90",
@@ -7871,6 +8721,7 @@
     {
       "t": 67,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 15.0,
       "bid_text": null,
@@ -7880,6 +8731,7 @@
     {
       "t": 67,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 200.0,
       "bid_text": null,
@@ -7889,6 +8741,7 @@
     {
       "t": 67,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7898,6 +8751,7 @@
     {
       "t": 67,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7907,6 +8761,7 @@
     {
       "t": 67,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -7916,6 +8771,7 @@
     {
       "t": 67,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7925,6 +8781,7 @@
     {
       "t": 67,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -7934,6 +8791,7 @@
     {
       "t": 67,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -7943,6 +8801,7 @@
     {
       "t": 68,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7952,6 +8811,7 @@
     {
       "t": 68,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7961,6 +8821,7 @@
     {
       "t": 68,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -7970,6 +8831,7 @@
     {
       "t": 68,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -7979,6 +8841,7 @@
     {
       "t": 68,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -7988,6 +8851,7 @@
     {
       "t": 68,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 120.0,
       "ask": null,
       "bid_text": "120",
@@ -7997,6 +8861,7 @@
     {
       "t": 68,
       "price": 372.42,
+      "price_text": "372.42",
       "bid": 90.0,
       "ask": null,
       "bid_text": "90",
@@ -8006,6 +8871,7 @@
     {
       "t": 68,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 15.0,
       "bid_text": null,
@@ -8015,6 +8881,7 @@
     {
       "t": 68,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 160.0,
       "bid_text": null,
@@ -8024,6 +8891,7 @@
     {
       "t": 68,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8033,6 +8901,7 @@
     {
       "t": 68,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8042,6 +8911,7 @@
     {
       "t": 68,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -8051,6 +8921,7 @@
     {
       "t": 68,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8060,6 +8931,7 @@
     {
       "t": 68,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -8069,6 +8941,7 @@
     {
       "t": 68,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8078,6 +8951,7 @@
     {
       "t": 69,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -8087,6 +8961,7 @@
     {
       "t": 69,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -8096,6 +8971,7 @@
     {
       "t": 69,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -8105,6 +8981,7 @@
     {
       "t": 69,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -8114,6 +8991,7 @@
     {
       "t": 69,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -8123,6 +9001,7 @@
     {
       "t": 69,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 120.0,
       "ask": null,
       "bid_text": "120",
@@ -8132,6 +9011,7 @@
     {
       "t": 69,
       "price": 372.42,
+      "price_text": "372.42",
       "bid": 90.0,
       "ask": null,
       "bid_text": "90",
@@ -8141,6 +9021,7 @@
     {
       "t": 69,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 55.0,
       "bid_text": null,
@@ -8150,6 +9031,7 @@
     {
       "t": 69,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 160.0,
       "bid_text": null,
@@ -8159,6 +9041,7 @@
     {
       "t": 69,
       "price": 372.69,
+      "price_text": "372.69",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8168,6 +9051,7 @@
     {
       "t": 69,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8177,6 +9061,7 @@
     {
       "t": 69,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -8186,6 +9071,7 @@
     {
       "t": 69,
       "price": 373.39,
+      "price_text": "373.39",
       "bid": null,
       "ask": 480.0,
       "bid_text": null,
@@ -8195,6 +9081,7 @@
     {
       "t": 69,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8204,6 +9091,7 @@
     {
       "t": 69,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -8213,6 +9101,7 @@
     {
       "t": 69,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8222,6 +9111,7 @@
     {
       "t": 70,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -8231,6 +9121,7 @@
     {
       "t": 70,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -8240,6 +9131,7 @@
     {
       "t": 70,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -8249,6 +9141,7 @@
     {
       "t": 70,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -8258,6 +9151,7 @@
     {
       "t": 70,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -8267,6 +9161,7 @@
     {
       "t": 70,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 120.0,
       "ask": null,
       "bid_text": "120",
@@ -8276,6 +9171,7 @@
     {
       "t": 70,
       "price": 372.42,
+      "price_text": "372.42",
       "bid": 90.0,
       "ask": null,
       "bid_text": "90",
@@ -8285,6 +9181,7 @@
     {
       "t": 70,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 55.0,
       "bid_text": null,
@@ -8294,6 +9191,7 @@
     {
       "t": 70,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8303,6 +9201,7 @@
     {
       "t": 70,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -8312,6 +9211,7 @@
     {
       "t": 70,
       "price": 373.39,
+      "price_text": "373.39",
       "bid": null,
       "ask": 480.0,
       "bid_text": null,
@@ -8321,6 +9221,7 @@
     {
       "t": 70,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8330,6 +9231,7 @@
     {
       "t": 70,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -8339,6 +9241,7 @@
     {
       "t": 70,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8348,6 +9251,7 @@
     {
       "t": 71,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -8357,6 +9261,7 @@
     {
       "t": 71,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -8366,6 +9271,7 @@
     {
       "t": 71,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -8375,6 +9281,7 @@
     {
       "t": 71,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -8384,6 +9291,7 @@
     {
       "t": 71,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -8393,6 +9301,7 @@
     {
       "t": 71,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 120.0,
       "ask": null,
       "bid_text": "120",
@@ -8402,6 +9311,7 @@
     {
       "t": 71,
       "price": 372.42,
+      "price_text": "372.42",
       "bid": 90.0,
       "ask": null,
       "bid_text": "90",
@@ -8411,6 +9321,7 @@
     {
       "t": 71,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 15.0,
       "bid_text": null,
@@ -8420,6 +9331,7 @@
     {
       "t": 71,
       "price": 372.44,
+      "price_text": "372.44",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8429,6 +9341,7 @@
     {
       "t": 71,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8438,6 +9351,7 @@
     {
       "t": 71,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -8447,6 +9361,7 @@
     {
       "t": 71,
       "price": 373.39,
+      "price_text": "373.39",
       "bid": null,
       "ask": 480.0,
       "bid_text": null,
@@ -8456,6 +9371,7 @@
     {
       "t": 71,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8465,6 +9381,7 @@
     {
       "t": 71,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -8474,6 +9391,7 @@
     {
       "t": 71,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8483,6 +9401,7 @@
     {
       "t": 72,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -8492,6 +9411,7 @@
     {
       "t": 72,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -8501,6 +9421,7 @@
     {
       "t": 72,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -8510,6 +9431,7 @@
     {
       "t": 72,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -8519,6 +9441,7 @@
     {
       "t": 72,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -8528,6 +9451,7 @@
     {
       "t": 72,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 120.0,
       "ask": null,
       "bid_text": "120",
@@ -8537,6 +9461,7 @@
     {
       "t": 72,
       "price": 372.42,
+      "price_text": "372.42",
       "bid": 90.0,
       "ask": null,
       "bid_text": "90",
@@ -8546,6 +9471,7 @@
     {
       "t": 72,
       "price": 372.45,
+      "price_text": "372.45",
       "bid": null,
       "ask": 160.0,
       "bid_text": null,
@@ -8555,6 +9481,7 @@
     {
       "t": 72,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -8564,6 +9491,7 @@
     {
       "t": 72,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8573,6 +9501,7 @@
     {
       "t": 72,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -8582,6 +9511,7 @@
     {
       "t": 72,
       "price": 373.39,
+      "price_text": "373.39",
       "bid": null,
       "ask": 480.0,
       "bid_text": null,
@@ -8591,6 +9521,7 @@
     {
       "t": 72,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8600,6 +9531,7 @@
     {
       "t": 72,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -8609,6 +9541,7 @@
     {
       "t": 72,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8618,6 +9551,7 @@
     {
       "t": 73,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -8627,6 +9561,7 @@
     {
       "t": 73,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -8636,6 +9571,7 @@
     {
       "t": 73,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -8645,6 +9581,7 @@
     {
       "t": 73,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -8654,6 +9591,7 @@
     {
       "t": 73,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -8663,6 +9601,7 @@
     {
       "t": 73,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 120.0,
       "ask": null,
       "bid_text": "120",
@@ -8672,6 +9611,7 @@
     {
       "t": 73,
       "price": 372.42,
+      "price_text": "372.42",
       "bid": 90.0,
       "ask": null,
       "bid_text": "90",
@@ -8681,6 +9621,7 @@
     {
       "t": 73,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 80.0,
       "bid_text": null,
@@ -8690,6 +9631,7 @@
     {
       "t": 73,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -8699,6 +9641,7 @@
     {
       "t": 73,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8708,6 +9651,7 @@
     {
       "t": 73,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -8717,6 +9661,7 @@
     {
       "t": 73,
       "price": 373.39,
+      "price_text": "373.39",
       "bid": null,
       "ask": 480.0,
       "bid_text": null,
@@ -8726,6 +9671,7 @@
     {
       "t": 73,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8735,6 +9681,7 @@
     {
       "t": 73,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -8744,6 +9691,7 @@
     {
       "t": 73,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8753,6 +9701,7 @@
     {
       "t": 75,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -8762,6 +9711,7 @@
     {
       "t": 75,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -8771,6 +9721,7 @@
     {
       "t": 75,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -8780,6 +9731,7 @@
     {
       "t": 75,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -8789,6 +9741,7 @@
     {
       "t": 75,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -8798,6 +9751,7 @@
     {
       "t": 75,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 120.0,
       "ask": null,
       "bid_text": "120",
@@ -8807,6 +9761,7 @@
     {
       "t": 75,
       "price": 372.42,
+      "price_text": "372.42",
       "bid": 90.0,
       "ask": null,
       "bid_text": "90",
@@ -8816,6 +9771,7 @@
     {
       "t": 75,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 80.0,
       "bid_text": null,
@@ -8825,6 +9781,7 @@
     {
       "t": 75,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -8834,6 +9791,7 @@
     {
       "t": 75,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8843,6 +9801,7 @@
     {
       "t": 75,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -8852,6 +9811,7 @@
     {
       "t": 75,
       "price": 373.39,
+      "price_text": "373.39",
       "bid": null,
       "ask": 480.0,
       "bid_text": null,
@@ -8861,6 +9821,7 @@
     {
       "t": 75,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8870,6 +9831,7 @@
     {
       "t": 75,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -8879,6 +9841,7 @@
     {
       "t": 75,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8888,6 +9851,7 @@
     {
       "t": 76,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -8897,6 +9861,7 @@
     {
       "t": 76,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -8906,6 +9871,7 @@
     {
       "t": 76,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -8915,6 +9881,7 @@
     {
       "t": 76,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -8924,6 +9891,7 @@
     {
       "t": 76,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -8933,6 +9901,7 @@
     {
       "t": 76,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 120.0,
       "ask": null,
       "bid_text": "120",
@@ -8942,6 +9911,7 @@
     {
       "t": 76,
       "price": 372.42,
+      "price_text": "372.42",
       "bid": 90.0,
       "ask": null,
       "bid_text": "90",
@@ -8951,6 +9921,7 @@
     {
       "t": 76,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 80.0,
       "bid_text": null,
@@ -8960,6 +9931,7 @@
     {
       "t": 76,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -8969,6 +9941,7 @@
     {
       "t": 76,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -8978,6 +9951,7 @@
     {
       "t": 76,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -8987,6 +9961,7 @@
     {
       "t": 76,
       "price": 373.39,
+      "price_text": "373.39",
       "bid": null,
       "ask": 480.0,
       "bid_text": null,
@@ -8996,6 +9971,7 @@
     {
       "t": 76,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -9005,6 +9981,7 @@
     {
       "t": 76,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -9014,6 +9991,7 @@
     {
       "t": 76,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -9023,6 +10001,7 @@
     {
       "t": 77,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9032,6 +10011,7 @@
     {
       "t": 77,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9041,6 +10021,7 @@
     {
       "t": 77,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -9050,6 +10031,7 @@
     {
       "t": 77,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -9059,6 +10041,7 @@
     {
       "t": 77,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9068,6 +10051,7 @@
     {
       "t": 77,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 120.0,
       "ask": null,
       "bid_text": "120",
@@ -9077,6 +10061,7 @@
     {
       "t": 77,
       "price": 372.42,
+      "price_text": "372.42",
       "bid": 90.0,
       "ask": null,
       "bid_text": "90",
@@ -9086,6 +10071,7 @@
     {
       "t": 77,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 80.0,
       "bid_text": null,
@@ -9095,6 +10081,7 @@
     {
       "t": 77,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -9104,6 +10091,7 @@
     {
       "t": 77,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -9113,6 +10101,7 @@
     {
       "t": 77,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -9122,6 +10111,7 @@
     {
       "t": 77,
       "price": 373.39,
+      "price_text": "373.39",
       "bid": null,
       "ask": 480.0,
       "bid_text": null,
@@ -9131,6 +10121,7 @@
     {
       "t": 77,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -9140,6 +10131,7 @@
     {
       "t": 77,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -9149,6 +10141,7 @@
     {
       "t": 77,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -9158,6 +10151,7 @@
     {
       "t": 78,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9167,6 +10161,7 @@
     {
       "t": 78,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9176,6 +10171,7 @@
     {
       "t": 78,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -9185,6 +10181,7 @@
     {
       "t": 78,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -9194,6 +10191,7 @@
     {
       "t": 78,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9203,6 +10201,7 @@
     {
       "t": 78,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 120.0,
       "ask": null,
       "bid_text": "120",
@@ -9212,6 +10211,7 @@
     {
       "t": 78,
       "price": 372.42,
+      "price_text": "372.42",
       "bid": 98.0,
       "ask": null,
       "bid_text": "98",
@@ -9221,6 +10221,7 @@
     {
       "t": 78,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 80.0,
       "bid_text": null,
@@ -9230,6 +10231,7 @@
     {
       "t": 78,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -9239,6 +10241,7 @@
     {
       "t": 78,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -9248,6 +10251,7 @@
     {
       "t": 78,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -9257,6 +10261,7 @@
     {
       "t": 78,
       "price": 373.39,
+      "price_text": "373.39",
       "bid": null,
       "ask": 480.0,
       "bid_text": null,
@@ -9266,6 +10271,7 @@
     {
       "t": 78,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -9275,6 +10281,7 @@
     {
       "t": 78,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -9284,6 +10291,7 @@
     {
       "t": 78,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -9293,6 +10301,7 @@
     {
       "t": 79,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9302,6 +10311,7 @@
     {
       "t": 79,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9311,6 +10321,7 @@
     {
       "t": 79,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -9320,6 +10331,7 @@
     {
       "t": 79,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -9329,6 +10341,7 @@
     {
       "t": 79,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9338,6 +10351,7 @@
     {
       "t": 79,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 120.0,
       "ask": null,
       "bid_text": "120",
@@ -9347,6 +10361,7 @@
     {
       "t": 79,
       "price": 372.42,
+      "price_text": "372.42",
       "bid": 98.0,
       "ask": null,
       "bid_text": "98",
@@ -9356,6 +10371,7 @@
     {
       "t": 79,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": null,
       "ask": 80.0,
       "bid_text": null,
@@ -9365,6 +10381,7 @@
     {
       "t": 79,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 6.0,
       "bid_text": null,
@@ -9374,6 +10391,7 @@
     {
       "t": 79,
       "price": 372.6,
+      "price_text": "372.60",
       "bid": null,
       "ask": 800.0,
       "bid_text": null,
@@ -9383,6 +10401,7 @@
     {
       "t": 79,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -9392,6 +10411,7 @@
     {
       "t": 79,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -9401,6 +10421,7 @@
     {
       "t": 79,
       "price": 373.39,
+      "price_text": "373.39",
       "bid": null,
       "ask": 480.0,
       "bid_text": null,
@@ -9410,6 +10431,7 @@
     {
       "t": 79,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -9419,6 +10441,7 @@
     {
       "t": 79,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -9428,6 +10451,7 @@
     {
       "t": 79,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -9437,6 +10461,7 @@
     {
       "t": 80,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9446,6 +10471,7 @@
     {
       "t": 80,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9455,6 +10481,7 @@
     {
       "t": 80,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -9464,6 +10491,7 @@
     {
       "t": 80,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -9473,6 +10501,7 @@
     {
       "t": 80,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9482,6 +10511,7 @@
     {
       "t": 80,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 120.0,
       "ask": null,
       "bid_text": "120",
@@ -9491,6 +10521,7 @@
     {
       "t": 80,
       "price": 372.42,
+      "price_text": "372.42",
       "bid": 90.0,
       "ask": null,
       "bid_text": "90",
@@ -9500,6 +10531,7 @@
     {
       "t": 80,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 4.0,
       "bid_text": null,
@@ -9509,6 +10541,7 @@
     {
       "t": 80,
       "price": 372.6,
+      "price_text": "372.60",
       "bid": null,
       "ask": 800.0,
       "bid_text": null,
@@ -9518,6 +10551,7 @@
     {
       "t": 80,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -9527,6 +10561,7 @@
     {
       "t": 80,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -9536,6 +10571,7 @@
     {
       "t": 80,
       "price": 373.39,
+      "price_text": "373.39",
       "bid": null,
       "ask": 480.0,
       "bid_text": null,
@@ -9545,6 +10581,7 @@
     {
       "t": 80,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -9554,6 +10591,7 @@
     {
       "t": 80,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -9563,6 +10601,7 @@
     {
       "t": 80,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -9572,6 +10611,7 @@
     {
       "t": 82,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9581,6 +10621,7 @@
     {
       "t": 82,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9590,6 +10631,7 @@
     {
       "t": 82,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -9599,6 +10641,7 @@
     {
       "t": 82,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -9608,6 +10651,7 @@
     {
       "t": 82,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9617,6 +10661,7 @@
     {
       "t": 82,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9626,6 +10671,7 @@
     {
       "t": 82,
       "price": 372.42,
+      "price_text": "372.42",
       "bid": 50.0,
       "ask": null,
       "bid_text": "50",
@@ -9635,6 +10681,7 @@
     {
       "t": 82,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -9644,6 +10691,7 @@
     {
       "t": 82,
       "price": 372.48,
+      "price_text": "372.48",
       "bid": null,
       "ask": 4.0,
       "bid_text": null,
@@ -9653,6 +10701,7 @@
     {
       "t": 82,
       "price": 372.6,
+      "price_text": "372.60",
       "bid": null,
       "ask": 800.0,
       "bid_text": null,
@@ -9662,6 +10711,7 @@
     {
       "t": 82,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -9671,6 +10721,7 @@
     {
       "t": 82,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -9680,6 +10731,7 @@
     {
       "t": 82,
       "price": 373.39,
+      "price_text": "373.39",
       "bid": null,
       "ask": 480.0,
       "bid_text": null,
@@ -9689,6 +10741,7 @@
     {
       "t": 82,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -9698,6 +10751,7 @@
     {
       "t": 82,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -9707,6 +10761,7 @@
     {
       "t": 82,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -9716,6 +10771,7 @@
     {
       "t": 83,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9725,6 +10781,7 @@
     {
       "t": 83,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9734,6 +10791,7 @@
     {
       "t": 83,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -9743,6 +10801,7 @@
     {
       "t": 83,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -9752,6 +10811,7 @@
     {
       "t": 83,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9761,6 +10821,7 @@
     {
       "t": 83,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9770,6 +10831,7 @@
     {
       "t": 83,
       "price": 372.42,
+      "price_text": "372.42",
       "bid": 50.0,
       "ask": null,
       "bid_text": "50",
@@ -9779,6 +10841,7 @@
     {
       "t": 83,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -9788,6 +10851,7 @@
     {
       "t": 83,
       "price": 372.51,
+      "price_text": "372.51",
       "bid": null,
       "ask": 5.0,
       "bid_text": null,
@@ -9797,6 +10861,7 @@
     {
       "t": 83,
       "price": 372.6,
+      "price_text": "372.60",
       "bid": null,
       "ask": 800.0,
       "bid_text": null,
@@ -9806,6 +10871,7 @@
     {
       "t": 83,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -9815,6 +10881,7 @@
     {
       "t": 83,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -9824,6 +10891,7 @@
     {
       "t": 83,
       "price": 373.39,
+      "price_text": "373.39",
       "bid": null,
       "ask": 480.0,
       "bid_text": null,
@@ -9833,6 +10901,7 @@
     {
       "t": 83,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -9842,6 +10911,7 @@
     {
       "t": 83,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -9851,6 +10921,7 @@
     {
       "t": 83,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -9860,6 +10931,7 @@
     {
       "t": 84,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9869,6 +10941,7 @@
     {
       "t": 84,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9878,6 +10951,7 @@
     {
       "t": 84,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -9887,6 +10961,7 @@
     {
       "t": 84,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -9896,6 +10971,7 @@
     {
       "t": 84,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9905,6 +10981,7 @@
     {
       "t": 84,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -9914,6 +10991,7 @@
     {
       "t": 84,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -9923,6 +11001,7 @@
     {
       "t": 84,
       "price": 372.44,
+      "price_text": "372.44",
       "bid": 13.0,
       "ask": null,
       "bid_text": "13",
@@ -9932,6 +11011,7 @@
     {
       "t": 84,
       "price": 372.59,
+      "price_text": "372.59",
       "bid": null,
       "ask": 300.0,
       "bid_text": null,
@@ -9941,6 +11021,7 @@
     {
       "t": 84,
       "price": 372.64,
+      "price_text": "372.64",
       "bid": null,
       "ask": 1000.0,
       "bid_text": null,
@@ -9950,6 +11031,7 @@
     {
       "t": 84,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -9959,6 +11041,7 @@
     {
       "t": 84,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -9968,6 +11051,7 @@
     {
       "t": 84,
       "price": 373.39,
+      "price_text": "373.39",
       "bid": null,
       "ask": 480.0,
       "bid_text": null,
@@ -9977,6 +11061,7 @@
     {
       "t": 84,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -9986,6 +11071,7 @@
     {
       "t": 84,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -9995,6 +11081,7 @@
     {
       "t": 84,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -10004,6 +11091,7 @@
     {
       "t": 85,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -10013,6 +11101,7 @@
     {
       "t": 85,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -10022,6 +11111,7 @@
     {
       "t": 85,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -10031,6 +11121,7 @@
     {
       "t": 85,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -10040,6 +11131,7 @@
     {
       "t": 85,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -10049,6 +11141,7 @@
     {
       "t": 85,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -10058,6 +11151,7 @@
     {
       "t": 85,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -10067,6 +11161,7 @@
     {
       "t": 85,
       "price": 372.44,
+      "price_text": "372.44",
       "bid": 13.0,
       "ask": null,
       "bid_text": "13",
@@ -10076,6 +11171,7 @@
     {
       "t": 85,
       "price": 372.59,
+      "price_text": "372.59",
       "bid": null,
       "ask": 300.0,
       "bid_text": null,
@@ -10085,6 +11181,7 @@
     {
       "t": 85,
       "price": 372.64,
+      "price_text": "372.64",
       "bid": null,
       "ask": 1000.0,
       "bid_text": null,
@@ -10094,6 +11191,7 @@
     {
       "t": 85,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -10103,6 +11201,7 @@
     {
       "t": 85,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -10112,6 +11211,7 @@
     {
       "t": 85,
       "price": 373.39,
+      "price_text": "373.39",
       "bid": null,
       "ask": 480.0,
       "bid_text": null,
@@ -10121,6 +11221,7 @@
     {
       "t": 85,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -10130,6 +11231,7 @@
     {
       "t": 85,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -10139,6 +11241,7 @@
     {
       "t": 85,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -10148,6 +11251,7 @@
     {
       "t": 87,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -10157,6 +11261,7 @@
     {
       "t": 87,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -10166,6 +11271,7 @@
     {
       "t": 87,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -10175,6 +11281,7 @@
     {
       "t": 87,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -10184,6 +11291,7 @@
     {
       "t": 87,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -10193,6 +11301,7 @@
     {
       "t": 87,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -10202,6 +11311,7 @@
     {
       "t": 87,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -10211,6 +11321,7 @@
     {
       "t": 87,
       "price": 372.44,
+      "price_text": "372.44",
       "bid": 13.0,
       "ask": null,
       "bid_text": "13",
@@ -10220,6 +11331,7 @@
     {
       "t": 87,
       "price": 372.52,
+      "price_text": "372.52",
       "bid": null,
       "ask": 5.0,
       "bid_text": null,
@@ -10229,6 +11341,7 @@
     {
       "t": 87,
       "price": 372.59,
+      "price_text": "372.59",
       "bid": null,
       "ask": 300.0,
       "bid_text": null,
@@ -10238,6 +11351,7 @@
     {
       "t": 87,
       "price": 372.64,
+      "price_text": "372.64",
       "bid": null,
       "ask": 1000.0,
       "bid_text": null,
@@ -10247,6 +11361,7 @@
     {
       "t": 87,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -10256,6 +11371,7 @@
     {
       "t": 87,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -10265,6 +11381,7 @@
     {
       "t": 87,
       "price": 373.39,
+      "price_text": "373.39",
       "bid": null,
       "ask": 480.0,
       "bid_text": null,
@@ -10274,6 +11391,7 @@
     {
       "t": 87,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -10283,6 +11401,7 @@
     {
       "t": 87,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -10292,6 +11411,7 @@
     {
       "t": 87,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -10301,6 +11421,7 @@
     {
       "t": 88,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -10310,6 +11431,7 @@
     {
       "t": 88,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -10319,6 +11441,7 @@
     {
       "t": 88,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -10328,6 +11451,7 @@
     {
       "t": 88,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -10337,6 +11461,7 @@
     {
       "t": 88,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -10346,6 +11471,7 @@
     {
       "t": 88,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -10355,6 +11481,7 @@
     {
       "t": 88,
       "price": 372.42,
+      "price_text": "372.42",
       "bid": 50.0,
       "ask": null,
       "bid_text": "50",
@@ -10364,6 +11491,7 @@
     {
       "t": 88,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -10373,6 +11501,7 @@
     {
       "t": 88,
       "price": 372.44,
+      "price_text": "372.44",
       "bid": 13.0,
       "ask": null,
       "bid_text": "13",
@@ -10382,6 +11511,7 @@
     {
       "t": 88,
       "price": 372.52,
+      "price_text": "372.52",
       "bid": null,
       "ask": 5.0,
       "bid_text": null,
@@ -10391,6 +11521,7 @@
     {
       "t": 88,
       "price": 372.64,
+      "price_text": "372.64",
       "bid": null,
       "ask": 1000.0,
       "bid_text": null,
@@ -10400,6 +11531,7 @@
     {
       "t": 88,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -10409,6 +11541,7 @@
     {
       "t": 88,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -10418,6 +11551,7 @@
     {
       "t": 88,
       "price": 373.39,
+      "price_text": "373.39",
       "bid": null,
       "ask": 480.0,
       "bid_text": null,
@@ -10427,6 +11561,7 @@
     {
       "t": 88,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -10436,6 +11571,7 @@
     {
       "t": 88,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -10445,6 +11581,7 @@
     {
       "t": 88,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -10454,6 +11591,7 @@
     {
       "t": 89,
       "price": 350.0,
+      "price_text": "350.00",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -10463,6 +11601,7 @@
     {
       "t": 89,
       "price": 370.15,
+      "price_text": "370.15",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -10472,6 +11611,7 @@
     {
       "t": 89,
       "price": 371.01,
+      "price_text": "371.01",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -10481,6 +11621,7 @@
     {
       "t": 89,
       "price": 371.52,
+      "price_text": "371.52",
       "bid": 200.0,
       "ask": null,
       "bid_text": "200",
@@ -10490,6 +11631,7 @@
     {
       "t": 89,
       "price": 372.3,
+      "price_text": "372.30",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -10499,6 +11641,7 @@
     {
       "t": 89,
       "price": 372.4,
+      "price_text": "372.40",
       "bid": 40.0,
       "ask": null,
       "bid_text": "40",
@@ -10508,6 +11651,7 @@
     {
       "t": 89,
       "price": 372.43,
+      "price_text": "372.43",
       "bid": 80.0,
       "ask": null,
       "bid_text": "80",
@@ -10517,6 +11661,7 @@
     {
       "t": 89,
       "price": 372.64,
+      "price_text": "372.64",
       "bid": null,
       "ask": 1000.0,
       "bid_text": null,
@@ -10526,6 +11671,7 @@
     {
       "t": 89,
       "price": 372.8,
+      "price_text": "372.80",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -10535,6 +11681,7 @@
     {
       "t": 89,
       "price": 373.16,
+      "price_text": "373.16",
       "bid": null,
       "ask": 280.0,
       "bid_text": null,
@@ -10544,6 +11691,7 @@
     {
       "t": 89,
       "price": 373.39,
+      "price_text": "373.39",
       "bid": null,
       "ask": 480.0,
       "bid_text": null,
@@ -10553,6 +11701,7 @@
     {
       "t": 89,
       "price": 373.5,
+      "price_text": "373.50",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,
@@ -10562,6 +11711,7 @@
     {
       "t": 89,
       "price": 374.3,
+      "price_text": "374.30",
       "bid": null,
       "ask": 120.0,
       "bid_text": null,
@@ -10571,6 +11721,7 @@
     {
       "t": 89,
       "price": 379.86,
+      "price_text": "379.86",
       "bid": null,
       "ask": 40.0,
       "bid_text": null,

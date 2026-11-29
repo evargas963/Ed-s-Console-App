@@ -1815,6 +1815,24 @@ test.describe("Trade Desk renders served values", () => {
     expect(errs).toEqual([]);
   });
 
+  test("Right Now: a venue's served name is drawn as sent, its & and < escaped once", async ({
+    page,
+  }) => {
+    // INDUCED on SPY's real book panel: the NASDAQ book's served name holds the characters HTML
+    // escapes; escaped twice, the card would show &amp; and &lt; in their place
+    const errs = watchErrors(page);
+    await intercept(page);
+    const book = JSON.parse(JSON.stringify(MICRO));
+    book.readout.venues.NASDAQ_BOOK.name = "Nasdaq & <Co>";
+    deskPanels().book = book;
+    await openView(page, "trade-desk", "right-now");
+    const r5 = book.readout.venues.NASDAQ_BOOK.views["5"];
+    await expect(page.locator("#tdBody")).toContainText(
+      r5.pct_text + r5.tilt_text + " (Nasdaq & <Co>, top 5)",
+    );
+    expect(errs).toEqual([]);
+  });
+
   test("Right Now draws each of its panels again when the program sends it, and asks for each once", async ({
     page,
   }) => {

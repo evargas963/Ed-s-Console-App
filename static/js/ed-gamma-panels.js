@@ -115,9 +115,9 @@
       "kl0CallCharm",
       "kl0PutCharm",
     ];
-    // nothing to draw: none sent yet ('-'), the program could not produce it, or no levels yet
-    var why =
-      d === undefined ? "-" : d.failed != null ? d.failed : d.error ? "terrain not ready" : null;
+    // nothing to draw: none sent yet ('-'), the program could not produce it, or no levels yet,
+    // each in the program's own words (no levels yet: why, with the last chain error it knows)
+    var why = d === undefined ? "-" : d.failed != null ? d.failed : d.error ? d.error : null;
     paintPcr(why == null ? d : null);
     if (why != null) {
       // nothing current: no tooltip or colour of the last answer stays
