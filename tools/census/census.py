@@ -738,7 +738,7 @@ for cat, tool in (
     ("page functions nothing calls", "regex"),
     ("CSS custom properties nothing uses", "regex"),
     ("CSS classes no page or script uses", "regex"),
-    ("Python packages required that nothing imports, needs or runs", "requirements + pip show"),
+    ("Python packages required that nothing imports, needs or runs", "requirements + metadata"),
     ("JS packages required but never used (check each)", "package.json"),
     ("page files index.html never loads", "regex"),
     ("keys built that nothing reads: no page, no other code", "ast+regex"),
@@ -882,6 +882,8 @@ IMPORT_NAME = {
     "pytest-xdist": "xdist",
     "pytest-timeout": "pytest_timeout",
     "pytest-asyncio": "pytest_asyncio",
+    # the zone data the standard library's zoneinfo reads where the system has none (Windows)
+    "tzdata": "zoneinfo",
 }
 CLI = {
     "import-linter": "lint-imports",
@@ -905,25 +907,33 @@ required = [
     for ln in TEXT[req].splitlines()
     if ln.split("#")[0].strip() and not ln.startswith("-")
 ]
-extras = collections.defaultdict(set)
-for _, pin in required:
-    extras[canonicalize_name(pin.name)] |= pin.extras
-#: every package an installed one requires, under the markers that hold here, with the extras the
-#: pins name (PEP 508: a dependency of an extra carries `extra == "<name>"`, as uvicorn[standard]'s
-#: httptools does), which pip show's Required-by leaves out
-needed = {
-    canonicalize_name(dep.name)
-    for d in metadata.distributions()
-    if d.requires is not None
-    for dep in map(Requirement, d.requires)
-    if dep.marker is None
-    or any(
-        dep.marker.evaluate({"extra": e})
-        for e in extras[canonicalize_name(d.metadata["Name"])] | {""}
-    )
-}
+#: each installed package's declared requirements (one that declares none has none)
+declared = collections.defaultdict(list)
+for d in [d for d in metadata.distributions() if d.requires is not None]:
+    declared[canonicalize_name(d.metadata["Name"])] += map(Requirement, d.requires)
 # a pin whose marker leaves this system out is not installed here, and is judged where it is
-for req, pin in [(r, p) for r, p in required if p.marker is None or p.marker.evaluate()]:
+here = [(r, p) for r, p in required if p.marker is None or p.marker.evaluate()]
+#: what the pins need: walked from each pin down every declared requirement whose marker holds
+#: here, with the extras asked of each package (PEP 508: a dependency of an extra carries
+#: `extra == "<name>"`, as uvicorn[standard]'s httptools and markdown-it-py[linkify]'s
+#: linkify-it-py do), which pip show's Required-by leaves out
+needed = set()
+walked = set()
+asked = [(canonicalize_name(p.name), frozenset(p.extras)) for _, p in here]
+while asked:
+    step = asked.pop()
+    if step in walked:
+        continue
+    walked.add(step)
+    name, wanted = step
+    deps = [
+        (canonicalize_name(dep.name), frozenset(dep.extras))
+        for dep in declared[name]
+        if dep.marker is None or any(dep.marker.evaluate({"extra": e}) for e in wanted | {""})
+    ]
+    needed |= {n for n, _ in deps}
+    asked += deps
+for req, pin in here:
     pkg = pin.name
     mod = IMPORT_NAME[pkg.lower()] if pkg.lower() in IMPORT_NAME else pkg.lower().replace("-", "_")
     cli = CLI[pkg.lower()] if pkg.lower() in CLI else pkg
@@ -934,7 +944,7 @@ for req, pin in [(r, p) for r, p in required if p.marker is None or p.marker.eva
             S,
             "Python packages required that nothing imports, needs or runs",
             "1",
-            "requirements + importlib.metadata",
+            "requirements + metadata",
             f"{req}: {pkg}",
         )
 #: what a JavaScript package is used by: every text file but the manifests and their locks, which
@@ -2080,9 +2090,10 @@ for f in [f for f in FILES if re.fullmatch(r"(.*/)?requirements[\w-]*\.txt", f)]
 # take another version (pip-audit: "fully hash your pinned dependencies"; pip-tools' pip-compile)
 TRANSITIVE = "dependencies installed but pinned in no requirements file (taken as a library needs)"
 add(S, TRANSITIVE, "Standard of care 11", "pip freeze")
-named = {re.split(r"[=<>!~\[ ]", p)[0].lower().replace("_", "-") for p in pinned}
+# a name as PEP 503 reads it: `boolean.py` and its pin `boolean-py` are one package
+named = {canonicalize_name(Requirement(p).name) for p in pinned}
 for ln in run([PY, "-m", "pip", "freeze"], stdout_only=True).splitlines():
-    if "==" in ln and ln.split("==")[0].lower().replace("_", "-") not in named:
+    if "==" in ln and canonicalize_name(ln.split("==")[0]) not in named:
         add(S, TRANSITIVE, "Standard of care 11", "pip freeze", ln)
 # the program's own packages, which CI never installs: each one at a version no requirements file
 # pins runs untested, and the pip-audit below never reads it (pip, the installer, is pinned
