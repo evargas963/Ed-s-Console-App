@@ -328,17 +328,22 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   the console's bar writer (`server._bar_writer`) → `state/bar_store.py`. A start first reads the
   bars the Recorder kept (`server._load_stored_bars`: the archive's within `STORED_BARS_SEC` of its
   newest, then the live table's) through the stream's one reader (`stream_spine.chart_fields`) onto
-  the bar writer's queue, so the hold rates count sessions older than Schwab's 1-minute history. The
-  chain sweep asks `/pricehistory` for the 10 series of `chain_sweep.PRICE_HISTORY`, each when due
-  (`ChainSweep.series_due`), before the chains, ticker by ticker, a ticker a page shows before each
-  other one (`ChainSweep.candles`, which reads the pages' tickers before each ticker's history, so
-  one selected while the round is asked has its own next) → the bus
-  (`pricehistory.<ticker>.<series>`) → the Recorder (`stream_pricehistory_raw`) and the bar writer.
-  Asked from a start date, Schwab answers 1-minute bars back about 48 days and the 5-, 10-, 15- and
-  30-minute bars back about 260 days, whatever start is asked (SPY, measured 2026-11-28: from 10-12
-  and from 03-13). A bar is checked once (`server._schwab_bar`); no bar built from quotes enters the
-  bar store. → the `bars`, `liquidity` and `desk` panels (`server.BARS_PANELS`). Enforced by:
-  `tests/test_data_path_pricehistory_v1.py`,
+  the bar writer's queue, so the hold rates count sessions older than Schwab's 1-minute history, and
+  then the newest `/pricehistory` answer of each ticker's series the Recorder kept
+  (`server._load_stored_price_history`), so the daily candles the prior day's levels read are held
+  from the start. The bar writer writes that read-back first and then says so
+  (`server.SERVICES.read_back`), and the levels loop builds no levels before it, as a bank recovers
+  its books from its journal before it opens (`tests/test_data_path_startup_v1.py`,
+  `tests/test_data_path_stored_sessions_v1.py`). The chain sweep asks `/pricehistory` for the 10
+  series of `chain_sweep.PRICE_HISTORY`, each when due (`ChainSweep.series_due`), before the chains,
+  ticker by ticker, a ticker a page shows before each other one (`ChainSweep.candles`, which reads
+  the pages' tickers before each ticker's history, so one selected while the round is asked has its
+  own next) → the bus (`pricehistory.<ticker>.<series>`) → the Recorder (`stream_pricehistory_raw`)
+  and the bar writer. Asked from a start date, Schwab answers 1-minute bars back about 48 days and
+  the 5-, 10-, 15- and 30-minute bars back about 260 days, whatever start is asked (SPY, measured
+  2026-11-28: from 10-12 and from 03-13). A bar is checked once (`server._schwab_bar`); no bar built
+  from quotes enters the bar store. → the `bars`, `liquidity` and `desk` panels
+  (`server.BARS_PANELS`). Enforced by: `tests/test_data_path_pricehistory_v1.py`,
   `tests/test_data_path_rules_v1.py::test_d5_a_start_asks_every_tickers_price_history_before_any_chain`,
   `tests/test_data_path_rules_v1.py::test_d5_a_ticker_selected_while_the_price_history_is_asked_has_its_own_next`.
 - **The forming bar.** Each price row (the equity quote, above) → `calc.forming_bar.next_built`,
