@@ -21,6 +21,8 @@ the console's batch, and a capture_main of the test's own that ends on the codes
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import logging
 import os
 import shutil
 import site
@@ -30,6 +32,7 @@ import sys
 import threading
 import time
 import venv
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import psutil
@@ -37,7 +40,14 @@ import pytest
 
 import launch
 import time_et
-from app.market_data.schwab.streaming.program_lock import ask_to_stop, program_ports
+from app.market_data.schwab.streaming.program_lock import (
+    Ports,
+    acquire_owner_lock,
+    ask_to_stop,
+    program_ports,
+    record_ports,
+    release_owner_lock,
+)
 from tests.shared_helpers import git, until
 
 pytestmark = pytest.mark.rail
@@ -118,6 +128,46 @@ def test_each_start_brings_the_checkout_to_origin_main_or_says_why_it_cannot(tmp
     ), "the start ended on git"
 
 
+def test_the_commit_check_moves_nothing_off_main_split_from_origin_or_outside_git(tmp_path):
+    """A checkout the start may not move is left where it is, with why.
+
+    One on another branch; one whose main holds a commit origin's has not, origin having moved
+    on (a history split from origin/main, which no fast-forward joins); and a folder git holds
+    no checkout in, which names no commit (never an empty one).
+    """
+    git(tmp_path, "init", "-q", "--bare", "-b", "main", "origin.git")
+    git(tmp_path, "clone", "-q", "origin.git", "work")
+    _merge(tmp_path / "work", "first")
+    git(tmp_path, "clone", "-q", "origin.git", "prod")
+    prod = tmp_path / "prod"
+
+    git(prod, "switch", "-q", "-c", "elsewhere")
+    elsewhere = git(prod, "rev-parse", "HEAD")
+    assert launch.bring_to_origin_main(prod) == (
+        launch.COMMIT_REFUSED,
+        elsewhere,
+        "the checkout is not on main",
+    )
+
+    git(prod, "switch", "-q", "main")
+    (prod / "own").write_text("own", encoding="utf-8")
+    git(prod, "add", "own")
+    git(prod, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "own")
+    own = git(prod, "rev-parse", "HEAD")
+    _merge(tmp_path / "work", "later")
+    check, at, why = launch.bring_to_origin_main(prod)
+    assert (check, at) == (launch.COMMIT_REFUSED, own), why
+    assert why.startswith("main cannot fast-forward to origin/main: "), why
+    assert git(prod, "rev-parse", "HEAD") == own, "a split checkout was moved"
+
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    check, at, why = launch.bring_to_origin_main(outside)
+    assert (check, at) == (launch.COMMIT_UNKNOWN, None) and why.startswith(
+        "origin could not be fetched"
+    ), why
+
+
 @windows_only
 def test_the_launcher_starts_the_one_program_opens_its_pages_and_the_stop_ends_it(tmp_path):
     """The real start_capture_daemon.cmd and launch.py in a folder of their own.
@@ -127,9 +177,10 @@ def test_the_launcher_starts_the_one_program_opens_its_pages_and_the_stop_ends_i
     window, reads the ports it wrote in its lock, waits for its pages to answer /api/health and
     opens the default browser at them; run again while it runs, it does not run the commit check
     and opens the browser at the same pages. `python launch.py stop` ends the program, and its
-    pages end with it: one program. Induced test condition: the default browser is a Python of
-    this test's own (the BROWSER setting Python's webbrowser reads) that writes down the address
-    it is given.
+    pages end with it: one program. The folder then made a checkout one commit behind origin's
+    main, a start fast-forwards it and hands over to the new code, which starts the program.
+    Induced test condition: the default browser is a Python of this test's own (the BROWSER
+    setting Python's webbrowser reads) that writes down the address it is given.
     """
     home = tmp_path / "checkout"
     home.mkdir()
@@ -185,6 +236,7 @@ def test_the_launcher_starts_the_one_program_opens_its_pages_and_the_stop_ends_i
         lines = started.stdout.splitlines()
         assert started.returncode == 0, (started.stdout, started.stderr)
         assert lines[0].startswith("Commit check: unknown: origin could not be fetched"), lines
+        assert not [ln for ln in lines if ln.startswith("Commit:")], "a commit git did not name"
         assert 'Ed Console: started in its own window ("Ed Capture Daemon").' in lines, lines
         assert lines[-1].startswith("Ed Console: healthy "), lines
         console_port = launch.wait_for_pages(5.0, stream_db).console
@@ -207,6 +259,29 @@ def test_the_launcher_starts_the_one_program_opens_its_pages_and_the_stop_ends_i
         assert refused, "the pages outlived the program"
         assert program_ports(stream_db) is None, "the lock outlived the program"
         assert launch.running(launch.DAEMON_START, home) == []
+
+        # the folder made a checkout one commit behind origin's main: a start fast-forwards it
+        # and hands over to the new code, whose own check finds it current and starts the
+        # program (each process's lines in the order it flushed them)
+        git(tmp_path, "init", "-q", "--bare", "-b", "main", "origin.git")
+        git(home, "init", "-q", "-b", "main")
+        git(home, "add", "launch.py", "start_capture_daemon.cmd")
+        git(home, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "first")
+        git(home, "remote", "add", "origin", str(tmp_path / "origin.git"))
+        git(home, "push", "-q", "origin", "main")
+        first = git(home, "rev-parse", "HEAD")
+        git(tmp_path, "clone", "-q", "origin.git", "work")
+        later = _merge(tmp_path / "work", "later")
+        moved = launcher()
+        handed = moved.stdout.splitlines()
+        assert moved.returncode == 0, (moved.stdout, moved.stderr)
+        assert f"Commit check: moved: fast-forwarded from {first}" in handed, handed
+        assert "Commit check: current: at origin/main" in handed, handed
+        assert handed.count(f"Commit: {later}") == 2, handed
+        assert 'Ed Console: started in its own window ("Ed Capture Daemon").' in handed, handed
+        assert launch.running(launch.DAEMON_START, home), "the program the new code started"
+        stopped = launcher("stop")
+        assert (stopped.returncode, stopped.stdout) == (0, "Ed Console: stopped\n"), stopped.stderr
     finally:
         for p in _running_in(home):
             p.kill()
@@ -443,3 +518,115 @@ def test_a_stop_between_two_runs_ends_the_windows_wait_and_nothing_runs_again(tm
     finally:
         asking.join(60)
     assert runs.read_text().splitlines() == ["run"], "the window ran it again after the stop"
+
+
+#: the program's window (launch.window) with Ctrl+C pressed while its program runs. INDUCED: the
+#: window takes Ctrl+C's signal once its program has noted its run, as a console's Ctrl+C reaches
+#: it: on POSIX the signal to its main thread, which the terminal's reaches and which ends its
+#: wait for the program at once (EINTR); Windows has no pthread_kill, and its wait takes the
+#: signal once it returns. The program, which in a console gets Ctrl+C too, is the test's own: it
+#: notes its run, ends 1 once its input closes, and notes its end.
+_WINDOW_CTRL_C = """
+import asyncio, signal, sys, threading
+from pathlib import Path
+import launch
+from tests.shared_helpers import until
+runs, pressed, db = (Path(a) for a in sys.argv[1:4])
+program = [
+    "-c",
+    "import sys; from pathlib import Path; ran = Path(sys.argv[1]); ran.write_text('run');"
+    " sys.stdin.read(); ran.with_name('ended').write_text('ended'); sys.exit(1)",
+    str(runs),
+]
+main = threading.main_thread().ident
+def press():
+    asyncio.run(until(runs.exists, 60))
+    if sys.platform == "win32":
+        signal.raise_signal(signal.SIGINT)
+    else:
+        signal.pthread_kill(main, signal.SIGINT)
+    pressed.write_text("pressed")
+threading.Thread(target=press, daemon=True).start()
+sys.exit(launch.window(program, db))
+"""
+
+
+def test_ctrl_c_in_the_window_waits_for_the_program_to_end_and_runs_it_no_more(tmp_path):
+    """Ctrl+C in the program's window while it runs: the window waits for it, never ends it.
+
+    The program ends by itself (on Ctrl+C it stops cleanly, capture.INTERRUPTS); the window says
+    it is waiting, takes the program's exit code, and does not run it again though it ended on
+    an error.
+    """
+    runs, pressed = tmp_path / "runs", tmp_path / "pressed"
+    with subprocess.Popen(
+        [sys.executable, "-c", _WINDOW_CTRL_C, str(runs), str(pressed), str(tmp_path / "s.db")],
+        cwd=launch.ROOT,
+        stdin=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    ) as window:
+        assert asyncio.run(until(pressed.exists, 60)), "Ctrl+C was not pressed"
+        window.stdin.close()  # the program's input: it ends
+        told = window.stderr.read()
+        assert window.wait(60) == 1, told
+    assert "Ctrl+C: Ed Console is stopping; waiting for it to end" in told
+    assert "Ed Console ended (exit 1): Ctrl+C in its window; not run again" in told
+    assert runs.read_text() == "run" and (tmp_path / "ended").exists(), "not run to its end"
+
+
+def test_a_process_that_ends_during_the_scan_has_no_folder_and_is_logged(caplog):
+    """A process the launcher reads after it has ended (it ended during the scan).
+
+    Its folder is unknown, said in the log, so it is no checkout's program (running).
+    INDUCED: a process that has ended, read through psutil's record of it taken while it ran.
+    """
+    ended = subprocess.Popen([sys.executable, "-c", "pass"])
+    seen = psutil.Process(ended.pid)
+    ended.wait(30)
+    with caplog.at_level(logging.WARNING, logger=launch.log.name):
+        assert launch._folder(seen) is None
+    assert f"pid {ended.pid} runs the program; its folder is unknown" in caplog.text
+
+
+class _Unavailable(BaseHTTPRequestHandler):
+    """Answers every request 503, as a server that is up and not serving."""
+
+    def do_GET(self):
+        self.send_response(503)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def log_message(self, *_args):
+        pass
+
+
+@pytest.mark.parametrize("answer", ["error status", "nothing listening"])
+def test_pages_that_do_not_answer_end_the_wait_at_its_limit_with_the_last_answer(tmp_path, answer):
+    """The launcher's wait for the program's pages ends at its limit, saying the last answer.
+
+    The program's lock names its port, written as the program writes it (record_ports): a 503
+    there is said with its status, and a port nothing listens on with the refused connection.
+    INDUCED: the lock is this test's process's; the port is a server of the test's own, or one
+    no program holds.
+    """
+    db = tmp_path / "data" / "stream_capture.db"
+    with contextlib.ExitStack() as held:
+        if answer == "error status":
+            server = ThreadingHTTPServer(("127.0.0.1", 0), _Unavailable)
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            held.callback(server.server_close)
+            held.callback(server.shutdown)
+            port = server.server_address[1]
+        else:
+            with socket.socket() as free:
+                free.bind(("127.0.0.1", 0))
+                port = free.getsockname()[1]
+        fd, lock = acquire_owner_lock(db)
+        held.callback(release_owner_lock, fd, lock)
+        record_ports(fd, Ports(console=port))
+        with pytest.raises(TimeoutError) as late:
+            launch.wait_for_pages(1.0, db)
+    said = str(late.value)
+    expected = "HTTPError: HTTP Error 503" if answer == "error status" else "URLError: "
+    assert said.startswith(expected), said
