@@ -1,0 +1,21 @@
+# The program's own dependencies (the console, the capture daemon, and the full pytest in CI), each
+# at the version installed on the production machine. uv compiles them, with every package they
+# pull in, into requirements.txt, each pinned with the hashes of its files, so that every install
+# takes exactly the program production runs (the command is at the top of requirements.txt).
+# Dev/test: requirements-dev.in
+fastapi==0.141.1
+uvicorn[standard]==0.53.0
+numpy==2.3.5
+httpx==0.28.1
+pydantic==2.13.5
+psutil==7.2.2
+cryptography==50.0.1
+websockets==17.1
+python-dotenv==1.2.3
+schwab-py==1.5.1
+# schwab-py's sign-in (the token refresh): held at production's version
+authlib==1.9.1
+# the token file's lock, shared by every writer of it across processes
+filelock==4.2.1
+# the time zones (America/New_York, America/Chicago) on Windows, which has no system zone database
+tzdata==2026.4
