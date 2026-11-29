@@ -951,7 +951,7 @@ def test_a_second_start_runs_no_second_levels_loop_and_the_stop_ends_a_waiting_r
         server.stop_terrain_loop()
     armed.join(timeout=5)
     assert not armed.is_alive() and "ZZSTOPPED" not in server._reprice_timers
-    server._reprice_due("ZZSTOPPED")  # its handler, run after the stop
+    server._reprice_due("ZZSTOPPED", 0.0)  # its handler, run after the stop (dropped: no time read)
     with server._chains_waiting_lock:
         assert "ZZSTOPPED" not in server._chains_waiting
 

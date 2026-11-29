@@ -178,7 +178,7 @@ def forget_bars(*tickers: str) -> None:
 def forget_news() -> None:
     """No story and no count of the header's news line is left behind (state.news_store)."""
     news_store._stories.clear()
-    news_store._left_out.update(other_languages=0, unreadable=0)
+    news_store._left_out.clear()
 
 
 def news_on_the_bus(bus: MessageBus, messages: list[dict]) -> None:

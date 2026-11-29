@@ -271,7 +271,8 @@ def test_the_bar_writer_publishes_the_levels_and_the_route_only_serves_them():
         assert [(r["id"], r["price"]) for r in again["levels"]] == [
             (r["id"], r["price"]) for r in served["levels"]
         ]
-        bar_store._bars[tk] = kept
+        for bar in kept:  # the bars back, each kept as the stream's bars are
+            bar_store.keep_bar(tk, bar)
 
         # a new session: the levels loop builds its levels (10-02 is its prior day: Schwab's daily
         # high 772.65, which the recorded stream's bars, topping at 772.49, missed)

@@ -766,11 +766,10 @@ def test_levels_crossed_together_are_one_event_naming_every_level() -> None:
     assert len(rows) == 400
     tk = "ZZRC88"
     stored = {f.name for f in fields(StoredCross)}  # each row as get_recent_crosses reads it
-    with cross_store._lock:
-        cross_store._crosses[tk] = [
-            StoredCross(**{k: v for k, v in r.items() if k in stored}) for r in rows[::-1]
-        ]
+    cross_store.load([tk])  # the console's start: none recorded for it
     try:
+        held = [StoredCross(**{k: v for k, v in r.items() if k in stored}) for r in rows[::-1]]
+        cross_store.add(tk, held)  # as the Recorder's commits are held, oldest first
         events = cross_store.merged_since(tk, 0.0)
     finally:
         with cross_store._lock:
@@ -793,8 +792,7 @@ def test_a_cross_recorded_twice_is_one_event_naming_its_level_once():
     stored = {f.name for f in fields(StoredCross)}
     row = StoredCross(**{k: v for k, v in rows[0].items() if k in stored})
     tk = "ZZTWICE"
-    with cross_store._lock:
-        cross_store._crosses[tk] = []
+    cross_store.load([tk])  # the console's start: none recorded for it
     try:
         cross_store.add(tk, [])
         none_held = list(cross_store._crosses[tk])
@@ -835,8 +833,7 @@ def test_every_cross_of_the_longest_window_is_held_and_read_however_many():
     newest = days[-1].ts_utc
     old = replace(base[0], ts_utc=newest - cross_store.CROSSES_HELD_SEC - 1)
     tk = "ZZWIN"
-    with cross_store._lock:
-        cross_store._crosses[tk] = []
+    cross_store.load([tk])  # the console's start: none recorded for it
     try:
         cross_store.add(tk, [old])
         cross_store.add(tk, days)
@@ -873,8 +870,7 @@ def test_crosses_the_recorder_commits_late_are_held_in_their_place_by_time():
     older = [c for c in crosses if c.ts_utc == before]
     newer = [c for c in crosses if c.ts_utc == last]
     tk = "ZZLATE"
-    with cross_store._lock:
-        cross_store._crosses[tk] = []  # read at the console's start: none
+    cross_store.load([tk])  # the console's start: none recorded for it
     try:
         cross_store.add(tk, newer)
         cross_store.add(tk, older)  # committed late

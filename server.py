@@ -1257,15 +1257,20 @@ def _reprice_from_tick(tk: str) -> None:
 
 
 def _arm_reprice(tk: str, wait: float) -> None:
-    """Start `tk`'s one timer for `wait` seconds (the caller holds _reprice_lock)."""
-    timer = threading.Timer(wait, _reprice_due, (tk,))
+    """Start `tk`'s one timer for `wait` seconds (the caller holds _reprice_lock).
+
+    Its handler is the entry point that reads the clock as it wakes (AGENTS.md rule 11), and
+    _reprice_due takes the time.
+    """
+    timer = threading.Timer(wait, lambda: _reprice_due(tk, time_et.elapsed()))
     timer.daemon = True
     _reprice_timers[tk] = timer
     timer.start()
 
 
-def _reprice_due(tk: str) -> None:
-    """Queue the reprice a tick of `tk` waited for (its timer), while a page still shows it.
+def _reprice_due(tk: str, now: float) -> None:
+    """Queue the reprice a tick of `tk` waited for (its timer, woken at `now`), while a page still
+    shows it.
 
     Windows counts a timed wait in clock ticks, so the timer can wake a fraction of a millisecond
     before its second by time_et.elapsed (Microsoft, Sleep: "the wait can be anywhere between one
@@ -1274,7 +1279,6 @@ def _reprice_due(tk: str) -> None:
     with _reprice_lock:
         if tk not in _reprice_timers:  # dropped by the stop
             return
-        now = time_et.elapsed()
         left = _repriced_at[tk] + REPRICE_EVERY_SEC - now
         if left > 0:
             _arm_reprice(tk, left)

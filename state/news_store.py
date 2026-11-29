@@ -14,6 +14,7 @@ A message comes as Feed read it (NewsHeadline): its fields are read once, where 
 
 from __future__ import annotations
 
+import collections
 import html
 from dataclasses import dataclass, replace
 
@@ -74,8 +75,9 @@ class LeftOut:
 
 #: headline id -> the story held
 _stories: dict[str, Story] = {}
-#: the messages left out since the program started, by why (LeftOut's fields)
-_left_out = {"other_languages": 0, "unreadable": 0}
+#: the messages left out since the program started, by why (LeftOut's fields): a running count,
+#: in which a why no message has had counts 0 (collections.Counter)
+_left_out: collections.Counter[str] = collections.Counter()
 
 
 def take(symbol: str, sent: NewsHeadline, schwab_ts: int | None) -> bool:
@@ -126,4 +128,4 @@ def stories() -> list[Story]:
 
 def left_out() -> LeftOut:
     """Return the count of the messages left out since the program started."""
-    return LeftOut(**_left_out)
+    return LeftOut(other_languages=_left_out["other_languages"], unreadable=_left_out["unreadable"])

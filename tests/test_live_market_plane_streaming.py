@@ -267,15 +267,13 @@ def test_record_from_level_one_ignores_non_canonical_bid_ask_keys():
 
 
 def test_last_price_is_carried_forward_only_from_a_streamed_row():
-    """Only a streamed LAST_PRICE may carry.
+    """Only a streamed LAST_PRICE is the price, and only it carries across a bid/ask tick.
 
-    Independent audit (2026-09-24): a bid/ask-only tick used to keep the prior row's LAST_PRICE
-    whenever that row's spot was tagged LAST_PRICE -- even a REST-written row -- and stamp the
-    result schwab_streaming_level_one. Only a streamed LAST_PRICE may carry.
+    The plane has one writer, the stream, and builds each row from the fields streamed: a ticker
+    whose LAST_PRICE was never streamed has no price after a bid tick, and one whose LAST_PRICE
+    was streamed keeps it.
     """
     assert not hasattr(lmp, "record_quote"), "the plane has ONE writer: the stream"
-    with lmp._lock:
-        lmp._by_ticker["RESTROW"] = lmp.QuoteRow(ticker="RESTROW", spot=50.0)
     assert _rec("RESTROW", {"key": "RESTROW", "BID_PRICE": 49.9}, 100.0) is True
     row = lmp.get_quote("RESTROW")  # the streamed fields only: a price not streamed never carries
     assert (row.spot, row.bid) == (None, 49.9)
