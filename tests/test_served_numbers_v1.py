@@ -433,12 +433,10 @@ def test_a_day_count_is_written_by_its_one_formatter_wherever_it_is_served():
         columns = panels["surface"]["expirations"]
         assert columns, name
         for c in columns:
-            days = c["dte"]
-            want = "EXPIRED" if c["expired"] else None if days is None else f"{days:g}DTE"
+            want = "EXPIRED" if c["expired"] else f"{c['dte']:g}DTE"
             assert c["dte_text"] == want, (name, c["expiry"])
-        days = panels["terrain"]["max_pain_dte"]
-        label = "Max Pain" if days is None else f"Max Pain ({days:g}DTE)"
-        assert panels["terrain"]["max_pain_label"] == label, name
+        terrain = panels["terrain"]
+        assert terrain["max_pain_label"] == f"Max Pain ({terrain['max_pain_dte']:g}DTE)", name
 
 
 def test_a_value_not_known_has_no_text_and_zero_is_a_value():
