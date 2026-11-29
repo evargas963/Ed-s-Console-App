@@ -91,6 +91,18 @@ LEVEL_NAMES = {
     "VWAP": ("VWAP", "VWAP"),
 }
 
+#: each level family's name as the screen says it when the family has no levels or is estimated,
+#: in the words its levels' names use (LEVEL_NAMES)
+FAMILY_NAMES = {
+    "price_levels": "Reference levels",
+    "prior_day": "Prior day levels",
+    "prior_value_area": "Prior day POC and value area",
+    "opening_range": f"Opening range ({OPENING_RANGE_MINUTES} min)",
+    "extended_hours": "Extended-hours high and low",
+    "vwap": "VWAP",
+    "value_area": "Point of control and value area",
+}
+
 
 def bars_from_candles(candles: list[Candle]) -> list[Bar]:
     """Return the bars every level function takes, from the bar writer's Candles.
@@ -638,6 +650,14 @@ class AbsentFamily(TypedDict):
 
     family: str
     reason: str
+    #: the absence as the screen says it, whole: the family's name and why
+    said: str
+
+
+def absent_family(family: str, reason: str) -> AbsentFamily:
+    """Return a family with no levels: its id, why, and the one phrase the screen shows."""
+    said = f"{FAMILY_NAMES[family]} not shown: {reason}"
+    return {"family": family, "reason": reason, "said": said}
 
 
 class PriceLevelValue:
@@ -901,9 +921,9 @@ def _prior_day_part(
     if eng.rth_bars >= minutes:
         return families, day, []
     degraded = (
-        f"prior_day: prior session {day} holds only {eng.rth_bars} RTH bars of its {minutes} "
-        "regular-session minutes (Schwab's /markets); its POC and value area are estimated from "
-        "a partial tape"
+        f"{FAMILY_NAMES['prior_value_area']} estimated from a partial tape: the prior session "
+        f"{day} holds only {eng.rth_bars} RTH bars of its {minutes} regular-session minutes "
+        "(Schwab's /markets)"
     )
     return families, day, [degraded]
 
@@ -1055,7 +1075,7 @@ def build_price_level_snapshot(
         levels=_level_values(families, as_of),
         vwap_series=vwap_series,
         families_absent=[
-            {"family": f.family, "reason": f.reason} for f in families if isinstance(f, _Absent)
+            absent_family(f.family, f.reason) for f in families if isinstance(f, _Absent)
         ],
         degraded=degraded,
         bars_used=len(bars_norm),

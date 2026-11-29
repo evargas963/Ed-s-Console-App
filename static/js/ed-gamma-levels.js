@@ -124,23 +124,18 @@
       "</tr></thead><tbody>" +
       body +
       "</tbody></table>";
-    // the carried VWAP curve as served (vwap_said), and the served absences and degradations
+    // the carried VWAP curve as served (vwap_said), then each absent or estimated level family as
+    // the program says it, whole: its name and why
     var foot = '<div class="lv-foot">';
     foot += "<span>VWAP curve: " + esc(d.vwap_said) + "</span>";
-    var absentSrc = d.families_absent != null ? d.families_absent : null;
-    var absent = [];
-    if (absentSrc != null) {
-      absentSrc.forEach(function (f) {
-        if (f && f.family) absent.push(f.family);
-        else if (f) absent.push(f);
+    if (d.families_absent != null)
+      d.families_absent.forEach(function (f) {
+        foot += '<span class="lv-absent">' + esc(f.said) + "</span>";
       });
-    }
-    if (absent.length)
-      foot += '<span class="lv-absent">absent: ' + esc(absent.join(", ")) + "</span>";
-    var degradedFoot = d.degraded != null ? d.degraded : null;
-    if (degradedFoot != null && degradedFoot.length) {
-      foot += '<span class="lv-absent">degraded: ' + esc(degradedFoot.join(", ")) + "</span>";
-    }
+    if (d.degraded != null)
+      d.degraded.forEach(function (said) {
+        foot += '<span class="lv-absent">' + esc(said) + "</span>";
+      });
     foot +=
       '<span class="lv-provsrc">the levels panel · schema v' +
       esc(d.schema_version) +

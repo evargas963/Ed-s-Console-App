@@ -78,8 +78,19 @@ const LEVELS = {
   ],
   by_distance: ["VWAP", "POC", "PDH"],
   vwap_series: [[1757000000, 100.0]],
-  families_absent: [{ family: "gamma", reason: "sent as the terrain panel" }],
-  degraded: [],
+  // an absent and an estimated family as the program serves them ($SPX's bars carry no volume;
+  // tests/test_trade_desk_served_v1.py), each with the phrase the screen shows
+  families_absent: [
+    {
+      family: "vwap",
+      reason: "no RTH volume for session VWAP in available bars",
+      said: "VWAP not shown: no RTH volume for session VWAP in available bars",
+    },
+  ],
+  degraded: [
+    "Prior day POC and value area estimated from a partial tape: the prior session 2026-10-02 " +
+      "holds only 291 RTH bars of its 390 regular-session minutes (Schwab's /markets)",
+  ],
 };
 
 // a 0DTE pair as served: the whole book's largest call gamma strike and the same-day one, each
@@ -172,7 +183,11 @@ test.describe("D — Gamma Levels view", () => {
     await expect(lv.locator(".lv-foot")).toContainText("VWAP curve");
     // the VWAP's standard deviation bands are removed (operator 2026-11-20): none is named
     await expect(lv).not.toContainText("σ");
-    await expect(lv.locator(".lv-foot .lv-absent")).toContainText("gamma");
+    // each absent or estimated family as the program says it, whole, never by its id
+    await expect(lv.locator(".lv-foot .lv-absent")).toHaveText([
+      LEVELS.families_absent[0].said,
+      LEVELS.degraded[0],
+    ]);
     await page.setViewportSize({ width: 1672, height: 941 });
     await page.screenshot({ path: "test-results/gamma-levels-1672x941.png", fullPage: false });
   });

@@ -950,7 +950,11 @@ test.describe("Trade Desk renders served values", () => {
         prior_value_area: null,
         levels: REAL.levels[params.tf].levels.filter((r) => !/^PD_(VAL|VAH|POC)$/.test(r.id)),
         families_absent: REAL.levels[params.tf].families_absent.concat([
-          { family: "prior_value_area", reason: reason },
+          {
+            family: "prior_value_area",
+            reason: reason,
+            said: "Prior day POC and value area not shown: " + reason,
+          },
         ]),
       }),
     );

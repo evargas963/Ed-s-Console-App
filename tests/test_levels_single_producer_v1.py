@@ -241,9 +241,13 @@ def test_the_bar_writer_publishes_the_levels_and_the_route_only_serves_them():
         # what the screen says of it, the program's sentence (AGENTS.md rule 4)
         assert none_yet["none_said"] == "No levels"
         assert none_yet["vwap_said"] == "not available"  # no curve held
-        assert {"family": "price_levels", "reason": push_levels.NO_PRICE_LEVELS_REASON} in none_yet[
-            "families_absent"
-        ]
+        assert {
+            "family": "price_levels",
+            "reason": push_levels.NO_PRICE_LEVELS_REASON,
+            "said": "Reference levels not shown: no reference levels published for this ticker "
+            "for the market's session yet (they are built from its 1-minute bars on each new bar "
+            "and at the console's start)",
+        } in none_yet["families_absent"]
         # every field of the snapshot is unknown, none stood in for by an empty curve or list
         unknown = ("snapshot_time_ct", "snapshot_age_text", "bar_source", "vwap_series")
         assert [none_yet[k] for k in (*unknown, "volume_profile", "degraded")] == [None] * 6
