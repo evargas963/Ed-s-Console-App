@@ -1780,6 +1780,29 @@ test.describe("Trade Desk renders served values", () => {
     expect(errs).toEqual([]);
   });
 
+  test("Right Now: the levels' moves since the prior close are the served sentence, left out when none is known", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    const sock = await intercept(page);
+    await openView(page, "trade-desk", "right-now");
+    const coach = page.locator("#tdBody .mig-coach").first();
+    // SPY's real panel, 2026-11-11 to 2026-11-12: each level known on both days
+    expect(STRIKES.migration.compared).toBe(true);
+    expect(STRIKES.level_moves_said).toBe(
+      "Levels since the prior close: Gamma Call 760 → 775 (+15) · Gamma Put 760 → 760 " +
+        "(unchanged) · Gamma Flip 760.77 → 761.22 (+0.45)",
+    );
+    await expect(coach.locator("b")).toHaveText(STRIKES.level_moves_said);
+    // INDUCED: the program's answer when no level is known on both days (push.strikes
+    // level_moves_said): the sentence is left out, never one with "-" in it
+    deskPanels().strikes = Object.assign({}, STRIKES, { level_moves_said: null });
+    sock.changed("strikes");
+    await expect(coach).toHaveText(STRIKES.migration.moved_said);
+    await expect(page.locator("#tdBody")).not.toContainText("Levels since the prior close");
+    expect(errs).toEqual([]);
+  });
+
   test("Right Now: the regime is said by its served name in the Confirm stage and the context summary", async ({
     page,
   }) => {

@@ -351,14 +351,11 @@ def test_the_strikes_and_their_moves_are_served_as_listed():
             map(listed, m["busiest"])
         )
     # SPY's walls and flip, 2026-11-11 to 2026-11-12: the call wall moved up 15, the put wall
-    # stood, the flip rose 0.45
-    assert [
-        (v["prior_text"], v["today_text"], v["change_text"]) for v in strikes["level_moves"]
-    ] == [
-        ("760", "775", "+15"),
-        ("760", "760", "unchanged"),
-        ("760.77", "761.22", "+0.45"),
-    ]
+    # stood, the flip rose 0.45, each strike as the screen lists it
+    assert strikes["level_moves_said"] == (
+        "Levels since the prior close: Gamma Call 760 → 775 (+15) · Gamma Put 760 → 760 "
+        "(unchanged) · Gamma Flip 760.77 → 761.22 (+0.45)"
+    )
 
 
 def test_the_heatmaps_strikes_are_served_as_listed():
