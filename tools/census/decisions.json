@@ -754,7 +754,7 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-gamma-panels\\.js:\\d+: Function 'renderLevels' has a complexity of 19\\.",
+      "pattern": "^static/js/ed-gamma-panels\\.js:\\d+: Function 'renderLevels' has a complexity of 18\\.",
       "reason": "one job: the Key Levels rail across the terrain panel's states (AGENTS.md, Size is not a rule)"
     },
     {

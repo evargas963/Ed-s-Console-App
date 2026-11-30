@@ -739,12 +739,23 @@
     if (o.label) parts.push(_escBadge(o.label));
     if (o.state) parts.push(_escBadge(o.state));
     if (o.when != null) parts.push(_escBadge(o.when));
-    if (o.age) parts.push(_escBadge(o.age));
     // the detailed reason is DISCLOSED in the tooltip — never as a paragraph inside an analytical panel
     var title = o.reason || o.title || o.label;
     return (
-      '<span class="' + cls + '" title="' + _escBadge(title) + '">' + parts.join(" · ") + "</span>"
+      '<span class="' +
+      cls +
+      '" title="' +
+      _escBadge(title) +
+      '">' +
+      parts.join(" · ") +
+      ageHtml(o.age) +
+      "</span>"
     );
+  }
+  // a served age after its time, as every badge and line draws it; hidden while the push is down
+  // (AGENTS.md rule 5: the last age served is not the age now; the stylesheet's `.push-down`)
+  function ageHtml(age) {
+    return age ? '<span class="asof-age"> · ' + _escBadge(age) + "</span>" : "";
   }
   // The levels verdict a panel is served with (levels_state, the levels' time and age, why on
   // hover; `title` when there is no why), as its badge under `label`; '' with no panel to read it
@@ -1635,6 +1646,7 @@
       // trade time, or absent with the served outage reason; the feed state is stated beside it.
       _quoteShown = true;
       _priceDown = null; // the price's own row ends its push-down
+      document.body.classList.remove("push-down");
       _tradeCell = tradeWhen(q, false);
       _tradeShown = _tradeCell != null ? q.trade_said : null;
       var trade = tradeWhen(q, true);
@@ -1733,6 +1745,7 @@
       });
     // every surface of this price says so, once the words above are its own
     _priceDown = _pushDown ? label : null;
+    document.body.classList.toggle("push-down", _pushDown); // every served age hidden (ageHtml)
     emit("ed:price_push_down", { label: label });
   }
   // the header's word (OFFLINE) from the push's silence to the selected price's own next row:
@@ -2013,6 +2026,7 @@
     panServed: panServed,
     wireStrikeAxis: wireStrikeAxis,
     asOfBadge: asOfBadge,
+    ageHtml: ageHtml,
     regimes: REGIMES,
     optionLean: optionLean,
     contract: function () {

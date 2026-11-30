@@ -1724,6 +1724,10 @@
         color: var(--ed-live);
         border-color: var(--ed-edge-strong);
       }
+      /* while the push is down every served age is hidden: its time stands alone (rule 5) */
+      .push-down .asof-age {
+        display: none;
+      }
       .asof.stale {
         color: var(--ed-stale);
         border-color: var(--ed-stale);

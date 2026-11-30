@@ -53,9 +53,10 @@
     return word;
   }
   // The chain's time stands beside its age. The age words are unchanged when no chain time was sent.
-  // the gamma levels' served time, word (LIVE, CLOSE, STALE, NOT LIVE) and age, each when sent
+  // the gamma levels' served time, word (LIVE, CLOSE, STALE, NOT LIVE) and age, each when sent;
+  // while the push is down, no age (the cards repaint at the push's down)
   function chainAgeLabel(t) {
-    return [t.levels_time_ct, t.levels_state, t.levels_age_text]
+    return [t.levels_time_ct, t.levels_state, window.EdShell.priceDown() ? null : t.levels_age_text]
       .filter(function (w) {
         return w != null;
       })

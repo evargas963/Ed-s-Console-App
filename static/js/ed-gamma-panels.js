@@ -179,9 +179,8 @@
       // by the shell (one producer of the price's verdict). #5: terrain levels are AGGREGATE
       // across expiries; with one expiry chosen the line says they are still of all of them, in
       // the served words.
-      src.textContent = chainMarked(
-        d.levels_state + (d.levels_age_text ? " · " + d.levels_age_text : ""),
-      );
+      src.textContent = chainMarked(d.levels_state);
+      src.insertAdjacentHTML("beforeend", window.EdShell.ageHtml(d.levels_age_text));
       var mark = document.createElement("span");
       mark.setAttribute("data-live-price-mark", "");
       src.appendChild(mark);

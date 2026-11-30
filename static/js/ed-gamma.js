@@ -55,7 +55,7 @@
       // a surface is shown: its levels' served word (levels_state: CLOSE, STALE, NOT LIVE), the
       // chain's time and age; nothing while it is LIVE
       if (surface.levels_state === "LIVE") return "";
-      var words = [surface.levels_state, surface.levels_time_ct, surface.levels_age_text]
+      var words = [surface.levels_state, surface.levels_time_ct]
         .filter(function (w) {
           return w;
         })
@@ -67,6 +67,7 @@
         escapeHtml(surface.levels_stale_reason || surface.levels_state) +
         '"><span class="hb-main">' +
         escapeHtml(words) +
+        window.EdShell.ageHtml(surface.levels_age_text) +
         '</span><span class="hb-more" aria-label="details">details</span></div>'
       );
     }

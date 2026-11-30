@@ -695,6 +695,8 @@ test("Desk: while the push is down each pill keeps its served time with no age, 
   await expect(pill("BOOK")).toHaveClass(/bad/);
   await expect(pill("LEVELS")).toHaveText("LEVELS " + LEVELS.snapshot_time_ct);
   await expect(pill("GAMMA")).toHaveText("GAMMA " + TERRAIN.levels_time_ct);
+  const chain = "Schwab option chain · " + TERRAIN.levels_time_ct + " · " + TERRAIN.levels_state;
+  await expect(page.locator("#tdmCardOpt .tdm-src")).toHaveText(chain); // the card's line too
   sock.quotes([ROWS.SPY]); // the price's own row ends it
   await expect(pill("BOOK")).toHaveText(aged);
 });
