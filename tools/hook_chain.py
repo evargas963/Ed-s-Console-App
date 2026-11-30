@@ -42,6 +42,20 @@ BASH_TOOLS = frozenset({"Bash", "PowerShell", "Shell", "Monitor", "mcp__terminal
 #: THE roster of those whose command PowerShell runs: the terminal's shell on this machine is it
 POWERSHELL_TOOLS = frozenset({"PowerShell", "mcp__terminal__run_in_terminal"})
 
+
+def runs_no_command(payload: dict) -> bool:
+    """Whether a shell-roster tool call runs no command: a Monitor watching a socket (`ws`).
+
+    Every other shell tool always sends its command, and one that does not is refused.
+    """
+    tool_input = payload.get("tool_input")
+    return (
+        payload.get("tool_name") == "Monitor"
+        and isinstance(tool_input, dict)
+        and "command" not in tool_input
+    )
+
+
 #: THE roster of file-target tools that MODIFY a tree: Claude's Edit/Write/MultiEdit/
 #: NotebookEdit and Cursor's StrReplace/Delete. Imported by every guard that decides the class;
 #: no guard keeps a private copy.

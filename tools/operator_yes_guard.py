@@ -32,7 +32,7 @@ from pathlib import Path
 import psutil
 
 import runtime_layout
-from tools.hook_chain import BASH_TOOLS, POWERSHELL_TOOLS
+from tools.hook_chain import BASH_TOOLS, POWERSHELL_TOOLS, runs_no_command
 from tools.shell_parse import Statement, program_name, read
 
 REPO = Path(__file__).resolve().parent.parent
@@ -52,7 +52,8 @@ WMI_STOPS = ("remove-ciminstance", "remove-wmiobject")
 #: -Name, /IM, Get-Process <name>, Name='x.exe')
 _PIDS = re.compile(r"(?:-id|/pid|processid\s*=)\s*['\"]?(\d[\d,\s]*)", re.I)
 _NAMES = re.compile(
-    r"(?:-name|-processname|/im|get-process)\s+['\"]?([\w.*]+)|\bname\s*(?:=|like)\s*['\"]([\w.*%]+)",
+    r"(?:-name|-processname|/im|get-process)\s+['\"]?([\w.*]+)|\bname\s*(?:=|like)\s*['\"]([\w.*%]+)"
+    r"|/fi\s+['\"]?imagename\s+eq\s+([\w.*]+)",  # taskkill's filter names the image as /IM does
     re.I,
 )
 
@@ -126,7 +127,8 @@ def _targets(st: Statement, upstream: list[str] | None) -> tuple[list[dict], boo
         text += " " + " ".join(upstream)
     pids = {int(p) for m in _PIDS.finditer(text) for p in re.split(r"[,\s]+", m.group(1)) if p}
     names = {
-        (a or b).lower().removesuffix(".exe").replace("%", "*") for a, b in _NAMES.findall(text)
+        next(g for g in groups if g).lower().removesuffix(".exe").replace("%", "*")
+        for groups in _NAMES.findall(text)
     }
     if st.program in STOPPERS:
         for arg in (t for t in st.words[1:] if not t.startswith(("-", "/", "$", "(", "@("))):
@@ -177,7 +179,7 @@ def _production(proc: dict) -> bool | None:
 
 def decide(payload: dict) -> tuple[str, list[str]]:
     """Return the answer to the action in `payload` (PASS, ASK or DENY), with its reasons."""
-    if payload.get("tool_name") not in BASH_TOOLS:
+    if payload.get("tool_name") not in BASH_TOOLS or runs_no_command(payload):
         return PASS, []
     cmd = payload["tool_input"]["command"]  # always sent for a shell tool; missing: refused
     asks, denies = [], []
