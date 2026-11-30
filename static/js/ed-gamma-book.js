@@ -82,7 +82,7 @@
       '"><svg class="olg-dial" viewBox="0 0 200 112" role="img" aria-label="Options lean ' +
       esc(orDash(x.value_text)) +
       '">' +
-      window.EdDraw.gauge(x.needle_deg, d.zones.length) +
+      window.EdDraw.gauge(x.needle_deg, d.zone_bounds_deg) +
       "</svg>" +
       '<div class="olg-ends"><span>' +
       esc(d.zones[0]) +
