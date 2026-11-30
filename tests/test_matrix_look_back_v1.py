@@ -30,6 +30,7 @@ from calc.confluence_composite import (
 from calc.math_exposure_core import compute_exposures_by_strike
 from calc.option_window import strike_look_back
 from calc.terrain_engine import compute_terrain
+from calc.terrain_read import build_terrain_read
 from numeric_contract import dollars_text
 from option_contract import read_chain
 from stream_spine import LATEST, MessageBus
@@ -359,13 +360,18 @@ def test_each_family_votes_on_the_kind_of_move_by_its_definition():
     positioning: negative gamma wider. The stock's book casts no vote; a zero casts none, and
     its card says it is 0, apart from a reading not known. The gamma at the price and the
     volatility change are INDUCED, each sign in turn and 0 (their own producers are tested on
-    captured chains), as are a zero flow and a window with no move.
+    captured chains), as are a zero flow and a window with no move; positioning votes by the
+    regime its producer reads from that gamma (calc.terrain_read).
     """
     expected = _worked_out(START * 60.0)
     chain = read_chain(FX["chain_rows"])
     flow = sum(c.multiplier * expected[c.symbol]["totals"][3] for c in chain)
     start, end = _underlying(START * 60.0), _underlying(None)
-    votes = family_votes(-1.0e9, flow, (start, end), 0.5)
+
+    def at_price(gamma: float | None) -> tuple[str, float | None]:
+        return build_terrain_read(spot=end, gamma_at_spot=gamma).regime, gamma
+
+    votes = family_votes(at_price(-1.0e9), flow, (start, end), 0.5)
     move_sign = 1 if end > start else -1
     assert flow != 0 and end != start
     assert [v.vote for v in votes] == [1, (1 if flow > 0 else -1) * move_sign, 1, None]
@@ -377,12 +383,12 @@ def test_each_family_votes_on_the_kind_of_move_by_its_definition():
         + ("votes wider, continuing" if votes[1].vote == 1 else "votes calmer, reverting"),
         "At-the-money IV +0.50 in the look-back: votes wider, continuing",
     ]
-    calm = family_votes(2.0e9, 0.0, (start, end), -0.5)
+    calm = family_votes(at_price(2.0e9), 0.0, (start, end), -0.5)
     assert [v.vote for v in calm] == [-1, None, -1, None]
     assert calm[0].text == "Positive gamma at the price: votes calmer, reverting"
     assert calm[1].text == "the look-back's hedging flow is 0"
     assert calm[2].text == "At-the-money IV -0.50 in the look-back: votes calmer, reverting"
-    unknown = family_votes(None, flow, (None, end), None)
+    unknown = family_votes(at_price(None), flow, (None, end), None)
     assert [v.vote for v in unknown] == [None, None, None, None]
     assert [v.text for v in unknown] == [
         "the gamma at the price is not known",
@@ -390,7 +396,7 @@ def test_each_family_votes_on_the_kind_of_move_by_its_definition():
         "the look-back's at-the-money volatility change is not known",
         "not measured on the matrix yet",
     ]
-    still = family_votes(0.0, flow, (start, start), 0.0)
+    still = family_votes(at_price(0.0), flow, (start, start), 0.0)
     assert [v.vote for v in still] == [None, None, None, None]
     assert [v.text for v in still][:3] == [
         "the gamma at the price is 0",

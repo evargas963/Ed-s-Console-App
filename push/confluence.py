@@ -727,7 +727,7 @@ def confluence_payload(
         "headline": _headline(
             live,
             family_votes(
-                live.net_gex_at_spot,
+                (live.regime, live.net_gex_at_spot),
                 expiry_flow(stored),
                 (_window_open(tk, start), live_spot),
                 atm_iv_change(stored, live.atm_strikes_by_expiry[chosen]),

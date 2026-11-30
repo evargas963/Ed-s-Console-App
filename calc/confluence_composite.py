@@ -24,6 +24,12 @@ from calc.math_exposure_core import (
     strike_volume_legs,
 )
 from calc.math_levels import CharmBucket
+from calc.terrain_read import (
+    REGIME_NEGATIVE_GAMMA,
+    REGIME_POSITIVE_GAMMA,
+    REGIME_TEXT,
+    REGIME_UNAVAILABLE,
+)
 from numeric_contract import (
     compact_text,
     count_text,
@@ -276,11 +282,18 @@ def _why_none(*readings: tuple[str, float | None]) -> str:
     return next(f"{name} is 0" for name, x in readings if x == 0)
 
 
+#: the positioning family's vote by the regime (calc.terrain_read, the one sign of the whole
+#: book's net gamma at the price): negative wider and continuing, positive calmer and reverting
+_REGIME_VOTE = {REGIME_NEGATIVE_GAMMA: 1, REGIME_POSITIVE_GAMMA: -1, REGIME_UNAVAILABLE: None}
+#: the regime of each positioning vote, whose words its card says (REGIME_TEXT)
+_VOTE_REGIME = {1: REGIME_NEGATIVE_GAMMA, -1: REGIME_POSITIVE_GAMMA}
+
+
 def _voted_text(family: str, vote: int, reading: float) -> str:
     """Return what a family that voted read, in words: its reading and its vote."""
     words = VOTE_WORDS[vote]
     if family == "positioning":
-        return f"{'Negative' if vote == 1 else 'Positive'} gamma at the price: {words}"
+        return f"{REGIME_TEXT[_VOTE_REGIME[vote]]} at the price: {words}"
     if family == "option trades":
         side = "with" if vote == 1 else "against"
         return f"Hedging flow {dollars_text(reading)} {side} the look-back's move: {words}"
@@ -303,15 +316,17 @@ def _family(
 
 
 def family_votes(
-    gamma_at_price: float | None,
+    positioning: tuple[str, float | None],
     flow: float | None,
     prices: tuple[float | None, float | None],
     atm_iv_change: float | None,
 ) -> tuple[FamilyVote, ...]:
     """Return each family's vote on the kind of move, one equal vote each (decision 64, O-1).
 
-    Positioning: the whole book's net gamma at the price, negative wider and continuing (the
-    research's read). Option trades: the expiry's hedging flow in the look-back with the
+    Positioning: the regime and the whole book's net gamma at the price it is the sign of
+    (calc.terrain_read), negative wider and continuing (the research's read); the gamma says
+    why no vote is cast when the regime is unavailable. Option trades: the expiry's hedging
+    flow in the look-back with the
     look-back's price move (`prices`: at its start and now; continuing) or against it
     (reverting). Volatility: the expiry's at-the-money volatility rising (wider) or falling
     (calmer) in the look-back. The stock's book and tape are not measured on the matrix: no
@@ -321,11 +336,11 @@ def family_votes(
     move = None if start is None or now is None else now - start
     flow_sign, move_sign = _vote_sign(flow), _vote_sign(move)
     trades = None if flow_sign is None or move_sign is None else flow_sign * move_sign
-    positioning = _vote_sign(gamma_at_price)
+    regime, gamma_at_price = positioning
     return (
         _family(
             "positioning",
-            None if positioning is None else -positioning,
+            _REGIME_VOTE[regime],
             gamma_at_price,
             ("the gamma at the price", gamma_at_price),
         ),
