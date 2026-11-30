@@ -77,7 +77,6 @@
       window.EdShell.placeholder(host, d.none_said); // served: no row to draw, and why
       return;
     }
-    var dup = d.has_duplicate_contracts === true; // served
     var desired = window.EdFlow.selected();
     // B: the chain panel is a COMPLETE SINGLE-EXPIRY surface — say so, name the exact expiry returned, and
     // flag when the workspace filter was null (the server chose the default expiry).
@@ -85,11 +84,17 @@
     var head =
       '<div class="chn-head"><span>SINGLE EXPIRY · ' +
       esc(orDash(d.expiry)) +
-      (filterNull ? ' <span class="chn-default">(server default)</span>' : "") +
+      // the program's default expiry, in the words the selector says it in (served)
+      (filterNull
+        ? ' <span class="chn-default">(' + esc(window.EdShell.pageWords.default_expiry) + ")</span>"
+        : "") +
       " · " +
       esc(d.n_strikes) +
       " strikes" +
-      (dup ? ' · <span class="chn-dup">duplicate contracts retained</span>' : "") +
+      // served: two contracts at one strike and side, said; none said when each is listed once
+      (d.duplicates_said != null
+        ? ' · <span class="chn-dup">' + esc(d.duplicates_said) + "</span>"
+        : "") +
       "</span>" +
       // the price, the header's own row, painted by the shell (its trade time, or why not live)
       "<span>spot <span data-live-price></span> · <span data-live-price-when></span></span></div>";
