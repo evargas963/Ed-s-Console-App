@@ -292,9 +292,14 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   program asking nothing, 368 live contracts a request, answers of 322 KB): four at once ran 644 a
   minute, every answer 200 and whole, median 0.34 s; at six at once Schwab answered 429 once 808 to
   822 requests had gone in the 60 s before (901 to 911 in a run whose contracts had expired, its
-  answers about 100 bytes). Next: a regular session measured at the full four (429s, a round's time,
-  the stream's lag), then `schwab_client.REQUESTS_AT_ONCE` up one step at a time until Schwab
-  refuses a few.
+  answers about 100 bytes). Measured at the full four in the first regular session of live chains
+  (2026-11-30, 08:30-09:14 CT): 223 requests a minute, four 429s, and the program's own limit
+  reached first: Python's one lock held 88-96% of the time (py-spy `--gil`), the chain work 47-60%
+  of it, the stream's reader starved: Schwab's connection ended 16 times that day on "keepalive
+  ping timeout" (1 to 5 a day on 11-20, 11-24 and 11-25), and 84 pages were dropped for a beat
+  unread (22 to 57). `schwab_client.REQUESTS_AT_ONCE` dialed back to
+  two (the operator's 2026-10-01 "we can dial back if we need to"); it goes up again once the
+  chain work runs in its own process.
 - AS-SENT (OPERATOR): what still stands between Schwab and the screen, each his to keep or delete:
   model gates on derived reads (GSF/GRC under `GSF_EPS_FRAC`; the 25Δ risk reversal's 0.10 delta
   tolerance; depth to 5 levels); a book side with no levels has no depth total.
