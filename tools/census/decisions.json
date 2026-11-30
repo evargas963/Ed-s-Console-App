@@ -676,8 +676,8 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintTrust' has a complexity of 26\\.",
-      "reason": "one job: the Desk's one strip of four trust pills (price, book, levels, gamma), each a few lines choosing its served state (AGENTS.md, Size is not a rule)"
+      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintTrust' has a complexity of 29\\.",
+      "reason": "one job: the Desk's one strip of four trust pills (price, book, levels, gamma), each a few lines choosing its served state, the push's down among them (AGENTS.md, Size is not a rule)"
     },
     {
       "verdict": "ok",
@@ -760,8 +760,8 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-trade-desk\\.js:\\d+: Function 'detectStage' has a complexity of 16\\.",
-      "reason": "one job: the Detect card in each of the book panel's served states, one stage call per state (AGENTS.md, Size is not a rule)"
+      "pattern": "^static/js/ed-trade-desk\\.js:\\d+: Function 'detectStage' has a complexity of 18\\.",
+      "reason": "one job: the Detect card in each of the book panel's served states, the push's down among them, one stage call per state (AGENTS.md, Size is not a rule)"
     },
     {
       "verdict": "ok",

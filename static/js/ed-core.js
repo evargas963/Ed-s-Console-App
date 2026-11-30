@@ -1570,6 +1570,7 @@
       // throttle -- a few text writes per second. The price is Schwab's last trade with Schwab's
       // trade time, or absent with the served outage reason; the feed state is stated beside it.
       _quoteShown = true;
+      _priceDown = null; // the price's own row ends its push-down
       _tradeCell = tradeWhen(q, false);
       _tradeShown = _tradeCell != null ? q.trade_said : null;
       var trade = tradeWhen(q, true);
@@ -1614,6 +1615,8 @@
     Object.keys(_mkRows).forEach(function (key) {
       paintMarket(_mkRows[key], PUSH_DOWN);
     });
+    paintRecord(null); // the last beat's word is not the state now
+    paintSignIn(null);
     if (!_pushDown) {
       _pushDown = true;
       paintFeedState();
@@ -1664,9 +1667,15 @@
         feedLabel: label,
         ageLabel: age,
       });
-    paintRecord(null);
-    // every surface of this price says so (the desk map), once the words above are its own
+    // every surface of this price says so, once the words above are its own
+    _priceDown = _pushDown ? label : null;
     emit("ed:price_push_down", { label: label });
+  }
+  // the header's word (OFFLINE) from the push's silence to the selected price's own next row:
+  // meanwhile each value the push carried stands with its time and no age (AGENTS.md rule 5)
+  var _priceDown = null;
+  function priceDown() {
+    return _priceDown;
   }
 
   // ================= CT clock: the program's, from its heartbeat; none until the first =========
@@ -1916,6 +1925,7 @@
     paintLivePrice: paintLivePrice,
     livePriceMark: livePriceMark,
     livePriceSaid: livePriceSaid,
+    priceDown: priceDown,
     ticker: function () {
       return state.ticker;
     },

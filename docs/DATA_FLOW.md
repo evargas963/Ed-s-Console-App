@@ -759,17 +759,17 @@ them".
   what was left out where its cell has no room for the sentence, which draws its dot alone there,
   never a part of a count. While the push itself is silent the page says so on that line in its own
   words, the feed word reads OFFLINE, every time stands with no age (D5) and the Desk's index rows
-  are marked OFFLINE. A value not yet received reads "-". The header is 82 pixels high
-  (`--ed-header-h`); nothing in it wraps or leaves it at the window widths the browser tests use,
-  and a window under 1,500 pixels wide draws the search box as its icon, which opens while it holds
-  the focus. Its layout is fitted to the console's own faces (`--ed-faces`); a machine with none of
-  them draws the header in a wide system face scaled to their width (`static/index.html`,
-  `Ed Header Fallback`), and the layout holds in both. Under it, at a 1920×950 window, the Trade
-  Desk's Desk page does not scroll, with every line of its Liquidity card drawn and with the market
-  context's rows arriving, live or stopped: its price chart's floor is 356 pixels, and 380 in a
-  window 1,400 pixels wide or narrower, which wraps the chart's toolbar and legend
-  (`static/css/ed-trade-desk.css` `.tdm`). Enforced by: `tests/e2e/console-header.spec.js`,
+  are marked OFFLINE; the recorder and the sign-in read "-". A value not yet received reads "-". The
+  header is 82 pixels high (`--ed-header-h`); nothing in it wraps or leaves it at the window widths
+  the browser tests use, and a window under 1,500 pixels wide draws the search box as its icon,
+  which opens while it holds the focus. Its layout is fitted to the console's own faces
+  (`--ed-faces`); a machine with none of them draws the header in a wide system face scaled to their
+  width (`static/index.html`, `Ed Header Fallback`), and the layout holds in both. Under it, at a
+  1920×950 window, the Trade Desk's Desk page does not scroll, with every line of its Liquidity card
+  drawn and with the market context's rows arriving, live or stopped: its price chart's floor is 356
+  pixels, and 380 in a window 1,400 pixels wide or narrower, which wraps the chart's toolbar and
+  legend (`static/css/ed-trade-desk.css` `.tdm`). Enforced by: `tests/e2e/console-header.spec.js`,
   `tests/e2e/console-sign-in.spec.js`, `tests/e2e/console-trade-desk.spec.js`,
-  `tests/e2e/console-liquidity-card.spec.js`, `tests/test_data_path_header_volatility_v1.py`,
-  `tests/test_data_path_header_news_v1.py`, `tests/test_data_path_sign_in_v1.py`,
-  `tests/test_live_ui_daemon_to_browser_v1.py`.
+  `tests/e2e/console-liquidity-card.spec.js`, `tests/e2e/console-order-flow-heatmap.spec.js`,
+  `tests/test_data_path_header_volatility_v1.py`, `tests/test_data_path_header_news_v1.py`,
+  `tests/test_data_path_sign_in_v1.py`, `tests/test_live_ui_daemon_to_browser_v1.py`.
