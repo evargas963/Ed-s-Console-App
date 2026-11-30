@@ -8,7 +8,7 @@
  */
 const { test, expect } = require("./fixtures/test");
 const { expiriesAnswer, pushExpiries } = require("./fixtures/expiries");
-const { expiriesFrame, served, chainAt } = require("./fixtures/price_socket");
+const { expiriesFrame, served, chainAt, expiryLabel } = require("./fixtures/price_socket");
 const { routeWatchlist, beat } = require("./fixtures/watchlist");
 const { watchRequests, holdClock } = require("./fixtures/settled");
 
@@ -166,7 +166,7 @@ test.describe("ticker / expiry / measure controls", () => {
     await expect(page.locator("#view-heatmap .hexp")).toHaveCount(EXPS.length); // All Expirations
     await page.locator("#expSel").selectOption(PICK);
     await expect(page.locator("#view-heatmap .hexp")).toHaveCount(1); // just the selected expiry
-    await expect(page.locator("#view-heatmap .hexp .d")).toHaveText(PICK.slice(5));
+    await expect(page.locator("#view-heatmap .hexp .d")).toHaveText(expiryLabel(PICK));
     // Key Levels stays aggregate terrain, disclosed as of all expiries in the served words (never
     // relabeled selected-expiry)
     const all = await page.evaluate(() => window.EdShell.pageWords.scope_all_expiries);

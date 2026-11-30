@@ -189,6 +189,7 @@ const {
   served,
   panelFrame,
   chainAt,
+  expiryLabel,
 } = require("./fixtures/price_socket");
 // The console's watchlist routes, stood in for (tests/e2e/fixtures/watchlist.js).
 const { routeWatchlist } = require("./fixtures/watchlist");
@@ -359,13 +360,13 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.evaluate(([k, e]) => window.EdShell.setStrike(k, e), [K, E2]);
     await expect.poll(asked).toEqual({ expiry: E2 });
-    await expect(page.locator("#sdCtx")).toContainText(E2.slice(5));
+    await expect(page.locator("#sdCtx")).toContainText(expiryLabel(E2));
     await page.evaluate((e) => window.EdShell.setExpiry(e), E3);
     await expect.poll(asked).toEqual({ expiry: E3 });
-    await expect(page.locator("#sdCtx")).toContainText(E3.slice(5));
+    await expect(page.locator("#sdCtx")).toContainText(expiryLabel(E3));
     const subscribes = sock.subscribes.length;
     sock.changed("chain"); // the program's next chain
-    await expect(page.locator("#sdCtx")).toContainText(E3.slice(5));
+    await expect(page.locator("#sdCtx")).toContainText(expiryLabel(E3));
     expect(sock.subscribes.length).toBe(subscribes);
     expect(asked()).toEqual({ expiry: E3 });
   });
@@ -1238,6 +1239,13 @@ test.describe("Ed Console shell + gamma heatmap", () => {
       EXPIRED_SAID,
     );
     await expect(page.locator("#heatBody .heat thead .hexp.expired .d")).toHaveText(EXPIRY_TEXT);
+    // every other head names its expiry with its year, as served: AMZN lists three Decembers
+    // (2026, 2027, 2028), which month and day alone would not tell apart
+    const heads = REAL.surface_all.expirations.slice(1);
+    expect(heads.map((e) => e.expiry_text)).toEqual(heads.map((e) => expiryLabel(e.expiry)));
+    await expect(page.locator("#heatBody .heat thead .hexp:not(.expired) .d")).toHaveText(
+      heads.map((e) => expiryLabel(e.expiry)),
+    );
     expect(await page.locator("#heatBody .hcell").count()).toBe(88 * 24); // no data loss
     const allRowH = await rows.first().evaluate((el) => el.getBoundingClientRect().height);
     expect(allRowH).toBeGreaterThanOrEqual(30); // never shrunk to fit
@@ -1890,9 +1898,15 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     // induced: the surface now includes the requested expiry: its one column, each real cell cut
     // to one column
     missing = Object.assign({}, SURFACE, {
-      // its label as the program serves it (time_et.expiry_text: month and day)
+      // its label as the program serves it (time_et.expiry_text)
       expirations: [
-        { expiry: MISSING, dte: 2, expired: false, front: false, expiry_text: MISSING.slice(5) },
+        {
+          expiry: MISSING,
+          dte: 2,
+          expired: false,
+          front: false,
+          expiry_text: expiryLabel(MISSING),
+        },
       ],
       cells: SURFACE.cells.map((c) => withGex(cut(c, 1), [777000], ["$777.00K"])),
       surface_seq: 2,
@@ -1900,7 +1914,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     sock.changed("surface");
     await expect(page.locator("#heatBody .hexp")).toHaveCount(1);
     await expect(page.locator("#heatBody")).not.toContainText("unavailable");
-    await expect(page.locator("#heatBody .hexp .d")).toHaveText(MISSING.slice(5));
+    await expect(page.locator("#heatBody .hexp .d")).toHaveText(expiryLabel(MISSING));
   });
 
   // ---------------------------------------------------------------------------

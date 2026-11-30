@@ -56,6 +56,72 @@ def _linked_worktree_layout(tmp_path: Path) -> tuple[Path, Path]:
     return primary, wt
 
 
+def _nested_worktree_layout(tmp_path: Path) -> tuple[Path, Path]:
+    """Make a primary and a worktree nested at `primary/.claude/worktrees/nested`, as git does.
+
+    The worktree's .git FILE names its entry in `primary/.git/worktrees`, and the entry's
+    `gitdir` names that file back: the registration the app's own worktrees carry.
+    """
+    primary, _ = _linked_worktree_layout(tmp_path)
+    nested = primary / ".claude" / "worktrees" / "nested"
+    entry = primary / ".git" / "worktrees" / "nested"
+    nested.mkdir(parents=True)
+    entry.mkdir()
+    (nested / ".git").write_text(f"gitdir: {entry}\n", encoding="utf-8")
+    (entry / "gitdir").write_text(f"{nested / '.git'}\n", encoding="utf-8")
+    return primary, nested
+
+
+#: every spelling of a production file the edit rail refuses (as in
+#: test_an_edit_target_is_placed_once_whatever_its_spelling), and the batch files
+_PRODUCTION_TARGETS = (
+    "db.py",
+    "tools/x.py",
+    "tests/test_x.py",
+    "docs/x.py",
+    "scratchpad/x.py",
+    "start.bat",
+    "start.cmd",
+)
+
+
+def test_a_session_in_its_nested_worktree_edits_only_that_worktree_under_productions_hooks(
+    tmp_path,
+):
+    """Production's hooks judge a session the app works in `<primary>/.claude/worktrees/<name>`.
+
+    With the payload's `cwd` in that registered worktree, its own files are free. Every production
+    target refused today is still refused, written absolute or relative, as is every target when
+    `cwd` is the primary, missing, or an unregistered folder under `.claude/worktrees`.
+    """
+    primary, nested = _nested_worktree_layout(tmp_path)
+    for rel in ("own.py", "server.py", "tools/x.py", "tests/test_x.py", "start.cmd"):
+        assert (
+            plg.production_checkout_edit_violations(
+                {"file_path": str(nested / rel)}, primary, cwd=str(nested)
+            )
+            == []
+        ), rel
+    for cwd in (str(nested), str(nested / "tools"), str(primary), ""):
+        for target in (*_PRODUCTION_TARGETS, *(str(primary / t) for t in _PRODUCTION_TARGETS)):
+            bad = plg.production_checkout_edit_violations({"file_path": target}, primary, cwd=cwd)
+            assert len(bad) == 1 and "PROD_CHECKOUT_EDIT" in bad[0], (cwd, target, bad)
+    for cwd in (str(primary), ""):
+        bad = plg.production_checkout_edit_violations(
+            {"file_path": str(nested / "own.py")}, primary, cwd=cwd
+        )
+        assert len(bad) == 1 and "PROD_CHECKOUT_EDIT" in bad[0], (cwd, bad)
+    unregistered = primary / ".claude" / "worktrees" / "unregistered"
+    unregistered.mkdir()
+    (unregistered / ".git").write_text(
+        f"gitdir: {primary / '.git' / 'worktrees' / 'nested'}\n", encoding="utf-8"
+    )
+    bad = plg.production_checkout_edit_violations(
+        {"file_path": str(unregistered / "own.py")}, primary, cwd=str(unregistered)
+    )
+    assert len(bad) == 1 and "PROD_CHECKOUT_EDIT" in bad[0], bad
+
+
 def test_cross_checkout_edit_into_primary_blocks(tmp_path):
     """A linked-worktree session editing the PRIMARY working tree.
 
