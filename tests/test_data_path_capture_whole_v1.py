@@ -321,6 +321,26 @@ async def _running(writer: CaptureWriter, body) -> object:
         await task
 
 
+def test_a_capture_no_one_waits_on_is_stored_whole(tmp_path):
+    """MRVL's capture handed to the writer with no waiter, as a spill file's at the next start.
+
+    No waiter outlives a restart, so a capture written back from a spill has none: it is stored
+    whole, every expiry, and there is no one to tell.
+    """
+    db = tmp_path / "ed.db"
+    writer = CaptureWriter(db)
+    writer._hand(("capture.MRVL", _capture()))
+
+    async def go() -> None:
+        stop = asyncio.Event()
+        stop.set()
+        await writer.run(MessageBus().subscribe("", policy=LOG), stop=stop)
+
+    asyncio.run(go())
+    assert writer.status()["state"] == "stopped"
+    assert _symbols(db) == sorted(c["symbol"] for c in _MRVL), "every expiry, committed together"
+
+
 def test_the_running_writer_commits_a_capture_whole_before_it_answers(tmp_path):
     db = tmp_path / "ed.db"
     writer = CaptureWriter(db)

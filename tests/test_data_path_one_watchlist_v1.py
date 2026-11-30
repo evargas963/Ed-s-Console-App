@@ -441,6 +441,22 @@ def test_a_watchlist_request_that_ends_on_an_error_is_logged_with_its_traceback(
     assert record.exc_info is not None
 
 
+def test_a_console_request_the_daemon_has_no_act_for_is_said_and_not_acted_on(caplog):
+    """INDUCED: a console request whose op is neither a watchlist change nor a Flow selection.
+
+    The console sends only those two; a third would be a defect of its own. The daemon says it
+    in the log and changes nothing: before, it fell through without a word (AGENTS.md rule 7).
+    """
+    daemon = capture.Daemon(MessageBus(), HealthRegistry(), ["SPY"])
+    with caplog.at_level(logging.ERROR, logger="capture"):
+        daemon.console_frame({"op": "rename", "ticker": "SPY"})
+    assert [r.getMessage() for r in caplog.records] == [
+        "console: a request the daemon has no act for, not acted on: "
+        "{'op': 'rename', 'ticker': 'SPY'}"
+    ]
+    assert (daemon.watchlist, daemon.flow_contract) == (["SPY"], None)
+
+
 def test_the_status_line_says_how_many_watchlist_tickers_have_a_live_price():
     """The console window's line, before the daemon's first beat and with it.
 
