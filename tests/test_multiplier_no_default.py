@@ -52,7 +52,7 @@ def test_a_missing_multiplier_leaves_the_exposure_unknown_and_keeps_the_open_int
 
     bucket = exposures[STRIKE]
     assert diag.contracts_used == 0
-    assert diag.greeks_missing == 1
+    assert diag.gex_not_known == 1
     assert bucket["call_oi"] == _SENT["openInterest"]
     assert bucket["call_volume"] == _SENT["totalVolume"]
     for key in ("call_gex_1pct", "net_gex_1pct", "call_dex_dollars", "net_vanna", "call_oi_mult"):

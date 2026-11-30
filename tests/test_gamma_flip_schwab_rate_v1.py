@@ -79,4 +79,4 @@ def test_a_contract_schwab_sent_without_its_rate_is_not_priced():
     now = datetime.fromtimestamp(held["ts_utc"], ET)
     snap = compute_terrain("SPY", chain, float(held["spot"]), now=now, sessions=sessions())
     assert contract_inputs(chain, now, sessions=sessions())[1]["no_rate"] > 0
-    assert snap.gamma_flip is None and snap.profile == []
+    assert (snap.gamma_flip, snap.gsf, snap.grc) == (None, None, None), "no curve, no level"
