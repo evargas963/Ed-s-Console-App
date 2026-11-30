@@ -389,7 +389,7 @@ def pretooluse_block(tool: str, tool_input: dict, payload_cwd: str = "") -> list
         cmd = tool_input["command"]  # always sent for a shell tool; missing: refused
         ps = tool in POWERSHELL_TOOLS
         # the terminal tool names the folder its line runs in; the shell tools run in the session's
-        statements = read(cmd, tool_input.get("cwd") or payload_cwd or "", ps)
+        statements = read(cmd, tool_input.get("cwd") or payload_cwd, ps)
         # piped commits mask hook failures as exit 0 — block BEFORE it runs.
         out.extend(opl.commit_pipe_violations(cmd, ps))
         # the tree-destructive git CLASS, soft forms included, blocks BEFORE the tree is touched.
