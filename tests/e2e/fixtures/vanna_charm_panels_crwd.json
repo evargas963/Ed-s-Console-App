@@ -1622,38 +1622,7 @@
       "note": "The first day-over-day comparison lands after the next wide morning capture.",
       "volume_zero_text": null
     },
-    "level_moves": [
-      {
-        "level": "call_wall",
-        "prior": null,
-        "today": 260.0,
-        "change": null,
-        "level_text": "Gamma Call",
-        "prior_text": null,
-        "today_text": "260",
-        "change_text": null
-      },
-      {
-        "level": "put_wall",
-        "prior": null,
-        "today": 250.0,
-        "change": null,
-        "level_text": "Gamma Put",
-        "prior_text": null,
-        "today_text": "250",
-        "change_text": null
-      },
-      {
-        "level": "gamma_flip",
-        "prior": null,
-        "today": 238.1179647277906,
-        "change": null,
-        "level_text": "Gamma Flip",
-        "prior_text": null,
-        "today_text": "238.12",
-        "change_text": null
-      }
-    ],
+    "level_moves_said": null,
     "none_said": null,
     "levels_state": "LIVE",
     "levels_stale_reason": "",
@@ -3162,38 +3131,7 @@
       "note": "The first day-over-day comparison lands after the next wide morning capture.",
       "volume_zero_text": null
     },
-    "level_moves": [
-      {
-        "level": "call_wall",
-        "prior": null,
-        "today": 260.0,
-        "change": null,
-        "level_text": "Gamma Call",
-        "prior_text": null,
-        "today_text": "260",
-        "change_text": null
-      },
-      {
-        "level": "put_wall",
-        "prior": null,
-        "today": 250.0,
-        "change": null,
-        "level_text": "Gamma Put",
-        "prior_text": null,
-        "today_text": "250",
-        "change_text": null
-      },
-      {
-        "level": "gamma_flip",
-        "prior": null,
-        "today": 238.1179647277906,
-        "change": null,
-        "level_text": "Gamma Flip",
-        "prior_text": null,
-        "today_text": "238.12",
-        "change_text": null
-      }
-    ],
+    "level_moves_said": null,
     "none_said": null,
     "levels_state": "LIVE",
     "levels_stale_reason": "",
@@ -6979,38 +6917,7 @@
       "note": "The first day-over-day comparison lands after the next wide morning capture.",
       "volume_zero_text": null
     },
-    "level_moves": [
-      {
-        "level": "call_wall",
-        "prior": null,
-        "today": 260.0,
-        "change": null,
-        "level_text": "Gamma Call",
-        "prior_text": null,
-        "today_text": "260",
-        "change_text": null
-      },
-      {
-        "level": "put_wall",
-        "prior": null,
-        "today": 250.0,
-        "change": null,
-        "level_text": "Gamma Put",
-        "prior_text": null,
-        "today_text": "250",
-        "change_text": null
-      },
-      {
-        "level": "gamma_flip",
-        "prior": null,
-        "today": 238.1179647277906,
-        "change": null,
-        "level_text": "Gamma Flip",
-        "prior_text": null,
-        "today_text": "238.12",
-        "change_text": null
-      }
-    ],
+    "level_moves_said": null,
     "none_said": null,
     "levels_state": "LIVE",
     "levels_stale_reason": "",
