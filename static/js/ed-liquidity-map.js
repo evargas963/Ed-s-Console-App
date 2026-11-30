@@ -105,11 +105,20 @@
         };
       }),
     );
-    // the levels the program marks as this map's reference lines (served: reference_line)
+    // the levels the program marks as this map's reference lines (served: reference_line), in the
+    // served order, nearest the live price first (by_distance), as the Desk's chart takes them:
+    // the chart keeps the nearest on screen and pins the nearest beyond it at each edge
+    var byId = {};
+    (levels ? levels.levels : []).forEach(function (l) {
+      byId[l.id] = l;
+    });
     c.setLevels(
-      (levels ? levels.levels : [])
+      (levels ? levels.by_distance : [])
+        .map(function (id) {
+          return byId[id];
+        })
         .filter(function (l) {
-          return l.reference_line && l.price != null;
+          return l && l.reference_line && l.price != null;
         })
         .map(function (l) {
           return {

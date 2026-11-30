@@ -54,6 +54,12 @@ test("the desk chart's newest candle redraws from each forming bar, and Schwab's
     .poll(async () => (await chart()).lastCandle)
     .toEqual(candle(F.forming_after.bars[0]));
   expect((await chart()).bars).toBe(F.bars_after.bars.length + 1);
+  // the new candle's time as served, on its axis mark and on the crosshair, never "-"
+  expect(F.forming_after.bars[0].t).toBeGreaterThan(F.bars_after.bars.at(-1).t);
+  expect((await chart()).lastTime).toEqual({
+    time: F.forming_after.bars[0].ticks[3],
+    crosshair: F.forming_after.bars[0].time_ct,
+  });
   // Schwab's minutes brought the 10:00 bar's volume; the new candle's is "-"
   expect(F.bars_after.bars[F.bars_after.bars.length - 1].v).toBeGreaterThan(0);
   expect((await chart()).lastVolume.time).toBe(F.bars_after.bars[F.bars_after.bars.length - 1].t);

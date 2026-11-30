@@ -195,6 +195,64 @@ test("Liquidity map: the live price line says the price's verdict, live and with
   await expect.poll(title).toBe("LAST · OFFLINE · last trade Fri 10/02 10:00 AM CT");
 });
 
+test("Liquidity map: each edge pins the nearest reference levels beyond the visible range", async ({
+  page,
+}) => {
+  // SPY's levels as the map's panel serves them (panels_spy_two_day.json), nearest the price first
+  const errs = watchErrors(page);
+  const L = REAL.levels["1"];
+  await intercept(page, [priceRow("SPY", SPOT, { trade_time_ct: "Thu 11/12 09:30 AM CT" })]);
+  await openView(page, "liquidity", "map");
+  const lines = L.levels.filter((l) => l.reference_line && l.price != null);
+  const edges = () =>
+    page.evaluate(() => ({
+      s: window.EdLiquidityMap.state(),
+      top: [...document.querySelectorAll("#liqmBody .tvc-edge-top span")].map((e) => e.textContent),
+      bot: [...document.querySelectorAll("#liqmBody .tvc-edge-bot span")].map((e) => e.textContent),
+    }));
+  await expect.poll(async () => (await edges()).s && (await edges()).s.bars).toBeGreaterThan(0);
+  // the operator narrows the price axis (its wheel) until more levels lie beyond an edge than it
+  // holds: the nearest and the farthest are then different levels
+  const beyond = (s) => {
+    const hi = Math.max(s.priceTop, s.priceBottom),
+      lo = Math.min(s.priceTop, s.priceBottom);
+    return Math.max(
+      lines.filter((l) => l.price > hi).length,
+      lines.filter((l) => l.price < lo).length,
+    );
+  };
+  const axis = await page.locator("#liqmBody .tvc-plot").boundingBox();
+  await page.mouse.move(axis.x + axis.width - 12, axis.y + axis.height / 2);
+  for (let i = 0; i < 12 && beyond((await edges()).s) <= 2; i++) await page.mouse.wheel(0, -300);
+  expect(beyond((await edges()).s)).toBeGreaterThan(2);
+  // worked out here from the served prices: above the range the two lowest, below it the two
+  // highest, each as the edge says it
+  const said = (arrow) => (l) => arrow + " " + l.short + " " + l.price_text;
+  await expect
+    .poll(async () => {
+      const e = await edges();
+      if (!e.s || !e.s.bars) return "no chart yet";
+      const hi = Math.max(e.s.priceTop, e.s.priceBottom),
+        lo = Math.min(e.s.priceTop, e.s.priceBottom);
+      const top = lines
+        .filter((l) => l.price > hi)
+        .sort((a, b) => a.price - b.price)
+        .slice(0, 2)
+        .map(said("▲"));
+      const bot = lines
+        .filter((l) => l.price < lo)
+        .sort((a, b) => b.price - a.price)
+        .slice(0, 2)
+        .map(said("▼"));
+      return JSON.stringify({ top: e.top, bot: e.bot }) === JSON.stringify({ top, bot })
+        ? "nearest"
+        : JSON.stringify({ drawn: { top: e.top, bot: e.bot }, nearest: { top, bot } });
+    })
+    .toBe("nearest");
+  expect(lines.filter((l) => l.price > SPOT).length).toBeGreaterThan(2); // more than an edge holds
+  expect(errs).toEqual([]);
+});
+
 test("a level at 0 draws as a price: the map lists its zone, the desk its value words", async ({
   page,
 }) => {

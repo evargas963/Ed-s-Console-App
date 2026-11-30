@@ -91,6 +91,43 @@ test("the heatmap paints the served cells, and a click pins a readout, without a
   expect(errs).toEqual([]);
 });
 
+// the heatmap is sent again with each book Schwab streams: the operator's zoom stands, as
+// TradingView keeps a chart's view through its updates
+test("a streamed book keeps the operator's zoom on the heatmap", async ({ page }) => {
+  const errs = [];
+  page.on("pageerror", (e) => errs.push(e.message));
+  await routeWatchlist(page, ["TSLA"]);
+  const sock = await mockPriceSocket(page, [], undefined, { book_heatmap: HEAT });
+  await page.addInitScript(() => {
+    localStorage.setItem("ed_ticker", "TSLA");
+    localStorage.setItem("ed_ws", "order-flow");
+    localStorage.setItem("ed_sub", "heatmap");
+    localStorage.setItem("ed_book_venue", "NASDAQ_BOOK");
+    // each heatmap the page takes (its own ed:panel event)
+    window.__heats = 0;
+    document.addEventListener("ed:panel", (e) => {
+      if (String(e.detail.type).startsWith("book_heatmap")) window.__heats++;
+    });
+  });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const state = () => page.evaluate(() => window.EdBookHeatmap.state());
+  await expect.poll(async () => (await state()).heatCells).toBe(HEAT.cells.length);
+  const span = (s) => s.to - s.from;
+  const fitted = span(await state());
+  const plot = page.locator("#ofhBody .ofh-plot .tvc-plot");
+  const box = await plot.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, -600); // the operator zooms in
+  await expect.poll(async () => span(await state())).toBeLessThan(fitted);
+  const zoomed = await state();
+  const taken = await page.evaluate(() => window.__heats);
+  sock.changed("book_heatmap"); // the next streamed book: the same heatmap again
+  await expect.poll(() => page.evaluate(() => window.__heats)).toBe(taken + 1);
+  const after = await state();
+  expect([after.from, after.to]).toEqual([zoomed.from, zoomed.to]);
+  expect(errs).toEqual([]);
+});
+
 test("the Book panel names a failed read, never tells it as a book Schwab did not send", async ({
   page,
 }) => {
