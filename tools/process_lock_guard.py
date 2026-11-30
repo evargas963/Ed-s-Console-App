@@ -457,8 +457,11 @@ def production_checkout_shell_app_write_violations(
     own = session_checkout(cwd, primary, REPO)
     out: list[str] = []
     for st in statements:  # each destination against its statement's cwd
+        # a delete takes a link itself, never what it points to (a worktree's `.venv` junction)
+        deleted = set(st.words[1:]) if st.program in _DELETERS else set()
         for dest in _shell_write_dest_paths(st):
-            resolved = live_file(_join_dir(st.cwd or str(primary), dest), primary, primary, own)
+            target = _join_dir(st.cwd or str(primary), dest)
+            resolved = live_file(target, primary, primary, own, follow=dest not in deleted)
             if resolved is not None:
                 out.append(
                     f"PROD_CHECKOUT_EDIT (shell): a shell command "

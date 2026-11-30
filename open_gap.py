@@ -97,10 +97,9 @@ def open_gap_record(regular: Iterable[Candle], extended: Iterable[Candle]) -> Op
         opening = sessions[day][0]
         pre = [c for c in hours[day] if c.ts < opening.ts]  # a day none: []
         if prior is not None and pre:
-            gap = pre[-1].close / prior - 1
-            move = opening.close / opening.open - 1
-            if gap != 0 and move != 0:
-                opens.append(Open(day, gap, move))
+            counted = _open(day, prior, pre[-1].close, opening)
+            if isinstance(counted, Open):
+                opens.append(counted)
         prior = sessions[day][-1].close
     if not opens:
         return None
@@ -153,10 +152,20 @@ def today_open(candles: Sequence[Candle], today: Session, prior: Session, now: f
     why = next((why for lacks, why in missing if lacks), None)
     if why is not None:
         return why
-    gap = pre[-1].close / before[-1].close - 1
-    move = first[0].close / first[0].open - 1
+    return _open(opened_at.date(), before[-1].close, pre[-1].close, first[0])
+
+
+def _open(day: date, prior_close: float, pre_close: float, opening: Candle) -> Open | str:
+    """Return a day's open: its gap and its first five minutes, the one definition of both.
+
+    The gap: the pre-market's last close against the prior session's last close; the first five
+    minutes: the open bar's close against its open. Why it has no direction when the gap is 0
+    (NO_GAP) or the open bar did not move (FLAT_OPEN): such an open is not counted.
+    """
+    gap = pre_close / prior_close - 1
+    move = opening.close / opening.open - 1
     if gap == 0:
         return NO_GAP
     if move == 0:
         return FLAT_OPEN
-    return Open(today.regular[0][0].date(), gap, move)
+    return Open(day, gap, move)

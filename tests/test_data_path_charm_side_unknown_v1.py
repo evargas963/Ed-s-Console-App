@@ -29,8 +29,16 @@ def test_a_contract_schwab_sent_no_volatility_leaves_its_side_and_net_unknown():
     assert isinstance(bucket["put_charm"], float)
 
 
-#: a strike's charm bucket when no contract at it has a charm
-NO_CHARM = {"call_charm": None, "put_charm": None, "net_charm": None}
+#: a strike's charm bucket when no contract at it has a charm: none has time left, so none is
+#: left out of a sum
+NO_CHARM = {
+    "call_charm": None,
+    "put_charm": None,
+    "net_charm": None,
+    "left_out": 0,
+    "left_out_oi": 0.0,
+    "not_known": 0,
+}
 
 
 def test_an_expired_contract_has_no_charm_left_and_its_strike_is_kept():

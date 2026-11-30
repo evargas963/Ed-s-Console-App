@@ -7,6 +7,7 @@ price.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Literal, TypedDict
 
@@ -22,7 +23,6 @@ from calc.liquidity_value_engine import (
     HoldCounts,
     bars_from_candles,
     build_zone_snapshot,
-    wilson_interval,
 )
 from calc.terrain_engine import OPTION_LEVELS
 from calc.terrain_read import LEVEL_ABOVE, LEVEL_BELOW, level_side, within
@@ -61,7 +61,6 @@ class ZoneRow(TypedDict):
     zone_high: float
     zone_low_text: str
     zone_high_text: str
-    anchor: float
     source_levels: list[ShownSourceLevel]
     confluence_score: int
     interpretation_notes: str
@@ -164,17 +163,21 @@ def hold_note(sessions: int) -> str:
 def hold_text(c: HoldCount) -> str:
     """One horizon's bounce frequency in words: it, the random levels' and the 95% interval.
 
-    "-" with the hits counted when they are fewer than HOLD_MIN_TOUCHES (or the random levels
-    were never hit), for no frequency is shown on so few.
+    "-" with the hits counted when the count has no frequency (HoldCount.rates: fewer than
+    HOLD_MIN_TOUCHES hits, or the random levels never hit), for no frequency is shown on so few.
     """
-    if c.touches < HOLD_MIN_TOUCHES or c.baseline_touches == 0:
+    r = c.rates()
+    if r is None:
         return f"- ({c.touches} hits)"
-    rate, base = c.holds / c.touches, c.baseline_holds / c.baseline_touches
-    lo, hi = wilson_interval(c.holds, c.touches)
     return (
-        f"bounced {share_text(rate)} of {c.touches} hits; random {share_text(base)}; "
-        f"{signed_text((rate - base) * 100, 0)} points (95%: {share_text(lo)} to {share_text(hi)})"
+        f"bounced {share_text(r.rate)} of {c.touches} hits; random {share_text(r.baseline)}; "
+        f"{signed_text(r.points, 0)} points (95%: {share_text(r.low)} to {share_text(r.high)})"
     )
+
+
+def level_hold_text(by: Mapping[int, HoldCount]) -> str:
+    """One level type's hold rate in words: at 15 minutes, and at 30 beside it."""
+    return f"{hold_text(by[15])} [30 min: {hold_text(by[30])}]"
 
 
 def held_counts(tk: str, now: datetime) -> HoldCounts | None:
@@ -209,7 +212,7 @@ def hold_rates(counts: HoldCounts | None) -> list[HoldRate]:
     return [
         {
             "level": LEVEL_NAMES[lid][0],
-            "text": hold_text(by[15]) + " [30 min: " + hold_text(by[30]) + "]",
+            "text": level_hold_text(by),
         }
         for lid, by in counts.levels.items()
     ]
@@ -303,7 +306,6 @@ def liquidity_snapshot(ticker: str, now: datetime) -> LiquidityPanel | NoLiquidi
             "zone_high": z.zone_high,
             "zone_low_text": price_text(z.zone_low),
             "zone_high_text": price_text(z.zone_high),
-            "anchor": z.zone_mid,
             "source_levels": [
                 {**s, "label": ZONE_LEVEL_NAMES[s["id"]], "value_text": price_text(s["value"])}
                 for s in z.source_levels
