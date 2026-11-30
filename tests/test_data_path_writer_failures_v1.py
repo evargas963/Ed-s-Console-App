@@ -367,6 +367,46 @@ def test_a_database_read_only_at_the_writers_start_holds_every_message_until_it_
     assert (after["state"], after["rows_written"], after["held"]) == ("recording", len(_EVENTS), 0)
 
 
+def test_a_database_that_cannot_be_opened_holds_every_message_until_it_opens(tmp_path):
+    """INDUCED CONDITION: the database's folder is moved away after the writer's start.
+
+    It stands in for a disk the program cannot open: the writer's first round finds no file to
+    open (SQLite's CANTOPEN), so no connection is opened at all. Every captured quote is held,
+    and written once the folder is back.
+    """
+    disk = tmp_path / "disk"
+    disk.mkdir()
+    db = disk / "stream_capture.db"
+    writer = CaptureWriter(db, batch_rows=1, batch_sec=0.01, retry_sec=0.05)
+    away = disk.rename(tmp_path / "away")
+
+    async def go():
+        bus, health, stop = MessageBus(), HealthRegistry(), asyncio.Event()
+        daemon = capture.Daemon(bus, health)
+        daemon.writer = writer
+        task = asyncio.create_task(writer.run(bus.subscribe("", policy=LOG), stop=stop))
+        _publish_options(bus, health, _EVENTS)
+        await until(
+            lambda: (
+                writer.status()["state"] == "blocked" and writer.status()["waiting"] == len(_EVENTS)
+            )
+        )
+        during = _beat(daemon)["writer"]
+        away.rename(disk)
+        await until(lambda: writer.status()["rows_written"] == len(_EVENTS))
+        after = _beat(daemon)["writer"]
+        stop.set()
+        await task
+        return during, after
+
+    during, after = asyncio.run(go())
+
+    assert during["error"] == "OperationalError: unable to open database file"
+    assert during["waiting"] == during["held"] == len(_EVENTS)
+    assert (after["state"], after["rows_written"], after["held"]) == ("recording", len(_EVENTS), 0)
+    assert _count(db, "stream_options_quotes_raw") == len(_EVENTS)
+
+
 class _Defect(dict):
     """STAND-IN for a defect in the writer.
 
