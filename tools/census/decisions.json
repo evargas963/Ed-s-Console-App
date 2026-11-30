@@ -207,6 +207,30 @@
     },
     {
       "verdict": "ok",
+      "category": "vulture: attribute set",
+      "pattern": "'close_connection'",
+      "reason": "http.server's BaseHTTPRequestHandler reads close_connection to end the connection after the answer"
+    },
+    {
+      "verdict": "ok",
+      "category": "vulture: attribute set",
+      "pattern": "'daemon_threads'",
+      "reason": "socketserver's ThreadingMixIn reads daemon_threads to start each request's thread as a daemon"
+    },
+    {
+      "verdict": "ok",
+      "category": "vulture: attribute set",
+      "pattern": "^tests/test_live_ui_beat_after_close_v1\\.py:\\d+: unused attribute 'pending'",
+      "reason": "live_ui's pump reads a page's pending symbols and sends their rows; the test gives the page a row it is owed (INDUCED) so the pump's next send meets the closed connection"
+    },
+    {
+      "verdict": "ok",
+      "category": "vulture: attribute set",
+      "pattern": "^tests/test_chain_api_v1\\.py:\\d+: unused attribute 'on_flow'",
+      "reason": "the order-flow feed's output port, which start_order_flow_stream sets from its caller (server passes flow_changed): a test sets it as the start does, to server.flow_changed for the whole path (the page told) or to its own list to read what the feed sends, and back to None at its end; the feed reads it on every quote"
+    },
+    {
+      "verdict": "ok",
       "category": "workarounds: Python",
       "pattern": "^app/market_data/schwab/streaming/capture\\.py:\\d+: a platform special case: INTERRUPTS = \\(signal\\.SIGINT, signal\\.SIGBREAK\\) if sys\\.platform == \"win32\" else \\(signal\\.SIGINT,\\)$",
       "reason": "signal.SIGBREAK exists only on Windows (docs/SOURCES.md python-windows-signals)"
