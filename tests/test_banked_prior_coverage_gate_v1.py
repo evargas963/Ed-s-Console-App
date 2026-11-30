@@ -74,7 +74,16 @@ def test_thin_banked_prior_session_is_stamped_degraded():
 
 
 def test_full_banked_prior_session_carries_no_stamp():
-    """Fri 2026-10-02: the prior session, Thursday, holds all 390 regular-session bars."""
-    for tk, snap in _published(datetime(2026, 10, 2, 12, 0, tzinfo=ET)).items():
+    """Fri 2026-10-02 at its 16:00 ET close: the prior session, Thursday, holds all 390 bars.
+
+    Friday's own tape, as the daemon recorded it, holds 291 of the 390 minutes from its open to
+    its 15:59 bar (15 gaps, the first 09:35 to 10:05): its VWAP and value area are disclosed as
+    read from a partial tape, beside no stamp on the prior session.
+    """
+    for tk, snap in _published(datetime(2026, 10, 2, 16, 0, tzinfo=ET)).items():
         assert snap.price("PDH") is not None, tk
-        assert snap.degraded == [], tk
+        assert snap.degraded == [
+            "VWAP, point of control and value area estimated from a partial tape: the session "
+            "2026-10-02 holds only 291 RTH bars of the 390 minutes from its open to its newest bar "
+            "(Schwab's /markets)"
+        ], tk
