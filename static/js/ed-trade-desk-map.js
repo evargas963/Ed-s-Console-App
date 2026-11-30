@@ -436,7 +436,7 @@
             id: q.key,
             time: q.ts,
             price: q.price,
-            num: q.n,
+            num: q.badge, // served: the cross's number (push.desk)
             text: q.marker_said, // served: the marker's words (push.desk)
             color: q.dir === "up" ? P.up : P.down,
             meta: q.key,
@@ -481,7 +481,7 @@
           esc(q.key) +
           '">' +
           '<span class="tdm-q-n">' +
-          (q.n || "•") +
+          esc(q.badge) +
           "</span>" +
           '<span class="tdm-q-b"><span class="tdm-dom">' +
           esc(q.dom) +
@@ -1418,7 +1418,7 @@
         tf: S.tf,
         bars: S.bars.length,
         queue: S.queue.map(function (q) {
-          return { key: q.key, n: q.n, marker: !!q.marker, ts: q.ts };
+          return { key: q.key, badge: q.badge, marker: !!q.marker, ts: q.ts };
         }),
         sel: S.sel,
         chart: S.chart ? S.chart.state() : null,
