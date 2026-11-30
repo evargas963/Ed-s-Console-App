@@ -2251,6 +2251,38 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await expect(cell).toHaveText(CELL_K.text.gex[0]);
   });
 
+  test("Ctrl and the wheel over the heatmap step the scope, a plain wheel leaves it, and an axis label never drags", async ({
+    page,
+  }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const wrap = page.locator("#heatBody .heat-wrap");
+    await expect(wrap).toBeVisible();
+    // the scopes in their served order (meta ed-scopes, calc.terrain_engine.SCOPES)
+    const order = await page.evaluate(() =>
+      JSON.parse(document.querySelector('meta[name="ed-scopes"]').content).map((s) => s.key),
+    );
+    const scope = () => page.evaluate(() => window.EdShell.getState().scope);
+    expect(await scope()).toBe(order[0]);
+    await wrap.hover();
+    await page.mouse.wheel(0, 100);
+    expect(await scope()).toBe(order[0]);
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, 100);
+    await expect.poll(scope).toBe(order[1]);
+    await page.mouse.wheel(0, -100);
+    await expect.poll(scope).toBe(order[0]);
+    await page.keyboard.up("Control");
+    // a strike label is dragged by the page's own pan, never by the browser's drag
+    const label = page.locator("#heatBody .hstrike").first();
+    await expect(label).toHaveAttribute("draggable", "false");
+    const prevented = await label.evaluate((el) => {
+      const e = new Event("dragstart", { bubbles: true, cancelable: true });
+      el.dispatchEvent(e);
+      return e.defaultPrevented;
+    });
+    expect(prevented).toBe(true);
+  });
+
   test("Strike Detail and Specifications say the chain's own words for an expiry it does not list", async ({
     page,
   }) => {

@@ -909,3 +909,33 @@ test("the shell's own controls: the theme takes its three choices in turn, the r
   await expect(box).toHaveValue(ticker);
   expect(errs).toEqual([]);
 });
+
+test("the rail opens a section of the workspace, a symbol box given what is not a symbol rings and clears, and a watchlist entry that is not one is said so", async ({
+  page,
+}) => {
+  const errs = pageErrors(page);
+  await holdClock(page);
+  const sock = await program(page);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect.poll(sock.asked).toBeGreaterThan(0);
+  // a section of the open workspace, chosen from the rail
+  const child = page.locator(".rail-child:not(.na):not(.on)").first();
+  const label = await child.textContent();
+  await child.click();
+  await expect(page.locator(".rail-child.on")).toHaveText(label);
+  // the symbol box: what is not a symbol puts the ticker back with a ring, gone after 0.9 s
+  const ticker = await page.evaluate(() => window.EdShell.getState().ticker);
+  const box = page.locator("#symInput");
+  await box.fill("!!");
+  await box.press("Enter");
+  await expect(box).toHaveValue(ticker);
+  await expect(box).toHaveClass(/\binvalid\b/);
+  await page.clock.runFor(900);
+  await expect(box).not.toHaveClass(/\binvalid\b/);
+  // the watchlist's add: what is not a symbol is said in the served words, nothing asked
+  page.once("dialog", (d) => d.accept("!!"));
+  await page.locator("#wlAdd").click();
+  const said = await page.evaluate(() => window.EdShell.say("not_a_symbol", { typed: "!!" }));
+  await expect(page.locator("#wlMsg")).toHaveText(said);
+  expect(errs).toEqual([]);
+});
