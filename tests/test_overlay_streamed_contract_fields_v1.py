@@ -86,11 +86,11 @@ def test_a_full_set_of_streamed_greeks_is_the_contracts_and_open_interest_stays_
     assert out[0].open_interest == 100, "open interest is the chain's"
 
 
-def test_a_streamed_greek_sent_as_no_value_leaves_the_set_the_chains():
-    """Schwab's -999 is no value (rule 2, read as None).
+def test_a_streamed_greek_sent_as_no_value_leaves_that_greek_the_chains():
+    """Schwab's -999 is no value (rule 2, read as None), for that field alone.
 
-    The stream then holds no full set, and the contract's Greeks stay the chain's, never one
-    pushed and five requested mixed.
+    The Greek the stream sent no value for stays the chain's; every other Greek the stream sent
+    is the stream's (operator 2026-11-29: "we don't limit because of another issue").
     """
     contracts = [_contract("A", gamma=0.01, delta=0.40, volatility=30.0)]
     streamed = {
@@ -99,18 +99,18 @@ def test_a_streamed_greek_sent_as_no_value_leaves_the_set_the_chains():
         )
     }
     out = overlay_streamed_contract_fields(contracts, streamed, {"A"}, {})
-    assert (out[0].gamma, out[0].delta, out[0].volatility, out[0].volume) == (0.01, 0.40, 30.0, 5)
+    assert (out[0].gamma, out[0].delta, out[0].volatility, out[0].volume) == (0.01, 0.55, 41.5, 5)
 
 
-def test_volume_is_the_streams_and_open_interest_and_a_partial_greek_set_are_not():
+def test_volume_and_each_greek_are_the_streams_and_open_interest_is_not():
     contracts = [_contract("A", gamma=0.01, delta=0.40, openInterest=100, totalVolume=7)]
     streamed = {"A": _streamed(gamma=0.05, delta=0.55, total_volume=900)}
     out = overlay_streamed_contract_fields(contracts, streamed, {"A"}, {})
     assert out[0] is not contracts[0]
     assert out[0].volume == 900
     assert out[0].open_interest == 100, "open interest is the chain's"
-    assert out[0].gamma == 0.01
-    assert out[0].delta == 0.40
+    assert out[0].gamma == 0.05
+    assert out[0].delta == 0.55
     assert out[0].strike == 580.0, "fields not in the overlay are preserved"
 
 

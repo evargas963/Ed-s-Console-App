@@ -1,8 +1,9 @@
 """Schwab -> the chain, the heatmap and the option rule: a gamma is taken as Schwab sends it.
 
 Whatever its size (operator 2026-11-04: "we take what schwab gives and we wire it up. plain and
-simple"); only Schwab's own no-value code, -999 on the Greek or on the contract's volatility, is
-no value.
+simple"); only Schwab's own no-value code, -999 on the Greek itself, is no value, and a -999 on
+the contract's volatility voids no Greek beside it (operator 2026-11-29: "we don't limit because
+of another issue").
 
 Real data (tests/fixtures/real_impossible_gamma_nvda_2026_10_22_and_iwm_0dte_2026_10_20.json, read
 from ed_console.db and stream_capture.db): NVDA's 2026-12-18 chain captured 2026-10-22 12:30 CT,
@@ -122,7 +123,13 @@ def test_the_option_rule_ranks_the_largest_gamma_schwab_sent_first_of_those_equa
     assert set(ranked[:2]) == {"NVDA  261218P00213000", "NVDA  261218C00213000"}, "at the price"
 
 
-def test_the_chain_shows_greeks_on_a_no_value_volatility_as_missing():
+def test_the_chain_shows_greeks_on_a_no_value_volatility_as_sent():
+    """NFLX's 2027-12-17 calls Schwab sent with a volatility of -999 and their Greeks.
+
+    The volatility's -999 is no value for the volatility alone: its IV is "-", and the gamma and
+    delta beside it are shown as Schwab sent them (operator 2026-11-29: "we don't limit because
+    of another issue").
+    """
     tk, expiry = "NFLX", "2027-12-17"
     publish_capture(
         tk, NFLX.chain, NFLX.now.timestamp(), NFLX.spot, NFLX.now.date().isoformat(), NFLX.now
@@ -133,15 +140,15 @@ def test_the_chain_shows_greeks_on_a_no_value_volatility_as_missing():
         with level_store._lock:
             level_store._levels.pop(tk, None)
     no_value = {
-        c["symbol"]
+        c["symbol"]: c
         for c in NFLX.chain
         if c["expirationDate"].startswith(expiry) and c["volatility"] == -999
     }
     served = {c["symbol"]: c for c in _on_ladder(body)}
-    assert no_value
-    for s in no_value:
+    assert any(c["gamma"] != -999 for c in no_value.values())
+    for s, sent in no_value.items():
         assert (served[s]["iv_text"], served[s]["gamma"], served[s]["delta"]) == (
             None,
-            None,
-            None,
+            None if sent["gamma"] == -999 else sent["gamma"],
+            None if sent["delta"] == -999 else sent["delta"],
         )
