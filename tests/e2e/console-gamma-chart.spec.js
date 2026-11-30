@@ -289,4 +289,25 @@ test.describe("Options/Gamma Chart subview", () => {
       );
     }
   });
+
+  test("a ticker switch leaves nothing of the last ticker's chart: bars, profile, walls", async ({
+    page,
+  }) => {
+    const { panels } = await intercept(page);
+    for (const k of ["terrain", "strikes", "bars"]) {
+      const spy = panels[k];
+      panels[k] = (key) => (key === "SPY" ? spy : undefined); // QQQ's are not sent
+    }
+    await routeWatchlist(page, ["SPY", "QQQ"]);
+    await page.addInitScript(() => localStorage.setItem("ed_view", "chart"));
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const drawn = () =>
+      page.evaluate(() => {
+        const s = window.EdGammaChart.state();
+        return s && [s.bars > 0, s.profile.rows > 0, s.levels.length > 0];
+      });
+    await expect.poll(drawn).toEqual([true, true, true]);
+    await page.evaluate(() => window.EdShell.setTicker("QQQ"));
+    await expect.poll(drawn).toEqual([false, false, false]);
+  });
 });

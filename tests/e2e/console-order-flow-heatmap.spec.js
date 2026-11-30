@@ -177,3 +177,22 @@ test("an offline book keeps Schwab's quote time and book time", async ({ page })
   await expect(page.locator("#obBody")).toContainText(OFFLINE_BOOK.quote_when_age_text);
   await expect(page.locator("#obBody")).toContainText(OFFLINE_BOOK.book_when_age_text);
 });
+
+test("a ticker switch leaves nothing of the last ticker's book grid", async ({ page }) => {
+  await routeWatchlist(page, ["TSLA", "QQQ"]);
+  await mockPriceSocket(page, [], undefined, {
+    book_heatmap: (key) => (key === "TSLA" ? HEAT : undefined), // QQQ's is not sent
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem("ed_ticker", "TSLA");
+    localStorage.setItem("ed_ws", "order-flow");
+    localStorage.setItem("ed_sub", "heatmap");
+    localStorage.setItem("ed_book_venue", "NASDAQ_BOOK");
+  });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const cells = () => page.evaluate(() => window.EdBookHeatmap.state().heatCells);
+  await expect.poll(cells).toBe(HEAT.cells.length);
+  await page.evaluate(() => window.EdShell.setTicker("QQQ"));
+  await expect.poll(cells).toBe(0);
+  await expect(page.locator("#ofhBody .ofh-foot")).toHaveText("");
+});

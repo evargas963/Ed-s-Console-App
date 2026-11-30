@@ -12,8 +12,9 @@
   // for one contract -- see this file's own docstring.
   function activeHostId() {
     var s = window.EdShell.getState();
-    if (s.workspace === "options" && s.subview === "gamma" && s.view === "levels")
-      return "levelsBody";
+    // the gamma pane's Levels view, under each of its measures' subviews (ed-core showMainView)
+    var gamma = s.subview === "gamma" || s.subview === "dex" || s.subview === "oi";
+    if (s.workspace === "options" && gamma && s.view === "levels") return "levelsBody";
     if (s.workspace === "liquidity" && s.subview === "levels") return "lvlBody";
     return null;
   }
