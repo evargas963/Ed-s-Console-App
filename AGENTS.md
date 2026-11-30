@@ -411,7 +411,8 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
     Feed uses: mypy's stubtest checks each signature against the installed libraries in `hardening`,
     and every name Feed takes from them is imported for real by Feed's tests (in force)
 13. **Python's guidelines** (serves 11; the order's best practice). PEP 8 and PEP 257 as
-    `ruff format` and ruff's rules read them; PEP 20 as the shape. Imports at the top, with no
+    `ruff format` and ruff's rules read them; PEP 20 as the shape (each saved in `docs/sources/`,
+    `docs/SOURCES.md` pep-8-style, pep-257-docstrings, pep-20-zen). Imports at the top, with no
     exception: the daemon runs under `python` in its window, so an error while it loads shows there,
     and `capture_main` imports it at the top. Ruff `PLC0415` holds the rule (locks). One formatter
     per format (price, Central Time, dollars; a Greek with every digit Schwab sent, as a plain
@@ -502,6 +503,16 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
     `tests/test_data_path_rules_v1.py` (a server error's waits, a GET with no answer sent once more)
     and `tests/test_data_path_startup_v1.py` (why Schwab is not connected, on `/api/health`) (in
     force); the option stream empty after a start in regular hours — RESTART-GAP.
+20. **The page's guidelines** (serves 8, 11; the order's best practice). The page's JavaScript is
+    written as Google's JavaScript Style Guide says, its HTML and CSS as Google's HTML/CSS Style
+    Guide says (each saved in `docs/sources/`, `docs/SOURCES.md` google-javascript-style,
+    google-html-css-style), as ESLint (`js.configs.recommended` and rule 4's restrictions: no
+    `Math`, `Date`, `Intl`, `.sort(` or `.reduce(` outside the drawing module and the chart),
+    html-validate, Stylelint and Prettier read them, and the page draws what it is served and
+    computes nothing (rule 4). Enforced by: those checkers in the census, a count each
+    (`tools/census/eslint.config.mjs` and its siblings, in force); each failing the build as ruff
+    does for Python — LINTERS, the next work: every page computation moved to its producer, then the
+    checker made an error in `hardening`.
 
 ## Fix what you find
 
