@@ -148,8 +148,14 @@
     {
       "verdict": "ok",
       "category": "clock taken",
-      "pattern": "in (_reprice_from_tick|_reprice_due|_price_waiting_chain|_on_beat)\\b",
-      "reason": "an entry point (rule 11): the stream handler's own once-a-second gate (called by _on_stream_tick alone), a timer's callback, a job the pricing thread runs, the feed's callback"
+      "pattern": "in (_reprice_from_tick|_reprice_due|_price_waiting_chain|_on_beat|_levels_ready)\\b",
+      "reason": "an entry point (rule 11): the stream handler's own once-a-second gate (called by _on_stream_tick alone), a timer's callback, a job the pricing thread runs, the feed's callback, the levels loop's start (called by _terrain_loop alone), which reads the time after its wait for the record read back"
+    },
+    {
+      "verdict": "ok",
+      "category": "clock taken",
+      "pattern": "threading\\.Timer\\(wait, lambda: _reprice_due\\(tk, time_et\\.elapsed\\(\\)\\)\\) in _arm_reprice$",
+      "reason": "the timer's handler, the lambda threading.Timer calls as it wakes, reads the clock then and hands _reprice_due the time: an entry point (rule 11)"
     },
     {
       "verdict": "ok",
@@ -388,14 +394,14 @@
     {
       "verdict": "ok",
       "category": "dict reads with .get by a field's name",
-      "pattern": "^(config|db_authority|app/market_data/schwab/streaming/capture)\\.py:\\d+: os\\.environ\\.get\\('[A-Z_]+'(, '[^']*')?\\)$",
+      "pattern": "^(config|db_authority|runtime_layout|app/market_data/schwab/streaming/capture)\\.py:\\d+: os\\.environ\\.get\\('[A-Z_]+'(, '[^']*')?\\)$",
       "reason": "the process environment, a setting read by its name: one not set is its written default or none"
     },
     {
       "verdict": "ok",
       "category": "dict reads with .get by a field's name",
-      "pattern": "^(app/market_data/schwab/streaming/live_ui\\.py:\\d+: req|push/[a-z_]+\\.py:\\d+: params|server\\.py:\\d+: a\\.params)\\.get\\('[a-z_]+'\\)$",
-      "reason": "the page's request over its socket, read by name and checked where it is read: a page may send any JSON"
+      "pattern": "^(app/market_data/schwab/streaming/live_ui\\.py:\\d+: (req|ws\\.headers)|push/[a-z_]+\\.py:\\d+: params|server\\.py:\\d+: a\\.params)\\.get\\('[a-z_]+'\\)$",
+      "reason": "the page's request, a header its socket opens with or a message over it, read by name and checked where it is read: a page may send any JSON, and a client that is no browser sends no Origin (RFC 6455 §10.2)"
     },
     {
       "verdict": "ok",
@@ -406,8 +412,8 @@
     {
       "verdict": "ok",
       "category": "dict reads with .get by a field's name",
-      "pattern": "^stream_spine\\.py:\\d+: (content|content_item|lv|row)\\.get\\('(TOTAL_VOLUME|BIDS|ASKS|BOOK_TIME|EXCHANGE|SEQUENCE)'\\)$",
-      "reason": "Schwab's LEVELONE or book message as received, each field read by its one reader and checked there (rule 2): a field Schwab did not send is none"
+      "pattern": "^stream_spine\\.py:\\d+: (content|content_item|lv|row|item)\\.get\\('(TOTAL_VOLUME|BIDS|ASKS|BOOK_TIME|EXCHANGE|SEQUENCE|CHART_TIME_MILLIS|OPEN_PRICE|HIGH_PRICE|LOW_PRICE|CLOSE_PRICE|VOLUME)'\\)$",
+      "reason": "Schwab's LEVELONE, book or CHART_EQUITY message as received, each field read by its one reader (chart_fields for a bar) and checked there (rule 2): a field Schwab did not send is none"
     },
     {
       "verdict": "ok",
@@ -418,7 +424,7 @@
     {
       "verdict": "ok",
       "category": "dict reads with .get by a field's name",
-      "pattern": "^(stream_spine\\.py:\\d+: (msg|held\\[1\\]|rec|m)|app/market_data/schwab/streaming/live_push\\.py:\\d+: msg)\\.get\\('(schwab_ts|ts_recv|ts|src|service|content|schwab_last_frame_ts|last_data_ts)'\\)$",
+      "pattern": "^(stream_spine\\.py:\\d+: (msg|held\\[1\\]|rec|m)|app/market_data/schwab/streaming/live_push\\.py:\\d+: (msg|first))\\.get\\('(schwab_ts|ts_recv|ts|src|service|content|schwab_last_frame_ts|last_data_ts)'\\)$",
       "reason": "a bus message as any JSON value (stream_spine.Payload: one of the stream's kinds, or read back from a spill file), a field some kinds do not carry, checked where it is read"
     },
     {
