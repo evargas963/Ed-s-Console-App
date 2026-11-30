@@ -1438,7 +1438,9 @@ test.describe("Ed Console shell + gamma heatmap", () => {
       "title",
       "OFFLINE · last trade 14:00:01 CT",
     );
-    expect(await page.locator("#klSpot").evaluate((el) => el.style.color)).toBe("var(--ed-stale)");
+    expect(await page.locator("#klSpot").evaluate((el) => el.style.color)).toBe(
+      "var(--ed-stale-ink)",
+    );
   });
 
   test("a price whose market is not trading reads NOT LIVE in the header and on Key Levels' Spot", async ({
@@ -1525,7 +1527,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
         " · " +
         closed.trade_age_text,
     );
-    expect(await cell.evaluate((el) => el.style.color)).toBe("var(--ed-stale)");
+    expect(await cell.evaluate((el) => el.style.color)).toBe("var(--ed-stale-ink)");
   });
 
   // AGENTS.md rule 5: a price never received reads "-", never a word of the page's own; its
