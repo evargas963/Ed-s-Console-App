@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 import app.options.order_flow.state as ofls
+import app.options.order_flow.streaming as ofs
 import live_market_plane as lmp
 import live_price_rows
 import server
@@ -44,9 +45,11 @@ from tests.conftest import MARKETS_ANSWERS
 from tests.feed_live_helper import (
     ROUND_SEC,
     daemon_status,
+    forget_bars,
     mark_feed_down,
     publish_capture,
     pushed,
+    recorder,
     repriced,
 )
 from tests.real_chains import (
@@ -549,6 +552,45 @@ def test_each_key_level_is_a_tag_on_the_row_of_its_nearest_strike():
     none = push_confluence.confluence_payload("ZZNOCHAIN", None, SPY_CLOSE.now)
     assert none["available"] is False and "rows" not in none
     assert none["levels_above"] == none["levels_below"] == []
+
+
+def test_the_prior_close_has_no_hold_rate_while_a_start_holds_the_posted_levels(tmp_path):
+    """SPY's 2026-10-22 close capture beside its price levels as a start holds them, posted.
+
+    SPY's daily answer as the daemon recorded it on 2026-11-10 (its candle of 2026-10-21, the
+    prior day) through the bar writer's reader, SPY's levels for 2026-10-22 built by their
+    producer from it and no 1-minute bar (no volume profile, as an index's), posted to the
+    Recorder and read back as a start reads them (server._load_posted_price_levels). While those
+    are the levels held, the prior close's tag says "no record yet" for its hold rate: the hold
+    rates are counted from bars a start may still be reading back (push.liquidity.held_counts).
+    """
+    daily = fixture_json("real_spy_day_fields_and_daily_candles_2026_11_10.json")["daily"]
+    recorder(tmp_path / "ed.db")
+    try:
+        server._write_price_history({"symbol": "SPY", "series": "1d", "answer": daily})
+        server._publish_price_levels("SPY", SPY_CLOSE.now)  # posted to the Recorder
+        forget_bars("SPY")  # the restart: nothing held
+        held = server._load_posted_price_levels(tmp_path / "ed.db")
+        _publish_close()
+        body = push_confluence.confluence_payload("SPY", "2026-10-22", SPY_CLOSE.now)
+    finally:
+        ofs.bind_daemon(None)
+        forget_bars("SPY")
+        level_store._levels.pop("SPY", None)
+    tags = [
+        t
+        for t in [*(t for r in body["rows"] for t in r["tags"]), *body["levels_above"]]
+        + body["levels_below"]
+        if t["abbrev"] == "PDC"
+    ]
+    prior_close = [  # the newest candle before the session: 2026-10-21's
+        c
+        for c in daily["candles"]
+        if datetime.fromtimestamp(c["datetime"] / 1000, ET).date() < SPY_CLOSE.now.date()
+    ][-1]
+    assert held == 1
+    assert [t["price"] for t in tags] == [prior_close["close"]]
+    assert tags[0]["hover"].endswith("hold rate: no record yet")
 
 
 def test_a_zero_book_is_zero_charm_and_the_wall_is_drawn_at_its_own_price():
