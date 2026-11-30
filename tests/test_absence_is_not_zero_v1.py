@@ -84,15 +84,21 @@ def test_a_genuine_zero_gamma_still_draws_its_bar():
     assert len(rows) == 1 and rows[0][1] == pytest.approx(0.0)
 
 
-def test_a_strike_with_a_contract_whose_gamma_term_was_not_sent_has_gex_unknown():
-    """A contract at the strike sent no open interest (or has open interest and no Greek).
+def test_a_contract_whose_gamma_was_not_sent_adds_nothing_to_its_strike():
+    """INDUCED: strike 270's call with open interest and its gamma taken out, then its put's too.
 
-    The strike's GEX is not known, whatever its accumulator holds.
+    The strike's GEX is the sum over its contracts with a gamma (AGENTS.md rule 5: every contract
+    used): the put's alone, worked out from Schwab's fields; with neither, it is not known.
     """
     chain = [dict(ct) for ct in CRWD.chain]
     call = next(c for c in chain if c["strikePrice"] == 270.0 and c["putCall"] == "CALL")
-    assert call["openInterest"] > 0
+    put = next(c for c in chain if c["strikePrice"] == 270.0 and c["putCall"] == "PUT")
+    assert call["openInterest"] > 0 and put["openInterest"] > 0
     del call["gamma"]
+    put_gex = put["gamma"] * put["openInterest"] * put["multiplier"] * CRWD.spot * CRWD.spot * 0.01
+    rows = terrain_engine.per_strike_rows(crwd_exposures(chain))
+    assert [r[:2] for r in rows if r[0] == 270.0] == [(270.0, pytest.approx(-put_gex, rel=1e-12))]
+    del put["gamma"]
     rows = terrain_engine.per_strike_rows(crwd_exposures(chain))
     assert [r[:2] for r in rows if r[0] == 270.0] == [(270.0, None)]
 

@@ -25,13 +25,22 @@ def _bucket(chain: list[dict], strike: float) -> dict:
     return exposures[strike]
 
 
-def test_bucket_metric_missing_returns_none_not_zero():
+def test_a_missing_value_reads_as_absent_and_adds_nothing():
+    """A field not in the bucket is None; a contract sent without open interest adds nothing.
+
+    INDUCED: strike 100's call with its open interest taken out, then its put's too. The strike's
+    net GEX is its put's alone, worked out from Schwab's fields (AGENTS.md rule 5: every contract
+    with the value used); with neither, it is not known.
+    """
     assert bucket_metric({}, "net_gex_1pct") is None
     assert net_gex_dollars_at_strike({}) is None
     chain = [dict(ct) for ct in CRWD.chain]
-    del next(c for c in chain if c["strikePrice"] == 100.0 and c["putCall"] == "CALL")[
-        "openInterest"
-    ]
+    call = next(c for c in chain if c["strikePrice"] == 100.0 and c["putCall"] == "CALL")
+    put = next(c for c in chain if c["strikePrice"] == 100.0 and c["putCall"] == "PUT")
+    del call["openInterest"]
+    put_gex = put["gamma"] * put["openInterest"] * put["multiplier"] * CRWD.spot * CRWD.spot * 0.01
+    assert net_gex_dollars_at_strike(_bucket(chain, 100.0)) == -put_gex
+    del put["openInterest"]
     assert bucket_metric(_bucket(chain, 100.0), "net_gex_1pct") is None
     assert net_gex_dollars_at_strike(_bucket(chain, 100.0)) is None
     zero = [ct["openInterest"] for ct in CRWD.chain if ct["strikePrice"] == 297.5]

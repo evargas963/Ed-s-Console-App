@@ -42,8 +42,14 @@ def test_the_two_pin_metrics_are_different_quantities():
     #
     # 800: enormous and nearly BALANCED — the biggest gross concentration, tiny net.
     # 810: smaller book, entirely one-sided — the biggest signed-net peak.
-    # every gamma reported, as each bucket the producer builds counts its unreported ones
-    reported = {"call_gamma_unreported": 0, "put_gamma_unreported": 0}
+    # every gamma reported, as each bucket the producer builds counts the contracts with open
+    # interest that carry their gamma and those that do not
+    reported = {
+        "call_gamma_priced": 1,
+        "put_gamma_priced": 1,
+        "call_gamma_unreported": 0,
+        "put_gamma_unreported": 0,
+    }
     exposures = {
         800.0: {
             "call_gex_1pct": 9.0e9,

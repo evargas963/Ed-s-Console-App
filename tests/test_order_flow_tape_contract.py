@@ -147,4 +147,4 @@ def test_an_old_tape_has_no_current_window_pressure():
     assert l1.compute_tape_pressure(tape, 30.0, last) is None  # none signed
     assert l1.unsigned_share(tape, last + hour - 30_000) is None
     assert l1.compute_tape_pressure(tape, 30.0, last + hour) is None
-    assert ofe.compute_cum_delta_slope(tape, now=(last + hour) / 1000, window_sec=60.0) is None
+    assert ofe.compute_cum_delta_slope(tape) is None  # none signed

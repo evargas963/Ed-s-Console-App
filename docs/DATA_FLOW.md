@@ -114,20 +114,23 @@ The rules for the data itself, at every hop from Schwab to the screen.
   `docs/SOURCES.md` as-of-join) is no older than `live_market_plane.FEED_HEARTBEAT_MAX_AGE_SEC`, the
   Schwab socket is open, the symbol is held on its service, and its market is in a window of
   Schwab's /markets answer (stocks: `time_et.session_label`, with the pre-market starting at the
-  day's first streamed trade, `time_et.record_trade`; options: `time_et.options_open`). Otherwise
-  the last value stands with its Schwab time and age, marked OFFLINE (the feed down) or NOT LIVE,
-  and every value computed from it is marked too. The levels carry their own verdict (§3.4 Levels).
-  A value never received, or sent invalid, shows "-". Calculations keep every digit; rounding is on
-  screen only. Enforced by: `tests/test_data_path_rules_v1.py`, `tests/test_markets_sessions_v1.py`,
-  `tests/test_data_path_live_status_v1.py`, `tests/test_data_path_strike_counts_v1.py`,
-  `tests/test_data_path_side_volume_v1.py`, `tests/test_data_path_book_size_v1.py`,
-  `tests/test_data_path_tape_size_v1.py`, `tests/test_data_path_silent_subscription_v1.py`,
-  `tests/test_data_path_quote_time_v1.py`, `tests/test_data_path_book_time_v1.py`,
-  `tests/test_data_path_option_quote_time_v1.py`, `tests/test_data_path_level_spot_v1.py`,
-  `tests/test_data_path_chain_spot_time_v1.py`, `tests/test_data_path_desk_spot_time_v1.py`,
-  `tests/test_data_path_chain_time_v1.py`, `tests/test_data_path_strike_chain_time_v1.py`,
-  `tests/test_data_path_snapshot_time_v1.py`, `tests/test_data_path_level_asof_time_v1.py`,
-  `tests/test_data_path_served_verdicts_v1.py`; the rest — ENF-22.
+  day's first streamed trade, `time_et.record_trade`; an option: `time_et.options_open` of its own
+  option market, its chain's ticker's, `live_market_plane.option_market`, and with no chain held
+  that lists it, not known). Otherwise the last value stands with its Schwab time and age, marked
+  OFFLINE (the feed down) or NOT LIVE, and every value computed from it is marked too. The levels
+  carry their own verdict (§3.4 Levels). A value never received, or sent invalid, shows "-".
+  Calculations keep every digit; rounding is on screen only. Enforced by:
+  `tests/test_data_path_rules_v1.py`, `tests/test_markets_sessions_v1.py`,
+  `tests/test_data_path_live_status_v1.py`, `tests/test_option_live_by_its_market_v1.py`,
+  `tests/test_data_path_strike_counts_v1.py`, `tests/test_data_path_side_volume_v1.py`,
+  `tests/test_data_path_book_size_v1.py`, `tests/test_data_path_tape_size_v1.py`,
+  `tests/test_data_path_silent_subscription_v1.py`, `tests/test_data_path_quote_time_v1.py`,
+  `tests/test_data_path_book_time_v1.py`, `tests/test_data_path_option_quote_time_v1.py`,
+  `tests/test_data_path_level_spot_v1.py`, `tests/test_data_path_chain_spot_time_v1.py`,
+  `tests/test_data_path_desk_spot_time_v1.py`, `tests/test_data_path_chain_time_v1.py`,
+  `tests/test_data_path_strike_chain_time_v1.py`, `tests/test_data_path_snapshot_time_v1.py`,
+  `tests/test_data_path_level_asof_time_v1.py`, `tests/test_data_path_served_verdicts_v1.py`; the
+  rest — ENF-22.
 - **D6. No live screen reads the database.** Every panel is served from memory; the database is read
   at startup, after the close and for research only. Enforced by:
   `tests/test_data_path_rules_v1.py`.
@@ -646,8 +649,10 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
 - **Watchlist.** One list, the daemon's (`capture.Daemon.watchlist`), read at start from
   `stream_watchlist` (`capture.stored_watchlist`). An add or removal (`POST /api/watchlist`,
   `DELETE /api/watchlist/{ticker}`) goes to the daemon, which checks an added ticker with one
-  `/quotes` request and answers each request with a `watchlist` record of its own (D3), stored by
-  the Recorder. It takes effect at once on every stream service and REST request. The page draws the
+  `/quotes` request, sent again while Schwab refuses or fails it (`AGENTS.md` rule 3's waits; a
+  check never answered is said with its status, `capture.NOT_ANSWERED`, never as a ticker Schwab
+  does not quote), and answers each request with a `watchlist` record of its own (D3), stored by the
+  Recorder. It takes effect at once on every stream service and REST request. The page draws the
   list each beat carries, its one source: a change sends the pages their beat at once
   (`live_ui.watchlist_changed`), and the answer to the request says what happened, with no list.
   Enforced by: `tests/test_data_path_one_watchlist_v1.py`,

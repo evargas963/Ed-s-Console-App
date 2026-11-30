@@ -208,7 +208,7 @@ test("Liquidity map: the levels are drawn nearest the price first, as served (by
   await expect.poll(first).toBe(nearest.short);
 });
 
-test("a level at 0 draws as a price: the map lists its zone, the desk its value words", async ({
+test("a level at 0 draws as a price, and levels never computed are marked not live", async ({
   page,
 }) => {
   // the route's answer on SPY's bars with a session's prices at 0 (tests/test_data_path_liquidity_zero_v1.py
@@ -228,11 +228,13 @@ test("a level at 0 draws as a price: the map lists its zone, the desk its value 
     )
     .toBe(AT_ZERO.zones.length);
   // no chain is published for the stand-in ticker, and the zones' marks say so as served: the
-  // snapshot's time and age, and the levels STALE with why on hover and no time to show
+  // snapshot's time and age, and the levels NOT LIVE (never computed, so never stale) with why
+  // on hover and no time to show
   const asof = page.locator("#liqmSrc .asof");
   expect([AT_ZERO.levels_time_ct, AT_ZERO.levels_age_text]).toEqual([null, null]);
+  expect(AT_ZERO.levels_state).toBe("NOT LIVE");
   await expect(asof).toHaveText([snapshotMark(AT_ZERO), "terrain · " + AT_ZERO.levels_state]);
-  await expect(asof.nth(1)).toHaveClass("asof stale");
+  await expect(asof.nth(1)).toHaveClass("asof ref");
   await expect(asof.nth(1)).toHaveAttribute("title", AT_ZERO.levels_stale_reason);
   // each level type's hold rate as served, and what it is on hover
   const hold = page.locator(".liqm-hold");
@@ -1790,6 +1792,29 @@ test.describe("Trade Desk renders served values", () => {
       sock.changed("strikes");
       await expect(body).toContainText("Heaviest option trading at 757–760That is " + words + ".");
     }
+    expect(errs).toEqual([]);
+  });
+
+  test("Right Now: the levels' moves since the prior close are the served sentence, left out when none is known", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    const sock = await intercept(page);
+    await openView(page, "trade-desk", "right-now");
+    const coach = page.locator("#tdBody .mig-coach").first();
+    // SPY's real panel, 2026-11-11 to 2026-11-12: each level known on both days
+    expect(STRIKES.migration.compared).toBe(true);
+    expect(STRIKES.level_moves_said).toBe(
+      "Levels since the prior close: Gamma Call 760 → 775 (+15) · Gamma Put 760 → 760 " +
+        "(unchanged) · Gamma Flip 760.77 → 761.22 (+0.45)",
+    );
+    await expect(coach.locator("b")).toHaveText(STRIKES.level_moves_said);
+    // INDUCED: the program's answer when no level is known on both days (push.strikes
+    // level_moves_said): the sentence is left out, never one with "-" in it
+    deskPanels().strikes = Object.assign({}, STRIKES, { level_moves_said: null });
+    sock.changed("strikes");
+    await expect(coach).toHaveText(STRIKES.migration.moved_said);
+    await expect(page.locator("#tdBody")).not.toContainText("Levels since the prior close");
     expect(errs).toEqual([]);
   });
 
