@@ -48,6 +48,7 @@ from tools.hook_chain import (  # the ONE shell-tool rosters
 from tools.shell_parse import (  # the ONE shell reader
     PYTHON,
     Statement,
+    _msys_to_windows,
     git_parts,
     git_subcommand,
     python_calls,
@@ -350,7 +351,7 @@ def _pr_body(args: list[str]) -> str | None:
         if flag in ("--body", "-b"):
             return value
         if flag in ("--body-file", "-F"):
-            path = Path(value)
+            path = Path(_msys_to_windows(value))  # Git Bash's /c/ is the drive C:/
             return path.read_text(encoding="utf-8") if path.is_file() else None
     return None
 
