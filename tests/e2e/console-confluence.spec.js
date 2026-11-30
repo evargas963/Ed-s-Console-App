@@ -8,6 +8,7 @@
  */
 const { test, expect } = require("./fixtures/test");
 const { mockPriceSocket, priceRow } = require("./fixtures/price_socket");
+const { holdClock } = require("./fixtures/settled");
 const FX = require("../fixtures/real_mrvl_confluence_payloads_2026_10_07.json");
 
 const FRONT = "2026-10-09";
@@ -178,7 +179,10 @@ async function expectedTop(page, price) {
 
 test("a price that has stopped marks the spot not live with its time and age", async ({ page }) => {
   // the price is one line at its place between the two strikes, drawn from the header's own row
-  // (one producer): its price, and while not live dashed, with the row's word, time and age
+  // (one producer): its price, and while not live dashed, with the row's word, time and age.
+  // The page's time held: the push's silence watch fires only when the test moves it, so the
+  // row's own words stand however slow the runner
+  await holdClock(page);
   const { errs } = await openSpyMatrix(page, [STOPPED_ROW]);
   const line = page.locator("#cmSpot");
   await expect(line).toBeVisible();

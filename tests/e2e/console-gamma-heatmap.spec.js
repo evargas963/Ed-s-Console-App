@@ -1400,13 +1400,15 @@ test.describe("Ed Console shell + gamma heatmap", () => {
         quote_time_ct: "14:00:02 CT",
       }),
     ]);
+    await holdClock(page); // the silence watch fires only when the test moves the page's time
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#hPx")).toHaveText("601.23");
     await expect(page.locator("#hAge")).toHaveText("14:00:01 CT · 4s"); // under its Last trade label
     await expect(page.locator("#hBidAsk")).toHaveAttribute("title", "quote 14:00:02 CT");
     await expect(page.locator("#klSpot")).toHaveText("601.23");
     await expect(page.locator("#klSpot")).toHaveAttribute("title", "last trade 14:00:01 CT · 4s");
-    await expect(page.locator("#hFeed")).toHaveText("OFFLINE", { timeout: 6000 });
+    await page.clock.runFor(3500); // past the push's 3 s silence: the socket sends nothing more
+    await expect(page.locator("#hFeed")).toHaveText("OFFLINE");
     await expect(page.locator("#hPx")).toHaveText("601.23");
     await expect(page.locator("#hAge")).toHaveText("14:00:01 CT"); // the 4s age is not the age now
     await expect(page.locator("#klSpot")).toHaveText("601.23");

@@ -600,9 +600,11 @@ test("Desk: a price push that stops reads OFFLINE on the map, not its last row's
   // SPY's row, then nothing (the push down, said by the page's own silence watch); the test then
   // resumes the push with $SPX's row, and later SPY's, each at the step it means (never a timer)
   const sock = await deskSocket(page, [ROWS.SPY]);
+  await holdClock(page); // the silence watch fires only when the test moves the page's time
   await openView(page, "trade-desk", "desk");
   await expect(page.locator("#tdmTrust")).toContainText("PRICE LIVE");
-  await expect(page.locator("#hFeed")).toHaveText("OFFLINE", { timeout: 6000 }); // the socket sends nothing more
+  await page.clock.runFor(3500); // past the push's 3 s silence: the socket sends nothing more
+  await expect(page.locator("#hFeed")).toHaveText("OFFLINE");
   await expect(page.locator("#tdmTrust")).toContainText("PRICE OFFLINE");
   await expect(page.locator("#tdmTrust")).not.toContainText("PRICE LIVE");
   await expect(page.locator("#tdmCardFlow")).toContainText("OFFLINE");
@@ -636,6 +638,9 @@ test("Desk: the first ticker chosen on it reads WAITING, its panels not sent yet
   // asked for used to read as one the program could not produce, its words read off nothing:
   // the page threw.
   const errs = watchErrors(page);
+  // the page's time held: the push's silence watch (3 s from the socket's attempt) fires only
+  // when the test moves it, so WAITING stands however slow the runner
+  await holdClock(page);
   await page.routeWebSocket(/\/ws$/, () => {});
   await page.addInitScript(() => {
     localStorage.clear();
