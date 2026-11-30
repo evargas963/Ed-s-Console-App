@@ -879,6 +879,15 @@ test("the shell's own controls: the theme takes its three choices in turn, the r
   const sock = await program(page);
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect.poll(sock.asked).toBeGreaterThan(0);
+  // the rail folds and opens again, and the page keeps the choice for the next time it opens
+  const app = page.locator("#app");
+  await expect(app).toHaveClass(/rail-open/);
+  await page.locator("#railToggle").click();
+  await expect(app).not.toHaveClass(/rail-open/);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator("#app")).not.toHaveClass(/rail-open/);
+  await page.locator("#railToggle").click();
+  await expect(page.locator("#app")).toHaveClass(/rail-open/);
   // the theme: system, then light, then dark, then system again, each the owner's (EdTheme) and
   // its icon and words on the control
   const pref = () => page.evaluate(() => window.EdTheme.getPref());
@@ -892,15 +901,6 @@ test("the shell's own controls: the theme takes its three choices in turn, the r
       { system: "◐", light: "☀", dark: "☾" }[now],
     );
   }
-  // the rail folds and opens again, and the page keeps the choice for the next time it opens
-  const app = page.locator("#app");
-  await expect(app).toHaveClass(/rail-open/);
-  await page.locator("#railToggle").click();
-  await expect(app).not.toHaveClass(/rail-open/);
-  await page.reload({ waitUntil: "domcontentloaded" });
-  await expect(page.locator("#app")).not.toHaveClass(/rail-open/);
-  await page.locator("#railToggle").click();
-  await expect(page.locator("#app")).toHaveClass(/rail-open/);
   // a symbol typed and given up with Escape: the box shows the ticker on screen again
   const ticker = await page.evaluate(() => window.EdShell.getState().ticker);
   const box = page.locator("#symInput");

@@ -262,8 +262,7 @@
     Array.prototype.slice.call(bar.querySelectorAll(".vtab")).forEach(function (n) {
       n.remove();
     });
-    if (ctrls) ctrls.insertAdjacentHTML("beforebegin", tabHtml);
-    else bar.insertAdjacentHTML("afterbegin", tabHtml);
+    ctrls.insertAdjacentHTML("beforebegin", tabHtml); // the bar's markup holds its controls
     bar.querySelectorAll(".vtab").forEach(function (b) {
       b.addEventListener("click", function () {
         setView(b.getAttribute("data-view"));
