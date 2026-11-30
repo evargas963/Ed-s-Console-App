@@ -208,7 +208,7 @@ def test_the_header_fixture_is_the_daemons_rows_for_schwabs_vix_messages():
     assert (live["spot"], live["spot_disp"]) == (_OPEN["item"]["LAST_PRICE"], "29.43")
     assert (live["chg_pct"], live["chg_pct_text"]) == (3.481013, "+3.48%")
     assert (live["trade_time_ct"], live["trade_age_text"]) == ("Fri 11/20 08:33 AM CT", "10s")
-    assert (closed["feed_label"], closed["outage"]) == ("NOT LIVE", "Schwab marks $VIX Closed")
+    assert (closed["feed_label"], closed["outage"]) == ("NOT LIVE", "Schwab marks VIX Closed")
     assert (closed["spot"], closed["spot_disp"]) == (_CLOSED["item"]["LAST_PRICE"], "35.89")
     assert (closed["chg_pct"], closed["chg_pct_text"]) == (26.195499, "+26.20%")
     assert (closed["trade_time_ct"], closed["trade_age_text"]) == ("Fri 11/20 03:15 PM CT", "13m")
@@ -262,12 +262,17 @@ def test_the_market_context_rows_are_schwabs_three_indexes_as_sent():
         "$VIX": ("NOT LIVE", "35.89", "+26.20%", "Fri 11/20 03:15 PM CT", "13m"),
     }
     assert {r["outage"] for r in closed.values()} == {
-        f"Schwab marks {k} Closed" for k in MARKET_CONTEXT
+        f"Schwab marks {k.removeprefix('$')} Closed" for k in MARKET_CONTEXT
     }
     down = {r["ticker"]: r for r in served["market_down"]}
     assert all(
         (r["feed_live"], r["feed_label"], r["outage"], r["spot_disp"])
-        == (False, "OFFLINE", "Schwab LEVELONE_EQUITIES feed down during RTH", live[k]["spot_disp"])
+        == (
+            False,
+            "OFFLINE",
+            "Schwab LEVELONE_EQUITIES feed down during REGULAR",
+            live[k]["spot_disp"],
+        )
         for k, r in down.items()
     )
 

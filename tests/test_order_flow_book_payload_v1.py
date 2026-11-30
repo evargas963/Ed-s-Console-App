@@ -238,7 +238,7 @@ def test_with_no_book_held_the_panel_says_why_by_its_cause():
     closed = build_book_closed_payload(with_book=False)
     assert closed["no_book_text"] == "outside Schwab's market hours"
     down = build_book_closed_payload(feed_down=True, with_book=False)
-    assert down["no_book_text"] == "Schwab NYSE_BOOK feed down during Closed"
+    assert down["no_book_text"] == "Schwab NYSE_BOOK feed down during CLOSED"
     assert build_book_closed_payload()["no_book_text"] is None
     # the book's state as every screen says it, the program's word (AGENTS.md rule 4)
     assert (live["state_word"], down["state_word"]) == ("NO BOOK", "NO BOOK")
@@ -310,7 +310,7 @@ def test_the_feed_down_book_fixture_is_the_route_contract():
     )
     assert (live["top_feed_label"], live["top_outage"], live["book_feed_label"]) == (
         "OFFLINE",
-        "Schwab LEVELONE_EQUITIES feed down during Closed",
+        "Schwab LEVELONE_EQUITIES feed down during CLOSED",
         "OFFLINE",
     )
     assert live["top_of_book"]["bid"] is not None and live["ages"]["book_stale"] is True
