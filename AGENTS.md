@@ -57,7 +57,8 @@ Every requirement in this file's sections after the Shared rules (whose Standard
 numbered rules hold, each naming the items it serves), in `.claude/rules/` and in
 `docs/DATA_FLOW.md` names what enforces it: a test, hook or required check, or "no machine check"
 and the item in `ACTIVE_PROGRAM.md` (an ENF item or STANDARD-CHECKS) that builds one. Enforced by:
-no machine check — ENF-12.
+for the numbered rules, each row of `rules.toml` against the workflows, the hooks and the work list
+(`tests/test_rules_register_v1.py`, in force); for the rest — no machine check, ENF-12.
 
 ## Shared rules (master copy: the operator's wording, copied in his Prompt Builder project on claude.ai; a change is proposed to him separately)
 
@@ -235,13 +236,16 @@ change passes it and what holds it.
 
 ## Rules and what enforces them
 
-Each rule names what enforces it and where it runs. "(in force)" means it runs today: at commit
-(`.pre-commit-config.yaml`: the credential scan, `ruff check .`, `ruff format --check .`), at push
-(the same file: compileall, `check_one_reader`, `check_end_to_end`, `check_integrity` and
-`check_locks` against `origin/main`, so nothing `hardening` or `locks` refuses leaves the machine)
-or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full` or
-`pytest-windows` (`.github/workflows/pytest.yml`) job. "(locks)" means it runs in
-`.github/workflows/locks.yml`, a required job too.
+Each rule ends with its row in `rules.toml`, which says what enforces it, where that runs and the
+work item that builds a check still missing; `tests/test_rules_register_v1.py` checks every row
+against this list, the workflows, the hooks and `ACTIVE_PROGRAM.md` (in force). "(in force)" means
+it runs today: at commit (`.pre-commit-config.yaml`: the credential scan, `ruff check .`,
+`ruff format --check .`), at push (the same file: compileall, `check_one_reader`,
+`check_end_to_end`, `check_integrity` and `check_locks` against `origin/main`, so nothing
+`hardening` or `locks` refuses leaves the machine) or in the required `hardening`
+(`.github/workflows/hardening.yml`), `pytest-full` or `pytest-windows`
+(`.github/workflows/pytest.yml`) job. "(locks)" means it runs in `.github/workflows/locks.yml`, a
+required job too.
 
 1. **Simple** (serves 9). Fewest files, functions and hops that do the job. No prose in code:
    history, incidents and dates go in the commit message. No patches: a defect is fixed where it is
@@ -250,19 +254,7 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
    end: Schwab to the screen. Nothing new (process, cache, helper, file, check) without a job its
    existing owner cannot do, shown in the PR; an existing piece that cannot show one is removed. A
    change deletes what it replaces, in the same PR; a register, audit, report or check lives only
-   while it has a job, and once answered, it is deleted. Enforced by: `tools/check_end_to_end.py` in
-   `locks`, over the whole repository (every patch shape of product code counted on the base and the
-   head) and on each line a change adds (in force); that a defect is fixed at its source — the
-   builder's own audit (rule 14), no machine check; two constructs `check_end_to_end` allows: the
-   running total `d[k] = d.get(k, 0) + x` (the sum of nothing is 0, a real value), and the program's
-   port setting, exactly `os.environ.get("<name>", "<digits>")` for `ED_CONSOLE_PORT`, the one port
-   the program listens on, with its written default, which a test points at a free port of its own
-   (`check_end_to_end.PORT_SETTINGS`); ruff `S110` (a catch-all `except` passed in silence) and
-   `BLE` (a catch-all `except` that neither records its traceback nor re-raises) over the whole
-   repository (in force); ruff `TRY` (but `TRY003`, which flags a built-in exception's message as
-   Python's own library writes it), as a one-way count (locks); `check_end_to_end` is deleted once a
-   standard tool refuses every shape its docstring lists (swallowing excepts, missing values
-   replaced or repaired, the page's patch shapes) — the shapes left — STANDARD-CHECKS
+   while it has a job, and once answered, it is deleted. Enforced by: `rules.toml` rule 1.
 2. **Schwab fields as sent** (serves 1, 3, 12). Not a number: absent, -999, text, NaN or infinity, a
    value Schwab's own field definition excludes (a negative volume or size; a time of 0, since each
    of Schwab's times is when an event occurred and 0 is sent where none has, as an index's quote
@@ -275,15 +267,7 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
    `docs/schwab/schwab_market_data_parameters_chains_quotes.txt` for the expanded /chains and
    /quotes parameters) and `docs/schwab/schwab_streamer_api.pdf`, cited by section; a limit not
    stated there or in Schwab's own reply is our defect until shown otherwise. Enforced by:
-   `tests/test_schwab_as_sent_v1.py`, `tests/test_absence_is_not_zero_v1.py`,
-   `tests/test_gamma_as_sent_v1.py`, `tests/test_data_path_header_volatility_v1.py` (an index's
-   quote time of 0, `numeric_contract.schwab_time_ms`, and its bid and ask of 0 beside it as sent,
-   `live_market_plane.record_from_level_one_equity`), `tests/test_quote_in_force_v1.py` (an option
-   record's, INDUCED, `option_contract.streamed_top`), `tests/test_data_path_gamma_as_sent_v1.py`
-   and `tests/test_data_path_rest_one_connection_v1.py` (a Greek beside a volatility of -999, from
-   /chains and from the stream); that each field is read on its own, over every option contract,
-   /quotes answer and LEVELONE_OPTIONS record the fixtures hold —
-   `tests/test_schwab_fields_read_on_their_own_v1.py` (in force)
+   `rules.toml` rule 2.
 3. **One producer** (serves 2). Each value served, stored or shown has one producer; consumers carry
    its result and never select, compute, repair or relabel it. A second authority for the same value
    is banned whatever it is called: helper, parser, resolver or cache. One module reads each Schwab
@@ -309,21 +293,8 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
    endpoint Schwab answers with a server error (5xx) waits before its next request: 1 s, doubled for
    each in a row up to 30 s, each wait between half of it and all of it, counted from that answer;
    its first other answer ends the wait, and the program's stop ends every wait (operator
-   2026-11-24; Google Cloud's retry strategy, Amazon's Builders' Library). Enforced by:
-   `tests/test_data_path_rest_one_connection_v1.py`: a contract Schwab streams is not asked for on
-   /quotes and takes each Greek the stream sent a value for, /quotes asked only for the rest, an
-   option record ends with its connection, and a quotes request answered 429 is sent again, and each
-   is as full as its measured URL holds (in force); that no other limit rests on guidance — the
-   builder's audit (rule 14), no machine check; `tests/test_chain_history_v1.py`,
-   `tests/test_data_path_rules_v1.py`: `/chains` asked with every chain while the options trade, the
-   next quotes request sent as an answer is taken, a GET with no answer sent once more, and an
-   endpoint's wait after a server error, ended by its first good answer and by the stop (in force);
-   a streamed contract's open interest, volume and quote fields, which `/chains` still sends —
-   STREAM-ONE; every other REST request for a field the stream sends — no machine check, ENF-12;
-   `tools/check_one_reader.py` in `hardening` refuses a pull request that adds a second reader (in
-   force); the fields already read by more than one module
-   (`python -m tools.check_one_reader --list`) — ENF-23; no page panel carries the live price, its
-   time or its verdict — `tests/test_page_one_faucet_v1.py` (in force)
+   2026-11-24; Google Cloud's retry strategy, Amazon's Builders' Library). Enforced by: `rules.toml`
+   rule 3.
 4. **The page draws; it computes nothing** (serves 8). Every number, total, choice, comparison and
    date it shows is served, and so is every word that says a state: two screens showing one state
    draw the one served word (the Desk's strip says what the Liquidity card says, operator
@@ -332,20 +303,10 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
    the page can see, its own connection, is said in a word from the one list served with the page
    (`server.PAGE_WORDS`, as web.dev's offline guidance asks: one wording wherever it applies), so
    the page holds no words of its own (operator 2026-11-25: best practice). It gets data only from
-   the one push. Enforced by: the served words — the builder's audit (rule 14), no machine check,
-   ENF-12: the industry's lint for words in code judges a string by its content alone, so it holds
-   only a catalog of every word a screen shows, its fixed labels too (`docs/SOURCES.md`
-   i18next-no-literal-string); ESLint's `no-restricted-globals`: `fetch`, `XMLHttpRequest`,
-   `EventSource` and `WebSocket` only in the transport module, `static/js/ed-core.js`, and `Date`
-   and `Intl` in every page script, every time it shows served (`time_et.ct_label`, `ct_ticks`); and
-   `Math`, `.sort(` and `.reduce(` outside the drawing module (`static/js/ed-draw.js`) and the chart
-   (`static/js/ed-tv-chart.js`) (`tools/census/eslint.config.mjs`, an error step in `hardening`, in
-   force). Every letter and number it shows is readable: WCAG 2.2's contrast minimum in both themes,
-   an inactive control too (`docs/SOURCES.md` wcag-contrast-minimum; operator: every number and
-   letter high contrast, uniform), text colored with the theme's text tokens, no muted gray.
-   Enforced by: `tests/e2e/console-contrast.spec.js` on every page the shell lists, each panel in
-   its empty state (in force); text drawn on a canvas and a panel holding data — no machine check,
-   CENSUS
+   the one push. Every letter and number it shows is readable: WCAG 2.2's contrast minimum in both
+   themes, an inactive control too (`docs/SOURCES.md` wcag-contrast-minimum; operator: every number
+   and letter high contrast, uniform), text colored with the theme's text tokens, no muted gray.
+   Enforced by: `rules.toml` rule 4.
 5. **The numbers** (serves 4, 5, 7). Every value comes from its one producer and matches what Schwab
    sent. Calculations keep every digit and use every contract; rounding happens only on screen.
    Every value is shown with its time. While it updates it is live; when it stops, for any reason,
@@ -356,66 +317,36 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
    list by strike keeps every strike: one whose value is not known shows "-", never left out. A
    sentence that states a fact says what is true, and one whose fact is not known is left out, never
    shown with "-" inside it (the busiest strikes across a wall, operator 2026-11-24). Never a
-   fallback, default, estimate, proxy, interpolation or synthetic value. Enforced by:
-   `tests/test_live_quote_and_order_flow_no_fallbacks_v1.py`,
-   `tests/test_gamma_exposure_honest_absence_v1.py`, `tests/test_data_path_heatmap_absent_v1.py`,
-   `tests/test_strikes_follow_the_expiry_v1.py`, `tests/test_positioning_migration_v1.py` (in force)
+   fallback, default, estimate, proxy, interpolation or synthetic value. Enforced by: `rules.toml`
+   rule 5.
 6. **One program, one path** (serves 2, 6). Schwab → program memory → pushed to the page. The
    databases are history, written by the Recorder, read at startup, after the close and for
-   research, never for a live screen. Enforced by: `sqlite3`, a banned name counted per product file
-   in `locks.ruff.toml`, so no module that does not hold it may start (locks), and refused in every
-   Calculator by import-linter (`locks.imports.toml`); a test that the launcher starts one process;
-   the data path tests of `docs/DATA_FLOW.md` §2 (in force)
+   research, never for a live screen. Enforced by: `rules.toml` rule 6.
 7. **All tickers** (serves 10). Measure and report across every watchlist ticker, never one. Every
    ticker is treated the same, but in what Schwab is asked for first: the ticker a page shows comes
-   first on the stream and on the request line, and the others may lag. Enforced by: the order:
-   `tests/test_option_contract_rule_v1.py`, `tests/test_data_path_rules_v1.py` (in force); the rest
-   — no machine check, ENF-05
+   first on the stream and on the request line, and the others may lag. Enforced by: `rules.toml`
+   rule 7.
 8. **Clocks** (serves 5). Market logic in ET; the page shows Central Time. The market's sessions are
    Schwab's /markets answers, and before a day's first window the pre-market begins with the first
    stock trade Schwab streams that was made that day; no session table is typed by hand. Enforced
-   by: `tests/test_time_et_authority.py`, `tests/test_markets_sessions_v1.py`; a clock time typed in
-   code — `datetime.time`, a banned name in `locks.ruff.toml` at 0 in every file, every `noqa`
-   ignored (`tests/test_one_clock_v1.py`, locks)
+   by: `rules.toml` rule 8.
 9. **Real data** (serves 11). Tests run on captured Schwab data (`tests/fixtures/`) through the real
    code; a condition Schwab has not yet sent is induced, labeled INDUCED, until a capture replaces
    it; no patch of the code under test, by a patching tool or by assigning over its names
    (`calc.spot = ...`). A test of product code no Schwab value reaches (a page's connection, the
    operator's watchlist, the page's own files) takes none: it is marked
    `pytestmark = pytest.mark.no_schwab_value` and listed by name (operator 2026-11-25: "Mark them").
-   Enforced by: `tools/check_locks.py`: patching lines in tests may not rise (locks); a test of
-   product code with no captured data and no mark — the census, an issue (in force); that no Schwab
-   value reaches a marked test's subject — the builder's audit (rule 14), no machine check;
-   stand-ins left in the tests — STAND-INS
-10. **Only Feed talks to Schwab** (serves 2). Enforced by: import-linter on `locks.imports.toml` for
-    Schwab's clients (locks); `locks.ruff.toml` banned names, per product file, for `http.client`,
-    `urllib.request` and `websockets` (locks); a call made through Feed's own client
-    (`feed/schwab_client.py`) from outside Feed — import-linter's "Only the daemon reaches Feed" in
-    `locks.imports.toml` (`tests/test_data_path_only_feed_v1.py`, locks)
+   Enforced by: `rules.toml` rule 9.
+10. **Only Feed talks to Schwab** (serves 2). Enforced by: `rules.toml` rule 10.
 11. **Calculators are pure** (serves 2, 5). They take `now` and their inputs; they read no clock,
     database, global or network. Only an entry point (a route, a loop, a stream handler) reads the
     clock. One clock, repo wide: the computer's clock is read in `time_et.py` alone (`time_et.now`,
     `time_et.elapsed`), and the page reads none. Its one timer is the price push's silence watch
     (`static/js/ed-core.js` `PRICE_SILENCE_MS`, 3 s against the program's 1 s beat): it reads no
     time of day and computes no shown value, and marks the push down when nothing arrives, which a
-    stalled program cannot say itself. Enforced by: the one clock: the clock's readers (`time.time`,
-    `time.monotonic`, `datetime.datetime.now` and the rest) are banned names in `locks.ruff.toml`,
-    counted per product file with every `noqa` ignored, so `time_et.py` holds the one count above 0
-    and no other file may start (`tests/test_one_clock_v1.py`, locks); that only an entry point
-    takes the time — `time_et.now` and `time_et.elapsed` counted per product file in
-    `locks.ruff.toml` (locks): today's entry points hold them, and a module at 0 (every calculator)
-    may never start; that a Calculator imports no State, Push, Feed, database or network —
-    import-linter's "The Calculators read no State, Push, Feed, database or network" in
-    `locks.imports.toml`, on each Calculator's own import statements
-    (`tests/test_data_path_only_feed_v1.py`, locks); a chain through another root module, and a
-    global — no machine check, ENF-09
+    stalled program cannot say itself. Enforced by: `rules.toml` rule 11.
 12. **Typed records across boundaries** (serves 11). A value that crosses a module boundary is a
-    dataclass whose states are named constants. Enforced by: pyright 1.1.414
-    (`requirements-dev.txt`, the census's own pin), strict over the files `pyproject.toml`
-    `[tool.pyright]` lists, in `hardening` (in force on every product module); schwab-py and authlib
-    ship no types, so Feed's calls into them read the stubs in `typings/`, which state only what
-    Feed uses: mypy's stubtest checks each signature against the installed libraries in `hardening`,
-    and every name Feed takes from them is imported for real by Feed's tests (in force)
+    dataclass whose states are named constants. Enforced by: `rules.toml` rule 12.
 13. **Python's guidelines** (serves 11; the order's best practice). PEP 8 and PEP 257 as
     `ruff format` and ruff's rules read them; PEP 20 as the shape (each saved in `docs/sources/`,
     `docs/SOURCES.md` pep-8-style, pep-257-docstrings, pep-20-zen). Imports at the top, with no
@@ -424,37 +355,21 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
     per format (price, Central Time, dollars; a Greek with every digit Schwab sent, as a plain
     decimal, never in exponent form), on the server: a date or a time by `time_et`, a number by
     `numeric_contract`, in every file of the program (`tests/test_served_numbers_v1.py`, in force).
-    Enforced by: `ruff format` and ruff `UP`, `W`, `S110`, `BLE`, `E` (`E501`: lines at most 100
-    columns; `E741`: no `l`, `O` or `I` as a name), `B`, `I` (import order) and the `SIM` rules with
-    a safe fix (`SIM114`, `SIM117`, `SIM118`, `SIM208`, `SIM300`, `SIM905`, `SIM910`, `SIM911`) or
-    with no fix and nothing to fix (`SIM107`, `SIM113`, `SIM116`), and `ASYNC` (flake8-async: no
-    blocking call, a file opened, a path read or `time.sleep`, inside an async function, which would
-    stall the loop that reads Schwab's stream) (in force; `UP042`, `E711`, `E712`, `E731` and the
-    `B`, `SIM` and `ASYNC` rules whose only fix is unsafe deselected, in `pyproject.toml`;
-    `ASYNC110`, since a test's wait on a thread's or another process's state has no event to wait
-    on, and its accepted wait is a poll with a time-out, `tests.shared_helpers.until`; and `SIM115`,
-    whose findings are mostly files held open past the function, which a `with` would close); ruff
-    `TRY` (but `TRY003`, rule 1) and `PLC0415` as one-way counts (locks)
+    Enforced by: `rules.toml` rule 13.
 14. **The builder answers for the change** (serves 9, 11). The agent that builds a change audits it
     end to end, Schwab to the screen, the right amount, not too much and not too little: it moves a
     value onto the one wire and deletes what it replaces; product code that grows beside the old
     path, a new helper, label, gate or branch beside it, or a deleted function back under a new
     name, is a patch and is not merged; a construct a check refused is fixed, never reshaped to
     pass; coverage of live code is not dropped. Tests are written with the wiring, on real data. No
-    reviewer verdict or review record is required. Enforced by: the test suite in `pytest-full` and
-    `pytest-windows` (in force); the audit itself — no machine check
+    reviewer verdict or review record is required. Enforced by: `rules.toml` rule 14.
 15. **Tests are not taken from** (serves 11). An assertion of a surviving test is not lost, a test
     is not skipped and deferred-work markers are not added, with no opt-out of any kind. A deleted
     test goes with the code it tested, and so does an assertion with the function it calls or the
     value it reads: what is deleted is no longer tested, in the same change. Enforced by:
-    `tools/check_integrity.py` in `locks`, a net loss per test by its name, an assertion that names
-    a function, a record's key or a module's constant the change deleted from the product not
-    counted (`tests/test_check_integrity_v1.py`, locks); the rest — the builder's audit, no machine
-    check
+    `rules.toml` rule 15.
 16. **An agent never changes repository settings** (serves 11): branch protection, rulesets and
-    required checks are the operator's, applied in GitHub. Enforced by:
-    `tools/operator_law_guard.py`: `gh` by a list, `gh api` only reads
-    (`tests/test_operator_law_guard_action_bans_v1.py`)
+    required checks are the operator's, applied in GitHub. Enforced by: `rules.toml` rule 16.
 17. **The industry's names and methods** (serves 12; the order's best practice). Every label, value
     and method carries the name and the definition the industry uses: a regulator's, an exchange's
     or Schwab's own first, then a published paper's, then what several vendors agree on; each source
@@ -465,10 +380,7 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
     estimate. The strike levels are the operator's own naming: the Greek (or OI) first, then the
     side or the kind of level (Gamma Call, Delta Put, Charm Call, Gamma Total, Gamma Flip, OI Pin),
     one list, `calc.terrain_engine.OPTION_LEVELS`, served with the page and drawn from it by each
-    level's key. Enforced by: `tests/test_industry_names_v1.py` (no screen says a name that was
-    replaced), `tests/test_level_names_one_list_v1.py` (the list served, and the program's sentences
-    in its names), `tests/e2e/console-level-names.spec.js` (every screen draws the served names) (in
-    force); a new name's source — the builder's audit (rule 14)
+    level's key. Enforced by: `rules.toml` rule 17.
 18. **Security** (serves 11). The account and the machine are protected. A secret (Schwab's token,
     the app's key and secret) is read from the token file and the environment alone, is written in
     no code, log line, error message or served value, and goes to Schwab alone, through Feed (rule
@@ -484,15 +396,7 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
     `--only-binary :all:`). A checker with no wheel comes as its release file, checked against the
     release's own checksum (gitleaks in `hardening`, actionlint in the census). Passes when a
     stranger reading the repository finds no secret and the running program shows nothing beyond its
-    own screen. Enforced by: gitleaks at commit and in `hardening`;
-    `tests/test_data_path_rules_v1.py` (Schwab's errors logged without its tokens),
-    `tests/test_data_path_startup_v1.py` (127.0.0.1 alone) and
-    `tests/test_static_asset_revalidation_v1.py` (no path out of `static/`); pip-audit over the pins
-    in `hardening`; every install in CI with each hash required and wheels only, pip's
-    `--require-hashes --only-binary :all:` in `hardening` and `locks`, uv's in `pytest-full`,
-    `pytest-windows`, the census and mutation (in force); npm audit over the lockfile, the census
-    (an issue each); a secret in a log line other than Schwab's errors, and a request that runs a
-    command — the builder's audit (rule 14), no machine check.
+    own screen. Enforced by: `rules.toml` rule 18.
 19. **Reliability** (serves 5, 6, 7). The program stays up through the trading day and keeps
     capturing. A stream connection that ends is made again on its own after the waits
     `feed.connection.RECONNECT_BACKOFF_SEC` lists, in turn (1, 2, 5, 10, 30, then 60 s each), the
@@ -505,22 +409,14 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
     What Schwab sent is written whole (rule 6). A deploy is confirmed by the running commit equal to
     `origin/main` and Schwab AVAILABLE (the `deploy` skill). Passes when, after a Schwab outage or a
     restart, the program runs and captures again with nothing missing and the gap named. Enforced
-    by: `tests/test_stream_unreadable_frame_v1.py` (a dropped connection made again on its waits,
-    asked again and streaming, the gap said and logged),
-    `tests/test_data_path_rest_one_connection_v1.py` (a 429 sent again on its waits),
-    `tests/test_data_path_rules_v1.py` (a server error's waits, a GET with no answer sent once more)
-    and `tests/test_data_path_startup_v1.py` (why Schwab is not connected, on `/api/health`) (in
-    force); the option stream empty after a start in regular hours — RESTART-GAP.
+    by: `rules.toml` rule 19.
 20. **The page's guidelines** (serves 8, 11; the order's best practice). The page's JavaScript is
     written as Google's JavaScript Style Guide says, its HTML and CSS as Google's HTML/CSS Style
     Guide says (each saved in `docs/sources/`, `docs/SOURCES.md` google-javascript-style,
     google-html-css-style), as ESLint (`js.configs.recommended` and rule 4's restrictions: no
     `Math`, `Date`, `Intl`, `.sort(` or `.reduce(` outside the drawing module and the chart),
     html-validate, Stylelint and Prettier read them, and the page draws what it is served and
-    computes nothing (rule 4). Enforced by: those checkers, each an error step in `hardening` as
-    ruff is for Python (`tools/census/eslint.config.mjs` and its siblings, run from the census's
-    pinned tools, in force); a computation or a word no checker sees — the builder's audit (rule
-    14).
+    computes nothing (rule 4). Enforced by: `rules.toml` rule 20.
 
 ## Fix what you find
 

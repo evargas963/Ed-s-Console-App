@@ -1,0 +1,294 @@
+# What enforces each numbered rule of AGENTS.md ("Rules and what enforces them").
+#
+# AGENTS.md states each rule; its row here says what holds it and where that runs, so the file every
+# session loads stays short and each claim below is checked (tests/test_rules_register_v1.py).
+#
+#   n, name      the rule's number and bold name in AGENTS.md, which ends "Enforced by:
+#                `rules.toml` rule n."
+#   runs         where its checks run, each one that exists: `commit` and `push` (the stages of
+#                .pre-commit-config.yaml), `hook` (.claude/settings.json), or a job of
+#                .github/workflows (`hardening`, `locks`, `pytest-full`, `pytest-windows`,
+#                `census`, `mutmut`)
+#   open         the work items of ACTIVE_PROGRAM.md that build a check still missing
+#   enforced_by  the clause, as AGENTS.md held it: "(in force)" runs today at commit, at push or in
+#                a required job; "(locks)" runs in .github/workflows/locks.yml, required too; a part
+#                no check holds names the builder's audit (rule 14) or the work item above. Each
+#                backticked path in it exists (tests/test_governing_docs_v1.py).
+
+[[rule]]
+n = 1
+name = "Simple"
+runs = ["commit", "hardening", "locks"]
+open = ["STANDARD-CHECKS"]
+enforced_by = '''
+`tools/check_end_to_end.py` in `locks`, over the whole repository (every patch shape of product
+code counted on the base and the head) and on each line a change adds (in force); that a defect is
+fixed at its source — the builder's own audit (rule 14), no machine check; two constructs
+`check_end_to_end` allows: the running total `d[k] = d.get(k, 0) + x` (the sum of nothing is 0, a
+real value), and the program's port setting, exactly `os.environ.get("<name>", "<digits>")` for
+`ED_CONSOLE_PORT`, the one port the program listens on, with its written default, which a test
+points at a free port of its own (`check_end_to_end.PORT_SETTINGS`); ruff `S110` (a catch-all
+`except` passed in silence) and `BLE` (a catch-all `except` that neither records its traceback nor
+re-raises) over the whole repository (in force); ruff `TRY` (but `TRY003`, which flags a built-in
+exception's message as Python's own library writes it), as a one-way count (locks);
+`check_end_to_end` is deleted once a standard tool refuses every shape its docstring lists
+(swallowing excepts, missing values replaced or repaired, the page's patch shapes) — the shapes
+left — STANDARD-CHECKS
+'''
+
+[[rule]]
+n = 2
+name = "Schwab fields as sent"
+runs = ["pytest-full", "pytest-windows"]
+open = []
+enforced_by = '''
+`tests/test_schwab_as_sent_v1.py`, `tests/test_absence_is_not_zero_v1.py`,
+`tests/test_gamma_as_sent_v1.py`, `tests/test_data_path_header_volatility_v1.py` (an index's quote
+time of 0, `numeric_contract.schwab_time_ms`, and its bid and ask of 0 beside it as sent,
+`live_market_plane.record_from_level_one_equity`), `tests/test_quote_in_force_v1.py` (an option
+record's, INDUCED, `option_contract.streamed_top`), `tests/test_data_path_gamma_as_sent_v1.py` and
+`tests/test_data_path_rest_one_connection_v1.py` (a Greek beside a volatility of -999, from /chains
+and from the stream); that each field is read on its own, over every option contract, /quotes
+answer and LEVELONE_OPTIONS record the fixtures hold —
+`tests/test_schwab_fields_read_on_their_own_v1.py` (in force)
+'''
+
+[[rule]]
+n = 3
+name = "One producer"
+runs = ["hardening", "pytest-full", "pytest-windows"]
+open = ["STREAM-ONE", "ENF-12", "ENF-23"]
+enforced_by = '''
+`tests/test_data_path_rest_one_connection_v1.py`: a contract Schwab streams is not asked for on
+/quotes and takes each Greek the stream sent a value for, /quotes asked only for the rest, an option
+record ends with its connection, and a quotes request answered 429 is sent again, and each is as
+full as its measured URL holds (in force); that no other limit rests on guidance — the builder's audit (rule 14), no machine check;
+`tests/test_chain_history_v1.py`, `tests/test_data_path_rules_v1.py`: `/chains` asked with every
+chain while the options trade, the next quotes request sent as an answer is taken, a GET with no
+answer sent once more, and an endpoint's wait after a server error, ended by its first good answer
+and by the stop (in force); a streamed contract's open interest, volume and quote fields, which
+`/chains` still sends — STREAM-ONE; every other REST request for a field the stream sends — no
+machine check, ENF-12; `tools/check_one_reader.py` in `hardening` refuses a pull request that adds
+a second reader (in force); the fields already read by more than one module
+(`python -m tools.check_one_reader --list`) — ENF-23; no page panel carries the live price, its
+time or its verdict — `tests/test_page_one_faucet_v1.py` (in force)
+'''
+
+[[rule]]
+n = 4
+name = "The page draws; it computes nothing"
+runs = ["hardening", "pytest-full", "pytest-windows"]
+open = ["ENF-12", "CENSUS"]
+enforced_by = '''
+The served words — the builder's audit (rule 14), no machine check, ENF-12: the industry's lint for
+words in code judges a string by its content alone, so it holds only a catalog of every word a
+screen shows, its fixed labels too (`docs/SOURCES.md` i18next-no-literal-string); ESLint's
+`no-restricted-globals`: `fetch`, `XMLHttpRequest`, `EventSource` and `WebSocket` only in the
+transport module, `static/js/ed-core.js`, and `Date` and `Intl` in every page script, every time
+it shows served (`time_et.ct_label`, `ct_ticks`); and `Math`, `.sort(` and `.reduce(` outside the
+drawing module (`static/js/ed-draw.js`) and the chart (`static/js/ed-tv-chart.js`)
+(`tools/census/eslint.config.mjs`, an error step in `hardening`, in force). Readable: `tests/e2e/console-contrast.spec.js` on every page the shell lists, each
+panel in its empty state (in force); text drawn on a canvas and a panel holding data — no machine
+check, CENSUS
+'''
+
+[[rule]]
+n = 5
+name = "The numbers"
+runs = ["pytest-full", "pytest-windows"]
+open = []
+enforced_by = '''
+`tests/test_live_quote_and_order_flow_no_fallbacks_v1.py`,
+`tests/test_gamma_exposure_honest_absence_v1.py`, `tests/test_data_path_heatmap_absent_v1.py`,
+`tests/test_strikes_follow_the_expiry_v1.py`, `tests/test_positioning_migration_v1.py` (in force)
+'''
+
+[[rule]]
+n = 6
+name = "One program, one path"
+runs = ["locks", "pytest-full", "pytest-windows"]
+open = []
+enforced_by = '''
+`sqlite3`, a banned name counted per product file in `locks.ruff.toml`, so no module that does not
+hold it may start (locks), and refused in every Calculator by import-linter (`locks.imports.toml`);
+a test that the launcher starts one process; the data path tests of `docs/DATA_FLOW.md` §2 (in
+force)
+'''
+
+[[rule]]
+n = 7
+name = "All tickers"
+runs = ["pytest-full", "pytest-windows"]
+open = ["ENF-05"]
+enforced_by = '''
+The order: `tests/test_option_contract_rule_v1.py`, `tests/test_data_path_rules_v1.py` (in force);
+the rest — no machine check, ENF-05
+'''
+
+[[rule]]
+n = 8
+name = "Clocks"
+runs = ["locks", "pytest-full", "pytest-windows"]
+open = []
+enforced_by = '''
+`tests/test_time_et_authority.py`, `tests/test_markets_sessions_v1.py`; a clock time typed in code
+— `datetime.time`, a banned name in `locks.ruff.toml` at 0 in every file, every `noqa` ignored
+(`tests/test_one_clock_v1.py`, locks)
+'''
+
+[[rule]]
+n = 9
+name = "Real data"
+runs = ["census", "locks"]
+open = ["STAND-INS"]
+enforced_by = '''
+`tools/check_locks.py`: patching lines in tests may not rise (locks); a test of product code with
+no captured data and no mark — the census, an issue (in force); that no Schwab value reaches a
+marked test's subject — the builder's audit (rule 14), no machine check; stand-ins left in the
+tests — STAND-INS
+'''
+
+[[rule]]
+n = 10
+name = "Only Feed talks to Schwab"
+runs = ["locks"]
+open = []
+enforced_by = '''
+import-linter on `locks.imports.toml` for Schwab's clients (locks); `locks.ruff.toml` banned
+names, per product file, for `http.client`, `urllib.request` and `websockets` (locks); a call made
+through Feed's own client (`feed/schwab_client.py`) from outside Feed — import-linter's "Only the
+daemon reaches Feed" in `locks.imports.toml` (`tests/test_data_path_only_feed_v1.py`, locks)
+'''
+
+[[rule]]
+n = 11
+name = "Calculators are pure"
+runs = ["locks"]
+open = ["ENF-09"]
+enforced_by = '''
+The one clock: the clock's readers (`time.time`, `time.monotonic`, `datetime.datetime.now` and the
+rest) are banned names in `locks.ruff.toml`, counted per product file with every `noqa` ignored,
+so `time_et.py` holds the one count above 0 and no other file may start
+(`tests/test_one_clock_v1.py`, locks); that only an entry point takes the time — `time_et.now` and
+`time_et.elapsed` counted per product file in `locks.ruff.toml` (locks): today's entry points hold
+them, and a module at 0 (every calculator) may never start; that a Calculator imports no State,
+Push, Feed, database or network — import-linter's "The Calculators read no State, Push, Feed,
+database or network" in `locks.imports.toml`, on each Calculator's own import statements
+(`tests/test_data_path_only_feed_v1.py`, locks); a chain through another root module, and a global
+— no machine check, ENF-09
+'''
+
+[[rule]]
+n = 12
+name = "Typed records across boundaries"
+runs = ["hardening"]
+open = []
+enforced_by = '''
+pyright 1.1.414 (`requirements-dev.txt`, the census's own pin), strict over the files
+`pyproject.toml` `[tool.pyright]` lists, in `hardening` (in force on every product module);
+schwab-py and authlib ship no types, so Feed's calls into them read the stubs in `typings/`, which
+state only what Feed uses: mypy's stubtest checks each signature against the installed libraries in
+`hardening`, and every name Feed takes from them is imported for real by Feed's tests (in force)
+'''
+
+[[rule]]
+n = 13
+name = "Python's guidelines"
+runs = ["commit", "hardening", "locks", "pytest-full", "pytest-windows"]
+open = []
+enforced_by = '''
+`ruff format` and ruff `UP`, `W`, `S110`, `BLE`, `E` (`E501`: lines at most 100 columns; `E741`: no
+`l`, `O` or `I` as a name), `B`, `I` (import order) and the `SIM` rules with a safe fix (`SIM114`,
+`SIM117`, `SIM118`, `SIM208`, `SIM300`, `SIM905`, `SIM910`, `SIM911`) or with no fix and nothing
+to fix (`SIM107`, `SIM113`, `SIM116`), and `ASYNC` (flake8-async: no blocking call, a file opened,
+a path read or `time.sleep`, inside an async function, which would stall the loop that reads
+Schwab's stream) (in force; `UP042`, `E711`, `E712`, `E731` and the `B`, `SIM` and `ASYNC` rules
+whose only fix is unsafe deselected, in `pyproject.toml`; `ASYNC110`, since a test's wait on a
+thread's or another process's state has no event to wait on, and its accepted wait is a poll with
+a time-out, `tests.shared_helpers.until`; and `SIM115`, whose findings are mostly files held open
+past the function, which a `with` would close); ruff `TRY` (but `TRY003`, rule 1) and `PLC0415` as
+one-way counts (locks)
+'''
+
+[[rule]]
+n = 14
+name = "The builder answers for the change"
+runs = ["pytest-full", "pytest-windows"]
+open = []
+enforced_by = '''
+The test suite in `pytest-full` and `pytest-windows` (in force); the audit itself — no machine check
+'''
+
+[[rule]]
+n = 15
+name = "Tests are not taken from"
+runs = ["locks"]
+open = []
+enforced_by = '''
+`tools/check_integrity.py` in `locks`, a net loss per test by its name, an assertion that names a
+function, a record's key or a module's constant the change deleted from the product not counted
+(`tests/test_check_integrity_v1.py`, locks); the rest — the builder's audit, no machine check
+'''
+
+[[rule]]
+n = 16
+name = "An agent never changes repository settings"
+runs = ["hook", "pytest-full", "pytest-windows"]
+open = []
+enforced_by = '''
+`tools/operator_law_guard.py`: `gh` by a list, `gh api` only reads
+(`tests/test_operator_law_guard_action_bans_v1.py`)
+'''
+
+[[rule]]
+n = 17
+name = "The industry's names and methods"
+runs = ["pytest-full", "pytest-windows"]
+open = []
+enforced_by = '''
+`tests/test_industry_names_v1.py` (no screen says a name that was replaced),
+`tests/test_level_names_one_list_v1.py` (the list served, and the program's sentences in its
+names), `tests/e2e/console-level-names.spec.js` (every screen draws the served names) (in force); a
+new name's source — the builder's audit (rule 14)
+'''
+
+[[rule]]
+n = 18
+name = "Security"
+runs = ["census", "commit", "hardening", "locks", "pytest-full", "pytest-windows", "mutmut"]
+open = []
+enforced_by = '''
+gitleaks at commit and in `hardening`; `tests/test_data_path_rules_v1.py` (Schwab's errors logged
+without its tokens), `tests/test_data_path_startup_v1.py` (127.0.0.1 alone) and
+`tests/test_static_asset_revalidation_v1.py` (no path out of `static/`); pip-audit over the pins in
+`hardening`; every install in CI with each hash required and wheels only, pip's
+`--require-hashes --only-binary :all:` in `hardening` and `locks`, uv's in `pytest-full`,
+`pytest-windows`, the census and mutation (in force); npm audit over the lockfile, the census (an
+issue each); a secret in a log line other than Schwab's errors, and a request that runs a command —
+the builder's audit (rule 14), no machine check.
+'''
+
+[[rule]]
+n = 19
+name = "Reliability"
+runs = ["pytest-full", "pytest-windows"]
+open = ["RESTART-GAP"]
+enforced_by = '''
+`tests/test_stream_unreadable_frame_v1.py` (a dropped connection made again on its waits, asked
+again and streaming, the gap said and logged), `tests/test_data_path_rest_one_connection_v1.py` (a
+429 sent again on its waits), `tests/test_data_path_rules_v1.py` (a server error's waits, a GET
+with no answer sent once more) and `tests/test_data_path_startup_v1.py` (why Schwab is not
+connected, on `/api/health`) (in force); the option stream empty after a start in regular hours —
+RESTART-GAP.
+'''
+
+[[rule]]
+n = 20
+name = "The page's guidelines"
+runs = ["hardening"]
+open = []
+enforced_by = '''
+those checkers, each an error step in `hardening` as ruff is for Python
+(`tools/census/eslint.config.mjs` and its siblings, run from the census's pinned tools, in force); a
+computation or a word no checker sees — the builder's audit (rule 14).
+'''

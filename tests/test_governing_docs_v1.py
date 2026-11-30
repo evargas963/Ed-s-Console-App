@@ -33,6 +33,7 @@ DOCS = (
     "docs/DATA_FLOW.md",
     "ACTIVE_PROGRAM.md",
     "docs/ARCHITECTURE.md",
+    "rules.toml",
     *AGENT_FILES,
 )
 FILE_EXT = (".py", ".js", ".mjs", ".html", ".bat", ".cmd", ".md")

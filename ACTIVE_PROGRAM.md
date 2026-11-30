@@ -194,8 +194,9 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   product module, Feed through `typings/`): a check that a value crossing a boundary is a dataclass.
 - ENF-12 (QUEUED): the practices no machine can see (claims cite output, proof reproducible, another
   agent's work read in full, deploy means restarted and checked, `&&` chains, every requirement
-  naming its enforcement, a screen's state said in its producer's words and not the page's), each
-  held by the builder's audit until a check exists.
+  outside the numbered rules naming its enforcement (the numbered rules' rows in `rules.toml` are
+  checked by `tests/test_rules_register_v1.py`), a screen's state said in its producer's words and
+  not the page's), each held by the builder's audit until a check exists.
 - ENF-21 (QUEUED): a statement about what Schwab sends, accepts or limits cites `docs/schwab/` by
   section or Schwab's own reply; no machine check yet.
 - LIVE-SESSION (QUEUED): checks only a live session can show, across the watchlist: the heatmap

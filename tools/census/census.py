@@ -2569,7 +2569,7 @@ add(
     "ACTIVE_PROGRAM.md",
     count=len(WORK),
 )
-for f in ["AGENTS.md", "CLAUDE.md", "docs/DATA_FLOW.md"] + [
+for f in ["AGENTS.md", "CLAUDE.md", "docs/DATA_FLOW.md", "rules.toml"] + [
     f for f in FILES if f.startswith(".claude/rules/")
 ]:
     # read across line breaks: a wrapped paragraph may break the phrase, or the work item that
