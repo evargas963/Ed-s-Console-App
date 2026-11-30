@@ -2235,4 +2235,19 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await requests.settled(); // and every read a timer would have made
     expect(reads.slice(settled)).toEqual([]);
   });
+
+  test("the measure the select names is the one every cell draws: open interest and volume as their served totals and texts", async ({
+    page,
+  }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const cell = page.locator(CELL);
+    await expect(cell).toHaveText(CELL_K.text.gex[0]); // E1, the front expiry, is column 0
+    for (const m of ["oi", "volume"]) {
+      await page.locator("#measureSel").selectOption(m);
+      await expect(cell).toHaveText(CELL_K.text[m][0]);
+      await expect(cell).toHaveAttribute("data-gex", String(CELL_K[m][0].total));
+    }
+    await page.locator("#measureSel").selectOption("gex");
+    await expect(cell).toHaveText(CELL_K.text.gex[0]);
+  });
 });

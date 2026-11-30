@@ -870,3 +870,42 @@ test("a page script that does not load is said on row 2's line, in the served wo
   const said = await page.evaluate(() => window.EdShell.pageWords.not_loaded);
   await expect.poll(() => lineItems(page)).toEqual([alert("Page", said)]);
 });
+
+test("the shell's own controls: the theme takes its three choices in turn, the rail folds and keeps the choice, Escape puts the ticker back", async ({
+  page,
+}) => {
+  const errs = pageErrors(page);
+  await holdClock(page);
+  const sock = await program(page);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect.poll(sock.asked).toBeGreaterThan(0);
+  // the theme: system, then light, then dark, then system again, each the owner's (EdTheme) and
+  // its icon and words on the control
+  const pref = () => page.evaluate(() => window.EdTheme.getPref());
+  const turn = ["system", "light", "dark"];
+  const from = turn.indexOf(await pref());
+  for (let i = 1; i <= 3; i++) {
+    await page.locator("#themeBtn").click();
+    const now = turn[(from + i) % 3];
+    await expect.poll(pref).toBe(now);
+    await expect(page.locator("#themeIcon")).toHaveText(
+      { system: "◐", light: "☀", dark: "☾" }[now],
+    );
+  }
+  // the rail folds and opens again, and the page keeps the choice for the next time it opens
+  const app = page.locator("#app");
+  await expect(app).toHaveClass(/rail-open/);
+  await page.locator("#railToggle").click();
+  await expect(app).not.toHaveClass(/rail-open/);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator("#app")).not.toHaveClass(/rail-open/);
+  await page.locator("#railToggle").click();
+  await expect(page.locator("#app")).toHaveClass(/rail-open/);
+  // a symbol typed and given up with Escape: the box shows the ticker on screen again
+  const ticker = await page.evaluate(() => window.EdShell.getState().ticker);
+  const box = page.locator("#symInput");
+  await box.fill("ZZZZ");
+  await box.press("Escape");
+  await expect(box).toHaveValue(ticker);
+  expect(errs).toEqual([]);
+});
