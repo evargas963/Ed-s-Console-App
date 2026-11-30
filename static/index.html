@@ -1969,9 +1969,7 @@
       .hkv .v,
       .gbs-k,
       .gbs-v,
-      .sd,
       .sd td,
-      .kl-row .v,
       #heatScope,
       .asof {
         font-variant-numeric: tabular-nums;
@@ -2256,27 +2254,6 @@
         border-radius: 2px;
         vertical-align: -1px;
         margin-right: 4px;
-      }
-
-      /* levels view (detailed canonical levels contract) */
-      .lv {
-        width: 100%;
-        border-collapse: collapse;
-      }
-      .lv th {
-        font-family: var(--ed-sans);
-        text-transform: uppercase;
-        color: var(--ed-ink-3);
-        border-bottom: 1px solid var(--ed-edge);
-      }
-      .lv th:first-child,
-      .lv td:first-child {
-        text-align: left;
-      }
-      .lv td {
-        text-align: right;
-        border-bottom: 1px solid var(--ed-edge-soft);
-        color: var(--ed-ink);
       }
 
       /* GEX by strike (diverging bars from spot axis) */
@@ -3079,6 +3056,7 @@
         font-variant-numeric: tabular-nums;
       }
       .lv th {
+        font-family: var(--ed-sans);
         font-size: 10.5px;
         letter-spacing: 0.05em;
         text-transform: uppercase;
@@ -3092,9 +3070,13 @@
         text-align: right;
       }
       .lv td {
+        text-align: right;
         padding: 9px 9px;
         border-bottom: 1px solid var(--ed-edge-soft);
         color: var(--ed-ink);
+      }
+      .lv td:first-child {
+        text-align: left;
       }
       .lv .lv-px {
         font-weight: 600;
