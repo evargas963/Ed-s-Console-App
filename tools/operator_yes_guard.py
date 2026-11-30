@@ -13,7 +13,7 @@ PreToolUse for shell commands. Each command gets one answer, the strictest of it
     production passes; a target whose command line cannot be read is put to the operator. A stop
     whose targets are chosen only when it runs (a variable, a pipe) is refused when the command
     names the daemon or the console, and put to the operator while either runs.
-  * A stop or restart of the machine is put to the operator; a merge is not (AGENTS.md Authority).
+  * A stop or restart of the machine is put to the operator; a merge is not (AGENTS.md, Working).
 
 Limits: shell commands are judged on the statements they run, as tools/shell_parse.read reads them
 (behind a keyword, a wrapper or a subshell, inside a shell's command string), never on names

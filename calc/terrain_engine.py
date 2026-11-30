@@ -1076,7 +1076,8 @@ def wall_lean(wall: float | None, price: float | None, side: str) -> str | None:
 
 
 #: How far from the price a strike may be to be the pin strike, in expected moves: within one
-#: (|z| <= 1, the distance measure of Avellaneda & Lipkin 2003's pinning model; pin_research.md).
+#: (|z| <= 1, the distance measure of Avellaneda & Lipkin 2003's pinning model, docs/SOURCES.md
+#: avellaneda-lipkin-2003; the cut at one is ours).
 PIN_MAX_EXPECTED_MOVES = 1.0
 #: days and minutes in a year of ACT/365 (time_et.YEAR_SECONDS / 60)
 _DAYS_PER_YEAR = 365.0
@@ -1103,17 +1104,18 @@ def pin_by_open_interest(
 ) -> PinStrike | None:
     """Return the strike with the most open interest near the price, of an expiry closing today.
 
-    The pinning studies' measure (pin_research.md: Ni, Pearson & Poteshman 2005; Golez &
+    The pinning studies' measure (docs/SOURCES.md: Ni, Pearson & Poteshman 2005; Golez &
     Jackwerth 2012; Avellaneda & Lipkin 2003), from Schwab's chain alone and no dealer sign:
     of today's expiry settled at today's close (an AM-settled one, Schwab's settlementType "A",
     is out), each strike's open interest (calls plus puts, as Schwab sent it) and its distance
     from the price in expected moves, z = ln(price/strike) / (sigma * sqrt(T)), sigma the strike's
-    implied volatility (the mean of its call's and put's, as sent) and T the time to today's
-    close. The strike with the most open interest with |z| <= PIN_MAX_EXPECTED_MOVES; on equal
-    open interest, the nearer. Its distance is also given in strike widths (the gap to its
-    nearest listed neighbour) and its minutes to the close. None when no expiry settles at
-    today's close, the close has passed, or no strike with known open interest and volatility is
-    that near. It says nothing about where the price will close.
+    implied volatility (the mean of its contracts' volatilities as sent, each one Schwab sent one
+    for: a leg sent none adds nothing, as every sum takes the contracts that carry the value) and
+    T the time to today's close. The strike with the most open interest with
+    |z| <= PIN_MAX_EXPECTED_MOVES; on equal open interest, the nearer. Its distance is also given
+    in strike widths (the gap to its nearest listed neighbour) and its minutes to the close. None
+    when no expiry settles at today's close, the close has passed, or no strike with known open
+    interest and volatility is that near. It says nothing about where the price will close.
     """
     today = now.astimezone(ET).date().isoformat()
     t_close = time_to_expiry_years(today, now, sessions=sessions, product=product)
@@ -1223,11 +1225,13 @@ def flip_note(gamma_at_spot: float | None, curve_at_spot: float | None) -> str |
 
     FLIP_CURVE_DISAGREES when Schwab's gamma (`gamma_at_spot`) and the flip's curve
     (`curve_at_spot`) are both known at the chain's price and their signs differ; None when they
-    agree or one is unknown.
+    agree, one is unknown, or one is exactly 0, which has no sign to differ by.
     """
     differ = (
         gamma_at_spot is not None
         and curve_at_spot is not None
+        and gamma_at_spot != 0
+        and curve_at_spot != 0
         and (gamma_at_spot > 0) != (curve_at_spot > 0)
     )
     return FLIP_CURVE_DISAGREES if differ else None
