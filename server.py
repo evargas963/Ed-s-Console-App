@@ -58,6 +58,7 @@ from calc.terrain_engine import (
     ExpiryKey,
     TerrainSnapshot,
     compute_terrain,
+    expiry_days,
     total_gamma_record,
 )
 from calc.terrain_read import crossed
@@ -1859,7 +1860,6 @@ def project_gamma_surface(
         e: (bs[0][0] if len(bs) == 1 else merge_exposure_books(bs)[0])
         for e, bs in by_expiry.items()
     }
-    exp_dte: dict[str, int | None] = {}
     # the vendor OSI symbol behind each (expiry, strike, side) leg, so the browser can ask the
     # stream for exactly the contracts it is showing
     leg_symbol: dict[tuple[str, float, str], str] = {}
@@ -1869,15 +1869,16 @@ def project_gamma_surface(
         if e not in per_expiry:
             no_expiry += 1
             continue
-        if exp_dte.get(e) is None:  # native DTE for the column header, never inferred
-            d = c.days_to_expiry
-            exp_dte[e] = int(d) if d is not None else None
         if c.symbol and c.side is not None and c.strike is not None:
             leg_symbol[(e, c.strike, c.side.lower())] = str(c.symbol)
     strike_set = {float(k) for ex in per_expiry.values() for k in ex}
     expiries = sorted(per_expiry)
     strikes = sorted(strike_set)
-    expirations: list[SurfaceColumn] = [{"expiry": e, "dte": exp_dte.get(e)} for e in expiries]
+    # each column's DTE as the levels read it (expiry_days): None where its contracts disagree
+    days = expiry_days(books)
+    expirations: list[SurfaceColumn] = [
+        {"expiry": e, "dte": None if (d := days[e]) is None else int(d)} for e in expiries
+    ]
     # Each cell carries every measure its bucket already holds -- GEX, DEX, vanna (call - put,
     # the dealer convention of calc.math_exposure_core._finish_bucket), OI and volume -- so one grid
     # serves every heatmap measure; a measure with no value is None (_gamma_surface_cell_fields).

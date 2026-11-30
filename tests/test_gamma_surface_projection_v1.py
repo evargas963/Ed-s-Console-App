@@ -89,6 +89,23 @@ def _cell(surface, strike, expiry):
     return _column(surface, expiry)[strike]
 
 
+def test_a_column_whose_contracts_disagree_on_their_days_has_none():
+    """INDUCED: one of MRVL's 2026-10-09 contracts sent a day more to expiration than the rest.
+
+    The column's DTE is the one the levels read (calc.terrain_engine.expiry_days): not known
+    where its contracts disagree, never the first contract's; the other column's is as sent.
+    """
+    raw = _raw_chain()
+    sent = {ct["daysToExpiration"] for ct in raw if _exp_key(ct) == E1}
+    assert len(sent) == 1, "as captured, one count for the expiry"
+    first_e1 = next(i for i, ct in enumerate(raw) if _exp_key(ct) == E1)
+    raw[first_e1] = dict(raw[first_e1], daysToExpiration=next(iter(sent)) + 1)
+    surface = _surface(read_chain(raw), SPOT)
+    dte = {e["expiry"]: e["dte"] for e in surface["expirations"]}
+    assert dte[E1] is None
+    assert dte[E2] == next(ct["daysToExpiration"] for ct in raw if _exp_key(ct) == E2)
+
+
 def test_fixture_preconditions_are_real_two_expiry_input():
     """Two distinct native expirations with OI-bearing rows on both."""
     chain = _chain()

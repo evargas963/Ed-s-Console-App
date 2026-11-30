@@ -1572,21 +1572,31 @@ class _ExpiryFields(TypedDict):
     expiry_dte: dict[str, float | None]
 
 
+def expiry_days(books: Iterable[ExpiryKey]) -> dict[str, float | None]:
+    """Return each dated expiry's DTE: Schwab's daysToExpiration for its contracts.
+
+    Read from the exposure books' keys (each an expiry and the count its contracts were sent);
+    None for an expiry whose contracts were not all sent the same one.
+    """
+    dtes: dict[str, set[float | None]] = {}
+    for e, d in books:
+        if e is not None:
+            dtes.setdefault(e, set()).add(d)
+    return {e: next(iter(d)) if len(d) == 1 else None for e, d in dtes.items()}
+
+
 def _expiry_fields(books: dict[ExpiryKey, Book]) -> _ExpiryFields:
     """Return each dated expiry's own, over every book of that date.
 
-    A contract with no expiry date is in the book only. An expiry's DTE is Schwab's
-    daysToExpiration for its contracts; None when they were not all sent the same one.
+    A contract with no expiry date is in the book only. An expiry's DTE is expiry_days'.
     """
     buckets: dict[str, list[Bucket]] = {}
-    dtes: dict[str, set[float | None]] = {}
-    for (e, d), (book, _diag) in books.items():
+    for (e, _d), (book, _diag) in books.items():
         if e is not None:
             buckets.setdefault(e, []).extend(book.values())
-            dtes.setdefault(e, set()).add(d)
     return {
         "pcr_by_expiry": {e: put_call_oi_ratio(buckets[e]) for e in sorted(buckets)},
         "pcr_volume_by_expiry": {e: put_call_volume_ratio(b) for e, b in buckets.items()},
         "expiries": sorted(buckets),
-        "expiry_dte": {e: next(iter(d)) if len(d) == 1 else None for e, d in dtes.items()},
+        "expiry_dte": expiry_days(books),
     }
