@@ -287,6 +287,9 @@ FOLDER = "changes the shell's folder"
         ("cd C:\\x", True),
         ("sl C:\\x", True),
         ("SET-LOCATION C:\\x", True),
+        # INDUCED: repo-review H5, passing on main 2026-11-30: PowerShell's own cd functions
+        ("cd..", True),
+        ("cd\\", True),
     ],
 )
 def test_every_change_of_folder_is_refused_in_every_shell(cmd, powershell):

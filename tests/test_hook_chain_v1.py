@@ -194,8 +194,23 @@ def test_every_wired_executable_refuses_an_unreadable_payload():
             env=_ENV,
             timeout=120,
         )
-        assert r.returncode != 0, f"{rel} exits 0 on an unreadable payload — fails OPEN"
+        # Claude Code blocks on exit 2 alone: any other failure lets the tool run (repo-review H7)
+        assert r.returncode == 2, (
+            f"{rel} exits {r.returncode} on an unreadable payload: only 2 blocks"
+        )
         assert "ModuleNotFoundError" not in r.stderr, f"{rel} never read the payload: {r.stderr}"
+
+
+def test_a_monitor_watching_a_socket_runs_no_command_and_passes_every_guard():
+    """INDUCED: repo-review H5: a Monitor `ws` payload carries no `command`, and the guards raised.
+
+    A guard that raises is a block, so safe work was refused. A socket watched runs nothing.
+    """
+    tool_input = {"ws": {"url": "wss://example.invalid/stream"}, "description": "d"}
+    r = _chain({"tool_name": "Monitor", "tool_input": tool_input, "cwd": str(ROOT)}, WIRED_ROSTER)
+    assert r.returncode == 0, r.stderr
+    shell = _chain({"tool_name": "Bash", "tool_input": {}, "cwd": str(ROOT)}, WIRED_ROSTER)
+    assert shell.returncode == 2, "a shell tool with no command is still refused"
 
 
 def test_a_member_that_returns_no_exit_code_or_exits_blocks():

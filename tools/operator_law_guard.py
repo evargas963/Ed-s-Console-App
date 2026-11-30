@@ -40,7 +40,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from tools.hook_chain import BASH_TOOLS  # the ONE shell-tool roster
+from tools.hook_chain import BASH_TOOLS, runs_no_command  # the ONE shell-tool roster
 from tools.shell_parse import (  # the ONE shell reader
     PYTHON,
     Statement,
@@ -360,7 +360,18 @@ _OUTPUT = frozenset({">", ">>", ">|", "1>", "1>>", "1>|"})
 _NOT_A_FILE = frozenset({"/dev/null", "nul", "$null"})
 #: every command that changes the shell's folder, in bash, cmd and PowerShell
 _FOLDER_CHANGERS = frozenset(
-    {"cd", "chdir", "pushd", "popd", "set-location", "push-location", "pop-location", "sl"}
+    {
+        "cd",
+        "chdir",
+        "pushd",
+        "popd",
+        "set-location",
+        "push-location",
+        "pop-location",
+        "sl",
+        "cd..",  # PowerShell's own functions: up a folder, and to the drive's root
+        "cd\\",
+    }
 )
 
 
@@ -469,8 +480,8 @@ def main() -> int:
     if not isinstance(payload, dict):
         sys.stderr.write("BLOCKED: the hook payload is not an object.\n")
         return 2
-    if payload.get("tool_name") not in BASH_TOOLS:
-        return 0  # file edits carry no shell action to judge
+    if payload.get("tool_name") not in BASH_TOOLS or runs_no_command(payload):
+        return 0  # file edits and a watched socket carry no shell action to judge
     cmd = payload["tool_input"]["command"]  # always sent for a shell tool; missing: refused
     bad = bash_violations(cmd, powershell=payload.get("tool_name") == "PowerShell")
     if bad:
