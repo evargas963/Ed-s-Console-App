@@ -65,6 +65,44 @@ class _Connection:
         self.inbox.put_nowait({"type": "websocket.disconnect", "code": 1006})
 
 
+def test_a_page_that_asks_for_one_symbol_twice_is_told_both_and_served_it_once():
+    """A page's subscribe naming SPY twice, as typed and in lower case.
+
+    The page is told what each name it asked for is (both, each the one key SPY), and holds SPY
+    once: one row a beat, never two of one price.
+    """
+    srv = live_ui.LiveUiServer(
+        lambda _now: {"apply_failures": 0, "tick_failures": 0},
+        record_heartbeat=lambda _hb: None,
+        panels={},
+        on_select=lambda _tk: None,
+    )
+    conn = _Connection()
+    conn.release.set()
+    asked = {"op": "subscribe", "symbols": ["SPY", "spy"]}
+    conn.inbox.put_nowait({"type": "websocket.receive", "text": json.dumps(asked)})
+
+    async def go() -> frozenset[str]:
+        conn.ws = WebSocket(
+            {"type": "websocket", "path": "/ws", "headers": []}, conn.receive, conn.send
+        )
+        await conn.ws.accept()
+        page = asyncio.create_task(srv.serve_client(conn.ws))
+        await until(lambda: any(f["type"] == "symbols" for f in conn.frames), 5)
+        held = next(iter(srv.clients)).symbols
+        conn.lose()
+        await asyncio.gather(page, return_exceptions=True)
+        return held
+
+    held = asyncio.run(asyncio.wait_for(go(), 15))
+    told = next(f for f in conn.frames if f["type"] == "symbols")["symbols"]
+    assert told == [
+        {"requested": "SPY", "key": "SPY", "display": "SPY"},
+        {"requested": "spy", "key": "SPY", "display": "SPY"},
+    ]
+    assert held == frozenset({"SPY"})
+
+
 def test_a_page_whose_connection_ends_while_the_beat_waits_is_not_sent_the_beat(caplog):
     caplog.set_level(logging.INFO, logger=live_ui.__name__)
     srv = live_ui.LiveUiServer(
