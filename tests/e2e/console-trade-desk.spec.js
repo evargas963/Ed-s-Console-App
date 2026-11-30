@@ -204,10 +204,7 @@ test("Liquidity map: the levels are drawn nearest the price first, as served (by
     .find((l) => l && l.reference_line && l.price != null);
   await intercept(page, [priceRow("SPY", SPOT)]);
   await openView(page, "liquidity", "map");
-  const first = () =>
-    page.evaluate(
-      () => (((window.EdLiquidityMap.state() || {}).levels || [])[0] || "").split(" +")[0],
-    );
+  const first = () => page.evaluate(() => window.EdLiquidityMap.state()?.levels[0]?.split(" +")[0]);
   await expect.poll(first).toBe(nearest.short);
 });
 
