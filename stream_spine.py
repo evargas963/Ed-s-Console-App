@@ -1125,16 +1125,6 @@ CAPTURE_INSERT_SQL = (
     "(ticker, expiry, ts_utc, spot, completeness_basis, chain_json, chain_spot, "
     "chain_spot_ts, chains_answer) VALUES (?,?,?,?,?,?,?,?,?)"
 )
-#: what a capture write did: its row written, or nothing written (with why)
-WRITTEN, SKIPPED = "written", "skipped"
-
-
-@dataclass(frozen=True)
-class Persisted:
-    """What one expiry's capture write did: WRITTEN, or SKIPPED with why (`reason`)."""
-
-    status: str
-    reason: str | None = None
 
 
 def persist_complete_chain_capture(
@@ -1149,35 +1139,25 @@ def persist_complete_chain_capture(
     chain_spot: float | None = None,
     chain_spot_ts: float | None = None,
     chains_answer: str | None = None,
-) -> Persisted:
-    """Append one COMPLETE single-expiry capture.
+) -> bool:
+    """Append one single-expiry capture; whether its row was written.
 
     `spot` is that expiry's underlyingPrice as Schwab sent it; `chain_spot` / `chain_spot_ts`
-    the chain's one spot and its trade time (None when the daemon held no price). A time series
+    the chain's one spot and its trade time (None when the daemon held no price);
+    `completeness_basis` the capture's basis, CAPTURE_BASIS from the program. A time series
     (PRIMARY KEY includes ts_utc): each capture time is its own set of rows, one per expiry. A
     stored capture is never replaced: a second write of the same (ticker, expiry, ts_utc) raises
     sqlite3.IntegrityError and the stored row stands. `conn` is the Recorder's connection, whose
-    open transaction the row joins (store_capture_message).
-
-    FAIL CLOSED: no contracts, or an unproven `completeness_basis`, writes NOTHING and
-    says why — a persisted row with an empty or unverifiable completeness claim would be
-    worse than no row, since a caller trusts what THIS table alone claims to be complete.
+    open transaction the row joins (store_capture_message). An expiry with no contracts is no
+    row.
     """
-    tk = ticker_storage_key(ticker)
-    if not tk:
-        return Persisted(SKIPPED, "no_ticker")
-    exp = expiry.strip()[:10]
-    if not exp:
-        return Persisted(SKIPPED, "no_expiry")
-    if not completeness_basis:
-        return Persisted(SKIPPED, "no_completeness_basis")
     if not contracts:
-        return Persisted(SKIPPED, "no_contracts")
+        return False
     conn.execute(
         CAPTURE_INSERT_SQL,
         (
-            tk,
-            exp,
+            ticker_storage_key(ticker),
+            expiry.strip()[:10],
             float(ts_utc),
             spot,
             str(completeness_basis),
@@ -1187,7 +1167,7 @@ def persist_complete_chain_capture(
             None if chains_answer is None else encode_text_blob(chains_answer),
         ),
     )
-    return Persisted(WRITTEN)
+    return True
 
 
 def _all_or_none[T](conn: sqlite3.Connection, savepoint: str, write: Callable[[], T]) -> T:
@@ -1232,8 +1212,7 @@ def store_capture_message(conn: sqlite3.Connection, msg: CaptureMessage) -> int:
                 chain_spot=msg["chain_spot"],
                 chain_spot_ts=msg["chain_spot_ts"],
                 chains_answer=e["chains_answer"],
-            ).status
-            == WRITTEN
+            )
             for e in msg["expiries"]
         ),
     )
