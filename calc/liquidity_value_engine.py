@@ -33,6 +33,7 @@ from calc.liquidity_models import (
     volume_profile,
 )
 from calc.micro_structure import Candle
+from calc.terrain_read import LEVEL_ABOVE, LEVEL_BELOW, level_side
 from numeric_contract import float_positive_or_none
 from time_et import ET, Session
 
@@ -518,9 +519,9 @@ def _classify_live_cluster(lo: float, hi: float, price: float | None) -> tuple[Z
     """
     if price is None:
         return ZoneType.SIDE_UNKNOWN, "No live price: the side of the price is not known"
-    if lo > price:
+    if level_side(lo, price) == LEVEL_ABOVE:  # the one side rule (calc.terrain_read)
         return ZoneType.RESISTANCE_LIQUIDITY, "Above the price"
-    if hi < price:
+    if level_side(hi, price) == LEVEL_BELOW:
         return ZoneType.SUPPORT_LIQUIDITY, "Below the price"
     return ZoneType.PIVOT_VALUE, "The price is inside it"
 
