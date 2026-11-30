@@ -17,8 +17,10 @@ built here in its shape (no status is captured).
 from __future__ import annotations
 
 import json
+import logging
 import math
 import threading
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
@@ -665,6 +667,29 @@ def test_the_reprice_a_push_queues_keeps_the_held_contracts_legs_live():
     states = _sym_states()
     assert states and set(states) == {"live"}
     assert repriced(level_store.published_levels(TK)) == [SYM]
+
+
+def test_a_reprice_that_fails_is_logged_and_the_next_one_prices(caplog):
+    """INDUCED: SPY's held chain carries an entry that is no contract, and the reprice fails.
+
+    The pricing job logs the failure with its ticker and returns (server._price_chain): the
+    levels published before stand, and once the held chain is SPY's own again the next reprice
+    publishes. A failure the job let out would end the one pricing thread every ticker waits on.
+    """
+    _beat(_AT - 0.5)
+    _publish_chain(_AT)
+    good = level_store.published_levels(TK)
+    bad = replace(good, chain=[*good.chain, "no contract"])
+    level_store.publish(TK, bad)
+    job = (server.REPRICE, None, None, (None, None))
+    with caplog.at_level(logging.WARNING, logger="ed_server"):
+        server._price_chain(TK, *job, datetime.fromtimestamp(_AT, ET))
+    assert f"levels reprice failed for {TK}" in caplog.text
+    assert level_store.published_levels(TK) is bad, "nothing published over it"
+    level_store.publish(TK, good)
+    server._price_chain(TK, *job, datetime.fromtimestamp(_AT + 1, ET))
+    repriced_levels = level_store.published_levels(TK)
+    assert repriced_levels is not good and repriced_levels.chain == good.chain
 
 
 def test_levels_with_no_surface_are_passed_over_by_the_beats_restamp():
