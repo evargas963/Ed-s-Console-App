@@ -83,7 +83,6 @@ def _push_real_spy_books() -> dict:
 def test_l1_message_lands_in_the_tape_and_the_console_keeps_no_price(tmp_path):
     _reset(tmp_path)
     lmp._by_ticker.pop("SPY", None)  # a plane row an earlier test wrote
-    lmp._fields_by_ticker.pop("SPY", None)
     native = {
         "key": "SPY",
         "BID_PRICE": 449.98,

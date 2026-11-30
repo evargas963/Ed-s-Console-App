@@ -156,8 +156,7 @@ def test_a_delivered_chain_is_read_once_for_the_levels_and_the_option_rule():
     finally:
         mon.set_local_events(tool, read_contract.__code__, 0)
         mon.free_tool_id(tool)
-        for kept in (lmp._by_ticker, lmp._fields_by_ticker):
-            kept.pop(tk, None)
+        lmp._by_ticker.pop(tk, None)
         levels = level_store.published_levels(tk)
         with level_store._lock:
             level_store._levels.pop(tk, None)
@@ -366,8 +365,7 @@ def test_the_reader_keeps_up_while_spys_whole_chain_is_read_and_priced(tmp_path)
         mon.free_tool_id(tool)
         streamer.close()
         rest.close()
-        for kept in (lmp._by_ticker, lmp._fields_by_ticker):
-            kept.pop("SPY", None)
+        lmp._by_ticker.pop("SPY", None)
         with level_store._lock:
             level_store._levels.pop("SPY", None)
     # no cap of ours: every SPY contract the rule ranks is asked, Schwab's answer decides
