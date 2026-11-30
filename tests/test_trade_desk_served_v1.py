@@ -752,12 +752,18 @@ def test_the_chart_reads_the_prior_value_area_and_the_poc_label_as_served(spy_le
     assert "prior_value_area" not in {f["family"] for f in body["families_absent"]}
 
 
-def test_no_prior_value_area_band_when_the_prior_session_has_none():
-    """Schwab's $SPX 1-minute bars carry no volume: no profile, so no value area for either day.
+#: the browser tests' levels panel of a ticker whose bars carry no volume (written by
+#: write_spx_levels, held to the producer by
+#: test_the_browser_tests_levels_with_no_volume_are_the_producers_own)
+SPX_LEVELS = Path(__file__).parent / "e2e" / "fixtures" / "levels_spx_no_volume.json"
+
+
+def _spx_levels() -> dict:
+    """$SPX's levels panel after Friday 2026-10-02's close, as push.levels serves it.
 
     The daemon's record of 2026-10-01 and 02 (real_daemon_bars_spx_2026_10_01_02.json) and
-    Schwab's $SPX daily candles (real_schwab_daily_spx_2026_10.json): the prior session's value
-    area is declared absent with why, and the panel serves no band, no POC label and no VWAP.
+    Schwab's $SPX daily candles (real_schwab_daily_spx_2026_10.json), whose 1-minute bars carry
+    no volume, through the one producer of the price levels.
     """
     tk = "ZZDESKSPX"
     _forget(tk)
@@ -770,10 +776,40 @@ def test_no_prior_value_area_band_when_the_prior_session_has_none():
     hold_schwab_daily("$SPX", under=tk)
     try:
         server._publish_price_levels(tk, FRIDAY_CLOSE)
-        body = push_levels.levels_payload(tk, "1", FRIDAY_CLOSE)
+        return dict(push_levels.levels_payload(tk, "1", FRIDAY_CLOSE))
     finally:
         bar_store._series.pop((tk, "1d"), None)
         _forget(tk)
+
+
+def write_spx_levels() -> None:
+    """Regeneration utility (never called by a test), then Prettier, which sets a JSON's layout.
+
+    python -c "import tests.conftest, tests.test_trade_desk_served_v1 as t; t.write_spx_levels()"
+    npx prettier --write tests/e2e/fixtures/levels_spx_no_volume.json
+    """
+    # the /markets answers every test holds (conftest._markets_answers_held)
+    markets = Path(__file__).parent / "fixtures" / "real_schwab_markets_2026_10_07.json"
+    for a in json.loads(markets.read_text(encoding="utf-8"))["answers"].values():
+        if a["status"] == 200:
+            time_et.record_markets(json.loads(a["body"]))
+    SPX_LEVELS.write_text(json.dumps(_spx_levels(), indent=2) + "\n", encoding="utf-8")
+
+
+def test_the_browser_tests_levels_with_no_volume_are_the_producers_own():
+    served = json.loads(json.dumps(_spx_levels()))  # as the socket carries it
+    assert json.loads(SPX_LEVELS.read_text(encoding="utf-8")) == served, (
+        "the browser tests' file drifted from the producer; regenerate with write_spx_levels()"
+    )
+
+
+def test_no_prior_value_area_band_when_the_prior_session_has_none():
+    """Schwab's $SPX 1-minute bars carry no volume: no profile, so no value area for either day.
+
+    The prior session's value area is declared absent with why, and the panel serves no band, no
+    POC label and no VWAP.
+    """
+    body = _spx_levels()
     absent = {f["family"]: f["reason"] for f in body["families_absent"]}
     assert absent["prior_value_area"] == (
         "no RTH volume in the prior session 2026-10-01's bars for its volume profile"
