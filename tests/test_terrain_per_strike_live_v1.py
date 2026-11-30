@@ -100,6 +100,9 @@ def test_per_strike_is_excluded_from_to_dict_but_timestamp_is_not():
 def test_snapshot_defaults_are_absent_not_fabricated():
     snap = TerrainSnapshot(ticker=SPY_FULL.ticker, spot=SPY_FULL.spot)
     assert snap.per_strike == per_strike_view({}, {}, {}, {}), "no book priced: the producer's view"
-    assert set(snap.per_strike) == {"gex", "dex", "oi", "vanna", "charm", "settled", "by_expiry"}
-    assert all(not rows for rows in snap.per_strike.values()), "no row is fabricated"
+    counts = ("settled", "vanna_left_out", "charm_left_out")
+    assert set(snap.per_strike) == {"gex", "dex", "oi", "vanna", "charm", "by_expiry", *counts}
+    assert all(not v for k, v in snap.per_strike.items() if k not in counts), "no row fabricated"
+    # no contract, so none settled and none left out: counts of nothing, each 0
+    assert [snap.per_strike[k] for k in counts] == [0, (0, 0, 0), (0, 0, 0)]
     assert snap.computed_ts_utc is None, "absence must read as absence, never a fake timestamp"

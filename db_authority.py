@@ -41,11 +41,8 @@ def is_canonical_db_path(p: Path | str) -> bool:
 
 
 def env_allows_noncanonical_db() -> bool:
-    return os.environ.get("ED_CONSOLE_ALLOW_NONCANONICAL_DB", "").strip().lower() in (
-        "1",
-        "true",
-        "yes",
-    )
+    """Return whether the environment sets ED_CONSOLE_ALLOW_NONCANONICAL_DB to 1, as tests do."""
+    return os.environ.get("ED_CONSOLE_ALLOW_NONCANONICAL_DB") == "1"
 
 
 def eddb_allow_noncanonical_path(explicit: bool | None) -> bool:

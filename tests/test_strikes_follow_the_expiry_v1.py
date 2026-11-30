@@ -29,7 +29,7 @@ from option_contract import read_chain
 from push import strike_bars as push_strike_bars
 from push import strikes as push_strikes
 from state import level_store
-from tests.real_chains import number
+from tests.real_chains import number, quoted
 
 TK = "PCG"
 _FX = json.loads(
@@ -140,6 +140,30 @@ def test_all_expirations_is_every_expirys_contracts(published):
     # the largest row is of the same rows
     top = max((r for r in body["today"] if r["value"] is not None), key=lambda r: abs(r["value"]))
     assert body["max_abs_row"]["strike"] == top["strike"]
+
+
+def test_an_expiry_with_no_open_interest_has_no_largest_row():
+    """AMZN's chain of 2026-11-12: Schwab sent open interest 0 for every 2026-12-31 contract.
+
+    Every strike's net GEX, DEX and open interest there is 0, a known value; the largest of
+    them is none, by the one ranking of a largest at a strike (strike_of_largest: above 0), so
+    no row is labelled the largest, never a 0 named so.
+    """
+    real, tk, expiry = quoted("amzn"), "AMZN", "2026-12-31"
+    sent = [c["openInterest"] for c in real.chain if c["expirationDate"][:10] == expiry]
+    assert sent and set(sent) == {0}
+    at = real.now.timestamp()
+    server._publish_levels(tk, read_chain(real.chain), at, chain_spot=(real.spot, at), now=real.now)
+    try:
+        body = push_strikes.strikes(tk, at, {**EVERY, "expiry": expiry})
+    finally:
+        with level_store._lock:
+            level_store._levels.pop(tk, None)
+    assert body["today"] and {r["value"] for r in body["today"]} == {0.0}
+    assert body["max_abs_row"] is None
+    for m, measure in body["measures"].items():
+        assert {r["value"] for r in measure["rows"]} == {0.0}, m
+        assert measure["max_abs_row"] is None, m
 
 
 @pytest.mark.usefixtures("published")
@@ -272,13 +296,15 @@ def test_an_expiry_with_no_value_known_has_no_bar_and_says_so():
 
     No vanna, charm, DEX or open interest of that expiry is known: every strike stands with no
     value, never 0 and never left out, so it has no bar and its text says so ('-'), as the GEX
-    rows of that expiry stand; the expiry beside it is answered as before.
+    rows of that expiry stand, and the vanna and charm panels count the contracts sent without
+    their open interest; the expiry beside it is answered as before.
     """
     blank = "2026-10-30"
     chain = [
         {k: v for k, v in c.items() if k != "openInterest" or c["expirationDate"][:10] != blank}
         for c in FRIDAY["contracts"]
     ]
+    unsent = sum(c["expirationDate"][:10] == blank for c in FRIDAY["contracts"])
     at = FRIDAY["ts_utc"]
     server._publish_levels(
         TK, read_chain(chain), at, chain_spot=(FRIDAY["spot"], at), now=_at(FRIDAY)
@@ -305,7 +331,9 @@ def test_an_expiry_with_no_value_known_has_no_bar_and_says_so():
                 "scope": "all",
                 "reason": None,
                 "method": method,
-                "left_out": None,
+                "left_out": (
+                    f"Leaves out {unsent} contracts whose open interest Schwab did not send."
+                ),
             }, key
             beside = push_strike_bars.strike_bars(key, TK, at, {**EVERY, "expiry": CHOSEN})
             assert beside["available"] and beside["reason"] is None, key

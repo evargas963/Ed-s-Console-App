@@ -46,7 +46,8 @@ export const TAIL_LINE_MAX = 200;
 
 /** Log directory: `logs/` at the repo root (gitignored) unless ED_TEST_LOG_DIR moves it. */
 export function logDir() {
-  return path.resolve(root, process.env.ED_TEST_LOG_DIR || "logs");
+  const moved = process.env.ED_TEST_LOG_DIR;
+  return moved ? path.resolve(root, moved) : path.resolve(root, "logs");
 }
 
 /** The last lines of `text` that fit in `budget` bytes, each clipped to TAIL_LINE_MAX. */
