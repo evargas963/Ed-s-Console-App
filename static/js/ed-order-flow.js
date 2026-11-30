@@ -167,10 +167,10 @@
     ];
     var deferred = d.deferred.join(" · ");
 
-    // the book's served word (book_feed_label: LIVE, OFFLINE, NOT LIVE); no book age served reads
-    // AGE UNKNOWN, never live
+    // the book's served word (book_feed_label: LIVE, OFFLINE, NOT LIVE); with no book, no age is
+    // served and its state is not known: "-", as Right Now and the Desk draw it, never live
     var bs = ages.book_stale,
-      badge = bs == null ? "AGE UNKNOWN" : d.book_feed_label;
+      badge = bs == null ? "-" : d.book_feed_label;
     h.innerHTML =
       '<div class="fl-head"><div class="fl-c"><span class="fl-lab">Ticker</span><span class="fl-sym">' +
       esc(tk) +
