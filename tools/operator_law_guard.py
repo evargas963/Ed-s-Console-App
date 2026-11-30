@@ -40,7 +40,11 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from tools.hook_chain import BASH_TOOLS, runs_no_command  # the ONE shell-tool roster
+from tools.hook_chain import (  # the ONE shell-tool rosters
+    BASH_TOOLS,
+    POWERSHELL_TOOLS,
+    runs_no_command,
+)
 from tools.shell_parse import (  # the ONE shell reader
     PYTHON,
     Statement,
@@ -489,7 +493,7 @@ def main() -> int:
     if payload.get("tool_name") not in BASH_TOOLS or runs_no_command(payload):
         return 0  # file edits and a watched socket carry no shell action to judge
     cmd = payload["tool_input"]["command"]  # always sent for a shell tool; missing: refused
-    bad = bash_violations(cmd, powershell=payload.get("tool_name") == "PowerShell")
+    bad = bash_violations(cmd, powershell=payload.get("tool_name") in POWERSHELL_TOOLS)
     if bad:
         sys.stderr.write(
             "BLOCKED — OPERATOR LAW: ban the ACTION, not the word.\n\n"
