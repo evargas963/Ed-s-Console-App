@@ -463,6 +463,34 @@ def test_a_writer_that_dies_while_recording_counts_the_message_that_ended_it(tmp
     assert (after["unrecorded"], after["held"], _count(db, "stream_quotes_raw")) == (14, 0, 0)
 
 
+def test_a_writer_that_dies_counts_what_still_waited_for_it_not_recorded(tmp_path):
+    """INDUCED: a _Defect message, then 4 captured TSLA quotes, handed over before its thread runs.
+
+    The writer takes one message a round (batch_rows=1): its first round ends the thread with the
+    4 still waiting for it. Each of the 5 is counted not recorded, once, and none is written: no
+    message is lost without a count (AGENTS.md rule 7).
+    """
+    db = tmp_path / "stream_capture.db"
+    writer = CaptureWriter(db, batch_rows=1, batch_sec=60.0)
+    quote = quote_msg(
+        symbol="TSLA", src="schwab_stream", ts_recv=_TSLA["ts_recv"], native=_TSLA["native"]
+    )
+    writer._hand(("quote.TSLA", _defect()))
+    for _ in range(4):
+        writer._hand(("quote.TSLA", quote))
+
+    async def go():
+        stop = asyncio.Event()
+        stop.set()
+        await writer.run(MessageBus().subscribe("", policy=LOG), stop=stop)
+
+    asyncio.run(go())
+    dead = writer.status()
+    assert (dead["state"], dead["error"]) == ("dead", "RuntimeError: a defect in the writer")
+    assert (dead["unrecorded"], dead["rows_written"], dead["held"]) == (5, 0, 0)
+    assert _count(db, "stream_quotes_raw") == 0
+
+
 def test_a_failure_kept_while_the_writer_runs_is_written_in_turn_even_one_json_cannot_hold(
     tmp_path, caplog
 ):
