@@ -975,8 +975,9 @@ def overlay_streamed_contract_fields(
 
     A contract Schwab streams takes its newest streamed record (`streamed_by_symbol`); the pushed
     field is its one producer (AGENTS.md rule 3). Its volume, bid, ask and money intrinsic value
-    are the stream's (`total_volume`, `bid`, `ask`, `money_intrinsic`), each None until the
-    stream sends it. Each of its Greeks and
+    are the stream's (`total_volume`, `bid`, `ask`, `money_intrinsic`) once the stream sends
+    each; until then the chain's stand, a value Schwab sent never replaced by none (the chain
+    sweep keeps /chains' volume the same way). Each of its Greeks and
     its volatility is the stream's newest once the stream has sent it a value
     (option_contract.streamed_greek_set); until then it is the chain's, which the sweep asked
     /quotes for because the stream had not sent it. Open interest is the chain's for every
@@ -990,9 +991,23 @@ def overlay_streamed_contract_fields(
             out.append(replace(c, **quoted[c.symbol][1]) if c.symbol in quoted else c)
         elif c.symbol in streamed_by_symbol:
             sent = streamed_by_symbol[c.symbol]
-            out.append(replace(c, **streamed_quote(sent), **streamed_greek_set(sent.greeks)))
+            quote = streamed_quote(sent)
+            out.append(
+                replace(
+                    c,
+                    volume=c.volume if quote["volume"] is None else quote["volume"],
+                    bid=c.bid if quote["bid"] is None else quote["bid"],
+                    ask=c.ask if quote["ask"] is None else quote["ask"],
+                    money_intrinsic=(
+                        c.money_intrinsic
+                        if quote["money_intrinsic"] is None
+                        else quote["money_intrinsic"]
+                    ),
+                    **streamed_greek_set(sent.greeks),
+                )
+            )
         else:
-            out.append(replace(c, volume=None, bid=None, ask=None, money_intrinsic=None))
+            out.append(c)
     return out
 
 
