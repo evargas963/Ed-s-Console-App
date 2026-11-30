@@ -2976,10 +2976,18 @@ NOT_CODE = (
     ".gitignore",
     ".gitattributes",
 )
+#: the pins, which a test reads rather than a linter: the Python and Node.js versions and each
+#: requirement file's `.in` (tests/test_one_python_one_node_v1.py)
+PINS = re.compile(r"(.*/)?(\.python-version|\.node-version|requirements[\w-]*\.in)")
+#: a source document kept as its publisher wrote it, registered in docs/SOURCES.md
+SAVED_SOURCES = "docs/sources/"
 for f in [
     f
     for f in FILES
-    if not f.endswith(COVERED + NOT_CODE) and Path(f).name not in ("Makefile", "LICENSE")
+    if not f.endswith(COVERED + NOT_CODE)
+    and not PINS.fullmatch(f)
+    and not f.startswith(SAVED_SOURCES)
+    and Path(f).name not in ("Makefile", "LICENSE")
 ]:
     add(S, "tracked files of a kind no check reads", "everything", "git ls-files", f)
 add(
