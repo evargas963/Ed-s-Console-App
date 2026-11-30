@@ -9589,6 +9589,7 @@
     "hvp": 750.0,
     "lvp": 775.0,
     "net_gex_at_spot": -7628715215.013743,
+    "net_gex_left_out": null,
     "gsf": null,
     "grc": null,
     "same_day": {
@@ -41515,9 +41516,9 @@
         "provenance.server_received_ts": "DERIVED"
       },
       "deferred": [
-        "aggressor_side (PROXY: needs trade-vs-quote classification history)",
-        "cumulative volume delta (estimated: exists in the engine, from the trades)",
-        "absorption / replenishment (PROXY: exists in the engine, 2-snapshot compare)",
+        "aggressor side (estimated on the tape, each print by Lee and Ready's rules)",
+        "cumulative volume delta (estimated on the tape, from those signed prints)",
+        "absorption / replenishment (not computed: no compare of book snapshots is built)",
         "iceberg / add-pull / institutional_flow (PROXY: no evidence base in this slice)"
       ],
       "provenance": {
@@ -43757,9 +43758,9 @@
         "provenance.server_received_ts": "DERIVED"
       },
       "deferred": [
-        "aggressor_side (PROXY: needs trade-vs-quote classification history)",
-        "cumulative volume delta (estimated: exists in the engine, from the trades)",
-        "absorption / replenishment (PROXY: exists in the engine, 2-snapshot compare)",
+        "aggressor side (estimated on the tape, each print by Lee and Ready's rules)",
+        "cumulative volume delta (estimated on the tape, from those signed prints)",
+        "absorption / replenishment (not computed: no compare of book snapshots is built)",
         "iceberg / add-pull / institutional_flow (PROXY: no evidence base in this slice)"
       ],
       "provenance": {
@@ -50442,6 +50443,17 @@
       "window_label": "this session",
       "items": [
         {
+          "key": "pw",
+          "ts": 1794497441.9345267,
+          "dom": "OPTIONS",
+          "dir": "down",
+          "warn": false,
+          "title": "Spot through Gamma Put",
+          "detail": "Gamma Put 760.00",
+          "src": "gamma levels",
+          "time_ct": "Thu 11/12 09:30 AM CT"
+        },
+        {
           "key": "x41914",
           "ts": 1794497441.4881577,
           "dom": "LEVELS",
@@ -50454,17 +50466,6 @@
           "price": 757.0,
           "marker": true,
           "marker_said": "Crossed above",
-          "time_ct": "Thu 11/12 09:30 AM CT"
-        },
-        {
-          "key": "pw",
-          "ts": 1794497439.851,
-          "dom": "OPTIONS",
-          "dir": "down",
-          "warn": false,
-          "title": "Spot through Gamma Put",
-          "detail": "Gamma Put 760.00 \u00b7 spot 757.08",
-          "src": "gamma levels",
           "time_ct": "Thu 11/12 09:30 AM CT"
         },
         {
@@ -50873,6 +50874,17 @@
       "window_label": "last 4 h",
       "items": [
         {
+          "key": "pw",
+          "ts": 1794497441.9345267,
+          "dom": "OPTIONS",
+          "dir": "down",
+          "warn": false,
+          "title": "Spot through Gamma Put",
+          "detail": "Gamma Put 760.00",
+          "src": "gamma levels",
+          "time_ct": "Thu 11/12 09:30 AM CT"
+        },
+        {
           "key": "x41914",
           "ts": 1794497441.4881577,
           "dom": "LEVELS",
@@ -50885,17 +50897,6 @@
           "price": 757.0,
           "marker": true,
           "marker_said": "Crossed above",
-          "time_ct": "Thu 11/12 09:30 AM CT"
-        },
-        {
-          "key": "pw",
-          "ts": 1794497439.851,
-          "dom": "OPTIONS",
-          "dir": "down",
-          "warn": false,
-          "title": "Spot through Gamma Put",
-          "detail": "Gamma Put 760.00 \u00b7 spot 757.08",
-          "src": "gamma levels",
           "time_ct": "Thu 11/12 09:30 AM CT"
         },
         {
@@ -92089,6 +92090,17 @@
     "window_label": "last 4 h",
     "items": [
       {
+        "key": "pw",
+        "ts": 1794497441.9345267,
+        "dom": "OPTIONS",
+        "dir": "down",
+        "warn": false,
+        "title": "Spot through Gamma Put",
+        "detail": "Gamma Put 760.00",
+        "src": "gamma levels",
+        "time_ct": "Thu 11/12 09:30 AM CT"
+      },
+      {
         "key": "x41914",
         "ts": 1794497441.4881577,
         "dom": "LEVELS",
@@ -92101,17 +92113,6 @@
         "price": 757.0,
         "marker": true,
         "marker_said": "Crossed above",
-        "time_ct": "Thu 11/12 09:30 AM CT"
-      },
-      {
-        "key": "pw",
-        "ts": 1794497439.851,
-        "dom": "OPTIONS",
-        "dir": "down",
-        "warn": false,
-        "title": "Spot through Gamma Put",
-        "detail": "Gamma Put 760.00 \u00b7 spot 757.08",
-        "src": "gamma levels",
         "time_ct": "Thu 11/12 09:30 AM CT"
       },
       {

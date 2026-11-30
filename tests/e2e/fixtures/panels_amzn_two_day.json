@@ -2672,7 +2672,7 @@
           "value": 0.0,
           "prior": 0.0,
           "change": 0.0,
-          "change_text": "\u25b2$0"
+          "change_text": "unchanged"
         },
         {
           "strike": 170.0,
@@ -2735,7 +2735,7 @@
           "value": 0.0,
           "prior": 0.0,
           "change": 0.0,
-          "change_text": "\u25b2$0"
+          "change_text": "unchanged"
         },
         {
           "strike": 210.0,
@@ -3022,7 +3022,7 @@
           "value": 0.0,
           "prior": 0.0,
           "change": 0.0,
-          "change_text": "\u25b2$0"
+          "change_text": "unchanged"
         },
         {
           "strike": 320.0,
@@ -3036,21 +3036,21 @@
           "value": 0.0,
           "prior": 0.0,
           "change": 0.0,
-          "change_text": "\u25b2$0"
+          "change_text": "unchanged"
         },
         {
           "strike": 330.0,
           "value": 0.0,
           "prior": 0.0,
           "change": 0.0,
-          "change_text": "\u25b2$0"
+          "change_text": "unchanged"
         },
         {
           "strike": 335.0,
           "value": 0.0,
           "prior": 0.0,
           "change": 0.0,
-          "change_text": "\u25b2$0"
+          "change_text": "unchanged"
         }
       ],
       "compared": true,
@@ -3132,6 +3132,7 @@
     "hvp": 240.0,
     "lvp": 275.0,
     "net_gex_at_spot": 937341251.0262462,
+    "net_gex_left_out": null,
     "gsf": 259.325308455338,
     "grc": 380.60114725715437,
     "same_day": {
@@ -77982,9 +77983,9 @@
         "provenance.server_received_ts": "DERIVED"
       },
       "deferred": [
-        "aggressor_side (PROXY: needs trade-vs-quote classification history)",
-        "cumulative volume delta (estimated: exists in the engine, from the trades)",
-        "absorption / replenishment (PROXY: exists in the engine, 2-snapshot compare)",
+        "aggressor side (estimated on the tape, each print by Lee and Ready's rules)",
+        "cumulative volume delta (estimated on the tape, from those signed prints)",
+        "absorption / replenishment (not computed: no compare of book snapshots is built)",
         "iceberg / add-pull / institutional_flow (PROXY: no evidence base in this slice)"
       ],
       "provenance": {
@@ -84989,12 +84990,12 @@
       "items": [
         {
           "key": "pw",
-          "ts": 1794497956.43,
+          "ts": 1794497958.2236412,
           "dom": "OPTIONS",
           "dir": "down",
           "warn": false,
           "title": "Spot through Gamma Put",
-          "detail": "Gamma Put 270.00 \u00b7 spot 269.43",
+          "detail": "Gamma Put 270.00",
           "src": "gamma levels",
           "time_ct": "Thu 11/12 09:39 AM CT"
         },
@@ -85180,12 +85181,12 @@
       "items": [
         {
           "key": "pw",
-          "ts": 1794497956.43,
+          "ts": 1794497958.2236412,
           "dom": "OPTIONS",
           "dir": "down",
           "warn": false,
           "title": "Spot through Gamma Put",
-          "detail": "Gamma Put 270.00 \u00b7 spot 269.43",
+          "detail": "Gamma Put 270.00",
           "src": "gamma levels",
           "time_ct": "Thu 11/12 09:39 AM CT"
         },
@@ -126315,12 +126316,12 @@
     "items": [
       {
         "key": "pw",
-        "ts": 1794497956.43,
+        "ts": 1794497958.2236412,
         "dom": "OPTIONS",
         "dir": "down",
         "warn": false,
         "title": "Spot through Gamma Put",
-        "detail": "Gamma Put 270.00 \u00b7 spot 269.43",
+        "detail": "Gamma Put 270.00",
         "src": "gamma levels",
         "time_ct": "Thu 11/12 09:39 AM CT"
       },
