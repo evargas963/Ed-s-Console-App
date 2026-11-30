@@ -100,6 +100,9 @@ test.describe("Options Time & Sales (Gamma pane, native trade prints)", () => {
     const of = page.locator("#ofBody");
     await expect(of).toContainText("no active/additional option contract selected");
     await expect(of.locator("tbody tr:not(.of-empty)")).toHaveCount(0);
+    // its words span the whole table, every column the head names
+    const columns = await of.locator("thead th").count();
+    await expect(of.locator("tr.of-empty td")).toHaveAttribute("colspan", String(columns));
   });
 
   test("a real trade print renders every required schema column with native values, never fabricated buy/sell", async ({

@@ -16,6 +16,7 @@ const {
   deskPanels,
 } = require("./fixtures/trade_desk");
 const MARKET = require("./fixtures/header_volatility.json");
+const { holdClock } = require("./fixtures/settled");
 
 test.describe("Desk: the Liquidity card draws the served order-imbalance readout", () => {
   // the desk opened with `body` as the book panel, the socket pushing `rows` when given; returns
@@ -50,6 +51,19 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     page,
   }) => {
     const errs = watchErrors(page);
+    await holdClock(page); // the push's silence comes only when the test moves the page's time
+    await page.addInitScript(() => {
+      window.__books = 0; // the books the page takes
+      document.addEventListener("ed:panel", (e) => {
+        if (e.detail.type === "book:deskmap") window.__books++;
+      });
+    });
+    // the desk opened, its book taken, then the card's held second (holdLiq) run out
+    const open = async (body, rows) => {
+      await openDesk(page, body, false, rows);
+      await expect.poll(() => page.evaluate(() => window.__books)).toBeGreaterThan(0);
+      await page.clock.runFor(1000);
+    };
     // the operator's window (Edge maximized on 1920×1080), then a smaller laptop window, where the Desk may scroll
     for (const [width, height] of [
       [1920, 950],
@@ -70,7 +84,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
         // served word, its trade time and its age, on the strip and on the Volatility card
         [READOUT_LIVE, MARKET.market_closed],
       ]) {
-        await openDesk(page, body, false, rows);
+        await open(body, rows);
         await expect(card(page).locator(".liq-body > *").first()).toBeVisible();
         // the served readout drawn, not the served "loading…" said before it arrives
         await expect(card(page).locator(".liq-body")).not.toContainText("loading…");
@@ -161,7 +175,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     }
     // the crossed and not-live pills, the auction line, the dedup note and the book's time, at once, show on it
     await page.setViewportSize({ width: 1920, height: 950 });
-    await openDesk(page, READOUT_EVERY_LINE);
+    await open(READOUT_EVERY_LINE);
     const all = READOUT_EVERY_LINE.readout,
       every = all.venues.COMPOSITE;
     for (const t of [
@@ -173,7 +187,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     ]) {
       await expect(card(page).locator(".liq-body")).toContainText(t);
     }
-    await openDesk(page, READOUT_LIVE);
+    await open(READOUT_LIVE);
     await expect(card(page).locator(".liq-sent")).toHaveText(LIVE_COMP.views["5"].sentence); // the readout is drawn
     // found and read in one task of the page: a repaint replaces the card's body, and a node it
     // took out has no computed style

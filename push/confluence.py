@@ -38,6 +38,7 @@ from calc.terrain_engine import (
     Book,
     ExpiryKey,
     TerrainSnapshot,
+    flip_sentence,
     nearest_strike,
 )
 from calc.terrain_read import (
@@ -435,10 +436,13 @@ class Headline(TypedDict):
     grade_text: str | None
 
 
-def _headline(live: TerrainSnapshot, votes: tuple[FamilyVote, ...]) -> Headline:
+def _headline(
+    live: TerrainSnapshot, votes: tuple[FamilyVote, ...], live_spot: float | None
+) -> Headline:
     """Return the Composite's headline: the kind of move the gamma at the price makes, est.
 
-    With each family's card and how many of those measured agree with it, every one untested.
+    With each family's card and how many of those measured agree with it, every one untested,
+    and the live price's side of the flip.
     """
     families: list[Family] = [
         {
@@ -454,7 +458,7 @@ def _headline(live: TerrainSnapshot, votes: tuple[FamilyVote, ...]) -> Headline:
     return {
         "text": None if kind is None else kind[0],
         "tone": None if kind is None else kind[1],
-        "note": GAMMA_UNKNOWN if kind is None else _kind_note(live, kind[2]),
+        "note": GAMMA_UNKNOWN if kind is None else _kind_note(live, kind[2], live_spot),
         "record": UNTESTED,
         "families": families,
         "grade_text": None
@@ -467,15 +471,17 @@ def _headline(live: TerrainSnapshot, votes: tuple[FamilyVote, ...]) -> Headline:
 GAMMA_UNKNOWN = "the gamma at the price is not known"
 
 
-def _kind_note(live: TerrainSnapshot, effect: str) -> str:
-    """Return what the gamma at the price does, in words, and the price's side of the flip."""
+def _kind_note(live: TerrainSnapshot, effect: str, live_spot: float | None) -> str:
+    """Return what the gamma at the price does, in words, and the live price's side of the flip.
+
+    The side is said where it is known (flip_sentence), and left out where it is not.
+    """
     note = (
         f"The options' gamma at the price is {REGIME_TEXT[live.regime].lower()} ({ASSUMPTION}), "
         f"so {effect}."
     )
-    flip, name = price_text(live.gamma_flip), dict(OPTION_LEVELS)["gamma_flip"]
-    side = "below" if live.regime == REGIME_NEGATIVE_GAMMA else "above"
-    return note if flip is None else f"{note} The price is {side} the {name} ({flip})."
+    side = flip_sentence(live.to_dict(), live_spot)
+    return note if side is None else f"{note} {side}"
 
 
 class Card(TypedDict):
@@ -725,6 +731,7 @@ def confluence_payload(
                 (_window_open(tk, start), live_spot),
                 atm_iv_change(stored, live_spot),
             ),
+            live_spot,
         ),
         "lookback": _lookback(lookback, start),
         "cards": _cards(live_spot, live, chosen, sigma_root_t),

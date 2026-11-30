@@ -31,9 +31,9 @@
     "contract": "SPY   261023C00761000",
     "crossed": false,
     "deferred": [
-      "aggressor_side (PROXY: needs trade-vs-quote classification history)",
-      "cumulative volume delta (estimated: exists in the engine, from the trades)",
-      "absorption / replenishment (PROXY: exists in the engine, 2-snapshot compare)",
+      "aggressor side (estimated on the tape, each print by Lee and Ready's rules)",
+      "cumulative volume delta (estimated on the tape, from those signed prints)",
+      "absorption / replenishment (not computed: no compare of book snapshots is built)",
       "iceberg / add-pull / institutional_flow (PROXY: no evidence base in this slice)"
     ],
     "depth": {
@@ -79,7 +79,7 @@
       },
       "cum_delta_proxy": -10.0,
       "cum_delta_proxy_text": "-10.0",
-      "cum_delta_slope": -4.385212020185089,
+      "cum_delta_slope": -4.385210277327277,
       "cum_delta_slope_text": "-4.385",
       "cum_delta_unsigned": 0.07692307692307693,
       "cum_delta_unsigned_text": "0.08",
@@ -181,9 +181,9 @@
     "contract": "SPY   261023P00762000",
     "crossed": false,
     "deferred": [
-      "aggressor_side (PROXY: needs trade-vs-quote classification history)",
-      "cumulative volume delta (estimated: exists in the engine, from the trades)",
-      "absorption / replenishment (PROXY: exists in the engine, 2-snapshot compare)",
+      "aggressor side (estimated on the tape, each print by Lee and Ready's rules)",
+      "cumulative volume delta (estimated on the tape, from those signed prints)",
+      "absorption / replenishment (not computed: no compare of book snapshots is built)",
       "iceberg / add-pull / institutional_flow (PROXY: no evidence base in this slice)"
     ],
     "depth": {
@@ -229,7 +229,7 @@
       },
       "cum_delta_proxy": -1.0,
       "cum_delta_proxy_text": "-1.0",
-      "cum_delta_slope": -0.37537535378884346,
+      "cum_delta_slope": -0.37537537053772874,
       "cum_delta_slope_text": "-0.375",
       "cum_delta_unsigned": 0.5,
       "cum_delta_unsigned_text": "0.50",

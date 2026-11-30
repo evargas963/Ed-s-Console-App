@@ -105,11 +105,19 @@
         };
       }),
     );
-    // the levels the program marks as this map's reference lines (served: reference_line)
+    // the levels the program marks as this map's reference lines (served: reference_line), nearest
+    // the live price first (by_distance), as the chart keeps and pins them
+    var byId = {};
+    (levels ? levels.levels : []).forEach(function (l) {
+      byId[l.id] = l;
+    });
     c.setLevels(
-      (levels ? levels.levels : [])
+      (levels ? levels.by_distance : [])
+        .map(function (id) {
+          return byId[id];
+        })
         .filter(function (l) {
-          return l.reference_line && l.price != null;
+          return l && l.reference_line && l.price != null;
         })
         .map(function (l) {
           return {
