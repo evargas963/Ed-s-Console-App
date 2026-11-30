@@ -118,8 +118,8 @@ def configure_sqlite_connection(conn: sqlite3.Connection, *, busy_timeout_ms: in
     per-connection cache. mmap_size maps the hot working set (shared via the OS page cache, not
     per-connection memory), and a 128 MB page cache holds hot index and data pages across a
     query. Measured: a wide-row read 8.55 -> 6.59 ms. The database's journal mode and its
-    synchronous setting are the writer's (stream_spine: WAL as it prepares the database, NORMAL
-    on each connection it opens, CaptureWriter._open); a read-only connection changes neither.
+    synchronous setting are the writer's (stream_spine: WAL as it prepares the database, FULL on
+    each connection it opens, writer_connection); a read-only connection changes neither.
     A pragma SQLite refuses raises.
     """
     for pragma in (
