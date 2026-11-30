@@ -51,7 +51,8 @@ function ensurePlaywrightReady() {
   if (r.status !== 0) {
     fail(
       "npx playwright --version failed.\n" +
-        (r.stderr || r.stdout || "") +
+        // each of what it said that it said: the spawn's error, its stderr, its stdout
+        [r.error?.message, r.stderr, r.stdout].filter(Boolean).join("\n") +
         "\nFix: npm install in repo root.",
     );
   }

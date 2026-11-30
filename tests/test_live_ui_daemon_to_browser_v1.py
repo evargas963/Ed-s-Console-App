@@ -74,7 +74,7 @@ from stream_spine import HealthRegistry, MessageBus, quote_msg
 from tests.feed_live_helper import clock_from, forget_news, news_on_the_bus, publish_capture
 from tests.real_chains import CRWD, MRVL
 from tests.shared_helpers import until
-from tests.test_live_push_channel_v1 import listener, serve_page_socket
+from tests.test_live_push_channel_v1 import listener, page_socket_stats, serve_page_socket
 
 
 def _trade(sym: str, last: float, ts: float, **extra) -> dict:
@@ -119,14 +119,12 @@ async def _run(body, feed=None):
     sock, url = listener()
     bus = MessageBus()
     stop = asyncio.Event()
-    stats: dict = {}
     feed = feed if feed is not None else _Feed()
     server = asyncio.create_task(
-        serve_page_socket(stop, sock, {"heartbeat_fn": feed, "stats": stats, "clock": feed.clock})
+        serve_page_socket(stop, sock, {"heartbeat_fn": feed, "clock": feed.clock})
     )
     follower = asyncio.create_task(capture.Daemon(bus, HealthRegistry(), []).follow_market(stop))
-    await until(lambda: "clients" in stats, 5)
-    assert "clients" in stats  # serving
+    stats = await page_socket_stats()
     try:
         async with connect(f"{url}/ws") as ws:
             await body(bus, ws, feed, stats)
@@ -387,12 +385,10 @@ def test_a_missing_heartbeat_keeps_the_last_watchlist():
     async def go():
         nonlocal failing
         sock, url = listener()
-        stop, stats = asyncio.Event(), {}
-        served = asyncio.create_task(
-            serve_page_socket(stop, sock, {"heartbeat_fn": status, "stats": stats})
-        )
+        stop = asyncio.Event()
+        served = asyncio.create_task(serve_page_socket(stop, sock, {"heartbeat_fn": status}))
         try:
-            await until(lambda: "clients" in stats, 5)  # serving
+            await page_socket_stats()  # serving
             async with connect(f"{url}/ws") as ws:
                 live = await beat(ws)
                 failing = True
@@ -452,14 +448,14 @@ def test_every_page_is_sent_the_news_line_on_its_first_beat_then_only_when_it_ch
 
     async def go() -> list[dict]:
         sock, url = listener()
-        bus, stop, stats = MessageBus(), asyncio.Event(), {}
-        prices = {"heartbeat_fn": status, "stats": stats, "clock": lambda: at[0]}
+        bus, stop = MessageBus(), asyncio.Event()
+        prices = {"heartbeat_fn": status, "clock": lambda: at[0]}
         served = asyncio.create_task(serve_page_socket(stop, sock, prices))
         follower = asyncio.create_task(
             capture.Daemon(bus, HealthRegistry(), []).follow_market(stop)
         )
         try:
-            await until(lambda: "clients" in stats, 5)  # serving
+            await page_socket_stats()  # serving
             async with connect(f"{url}/ws") as ws:
                 await ws.send(json.dumps({"op": "subscribe", "symbols": []}))
                 got = [await beat(ws)]
@@ -671,7 +667,7 @@ def test_a_page_that_stops_reading_while_little_is_sent_is_dropped_at_the_keepal
         return {**feed(now), "pad": "x" * 15_000}
 
     async def go():
-        stop, stats = asyncio.Event(), {}
+        stop = asyncio.Event()
         sock, _ = listener()
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 0)
         port = sock.getsockname()[1]
@@ -679,14 +675,15 @@ def test_a_page_that_stops_reading_while_little_is_sent_is_dropped_at_the_keepal
             serve_page_socket(
                 stop,
                 sock,
-                {"heartbeat_fn": padded, "stats": stats, "clock": feed.clock},
+                {"heartbeat_fn": padded, "clock": feed.clock},
                 ws_ping_interval=0.5,
                 ws_ping_timeout=0.5,
             )
         )
         page = _page_that_never_reads(port)
         try:
-            await until(lambda: stats.get("clients") == 1, 5, state=lambda: stats)
+            stats = await page_socket_stats()
+            await until(lambda: stats["clients"] == 1, 5, state=lambda: stats)
             assert stats["clients"] == 1 and _held_by_this_program(port, page)
             # a ping, its timeout and a beat's margin; the handler ends on the loop's next turns
             # after the connection (connection_lost)
@@ -765,12 +762,9 @@ async def _serve_panels(body) -> None:
     """Serve /ws with the daemon's own heartbeat (capture.Daemon.status); run `body` on its URL."""
     daemon = capture.Daemon(MessageBus(), HealthRegistry(), [])
     sock, url = listener()
-    stop, stats = asyncio.Event(), {}
-    served = asyncio.create_task(
-        serve_page_socket(stop, sock, {"heartbeat_fn": daemon.status, "stats": stats})
-    )
-    await until(lambda: "clients" in stats, 5)
-    assert "clients" in stats  # serving
+    stop = asyncio.Event()
+    served = asyncio.create_task(serve_page_socket(stop, sock, {"heartbeat_fn": daemon.status}))
+    await page_socket_stats()  # serving
     try:
         await asyncio.wait_for(body(f"{url}/ws"), 30)
     finally:

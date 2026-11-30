@@ -455,6 +455,7 @@ def test_the_status_line_says_how_many_watchlist_tickers_have_a_live_price():
     counted = server._status_line(RTH_INSTANT)
     assert "live prices: WATCHLIST UNKNOWN (no current daemon heartbeat)" in unknown
     assert "live prices: 0 of 2 watchlist tickers" in counted
+    assert "daemon link: NOT CONNECTED" in unknown and "daemon link: connected" in counted
 
 
 def test_the_status_line_counts_a_price_live_only_as_the_price_row_says_it():

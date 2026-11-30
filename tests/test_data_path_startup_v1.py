@@ -49,7 +49,7 @@ from tests.feed_live_helper import daemon_status
 from tests.page_on_socket import Pages
 from tests.real_chains import CRWD, MRVL, NFLX
 from tests.shared_helpers import until
-from tests.test_live_push_channel_v1 import listener, serve_page_socket
+from tests.test_live_push_channel_v1 import listener, page_socket_stats, serve_page_socket
 from tests.test_one_levels_producer_v1 import _drain
 
 REPO = Path(__file__).resolve().parent.parent
@@ -371,18 +371,15 @@ def test_a_browser_that_stopped_reading_is_dropped_others_keep_beats_and_the_sto
 
     async def go():
         stop = asyncio.Event()
-        stats: dict = {}
         sock, url = listener()
         daemon_side = asyncio.create_task(
             serve_page_socket(
                 stop,
                 sock,
-                {
-                    "heartbeat_fn": lambda now: {**daemon.status(now), "pad": "x" * 2_000_000},
-                    "stats": stats,
-                },
+                {"heartbeat_fn": lambda now: {**daemon.status(now), "pad": "x" * 2_000_000}},
             )
         )
+        stats = await page_socket_stats()
         beats: asyncio.Queue[float] = asyncio.Queue()  # each beat's arrival, as it arrives
         async with (
             connect(f"{url}/ws", max_size=None) as reading,
