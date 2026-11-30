@@ -25,6 +25,7 @@ import sys
 import threading
 import tracemalloc
 from contextlib import closing
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -40,8 +41,10 @@ from app.market_data.schwab.streaming.program_lock import (
     ask_to_stop,
     release_owner_lock,
 )
+from calc.liquidity_value_engine import posted_snapshot
 from feed import connection
 from feed.chain_sweep import ChainSweep
+from json_blob_codec import decode_json_blob
 from option_contract import read_chain
 from stream_spine import (
     LOG,
@@ -52,10 +55,13 @@ from stream_spine import (
     refuses_every_write,
     verbatim_msg,
 )
-from tests.feed_live_helper import mark_feed_down
+from tests.feed_live_helper import forget_bars, mark_feed_down
+from tests.liquidity_friday import FRIDAY, friday_bars
 from tests.schwab_rest_standin import LocalSchwab
 from tests.shared_helpers import until
 from tests.test_data_path_rules_v1 import _CONTRACT, _EVENTS, _frame
+from tests.test_posted_price_levels_v1 import TK as POSTED_TK
+from tests.test_posted_price_levels_v1 import _build, _one_more_bar
 
 _IN_WINDOW = 1790885705.0  # 2026-10-01 16:15:05 ET, after SPY's option close: its close capture
 _TSLA = json.loads(
@@ -808,6 +814,52 @@ def test_a_failure_kept_while_the_writer_spills_is_spilled_and_written_back_as_k
         {"native": _TSLA["native"]},
         "OSError: disk full",
     )
+    assert _stored_quotes(db) == [e["content"] for e in _EVENTS]
+
+
+def test_price_levels_posted_while_the_writer_spills_come_back_as_the_tickers_newest_row(
+    tmp_path,
+):
+    """INDUCED CONDITION: another connection holds the write lock past the hold cap.
+
+    Meanwhile the console posts a ticker's price levels twice (CaptureWriter.post: Schwab's
+    Friday SPY levels, then the next minute's, tests/test_posted_price_levels_v1.py). Both go to
+    the spill file behind the quotes held before them, and once the lock is released the ticker's
+    one row is the newer, as every quote is written back.
+    """
+    forget_bars(POSTED_TK)
+    try:
+        first = posted_snapshot(_build(friday_bars(), FRIDAY))
+        later = FRIDAY + timedelta(minutes=1)
+        newer = posted_snapshot(_build(_one_more_bar(), later))
+    finally:
+        forget_bars(POSTED_TK)
+    db = tmp_path / "stream_capture.db"
+    writer = _small_cap_writer(db)
+    holder = _locked(db)
+
+    async def go():
+        stop = asyncio.Event()
+        _bus, _health, _daemon, task, during = await _spilled(writer, stop)
+        spilled = during["spill"]["messages"]
+        for snap, at in ((first, FRIDAY), (newer, later)):
+            writer.post({"ticker": POSTED_TK, "posted_ts": at.timestamp(), "snapshot": snap})
+        await until(
+            lambda: writer.status()["spill"]["messages"] == spilled + 2, state=writer.status
+        )
+        holder.execute("COMMIT")
+        await until(lambda: writer.status()["spill"] is None, state=writer.status)
+        stop.set()
+        await task
+
+    try:
+        asyncio.run(go())
+    finally:
+        holder.close()
+    with closing(sqlite3.connect(db)) as conn:
+        rows = conn.execute("SELECT ticker, posted_ts, body FROM posted_price_levels").fetchall()
+    assert [(tk, ts) for tk, ts, _body in rows] == [(POSTED_TK, later.timestamp())]
+    assert decode_json_blob(rows[0][2]) == json.loads(json.dumps(newer))
     assert _stored_quotes(db) == [e["content"] for e in _EVENTS]
 
 

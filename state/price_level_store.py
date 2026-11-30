@@ -1,7 +1,9 @@
 """Every ticker's price-level snapshot for the market's session, as last built.
 
 The one store of it: the bar writer and the levels loop build it (server._publish_price_levels),
-every live reader reads it here (canonical_price_level_snapshot), and none computes a level.
+every live reader reads it here (canonical_price_level_snapshot), and none computes a level. A
+start holds each one the Recorder kept as last posted (hold_posted) until the first build from
+the bars replaces it, as a bank opens on its posted balances and reconciles them with its journal.
 """
 
 from __future__ import annotations
@@ -24,9 +26,10 @@ from instrument_identity import ticker_storage_key
 from time_et import market_session_date, sessions
 
 #: (ticker, session_date_iso) -> the ONE published price-level snapshot, with the fingerprint of
-#: the input it was built from (calc.liquidity_value_engine.snapshot_input_fingerprint)
+#: the input it was built from (calc.liquidity_value_engine.snapshot_input_fingerprint); None for
+#: one a start holds as posted (hold_posted), built from no input held here
 _MATERIALIZED_SNAPSHOTS: dict[
-    tuple[str, str], tuple[tuple[str, str, str, int, str], PriceLevelSnapshot]
+    tuple[str, str], tuple[tuple[str, str, str, int, str] | None, PriceLevelSnapshot]
 ] = {}
 #: Guards the whole read-decide-build-write of materialize_price_level_snapshot: deciding to build
 #: from a value then overwritten is a check-then-act, a race unless something serialises it.
@@ -53,7 +56,7 @@ def materialize_price_level_snapshot(
     bars (bars_from_candles) and Schwab's daily candles (`daily`, state.bar_store), and held here,
     the one store of it. A new input (the bars, the prior session's candle or the regular hours
     Schwab's /markets sent changed) builds exactly once; every later ask with that input is a read,
-    never a recomputation.
+    never a recomputation. One held as posted (hold_posted) has no input: the first ask builds.
     """
     tk = ticker_storage_key(ticker)
     key = (tk, session_date.isoformat())
@@ -71,6 +74,32 @@ def materialize_price_level_snapshot(
         )
         _MATERIALIZED_SNAPSHOTS[key] = (fingerprint, snap)
         return snap
+
+
+def hold_posted(ticker: str, snap: PriceLevelSnapshot) -> None:
+    """Hold `snap`, the ticker's snapshot as last posted, for its own session, with no input.
+
+    A start's (server._load_posted_price_levels), before any build: the first build from the
+    bars, an input of its own, replaces it (materialize_price_level_snapshot). Held for the
+    session it was built for, it is read only while that is the market's session.
+    """
+    with _MATERIALIZE_LOCK:
+        _MATERIALIZED_SNAPSHOTS[(ticker_storage_key(ticker), snap.session_date.isoformat())] = (
+            None,
+            snap,
+        )
+
+
+def posted(ticker: str, now: datetime) -> bool:
+    """Tell whether the ticker's snapshot for the market's session at `now` is the posted one.
+
+    Held at a start (hold_posted) and not yet built from the bars: until it is, the bars held
+    may be part of the record the start reads back, and nothing is counted from them beside it.
+    """
+    held = _MATERIALIZED_SNAPSHOTS.get(
+        (ticker_storage_key(ticker), market_session_date(now).isoformat())
+    )
+    return held is not None and held[0] is None
 
 
 def materialize_hold_counts(
@@ -107,8 +136,8 @@ def canonical_price_level_snapshot(ticker: str, now: datetime) -> PriceLevelSnap
     """Return the ticker's price-level snapshot for the market's session at `now`.
 
     The session is market_session_date's; the snapshot as its producer published it
-    (server._publish_price_levels), or None when none is published yet. Every server surface
-    reads this; none computes a level.
+    (server._publish_price_levels) or as a start holds it posted (hold_posted), or None when none
+    is published yet. Every server surface reads this; none computes a level.
     """
     held = _MATERIALIZED_SNAPSHOTS.get(
         (ticker_storage_key(ticker), market_session_date(now).isoformat())

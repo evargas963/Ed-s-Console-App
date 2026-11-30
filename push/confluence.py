@@ -206,9 +206,15 @@ class Marker(TypedDict):
     hold_text: str | None
 
 
-def _hold_rate(tk: str, now: datetime) -> str:
-    """Return the prior close's hold rate at 15 and 30 minutes, as the Liquidity page words it."""
-    counts = held_counts(tk, now).levels[HOLD_MEASURED]
+def _hold_rate(tk: str, now: datetime) -> str | None:
+    """Return the prior close's hold rate at 15 and 30 minutes, as the Liquidity page words it.
+
+    None while the counts are not counted (push.liquidity.held_counts).
+    """
+    held = held_counts(tk, now)
+    if held is None:
+        return None
+    counts = held.levels[HOLD_MEASURED]
     return f"hold rate: {hold_text(counts[15])} [30 min: {hold_text(counts[30])}]"
 
 

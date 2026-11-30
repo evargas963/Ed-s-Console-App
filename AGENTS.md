@@ -4,6 +4,18 @@
 correct producer, with every record kept. Every file, test, check and tool serves that goal or is
 deleted. Enforced by: the test hierarchy in `.claude/rules/tests.md`.
 
+**Clean.** The repository is clean, as a bank's system is, when three counts are 0 and held there by
+checks that fail the build (operator 2026-11-29): no wrong number on any screen (each value Schwab's
+as sent, or computed once by its one producer); no second producer or reader of a value
+(`tools/check_one_reader.py`); no patch shape (`tools/check_end_to_end.py`). What keeps them at 0 is
+part of it: every rule a machine check, never one person's diligence; a deterministic build, no test
+that both passes and fails; a page that only draws; nothing dead or duplicated; every package pinned
+and verified; documents that match the code. Test coverage is a measure reported inside it, never
+the goal. A defect found is fixed in the task that found it or as the next pull request, never
+listed for later. Enforced by: `check_one_reader` in `hardening` (in force, at 0) and
+`check_end_to_end` in `locks` (in force, a rise refused; the count to 0 is the work); a wrong number
+on a screen — the browser and data-path tests that name it, and otherwise no machine check, ENF-12.
+
 **The order of every decision.** When two pull against each other, the higher wins:
 
 1. **Best practice.** Every choice rests on how the industry and the standard tools do it, the
