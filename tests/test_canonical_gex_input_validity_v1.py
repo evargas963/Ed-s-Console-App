@@ -1,8 +1,9 @@
 """Schwab's Greeks are used as Schwab sends them (option_contract.read_contract).
 
-Not used as a number: Schwab's -999, its code for "no value" (on the Greek or on the contract's
-volatility): that contract adds nothing and is counted in greeks_missing. A strike
-where no contract carried a reported Greek has no value, never its 0.0 initialiser.
+Not used as a number: Schwab's -999, its code for "no value", on the Greek itself: that contract
+adds nothing and is counted in greeks_missing. A -999 on the contract's volatility voids no Greek
+beside it (operator 2026-11-29: "we don't limit because of another issue"). A strike where no
+contract carried a reported Greek has no value, never its 0.0 initialiser.
 """
 
 from __future__ import annotations
@@ -58,7 +59,7 @@ def test_every_value_schwab_sends_is_used_as_sent():
 
 def test_schwabs_no_value_code_is_not_a_number():
     assert _gamma(SCHWAB_NO_VALUE, 20.0) is None
-    assert _gamma(0.04, SCHWAB_NO_VALUE) is None
+    assert _gamma(0.04, SCHWAB_NO_VALUE) == 0.04
     assert _gamma(None, 20.0) is None
 
 
@@ -68,7 +69,7 @@ def test_a_no_value_contract_leaves_its_leg_and_the_strikes_net_unknown():
     The call's GEX is not the strike's net; the call leg stands. Open interest 0 adds a known 0
     whatever its Greeks.
     """
-    none = _ct(100.0, "PUT", 700, iv=SCHWAB_NO_VALUE)
+    none = _ct(100.0, "PUT", 700, gamma=SCHWAB_NO_VALUE, delta=SCHWAB_NO_VALUE, iv=SCHWAB_NO_VALUE)
     call = _ct(100.0, "CALL", 500, gamma=0.04)
     exp, diag = compute_exposures_by_strike(
         read_chain([none, call]), spot=SPOT, now=NOW, sessions=sessions()
@@ -78,7 +79,7 @@ def test_a_no_value_contract_leaves_its_leg_and_the_strikes_net_unknown():
     for net in ("net_gex_1pct", "net_dex_dollars", "net_vanna"):
         assert bucket_metric(exp[100.0], net) is None, net
     assert diag.greeks_missing == 1
-    no_oi = _ct(100.0, "PUT", 0, iv=SCHWAB_NO_VALUE)
+    no_oi = _ct(100.0, "PUT", 0, gamma=SCHWAB_NO_VALUE, iv=SCHWAB_NO_VALUE)
     exp, _ = compute_exposures_by_strike(
         read_chain([no_oi, call]), spot=SPOT, now=NOW, sessions=sessions()
     )
@@ -102,7 +103,7 @@ def test_real_spy_capture_is_used_as_schwab_sent_it():
 
 
 def test_a_strike_no_greek_reached_is_blank_not_zero():
-    chain = read_chain([_ct(100.0, "CALL", 500, iv=SCHWAB_NO_VALUE)])
+    chain = read_chain([_ct(100.0, "CALL", 500, gamma=SCHWAB_NO_VALUE, iv=SCHWAB_NO_VALUE)])
     held = sessions()
     exp, _ = compute_exposures_by_strike(chain, spot=SPOT, now=NOW, sessions=held)
     assert bucket_metric(exp[100.0], "net_gex_1pct") is None
