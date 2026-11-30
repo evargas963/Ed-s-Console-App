@@ -87,4 +87,26 @@ test.describe("#8 Gamma panel maximize", () => {
     await expect(page.locator(".gamma-grid.maxed")).toHaveCount(1);
     await expect(page.locator(".p-bottom")).toBeHidden();
   });
+
+  // AGENTS.md rule 4: the viewer's own settings are said in the words served with the page
+  // (server.PAGE_WORDS panel_maximize, panel_restore, theme_title), never the page's own.
+  // INDUCED: the served list words them otherwise
+  test("the maximize and theme buttons are titled in the served words", async ({ page }) => {
+    await page.route(/\/$/, async (route) => {
+      const response = await route.fetch();
+      const html = (await response.text())
+        .replace("&quot;Maximize panel (Esc to restore)&quot;", "&quot;SERVED maximize&quot;")
+        .replace("&quot;Restore panel (Esc)&quot;", "&quot;SERVED restore&quot;")
+        .replace(
+          "&quot;Theme: {pref} (resolved {theme})&quot;",
+          "&quot;SERVED {pref} as {theme}&quot;",
+        );
+      await route.fulfill({ response, body: html });
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#maxBtn")).toHaveAttribute("title", "SERVED maximize");
+    await page.locator("#maxBtn").click();
+    await expect(page.locator("#maxBtn")).toHaveAttribute("title", "SERVED restore");
+    await expect(page.locator("#themeBtn")).toHaveAttribute("title", /^SERVED \w+ as \w+$/);
+  });
 });

@@ -28,3 +28,34 @@ test("today's card, the record and the last 10 opens are drawn as served", async
   await expect(body).toContainText(rec.last_title);
   expect(errs).toEqual([]);
 });
+
+// AGENTS.md rule 4: each of the last opens' call is drawn with its served mark, and before the
+// panel arrives the tab says so in the served words. INDUCED: the marks worded otherwise
+test("the last opens' calls are drawn with their served marks", async ({ page }) => {
+  const errs = [];
+  page.on("pageerror", (e) => errs.push(e.message));
+  await routeWatchlist(page, ["TSLA"]);
+  const marked = (o) =>
+    Object.assign({}, o, { called_mark: o.called ? "SERVED yes" : "SERVED no" });
+  const panels = { experimental: undefined };
+  const sock = await mockPriceSocket(page, [], undefined, panels);
+  await page.addInitScript(() => {
+    localStorage.setItem("ed_ticker", "TSLA");
+    localStorage.setItem("ed_ws", "trade-desk");
+    localStorage.setItem("ed_sub", "experimental");
+  });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const body = page.locator("#xpBody");
+  const loading = await page.evaluate(() => window.EdShell.pageWords.loading_text);
+  await expect(body).toHaveText(loading);
+  const rec = EXPERIMENTAL.records[0];
+  panels.experimental = Object.assign({}, EXPERIMENTAL, {
+    records: [Object.assign({}, rec, { last: rec.last.map(marked) })].concat(
+      EXPERIMENTAL.records.slice(1),
+    ),
+  });
+  sock.changed("experimental");
+  for (const o of rec.last.map(marked))
+    await expect(body.locator("tr", { hasText: o.day_text }).first()).toContainText(o.called_mark);
+  expect(errs).toEqual([]);
+});

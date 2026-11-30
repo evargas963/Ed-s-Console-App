@@ -131,14 +131,24 @@ def _entries(ledger: Path) -> list[dict]:
     return [json.loads(line) for line in ledger.read_text(encoding="utf-8").splitlines() if line]
 
 
+#: a notice the app puts in front of the operator's words, or after them, in the one prompt
+NOTICE = re.compile(r"<system-reminder\b[^>]*>.*?</system-reminder>", re.S)
+#: how the app wraps a paste of the operator's: his words, though the prompt begins with a tag
+PASTE = "<pasted_content"
+
+
 def record_message(payload: dict, orders: Path = ORDERS) -> int | None:
     """Record the operator's message as the session's next message and return its number.
 
-    None for an event the app sends as a message (`<task-notification>`, `<ci-monitor-event>`),
-    which no one sent.
+    His words are recorded with the app's notices (`<system-reminder>`) taken out. None for a
+    prompt that is only notices or an event the app sends as a message (`<task-notification>`,
+    `<ci-monitor-event>`), which no one sent.
     """
     said = payload.get("prompt")
-    if not isinstance(said, str) or not said.strip() or said.lstrip().startswith("<"):
+    if not isinstance(said, str):
+        return None
+    said = NOTICE.sub("", said).strip()
+    if not said or (said.startswith("<") and not said.startswith(PASTE)):
         return None
     ledger = _ledger(payload, orders)
     n = sum("message" in e for e in _entries(ledger)) + 1

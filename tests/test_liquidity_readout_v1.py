@@ -905,8 +905,11 @@ def test_the_route_serves_the_readout_of_both_books_and_the_composite_live():
         assert (got["live"], got["feed_label"]) == (True, "LIVE")
         assert got["views"] == expected["venues"][v]["views"], v
         assert set(got["views"]) == {"1", "3", "5"}, v
-    assert rd["disagree"] == expected["disagree"]
-    assert set(rd["disagree"]) == {"1", "3", "5"} and "weights" not in rd["detail"]
+    assert rd["disagree_said"] == {
+        view: push_book.DISAGREE_SAID if opposite else None
+        for view, opposite in expected["disagree"].items()
+    }
+    assert set(rd["disagree_said"]) == {"1", "3", "5"} and "weights" not in rd["detail"]
     assert (rd["auction"], rd["auction_text"]) == ("NONE", None)
     assert [rd["venues"][v]["source_text"] for v in (*e.BOOK_VENUES, e.COMPOSITE)] == [
         "Schwab NYSE_BOOK · live book",

@@ -30,23 +30,15 @@
   function render(h, d) {
     var c = ensureChart(h);
     if (!c) return;
-    var ok = !!(d.available && d.display_lo != null);
+    // every book the program keeps holds a price level (RecentBooks.record), so an available grid
+    // always has its price window
+    var ok = d.available;
     c.setHeatmap(ok ? d : null);
     var empty = h.querySelector(".ofh-empty");
     empty.hidden = ok;
-    empty.textContent = ok
-      ? ""
-      : !d.available
-        ? d.reason
-        : "rows were captured but carried no populated price levels";
-    h.querySelector(".ofh-foot").textContent = !ok
-      ? ""
-      : d.rows_scanned +
-        " books · " +
-        d.since_ct +
-        " – " +
-        d.until_ct +
-        ", Schwab's book times — every cell is a captured book tick; nothing is interpolated between ticks.";
+    empty.textContent = ok ? "" : d.reason;
+    // served: the grid's caption, whole (push.book_heatmap window_said)
+    h.querySelector(".ofh-foot").textContent = ok ? d.window_said : "";
   }
 
   // The grid is the `book_heatmap` panel (push.book_heatmap) on the page's socket while this view
