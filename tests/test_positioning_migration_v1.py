@@ -85,8 +85,9 @@ def test_busiest_strikes_and_volume_total_come_from_schwabs_volume(two_days):
     vols = {r.strike: r.volume for r in today["gex"] if r.volume}
     assert m["busiest"] == sorted(sorted(vols, key=lambda k: -vols[k])[:2])
     assert m["volume_total"] == sum(r.volume for r in today["gex"] if r.volume is not None)
-    # no prior day: nothing is compared, and no level's move is known
+    # no prior day: nothing is compared, and no level's move is known, so no sentence of them
     assert not m["compared"] and [v.change for v in level_moves(snap, None)] == [None] * 3
+    assert push_strikes.level_moves_said(level_moves(snap, None)) is None
 
 
 def test_where_the_busiest_strikes_sit_is_said_only_when_it_is_known(two_days):

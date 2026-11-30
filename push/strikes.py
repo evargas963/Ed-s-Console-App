@@ -57,23 +57,6 @@ class ShownMigrationRow(TypedDict):
     change_text: str | None
 
 
-class ShownLevelMove(TypedDict):
-    """One level's move since the prior day as the screen shows it (served_level_move).
-
-    The level, each day's strike and the change between them, then each as its text: the level
-    as the screen names it (LEVEL_TEXT).
-    """
-
-    level: str
-    prior: float | None
-    today: float | None
-    change: float | None
-    level_text: str
-    prior_text: str | None
-    today_text: str | None
-    change_text: str | None
-
-
 class ShownMigration(TypedDict):
     """The day-over-day migration as the screen shows it (_shown_migration).
 
@@ -122,8 +105,8 @@ class StrikesPanel(LevelsVerdict):
     """The `strikes` panel (terrain_strikes_payload): one expiry's per-strike rows, windowed.
 
     The expiry as the screen names it, the GEX window's rows and view, the DEX and open interest
-    profiles by name, the row with the largest net GEX, the day-over-day migration and the level
-    moves, and the levels' verdict these rows carry.
+    profiles by name, the row with the largest net GEX, the day-over-day migration and the
+    levels' moves as one sentence (level_moves_said), and the levels' verdict these rows carry.
     """
 
     ticker: str
@@ -134,7 +117,7 @@ class StrikesPanel(LevelsVerdict):
     view: GexView
     max_abs_row: ServedRow | None
     migration: ShownMigration
-    level_moves: list[ShownLevelMove]
+    level_moves_said: str | None
     none_said: str | None
 
 
@@ -175,21 +158,21 @@ def _served_migration(row: MigrationRow) -> ShownMigrationRow:
     }
 
 
-def served_level_move(move: LevelMove) -> ShownLevelMove:
-    """Return one level's move since the prior day with its texts, as the screen shows them.
+def level_moves_said(moves: list[LevelMove]) -> str | None:
+    """Return the levels' moves since the prior close as the screen says them, one sentence.
 
-    Each day as its strike (None: not known), and the change (level_change_text).
+    Each level whose two days are known, by its name in the one list (LEVEL_TEXT), its strike on
+    each day and the change (level_change_text): "Levels since the prior close: Gamma Call 760 ->
+    775 (+15) · Gamma Put 760 -> 760 (unchanged)". A level with a day not known is left out, and
+    with none known there is no sentence (None), never one with "-" in it (AGENTS.md rule 5).
     """
-    return {
-        "level": move.level,
-        "prior": move.prior,
-        "today": move.today,
-        "change": move.change,
-        "level_text": LEVEL_TEXT[move.level],
-        "prior_text": strike_text(move.prior),
-        "today_text": strike_text(move.today),
-        "change_text": level_change_text(move.change),
-    }
+    known = [
+        f"{LEVEL_TEXT[m.level]} {strike_text(m.prior)} → {strike_text(m.today)}"
+        f" ({level_change_text(m.change)})"
+        for m in moves
+        if m.change is not None
+    ]
+    return "Levels since the prior close: " + " · ".join(known) if known else None
 
 
 def level_change_text(change: float | None) -> str | None:
@@ -404,7 +387,7 @@ def terrain_strikes_payload(
         ),
         # the call wall, put wall and gamma flip today against the prior day's own, each with its
         # texts as the screen shows them
-        "level_moves": [served_level_move(v) for v in level_moves(snap, prior_day)],
+        "level_moves_said": level_moves_said(level_moves(snap, prior_day)),
         # what the screen says with no row to show: why, as a whole sentence (AGENTS.md rule 4)
         "none_said": None
         if gex[0]

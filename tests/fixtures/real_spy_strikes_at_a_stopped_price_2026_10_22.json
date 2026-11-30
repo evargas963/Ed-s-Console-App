@@ -1,38 +1,7 @@
 {
  "expiry": null,
  "expiry_text": "All Expirations",
- "level_moves": [
-  {
-   "change": null,
-   "change_text": null,
-   "level": "call_wall",
-   "level_text": "Gamma Call",
-   "prior": null,
-   "prior_text": null,
-   "today": 765.0,
-   "today_text": "765"
-  },
-  {
-   "change": null,
-   "change_text": null,
-   "level": "put_wall",
-   "level_text": "Gamma Put",
-   "prior": null,
-   "prior_text": null,
-   "today": 764.0,
-   "today_text": "764"
-  },
-  {
-   "change": null,
-   "change_text": null,
-   "level": "gamma_flip",
-   "level_text": "Gamma Flip",
-   "prior": null,
-   "prior_text": null,
-   "today": null,
-   "today_text": null
-  }
- ],
+ "level_moves_said": null,
  "levels_age_text": "2h",
  "levels_stale_reason": "",
  "levels_state": "CLOSE",
