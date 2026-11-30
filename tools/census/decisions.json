@@ -676,8 +676,8 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintTrust' has a complexity of 26\\.",
-      "reason": "one job: the Desk's one strip of four trust pills (price, book, levels, gamma), each a few lines choosing its served state (AGENTS.md, Fix what you find)"
+      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintTrust' has a complexity of 29\\.",
+      "reason": "one job: the Desk's one strip of four trust pills (price, book, levels, gamma), each a few lines choosing its served state, the push's down among them (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
@@ -706,8 +706,8 @@
     {
       "verdict": "issue",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function has a complexity of 26\\.",
-      "reason": "more than one job: the page socket's message handler parses a frame and also handles the beat, routes a panel to its ticker and venue, and takes the price rows with their silence timer; split so it keeps the parse and the dispatch by type, each of the three a function of its own (AGENTS.md, Fix what you find)"
+      "pattern": "^static/js/ed-core\\.js:\\d+: Function has a complexity of 20\\.",
+      "reason": "more than one job: the page socket's message handler parses a frame and also handles the beat and takes the price rows with their silence timer (a panel's routing is takePanel's); split so it keeps the parse and the dispatch by type, each of the two a function of its own (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "issue",
@@ -742,8 +742,8 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-gamma-chart\\.js:\\d+: Function 'render' has a complexity of 27\\.",
-      "reason": "one job: the Price + profile chart, each held panel one layer of it; the branches are each layer's missing or failed answer (AGENTS.md, Fix what you find)"
+      "pattern": "^static/js/ed-gamma-chart\\.js:\\d+: Function 'render' has a complexity of 28\\.",
+      "reason": "one job: the Price + profile chart, each held panel one layer of it; the branches are each layer's missing, not yet sent or failed answer (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
@@ -760,8 +760,8 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-trade-desk\\.js:\\d+: Function 'detectStage' has a complexity of 16\\.",
-      "reason": "one job: the Detect card in each of the book panel's served states, one stage call per state (AGENTS.md, Fix what you find)"
+      "pattern": "^static/js/ed-trade-desk\\.js:\\d+: Function 'detectStage' has a complexity of 18\\.",
+      "reason": "one job: the Detect card in each of the book panel's served states, the push's down among them, one stage call per state (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
@@ -772,7 +772,7 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-liquidity-map\\.js:\\d+: Function 'render' has a complexity of 15\\.",
+      "pattern": "^static/js/ed-liquidity-map\\.js:\\d+: Function 'render' has a complexity of 16\\.",
       "reason": "one job: the zones map and its list, each served panel one layer or one helper call (AGENTS.md, Fix what you find)"
     },
     {
@@ -832,7 +832,7 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Method 'state' has a complexity of 12\\.",
+      "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Method 'state' has a complexity of 13\\.",
       "reason": "one job: a read-only snapshot of what the chart holds, each field shown or null (AGENTS.md, Fix what you find)"
     },
     {

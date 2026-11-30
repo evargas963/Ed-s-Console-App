@@ -213,7 +213,7 @@
     empty.hidden = !words && !!(bars.length || win.length);
     // nothing to draw: the served sentences of what holds nothing, the bars' (push.bars
     // none_said) and the per-strike rows' (push.strikes none_said)
-    var none = [barsD.none_said, sd && sd.failed == null ? sd.none_said : null]
+    var none = [okBars ? barsD.none_said : null, sd && sd.failed == null ? sd.none_said : null]
       .filter(function (s) {
         return s != null;
       })
@@ -279,6 +279,7 @@
   document.addEventListener("ed:ticker", function () {
     _last = { bars: undefined, forming: undefined, strikes: undefined, terrain: undefined };
     load();
+    if (_chart && isChart()) render(); // the last ticker's bars, profile and walls are not this one's
   });
   document.addEventListener("ed:scope", askPanels); // a new window: the profile's panel asks it
   document.addEventListener("ed:expiry", askPanels); // a new expiry: its rows are asked
