@@ -1551,6 +1551,7 @@
       // throttle -- a few text writes per second. The price is Schwab's last trade with Schwab's
       // trade time, or absent with the served outage reason; the feed state is stated beside it.
       _quoteShown = true;
+      _priceDown = null; // the price's own row ends its push-down
       _tradeCell = tradeWhen(q, false);
       _tradeShown = _tradeCell != null ? q.trade_said : null;
       var trade = tradeWhen(q, true);
@@ -1590,11 +1591,14 @@
   // the push silent: every price it carried is withdrawn, at the silence or the socket's end
   function checkPriceSilence() {
     if (_priceFresh) return;
-    // on every page, a ticker chosen or not: the market context stands marked, and row 2's line
-    // says the push is down
+    // on every page, a ticker chosen or not: the market context stands marked, row 2's line says
+    // the push is down, and the beat's own statuses (the recorder, the sign-in) are withdrawn:
+    // the last beat's word is not the state now
     Object.keys(_mkRows).forEach(function (key) {
       paintMarket(_mkRows[key], PUSH_DOWN);
     });
+    paintRecord(null);
+    paintSignIn(null);
     if (!_pushDown) {
       _pushDown = true;
       paintFeedState();
@@ -1645,9 +1649,17 @@
         feedLabel: label,
         ageLabel: age,
       });
-    paintRecord(null);
-    // every surface of this price says so (the desk map), once the words above are its own
+    // every surface of this price says so, once the words above are its own; while the push is
+    // down, so does each value the push carried, until the price's own next row (priceDown)
+    _priceDown = _pushDown ? label : null;
     emit("ed:price_push_down", { label: label });
+  }
+  // the push down: the header's word for it (OFFLINE) from the push's silence until the selected
+  // price's own next row, null otherwise. While it is set, each value the push carried stands with
+  // its time and no age, not live (AGENTS.md rule 5)
+  var _priceDown = null;
+  function priceDown() {
+    return _priceDown;
   }
 
   // ================= CT clock: the program's, from its heartbeat; none until the first =========
@@ -1896,6 +1908,7 @@
     served: served,
     paintLivePrice: paintLivePrice,
     livePriceMark: livePriceMark,
+    priceDown: priceDown,
     ticker: function () {
       return state.ticker;
     },

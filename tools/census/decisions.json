@@ -676,8 +676,8 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintTrust' has a complexity of 26\\.",
-      "reason": "one job: the Desk's one strip of four trust pills (price, book, levels, gamma), each a few lines choosing its served state (AGENTS.md, Size is not a rule)"
+      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintTrust' has a complexity of 29\\.",
+      "reason": "one job: the Desk's one strip of four trust pills (price, book, levels, gamma), each a few lines choosing its served state, the push's down among them (AGENTS.md, Size is not a rule)"
     },
     {
       "verdict": "ok",
@@ -730,8 +730,8 @@
     {
       "verdict": "issue",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'init' has a complexity of 12\\.",
-      "reason": "more than one job: the page's start binds each control itself (the symbol input, the scope control, maximize, search, the AI drawer); each control's binding a function of its own, init keeping the start-up order, the socket and its timer (AGENTS.md, Size is not a rule)"
+      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'init' has a complexity of 11\\.",
+      "reason": "more than one job: the page's start binds each control itself (the symbol input, the scope control, maximize, search, the AI drawer); each control's binding a function of its own, init keeping the start-up order and the socket (AGENTS.md, Size is not a rule)"
     },
     {
       "verdict": "issue",
@@ -766,8 +766,8 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-trade-desk\\.js:\\d+: Function 'detectStage' has a complexity of 16\\.",
-      "reason": "one job: the Detect card in each of the book panel's served states, one stage call per state (AGENTS.md, Size is not a rule)"
+      "pattern": "^static/js/ed-trade-desk\\.js:\\d+: Function 'detectStage' has a complexity of 18\\.",
+      "reason": "one job: the Detect card in each of the book panel's served states, the push's down among them, one stage call per state (AGENTS.md, Size is not a rule)"
     },
     {
       "verdict": "ok",

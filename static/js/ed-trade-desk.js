@@ -121,9 +121,11 @@
     }
     var tob = d.top_of_book,
       depth = d.depth,
-      cls = d.classification; // always served (engine.compute_book_microstructure)
-    // Schwab's book time and its age, as served; neither sent shows "-"
-    var bookAge = d.book_when_age_text == null ? "-" : d.book_when_age_text;
+      cls = d.classification, // always served (engine.compute_book_microstructure)
+      down = window.EdShell.priceDown(); // the header's word while the price's push is down
+    // Schwab's book time and its age, as served; while the push is down, the time alone (the last
+    // age served is not the age now); neither sent shows "-"
+    var bookAge = orDash(down ? d.book_time_ct : d.book_when_age_text);
     var rows = [
       [
         "Bid × Ask",
@@ -149,9 +151,16 @@
     // escaped once, where stage() draws the unit
     var heroUnit = r5 && r5.tilt_text != null ? r5.tilt_text + " (" + vr.name + ", top 5)" : "";
     // the served words: the top of book's while it is not live, else the book's (book_feed_label);
-    // no book age served reads "-" (AGENTS.md rule 5), never live
+    // no book age served reads "-" (AGENTS.md rule 5), never live; while the push is down, the
+    // header's word for it
     var bs = d.ages.book_stale;
-    var badge = d.top_outage ? d.top_feed_label : bs == null ? "-" : d.book_feed_label;
+    var badge = down
+      ? down
+      : d.top_outage
+        ? d.top_feed_label
+        : bs == null
+          ? "-"
+          : d.book_feed_label;
     return stage(
       1,
       "td-accent-blue",
@@ -161,7 +170,7 @@
       tilt,
       rows,
       badge,
-      d.top_outage || bs !== false ? "stale" : "live",
+      down || d.top_outage || bs !== false ? "stale" : "live",
     );
   }
 
@@ -556,7 +565,8 @@
   // not in `_panels` has not been sent yet for the ticker on screen
   var NAMES = ["book:desk", "levels:desk", "liquidity:desk", "terrain:desk", "strikes:migration"];
   var _panels = {},
-    _panelsTicker = null;
+    _panelsTicker = null,
+    _drawnDown = null; // the push's word Right Now was drawn with (EdShell.priceDown)
   document.addEventListener("ed:panel", function (e) {
     if (NAMES.indexOf(e.detail.type) < 0) return;
     _panels[e.detail.type] = e.detail;
@@ -569,9 +579,16 @@
       throw err;
     }
   });
+  // the push down, and the price's own row that ends it: drawn again in that state
+  function redraw() {
+    if (isRightNow() && _drawnDown !== window.EdShell.priceDown()) draw();
+  }
+  document.addEventListener("ed:price_push_down", redraw);
+  window.addEventListener("ed:quote_tick", redraw);
   function draw() {
     var h = host();
     if (!h) return;
+    _drawnDown = window.EdShell.priceDown();
     var tk = ticker(),
       snap = served(_panels["liquidity:desk"]);
     var strikesD = _panels["strikes:migration"],

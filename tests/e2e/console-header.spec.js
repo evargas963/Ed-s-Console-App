@@ -280,6 +280,32 @@ test("a stopped index stands marked with its time and age; the push silent, the 
   expect(errs).toEqual([]);
 });
 
+// AGENTS.md rule 5: while the push is silent, a word the last beat carried is not the state now.
+// The recorder's and the sign-in's words are withdrawn ("-", as before any beat), and the next
+// beat draws them again
+test("the push silent, the beat's own statuses (the recorder, the sign-in) are withdrawn until the next beat", async ({
+  page,
+}) => {
+  const errs = pageErrors(page);
+  await holdClock(page); // the page's timers run when the test moves its time
+  const sock = await program(page);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect.poll(sock.asked).toBeGreaterThan(0);
+  sock.send(beat(FX.beat, [SPY, ...FX.market_live]));
+  await expect(page.locator("#hRecord")).toHaveText(FX.beat.writer.word);
+  await expect(page.locator("#hSignIn")).toHaveText(FX.beat.sign_in.word);
+  await page.clock.runFor(4500); // the push stops
+  await expect(page.locator("#hFeed")).toHaveText("OFFLINE");
+  for (const id of ["hRecord", "hSignIn"]) {
+    await expect(page.locator("#" + id)).toHaveText("-");
+    await expect(page.locator("#" + id)).toHaveClass(/none/);
+  }
+  sock.send(beat(FX.beat, [SPY, ...FX.market_live]));
+  await expect(page.locator("#hRecord")).toHaveText(FX.beat.writer.word);
+  await expect(page.locator("#hSignIn")).toHaveText(FX.beat.sign_in.word);
+  expect(errs).toEqual([]);
+});
+
 // The page's own connection words are the list served with it (meta ed-page-words,
 // server.PAGE_WORDS), never its own. INDUCED: the served list words them otherwise, and the
 // header says what was served.

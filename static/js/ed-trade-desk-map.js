@@ -103,7 +103,6 @@
     liqHold: null,
     liqPending: false,
     liqDetail: false,
-    pushDown: null, // the header's word while the daemon's price push is down (ed:price_push_down)
   };
 
   // ------------------------------------------------------------------ layout wiring
@@ -575,19 +574,20 @@
     if (c) {
       var m = S.micro,
         q = S.quotes[window.EdShell.getState().key],
-        tob = m && m.top_of_book;
+        tob = m && m.top_of_book,
+        down = window.EdShell.priceDown(); // the header's word while the price's push is down
       var cc = S.events ? S.events.cross_counts : null; // served for the window
       // Schwab's values with Schwab's trade time; the outage stays beside that time, and the feed state beside them
       state(
         c,
-        S.pushDown
-          ? S.pushDown
+        down
+          ? down
           : !q
             ? window.EdShell.pageWords.waiting
             : q.feed_live
               ? "SESSION VOLUME"
               : q.feed_label,
-        q && q.feed_live && !S.pushDown ? "" : "warn",
+        q && q.feed_live && !down ? "" : "warn",
       );
       c.querySelector(".tdm-hero").innerHTML =
         q && q.total_volume_text != null
@@ -1146,10 +1146,16 @@
     var q = S.quotes[window.EdShell.getState().key],
       t = S.terrain,
       m = S.micro,
-      L = S.levels;
+      L = S.levels,
+      down = window.EdShell.priceDown(); // the header's word while the price's push is down
+    // while the push is down, each value it carried stands with its served time and no age, not
+    // live (AGENTS.md rule 5): the last age served is not the age now
+    function held(lbl, when, title) {
+      return pill(lbl, orDash(when), "bad", title);
+    }
     var h = "";
-    h += S.pushDown
-      ? pill("PRICE", S.pushDown, "bad", "daemon price socket")
+    h += down
+      ? pill("PRICE", down, "bad", "daemon price socket")
       : q
         ? pill("PRICE", q.feed_label, q.feed_live ? "ok" : "bad", "daemon price socket")
         : pill(
@@ -1165,18 +1171,20 @@
           ? pill("BOOK", window.EdShell.pageWords.failed, "bad")
           : m.status === "no_book"
             ? pill("BOOK", m.state_word, "warn", m.no_book_text)
-            : pill(
-                "BOOK",
-                bookAgeLabel(
-                  m,
-                  m.ages.book_stale === false
-                    ? m.book_age_text
-                    : m.ages.book_stale
-                      ? m.book_feed_label
-                      : "-", // its age not known (AGENTS.md rule 5)
-                ),
-                m.ages.book_stale === false ? "ok" : "bad",
-              );
+            : down
+              ? held("BOOK", m.book_time_ct)
+              : pill(
+                  "BOOK",
+                  bookAgeLabel(
+                    m,
+                    m.ages.book_stale === false
+                      ? m.book_age_text
+                      : m.ages.book_stale
+                        ? m.book_feed_label
+                        : "-", // its age not known (AGENTS.md rule 5)
+                  ),
+                  m.ages.book_stale === false ? "ok" : "bad",
+                );
     // the reference levels snapshot's served time and age
     var levelWord = L && L.snapshot_age_text != null ? L.snapshot_age_text : "-";
     var levelWhen = L && L.snapshot_time_ct != null ? L.snapshot_time_ct : null;
@@ -1186,12 +1194,14 @@
         ? pill("LEVELS", window.EdShell.pageWords.loading_text, "")
         : !L
           ? pill("LEVELS", window.EdShell.pageWords.failed, "bad")
-          : pill(
-              "LEVELS",
-              levelShown,
-              L.degraded && L.degraded.length ? "warn" : "ok",
-              "reference levels snapshot age",
-            );
+          : down
+            ? held("LEVELS", L.snapshot_time_ct, "reference levels snapshot time")
+            : pill(
+                "LEVELS",
+                levelShown,
+                L.degraded && L.degraded.length ? "warn" : "ok",
+                "reference levels snapshot age",
+              );
     var gammaWhen = t ? chainAgeLabel(t) : null;
     var gammaWhy = t && t.levels_stale_reason ? t.levels_stale_reason : null;
     h +=
@@ -1199,7 +1209,9 @@
         ? pill("GAMMA", window.EdShell.pageWords.loading_text, "")
         : why(t)
           ? pill("GAMMA", window.EdShell.pageWords.unavailable, "bad", why(t))
-          : pill("GAMMA", gammaWhen, t.levels_state === "LIVE" ? "ok" : "warn", gammaWhy);
+          : down
+            ? held("GAMMA", t.levels_time_ct, gammaWhy)
+            : pill("GAMMA", gammaWhen, t.levels_state === "LIVE" ? "ok" : "warn", gammaWhy);
     host.innerHTML = h;
   }
   function paintFooter() {
@@ -1325,8 +1337,7 @@
     });
     // the header's word while the daemon's push is down (WAITING, OFFLINE): the last row's
     // verdict is not the state now; the next row ends it
-    document.addEventListener("ed:price_push_down", function (e) {
-      S.pushDown = e.detail.label;
+    document.addEventListener("ed:price_push_down", function () {
       if (onDesk()) {
         paintTrust();
         paintCards();
@@ -1344,7 +1355,6 @@
     window.addEventListener("ed:quote_tick", function (e) {
       var q = e.detail;
       if (!q || !q.ticker) return;
-      if (q.ticker === window.EdShell.getState().key) S.pushDown = null; // the selected price's own row ends it, as in the header
       S.quotes[q.ticker] = q;
       if (!onDesk()) return;
       if (q.ticker === window.EdShell.getState().key) {

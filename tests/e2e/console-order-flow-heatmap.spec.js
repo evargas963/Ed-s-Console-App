@@ -9,6 +9,7 @@ const { test, expect } = require("./fixtures/test");
 const path = require("path");
 const { routeWatchlist } = require("./fixtures/watchlist");
 const { mockPriceSocket } = require("./fixtures/price_socket");
+const { holdClock } = require("./fixtures/settled");
 
 const HEAT = require(path.join(__dirname, "fixtures", "book_heatmap_payload.json"));
 
@@ -109,8 +110,15 @@ const OFFLINE_BOOK = require(
   path.join(__dirname, "fixtures", "order_flow_book_offline_payload.json"),
 );
 
-// the Book view opened with `book` as the book panel the page's socket sends
+// the Book view opened with `book` as the book panel the page's socket sends, the page's time held
+// (once a page): its push-silence watch fires only when the test moves it, so a book drawn stands
+// as served however slow the runner
+const held = new WeakSet();
 async function openBook(page, book) {
+  if (!held.has(page)) {
+    await holdClock(page);
+    held.add(page);
+  }
   await routeWatchlist(page, ["SPY"]);
   await mockPriceSocket(page, [], undefined, { book: book });
   await page.addInitScript(() => {
@@ -167,6 +175,24 @@ test("a closed market keeps the last bid and the panel says NOT LIVE, not OFFLIN
   await expect(page.locator("#obBody .fl-badge")).toHaveText("NOT LIVE"); // the book's served word
   await expect(page.locator("#obBody")).not.toContainText("OFFLINE");
   await expect(page.locator("#obBody")).not.toContainText("STALE");
+});
+
+// AGENTS.md rule 5: while the push is down, the book stands with Schwab's book and quote times and
+// no age (the last age served is not the age now), and says the push's word
+test("while the push is down the book keeps Schwab's times with no age and says the push's word", async ({
+  page,
+}) => {
+  await openBook(page, CLOSED_BOOK);
+  await expect(page.locator("#obBody .fl-badge")).toHaveText("NOT LIVE");
+  await expect(page.locator("#obBody")).toContainText(CLOSED_BOOK.book_when_age_text);
+  await page.clock.runFor(3500); // past the push's 3 s silence: the socket sends nothing more
+  await expect(page.locator("#hFeed")).toHaveText("OFFLINE");
+  await expect(page.locator("#obBody .fl-badge")).toHaveText("OFFLINE");
+  await expect(page.locator("#obBody .fl-badge")).toHaveClass(/stale/);
+  await expect(page.locator("#obBody")).toContainText(CLOSED_BOOK.book_time_ct);
+  await expect(page.locator("#obBody")).not.toContainText(CLOSED_BOOK.book_when_age_text);
+  await expect(page.locator("#obBody")).toContainText(CLOSED_BOOK.quote_time_ct);
+  await expect(page.locator("#obBody")).not.toContainText(CLOSED_BOOK.quote_when_age_text);
 });
 
 test("an offline book keeps Schwab's quote time and book time", async ({ page }) => {
