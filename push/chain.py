@@ -31,7 +31,7 @@ from push.strike_rows import expiry_unreadable
 from push.verdict import LevelsVerdict, terrain_cache_get
 from state import level_store
 from state.level_store import GammaSurface, PublishedLevels
-from time_et import et_date_str_from_ts_utc
+from time_et import et_date_str_from_ts_utc, expiry_text
 
 # the program's one log (capture._start_log: the day's file and the window)
 log = logging.getLogger("ed_server")
@@ -124,6 +124,8 @@ class ChainPanel(LevelsVerdict):
 
     ticker: str
     expiry: str
+    #: the expiry as Strike Detail labels it (time_et.expiry_text)
+    expiry_text: str | None
     duplicates_said: str | None
     status: Literal["ok"]
     ladder: list[ServedLadderRow]
@@ -375,6 +377,7 @@ def chain(ticker: str, now: float, params: dict[str, Any]) -> ChainPanel | NoCha
     return {
         "ticker": t,
         "expiry": resolved_expiry,
+        "expiry_text": expiry_text(resolved_expiry),
         "duplicates_said": _duplicates_said(response_contracts),
         **verdict,
         "status": CHAIN_OK,

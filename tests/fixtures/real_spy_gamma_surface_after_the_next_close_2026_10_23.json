@@ -716,6 +716,7 @@
    "expired": true,
    "expired_said": "expired: a prior-session column, not current structure",
    "expiry": "2026-10-22",
+   "expiry_text": "10-22",
    "front": false
   }
  ],

@@ -474,7 +474,8 @@
       })[0],
       call = sd ? sd.call : null,
       put = sd ? sd.put : null;
-    txt("sdCtx", (sd ? sd.strike_text : "-") + (expiry ? " · " + esc(expiry.slice(5)) : ""));
+    // the strike, and with an expiry chosen the expiry answered, each as served
+    txt("sdCtx", (sd ? sd.strike_text : "-") + (expiry ? " · " + orDash(d.expiry_text) : ""));
     // a served text
     function cell(c, k) {
       var v = c ? c[k] : null;
@@ -717,7 +718,7 @@
           esc(orDash(r.symbol)) +
           "</td>" +
           "<td>" +
-          esc(r.expiry ? r.expiry.slice(5) : "-") +
+          esc(orDash(r.expiry_text)) + // served: the expiry as the tape labels it
           "</td>" +
           "<td>" +
           esc(orDash(r.type)) +

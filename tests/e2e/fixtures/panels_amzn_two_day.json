@@ -3399,7 +3399,8 @@
         "expired": false,
         "front": true,
         "dte_text": "1DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "11-13"
       },
       {
         "expiry": "2026-11-16",
@@ -3407,7 +3408,8 @@
         "expired": false,
         "front": false,
         "dte_text": "4DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "11-16"
       },
       {
         "expiry": "2026-11-18",
@@ -3415,7 +3417,8 @@
         "expired": false,
         "front": false,
         "dte_text": "6DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "11-18"
       },
       {
         "expiry": "2026-11-20",
@@ -3423,7 +3426,8 @@
         "expired": false,
         "front": false,
         "dte_text": "8DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "11-20"
       },
       {
         "expiry": "2026-11-23",
@@ -3431,7 +3435,8 @@
         "expired": false,
         "front": false,
         "dte_text": "11DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "11-23"
       },
       {
         "expiry": "2026-11-25",
@@ -3439,7 +3444,8 @@
         "expired": false,
         "front": false,
         "dte_text": "13DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "11-25"
       },
       {
         "expiry": "2026-11-27",
@@ -3447,7 +3453,8 @@
         "expired": false,
         "front": false,
         "dte_text": "15DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "11-27"
       },
       {
         "expiry": "2026-12-04",
@@ -3455,7 +3462,8 @@
         "expired": false,
         "front": false,
         "dte_text": "22DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "12-04"
       },
       {
         "expiry": "2026-12-11",
@@ -3463,7 +3471,8 @@
         "expired": false,
         "front": false,
         "dte_text": "29DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "12-11"
       },
       {
         "expiry": "2026-12-18",
@@ -3471,7 +3480,8 @@
         "expired": false,
         "front": false,
         "dte_text": "36DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "12-18"
       },
       {
         "expiry": "2026-12-24",
@@ -3479,7 +3489,8 @@
         "expired": false,
         "front": false,
         "dte_text": "42DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "12-24"
       },
       {
         "expiry": "2026-12-31",
@@ -3487,7 +3498,8 @@
         "expired": false,
         "front": false,
         "dte_text": "49DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "12-31"
       },
       {
         "expiry": "2027-01-15",
@@ -3495,7 +3507,8 @@
         "expired": false,
         "front": false,
         "dte_text": "64DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "01-15"
       },
       {
         "expiry": "2027-02-19",
@@ -3503,7 +3516,8 @@
         "expired": false,
         "front": false,
         "dte_text": "99DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "02-19"
       },
       {
         "expiry": "2027-03-19",
@@ -3511,7 +3525,8 @@
         "expired": false,
         "front": false,
         "dte_text": "127DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "03-19"
       },
       {
         "expiry": "2027-04-16",
@@ -3519,7 +3534,8 @@
         "expired": false,
         "front": false,
         "dte_text": "155DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "04-16"
       },
       {
         "expiry": "2027-06-17",
@@ -3527,7 +3543,8 @@
         "expired": false,
         "front": false,
         "dte_text": "217DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "06-17"
       },
       {
         "expiry": "2027-07-16",
@@ -3535,7 +3552,8 @@
         "expired": false,
         "front": false,
         "dte_text": "246DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "07-16"
       },
       {
         "expiry": "2027-09-17",
@@ -3543,7 +3561,8 @@
         "expired": false,
         "front": false,
         "dte_text": "309DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "09-17"
       },
       {
         "expiry": "2027-12-17",
@@ -3551,7 +3570,8 @@
         "expired": false,
         "front": false,
         "dte_text": "400DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "12-17"
       },
       {
         "expiry": "2028-01-21",
@@ -3559,7 +3579,8 @@
         "expired": false,
         "front": false,
         "dte_text": "435DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "01-21"
       },
       {
         "expiry": "2028-06-16",
@@ -3567,7 +3588,8 @@
         "expired": false,
         "front": false,
         "dte_text": "582DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "06-16"
       },
       {
         "expiry": "2028-12-15",
@@ -3575,7 +3597,8 @@
         "expired": false,
         "front": false,
         "dte_text": "764DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "12-15"
       },
       {
         "expiry": "2029-01-19",
@@ -3583,7 +3606,8 @@
         "expired": false,
         "front": false,
         "dte_text": "799DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "01-19"
       }
     ],
     "strikes": [257.5, 260.0, 262.5, 265.0, 267.5, 270.0, 272.5, 275.0, 277.5, 280.0, 282.5],
@@ -11017,7 +11041,8 @@
         "expired": false,
         "front": false,
         "dte_text": "4DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "11-16"
       }
     ],
     "strikes": [257.5, 260.0, 262.5, 265.0, 267.5, 270.0, 272.5, 275.0, 277.5, 280.0, 282.5],
@@ -11646,7 +11671,8 @@
         "expired": false,
         "front": true,
         "dte_text": "1DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "11-13"
       },
       {
         "expiry": "2026-11-16",
@@ -11654,7 +11680,8 @@
         "expired": false,
         "front": false,
         "dte_text": "4DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "11-16"
       },
       {
         "expiry": "2026-11-18",
@@ -11662,7 +11689,8 @@
         "expired": false,
         "front": false,
         "dte_text": "6DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "11-18"
       },
       {
         "expiry": "2026-11-20",
@@ -11670,7 +11698,8 @@
         "expired": false,
         "front": false,
         "dte_text": "8DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "11-20"
       },
       {
         "expiry": "2026-11-23",
@@ -11678,7 +11707,8 @@
         "expired": false,
         "front": false,
         "dte_text": "11DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "11-23"
       },
       {
         "expiry": "2026-11-25",
@@ -11686,7 +11716,8 @@
         "expired": false,
         "front": false,
         "dte_text": "13DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "11-25"
       },
       {
         "expiry": "2026-11-27",
@@ -11694,7 +11725,8 @@
         "expired": false,
         "front": false,
         "dte_text": "15DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "11-27"
       },
       {
         "expiry": "2026-12-04",
@@ -11702,7 +11734,8 @@
         "expired": false,
         "front": false,
         "dte_text": "22DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "12-04"
       },
       {
         "expiry": "2026-12-11",
@@ -11710,7 +11743,8 @@
         "expired": false,
         "front": false,
         "dte_text": "29DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "12-11"
       },
       {
         "expiry": "2026-12-18",
@@ -11718,7 +11752,8 @@
         "expired": false,
         "front": false,
         "dte_text": "36DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "12-18"
       },
       {
         "expiry": "2026-12-24",
@@ -11726,7 +11761,8 @@
         "expired": false,
         "front": false,
         "dte_text": "42DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "12-24"
       },
       {
         "expiry": "2026-12-31",
@@ -11734,7 +11770,8 @@
         "expired": false,
         "front": false,
         "dte_text": "49DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "12-31"
       },
       {
         "expiry": "2027-01-15",
@@ -11742,7 +11779,8 @@
         "expired": false,
         "front": false,
         "dte_text": "64DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "01-15"
       },
       {
         "expiry": "2027-02-19",
@@ -11750,7 +11788,8 @@
         "expired": false,
         "front": false,
         "dte_text": "99DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "02-19"
       },
       {
         "expiry": "2027-03-19",
@@ -11758,7 +11797,8 @@
         "expired": false,
         "front": false,
         "dte_text": "127DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "03-19"
       },
       {
         "expiry": "2027-04-16",
@@ -11766,7 +11806,8 @@
         "expired": false,
         "front": false,
         "dte_text": "155DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "04-16"
       },
       {
         "expiry": "2027-06-17",
@@ -11774,7 +11815,8 @@
         "expired": false,
         "front": false,
         "dte_text": "217DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "06-17"
       },
       {
         "expiry": "2027-07-16",
@@ -11782,7 +11824,8 @@
         "expired": false,
         "front": false,
         "dte_text": "246DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "07-16"
       },
       {
         "expiry": "2027-09-17",
@@ -11790,7 +11833,8 @@
         "expired": false,
         "front": false,
         "dte_text": "309DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "09-17"
       },
       {
         "expiry": "2027-12-17",
@@ -11798,7 +11842,8 @@
         "expired": false,
         "front": false,
         "dte_text": "400DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "12-17"
       },
       {
         "expiry": "2028-01-21",
@@ -11806,7 +11851,8 @@
         "expired": false,
         "front": false,
         "dte_text": "435DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "01-21"
       },
       {
         "expiry": "2028-06-16",
@@ -11814,7 +11860,8 @@
         "expired": false,
         "front": false,
         "dte_text": "582DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "06-16"
       },
       {
         "expiry": "2028-12-15",
@@ -11822,7 +11869,8 @@
         "expired": false,
         "front": false,
         "dte_text": "764DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "12-15"
       },
       {
         "expiry": "2029-01-19",
@@ -11830,7 +11878,8 @@
         "expired": false,
         "front": false,
         "dte_text": "799DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "01-19"
       }
     ],
     "strikes": [
@@ -70800,6 +70849,7 @@
   "chain": {
     "ticker": "AMZN",
     "expiry": "2026-11-13",
+    "expiry_text": "11-13",
     "duplicates_said": null,
     "levels_state": "LIVE",
     "levels_stale_reason": "",
@@ -74637,6 +74687,7 @@
   "chain_second_expiry": {
     "ticker": "AMZN",
     "expiry": "2026-11-16",
+    "expiry_text": "11-16",
     "duplicates_said": null,
     "levels_state": "LIVE",
     "levels_stale_reason": "",

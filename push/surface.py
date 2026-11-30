@@ -24,7 +24,7 @@ from state.level_store import (
     SurfaceColumn,
     SurfaceState,
 )
-from time_et import ET, et_date_str_from_ts_utc
+from time_et import ET, et_date_str_from_ts_utc, expiry_text
 
 
 class Coverage(TypedDict):
@@ -55,6 +55,8 @@ class StampedColumn(SurfaceColumn):
     dte_text: str | None
     #: what the screen says of an expired column (EXPIRED_SAID); None for one that has not
     expired_said: str | None
+    #: its expiry as the column's head labels it (time_et.expiry_text)
+    expiry_text: str | None
 
 
 #: what the heatmap says of a column whose expiry is before today
@@ -303,6 +305,7 @@ def _stamp_columns(columns: list[SurfaceColumn], now: datetime) -> list[StampedC
             "front": e["expiry"] == front,
             "dte_text": "EXPIRED" if e["expiry"] < today else dte_text(e["dte"]),
             "expired_said": EXPIRED_SAID if e["expiry"] < today else None,
+            "expiry_text": expiry_text(e["expiry"]),
         }
         for e in columns
     ]
