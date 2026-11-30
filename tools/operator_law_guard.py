@@ -507,13 +507,14 @@ def _market_session() -> str | None:
     return json.loads(answer.partition(b"\r\n\r\n")[2]).get("session")
 
 
-def bash_violations(cmd: str | None, powershell: bool = False) -> list[str]:
+def bash_violations(cmd: str, powershell: bool = False) -> list[str]:
     """Return every host-wide ban that fires on `cmd` (a PowerShell command when `powershell`).
 
     Applicability is per rule, never an early return (a foreign-repository target
-    exempts nothing host-wide); no rule reads a repository.
+    exempts nothing host-wide); no rule reads a repository. A command that is not text raises,
+    and hook_chain refuses the event.
     """
-    statements = read(cmd or "", powershell=powershell)
+    statements = read(cmd, powershell=powershell)
     out = [message for refused, message in _BANS if any(refused(st) for st in statements)]
     if any(_runs_a_suite(st) for st in statements) and _market_session() not in (None, CLOSED):
         out.append(
