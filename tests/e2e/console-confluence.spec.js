@@ -149,7 +149,9 @@ const STOPPED_ROW = priceRow("SPY", 773.1269, {
 async function openSpyMatrix(page, rows) {
   const errs = [];
   page.on("pageerror", (e) => errs.push(e.message));
-  const sock = await mockPriceSocket(page, rows, undefined, { confluence: STOPPED });
+  const sock = await mockPriceSocket(page, rows, undefined, {
+    confluence: (key) => (key === "SPY" ? STOPPED : undefined), // another ticker's is not sent
+  });
   await page.addInitScript(() => {
     localStorage.setItem("ed_ticker", "SPY");
     localStorage.setItem("ed_ws", "trade-desk");
@@ -483,4 +485,11 @@ test("the headline says the kind of move in the served words, untested", async (
   await expect(page.locator("#cmBody .cm-kind")).toContainText(body.headline.text);
   await expect(page.locator("#cmBody .cm-kind")).toHaveClass(new RegExp(body.headline.tone));
   await expect(page.locator("#cmBody .cm-record")).toContainText("untested");
+});
+
+test("a ticker switch leaves nothing of the last ticker's matrix", async ({ page }) => {
+  await openSpyMatrix(page, []);
+  await expect(page.locator("#cmRows tr[data-i]").first()).toBeVisible();
+  await page.evaluate(() => window.EdShell.setTicker("QQQ"));
+  await expect(page.locator("#cmBody .placeholder")).toHaveText("-");
 });
