@@ -1565,9 +1565,10 @@
         if (document.fullscreenElement) document.exitFullscreen();
         else if (el.requestFullscreen) el.requestFullscreen();
       },
-      // The live price row's LAST_PRICE. A null price removes the line. Schwab's trade time, when
-      // the caller has it, is the title; otherwise the served age text.
-      setLivePrice: function (price, ageText, tradeTime) {
+      // The live price row's LAST_PRICE. A null price removes the line. `said`: the price's one
+      // verdict (EdShell.livePriceSaid): its words are the title, and while the price is not live
+      // the line takes the not-live colour, as every other surface of the price is dimmed.
+      setLivePrice: function (price, said) {
         if (price == null) {
           if (liveLine) {
             candles.removePriceLine(liveLine);
@@ -1575,16 +1576,13 @@
           }
           return;
         }
-        var title = "LAST";
-        if (tradeTime != null) title += " · last trade " + tradeTime;
-        else if (ageText != null) title += " · " + ageText;
         var opts = {
           price: price,
-          color: P.accent,
+          color: said.stale ? P.stale : P.accent,
           lineWidth: 1,
           lineStyle: 2,
           axisLabelVisible: true,
-          title: title,
+          title: said.words ? "LAST · " + said.words : "LAST",
         };
         if (liveLine) liveLine.applyOptions(opts);
         else liveLine = candles.createPriceLine(opts);
@@ -1607,6 +1605,7 @@
           to: r && r.to,
           livePrice: liveLine ? liveLine.options().price : null,
           liveTitle: liveLine ? liveLine.options().title : null,
+          liveColor: liveLine ? liveLine.options().color : null,
           autoScale: chart.priceScale("right").options().autoScale,
           levelsShown: S.priceLines.length,
           pinned: S.pinned,
