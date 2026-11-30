@@ -342,7 +342,7 @@ def test_a_fresh_program_shows_the_posted_levels_at_once_for_their_own_session_a
     for n, (day, a) in enumerate(MARKETS.items()):  # as the daemon's Recorder writes each answer
         if a["status"] == 200:
             sent = {"ts_recv": n + 1.0, "date": day, "status": 200, "answer": json.loads(a["body"])}
-            writer.insert(f"markets.{day}", sent)
+            writer._write_alone((f"markets.{day}", sent))
     forget_bars(TK)
     try:
         _build(friday_bars(), FRIDAY)

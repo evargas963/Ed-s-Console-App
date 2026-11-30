@@ -207,7 +207,7 @@ def test_a_rounds_rows_of_one_table_go_to_sqlite_in_one_statement(tmp_path):
         stored = many.stored_all(conn, burst)
         conn.commit()
     for item in burst:
-        one.insert(*item)
+        one._write_alone(item)
     inserts = [s.split("(", 1)[0] for s in statements if s.startswith("INSERT")]
     assert inserts == ["INSERT INTO stream_quotes_raw", "INSERT INTO stream_options_quotes_raw"]
     assert [item for item, _out in stored] == [i for i in burst if i[0] == "quote"] + [

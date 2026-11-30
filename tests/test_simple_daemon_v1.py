@@ -85,22 +85,26 @@ def test_every_service_is_published_verbatim_and_only_delivered_data_counts_as_a
 
 def test_news_and_every_subscription_answer_are_written(tmp_path):
     w = ss.CaptureWriter(tmp_path / "s.db")
-    w.insert(
-        "news.SPY",
-        ss.verbatim_msg(
-            symbol="SPY", content={"4": "headline"}, src="schwab_news", ts_recv=RTH_INSTANT
-        ),
+    w._write_alone(
+        (
+            "news.SPY",
+            ss.verbatim_msg(
+                symbol="SPY", content={"4": "headline"}, src="schwab_news", ts_recv=RTH_INSTANT
+            ),
+        )
     )
-    w.insert(
-        "sub.NYSE_BOOK",
-        ss.subscription_msg(
-            service="NYSE_BOOK",
-            command="ADD",
-            symbols=["SPY"],
-            code=19,
-            reason="limit",
-            ts=RTH_INSTANT,
-        ),
+    w._write_alone(
+        (
+            "sub.NYSE_BOOK",
+            ss.subscription_msg(
+                service="NYSE_BOOK",
+                command="ADD",
+                symbols=["SPY"],
+                code=19,
+                reason="limit",
+                ts=RTH_INSTANT,
+            ),
+        )
     )
     con = sqlite3.connect(tmp_path / "s.db")
     assert json.loads(con.execute("SELECT native_json FROM stream_news_raw").fetchone()[0]) == {

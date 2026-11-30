@@ -1993,15 +1993,11 @@ class CaptureWriter:
         #: spill files, oldest first: the first is written back, new messages go to the last
         self._spills = _prepared(p)
 
-    def insert(
-        self, topic: str, msg: dict[str, Any], *, conn: sqlite3.Connection | None = None
-    ) -> Outcome:
-        """One bus message -> one row.
+    def insert(self, topic: str, msg: dict[str, Any], *, conn: sqlite3.Connection) -> Outcome:
+        """One bus message -> one row, on `conn`; the caller commits.
 
         Its RowWritten, the KeptFailure when its row is refused, or None (a topic without a
-        table, or nothing Schwab sent to keep). A DATABASE_REFUSALS error is raised. Without
-        `conn` (a test, a recovery tool) it opens, writes, commits and counts a connection of its
-        own.
+        table, or nothing Schwab sent to keep). A DATABASE_REFUSALS error is raised.
         """
         kind = topic.split(".", 1)[0]
         spec = _INSERTS.get(kind)
@@ -2009,16 +2005,6 @@ class CaptureWriter:
             return None
         if kind in _VERBATIM and msg.get("content") is None:
             return None
-        if conn is None:
-            own = writer_connection(self.db_path, self.timeout_sec)
-            try:
-                with own:  # commits, or rolls back on an error
-                    out = self.insert(topic, msg, conn=own)
-            finally:
-                own.close()
-            with self._lock:
-                self._committed([((topic, msg), out)])
-            return out
         try:
             if spec is None:  # a capture or a price's crosses: its rows, all or none
                 return _STORED_FIRST[kind](conn, msg)
@@ -2099,8 +2085,11 @@ class CaptureWriter:
         if standalone:
             self._write_alone(item)
 
-    def _write_alone(self, item: Item) -> None:
-        """Write `item` on a connection of its own: the writer's thread is not running."""
+    def _write_alone(self, item: Item) -> Outcome:
+        """Write `item` on a connection of its own, committed: the writer's thread is not running.
+
+        Returns its outcome (insert).
+        """
         own = writer_connection(self.db_path, self.timeout_sec)
         try:
             with own:  # commits, or rolls back on an error
@@ -2109,6 +2098,7 @@ class CaptureWriter:
             own.close()
         with self._lock:
             self._committed([(item, out)])
+        return out
 
     def store_capture(self, msg: CaptureMessage) -> StoredFirst:
         """Write a chain capture (capture_message); its StoredFirst is told once it is committed.

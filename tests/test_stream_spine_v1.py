@@ -178,23 +178,27 @@ def test_a_latest_reader_takes_every_message_that_is_its_own_item_once_and_in_or
 def test_writer_batches_into_stream_capture_db(tmp_path):
     db = tmp_path / "stream_capture.db"
     w = CaptureWriter(db, batch_rows=2, batch_sec=10.0)
-    w.insert(
-        "quote.SPY",
-        quote_msg(symbol="SPY", src="t", ts_recv=1.0, native={"key": "SPY", "LAST_PRICE": 1.5}),
+    w._write_alone(
+        (
+            "quote.SPY",
+            quote_msg(symbol="SPY", src="t", ts_recv=1.0, native={"key": "SPY", "LAST_PRICE": 1.5}),
+        )
     )
-    w.insert(
-        "bar1m.SPY",
-        bar_msg(
-            symbol="SPY",
-            bar_start_ms=0,
-            open=1,
-            high=2,
-            low=0.5,
-            close=1.5,
-            volume=999,
-            src="t",
-            ts_recv=2.0,
-        ),
+    w._write_alone(
+        (
+            "bar1m.SPY",
+            bar_msg(
+                symbol="SPY",
+                bar_start_ms=0,
+                open=1,
+                high=2,
+                low=0.5,
+                close=1.5,
+                volume=999,
+                src="t",
+                ts_recv=2.0,
+            ),
+        )
     )
     with closing(sqlite3.connect(db)) as con:
         assert con.execute("SELECT COUNT(*) FROM stream_quotes_raw").fetchone()[0] == 1
@@ -203,10 +207,10 @@ def test_writer_batches_into_stream_capture_db(tmp_path):
 
 
 def test_quote_native_content_stored_with_field_fidelity(tmp_path):
-    """The daemon's flattened columns cannot carry fields the live-plane hydrator needs.
+    """Schwab's item is stored whole, every field it sent.
 
-    Those are BID_TIME_MILLIS / REGULAR_MARKET_CHANGE_PERCENT. `native` must round-trip
-    losslessly through the same INSERT the flattened columns use.
+    BID_TIME_MILLIS and REGULAR_MARKET_CHANGE_PERCENT among them: `native` round-trips through
+    native_json unchanged.
     """
     db = tmp_path / "stream_capture.db"
     w = CaptureWriter(db, batch_rows=1, batch_sec=10.0)
@@ -216,7 +220,9 @@ def test_quote_native_content_stored_with_field_fidelity(tmp_path):
         "BID_TIME_MILLIS": 123,
         "REGULAR_MARKET_CHANGE_PERCENT": 0.42,
     }
-    w.insert("quote.SPY", quote_msg(symbol="SPY", src="schwab_l1", ts_recv=1.0, native=native))
+    w._write_alone(
+        ("quote.SPY", quote_msg(symbol="SPY", src="schwab_l1", ts_recv=1.0, native=native))
+    )
     with closing(sqlite3.connect(db)) as con:
         row = con.execute("SELECT native_json FROM stream_quotes_raw").fetchone()
     assert json.loads(row[0]) == native
@@ -229,7 +235,7 @@ def test_quote_without_native_stores_null_not_a_fabricated_value(tmp_path):
     """
     db = tmp_path / "stream_capture.db"
     w = CaptureWriter(db, batch_rows=1, batch_sec=10.0)
-    w.insert("quote.SPY", quote_msg(symbol="SPY", src="t", ts_recv=1.0))
+    w._write_alone(("quote.SPY", quote_msg(symbol="SPY", src="t", ts_recv=1.0)))
     with closing(sqlite3.connect(db)) as con:
         assert con.execute("SELECT native_json FROM stream_quotes_raw").fetchone()[0] is None
 
@@ -247,15 +253,17 @@ def test_book_content_stored_verbatim_never_flattened(tmp_path):
         )
     )["books"]["NASDAQ_BOOK"]
     content = sent["content"]
-    w.insert(
-        "book.SPY",
-        book_msg(
-            symbol="SPY",
-            service="NASDAQ_BOOK",
-            content=content,
-            src="schwab_book",
-            ts_recv=sent["ts_recv"],
-        ),
+    w._write_alone(
+        (
+            "book.SPY",
+            book_msg(
+                symbol="SPY",
+                service="NASDAQ_BOOK",
+                content=content,
+                src="schwab_book",
+                ts_recv=sent["ts_recv"],
+            ),
+        )
     )
     with closing(sqlite3.connect(db)) as con:
         row = con.execute("SELECT symbol, service, native_json FROM stream_book_raw").fetchone()
@@ -265,15 +273,23 @@ def test_book_content_stored_verbatim_never_flattened(tmp_path):
 
 
 def test_book_msg_with_no_content_is_not_inserted(tmp_path):
-    """insert() on kind 'book' with no content must not write a row.
+    """A book message with no content writes no row.
 
     The order-flow state would then hold such a row as a valid empty book snapshot.
     """
     db = tmp_path / "stream_capture.db"
     w = CaptureWriter(db, batch_rows=1, batch_sec=10.0)
-    w.insert(
-        "book.SPY",
-        {"ts_recv": 1.0, "symbol": "SPY", "service": "NASDAQ_BOOK", "content": None, "src": "t"},
+    w._write_alone(
+        (
+            "book.SPY",
+            {
+                "ts_recv": 1.0,
+                "symbol": "SPY",
+                "service": "NASDAQ_BOOK",
+                "content": None,
+                "src": "t",
+            },
+        )
     )
     with closing(sqlite3.connect(db)) as con:
         assert con.execute("SELECT COUNT(*) FROM stream_book_raw").fetchone()[0] == 0
@@ -294,14 +310,16 @@ def test_options_quote_content_stored_verbatim_never_flattened(tmp_path):
     db = tmp_path / "stream_capture.db"
     w = CaptureWriter(db, batch_rows=1, batch_sec=10.0)
     contract = _CAPTURED["symbol"]
-    w.insert(
-        f"optquote.{contract}",
-        verbatim_msg(
-            symbol=contract,
-            content=_OPTION_QUOTE["content"],
-            src=_OPTION_QUOTE["source"],
-            ts_recv=_OPTION_QUOTE["ts_recv"],
-        ),
+    w._write_alone(
+        (
+            f"optquote.{contract}",
+            verbatim_msg(
+                symbol=contract,
+                content=_OPTION_QUOTE["content"],
+                src=_OPTION_QUOTE["source"],
+                ts_recv=_OPTION_QUOTE["ts_recv"],
+            ),
+        )
     )
     with closing(sqlite3.connect(db)) as con:
         row = con.execute("SELECT symbol, native_json FROM stream_options_quotes_raw").fetchone()
@@ -313,7 +331,7 @@ def test_options_quote_content_stored_verbatim_never_flattened(tmp_path):
 def test_options_quote_with_no_content_is_not_inserted(tmp_path):
     db = tmp_path / "stream_capture.db"
     w = CaptureWriter(db, batch_rows=1, batch_sec=10.0)
-    w.insert("optquote.SPY", {"ts_recv": 1.0, "symbol": "SPY", "content": None, "src": "t"})
+    w._write_alone(("optquote.SPY", {"ts_recv": 1.0, "symbol": "SPY", "content": None, "src": "t"}))
     with closing(sqlite3.connect(db)) as con:
         assert con.execute("SELECT COUNT(*) FROM stream_options_quotes_raw").fetchone()[0] == 0
 
@@ -326,15 +344,17 @@ def test_options_book_reuses_the_generic_book_table_by_service(tmp_path):
     db = tmp_path / "stream_capture.db"
     w = CaptureWriter(db, batch_rows=1, batch_sec=10.0)
     contract = _CAPTURED["symbol"]
-    w.insert(
-        f"book.{contract}",
-        book_msg(
-            symbol=contract,
-            service="OPTIONS_BOOK",
-            content=_OPTION_BOOK["content"],
-            src=_OPTION_BOOK["source"],
-            ts_recv=_OPTION_BOOK["ts_recv"],
-        ),
+    w._write_alone(
+        (
+            f"book.{contract}",
+            book_msg(
+                symbol=contract,
+                service="OPTIONS_BOOK",
+                content=_OPTION_BOOK["content"],
+                src=_OPTION_BOOK["source"],
+                ts_recv=_OPTION_BOOK["ts_recv"],
+            ),
+        )
     )
     with closing(sqlite3.connect(db)) as con:
         row = con.execute("SELECT symbol, service, native_json FROM stream_book_raw").fetchone()
