@@ -2,12 +2,11 @@
 
 The guard for a second producer: each derived value two or more screens show, read as each
 screen says it, on captured data. A strike's net GEX in one expiry, on four screens: the
-Confluence matrix's row (push.confluence, the snapshot's books merged for the expiry), the
-heatmap's cell (server.project_gamma_surface, the same books merged by
-expiry its own way), Strike Detail beside the chain (push.chain, the heatmap's column carried)
-and the strike panel's rows of that expiry (push.strikes). The matrix and the heatmap each
-compute it; this is the guard that they agree, as each screen says it (the one formatter,
-numeric_contract.dollars_text). The matrix's files are read here, never changed.
+Confluence matrix's row (push.confluence), the heatmap's cell (server.project_gamma_surface),
+Strike Detail beside the chain (push.chain, the heatmap's column carried) and the strike panel's
+rows of that expiry (push.strikes). Each reads the expiry's one book
+(calc.terrain_engine.expiry_book); this holds them to it, as each screen says it (the one
+formatter, numeric_contract.dollars_text).
 
 The option levels: Key Levels, the matrix's tags and the strike panel's marks.
 

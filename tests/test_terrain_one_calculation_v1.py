@@ -299,8 +299,10 @@ def test_each_value_is_computed_once_and_nothing_unread_is_computed():
     )
     assert counts["time_to_expiry_years"] <= 4 * len(expiries), counts
     assert counts["atm_by_expiry"] == 1, counts
-    # the full book, the front expiry's, the same-day levels' own, and each listed expiry's rows
-    # (the strike views at the expiry chosen) once
+    # the full book, the front expiry's, the same-day levels' own, and once for each listed expiry
+    # that Schwab sent under more than one days to expiry (its book merged once, expiry_book; an
+    # expiry of one book is that book)
     dated = {c.expiry for c in chain if c.expiry is not None}
-    assert counts["merge_exposure_books"] == 3 + len(dated), counts
+    several = [e for e in dated if sum(1 for x, _dte in snap.books if x == e) > 1]
+    assert counts["merge_exposure_books"] == 3 + len(several), counts
     assert not DELETED & set(snap.to_dict()), "no unread value served"
