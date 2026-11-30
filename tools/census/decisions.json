@@ -123,6 +123,12 @@
     },
     {
       "verdict": "ok",
+      "category": "copied blocks (8+ lines): Python tests",
+      "pattern": "^tests/test_data_path_writer_failures_v1\\.py:\\d+ = tests/test_data_path_stream_kept_v1\\.py:\\d+$",
+      "reason": "the common end of two tests that hold the database's write lock while the Recorder runs (its status read, its stop asked and awaited, the lock's holder closed); their setup and checks differ, and the pattern appears twice: no abstraction before the third (AGENTS.md, Simplicity, the rule of three)"
+    },
+    {
+      "verdict": "ok",
       "category": "a product function more than one route calls",
       "pattern": "^_watchlist_change: DELETE /api/watchlist/\\{ticker\\}, POST /api/watchlist$",
       "reason": "the one handler of a watchlist change: POST asks for an add, DELETE for a removal, each the daemon's one answer; one producer"
