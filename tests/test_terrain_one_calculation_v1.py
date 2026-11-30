@@ -149,7 +149,19 @@ PRICED = (
     ("call_oi_mult_priced", "put_oi_mult_priced"),
     ("call_vanna_priced", "put_vanna_priced"),
 )
-_SET_ASIDE = COUNTS + GEX_COUNTS + tuple(f for pair in PRICED for f in pair)
+#: added since too: the contracts with time left vanna's and charm's sums cannot price, counted
+#: at each strike (its bucket's and its charm map's) and over each book's rows; asserted on
+#: their own against the raw chain
+LEFT_OUT = (
+    "vanna_left_out",
+    "vanna_left_out_oi",
+    "vanna_not_known",
+    "left_out",
+    "left_out_oi",
+    "not_known",
+    "charm_left_out",
+)
+_SET_ASIDE = COUNTS + GEX_COUNTS + tuple(f for pair in PRICED for f in pair) + LEFT_OUT
 
 
 def _counts_unread(v):
@@ -189,7 +201,9 @@ def test_every_value_is_what_it_was():
     spot's counts (GEX_COUNTS, new) price every contract with open interest, a multiplier and a
     gamma, and leave none out, so its sentence (NET_GEX_LEFT_OUT, new) is None. Each leg's count
     of its contracts with open interest carrying its gamma, delta and multiplier (PRICED, new) is
-    every contract with open interest above 0.
+    every contract with open interest above 0. The contracts vanna's and charm's sums cannot
+    price (LEFT_OUT, new) are the raw chain's with open interest and nothing to price them by,
+    and those sent without open interest.
     """
     terrains = real_terrains()
     assert sorted(terrains) == sorted(BEFORE)
@@ -209,6 +223,17 @@ def test_every_value_is_what_it_was():
         held = [c for c in sided if c.open_interest]
         for call, put in PRICED[:3]:
             assert sum(b[call] + b[put] for b in buckets) == len(held), (tk, call)
+        # with open interest and no volatility, rate, dividend yield or multiplier to price them
+        unpriced = [
+            c
+            for c in held
+            if None in (c.volatility, c.interest_rate, c.dividend_yield, c.multiplier)
+            or (c.volatility is not None and c.volatility <= 0)
+        ]
+        no_oi = sum(c.open_interest is None for c in sided)
+        oi = sum(c.open_interest for c in unpriced if c.open_interest is not None)
+        left = (len(unpriced), oi, no_oi)
+        assert snap.per_strike["vanna_left_out"] == snap.per_strike["charm_left_out"] == left, tk
         was = _as_said_now(_per_strike_keys(BEFORE[tk], {"all": "gex"}, {"near", "far"}))
         was = _dex_unread(was)
         now = _dex_unread(_per_strike_keys(canonical(snap), {}, {"by_expiry", "charm"}))

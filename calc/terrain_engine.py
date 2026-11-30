@@ -120,15 +120,31 @@ class MeasureRows(TypedDict):
     vanna: list[StrikeValue]
 
 
+class LeftOut(NamedTuple):
+    """The contracts with time left a book's vanna or charm sums leave out (_strike_rows).
+
+    `contracts`: those with open interest above 0 that cannot be priced from what Schwab sent,
+    holding `open_interest`; `not_known`: those whose open interest Schwab did not send.
+    """
+
+    contracts: int
+    open_interest: float
+    not_known: int
+
+
 class StrikeRows(MeasureRows):
     """One book's per-strike rows: its GEX rows beside its DEX, OI, net vanna and net charm rows.
 
-    `settled`: the book's settled contracts, which vanna's and charm's sums leave out.
+    `settled`: the book's settled contracts, which vanna's and charm's sums leave out; with
+    those, each sum leaves out the contracts it cannot price (`vanna_left_out`,
+    `charm_left_out`).
     """
 
     gex: list[StrikeRow]
     charm: list[StrikeValue]
     settled: int
+    vanna_left_out: LeftOut
+    charm_left_out: LeftOut
 
 
 class PerStrikeView(StrikeRows):
@@ -916,13 +932,25 @@ def _strike_rows(exposures: dict[float, Bucket], charm: dict[float, CharmBucket]
     (charm_map's map of the same contracts, the largest charm strikes' own, which keeps every
     strike); a strike whose net charm is not known keeps its row with None, a strike whose every
     contract has settled (no time left) as vanna's does. The book's settled contracts are counted
-    from its buckets, the same contracts charm's map was priced from.
+    from its buckets, the same contracts charm's map was priced from; the contracts vanna's and
+    charm's sums cannot price, from the strikes' own counts.
     """
+    buckets, charms = exposures.values(), charm.values()
     return {
         "gex": per_strike_rows(exposures),
         **_per_strike_measure_rows(exposures),
         "charm": [StrikeValue(k, charm[k]["net_charm"]) for k in sorted(exposures)],
-        "settled": sum(b["settled"] for b in exposures.values()),
+        "settled": sum(b["settled"] for b in buckets),
+        "vanna_left_out": LeftOut(
+            sum(b["vanna_left_out"] for b in buckets),
+            sum(b["vanna_left_out_oi"] for b in buckets),
+            sum(b["vanna_not_known"] for b in buckets),
+        ),
+        "charm_left_out": LeftOut(
+            sum(c["left_out"] for c in charms),
+            sum(c["left_out_oi"] for c in charms),
+            sum(c["not_known"] for c in charms),
+        ),
     }
 
 
@@ -1001,6 +1029,7 @@ class PriceRelations:
     flip_relation_text: str | None
 
     def to_dict(self) -> RelationFields:
+        """Return the relations as the terrain panel carries them."""
         return {
             "call_wall_state": self.call_wall_state,
             "put_wall_state": self.put_wall_state,

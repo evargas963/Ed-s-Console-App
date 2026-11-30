@@ -640,7 +640,16 @@ def test_a_zero_book_is_zero_charm_and_the_wall_is_drawn_at_its_own_price():
     inside = datetime(2026, 10, 22, 15, 0, tzinfo=ET)  # before the close: charm has time
     legs = read_chain([c for c in SPY_CLOSE.chain if c["strikePrice"] == strike])
     charm = compute_charm_by_strike(legs, SPY_CLOSE.spot, now=inside, sessions=sessions())
-    assert charm == {strike: {"call_charm": 0.0, "put_charm": 0.0, "net_charm": 0.0}}
+    assert charm == {
+        strike: {
+            "call_charm": 0.0,
+            "put_charm": 0.0,
+            "net_charm": 0.0,
+            "left_out": 0,
+            "left_out_oi": 0.0,
+            "not_known": 0,
+        }
+    }
     try:
         live = _publish_close()
         bucket = live.snap.books[("2026-10-22", 0.0)][0][strike]

@@ -300,13 +300,15 @@ def test_an_expiry_with_no_value_known_has_no_bar_and_says_so():
 
     No vanna, charm, DEX or open interest of that expiry is known: every strike stands with no
     value, never 0 and never left out, so it has no bar and its text says so ('-'), as the GEX
-    rows of that expiry stand; the expiry beside it is answered as before.
+    rows of that expiry stand, and the vanna and charm panels count the contracts sent without
+    their open interest; the expiry beside it is answered as before.
     """
     blank = "2026-10-30"
     chain = [
         {k: v for k, v in c.items() if k != "openInterest" or c["expirationDate"][:10] != blank}
         for c in FRIDAY["contracts"]
     ]
+    unsent = sum(c["expirationDate"][:10] == blank for c in FRIDAY["contracts"])
     at = FRIDAY["ts_utc"]
     server._publish_levels(
         TK, read_chain(chain), at, chain_spot=(FRIDAY["spot"], at), now=_at(FRIDAY)
@@ -333,7 +335,9 @@ def test_an_expiry_with_no_value_known_has_no_bar_and_says_so():
                 "scope": "all",
                 "reason": None,
                 "method": method,
-                "left_out": None,
+                "left_out": (
+                    f"Leaves out {unsent} contracts whose open interest Schwab did not send."
+                ),
             }, key
             beside = push_strike_bars.strike_bars(key, TK, at, {**EVERY, "expiry": CHOSEN})
             assert beside["available"] and beside["reason"] is None, key
