@@ -152,8 +152,8 @@ def _resolve_quote_mark(data: FlowInput) -> float | None:
 # result. Nothing re-walks or re-sums the raw book. `compute_book_microstructure` is its one
 # producer: the book panel (`push.book.book`) and a contract's Flow panel both call it.
 # Every field is classified NATIVE (a Schwab wire field), DERIVED (a deterministic function of
-# NATIVE fields), or PROXY (temporal inference). STATIC book state only — no aggressor/CVD/
-# absorption/iceberg (see `deferred`). No opaque composite score.
+# NATIVE fields), or PROXY (temporal inference). STATIC book state only: no aggressor side or
+# CVD (the tape's), no absorption or iceberg (see `deferred`). No opaque composite score.
 
 #: Depth ladder for the canonical depth totals/imbalance — the existing 1/3/5 ladder.
 OF_MICRO_DEPTH_LADDER: tuple[int, ...] = (
@@ -299,11 +299,13 @@ _BOOK_CLASSIFICATION = {
     "provenance.exchange_quote_ts": "NATIVE",
     "provenance.server_received_ts": "DERIVED",
 }
-#: the book measures not served, each with why
+#: the book measures not served, each with why: what the tape estimates instead
+#: (calc.l1_trade_observation: each print's side by Lee and Ready's rules, and the cumulative
+#: volume delta of those signed prints), and what nothing computes
 _BOOK_DEFERRED = (
-    "aggressor_side (PROXY: needs trade-vs-quote classification history)",
-    "cumulative volume delta (estimated: exists in the engine, from the trades)",
-    "absorption / replenishment (PROXY: exists in the engine, 2-snapshot compare)",
+    "aggressor side (estimated on the tape, each print by Lee and Ready's rules)",
+    "cumulative volume delta (estimated on the tape, from those signed prints)",
+    "absorption / replenishment (not computed: no compare of book snapshots is built)",
     "iceberg / add-pull / institutional_flow (PROXY: no evidence base in this slice)",
 )
 
