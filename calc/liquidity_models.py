@@ -150,8 +150,7 @@ class SnapshotType(str, Enum):
 
 
 class ZoneType(str, Enum):
-    """
-    Canonical zone types for structure/value mapping.
+    """Canonical zone types for structure/value mapping.
 
     The extreme is named for what it is, geometrically: the LOW extreme of the prior session /
     overnight window. No name claims a mechanism (resting stop orders pooling beyond it).

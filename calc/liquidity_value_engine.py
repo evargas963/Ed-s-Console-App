@@ -697,6 +697,7 @@ class PriceLevelValue:
         vendor_basis: str,
         as_of_ts_utc: float | None,
     ) -> None:
+        """Hold one level as its producer made it: its id, price, provenance and time."""
         self.level_id = level_id
         self.price = float(price)
         self.family = family
@@ -709,9 +710,11 @@ class PriceLevelValue:
 
     @property
     def session_scope(self) -> str:
+        """Return the session the level belongs to, by its semantic scope."""
         return _SESSION_SCOPE_OF[self.semantic_scope]
 
     def to_contract_dict(self) -> PriceLevelFields:
+        """Return the level as a screen carries it, with its name and short name."""
         label, short = LEVEL_NAMES[self.level_id]
         return {
             "id": self.level_id,
@@ -764,6 +767,7 @@ class PriceLevelSnapshot:
         vwap_series: list[VwapPoint],
         volume_profile: VolumeProfile | None,
     ) -> None:
+        """Hold one session's materialized levels, VWAP series, volume profile and absences."""
         self.session_date = session_date
         self.bar_source = bar_source
         self.as_of_ts_utc = as_of_ts_utc

@@ -338,6 +338,7 @@ SERVICES = Services()
 
 
 def start_bar_writer() -> None:
+    """Start the bar writer's thread, and the event it sets once the record is read back."""
     SERVICES.read_back = threading.Event()  # set by this writer once it wrote the record read back
     SERVICES.bar_writer = threading.Thread(target=_bar_writer, name="bar-writer", daemon=True)
     SERVICES.bar_writer.start()
@@ -477,6 +478,7 @@ def _with_page_settings(html: str) -> str:
 
 @app.get("/", response_class=HTMLResponse)
 def root() -> HTMLResponse:
+    """Serve the page with its settings."""
     # "/" is never cached: a cached page would run stale page code after an edit
     return HTMLResponse(
         content=_with_page_settings((static_dir / "index.html").read_text(encoding="utf-8")),
@@ -2003,6 +2005,7 @@ NO_DAEMON_HEARTBEAT = "the capture daemon's heartbeat is not current"
 
 @app.get("/api/health")
 def health():
+    """Answer whether the app is alive, and Schwab's state as the daemon's heartbeat says it."""
     # docs/ARCHITECTURE.md "Failure domains": application availability and capability
     # availability are separate, so `status` answers "is the app alive" and never folds a
     # vendor outage into it. Schwab is the capture daemon's: its heartbeat says whether its

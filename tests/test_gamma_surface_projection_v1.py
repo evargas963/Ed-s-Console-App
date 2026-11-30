@@ -188,6 +188,9 @@ def test_input_projection_coverage():
     }
     assert {e["expiry"]: e["dte"] for e in surface["expirations"]} == native_dte
     assert surface["no_expiry"] == 0
+    # every contract is given a column: its symbol is on a cell of it
+    placed = {s for row in surface["cells"] for legs in row["contracts"] for s in legs.values()}
+    assert placed - {None} == {ct.symbol for ct in chain}
 
 
 # G. MALFORMED / MISSING EXPIRY — excluded and counted, never reassigned to a column. The malformed

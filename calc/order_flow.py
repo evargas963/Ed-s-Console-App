@@ -751,6 +751,7 @@ def _standing(points: Points, venue: str, view: str, first: int, last: int) -> l
 
 
 def tilt_of(pct: float | None) -> str | None:
+    """Return a book's lean by its imbalance percent: balanced within OF_TILT_PCT, else its side."""
     if pct is None:
         return None
     if abs(pct) < OF_TILT_PCT:
