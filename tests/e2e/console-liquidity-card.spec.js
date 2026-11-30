@@ -251,9 +251,11 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
       at = i;
     }
     await expect(card(page).locator(".liq-live")).toHaveCount(0);
-    // the served flag: NYSE and Nasdaq lean opposite ways at this depth
-    expect(READOUT_LIVE.readout.disagree["5"]).toBe(true);
-    await expect(card(page).locator(".liq-body")).toContainText("VENUES DISAGREE");
+    // the served words: NYSE and Nasdaq lean opposite ways at this depth
+    expect(READOUT_LIVE.readout.disagree_said["5"]).toBe("VENUES DISAGREE");
+    await expect(card(page).locator(".liq-body")).toContainText(
+      READOUT_LIVE.readout.disagree_said["5"],
+    );
     // no predicted price move, no balance scale, no demo or not-live control, no weighting
     await expect(card(page)).not.toContainText(/ticks|price goes|weight/i);
     await expect(card(page).locator("button")).toHaveCount(7);
@@ -337,7 +339,9 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
       "left:" + left(READOUT_LIVE.readout.venues.NASDAQ_BOOK.views["3"].pct),
     );
     await expect(card(page).locator(".liq-body")).toContainText(
-      READOUT_LIVE.readout.disagree["3"] ? "VENUES DISAGREE" : "VENUES",
+      READOUT_LIVE.readout.disagree_said["3"] != null
+        ? READOUT_LIVE.readout.disagree_said["3"]
+        : "VENUES",
     );
     // the touch stays the venue's top 1 whatever the depth
     await expect(card(page).locator(".liq-gauge i")).toHaveAttribute(

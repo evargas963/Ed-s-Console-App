@@ -67,7 +67,9 @@ class LiquidityCard(TypedDict):
     """The Desk Liquidity card's readout (liquidity_readout)."""
 
     venues: dict[str, ServedVenue]
-    disagree: dict[str, bool]
+    #: at each depth, what the card says when the two books lean opposite ways (DISAGREE_SAID);
+    #: None where they do not
+    disagree_said: dict[str, str | None]
     detail: dict[str, str]
     auction: str | None
     auction_text: str | None
@@ -217,6 +219,8 @@ _AUCTION_TEXT: dict[str | None, str | None] = {
 _NO_BOOKS = book_readout(dict.fromkeys(BOOK_VENUES))
 #: each venue of the Liquidity card as the card names it (the hover of its dot)
 VENUE_NAMES = {"NYSE_BOOK": "NYSE", "NASDAQ_BOOK": "Nasdaq", COMPOSITE: "Aggregate"}
+#: what the Liquidity card says at a depth where the two books lean opposite ways
+DISAGREE_SAID = "VENUES DISAGREE"
 _LIVE_BOOK = "live book"
 
 
@@ -340,7 +344,9 @@ def liquidity_readout(t: str, now: float) -> LiquidityCard:
         }
     return {
         "venues": venues,
-        "disagree": card["disagree"],
+        "disagree_said": {
+            view: DISAGREE_SAID if opposite else None for view, opposite in card["disagree"].items()
+        },
         "detail": card["detail"],
         "auction": window,
         "auction_text": _AUCTION_TEXT[window],
