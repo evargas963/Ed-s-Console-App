@@ -206,9 +206,9 @@ def _shown(contracts: list[OptionContract]) -> list[ChainLeg]:
     ]
 
 
-def _last_trading_day_et(leg: ChainLeg) -> str | None:
-    """Return Schwab's lastTradingDay (epoch milliseconds) as its date in ET; None when not sent."""
-    ms = schwab_time_ms(leg.get("lastTradingDay"))
+def _trading_day_et(sent: object) -> str | None:
+    """Return a lastTradingDay Schwab sent (epoch milliseconds) as its date in ET; None: none."""
+    ms = schwab_time_ms(sent)
     return None if ms is None else et_date_str_from_ts_utc(ms / 1000.0)
 
 
@@ -222,13 +222,13 @@ def _shared(legs: list[ChainLeg], name: SeriesField) -> object:
     return _only({leg.get(name) for leg in legs})
 
 
-def _series(row: LadderRow[ChainLeg]) -> Series:
+def _series(row: LadderRow[ChainLeg], days: dict[object, str | None]) -> Series:
     """Return the contract-level fields of the row's call and put, each once, as Structures shows.
 
     The fields Schwab sends per contract, under Schwab's names: a listing's call and put at one
     strike share them. Each is the value every leg of the row was sent with (a row of one leg,
     that leg's); one the legs differ on, or that Schwab did not send, is None: no leg's value
-    stands for another's.
+    stands for another's. `days`: each lastTradingDay sent, as its ET date (_trading_day_et).
     """
     legs = [leg for leg in (row["call"], row["put"]) if leg is not None]
     return {
@@ -238,7 +238,7 @@ def _series(row: LadderRow[ChainLeg]) -> Series:
         "expirationType": _shared(legs, "expirationType"),
         "nonStandard": _shared(legs, "nonStandard"),
         "pennyPilot": _shared(legs, "pennyPilot"),
-        "last_trading_day_et": _only({_last_trading_day_et(leg) for leg in legs}),
+        "last_trading_day_et": _only({days[leg.get("lastTradingDay")] for leg in legs}),
     }
 
 
@@ -249,8 +249,16 @@ def _served_ladder(
 
     The net GEX is the expiry's column of the surface, as the heatmap publishes it
     (_net_gex_column): Strike Detail shows it beside this expiry's contracts -- one value, one
-    producer.
+    producer. Each lastTradingDay sent is read as its ET date once (an expiry's contracts are
+    sent one).
     """
+    sent = {
+        leg.get("lastTradingDay")
+        for row in ladder
+        for leg in (row["call"], row["put"])
+        if leg is not None
+    }
+    days = {day: _trading_day_et(day) for day in sent}
     served: list[ServedLadderRow] = []
     for row in ladder:
         gex = _net_gex_at(column, row["strike"])
@@ -260,7 +268,7 @@ def _served_ladder(
                 "strike_text": strike_text(row["strike"]),
                 "net_gex": gex,
                 "net_gex_text": dollars_text(gex),
-                "series": _series(row),
+                "series": _series(row, days),
             }
         )
     return served
