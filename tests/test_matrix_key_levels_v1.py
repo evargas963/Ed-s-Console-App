@@ -86,7 +86,7 @@ def _settles(name: str, expiry: str) -> datetime:
 
 
 def _signed(x: float, digits: int) -> str:
-    """A signed change: its true direction kept when it rounds to zero, none on exactly 0."""
+    """Return a signed change: its true direction kept when it rounds to zero, none on exactly 0."""
     return f"{x:+.{digits}f}" if x != 0 else f"{0.0:.{digits}f}"
 
 
