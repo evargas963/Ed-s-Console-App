@@ -69,15 +69,13 @@ def test_every_setup_step_takes_its_version_from_the_pin_files():
     taken = {"python": 0, "node": 0}
     for path in files:
         for step in _steps(yaml.safe_load(path.read_text(encoding="utf-8"))):
-            given = step.get("with") or {}
-            for tool in ("python", "node"):
+            for tool in taken:
                 if str(step["uses"]).startswith(f"actions/setup-{tool}@"):
-                    assert str(given.get(f"{tool}-version-file")).endswith(f".{tool}-version"), (
-                        path,
-                        step,
-                    )
+                    pin = str(step["with"][f"{tool}-version-file"])
+                    assert pin.endswith(f".{tool}-version"), (path, step)
                     taken[tool] += 1
-                assert f"{tool}-version" not in given, (path, step)
+                if "with" in step:
+                    assert f"{tool}-version" not in step["with"], (path, step)
     assert all(taken.values()), taken
 
 
