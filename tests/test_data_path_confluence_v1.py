@@ -463,6 +463,34 @@ def test_each_missing_column_says_why_and_an_unreported_count_is_not_called_zero
     }
 
 
+def test_the_oi_change_says_which_days_open_interest_is_missing():
+    """INDUCED on SPY's 2026-10-22 close capture: the book held as its own prior day.
+
+    The change since the prior day is "-" with why: no prior day held; else today's open
+    interest at the strike not reported; else the prior day's (register audit, task 3 row 18).
+    The prior day is never said to be missing while it is held.
+    """
+    rows = _expiry(SPY_CLOSE, "2026-10-22")
+    strike = rows[0]["strikePrice"]
+    unsent = [{k: v for k, v in r.items() if k != "openInterest"} for r in rows[:1]] + rows[1:]
+    at, spot = SPY_CLOSE.now, SPY_CLOSE.spot
+
+    def book(contracts: list) -> dict:
+        return compute_exposures_by_strike(
+            read_chain(contracts), spot=spot, now=at, sessions=sessions()
+        )[0]
+
+    def reason(today: list, prior: dict | None) -> tuple:
+        matrix = build_matrix(book(today), {}, {}, spot, {}, prior, {}, {})
+        (row,) = window_rows(matrix, [strike])
+        return row["oi_change_text"], row["oi_change_reason"]
+
+    assert reason(rows, book(rows)) == ("0", None)
+    assert reason(rows, None) == (None, "no prior day's chain is held")
+    assert reason(unsent, book(rows)) == (None, "today's open interest is missing")
+    assert reason(rows, book(unsent)) == (None, "the prior day's open interest is missing")
+
+
 def test_a_negative_gamma_is_taken_as_sent_in_both_legs():
     """SPY's captured 0DTE chain (SPY_0DTE), the call at the strike nearest the price INDUCED.
 

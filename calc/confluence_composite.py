@@ -56,7 +56,8 @@ class StrikeReadings:
     """One strike's readings of one expiry, each as its producer computed it; None: not known.
 
     The open interest and volume with their (call, put) legs; the change in open interest since
-    the prior day's capture (`oi_new`: the prior day listed no contract at this strike); the
+    the prior day's capture (`oi_new`: the prior day listed no contract at this strike;
+    `oi_change_why`: why the change is not known, None when it is or the strike is new); the
     expiry's gamma profile at this strike's price (`gamma_here`); the regular session's touches
     and holds at the strike so far (calc.liquidity_value_engine.visits; None before it opens);
     its readings over the look-back window (`look`).
@@ -68,6 +69,7 @@ class StrikeReadings:
     oi_change: float | None
     oi_change_legs: tuple[float, float] | None
     oi_new: bool
+    oi_change_why: str | None
     dex: float | None
     charm: float | None
     vanna: float | None
@@ -134,6 +136,23 @@ def _oi_change(
     return legs[0] - before[0], legs[1] - before[1]
 
 
+def _oi_change_why(
+    legs: tuple[float, float] | None, prior: Bucket | None, prior_held: bool
+) -> str | None:
+    """Return why a strike's change in open interest is not known; None when it is, or is new.
+
+    No prior day held; else today's open interest not known at the strike; else the prior
+    day's not known there. A strike the prior day listed no contract at is new (`oi_new`).
+    """
+    if not prior_held:
+        return OI_CHANGE_REASON
+    if prior is None:
+        return None
+    if legs is None:
+        return OI_TODAY_MISSING
+    return None if strike_oi_legs(prior) is not None else OI_PRIOR_MISSING
+
+
 def readings(
     bucket: Bucket,
     charm: CharmBucket | None,
@@ -164,6 +183,7 @@ def readings(
         oi_change=_sum(change),
         oi_change_legs=change,
         oi_new=prior_held and prior is None,
+        oi_change_why=_oi_change_why(oi_legs, prior, prior_held),
         dex=bucket_metric(bucket, "net_dex_dollars"),
         charm=None if charm is None else charm["net_charm"],  # its producer's, as computed
         vanna=None if vanna is None else vanna * spot,
@@ -638,6 +658,10 @@ GAMMA_EFFECT = {
     1: "the hedging dampens moves",
 }
 OI_CHANGE_REASON = "no prior day's chain is held"
+#: why a strike's change in open interest is not known with the prior day held: today's count
+#: at the strike not reported, or the prior day's
+OI_TODAY_MISSING = "today's open interest is missing"
+OI_PRIOR_MISSING = "the prior day's open interest is missing"
 NEW_TEXT = "new"
 
 
@@ -791,7 +815,7 @@ def _row(strike: float, r: StrikeReadings, c: Composite | None) -> MatrixRow:
         "oi_reason": _absent(r.oi, "open interest is missing"),
         "oi_hover": _legs_text(r.oi_legs, "Open interest"),
         "oi_change_text": NEW_TEXT if r.oi_new else signed_count_text(r.oi_change),
-        "oi_change_reason": None if r.oi_new else _absent(r.oi_change, OI_CHANGE_REASON),
+        "oi_change_reason": r.oi_change_why,
         "oi_change_hover": _legs_text(r.oi_change_legs, "Change since the prior day"),
         "dex_text": dollars_text(r.dex),
         "dex_reason": _absent(r.dex, "delta exposure is missing"),
