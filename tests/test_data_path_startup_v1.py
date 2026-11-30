@@ -29,6 +29,7 @@ import pytest
 import uvicorn
 from fastapi.testclient import TestClient
 from starlette.testclient import WebSocketDenialResponse
+from uvicorn.server import ServerState
 from websockets.asyncio.client import connect
 from websockets.exceptions import InvalidStatus
 
@@ -413,6 +414,43 @@ def test_a_browser_that_stopped_reading_is_dropped_others_keep_beats_and_the_sto
     assert missed == 0, f"the reading browser missed {missed} beats"
     dropped = [r.getMessage() for r in caplog.records if "stopped reading" in r.getMessage()]
     assert dropped == ["live ui: a page stopped reading (a beat unread); dropping it"], dropped
+
+
+def test_a_page_whose_buffers_drain_within_a_beat_is_kept(caplog):
+    """A page's socket whose writing pauses, then resumes within HEARTBEAT_SEC: the page stays.
+
+    live_ui.PageSocket on a real loopback connection, its flow control called as asyncio calls it
+    (INDUCED: the order, a pause and then a resume, where a page reads a burst late): the drop the
+    pause set is cancelled, so after more than a beat the connection is open and nothing was said.
+    A page that reads a frame late is reading; dropping it would blank its screen.
+    """
+    config = uvicorn.Config(server.app, ws=live_ui.PageSocket)
+    config.load()
+    held = ServerState()
+
+    async def go() -> bool:
+        loop = asyncio.get_running_loop()
+        srv = await loop.create_server(
+            lambda: live_ui.PageSocket(config, held, {}), live_ui.CONSOLE_HOST, 0
+        )
+        port = srv.sockets[0].getsockname()[1]
+        _reader, writer = await asyncio.open_connection(live_ui.CONSOLE_HOST, port)
+        try:
+            await until(lambda: held.connections, 5)
+            page = next(iter(held.connections))
+            page.pause_writing()  # its buffers full: a drop is due in HEARTBEAT_SEC
+            page.resume_writing()  # it read: the drop is called off
+            await asyncio.sleep(live_ui.HEARTBEAT_SEC * 1.5)
+            return page.transport.is_closing()
+        finally:
+            writer.close()
+            srv.close()
+            await srv.wait_closed()
+
+    with caplog.at_level("WARNING", logger=live_ui.__name__):
+        closed = asyncio.run(asyncio.wait_for(go(), 15))
+    assert closed is False, "the page was dropped"
+    assert not [r for r in caplog.records if "stopped reading" in r.getMessage()]
 
 
 def _end(process: subprocess.Popen) -> None:
@@ -933,6 +971,46 @@ def test_the_levels_loop_logs_its_status_each_time_one_is_due(caplog):
             loop.join(10)
     assert not loop.is_alive(), "the stop did not end the loop's wait"
     assert all(" | last watchlist: 1 tickers (daemon not reporting) | " in s for s in statuses())
+
+
+def test_the_levels_loop_logs_a_failed_status_and_goes_on(caplog):
+    """INDUCED: once the loop runs, the daemon's heartbeat names a watchlist entry not a ticker.
+
+    Each status it runs then fails (a None has no storage key): the loop logs the failure with its
+    kind and keeps its time, and once the heartbeat names a ticker again its status is logged
+    again. A failure it let out would end the loop, and with it the status line and the price
+    levels of each new session. The status every 0.05 s and the heartbeat at MRVL's captured
+    chain's instant, as in the test above.
+    """
+
+    def beat(watchlist: list[str | None]) -> None:
+        lmp.record_feed_heartbeat(
+            daemon_status(MRVL.now.timestamp(), schwab_socket_open=True, watchlist=watchlist)
+        )
+
+    def said(prefix: str) -> list[str]:
+        return [r.getMessage() for r in caplog.records if r.getMessage().startswith(prefix)]
+
+    def every() -> list[str]:  # what was logged, for a wait that ends empty
+        return said("")
+
+    beat(["ZZZZ"])
+    stop = threading.Event()
+    loop = threading.Thread(target=server._terrain_loop, args=(stop, 0.05), name="terrain-loop")
+    with caplog.at_level("INFO", logger="ed_server"):
+        loop.start()
+        try:
+            asyncio.run(until(lambda: said("alive | "), 30, state=every))
+            beat([None])
+            asyncio.run(until(lambda: said("levels loop: "), 30, state=every))
+            beat(["ZZZZ"])
+            logged = len(said("alive | "))
+            asyncio.run(until(lambda: len(said("alive | ")) > logged, 30, state=every))
+        finally:
+            stop.set()
+            loop.join(10)
+    assert not loop.is_alive(), "the stop did not end the loop's wait"
+    assert said("levels loop: AttributeError: "), said("levels loop: ")
 
 
 #: the levels loop in a program whose database cannot be read: the child's lines, as JSON

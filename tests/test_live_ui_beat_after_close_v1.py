@@ -154,3 +154,62 @@ def test_a_page_whose_connection_ends_while_the_beat_waits_is_not_sent_the_beat(
     refused = [r for r in caplog.records if "Cannot call" in r.getMessage()]
     assert refused == [], [r.getMessage() for r in refused]
     assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
+
+
+class _Failing(_Connection):
+    """A page's connection whose server refuses each beat's send: a RuntimeError, no disconnect.
+
+    Starlette turns a send's OSError into a disconnect (WebSocketDisconnect, 1006); any other
+    error reaches the sender as raised, as its own refusal after a failed send does.
+    """
+
+    async def send(self, message: dict) -> None:
+        if message["type"] == "websocket.send" and json.loads(message["text"])["type"] == "feed":
+            raise RuntimeError("the server refused the frame")
+        await super().send(message)
+
+
+def test_a_beat_one_browser_fails_to_take_is_counted_and_logged_and_the_others_get_theirs(caplog):
+    """INDUCED: one page's connection refuses its beat with an error that is no disconnect.
+
+    The beat counts it (beat_send_failures) and logs it with its error, and the other page takes
+    each beat. A failure the beat let out would end it, and every page would stop hearing the
+    feed.
+    """
+    caplog.set_level(logging.INFO, logger=live_ui.__name__)
+    srv = live_ui.LiveUiServer(
+        lambda _now: {"apply_failures": 0, "tick_failures": 0},
+        record_heartbeat=lambda _hb: None,
+        panels={},
+        on_select=lambda _tk: None,
+    )
+
+    async def serve(conn: _Connection) -> None:
+        conn.ws = WebSocket(
+            {"type": "websocket", "path": "/ws", "headers": []}, conn.receive, conn.send
+        )
+        await conn.ws.accept()
+        await srv.serve_client(conn.ws)
+
+    async def go() -> None:
+        taking, failing = _Connection(), _Failing()
+        taking.release.set()  # it takes each beat as it comes
+        pages = [asyncio.create_task(serve(c)) for c in (taking, failing)]
+        while len(srv.clients) < 2:
+            await asyncio.sleep(0)
+        beats = asyncio.create_task(srv.beat_loop())
+
+        def taken() -> int:
+            return sum(f["type"] == "feed" for f in taking.frames)
+
+        await until(lambda: taken() >= 2 and srv.stats["beat_send_failures"] >= 2, 5)
+        beats.cancel()
+        taking.lose()
+        failing.lose()
+        await asyncio.gather(beats, *pages, return_exceptions=True)
+
+    asyncio.run(asyncio.wait_for(go(), 15))
+    failed = [r for r in caplog.records if r.getMessage().startswith("live ui beat to one browser")]
+    said = "RuntimeError: the server refused the frame"
+    assert failed and all(said in r.getMessage() for r in failed)
+    assert all(r.exc_info for r in failed), "each with its traceback"

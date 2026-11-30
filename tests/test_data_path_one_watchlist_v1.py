@@ -1169,6 +1169,27 @@ def test_the_same_ticker_added_twice_at_once_is_added_once(tmp_path, caplog):
     )
 
 
+def test_a_watchlist_request_whose_answer_never_arrives_is_answered_in_its_time():
+    """INDUCED: the daemon is bound but no reader of its bus runs, so its record never arrives.
+
+    Over HTTP through the real app. The daemon takes the removal of QQQ, not listed, and answers
+    on its bus at once; the console reads none of it (bind_daemon with no
+    start_order_flow_stream). After WATCHLIST_ANSWER_SEC (30 s) the route answers 504 and says
+    the daemon did not answer: the page is told, never left waiting.
+    """
+    daemon = capture.Daemon(MessageBus(), HealthRegistry(), ["SPY"])
+    ofs.bind_daemon(daemon)
+    try:
+        client = TestClient(server.app, base_url="http://127.0.0.1", raise_server_exceptions=False)
+        gone = client.delete("/api/watchlist/QQQ")
+    finally:
+        ofs.bind_daemon(None)
+    assert (gone.status_code, gone.json()) == (
+        504,
+        {"ok": False, "text": "QQQ is not removed: the capture daemon did not answer"},
+    )
+
+
 def test_two_requests_the_daemon_answers_in_one_turn_each_get_their_own_answer():
     """A watchlist record answers one request: the next one never replaces it on the bus.
 
