@@ -159,16 +159,6 @@ def record_message(payload: dict, orders: Path = ORDERS) -> int | None:
     return n
 
 
-def standing_orders(payload: dict, orders: Path = ORDERS) -> list[tuple[int, str]]:
-    """Return the session's messages read as orders, each with its text.
-
-    They are what a new message is checked against for a conflict.
-    """
-    entries = _entries(_ledger(payload, orders))
-    given = {e["n"]: e["message"] for e in entries if "message" in e}
-    return [(e["read"], given[e["read"]]) for e in entries if e.get("order") is True]
-
-
 def open_messages(payload: dict, last: str, orders: Path = ORDERS) -> list[tuple[int, str, str]]:
     """Return the session's messages not yet read ("read") and orders not yet answered ("answer").
 
