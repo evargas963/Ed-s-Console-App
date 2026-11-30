@@ -82,7 +82,12 @@ def test_the_writer_takes_each_message_with_no_timer_and_writes_all_delivered_be
 
 
 def _quote(i: int) -> dict:
-    return quote_msg(symbol="SPY", bid=1.0, ask=1.1, last=1.05, ts_recv=1000.0 + i, src="schwab_l1")
+    return quote_msg(
+        symbol="SPY",
+        ts_recv=1000.0 + i,
+        src="schwab_l1",
+        native={"key": "SPY", "BID_PRICE": 1.0, "ASK_PRICE": 1.1, "LAST_PRICE": 1.05},
+    )
 
 
 def _hold_the_database(path, release: threading.Event) -> threading.Thread:

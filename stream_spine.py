@@ -290,20 +290,11 @@ WAL_SIZE_LIMIT_BYTES = 256 * 1024 * 1024
 
 
 class QuoteMessage(TypedDict):
-    """quote.* (LEVELONE_EQUITIES) as quote_msg builds it: the flat columns and `native`."""
+    """quote.* (LEVELONE_EQUITIES) as quote_msg builds it: Schwab's item as `native`."""
 
     ts_recv: float
     schwab_ts: int | None
     symbol: str
-    bid: float | None
-    ask: float | None
-    last: float | None
-    bid_size: int | None
-    ask_size: int | None
-    last_size: int | None
-    total_volume: int | None
-    quote_time_ms: int | None
-    trade_time_ms: int | None
     src: str
     native: dict[str, Any] | None
 
@@ -364,38 +355,19 @@ class SubscriptionMessage(TypedDict):
 def quote_msg(
     *,
     symbol: str,
-    bid: float | None = None,
-    ask: float | None = None,
-    last: float | None = None,
-    bid_size: int | None = None,
-    ask_size: int | None = None,
-    last_size: int | None = None,
-    total_volume: int | None = None,
-    quote_time_ms: int | None = None,
-    trade_time_ms: int | None = None,
     src: str,
     ts_recv: float,
     native: dict[str, Any] | None = None,
     schwab_ts: int | None = None,
 ) -> QuoteMessage:
-    """quote.* (LEVELONE_EQUITIES).
+    """quote.* (LEVELONE_EQUITIES): Schwab's item verbatim as `native`, every field it sent.
 
-    `native` is Schwab's item verbatim -- readers need fields the flat columns do not carry
-    (BID_TIME_MILLIS, LAST_MIC_ID, ...).
+    Each field is read once, where it is read (live_market_plane.record_from_level_one_equity).
     """
     return {
         "ts_recv": ts_recv,
         "schwab_ts": schwab_ts,
         "symbol": symbol,
-        "bid": bid,
-        "ask": ask,
-        "last": last,
-        "bid_size": bid_size,
-        "ask_size": ask_size,
-        "last_size": last_size,
-        "total_volume": total_volume,
-        "quote_time_ms": quote_time_ms,
-        "trade_time_ms": trade_time_ms,
         "src": src,
         "native": native,
     }

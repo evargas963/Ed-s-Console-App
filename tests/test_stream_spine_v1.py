@@ -36,7 +36,6 @@ def test_current_record_set_before_readers_and_a_late_reader_starts_with_it():
             "quote.SPY",
             quote_msg(
                 symbol="SPY",
-                last=747.63,
                 src="schwab_l1",
                 ts_recv=1.0,
                 native={"key": "SPY", "LAST_PRICE": 747.63},
@@ -45,7 +44,7 @@ def test_current_record_set_before_readers_and_a_late_reader_starts_with_it():
         )
         # by the time the message is readable, it is the topic's current record
         topic, msg = await sub.get()
-        assert topic == "quote.SPY" and msg["last"] == 747.63
+        assert topic == "quote.SPY" and msg["native"]["LAST_PRICE"] == 747.63
         assert bus.current["quote.SPY#schwab_l1"][1]["native"]["LAST_PRICE"] == 747.63
         # a reader that subscribes after starts with the current record, without any poll
         late = bus.subscribe("quote.", policy=LATEST)
@@ -69,7 +68,6 @@ def test_latest_reader_gets_one_newest_record_per_topic():
                 "quote.SPY",
                 quote_msg(
                     symbol="SPY",
-                    bid=px,
                     src="schwab_l1",
                     ts_recv=1.0 + n,
                     native={"key": "SPY", "BID_PRICE": px},
@@ -182,20 +180,7 @@ def test_writer_batches_into_stream_capture_db(tmp_path):
     w = CaptureWriter(db, batch_rows=2, batch_sec=10.0)
     w.insert(
         "quote.SPY",
-        quote_msg(
-            symbol="SPY",
-            bid=1,
-            ask=2,
-            last=1.5,
-            bid_size=10,
-            ask_size=20,
-            last_size=1,
-            total_volume=100,
-            quote_time_ms=5,
-            trade_time_ms=6,
-            src="t",
-            ts_recv=1.0,
-        ),
+        quote_msg(symbol="SPY", src="t", ts_recv=1.0, native={"key": "SPY", "LAST_PRICE": 1.5}),
     )
     w.insert(
         "bar1m.SPY",
@@ -231,9 +216,7 @@ def test_quote_native_content_stored_with_field_fidelity(tmp_path):
         "BID_TIME_MILLIS": 123,
         "REGULAR_MARKET_CHANGE_PERCENT": 0.42,
     }
-    w.insert(
-        "quote.SPY", quote_msg(symbol="SPY", bid=1.0, src="schwab_l1", ts_recv=1.0, native=native)
-    )
+    w.insert("quote.SPY", quote_msg(symbol="SPY", src="schwab_l1", ts_recv=1.0, native=native))
     with closing(sqlite3.connect(db)) as con:
         row = con.execute("SELECT native_json FROM stream_quotes_raw").fetchone()
     assert json.loads(row[0]) == native
@@ -246,7 +229,7 @@ def test_quote_without_native_stores_null_not_a_fabricated_value(tmp_path):
     """
     db = tmp_path / "stream_capture.db"
     w = CaptureWriter(db, batch_rows=1, batch_sec=10.0)
-    w.insert("quote.SPY", quote_msg(symbol="SPY", bid=1.0, src="t", ts_recv=1.0))
+    w.insert("quote.SPY", quote_msg(symbol="SPY", src="t", ts_recv=1.0))
     with closing(sqlite3.connect(db)) as con:
         assert con.execute("SELECT native_json FROM stream_quotes_raw").fetchone()[0] is None
 
@@ -367,9 +350,7 @@ def test_writer_drains_full_queue_on_stop(tmp_path):
         sub = bus.subscribe("", policy=LOG)
         w = CaptureWriter(tmp_path / "s.db", batch_rows=10_000, batch_sec=60.0)
         for i in range(50):
-            bus.publish(
-                "quote.SPY", quote_msg(symbol="SPY", bid=1.0, last_size=i, src="t", ts_recv=1.0 + i)
-            )
+            bus.publish("quote.SPY", quote_msg(symbol="SPY", src="t", ts_recv=1.0 + i))
         stop = asyncio.Event()
         stop.set()  # stop BEFORE the writer ever runs
         await w.run(sub, stop=stop)
@@ -389,7 +370,7 @@ def test_insert_failure_is_kept_as_sent_never_kills_writer(tmp_path):
         # STAND-IN: a message the writer cannot store (a value JSON cannot write) -> insert raises
         bad = {"symbol": "SPY", "native": object()}
         bus.publish("quote.SPY", bad)
-        bus.publish("quote.SPY", quote_msg(symbol="SPY", bid=2.0, src="t", ts_recv=1.0))
+        bus.publish("quote.SPY", quote_msg(symbol="SPY", src="t", ts_recv=1.0))
         stop = asyncio.Event()
         stop.set()
         await w.run(sub, stop=stop)

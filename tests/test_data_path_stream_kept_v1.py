@@ -101,7 +101,6 @@ def test_only_the_option_contracts_traded_are_recorded_and_every_equity_message(
                 f"quote.{rc.ticker}",
                 quote_msg(
                     symbol=rc.ticker,
-                    last=rc.spot,
                     src="schwab_l1",
                     ts_recv=rc.now.timestamp(),
                     native={"key": rc.ticker, "LAST_PRICE": rc.spot},
@@ -134,7 +133,6 @@ def test_only_the_option_contracts_traded_are_recorded_and_every_equity_message(
             "quote.SPY",
             quote_msg(
                 symbol="SPY",
-                last=776.62,
                 src="schwab_l1",
                 ts_recv=daemon.clock(),
                 native={"key": "SPY", "LAST_PRICE": 776.62},
@@ -171,9 +169,7 @@ def _recorded(bus) -> None:
     for when in ("2026-09-30 15:00", "2026-10-01 09:31"):
         bus.publish(
             "quote.SPY",
-            quote_msg(
-                symbol="SPY", last=1.0, src="schwab_l1", ts_recv=et_ts(when), native={"key": "SPY"}
-            ),
+            quote_msg(symbol="SPY", src="schwab_l1", ts_recv=et_ts(when), native={"key": "SPY"}),
         )
         bus.publish(
             "feedstatus.LEVELONE_EQUITIES",
