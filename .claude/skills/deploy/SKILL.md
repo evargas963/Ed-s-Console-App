@@ -12,12 +12,12 @@ checkout to `origin/main` and starts Ed Console, one program, in its own window:
 which serves the console's pages on port 8000 itself. An error while it loads shows in that window,
 and its requests and answers can be watched there. Closing the window ends the daemon without its
 clean stop, and the rows held for the next write are lost; step 3's `launch.py stop` is the stop.
-Python 3.13, the project `.venv`; live needs `schwab_token.json` (`python reauth_schwab.py`). Probe
-`127.0.0.1`, never `localhost` (Windows tries IPv6 first, about 2 s per probe). `ed.db` is
-delete-protected: `evarg:(DENY)(DE)` on it, `(DENY)(DC)` on its folder (a folder's Full control
-overrides the file's deny); the agent never lifts it (`tools/operator_law_guard.py` refuses it on a
-file; on `data/` itself, ENF-13). To move one aside, both stopped, Ed runs
-`icacls <file> /remove:d evarg`, moves it with its `-wal` and `-shm`, then
+The Python `.python-version` pins, in the project `.venv`; live needs `schwab_token.json`
+(`python reauth_schwab.py`). Probe `127.0.0.1`, never `localhost` (Windows tries IPv6 first, about 2
+s per probe). `ed.db` is delete-protected: `evarg:(DENY)(DE)` on it, `(DENY)(DC)` on its folder (a
+folder's Full control overrides the file's deny); the agent never lifts it
+(`tools/operator_law_guard.py` refuses it on a file; on `data/` itself, ENF-13). To move one aside,
+both stopped, Ed runs `icacls <file> /remove:d evarg`, moves it with its `-wal` and `-shm`, then
 `icacls <file> /deny "evarg:(DE)"` on the moved file and its replacement and
 `icacls <new folder> /deny "evarg:(DC)"`.
 
@@ -35,6 +35,23 @@ file; on `data/` itself, ENF-13). To move one aside, both stopped, Ed runs
    `capabilities` say `"schwab":"AVAILABLE"`), and `curl -s http://127.0.0.1:8000/api/build`: its
    `running_commit`, the code the running program loaded, equals
    `git -C <production> rev-parse origin/main`, and its `checkout_commit` equals it too (`differ` is
-   false). Show each output.
+   false), and its `python_version` equals the checkout's `.python-version`. Show each output.
 6. Deployed means step 5 passed and the screen was checked during market hours. Until then report
    the change as on disk, not deployed.
+
+## A new Python
+
+A change of `.python-version` runs in CI first; production takes it after its pull request merges,
+as a deploy of its own, with the market closed. Worktrees' `.venv` are junctions to production's, so
+first tell the sessions running tests that their runs pause, and again when it is done.
+
+1. Steps 1 to 3 above.
+2. Install the pinned version from python.org's Windows installer, over the per-user install the
+   `.venv`'s `pyvenv.cfg` names as `home` (a patch of the same line installs in place). An installer
+   that asks for an administrator's click or a password is Ed's to answer.
+3. Build the `.venv` again from the pins alone, in the production checkout:
+   `<home>\python.exe -m venv --clear .venv`, then
+   `.venv\Scripts\python.exe -m pip install --require-hashes --only-binary :all: -r requirements.txt -r requirements-dev.txt`
+   and `.venv\Scripts\python.exe -m pip check`. The hooks run from this `.venv`: do it in one
+   command.
+4. Steps 4 and 5 above; `python_version` is the new pin.
