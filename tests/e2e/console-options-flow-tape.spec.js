@@ -27,6 +27,7 @@ const TAPE_ROW = {
   trade_time_ct: "17:42:37.500 CT",
   symbol: "SPY   260918C00600000",
   expiry: "2026-09-18",
+  expiry_text: "09-18", // history.tape_row's time_et.expiry_text of expiry
   type: "CALL",
   strike: 600,
   bid: 1.17,

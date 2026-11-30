@@ -49,7 +49,8 @@
           "gap_up": true,
           "five_text": "▼ -1.11%",
           "five_up": false,
-          "called": false
+          "called": false,
+          "called_mark": "✗"
         },
         {
           "day_text": "Thu Nov 12",
@@ -57,7 +58,8 @@
           "gap_up": false,
           "five_text": "▲ +1.49%",
           "five_up": true,
-          "called": false
+          "called": false,
+          "called_mark": "✗"
         },
         {
           "day_text": "Wed Nov 11",
@@ -65,7 +67,8 @@
           "gap_up": true,
           "five_text": "▲ +1.14%",
           "five_up": true,
-          "called": true
+          "called": true,
+          "called_mark": "✓"
         },
         {
           "day_text": "Tue Nov 10",
@@ -73,7 +76,8 @@
           "gap_up": false,
           "five_text": "▲ +1.64%",
           "five_up": true,
-          "called": false
+          "called": false,
+          "called_mark": "✗"
         },
         {
           "day_text": "Mon Nov 09",
@@ -81,7 +85,8 @@
           "gap_up": true,
           "five_text": "▲ +2.06%",
           "five_up": true,
-          "called": true
+          "called": true,
+          "called_mark": "✓"
         },
         {
           "day_text": "Fri Nov 06",
@@ -89,7 +94,8 @@
           "gap_up": true,
           "five_text": "▼ -0.06%",
           "five_up": false,
-          "called": false
+          "called": false,
+          "called_mark": "✗"
         },
         {
           "day_text": "Thu Nov 05",
@@ -97,7 +103,8 @@
           "gap_up": false,
           "five_text": "▼ -2.37%",
           "five_up": false,
-          "called": true
+          "called": true,
+          "called_mark": "✓"
         },
         {
           "day_text": "Wed Nov 04",
@@ -105,7 +112,8 @@
           "gap_up": false,
           "five_text": "▼ -0.85%",
           "five_up": false,
-          "called": true
+          "called": true,
+          "called_mark": "✓"
         },
         {
           "day_text": "Tue Nov 03",
@@ -113,7 +121,8 @@
           "gap_up": true,
           "five_text": "▼ -0.94%",
           "five_up": false,
-          "called": false
+          "called": false,
+          "called_mark": "✗"
         },
         {
           "day_text": "Mon Nov 02",
@@ -121,7 +130,8 @@
           "gap_up": true,
           "five_text": "▲ +0.96%",
           "five_up": true,
-          "called": true
+          "called": true,
+          "called_mark": "✓"
         }
       ],
       "last_title": "Last 10 opens · the gap called 5 of 10",
