@@ -509,7 +509,7 @@ def _market_session() -> str | None:
     except ValueError as e:
         raise ValueError(f"the program's /api/health answer is not JSON: {status!r}") from e
     if not isinstance(health, dict):
-        raise ValueError(f"the program's /api/health answer is not an object: {status!r}")
+        raise TypeError(f"the program's /api/health answer is not an object: {status!r}")
     return health.get("session")
 
 
