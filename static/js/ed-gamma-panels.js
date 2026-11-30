@@ -440,7 +440,7 @@
       window.EdShell.placeholder(host, _sd.failed);
       return;
     }
-    renderStrike(host, _sd, _sdDesired.strike, _sdDesired.expiry);
+    renderStrike(host, _sd, _sdDesired.strike);
   }
   function loadStrike(strike, expiry) {
     var was = _sdDesired.expiry;
@@ -462,24 +462,40 @@
     if (!el) return;
     el.innerHTML = window.EdShell.chainScopeBadge(d);
   }
-  function renderStrike(host, d, strike, expiry) {
+  function renderStrike(host, d, strike) {
     setSdAsOf(d);
     if (d.none_said != null) {
       window.EdShell.placeholder(host, d.none_said); // served: no row to draw, and why
       return;
     }
-    // the served ladder's row at the selected strike (a strike Schwab sent, matched as sent)
-    var sd = d.ladder.filter(function (r) {
+    // the served ladder's rows at the selected strike (a strike Schwab sent, matched as sent): one
+    // per listing, a second contract at the strike and side its own row (chain_ladder)
+    var rows = d.ladder.filter(function (r) {
         return r.strike === strike;
-      })[0],
-      call = sd ? sd.call : null,
-      put = sd ? sd.put : null;
-    // the strike, and with an expiry chosen the expiry answered, each as served
-    txt("sdCtx", (sd ? sd.strike_text : "-") + (expiry ? " · " + orDash(d.expiry_text) : ""));
-    // a served text
-    function cell(c, k) {
-      var v = c ? c[k] : null;
-      return v == null ? "-" : esc(String(v));
+      }),
+      sd = rows[0];
+    // the strike and the expiry answered (with none chosen, the chain's front one), as served
+    txt("sdCtx", (sd ? sd.strike_text : "-") + " · " + orDash(d.expiry_text));
+    // one contract's row: its served texts, "-" where none
+    function side(name, cls, c) {
+      function td(k) {
+        var v = c ? c[k] : null;
+        return "<td>" + (v == null ? "-" : esc(String(v))) + "</td>";
+      }
+      return (
+        '<tr><td class="side ' +
+        cls +
+        '">' +
+        name +
+        "</td>" +
+        td("oi_text") +
+        td("volume_text") +
+        td("gamma_text") +
+        '<td class="dim">-</td>' +
+        td("delta_text") +
+        td("iv_text") +
+        "</tr>"
+      );
     }
     // GEX ($) column: per-side GEX$ is not served (computing it would be frontend math) -> "-"; the
     // NET row is this expiry's net GEX at this strike, served on the same chain panel --
@@ -488,34 +504,21 @@
     var netCls = window.EdDraw.bySign(net, "pos", "neg", "");
     host.innerHTML =
       '<table class="sd"><thead><tr><th>Type</th><th>OI</th><th>Vol</th><th>Gamma</th><th>GEX $</th><th>Delta</th><th>IV (%)</th></tr></thead><tbody>' +
-      '<tr><td class="side c">Call</td><td>' +
-      cell(call, "oi_text") +
-      "</td><td>" +
-      cell(call, "volume_text") +
-      "</td><td>" +
-      cell(call, "gamma_text") +
-      '</td><td class="dim">-</td><td>' +
-      cell(call, "delta_text") +
-      "</td><td>" +
-      cell(call, "iv_text") +
-      "</td></tr>" +
-      '<tr><td class="side p">Put</td><td>' +
-      cell(put, "oi_text") +
-      "</td><td>" +
-      cell(put, "volume_text") +
-      "</td><td>" +
-      cell(put, "gamma_text") +
-      '</td><td class="dim">-</td><td>' +
-      cell(put, "delta_text") +
-      "</td><td>" +
-      cell(put, "iv_text") +
-      "</td></tr>" +
+      (rows.length
+        ? rows
+            .map(function (r) {
+              return side("Call", "c", r.call) + side("Put", "p", r.put);
+            })
+            .join("")
+        : side("Call", "c", null) + side("Put", "p", null)) +
       '<tr class="sd-net"><td class="side">Net</td><td>-</td><td>-</td><td>-</td><td class="' +
       netCls +
       '">' +
       esc(orDash(sd ? sd.net_gex_text : null)) +
       "</td><td>-</td><td>-</td></tr>" +
-      '</tbody></table><div class="sd-src">vendor per-contract · net GEX$ this expiry · the chain</div>';
+      '</tbody></table><div class="sd-src">vendor per-contract · net GEX$ this expiry · the chain' +
+      (d.duplicates_said != null ? " · " + esc(d.duplicates_said) : "") +
+      "</div>";
   }
 
   // A ticker switch drops Strike Detail's chain and its rendered content: ed-core.js's
