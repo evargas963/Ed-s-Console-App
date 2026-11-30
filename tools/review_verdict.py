@@ -36,7 +36,8 @@ SAYS = {
     None: "No verdict: the answer does not end with REVIEW: PASS or REVIEW: FAIL alone on a line.",
 }
 
-type Session = list[dict[str, object]]
+#: the execution file's messages; an alias any Python 3 the runner holds reads
+Session = list[dict[str, object]]
 
 
 def session(execution_file: str) -> Session | None:
