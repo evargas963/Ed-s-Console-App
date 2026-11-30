@@ -136,12 +136,23 @@ COUNTS = ("contracts", "settled")
 #: out in tests/test_net_gex_every_contract_v1.py, asserted on their own here
 GEX_COUNTS = ("gex_priced", "gex_left_out", "gex_left_out_oi", "gex_not_known")
 NET_GEX_LEFT_OUT = "net_gex_left_out"
+#: added since too: each leg's count of its contracts with open interest that carry each term,
+#: which bucket_metric reads beside the unreported counts (a sum is "-" only when none does);
+#: these chains send every term, so each is every contract with open interest above 0,
+#: asserted on their own
+PRICED = (
+    ("call_gamma_priced", "put_gamma_priced"),
+    ("call_delta_priced", "put_delta_priced"),
+    ("call_oi_mult_priced", "put_oi_mult_priced"),
+    ("call_vanna_priced", "put_vanna_priced"),
+)
+_SET_ASIDE = COUNTS + GEX_COUNTS + tuple(f for pair in PRICED for f in pair)
 
 
 def _counts_unread(v):
-    """Return a written-out value with every COUNTS and GEX_COUNTS field taken out of each dict."""
+    """Return a written-out value with every COUNTS, GEX_COUNTS and PRICED field taken out."""
     if isinstance(v, list) and v and all(isinstance(e, list) and e[:1] == ["d"] for e in v):
-        return [[d, k, _counts_unread(x)] for d, k, x in v if k not in COUNTS + GEX_COUNTS]
+        return [[d, k, _counts_unread(x)] for d, k, x in v if k not in _SET_ASIDE]
     if isinstance(v, list):
         return [_counts_unread(x) for x in v]
     return v
@@ -172,7 +183,9 @@ def test_every_value_is_what_it_was():
     its contracts and of those settled, and each book's settled count (COUNTS, new), are every
     contract with a strike and a side, none settled at the chain's own capture. Net GEX at
     spot's counts (GEX_COUNTS, new) price every contract with open interest, a multiplier and a
-    gamma, and leave none out, so its sentence (NET_GEX_LEFT_OUT, new) is None.
+    gamma, and leave none out, so its sentence (NET_GEX_LEFT_OUT, new) is None. Each leg's count
+    of its contracts with open interest carrying its gamma, delta and multiplier (PRICED, new) is
+    every contract with open interest above 0.
     """
     terrains = real_terrains()
     assert sorted(terrains) == sorted(BEFORE)
@@ -189,6 +202,9 @@ def test_every_value_is_what_it_was():
         assert [(d.gex_left_out, d.gex_left_out_oi, d.gex_not_known) for d in diags] == [
             (0, 0.0, 0)
         ] * len(diags), tk
+        held = [c for c in sided if c.open_interest]
+        for call, put in PRICED[:3]:
+            assert sum(b[call] + b[put] for b in buckets) == len(held), (tk, call)
         was = _as_said_now(_per_strike_keys(BEFORE[tk], {"all": "gex"}, {"near", "far"}))
         was = _dex_unread(was)
         now = _dex_unread(_per_strike_keys(canonical(snap), {}, {"by_expiry", "charm"}))

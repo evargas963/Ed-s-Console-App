@@ -38,6 +38,8 @@ from calc.math_exposure_core import (
 )
 from calc.math_levels import (
     CharmBucket,
+    charm_map,
+    charm_terms,
     compute_charm_by_strike,
     compute_gamma_profile,
     compute_gamma_support_levels,
@@ -45,7 +47,6 @@ from calc.math_levels import (
     contract_inputs,
     gamma_at_price,
     gamma_flip_from_profile,
-    merge_charm_maps,
     pick_charm_wall_strikes,
     repriced_to_close,
     unpriced_note,
@@ -894,17 +895,15 @@ def _strike_rows(exposures: dict[float, Bucket], charm: dict[float, CharmBucket]
     """Return one book's GEX rows (per_strike_rows), DEX, OI and vanna rows, and charm rows.
 
     A charm row is each strike of the book, ascending, with its net charm exposure of `charm`
-    (compute_charm_by_strike's map, the largest charm strikes' own); a strike whose net charm is
-    not known keeps its row with None, a strike whose every contract has settled (no row in the
-    map: no time left) as vanna's does. The book's settled contracts are counted from its
-    buckets, the same contracts charm's map was priced from.
+    (charm_map's map of the same contracts, the largest charm strikes' own, which keeps every
+    strike); a strike whose net charm is not known keeps its row with None, a strike whose every
+    contract has settled (no time left) as vanna's does. The book's settled contracts are counted
+    from its buckets, the same contracts charm's map was priced from.
     """
     return {
         "gex": per_strike_rows(exposures),
         **_per_strike_measure_rows(exposures),
-        "charm": [
-            StrikeValue(k, charm[k]["net_charm"] if k in charm else None) for k in sorted(exposures)
-        ],
+        "charm": [StrikeValue(k, charm[k]["net_charm"]) for k in sorted(exposures)],
         "settled": sum(b["settled"] for b in exposures.values()),
     }
 
@@ -1366,7 +1365,7 @@ def compute_terrain(
 
 
 class _ByExpiry(TypedDict):
-    """Each expiry's charm and implied vol by strike, and the charm walls of their merge."""
+    """Each expiry's charm and implied vol by strike, and the whole book's charm and its walls."""
 
     charm_by_expiry: dict[str | None, dict[float, CharmBucket]]
     charm_by_strike: dict[float, CharmBucket]
@@ -1382,12 +1381,24 @@ def _by_expiry(
     sessions: Mapping[str, Session],
     product: str,
 ) -> _ByExpiry:
-    """Return each expiry's charm (one call per expiry) and IV by strike, and the charm walls."""
-    charm_by_expiry = {
-        exp: compute_charm_by_strike(rows, float(spot), now=now, sessions=sessions, product=product)
-        for exp, rows in expiry_rows.items()
-    }
-    charm_by_strike = merge_charm_maps(charm_by_expiry)
+    """Return each expiry's charm and IV by strike, and the whole book's charm and its walls.
+
+    Every contract's charm is priced once (charm_terms); each expiry's map and the whole book's
+    are charm_map of their own contracts' terms.
+    """
+    terms = charm_terms(
+        [c for rows in expiry_rows.values() for c in rows],
+        float(spot),
+        now=now,
+        sessions=sessions,
+        product=product,
+    )
+    charm_by_expiry: dict[str | None, dict[float, CharmBucket]] = {}
+    start = 0
+    for exp, rows in expiry_rows.items():  # the terms are in the expiries' order
+        charm_by_expiry[exp] = charm_map(terms[start : start + len(rows)])
+        start += len(rows)
+    charm_by_strike = charm_map(terms)
     call_charm_wall, put_charm_wall = pick_charm_wall_strikes(charm_by_strike)
     return {
         "charm_by_expiry": charm_by_expiry,
