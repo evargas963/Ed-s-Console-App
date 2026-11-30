@@ -507,10 +507,10 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
     google-html-css-style), as ESLint (`js.configs.recommended` and rule 4's restrictions: no
     `Math`, `Date`, `Intl`, `.sort(` or `.reduce(` outside the drawing module and the chart),
     html-validate, Stylelint and Prettier read them, and the page draws what it is served and
-    computes nothing (rule 4). Enforced by: those checkers in the census, a count each
-    (`tools/census/eslint.config.mjs` and its siblings, in force); each failing the build as ruff
-    does for Python — LINTERS, the next work: every page computation moved to its producer, then the
-    checker made an error in `hardening`.
+    computes nothing (rule 4). Enforced by: those checkers, each an error step in `hardening` as
+    ruff is for Python (`tools/census/eslint.config.mjs` and its siblings, run from the census's
+    pinned tools, in force); a computation or a word no checker sees — the builder's audit (rule
+    14).
 
 ## Fix what you find
 
