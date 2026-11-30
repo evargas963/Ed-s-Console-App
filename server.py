@@ -2226,6 +2226,6 @@ FLOW_PANELS = ("book", "book_heatmap", "tape", "contract", "chain", "option_book
 OPTION_PANELS = ("contract", "chain", "option_book")
 #: the panels computed from the ticker's live price (each level's distance and side, the spot
 #: they are measured from; today's gap and open; each zone's side of the price and the zones
-#: nearest it; the bar forming from its trades): the socket sends them again with each of its
-#: price rows
-PRICED_PANELS = ("levels", "experimental", "liquidity", "forming")
+#: nearest it; the bar forming from its trades; the Desk's walls the price is through): the
+#: socket sends them again with each of its price rows
+PRICED_PANELS = ("levels", "experimental", "liquidity", "forming", "desk")
