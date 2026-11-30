@@ -706,8 +706,8 @@
     {
       "verdict": "issue",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function has a complexity of 26\\.",
-      "reason": "more than one job: the page socket's message handler parses a frame and also handles the beat, routes a panel to its ticker and venue, and takes the price rows with their silence timer; split so it keeps the parse and the dispatch by type, each of the three a function of its own (AGENTS.md, Size is not a rule)"
+      "pattern": "^static/js/ed-core\\.js:\\d+: Function has a complexity of 20\\.",
+      "reason": "more than one job: the page socket's message handler parses a frame and also handles the beat and takes the price rows with their silence timer (a panel's routing is takePanel's); split so it keeps the parse and the dispatch by type, each of the two a function of its own (AGENTS.md, Size is not a rule)"
     },
     {
       "verdict": "issue",

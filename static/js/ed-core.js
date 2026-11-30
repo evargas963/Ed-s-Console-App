@@ -815,7 +815,7 @@
         ' from watchlist">×</button>';
       row.addEventListener("click", function (e) {
         if (e.target.getAttribute("data-rm")) return;
-        setTicker(sym);
+        if (sym !== state.ticker) setTicker(sym); // the ticker shown, chosen again: nothing changes
       });
       host.insertBefore(row, add);
     });
@@ -855,7 +855,7 @@
       .then(function (j) {
         // the program's answer, in its words; on the list now (added, or already): selected
         wlAnswer(j);
-        if (loadWL().indexOf(sym) !== -1) setTicker(sym);
+        if (loadWL().indexOf(sym) !== -1 && sym !== state.ticker) setTicker(sym);
       })
       .catch(function (e) {
         wlNotify(say("not_added", { ticker: sym, why: e.message }));
@@ -1457,6 +1457,20 @@
     el.title = s ? s.line + " · " + s.why : "";
     el.className = s ? "hword " + s.cls : "hword neg";
   }
+  // a panel frame: one for a ticker the page has left, of a panel it no longer shows, or of a
+  // venue or an expiry it no longer asks, is not drawn
+  function takePanel(msg) {
+    if (msg.ticker !== state.key || !Object.prototype.hasOwnProperty.call(_panels, msg.type))
+      return;
+    var asked = _panels[msg.type];
+    if (msg.venue != null && msg.venue !== asked.venue) return;
+    if (asked.expiry != null && msg.expiry !== undefined && msg.expiry !== asked.expiry) return;
+    // a panel the program could not produce carries why (`failed`): its module draws the words
+    if (msg.type !== "expiries") emit("ed:panel", msg);
+    else if (msg.failed != null)
+      paintExpiries({ expiries: null, labels: null, dte_text: null, reason: msg.failed });
+    else paintExpiries(msg);
+  }
   function openPriceSocket() {
     var ws;
     try {
@@ -1497,16 +1511,7 @@
         paintLine();
       }
       if (msg && msg.type !== "feed" && msg.type !== "quotes") {
-        // a panel: one for a ticker the page has left, of a panel it no longer shows, or of a
-        // venue it no longer asks, is not drawn
-        if (msg.ticker !== state.key || !Object.prototype.hasOwnProperty.call(_panels, msg.type))
-          return;
-        if (msg.venue != null && msg.venue !== _panels[msg.type].venue) return;
-        // a panel the program could not produce carries why (`failed`): its module draws the words
-        if (msg.type !== "expiries") emit("ed:panel", msg);
-        else if (msg.failed != null)
-          paintExpiries({ expiries: null, labels: null, dte_text: null, reason: msg.failed });
-        else paintExpiries(msg);
+        takePanel(msg);
         return;
       }
       if (!msg || !Array.isArray(msg.rows)) return;
@@ -1795,7 +1800,7 @@
         if (e.key === "Enter" && search.value.trim()) {
           var v = normSym(search.value);
           if (v) {
-            setTicker(v);
+            if (v !== state.ticker) setTicker(v);
             search.value = "";
           }
         }
