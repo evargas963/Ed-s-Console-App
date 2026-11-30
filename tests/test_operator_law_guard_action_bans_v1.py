@@ -13,9 +13,11 @@ from pathlib import Path
 
 import pytest
 
-from tools.operator_law_guard import bash_violations
+from tools.operator_law_guard import bash_violations, group_named
 
 pytestmark = pytest.mark.rail
+
+REPO = Path(__file__).resolve().parents[1]
 
 LOCK = "disables a mechanical lock"
 
@@ -329,3 +331,15 @@ def test_a_pull_request_is_opened_only_for_a_named_group_or_his_override(tmp_pat
     for body in (grouped, override):
         assert not any(GROUP in b for b in bash_violations(pr + f"--body-file {body.as_posix()}"))
     assert not any(GROUP in b for b in bash_violations("gh pr view 1058"))
+
+
+def test_one_judgment_of_the_group_serves_the_guard_and_locks():
+    """`locks` runs the guard's own `group_named` on every pull request's description.
+
+    A comment is taken out whole, as `locks` takes it out of every other section: the template left
+    as it is, and a comment that runs over two lines, name no group. Real data: #1058's description.
+    """
+    template = (REPO / ".github" / "pull_request_template.md").read_text(encoding="utf-8")
+    assert not group_named(template), "the template's own guidance is not a group"
+    assert not group_named(_PR_1058 + "\n## Group\n<!-- what it\nfinishes whole -->\n")
+    assert group_named(_PR_1058 + "\n## Group\nThe census's doc contradictions, closed whole.\n")

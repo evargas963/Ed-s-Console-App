@@ -9,13 +9,16 @@ description:
 
 Production is the `EdWebConsole` checkout: `start_ed_console.cmd` runs `launch.py`, which brings the
 checkout to `origin/main` and starts Ed Console, one program, in its own window: the capture daemon,
-which serves the console's pages on port 8000 itself. Python 3.13, the project `.venv`; live needs
-`schwab_token.json` (`python reauth_schwab.py`). Probe `127.0.0.1`, never `localhost` (Windows tries
-IPv6 first, about 2 s per probe). `ed.db` is delete-protected: `evarg:(DENY)(DE)` on it,
-`(DENY)(DC)` on its folder (a folder's Full control overrides the file's deny); the agent never
-lifts it (`tools/operator_law_guard.py` refuses it on a file; on `data/` itself, ENF-13). To move
-one aside, both stopped, Ed runs `icacls <file> /remove:d evarg`, moves it with its `-wal` and
-`-shm`, then `icacls <file> /deny "evarg:(DE)"` on the moved file and its replacement and
+which serves the console's pages on port 8000 itself. An error while it loads shows in that window,
+and its requests and answers can be watched there. Closing the window ends the daemon without its
+clean stop, and the rows held for the next write are lost; step 3's `launch.py stop` is the stop.
+Python 3.13, the project `.venv`; live needs `schwab_token.json` (`python reauth_schwab.py`). Probe
+`127.0.0.1`, never `localhost` (Windows tries IPv6 first, about 2 s per probe). `ed.db` is
+delete-protected: `evarg:(DENY)(DE)` on it, `(DENY)(DC)` on its folder (a folder's Full control
+overrides the file's deny); the agent never lifts it (`tools/operator_law_guard.py` refuses it on a
+file; on `data/` itself, ENF-13). To move one aside, both stopped, Ed runs
+`icacls <file> /remove:d evarg`, moves it with its `-wal` and `-shm`, then
+`icacls <file> /deny "evarg:(DE)"` on the moved file and its replacement and
 `icacls <new folder> /deny "evarg:(DC)"`.
 
 1. Post a notice in chat that production restarts now; no yes is needed at any hour (CLAUDE.md item

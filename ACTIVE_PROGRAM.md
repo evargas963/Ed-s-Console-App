@@ -182,8 +182,10 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
 - ENF-05 (QUEUED): every measurement and report covers every watchlist ticker; a check of the report
   scripts.
 - ENF-06 (QUEUED): a browser test that every shown time is Central Time.
-- ENF-08 (QUEUED): the "Before writing code" practices (trace each value, name its lifecycle owner,
-  list failure modes): a PR template whose sections a check requires.
+- ENF-08 (QUEUED): the "Before writing code" practices. `locks` requires the `## Group`,
+  `## Failure modes`, `## Proof` and `## Census before and after` sections. Left:
+  `## Values touched` (trace each value, name its lifecycle owner) required when product files
+  change.
 - ENF-09 (QUEUED): no function below an entry point takes the time; a check for a chain through
   another root module and a global.
 - ENF-10 (QUEUED): typed records across module boundaries (pyright strict already covers every

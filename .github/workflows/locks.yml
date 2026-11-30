@@ -60,6 +60,14 @@ jobs:
           python ../judge/tools/check_integrity.py --base "$base"
           cd ..
           lint-imports --config judge/locks.imports.toml --no-cache
+      - name: the pull request names the group it finishes whole (operator_law_guard.group_named)
+        working-directory: judge
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          python -c 'import os, sys; from tools.operator_law_guard import group_named
+          sys.exit(0 if group_named(os.environ["BODY"]) else 1)' \
+            || { echo "::error::no '## Group' section naming what this finishes whole"; exit 1; }
       - name: the pull request lists how it can fail, how to check it, and measured counts
         env:
           BODY: ${{ github.event.pull_request.body }}
