@@ -43,6 +43,7 @@ import subprocess
 import sys
 import tarfile
 import tokenize
+import typing
 from http import HTTPStatus
 from importlib import metadata
 from pathlib import Path
@@ -311,13 +312,14 @@ OTHER = {
     "PowerShell": [(r"(?i)-ErrorAction\s+SilentlyContinue", "an error silenced")],
 }
 for f in [f for f in FILES if lang(f) in OTHER and f in TEXT]:
+    language = LANG[Path(f).suffix]
     for what in ("fallbacks", "swallows"):
-        add(S, f"{what}: {lang(f)} {area(f)}", "1", "regex")
+        add(S, f"{what}: {language} {area(f)}", "1", "regex")
     for n, ln in enumerate(TEXT[f].splitlines(), 1):
-        for pat, kind in OTHER[lang(f)]:
+        for pat, kind in OTHER[language]:
             if re.search(pat, ln):
                 what = "swallows" if SWALLOW.search(kind) else "fallbacks"
-                add(S, f"{what}: {lang(f)} {area(f)}", "1", "regex", f"{f}:{n}: {kind}")
+                add(S, f"{what}: {language} {area(f)}", "1", "regex", f"{f}:{n}: {kind}")
 add(S, "text files that are not UTF-8", "13", "git grep -I")
 for f in NOT_UTF8:
     add(S, "text files that are not UTF-8", "13", "git grep -I", f)
@@ -348,7 +350,8 @@ for f, tree in trees.items():
     for node in ast.walk(tree):
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
-        func_index.append((f, node.lineno, node.name, node.end_lineno - node.lineno + 1, node))
+        end = typing.cast(int, node.end_lineno)  # ast.parse sets every node's lines
+        func_index.append((f, node.lineno, node.name, end - node.lineno + 1, node))
         body = node.body
         first = body[0]
         if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant):
@@ -441,8 +444,12 @@ for f in PRODUCT_PY:
                 shape = ast.dump(_Unnamed().visit(copy.deepcopy(n)), annotate_fields=False)
                 formulas[shape].add(where)
             elif isinstance(n, ast.Dict) and len(n.keys) >= ANSWER_KEYS:
-                keys = [k.value for k in n.keys if isinstance(k, ast.Constant)]
-                if len(keys) == len(n.keys) and all(isinstance(k, str) for k in keys):
+                keys = [
+                    k.value
+                    for k in n.keys
+                    if isinstance(k, ast.Constant) and isinstance(k.value, str)
+                ]
+                if len(keys) == len(n.keys):
                     answers[tuple(sorted(keys))].add(where)
 for shape, where in formulas.items():
     if len({w.split(" ")[1] for w in where}) > 1:
@@ -1007,7 +1014,7 @@ ci_text = "\n".join(
 )
 
 
-def requirements_in(path: Path) -> list[tuple[int, Requirement]]:
+def requirements_in(path: Path) -> list[tuple[int | None, Requirement]]:
     """Return each requirement of a pip requirements file with its line, as pip reads the file.
 
     pip's own grammar (pip-requirements-parser, pip-audit's reader): a pin's hashes and its line
@@ -1027,8 +1034,9 @@ required = [
 ]
 #: each installed package's declared requirements (one that declares none has none)
 declared = collections.defaultdict(list)
-for d in [d for d in metadata.distributions() if d.requires is not None]:
-    declared[canonicalize_name(d.metadata["Name"])] += map(Requirement, d.requires)
+for d in metadata.distributions():
+    if d.requires is not None:
+        declared[canonicalize_name(d.metadata["Name"])] += map(Requirement, d.requires)
 # a pin whose marker leaves this system out is not installed here, and is judged where it is
 here = [(r, p) for r, p in required if p.marker is None or p.marker.evaluate()]
 #: what the pins need: walked from each pin down every declared requirement whose marker holds
@@ -1282,19 +1290,22 @@ for f in PRODUCT_PY:
             add(
                 S, "clock time typed in code", "8", "ast", f"{f}:{node.lineno}: {ast.unparse(node)}"
             )
-        parts = (
-            [node.left, *node.comparators]
-            if isinstance(node, ast.Compare)
-            else [node.left, node.right]
-            if isinstance(node, ast.BinOp)
-            else []
-        )
-        if any(
-            isinstance(p, ast.Attribute) and p.attr in ("hour", "minute") for p in parts
-        ) and any(isinstance(p, ast.Constant) and isinstance(p.value, int) for p in parts):
-            add(
-                S, "clock time typed in code", "8", "ast", f"{f}:{node.lineno}: {ast.unparse(node)}"
+        if isinstance(node, ast.Compare | ast.BinOp):
+            parts = (
+                [node.left, *node.comparators]
+                if isinstance(node, ast.Compare)
+                else [node.left, node.right]
             )
+            if any(
+                isinstance(p, ast.Attribute) and p.attr in ("hour", "minute") for p in parts
+            ) and any(isinstance(p, ast.Constant) and isinstance(p.value, int) for p in parts):
+                add(
+                    S,
+                    "clock time typed in code",
+                    "8",
+                    "ast",
+                    f"{f}:{node.lineno}: {ast.unparse(node)}",
+                )
         # round(x, ndigits) drops digits from a value; round(x) alone is an index or a count
         if (
             isinstance(node, ast.Call)
@@ -1486,10 +1497,11 @@ for f in [f for f in PRODUCT_PY if not f.startswith("state/")]:
         if not isinstance(node, (ast.Assign, ast.AnnAssign)) or node.value is None:
             continue
         value = node.value
-        called = isinstance(value, ast.Call) and isinstance(value.func, ast.Name)
-        container = isinstance(value, (ast.Dict, ast.List, ast.Set)) or (
-            called and value.func.id in CONTAINERS
-        )
+        container = isinstance(value, (ast.Dict, ast.List, ast.Set))
+        changing = False
+        if isinstance(value, ast.Call) and isinstance(value.func, ast.Name):
+            container = container or value.func.id in CONTAINERS
+            changing = value.func.id in changeable
         names = [
             t.id
             for t in (node.targets if isinstance(node, ast.Assign) else [node.target])
@@ -1497,9 +1509,7 @@ for f in [f for f in PRODUCT_PY if not f.startswith("state/")]:
         ]
         # a table the program never changes is a constant; a container it changes, or an
         # instance of a class whose instances change, is state held outside State
-        if (container and changed_in_place & set(names)) or (
-            called and value.func.id in changeable
-        ):
+        if (container and changed_in_place & set(names)) or changing:
             add(S, HELD_OUTSIDE_STATE, "11", "ast", f"{f}:{node.lineno} {ast.unparse(node)[:100]}")
 TICKER = re.compile(
     r"^\$?(?:SPX|SPY|QQQ|IWM|NVDA|TSLA|AMD|META|AAPL|MSFT|AMZN|GOOGL?|NDX|VIX|"
@@ -1638,10 +1648,10 @@ ASSIGNED_OVER = "tests that assign over a product module's name (a patch, rule 9
 add(S, ASSIGNED_OVER, "9", "ast")
 PRODUCT_TOPS = {f.split("/")[0].removesuffix(".py") for f in PRODUCT_PY}
 for f in [f for f in TEST_FILES if f in trees]:
-    bound = set()  # the names the test binds to the product: each module or name it imports
+    imported = set()  # the names the test binds to the product: each module or name it imports
     for node in ast.walk(trees[f]):
         if isinstance(node, ast.Import):
-            bound |= {
+            imported |= {
                 a.asname or a.name.split(".")[0]
                 for a in node.names
                 if a.name.split(".")[0] in PRODUCT_TOPS
@@ -1651,7 +1661,7 @@ for f in [f for f in TEST_FILES if f in trees]:
             and node.module is not None  # a relative import names no module
             and node.module.split(".")[0] in PRODUCT_TOPS
         ):
-            bound |= {a.asname or a.name for a in node.names}
+            imported |= {a.asname or a.name for a in node.names}
     for node in ast.walk(trees[f]):
         if isinstance(node, ast.Assign | ast.AugAssign | ast.AnnAssign):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
@@ -1664,7 +1674,7 @@ for f in [f for f in TEST_FILES if f in trees]:
             owners = node.args[:1]
         else:
             continue
-        if any(isinstance(o, ast.Name) and o.id in bound for o in owners):
+        if any(isinstance(o, ast.Name) and o.id in imported for o in owners):
             add(S, ASSIGNED_OVER, "9", "ast", f"{f}:{node.lineno}: {ast.unparse(node)[:120]}")
 
 
@@ -1913,7 +1923,7 @@ def captured_names(f):
             names = [t.id for t in targets if isinstance(t, ast.Name)]
         for name in names:
             tops[name] = node
-        if (source := test_module(node)) and source != f:
+        if isinstance(node, ast.ImportFrom) and (source := test_module(node)) and source != f:
             found |= {a.asname or a.name for a in node.names} & captured_names(source)
     found |= {n for n, node in tops.items() if re.search(CAPTURED, ast.unparse(node))}
     while True:
@@ -1935,6 +1945,7 @@ def uses_captured_data(f):
     return any(
         (source := test_module(node)) and {a.name for a in node.names} & captured_names(source)
         for node in ast.walk(trees[f])
+        if isinstance(node, ast.ImportFrom)
     )
 
 
@@ -2845,12 +2856,10 @@ for ln in out.splitlines():
             "markdownlint",
             f"{m.group(1)}:{m.group(2)}: {m.group(5)[:110]}",
         )
-reconcile(
-    "markdownlint",
-    int(re.search(r"Summary: (\d+) issues? in", out).group(1)),
-    "Markdown: markdownlint",
-    "markdownlint",
-)
+summary = re.search(r"Summary: (\d+) issues? in", out)
+if summary is None:  # a run that printed no summary did not finish: the census stops, as command's
+    raise SystemExit(f"census: markdownlint printed no summary:\n{out[-3000:]}")
+reconcile("markdownlint", int(summary.group(1)), "Markdown: markdownlint", "markdownlint")
 tomls = [HEAD / f for f in FILES if f.endswith(".toml")]
 add(S, "TOML files taplo checked (reported)", "13", "taplo", count=len(tomls))
 for ln in run([exe("taplo"), "lint", *tomls], ok=(0, 1)).splitlines():

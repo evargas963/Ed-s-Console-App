@@ -1140,10 +1140,14 @@ def _python_shell_commands(code: str) -> list[str]:
         arg = n.args[0]
         if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
             out.append(arg.value)
-        elif isinstance(arg, ast.List | ast.Tuple) and all(
-            isinstance(e, ast.Constant) and isinstance(e.value, str) for e in arg.elts
-        ):
-            out.append(shlex.join(e.value for e in arg.elts))  # an argv list: each element one word
+        elif isinstance(arg, ast.List | ast.Tuple):
+            words = [
+                e.value
+                for e in arg.elts
+                if isinstance(e, ast.Constant) and isinstance(e.value, str)
+            ]
+            if len(words) == len(arg.elts):
+                out.append(shlex.join(words))  # an argv list: each element one word
     return out
 
 

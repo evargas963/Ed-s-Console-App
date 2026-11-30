@@ -58,6 +58,25 @@ def test_a_finding_at_zero_is_refused_and_a_line_or_a_work_item_more_is_not(tmp_
     assert "ruff T201: 0 -> 1" in refused
 
 
+def test_a_type_error_more_in_any_part_is_refused_under_the_bases_settings(tmp_path):
+    """Pyright's errors in each part may not rise, judged under the base's settings.
+
+    The head cannot buy a count down by leaving a folder out of its own settings, and a comment
+    that turns the checker off is counted as a format suppression is.
+    """
+    repo = _repo(tmp_path)
+    settings = '[tool.pyright]\ninclude = ["."]\ntypeCheckingMode = "standard"\n'
+    write(repo, "pyproject.toml", settings)
+    write(repo, "tests/test_x.py", "VALUE: int = 1\n")
+    _commit(repo)
+    _git(repo, "branch", "-f", "main")
+    write(repo, "tests/test_x.py", 'VALUE: int = "one"\n')
+    write(repo, "pyproject.toml", settings + 'exclude = ["tests"]\n')
+    assert "type errors in tests: 0 -> 1" in _refused(repo)
+    write(repo, "tests/test_x.py", 'VALUE: int = "one"  # type: ignore\n')
+    assert "type check suppressions: 0 -> 1" in _refused(repo)
+
+
 def test_compressed_data_adds_no_lines(tmp_path):
     """A gzip file is data: its bytes split at a newline byte are no lines of code."""
     repo = _repo(tmp_path)

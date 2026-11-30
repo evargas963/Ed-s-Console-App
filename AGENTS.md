@@ -163,22 +163,23 @@ The repository is meant to get simpler: less code, fewer tests, fewer hand-built
 open work rows. `.github/workflows/locks.yml` runs `tools/check_end_to_end.py`,
 `tools/check_integrity.py` and `tools/check_locks.py`, which counts on the base and on the head
 under the base's rules: lines and bytes of everything that is not data (product code, tests, check
-tools), open work items, patching lines in tests, format suppressions, and every finding of
-`locks.ruff.toml` with each `noqa` ignored. A count at 0 is an absolute ban. Above 0, a finding may
-not rise; size and work items may rise and are reported, never judged (`check_locks.FREE`); that a
-change deletes what it replaces — no machine check, ENF-12. No number is kept by hand
-(`tests/test_check_locks_v1.py`). A banned name (`sqlite3`, the clock, `websockets`, `http.client`,
-`urllib.request`) counts per product file, so no module that does not hold one may start. The same
-job runs import-linter on `locks.imports.toml`, the base's: no import statement outside the modules
-it names takes `schwab`, `authlib` or `httpx`, and none anywhere takes `aiohttp` or `requests`, with
-no count (`tests/test_data_path_only_feed_v1.py`); a file Python can load that it may not read is a
-count at 0, so absolute (`tools/check_locks.py`), and a type stub (`.pyi`), which no loader of
-Python's takes, is not one. The builtin `__import__("schwab")` and a module loaded from a zip on
-`sys.path` are seen by no tool: the builder's audit (rule 14), no machine check. GitHub runs that
-workflow from the base (`pull_request_target`), and it runs no code of the head, so a change cannot
-edit its judge. `locks` is a required check on `main`: a change it refuses cannot merge, and nothing
-approves past it. No step waits on the operator's click, and none is built: enforcement is checks
-that fail outright. `gh` is allowed by a list and `gh api` only reads, in the forms
+tools), open work items, patching lines in tests, format and type check suppressions, every finding
+of `locks.ruff.toml` with each `noqa` ignored, and pyright's errors in each part under the base's
+`[tool.pyright]`. A count at 0 is an absolute ban. Above 0, a finding may not rise; size and work
+items may rise and are reported, never judged (`check_locks.FREE`); that a change deletes what it
+replaces — no machine check, ENF-12. No number is kept by hand (`tests/test_check_locks_v1.py`). A
+banned name (`sqlite3`, the clock, `websockets`, `http.client`, `urllib.request`) counts per product
+file, so no module that does not hold one may start. The same job runs import-linter on
+`locks.imports.toml`, the base's: no import statement outside the modules it names takes `schwab`,
+`authlib` or `httpx`, and none anywhere takes `aiohttp` or `requests`, with no count
+(`tests/test_data_path_only_feed_v1.py`); a file Python can load that it may not read is a count at
+0, so absolute (`tools/check_locks.py`), and a type stub (`.pyi`), which no loader of Python's
+takes, is not one. The builtin `__import__("schwab")` and a module loaded from a zip on `sys.path`
+are seen by no tool: the builder's audit (rule 14), no machine check. GitHub runs that workflow from
+the base (`pull_request_target`), and it runs no code of the head, so a change cannot edit its
+judge. `locks` is a required check on `main`: a change it refuses cannot merge, and nothing approves
+past it. No step waits on the operator's click, and none is built: enforcement is checks that fail
+outright. `gh` is allowed by a list and `gh api` only reads, in the forms
 `tests/test_operator_law_guard_action_bans_v1.py` checks (`tools/operator_law_guard.py`).
 
 ## The seven qualities
@@ -411,11 +412,14 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
     global — no machine check, ENF-09
 12. **Typed records across boundaries** (serves 11). A value that crosses a module boundary is a
     dataclass whose states are named constants. Enforced by: pyright 1.1.414
-    (`requirements-dev.txt`, the census's own pin), strict over the files `pyproject.toml`
-    `[tool.pyright]` lists, in `hardening` (in force on every product module); schwab-py and authlib
-    ship no types, so Feed's calls into them read the stubs in `typings/`, which state only what
-    Feed uses: mypy's stubtest checks each signature against the installed libraries in `hardening`,
-    and every name Feed takes from them is imported for real by Feed's tests (in force)
+    (`requirements-dev.txt`, the census's own pin), strict over the product modules `pyproject.toml`
+    `[tool.pyright]` `strict` lists and standard over the tools, in `hardening` (in force); the
+    tests' errors in standard mode, a count in `locks` that may not rise (`tools/check_locks.py`,
+    locks), every tracked Python file read (`tests/test_every_checker_covers_every_file_v1.py`, in
+    force); schwab-py and authlib ship no types, so Feed's calls into them read the stubs in
+    `typings/`, which state only what Feed uses: mypy's stubtest checks each signature against the
+    installed libraries in `hardening`, and every name Feed takes from them is imported for real by
+    Feed's tests (in force)
 13. **Python's guidelines** (serves 11; the order's best practice). PEP 8 and PEP 257 as
     `ruff format` and ruff's rules read them; PEP 20 as the shape (each saved in `docs/sources/`,
     `docs/SOURCES.md` pep-8-style, pep-257-docstrings, pep-20-zen). Imports at the top, with no
@@ -546,7 +550,9 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
   repository, old code and new alike, with no exception list, no skipped path or line, and no "the
   change only" mode; a finding in old code is counted and fixed, never let stand because it is old.
   At 0 findings a rule fails the required job outright, and above 0 it is a count (Locks). A
-  conflict with this rule is reported to the operator at once. Enforced by: `ruff check .` and
+  conflict with this rule is reported to the operator at once. Enforced by: no checker's settings
+  leave out a file the repository tracks, but vendored code and coverage's tests
+  (`tests/test_every_checker_covers_every_file_v1.py`, in force); `ruff check .` and
   `ruff format --check .` over the whole repository at commit and in `hardening` (in force);
   `tools/check_locks.py`, every tracked file (locks); `tools/check_end_to_end.py`, every file's
   patch shapes counted on the base and the head, and in every file whose code a change touches,

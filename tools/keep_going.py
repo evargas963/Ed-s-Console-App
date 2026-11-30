@@ -38,6 +38,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+from collections.abc import Sequence
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -230,7 +231,7 @@ def production_wrong(repo: Path = REPO, port: int = CONSOLE_PORT) -> str | None:
 
 def decide(
     last: str,
-    open_orders: list[tuple[int, str, str]] = (),
+    open_orders: Sequence[tuple[int, str, str]] = (),
     production: str | None = None,
 ) -> str | None:
     """Return why the stop is refused, or None when it may end.
