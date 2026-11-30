@@ -214,12 +214,13 @@ def test_the_header_fixture_is_the_daemons_rows_for_schwabs_vix_messages():
     assert (closed["trade_time_ct"], closed["trade_age_text"]) == ("Fri 11/20 03:15 PM CT", "13m")
 
 
-def test_the_market_context_rows_are_schwabs_three_indexes_as_sent():
-    """Row 2's three cells: each index's last price and percent change as Schwab sent them.
+def test_the_market_context_rows_are_schwabs_three_indexes_each_field_as_sent():
+    """Row 2's three cells: each index's last price, percent change and quote as Schwab sent them.
 
     In regular hours all three are LIVE; once Schwab marked them Closed each stands NOT LIVE with
     its own trade time; with the daemon's Schwab socket not open each is OFFLINE, its last value
-    standing, and the row says why.
+    standing, and the row says why. A quote time of 0 is no time, and the bid, ask and sizes Schwab
+    sends beside it are taken as sent (AGENTS.md rule 2: no value dropped for another's state).
     """
     served = build()
     assert [m["symbol"] for m in _AT_OPEN] == [m["symbol"] for m in _AT_CLOSE]
@@ -244,15 +245,12 @@ def test_the_market_context_rows_are_schwabs_three_indexes_as_sent():
         "$NDX": (0, None),
         "$VIX": (0, None),
     }
-    # with no quote time Schwab has set no bid or ask: the 0s it sends beside it are no quote, so
-    # none is served (the header's Bid x Ask draws "-"), never 0.00 x 0.00; $SPX's are as sent
+    # each index's bid, ask and sizes are Schwab's as sent, the 0s sent beside a quote time of 0
+    # included: a reported 0 is 0
     quote = ("bid", "ask", "bid_size", "ask_size")
+    schwab = ("BID_PRICE", "ASK_PRICE", "BID_SIZE", "ASK_SIZE")
     assert {k: tuple(r[f] for f in quote) for k, r in live.items()} == {
-        "$SPX": tuple(
-            float(sent["$SPX"][f]) for f in ("BID_PRICE", "ASK_PRICE", "BID_SIZE", "ASK_SIZE")
-        ),
-        "$NDX": (None, None, None, None),
-        "$VIX": (None, None, None, None),
+        k: tuple(float(sent[k][f]) for f in schwab) for k in live
     }
     assert {sent[k][f] for k in ("$NDX", "$VIX") for f in ("BID_PRICE", "ASK_PRICE")} == {0}
     closed = {r["ticker"]: r for r in served["market_closed"]}
