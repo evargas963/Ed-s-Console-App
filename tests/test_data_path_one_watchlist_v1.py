@@ -103,7 +103,6 @@ def _market(bus, ticker: str, contracts: list[dict], price: float, ts: float) ->
         f"quote.{ticker}",
         quote_msg(
             symbol=ticker,
-            last=price,
             src="schwab_l1",
             ts_recv=ts,
             native={"key": ticker, "LAST_PRICE": price},
@@ -617,7 +616,7 @@ def test_a_frame_the_daemon_cannot_take_is_logged_and_the_stream_read_on(tmp_pat
     ]
     (topic, msg), *after = [quotes.queue.get_nowait() for _ in range(quotes.queue.qsize())]
     assert (topic, after) == ("quote.SPY", [])
-    assert msg["last"] == spy["3"] and msg["native"]["LAST_PRICE"] == spy["3"]
+    assert msg["native"]["LAST_PRICE"] == spy["3"]
 
 
 def test_a_stream_that_goes_silent_ends_the_connection(tmp_path):

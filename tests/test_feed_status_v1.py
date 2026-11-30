@@ -65,7 +65,7 @@ def test_every_feed_gets_one_row_with_the_same_checked_at(tmp_path):
         rest.close()
 
     while not log.queue.empty():
-        writer.insert(*log.queue.get_nowait())
+        writer._write_alone(log.queue.get_nowait())
     with closing(sqlite3.connect(db)) as c, c:
         rows = c.execute(
             "SELECT ts, service, schwab_last_frame_ts, last_data_ts "
@@ -144,16 +144,18 @@ def test_the_console_reports_the_recorders_own_line(tmp_path):
     heartbeat, or a daemon with no writer, the line says nothing was reported.
     """
     writer = CaptureWriter(tmp_path / "ed.db")
-    writer.insert(
-        "feedstatus.NEWS_HEADLINE",
-        {
-            "ts": time_et.now(),
-            "service": "NEWS_HEADLINE",
-            "socket_open": True,
-            "schwab_last_frame_ts": None,
-            "held": 1,
-            "last_data_ts": None,
-        },
+    writer._write_alone(
+        (
+            "feedstatus.NEWS_HEADLINE",
+            {
+                "ts": time_et.now(),
+                "service": "NEWS_HEADLINE",
+                "socket_open": True,
+                "schwab_last_frame_ts": None,
+                "held": 1,
+                "last_data_ts": None,
+            },
+        )
     )
     status = writer.status()
     assert server._record_state({"writer": status}) == f"record: {status['line']}"

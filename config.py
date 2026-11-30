@@ -63,8 +63,9 @@ def token_path() -> str:
     """Return the Schwab token file, absolute.
 
     That is SCHWAB_TOKEN_PATH, else schwab_token.json under the runtime root (this checkout, or
-    the primary checkout for a linked worktree, unless ED_RUNTIME_ROOT moves it). The console
-    reads only this (the token's age); it holds no Schwab credential.
+    the primary checkout for a linked worktree, unless ED_RUNTIME_ROOT moves it). Feed's client
+    reads and writes it (feed.schwab_client), for the daemon and the re-sign-in; the console holds
+    no Schwab credential.
     """
     env_token = os.getenv("SCHWAB_TOKEN_PATH")
     if env_token:
