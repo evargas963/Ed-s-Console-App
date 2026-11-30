@@ -279,12 +279,14 @@ def _service_feed(symbol: str, service: str, now: float) -> ServiceFeed:
     """One Schwab option service's feed for contract `symbol` at `now`, as the page shows it.
 
     Its state by the one live rule (live_market_plane.live_state: LIVE, OFFLINE or NOT LIVE), and
-    how long ago the daemon last received anything on that service (its own report).
+    how long ago, at `now`, the daemon last received anything on that service: its own report,
+    the age at its beat (`ts`), and the time since that beat.
     """
     status = _lmp.daemon_status(now)
     health = None if status is None else status["health"].get(service)
     state = _lmp.live_state(symbol, service, now)[0]
-    age = None if health is None else health["age_sec"]
+    since = None if status is None else now - status["ts"]
+    age = None if health is None or since is None else health["age_sec"] + since
     return {
         "state": state,
         # as the page shows it: "LIVE · 3s", or the state alone with no report from the daemon

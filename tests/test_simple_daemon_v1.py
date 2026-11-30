@@ -122,12 +122,12 @@ def tsla_listed():
     forget_listing(TSLA.ticker)
 
 
-def test_one_live_rule_every_reader_agrees_and_all_fail_closed_at_one_limit(tsla_listed):
+def test_one_live_rule_every_reader_agrees_fails_closed_at_one_limit_and_ages_at_now(tsla_listed):
     """One limit for "is it live", so one moment never reads live on one card and dead on the next.
 
     The daemon's heartbeat is under FEED_HEARTBEAT_MAX_AGE_SEC, its Schwab socket is open, and
     it holds the symbol on that service. A service quiet for 45 s on that feed is live (Schwab
-    sends changes).
+    sends changes), and its age is as of the time judged: 45 s at the beat, plus the time since.
     Two of TSLA's captured 2026-10-07 contracts, judged by TSLA's own option market, its chain
     published. STAND-IN (named): the daemon's status. Judged in regular hours (RTH_INSTANT).
     """
@@ -165,8 +165,9 @@ def test_one_live_rule_every_reader_agrees_and_all_fail_closed_at_one_limit(tsla
     schwab_down = readers()
     assert down == (False, False, "OFFLINE", "NOT STREAMED")
     assert late == (False, False, "OFFLINE", "SUBSCRIBED")
-    # the daemon's own report of its last OPTIONS_BOOK message, 45 s, beside the feed's state
-    assert live == (True, True, "LIVE", "SUBSCRIBED") and book_text == "LIVE · 45s"
+    # the daemon's own report of its last OPTIONS_BOOK message, 45 s at its beat 2.5 s before the
+    # time judged, so 47.5 s then, beside the feed's state
+    assert live == (True, True, "LIVE", "SUBSCRIBED") and book_text == "LIVE · 48s"
     assert b_book is False  # B held on L1 only
     assert schwab_down == (False, False, "OFFLINE", "SUBSCRIBED")  # the daemon is up, Schwab is not
 
