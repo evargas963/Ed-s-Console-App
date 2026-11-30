@@ -1,14 +1,16 @@
-"""/api/build's answer: the commit the running process loaded, and the checkout's HEAD now.
+"""/api/build's answer: the commit and Python the running process loaded, the checkout's HEAD now.
 
-The running commit is server.RUNNING_COMMIT, read once at import (server.checkout_head); the
-answer is server.build_answer. The running commit stands for the process's life; the checkout's
-HEAD now is reported beside it, and whether the two differ, None while either is unknown. Real
-git repositories made by git in a temporary folder; git's own answers are the expected values.
+The running commit is server.RUNNING_COMMIT, read once at import (server.checkout_head), its
+Python server.RUNNING_PYTHON; the answer is server.build_answer. The running commit stands for
+the process's life; the checkout's HEAD now is reported beside it, and whether the two differ,
+None while either is unknown. Real git repositories made by git in a temporary folder; git's own
+answers are the expected values.
 """
 
 from __future__ import annotations
 
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -17,6 +19,9 @@ from fastapi.testclient import TestClient
 import server as srv
 
 pytestmark = pytest.mark.rail
+
+#: the Python this process runs, as the interpreter itself states it
+PYTHON = "{}.{}.{}".format(*sys.version_info[:3])
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -55,22 +60,25 @@ def test_the_running_commit_stands_while_the_checkout_moves_and_the_answer_says_
     sha_a = srv.checkout_head(repo)
     assert sha_a == _git(repo, "rev-parse", "HEAD")
     sha_b = _commit(repo, "b.txt")
-    assert srv.build_answer(sha_a, srv.checkout_head(repo)) == {
+    assert srv.build_answer(sha_a, srv.checkout_head(repo), PYTHON) == {
         "running_commit": sha_a,
         "checkout_commit": sha_b,
         "differ": True,
+        "python_version": PYTHON,
     }
-    assert srv.build_answer(sha_a, sha_a)["differ"] is False
-    assert srv.build_answer(sha_a, None)["differ"] is None
-    assert srv.build_answer(srv.checkout_head(tmp_path / "nowhere"), sha_b) == {
+    assert srv.build_answer(sha_a, sha_a, PYTHON)["differ"] is False
+    assert srv.build_answer(sha_a, None, PYTHON)["differ"] is None
+    assert srv.build_answer(srv.checkout_head(tmp_path / "nowhere"), sha_b, PYTHON) == {
         "running_commit": None,
         "checkout_commit": sha_b,
         "differ": None,
+        "python_version": PYTHON,
     }
 
 
 def test_api_build_serves_the_answer_for_the_apps_own_checkout_on_every_request():
+    """The same answer on every request, the Python the one this process runs (sys.version_info)."""
     with TestClient(srv.app) as client:
         first, second = client.get("/api/build").json(), client.get("/api/build").json()
     assert first == second
-    assert first == srv.build_answer(srv.RUNNING_COMMIT, srv.checkout_head(srv.APP_DIR))
+    assert first == srv.build_answer(srv.RUNNING_COMMIT, srv.checkout_head(srv.APP_DIR), PYTHON)

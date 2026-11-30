@@ -1,10 +1,15 @@
 ---
 # The tools every job that runs the program's code sets up, once (GitHub's composite action:
 # https://docs.github.com/en/actions/sharing-automations/creating-actions/creating-a-composite-action).
-# Each job checks the repository out first, then installs what it needs itself.
+# Each job checks the repository out first, then installs what it needs itself. Python and Node.js
+# are the exact versions the checkout's .python-version and .node-version pin, which production
+# runs too (docs/SOURCES.md actions-setup-version-files).
 name: Set up the tools
-description: Python 3.13, uv with its cache, and Node.js 22 with npm's cache.
+description: The pinned Python, uv with its cache, and the pinned Node.js with npm's cache.
 inputs:
+  checkout:
+    description: the folder the repository is checked out in, which holds the two pin files
+    default: .
   npm-lock:
     description: the package-lock.json npm's cache is keyed on
     default: package-lock.json
@@ -14,7 +19,7 @@ runs:
     - name: Set up Python
       uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
       with:
-        python-version: "3.13"
+        python-version-file: ${{ inputs.checkout }}/.python-version
 
     - name: Set up uv
       uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
@@ -24,6 +29,6 @@ runs:
     - name: Set up Node.js
       uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
       with:
-        node-version: "22"
+        node-version-file: ${{ inputs.checkout }}/.node-version
         cache: npm
         cache-dependency-path: ${{ inputs.npm-lock }}

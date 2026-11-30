@@ -473,16 +473,20 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
     `.in`, which names the direct dependencies (the command at the file's top), and every package
     they pull in, pip included, is pinned with the hash of each of its files, so an install refuses
     a file whose bytes differ and a pin with no hash (`docs/SOURCES.md` pip-secure-installs; the
-    operator's yes, 2026-11-29). Passes when a stranger reading the repository finds no secret and
-    the running program shows nothing beyond its own screen. Enforced by: gitleaks at commit and in
-    `hardening`; `tests/test_data_path_rules_v1.py` (Schwab's errors logged without its tokens),
+    operator's yes, 2026-11-29); and it installs from wheels alone, never building a package from
+    source, which runs the package's own code and can fetch what no hash checks (pip's
+    `--only-binary :all:`). A checker with no wheel comes as its release file, checked against the
+    release's own checksum (gitleaks in `hardening`, actionlint in the census). Passes when a
+    stranger reading the repository finds no secret and the running program shows nothing beyond its
+    own screen. Enforced by: gitleaks at commit and in `hardening`;
+    `tests/test_data_path_rules_v1.py` (Schwab's errors logged without its tokens),
     `tests/test_data_path_startup_v1.py` (127.0.0.1 alone) and
     `tests/test_static_asset_revalidation_v1.py` (no path out of `static/`); pip-audit over the pins
-    in `hardening`; every install in CI with each hash required, pip's `--require-hashes` in
-    `hardening` and `locks`, uv's in `pytest-full`, `pytest-windows`, the census and mutation (in
-    force); npm audit over the lockfile, the census (an issue each); a secret in a log line other
-    than Schwab's errors, and a request that runs a command — the builder's audit (rule 14), no
-    machine check.
+    in `hardening`; every install in CI with each hash required and wheels only, pip's
+    `--require-hashes --only-binary :all:` in `hardening` and `locks`, uv's in `pytest-full`,
+    `pytest-windows`, the census and mutation (in force); npm audit over the lockfile, the census
+    (an issue each); a secret in a log line other than Schwab's errors, and a request that runs a
+    command — the builder's audit (rule 14), no machine check.
 19. **Reliability** (serves 5, 6, 7). The program stays up through the trading day and keeps
     capturing. A stream connection that ends is made again on its own after the waits
     `feed.connection.RECONNECT_BACKOFF_SEC` lists, in turn (1, 2, 5, 10, 30, then 60 s each), the
