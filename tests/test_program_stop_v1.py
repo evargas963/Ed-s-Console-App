@@ -10,16 +10,19 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import subprocess
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
+import psutil
 import pytest
 
 import time_et
 from app.market_data.schwab.streaming import capture
 from app.market_data.schwab.streaming.program_lock import (
+    EXIT_OWNER_LOCK_HELD,
     StopRequest,
     acquire_owner_lock,
     ask_to_stop,
@@ -209,3 +212,28 @@ def test_a_closed_stop_request_refuses_a_wait_and_a_waiting_program_ends_naming_
 
     with pytest.raises(ValueError, match="closed stop request"):
         asyncio.run(go())
+
+
+def test_a_lock_whose_pid_a_later_process_holds_is_taken_and_a_running_ones_is_not(tmp_path):
+    """INDUCED: the lock a program left at a power loss, its pid now another process's.
+
+    The lock's first line names a running process (this test's own) that started after the lock
+    was last written (its time set an hour before that process began, os.utime): the pid was
+    given to a new process, as Windows gives an ended process's pid. The next start takes the
+    lock. A lock written by a running program after it began is that program's: refused.
+    """
+    db = tmp_path / "data" / "stream_capture.db"
+    lock = owner_lock_path(db)
+    lock.parent.mkdir(parents=True)
+    me = psutil.Process()
+    lock.write_text(f"{me.pid}\n")
+    before = me.create_time() - 3600
+    os.utime(lock, (before, before))
+    fd, taken = acquire_owner_lock(db)
+    try:
+        assert taken == lock and lock.read_text() == f"{me.pid}\n"
+        with pytest.raises(SystemExit) as refused:
+            acquire_owner_lock(db)
+    finally:
+        release_owner_lock(fd, taken)
+    assert refused.value.code == EXIT_OWNER_LOCK_HELD

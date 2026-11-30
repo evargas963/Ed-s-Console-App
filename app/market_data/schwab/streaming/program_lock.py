@@ -65,7 +65,7 @@ def acquire_owner_lock(db_path: str | Path | None = None) -> tuple[int, Path]:
         try:
             fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         except FileExistsError:
-            pid = _holder(lock.read_text())
+            pid = _holder(lock)
             if pid is not None:
                 log.critical("another capture daemon holds %s (pid %s)", lock, pid)
                 raise SystemExit(EXIT_OWNER_LOCK_HELD) from None
@@ -94,24 +94,39 @@ def program_ports(db_path: str | Path | None = None) -> Ports | None:
 
     None while no running program holds the lock, or while it has not opened its socket yet.
     """
+    lock = owner_lock_path(db_path)
     try:
-        text = owner_lock_path(db_path).read_text()
+        text = lock.read_text()
     except FileNotFoundError:  # no program holds the lock
         return None
-    head, _, ports = text.partition("\n")
-    if _holder(head) is None or not ports.endswith("\n"):  # a line is whole once it ends
+    ports = text.partition("\n")[2]
+    if _holder(lock) is None or not ports.endswith("\n"):  # a line is whole once it ends
         return None
     return Ports(**json.loads(ports))
 
 
-def _holder(text: str) -> int | None:
-    """Return the pid on the lock's first line while that process runs.
+def _holder(lock: Path) -> int | None:
+    """Return the pid on the lock's first line while the program that wrote the lock runs.
 
-    None when the line holds no pid (a program ended between creating the lock and writing it)
-    or its process has ended.
+    That program started before it last wrote the lock; a process holding its pid that started
+    after (Windows gives an ended process's pid to a new one, as after a power loss or a
+    reboot) is another program (psutil knows a process by its pid and its creation time). None
+    when the lock is gone, its line holds no pid (a program ended between creating the lock and
+    writing it), or its program has ended.
     """
+    try:
+        text, written = lock.read_text(), lock.stat().st_mtime
+    except FileNotFoundError:  # the lock is gone: no program holds it
+        return None
     head = text.partition("\n")[0]
-    return int(head) if head.isdigit() and psutil.pid_exists(int(head)) else None
+    if not head.isdigit():
+        return None
+    try:
+        started = psutil.Process(int(head)).create_time()
+    except psutil.NoSuchProcess:
+        log.info("the program lock's pid %s has ended", head)
+        return None
+    return int(head) if started <= written else None
 
 
 def stop_event_name(db_path: str | Path | None = None) -> str:
@@ -215,7 +230,10 @@ else:
 
         Raises FileNotFoundError when no lock is held, ProcessLookupError when its process ended.
         """
-        pid = _holder(owner_lock_path(db_path).read_text())  # FileNotFoundError: no lock
+        lock = owner_lock_path(db_path)
+        if not lock.exists():
+            raise FileNotFoundError(f"no program holds {lock}")
+        pid = _holder(lock)
         if pid is None:
             raise ProcessLookupError("no running program holds the lock")
         os.kill(pid, signal.SIGTERM)

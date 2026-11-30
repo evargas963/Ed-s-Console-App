@@ -258,7 +258,8 @@ def _profile_note(vp: ProfileFields | None, absent: list[AbsentFamily]) -> str:
     if vp is not None:
         missing = vp["bars_without_volume"]
         left_out = (
-            f" · {missing} of {vp['bars']} RTH bars sent no volume and are not in it or in VWAP"
+            f" · {count_text(missing)} of {count_text(vp['bars'])} RTH bars sent no volume and are"
+            " not in it or in VWAP"
         )
         return vp["basis"] + (left_out if missing else "")
     why = [a["reason"] for a in absent if a["family"] == "value_area"]
