@@ -71,6 +71,83 @@ def test_destruction_of_an_unrecoverable_tree_is_refused(cmd):
     assert any(f"under {D}" in b for b in guard.bash_violations(cmd)), f"NOT blocked: {cmd}"
 
 
+#: the one database as its files are named (data/ed.db, its -wal and -shm)
+DB = f"{D}ed.db"
+
+
+@pytest.mark.parametrize(
+    ("cmd", "powershell"),
+    [
+        *[
+            pytest.param(c, False, id=f"bash: {c}")
+            for c in (
+                # repo-review H6: no guard read SQL
+                f'sqlite3 {DB} "DROP TABLE stream_quotes_raw"',
+                f'sqlite3 {DB} "DELETE FROM stream_quotes_raw"',
+                f'sqlite3 {DB} "VACUUM"',
+                f'sqlite3 {DB} "UPDATE stream_quotes_raw SET last = 0"',
+                f'sqlite3 {DB} "INSERT INTO stream_quotes_raw VALUES (1)"',
+                f'sqlite3 {DB} "PRAGMA journal_mode = DELETE"',
+                f"sqlite3 {DB} < drop.sql",
+                f'sqlite3 {DB} ".read drop.sql"',
+                'sqlite3 ed.db "DROP TABLE x"',
+                f"python -c \"import sqlite3; sqlite3.connect('{DB}').execute('DROP TABLE x')\"",
+                # repo-review H2: deletes and overwrites the guard did not see
+                f"find . -path './{D}*' -delete",
+                "find . -name 'ed.db' -delete",
+                "find . -name 'ed.db*' -exec rm {} +",
+                "python -c \"import os; os.remove(os.path.join('data', 'ed.db'))\"",
+                "python -c \"from pathlib import Path; (Path('data') / 'ed.db').unlink()\"",
+                "git clean --force -dx -- data",
+                "rm -f dat[a]/ed.db",
+                "rm -f *.db",
+                f"dd if=/dev/zero of={DB} bs=1 count=1",
+            )
+        ],
+        *[
+            pytest.param(c, True, id=f"powershell: {c}")
+            for c in (
+                "Clear-Content data\\ed.db",
+                "Set-Content data\\ed.db x",
+                "Add-Content data\\ed.db x",
+                "New-Item -Force data\\ed.db",
+                "rni data\\ed.db ed.old",
+                "[System.IO.File]::Delete('data\\ed.db')",
+                "[System.IO.File]::WriteAllText('data\\ed.db', '')",
+            )
+        ],
+    ],
+)
+def test_every_way_to_delete_overwrite_or_drop_the_record_is_refused(cmd, powershell):
+    """What Schwab sent is never changed (Standard of care 6), however the command spells it.
+
+    INDUCED: each form repo-review found passing on main 2026-11-30 (H2, H6), plus the SQL that
+    writes: against the database, sqlite3 reads only.
+    """
+    said = guard.bash_violations(cmd, powershell=powershell)
+    assert any(f"under {D}" in b for b in said), f"NOT blocked: {cmd}"
+
+
+@pytest.mark.parametrize(
+    "cmd",
+    [
+        f'sqlite3 {DB} "SELECT count(*) FROM stream_quotes_raw"',
+        f'sqlite3 {DB} ".schema stream_quotes_raw"',
+        f'sqlite3 -readonly {DB} "PRAGMA table_info(stream_quotes_raw)"',
+        "python -c \"import sqlite3; sqlite3.connect('file:data/ed.db?mode=ro', uri=True)"
+        ".execute('SELECT 1')\"",
+        "find . -name '*.pyc' -delete",
+        "rm -f *.pyc",
+        f"dd if={DB} of=/tmp/ed_copy.db",
+        "git clean -n",
+    ],
+)
+def test_reading_the_record_and_cleaning_elsewhere_still_pass(cmd):
+    """The record is read as freely as before; a delete that cannot reach it passes."""
+    said = guard.bash_violations(cmd)
+    assert not any(f"under {D}" in b for b in said), f"wrongly blocked: {cmd}"
+
+
 @pytest.mark.parametrize(
     "cmd",
     [

@@ -34,6 +34,7 @@ nothing runs are data.
 from __future__ import annotations
 
 import ast
+import fnmatch
 import json
 import re
 import sys
@@ -56,11 +57,31 @@ from tools.shell_parse import (  # the ONE shell reader
 REPO = Path(__file__).resolve().parent.parent
 
 #: The gitignored tree with no history. A path SEGMENT: `AppData/`, `mydata/`, `_data/`
-#: do not match; `data/x`, `./data/x`, `C:/repo/data/x` do.
-_PROTECTED_TREE = re.compile(r"(?:^|[\\/\"'=(,\s])data[\\/]", re.I)
+#: do not match; `data/x`, `./data/x`, `C:/repo/data/x`, `file:data/x` do.
+_PROTECTED_TREE = re.compile(r"(?:^|[\\/\"'=(,:\s])data[\\/]", re.I)
 #: The tree itself as a shell argument: `data`, `./data`, `C:/repo/data`.
 _TREE_ROOT = re.compile(r"(?:^|[\\/])data[\\/]?$", re.I)
-#: Shell commands that delete, move or rename their arguments.
+#: The one database's files (`data/ed.db`, its `-wal`, `-shm` and `-journal`), by name wherever a
+#: command names them, so a command run inside data/ names them too
+_DB_FILE = re.compile(r"(?:^|[\\/\"'=(,:\s])ed\.db(?:-wal|-shm|-journal)?(?=$|[\"'),?\s])", re.I)
+#: a word the shell expands to names: it may reach a name it does not spell
+_GLOB = re.compile(r"[*?\[]")
+#: the names an expanded pattern must never reach: the tree and the database's files
+_RECORD_NAMES = ("data", "ed.db", "ed.db-wal", "ed.db-shm", "ed.db-journal")
+#: SQL that changes what is stored, which only the Recorder writes (AGENTS.md rule 6), in SQLite's
+#: statement shapes, so a sentence that says "delete" is not read as one
+_SQL_WRITE = re.compile(
+    r"\bDROP\s+(?:TABLE|INDEX|VIEW|TRIGGER)\b|\bDELETE\s+FROM\b|\bVACUUM\b|\bREINDEX\b"
+    r"|\bUPDATE\s+(?:OR\s+\w+\s+)?[\w.\"]+\s+SET\b|\b(?:INSERT|REPLACE)\s+(?:OR\s+\w+\s+)?INTO\b"
+    r"|\bALTER\s+TABLE\b|\bCREATE\s+(?:TEMP\w*\s+|UNIQUE\s+)?(?:TABLE|INDEX|VIEW|TRIGGER)\b"
+    r"|\bATTACH\b|\bPRAGMA\s+[\w.]+\s*=",
+    re.I,
+)
+#: a .NET file call PowerShell runs that deletes, moves or writes a path
+_DOTNET_WRITE = re.compile(
+    r"::(?:Delete|Move|Replace|Copy|WriteAll\w*|AppendAll\w*|Create\w*|Open\w*|Truncate)\b", re.I
+)
+#: Shell commands that delete, move, rename, empty or overwrite their arguments.
 _SHELL_REMOVERS = frozenset(
     {
         "rm",
@@ -78,7 +99,18 @@ _SHELL_REMOVERS = frozenset(
         "ren",
         "rename",
         "rename-item",
+        "rni",
         "truncate",
+        "clear-content",
+        "clc",
+        "set-content",
+        "add-content",
+        "ac",
+        "out-file",
+        "new-item",
+        "ni",
+        "tee",
+        "tee-object",
     }
 )
 #: icacls flags that remove or override a file's protection (adding a deny is protection).
@@ -104,15 +136,55 @@ _PY_REMOVERS = frozenset(
 
 
 def _protected(arg: str) -> bool:
-    return bool(_PROTECTED_TREE.search(" " + arg.strip("\"'")))
+    """Whether `arg` names a path in the protected tree or one of the database's files."""
+    text = " " + arg.strip("\"'")
+    return bool(_PROTECTED_TREE.search(text) or _DB_FILE.search(text))
+
+
+def _could_reach(arg: str) -> bool:
+    """Whether a pattern the shell expands could name the protected tree or the database."""
+    return any(
+        _GLOB.search(part) and any(fnmatch.fnmatch(name, part) for name in _RECORD_NAMES)
+        for part in re.split(r"[\\/]", arg.strip("\"'"))
+    )
+
+
+def _sql_writes(st: Statement) -> bool:
+    """Whether a sqlite3 statement on the database could change it.
+
+    Against a protected file sqlite3 reads only: SQL that writes is refused, and so is SQL it cannot
+    see (from stdin, a redirect, a pipe or `.read`).
+    """
+    args = list(st.words[1:])
+    if st.program != "sqlite3" or not any(_protected(a) for a in args):
+        return False
+    sql = [a for a in args if not a.startswith("-") and not _protected(a)]
+    unseen_sql = (
+        st.heredoc is not None
+        or st.upstream is not None
+        or any(op.startswith("<") for op, _target in st.redirects)
+        or any(a.lstrip().lower().startswith(".read") for a in sql)
+    )
+    return unseen_sql or any(_SQL_WRITE.search(a) for a in sql)
 
 
 def _python_violation(code: str) -> bool:
     """Return whether the code holds a call that deletes, moves or overwrites a protected path.
 
-    The path is one inside a protected tree. Code that does not parse cannot run, so it removes
+    The path is one inside a protected tree, or the database by name. SQL in the code that writes,
+    beside a protected path, is refused too. Code that does not parse cannot run, so it removes
     nothing.
     """
+    try:
+        everything = [
+            c.value
+            for c in ast.walk(ast.parse(code))
+            if isinstance(c, ast.Constant) and isinstance(c.value, str)
+        ]
+    except (SyntaxError, ValueError, MemoryError, RecursionError):  # as shell_parse: runs nothing
+        return False
+    if any(_protected(s) for s in everything) and any(_SQL_WRITE.search(s) for s in everything):
+        return True
     for n in python_calls(code):
         f = n.func
         name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
@@ -139,16 +211,26 @@ def _destroys_protected(st: Statement) -> bool:
     """
     name, args = st.program, list(st.words[1:])
     paths = [a for a in args if not a.startswith("-")]
-    if name in _SHELL_REMOVERS and any(_protected(a) or _TREE_ROOT.search(a) for a in paths):
+    if name in _SHELL_REMOVERS and any(
+        _protected(a) or _TREE_ROOT.search(a) or _could_reach(a) for a in paths
+    ):
         return True
     if (
         name == "find"
-        and ("-delete" in args or "-exec" in args or "-execdir" in args)
-        and any(
-            _protected(a) or _TREE_ROOT.search(a)
-            for a in args[: next((i for i, a in enumerate(args) if a.startswith("-")), len(args))]
-        )
+        and any(a in ("-delete", "-exec", "-execdir", "-ok", "-okdir") for a in args)
+        and any(_protected(a) or _TREE_ROOT.search(a) or _could_reach(a) for a in args)
     ):
+        return True
+    if name == "dd" and any(a.lower().startswith("of=") and _protected(a[3:]) for a in args):
+        return True
+    sub, git_args = git_subcommand(st.words)
+    if (
+        sub == "clean"
+        and any(a == "--force" or re.match(r"-[a-z]*f", a, re.I) for a in git_args)
+        and any(_protected(a) or _TREE_ROOT.search(a) for a in git_args)
+    ):
+        return True
+    if _sql_writes(st) or (_DOTNET_WRITE.search(st.text) and _protected(st.text)):
         return True
     if (
         name == "icacls"
@@ -356,7 +438,8 @@ _BANS: tuple[tuple[Callable[[Statement], bool], str], ...] = (
     ),
     (
         _destroys_protected,
-        "ACTION BLOCKED: this deletes, moves or truncates something under data/. That "
+        "ACTION BLOCKED: this deletes, moves, overwrites or drops something under data/ "
+        "(the database included, by name or by SQL that writes). That "
         "tree is gitignored -- there is NO history and NO undo. Test destructive "
         "behaviour against a COPY in a temp directory, never the real artefact. "
         "Restores INTO it stay legal; removal from it is operator-only.",
