@@ -61,7 +61,11 @@
   });
 
   document.addEventListener("ed:view", load);
-  document.addEventListener("ed:ticker", load);
+  document.addEventListener("ed:ticker", function () {
+    var h = host();
+    if (h && _chart) render(h, { available: false, reason: "-" }); // the last ticker's grid is not this one's
+    load();
+  });
   document.addEventListener("ed:book_venue", load);
   document.addEventListener("ed:book_window", load);
   document.addEventListener("click", function (e) {

@@ -162,16 +162,24 @@ class OpeningRange:
     mid: float
 
 
-def prior_session(daily: list[Candle], session_date: date) -> Candle | None:
-    """Return THE prior session, for the previous-day levels and the overnight window.
+def prior_session(
+    daily: list[Candle], session_date: date, sessions: Mapping[str, Session]
+) -> Candle | None:
+    """Return THE prior session's daily candle: the previous-day levels' and the overnight's.
 
-    It is the newest of Schwab's daily candles (the bar writer's, state.bar_store) dated before
-    `session_date`. Schwab sends a daily candle for each session that traded, so a weekend, a
-    holiday or a closure has none. None: no such candle held (not received), never a guessed
-    date.
+    The newest of Schwab's daily candles (the bar writer's, state.bar_store) dated before
+    `session_date`: Schwab sends a daily candle for each session that traded, so a weekend, a
+    holiday or a closure has none. None: no such candle held (not received), or a regular session
+    in Schwab's /markets answers (`sessions`) after its date and before `session_date`, whose
+    candle is then the one not held: never an older session's candle labelled the prior one.
     """
     before = [c for c in daily if datetime.fromtimestamp(c.ts, ET).date() < session_date]
-    return max(before, key=lambda c: c.ts) if before else None
+    newest = max(before, key=lambda c: c.ts, default=None)
+    if newest is None:
+        return None
+    since, day = datetime.fromtimestamp(newest.ts, ET).date().isoformat(), session_date.isoformat()
+    missed = any(since < d < day and s.regular for d, s in sessions.items())
+    return None if missed else newest
 
 
 def levels_start(
@@ -184,7 +192,7 @@ def levels_start(
     With no prior session, or its hours not held, the levels read only the session date's bars:
     its 00:00 ET.
     """
-    prior = prior_session(daily, session_date)
+    prior = prior_session(daily, session_date, sessions)
     regular = (
         None if prior is None else _regular(sessions, datetime.fromtimestamp(prior.ts, ET).date())
     )
@@ -1314,7 +1322,7 @@ def hold_counts(
         snap = build_price_level_snapshot(
             d,
             [b for b in bars_norm if b["_dt"] < hours[1]],
-            prior=prior_session(daily, d),
+            prior=prior_session(daily, d, sessions),
             bar_source="",
             sessions=sessions,
         )

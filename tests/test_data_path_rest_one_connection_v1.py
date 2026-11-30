@@ -682,7 +682,7 @@ def test_a_ticker_check_answered_with_what_is_not_json_is_not_a_ticker_schwab_qu
     schwab = LocalSchwab()
     schwab.quotes_body = b"<html>not json</html>"
     try:
-        checked = sc.check_ticker(schwab.client(tmp_path), "AAPL")
+        checked = sc.check_ticker(sc.safe_get_quotes(schwab.client(tmp_path), ["AAPL"]), "AAPL")
     finally:
         schwab.close()
     assert checked == (False, 200, "<html>not json</html>")

@@ -183,8 +183,11 @@ that fail outright. `gh` is allowed by a list and `gh api` only reads, in the fo
 
 ## The seven qualities
 
-The repository's quality standard (operator 2026-11-29): each change has all seven. Each says when a
-change passes it and what holds it.
+The repository's quality standard (operator 2026-11-29): every file of the repository has all seven,
+the program, the page, the tests, the tools, the hooks, the rules and the documents, every word of
+each, and each change keeps them (operator 2026-11-30: "the ENTIRE REPO"). Each says when a change
+passes it and what holds it. Together they cover ISO/IEC 25010's product qualities that apply to a
+one-user app (`docs/SOURCES.md` iso-iec-25010).
 
 1. **Maintainability.** A competent programmer new to the repository can read any file, see what it
    does and why, and change it without breaking something elsewhere: small functions with one job,
@@ -207,11 +210,14 @@ change passes it and what holds it.
 3. **Simplicity.** The smallest thing that solves the stated problem: no feature before it is asked
    for, no framework for a problem not yet here, no abstraction before the same pattern has appeared
    three times (the rule of three, Fowler's "Refactoring"), boring and obvious code over clever
-   code. Passes when the change is the smallest diff that does the job and removing any part of it
-   would break the feature. Held by the order of every decision (2) and rule 1: no patch shape and
-   no finding that rises, `tools/check_end_to_end.py` and `tools/check_locks.py` in `locks` (in
-   force); the rest, judged by rule 1 and never by a number — the builder's audit (rule 14) and
-   `/simplify` on every change, no machine check, ENF-12.
+   code. The machinery is held to it as the program is: each rule, hook, check, test and tool is the
+   smallest that does its job, sized to a one-user app, and a change to them removes at least as
+   much as it adds unless it closes a named gap (operator 2026-11-30: "everything we do is
+   proportional to the app"). Passes when the change is the smallest diff that does the job and
+   removing any part of it would break the feature. Held by the order of every decision (2) and rule
+   1: no patch shape and no finding that rises, `tools/check_end_to_end.py` and
+   `tools/check_locks.py` in `locks` (in force); the rest, judged by rule 1 and never by a number —
+   the builder's audit (rule 14) and `/simplify` on every change, no machine check, ENF-12.
 4. **Testability.** Every change can be verified: one that can be tested carries its test, one that
    cannot says how to check it by hand (what to run, what to look at, what correct looks like), and
    none is called working before its check has run. Passes when a reviewer can verify the change in
@@ -231,7 +237,12 @@ change passes it and what holds it.
    (`tools/census/census.py`) (in force); the rest — the builder's audit (rule 14), no machine
    check.
 6. **Security.** Rule 18.
-7. **Reliability.** Rule 19.
+7. **Reliability.** Rule 19, and timeliness: a live value reaches the screen promptly, and how
+   promptly is measured and shown, never assumed (Standard of care 5; ISO/IEC 25010's performance
+   efficiency, its time behaviour). Passes when a slower start, a stall or a later screen shows in
+   the measurement before anyone feels it. Held by the census's `--machine` rows of the stream's
+   delay and stalls, reported and never a gate (`tools/census/census.py`) — no machine check beyond
+   the measurement, ENF-12.
 
 ## Rules and what enforces them
 

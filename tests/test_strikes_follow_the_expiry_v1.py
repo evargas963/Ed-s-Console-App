@@ -221,46 +221,18 @@ def test_a_prior_day_with_no_value_known_at_any_strike_says_so(published):
 def test_each_level_is_served_against_the_prior_days_own_with_its_texts(published):
     """PCG's largest call gamma strike moved from 13 to 12 between the captures; its put stood.
 
-    Neither day has a gamma flip. Each level is served with both days' strikes and the move as
-    the screen shows them: a move down signed, none as "unchanged", an unknown level as nothing.
+    Neither day has a gamma flip. The levels' moves are served as one sentence, each level with
+    both days' strikes and the move as the screen shows them: a move down signed, none as
+    "unchanged", and a level not known on a day left out, never shown with "-" in it.
     """
     today, prior = published.snap, published.prior_day
     assert (prior.call_wall, today.call_wall) == (13.0, 12.0)
     assert (prior.put_wall, today.put_wall) == (13.0, 13.0)
     assert prior.gamma_flip is None and today.gamma_flip is None
     for expiry in (None, CHOSEN):  # the levels are the book's, whichever expiry is shown
-        assert _strikes(expiry)["level_moves"] == [
-            {
-                "level": "call_wall",
-                "prior": 13.0,
-                "today": 12.0,
-                "change": -1.0,
-                "level_text": "Gamma Call",
-                "prior_text": "13",
-                "today_text": "12",
-                "change_text": "-1",
-            },
-            {
-                "level": "put_wall",
-                "prior": 13.0,
-                "today": 13.0,
-                "change": 0.0,
-                "level_text": "Gamma Put",
-                "prior_text": "13",
-                "today_text": "13",
-                "change_text": "unchanged",
-            },
-            {
-                "level": "gamma_flip",
-                "prior": None,
-                "today": None,
-                "change": None,
-                "level_text": "Gamma Flip",
-                "prior_text": None,
-                "today_text": None,
-                "change_text": None,
-            },
-        ]
+        assert _strikes(expiry)["level_moves_said"] == (
+            "Levels since the prior close: Gamma Call 13 → 12 (-1) · Gamma Put 13 → 13 (unchanged)"
+        )
 
 
 def _bars(key: str, expiry: str | None) -> dict[float, float]:

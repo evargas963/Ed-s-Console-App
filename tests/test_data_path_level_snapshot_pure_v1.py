@@ -45,7 +45,7 @@ def _state(snap: PriceLevelSnapshot) -> dict:
 
 @pytest.mark.parametrize("tk", ["SPY", "TSLA"])
 def test_the_same_bars_give_the_same_level_snapshot(tk):
-    bars, prior = _bars(tk), prior_session(schwab_daily(tk), FRIDAY)
+    bars, prior = _bars(tk), prior_session(schwab_daily(tk), FRIDAY, sessions())
     first, second = (
         build_price_level_snapshot(
             FRIDAY, bars, prior=prior, bar_source=FIXTURE, sessions=sessions()
