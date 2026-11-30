@@ -1223,11 +1223,13 @@ def flip_note(gamma_at_spot: float | None, curve_at_spot: float | None) -> str |
 
     FLIP_CURVE_DISAGREES when Schwab's gamma (`gamma_at_spot`) and the flip's curve
     (`curve_at_spot`) are both known at the chain's price and their signs differ; None when they
-    agree or one is unknown.
+    agree, one is unknown, or one is exactly 0, which has no sign to differ by.
     """
     differ = (
         gamma_at_spot is not None
         and curve_at_spot is not None
+        and gamma_at_spot != 0
+        and curve_at_spot != 0
         and (gamma_at_spot > 0) != (curve_at_spot > 0)
     )
     return FLIP_CURVE_DISAGREES if differ else None

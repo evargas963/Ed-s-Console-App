@@ -11,7 +11,7 @@ import pytest
 
 from app.options.order_flow.state import streamed_record
 from calc.math_exposure_core import bucket_metric, compute_exposures_by_strike
-from calc.terrain_engine import FLIP_CURVE_DISAGREES, compute_terrain
+from calc.terrain_engine import FLIP_CURVE_DISAGREES, compute_terrain, flip_note
 from feed.schwab_client import flatten_chain_contracts
 from option_contract import Received, read_chain
 from stream_spine import MessageBus
@@ -63,3 +63,14 @@ def test_a_flip_whose_curve_disagrees_with_schwab_says_so():
     assert spy.flip_note == spy.to_dict()["flip_note"] == FLIP_CURVE_DISAGREES
     crwd = compute_terrain("CRWD", read_chain(CRWD.chain), CRWD.spot, now=CRWD.now, sessions=held)
     assert crwd.flip_note is None
+
+
+def test_a_gamma_of_exactly_zero_has_no_sign_to_disagree_with():
+    """INDUCED: Schwab's gamma at the price exactly 0, the curve's either sign, and the reverse.
+
+    A 0 has no sign, so it neither agrees nor disagrees: no note, whichever side the other is on
+    (register audit, task 3 row 10); signs that do differ still say so.
+    """
+    for gamma, curve in ((0.0, 1.0), (0.0, -1.0), (1.0, 0.0), (-1.0, 0.0)):
+        assert flip_note(gamma, curve) is None, (gamma, curve)
+    assert flip_note(-1.0, 1.0) == flip_note(1.0, -1.0) == FLIP_CURVE_DISAGREES
