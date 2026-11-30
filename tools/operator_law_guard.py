@@ -40,7 +40,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from tools.hook_chain import BASH_TOOLS  # the ONE shell-tool roster
+from tools.hook_chain import BASH_TOOLS, runs_no_command  # the ONE shell-tool roster
 from tools.shell_parse import (  # the ONE shell reader
     PYTHON,
     Statement,
@@ -163,21 +163,50 @@ def _destroys_protected(st: Statement) -> bool:
     return False
 
 
-#: Blind staging: `-A`, `--all`, `-u`, `--update`, `*`, `.` are the same action in other flags.
-_BLIND = frozenset({"-A", "--all", "-u", "--update", "*", "."})
+#: Blind staging: `-A`, `--all`, `-u`, `--update`, `*`, `.`, `./` and `:/` (the root, as git's
+#: pathspec magic writes it) are the same action in other flags, wherever they stand.
+_BLIND = frozenset({"-A", "--all", "-u", "--update", "*", ".", "./", ".\\", ":/", ":/*"})
+#: commit's short options that take a value: in a combined word, the rest of it is that value
+_COMMIT_VALUE_FLAGS = "mFCcSt"
+#: the hooks folder, where the pre-commit checks live
+_HOOKS = re.compile(r"\.git[\\/]+hooks(?:[\\/]|$)", re.I)
+#: the shortest prefix git takes for --no-verify: `--no-ver` is also --no-verbose's
+_NO_VERIFY_SHORTEST = "--no-veri"
+
+
+def _short_flag(word: str, flag: str, takes_value: str = "") -> bool:
+    """Whether a short-option word (`-n`, `-nm`, `-an`) holds `flag`.
+
+    The flag must stand before any option whose value is the rest of the word (`-mnope` is a
+    message).
+    """
+    if not word.startswith("-") or word.startswith("--"):
+        return False
+    for ch in word[1:]:
+        if ch == flag:
+            return True
+        if ch in takes_value:
+            return False
+    return False
 
 
 def _blind_stage(st: Statement) -> bool:
+    """Whether the statement stages every change at once, in any of git's spellings."""
     sub, args = git_subcommand(st.words)
-    args = args[1:] if args[:1] == ["--"] else args
-    return sub == "add" and bool(args) and args[0] in _BLIND
+    if sub == "add":
+        return any(a in _BLIND or _short_flag(a, "A") or _short_flag(a, "u") for a in args)
+    if sub == "commit":
+        return "--all" in args or any(_short_flag(a, "a", _COMMIT_VALUE_FLAGS) for a in args)
+    return False
 
 
 def _disables_a_lock(st: Statement) -> bool:
     """Return whether the statement takes a lock-disable route.
 
-    The routes are git's own (`--no-verify`, `-n` on commit, `core.hooksPath`) and pre-commit's
-    own (`SKIP=<hook-id>`, `$env:SKIP=`, `pre-commit uninstall`).
+    The routes are git's own (`--no-verify` and the prefixes git takes for it, `-n` on commit,
+    alone or combined, `core.hooksPath`), the hooks folder removed or overwritten, and
+    pre-commit's own (`SKIP=<hook-id>`, `$env:SKIP=`, `pre-commit uninstall`, by any path or as
+    `python -m pre_commit`).
     """
     git_globals, sub, args = git_parts(st.words)
     skip = next(
@@ -185,15 +214,19 @@ def _disables_a_lock(st: Statement) -> bool:
     )
     if skip == "" and st.words:  # `$env:SKIP = 'x'`
         skip = st.words[0]
+    words = list(st.words[1:])
     return (
-        "--no-verify" in st.words
+        any(w.startswith(_NO_VERIFY_SHORTEST) and "--no-verify".startswith(w) for w in st.words)
         or any(
             "hookspath" in w.lower()
             for w in (*git_globals, *(args if sub == "config" else ()), *st.env)
         )
-        or (sub == "commit" and "-n" in args)
+        or (sub == "commit" and any(_short_flag(a, "n", _COMMIT_VALUE_FLAGS) for a in args))
         or bool(skip and re.match(r"[\w,\-]", skip))
-        or [w.lower() for w in st.words[:2]] == ["pre-commit", "uninstall"]
+        or (st.program == "pre-commit" and words[:1] == ["uninstall"])
+        or (bool(PYTHON.fullmatch(st.program)) and "pre_commit" in words and "uninstall" in words)
+        or (st.program in _SHELL_REMOVERS and any(_HOOKS.search(a) for a in words))
+        or any(_HOOKS.search(t) for t in st.writes)
     )
 
 
@@ -289,16 +322,22 @@ def _gh_refused(st: Statement) -> bool:
 #: category, an order), or the operator's override in his words (operator 2026-11-15: "just open
 #: up pr's for groups and with the ability for me to override")
 GROUP = "## Group"
+#: an HTML comment, which may run over several lines (the template's guidance is one)
+_COMMENT = re.compile(r"<!--.*?-->", re.S)
 
 
-def _group_named(body: str) -> bool:
-    """Whether `body` has a GROUP section with something written in it."""
-    lines = body.replace("\r", "").split("\n")
+def group_named(body: str) -> bool:
+    """Whether `body` has a GROUP section with something written in it, comments taken out whole.
+
+    The one judgment of it: this guard's `gh pr create`, and every pull request in `locks`
+    (`.github/workflows/locks.yml`).
+    """
+    lines = _COMMENT.sub("", body.replace("\r", "")).split("\n")
     if GROUP not in lines:
         return False
     after = lines[lines.index(GROUP) + 1 :]
     section = after[: next((i for i, ln in enumerate(after) if ln.startswith("## ")), len(after))]
-    return any(ln.strip() and not ln.strip().startswith("<!--") for ln in section)
+    return any(ln.strip() for ln in section)
 
 
 def _pr_body(args: list[str]) -> str | None:
@@ -317,7 +356,7 @@ def _pr_without_group(st: Statement) -> bool:
     if st.program != "gh" or tuple(st.words[1:3]) != ("pr", "create"):
         return False
     body = _pr_body(list(st.words[3:]))
-    return body is None or not _group_named(body)
+    return body is None or not group_named(body)
 
 
 #: an option that makes sed edit its files in place: -i, -i.bak, -ni, -Ei, --in-place[=SUF]
@@ -327,7 +366,18 @@ _OUTPUT = frozenset({">", ">>", ">|", "1>", "1>>", "1>|"})
 _NOT_A_FILE = frozenset({"/dev/null", "nul", "$null"})
 #: every command that changes the shell's folder, in bash, cmd and PowerShell
 _FOLDER_CHANGERS = frozenset(
-    {"cd", "chdir", "pushd", "popd", "set-location", "push-location", "pop-location", "sl"}
+    {
+        "cd",
+        "chdir",
+        "pushd",
+        "popd",
+        "set-location",
+        "push-location",
+        "pop-location",
+        "sl",
+        "cd..",  # PowerShell's own functions: up a folder, and to the drive's root
+        "cd\\",
+    }
 )
 
 
@@ -436,8 +486,8 @@ def main() -> int:
     if not isinstance(payload, dict):
         sys.stderr.write("BLOCKED: the hook payload is not an object.\n")
         return 2
-    if payload.get("tool_name") not in BASH_TOOLS:
-        return 0  # file edits carry no shell action to judge
+    if payload.get("tool_name") not in BASH_TOOLS or runs_no_command(payload):
+        return 0  # file edits and a watched socket carry no shell action to judge
     cmd = payload["tool_input"]["command"]  # always sent for a shell tool; missing: refused
     bad = bash_violations(cmd, powershell=payload.get("tool_name") == "PowerShell")
     if bad:

@@ -756,26 +756,30 @@ class ChainSweep:
     def take_greeks(self, chain: _Chain) -> None:
         """Each contract of a fetched chain takes its Greeks from the stream, or queues for them.
 
-        With them it takes the stream's bid, ask and volume as the stream holds them now
-        (`streamed`), so the chain as delivered and as stored carries a streamed contract's quote
-        as it carries a quoted one's: the close values and a stored capture hold them. A contract
-        the stream holds no full set of Greeks for is queued for its quote; the chain is
-        delivered at once when none is queued. The fields /chains sent stay as sent: a contract
-        with neither a streamed record nor a quote is read with its chain's totalVolume
-        (option_contract.read_contract).
+        A contract Schwab streams takes each Greek the stream has sent a value for, with that
+        field's Schwab time (`greeksTime`), and the stream's bid, ask and volume as the stream
+        holds them now (`streamed`), so the chain as delivered and as stored carries a streamed
+        contract's quote as it carries a quoted one's. A contract with any Greek the stream has
+        given no value is queued for its quote, which gives those Greeks alone
+        (option_contract.read_contract); the chain is delivered at once when none is queued.
+        /chains' own volume stays until the stream's or the quote's replaces it.
         """
         for ct in chain.contracts():
             entry = self.streamed(ct["symbol"])
             sent = streamed_record(entry)
             greeks = streamed_greek_set(sent.greeks)
-            if entry is not None and greeks is not None:
-                ct.update(greeks)
-                ct["greeksTime"] = {g: entry[1]["field_ts"][g.upper()][0] for g in GREEK_FIELDS}
+            ct.update(dict.fromkeys(GREEK_FIELDS))  # the chain's own, rounded, are never kept
+            ct.update(greeks)
+            ct["greeksTime"] = (
+                {g: entry[1]["field_ts"][g.upper()][0] for g in greeks}
+                if entry is not None and greeks
+                else None
+            )
+            if entry is not None:
                 ct["streamed"] = streamed_quote(sent)
+            if len(greeks) == len(GREEK_FIELDS):
                 chain.pushed += 1
             else:
-                ct.update(dict.fromkeys(GREEK_FIELDS))
-                ct["greeksTime"] = None
                 chain.unquoted.add(ct["symbol"])
                 chain.requested += 1
                 self._queue.append((chain, ct))

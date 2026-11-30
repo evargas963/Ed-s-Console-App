@@ -219,14 +219,24 @@ def _published_matrix(tk: str, fx_chain: list, ts_utc: float, spot: float, expir
 def test_a_gamma_schwab_did_not_send_leaves_the_strike_with_no_composite():
     """NFLX's 2027-12-17 expiry (tests/real_chains.py NFLX, captured 2026-10-07).
 
-    Strikes where Schwab sent no gamma (-999) on a contract with open interest have no net gamma,
-    so no family is measured there and the strike has no Composite, with why; every strike with
-    a net gamma and a gamma there has one, its strength the definition's.
+    As sent, every strike has a net gamma: the contracts Schwab sent with a volatility of -999
+    carry the gamma it sent beside it. A strike where Schwab sent no gamma (-999) on a contract
+    with open interest has no net gamma, so no family is measured there and the strike has no
+    Composite, with why (INDUCED: the $3 call's gamma sent as -999, which none of this chain's
+    contracts was); every strike with a net gamma and a gamma there has one, its strength the
+    definition's.
     """
-    m = _published_matrix("NFLX", NFLX.chain, NFLX.now.timestamp(), NFLX.spot, "2027-12-17")
+    expiry, at = "2027-12-17", NFLX.now.timestamp()
+    sent = _published_matrix("NFLX", NFLX.chain, at, NFLX.spot, expiry)
+    assert all(r.net_gex is not None for r in sent.readings.values())
+    induced = [
+        {**c, "gamma": -999.0} if c["symbol"] == "NFLX  271217C00003000" else c for c in NFLX.chain
+    ]
+    assert induced != NFLX.chain
+    m = _published_matrix("NFLX", induced, at, NFLX.spot, expiry)
     blank = [s for s, r in m.readings.items() if r.net_gex is None]
     known = [s for s, r in m.readings.items() if r.net_gex is not None and r.gamma_here is not None]
-    assert blank and len(known) > 10
+    assert blank == [3.0] and len(known) > 10
     assert all(m.composites[s] is None for s in blank)
     rows = {r["strike"]: r for r in window_rows(m, blank)}
     assert all(r["composite_text"] is None and r["composite_reason"] for r in rows.values())

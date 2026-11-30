@@ -494,12 +494,15 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   (`calc.terrain_engine.price_relations`, `calc.terrain_read.level_side`). The price itself, its
   trade time and whether it is live have one producer, the price row (`live_price_rows.price_row`):
   no panel serves a copy of them, and the page draws them, and the mark beside every value computed
-  from the price, from that row alone (`EdShell.paintLivePrice`, `EdShell.livePriceMark`), its age
-  counting with each beat. While the published levels are not live, `server.refresh_not_live_pages`
-  tells their pages to read them again each minute so their age keeps counting. Enforced by:
-  `tests/test_level_crosses_wire.py`, `tests/test_trade_desk_served_v1.py`,
-  `tests/test_page_one_faucet_v1.py`, `tests/e2e/console-confluence.spec.js`,
-  `tests/e2e/console-gamma-levels.spec.js`.
+  from the price, from that row alone (`EdShell.paintLivePrice`, `EdShell.livePriceMark`; a chart's
+  price line, `EdShell.livePriceSaid`), its age counting with each beat; a watchlist row is drawn
+  the same way from its own symbol's row. While the published levels are not live,
+  `server.refresh_not_live_pages` tells their pages to read them again each minute so their age
+  keeps counting. Enforced by: `tests/test_level_crosses_wire.py`,
+  `tests/test_trade_desk_served_v1.py`, `tests/test_page_one_faucet_v1.py`,
+  `tests/e2e/console-confluence.spec.js`, `tests/e2e/console-gamma-levels.spec.js`,
+  `tests/e2e/console-trade-desk.spec.js` (the Desk's and the Zones map's price lines),
+  `tests/e2e/console-gamma-heatmap.spec.js` (the gamma chart's head and line, a watchlist row).
 - **Heatmap cells.** The `surface` panel (`push.surface.gamma_surface`): every listed strike a row,
   each cell the book's value for its strike and expiry; a cell with no value is None, drawn "-". Its
   streaming words come from `push.surface._stream_coverage`. Enforced by:
@@ -528,11 +531,12 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   why, never read as one whose expiry is null. The migration compares the same expiry on the prior
   day; where that day did not list it, no strike is compared and the migration says why. No fixed
   DTE bucket of ours stands in for the choice. The walls, the flip and their moves since the prior
-  close stay the whole book's: they are defined over every contract, and Key Levels says all-exp
-  beside a chosen expiry. Enforced by: `tests/test_strikes_follow_the_expiry_v1.py`,
-  `tests/test_vanna_charm_by_strike_v1.py`, `tests/test_data_path_confluence_v1.py`,
-  `tests/e2e/console-gamma-heatmap.spec.js`, `tests/e2e/console-trade-desk.spec.js`,
-  `tests/e2e/console-options-vanna-charm.spec.js`, `tests/e2e/console-confluence.spec.js`.
+  close stay the whole book's: they are defined over every contract, and Key Levels says so beside a
+  chosen expiry in the served words (`server.PAGE_WORDS` `scope_all_expiries`). Enforced by:
+  `tests/test_strikes_follow_the_expiry_v1.py`, `tests/test_vanna_charm_by_strike_v1.py`,
+  `tests/test_data_path_confluence_v1.py`, `tests/e2e/console-gamma-heatmap.spec.js`,
+  `tests/e2e/console-trade-desk.spec.js`, `tests/e2e/console-options-vanna-charm.spec.js`,
+  `tests/e2e/console-confluence.spec.js`.
 - **The Confluence matrix's levels and distances.** The matrix marks only the key levels
   (`push.confluence.KEY_OPTION_LEVELS`, `KEY_SAME_DAY_LEVELS`, `KEY_SESSION_LEVELS`, defined in
   `docs/derived_register.md` "Confluence key levels"): Gamma Flip, Gamma Call, Gamma Put, Gamma

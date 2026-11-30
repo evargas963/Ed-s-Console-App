@@ -427,6 +427,63 @@ def test_a_streamed_no_value_code_does_not_block_the_quote(tmp_path):
     assert got.gamma is not None, "Schwab's quote, never its no-value"
 
 
+def test_a_streamed_no_value_volatility_keeps_the_streams_greeks(tmp_path):
+    """The stream record holds the contract's Greeks as Schwab sent them and its volatility as -999.
+
+    Each field is read on its own (operator 2026-11-29: "we don't limit because of another
+    issue"): the Greeks the stream sent are kept, never dropped for the volatility's -999, and
+    the contract is asked on the quotes endpoint for the volatility alone, which it takes from
+    the quote. INDUCED: Schwab's record for HELD with its VOLATILITY sent as -999.
+    """
+    schwab = LocalSchwab()
+    daemon, sweep, client, published = _setup(tmp_path, schwab, et_ts("2026-10-01 10:15"))
+    record = daemon.option_record(HELD)[1]
+    content = {**record["content"], "VOLATILITY": -999}
+    daemon.bus.publish(
+        f"optquote.{HELD}",
+        verbatim_msg(
+            symbol=HELD,
+            content=content,
+            src="schwab_options_l1",
+            ts_recv=record["ts_recv"] + 1,
+            schwab_ts=int((record["ts_recv"] + 1) * 1000),
+        ),
+    )
+    try:
+        assert sweep.rotation(client, ["SPY"], threading.Event()) == {"SPY"}
+    finally:
+        schwab.close()
+    assert HELD in [s for q in schwab.asked(QUOTES) for s in q["symbols"].split(",")]
+    got = delivered(published, "SPY")[HELD]
+    streamed = GREEKS[:5]
+    assert all(isinstance(content[f.upper()], float) for f in streamed)
+    assert {f: getattr(got, f) for f in streamed} == {f: content[f.upper()] for f in streamed}
+    assert got.volatility == SPY_QUOTES[HELD]["quote"]["volatility"] != -999
+    assert set(got.greeks_time) == set(streamed)
+
+
+def test_a_contract_no_quote_came_back_for_keeps_the_volume_chains_sent(tmp_path):
+    """A contract Schwab does not stream and whose quote did not come back.
+
+    Its volume is the one /chains sent, a reported 0 as 0, never "-" (AGENTS.md rule 2):
+    Schwab's /quotes answer leaves out the contracts it withholds (INDUCED: one SPY contract
+    left out of Schwab's captured answer).
+    """
+    _expiry, chain, _spot = CHAINS["SPY"]
+    left_out = next(
+        c for c in chain if c["symbol"] != HELD and c["totalVolume"] == 0 and c["openInterest"]
+    )
+    schwab = LocalSchwab()
+    schwab.withheld = {left_out["symbol"]}
+    _daemon, sweep, client, published = _setup(tmp_path, schwab, et_ts("2026-10-01 10:15"))
+    try:
+        assert sweep.rotation(client, ["SPY"], threading.Event()) == {"SPY"}
+    finally:
+        schwab.close()
+    got = delivered(published, "SPY")[left_out["symbol"]]
+    assert got.volume == 0 and got.bid is None and got.gamma is None
+
+
 def test_a_429_on_one_expiry_does_not_cost_the_ticker_its_round(tmp_path):
     """A 429 on one expiry is asked once more, and the ticker is delivered.
 

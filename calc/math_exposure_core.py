@@ -925,11 +925,11 @@ def overlay_streamed_contract_fields(
     A contract Schwab streams takes its newest streamed record (`streamed_by_symbol`); the pushed
     field is its one producer (AGENTS.md rule 3). Its volume, bid, ask and money intrinsic value
     are the stream's (`total_volume`, `bid`, `ask`, `money_intrinsic`), each None until the
-    stream sends it. Its Greeks and
-    volatility are the stream's newest once the stream holds all six (the set the chain sweep
-    takes, option_contract.streamed_greek_set); until then they are the chain's, which the sweep
-    asked /quotes for because the stream had not sent them. Open interest is the chain's for
-    every contract (the stream does not send it for every contract it streams).
+    stream sends it. Each of its Greeks and
+    its volatility is the stream's newest once the stream has sent it a value
+    (option_contract.streamed_greek_set); until then it is the chain's, which the sweep asked
+    /quotes for because the stream had not sent it. Open interest is the chain's for every
+    contract (the stream does not send it for every contract it streams).
 
     Pure: a contract given values is a new record, every other the same one.
     """
@@ -939,9 +939,7 @@ def overlay_streamed_contract_fields(
             out.append(replace(c, **quoted[c.symbol][1]) if c.symbol in quoted else c)
         elif c.symbol in streamed_by_symbol:
             sent = streamed_by_symbol[c.symbol]
-            pushed = streamed_quote(sent)
-            greeks = streamed_greek_set(sent.greeks)
-            out.append(replace(c, **pushed) if greeks is None else replace(c, **pushed, **greeks))
+            out.append(replace(c, **streamed_quote(sent), **streamed_greek_set(sent.greeks)))
         else:
             out.append(replace(c, volume=None, bid=None, ask=None, money_intrinsic=None))
     return out

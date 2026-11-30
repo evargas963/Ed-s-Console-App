@@ -105,6 +105,8 @@ def test_a_genuine_trade_print_is_shaped_to_the_operators_exact_schema():
     r = tape_row(CALL, rows[0], LISTED[CALL])
     assert r["symbol"] == CALL
     assert r["expiry"] == "2026-10-23" and r["type"] == "CALL" and r["strike"] == 761
+    # the expiry as every screen names it, its year with it (time_et.expiry_text)
+    assert r["expiry_text"] == "10/23/2026"
     assert r["bid"] == 2.03 and r["bid_size"] == 56
     assert r["ask"] == 2.04 and r["ask_size"] == 34
     assert r["trade"] == 2.03 and r["size"] == 1
@@ -117,6 +119,7 @@ def test_a_genuine_trade_print_is_shaped_to_the_operators_exact_schema():
     # 13:32:17.329 UTC on 2026-10-23 is 08:32:17.329 in Chicago (CDT, UTC-5)
     assert r["trade_time_ct"] == "08:32:17.329 CT"
     assert set(r) == {"trade_time_ms", "symbol", "expiry", "type", "strike", "bid", "bid_size"} | {
+        "expiry_text",
         "classification_text",
         "trade_time_ct",
         "ask",
