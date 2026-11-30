@@ -460,7 +460,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     expect([...new Set(bookVenues(sock))]).toEqual(["NYSE_BOOK"]);
   });
 
-  test("a book that stopped keeps its last numbers greyed, with its time, its age and not live on the source line", async ({
+  test("a book that stopped keeps its last numbers readable and marked stale, with its time, its age and not live on the source line", async ({
     page,
   }) => {
     const errs = watchErrors(page);
