@@ -248,8 +248,8 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   (`state/level_store.py`); the price-level snapshots (`state/price_level_store.py`); the 1-minute
   bars and other price-history series (`state/bar_store.py`); the two newest days' chain captures
   (`state/capture_store.py`); the level crosses (`state/cross_store.py`); each ticker's contracts
-  that its chain screens' last build gave values newer than the levels' pricing, each overlaid
-  again only when its streamed record or /quotes answer is new (`state/overlay_store.py`).
+  that its chain screens' last build gave values newer than the levels' pricing, each overlaid again
+  only when its streamed record or /quotes answer is new (`state/overlay_store.py`).
 - **`ed.db`** (`db_authority.canonical_db_path`): the stream's tables (D4), written by
   `stream_spine.CaptureWriter`; the chain captures (`complete_chain_captures`), written by the same
   writer (`CaptureWriter.store_capture`); the level crosses (`level_crosses`), written by the same
@@ -466,15 +466,14 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   (`calc.math_exposure_core.overlay_contract`), each contract from its streamed record or /quotes
   answer (`overlay_sources`); the levels keep what each was laid from
   (`PublishedLevels.overlaid_from`), so a reprice lays again only a contract whose record or answer
-  is new since (`overlay_newest`). After the ticker's option close the
-  chain is valued at that close (`time_et.valuation_instant`) and the close values stand until the
-  next open. The verdict (`push.verdict.terrain_staleness`): LIVE, CLOSE, STALE past two of the
-  sweep's rounds, or NOT LIVE, with the levels' time and age. Each panel that serves the levels'
-  values serves that verdict with them and its screen shows it as its badge: Key Levels, the
-  heatmap, GEX by strike, Vanna and Charm by strike, the Chain, Strike Detail, Contract
-  Specifications, Options Level II, the Levels view in its two homes, the zones chart (its zones
-  hold the option levels) and Right Now's Frame, Confirm and migration
-  (`tests/test_vanna_charm_by_strike_v1.py`, `tests/test_option_book_v1.py`,
+  is new since (`overlay_newest`). After the ticker's option close the chain is valued at that close
+  (`time_et.valuation_instant`) and the close values stand until the next open. The verdict
+  (`push.verdict.terrain_staleness`): LIVE, CLOSE, STALE past two of the sweep's rounds, or NOT
+  LIVE, with the levels' time and age. Each panel that serves the levels' values serves that verdict
+  with them and its screen shows it as its badge: Key Levels, the heatmap, GEX by strike, Vanna and
+  Charm by strike, the Chain, Strike Detail, Contract Specifications, Options Level II, the Levels
+  view in its two homes, the zones chart (its zones hold the option levels) and Right Now's Frame,
+  Confirm and migration (`tests/test_vanna_charm_by_strike_v1.py`, `tests/test_option_book_v1.py`,
   `tests/test_e2e_panels_two_day_v1.py`, `tests/e2e/console-options-vanna-charm.spec.js`,
   `tests/e2e/console-options-book.spec.js`, `tests/e2e/console-gamma-heatmap.spec.js`,
   `tests/e2e/console-gamma-levels.spec.js`, `tests/e2e/console-trade-desk.spec.js`). Enforced by:
