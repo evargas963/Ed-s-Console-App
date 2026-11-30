@@ -829,16 +829,12 @@
     // the open price socket is told the new set; nothing reconnects, nothing blanks
     subscribePrices();
   }
-  var _wlMsgTimer = null;
+  // the result of the operator's last watchlist action (aria-live): it stands until the next
+  // action says its own, never wiped by a clock (AGENTS.md rule 11: no timer decides what shows)
   function wlNotify(msg) {
-    // understandable feedback for invalid/duplicate add — aria-live, self-clearing
     var el = document.getElementById("wlMsg");
     if (!el) return;
     el.textContent = msg;
-    if (_wlMsgTimer) clearTimeout(_wlMsgTimer);
-    _wlMsgTimer = setTimeout(function () {
-      el.textContent = "";
-    }, 3000);
   }
   // WATCHLIST = persistent symbols the operator chose to monitor. Adding is an explicit action
   // (the rail's "+ Add symbol"); analysing an instrument never adds it.
@@ -926,14 +922,10 @@
     state.selExpiry = null; // a new ticker clears the shared selection
     // this ticker's list is not received yet (the socket sends it on the subscribe below): '-'
     paintExpiries({ expiries: null, labels: null, dte_text: null, reason: "-" });
-    // just asked for this ticker: WAITING (not OFFLINE) until PRICE_SILENCE_MS passes with no row
-    _priceConnecting = true;
-    clearTimeout(_priceConnectTimer);
-    _priceConnectTimer = setTimeout(function () {
-      _priceConnecting = false;
-    }, PRICE_SILENCE_MS);
     _quoteShown = false; // the last ticker's price is not this one's
-    markHeaderPushDown(); // WAITING until the row the subscribe below asks lands
+    // WAITING until the row the subscribe below asks lands (the program answers every subscribe
+    // with each symbol's row, live_ui), or OFFLINE while the push is down: the push's own state
+    markHeaderPushDown();
     emit("ed:ticker", { ticker: state.ticker }); // each view names its panels for this ticker ...
     subscribePrices(); // ... then one subscribe asks for them and this ticker's row
   }
@@ -1327,16 +1319,14 @@
   // the waits before each reconnect of the push, then the wait between every later one
   var PRICE_RETRY_MS = [250, 500, 1000],
     PRICE_RETRY_EVERY_MS = 2000;
-  // the page reads no clock: a row arriving starts a PRICE_SILENCE_MS timer, and the push is
-  // silent once it runs out with no newer row (_priceFresh); a ticker change is WAITING until one
-  // runs out the same way (_priceConnecting). Its time of day is the program's (feed.clock_ct).
+  // the page reads no clock: its one timer is the push's silence watch (AGENTS.md rule 11). The
+  // push is heard from each socket attempt and each frame of rows for PRICE_SILENCE_MS
+  // (_priceFresh); it is silent once that passes with nothing newer, and at once when the socket
+  // ends. Its time of day is the program's (feed.clock_ct).
   var _priceWs = null,
-    _priceUp = false,
     _priceFresh = false,
     _priceSilence = null,
     _priceRetry = 0;
-  var _priceConnecting = false,
-    _priceConnectTimer = null;
   var _quoteShown = false;
   // the shown price's served trade time, kept for a push outage, when no newer age is served and
   // the page computes none: as the header's cell shows it ("<CT>") and as the other surfaces say
@@ -1456,8 +1446,10 @@
       schedulePriceReconnect();
       return;
     }
-    _priceWs = ws; // (_priceConnecting is set by a ticker change only: a reconnect during an
-    //  outage keeps reading OFFLINE, not WAITING)
+    _priceWs = ws;
+    // the program has PRICE_SILENCE_MS from this attempt to be heard; an outage stands (OFFLINE)
+    // until rows come
+    heard();
     ws.onopen = function () {
       _priceRetry = 0;
       subscribePrices();
@@ -1499,13 +1491,7 @@
         return;
       }
       if (!msg || !Array.isArray(msg.rows)) return;
-      _priceUp = true;
-      _priceFresh = true;
-      clearTimeout(_priceSilence);
-      _priceSilence = setTimeout(function () {
-        _priceFresh = false;
-        checkPriceSilence();
-      }, PRICE_SILENCE_MS);
+      heard();
       if (_pushDown) {
         // the push is back: the page's own alert goes, and the beat's stand
         _pushDown = false;
@@ -1517,7 +1503,10 @@
     ws.onclose = function () {
       if (_priceWs !== ws) return;
       _priceWs = null;
-      _priceUp = false;
+      // the socket ended: the push is silent now
+      clearTimeout(_priceSilence);
+      _priceFresh = false;
+      checkPriceSilence();
       paintSession(null, null, PAGE_WORDS.session_push_down);
       schedulePriceReconnect();
     };
@@ -1588,18 +1577,25 @@
     });
     window.dispatchEvent(new CustomEvent("ed:quote_tick", { detail: q }));
   }
-  function pricePushHealthy() {
-    return _priceUp && _priceFresh;
+  // the push is heard (a socket attempt, a frame of rows): fresh for PRICE_SILENCE_MS, then
+  // silent unless heard again
+  function heard() {
+    _priceFresh = true;
+    clearTimeout(_priceSilence);
+    _priceSilence = setTimeout(function () {
+      _priceFresh = false;
+      checkPriceSilence();
+    }, PRICE_SILENCE_MS);
   }
-  // 1 s watchdog: a silent daemon withdraws every price within PRICE_SILENCE_MS + 1 s
+  // the push silent: every price it carried is withdrawn, at the silence or the socket's end
   function checkPriceSilence() {
-    if (pricePushHealthy()) return;
-    // on every page, a ticker chosen or not: the market context stands marked, and unless a row
-    // is on its way row 2's line says the push is down
+    if (_priceFresh) return;
+    // on every page, a ticker chosen or not: the market context stands marked, and row 2's line
+    // says the push is down
     Object.keys(_mkRows).forEach(function (key) {
       paintMarket(_mkRows[key], PUSH_DOWN);
     });
-    if (!_priceConnecting && !_pushDown) {
+    if (!_pushDown) {
       _pushDown = true;
       paintFeedState();
       paintLine();
@@ -1631,12 +1627,11 @@
   // The push is not delivering: the last quote stays and the chip says so. Nothing polls
   // for a replacement. The session label is not a live quote and keeps its own slow read.
   function markHeaderPushDown() {
-    // just asked for this ticker (page load or a ticker change): the row is on its way
-    // (WAITING); otherwise the push itself is down (OFFLINE). A price already shown stays with its
-    // last trade time and no age: the last served age is not the age now.
-    var connecting = _priceConnecting;
-    var label = connecting ? PAGE_WORDS.waiting : PUSH_OFFLINE;
-    var age = connecting ? PAGE_WORDS.no_push_yet : PUSH_DOWN;
+    // the push down (its silence watch said so): OFFLINE; otherwise this ticker was just asked
+    // for and its row is on its way: WAITING. A price already shown stays with its last trade
+    // time and no age: the last served age is not the age now.
+    var label = _pushDown ? PUSH_OFFLINE : PAGE_WORDS.waiting;
+    var age = _pushDown ? PUSH_DOWN : PAGE_WORDS.no_push_yet;
     if (_quoteShown)
       setFeed("stale", label, _tradeCell != null ? _tradeCell : age, null, _tradeShown);
     else
@@ -1808,7 +1803,6 @@
     else paintNoTicker();
     _booting = false; // every REAL subsequent view/ticker change dispatches both events normally
     openPriceSocket(); // prices: daemon -> browser, one socket for the page
-    setInterval(checkPriceSilence, 1000);
   }
 
   // Every view module (ed-gamma.js, ed-gamma-panels.js, etc.) loads with `defer`, and per the

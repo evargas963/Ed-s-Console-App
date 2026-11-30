@@ -64,6 +64,11 @@ jobs:
           # the diff shows a link as the path it names; none is left to read through
           find head -type l -delete
           wc -l change.diff
+      # the base's pinned Python, which runs the base's verdict step (its standard library alone),
+      # set up before the review so the verdict step has it after a failed session too
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version-file: .python-version
       - id: review
         uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
         with:
@@ -130,11 +135,10 @@ jobs:
             finding, and REVIEW: PASS otherwise.
             REVIEW: PASS
             REVIEW: FAIL
-      # the base's pinned Python, which runs the base's verdict step (its standard library alone)
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version-file: .python-version
       - name: the verdict
+        # after a session that failed too (the action names its execution file then as well),
+        # so the session's own error is in the summary and the log, never only "is_error: true"
+        if: ${{ !cancelled() && steps.review.outcome != 'skipped' }}
         env:
           EXECUTION_FILE: ${{ steps.review.outputs.execution_file }}
         run: python tools/review_verdict.py "$EXECUTION_FILE" "$GITHUB_STEP_SUMMARY"
