@@ -14,7 +14,6 @@
       "zone_high": 0.0,
       "zone_low_text": "0.00",
       "zone_high_text": "0.00",
-      "anchor": 0.0,
       "source_levels": [
         {
           "id": "ORB_HIGH",
@@ -69,7 +68,6 @@
       "zone_high": 2.9153649326952222,
       "zone_low_text": "2.92",
       "zone_high_text": "2.92",
-      "anchor": 2.9153649326952222,
       "source_levels": [
         {
           "id": "VWAP",
@@ -88,7 +86,6 @@
       "zone_high": 758.7901,
       "zone_low_text": "758.79",
       "zone_high_text": "758.79",
-      "anchor": 758.7901,
       "source_levels": [
         {
           "id": "PDL",
@@ -107,7 +104,6 @@
       "zone_high": 761.19,
       "zone_low_text": "761.19",
       "zone_high_text": "761.19",
-      "anchor": 761.19,
       "source_levels": [
         {
           "id": "PD_VAL",
@@ -126,7 +122,6 @@
       "zone_high": 765.65,
       "zone_low_text": "763.99",
       "zone_high_text": "765.65",
-      "anchor": 764.8199999999999,
       "source_levels": [
         {
           "id": "PDC",
