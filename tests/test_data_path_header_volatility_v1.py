@@ -272,7 +272,7 @@ def test_the_market_context_rows_are_schwabs_three_indexes_as_sent():
     )
 
 
-def test_the_beats_carry_the_recorders_word_the_sign_in_and_schwabs_connection():
+def test_the_beats_carry_the_recorders_word_and_line_the_sign_in_and_schwabs_connection():
     """What row 1's status cells and row 2's alert read, each the daemon's own.
 
     A writer that has written Schwab's five headlines says RECORDING with its whole line; one
@@ -284,8 +284,8 @@ def test_the_beats_carry_the_recorders_word_the_sign_in_and_schwabs_connection()
     writer = served["beat"]["writer"]
     assert (writer["word"], writer["cls"], writer["state"]) == ("RECORDING", "", "recording")
     assert writer["line"] == (
-        "RECORDING · 5 rows · 0 failed, kept as sent · held in memory: 0 messages, 0.0 MB "
-        "(0 waiting for the database) · 0 not recorded"
+        "RECORDING · 5 rows · 0 failed, kept as sent · held in memory: 0 messages "
+        "(0 waiting for the database, 0.0 MB) · 0 not recorded"
     )
     idle = served["beat_not_recording"]["writer"]
     assert (idle["word"], idle["cls"]) == ("NOT STARTED", "neg")
