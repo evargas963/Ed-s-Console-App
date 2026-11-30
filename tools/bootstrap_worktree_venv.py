@@ -48,11 +48,11 @@ def ensure_venv(
     if not vpy.is_file():
         raise RuntimeError(f"venv python missing after create: {vpy}")
     if install_requirements:
-        # every pin, pip's own included, each file checked against its hash (pip's hash-checking
-        # mode)
+        # every pin, pip's own included, wheels only, each file checked against its hash (pip's
+        # secure installs)
         print("bootstrap_worktree_venv: pip install -r requirements.txt -r requirements-dev.txt …")
         subprocess.run(
-            [str(vpy), "-m", "pip", "install", "--require-hashes"]
+            [str(vpy), "-m", "pip", "install", "--require-hashes", "--only-binary", ":all:"]
             + ["-r", "requirements.txt", "-r", "requirements-dev.txt"],
             cwd=root,
             check=True,
