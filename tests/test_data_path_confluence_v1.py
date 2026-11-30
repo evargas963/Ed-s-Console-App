@@ -1282,8 +1282,9 @@ def test_an_expiry_sent_without_its_days_or_its_strikes_says_why():
     """INDUCED: an expiry sent without daysToExpiration, another whose contracts lack strikePrice.
 
     On MRVL's captured chain of 20 expiries. The expiry with no days to expiration is listed last
-    and, chosen, says why. The one with no strike has a matrix of no rows: nothing inside it,
-    above or below, and a contract with no strike is read at none.
+    and, chosen, has its matrix: the matrix reads no day count, so none is withheld for want of
+    one (operator's order, message 452). The one with no strike has a matrix of no rows: nothing
+    inside it, above or below, and a contract with no strike is read at none.
     """
     tk = "MRVL"
     expiries = sorted({str(c["expirationDate"])[:10] for c in MRVL.chain})
@@ -1307,11 +1308,8 @@ def test_an_expiry_sent_without_its_days_or_its_strikes_says_why():
     finally:
         _forget(tk)
     assert listed["available"] is True and listed["expiry"] == expiries[0]
-    assert (days["available"], days["reason"], days["expiry"]) == (
-        False,
-        "that expiry did not carry days to expiration",
-        undated,
-    )
+    assert (days["available"], days["reason"], days["expiry"]) == (True, None, undated)
+    assert days["rows"], "the undated expiry's strikes are read"
     assert (rows["rows"], rows["levels_above"], rows["levels_below"]) == ([], [], [])
 
 

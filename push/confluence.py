@@ -690,14 +690,9 @@ def confluence_payload(
         # All Expirations: the matrix reads one expiry, the front one still open
         live_listed = [e for e in listed if e["dte"] is not None and e["dte"] >= 0]
         chosen = (live_listed or listed)[0]["expiry"]
-    match = next((e for e in listed if e["expiry"] == chosen), None)
-    if match is None or match["dte"] is None:
-        absent = match is None
-        reason = (
-            f"the chain lists no open contracts for {chosen}"
-            if absent
-            else "that expiry did not carry days to expiration"
-        )
+    # the matrix reads no day count: an expiry Schwab sent none for is read like any other
+    if all(e["expiry"] != chosen for e in listed):
+        reason = f"the chain lists no open contracts for {chosen}"
         return {**_unavailable(tk, reason), "expiry": chosen}
     start = _window_start(lookback, now)
     stored, left_out = _matrix(tk, published, (priced_at, valued_at), chosen, now, start)
