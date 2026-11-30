@@ -84,13 +84,12 @@ def price_text(value: float | None) -> str | None: ...
 def price_text(value: float | None) -> str | None:
     """Return a price as the screen shows it: two decimals.
 
-    The value keeps every digit; only this text rounds, and a value that rounds to zero shows no
-    minus sign (format's "z", PEP 682), as every formatter here. None when there is no price,
-    which the page draws as missing.
+    The value keeps every digit; only this text rounds. None when there is no price, which the
+    page draws as missing.
     """
     if value is None:
         return None
-    return f"{float(value):z.2f}"
+    return f"{float(value):.2f}"
 
 
 def dte_text(days: float | None) -> str | None:
@@ -113,7 +112,7 @@ def strike_text(value: float | None) -> str | None:
     """
     if value is None:
         return None
-    return f"{float(value):z.2f}".rstrip("0").rstrip(".")
+    return f"{float(value):.2f}".rstrip("0").rstrip(".")
 
 
 def iv_text(value: float | None) -> str | None:
@@ -142,7 +141,7 @@ def fixed_text(value: float | None, places: int) -> str | None:
     """
     if value is None:
         return None
-    return f"{float(value):z.{places}f}"
+    return f"{float(value):.{places}f}"
 
 
 def count_text(value: float | None) -> str | None:
@@ -153,7 +152,7 @@ def count_text(value: float | None) -> str | None:
     """
     if value is None:
         return None
-    return f"{float(value):z,.0f}"
+    return f"{float(value):,.0f}"
 
 
 #: compact_text's units, each with its decimals: whole below a thousand, then two decimals
@@ -165,15 +164,13 @@ def compact_text(value: float | None) -> str | None:
 
     Two decimals in thousands, millions and billions, whole below a thousand: 1.23B, -4.56M,
     7.89K, 950. The unit is the first whose rounded value is under a thousand (999,999 is
-    1.00M, never 1000.00K), billions past that; a value that rounds to zero shows no minus sign.
-    None when there is none.
+    1.00M, never 1000.00K), billions past that. None when there is none.
     """
     if value is None:
         return None
     v = float(value)
     shown, unit = _compact(abs(v))
-    sign = "-" if v < 0 and float(shown) != 0.0 else ""
-    return f"{sign}{shown}{unit}"
+    return f"{'-' if v < 0 else ''}{shown}{unit}"
 
 
 def _compact(size_of: float) -> tuple[str, str]:
@@ -210,7 +207,7 @@ def change_percent_text(value: float | None) -> str | None:
     """
     if value is None:
         return None
-    return f"{float(value):+z.2f}%"
+    return f"{float(value):+.2f}%"
 
 
 @overload
@@ -226,7 +223,7 @@ def signed_text(value: float | None, places: int) -> str | None:
     """
     if value is None:
         return None
-    return f"{float(value):+z.{places}f}"
+    return f"{float(value):+.{places}f}"
 
 
 @overload
