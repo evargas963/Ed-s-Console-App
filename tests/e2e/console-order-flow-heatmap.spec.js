@@ -9,6 +9,7 @@ const { test, expect } = require("./fixtures/test");
 const path = require("path");
 const { routeWatchlist } = require("./fixtures/watchlist");
 const { mockPriceSocket } = require("./fixtures/price_socket");
+const { holdClock } = require("./fixtures/settled");
 
 const HEAT = require(path.join(__dirname, "fixtures", "book_heatmap_payload.json"));
 
@@ -91,6 +92,33 @@ test("the heatmap paints the served cells, and a click pins a readout, without a
   expect(errs).toEqual([]);
 });
 
+test("a streamed book keeps the operator's zoom on the heatmap", async ({ page }) => {
+  let heat = HEAT;
+  await routeWatchlist(page, ["TSLA"]);
+  const sock = await mockPriceSocket(page, [], undefined, { book_heatmap: () => heat });
+  await page.addInitScript(() => {
+    localStorage.setItem("ed_ticker", "TSLA");
+    localStorage.setItem("ed_ws", "order-flow");
+    localStorage.setItem("ed_sub", "heatmap");
+    localStorage.setItem("ed_book_venue", "NASDAQ_BOOK");
+  });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const state = () => page.evaluate(() => window.EdBookHeatmap.state());
+  await expect.poll(async () => (await state()).heatCells).toBe(HEAT.cells.length);
+  const span = (s) => s.to - s.from;
+  const fitted = span(await state());
+  const box = await page.locator("#ofhBody .ofh-plot .tvc-plot").boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, -600); // the operator zooms in
+  await expect.poll(async () => span(await state())).toBeLessThan(fitted);
+  const zoomed = await state();
+  heat = Object.assign({}, HEAT, { cells: HEAT.cells.slice(1) }); // the next streamed book
+  sock.changed("book_heatmap");
+  await expect.poll(async () => (await state()).heatCells).toBe(HEAT.cells.length - 1);
+  const after = await state();
+  expect([after.from, after.to]).toEqual([zoomed.from, zoomed.to]);
+});
+
 test("the Book panel names a failed read, never tells it as a book Schwab did not send", async ({
   page,
 }) => {
@@ -109,8 +137,13 @@ const OFFLINE_BOOK = require(
   path.join(__dirname, "fixtures", "order_flow_book_offline_payload.json"),
 );
 
-// the Book view opened with `book` as the book panel the page's socket sends
+// the Book view opened with `book` as the book panel the page's socket sends, its time held once
+const held = new WeakSet();
 async function openBook(page, book) {
+  if (!held.has(page)) {
+    held.add(page);
+    await holdClock(page);
+  }
   await routeWatchlist(page, ["SPY"]);
   await mockPriceSocket(page, [], undefined, { book: book });
   await page.addInitScript(() => {
@@ -169,6 +202,18 @@ test("a closed market keeps the last bid and the panel says NOT LIVE, not OFFLIN
   await expect(page.locator("#obBody")).not.toContainText("STALE");
 });
 
+test("while the push is down the book keeps Schwab's times with no age and says the push's word", async ({
+  page,
+}) => {
+  await openBook(page, CLOSED_BOOK);
+  await expect(page.locator("#obBody")).toContainText(CLOSED_BOOK.book_when_age_text);
+  await page.clock.runFor(3500); // past the push's 3 s silence
+  await expect(page.locator("#obBody .fl-badge")).toHaveText("OFFLINE");
+  await expect(page.locator("#obBody")).toContainText(CLOSED_BOOK.book_time_ct);
+  await expect(page.locator("#obBody")).not.toContainText(CLOSED_BOOK.book_when_age_text);
+  await expect(page.locator("#obBody")).not.toContainText(CLOSED_BOOK.quote_when_age_text);
+});
+
 test("an offline book keeps Schwab's quote time and book time", async ({ page }) => {
   await openBook(page, OFFLINE_BOOK);
   await expect(page.locator("#obBody")).toContainText(OFFLINE_BOOK.top_of_book.bid.toFixed(2));
@@ -176,4 +221,23 @@ test("an offline book keeps Schwab's quote time and book time", async ({ page })
   // each time with its age, as served (push.book._when_age, the one age formatter)
   await expect(page.locator("#obBody")).toContainText(OFFLINE_BOOK.quote_when_age_text);
   await expect(page.locator("#obBody")).toContainText(OFFLINE_BOOK.book_when_age_text);
+});
+
+test("a ticker switch leaves nothing of the last ticker's book grid", async ({ page }) => {
+  await routeWatchlist(page, ["TSLA", "QQQ"]);
+  await mockPriceSocket(page, [], undefined, {
+    book_heatmap: (key) => (key === "TSLA" ? HEAT : undefined), // QQQ's is not sent
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem("ed_ticker", "TSLA");
+    localStorage.setItem("ed_ws", "order-flow");
+    localStorage.setItem("ed_sub", "heatmap");
+    localStorage.setItem("ed_book_venue", "NASDAQ_BOOK");
+  });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const cells = () => page.evaluate(() => window.EdBookHeatmap.state().heatCells);
+  await expect.poll(cells).toBe(HEAT.cells.length);
+  await page.evaluate(() => window.EdShell.setTicker("QQQ"));
+  await expect.poll(cells).toBe(0);
+  await expect(page.locator("#ofhBody .ofh-foot")).toHaveText("");
 });

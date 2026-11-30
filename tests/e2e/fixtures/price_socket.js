@@ -84,7 +84,9 @@ async function mockPriceSocket(page, rows = [], expiries = undefined, panels = {
       conn[1] = req;
       subscribes.push(req);
       ws.send(JSON.stringify({ type: "symbols", symbols: req.symbols.map(served) }));
-      if (expiries && req.ticker) ws.send(expiriesFrame(req.ticker, expiries));
+      // the expiry list, as every panel: not sent again for the same ticker (live_ui._read)
+      if (expiries && req.ticker && !(was && was.ticker === req.ticker))
+        ws.send(expiriesFrame(req.ticker, expiries));
       sendPanels(ws, req, undefined, was);
       rows.forEach((r) => ws.send(JSON.stringify({ type: "quotes", rows: [r] })));
     });
