@@ -452,3 +452,11 @@ def test_a_value_not_known_has_no_text_and_zero_is_a_value():
         "0",
         "0.00",
     )
+
+
+def test_a_compact_number_takes_its_unit_after_rounding():
+    """INDUCED: values at a unit's edge: 999.6 is 1.00K, 999,999 is 1.00M, $999.996M is $1.00B."""
+    assert (compact_text(999.6), dollars_text(999.6)) == ("1.00K", "$1.00K")
+    assert (compact_text(999_999.0), dollars_text(-999_999.0)) == ("1.00M", "-$1.00M")
+    assert (compact_text(999_996_000.0), dollars_text(999_996_000.0)) == ("1.00B", "$1.00B")
+    assert (compact_text(999.4), compact_text(999_994.0)) == ("999", "999.99K")

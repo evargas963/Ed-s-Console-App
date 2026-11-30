@@ -24,6 +24,7 @@ from calc.math_exposure_core import (
     exposures_have_dollar_gex,
     merge_exposure_books,
     net_gex_dollars_at_strike,
+    net_gex_left_out,
     pick_absolute_gamma_strike,
     pick_delta_wall_strikes,
     pick_gamma_wall_strikes,
@@ -32,11 +33,14 @@ from calc.math_exposure_core import (
     put_call_oi_ratio,
     put_call_volume_ratio,
     schwab_iv_to_sigma,
+    schwab_percent,
     strike_total_oi,
     strike_total_volume,
 )
 from calc.math_levels import (
     CharmBucket,
+    charm_map,
+    charm_terms,
     compute_charm_by_strike,
     compute_gamma_profile,
     compute_gamma_support_levels,
@@ -44,7 +48,6 @@ from calc.math_levels import (
     contract_inputs,
     gamma_at_price,
     gamma_flip_from_profile,
-    merge_charm_maps,
     pick_charm_wall_strikes,
     repriced_to_close,
     unpriced_note,
@@ -182,6 +185,7 @@ class TerrainFields(TypedDict):
     hvp: float | None
     lvp: float | None
     net_gex_at_spot: float | None
+    net_gex_left_out: str | None
     gsf: float | None
     grc: float | None
     same_day: dict[str, float | None]
@@ -275,6 +279,9 @@ class TerrainSnapshot:
     #: Net GEX$ per 1% move AT SPOT — the regime's own number (regime = its sign).
     #: Disambiguates walls that share a strike.
     net_gex_at_spot: float | None = None
+    #: which contracts net GEX at spot leaves out (net_gex_left_out, said beside it); None when
+    #: it sums every contract, or it is absent
+    net_gex_left_out: str | None = None
 
     #: Gamma Support Floor / Gamma Resistance Ceiling — computed from the SAME
     #: materialized profile as the flip. GSF = highest level
@@ -397,6 +404,7 @@ class TerrainSnapshot:
             "hvp": self.hvp,
             "lvp": self.lvp,
             "net_gex_at_spot": self.net_gex_at_spot,
+            "net_gex_left_out": self.net_gex_left_out,
             "gsf": self.gsf,
             "grc": self.grc,
             "same_day": dict(self.same_day),
@@ -585,7 +593,9 @@ def positioning_migration(
 
     rows: each strike's MigrationRow (None where either day has no value); grew / shrank: the
     two strikes that gained / lost the most GEX; busiest: the two strikes with the most volume
-    and where they sit against the walls; volume_total: the book's session volume (side_total).
+    and where they sit against the walls, none while a strike's volume is not known (it may be
+    the most: the fact is not known, so it is left out, AGENTS.md rule 5); volume_total: the
+    book's session volume (side_total).
     """
     prior_gex = {r.strike: r.value for r in prior}
     rows: list[MigrationRow] = []
@@ -602,7 +612,11 @@ def positioning_migration(
     grew = [k for k, c in changes if c > 0][:2]
     shrank = [k for k, c in changes if c < 0][-2:]
     vols = [(r.strike, r.volume) for r in today if r.volume]
-    busiest = sorted(k for k, _v in sorted(vols, key=lambda kv: kv[1], reverse=True)[:2])
+    busiest = (
+        []
+        if any(r.volume is None for r in today)
+        else sorted(k for k, _v in sorted(vols, key=lambda kv: kv[1], reverse=True)[:2])
+    )
     return {
         "rows": rows,
         "compared": bool(changes),
@@ -776,7 +790,7 @@ def atm_sigma_by_expiry(
         legs.setdefault(c.strike, {}).setdefault(c.side, c)
         if c.interest_rate is not None and c.days_to_expiry is not None:
             interest.setdefault(c.expiry, set()).add(
-                c.interest_rate / 100.0 * c.days_to_expiry / _DAYS_PER_YEAR
+                schwab_percent(c.interest_rate) * c.days_to_expiry / _DAYS_PER_YEAR
             )
     out: dict[str | None, float | None] = {}
     # a contract with no expiry date keeps its own key (None), last
@@ -887,17 +901,16 @@ def _per_strike_measure_rows(exposures: dict[float, Bucket]) -> MeasureRows:
 def _strike_rows(exposures: dict[float, Bucket], charm: dict[float, CharmBucket]) -> StrikeRows:
     """Return one book's GEX rows (per_strike_rows), DEX, OI and vanna rows, and charm rows.
 
-    A charm row is each strike's net charm exposure of `charm` (compute_charm_by_strike's map, the
-    largest charm strikes' own), ascending; a strike whose net charm is not known keeps its row
-    with None. The book's settled contracts are counted from its buckets, the same contracts
-    charm's map was priced from.
+    A charm row is each strike of the book, ascending, with its net charm exposure of `charm`
+    (charm_map's map of the same contracts, the largest charm strikes' own, which keeps every
+    strike); a strike whose net charm is not known keeps its row with None, a strike whose every
+    contract has settled (no time left) as vanna's does. The book's settled contracts are counted
+    from its buckets, the same contracts charm's map was priced from.
     """
     return {
         "gex": per_strike_rows(exposures),
         **_per_strike_measure_rows(exposures),
-        "charm": sorted(
-            (StrikeValue(k, b["net_charm"]) for k, b in charm.items()), key=lambda r: r.strike
-        ),
+        "charm": [StrikeValue(k, charm[k]["net_charm"]) for k in sorted(exposures)],
         "settled": sum(b["settled"] for b in exposures.values()),
     }
 
@@ -1141,6 +1154,24 @@ FLIP_RELATION_TEXT: dict[str | None, str | None] = {
     LEVEL_BELOW: f"Below {_FLIP}",
     None: None,
 }
+#: where the price sits against the gamma flip (price_side), as a sentence says it (flip_sentence)
+_FLIP_SIDE_WORD: dict[str | None, str | None] = {
+    LEVEL_ABOVE: "above",
+    LEVEL_AT: "at",
+    LEVEL_BELOW: "below",
+    None: None,
+}
+
+
+def flip_sentence(terrain: TerrainFields, price: float | None) -> str | None:
+    """Return the sentence saying `price`'s side of the published gamma flip; None when unknown.
+
+    The side is price_relations' at that price, the one producer every panel draws.
+    """
+    side = _FLIP_SIDE_WORD[price_relations(terrain, price).flip_relation]
+    if side is None:
+        return None
+    return f"The price is {side} the {_FLIP} ({price_text(terrain['gamma_flip'])})."
 
 
 def flip_note(gamma_at_spot: float | None, curve_at_spot: float | None) -> str | None:
@@ -1288,7 +1319,7 @@ def compute_terrain(
         return _unavailable(ticker, spot, "chain produced no exposures")
     pin = pin_by_open_interest(contracts, spot, now=now, sessions=sessions, product=product)
     # ONE gamma at spot: Schwab's gamma as sent, summed over the book (the walls' own gamma)
-    gamma_at_spot = book_net_gex(exposures)
+    gamma_at_spot = book_net_gex(exposures, diag)
     flip = _flip_fields(contracts, spot, gamma_at_spot, now, sessions, product)
     expiry_rows = _expiry_rows(contracts)
     by_expiry = _by_expiry(expiry_rows, spot, now, sessions, product)
@@ -1312,6 +1343,7 @@ def compute_terrain(
         headline_source=read.headline_source,
         **flip,
         net_gex_at_spot=gamma_at_spot,
+        net_gex_left_out=net_gex_left_out(diag),
         **_walls(exposures),
         pcr_all=put_call_oi_ratio(exposures.values()),
         pcr_volume_all=put_call_volume_ratio(exposures.values()),
@@ -1340,7 +1372,7 @@ def compute_terrain(
 
 
 class _ByExpiry(TypedDict):
-    """Each expiry's charm and implied vol by strike, and the charm walls of their merge."""
+    """Each expiry's charm and implied vol by strike, and the whole book's charm and its walls."""
 
     charm_by_expiry: dict[str | None, dict[float, CharmBucket]]
     charm_by_strike: dict[float, CharmBucket]
@@ -1356,12 +1388,24 @@ def _by_expiry(
     sessions: Mapping[str, Session],
     product: str,
 ) -> _ByExpiry:
-    """Return each expiry's charm (one call per expiry) and IV by strike, and the charm walls."""
-    charm_by_expiry = {
-        exp: compute_charm_by_strike(rows, float(spot), now=now, sessions=sessions, product=product)
-        for exp, rows in expiry_rows.items()
-    }
-    charm_by_strike = merge_charm_maps(charm_by_expiry)
+    """Return each expiry's charm and IV by strike, and the whole book's charm and its walls.
+
+    Every contract's charm is priced once (charm_terms); each expiry's map and the whole book's
+    are charm_map of their own contracts' terms.
+    """
+    terms = charm_terms(
+        [c for rows in expiry_rows.values() for c in rows],
+        float(spot),
+        now=now,
+        sessions=sessions,
+        product=product,
+    )
+    charm_by_expiry: dict[str | None, dict[float, CharmBucket]] = {}
+    start = 0
+    for exp, rows in expiry_rows.items():  # the terms are in the expiries' order
+        charm_by_expiry[exp] = charm_map(terms[start : start + len(rows)])
+        start += len(rows)
+    charm_by_strike = charm_map(terms)
     call_charm_wall, put_charm_wall = pick_charm_wall_strikes(charm_by_strike)
     return {
         "charm_by_expiry": charm_by_expiry,

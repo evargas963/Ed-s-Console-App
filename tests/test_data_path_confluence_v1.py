@@ -38,6 +38,7 @@ from option_contract import read_chain
 from push import chain as push_chain
 from push import confluence as push_confluence
 from push import strike_rows
+from push import terrain as push_terrain
 from push import verdict as push_verdict
 from state import capture_store, level_store
 from stream_spine import verbatim_msg
@@ -782,14 +783,16 @@ def test_the_window_follows_the_live_price_off_the_chains_price():
     )
 
 
-def test_a_price_on_a_listed_strike_puts_the_spot_line_on_that_strike():
+def test_a_price_on_a_strike_has_its_spot_line_there_and_a_rounded_distance_keeps_its_sign():
     """SPY's 2026-10-22 close capture, and SPY's first print after it on one of its strikes.
 
     The print (LAST_PRICE 764.00, received 16:33:27 ET) is taken in by the plane and made the
     price row by the daemon's own function: the window is that strike and the five listed
     strikes each side of it, and the spot line is that strike's row, not the one above it. Each
-    row's distance is its strike less the price, signed, and that strike's 0.00 unsigned, also
-    for a price a rounding above it (INDUCED), whose spot line is the strike above.
+    row's distance is its strike less the price, signed, and that strike's 0.00 unsigned (no
+    direction). For a price a rounding above it (INDUCED), whose spot line is the strike above,
+    that strike is 0.004 below the price: "-0.00", its true direction kept (operator, message
+    461: "a bank never shows a debit as +0.00").
     """
     quote = _SPY_PRINT_ON_A_STRIKE
     on = quote["native"]["LAST_PRICE"]
@@ -812,7 +815,7 @@ def test_a_price_on_a_listed_strike_puts_the_spot_line_on_that_strike():
     above = on + 0.004  # INDUCED: a LAST_PRICE a rounding above the strike (four decimals sent)
     nudged = at_price(body["rows"], listed, above, None)
     assert [r["distance_text"] for r in nudged] == [
-        "0.00" if r["strike"] == on else f"{r['strike'] - above:+.2f}" for r in nudged
+        "-0.00" if r["strike"] == on else f"{r['strike'] - above:+.2f}" for r in nudged
     ]
     assert [r["strike"] for r in nudged if r["spot_line"]] == [listed[k + 1]]
 
@@ -1905,3 +1908,46 @@ def test_the_rows_hold_while_the_price_moves_among_them_and_follow_it_out():
     assert all(abs(float(r["distance_text"]) - (r["strike"] - moved)) <= 0.005 for r in rows)
     assert sorted(r["strike"] for r in left["rows"]) == _around(listed, out) != strikes
     assert left["view"]["centre"] == min(listed, key=lambda s: abs(s - out))
+
+
+def test_the_headline_says_the_live_prices_side_of_the_flip_as_the_terrain_panel_does():
+    """SPY's captured 0DTE chain and CRWD's (tests/real_chains.py, 2026-10-07), each published.
+
+    INDUCED: a live price one point past each flip, on the side the regime's sign does not say
+    (SPY's gamma is negative at its chain's price, CRWD's positive). The price's side of the flip
+    has one producer, calc.terrain_engine.price_relations at the live price, so the Confluence
+    headline says the side the terrain panel says, never one read from the regime.
+    """
+    said = {"Above Gamma Flip": "above", "Below Gamma Flip": "below"}
+    for held in (SPY_0DTE, CRWD):
+        tk, at = held.ticker, held.now
+        try:
+            publish_capture(tk, held.chain, at.timestamp(), held.spot, at.date().isoformat(), at)
+            published = level_store.published_levels(tk)
+            assert published is not None, tk
+            snap = published.snap
+            assert snap.gamma_flip is not None, tk
+            negative = snap.regime == "NEGATIVE_GAMMA"
+            other = snap.gamma_flip + (1.0 if negative else -1.0)
+            ts = at.timestamp() + 1
+            lmp.record_from_level_one_equity(
+                tk, {"LAST_PRICE": other, "TRADE_TIME_MILLIS": int(ts * 1000)}, received_ts=ts
+            )
+            lmp.record_feed_heartbeat(
+                daemon_status(
+                    ts,
+                    schwab_socket_open=True,
+                    held={"LEVELONE_EQUITIES": [tk]},
+                    chain_round_sec=ROUND_SEC,
+                )
+            )
+            panel = push_terrain.terrain(tk, ts)
+            expiry = next(e for e in snap.expiries if e >= at.date().isoformat())
+            body = push_confluence.confluence_payload(tk, expiry, datetime.fromtimestamp(ts, ET))
+        finally:
+            _forget(tk)
+        side = said[panel["flip_relation_text"]]
+        assert side == ("above" if negative else "below"), tk
+        flip = price_text(snap.gamma_flip)
+        note = body["headline"]["note"]
+        assert note.endswith(f" The price is {side} the Gamma Flip ({flip})."), (tk, note)

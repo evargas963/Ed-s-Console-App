@@ -60,8 +60,8 @@ def materialize_price_level_snapshot(
     """
     tk = ticker_storage_key(ticker)
     key = (tk, session_date.isoformat())
-    prior = prior_session(daily, session_date)
     held = sessions()  # one set of Schwab's /markets answers for the key and the build
+    prior = prior_session(daily, session_date, held)
     fingerprint = snapshot_input_fingerprint(tk, session_date, bars_norm, bar_source, prior, held)
     # the read, the decision to build, the build and the write-back are one critical section:
     # unguarded, two concurrent callers can both see no result for this input and build two

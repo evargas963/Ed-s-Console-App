@@ -313,7 +313,9 @@ def test_a_database_locked_by_another_connection_holds_the_writer_and_it_goes_on
     assert _count(db, "stream_options_quotes_raw") == len(_EVENTS)
 
 
-def test_a_database_read_only_when_the_writer_starts_is_written_once_it_accepts_writes(tmp_path):
+def test_a_database_read_only_at_the_writers_start_holds_every_message_until_it_takes_writes(
+    tmp_path,
+):
     """INDUCED CONDITION: the stream database file is read-only before the writer starts.
 
     It stands in for a disk that refuses writes, and is made writable again once the writer
@@ -355,8 +357,8 @@ def test_a_database_read_only_when_the_writer_starts_is_written_once_it_accepts_
     assert during["waiting"] == during["held"] == len(_EVENTS) and during["queue_depth"] == 0
     assert during["held_bytes"] > 0 and during["spill"] is None
     assert (
-        f"held in memory: {len(_EVENTS)} messages, {during['held_bytes'] / 1e6:.1f} MB "
-        f"({len(_EVENTS)} waiting for the database)"
+        f"held in memory: {len(_EVENTS)} messages ({len(_EVENTS)} waiting for the database, "
+        f"{during['held_bytes'] / 1e6:.1f} MB)"
     ) in during["line"]
     assert (after["state"], after["rows_written"], after["held"]) == ("recording", len(_EVENTS), 0)
 
@@ -1546,7 +1548,31 @@ def test_the_indexes_add_no_more_pages_than_the_rows_they_index(tmp_path):
     )
 
 
-def test_the_hold_cap_holds_memory_to_its_size(tmp_path):
+def test_the_record_says_the_megabytes_beside_the_messages_they_are_the_memory_of(tmp_path):
+    """INDUCED: a writer behind, the captured quotes handed to it and none taken yet.
+
+    Its thread is not started, so every quote is queued and none waits for the database. The
+    held count is every message in memory; the megabytes are the memory of those waiting for the
+    database (held_bytes), so they are said beside that count, never beside the held one: 0 MB
+    for the queued quotes read "held in memory: N messages, 0.0 MB" before.
+    """
+    writer = CaptureWriter(tmp_path / "stream_capture.db", batch_rows=1, batch_sec=0.01)
+
+    async def go():
+        bus, health = MessageBus(), HealthRegistry()
+        sub = bus.subscribe("", policy=LOG)
+        _publish_options(bus, health, _EVENTS)
+        while not sub.queue.empty():
+            writer._hand(await sub.get())
+
+    asyncio.run(go())
+    s = writer.status()
+    assert s["held"] == s["queue_depth"] > 0
+    assert (s["waiting"], s["held_bytes"]) == (0, 0)
+    assert f"held in memory: {s['held']} messages (0 waiting for the database, 0.0 MB)" in s["line"]
+
+
+def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path):
     """The cap counts each held message's memory once, when it is held.
 
     INDUCED CONDITIONS: the
@@ -1621,7 +1647,7 @@ def test_the_hold_cap_holds_memory_to_its_size(tmp_path):
         f"the hold took {held_memory:,} bytes; the writer counted {during['held_bytes']:,}"
     )
     assert (
-        f"{during['held_bytes'] / 1e6:.1f} MB ({during['waiting']} waiting for the database)"
+        f"({during['waiting']} waiting for the database, {during['held_bytes'] / 1e6:.1f} MB)"
         in during["line"]
     )
     assert {t: _count(db, t) for t in _MIX_TABLES} == {

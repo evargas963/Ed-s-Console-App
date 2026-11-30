@@ -10,6 +10,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta
 from fractions import Fraction
 
+import server
 from calc.liquidity_models import (
     MAX_BINS_PER_BAR,
     ZONE_DISPLAY,
@@ -158,14 +159,18 @@ def test_every_price_of_a_real_profile_is_its_exact_cent_with_no_digit_rounded_a
 def test_volume_profile_rejects_nan_and_nonpositive_volume():
     """A NaN bin key poisons every comparison after it; a zero-volume bar contributes nothing.
 
-    Absence must read as absence rather than a fabricated level.
+    Absence must read as absence rather than a fabricated level. INDUCED: the bars as Schwab's
+    /pricehistory would send them, read once by their one reader (server._schwab_bar), which keeps
+    no candle whose price is not a number, as the bar writer does.
     """
     nan = float("nan")
-    bars = [
-        {"high": nan, "low": 100.0, "close": 100.0, "volume": 900.0},
-        {"high": 100.0, "low": 100.0, "close": 100.0, "volume": 0.0},
-        {"high": float("inf"), "low": 100.0, "close": 100.0, "volume": 900.0},
+    sent = [
+        (1_759_400_000_000, 100.0, nan, 100.0, 100.0, 900.0),
+        (1_759_400_060_000, 100.0, 100.0, 100.0, 100.0, 0.0),
+        (1_759_400_120_000, 100.0, float("inf"), 100.0, 100.0, 900.0),
     ]
+    read = [server._schwab_bar(*s) for s in sent]
+    bars = bars_from_candles([c for c in read if c is not None])
     assert volume_profile(bars) is None
     assert volume_profile([]) is None
     assert (
@@ -448,7 +453,7 @@ def _real_snapshot(now: datetime):
                 for b in held
             ]
         ),
-        prior=prior_session(schwab_daily("SPY"), now.date()),
+        prior=prior_session(schwab_daily("SPY"), now.date(), sessions()),
         bar_source="test",
         sessions=sessions(),
     )
@@ -462,7 +467,7 @@ def test_one_builder_gives_the_premarket_and_the_live_zones_on_real_bars():
     one option level (a call wall at 671.00), for no captured terrain goes with these bars.
     """
     wall = [(671.0, "call_wall")]
-    prior = prior_session(schwab_daily("SPY"), FRIDAY.date())
+    prior = prior_session(schwab_daily("SPY"), FRIDAY.date(), sessions())
     assert prior is not None
     overnight_from = datetime(2026, 10, 1, 16, 0, tzinfo=ET).timestamp()  # 10-01's regular close
     opening = datetime(2026, 10, 2, 9, 30, tzinfo=ET).timestamp()  # 10-02's regular open

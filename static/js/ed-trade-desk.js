@@ -265,6 +265,7 @@
       [d.max_pain_label, orDash(d.max_pain_text)],
       ["Net GEX @ spot", orDash(d.net_gex_at_spot_text)],
     ];
+    if (d.net_gex_left_out != null) rows.push(["Net GEX @ spot note", d.net_gex_left_out]); // served
     if (d.flip_note != null) rows.push([names.gamma_flip + " note", d.flip_note]); // served: the flip's note
     // the hero is the regime as the terrain panel serves it in words (regime_text), the Desk's
     // Options card's own; the page draws no code. The levels verdict served with them is the

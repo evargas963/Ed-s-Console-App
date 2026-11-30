@@ -56,7 +56,12 @@ def test_a_message_with_no_field_read_or_no_symbol_changes_no_row():
         _forget("SPY")
 
 
-def test_the_price_row_serves_schwabs_percent_change_as_sent():
+def test_the_price_row_serves_schwabs_percent_change_as_sent_a_flat_day_with_no_sign():
+    """$VIX's NET_CHANGE_PERCENT of exactly 0 has no direction, so it reads 0.00% with no sign.
+
+    Operator, message 461: a value keeps its true direction when it rounds to zero, and a
+    measure with no direction carries no sign (numeric_contract._signed).
+    """
     mark_feed_live("SPY", "$VIX", "ZZNEVER")
     _forget("SPY", "$VIX")
     try:
@@ -79,7 +84,7 @@ def test_the_price_row_serves_schwabs_percent_change_as_sent():
             tk: live_price_rows.price_row(tk, _SPY["ts_recv"])["chg_pct_text"]
             for tk in ("SPY", "$VIX", "ZZNEVER")
         }
-        assert texts == {"SPY": "-0.51%", "$VIX": "+0.00%", "ZZNEVER": None}
+        assert texts == {"SPY": "-0.51%", "$VIX": "0.00%", "ZZNEVER": None}
     finally:
         _forget("SPY", "$VIX")
         mark_feed_down()

@@ -343,7 +343,9 @@ def test_a_late_heartbeat_does_not_shorten_the_round_a_chain_is_judged_by(
     "tk, at, state, why",
     [
         ("TSLA", _et(15, 59), "LIVE", None),
-        ("TSLA", _et(16, 5), "LIVE", None),  # Schwab's stock option post-market runs to 16:15
+        # Schwab's answer for 2026-10-07 sends the stock options no post-market (a day it sends
+        # one: tests/test_option_live_by_its_market_v1.py)
+        ("TSLA", _et(16, 5), "NOT LIVE", "outside Schwab's option market hours"),
         ("SPY", _et(16, 5), "LIVE", None),
         ("SPY", _et(16, 20), "NOT LIVE", "outside Schwab's option market hours"),
     ],
