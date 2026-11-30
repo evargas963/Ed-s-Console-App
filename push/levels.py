@@ -272,7 +272,7 @@ def _profile(vp: VolumeProfile | None) -> ProfileFields | None:
         "bars": vp.bars,
         "bars_without_volume": vp.bars_without_volume,
         # [price, volume, inside the value area]
-        "bins": [[p, v, vp.val <= p <= vp.vah] for p, v in vp.bins],
+        "bins": [[p, v, vp.in_value_area(p)] for p, v in vp.bins],
         # the largest bin's volume: the profile's scale
         "max_volume": max((v for _p, v in vp.bins), default=None),
         "poc": vp.poc,
