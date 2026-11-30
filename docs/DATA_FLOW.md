@@ -102,10 +102,12 @@ The rules for the data itself, at every hop from Schwab to the screen.
   transaction begins before its first row (`CaptureWriter.stored_all`: a savepoint outside a
   transaction begins one and commits it at its RELEASE, `docs/SOURCES.md` sqlite-savepoint). Its
   waiter (`stream_spine.StoredFirst`) is told at that commit, or refused once it never will be: lost
-  (the disk refuses its spill file) or not recorded (the writer dead, or the message handed in after
-  the stop); one left in a spill file stays held for the next start to write. Its state
-  (`stream_spine.WriterStatus`) rides the daemon's heartbeat to the header's Record cell: its one
-  word, with the whole line as the title and, while it is not recording, on the alert line (§6,
+  (the disk refuses its spill file) or not recorded (the writer dead); one left in a spill file
+  stays held for the next start to write. A message handed in while the writer stops is written as
+  every message is: the writer ends only once nothing is queued behind its stop, and once it has
+  ended a message is written on a connection of its own (`CaptureWriter._thread`). The writer's
+  state (`stream_spine.WriterStatus`) rides the daemon's heartbeat to the header's Record cell: its
+  one word, with the whole line as the title and, while it is not recording, on the alert line (§6,
   decision 11). Enforced by: `tests/test_data_path_stream_kept_v1.py`,
   `tests/test_data_path_rules_v1.py`, `tests/test_data_path_writer_failures_v1.py`.
 - **D5. The last value stands, marked** (`AGENTS.md` rule 5). A value is LIVE while its feed
