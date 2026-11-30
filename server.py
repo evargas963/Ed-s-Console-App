@@ -78,7 +78,7 @@ from numeric_contract import (
 from open_gap import (
     open_gap_record,
 )
-from option_contract import NO_GREEKS, OptionContract, Streamed
+from option_contract import OptionContract, Streamed
 from push import bars as push_bars
 from push import book as push_book
 from push import book_heatmap as push_book_heatmap
@@ -563,6 +563,20 @@ def _stream_state_of(states: list[str]) -> str:
     return next((o for o in _STREAM_STATE_ORDER if o in states), "unavailable")
 
 
+def _leg_state(
+    symbol: str,
+    streamed: dict[str, Streamed],
+    overlay_symbols: Collection[str],
+    held_symbols: Collection[str],
+) -> str:
+    """One contract's stream state (_stamp_gamma_surface_cell_stream_state's four)."""
+    if symbol in overlay_symbols:
+        return "live"
+    if symbol in streamed:
+        return "stale"
+    return "pending" if symbol in held_symbols else "unavailable"
+
+
 def _stream_cell_title(state: str, ts_recv: float | None) -> str | None:
     """Return the tooltip for a cell that is not live.
 
@@ -614,23 +628,20 @@ def _stamp_gamma_surface_cell_stream_state(
             leg_states: list[str] = []
             received: list[float] = []
             for side in _SIDES:
-                sym = pair[side]
-                if not sym:
+                syms = pair[side]
+                if not syms:
                     continue
-                greeks = streamed[sym].greeks if sym in streamed else NO_GREEKS
-                if sym in overlay_symbols:
-                    leg_state = "live"
-                elif sym in streamed:
-                    leg_state = "stale"
-                elif sym in held_symbols:
-                    leg_state = "pending"
-                else:
-                    leg_state = "unavailable"
+                states = [_leg_state(s, streamed, overlay_symbols, held_symbols) for s in syms]
+                sent = (streamed[s].greeks.newest_ts() for s in syms if s in streamed)
+                times = [t for t in sent if t is not None]
+                leg_state = _stream_state_of(states)
                 leg_states.append(leg_state)
-                ts_recv = greeks.newest_ts()
-                if ts_recv is not None:
-                    received.append(ts_recv)
-                legs[side] = {"symbol": sym, "state": leg_state, "ts_recv": ts_recv}
+                received.extend(times)
+                legs[side] = {
+                    "symbols": syms,
+                    "state": leg_state,
+                    "ts_recv": min(times) if times else None,
+                }
             if not leg_states:  # the expiry lists no contract at this strike: nothing streams
                 state_row.append(None)
                 continue
@@ -803,8 +814,7 @@ def _surface_symbols(surface: GammaSurface) -> list[str]:
         s
         for cell in surface["cells"]
         for pair in cell["contracts"]
-        for s in (pair["call"], pair["put"])
-        if s
+        for s in pair["call"] + pair["put"]
     ]
 
 
@@ -1903,9 +1913,10 @@ def project_gamma_surface(
         e: (bs[0][0] if len(bs) == 1 else merge_exposure_books(bs)[0])
         for e, bs in by_expiry.items()
     }
-    # the vendor OSI symbol behind each (expiry, strike, side) leg, so the browser can ask the
-    # stream for exactly the contracts it is showing
-    leg_symbol: dict[tuple[str, float, str], str] = {}
+    # every vendor OSI symbol behind each (expiry, strike, side) leg, so the browser can ask the
+    # stream for exactly the contracts it is showing: two can share one ($SPX's AM-settled
+    # monthly and SPXW's PM contract on a third Friday)
+    leg_symbols: dict[tuple[str, float, str], list[str]] = {}
     no_expiry = 0
     for c in chain:
         e = c.expiry
@@ -1913,7 +1924,7 @@ def project_gamma_surface(
             no_expiry += 1
             continue
         if c.symbol and c.side is not None and c.strike is not None:
-            leg_symbol[(e, c.strike, c.side.lower())] = str(c.symbol)
+            leg_symbols.setdefault((e, c.strike, c.side.lower()), []).append(str(c.symbol))
     strike_set = {float(k) for ex in per_expiry.values() for k in ex}
     expiries = sorted(per_expiry)
     strikes = sorted(strike_set)
@@ -1937,8 +1948,8 @@ def project_gamma_surface(
         for e in expiries:
             bucket = per_expiry[e].get(k)  # every column is one of per_expiry's
             legs: CellContracts = {
-                "call": leg_symbol.get((e, k, "call")),
-                "put": leg_symbol.get((e, k, "put")),
+                "call": leg_symbols.get((e, k, "call"), []),
+                "put": leg_symbols.get((e, k, "put"), []),
             }
             gex, dex, vanna, oi, volume, contracts = _gamma_surface_cell_fields(bucket, legs)
             row.append(gex)

@@ -17,7 +17,9 @@ status holding them.
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 
@@ -37,6 +39,8 @@ _CONTRACTS = read_chain(CRWD.chain)
 TK = server.ticker_storage_key("CRWD")
 _AT = CRWD.now  # RTH, at the capture
 _CLOSED = datetime(2026, 10, 7, 22, 0, tzinfo=ET)  # after Schwab's 20:00 post-market end
+#: $SPX's 2026-10-16 contracts of both roots at three strikes, captured 2026-09-28
+_SPX_FIXTURE = "real_spx_chain_contracts_2026_09_28.json"
 CALLS = [c.symbol for c in _CONTRACTS if c.side == "CALL"]
 PUTS = [c.symbol for c in _CONTRACTS if c.side == "PUT"]
 
@@ -95,7 +99,7 @@ def _legs(surface, sym):
         for cell in surface["cells"]
         for col, pair in zip(cell["stream"], cell["contracts"])
         for side in ("call", "put")
-        if col and pair.get(side) == sym
+        if col and sym in pair[side]
     ]
 
 
@@ -186,3 +190,53 @@ def test_a_strike_an_expiry_does_not_list_has_no_stream_state():
     assert len(unlisted) > 100 and all(col is None for col in unlisted)
     assert all(col["state"] == "unavailable" for listed, col in stamped if listed)
     assert set(surface["stream_by_expiry"].values()) == {"unavailable"}
+
+
+def test_a_cell_whose_side_two_contracts_share_names_both_and_is_live_only_with_both():
+    """$SPX's AM-settled monthly and SPXW's PM contract share each 2026-10-16 strike.
+
+    Real contracts (tests/fixtures/real_spx_chain_contracts_2026_09_28.json), read at the CRWD
+    capture's instant, a regular session the /markets answers held cover (INDUCED: the chain was
+    captured on 2026-09-28 after its close). Each side of the 7685 cell names both contracts.
+    With SPXW's call streamed and SPX's not, the call side reads partial, never live: the cell
+    kept one contract per side, the last met, and could read live while the other was not
+    streamed.
+    """
+    fx = json.loads((Path(__file__).parent / "fixtures" / _SPX_FIXTURE).read_text(encoding="utf-8"))
+    contracts = read_chain(fx["contracts"])
+    tk = server.ticker_storage_key(fx["ticker"])
+    spxw = next(c.symbol for c in contracts if c.symbol.startswith("SPXW") and c.side == "CALL")
+    lmp.record_feed_heartbeat(
+        daemon_status(
+            _AT.timestamp(),
+            schwab_socket_open=True,
+            held={"LEVELONE_EQUITIES": [tk], "LEVELONE_OPTIONS": [spxw]},
+        )
+    )
+    pushed(
+        f"optquote.{spxw}",
+        verbatim_msg(
+            symbol=spxw,
+            content={"key": spxw, "GAMMA": 0.05},
+            src="schwab_options_l1",
+            ts_recv=_AT.timestamp() - 1,
+        ),
+    )
+    try:
+        server._publish_levels(
+            tk, contracts, _AT.timestamp() - 10.0, chain_spot=(fx["spot"], _AT.timestamp()), now=_AT
+        )
+        surface = level_store.published_levels(tk).gamma_surface
+    finally:
+        with level_store._lock:
+            level_store._levels.pop(tk, None)
+        server._gamma_surface_seq.pop(tk, None)
+    j = [e["expiry"] for e in surface["expirations"]].index("2026-10-16")
+    cell = next(r for r in surface["cells"] if r["strike"] == 7685.0)
+    calls = sorted(c.symbol for c in contracts if c.strike == 7685.0 and c.side == "CALL")
+    assert calls == ["SPX   261016C07685000", "SPXW  261016C07685000"]
+    assert sorted(cell["contracts"][j]["call"]) == calls
+    call = cell["stream"][j]["call"]
+    assert (sorted(call["symbols"]), call["state"]) == (calls, "partial")
+    assert call["ts_recv"] == _AT.timestamp() - 1
+    assert cell["stream"][j]["state"] == "partial"

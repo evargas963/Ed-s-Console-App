@@ -32,16 +32,24 @@ class CallPutTotal(TypedDict):
 
 
 class CellContracts(TypedDict):
-    """The contracts behind one cell: its call's and its put's symbol, None where none is listed."""
+    """The contracts behind one cell: every call's and every put's symbol, none where none listed.
 
-    call: str | None
-    put: str | None
+    Two contracts can share a side, as $SPX's AM-settled monthly and SPXW's PM contract do on a
+    third Friday.
+    """
+
+    call: list[str]
+    put: list[str]
 
 
 class StreamLeg(TypedDict):
-    """One contract of a cell on the stream: its state and when it was last received."""
+    """One side of a cell on the stream: its contracts, their state and the oldest receipt.
 
-    symbol: str
+    The state over its contracts (server._stream_state_of); when the oldest of them was last
+    received, None when none has been.
+    """
+
+    symbols: list[str]
     state: str
     ts_recv: float | None
 

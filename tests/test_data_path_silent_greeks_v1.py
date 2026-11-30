@@ -45,7 +45,7 @@ def test_a_missing_heartbeat_keeps_the_last_streamed_volume_on_the_levels():
             for cell in cached.gamma_surface["cells"]
             for col, pair in zip(cell["stream"], cell["contracts"], strict=True)
             for side in ("call", "put")
-            if col and pair.get(side) == _A
+            if col and _A in pair[side]
         ]
         assert row[2] >= 999999
         assert repriced(cached) == [_A]

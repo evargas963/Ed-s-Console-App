@@ -73,6 +73,7 @@ from time_et import (
     SETTLEMENT_AM,
     Session,
     option_close_product,
+    settles_at,
     time_to_expiry_years,
 )
 
@@ -1561,6 +1562,32 @@ def _front_max_pain(books: dict[ExpiryKey, Book]) -> _MaxPain:
         )
         max_pain = compute_max_pain(front)
     return {"max_pain": max_pain, "max_pain_dte": front_dte}
+
+
+def front_expiry(
+    contracts: Iterable[OptionContract],
+    at: datetime,
+    *,
+    sessions: Mapping[str, Session],
+    product: str,
+) -> str | None:
+    """Return the front expiry at `at`: the nearest one with a contract not settled then.
+
+    The industry's front contract. A contract settles at time_et.settles_at (Schwab's /markets
+    close of its option market `product` for its date, or its open for an AM-settled one), the
+    instant its time to expiry runs out; one whose settlement is not known has not settled. An
+    expiry is judged once per expiration and settlement type it lists. None when every expiry
+    listed has settled, or none is listed.
+    """
+
+    def trading(expiration: str, settlement: str | None) -> bool:
+        ends = settles_at(
+            expiration, at, sessions=sessions, settlement_type=settlement, product=product
+        )
+        return ends is None or ends > at
+
+    listed = {(c.expiry, c.expiration, c.settlement) for c in contracts if c.expiry is not None}
+    return min((e for e, x, s in listed if trading(x, s)), default=None)
 
 
 def _expiry_rows(contracts: list[OptionContract]) -> dict[str | None, list[OptionContract]]:
