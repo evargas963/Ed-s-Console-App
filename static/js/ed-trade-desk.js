@@ -255,18 +255,17 @@
       );
     // Raw values only -- stage() escapes every row itself (double-escaping a value here turns
     // a real "&" into the literal text "&amp;" on screen).
+    // each level by its name in the served list; max pain is per expiry: its served name carries
+    // the day count of the one it is on
+    var names = window.EdShell.levelNames;
     var rows = [
-      ["Gamma Call", orDash(d.call_wall_text)],
-      ["Gamma Put", orDash(d.put_wall_text)],
-      ["Gamma Flip", orDash(d.gamma_flip_text)],
-      // max pain is per expiry: label it with the expiry the server computed it on (front)
-      [
-        "Max Pain" + (d.max_pain_dte != null ? " (" + d.max_pain_dte + "DTE)" : ""),
-        orDash(d.max_pain_text),
-      ],
+      [names.call_wall, orDash(d.call_wall_text)],
+      [names.put_wall, orDash(d.put_wall_text)],
+      [names.gamma_flip, orDash(d.gamma_flip_text)],
+      [d.max_pain_label, orDash(d.max_pain_text)],
       ["Net GEX @ spot", orDash(d.net_gex_at_spot_text)],
     ];
-    if (d.flip_note != null) rows.push(["Gamma Flip note", d.flip_note]); // served: the flip's note
+    if (d.flip_note != null) rows.push([names.gamma_flip + " note", d.flip_note]); // served: the flip's note
     // the hero is the regime as the terrain panel serves it in words (regime_text), the Desk's
     // Options card's own; the page draws no code. The levels verdict served with them is the
     // card's badge

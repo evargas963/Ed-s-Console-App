@@ -239,8 +239,10 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
 - **`ed.db`** (`db_authority.canonical_db_path`): the stream's tables (D4), written by
   `stream_spine.CaptureWriter`; the chain captures (`complete_chain_captures`), written by the same
   writer (`CaptureWriter.store_capture`); the level crosses (`level_crosses`), written by the same
-  writer (`CaptureWriter.store_crosses`). The console part reads it read-only (`db.EdDB`, SQLite's
-  `mode=ro`). A new database gets its receipt-time indexes with its tables
+  writer (`CaptureWriter.store_crosses`); each ticker's price levels as last posted
+  (`posted_price_levels`, one row per ticker, replaced at each posting: the program's own, never
+  Schwab's), written by the same writer (`CaptureWriter.post`). The console part reads it read-only
+  (`db.EdDB`, SQLite's `mode=ro`). A new database gets its receipt-time indexes with its tables
   (`stream_spine.RECEIPT_TIME_INDEXES`); an existing table is never reindexed at a start.
 - **Spill files** (`ed.<ms>.<n>.spill`, beside `ed.db`): the writer's held messages while the
   database refuses writes (D4).
@@ -346,7 +348,11 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   the 5-, 10-, 15- and 30-minute bars back about 260 days, whatever start is asked (SPY, measured
   2026-11-28: from 10-12 and from 03-13). A bar is checked once (`server._schwab_bar`); no bar built
   from quotes enters the bar store. → the `bars`, `liquidity` and `desk` panels
-  (`server.BARS_PANELS`). Enforced by: `tests/test_data_path_pricehistory_v1.py`,
+  (`server.BARS_PANELS`): once everything that arrived together is written, each ticker's pages are
+  told once (`server._write_streamed_bars`, one hand-off to the pages' loop per ticker, never one
+  per bar: a start's read-back of about 100,000 bars, one hand-off each, wrote the loop's wake-up
+  socket for every bar and was held 10 to 82 s). Enforced by: `tests/test_bars_from_stream_v1.py`,
+  `tests/test_data_path_pricehistory_v1.py`,
   `tests/test_data_path_rules_v1.py::test_d5_a_start_asks_every_tickers_price_history_before_any_chain`,
   `tests/test_data_path_rules_v1.py::test_d5_a_ticker_selected_while_the_price_history_is_asked_has_its_own_next`.
 - **The forming bar.** Each price row (the equity quote, above) → `calc.forming_bar.next_built`,
@@ -375,7 +381,20 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   profile's POC label (`volume_profile.poc_label`). Both panels serve the snapshot's time and age
   with its levels (`push.levels.snapshot_stamp`), and every screen that draws them shows both: the
   Levels view in its two homes, Key Levels' reference levels, the zones chart, Right Now's Frame and
-  the Desk's LEVELS pill. Enforced by: `tests/test_e2e_panels_two_day_v1.py`,
+  the Desk's LEVELS pill. Each changed snapshot is posted to the Recorder, which replaces the
+  ticker's row of `posted_price_levels` with it (`server._post_price_levels`, every slot as
+  `calc.liquidity_value_engine.posted_snapshot` keeps it; the builds and their postings one at a
+  time, so the row is the newest), as a bank keeps each account's posted balance beside its journal.
+  A start holds each row before the bar writer starts, for its own session
+  (`server._load_posted_price_levels`, `state.price_level_store.hold_posted`), so a page that
+  connects shows the last posted levels at once, with their time and age, and only while that is the
+  market's session: a Monday start never shows Friday's as Monday's. The bar writer's first build
+  from the bars replaces it, the reconciliation; until then the hold rates, counted from bars that
+  may be part of the record still read back, are "-" with why (`state.price_level_store.posted`,
+  `push.liquidity.held_counts`). The lifecycle owner is the producer: with no Recorder running a
+  posting is logged, not made, and the next start shows the levels once built; a row of a shape this
+  program does not read (posted by an earlier one) is logged and not held. Enforced by:
+  `tests/test_posted_price_levels_v1.py`, `tests/test_e2e_panels_two_day_v1.py`,
   `tests/test_data_path_snapshot_time_v1.py`, `tests/e2e/console-gamma-levels.spec.js`,
   `tests/e2e/console-gamma-heatmap.spec.js`, `tests/e2e/console-trade-desk.spec.js`.
 - **Option chain.** The chain sweep (`chain_sweep.ChainSweep`, on its own thread) asks each
@@ -687,19 +706,21 @@ them".
   `tests/test_quote_in_force_v1.py`.
 - **10. Same-day levels, every ticker.** One producer, `calc.terrain_engine.same_day_levels`,
   defined in `docs/derived_register.md` "Same-day levels (0DTE)". Each level has one name, from
-  `calc.terrain_engine.OPTION_LEVELS`, on every screen. The key levels rail draws Gamma Flip, Gamma
-  Call, Gamma Put, Gamma Total, Delta Call, Delta Put, Charm Call and Charm Put, each regular and
-  same-day, then the price levels of the `levels:kl` panel. Enforced by:
+  `calc.terrain_engine.OPTION_LEVELS`, on every screen: the page is served the list with it (meta
+  `ed-level-names`, `server._with_page_settings`) and draws each name from it by the level's key,
+  and the program's sentences about a level say the list's name. The key levels rail draws Gamma
+  Flip, Gamma Call, Gamma Put, Gamma Total, Delta Call, Delta Put, Charm Call and Charm Put, each
+  regular and same-day, then the price levels of the `levels:kl` panel. Enforced by:
   `tests/test_data_path_same_day_levels_v1.py`, `tests/test_level_names_one_list_v1.py`,
-  `tests/test_data_path_charm_side_unknown_v1.py`. A move of Gamma Total (the largest total gamma
-  strike), in either column, is announced on the Gamma page: the producer compares each
-  publication's two strikes with the last known (`calc.terrain_engine.total_gamma_record`, in
-  `server._publish_levels`, the levels' one lifecycle owner), the newest move is held with the
-  levels (`PublishedLevels.total_gamma`) and served on the terrain panel in words
-  (`push.terrain.total_gamma_text`), and the page shows it as a toast with a chime
-  (`static/js/ed-core.js` `toast`), once per move it sees arrive; a ticker's first levels on the
-  page, and the first levels after a start, announce nothing. A column not known keeps the strike
-  last known. If the producer stops, no move is served and none shown. Enforced by:
+  `tests/e2e/console-level-names.spec.js`, `tests/test_data_path_charm_side_unknown_v1.py`. A move
+  of Gamma Total (the largest total gamma strike), in either column, is announced on the Gamma page:
+  the producer compares each publication's two strikes with the last known
+  (`calc.terrain_engine.total_gamma_record`, in `server._publish_levels`, the levels' one lifecycle
+  owner), the newest move is held with the levels (`PublishedLevels.total_gamma`) and served on the
+  terrain panel in words (`push.terrain.total_gamma_text`), and the page shows it as a toast with a
+  chime (`static/js/ed-core.js` `toast`), once per move it sees arrive; a ticker's first levels on
+  the page, and the first levels after a start, announce nothing. A column not known keeps the
+  strike last known. If the producer stops, no move is served and none shown. Enforced by:
   `tests/test_total_gamma_move_v1.py`, `tests/e2e/console-gamma-heatmap.spec.js`.
 - **11. One header, the same on every page, in two rows.** The page has one header, drawn by the
   shell alone (`static/js/ed-core.js`); no style or script changes it by workspace or view, and each

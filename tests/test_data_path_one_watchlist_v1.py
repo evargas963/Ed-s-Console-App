@@ -1009,10 +1009,14 @@ def test_the_same_ticker_added_twice_at_once_is_added_once(tmp_path, caplog):
     """Two adds of TSLA in flight together (a request sent twice): the list holds TSLA once.
 
     Each is checked with Schwab's /quotes, the first answer adds it, and the other, finding it
-    added during its check, is answered ON_LIST. A failure prints each request the client says it
-    sent and what the daemon logged of the two adds.
+    added during its check, is answered ON_LIST. INDUCED: Schwab's host answers a check only once
+    both are waiting (the stand-in's quotes_together), so the two are in flight together however
+    soon an answer comes (a check that has ended before its add awaits it is not waited for:
+    docs/SOURCES.md cpython-gh-105836). A failure prints each request the client says it sent and
+    what the daemon logged of the two adds.
     """
     schwab = LocalSchwab("ws://127.0.0.1:1")  # REST only: no stream connection is opened
+    schwab.quotes_together = threading.Barrier(2)
     bus = MessageBus()
     daemon = capture.Daemon(bus, HealthRegistry(), ["SPY"])
     client = schwab.client(tmp_path)

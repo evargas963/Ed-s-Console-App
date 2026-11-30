@@ -13,6 +13,7 @@ from typing import Literal, TypedDict
 from calc.liquidity_models import ZONE_DISPLAY, PlaybookConfig, SnapshotSummary, SourceLevel
 from calc.liquidity_value_engine import (
     HOLD_BASELINE_LEVELS,
+    HOLD_LEVELS,
     HOLD_MIN_TOUCHES,
     HOLD_WINDOW_SESSIONS,
     LEVEL_NAMES,
@@ -32,7 +33,11 @@ from push.spot import resolve_spot
 from push.verdict import LevelsVerdict, terrain_cache_get
 from state import bar_store
 from state.level_store import PublishedLevels
-from state.price_level_store import canonical_price_level_snapshot, materialize_hold_counts
+from state.price_level_store import (
+    canonical_price_level_snapshot,
+    materialize_hold_counts,
+    posted,
+)
 from time_et import sessions
 
 #: every level a zone is clustered from, by id, as every screen names it: the session's levels
@@ -172,12 +177,16 @@ def hold_text(c: HoldCount) -> str:
     )
 
 
-def held_counts(tk: str, now: datetime) -> HoldCounts:
+def held_counts(tk: str, now: datetime) -> HoldCounts | None:
     """Return the ticker's hold counts at `now`, over the bars it holds.
 
     calc.liquidity_value_engine.hold_counts over every 1-minute bar the bar writer holds and
-    Schwab's daily candles, counted once per input (state.price_level_store).
+    Schwab's daily candles, counted once per input (state.price_level_store). None while the
+    session's price levels are the ones a start holds as posted (state.price_level_store.posted):
+    the bars held may be part of the record still being read back, and no count is made of part.
     """
+    if posted(tk, now):
+        return None
     return materialize_hold_counts(
         tk,
         bars_from_candles(bar_store.bars_1m(tk, bar_store.BARS_KEPT)),
@@ -186,8 +195,17 @@ def held_counts(tk: str, now: datetime) -> HoldCounts:
     )
 
 
-def hold_rates(counts: HoldCounts) -> list[HoldRate]:
-    """Each fixed level type's hold rate at 15 and 30 minutes, from the counts."""
+#: what the bounce frequencies' hover says while they are not counted (held_counts' None)
+NOT_COUNTED_NOTE = (
+    "Not counted yet: the console's start is reading back the recorded 1-minute bars they are "
+    "counted from."
+)
+
+
+def hold_rates(counts: HoldCounts | None) -> list[HoldRate]:
+    """Each fixed level type's hold rate at 15 and 30 minutes, from the counts; "-" without them."""
+    if counts is None:
+        return [{"level": LEVEL_NAMES[lid][0], "text": "-"} for lid in HOLD_LEVELS]
     return [
         {
             "level": LEVEL_NAMES[lid][0],
@@ -311,5 +329,5 @@ def liquidity_snapshot(ticker: str, now: datetime) -> LiquidityPanel | NoLiquidi
         "summary": _summary(out.summary),
         "location_said": _location_said(zones_payload, spot_for_zones),
         "hold_rates": hold_rates(counts),
-        "hold_note": hold_note(counts.sessions),
+        "hold_note": NOT_COUNTED_NOTE if counts is None else hold_note(counts.sessions),
     }

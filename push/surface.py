@@ -12,7 +12,7 @@ from typing import Any, Literal, TypedDict
 
 import live_market_plane as lmp
 from calc.terrain_engine import nearest_strike
-from numeric_contract import count_text, dollars_text, strike_text
+from numeric_contract import count_text, dollars_text, dte_text, strike_text
 from push.answers import NotAvailable, not_available
 from push.spot import resolve_spot
 from push.strike_rows import WindowView, expiry_unreadable, window, window_asked
@@ -50,6 +50,9 @@ class StampedColumn(SurfaceColumn):
 
     expired: bool
     front: bool
+    #: its day count as the screen shows it: EXPIRED, or Schwab's daysToExpiration
+    #: (numeric_contract.dte_text); None when Schwab sent none
+    dte_text: str | None
 
 
 class ShownCell(GridCell):
@@ -292,6 +295,7 @@ def _stamp_columns(columns: list[SurfaceColumn], now: datetime) -> list[StampedC
             "dte": e["dte"],
             "expired": e["expiry"] < today,
             "front": e["expiry"] == front,
+            "dte_text": "EXPIRED" if e["expiry"] < today else dte_text(e["dte"]),
         }
         for e in columns
     ]

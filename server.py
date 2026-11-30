@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import platform
 import threading
 from collections.abc import AsyncGenerator, Callable, Collection, Iterable, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -33,8 +34,11 @@ from app.options.order_flow.streaming import (
     watchlist_request,
 )
 from calc.liquidity_value_engine import (
+    PriceLevelSnapshot,
     bars_from_candles,
     levels_start,
+    posted_snapshot,
+    snapshot_from_posted,
 )
 from calc.math_exposure_core import (
     Bucket,
@@ -59,6 +63,7 @@ from calibration.complete_chain_capture import CAPTURE_BASIS, StoredCapture
 from db import LevelCrossEvent, StoredCross, get_db, stored_rows
 from db_authority import canonical_db_path
 from instrument_identity import display_symbol, ticker_storage_key, vendor_option_root
+from json_blob_codec import decode_json_blob
 from numeric_contract import (
     fixed_text,
     schwab_count,
@@ -107,6 +112,7 @@ from state.level_store import (
 )
 from state.price_level_store import (
     canonical_price_level_snapshot,
+    hold_posted,
     materialize_price_level_snapshot,
 )
 from stream_spine import (
@@ -227,10 +233,10 @@ def _write_price_history(msg: dict[str, Any]) -> str | None:
     return tk if bar_store.take_history(tk, list(taken.values())) else None
 
 
-def _write_streamed_bar(msg: dict[str, Any]) -> bool:
-    """Keep one streamed 1-minute bar with the ticker's bars.
+def _write_streamed_bar(msg: dict[str, Any]) -> str | None:
+    """Keep one streamed 1-minute bar with the ticker's bars; return the ticker (its key).
 
-    The bar is Schwab CHART_EQUITY, pushed by the capture daemon, which records it. False when it
+    The bar is Schwab CHART_EQUITY, pushed by the capture daemon, which records it. None when it
     lacks a valid field (then it is not kept).
     """
     bar = _schwab_bar(
@@ -243,31 +249,27 @@ def _write_streamed_bar(msg: dict[str, Any]) -> bool:
     )
     if bar is None:
         log.warning("streamed bar for %s lacks a valid field, not kept: %s", msg["symbol"], msg)
-        return False
+        return None
     tk = ticker_storage_key(msg["symbol"])
     bar_store.keep_bar(tk, bar)  # what every live reader reads
-    live_ui.changed(app.state, tk, *BARS_PANELS)
-    return True
+    return tk
 
 
 def _write_streamed_bars(msgs: list[dict[str, Any]], now: datetime) -> None:
-    """Write streamed bars and price histories, then build the price levels of each ticker.
+    """Write streamed bars and price histories, then tell the pages and build each ticker's levels.
 
-    A price history is a message with a `series`. The levels are built for each ticker whose
-    1-minute bars were written, for the market's session at `now`: everything that arrived
-    together is written before any level is built (a minute's bars for the whole watchlist arrive
-    together).
+    A price history is a message with a `series`. Everything that arrived together is written
+    before the pages are told and any level is built (a minute's bars for the whole watchlist
+    arrive together; a start's read-back is about 100,000 bars): then, for each ticker whose
+    1-minute bars or candles were written, its pages are told once (BARS_PANELS, one hand-off to
+    the pages' loop, live_ui.changed) and its price levels built for the market's session at `now`.
     """
     written: list[str] = []
     for msg in msgs:
         try:
-            if "series" in msg:
-                tk = _write_price_history(msg)
-                if tk is not None:  # 1-minute bars or daily candles: both are the levels' inputs
-                    live_ui.changed(app.state, ticker_storage_key(tk), *BARS_PANELS)
-                    written.append(tk)
-            elif _write_streamed_bar(msg):
-                written.append(msg["symbol"])
+            tk = _write_price_history(msg) if "series" in msg else _write_streamed_bar(msg)
+            if tk is not None:  # 1-minute bars or daily candles: both are the levels' inputs
+                written.append(tk)
         except Exception as e:  # logged; the next bar is still written
             log.warning(
                 "streamed bar or price history for %s not written: %s",
@@ -276,6 +278,7 @@ def _write_streamed_bars(msgs: list[dict[str, Any]], now: datetime) -> None:
                 exc_info=True,
             )
     for tk in dict.fromkeys(written):
+        live_ui.changed(app.state, tk, *BARS_PANELS)
         _publish_price_levels(tk, now)
 
 
@@ -362,13 +365,15 @@ def start_services() -> None:
     """Start the program's services beside its pages (capture.serve_console, the one start).
 
     The recorded market sessions first, so everything priced from here on has them (the daemon's
-    answers then replace them), and the recorded 1-minute bars and price history, queued for the
-    bar writer before it starts; then the bar writer, its own always-on service, never a side
-    effect of rendering, which writes them first; then the levels loop (the stored levels at
-    startup, then the status line and the price levels; the chains arrive from the daemon,
-    _on_chain), whose first levels wait for the record written.
+    answers then replace them); each ticker's price levels as last posted, shown at once; and the
+    recorded 1-minute bars and price history, queued for the bar writer before it starts; then the
+    bar writer, its own always-on service, never a side effect of rendering, which writes them
+    first, its first build of each ticker's price levels replacing the posted ones; then the
+    levels loop (the stored levels at startup, then the status line and the price levels; the
+    chains arrive from the daemon, _on_chain), whose first levels wait for the record written.
     """
     _load_stored_sessions(canonical_db_path())
+    _load_posted_price_levels(canonical_db_path())
     _load_stored_bars(canonical_db_path())
     _load_stored_price_history(canonical_db_path())
     start_bar_writer()
@@ -441,10 +446,11 @@ def _with_page_settings(html: str) -> str:
     The market-context symbols it always asks for are live_push.MARKET_CONTEXT, each with its
     display name and whether it is the volatility index (live_push.VOLATILITY_INDEX), which the
     header draws first of them on every page and the Desk's Volatility card shows; the
-    scopes its strike windows take are calc.terrain_engine.SCOPES, each with its word; the
-    words for each streaming state are STREAM_WORDS; and the words for the states only the page
-    can see, its own connection to the program and the viewer's expiry choice, are PAGE_WORDS. A
-    page without a setting's empty meta is refused, never served without it.
+    scopes its strike windows take are calc.terrain_engine.SCOPES, each with its word; each
+    option level's name is the one list's (calc.terrain_engine.OPTION_LEVELS, AGENTS.md rule 17),
+    by its key; the words for each streaming state are STREAM_WORDS; and the words for the states
+    only the page can see, its own connection to the program and the viewer's expiry choice, are
+    PAGE_WORDS. A page without a setting's empty meta is refused, never served without it.
     """
     for name, value in (
         (
@@ -455,6 +461,7 @@ def _with_page_settings(html: str) -> str:
             ],
         ),
         ("ed-scopes", [{"key": s, "label": SCOPE_LABELS[s]} for s in SCOPES]),
+        ("ed-level-names", dict(OPTION_LEVELS)),
         ("ed-stream-words", STREAM_WORDS),
         ("ed-page-words", PAGE_WORDS),
     ):
@@ -1605,6 +1612,38 @@ def _load_stored_sessions(path: Path) -> None:
     log.info("Recorded market answers held: %d", len(rows))
 
 
+def _load_posted_price_levels(path: Path) -> int:
+    """Each ticker's price levels as last posted, the Recorder's posted_price_levels at `path`.
+
+    Each held for its own session (state.price_level_store.hold_posted), so it is shown, with its
+    time, only while that is the market's session (a Monday start never shows Friday's as
+    Monday's), until the bar writer's first build from the bars replaces it, as a bank opens on
+    each account's posted balance and reconciles it with its journal. No database or table yet is
+    none posted; one that cannot be read stops the start with its error. A row whose snapshot is
+    not of the shape this program reads (posted by an earlier one) is logged and not held: its
+    levels show once built from the bars. Returns how many were held.
+    """
+    rows = stored_rows(
+        path, "posted_price_levels", "SELECT ticker, body FROM posted_price_levels ORDER BY ticker"
+    )
+    held = 0
+    for ticker, body in rows:
+        try:
+            snap = snapshot_from_posted(decode_json_blob(body))
+        except (KeyError, TypeError, ValueError) as e:  # a shape another program posted
+            log.warning(
+                "posted price levels of %s not held, shown once built from the bars: %s",
+                ticker,
+                e,
+                exc_info=True,
+            )
+            continue
+        hold_posted(ticker, snap)
+        held += 1
+    log.info("Posted price levels held: %d of %d", held, len(rows))
+    return held
+
+
 def _load_stored_bars(path: Path) -> int:
     """Schwab's CHART_EQUITY bars as the daemon recorded them in the stream database at `path`.
 
@@ -2008,33 +2047,44 @@ def _is_full_git_sha(value: str) -> bool:
 #: captured once, at import, before uvicorn serves any request (one process, no --reload:
 #: launch.CONSOLE)
 RUNNING_COMMIT: str | None = checkout_head(APP_DIR)
+#: the Python the process runs, which the checkout's .python-version pins (production's is its
+#: .venv's): one interpreter for the process's life
+RUNNING_PYTHON: str = platform.python_version()
 
 
 class BuildAnswer(TypedDict):
-    """/api/build: the commit the program runs, the checkout's, and whether they differ."""
+    """/api/build: the commit the program runs, the checkout's, whether they differ, its Python."""
 
     running_commit: str | None
     checkout_commit: str | None
     differ: bool | None
+    python_version: str
 
 
-def build_answer(running: str | None, checkout: str | None) -> BuildAnswer:
-    """/api/build's answer: the commit the running process loaded, stable for its life.
+def build_answer(running: str | None, checkout: str | None, python: str) -> BuildAnswer:
+    """/api/build's answer: the commit and the Python the running process loaded, for its life.
 
-    The checkout's HEAD now is reported beside it, and whether the two differ (None while
+    The checkout's HEAD now is reported beside the commit, and whether the two differ (None while
     either is unknown).
     """
     return {
         "running_commit": running,
         "checkout_commit": checkout,
         "differ": None if running is None or checkout is None else running != checkout,
+        "python_version": python,
     }
 
 
 @app.get("/api/build")
 def api_build():
-    """Serve the commit the process loaded and the checkout's HEAD now (build_answer)."""
-    return build_answer(RUNNING_COMMIT, checkout_head(APP_DIR))
+    """Serve the commit and Python the process loaded, and the checkout's HEAD now."""
+    return build_answer(RUNNING_COMMIT, checkout_head(APP_DIR), RUNNING_PYTHON)
+
+
+#: a build of the price levels and its posting, one at a time (_publish_price_levels): the bar
+#: writer and the levels loop both build, and the Recorder takes the postings in the order the
+#: snapshots were built, so the ticker's row holds the newest
+_posting_lock = threading.Lock()
 
 
 def _publish_price_levels(ticker: str, now: datetime) -> None:
@@ -2045,26 +2095,47 @@ def _publish_price_levels(ticker: str, now: datetime) -> None:
     after each of the ticker's bars, and by the levels loop for a ticker with none yet for the
     session (a restart, a new session). It reads the bars from the prior session's regular open
     on (levels_start), the oldest a level reads. The routes read what it published
-    (canonical_price_level_snapshot). A failed build is logged; the routes serve the last
-    published snapshot with its as-of time, or say the levels are absent.
+    (canonical_price_level_snapshot). Each changed snapshot is posted to the Recorder, which
+    replaces the ticker's row with it (_post_price_levels), built and posted in turn
+    (_posting_lock). A failed build is logged; the routes serve the last published snapshot with
+    its as-of time, or say the levels are absent.
     """
     tk = ticker_storage_key(ticker)
-    before = canonical_price_level_snapshot(tk, now)
     day, daily = market_session_date(now), bar_store.series(tk, "1d")
-    try:
-        start = levels_start(daily, day, sessions()).timestamp()
-        snap = materialize_price_level_snapshot(
-            tk,
-            day,
-            bars_from_candles(bar_store.bars_from(tk, start)),
-            daily=daily,
-            bar_source=BAR_SOURCE,
-        )
-    except Exception as e:  # logged; the ticker's next bar builds them
-        log.warning("price levels for %s not built: %s", tk, e, exc_info=True)
+    with _posting_lock:
+        before = canonical_price_level_snapshot(tk, now)
+        try:
+            start = levels_start(daily, day, sessions()).timestamp()
+            snap = materialize_price_level_snapshot(
+                tk,
+                day,
+                bars_from_candles(bar_store.bars_from(tk, start)),
+                daily=daily,
+                bar_source=BAR_SOURCE,
+            )
+        except Exception as e:  # logged; the ticker's next bar builds them
+            log.warning("price levels for %s not built: %s", tk, e, exc_info=True)
+            return
+        if snap is before:  # the same object when its bars did not change
+            return
+        _post_price_levels(tk, snap, now)
+    _levels_changed(tk)
+
+
+def _post_price_levels(tk: str, snap: PriceLevelSnapshot, now: datetime) -> None:
+    """Post `tk`'s new price-level snapshot to the Recorder, posted at `now`: its row replaced.
+
+    The balance the next start shows at once (_load_posted_price_levels), as a bank keeps each
+    account's posted balance beside its journal. With no Recorder running it is logged, not
+    posted.
+    """
+    daemon = FEED.daemon
+    if daemon is None or daemon.writer is None:
+        log.warning("price levels of %s not posted: no Recorder runs", tk)
         return
-    if snap is not before:  # the same object when its bars did not change
-        _levels_changed(tk)
+    daemon.writer.post(
+        {"ticker": tk, "posted_ts": now.timestamp(), "snapshot": posted_snapshot(snap)}
+    )
 
 
 def _publish_missing_price_levels(tickers: Iterable[str], now: datetime) -> None:

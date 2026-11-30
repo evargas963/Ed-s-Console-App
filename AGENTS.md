@@ -4,6 +4,18 @@
 correct producer, with every record kept. Every file, test, check and tool serves that goal or is
 deleted. Enforced by: the test hierarchy in `.claude/rules/tests.md`.
 
+**Clean.** The repository is clean, as a bank's system is, when three counts are 0 and held there by
+checks that fail the build (operator 2026-11-29): no wrong number on any screen (each value Schwab's
+as sent, or computed once by its one producer); no second producer or reader of a value
+(`tools/check_one_reader.py`); no patch shape (`tools/check_end_to_end.py`). What keeps them at 0 is
+part of it: every rule a machine check, never one person's diligence; a deterministic build, no test
+that both passes and fails; a page that only draws; nothing dead or duplicated; every package pinned
+and verified; documents that match the code. Test coverage is a measure reported inside it, never
+the goal. A defect found is fixed in the task that found it or as the next pull request, never
+listed for later. Enforced by: `check_one_reader` in `hardening` (in force, at 0) and
+`check_end_to_end` in `locks` (in force, a rise refused; the count to 0 is the work); a wrong number
+on a screen — the browser and data-path tests that name it, and otherwise no machine check, ENF-12.
+
 **The order of every decision.** When two pull against each other, the higher wins:
 
 1. **Best practice.** Every choice rests on how the industry and the standard tools do it, the
@@ -399,7 +411,8 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
     Feed uses: mypy's stubtest checks each signature against the installed libraries in `hardening`,
     and every name Feed takes from them is imported for real by Feed's tests (in force)
 13. **Python's guidelines** (serves 11; the order's best practice). PEP 8 and PEP 257 as
-    `ruff format` and ruff's rules read them; PEP 20 as the shape. Imports at the top, with no
+    `ruff format` and ruff's rules read them; PEP 20 as the shape (each saved in `docs/sources/`,
+    `docs/SOURCES.md` pep-8-style, pep-257-docstrings, pep-20-zen). Imports at the top, with no
     exception: the daemon runs under `python` in its window, so an error while it loads shows there,
     and `capture_main` imports it at the top. Ruff `PLC0415` holds the rule (locks). One formatter
     per format (price, Central Time, dollars; a Greek with every digit Schwab sent, as a plain
@@ -445,9 +458,11 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
     worded as a fact: the assumption (dealers long calls, short puts) is stated once, beside the
     estimate. The strike levels are the operator's own naming: the Greek (or OI) first, then the
     side or the kind of level (Gamma Call, Delta Put, Charm Call, Gamma Total, Gamma Flip, OI Pin),
-    one list, `calc.terrain_engine.OPTION_LEVELS`. Enforced by: `tests/test_industry_names_v1.py`
-    (no screen says a name that was replaced), `tests/test_level_names_one_list_v1.py` (in force); a
-    new name's source — the builder's audit (rule 14)
+    one list, `calc.terrain_engine.OPTION_LEVELS`, served with the page and drawn from it by each
+    level's key. Enforced by: `tests/test_industry_names_v1.py` (no screen says a name that was
+    replaced), `tests/test_level_names_one_list_v1.py` (the list served, and the program's sentences
+    in its names), `tests/e2e/console-level-names.spec.js` (every screen draws the served names) (in
+    force); a new name's source — the builder's audit (rule 14)
 18. **Security** (serves 11). The account and the machine are protected. A secret (Schwab's token,
     the app's key and secret) is read from the token file and the environment alone, is written in
     no code, log line, error message or served value, and goes to Schwab alone, through Feed (rule
@@ -486,6 +501,16 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
     `tests/test_data_path_rules_v1.py` (a server error's waits, a GET with no answer sent once more)
     and `tests/test_data_path_startup_v1.py` (why Schwab is not connected, on `/api/health`) (in
     force); the option stream empty after a start in regular hours — RESTART-GAP.
+20. **The page's guidelines** (serves 8, 11; the order's best practice). The page's JavaScript is
+    written as Google's JavaScript Style Guide says, its HTML and CSS as Google's HTML/CSS Style
+    Guide says (each saved in `docs/sources/`, `docs/SOURCES.md` google-javascript-style,
+    google-html-css-style), as ESLint (`js.configs.recommended` and rule 4's restrictions: no
+    `Math`, `Date`, `Intl`, `.sort(` or `.reduce(` outside the drawing module and the chart),
+    html-validate, Stylelint and Prettier read them, and the page draws what it is served and
+    computes nothing (rule 4). Enforced by: those checkers in the census, a count each
+    (`tools/census/eslint.config.mjs` and its siblings, in force); each failing the build as ruff
+    does for Python — LINTERS, the next work: every page computation moved to its producer, then the
+    checker made an error in `hardening`.
 
 ## Fix what you find
 
