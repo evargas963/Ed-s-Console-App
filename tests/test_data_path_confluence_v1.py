@@ -31,6 +31,7 @@ from calc.math_levels import (
     expiry_gamma,
     gamma_at_strikes,
 )
+from calc.terrain_engine import compute_terrain
 from calibration.complete_chain_capture import CAPTURE_BASIS
 from numeric_contract import price_text
 from option_contract import read_chain
@@ -214,6 +215,24 @@ def _published_matrix(tk: str, fx_chain: list, ts_utc: float, spot: float, expir
         {},
         {},
     )
+
+
+def test_an_expiry_sent_two_day_counts_has_no_count_in_the_matrix_list():
+    """INDUCED: one of NFLX's contracts of its first expiry sent one more daysToExpiration.
+
+    The terrain says that expiry's count is not known (expiry_dte: None), and the matrix's list
+    of expiries says the same, never one of the two counts picked.
+    """
+    chain = [dict(c) for c in NFLX.chain]
+    chain[0]["daysToExpiration"] = NFLX.chain[0]["daysToExpiration"] + 1
+    snap = compute_terrain(
+        NFLX.ticker, read_chain(chain), NFLX.spot, now=NFLX.now, sessions=sessions()
+    )
+    expiry = str(NFLX.chain[0]["expirationDate"])[:10]
+    assert snap.expiry_dte[expiry] is None
+    listed = {e["expiry"]: e["dte"] for e in push_confluence._confluence_expiries(snap)}
+    assert listed[expiry] is None
+    assert listed == snap.expiry_dte
 
 
 def test_a_gamma_schwab_did_not_send_leaves_the_strike_with_no_composite():
@@ -621,7 +640,16 @@ def test_a_zero_book_is_zero_charm_and_the_wall_is_drawn_at_its_own_price():
     inside = datetime(2026, 10, 22, 15, 0, tzinfo=ET)  # before the close: charm has time
     legs = read_chain([c for c in SPY_CLOSE.chain if c["strikePrice"] == strike])
     charm = compute_charm_by_strike(legs, SPY_CLOSE.spot, now=inside, sessions=sessions())
-    assert charm == {strike: {"call_charm": 0.0, "put_charm": 0.0, "net_charm": 0.0}}
+    assert charm == {
+        strike: {
+            "call_charm": 0.0,
+            "put_charm": 0.0,
+            "net_charm": 0.0,
+            "left_out": 0,
+            "left_out_oi": 0.0,
+            "not_known": 0,
+        }
+    }
     try:
         live = _publish_close()
         bucket = live.snap.books[("2026-10-22", 0.0)][0][strike]
@@ -1254,8 +1282,9 @@ def test_an_expiry_sent_without_its_days_or_its_strikes_says_why():
     """INDUCED: an expiry sent without daysToExpiration, another whose contracts lack strikePrice.
 
     On MRVL's captured chain of 20 expiries. The expiry with no days to expiration is listed last
-    and, chosen, says why. The one with no strike has a matrix of no rows: nothing inside it,
-    above or below, and a contract with no strike is read at none.
+    and, chosen, has its matrix: the matrix reads no day count, so none is withheld for want of
+    one (operator's order, message 452). The one with no strike has a matrix of no rows: nothing
+    inside it, above or below, and a contract with no strike is read at none.
     """
     tk = "MRVL"
     expiries = sorted({str(c["expirationDate"])[:10] for c in MRVL.chain})
@@ -1279,11 +1308,8 @@ def test_an_expiry_sent_without_its_days_or_its_strikes_says_why():
     finally:
         _forget(tk)
     assert listed["available"] is True and listed["expiry"] == expiries[0]
-    assert (days["available"], days["reason"], days["expiry"]) == (
-        False,
-        "that expiry did not carry days to expiration",
-        undated,
-    )
+    assert (days["available"], days["reason"], days["expiry"]) == (True, None, undated)
+    assert days["rows"], "the undated expiry's strikes are read"
     assert (rows["rows"], rows["levels_above"], rows["levels_below"]) == ([], [], [])
 
 

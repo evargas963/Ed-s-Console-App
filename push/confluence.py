@@ -35,8 +35,6 @@ from calc.option_window import strike_look_back
 from calc.terrain_engine import (
     OPTION_LEVELS,
     SAME_DAY_LEVELS,
-    Book,
-    ExpiryKey,
     TerrainSnapshot,
     flip_sentence,
     nearest_strike,
@@ -51,7 +49,7 @@ from numeric_contract import fixed_text, iv_text, price_text
 from option_contract import OptionContract
 from push.answers import NotAvailable, not_available
 from push.levels import pin_note
-from push.liquidity import held_counts, hold_text
+from push.liquidity import held_counts, level_hold_text
 from push.spot import resolve_spot
 from push.strike_rows import WindowView, centre_asked, expiry_unreadable, window
 from push.verdict import LevelsVerdict, terrain_staleness
@@ -133,9 +131,13 @@ def _expiry_order(item: tuple[str, float | None]) -> tuple[int, float, str]:
     return (1, 0.0, item[0])
 
 
-def _confluence_expiries(books: dict[ExpiryKey, Book]) -> list[dict[str, Any]]:
-    """Each expiry of the chain with Schwab's daysToExpiration, the key of its book."""
-    found = {str(exp)[:10]: dte for exp, dte in books if exp}
+def _confluence_expiries(snap: TerrainSnapshot) -> list[dict[str, Any]]:
+    """Each listed expiry of the chain with its days to expiration, as the terrain says them.
+
+    Schwab's daysToExpiration of its contracts (terrain_engine's expiry_dte): None where the
+    expiry's contracts were sent different counts, never one of them picked.
+    """
+    found = {exp: snap.expiry_dte[exp] for exp in snap.expiries}
     return [{"expiry": exp, "dte": dte} for exp, dte in sorted(found.items(), key=_expiry_order)]
 
 
@@ -215,8 +217,7 @@ def _hold_rate(tk: str, now: datetime) -> str | None:
     held = held_counts(tk, now)
     if held is None:
         return None
-    counts = held.levels[HOLD_MEASURED]
-    return f"hold rate: {hold_text(counts[15])} [30 min: {hold_text(counts[30])}]"
+    return f"hold rate: {level_hold_text(held.levels[HOLD_MEASURED])}"
 
 
 def _confluence_markers(
@@ -681,7 +682,7 @@ def confluence_payload(
         return _unavailable(tk, "no priced chain is held for this ticker")
     live = published.snap
     today = et_date_str_from_ts_utc(now.timestamp())
-    listed = [e for e in _confluence_expiries(live.books) if e["expiry"] >= today]
+    listed = [e for e in _confluence_expiries(live) if e["expiry"] >= today]
     if not listed:
         return _unavailable(tk, "no expiry on this chain is still open")
     chosen = expiry
@@ -689,14 +690,9 @@ def confluence_payload(
         # All Expirations: the matrix reads one expiry, the front one still open
         live_listed = [e for e in listed if e["dte"] is not None and e["dte"] >= 0]
         chosen = (live_listed or listed)[0]["expiry"]
-    match = next((e for e in listed if e["expiry"] == chosen), None)
-    if match is None or match["dte"] is None:
-        absent = match is None
-        reason = (
-            f"the chain lists no open contracts for {chosen}"
-            if absent
-            else "that expiry did not carry days to expiration"
-        )
+    # the matrix reads no day count: an expiry Schwab sent none for is read like any other
+    if all(e["expiry"] != chosen for e in listed):
+        reason = f"the chain lists no open contracts for {chosen}"
         return {**_unavailable(tk, reason), "expiry": chosen}
     start = _window_start(lookback, now)
     stored, left_out = _matrix(tk, published, (priced_at, valued_at), chosen, now, start)
@@ -726,10 +722,10 @@ def confluence_payload(
         "headline": _headline(
             live,
             family_votes(
-                live.net_gex_at_spot,
+                (live.regime, live.net_gex_at_spot),
                 expiry_flow(stored),
                 (_window_open(tk, start), live_spot),
-                atm_iv_change(stored, live_spot),
+                atm_iv_change(stored, live.atm_strikes_by_expiry[chosen]),
             ),
             live_spot,
         ),

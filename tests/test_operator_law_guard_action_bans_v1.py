@@ -9,6 +9,7 @@ tools.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -346,8 +347,10 @@ def test_a_pull_request_is_opened_only_for_a_named_group_or_his_override(tmp_pat
         assert any(GROUP in b for b in bash_violations(pr + f"--body-file {body.as_posix()}"))
     assert any(GROUP in b for b in bash_violations(pr + "--body 'one small fix'"))
     assert any(GROUP in b for b in bash_violations(pr.strip())), "no description at all"
-    for body in (grouped, override):
-        assert not any(GROUP in b for b in bash_violations(pr + f"--body-file {body.as_posix()}"))
+    # Git Bash spells the drive `/c/`: INDUCED, refused on main as no file
+    git_bash = re.sub(r"^([A-Za-z]):", lambda m: "/" + m[1].lower(), grouped.as_posix())
+    for body in (grouped.as_posix(), override.as_posix(), git_bash):
+        assert not any(GROUP in b for b in bash_violations(pr + f"--body-file {body}"))
     assert not any(GROUP in b for b in bash_violations("gh pr view 1058"))
 
 

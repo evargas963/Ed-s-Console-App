@@ -30,7 +30,7 @@ from calc.order_flow import (
 )
 from instrument_identity import ticker_storage_key
 from live_price_rows import price_row
-from option_contract import NO_TOP, StreamedTop
+from option_contract import StreamedTop
 from push.asked import venue_asked
 from time_et import CLOSE_AUCTION, ET, NO_AUCTION, OPEN_AUCTION, age_text, auction, ct_label
 
@@ -168,16 +168,14 @@ def order_flow_microstructure(ticker: str, venue: str, now: float) -> BookPanel:
     book_label, book_outage = price_state(t, now, venue)
     data = FlowInput(
         book=newest_book(t, venue),
-        top=(
-            StreamedTop(
-                bid=_row["bid"],
-                ask=_row["ask"],
-                bid_size=_row["bid_size"],
-                ask_size=_row["ask_size"],
-                mark=_row["mark"],
-            )
-            if _row["bid"] is not None or _row["ask"] is not None
-            else NO_TOP
+        # each field as the price row holds it, None where Schwab sent none: none is dropped
+        # because another has no value
+        top=StreamedTop(
+            bid=_row["bid"],
+            ask=_row["ask"],
+            bid_size=_row["bid_size"],
+            ask_size=_row["ask_size"],
+            mark=_row["mark"],
         ),
         book_live=book_label == lmp.LIVE,
         exchange_quote_ts=_row["quote_ts"],

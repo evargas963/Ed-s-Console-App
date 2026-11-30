@@ -90,32 +90,31 @@ def strike_look_back(
     """Return one strike's readings over the window from its contracts' look-backs (`held`).
 
     A reading is known only when every contract at the strike was held over the whole window
-    (the stream kept it from before the window began): a strike missing one is "-", never a part.
-    The volatility blend is iv_by_strike's on Schwab's volatility and volume at each end. The
-    hedging flow is each contract's per share times the shares it is on, the chain's multiplier
-    (a term Schwab sends with the contract); one not sent leaves the strike's flow unknown.
+    (the stream kept it, its volume with it, from before the window began): a strike missing one
+    is "-", never a part, for the steps of a contract whose volume the stream did not hold at the
+    start were never read. The volatility blend is iv_by_strike's on Schwab's volatility and
+    volume at each end. The hedging flow is each contract's per share times the shares it is on,
+    the chain's multiplier (a term Schwab sends with the contract); one not sent leaves the
+    strike's flow unknown.
     """
     looks = [(c, held[c.symbol]) for c in contracts if c.symbol is not None and c.symbol in held]
-    if not looks or len(looks) != len(contracts):
+    traded = [
+        (c, now - start)
+        for c, look in looks
+        if (start := look.volume[0]) is not None and (now := look.volume[1]) is not None
+    ]
+    if not looks or len(traded) != len(contracts):
         return NOT_HELD
-    calls = puts = 0.0
-    traded: float | None = 0.0
+    calls = sum(step for c, step in traded if c.side == "CALL")
+    puts = sum(step for c, step in traded if c.side != "CALL")
     flow: float | None = 0.0
     for c, look in looks:
         m = c.multiplier
         flow = None if flow is None or m is None else flow + m * look.totals[FLOW]
-        start, now = look.volume
-        if start is None or now is None:
-            traded = None
-            continue
-        if c.side == "CALL":
-            calls += now - start
-        else:
-            puts += now - start
     start_iv, now_iv = _blend(looks, 0), _blend(looks, 1)
     sums = [sum(look.totals[k] for _c, look in looks) for k in range(len(TOTALS))]
     return StrikeLookBack(
-        volume=None if traded is None else (calls, puts),
+        volume=(calls, puts),
         iv_change=None if start_iv is None or now_iv is None else now_iv - start_iv,
         bought=sums[0],
         sold=sums[1],
