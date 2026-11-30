@@ -27,6 +27,7 @@ from open_gap import open_gap_record, today_open
 from push import experimental as push_experimental
 from state import bar_store
 from tests.conftest import MARKETS_ANSWERS
+from tests.feed_live_helper import daemon_status
 from tests.page_on_socket import pages
 from tests.shared_helpers import et_ts
 from time_et import record_markets, session
@@ -269,28 +270,41 @@ def test_a_page_showing_the_tab_is_told_again_with_each_price_row_of_its_ticker(
         assert on_socket.told(other) == set(), "a page showing another ticker is not"
 
 
-def test_today_s_card_before_the_open_is_schwabs_live_change_with_its_trade_time():
-    """2026-11-11 before the open: TSLA's trades as Schwab streamed them.
+def _pre_open_card(socket_open: bool) -> tuple[list[dict], dict]:
+    """TSLA's Schwab trades of 2026-11-11 taken in, and its card at 08:00 ET, before the open.
 
     tests/fixtures/real_premarket_first_prints_2026_11_11.json, with /markets for that date as
-    sent: the evening's last trade, then the day's first, 04:00:01 ET. The card is Schwab's
-    NET_CHANGE_PERCENT as sent with the newest (1.71415, against the prior close) and that
-    trade's time in Central Time.
+    sent: the evening's last trade, then the day's first, 04:00:01 ET. The daemon's beat at 08:00
+    holds TSLA on LEVELONE_EQUITIES, Schwab's socket open or not (`socket_open`). Returns the
+    messages taken and the card.
     """
     sent = Path(__file__).parent / "fixtures" / "real_premarket_first_prints_2026_11_11.json"
     fx = json.loads(sent.read_text(encoding="utf-8"))
     taken = [m for m in fx["messages"] if m["ticker"] == "TSLA"]
     held = time_et.HELD.sessions
+    at = et_ts("2026-11-11 08:00")
     try:
         record_markets(fx["markets"])
         for m in taken:
             lmp.record_from_level_one_equity("TSLA", m["item"], received_ts=m["ts_recv"])
-        card = push_experimental.experimental("TSLA", et_ts("2026-11-11 08:00"))["today"]
+        lmp.record_feed_heartbeat(
+            daemon_status(at, schwab_socket_open=socket_open, held={"LEVELONE_EQUITIES": ["TSLA"]})
+        )
+        return taken, push_experimental.experimental("TSLA", at)["today"]
     finally:
         time_et.HELD.sessions = held
         time_et.HELD.first_trade = {}
         lmp._by_ticker.pop("TSLA", None)
         lmp._fields_by_ticker.pop("TSLA", None)
+
+
+def test_today_s_card_before_the_open_is_schwabs_live_change_with_its_trade_time():
+    """2026-11-11 before the open: TSLA's trades as Schwab streamed them, its feed live.
+
+    The card is Schwab's NET_CHANGE_PERCENT as sent with the newest (1.71415, against the prior
+    close), the price row's state and that trade's time in Central Time.
+    """
+    taken, card = _pre_open_card(socket_open=True)
     assert taken[-1]["item"]["NET_CHANGE_PERCENT"] == 1.71415
     assert card == {
         "label": "Today's gap · before the open",
@@ -299,6 +313,17 @@ def test_today_s_card_before_the_open_is_schwabs_live_change_with_its_trade_time
         "when_text": "vs. prior close · Schwab, live · Wed 11/11 03:00 AM CT",
         "results": [],
     }
+
+
+def test_today_s_card_before_the_open_says_the_price_rows_own_state():
+    """INDUCED: the same trades, the daemon's beat with Schwab's socket not open.
+
+    The change stands with its trade time, and the card says the price row's state, never "live"
+    while the row is not (AGENTS.md rule 3: whether a price is live is the price row's).
+    """
+    _taken, card = _pre_open_card(socket_open=False)
+    assert card["gap_text"] == "▲ +1.71%"
+    assert card["when_text"] == "vs. prior close · Schwab, offline · Wed 11/11 03:00 AM CT"
 
 
 def test_today_s_card_after_the_open_waits_for_the_bar_then_serves_its_result():

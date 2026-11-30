@@ -170,9 +170,11 @@ def _today_served(tk: str, now: float) -> TodayCard:
         live = row["chg_pct"]
         if live is None:
             return _today_card(label, None, "no trade from Schwab yet", [])
-        return _today_card(
-            label, live / 100, f"vs. prior close · Schwab, live · {row['trade_time_ct']}", []
-        )
+        # the price row's own state and its trade time, left out when Schwab sent none
+        said = [f"vs. prior close · Schwab, {row['feed_label'].lower()}"]
+        if row["trade_time_ct"] is not None:
+            said.append(row["trade_time_ct"])
+        return _today_card(label, live / 100, " · ".join(said), [])
     label = "Today's gap · at the open"
     prior = _prior_session(day)
     o = None if prior is None else today_open(bar_store.series(tk, "5m"), today, prior, now)
