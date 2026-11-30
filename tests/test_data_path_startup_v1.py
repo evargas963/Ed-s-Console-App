@@ -899,6 +899,39 @@ def test_a_database_path_under_backups_is_refused_as_any_other_non_canonical_pat
         db.EdDB(tmp_path / "backups" / "db" / "ed_console.db", allow_noncanonical=False)
 
 
+def test_the_levels_loop_says_once_what_it_waits_for_then_that_the_wait_is_over(caplog):
+    """The console started before the daemon's first heartbeat: its levels loop waits for it.
+
+    It says what it waits for at once, and again only every WAITING_LOG_EVERY_SEC, never at each
+    half-second look: over a wait of more than a second it says so once. Once the heartbeat
+    names the watchlist (INDUCED: one ticker the database holds nothing of, at MRVL's captured
+    chain's instant) it says the wait is over, with how long it took.
+    """
+    assert lmp.watchlist() is None, "no heartbeat yet"
+    stop = threading.Event()
+    loop = threading.Thread(target=server._terrain_loop, args=(stop, 60.0), name="terrain-loop")
+
+    def said(prefix: str) -> list[str]:
+        return [r.getMessage() for r in caplog.records if r.getMessage().startswith(prefix)]
+
+    waited = "waiting for the capture daemon's heartbeat"
+    with caplog.at_level("INFO", logger="ed_server"):
+        loop.start()
+        try:
+            threading.Event().wait(1.2)  # at least two more half-second looks
+            before = said(waited)
+            lmp.record_feed_heartbeat(
+                daemon_status(MRVL.now.timestamp(), schwab_socket_open=True, watchlist=["ZZZZ"])
+            )
+            asyncio.run(until(lambda: said("done waiting for the capture daemon's"), 30))
+        finally:
+            stop.set()
+            loop.join(10)
+    assert not loop.is_alive(), "the stop did not end the loop"
+    assert len(before) == 1 and before[0].endswith("(0 s so far)"), before
+    assert len(said("done waiting for the capture daemon's heartbeat")) == 1
+
+
 def test_a_stop_before_the_daemon_says_the_watchlist_ends_the_levels_loop_quietly():
     """The console stopped before the daemon's first heartbeat: no watchlist was ever said.
 
