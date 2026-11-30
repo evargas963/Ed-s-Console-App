@@ -223,16 +223,16 @@ def test_the_counts_are_counted_once_per_input_and_a_bar_of_the_open_session_is_
     held = sessions()
     newest = max(b["_dt"] for b in bars).date()  # the capture's last day, open at its noon
     noon = datetime(newest.year, newest.month, newest.day, 12, 0, tzinfo=ET)
-    before = [c for c in candles if c.ts < noon.timestamp()]
-    assert len(before) + 1 == len([c for c in candles if c.ts <= noon.timestamp()]), "its noon bar"
+    cut = noon.timestamp()
+    before = [c for c in candles if c.ts < cut]
+    to_noon = [c for c in candles if c.ts <= cut]
+    assert len(before) + 1 == len(to_noon), "its noon bar"
     tk = "ZZHOLDONCE"
     try:
         first = price_level_store.materialize_hold_counts(tk, before, daily=daily, now=noon)
         assert first == hold_counts(bars, daily, noon, sessions=held)
         later = noon + timedelta(minutes=1)
-        again = price_level_store.materialize_hold_counts(
-            tk, [c for c in candles if c.ts <= noon.timestamp()], daily=daily, now=later
-        )
+        again = price_level_store.materialize_hold_counts(tk, to_noon, daily=daily, now=later)
         assert again is first, "a bar of the open session recounts nothing"
         closed = datetime(newest.year, newest.month, newest.day, 20, 0, tzinfo=ET)
         at_close = price_level_store.materialize_hold_counts(tk, candles, daily=daily, now=closed)

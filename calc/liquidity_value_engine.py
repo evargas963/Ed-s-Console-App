@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import math
 import struct
+from bisect import bisect_left
 from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -895,8 +896,8 @@ def snapshot_from_posted(posted: PostedSnapshot) -> PriceLevelSnapshot:
 
 # A reported volume and a missing one are different inputs (a reported 0 is 0). They are
 # packed with different layouts so the digest cannot treat an absent volume as zero.
-_BAR_PRESENT = struct.Struct("<qdddddB")
-_BAR_ABSENT = struct.Struct("<qddddB")
+_BAR_PRESENT = struct.Struct("<ddddddB")
+_BAR_ABSENT = struct.Struct("<dddddB")
 
 
 def snapshot_input_fingerprint(
@@ -916,20 +917,17 @@ def snapshot_input_fingerprint(
     Every bar enters a stable digest, so no interior edit can survive it, and the digest
     is fixed-width so the key stays cheap to compare.
 
-    It reads the bar store's Candles as held, so asking costs no conversion: the bars a build
-    reads (bars_from_candles) are made only when it builds. The bars are packed and hashed in
-    one update: once a hash object has taken an update of 2 KiB or more, CPython releases the
-    GIL on every later update, and a bar at a time then waits out another thread's switch
-    interval per bar.
+    It reads the bar store's Candles as held. The bars are packed and hashed in one update:
+    once a hash object has taken an update of 2 KiB or more, CPython releases the GIL on every
+    later update, and a bar at a time then waits out another thread's switch interval per bar.
     """
     present, absent = _BAR_PRESENT.pack, _BAR_ABSENT.pack
     packed = bytearray()
     for c in candles:
-        ts = int(c.ts * 1000)  # as bars_from_candles stamps the bar
         if c.volume is None:
-            packed += absent(ts, c.open, c.high, c.low, c.close, 0)
+            packed += absent(c.ts, c.open, c.high, c.low, c.close, 0)
         else:
-            packed += present(ts, c.open, c.high, c.low, c.close, c.volume, 1)
+            packed += present(c.ts, c.open, c.high, c.low, c.close, c.volume, 1)
     h = hashlib.blake2b(digest_size=16)
     h.update(f"{ticker}\x1f{session_date.isoformat()}\x1f{bar_source}\x1f{len(candles)}".encode())
     h.update(repr(prior).encode())  # the prior session's Schwab daily candle (a dataclass), or None
@@ -1440,11 +1438,11 @@ def visits(
 def hold_window(
     candles: list[Candle], now: datetime, sessions: Mapping[str, Session]
 ) -> list[Candle]:
-    """Return the bars hold_counts reads at `now`: each before a regular close at or before `now`.
+    """Return the Candles the hold counts are counted from at `now`: each before a regular close.
 
-    Every closed session's bars and everything before them: each bar before the newest such
-    close; no bar of a session still open, and none with no session closed. Cut from the bar
-    store's Candles, so the window is known before any bar is converted.
+    Every closed session's bars and everything before them: each bar before the newest regular
+    close at or before `now`; no bar of a session still open, and none with no session closed.
+    `candles` are oldest first, as the bar store holds them.
     """
     closes = [
         r[1]
@@ -1453,8 +1451,7 @@ def hold_window(
     ]
     if not closes:
         return []
-    newest = max(closes).timestamp()
-    return [c for c in candles if c.ts < newest]
+    return candles[: bisect_left(candles, max(closes).timestamp(), key=lambda c: c.ts)]
 
 
 def _closed_sessions(
