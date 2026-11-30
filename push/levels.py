@@ -19,7 +19,7 @@ from calc.liquidity_value_engine import (
 )
 from calc.terrain_engine import OPTION_LEVELS, SAME_DAY_LEVELS, TerrainSnapshot
 from calc.terrain_read import from_spot_text, level_side
-from numeric_contract import fixed_text, price_text
+from numeric_contract import count_text, fixed_text, price_text
 from push.bars import aggregate_vwap
 from push.spot import resolve_spot
 from push.verdict import LevelsVerdict, terrain_cache_get
@@ -190,6 +190,8 @@ class LevelsPanel(LevelsVerdict, SessionFields):
     zero_dte: list[SameDayRow]
     tf: str
     families_absent: list[AbsentFamily]
+    #: each level family as the Desk chart's switch says what it holds (_families_said)
+    families_said: dict[str, str | None]
     none_said: str | None
     walls_said: str | None
     vwap_said: str
@@ -395,6 +397,38 @@ def _vwap_said(series: list[list[float]] | None) -> str:
     return f"{len(series)} pts carried" if series else "not available"
 
 
+def _range_said(snap: PriceLevelSnapshot | None, low_id: str, high_id: str) -> str | None:
+    """Return two of the snapshot's levels as a range, low to high; None unless both are held."""
+    low = None if snap is None else snap.price(low_id)
+    high = None if snap is None else snap.price(high_id)
+    if low is None or high is None:
+        return None
+    return f"{price_text(low)} – {price_text(high)}"
+
+
+def _families_said(
+    snap: PriceLevelSnapshot | None, session: SessionFields, gamma_levels: int
+) -> dict[str, str | None]:
+    """Return what each level family the Desk chart switches holds, as its switch says it.
+
+    The volume profile its point of control; today's value area and the prior day's, the opening
+    range and the extended hours each as their range, low to high; VWAP its price; the terrain's
+    levels how many are carried. None for a family the panel holds none of: the page draws "-"
+    there and only there (AGENTS.md rule 5).
+    """
+    profile, prior = session["volume_profile"], session["prior_value_area"]
+    value_area = _range_said(snap, "TODAY_VAL", "TODAY_VAH")
+    return {
+        "volume_profile": None if profile is None else profile["poc_label"],
+        "value_area": None if value_area is None else f"VA {value_area}",
+        "vwap": session["vwap_text"],
+        "gamma": f"{count_text(gamma_levels)} levels" if gamma_levels else None,
+        "prior_day": None if prior is None else prior["text"],
+        "opening_range": _range_said(snap, "ORB_LOW", "ORB_HIGH"),
+        "extended_hours": _range_said(snap, "OVERNIGHT_LOW", "OVERNIGHT_HIGH"),
+    }
+
+
 def _walls_said(levels: list[SessionLevelRow | CarriedLevelRow]) -> str | None:
     """Return where Gamma Put and Gamma Call sit from the price, as one sentence.
 
@@ -430,8 +464,8 @@ def levels_payload(tk: str, tf: str, now: datetime) -> LevelsPanel:
         session = _snapshot(snap, tf, served_ts)
         levels += _session_rows(snap, spot)
         families_absent += snap.families_absent
-    if published is not None:
-        levels += _carried_rows(published, spot)
+    carried = [] if published is None else _carried_rows(published, spot)
+    levels += carried
     # the ladder in price order (highest first), and the order by distance to spot
     levels.sort(key=lambda r: r["price"], reverse=True)
     # the order the chart draws them in: nearest Schwab's last price (spot, with its trade time)
@@ -466,5 +500,7 @@ def levels_payload(tk: str, tf: str, now: datetime) -> LevelsPanel:
         "prior_value_area": session["prior_value_area"],
         "tf": tf,
         "families_absent": families_absent,
+        # what each family the Desk chart switches holds, as its switch says it
+        "families_said": _families_said(snap, session, len(carried)),
         "degraded": session["degraded"],
     }

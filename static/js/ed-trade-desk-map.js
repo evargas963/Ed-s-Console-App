@@ -139,10 +139,11 @@
     document.querySelectorAll("#tdmFamilies [data-fam]").forEach(function (b) {
       b.classList.toggle("on", S.fam[b.getAttribute("data-fam")] !== 0);
     });
-    var pva = S.levels && S.levels.prior_value_area;
-    var v = { vwap: S.levels && S.levels.vwap_text, prior_day: pva && pva.text };
+    // served: what each family holds, as its switch says it (push.levels families_said); a
+    // family the panel holds none of, or a panel not received, is "-" (rule 5)
+    var said = S.levels ? S.levels.families_said : {};
     document.querySelectorAll("#tdmFamilies [data-famv]").forEach(function (b) {
-      b.textContent = orDash(v[b.getAttribute("data-famv")]); // not received: "-" (rule 5)
+      b.textContent = orDash(said[b.getAttribute("data-famv")]);
     });
     // the profile's basis, or why there is none: the levels panel's sentence
     var pn = $("tdmProfNote");
