@@ -1256,8 +1256,10 @@
   // while the push is silent, as served: the feed's word, and why.
   var PUSH_OFFLINE = PAGE_WORDS.offline,
     PUSH_DOWN = PAGE_WORDS.push_down;
-  // a page script that did not load (a refused connection): its view is missing until a reload,
-  // and row 2's line says so (AGENTS.md Standard of care 7); every script loads after this one
+  // a view's script that did not load (a refused connection): its view is missing until a reload,
+  // and row 2's line says so (AGENTS.md Standard of care 7). Every view's script loads after this
+  // one, so this listener hears each; this file and the drawing module it starts with
+  // (ed-draw.js, loaded first) are the page itself: one of them not loading leaves no page to say it
   var _notLoaded = false;
   window.addEventListener(
     "error",
