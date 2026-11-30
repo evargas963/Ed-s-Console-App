@@ -74,7 +74,7 @@ def normalize_repo(path) -> str:
     A drive letter spelled upper- or lower-case is one repository.
     """
     try:
-        p = Path(_msys_to_windows(str(path))).expanduser().resolve()
+        p = Path(local_path(str(path))).resolve()
     except (OSError, ValueError, RuntimeError) as e:  # git cannot run in it either
         log.warning(
             "shell_parse: the path %r does not resolve, so it is no repository: %r", path, e
@@ -90,7 +90,7 @@ def repo_root_of(path) -> str:
     Reads the filesystem only: a PreToolUse hook runs on every command, so no `git` subprocess here.
     """
     try:
-        p = Path(_msys_to_windows(str(path))).expanduser()
+        p = Path(local_path(str(path)))
         if not p.exists():
             return ""
         p = p.resolve()
@@ -107,12 +107,18 @@ def repo_root_of(path) -> str:
     return ""
 
 
-def _join_dir(base: str, path: str) -> str:
-    """Resolve `path` against `base`; "" when it is relative and `base` is unknown.
+def local_path(path: str) -> str:
+    """Return `path` as this machine's Python opens it, however the shell spelled it.
 
-    A leading `~` is the user's home, as both shells expand it.
+    Git Bash's drive (`/c/Users`) is Windows's (`C:/Users`), and a leading `~` is the user's home,
+    as both shells expand it.
     """
-    path = os.path.expanduser(_msys_to_windows(path))
+    return os.path.expanduser(_msys_to_windows(path))
+
+
+def _join_dir(base: str, path: str) -> str:
+    """Resolve `path` against `base`; "" when it is relative and `base` is unknown."""
+    path = local_path(path)
     if _ABS_RE.match(path):
         return path
     if not base:

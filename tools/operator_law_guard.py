@@ -47,6 +47,7 @@ from tools.shell_parse import (  # the ONE shell reader
     Statement,
     git_parts,
     git_subcommand,
+    local_path,
     operands,
     python_calls,
     python_code,
@@ -423,7 +424,7 @@ def _pr_body(args: list[str]) -> str | None:
         if flag in ("--body", "-b"):
             return value
         if flag in ("--body-file", "-F"):
-            path = Path(value)
+            path = Path(local_path(value))
             return path.read_text(encoding="utf-8") if path.is_file() else None
     return None
 

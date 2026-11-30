@@ -9,6 +9,7 @@ tools.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -349,6 +350,21 @@ def test_a_pull_request_is_opened_only_for_a_named_group_or_his_override(tmp_pat
     for body in (grouped, override):
         assert not any(GROUP in b for b in bash_violations(pr + f"--body-file {body.as_posix()}"))
     assert not any(GROUP in b for b in bash_violations("gh pr view 1058"))
+
+
+def test_a_body_file_spelled_as_git_bash_spells_it_is_read(tmp_path):
+    """INDUCED: the guard opened a body file under Git Bash's `/c/` as a folder `c` of the drive.
+
+    A pull request whose description named its group was refused (2026-11-30, the register PR).
+    Git Bash, the Bash tool's shell here, spells a drive `/c/`; Python opens it as `C:/`.
+    """
+    grouped = tmp_path / "grouped.md"
+    grouped.write_text("## Group\nThe guards' rows, finished whole.\n", encoding="utf-8")
+    spelled = grouped.as_posix()
+    if os.name == "nt":  # Git Bash's drive: C:/Users is /c/Users
+        spelled = f"/{spelled[0].lower()}{spelled[2:]}"
+    said = bash_violations(f"gh pr create --base main --head b --title t --body-file {spelled}")
+    assert not any(GROUP in b for b in said), said
 
 
 def test_one_judgment_of_the_group_serves_the_guard_and_locks():
