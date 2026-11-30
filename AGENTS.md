@@ -114,6 +114,11 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
     Enforced by: `tests/test_stream_unreadable_frame_v1.py`, `tests/test_data_path_rules_v1.py`.
 20. **The page's guidelines.** Its JavaScript, HTML and CSS follow Google's style guides. Enforced
     by: ESLint (`tools/census/eslint.config.mjs`), html-validate, Stylelint and Prettier.
+21. **The Confluence matrix is protected.** A change may improve it, never remove or weaken a
+    column, a reading, its words or its record (operator 2026-11-30). One that touches
+    `static/js/ed-confluence.js`, `calc/confluence_composite.py`, `push/confluence.py` or their
+    tests says so in its pull request and shows the matrix whole after. Enforced by:
+    `tests/e2e/console-confluence.spec.js`, the builder's audit (rule 14).
 
 ## Fix what you find
 
@@ -142,6 +147,10 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
   without it) and merges on green CI; `locks` refuses an empty `## Failure modes` or `## Proof`.
 - What is the operator's (what the screen shows, request rates, limits, settings, money) comes to
   him; his order is done, not chosen (`tools/wiring_rules.py`).
+- Stop for his STOP, PAUSE, HANG IT UP, DO NOT CONTINUE or NO, a task marked AUDIT ONLY or DO NOT
+  MERGE, a destructive data action, and a product decision code cannot settle.
+- Nothing is deleted until shown it can be: nothing reads it, its content is in main's history or a
+  proved copy, and it is no record of Schwab's or the operator's work (the `housekeeping` skill).
 - Never `git reset`, `git checkout --`, `git stash`, a force push, `--no-verify`, `git add -A`, or a
   delete or move in `data/` (`tools/process_lock_guard.py`, `tools/operator_law_guard.py`).
 - The production checkout stays `main == origin/main`, moved only by fast-forward; the Stop hook
