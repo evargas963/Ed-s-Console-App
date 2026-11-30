@@ -38,16 +38,18 @@ def _record(db: Path, answers: list[dict]) -> None:
     """Write `answers` to the record as the daemon's writer does, each as Schwab sent it."""
     writer = CaptureWriter(db)
     for a in answers:
-        writer.insert(
-            f"sub.{a['service']}",
-            subscription_msg(
-                service=a["service"],
-                command=a["command"],
-                symbols=[str(n) for n in range(a["symbols"])],
-                code=a["code"],
-                reason=a["reason"],
-                ts=a["ts"],
-            ),
+        writer._write_alone(
+            (
+                f"sub.{a['service']}",
+                subscription_msg(
+                    service=a["service"],
+                    command=a["command"],
+                    symbols=[str(n) for n in range(a["symbols"])],
+                    code=a["code"],
+                    reason=a["reason"],
+                    ts=a["ts"],
+                ),
+            )
         )
 
 

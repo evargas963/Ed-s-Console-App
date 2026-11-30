@@ -36,7 +36,6 @@ from app.options.order_flow.streaming import (
 )
 from calc.liquidity_value_engine import (
     PriceLevelSnapshot,
-    bars_from_candles,
     levels_start,
     posted_snapshot,
     snapshot_from_posted,
@@ -423,14 +422,12 @@ app.state.prices = None
 
 
 class _RevalidateStaticFiles(StaticFiles):
-    """StaticFiles sends no Cache-Control at all, leaving freshness to each browser's own heuristic.
+    """The page's files, each sent with Cache-Control: no-cache.
 
-    The heuristic is commonly ~10% of Last-Modified age, RFC 7234. MEASURED: after a code change
-    and a server restart, a browser served a stale ed-gamma.js across THREE separate full
-    navigations with zero requests reaching this server for that file -- staleness a `curl` or a
-    direct no-store fetch never reveals. `no-cache` forces revalidation on every load (the
-    existing ETag/Last-Modified still make an unchanged file a cheap 304, so this costs nothing
-    beyond a round trip) instead of trusting a heuristic a shipped fix cannot control.
+    StaticFiles sends no Cache-Control, which leaves a browser to judge a file's freshness by a
+    rule of its own, so after a change it may run a page file the program no longer serves without
+    asking for it. `no-cache` has it ask on every load; the ETag and Last-Modified make an
+    unchanged file a 304.
     """
 
     async def get_response(self, path: str, scope: Scope) -> Response:
@@ -921,28 +918,6 @@ def _priced_at(
     return kept.priced_at if live[0] is None else live
 
 
-def _publication_spot(
-    previous: PublishedLevels | None,
-    capture: StoredCapture | None,
-    valued_at: datetime,
-    priced_at: tuple[float | None, str, float | None],
-    now: datetime,
-) -> tuple[float | None, str, float | None]:
-    """Return the price a publication is computed at: (price, source, time).
-
-    Once the window of a chain that is not a capture has ended, the spot already published is
-    the close, and a later print is not; otherwise `priced_at`.
-    """
-    if (
-        capture is None
-        and valued_at < now
-        and previous is not None
-        and previous.snap.spot is not None
-    ):
-        return previous.snap.spot, previous.spot_source, previous.spot_as_of_ts_utc
-    return priced_at
-
-
 class _Priced(NamedTuple):
     """A chain priced with each contract's newest values, and what the pricing read."""
 
@@ -1060,9 +1035,10 @@ def _publish_levels(
     decision 7): the two newest market days' stored captures; the newest is priced at its own
     chain spot and time (or its option close, once past), and the prior market day's is the
     prior day's levels (_prior). `now`: this publication's instant; a chain that is not a capture
-    is valued then, or at the option close once passed, after which the spot already published
-    stands (_publication_spot). Outside the window the close values (the first chain begun at or
-    after the close, as Schwab sent it, a 0 included) stand until the next open. None: no chain.
+    is valued then, or at the option close once passed. Once the market has closed, the levels
+    last published stand, their spot with them; with none (a start after the close), the close
+    values (the first chain begun at or after the close, as Schwab sent it, a 0 included) stand
+    until the next open. None: no chain.
     """
     previous = published_levels(tk)
     product = option_close_product(tk)
@@ -1088,7 +1064,7 @@ def _publish_levels(
     begun = datetime.fromtimestamp(fetched_ts, ET)
     valued_at = valuation_instant(begun if capture is not None else now, product)
     priced_at = _priced_at(tk, chain_spot, kept, now)
-    spot, spot_source, spot_ts = _publication_spot(previous, capture, valued_at, priced_at, now)
+    spot, spot_source, spot_ts = priced_at
     # the ticker's contracts are the ones Schwab listed in its newest chain
     listed = {c.symbol: c for c in chain if c.symbol} if kept is None else kept.contracts
     p = _price_chain_values(tk, chain, listed, fetched_ts, closed is None, now)
@@ -1601,9 +1577,9 @@ def _terrain_loop(stop: threading.Event, status_every: float = STATUS_EVERY_SEC)
     Once the daemon has said what the watchlist is, the stored levels are queued behind the
     delivered chains (_load_stored_levels), and the price levels come once the bar writer has
     written the record the start read back (SERVICES.read_back); then every
-    `status_every` seconds the status line is logged, each open page whose price or levels are not
-    live is told to read its levels again (refresh_not_live_pages) and the price levels of a new
-    session or a new ticker are published.
+    `status_every` seconds the status line is logged, each open page whose levels are not live is
+    told to read them again (refresh_not_live_pages) and the price levels of a new session or a
+    new ticker are published.
     The loop waits for each status itself, and the stop ends that wait at once. The chains, and the
     bars each ticker's price levels are built from, arrive from the daemon (_on_chain,
     _bar_writer). A start step that fails is logged with its error and tried again at each
@@ -2063,11 +2039,7 @@ def health():
     }
     if capability["schwab"] == "UNAVAILABLE":
         capability["schwab_reason"] = NO_DAEMON_HEARTBEAT if st is None else st["schwab_down"]
-    return {
-        "status": "ok",
-        "time": datetime.fromtimestamp(now).isoformat(),
-        "capabilities": capability,
-    }
+    return {"status": "ok", "capabilities": capability}
 
 
 def checkout_head(checkout: str | Path) -> str | None:
@@ -2188,7 +2160,7 @@ def _publish_price_levels(ticker: str, now: datetime) -> None:
             snap = materialize_price_level_snapshot(
                 tk,
                 day,
-                bars_from_candles(bar_store.bars_from(tk, start)),
+                bar_store.bars_from(tk, start),
                 daily=daily,
                 bar_source=bar_store.BAR_SOURCE,
             )

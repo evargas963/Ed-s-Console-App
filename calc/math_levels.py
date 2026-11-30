@@ -554,8 +554,10 @@ def gamma_at_price(profile: list[tuple[float, float]], price: float | None) -> f
     None outside the profile (below its lowest price or above its highest): the curve is not
     computed there, so the value is not known.
 
-    This -- not the flip -- is what determines the regime. The flip is simply where this value
-    crosses zero, and a chain need not contain such a crossing. Its sign assumes dealers long
+    The flip is where this value crosses zero, and a chain need not contain such a crossing; the
+    regime is not read here but from Schwab's gamma at the price (math_exposure_core.book_net_gex),
+    so the two can differ in sign (a model at each price against the gamma Schwab sent at its
+    own). GSF and GRC read it (compute_gamma_support_levels). Its sign assumes dealers long
     calls and short puts; who holds which side is not in Schwab's data
     (https://spotgamma.com/what-is-gex-gamma-exposure/). Hedgers long gamma sell rises and buy
     falls, short gamma the opposite: Ni, Pearson and Poteshman, Journal of Financial Economics,

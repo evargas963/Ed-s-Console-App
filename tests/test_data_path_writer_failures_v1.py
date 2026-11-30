@@ -148,7 +148,7 @@ def _writable(db: Path) -> None:
 def test_a_writer_whose_thread_is_not_running_records_on_connections_it_closes(tmp_path):
     """A writer whose thread is not running records on connections it closes.
 
-    A writer whose thread is not running (not started) records a message itself (insert) and
+    A writer whose thread is not running (not started) records a message itself (_write_alone) and
     keeps a failure itself (keep_failure), each on a connection of its own that it closes: no
     connection is left for the collector, which Python 3.13 reports ("unclosed database"). The
     writer runs in a Python of its own, so no other code's connection can be counted. Real
@@ -161,8 +161,8 @@ def test_a_writer_whose_thread_is_not_running_records_on_connections_it_closes(t
         "from stream_spine import CaptureWriter, quote_msg\n"
         "native = json.loads(Path(sys.argv[2]).read_text(encoding='utf-8'))['quote']['native']\n"
         "writer = CaptureWriter(sys.argv[1])\n"
-        "writer.insert('quote.TSLA', "
-        "quote_msg(symbol='TSLA', src='schwab_stream', ts_recv=1.0, native=native))\n"
+        "writer._write_alone(('quote.TSLA', "
+        "quote_msg(symbol='TSLA', src='schwab_stream', ts_recv=1.0, native=native)))\n"
         "writer.keep_failure('chain.TSLA', {'native': native}, OSError('disk full'), 2.0)\n"
         "gc.collect()\n"
     )
@@ -367,6 +367,46 @@ def test_a_database_read_only_at_the_writers_start_holds_every_message_until_it_
     assert (after["state"], after["rows_written"], after["held"]) == ("recording", len(_EVENTS), 0)
 
 
+def test_a_database_that_cannot_be_opened_holds_every_message_until_it_opens(tmp_path):
+    """INDUCED CONDITION: the database's folder is moved away after the writer's start.
+
+    It stands in for a disk the program cannot open: the writer's first round finds no file to
+    open (SQLite's CANTOPEN), so no connection is opened at all. Every captured quote is held,
+    and written once the folder is back.
+    """
+    disk = tmp_path / "disk"
+    disk.mkdir()
+    db = disk / "stream_capture.db"
+    writer = CaptureWriter(db, batch_rows=1, batch_sec=0.01, retry_sec=0.05)
+    away = disk.rename(tmp_path / "away")
+
+    async def go():
+        bus, health, stop = MessageBus(), HealthRegistry(), asyncio.Event()
+        daemon = capture.Daemon(bus, health)
+        daemon.writer = writer
+        task = asyncio.create_task(writer.run(bus.subscribe("", policy=LOG), stop=stop))
+        _publish_options(bus, health, _EVENTS)
+        await until(
+            lambda: (
+                writer.status()["state"] == "blocked" and writer.status()["waiting"] == len(_EVENTS)
+            )
+        )
+        during = _beat(daemon)["writer"]
+        away.rename(disk)
+        await until(lambda: writer.status()["rows_written"] == len(_EVENTS))
+        after = _beat(daemon)["writer"]
+        stop.set()
+        await task
+        return during, after
+
+    during, after = asyncio.run(go())
+
+    assert during["error"] == "OperationalError: unable to open database file"
+    assert during["waiting"] == during["held"] == len(_EVENTS)
+    assert (after["state"], after["rows_written"], after["held"]) == ("recording", len(_EVENTS), 0)
+    assert _count(db, "stream_options_quotes_raw") == len(_EVENTS)
+
+
 class _Defect(dict):
     """STAND-IN for a defect in the writer.
 
@@ -392,6 +432,40 @@ def _defect() -> _Defect:
             symbol="TSLA", src="schwab_stream", ts_recv=_TSLA["ts_recv"], native=_TSLA["native"]
         )
     )
+
+
+def test_a_stop_with_every_held_message_already_spilled_leaves_the_file_whole(tmp_path):
+    """INDUCED: the stream database read-only, and the memory the writer holds in 1 byte.
+
+    Each of 3 captured TSLA quotes the database refuses goes to a spill file at once, so at the
+    stop, refused again, nothing waits in memory: the spill file is left on disk with all 3,
+    listed for the next writer, and none is lost or uncounted.
+    """
+    db = tmp_path / "stream_capture.db"
+    writer = CaptureWriter(db, timeout_sec=0.05, retry_sec=0.05, hold_cap_bytes=1)
+    os.chmod(db, stat.S_IREAD)
+
+    async def go():
+        bus, health, stop = MessageBus(), HealthRegistry(), asyncio.Event()
+        task = asyncio.create_task(writer.run(bus.subscribe("", policy=LOG), stop=stop))
+        _tsla_quotes(bus, health, 3)
+
+        def spilled() -> bool:
+            s = writer.status()
+            return s["spill"] is not None and s["spill"]["messages"] == 3 and s["waiting"] == 0
+
+        await until(spilled, state=writer.status)
+        stop.set()
+        await task
+        return writer.status()
+
+    try:
+        after = asyncio.run(go())
+    finally:
+        _writable(db)
+    (left,) = after["left_on_disk"]
+    assert (left["messages"], after["spill"], after["waiting"]) == (3, None, 0)
+    assert (after["lost"], after["unrecorded"], _count(db, "stream_quotes_raw")) == (0, 0, 0)
 
 
 def test_a_writer_that_dies_in_a_retry_counts_each_held_message_not_recorded_once(tmp_path):
@@ -461,6 +535,34 @@ def test_a_writer_that_dies_while_recording_counts_the_message_that_ended_it(tmp
     assert dead["state"] == "dead" and dead["unrecorded"] == 8
     assert later["unrecorded"] == 14
     assert (after["unrecorded"], after["held"], _count(db, "stream_quotes_raw")) == (14, 0, 0)
+
+
+def test_a_writer_that_dies_counts_what_still_waited_for_it_not_recorded(tmp_path):
+    """INDUCED: a _Defect message, then 4 captured TSLA quotes, handed over before its thread runs.
+
+    The writer takes one message a round (batch_rows=1): its first round ends the thread with the
+    4 still waiting for it. Each of the 5 is counted not recorded, once, and none is written: no
+    message is lost without a count (AGENTS.md rule 7).
+    """
+    db = tmp_path / "stream_capture.db"
+    writer = CaptureWriter(db, batch_rows=1, batch_sec=60.0)
+    quote = quote_msg(
+        symbol="TSLA", src="schwab_stream", ts_recv=_TSLA["ts_recv"], native=_TSLA["native"]
+    )
+    writer._hand(("quote.TSLA", _defect()))
+    for _ in range(4):
+        writer._hand(("quote.TSLA", quote))
+
+    async def go():
+        stop = asyncio.Event()
+        stop.set()
+        await writer.run(MessageBus().subscribe("", policy=LOG), stop=stop)
+
+    asyncio.run(go())
+    dead = writer.status()
+    assert (dead["state"], dead["error"]) == ("dead", "RuntimeError: a defect in the writer")
+    assert (dead["unrecorded"], dead["rows_written"], dead["held"]) == (5, 0, 0)
+    assert _count(db, "stream_quotes_raw") == 0
 
 
 def test_a_failure_kept_while_the_writer_runs_is_written_in_turn_even_one_json_cannot_hold(

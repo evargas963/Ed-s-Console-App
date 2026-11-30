@@ -9,6 +9,7 @@ The database keeps the whole history.
 
 from __future__ import annotations
 
+import itertools
 import logging
 import threading
 from collections import defaultdict, deque
@@ -259,14 +260,11 @@ def _display_window(cells: list[Cell]) -> tuple[float, float]:
 def _window_edge(prices: list[float], totals: dict[float, float], whole: float) -> float:
     """Return the first of `prices`, in their order, whose running size reaches the tail share.
 
-    DISPLAY_TAIL_SHARE of `whole`: one end of the window, from the bottom or from the top.
+    DISPLAY_TAIL_SHARE of `whole`, the sum of every price's: one end of the window, from the
+    bottom or from the top. The running size over every price is `whole`, so one price reaches it.
     """
-    cum = 0.0
-    for px in prices:
-        cum += totals[px]
-        if cum / whole >= DISPLAY_TAIL_SHARE:
-            return px
-    return prices[-1]
+    running = itertools.accumulate(totals[px] for px in prices)
+    return next(px for px, cum in zip(prices, running) if cum / whole >= DISPLAY_TAIL_SHARE)
 
 
 class RecentBooks:
