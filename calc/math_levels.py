@@ -6,6 +6,7 @@ Walls, pins, inflections, support/resistance derived from options exposure struc
 from __future__ import annotations
 
 import itertools
+import math
 from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from datetime import datetime
@@ -40,11 +41,17 @@ class CharmBucket(TypedDict):
 
     Each the sum over its contracts that can be priced; None when none with open interest can be
     and one cannot, or when every contract at the strike has settled (compute_charm_by_strike).
+    The contracts with time left its sums leave out: `left_out`, with open interest above 0 that
+    cannot be priced from what Schwab sent, holding `left_out_oi` open interest, and `not_known`,
+    whose open interest Schwab did not send.
     """
 
     call_charm: float | None
     put_charm: float | None
     net_charm: float | None
+    left_out: int
+    left_out_oi: float
+    not_known: int
 
 
 #: a side of a strike's charm
@@ -96,13 +103,15 @@ class CharmTerm(NamedTuple):
     """One contract's charm (charm_terms): its strike, its side, and its exposure.
 
     `live`: it has time left; `exposure`: delta-shares per day, NaN when it cannot be priced,
-    None when it adds nothing (open interest 0, or no time left).
+    None when it adds nothing (open interest 0, or no time left); `open_interest`: as Schwab
+    sent it (None: not sent).
     """
 
     strike: float
     call: bool
     live: bool
     exposure: float | None
+    open_interest: float | None
 
 
 def charm_terms(
@@ -128,7 +137,7 @@ def charm_terms(
             terms.append(None)
             continue
         years = t_years if t_years is not None else tte(c.expiration, c.settlement)
-        term = CharmTerm(c.strike, c.side == "CALL", years != 0, None)
+        term = CharmTerm(c.strike, c.side == "CALL", years != 0, None, c.open_interest)
         terms.append(term)
         row = None if years == 0 else _profile_row(c, years)  # settled: no time left, no charm
         if row is None or row == ZERO_OPEN_INTEREST:  # no contract open: it adds nothing
@@ -149,7 +158,7 @@ def charm_map(terms: Iterable[CharmTerm | None]) -> dict[float, CharmBucket]:
     """Return each strike's charm bucket from its contracts' terms (charm_terms), in their order.
 
     Every strike of a term kept; each side the sum of its priced terms, as
-    compute_charm_by_strike says.
+    compute_charm_by_strike says, with the terms it cannot price counted (CharmBucket).
     """
     out: dict[float, CharmBucket] = {}
     live: set[float] = set()  # the strikes holding a contract with time left
@@ -157,11 +166,27 @@ def charm_map(terms: Iterable[CharmTerm | None]) -> dict[float, CharmBucket]:
     for t in terms:
         if t is None:
             continue
-        out.setdefault(t.strike, {"call_charm": None, "put_charm": None, "net_charm": None})
+        b = out.setdefault(
+            t.strike,
+            {
+                "call_charm": None,
+                "put_charm": None,
+                "net_charm": None,
+                "left_out": 0,
+                "left_out_oi": 0.0,
+                "not_known": 0,
+            },
+        )
         if t.live:
             live.add(t.strike)
         if t.exposure is not None:
             slot.append((t.strike, t.call, t.exposure))
+        if t.exposure is not None and math.isnan(t.exposure):
+            if t.open_interest is None:
+                b["not_known"] += 1
+            else:
+                b["left_out"] += 1
+                b["left_out_oi"] += t.open_interest
     at = {k: i for i, k in enumerate(out)}
     sides = 2 * len(at)
     where = np.array([2 * at[k] + (not call) for k, call, _x in slot], np.int64)
@@ -551,8 +576,7 @@ def gamma_at_price(profile: list[tuple[float, float]], price: float | None) -> f
 
 
 def compute_max_pain(exposures_by_strike: dict[float, Bucket]) -> float | None:
-    """
-    Classic max pain: settlement strike that minimizes total ITM option holder payout.
+    """Classic max pain: settlement strike that minimizes total ITM option holder payout.
 
     For each candidate settlement S on the actual strike grid:
       pain += max(0, S-K)*call_oi(K)*mult + max(0, K-S)*put_oi(K)*mult

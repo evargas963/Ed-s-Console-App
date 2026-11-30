@@ -30,8 +30,7 @@ from time_et import ET, Session, ct_dated, day_text, sessions
 class GapFollowed(TypedDict):
     """How one gap direction was followed, as the tab shows it.
 
-    Its words, then the bar's band, its mark and whether the band is above the coin flip, in
-    percent of the bar's width.
+    Its words, then the bar's band and its mark, in percent of the bar's width.
     """
 
     title: str
@@ -42,7 +41,6 @@ class GapFollowed(TypedDict):
     band_left: float
     band_width: float
     mark: float
-    above_half: bool
 
 
 class OpenRow(TypedDict):
@@ -125,11 +123,10 @@ def _followed_served(direction: str, f: Followed) -> GapFollowed:
             f"{direction.capitalize()} gaps, for reference: {direction} {f.matched} of "
             f"{f.opens} ({share_text(share)}, range {share_text(f.low)}-{share_text(f.high)})"
         ),
-        # the bar's band, its mark and the coin flip, in percent of its width
+        # the bar's band and its mark, in percent of its width
         "band_left": f.low * 100,
         "band_width": (f.high - f.low) * 100,
         "mark": share * 100,
-        "above_half": f.low > 0.5,
     }
 
 
