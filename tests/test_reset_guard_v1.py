@@ -33,6 +33,34 @@ def test_destructive_class_blocks():
         assert opl.reset_guard_violations(cmd), f"reset guard silent on: {cmd}"
 
 
+def test_every_spelling_that_discards_the_worktree_is_refused_on_any_path():
+    """INDUCED: repo-review H4, each passing on main 2026-11-30.
+
+    The worktree's changes are discarded by checkout with `--` anywhere, `.` or `-f`, by restore of
+    any path, and a push is forced by a `+` refspec as much as by `--force`.
+    """
+    for cmd in (
+        "git checkout .",
+        "git checkout HEAD -- .",
+        "git checkout origin/main -- tests/test_x.py",
+        "git checkout -f other",
+        "git checkout --force other",
+        "git restore -- .",
+        "git restore tests/test_x.py",
+        "git restore --worktree --staged tests/test_x.py",
+        "git push origin +HEAD:claude/other-branch",
+    ):
+        assert opl.reset_guard_violations(cmd), f"reset guard silent on: {cmd}"
+    for cmd in (
+        "git checkout other",
+        "git checkout -b feature",
+        "git restore --staged tests/test_x.py",
+        "git push origin HEAD:claude/feature",
+        "git push --force-with-lease origin claude/feature",
+    ):
+        assert not opl.reset_guard_violations(cmd), f"wrongly refused: {cmd}"
+
+
 def test_safe_forms_allow():
     for cmd in (
         "git log --oneline -5",

@@ -206,7 +206,7 @@ def tape_row(symbol: str, kept: KeptPrint, contract: OptionContract) -> TapeRow:
         "delta": kept.delta,
         "classification": kept.landed,
         "expiry": contract.expiry,
-        "expiry_text": expiry_text(contract.expiry),
+        "expiry_text": None if contract.expiry is None else expiry_text(contract.expiry),
         "type": contract.side,
         "strike": contract.strike,
         "oi": contract.open_interest,
