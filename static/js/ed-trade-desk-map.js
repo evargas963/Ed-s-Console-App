@@ -1254,7 +1254,9 @@
     if (!m) return "-";
     return (
       esc(orDash(m.row.spot_disp)) +
-      (m.row.chg_pct_text != null ? " (" + esc(m.row.chg_pct_text) + ")" : "") + // served
+      " (" +
+      esc(m.row.chg_pct != null ? orDash(m.row.chg_pct_text) : "-") + // served; not sent: "-"
+      ")" +
       esc(idxTail(m))
     );
   }
@@ -1273,11 +1275,12 @@
         "</span><b>" +
         esc(orDash(r && r.spot_disp)) + // served: "7425.50"
         "</b>" +
-        (r && r.chg_pct != null
+        // the change, served ("+0.57%"); a row without one: "-"
+        (r
           ? '<em class="' +
             window.EdDraw.bySign(r.chg_pct, "up", "dn", "") +
             '">' +
-            esc(orDash(r.chg_pct_text)) + // served: "+0.57%"
+            esc(r.chg_pct != null ? orDash(r.chg_pct_text) : "-") +
             "</em>"
           : "") +
         (tail
