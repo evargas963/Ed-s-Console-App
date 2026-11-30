@@ -7151,7 +7151,8 @@
         "expired": false,
         "front": true,
         "dte_text": "9DTE",
-        "expired_said": null
+        "expired_said": null,
+        "expiry_text": "10-16"
       }
     ],
     "strikes": [257.5, 260.0, 262.5, 265.0, 267.5, 270.0, 272.5, 275.0, 277.5, 280.0, 282.5],

@@ -170,7 +170,7 @@
         '" title="' +
         escapeHtml(title) +
         '"><span class="d">' +
-        escapeHtml(e.expiry.slice(5)) +
+        escapeHtml(orDash(e.expiry_text)) + // served: the expiry as the column labels it
         '</span><span class="dte">' +
         escapeHtml(orDash(e.dte_text)) + // served: EXPIRED, or Schwab's day count
         "</span></th>";
