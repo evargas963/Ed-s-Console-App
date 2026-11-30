@@ -22,6 +22,8 @@ CAPTURE_DAYS = 2
 
 #: ticker -> its captures, newest first, one per ET date (each a new list, never mutated)
 _held: dict[str, list[StoredCapture]] = {}
+#: ticker -> the captures kept while its first load reads the database, in arrival order
+_kept_while_loading: dict[str, list[StoredCapture]] = {}
 _lock = threading.Lock()
 
 
@@ -29,27 +31,44 @@ def captures(db_path: Path | str, ticker: str) -> list[StoredCapture]:
     """Return the ticker's newest capture of each of its CAPTURE_DAYS newest days, newest first.
 
     Loaded once from the database the first time the ticker is asked for (its stored history);
-    from then on what the sweep marked as captures, kept as they arrive (keep).
+    from then on what the sweep marked as captures, kept as they arrive (keep). The load reads
+    with no lock held, so keep, on the event loop, never waits on it; a capture kept meanwhile
+    is held beside what the load read.
     """
     tk = ticker_storage_key(ticker)
     with _lock:
+        if tk in _held:
+            return _held[tk]
+        _kept_while_loading.setdefault(tk, [])
+    loaded = last_capture_per_day(db_path, tk, CAPTURE_DAYS)
+    with _lock:
         if tk not in _held:
-            _held[tk] = last_capture_per_day(db_path, tk, CAPTURE_DAYS)
+            for capture in _kept_while_loading.pop(tk, []):
+                loaded = _with(capture, loaded)
+            _held[tk] = loaded
         return _held[tk]
 
 
 def keep(ticker: str, capture: StoredCapture) -> None:
     """Keep a capture the sweep just stored: the newest of its ET date, ahead of older days.
 
-    Called on the event loop as the chain arrives, so it reads no database: a ticker whose
-    captures are not loaded yet needs nothing kept, for the sweep stores a capture before it
-    delivers its chain (feed.chain_sweep.deliver), and the first load reads it.
+    Called on the event loop as the chain arrives, so it reads no database and waits on none: a
+    ticker whose captures are being loaded holds it for the load, and one never asked for needs
+    nothing kept, for the sweep stores a capture before it delivers its chain
+    (feed.chain_sweep.deliver), and the first load reads it.
     """
     tk = ticker_storage_key(ticker)
     with _lock:
         if tk in _held:
-            older = [c for c in _held[tk] if c.et_date != capture.et_date]
-            _held[tk] = [capture, *older][:CAPTURE_DAYS]
+            _held[tk] = _with(capture, _held[tk])
+        elif tk in _kept_while_loading:
+            _kept_while_loading[tk].append(capture)
+
+
+def _with(capture: StoredCapture, held: list[StoredCapture]) -> list[StoredCapture]:
+    """Return `held` with `capture` as the newest of its ET date, ahead of older days."""
+    older = [c for c in held if c.et_date != capture.et_date]
+    return [capture, *older][:CAPTURE_DAYS]
 
 
 def newest_ts(db_path: Path | str, ticker: str) -> float | None:
@@ -62,3 +81,4 @@ def clear() -> None:
     """Drop every ticker's captures: each next ask loads its stored ones again (a test's start)."""
     with _lock:
         _held.clear()
+        _kept_while_loading.clear()
