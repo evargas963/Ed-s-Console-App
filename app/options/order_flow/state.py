@@ -4,7 +4,7 @@ app/options/order_flow/state.py — In-memory live order flow state from streami
 Keeps recent book snapshots and tape prints from Schwab streaming; each symbol's top of book,
 Greeks and volume are its record's on the daemon's bus, read once when the record changed
 (stream_spine.streamed_record), never kept here.
-Feeds OrderFlowEngine with content.* structure for book_imbalance_5 and cum_delta_proxy.
+Feeds OrderFlowEngine (its books, imbalances and the cumulative delta of the prints).
 """
 
 from __future__ import annotations

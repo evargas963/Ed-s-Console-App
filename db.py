@@ -138,15 +138,15 @@ def configure_sqlite_connection(conn: sqlite3.Connection, *, busy_timeout_ms: in
 
 @dataclass
 class LevelCrossEvent:
-    """Logged every time price crosses a key level.
+    """A cross of a watched option level by the live price, stored as it happened.
 
-    Used for breach log + pattern detection.
+    The levels watched are server.CROSS_LEVELS; the desk lists the crosses and marks them.
     """
 
     ticker: str
     ts_utc: float
     ts_et: str
-    level_name: str  # 'Call Gamma Wall', 'VWAP', etc.
+    level_name: str  # its name in the one list (Gamma Call, Gamma Put, Gamma Flip, Gamma Total)
     level_value: float
     direction: str  # 'up', 'down'
     spot_at_cross: float
