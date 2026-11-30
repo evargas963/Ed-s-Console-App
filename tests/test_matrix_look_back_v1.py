@@ -273,6 +273,11 @@ def test_a_strike_is_its_calls_and_its_puts_or_nothing():
         sideless = [replace(c, side=None) if c.side == "PUT" else c for c in legs]
         assert got.volume is not None and got.volume[1] > 0, "the put traded: not vacuous"
         assert strike_look_back(sideless, looks).volume == (got.volume[0], 0.0)
+        # INDUCED: the call's volatility at the window's start not known: the blend at the start
+        # has no value, so the volatility change is "-", while its volume and steps stand
+        unread = {**looks, call: replace(looks[call], iv=(None, looks[call].iv[1]))}
+        blind = strike_look_back(legs, unread)
+        assert (blind.volume, blind.bought, blind.iv_change) == (got.volume, got.bought, None)
 
 
 def test_the_flow_cell_says_why_it_is_not_known():

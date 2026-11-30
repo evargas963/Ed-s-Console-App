@@ -5,14 +5,13 @@ The price levels (prior day, overnight, opening range, VWAP, value area) are com
 bar input into the materialized PriceLevelSnapshot (build_price_level_snapshot); the zones
 (build_zone_snapshot, before the open and after it) are built from that snapshot.
 
-Data source agnostic: consumes normalized OHLCV bars (list of dicts).
-All calculations derived from bars; no Schwab-specific logic.
+It reads Schwab's bars (normalized, bars_from_candles), Schwab's daily candle for the prior
+session's high, low and close, and Schwab's /markets sessions for every window.
 """
 
 from __future__ import annotations
 
 import hashlib
-import logging
 import math
 import struct
 from collections import defaultdict
@@ -36,8 +35,6 @@ from calc.micro_structure import Candle
 from calc.terrain_read import LEVEL_ABOVE, LEVEL_BELOW, level_side
 from numeric_contract import float_positive_or_none
 from time_et import ET, Session
-
-log = logging.getLogger(__name__)
 
 #: one normalized bar (bars_from_candles): timestamp (ms), _dt (its ET time), open, high, low,
 #: close, volume
@@ -609,8 +606,6 @@ PHASE2A_LEVEL_IDS: dict[str, tuple[str, str, str]] = {
     "TODAY_VAL": ("value_area", "session_rth", "derived_certified"),
 }
 
-#: The engine helpers that ARE the level computation. `build_price_level_snapshot`
-#: is the only production call site.
 #: This module's own name, read rather than spelled: the provenance stamp of each level.
 _PRODUCER_NS: str = __name__
 

@@ -163,7 +163,7 @@ streamed_bars: queue.SimpleQueue[dict[str, Any] | None] = queue.SimpleQueue()
 #: ticker -> the chain being received: {"ts", "parts", "got": {part: contracts}}
 _chain_parts: dict[str, dict[str, Any]] = {}
 
-#: what one chain message settles: (ticker, contracts, time, reason, (spot, spot_ts))
+#: what one chain message settles: (ticker, contracts, time, reason, (spot, spot_ts), capture)
 type ChainSettled = tuple[
     str,
     list[dict[str, Any]] | None,
@@ -576,10 +576,7 @@ async def _run_feed(bus: MessageBus) -> None:
 
 
 def stop_order_flow_stream() -> None:
-    """Clear the live state the feed fed and cancel its task.
-
-    The task logs FEED_LOOP_STOP_DONE when it ends.
-    """
+    """Clear the live state the feed fed and cancel its task."""
     FEED.running = False
     clear_all_live_state()
     task = FEED.task

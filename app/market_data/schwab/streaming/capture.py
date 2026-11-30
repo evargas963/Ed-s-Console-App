@@ -3,7 +3,8 @@
     python -m app.market_data.schwab.streaming.capture_main  (its window: launch.window)
 
 It is the only part of Ed Console that talks to Schwab. Beside the loop below, its chain sweep
-(run_chains) fetches full option chains on its own thread, one request at a time, without end:
+(run_chains) fetches full option chains on its own threads, up to feed.schwab_client
+REQUESTS_AT_ONCE requests at a time, without end:
 every watchlist ticker, each in its turn in one rotation, a ticker on a page before each other.
 
   0. WATCHLIST The one list of tickers Schwab is asked for (Watchlist): the daemon holds it,
@@ -360,9 +361,6 @@ def sign_in_line(waiting: str | None, cause: str = SIGN_IN_REFUSED) -> lmp.SignI
     answers and price history stop where they are). REFUSED only when Schwab refused it.
     """
     match waiting:
-        case str(why):
-            word, line = _SIGN_IN_WAITS[cause]
-            return {"word": word, "line": line, "why": why, "cls": "neg"}
         case None:
             return {
                 "word": "accepted",
@@ -370,6 +368,9 @@ def sign_in_line(waiting: str | None, cause: str = SIGN_IN_REFUSED) -> lmp.SignI
                 "why": "Schwab accepts the daemon's sign-in",
                 "cls": "",
             }
+        case why:
+            word, line = _SIGN_IN_WAITS[cause]
+            return {"word": word, "line": line, "why": why, "cls": "neg"}
 
 
 def _sign_in(wait: tuple[str, str] | None) -> lmp.SignInLine:
@@ -644,7 +645,8 @@ class Daemon:
         """Act on a request from the console in this program.
 
         It is a watchlist request ({"op": "watchlist"}, answered on the bus) or the contract
-        selected on the Flow panel ({"op": "flow_contract", "contract": symbol or null}).
+        selected on the Flow panel ({"op": "flow_contract", "contract": symbol or null}). Any
+        other is said in the log and acted on in no way: nothing the console asks goes unsaid.
         """
         if req["op"] == "watchlist":
             task = asyncio.ensure_future(self.watchlist_request(req))
@@ -654,6 +656,8 @@ class Daemon:
             log.info("flow contract: %s", self.flow_contract)
             self.pick_options()
             self._keep_options()
+        else:
+            log.error("console: a request the daemon has no act for, not acted on: %.200r", req)
 
     async def watchlist_request(self, req: dict[str, Any]) -> None:
         """Act on one add or removal from the console.
