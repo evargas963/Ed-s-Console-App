@@ -67,14 +67,13 @@ class _Connection:
 
 def test_a_page_whose_connection_ends_while_the_beat_waits_is_not_sent_the_beat(caplog):
     caplog.set_level(logging.INFO, logger=live_ui.__name__)
-    stats: dict[str, int] = {}
     srv = live_ui.LiveUiServer(
         lambda _now: {"apply_failures": 0, "tick_failures": 0},
-        stats,
         record_heartbeat=lambda _hb: None,
         panels={},
         on_select=lambda _tk: None,
     )
+    stats = srv.stats  # the page socket's own counts
 
     async def serve(conn: _Connection) -> None:
         conn.ws = WebSocket(

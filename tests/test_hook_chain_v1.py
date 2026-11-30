@@ -39,7 +39,9 @@ WIRED_ROSTER = PRE_ROSTER + ("tools/operator_yes_guard.py",)
 def _chain(
     payload, roster: tuple[str, ...] = PRE_ROSTER, root: Path = ROOT
 ) -> subprocess.CompletedProcess[str]:
-    raw = payload if isinstance(payload, str) else json.dumps(payload)
+    # Claude Code sends the session's folder with every event: a payload naming none is sent from
+    # `root`, the checkout whose hooks run
+    raw = payload if isinstance(payload, str) else json.dumps({"cwd": str(root), **payload})
     return subprocess.run(
         [sys.executable, str(root / "tools" / "hook_chain.py"), *roster],
         cwd=str(root),
@@ -314,7 +316,7 @@ def test_a_member_block_reaches_the_host_with_the_members_stderr_and_the_judge_b
     standalone = subprocess.run(
         [sys.executable, "-m", "tools.process_lock_guard"],
         cwd=str(ROOT),
-        input=json.dumps(bash("git reset --hard")),
+        input=json.dumps(bash("git reset --hard", cwd=ROOT)),
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -388,6 +390,20 @@ def test_4b_a_shell_payload_without_its_command_is_refused_never_read_as_empty()
                 {"tool_name": tool, "tool_input": tool_input, "cwd": str(ROOT)}, WIRED_ROSTER
             )
             assert r.returncode == 2 and "crashed" in r.stderr, (tool, tool_input, r.stderr)
+
+
+def test_4c_an_event_without_its_input_or_folder_is_refused_never_read_as_empty(tmp_path):
+    """Claude Code sends a tool event's `tool_input` and the session's `cwd` with every event.
+
+    process_lock_guard reads both as sent, so one missing raises and the chain refuses (2);
+    before, `or {}` and `or ""` judged an edit with no target, or a session with no folder, and
+    let it through.
+    """
+    whole = {"tool_name": "Edit", "tool_input": {"file_path": str(tmp_path / "x.py")}}
+    for missing in ("tool_input", "cwd"):
+        payload = {k: v for k, v in {**whole, "cwd": str(ROOT)}.items() if k != missing}
+        r = _chain(json.dumps(payload))
+        assert r.returncode == 2 and "crashed" in r.stderr, (missing, r.stderr)
 
 
 def test_4_a_malformed_payload_fails_safely_and_poisons_nothing(tmp_path):

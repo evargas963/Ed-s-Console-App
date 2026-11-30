@@ -65,7 +65,7 @@ def _captured() -> tuple[Mapping[str, Any], ...]:
 
 
 def _sent_greek(c: Mapping[str, Any], g: str) -> float | None:
-    """The Greek `g` as Schwab sent it for chain contract `c`, from the one message that sent it.
+    """Return the Greek `g` Schwab sent for chain contract `c`, from the one message that sent it.
 
     The stream's, as the sweep wrote it, where the sweep stamped the field (`greeksTime`); else
     the contract's /quotes answer's (`quote`); else the field the contract carries.
@@ -77,7 +77,7 @@ def _sent_greek(c: Mapping[str, Any], g: str) -> float | None:
 
 
 def _sent_volume(c: Mapping[str, Any]) -> float | None:
-    """The volume Schwab sent for chain contract `c`: the stream's or the quote's, else /chains'."""
+    """Return chain contract `c`'s volume as sent: the stream's or the quote's, else /chains'."""
     if isinstance(c.get("streamed"), Mapping):
         newer = c["streamed"].get("volume")
     elif isinstance(c.get("quote"), Mapping):
