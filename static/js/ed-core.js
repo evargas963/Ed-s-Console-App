@@ -129,6 +129,10 @@
   var PAGE_WORDS = JSON.parse(
     document.querySelector('meta[name="ed-page-words"]').getAttribute("content"),
   );
+  // a page word in the page's markup is drawn from the served list by its key (data-page-word)
+  document.querySelectorAll("[data-page-word]").forEach(function (el) {
+    el.textContent = PAGE_WORDS[el.getAttribute("data-page-word")];
+  });
   // Each option level's name by its key, served in the page (meta ed-level-names, the one list
   // calc.terrain_engine.OPTION_LEVELS, AGENTS.md rule 17): every screen names a level by it, and
   // a name in the page's markup is drawn from it by its key (data-level-name).
@@ -215,7 +219,8 @@
       ic = document.getElementById("themeIcon"),
       btn = document.getElementById("themeBtn");
     if (ic) ic.textContent = THEME_ICON[pref];
-    if (btn) btn.title = "Theme: " + pref + " (resolved " + t.resolve(pref) + ")";
+    // the viewer's theme choice and the theme it resolves to, in the served words
+    if (btn) btn.title = say("theme_title", { pref: pref, theme: t.resolve(pref) });
   }
   function applyTheme(pref) {
     window.EdTheme.setPref(pref);
@@ -412,7 +417,7 @@
     var b = document.getElementById("maxBtn");
     if (b) {
       b.classList.toggle("on", !!on);
-      b.title = on ? "Restore panel (Esc)" : "Maximize panel (Esc to restore)";
+      b.title = on ? PAGE_WORDS.panel_restore : PAGE_WORDS.panel_maximize;
     }
     _lsSet(MAX_KEY, on ? "1" : "0");
   }
@@ -748,7 +753,7 @@
   function request(url, opts) {
     return fetch(url, opts).then(function (r) {
       return r.json().catch(function () {
-        throw new Error("HTTP " + r.status);
+        throw new Error(say("http_status", { status: r.status }));
       });
     });
   }
@@ -1248,7 +1253,7 @@
     }
     _lineOf = shows;
     document.getElementById("hLine").className = about != null ? "hline alert" : "hline";
-    label.textContent = about != null ? "Alert" : "News";
+    label.textContent = about != null ? PAGE_WORDS.line_alert : PAGE_WORDS.line_news;
     label.title = about == null && _news ? _news.left_out : "";
     var items =
       about != null
@@ -1745,7 +1750,8 @@
         if (g && g.classList.contains("maxed")) applyMaximize(false);
       }
     });
-    if (localStorage.getItem(MAX_KEY) === "1") applyMaximize(true);
+    // the viewer's last choice, and the button's title in the served words for it
+    applyMaximize(localStorage.getItem(MAX_KEY) === "1");
     window.addEventListener("resize", function () {
       emit("ed:resize", {});
     }); // a view event too

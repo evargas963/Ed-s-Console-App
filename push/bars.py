@@ -47,6 +47,8 @@ class BarsPanel(TypedDict):
     tf: str
     last_bar: LastBar | None
     none_said: str | None
+    #: where the bars come from (state.bar_store.BAR_SOURCE); None with no bar to draw
+    source_said: str | None
 
 
 class FormingPanel(TypedDict):
@@ -119,6 +121,7 @@ def bars(ticker: str, now: float, params: dict[str, Any]) -> BarsPanel:
         "last_bar": {"t": float(held[-1].ts), "label": ct_label(held[-1].ts)} if held else None,
         # what the screen says with no bar to draw, a whole sentence (AGENTS.md rule 4)
         "none_said": None if shown else _no_bars_said(tf),
+        "source_said": bar_store.BAR_SOURCE if shown else None,
     }
 
 
