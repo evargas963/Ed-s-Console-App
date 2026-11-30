@@ -201,7 +201,8 @@ def test_a_strike_is_its_calls_and_its_puts_or_nothing():
     share times the chain's multiplier; the volatility change iv_by_strike's blend on each
     contract's volume and volatility at each end, with the chain's open interest (the contracts'
     rows of SPY's newest stored capture of the expiry). A strike with a contract not held over
-    the window is nothing; one whose multiplier Schwab did not send has no flow (INDUCED).
+    the window, its volume at the start included, is nothing; one whose multiplier Schwab did not
+    send has no flow (INDUCED).
     """
     state = _replayed()
     looks = state.look_back(FX["symbols"], DAY, START)
@@ -232,12 +233,13 @@ def test_a_strike_is_its_calls_and_its_puts_or_nothing():
         assert got.iv_change == pytest.approx(blend("now") - blend("start"), rel=1e-12)
         missing = strike_look_back(legs, {call: looks[call]})
         assert missing.volume is None and missing.flow is None and missing.iv_change is None
-        # INDUCED: the call's volume at the window's start not known: the strike's volume and
-        # its volatility blend at that end (weighed by volume) are not known; its flow is
+        # INDUCED: the call's volume at the window's start not known: its steps before Schwab
+        # first sent its volume were never read, so the strike is nothing, never a part: its
+        # volume, volatility blend, sides and flow alike
         unstarted = {**looks, call: replace(looks[call], volume=(None, looks[call].volume[1]))}
         part = strike_look_back(legs, unstarted)
         assert (part.volume, part.iv_change) == (None, None)
-        assert part.flow == pytest.approx(got.flow, rel=1e-12, abs=1e-9)
+        assert part == NOT_HELD
 
 
 def test_the_flow_cell_says_why_it_is_not_known():
