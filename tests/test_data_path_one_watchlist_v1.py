@@ -940,7 +940,7 @@ def test_the_routes_that_take_a_json_body_read_it_and_refuse_none():
     before the route runs; one with its JSON reaches the route: an add says the daemon is away, no
     contract selected is taken, and a contract no chain lists is refused by the route.
     """
-    client = TestClient(server.app, raise_server_exceptions=False)
+    client = TestClient(server.app, base_url="http://127.0.0.1", raise_server_exceptions=False)
     for route, field in (("/api/watchlist", "ticker"), ("/api/flow-contract", "contract")):
         assert client.post(route).status_code == 422, route
         assert client.post(route, json={}).status_code == 422, route

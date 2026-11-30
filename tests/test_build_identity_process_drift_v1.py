@@ -78,7 +78,7 @@ def test_the_running_commit_stands_while_the_checkout_moves_and_the_answer_says_
 
 def test_api_build_serves_the_answer_for_the_apps_own_checkout_on_every_request():
     """The same answer on every request, the Python the one this process runs (sys.version_info)."""
-    with TestClient(srv.app) as client:
+    with TestClient(srv.app, base_url="http://127.0.0.1") as client:
         first, second = client.get("/api/build").json(), client.get("/api/build").json()
     assert first == second
     assert first == srv.build_answer(srv.RUNNING_COMMIT, srv.checkout_head(srv.APP_DIR), PYTHON)
