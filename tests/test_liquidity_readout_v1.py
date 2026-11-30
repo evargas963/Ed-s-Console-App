@@ -36,7 +36,7 @@ from calc import order_flow as e
 from push import book as push_book
 from stream_spine import book_msg
 from tests.conftest import MARKETS_ANSWERS
-from tests.feed_live_helper import daemon_status, mark_feed_down
+from tests.feed_live_helper import daemon_status, mark_feed_down, quote_on_the_bus
 from tests.test_order_flow_book_payload_v1 import _same
 from time_et import age_text, auction, ct_label, record_markets
 
@@ -105,7 +105,7 @@ def build_readout_payload(
     try:
         lmp.record_feed_heartbeat(daemon_status(now, schwab_socket_open=True, held=_HELD))
         for m in sorted(quotes, key=lambda m: m["ts_recv"]):
-            lmp.record_from_level_one_equity("SPY", m["item"], received_ts=m["ts_recv"])
+            quote_on_the_bus(m["item"], m["ts_recv"])
         for ts, svc, content in _ROWS if rows is None else rows:
             ofs._ingest_pushed(
                 "book.SPY",

@@ -33,7 +33,7 @@ from open_gap import (
 from push import experimental as push_experimental
 from state import bar_store
 from tests.conftest import MARKETS_ANSWERS
-from tests.feed_live_helper import daemon_status
+from tests.feed_live_helper import daemon_status, quote_on_the_bus
 from tests.page_on_socket import pages
 from tests.shared_helpers import et_ts
 from time_et import ET, record_markets, session
@@ -310,7 +310,7 @@ def _pre_open_card(
     try:
         record_markets(fx["markets"])
         for m in taken:
-            lmp.record_from_level_one_equity("TSLA", m["item"], received_ts=m["ts_recv"])
+            quote_on_the_bus(m["item"], m["ts_recv"])
         lmp.record_feed_heartbeat(
             daemon_status(at, schwab_socket_open=socket_open, held={"LEVELONE_EQUITIES": ["TSLA"]})
         )

@@ -40,7 +40,7 @@ from app.market_data.schwab.streaming.live_push import MARKET_CONTEXT
 from feed.connection import SCHWAB_CONNECTING
 from stream_spine import LOG, CaptureWriter, MessageBus, verbatim_msg
 from tests.conftest import MARKETS_ANSWERS
-from tests.feed_live_helper import daemon_status, mark_feed_down
+from tests.feed_live_helper import daemon_status, mark_feed_down, quote_on_the_bus
 from tests.test_data_path_sign_in_v1 import REFUSED_2026_11_19
 from time_et import record_markets
 
@@ -86,7 +86,7 @@ def _rows_after(messages: list[dict], socket_open: bool = True) -> list[dict]:
             )
         )
         for m in messages:
-            lmp.record_from_level_one_equity(m["symbol"], m["item"], received_ts=m["ts_recv"])
+            quote_on_the_bus(m["item"], m["ts_recv"])
         return json.loads(json.dumps([live_price_rows.price_row(k, at) for k in MARKET_CONTEXT]))
     finally:
         for key in MARKET_CONTEXT:

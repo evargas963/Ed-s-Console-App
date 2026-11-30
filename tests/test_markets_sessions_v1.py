@@ -30,7 +30,7 @@ from feed.chain_sweep import ChainSweep
 from option_contract import read_chain
 from push import verdict as push_verdict
 from stream_spine import LOG, CaptureWriter, HealthRegistry, MessageBus
-from tests.feed_live_helper import daemon_status, mark_feed_live
+from tests.feed_live_helper import daemon_status, mark_feed_live, quote_on_the_bus
 from tests.schwab_rest_standin import CHAINS, MARKETS, MARKETS_ANSWERS, LocalSchwab
 from time_et import ET
 
@@ -213,7 +213,7 @@ def test_the_pre_market_begins_with_the_first_trade_schwab_streams_that_day():
 
     def take(messages) -> None:
         for m in messages:
-            lmp.record_from_level_one_equity(m["ticker"], m["item"], received_ts=m["ts_recv"])
+            quote_on_the_bus(m["item"], m["ts_recv"])
 
     try:
         time_et.record_markets(fx["markets"])
