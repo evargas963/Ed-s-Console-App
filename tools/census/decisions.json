@@ -724,14 +724,8 @@
     {
       "verdict": "issue",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'paintExpiries' has a complexity of 13\\.",
+      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'paintExpiries' has a complexity of 12\\.",
       "reason": "two jobs: it draws the expiry list's options and also settles which expiry is in force against the new list, which every panel follows; split the settling from the drawing (AGENTS.md, Size is not a rule)"
-    },
-    {
-      "verdict": "issue",
-      "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'init' has a complexity of 11\\.",
-      "reason": "more than one job: the page's start binds each control itself (the symbol input, the scope control, maximize, search, the AI drawer); each control's binding a function of its own, init keeping the start-up order and the socket (AGENTS.md, Size is not a rule)"
     },
     {
       "verdict": "issue",
@@ -780,12 +774,6 @@
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-core\\.js:\\d+: Function 'showMainView' has a complexity of 14\\.",
       "reason": "one job: show the selected Gamma view (its pane, title, chart-mode buttons and scope chip) (AGENTS.md, Size is not a rule)"
-    },
-    {
-      "verdict": "ok",
-      "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'setFeed' has a complexity of 12\\.",
-      "reason": "one job: put the selected price's served feed state on every surface that shows it (AGENTS.md, Size is not a rule)"
     },
     {
       "verdict": "ok",
