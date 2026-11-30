@@ -173,15 +173,19 @@ def _stream_coverage(cells: list[ShownCell], cols: list[int], expired_only: bool
     elif not cells_n:
         state, label, title = COVERAGE_WARMING, "WARMING", "no cell on screen has a contract yet"
     elif counts["live"] == cells_n:
-        state, label, title = COVERAGE_LIVE, "ALL STREAMING", f"all {cells_n} cells streaming"
+        state, label, title = (
+            COVERAGE_LIVE,
+            "ALL STREAMING",
+            f"all {count_text(cells_n)} cells streaming",
+        )
     else:
         rest = ", ".join(
-            f"{n} {k.replace('_', ' ')}" for k, n in counts.items() if n and k != "live"
+            f"{count_text(n)} {k.replace('_', ' ')}" for k, n in counts.items() if n and k != "live"
         )
         # the share rounded down, so it never claims more than streams; under 1% is "<1%", not 0
         state = COVERAGE_PARTIAL
         label = f"{live_pct}% STREAMING" if live_pct or not counts["live"] else "<1% STREAMING"
-        title = f"{counts['live']} of {cells_n} cells streaming · {rest}"
+        title = f"{count_text(counts['live'])} of {count_text(cells_n)} cells streaming · {rest}"
     return {
         "cells": cells_n,
         "live": counts["live"],
