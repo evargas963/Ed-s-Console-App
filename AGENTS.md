@@ -331,15 +331,15 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
    only a catalog of every word a screen shows, its fixed labels too (`docs/SOURCES.md`
    i18next-no-literal-string); ESLint's `no-restricted-globals`: `fetch`, `XMLHttpRequest`,
    `EventSource` and `WebSocket` only in the transport module, `static/js/ed-core.js`, and `Date`
-   and `Intl` in every page script, every time it shows served (`time_et.ct_label`, `ct_ticks`)
-   (`tools/census/eslint.config.mjs`, a count in the census; a failing job with LINTERS); and
+   and `Intl` in every page script, every time it shows served (`time_et.ct_label`, `ct_ticks`); and
    `Math`, `.sort(` and `.reduce(` outside the drawing module (`static/js/ed-draw.js`) and the chart
-   (`static/js/ed-tv-chart.js`) (the same config, a count in the census). Every letter and number it
-   shows is readable: WCAG 2.2's contrast minimum in both themes, an inactive control too
-   (`docs/SOURCES.md` wcag-contrast-minimum; operator: every number and letter high contrast,
-   uniform), text colored with the theme's text tokens, no muted gray. Enforced by:
-   `tests/e2e/console-contrast.spec.js` on every page the shell lists, each panel in its empty state
-   (in force); text drawn on a canvas and a panel holding data — no machine check, CENSUS
+   (`static/js/ed-tv-chart.js`) (`tools/census/eslint.config.mjs`, an error step in `hardening`, in
+   force). Every letter and number it shows is readable: WCAG 2.2's contrast minimum in both themes,
+   an inactive control too (`docs/SOURCES.md` wcag-contrast-minimum; operator: every number and
+   letter high contrast, uniform), text colored with the theme's text tokens, no muted gray.
+   Enforced by: `tests/e2e/console-contrast.spec.js` on every page the shell lists, each panel in
+   its empty state (in force); text drawn on a canvas and a panel holding data — no machine check,
+   CENSUS
 5. **The numbers** (serves 4, 5, 7). Every value comes from its one producer and matches what Schwab
    sent. Calculations keep every digit and use every contract; rounding happens only on screen.
    Every value is shown with its time. While it updates it is live; when it stops, for any reason,
@@ -568,7 +568,10 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
   - Every language the repository holds gets its standard checker, run over the whole repository
     (Python: ruff; JavaScript, HTML, CSS, JSON, YAML, Markdown: ESLint, html-validate, Stylelint and
     Prettier; workflows: actionlint; TOML: taplo; Markdown: markdownlint, in its Prettier style,
-    Prettier alone setting a document's layout): LINTERS, in progress.
+    Prettier alone setting a document's layout). ESLint, html-validate, Stylelint and Prettier are
+    error steps in `hardening`, each from the census's pinned tools
+    (`tools/census/package-lock.json`, `npm ci`, every package checked against its hash) (in force);
+    the rest: LINTERS, in progress.
 
 ## Before writing code
 
