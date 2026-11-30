@@ -1892,21 +1892,23 @@ def project_gamma_surface(
         e: (bs[0][0] if len(bs) == 1 else merge_exposure_books(bs)[0])
         for e, bs in by_expiry.items()
     }
-    # every vendor OSI symbol behind each (expiry, strike, side) leg, so the browser can ask the
-    # stream for exactly the contracts it is showing: two can share one ($SPX's AM-settled
-    # monthly and SPXW's PM contract on a third Friday)
-    leg_symbols: dict[tuple[str, float, str], list[str]] = {}
-    no_expiry = 0
-    for c in chain:
-        e = c.expiry
-        if e not in per_expiry:
-            no_expiry += 1
-            continue
-        if c.symbol and c.side is not None and c.strike is not None:
-            leg_symbols.setdefault((e, c.strike, c.side.lower()), []).append(str(c.symbol))
     strike_set = {float(k) for ex in per_expiry.values() for k in ex}
     expiries = sorted(per_expiry)
     strikes = sorted(strike_set)
+    # every vendor OSI symbol behind each cell's call and put, so the browser can ask the stream
+    # for exactly the contracts it is showing: two can share a side ($SPX's AM-settled monthly
+    # and SPXW's PM contract on a third Friday), and a side no contract is listed on names none
+    legs_at: dict[tuple[str, float], CellContracts] = {
+        (e, k): {"call": [], "put": []} for e in expiries for k in strikes
+    }
+    no_expiry = 0
+    for c in chain:
+        if c.expiry not in per_expiry:
+            no_expiry += 1
+            continue
+        cell = None if c.strike is None else legs_at.get((c.expiry, c.strike))
+        if c.symbol and c.side is not None and cell is not None:
+            (cell["call"] if c.side.lower() == "call" else cell["put"]).append(str(c.symbol))
     # each column's DTE as the levels read it (expiry_days): None where its contracts disagree
     days = expiry_days(books)
     expirations: list[SurfaceColumn] = [
@@ -1926,11 +1928,9 @@ def project_gamma_surface(
         row, dex_row, vanna_row, oi_row, vol_row, contracts_row = [], [], [], [], [], []
         for e in expiries:
             bucket = per_expiry[e].get(k)  # every column is one of per_expiry's
-            legs: CellContracts = {
-                "call": leg_symbols.get((e, k, "call"), []),
-                "put": leg_symbols.get((e, k, "put"), []),
-            }
-            gex, dex, vanna, oi, volume, contracts = _gamma_surface_cell_fields(bucket, legs)
+            gex, dex, vanna, oi, volume, contracts = _gamma_surface_cell_fields(
+                bucket, legs_at[(e, k)]
+            )
             row.append(gex)
             dex_row.append(dex)
             vanna_row.append(vanna)
