@@ -21,10 +21,18 @@ import pytest
 import app.options.order_flow.streaming as ofs
 import server
 import time_et
+from app.market_data.schwab.streaming import live_ui
 from app.market_data.schwab.streaming.live_push import is_forwarded
 from push import bars as push_bars
 from state import bar_store
-from tests.feed_live_helper import daemon_bars, hold_schwab_daily, newest_bars, price_history
+from tests.call_count import calls
+from tests.feed_live_helper import (
+    daemon_bars,
+    forget_bars,
+    hold_schwab_daily,
+    newest_bars,
+    price_history,
+)
 from time_et import ET, ct_label
 
 TK = "ZZBARS"
@@ -61,6 +69,31 @@ def test_the_feed_hands_each_streamed_bar_to_the_writer():
         ofs.streamed_bars.get_nowait()
     ofs._ingest_pushed(f"bar1m.{TK}", _bar(T0))
     assert ofs.streamed_bars.get_nowait()["bar_start_ms"] == int(T0 * 1000)
+
+
+def test_a_batch_of_bars_tells_each_tickers_pages_once_not_once_a_bar():
+    """The bar writer hands the pages' loop one call per ticker a batch, never one per bar.
+
+    SPY's recorded bars of 2026-10-01 under TK, as a start's read-back queues them, and Schwab's
+    daily answer: each hand-off to the pages' loop from the bar writer's thread (live_ui.changed)
+    writes the loop's wake-up socket, and a start's 101,579 bars, one hand-off each, held its
+    read-back 82.3 s (2026-11-29 18:18 start; py-spy: the bar writer in that write in 37 of 41
+    samples). Counted with Python's own monitoring (tests/call_count.py): the ticker's bar panels
+    once and its published levels once (server._levels_changed).
+    """
+    daily = {"symbol": TK, "series": "1d", "answer": price_history("SPY", "1d")["body"]}
+    batch = [daily, *({**b, "symbol": TK} for b in _SPY)]
+    at = datetime.fromtimestamp(_SPY[-1]["bar_start_ms"] / 1000 + 60, ET)
+    try:
+        counted = calls(
+            {"changed": live_ui.changed.__code__},
+            lambda: server._write_streamed_bars(batch, at),
+        )
+        held = bar_store.bars_1m(TK, bar_store.BARS_KEPT)
+    finally:
+        forget_bars(TK)
+    assert len(held) == len(_SPY), "every bar of the batch written"
+    assert counted == {"changed": 2}
 
 
 def test_a_streamed_bar_is_written_and_read_back_exactly():

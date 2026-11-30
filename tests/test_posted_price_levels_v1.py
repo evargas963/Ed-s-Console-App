@@ -28,11 +28,12 @@ from calc.liquidity_value_engine import (
     posted_snapshot,
     snapshot_from_posted,
 )
+from calc.micro_structure import Candle
 from db import stored_rows
 from json_blob_codec import decode_json_blob, encode_json_blob
 from push import levels as push_levels
 from push import liquidity as push_liquidity
-from state import price_level_store
+from state import bar_store, price_level_store
 from state.price_level_store import canonical_price_level_snapshot
 from stream_spine import CaptureWriter, writer_connection
 from tests.feed_live_helper import (
@@ -269,6 +270,37 @@ def test_with_no_recorder_the_levels_are_published_and_the_post_is_logged(caplog
         r.getMessage() == f"price levels of {TK} not posted: no Recorder runs"
         for r in caplog.records
     )
+
+
+def test_a_build_that_fails_posts_nothing_and_replaces_nothing(tmp_path, caplog):
+    """A build of the levels that fails is logged; the levels held and the Recorder's row stand.
+
+    Friday's levels posted, then read back as a start holds them. INDUCED: a bar held through the
+    bar store's own writer with a price that is no number, which the intake (server._schwab_bar)
+    never keeps, so the next build fails. The posted levels stay on screen as they were, the row is
+    not replaced, and the failure is logged (server._publish_price_levels).
+    """
+    path = tmp_path / "ed.db"
+    recorder(path)
+    forget_bars(TK)
+    try:
+        _build(friday_bars(), FRIDAY)
+        (row_before,) = _rows(path)
+        forget_bars(TK)  # the restart: nothing held
+        server._load_posted_price_levels(path)
+        held = canonical_price_level_snapshot(TK, FRIDAY)
+        bar_store.keep_bar(TK, Candle(FRIDAY.timestamp(), "no number", 1.0, 1.0, 1.0, 1))
+        with caplog.at_level("WARNING", logger="ed_server"):
+            server._publish_price_levels(TK, FRIDAY)
+        after = canonical_price_level_snapshot(TK, FRIDAY)
+        still_posted = price_level_store.posted(TK, FRIDAY)
+        (row_after,) = _rows(path)
+    finally:
+        ofs.bind_daemon(None)
+        forget_bars(TK)
+    assert held is not None and after is held and still_posted
+    assert row_after == row_before
+    assert any(f"price levels for {TK} not built" in r.getMessage() for r in caplog.records)
 
 
 #: a fresh program's start (capture.serve_console's start_services), then the `levels` panel of

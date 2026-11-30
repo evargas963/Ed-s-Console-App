@@ -225,7 +225,8 @@ CREATE INDEX IF NOT EXISTS idx_cross_ticker_ts ON level_crosses(ticker, ts_utc);
 -- one row per ticker, replaced at each posting: the balance a start shows at once, until the first
 -- build from the bars replaces it. It is the program's own, never Schwab's, whose records stay
 -- append-only. `body` is calc.liquidity_value_engine.posted_snapshot's, gzip-compressed JSON
--- (json_blob_codec.encode_json_blob); `posted_ts` the instant of the posting.
+-- (json_blob_codec.encode_json_blob); `posted_ts` the producer's `now` for it (the bar writer's:
+-- when the batch that built it began).
 CREATE TABLE IF NOT EXISTS posted_price_levels (
     ticker TEXT PRIMARY KEY,
     session_date TEXT NOT NULL,
