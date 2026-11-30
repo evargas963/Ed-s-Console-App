@@ -24,6 +24,8 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import NoReturn
 
+import pytest
+
 import calibration.complete_chain_capture as cch
 import server
 from app.market_data.schwab.streaming import capture
@@ -43,9 +45,12 @@ from stream_spine import (
     MessageBus,
     StoredFirst,
     quote_msg,
+    refuses_every_write,
+    store_capture_message,
+    writer_connection,
 )
 from tests.shared_helpers import until
-from tests.test_data_path_writer_failures_v1 import _Defect
+from tests.test_data_path_writer_failures_v1 import _TSLA, _count, _Defect, _failures
 from time_et import ET, ct_label
 
 #: after MRVL's option close (16:00 ET): the day's close capture
@@ -175,6 +180,41 @@ def test_a_capture_the_database_refuses_partway_is_kept_and_leaves_nothing_store
         kept = read.execute("SELECT topic, msg_json FROM stream_write_failures").fetchall()
     assert [topic for topic, _msg in kept] == ["capture.MRVL"]
     assert json.loads(kept[0][1])["ts_utc"] == _BEGUN
+
+
+def test_a_capture_sqlite_answers_full_is_refused_as_every_write_with_sqlites_own_error(tmp_path):
+    """INDUCED CONDITION: SQLite full by its page limit on the Recorder's own connection.
+
+    MRVL's capture is written in an open batch after the captured TSLA quote. SQLite answers a
+    full database by rolling back the whole transaction when it must (sqlite.org
+    lang_transaction, Response To Errors Within A Transaction), and it does here: the quote's row
+    is gone with it. So the error that reaches the writer is SQLite's own, which refuses every
+    write: the writer holds the batch and writes it again. Never "no such savepoint" from undoing
+    the capture's part, an error the writer reads as the capture's own, keeping it as sent and
+    counting the quote written.
+    """
+    db = tmp_path / "stream_capture.db"
+    writer = CaptureWriter(db)
+    quote = quote_msg(
+        symbol="TSLA", src="schwab_stream", ts_recv=_TSLA["ts_recv"], native=_TSLA["native"]
+    )
+    with closing(writer_connection(db)) as conn:
+        (pages,) = conn.execute("PRAGMA page_count").fetchone()
+        conn.execute(f"PRAGMA max_page_count = {pages}")
+        conn.execute("BEGIN")
+        assert writer.insert("quote.TSLA", quote, conn=conn) is not None
+        with pytest.raises(sqlite3.OperationalError) as full:
+            store_capture_message(conn, _capture())
+        assert conn.in_transaction is False  # SQLite rolled the batch back itself
+        conn.execute("BEGIN")
+        assert writer.insert("quote.TSLA", quote, conn=conn) is not None
+        with pytest.raises(sqlite3.OperationalError) as through_the_writer:
+            writer.insert("capture.MRVL", _capture(), conn=conn)
+        assert conn.in_transaction is False
+    for error in (full.value, through_the_writer.value):
+        assert (error.sqlite_errorcode, refuses_every_write(error)) == (sqlite3.SQLITE_FULL, True)
+    assert _count(db, "stream_quotes_raw") == 0
+    assert _failures(db) == []
 
 
 def test_the_console_hears_of_a_chain_after_its_capture_is_stored(tmp_path):

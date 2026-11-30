@@ -1669,14 +1669,17 @@ def _levels_ready(watchlist: list[str], stop: threading.Event) -> bool:
 def _load_stored_sessions(path: Path) -> None:
     """Schwab's /markets answers as the daemon recorded them in the stream database at `path`.
 
-    Oldest first, so a stored chain is priced on the sessions of its expiries. No database or
-    table yet, as at the first start before the daemon's, is no answer held. A database that
-    cannot be read, or a row that cannot be taken, stops the console's start with its error.
+    Each date's answers oldest first, so the date's newest is the one held (record_markets keeps
+    an answer by its date, the date it was asked for), in the order of the table's index by date
+    and receipt time; held before a stored chain is priced, on the sessions of its expiries. No
+    database or table yet, as at the first start before the daemon's, is no answer held. A
+    database that cannot be read, or a row that cannot be taken, stops the console's start with
+    its error.
     """
     rows = stored_rows(
         path,
         "stream_markets_raw",
-        "SELECT native_json FROM stream_markets_raw WHERE status = 200 ORDER BY ts_recv",
+        "SELECT native_json FROM stream_markets_raw WHERE status = 200 ORDER BY date, ts_recv",
     )
     for (answer,) in rows:
         record_markets(json.loads(answer))
@@ -1758,14 +1761,16 @@ def _load_stored_price_history(path: Path) -> int:
     it is taken as a pushed one is (_write_price_history): the daily candles the prior day's levels
     read are held from the start, as the 1-minute bars are, until the daemon's answer replaces
     them. No database or table yet is no answer; one that cannot be read stops the start with its
-    error. Returns how many were queued.
+    error. Each series is taken by itself, so they are read in the order of the table's index by
+    ticker, series and receipt time: only the newest answers are read from the table, and none is
+    sorted. Returns how many were queued.
     """
     rows = stored_rows(
         path,
         "stream_pricehistory_raw",
         "SELECT symbol, series, native_json FROM stream_pricehistory_raw AS p WHERE ts_recv = "
         "(SELECT MAX(ts_recv) FROM stream_pricehistory_raw WHERE symbol = p.symbol AND "
-        "series = p.series) ORDER BY ts_recv, rowid",
+        "series = p.series) ORDER BY symbol, series",
     )
     for symbol, series, answer in rows:
         streamed_bars.put({"symbol": symbol, "series": series, "answer": json.loads(answer)})

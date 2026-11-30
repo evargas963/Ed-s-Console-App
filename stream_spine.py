@@ -114,7 +114,6 @@ CREATE TABLE IF NOT EXISTS stream_news_raw (
     native_json TEXT NOT NULL,
     schwab_ts INTEGER
 );
-CREATE INDEX IF NOT EXISTS idx_snr_sym_ts ON stream_news_raw(symbol, ts_recv);
 -- Schwab's /pricehistory answers, verbatim: one row per series asked (PRICE_HISTORY), the whole
 -- answer.
 CREATE TABLE IF NOT EXISTS stream_pricehistory_raw (
@@ -258,17 +257,25 @@ CREATE TABLE IF NOT EXISTS complete_chain_captures (
     chains_answer BLOB,
     PRIMARY KEY (ticker, expiry, ts_utc)
 );
-CREATE INDEX IF NOT EXISTS idx_complete_chain_captures_latest
-    ON complete_chain_captures(ticker, expiry, ts_utc DESC);
 """
 
-#: Quotes, books and option quotes arrive in receipt order, thousands of symbols a second: indexed
-#: by receipt time, which grows at one end, so an insert writes few index pages. Built only with a
-#: new table; an existing table is reindexed by hand (docs/DATA_FLOW.md §3.3), never at a start.
-RECEIPT_TIME_INDEXES = {
+#: The index each statement the program runs reads through (tests/test_sql_plans_v1.py), built
+#: only with a new table; an existing table is indexed by hand (docs/DATA_FLOW.md §3.3), never at
+#: a start, and a start names each one its database lacks (_prepared). The stream's tables by
+#: receipt time, which grows at one end, so an insert writes few index pages: what the keep moves
+#: or removes, the bars a start reads back, the census's watchlist; Schwab's stated symbol limits
+#: by their code (capture.stored_limits); each ticker's captures by time (db.last_capture_per_day).
+NEW_TABLE_INDEXES = {
     "stream_quotes_raw": "CREATE INDEX idx_sqr_ts ON stream_quotes_raw(ts_recv)",
     "stream_book_raw": "CREATE INDEX idx_sbkr_ts ON stream_book_raw(ts_recv)",
     "stream_options_quotes_raw": "CREATE INDEX idx_soqr_ts ON stream_options_quotes_raw(ts_recv)",
+    "stream_bars_raw": "CREATE INDEX idx_sbr_ts ON stream_bars_raw(ts_recv)",
+    "stream_news_raw": "CREATE INDEX idx_snr_ts ON stream_news_raw(ts_recv)",
+    "stream_pricehistory_raw": "CREATE INDEX idx_sphr_ts ON stream_pricehistory_raw(ts_recv)",
+    "stream_watchlist": "CREATE INDEX idx_swl_ts ON stream_watchlist(ts_recv)",
+    "stream_subscriptions": "CREATE INDEX idx_ssub_code_ts ON stream_subscriptions(code, ts)",
+    "complete_chain_captures": "CREATE INDEX idx_ccc_ticker_basis_ts "
+    "ON complete_chain_captures(ticker, completeness_basis, ts_utc, expiry)",
 }
 
 WAL_SIZE_LIMIT_BYTES = 256 * 1024 * 1024
@@ -1211,15 +1218,37 @@ def persist_complete_chain_capture(
     return Persisted(WRITTEN)
 
 
+def _all_or_none[T](conn: sqlite3.Connection, savepoint: str, write: Callable[[], T]) -> T:
+    """Run `write`'s statements in `savepoint` of `conn`'s transaction: all of them or none.
+
+    What `write` returns. An error undoes its statements and is raised as SQLite raised it. On
+    some errors (a full disk, an I/O error, an interrupt, no memory) SQLite may end the whole
+    transaction itself (docs/SOURCES.md sqlite-transaction-errors; Connection.in_transaction is
+    its sqlite3_get_autocommit): no savepoint is left to undo, and undoing one would raise "no
+    such savepoint" in place of SQLite's error.
+    """
+    conn.execute(f"SAVEPOINT {savepoint}")
+    try:
+        out = write()
+    except BaseException:
+        if conn.in_transaction:
+            conn.execute(f"ROLLBACK TO {savepoint}")
+            conn.execute(f"RELEASE {savepoint}")
+        raise
+    conn.execute(f"RELEASE {savepoint}")
+    return out
+
+
 def store_capture_message(conn: sqlite3.Connection, msg: CaptureMessage) -> int:
     """Write a capture message (capture_message) in `conn`'s transaction: one row per expiry.
 
     How many rows were written; an expiry with no contracts is not a row. Every row is written
-    or none: a row the database refuses rolls back the capture's rows and raises.
+    or none: a row the database refuses rolls back the capture's rows and raises (_all_or_none).
     """
-    conn.execute("SAVEPOINT capture")
-    try:
-        written = [
+    return _all_or_none(
+        conn,
+        "capture",
+        lambda: sum(
             persist_complete_chain_capture(
                 conn,
                 ticker=msg["ticker"],
@@ -1234,13 +1263,8 @@ def store_capture_message(conn: sqlite3.Connection, msg: CaptureMessage) -> int:
             ).status
             == WRITTEN
             for e in msg["expiries"]
-        ]
-    except BaseException:
-        conn.execute("ROLLBACK TO capture")
-        raise
-    finally:
-        conn.execute("RELEASE capture")
-    return sum(written)
+        ),
+    )
 
 
 def _capture_written(conn: sqlite3.Connection, msg: Any) -> RowWritten:
@@ -1275,19 +1299,16 @@ def _crosses_written(conn: sqlite3.Connection, msg: Any) -> RowWritten:
     """Write a price's crosses (`crosses`, each a row of CROSS_COLUMNS) in `conn`'s transaction.
 
     Every row is written or none: a row the database refuses rolls back the price's rows and
-    raises. Its row record: (ticker, time, each row's cross_id).
+    raises (_all_or_none). Its row record: (ticker, time, each row's cross_id).
     """
-    conn.execute("SAVEPOINT crosses")
-    try:
-        ids = tuple(
+    ids = _all_or_none(
+        conn,
+        "crosses",
+        lambda: tuple(
             conn.execute(_CROSS_INSERT, [c[k] for k in CROSS_COLUMNS]).fetchone()[0]
             for c in msg["crosses"]
-        )
-    except BaseException:
-        conn.execute("ROLLBACK TO crosses")
-        raise
-    finally:
-        conn.execute("RELEASE crosses")
+        ),
+    )
     return RowWritten(CROSS_TABLE, (msg["ticker"], msg["ts_utc"], ids))
 
 
@@ -1389,6 +1410,13 @@ KEPT_BY_TIME = (
 )
 #: rows removed in one transaction, so a live write never waits behind a long delete
 PRUNE_ROWS = 20000
+#: the keep's removal of each KEPT_BY_TIME table's next part: rows received before its time, read
+#: through the table's receipt-time index (NEW_TABLE_INDEXES)
+KEEP_DELETE = {
+    table: f"DELETE FROM {table} WHERE rowid IN (SELECT rowid FROM {table} WHERE {column} < ? "
+    "LIMIT ?)"
+    for table, column in KEPT_BY_TIME
+}
 #: how long after Schwab's regular open, and before its regular close, the order books are kept
 #: (the operator's setting, ACTIVE_PROGRAM.md STORE-ENOUGH)
 BOOK_OPEN_WINDOW = timedelta(minutes=30)
@@ -1428,10 +1456,15 @@ ARCHIVED: dict[str, Callable[[float], bool]] = {
 #: rows taken into one archive block, in one transaction (a book block is about 13 MB before
 #: compression, a fraction of a second's work between rounds of live writes)
 ARCHIVE_ROWS = 5000
-#: the next rows the keep moves from a table: those received before its time, oldest first, read
-#: through the table's receipt-time index (RECEIPT_TIME_INDEXES), so a part reads only the rows it
-#: takes, never the whole table
-ARCHIVE_TAKE = "SELECT rowid, * FROM {table} WHERE {column} < ? ORDER BY {column}, rowid LIMIT ?"
+#: the next rows the keep moves from each ARCHIVED table: those received before its time, oldest
+#: first, every column (the block keeps the row whole, with the columns' names), read through the
+#: table's receipt-time index (NEW_TABLE_INDEXES), so a part reads only the rows it takes, never
+#: the whole table; and the removal of each row taken, by its rowid
+ARCHIVE_TAKE = {
+    table: f"SELECT rowid, * FROM {table} WHERE ts_recv < ? ORDER BY ts_recv, rowid LIMIT ?"
+    for table in ARCHIVED
+}
+ARCHIVE_DELETE = {table: f"DELETE FROM {table} WHERE rowid = ?" for table in ARCHIVED}
 
 
 def archive_block(rows: list[tuple[Any, ...]]) -> bytes:
@@ -1880,8 +1913,9 @@ def writer_connection(path: Path, timeout_sec: float = 5.0) -> sqlite3.Connectio
 def _prepared(p: Path) -> list[_Spill]:
     """Prepare the database at `p` for the writer, and return the spill files found beside it.
 
-    WAL, its size limit, the tables (the chain history's captures among them) and the receipt
-    time indexes of tables new here. Spill files an earlier writer left beside the database
+    WAL, its size limit, the tables (the chain history's captures among them) and the indexes of
+    tables new here (NEW_TABLE_INDEXES); each such index a table made before lacks is logged with
+    its statement, built by hand. Spill files an earlier writer left beside the database
     (named in the order they began) hold the oldest messages there are: the writer thread writes
     them back first, each from after its committed parts, and deletes one whose every record is
     committed (ended between its last part and its deletion) without writing it again; new
@@ -1895,10 +1929,20 @@ def _prepared(p: Path) -> list[_Spill]:
         tables = {
             name for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
         }
+        indexes = {
+            name for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type='index'")
+        }
         conn.executescript(STREAM_SCHEMA_SQL)
-        for table, index in RECEIPT_TIME_INDEXES.items():
+        for table, index in NEW_TABLE_INDEXES.items():
             if table not in tables:
                 conn.execute(index)
+            elif index.split()[2] not in indexes:
+                log.warning(
+                    "stream writer: %s lacks the index its reads are planned on, built by hand "
+                    "(docs/DATA_FLOW.md §3.3): %s",
+                    table,
+                    index,
+                )
         conn.commit()
         progress = dict(conn.execute("SELECT spill, written_back FROM stream_spill_progress"))
         return [
@@ -2633,11 +2677,7 @@ class CaptureWriter:
             if table in ARCHIVED:
                 removed, part = self._archive_part(conn, table, column, keep.before), ARCHIVE_ROWS
             else:
-                removed = conn.execute(
-                    f"DELETE FROM {table} WHERE rowid IN (SELECT rowid FROM {table} "
-                    f"WHERE {column} < ? LIMIT ?)",
-                    (keep.before, PRUNE_ROWS),
-                ).rowcount
+                removed = conn.execute(KEEP_DELETE[table], (keep.before, PRUNE_ROWS)).rowcount
                 part = PRUNE_ROWS
         except (*ROW_FAILURES, *DATABASE_REFUSALS) as e:
             conn.rollback()
@@ -2670,7 +2710,7 @@ class CaptureWriter:
         The rows in the table's kept parts of the day (ARCHIVED) become one block; every row
         taken leaves the table, in the caller's transaction. Returns how many were taken.
         """
-        cur = conn.execute(ARCHIVE_TAKE.format(table=table, column=column), (before, ARCHIVE_ROWS))
+        cur = conn.execute(ARCHIVE_TAKE[table], (before, ARCHIVE_ROWS))
         names = [d[0] for d in cur.description][1:]
         taken = cur.fetchall()
         at = names.index(column)
@@ -2688,7 +2728,7 @@ class CaptureWriter:
                     archive_block(kept),
                 ),
             )
-        conn.executemany(f"DELETE FROM {table} WHERE rowid = ?", [(r[0],) for r in taken])
+        conn.executemany(ARCHIVE_DELETE[table], [(r[0],) for r in taken])
         return len(taken)
 
     def _write_back(self, conn: sqlite3.Connection) -> None:
