@@ -106,7 +106,8 @@ def strike_look_back(
     if not looks or len(traded) != len(contracts):
         return NOT_HELD
     calls = sum(step for c, step in traded if c.side == "CALL")
-    puts = sum(step for c, step in traded if c.side != "CALL")
+    # a contract sent with neither side is on neither leg, as the exposure book places it
+    puts = sum(step for c, step in traded if c.side == "PUT")
     flow: float | None = 0.0
     for c, look in looks:
         m = c.multiplier
