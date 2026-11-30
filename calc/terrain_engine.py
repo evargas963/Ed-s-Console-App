@@ -264,9 +264,8 @@ class TerrainSnapshot:
     #: the headline's sources, shown on hover
     headline_source: str = ""
 
-    # levels — chain scope for every level in this dataclass: FULL_BOOK (the wide
-    # multi-expiry capture chain). The analytics summary_rows carry the SELECTED_EXPIRY
-    # scope; the two scopes never share a payload field.
+    # levels: every level in this dataclass is the whole book's (the multi-expiry chain); one
+    # expiry's rows are per_strike's by_expiry
     gamma_flip: float | None = None
     call_wall: float | None = None
     put_wall: float | None = None
@@ -305,7 +304,8 @@ class TerrainSnapshot:
     #: below spot where the positive-gamma cushion has decayed to half its at-spot value
     #: (support ends BEFORE the flip's zero-crossing); GRC = the upside mirror, often
     #: at/beyond the call wall (resistance strengthens before it exhausts). None when not
-    #: found, a negative regime included (no fabricated price).
+    #: found, and when the curve at the price is not above 0.5% of its largest size
+    #: (calc.math_levels.GSF_EPS_FRAC), whatever the regime (no fabricated price).
     gsf: float | None = None
     grc: float | None = None
 
@@ -319,9 +319,7 @@ class TerrainSnapshot:
     #: hover); None when it priced every one, or they are absent
     same_day_left_out: str | None = None
 
-    #: Delta walls owned by THIS producer — same wide chain,
-    #: one book. Concepts terrain does not compute (OI/vanna walls, inflections) do not
-    #: get fields here and render BLANK with a withheld reason, never an analytics book.
+    #: Delta walls owned by THIS producer — same wide chain, one book.
     call_delta_wall: float | None = None
     put_delta_wall: float | None = None
 
@@ -332,11 +330,6 @@ class TerrainSnapshot:
     #: the note shown beside the gamma flip (flip_note), None for none
     flip_note: str | None = None
     error: str = ""
-
-    #: (price, net GEX) samples; kept OUT of to_dict() (~240 pairs).
-    profile: list[tuple[float, float]] = field(
-        default_factory=list[tuple[float, float]], repr=False
-    )
 
     #: The LIVE per-strike map the walls were picked from; the per-strike panel reads it, at
     #: no additional vendor cost — the chain is already in hand. Kept OUT of to_dict() for the
@@ -1500,13 +1493,12 @@ def _walls(exposures: dict[float, Bucket]) -> _Walls:
 
 
 class _Flip(TypedDict):
-    """The gamma flip, its note, the support and resistance levels, and the profile."""
+    """The gamma flip, its note, and the support and resistance levels."""
 
     gamma_flip: float | None
     gsf: float | None
     grc: float | None
     flip_note: str | None
-    profile: list[tuple[float, float]]
 
 
 def _flip_fields(
@@ -1541,7 +1533,6 @@ def _flip_fields(
         "gsf": gsl["gsf"],
         "grc": gsl["grc"],
         "flip_note": " ".join(notes) if notes else None,
-        "profile": profile,
     }
 
 

@@ -207,8 +207,8 @@ def test_every_chains_and_quotes_answer_is_recorded_as_received(tmp_path, schwab
     assert _rotate(sweep, client) == {"SPY"}
     answers = [(t, m) for t, m in published if t in ("chainanswer.SPY", "quotesanswer")]
     writer = CaptureWriter(tmp_path / "stream_capture.db")
-    for topic, msg in answers:
-        writer.insert(topic, msg)
+    for item in answers:
+        writer._write_alone(item)
     with closing(sqlite3.connect(tmp_path / "stream_capture.db")) as c, c:
         chains = c.execute("SELECT symbol, expiry, status, body FROM rest_chains_raw").fetchall()
         quotes = c.execute("SELECT status, body FROM rest_quotes_raw").fetchall()

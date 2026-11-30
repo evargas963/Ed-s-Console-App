@@ -143,10 +143,13 @@ def test_the_curve_reaches_as_far_as_the_chain_does() -> None:
     2026-10-07 (tests/real_chains.py), price 269.04: the curve falls to half its value at the
     price at 337.68, 25.5% above it, and the flip stays where the old range also found it.
     """
-    snap = compute_terrain(
-        CRWD.ticker, read_chain(CRWD.chain), CRWD.spot, now=CRWD.now, sessions=time_et.sessions()
+    chain, held = read_chain(CRWD.chain), time_et.sessions()
+    snap = compute_terrain(CRWD.ticker, chain, CRWD.spot, now=CRWD.now, sessions=held)
+    priced, _unpriced = contract_inputs(
+        chain, CRWD.now, sessions=held, product=time_et.option_close_product(CRWD.ticker)
     )
-    assert snap.profile[0][0] == 45.0 and snap.profile[-1][0] == 350.0  # the chain's strikes
+    curve = compute_gamma_profile(priced, CRWD.spot)  # the curve the levels are read from
+    assert curve[0][0] == 45.0 and curve[-1][0] == 350.0  # the chain's strikes
     assert snap.grc is not None and snap.grc > CRWD.spot * 1.15
     assert round(snap.grc, 2) == 337.68
     assert round(snap.gamma_flip, 1) == 238.1

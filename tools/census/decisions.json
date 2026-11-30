@@ -616,8 +616,8 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintOptionsCard' has a complexity of 11\\.",
-      "reason": "one job: the Options Positioning card from the served terrain, or its served reason when there is none (split from paintCards) (AGENTS.md, Fix what you find)"
+      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintOptionsCard' has a complexity of 12\\.",
+      "reason": "one job: the Options Positioning card from the served terrain, its served words for what net GEX leaves out among them, or its served reason when there is none (split from paintCards) (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
@@ -724,8 +724,8 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'paintLine' has a complexity of 16\\.",
-      "reason": "one job: the header's second-row line across its states (alerts, news, none), scrolled when longer than its room (AGENTS.md, Fix what you find)"
+      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'paintLine' has a complexity of 17\\.",
+      "reason": "one job: the header's second-row line across its states (alerts, a page script not loaded among them, news, none), scrolled when longer than its room (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
@@ -736,7 +736,7 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'showMainView' has a complexity of 14\\.",
+      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'showMainView' has a complexity of 13\\.",
       "reason": "one job: show the selected Gamma view (its pane, title, chart-mode buttons and scope chip) (AGENTS.md, Fix what you find)"
     },
     {

@@ -695,6 +695,8 @@ test("Desk: while the push is down each pill keeps its served time with no age, 
   await expect(pill("BOOK")).toHaveClass(/bad/);
   await expect(pill("LEVELS")).toHaveText("LEVELS " + LEVELS.snapshot_time_ct);
   await expect(pill("GAMMA")).toHaveText("GAMMA " + TERRAIN.levels_time_ct);
+  const chain = "Schwab option chain · " + TERRAIN.levels_time_ct + " · " + TERRAIN.levels_state;
+  await expect(page.locator("#tdmCardOpt .tdm-src")).toHaveText(chain); // the card's line too
   sock.quotes([ROWS.SPY]); // the price's own row ends it
   await expect(pill("BOOK")).toHaveText(aged);
 });
@@ -2091,7 +2093,7 @@ test.describe("Trade Desk renders served values", () => {
     ];
     for (const [ws, sub, view, name] of panels) {
       await openView(page, ws, sub, view);
-      if (sub === "flow") await page.evaluate((c) => window.EdFlow.select(c), CONTRACT);
+      if (sub === "flow") await page.evaluate((c) => window.EdShell.setContract(c), CONTRACT);
       await expect
         .poll(() => page.evaluate(() => window.__landed), sub + " " + view)
         .toContain(name); // the panel has landed
@@ -2411,4 +2413,31 @@ test.describe("Trade Desk renders served values", () => {
     expect(plain.canvases.length).toBeGreaterThan(0);
     expect(withRanges).toEqual(plain);
   });
+});
+
+test("a view's file that fails to load leaves the Desk drawing: no view reads another view's file", async ({
+  page,
+}) => {
+  const errs = watchErrors(page);
+  // INDUCED: Level II's and the gamma panels' files fail to load, as Windows refused one a port
+  // on CI (net::ERR_ADDRESS_IN_USE); the Desk's lean gauge and regime word are drawn without them
+  await page.route(/ed-gamma-(book|panels)\.js$/, (r) => r.abort("addressunreachable"));
+  await intercept(page);
+  await openView(page, "trade-desk", "desk");
+  await expect(page.locator("#tdmCardOpt .tdm-lean .olg")).toBeVisible();
+  await expect(page.locator("#tdmCardOpt .tdm-state")).toHaveText("Negative gamma");
+  expect(errs).toEqual([]);
+});
+
+test("Desk: a kept timeframe or level count the chart does not offer is not taken", async ({
+  page,
+}) => {
+  await intercept(page);
+  await page.addInitScript(() => {
+    localStorage.setItem("ed.desk.tf", "7"); // INDUCED: settings kept from no offered choice
+    localStorage.setItem("ed.desk.nearest", "5");
+  });
+  await openView(page, "trade-desk", "desk");
+  await expect(page.locator('#tdmToolbar [data-tf="5"]')).toHaveClass(/on/);
+  await expect(page.locator("#tdmNearest")).toHaveValue("6");
 });

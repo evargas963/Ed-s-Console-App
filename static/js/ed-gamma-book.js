@@ -4,8 +4,8 @@
    summed) and volume today, then the summary and the options lean -- every number, word, share,
    scale and angle served; the page places the bars and the needle. Sent while the tab is on, at
    the selected expiry (null: the chain's front one) and the scope's window, at once and on each
-   book or quote; a frame of an expiry no longer selected is not drawn. The gauge is the Trade
-   Desk card's too (window.EdOptionLean). */
+   book or quote; a frame of an expiry no longer selected is not drawn. The gauge is the shell's
+   (EdShell.optionLean), the Trade Desk card's too. */
 (function () {
   "use strict";
 
@@ -71,43 +71,6 @@
       "</div></div>"
     );
   }
-  // the options lean's gauge, its value and zone, the three readings beneath it (`compact`: the
-  // Trade Desk card's); every number and word served, the needle at the served angle
-  function leanHtml(d, compact) {
-    var x = d.lean,
-      z = x.zone_index == null ? "" : " z" + x.zone_index;
-    return (
-      '<div class="olg' +
-      (compact ? " compact" : "") +
-      '"><svg class="olg-dial" viewBox="0 0 200 112" role="img" aria-label="Options lean ' +
-      esc(orDash(x.value_text)) +
-      '">' +
-      window.EdDraw.gauge(x.needle_deg, d.zone_bounds_deg) +
-      "</svg>" +
-      '<div class="olg-ends"><span>' +
-      esc(d.zones[0]) +
-      "</span><span>" +
-      esc(d.zones[d.zones.length - 1]) +
-      "</span></div>" +
-      '<div class="olg-read"><b class="olg-v' +
-      z +
-      '">' +
-      esc(orDash(x.value_text)) +
-      '</b><span class="olg-z' +
-      z +
-      '">' +
-      esc(orDash(x.zone)) +
-      "</span></div>" +
-      '<div class="olg-parts"><span>Calls resting <b>' +
-      esc(orDash(x.calls_text)) +
-      "</b></span><span>Puts resting <b>" +
-      esc(orDash(x.puts_text)) +
-      "</b></span><span>Volume <b>" +
-      esc(orDash(x.volume_text)) +
-      "</b></span></div></div>"
-    );
-  }
-  window.EdOptionLean = { html: leanHtml };
   function renderBook(host, d) {
     var src = document.getElementById("opbSrc"),
       ctx = document.getElementById("opbCtx");
@@ -178,7 +141,7 @@
       (s.left_out_text ? "<br>" + esc(s.left_out_text) : "") +
       "</div></section>" +
       '<section class="ob-lean"><div class="ob-h">Options lean</div>' +
-      leanHtml(d, false) +
+      window.EdShell.optionLean(d, false) +
       "</section></div></div>";
     var sr = host.querySelector(".ob-row.mark-spot");
     if (sr && sr.scrollIntoView) sr.scrollIntoView({ block: "center" });
