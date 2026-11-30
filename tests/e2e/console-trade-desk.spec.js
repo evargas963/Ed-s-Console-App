@@ -643,9 +643,7 @@ test("Desk: the first ticker chosen on it reads WAITING, its panels not sent yet
   // asked for used to read as one the program could not produce, its words read off nothing:
   // the page threw.
   const errs = watchErrors(page);
-  // the page's time held: the push's silence watch (3 s from the socket's attempt) fires only
-  // when the test moves it, so WAITING stands however slow the runner
-  await holdClock(page);
+  await holdClock(page); // the push's silence comes only when the test moves the page's time
   await page.routeWebSocket(/\/ws$/, () => {});
   await page.addInitScript(() => {
     localStorage.clear();

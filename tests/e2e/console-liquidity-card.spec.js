@@ -51,19 +51,14 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     page,
   }) => {
     const errs = watchErrors(page);
-    // the page's time held: its push-silence watch (PRICE_SILENCE_MS) fires only when the test
-    // moves the page's time, never because a slow runner took 3 s between the row and an assert
-    await holdClock(page);
-    // each load counts the books the page takes (its own ed:panel event)
+    await holdClock(page); // the push's silence comes only when the test moves the page's time
     await page.addInitScript(() => {
-      window.__books = 0;
+      window.__books = 0; // the books the page takes
       document.addEventListener("ed:panel", (e) => {
         if (e.detail.type === "book:deskmap") window.__books++;
       });
     });
-    // the desk opened and its book taken, then the card's held second run out (holdLiq: it
-    // paints at most once a second), so the book that came within it paints; 1 s is under the
-    // push's 3 s silence
+    // the desk opened, its book taken, then the card's held second (holdLiq) run out
     const open = async (body, rows) => {
       await openDesk(page, body, false, rows);
       await expect.poll(() => page.evaluate(() => window.__books)).toBeGreaterThan(0);
