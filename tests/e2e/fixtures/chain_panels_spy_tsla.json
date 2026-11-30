@@ -1,7 +1,8 @@
 {
   "spy_call_first_quote": {
+    "duplicates_said": null,
     "expiry": "2026-10-23",
-    "has_duplicate_contracts": false,
+    "expiry_text": "10-23",
     "ladder": [
       {
         "call": {
@@ -9765,8 +9766,9 @@
     "ticker": "SPY"
   },
   "spy_call_last_quote": {
+    "duplicates_said": null,
     "expiry": "2026-10-23",
-    "has_duplicate_contracts": false,
+    "expiry_text": "10-23",
     "ladder": [
       {
         "call": {
@@ -19530,8 +19532,9 @@
     "ticker": "SPY"
   },
   "tsla": {
+    "duplicates_said": null,
     "expiry": "2026-08-31",
-    "has_duplicate_contracts": false,
+    "expiry_text": "08-31",
     "ladder": [
       {
         "call": {
