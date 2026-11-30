@@ -353,20 +353,16 @@ def expiry_flow(matrix: Matrix) -> float | None:
     return sum(f for f in flows if f is not None)
 
 
-def atm_iv_change(matrix: Matrix, spot: float | None) -> float | None:
+def atm_iv_change(matrix: Matrix, atm: tuple[float, float] | None) -> float | None:
     """Return the expiry's at-the-money volatility change over the look-back.
 
-    The mean of the two listed strikes the price lies between (the at-the-money rule as built,
-    calc.terrain_engine.atm_sigma_by_expiry), each its blend's change; one strike when the
-    price is on it; None without a price, outside the strikes, or a change not known.
+    The mean of each blend's change at the two strikes the levels read the expiry's
+    at-the-money volatility at (`atm`, calc.terrain_engine.atm_by_expiry); None without that
+    pair or with a change not known.
     """
-    if spot is None:
+    if atm is None:
         return None
-    below = max((s for s in matrix.strikes if s <= spot), default=None)
-    above = min((s for s in matrix.strikes if s >= spot), default=None)
-    if below is None or above is None:
-        return None
-    changes = [matrix.readings[s].look.iv_change for s in {below, above}]
+    changes = [matrix.readings[s].look.iv_change for s in atm]
     if any(c is None for c in changes):
         return None
     return sum(c for c in changes if c is not None) / len(changes)

@@ -41,6 +41,9 @@ BEFORE = json.loads(_RECORD)["terrains"]
 
 #: the one field read another way since the record was written (test_every_value_is_what_it_was)
 ATM_IV = "atm_iv_pct_by_expiry"
+#: added since too: the two strikes each expiry's ATM IV is read at; these chains were stored
+#: without their quotes, so none is read, asserted on its own
+ATM_STRIKES = "atm_strikes_by_expiry"
 #: the one field added since the record was written: the instant each chain was valued at
 #: (compute_terrain's `now`), at which the matrix prices its gamma if here; asserted on its own
 VALUED_AT = "valued_at"
@@ -175,7 +178,8 @@ def test_every_value_is_what_it_was():
     where the two sides of the forward meet now, which takes the contracts' quotes, and these
     chains were stored without them (ATM_IV: its expiries and their order are what they were;
     its values are proved on real chains kept with their quotes in
-    tests/test_terrain_engine_v1.py). Net delta and net DEX are the signed sum of Schwab's deltas
+    tests/test_terrain_engine_v1.py), so the two strikes it is read at (ATM_STRIKES, new) are
+    none. Net delta and net DEX are the signed sum of Schwab's deltas
     since 2026-11-22 (DEX_KEYS: their places are what they were; their values are proved on the
     raw chain in tests/test_one_faucet_units_v1.py), and nothing else moved with them. The
     instant each chain was valued at (VALUED_AT, new) is the `now` it was computed at, and the
@@ -212,7 +216,11 @@ def test_every_value_is_what_it_was():
         assert _field(now, VALUED_AT) == VALUED[tk], tk
         assert _field(now, SAME_DAY_LEFT_OUT) is None, tk
         assert _field(now, NET_GEX_LEFT_OUT) is None, tk
-        now = [e for e in now if e[1] not in (VALUED_AT, SAME_DAY_LEFT_OUT, NET_GEX_LEFT_OUT)]
+        read_at = _field(now, ATM_STRIKES)
+        assert [e[1] for e in read_at] == [e[1] for e in _field(now, ATM_IV)], tk
+        assert {e[2] for e in read_at} == {None}, tk
+        added = (VALUED_AT, SAME_DAY_LEFT_OUT, NET_GEX_LEFT_OUT, ATM_STRIKES)
+        now = [e for e in now if e[1] not in added]
         _same([e for e in was if e[1] != ATM_IV], [e for e in now if e[1] != ATM_IV], tk)
         assert [e[1] for e in _field(was, ATM_IV)] == [e[1] for e in _field(now, ATM_IV)], tk
         # the whole book's charm rows (new) are its charm map's nets, the map the record holds:
@@ -243,13 +251,13 @@ def test_each_value_is_computed_once_and_nothing_unread_is_computed():
     counts = calls(
         {
             "time_to_expiry_years": time_et.time_to_expiry_years.__code__,
-            "atm_sigma_by_expiry": terrain_engine.atm_sigma_by_expiry.__code__,
+            "atm_by_expiry": terrain_engine.atm_by_expiry.__code__,
             "merge_exposure_books": math_exposure_core.merge_exposure_books.__code__,
         },
         run,
     )
     assert counts["time_to_expiry_years"] <= 4 * len(expiries), counts
-    assert counts["atm_sigma_by_expiry"] == 1, counts
+    assert counts["atm_by_expiry"] == 1, counts
     # the full book, the front expiry's, the same-day levels' own, and each listed expiry's rows
     # (the strike views at the expiry chosen) once
     dated = {c.expiry for c in chain if c.expiry is not None}

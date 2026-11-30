@@ -29,10 +29,12 @@ from calc.confluence_composite import (
 )
 from calc.math_exposure_core import compute_exposures_by_strike
 from calc.option_window import strike_look_back
+from calc.terrain_engine import compute_terrain
 from numeric_contract import dollars_text
 from option_contract import read_chain
 from stream_spine import LATEST, MessageBus
 from tests.feed_live_helper import apply_record, on_the_bus, replay_options
+from tests.real_chains import quoted
 from tests.shared_helpers import fixture_json
 from time_et import ET, sessions
 
@@ -271,14 +273,15 @@ def test_the_flow_cell_says_why_it_is_not_known():
     assert "dealers long calls" not in hover
 
 
-def test_the_expirys_flow_and_its_at_the_money_iv_change_are_its_strikes_own():
+def test_the_expirys_flow_and_its_at_the_money_iv_change_at_the_levels_pair():
     """The headline's two readings of the expiry over the window from 10:04 ET.
 
     The expiry's hedging flow is its strikes' flows summed (each worked out from the raw items),
     known only while every strike's is; its at-the-money volatility change is the mean of the
-    blend's change at the two strikes the price lies between, the one strike's on it, none with
-    the price outside them (the stock's own, 720.19, below both). INDUCED: the prices between and
-    on the strikes, and a contract the chain sent no strike for, which no strike's blend reads.
+    blend's change at the two strikes the levels read the at-the-money volatility at, none
+    without that pair. INDUCED: the pair, 721 and 722 (the chain as captured sent no volatility,
+    so the levels read none), and a contract the chain sent no strike for, which no strike's
+    blend reads.
     """
     looks = _replayed().look_back(FX["symbols"], DAY, START)
     chain = read_chain(FX["chain_rows"])
@@ -303,9 +306,8 @@ def test_the_expirys_flow_and_its_at_the_money_iv_change_are_its_strikes_own():
         return sum(w * iv for w, iv in parts) / sum(w for w, _iv in parts)
 
     change = {k: blend(k, "now") - blend(k, "start") for k in (721.0, 722.0)}
-    assert atm_iv_change(matrix, 721.5) == pytest.approx(sum(change.values()) / 2, rel=1e-12)
-    assert atm_iv_change(matrix, 722.0) == pytest.approx(change[722.0], rel=1e-12)
-    assert spot < 721.0 and atm_iv_change(matrix, spot) is None
+    pair = (721.0, 722.0)
+    assert atm_iv_change(matrix, pair) == pytest.approx(sum(change.values()) / 2, rel=1e-12)
     assert atm_iv_change(matrix, None) is None
     unsent = {**by_strike, 722.0: NOT_HELD}
     assert expiry_flow(build_matrix(book, {}, {}, spot, {}, None, {}, unsent)) is None
@@ -315,6 +317,27 @@ def test_the_expirys_flow_and_its_at_the_money_iv_change_are_its_strikes_own():
         iv_by_strike(no_strike)[chain[0].strike]
         == iv_by_strike([c for c in chain[1:] if c.strike == chain[0].strike])[chain[0].strike]
     )
+
+
+def test_the_at_the_money_iv_change_is_read_where_the_levels_read_the_at_the_money_iv():
+    """SPY's chain of 2026-11-12, its 2028-12-15 expiry: the levels read its ATM IV at 820, 825.
+
+    There the volatility steps at the forward, two pairs above the strikes around the price
+    (calc.terrain_engine.atm_by_expiry). The matrix's at-the-money change is the mean of the
+    changes at the levels' own pair, never at the strikes around the price, which the matrix
+    once picked itself. INDUCED: no stream was recorded with that capture, so each strike's
+    change over the look-back is set to its strike over 1,000.
+    """
+    real = quoted("spy")
+    chain = read_chain(real.chain)
+    snap = compute_terrain("SPY", chain, real.spot, now=real.now, sessions=sessions())
+    pair = snap.atm_strikes_by_expiry["2028-12-15"]
+    assert pair == (820.0, 825.0) and real.spot < 820.0, (pair, real.spot)
+    contracts = [c for c in chain if c.expiry == "2028-12-15"]
+    book, _diagnostics = compute_exposures_by_strike(contracts, now=real.now, sessions=sessions())
+    looks = {s: replace(NOT_HELD, iv_change=s / 1000.0) for s in book}
+    matrix = build_matrix(book, {}, iv_by_strike(contracts), real.spot, {}, None, {}, looks)
+    assert atm_iv_change(matrix, pair) == pytest.approx((0.820 + 0.825) / 2.0, rel=1e-12)
 
 
 def _underlying(before_ts: float | None) -> float:

@@ -731,7 +731,7 @@ def confluence_payload(
                 live.net_gex_at_spot,
                 expiry_flow(stored),
                 (_window_open(tk, start), live_spot),
-                atm_iv_change(stored, live_spot),
+                atm_iv_change(stored, live.atm_strikes_by_expiry[chosen]),
             ),
             live_spot,
         ),

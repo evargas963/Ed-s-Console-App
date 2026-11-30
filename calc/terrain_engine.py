@@ -353,8 +353,13 @@ class TerrainSnapshot:
     valued_at: datetime | None = None
     #: {expiry: put OI / call OI} for each listed expiry: put/call OI (positions held)
     pcr_by_expiry: dict[str, float | None] = field(default_factory=dict[str, float | None])
-    #: each expiry's ATM implied vol, percent (atm_sigma_by_expiry); None when a leg has no IV
+    #: each expiry's ATM implied vol, percent (atm_by_expiry); None when a leg has no IV
     atm_iv_pct_by_expiry: dict[str, float | None] = field(default_factory=dict[str, float | None])
+    #: the two listed strikes each expiry's ATM implied vol is read at (atm_by_expiry); the
+    #: confluence matrix reads its at-the-money change there and picks no pair of its own
+    atm_strikes_by_expiry: dict[str, tuple[float, float] | None] = field(
+        default_factory=dict[str, tuple[float, float] | None], repr=False
+    )
     #: {expiry: put volume / call volume} (today's trading)
     pcr_volume_by_expiry: dict[str, float | None] = field(default_factory=dict[str, float | None])
     #: the same two ratios over the whole book (every expiry)
@@ -768,17 +773,23 @@ def chain_ladder[L](
     return rows, unplaced
 
 
-def atm_sigma_by_expiry(
-    contracts: list[OptionContract], spot: float
-) -> dict[str | None, float | None]:
-    """Return each expiry date's ATM implied vol as a fraction, over all its contracts.
+class AtmRead(NamedTuple):
+    """An expiry's at-the-money implied vol, a fraction, and the two listed strikes read for it."""
+
+    sigma: float
+    below: float
+    above: float
+
+
+def atm_by_expiry(contracts: list[OptionContract], spot: float) -> dict[str | None, AtmRead | None]:
+    """Return each expiry date's ATM implied vol and where it is read, over all its contracts.
 
     Schwab sends one volatility for a strike, and a strike below the forward price and one above
     it differ by a step the size of the interest to the expiry (docs/derived_register.md). The
     value is the mean volatility of the two listed strikes that step lies between
-    (_sigma_at_the_step), one from each side of it. A strike's legs are its first call and its
-    first put. None for an expiry Schwab sent no rate or no days for (interestRate, a percent;
-    daysToExpiration).
+    (_read_at_the_step), one from each side of it, with those two strikes. A strike's legs are
+    its first call and its first put. None for an expiry Schwab sent no rate or no days for
+    (interestRate, a percent; daysToExpiration).
     """
     strikes: dict[str | None, dict[float, dict[str, OptionContract]]] = {}
     # each expiry's interest to it as a share of the price, by each contract that carries both
@@ -792,17 +803,17 @@ def atm_sigma_by_expiry(
             interest.setdefault(c.expiry, set()).add(
                 schwab_percent(c.interest_rate) * c.days_to_expiry / _DAYS_PER_YEAR
             )
-    out: dict[str | None, float | None] = {}
+    out: dict[str | None, AtmRead | None] = {}
     # a contract with no expiry date keeps its own key (None), last
     for k, legs in sorted(strikes.items(), key=lambda kv: (kv[0] is None, kv[0])):
         # one chain sends one rate and one count of days for an expiry: the least were there two
-        out[k] = _sigma_at_the_step(legs, float(spot), min(interest[k])) if k in interest else None
+        out[k] = _read_at_the_step(legs, float(spot), min(interest[k])) if k in interest else None
     return out
 
 
-def _sigma_at_the_step(
+def _read_at_the_step(
     legs: Mapping[float, Mapping[str, OptionContract]], spot: float, interest: float
-) -> float | None:
+) -> AtmRead | None:
     """Return the mean volatility of the two listed strikes the volatility's step lies between.
 
     The step sits at the forward, between two readings of it: the one the expiry's own options
@@ -851,7 +862,7 @@ def _sigma_at_the_step(
         and rises[step] > max(0.0, rises[step - 1], rises[step + 1])
     )
     read = step if stands_out else implied
-    return (sigmas[read] + sigmas[read + 1]) / 2.0
+    return AtmRead((sigmas[read] + sigmas[read + 1]) / 2.0, listed[read], listed[read + 1])
 
 
 def _call_and_put(
@@ -1333,6 +1344,7 @@ def compute_terrain(
         books=books,
         charm_by_expiry=by_expiry["charm_by_expiry"],
     )
+    atm = {e: r for e, r in atm_by_expiry(contracts, spot).items() if e is not None}
 
     return TerrainSnapshot(
         ticker=ticker,
@@ -1363,10 +1375,9 @@ def compute_terrain(
         books=books,
         **by_expiry,
         **_expiry_fields(books),
-        atm_iv_pct_by_expiry={
-            e: None if s is None else s * 100.0
-            for e, s in atm_sigma_by_expiry(contracts, spot).items()
-            if e is not None
+        atm_iv_pct_by_expiry={e: None if r is None else r.sigma * 100.0 for e, r in atm.items()},
+        atm_strikes_by_expiry={
+            e: None if r is None else (r.below, r.above) for e, r in atm.items()
         },
     )
 
