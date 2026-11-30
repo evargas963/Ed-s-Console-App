@@ -28,11 +28,12 @@ const host = {
   querySelector: (sel) => (sel === ".sm" ? {} : null),
   querySelectorAll: () => [],
 };
-// the page's served metas: the scopes and market context the shell reads, and the
+// the page's served metas: the scopes and market context the shell reads, and the level names,
 // streaming-state and connection words (none needed for the cell text)
 const METAS = {
   "ed-scopes": '[{"key": "all"}]',
   "ed-market-context": "[]",
+  "ed-level-names": "{}",
   "ed-stream-words": '{"cell": {}, "column": {}}',
   "ed-page-words": "{}",
 };
