@@ -931,15 +931,19 @@ def _strike_rows(exposures: dict[float, Bucket], charm: dict[float, CharmBucket]
     A charm row is each strike of the book, ascending, with its net charm exposure of `charm`
     (charm_map's map of the same contracts, the largest charm strikes' own, which keeps every
     strike); a strike whose net charm is not known keeps its row with None, a strike whose every
-    contract has settled (no time left) as vanna's does. The book's settled contracts are counted
-    from its buckets, the same contracts charm's map was priced from; the contracts vanna's and
-    charm's sums cannot price, from the strikes' own counts.
+    contract has settled (no time left) as vanna's does, and so does one the map does not hold (a
+    book priced with no price has no charm map). The book's settled contracts are counted from its
+    buckets, the same contracts charm's map was priced from; the contracts vanna's and charm's
+    sums cannot price, from the strikes' own counts.
     """
     buckets, charms = exposures.values(), charm.values()
     return {
         "gex": per_strike_rows(exposures),
         **_per_strike_measure_rows(exposures),
-        "charm": [StrikeValue(k, charm[k]["net_charm"]) for k in sorted(exposures)],
+        "charm": [
+            StrikeValue(k, None if (held := charm.get(k)) is None else held["net_charm"])
+            for k in sorted(exposures)
+        ],
         "settled": sum(b["settled"] for b in buckets),
         "vanna_left_out": LeftOut(
             sum(b["vanna_left_out"] for b in buckets),
