@@ -44,7 +44,6 @@ from calc.math_exposure_core import (
     Bucket,
     bucket_metric,
     merge_exposure_books,
-    overlay_streamed_contract_fields,
     strike_oi_legs,
     strike_total_oi,
     strike_total_volume,
@@ -100,7 +99,7 @@ from push.spot import SPOT_SOURCE_NONE, SPOT_SOURCE_PLANE, resolve_spot
 from push.verdict import (
     terrain_cache_get,
 )
-from state import bar_store, capture_store, cross_store, level_store
+from state import bar_store, capture_store, cross_store, level_store, overlay_store
 from state.level_store import (
     CallPutTotal,
     CellContracts,
@@ -951,7 +950,9 @@ def _price_chain_values(
     streamed, feed_live, held = _stream_of(feed, tk, listed, now.timestamp())
     quoted = rest_quotes(listed, fetched_ts)
     priced = (
-        overlay_streamed_contract_fields(chain, streamed, held, quoted) if window_open else chain
+        overlay_store.overlaid(("priced", tk), chain, streamed, held, quoted)
+        if window_open
+        else chain
     )
     # the contracts given newer values than the chain's
     live_syms = _overlaid_symbols(chain, priced)

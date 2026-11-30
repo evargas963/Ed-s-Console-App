@@ -14,7 +14,6 @@ from typing import Any, Final, Literal, TypedDict
 
 import live_market_plane as lmp
 from app.options.order_flow.state import rest_quotes, streamed_values
-from calc.math_exposure_core import overlay_streamed_contract_fields
 from calc.terrain_engine import LadderRow, chain_ladder
 from numeric_contract import (
     count_text,
@@ -29,7 +28,7 @@ from option_contract import ChainRow, OptionContract, chain_row
 from push.spot import resolve_spot
 from push.strike_rows import expiry_unreadable
 from push.verdict import LevelsVerdict, terrain_cache_get
-from state import level_store
+from state import level_store, overlay_store
 from state.level_store import GammaSurface, PublishedLevels
 from time_et import et_date_str_from_ts_utc, expiry_text
 
@@ -170,20 +169,22 @@ def _net_gex_at(column: dict[float, float | None] | None, strike: float) -> floa
 
 
 def _newest(
-    t: str, contracts: list[OptionContract], since: float, now: float
+    t: str, expiry: str, contracts: list[OptionContract], since: float, now: float
 ) -> list[OptionContract]:
     """Return `contracts` (as the levels priced them) with the newest values Schwab sent by `now`.
 
     A contract live on LEVELONE_OPTIONS by the one live rule takes its newest streamed record,
     and one Schwab does not stream its newest /quotes answer received at or after `since` (the
     chain's start), as the levels' pricing gives them (overlay_streamed_contract_fields). Every
-    other contract keeps the values the levels priced: the last value stands.
+    other contract keeps the values the levels priced: the last value stands. Overlaid once per
+    change for the chain screens of `expiry` (state.overlay_store).
     """
     syms = [c.symbol for c in contracts if c.symbol]
     feed = lmp.feed_now(now)
     streamed = streamed_values(lmp.held_option_symbols(syms, now, feed))
     live = lmp.live_symbols(feed, t, streamed, "LEVELONE_OPTIONS", now)
-    return overlay_streamed_contract_fields(
+    return overlay_store.overlaid(
+        ("chain", t, expiry),
         contracts,
         {s: streamed[s] for s in live},
         live,
@@ -326,7 +327,9 @@ def expiry_asked(t: str, now: float, params: dict[str, Any]) -> ExpiryAsked:
     priced = [c for c in held.priced_chain if c.expiry == resolved]
     if not priced:
         return why(f"the chain lists no contracts for {resolved}")
-    return ExpiryAsked(held, verdict, resolved, _newest(t, priced, held.computed_ts_utc, now), None)
+    return ExpiryAsked(
+        held, verdict, resolved, _newest(t, resolved, priced, held.computed_ts_utc, now), None
+    )
 
 
 def chain(ticker: str, now: float, params: dict[str, Any]) -> ChainPanel | NoChain:

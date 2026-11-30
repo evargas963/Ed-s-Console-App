@@ -247,7 +247,10 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   together at the console's stop (`order_flow.state.clear_all_live_state`); the published levels
   (`state/level_store.py`); the price-level snapshots (`state/price_level_store.py`); the 1-minute
   bars and other price-history series (`state/bar_store.py`); the two newest days' chain captures
-  (`state/capture_store.py`); the level crosses (`state/cross_store.py`).
+  (`state/capture_store.py`); the level crosses (`state/cross_store.py`); each reader's contracts
+  with their newest streamed or /quotes values, the pricing's of a chain and the chain screens' of
+  an expiry, each overlaid again only when its contract, streamed record or /quotes answer is new
+  (`state/overlay_store.py`).
 - **`ed.db`** (`db_authority.canonical_db_path`): the stream's tables (D4), written by
   `stream_spine.CaptureWriter`; the chain captures (`complete_chain_captures`), written by the same
   writer (`CaptureWriter.store_capture`); the level crosses (`level_crosses`), written by the same
