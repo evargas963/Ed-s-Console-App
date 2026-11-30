@@ -3517,7 +3517,7 @@
             <span class="k">Session</span><span class="sess" id="hSession">-</span>
           </div>
           <div class="hkv">
-            <span class="k" id="hClockDate">-</span><span class="v" id="hClock">--:--:-- CT</span>
+            <span class="k" id="hClockDate">-</span><span class="v" id="hClock">-</span>
           </div>
           <label class="search">
             <svg
@@ -3554,7 +3554,7 @@
           <!-- the market context's cells, one for each symbol the server names (ed-core.js) -->
           <div class="hmkt" id="hMarket"></div>
           <div class="hline" id="hLine">
-            <span class="k" id="hLineLabel">News</span>
+            <span class="k" id="hLineLabel" data-page-word="line_news"></span>
             <div class="htape" id="hTape"><div class="htrack still">-</div></div>
           </div>
         </div>
@@ -3656,13 +3656,7 @@
                         <button type="button" class="cmode" data-cmode="bubbles">Bubbles</button>
                       </span>
                       <span class="prov derived">DERIVED</span>
-                      <button
-                        type="button"
-                        class="maxbtn"
-                        id="maxBtn"
-                        title="Maximize panel (Esc to restore)"
-                        aria-label="Maximize panel"
-                      >
+                      <button type="button" class="maxbtn" id="maxBtn" aria-label="Maximize panel">
                         <svg
                           width="15"
                           height="15"
@@ -3795,10 +3789,7 @@
                     </div>
                     <div class="panel-b" id="sdBody">
                       <div class="placeholder">
-                        <div class="sm">
-                          Select a strike/expiry. OI · volume · gamma · delta · IV from the chain
-                          (vendor).
-                        </div>
+                        <div class="sm" data-page-word="choose_strike"></div>
                       </div>
                     </div>
                   </div>
@@ -3851,10 +3842,7 @@
                         <tbody>
                           <tr class="of-empty">
                             <td colspan="14">
-                              <div class="oe-sub">
-                                Select a Call or Put contract in Chain — its trades as Schwab
-                                streamed them show here.
-                              </div>
+                              <div class="oe-sub" data-page-word="loading_text"></div>
                             </td>
                           </tr>
                         </tbody>
@@ -4174,7 +4162,7 @@
                 </div>
                 <div class="panel-b" id="xpBody">
                   <div class="placeholder">
-                    <div class="sm">Waiting for Schwab's 5-minute answers.</div>
+                    <div class="sm" data-page-word="loading_text"></div>
                   </div>
                 </div>
               </div>

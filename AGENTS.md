@@ -331,15 +331,15 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
    only a catalog of every word a screen shows, its fixed labels too (`docs/SOURCES.md`
    i18next-no-literal-string); ESLint's `no-restricted-globals`: `fetch`, `XMLHttpRequest`,
    `EventSource` and `WebSocket` only in the transport module, `static/js/ed-core.js`, and `Date`
-   and `Intl` in every page script, every time it shows served (`time_et.ct_label`, `ct_ticks`)
-   (`tools/census/eslint.config.mjs`, a count in the census; a failing job with LINTERS); and
+   and `Intl` in every page script, every time it shows served (`time_et.ct_label`, `ct_ticks`); and
    `Math`, `.sort(` and `.reduce(` outside the drawing module (`static/js/ed-draw.js`) and the chart
-   (`static/js/ed-tv-chart.js`) (the same config, a count in the census). Every letter and number it
-   shows is readable: WCAG 2.2's contrast minimum in both themes, an inactive control too
-   (`docs/SOURCES.md` wcag-contrast-minimum; operator: every number and letter high contrast,
-   uniform), text colored with the theme's text tokens, no muted gray. Enforced by:
-   `tests/e2e/console-contrast.spec.js` on every page the shell lists, each panel in its empty state
-   (in force); text drawn on a canvas and a panel holding data — no machine check, CENSUS
+   (`static/js/ed-tv-chart.js`) (`tools/census/eslint.config.mjs`, an error step in `hardening`, in
+   force). Every letter and number it shows is readable: WCAG 2.2's contrast minimum in both themes,
+   an inactive control too (`docs/SOURCES.md` wcag-contrast-minimum; operator: every number and
+   letter high contrast, uniform), text colored with the theme's text tokens, no muted gray.
+   Enforced by: `tests/e2e/console-contrast.spec.js` on every page the shell lists, each panel in
+   its empty state (in force); text drawn on a canvas and a panel holding data — no machine check,
+   CENSUS
 5. **The numbers** (serves 4, 5, 7). Every value comes from its one producer and matches what Schwab
    sent. Calculations keep every digit and use every contract; rounding happens only on screen.
    Every value is shown with its time. While it updates it is live; when it stops, for any reason,
@@ -473,16 +473,20 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
     `.in`, which names the direct dependencies (the command at the file's top), and every package
     they pull in, pip included, is pinned with the hash of each of its files, so an install refuses
     a file whose bytes differ and a pin with no hash (`docs/SOURCES.md` pip-secure-installs; the
-    operator's yes, 2026-11-29). Passes when a stranger reading the repository finds no secret and
-    the running program shows nothing beyond its own screen. Enforced by: gitleaks at commit and in
-    `hardening`; `tests/test_data_path_rules_v1.py` (Schwab's errors logged without its tokens),
+    operator's yes, 2026-11-29); and it installs from wheels alone, never building a package from
+    source, which runs the package's own code and can fetch what no hash checks (pip's
+    `--only-binary :all:`). A checker with no wheel comes as its release file, checked against the
+    release's own checksum (gitleaks in `hardening`, actionlint in the census). Passes when a
+    stranger reading the repository finds no secret and the running program shows nothing beyond its
+    own screen. Enforced by: gitleaks at commit and in `hardening`;
+    `tests/test_data_path_rules_v1.py` (Schwab's errors logged without its tokens),
     `tests/test_data_path_startup_v1.py` (127.0.0.1 alone) and
     `tests/test_static_asset_revalidation_v1.py` (no path out of `static/`); pip-audit over the pins
-    in `hardening`; every install in CI with each hash required, pip's `--require-hashes` in
-    `hardening` and `locks`, uv's in `pytest-full`, `pytest-windows`, the census and mutation (in
-    force); npm audit over the lockfile, the census (an issue each); a secret in a log line other
-    than Schwab's errors, and a request that runs a command — the builder's audit (rule 14), no
-    machine check.
+    in `hardening`; every install in CI with each hash required and wheels only, pip's
+    `--require-hashes --only-binary :all:` in `hardening` and `locks`, uv's in `pytest-full`,
+    `pytest-windows`, the census and mutation (in force); npm audit over the lockfile, the census
+    (an issue each); a secret in a log line other than Schwab's errors, and a request that runs a
+    command — the builder's audit (rule 14), no machine check.
 19. **Reliability** (serves 5, 6, 7). The program stays up through the trading day and keeps
     capturing. A stream connection that ends is made again on its own after the waits
     `feed.connection.RECONNECT_BACKOFF_SEC` lists, in turn (1, 2, 5, 10, 30, then 60 s each), the
@@ -507,10 +511,10 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
     google-html-css-style), as ESLint (`js.configs.recommended` and rule 4's restrictions: no
     `Math`, `Date`, `Intl`, `.sort(` or `.reduce(` outside the drawing module and the chart),
     html-validate, Stylelint and Prettier read them, and the page draws what it is served and
-    computes nothing (rule 4). Enforced by: those checkers in the census, a count each
-    (`tools/census/eslint.config.mjs` and its siblings, in force); each failing the build as ruff
-    does for Python — LINTERS, the next work: every page computation moved to its producer, then the
-    checker made an error in `hardening`.
+    computes nothing (rule 4). Enforced by: those checkers, each an error step in `hardening` as
+    ruff is for Python (`tools/census/eslint.config.mjs` and its siblings, run from the census's
+    pinned tools, in force); a computation or a word no checker sees — the builder's audit (rule
+    14).
 
 ## Fix what you find
 
@@ -578,7 +582,10 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
   - Every language the repository holds gets its standard checker, run over the whole repository
     (Python: ruff; JavaScript, HTML, CSS, JSON, YAML, Markdown: ESLint, html-validate, Stylelint and
     Prettier; workflows: actionlint; TOML: taplo; Markdown: markdownlint, in its Prettier style,
-    Prettier alone setting a document's layout): LINTERS, in progress.
+    Prettier alone setting a document's layout). ESLint, html-validate, Stylelint and Prettier are
+    error steps in `hardening`, each from the census's pinned tools
+    (`tools/census/package-lock.json`, `npm ci`, every package checked against its hash) (in force);
+    the rest: LINTERS, in progress.
 
 ## Before writing code
 

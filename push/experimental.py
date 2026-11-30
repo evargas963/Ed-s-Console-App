@@ -16,7 +16,7 @@ from live_price_rows import price_row
 from numeric_contract import change_percent_text, share_text
 from open_gap import BAR_SECONDS, LAST_OPENS, Followed, Open, OpenGapRecord, today_open
 from state import bar_store
-from time_et import ET, Session, ct_dated, sessions
+from time_et import ET, Session, ct_dated, day_text, sessions
 
 
 class GapFollowed(TypedDict):
@@ -46,6 +46,8 @@ class OpenRow(TypedDict):
     five_text: str
     five_up: bool
     called: bool
+    #: the call as the tab marks it: ✓ the open went the way the gap pointed, ✗ it did not
+    called_mark: str
 
 
 class TodayResult(TypedDict):
@@ -122,12 +124,13 @@ def _followed_served(direction: str, f: Followed) -> GapFollowed:
 
 def _open_served(o: Open) -> OpenRow:
     return {
-        "day_text": f"{o.day:%a %b %d}",
+        "day_text": day_text(o.day),
         "gap_text": _moved_text(o.gap),
         "gap_up": o.gap > 0,
         "five_text": _moved_text(o.first_five),
         "five_up": o.first_five > 0,
         "called": o.called,
+        "called_mark": "✓" if o.called else "✗",
     }
 
 

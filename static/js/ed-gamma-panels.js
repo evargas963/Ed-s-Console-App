@@ -183,14 +183,18 @@
       // the levels' own verdict (levels_state) with their age, why on hover; then, as the walls'
       // relations are from the live price, that price's mark: the header's own row's, painted
       // by the shell (one producer of the price's verdict). #5: terrain levels are AGGREGATE
-      // across expiries; with one expiry chosen the line says they are still all-exp.
+      // across expiries; with one expiry chosen the line says they are still of all of them, in
+      // the served words.
       src.textContent = chainMarked(
         d.levels_state + (d.levels_age_text ? " · " + d.levels_age_text : ""),
       );
       var mark = document.createElement("span");
       mark.setAttribute("data-live-price-mark", "");
       src.appendChild(mark);
-      if (window.EdShell.getExpiry()) src.appendChild(document.createTextNode(" · all-exp"));
+      if (window.EdShell.getExpiry())
+        src.appendChild(
+          document.createTextNode(" · " + window.EdShell.pageWords.scope_all_expiries),
+        );
       src.title = d.levels_stale_reason == null ? "" : d.levels_stale_reason;
       src.style.color = d.levels_state === "LIVE" ? "" : "var(--ed-stale)";
       window.EdShell.paintLivePrice(src);
@@ -223,7 +227,10 @@
     var ex = expiryFilter();
     var v = !d ? null : ex ? d.pcr_by_expiry_text[ex] : d.pcr_all_text;
     var vv = !d ? null : ex ? d.pcr_volume_by_expiry_text[ex] : d.pcr_volume_all_text;
-    var scope = ex ? "exp " + ex : "all exp";
+    // which expiries the ratio is of, in the served words: the one chosen, or all of them
+    var scope = ex
+      ? window.EdShell.say("scope_expiry", { expiry: ex })
+      : window.EdShell.pageWords.scope_all_expiries;
     txt("klPcr", orDash(v));
     txt("klPcrScope", "OI · " + scope);
     txt("klPcrVol", orDash(vv));
@@ -364,9 +371,8 @@
     // the chosen expiry's rows (every expiry's with none chosen), as served
     var rows = d.today;
     if (!rows.length) {
-      host.innerHTML =
-        '<div class="placeholder"><div class="sm">' +
-        "no banked per-strike gamma for this symbol</div></div>";
+      // served: why there is no row (push.strikes none_said), a whole sentence
+      window.EdShell.placeholder(host, d.none_said);
       return;
     }
     // yesterday's change per strike, of the same expiry, as served (migration.rows' change_text)
@@ -468,7 +474,8 @@
       })[0],
       call = sd ? sd.call : null,
       put = sd ? sd.put : null;
-    txt("sdCtx", (sd ? sd.strike_text : "-") + (expiry ? " · " + esc(expiry.slice(5)) : ""));
+    // the strike, and with an expiry chosen the expiry answered, each as served
+    txt("sdCtx", (sd ? sd.strike_text : "-") + (expiry ? " · " + orDash(d.expiry_text) : ""));
     // a served text
     function cell(c, k) {
       var v = c ? c[k] : null;
@@ -520,11 +527,7 @@
     loadStrike(null, null);
     _sd = undefined;
     var host = document.getElementById("sdBody");
-    if (host) {
-      host.innerHTML =
-        '<div class="placeholder"><div class="sm">Select a strike/expiry. ' +
-        "OI · volume · gamma · delta · IV from the chain (vendor).</div></div>";
-    }
+    if (host) window.EdShell.placeholder(host, window.EdShell.pageWords.choose_strike);
   }
 
   // ---------- Vanna / Charm by strike: the same bar list (drawStrikeBars), each its own pan ----------
@@ -715,7 +718,7 @@
           esc(orDash(r.symbol)) +
           "</td>" +
           "<td>" +
-          esc(r.expiry ? r.expiry.slice(5) : "-") +
+          esc(orDash(r.expiry_text)) + // served: the expiry as the tape labels it
           "</td>" +
           "<td>" +
           esc(orDash(r.type)) +

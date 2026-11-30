@@ -102,13 +102,14 @@ async function mockPriceSocket(page, rows = [], expiries = undefined, panels = {
   };
 }
 // The chain panel's stand-in for `body`: the program answers each reader's expiry with that
-// expiry's chain (push.chain), and the front one's (the body's own) when it asks none
+// expiry's chain (push.chain), and the front one's (the body's own) when it asks none; the
+// expiry's label as time_et.expiry_text writes it, its month and day ("11-18")
 function chainAt(body) {
   return (key, params) =>
     Object.assign(
       {},
       typeof body === "function" ? body(key, params) : body,
-      params.expiry ? { expiry: params.expiry } : {},
+      params.expiry ? { expiry: params.expiry, expiry_text: params.expiry.slice(5) } : {},
     );
 }
 module.exports = { mockPriceSocket, priceRow, served, expiriesFrame, panelFrame, chainAt };

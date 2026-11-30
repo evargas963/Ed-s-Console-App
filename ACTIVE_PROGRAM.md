@@ -52,10 +52,12 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   numbers, each session), each streamed option contract's minutes with no record, and the contrast
   of text drawn on a canvas and of panels holding data (every page's empty state is held by
   `tests/e2e/console-contrast.spec.js`, AGENTS.md rule 4); the census's own npm checkers updated
-  past their 11 known vulnerabilities; each finding fixed; each checker made a failing check at 0;
-  one shared git reader for the check tools (`_git` in `tools/check_end_to_end.py`,
-  `tools/check_integrity.py`, `tools/check_one_reader.py`, `tools/hook_chain.py`). Untracked files
-  nothing uses go to an archive beside the checkout; their deletion is the operator's.
+  past their 11 known vulnerabilities; each finding fixed; each checker made a failing check at 0
+  (ESLint, Stylelint, html-validate and Prettier are, in `hardening`; markdownlint, taplo, yamllint,
+  actionlint, Blinter and `json.tool` left); one shared git reader for the check tools (`_git` in
+  `tools/check_end_to_end.py`, `tools/check_integrity.py`, `tools/check_one_reader.py`,
+  `tools/hook_chain.py`). Untracked files nothing uses go to an archive beside the checkout; their
+  deletion is the operator's.
 - REVIEW (IN PROGRESS): the repo-wide review's findings, each checked against the code and the
   sources and fixed with a test that fails on the old code. Next: the support and resistance line,
   once a longer price history shows which levels hold, and the other screens that print key levels.
