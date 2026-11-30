@@ -394,11 +394,11 @@ def test_the_next_quotes_request_is_sent_as_an_answer_is_taken(tmp_path, schwab)
     """Operator 2026-11-22: no request Schwab would take is left unasked.
 
     MRVL's quotes requests (more than REQUESTS_AT_ONCE + 1). INDUCED: Schwab's host answers the
-    second only once a fifth has arrived, and 503 after 5 seconds without one. The fifth is sent
-    as the first's answer is taken, while the second is still with Schwab, so every request is
-    answered and the chain is delivered. Sent four at a time with the next four only after all
-    four answers, the second would never be answered. The session holds no more than
-    REQUESTS_AT_ONCE (tests/test_instant_ui_blockers_a_v1.py).
+    second only once request REQUESTS_AT_ONCE + 1 has arrived, and 503 after 5 seconds without
+    it. That one is sent as the first's answer is taken, while the second is still with Schwab,
+    so every request is answered and the chain is delivered. Sent REQUESTS_AT_ONCE at a time with
+    the next ones only after all their answers, the second would never be answered. The session
+    holds no more than REQUESTS_AT_ONCE (tests/test_instant_ui_blockers_a_v1.py).
     """
     sweep, published, client, queued = _mrvl_queued(tmp_path, schwab)
     sizes = _batches(queued)
@@ -412,7 +412,7 @@ def test_the_next_quotes_request_is_sent_as_an_answer_is_taken(tmp_path, schwab)
     assert [m["parts"] for _t, m in published if "contracts" in m and m["part"] == 0] == [5]
     held = next(r for r in quotes if r[1]["symbols"].startswith(queued[sizes[0]]))
     assert sum(1 for r in quotes if r[2] < held[3]) >= sc.REQUESTS_AT_ONCE + 1, (
-        "a fifth request was sent while the second was still with Schwab"
+        "request REQUESTS_AT_ONCE + 1 was sent while the second was still with Schwab"
     )
 
 
