@@ -32,7 +32,7 @@ from pathlib import Path
 import psutil
 
 import runtime_layout
-from tools.hook_chain import BASH_TOOLS, runs_no_command
+from tools.hook_chain import BASH_TOOLS, POWERSHELL_TOOLS, runs_no_command
 from tools.shell_parse import Statement, program_name, read
 
 REPO = Path(__file__).resolve().parent.parent
@@ -185,7 +185,7 @@ def decide(payload: dict) -> tuple[str, list[str]]:
     asks, denies = [], []
     statements = [
         st
-        for st in read(cmd, powershell=payload.get("tool_name") == "PowerShell")
+        for st in read(cmd, powershell=payload.get("tool_name") in POWERSHELL_TOOLS)
         if st.words and not _printed(st)
     ]
     # `$x = <listing>` with nothing piped after it: a kill naming $x reaches what the listing names
