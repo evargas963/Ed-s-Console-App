@@ -53,9 +53,10 @@
     return word;
   }
   // The chain's time stands beside its age. The age words are unchanged when no chain time was sent.
-  // the gamma levels' served time, word (LIVE, CLOSE, STALE, NOT LIVE) and age, each when sent
+  // the gamma levels' served time, word (LIVE, CLOSE, STALE, NOT LIVE) and age, each when sent;
+  // while the push is down, no age (the cards repaint at the push's down)
   function chainAgeLabel(t) {
-    return [t.levels_time_ct, t.levels_state, t.levels_age_text]
+    return [t.levels_time_ct, t.levels_state, window.EdShell.priceDown() ? null : t.levels_age_text]
       .filter(function (w) {
         return w != null;
       })
@@ -76,9 +77,17 @@
   var sget = window.EdShell.pref,
     sset = window.EdShell.setPref; // the viewer's own settings
 
+  // the counts of key levels the chart may draw, nearest the price first (99: every one)
+  var NEAREST = [3, 4, 6, 8, 12, 99];
+  // a timeframe by its id, one of the chart's (undefined: none)
+  function tfOf(id) {
+    return TFS.filter(function (x) {
+      return x.id === id;
+    })[0];
+  }
   var S = {
     tf: sget("ed.desk.tf", "5"),
-    nearest: Number(sget("ed.desk.nearest", "6")) || 6,
+    nearest: Number(sget("ed.desk.nearest", "6")),
     fam: JSON.parse(
       sget(
         "ed.desk.fam",
@@ -104,6 +113,9 @@
     liqPending: false,
     liqDetail: false,
   };
+  // a kept setting the chart does not offer is not taken, as liqView is not
+  if (!tfOf(S.tf)) S.tf = "5";
+  if (NEAREST.indexOf(S.nearest) < 0) S.nearest = 6;
 
   // ------------------------------------------------------------------ layout wiring
   function buildToolbar() {
@@ -169,22 +181,20 @@
       '<span class="tvc-sep"></span>' +
       '<label class="tvc-nsel" title="How many key levels to draw (nearest to price, inside the visible range)">Levels ' +
       '<select id="tdmNearest">' +
-      [3, 4, 6, 8, 12, 99]
-        .map(function (n) {
-          return (
-            '<option value="' +
-            n +
-            '"' +
-            (n === S.nearest ? " selected" : "") +
-            ">" +
-            (n === 99 ? "All" : n) +
-            "</option>"
-          );
-        })
-        .join("") +
+      NEAREST.map(function (n) {
+        return (
+          '<option value="' +
+          n +
+          '"' +
+          (n === S.nearest ? " selected" : "") +
+          ">" +
+          (n === 99 ? "All" : n) +
+          "</option>"
+        );
+      }).join("") +
       "</select></label>";
     $("tdmNearest").addEventListener("change", function (e) {
-      S.nearest = Number(e.target.value) || 6;
+      S.nearest = Number(e.target.value); // one of NEAREST, the select's own
       sset("ed.desk.nearest", String(S.nearest));
       S.chart.setNearestN(S.nearest);
     });
@@ -225,11 +235,7 @@
     $("tdmChartEmpty").hidden = false;
     $("tdmChartEmpty").textContent = window.EdShell.say("loading_chart", {
       name: shown(),
-      tf: (
-        TFS.filter(function (x) {
-          return x.id === S.tf;
-        })[0] || {}
-      ).lbl,
+      tf: tfOf(S.tf).lbl,
     });
   }
 
@@ -537,12 +543,20 @@
   }
   // a card's facts: one compact line of served values
   function row(k, v, cls) {
-    return '<span class="tdm-r">' + esc(k) + ' <b class="' + (cls || "") + '">' + v + "</b></span>";
+    return (
+      '<span class="tdm-r">' +
+      esc(k) +
+      " <b" +
+      (cls ? ' class="' + cls + '"' : "") +
+      ">" +
+      v +
+      "</b></span>"
+    );
   }
   function state(el, txt, cls) {
     var s = el.querySelector(".tdm-state");
     s.textContent = txt;
-    s.className = "tdm-state " + (cls || "");
+    s.className = "tdm-state " + cls; // every caller's own: a tone, or "" for none
   }
   function src(el, html) {
     el.querySelector(".tdm-src").innerHTML = html;
@@ -1132,10 +1146,10 @@
   function pill(lbl, val, cls, title) {
     return (
       '<span class="tdm-pill ' +
-      (cls || "") +
-      '" title="' +
-      esc(title || "") +
-      '"><i></i>' +
+      cls + // every caller's own: a tone, or "" for none
+      '"' +
+      (title ? ' title="' + esc(title) + '"' : "") +
+      "><i></i>" +
       esc(lbl) +
       " <b>" +
       esc(val) +

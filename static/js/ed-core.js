@@ -112,6 +112,21 @@
     },
   };
 
+  // a subview's view by its id, as NAV lists it (undefined: not one of its views); and its first
+  // view, none ("") for a subview NAV lists no views for (every one but the gamma pane's three)
+  function viewOf(ws, sub, id) {
+    var views = NAV[ws].views[sub];
+    return (
+      views &&
+      views.filter(function (v) {
+        return v.id === id;
+      })[0]
+    );
+  }
+  function firstView(ws, sub) {
+    var views = NAV[ws].views[sub];
+    return views ? views[0].id : "";
+  }
   function _ls(k, d) {
     var v = localStorage.getItem(k);
     return v == null || v === "" ? d : v;
@@ -163,9 +178,9 @@
     // the key every price row and route uses ("$SPX") and its display name ("SPX"); null until served
     key: null,
     display: null,
-    workspace: _ls("ed_ws", app.getAttribute("data-workspace") || "options"),
-    subview: _ls("ed_sub", app.getAttribute("data-subview") || "gamma"),
-    view: _ls("ed_view", app.getAttribute("data-view") || "heatmap"),
+    workspace: _ls("ed_ws", "options"),
+    subview: _ls("ed_sub", "gamma"),
+    view: _ls("ed_view", "heatmap"),
     scope: _lsScope(),
     // the one Schwab book every book panel shows; the two are never combined
     bookVenue: _ls("ed_book_venue", "NYSE_BOOK") === "NASDAQ_BOOK" ? "NASDAQ_BOOK" : "NYSE_BOOK",
@@ -195,12 +210,8 @@
     // that is `na` would otherwise restore onto a selected-but-disabled tab with no matching
     // .sub-pane and no fallback outside Options, rendering that workspace blank.
     if (enabledIds.indexOf(state.subview) === -1) state.subview = enabledIds[0] || subDefs[0].id;
-    var v0 = NAV[state.workspace].views && NAV[state.workspace].views[state.subview];
-    var v = Array.isArray(v0) ? v0 : [];
-    var vids = v.map(function (x) {
-      return x.id;
-    });
-    state.view = vids.indexOf(state.view) !== -1 ? state.view : vids[0] || "";
+    if (!viewOf(state.workspace, state.subview, state.view))
+      state.view = firstView(state.workspace, state.subview);
     // A page reload restores `subview` from localStorage (ed_sub) but `measure` is not
     // persisted, so it would default to 'gex' (GEX dollars under an "Open Interest Heatmap"
     // title on the 'oi' tab). It is re-derived from the restored subview here, the same rule
@@ -338,7 +349,6 @@
     oi: "Open Interest Heatmap",
     volume: "Volume Heatmap",
   };
-  var MV_TITLE = { levels: "Levels", multimap: "Small Multiples" };
   // the Chart view draws the selected measure's per-strike profile (ed-gamma-chart.js); volume has none
   var CHART_TITLE = {
     gex: "Price + GEX Profile",
@@ -367,7 +377,7 @@
           ? MEASURE_TITLE[state.measure] || MEASURE_TITLE.gex
           : state.view === "chart"
             ? CHART_TITLE[state.measure] || CHART_TITLE.gex
-            : MV_TITLE[state.view] || "";
+            : viewOf(state.workspace, state.subview, state.view).label; // its NAV label
     var cm = document.getElementById("chartModes");
     if (cm) cm.hidden = state.view !== "chart";
     var sc = document.getElementById("heatScope");
@@ -472,13 +482,9 @@
     var firstEnabled =
       NAV[ws].subs.filter(function (s) {
         return s.state !== "na";
-      })[0] ||
-      NAV[ws].subs[0] ||
-      {};
-    state.subview = firstEnabled.id || "";
-    var v0 = NAV[ws].views && NAV[ws].views[state.subview];
-    var v = Array.isArray(v0) ? v0 : [];
-    state.view = (v[0] || {}).id || "";
+      })[0] || NAV[ws].subs[0];
+    state.subview = firstEnabled.id;
+    state.view = firstView(ws, state.subview);
     renderSubnav();
     renderViewbar();
     showPane();
@@ -492,9 +498,7 @@
   var MEASURE_BY_SUBVIEW = { gamma: "gex", dex: "dex", oi: "oi" };
   function setSubview(sv) {
     state.subview = sv;
-    var v0 = NAV[state.workspace].views && NAV[state.workspace].views[sv];
-    var v = Array.isArray(v0) ? v0 : [];
-    state.view = (v[0] || {}).id || "";
+    state.view = firstView(state.workspace, sv);
     if (MEASURE_BY_SUBVIEW[sv]) setMeasure(MEASURE_BY_SUBVIEW[sv], /*fromSubview*/ true);
     renderSubnav();
     renderViewbar();
@@ -735,12 +739,23 @@
     if (o.label) parts.push(_escBadge(o.label));
     if (o.state) parts.push(_escBadge(o.state));
     if (o.when != null) parts.push(_escBadge(o.when));
-    if (o.age) parts.push(_escBadge(o.age));
     // the detailed reason is DISCLOSED in the tooltip — never as a paragraph inside an analytical panel
     var title = o.reason || o.title || o.label;
     return (
-      '<span class="' + cls + '" title="' + _escBadge(title) + '">' + parts.join(" · ") + "</span>"
+      '<span class="' +
+      cls +
+      '" title="' +
+      _escBadge(title) +
+      '">' +
+      parts.join(" · ") +
+      ageHtml(o.age) +
+      "</span>"
     );
+  }
+  // a served age after its time, as every badge and line draws it; hidden while the push is down
+  // (AGENTS.md rule 5: the last age served is not the age now; the stylesheet's `.push-down`)
+  function ageHtml(age) {
+    return age ? '<span class="asof-age"> · ' + _escBadge(age) + "</span>" : "";
   }
   // The levels verdict a panel is served with (levels_state, the levels' time and age, why on
   // hover; `title` when there is no why), as its badge under `label`; '' with no panel to read it
@@ -1631,6 +1646,7 @@
       // trade time, or absent with the served outage reason; the feed state is stated beside it.
       _quoteShown = true;
       _priceDown = null; // the price's own row ends its push-down
+      document.body.classList.remove("push-down");
       _tradeCell = tradeWhen(q, false);
       _tradeShown = _tradeCell != null ? q.trade_said : null;
       var trade = tradeWhen(q, true);
@@ -1729,6 +1745,7 @@
       });
     // every surface of this price says so, once the words above are its own
     _priceDown = _pushDown ? label : null;
+    document.body.classList.toggle("push-down", _pushDown); // every served age hidden (ageHtml)
     emit("ed:price_push_down", { label: label });
   }
   // the header's word (OFFLINE) from the push's silence to the selected price's own next row:
@@ -2009,6 +2026,7 @@
     panServed: panServed,
     wireStrikeAxis: wireStrikeAxis,
     asOfBadge: asOfBadge,
+    ageHtml: ageHtml,
     regimes: REGIMES,
     optionLean: optionLean,
     contract: function () {

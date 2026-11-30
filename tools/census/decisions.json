@@ -712,7 +712,7 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-gamma-panels\\.js:\\d+: Function 'renderLevels' has a complexity of 19\\.",
+      "pattern": "^static/js/ed-gamma-panels\\.js:\\d+: Function 'renderLevels' has a complexity of 18\\.",
       "reason": "one job: the Key Levels rail across the terrain panel's states (AGENTS.md, Fix what you find)"
     },
     {
@@ -736,7 +736,7 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'showMainView' has a complexity of 14\\.",
+      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'showMainView' has a complexity of 13\\.",
       "reason": "one job: show the selected Gamma view (its pane, title, chart-mode buttons and scope chip) (AGENTS.md, Fix what you find)"
     },
     {

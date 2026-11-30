@@ -179,9 +179,8 @@
       // by the shell (one producer of the price's verdict). #5: terrain levels are AGGREGATE
       // across expiries; with one expiry chosen the line says they are still of all of them, in
       // the served words.
-      src.textContent = chainMarked(
-        d.levels_state + (d.levels_age_text ? " · " + d.levels_age_text : ""),
-      );
+      src.textContent = chainMarked(d.levels_state);
+      src.insertAdjacentHTML("beforeend", window.EdShell.ageHtml(d.levels_age_text));
       var mark = document.createElement("span");
       mark.setAttribute("data-live-price-mark", "");
       src.appendChild(mark);
@@ -755,7 +754,7 @@
           esc(orDash(r.delta_text)) +
           "</td>" +
           '<td><span class="of-cls ' +
-          esc(r.classification || "unknown") +
+          esc(r.classification) + // always served: where it landed, NO_QUOTE when not known
           '">' +
           esc(orDash(r.classification_text)) + // served: where the print landed, in words
           "</span></td></tr>"
@@ -803,7 +802,7 @@
     loadCharm();
   });
   document.addEventListener("ed:strike", function (e) {
-    var det = e.detail || {};
+    var det = e.detail; // the shell's selection (setStrike)
     applyGbsHighlight(); // A: sync the GEX-by-strike highlight
     loadStrike(det.strike == null ? null : det.strike, det.strike == null ? null : det.expiry);
   });

@@ -56,10 +56,22 @@
     if (d.type !== "contract" || !h || !isFlow() || !selected()) return;
     // not produced: FAILED, as every screen says it, with the program's words
     if (d.failed != null) shell(h, selected(), window.EdShell.pageWords.failed, d.failed, "stale");
-    else if (d.contract === selected()) render(h, selected(), d);
+    else if (d.contract === selected()) render(h, selected(), (_shown = d));
   });
+  // the panel drawn, and the push's word it was drawn with (EdShell.priceDown): the push down,
+  // and the price's own row that ends it, draw it again in that state
+  var _shown = null,
+    _drawnDown = null;
+  function redraw() {
+    var h = host();
+    if (_shown && h && isFlow() && _shown.contract === selected())
+      if (_drawnDown !== window.EdShell.priceDown()) render(h, selected(), _shown);
+  }
+  document.addEventListener("ed:price_push_down", redraw);
+  window.addEventListener("ed:quote_tick", redraw);
 
   function render(h, desired, d) {
+    var down = (_drawnDown = window.EdShell.priceDown()); // the header's word while it is down
     // each always served: streaming_plane (push.contract.options_microstructure), the book
     // (engine.compute_book_microstructure) and the ONE flow block (live_payload.flow_block).
     // The queried contract's subscription is served as the badge says it
@@ -166,15 +178,16 @@
     // Book/quote ages are served as text from the engine's `ages` block (classified); feed health
     // is the streaming plane — a binding/health fact with no classification (key undefined = no tag).
     var fresh = [
+      // Schwab's book and quote times with their served ages, the times alone while the push is down
       [
         "Book age",
-        d.book_when_age_text == null ? "-" : d.book_when_age_text,
+        orDash(down ? d.book_time_ct : d.book_when_age_text),
         "ages.book_age_sec",
         bk("ages.book_age_sec"),
       ],
       [
         "Quote age",
-        d.quote_when_age_text == null ? "-" : d.quote_when_age_text,
+        orDash(down ? d.quote_time_ct : d.quote_when_age_text),
         "ages.quote_age_sec",
         bk("ages.quote_age_sec"),
       ],

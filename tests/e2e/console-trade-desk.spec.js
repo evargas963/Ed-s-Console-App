@@ -695,6 +695,8 @@ test("Desk: while the push is down each pill keeps its served time with no age, 
   await expect(pill("BOOK")).toHaveClass(/bad/);
   await expect(pill("LEVELS")).toHaveText("LEVELS " + LEVELS.snapshot_time_ct);
   await expect(pill("GAMMA")).toHaveText("GAMMA " + TERRAIN.levels_time_ct);
+  const chain = "Schwab option chain · " + TERRAIN.levels_time_ct + " · " + TERRAIN.levels_state;
+  await expect(page.locator("#tdmCardOpt .tdm-src")).toHaveText(chain); // the card's line too
   sock.quotes([ROWS.SPY]); // the price's own row ends it
   await expect(pill("BOOK")).toHaveText(aged);
 });
@@ -2425,4 +2427,17 @@ test("a view's file that fails to load leaves the Desk drawing: no view reads an
   await expect(page.locator("#tdmCardOpt .tdm-lean .olg")).toBeVisible();
   await expect(page.locator("#tdmCardOpt .tdm-state")).toHaveText("Negative gamma");
   expect(errs).toEqual([]);
+});
+
+test("Desk: a kept timeframe or level count the chart does not offer is not taken", async ({
+  page,
+}) => {
+  await intercept(page);
+  await page.addInitScript(() => {
+    localStorage.setItem("ed.desk.tf", "7"); // INDUCED: settings kept from no offered choice
+    localStorage.setItem("ed.desk.nearest", "5");
+  });
+  await openView(page, "trade-desk", "desk");
+  await expect(page.locator('#tdmToolbar [data-tf="5"]')).toHaveClass(/on/);
+  await expect(page.locator("#tdmNearest")).toHaveValue("6");
 });
