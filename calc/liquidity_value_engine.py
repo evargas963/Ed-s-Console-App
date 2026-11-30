@@ -1249,6 +1249,31 @@ class HoldCount:
     baseline_touches: int
     baseline_holds: int
 
+    def rates(self) -> HoldRates | None:
+        """Return its bounce frequencies; None under HOLD_MIN_TOUCHES hits or no random level hit.
+
+        No frequency is shown on so few.
+        """
+        if self.touches < HOLD_MIN_TOUCHES or self.baseline_touches == 0:
+            return None
+        rate, baseline = self.holds / self.touches, self.baseline_holds / self.baseline_touches
+        low, high = wilson_interval(self.holds, self.touches)
+        return HoldRates(rate, baseline, (rate - baseline) * 100, low, high)
+
+
+class HoldRates(NamedTuple):
+    """A hold count's bounce frequencies (HoldCount.rates).
+
+    The level's and the random levels', the level's less the random levels' in percentage
+    points, and the level's 95% Wilson interval.
+    """
+
+    rate: float
+    baseline: float
+    points: float
+    low: float
+    high: float
+
 
 @dataclass(frozen=True)
 class HoldCounts:

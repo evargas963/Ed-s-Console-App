@@ -49,7 +49,7 @@ from numeric_contract import fixed_text, iv_text, price_text
 from option_contract import OptionContract
 from push.answers import NotAvailable, not_available
 from push.levels import pin_note
-from push.liquidity import held_counts, hold_text
+from push.liquidity import held_counts, level_hold_text
 from push.spot import resolve_spot
 from push.strike_rows import WindowView, centre_asked, expiry_unreadable, window
 from push.verdict import LevelsVerdict, terrain_staleness
@@ -217,8 +217,7 @@ def _hold_rate(tk: str, now: datetime) -> str | None:
     held = held_counts(tk, now)
     if held is None:
         return None
-    counts = held.levels[HOLD_MEASURED]
-    return f"hold rate: {hold_text(counts[15])} [30 min: {hold_text(counts[30])}]"
+    return f"hold rate: {level_hold_text(held.levels[HOLD_MEASURED])}"
 
 
 def _confluence_markers(
