@@ -1127,7 +1127,10 @@ def _last_option_close(now: datetime) -> datetime | None:
 
 
 async def keep_sessions(
-    writer: CaptureWriter, clock: Callable[[], float], stop: asyncio.Event
+    writer: CaptureWriter,
+    clock: Callable[[], float],
+    stop: asyncio.Event,
+    every: float = KEEP_EVERY_SEC,
 ) -> None:
     """Keep the newest SESSIONS_KEPT sessions, once after each close of the last option market.
 
@@ -1135,33 +1138,30 @@ async def keep_sessions(
     removes every row received before the newest SESSIONS_KEPT sessions began
     (time_et.sessions_since, from Schwab's /markets answers; CaptureWriter.prune). While today's
     market is unknown or open, or fewer sessions are held, nothing is removed: never on a
-    guess.
+    guess, and the log says so once for that close. It looks every `every` seconds until `stop`.
     """
     kept_for = warned_for = None
-    stopped = asyncio.ensure_future(stop.wait())
-    try:
-        while not stopped.done():
-            now = datetime.fromtimestamp(clock(), ET)
-            closed = _last_option_close(now)
-            if closed is not None and closed != kept_for:
-                since = sessions_since(now, SESSIONS_KEPT)
-                if since is not None:
-                    writer.prune(since.timestamp())
-                    log.info(
-                        "keep: removing rows received before %s (the newest %d sessions stay)",
-                        ct_label(since.timestamp()),
-                        SESSIONS_KEPT,
-                    )
-                    kept_for = closed
-                elif closed != warned_for:
-                    log.warning(
-                        "keep: fewer than %d sessions held from Schwab's /markets; nothing removed",
-                        SESSIONS_KEPT,
-                    )
-                    warned_for = closed
-            await asyncio.wait({stopped}, timeout=KEEP_EVERY_SEC)
-    finally:
-        stopped.cancel()
+    while True:
+        now = datetime.fromtimestamp(clock(), ET)
+        closed = _last_option_close(now)
+        if closed is not None and closed != kept_for:
+            since = sessions_since(now, SESSIONS_KEPT)
+            if since is not None:
+                writer.prune(since.timestamp())
+                log.info(
+                    "keep: removing rows received before %s (the newest %d sessions stay)",
+                    ct_label(since.timestamp()),
+                    SESSIONS_KEPT,
+                )
+                kept_for = closed
+            elif closed != warned_for:
+                log.warning(
+                    "keep: fewer than %d sessions held from Schwab's /markets; nothing removed",
+                    SESSIONS_KEPT,
+                )
+                warned_for = closed
+        if await time_et.set_within(stop, every):
+            return
 
 
 def collect_garbage(clock: Callable[[], float]) -> None:
