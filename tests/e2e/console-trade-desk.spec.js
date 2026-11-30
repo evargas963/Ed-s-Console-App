@@ -934,6 +934,37 @@ test.describe("Trade Desk renders served values", () => {
     expect(errs).toEqual([]);
   });
 
+  test("Desk: each level family's switch says what it holds, as served, and '-' only where it holds none", async ({
+    page,
+  }) => {
+    // the levels panel's words for each family (push.levels families_said): SPY's real panel
+    // holds every family, so no switch reads "-"; INDUCED then: the panel holding none of the
+    // opening range, which alone reads "-"
+    const errs = watchErrors(page);
+    await intercept(page);
+    await openView(page, "trade-desk", "desk");
+    const chip = (id) => page.locator(`#tdmFamilies [data-famv="${id}"]`);
+    const ids = await page.$$eval("#tdmFamilies [data-famv]", (els) =>
+      els.map((e) => e.getAttribute("data-famv")),
+    );
+    expect(ids.length).toBe(7);
+    for (const id of ids) {
+      expect(LEVELS.families_said[id], id).toBeTruthy();
+      await expect(chip(id)).toHaveText(LEVELS.families_said[id]);
+    }
+    deskPanels().levels = levelsAt((key, params) =>
+      Object.assign({}, REAL.levels[params.tf], {
+        families_said: Object.assign({}, REAL.levels[params.tf].families_said, {
+          opening_range: null,
+        }),
+      }),
+    );
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(chip("opening_range")).toHaveText("-");
+    await expect(chip("extended_hours")).toHaveText(LEVELS.families_said.extended_hours);
+    expect(errs).toEqual([]);
+  });
+
   test("Desk: no one-day move or its ±1σ band is switched, drawn or written", async ({ page }) => {
     // operator 2026-11-20: the standard deviation bands of the implied one-day move are removed
     // from everywhere; SPY's real panels, as served
@@ -961,6 +992,8 @@ test.describe("Trade Desk renders served values", () => {
     deskPanels().levels = levelsAt((key, params) =>
       Object.assign({}, REAL.levels[params.tf], {
         prior_value_area: null,
+        // and so the prior day's switch says nothing it holds (push.levels families_said)
+        families_said: Object.assign({}, REAL.levels[params.tf].families_said, { prior_day: null }),
         levels: REAL.levels[params.tf].levels.filter((r) => !/^PD_(VAL|VAH|POC)$/.test(r.id)),
         families_absent: REAL.levels[params.tf].families_absent.concat([
           {
