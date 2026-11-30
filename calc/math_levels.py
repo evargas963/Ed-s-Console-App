@@ -470,11 +470,10 @@ def gamma_flip_from_profile(profile: list[tuple[float, float]], spot: float) -> 
     return min(crossings, key=lambda c: abs(c - spot))
 
 
-#: Gamma Support Floor / Gamma Resistance Ceiling — construction constants.
-#: phi: the support-decay fraction (Barbon & Buraschi gamma-fragility framing): the level where
-#: the dealer stabilization cushion N(s) has decayed to phi of its at-spot value. 0.5 =
-#: "half-support", communicable and parameter-honest; calibratable in [0.25, 0.6] on banked bars
-#: later (placebo-tested), never silently re-tuned.
+#: Gamma Support Floor / Gamma Resistance Ceiling — construction constants, both ours: Barbon &
+#: Buraschi's "Gamma Fragility" (2020) defines no such level or threshold.
+#: phi: the support-decay fraction: the level where the dealer stabilization cushion N(s) has
+#: decayed to phi of its at-spot value. 0.5 = "half-support".
 GSF_PHI = 0.5
 #: eps guard: below this fraction of the profile's max |N|, the at-spot cushion is too small
 #: for a ratio to mean anything — the regime is effectively at/below zero support and the
@@ -555,8 +554,10 @@ def gamma_at_price(profile: list[tuple[float, float]], price: float | None) -> f
     None outside the profile (below its lowest price or above its highest): the curve is not
     computed there, so the value is not known.
 
-    This -- not the flip -- is what determines the regime. The flip is simply where this value
-    crosses zero, and a chain need not contain such a crossing. Its sign assumes dealers long
+    The flip is where this value crosses zero, and a chain need not contain such a crossing; the
+    regime is not read here but from Schwab's gamma at the price (math_exposure_core.book_net_gex),
+    so the two can differ in sign (a model at each price against the gamma Schwab sent at its
+    own). GSF and GRC read it (compute_gamma_support_levels). Its sign assumes dealers long
     calls and short puts; who holds which side is not in Schwab's data
     (https://spotgamma.com/what-is-gex-gamma-exposure/). Hedgers long gamma sell rises and buy
     falls, short gamma the opposite: Ni, Pearson and Poteshman, Journal of Financial Economics,

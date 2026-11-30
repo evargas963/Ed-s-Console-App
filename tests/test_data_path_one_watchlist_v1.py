@@ -103,7 +103,6 @@ def _market(bus, ticker: str, contracts: list[dict], price: float, ts: float) ->
         f"quote.{ticker}",
         quote_msg(
             symbol=ticker,
-            last=price,
             src="schwab_l1",
             ts_recv=ts,
             native={"key": ticker, "LAST_PRICE": price},
@@ -442,6 +441,22 @@ def test_a_watchlist_request_that_ends_on_an_error_is_logged_with_its_traceback(
     assert record.exc_info is not None
 
 
+def test_a_console_request_the_daemon_has_no_act_for_is_said_and_not_acted_on(caplog):
+    """INDUCED: a console request whose op is neither a watchlist change nor a Flow selection.
+
+    The console sends only those two; a third would be a defect of its own. The daemon says it
+    in the log and changes nothing: before, it fell through without a word (AGENTS.md rule 7).
+    """
+    daemon = capture.Daemon(MessageBus(), HealthRegistry(), ["SPY"])
+    with caplog.at_level(logging.ERROR, logger="capture"):
+        daemon.console_frame({"op": "rename", "ticker": "SPY"})
+    assert [r.getMessage() for r in caplog.records] == [
+        "console: a request the daemon has no act for, not acted on: "
+        "{'op': 'rename', 'ticker': 'SPY'}"
+    ]
+    assert (daemon.watchlist, daemon.flow_contract) == (["SPY"], None)
+
+
 def test_the_status_line_says_how_many_watchlist_tickers_have_a_live_price():
     """The console window's line, before the daemon's first beat and with it.
 
@@ -564,9 +579,9 @@ def test_a_frame_the_daemon_cannot_take_is_logged_and_the_stream_read_on(tmp_pat
     notice; the two are SPY's item as sent, on LEVELONE_EQUITIES, and an answer's code and
     message on ADMIN.
 
-    The data frame that cannot be taken is logged with what failed, each notice and the untaken
-    data as sent; none is published, so SPY's one quote is its real entry, its fields named, and
-    the next frame is read.
+    The data entry that cannot be taken is logged as it came by its service's publisher, each
+    notice and the untaken data as sent; none is published, so SPY's one quote is its real entry,
+    its fields named, and the next frame is read.
     """
     real = FIELD_REPLIES["level_one_equities_data"]
     spy = next(i for i in real["content"] if i["key"] == "SPY")
@@ -579,11 +594,12 @@ def test_a_frame_the_daemon_cannot_take_is_logged_and_the_stream_read_on(tmp_pat
     schwab = _Schwab(tmp_path, limits={}, data={"LEVELONE_EQUITIES": real})
     answer = schwab.streamer.answer
 
+    broken = {**real, "content": "not a list of items"}
+
     def broken_first(req: dict) -> list[dict]:
         frames = answer(req)
         if req["service"] == "LEVELONE_EQUITIES" and req["command"] == "SUBS":
-            broken = {"data": [{**real, "content": "not a list of items"}]}
-            return [broken, {"notify": notices}, {"data": [untaken]}, *frames]
+            return [{"data": [broken]}, {"notify": notices}, {"data": [untaken]}, *frames]
         return frames
 
     schwab.streamer.answer = broken_first
@@ -603,16 +619,20 @@ def test_a_frame_the_daemon_cannot_take_is_logged_and_the_stream_read_on(tmp_pat
             asyncio.run(go())
     finally:
         schwab.close()
-    lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("schwab: ")]
+    lines = [
+        r.getMessage()
+        for r in caplog.records
+        if r.getMessage().startswith(("schwab: ", "LEVELONE_EQUITIES: "))
+    ]
     assert lines[:4] == [
-        "schwab: skipped a frame (AttributeError: 'str' object has no attribute 'items')",
+        "LEVELONE_EQUITIES: a frame with no list of items, not taken: " + repr(broken)[:500],
         f"schwab: a notice that is no heartbeat: {notices[0]!r}",
         f"schwab: a notice that is no heartbeat: {notices[1]!r}",
         "schwab: data of a service the program takes none of: " + repr(untaken)[:500],
     ]
     (topic, msg), *after = [quotes.queue.get_nowait() for _ in range(quotes.queue.qsize())]
     assert (topic, after) == ("quote.SPY", [])
-    assert msg["last"] == spy["3"] and msg["native"]["LAST_PRICE"] == spy["3"]
+    assert msg["native"]["LAST_PRICE"] == spy["3"]
 
 
 def test_a_stream_that_goes_silent_ends_the_connection(tmp_path):
@@ -935,7 +955,7 @@ def test_the_routes_that_take_a_json_body_read_it_and_refuse_none():
     before the route runs; one with its JSON reaches the route: an add says the daemon is away, no
     contract selected is taken, and a contract no chain lists is refused by the route.
     """
-    client = TestClient(server.app, raise_server_exceptions=False)
+    client = TestClient(server.app, base_url="http://127.0.0.1", raise_server_exceptions=False)
     for route, field in (("/api/watchlist", "ticker"), ("/api/flow-contract", "contract")):
         assert client.post(route).status_code == 422, route
         assert client.post(route, json={}).status_code == 422, route
@@ -1146,6 +1166,27 @@ def test_the_same_ticker_added_twice_at_once_is_added_once(tmp_path, caplog):
     assert [q["symbols"] for q in schwab.asked(QUOTES)] == ["TSLA", "TSLA"], (
         f"each add checked; the stand-in's requests: {schwab.requests}; the answers: {got}; "
         f"logged: {logged}"
+    )
+
+
+def test_a_watchlist_request_whose_answer_never_arrives_is_answered_in_its_time():
+    """INDUCED: the daemon is bound but no reader of its bus runs, so its record never arrives.
+
+    Over HTTP through the real app. The daemon takes the removal of QQQ, not listed, and answers
+    on its bus at once; the console reads none of it (bind_daemon with no
+    start_order_flow_stream). After WATCHLIST_ANSWER_SEC (30 s) the route answers 504 and says
+    the daemon did not answer: the page is told, never left waiting.
+    """
+    daemon = capture.Daemon(MessageBus(), HealthRegistry(), ["SPY"])
+    ofs.bind_daemon(daemon)
+    try:
+        client = TestClient(server.app, base_url="http://127.0.0.1", raise_server_exceptions=False)
+        gone = client.delete("/api/watchlist/QQQ")
+    finally:
+        ofs.bind_daemon(None)
+    assert (gone.status_code, gone.json()) == (
+        504,
+        {"ok": False, "text": "QQQ is not removed: the capture daemon did not answer"},
     )
 
 

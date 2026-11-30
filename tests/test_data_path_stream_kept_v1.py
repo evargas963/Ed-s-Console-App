@@ -36,17 +36,17 @@ from stream_spine import (
     ARCHIVE_TAKE,
     ARCHIVED,
     LOG,
+    NEW_TABLE_INDEXES,
     PRUNE_ROWS,
-    RECEIPT_TIME_INDEXES,
     WRITER_BLOCKED,
     WRITER_DEAD,
     WRITER_RECORDING,
     CaptureWriter,
     HealthRegistry,
     MessageBus,
-    archived_rows,
     book_msg,
     quote_msg,
+    unarchived,
     verbatim_msg,
 )
 from tests.real_chains import MRVL, SPY_0DTE
@@ -101,7 +101,6 @@ def test_only_the_option_contracts_traded_are_recorded_and_every_equity_message(
                 f"quote.{rc.ticker}",
                 quote_msg(
                     symbol=rc.ticker,
-                    last=rc.spot,
                     src="schwab_l1",
                     ts_recv=rc.now.timestamp(),
                     native={"key": rc.ticker, "LAST_PRICE": rc.spot},
@@ -134,7 +133,6 @@ def test_only_the_option_contracts_traded_are_recorded_and_every_equity_message(
             "quote.SPY",
             quote_msg(
                 symbol="SPY",
-                last=776.62,
                 src="schwab_l1",
                 ts_recv=daemon.clock(),
                 native={"key": "SPY", "LAST_PRICE": 776.62},
@@ -171,9 +169,7 @@ def _recorded(bus) -> None:
     for when in ("2026-09-30 15:00", "2026-10-01 09:31"):
         bus.publish(
             "quote.SPY",
-            quote_msg(
-                symbol="SPY", last=1.0, src="schwab_l1", ts_recv=et_ts(when), native={"key": "SPY"}
-            ),
+            quote_msg(symbol="SPY", src="schwab_l1", ts_recv=et_ts(when), native={"key": "SPY"}),
         )
         bus.publish(
             "feedstatus.LEVELONE_EQUITIES",
@@ -440,8 +436,10 @@ def test_each_part_of_the_keep_reads_the_large_tables_through_their_receipt_time
     Production 2026-11-17: each keep after a start took 3.5 to 8 minutes with nothing to move
     (ed.db, 26 million option quotes and 17 million book rows), and a stop asked during one waited
     for its part (launch.py stop: 'still running' after 30 s). SQLite's plan of the take ordered by
-    rowid was SCAN, every row of the table, on each of them. Asked of SQLite on the schema the
-    writer creates, the take for every table indexed by receipt time is a SEARCH of that index.
+    rowid was SCAN, every row of the table, on each of them; the bars' and the news' takes, with no
+    index by receipt time, were a SCAN and a sort of the whole table at each part. Asked of SQLite
+    on the schema the writer creates, the take of every table the keep moves is a SEARCH of its
+    receipt-time index.
     """
     db = tmp_path / "stream_capture.db"
     CaptureWriter(db)
@@ -450,16 +448,15 @@ def test_each_part_of_the_keep_reads_the_large_tables_through_their_receipt_time
             table: [
                 row[3]
                 for row in conn.execute(
-                    "EXPLAIN QUERY PLAN " + ARCHIVE_TAKE.format(table=table, column="ts_recv"),
-                    (0.0, ARCHIVE_ROWS),
+                    "EXPLAIN QUERY PLAN " + ARCHIVE_TAKE[table], (0.0, ARCHIVE_ROWS)
                 )
             ]
-            for table in RECEIPT_TIME_INDEXES
+            for table in ARCHIVED
         }
-    assert set(RECEIPT_TIME_INDEXES) <= set(ARCHIVED)
+    assert set(ARCHIVED) <= set(NEW_TABLE_INDEXES)
     assert plans == {
-        table: [f"SEARCH {table} USING INDEX {index.split()[2]} (ts_recv<?)"]
-        for table, index in RECEIPT_TIME_INDEXES.items()
+        table: [f"SEARCH {table} USING INDEX {NEW_TABLE_INDEXES[table].split()[2]} (ts_recv<?)"]
+        for table in ARCHIVED
     }
 
 
@@ -1030,7 +1027,8 @@ def test_rows_older_than_the_sessions_move_into_the_archive_exactly_books_in_the
 
     asyncio.run(go())
     with closing(sqlite3.connect(db)) as read, read:
-        archived = {t: archived_rows(read, t) for t in ARCHIVED}
+        blocks = "SELECT body FROM stream_archive WHERE source = ? ORDER BY first_ts, rowid"
+        archived = {t: unarchived(body for (body,) in read.execute(blocks, (t,))) for t in ARCHIVED}
     unknown_day_ends, close = et_ts("2026-09-30 00:00"), et_ts("2026-09-30 15:30")
     assert archived["stream_book_raw"] == [
         r for r in before["stream_book_raw"] if r[0] < unknown_day_ends or r[0] >= close

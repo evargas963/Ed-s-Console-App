@@ -1,8 +1,8 @@
 """Schwab's Greeks are used as Schwab sends them (option_contract.read_contract).
 
 Not used as a number: Schwab's -999, its code for "no value", on the Greek itself: that contract
-adds nothing and is counted in greeks_missing. A -999 on the contract's volatility voids no Greek
-beside it (operator 2026-11-29: "we don't limit because of another issue"). A strike where no
+adds nothing and is counted left out (gex_left_out). A -999 on the contract's volatility voids no
+Greek beside it (operator 2026-11-29: "we don't limit because of another issue"). A strike where no
 contract carried a reported Greek has no value, never its 0.0 initialiser.
 """
 
@@ -82,7 +82,7 @@ def test_a_no_value_contract_adds_nothing_and_leaves_only_its_own_leg_unknown():
         assert bucket_metric(exp[100.0], net) == bucket_metric(exp[100.0], leg), net
     # neither contract can be priced for vanna (no rate or dividend yield sent): not known
     assert bucket_metric(exp[100.0], "net_vanna") is None
-    assert diag.greeks_missing == 1
+    assert diag.gex_left_out == 1
     no_oi = _ct(100.0, "PUT", 0, gamma=SCHWAB_NO_VALUE, iv=SCHWAB_NO_VALUE)
     exp, _ = compute_exposures_by_strike(
         read_chain([no_oi, call]), spot=SPOT, now=NOW, sessions=sessions()
@@ -99,7 +99,7 @@ def test_real_spy_capture_is_used_as_schwab_sent_it():
     exp, diag = compute_exposures_by_strike(
         read_chain(SPY_0DTE.chain), spot=SPY_0DTE.spot, now=SPY_0DTE.now, sessions=sessions()
     )
-    assert diag.greeks_missing == 0
+    assert diag.gex_left_out == 0
     assert bucket_metric(exp[767.0], "call_delta") == 1 * 1091 * 100.0
     assert bucket_metric(exp[767.0], "call_gamma") == 0.0
     assert bucket_metric(exp[777.0], "call_gamma") == 0.18283389 * 2898 * 100.0

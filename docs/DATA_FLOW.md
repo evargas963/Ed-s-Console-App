@@ -88,26 +88,35 @@ The rules for the data itself, at every hop from Schwab to the screen.
   books before the regular open plus 30 minutes and in the session's last 30 minutes
   (`stream_spine._book_kept`). After five sessions (`capture.SESSIONS_KEPT`,
   `capture.keep_sessions`) those rows move into `stream_archive` as compressed blocks
-  (`stream_spine.ARCHIVED`, read back by `stream_spine.archived_rows`); the tables of
+  (`stream_spine.ARCHIVED`, a block read by `stream_spine.unarchived`); the tables of
   `stream_spine.KEPT_BY_TIME` (price history, chain and quote answers, operational tables) drop rows
-  older than five sessions. A row the database refuses, or a statement of the writer's own (a keep
-  part, a spill's progress row) that fails for its own reason, is kept as sent with its error in
-  `stream_write_failures` and the writer goes on: an error is every write's when its SQLite code is
-  in `stream_spine.REFUSAL_CODES` (busy, locked, full, I/O, read-only and the like), else that row's
-  or statement's alone (`stream_spine._its_own`). While the database refuses every write, the writer
-  holds messages in memory up to `stream_spine.HOLD_CAP_BYTES`, then in spill files beside the
-  database (`<stem>.<ms>.<n>.spill`), and writes them back in order, recording progress in
+  older than five sessions. Every commit is durable: each connection the writer writes on is
+  synchronous FULL (`stream_spine.writer_connection`, `docs/SOURCES.md` sqlite-synchronous; the
+  operator's decision), so a committed batch outlasts a power loss or a crash of the machine. A row
+  the database refuses, or a statement of the writer's own (a keep part, a spill's progress row)
+  that fails for its own reason, is kept as sent with its error in `stream_write_failures` and the
+  writer goes on: an error is every write's when its SQLite code is in `stream_spine.REFUSAL_CODES`
+  (busy, locked, full, I/O, read-only and the like), else that row's or statement's alone
+  (`stream_spine._its_own`). While the database refuses every write, the writer holds messages in
+  memory up to `stream_spine.HOLD_CAP_BYTES`, then in spill files beside the database
+  (`<stem>.<ms>.<n>.spill`), and writes them back in order, recording progress in
   `stream_spill_progress`; files a stop or crash left are written back at the next start. A message
   stored first (a close capture, a price's crosses) is committed with the batch that holds it, whose
   transaction begins before its first row (`CaptureWriter.stored_all`: a savepoint outside a
-  transaction begins one and commits it at its RELEASE, `docs/SOURCES.md` sqlite-savepoint). Its
-  waiter (`stream_spine.StoredFirst`) is told at that commit, or refused once it never will be: lost
-  (the disk refuses its spill file) or not recorded (the writer dead, or the message handed in after
-  the stop); one left in a spill file stays held for the next start to write. Its state
+  transaction begins one and commits it at its RELEASE, `docs/SOURCES.md` sqlite-savepoint); an
+  error on which SQLite ends that transaction itself (full, I/O, interrupt, no memory) reaches the
+  writer as SQLite raised it, a refusal, never as an undo of a savepoint no longer there
+  (`stream_spine._all_or_none`, `docs/SOURCES.md` sqlite-transaction-errors). Its waiter
+  (`stream_spine.StoredFirst`) is told at that commit, or refused once it never will be: lost (the
+  disk refuses its spill file) or not recorded (the writer dead); one left in a spill file stays
+  held for the next start to write. A message handed in while the writer stops is written as every
+  message is: the writer ends only once nothing is queued behind its stop, and once it has ended a
+  message is written on a connection of its own (`CaptureWriter._thread`). The writer's state
   (`stream_spine.WriterStatus`) rides the daemon's heartbeat to the header's Record cell: its one
   word, with the whole line as the title and, while it is not recording, on the alert line (§6,
   decision 11). Enforced by: `tests/test_data_path_stream_kept_v1.py`,
-  `tests/test_data_path_rules_v1.py`, `tests/test_data_path_writer_failures_v1.py`.
+  `tests/test_data_path_rules_v1.py`, `tests/test_data_path_writer_failures_v1.py`,
+  `tests/test_data_path_capture_whole_v1.py`.
 - **D5. The last value stands, marked** (`AGENTS.md` rule 5). A value is LIVE while its feed
   delivers it and its market trades (`live_market_plane.live_state`): the daemon's heartbeat in
   force at the time judged (the latest stamped at or before it, `live_market_plane.feed_now`;
@@ -245,8 +254,13 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   writer (`CaptureWriter.store_crosses`); each ticker's price levels as last posted
   (`posted_price_levels`, one row per ticker, replaced at each posting: the program's own, never
   Schwab's), written by the same writer (`CaptureWriter.post`). The console part reads it read-only
-  (`db.EdDB`, SQLite's `mode=ro`). A new database gets its receipt-time indexes with its tables
-  (`stream_spine.RECEIPT_TIME_INDEXES`); an existing table is never reindexed at a start.
+  (`db.EdDB`, SQLite's `mode=ro`). Every statement the program and its tools hold is planned by
+  SQLite on the Recorder's schema: none sorts the Recorder's rows in a temporary B-tree, and each
+  comparison with a bound value is a SEARCH of an index or the rowid (`tests/test_sql_plans_v1.py`,
+  `docs/SOURCES.md` sqlite-eqp, sqlite-queryplanner). A new database gets the indexes those
+  statements read through with its tables (`stream_spine.NEW_TABLE_INDEXES`); an existing table is
+  never reindexed at a start: the start logs each index its database lacks with the statement that
+  builds it, which the operator runs by hand.
 - **Spill files** (`ed.<ms>.<n>.spill`, beside `ed.db`): the writer's held messages while the
   database refuses writes (D4).
 
@@ -372,7 +386,8 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   the bar as it was, with its last trade's time; the program started within a minute builds none for
   it. Enforced by: `tests/test_forming_bar_v1.py`, `tests/e2e/console-forming-bar.spec.js`.
 - **Reference levels** (prior day, extended hours, opening range, VWAP, value area). Producer
-  `server._publish_price_levels`, from the bar store's bars after each bar, for the market's session
+  `server._publish_price_levels`, from the bar store's bars once a ticker for each batch the bar
+  writer takes (`server._write_streamed_bars`), for the market's session
   (`time_et.market_session_date`), reading every bar from the prior session's regular open as
   Schwab's /markets sent it (`calc.liquidity_value_engine.levels_start`; a prior session whose bars
   do not cover that window is disclosed as partial) → `state/price_level_store.py` → the `levels`

@@ -47,10 +47,10 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   session, each watchlist ticker's minutes with no quote received, Schwab's quote time to its
   receipt and the stream's longest silences (on the machine), and the lines of the page's scripts no
   browser test runs (V8 coverage, `tests/e2e/fixtures/test.js`). Left: a verdict on each function
-  over complexity 10 (AGENTS.md, Size is not a rule: 36 in JavaScript when first counted,
-  2026-11-29; none in Python); rows still to build: the page's lag behind the program (SPEED's
-  numbers, each session), each streamed option contract's minutes with no record, and the contrast
-  of text drawn on a canvas and of panels holding data (every page's empty state is held by
+  over complexity 10 (AGENTS.md, Fix what you find: 36 in JavaScript when first counted, 2026-11-29;
+  none in Python); rows still to build: the page's lag behind the program (SPEED's numbers, each
+  session), each streamed option contract's minutes with no record, and the contrast of text drawn
+  on a canvas and of panels holding data (every page's empty state is held by
   `tests/e2e/console-contrast.spec.js`, AGENTS.md rule 4); the census's own npm checkers updated
   past their 11 known vulnerabilities; each finding fixed; each checker made a failing check at 0
   (ESLint, Stylelint, html-validate and Prettier are, in `hardening`; markdownlint, taplo, yamllint,
@@ -68,9 +68,12 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   reach with the kept 1-minute bars. An auction-imbalance source (Nasdaq NOII, NYSE) is by
   subscription only and is the operator's call.
 - STORE-ENOUGH (IN PROGRESS): keep enough to make informed decisions. The keep table is built in
-  `stream_spine.py`. Left: the order books (about 77% of a day's bytes): measure the open
-  (04:00-10:00 ET) and close (15:30-16:00) windows and their lossless compression, then the operator
-  decides their long-term keep; until then they are kept whole.
+  `stream_spine.py`. The order books (about 77% of a day's bytes) are held whole for the newest five
+  sessions; before those, only the books from the pre-market to 30 minutes after the regular open
+  and in the regular session's last 30 minutes are kept (`stream_spine.BOOK_OPEN_WINDOW`,
+  `BOOK_CLOSE_WINDOW`, by the day's session as Schwab's /markets answered it; a day whose session is
+  not held keeps every book), archived gzip-compressed, which is lossless (the operator, 2026-11-15:
+  windows and compression).
 
 ## Next
 
@@ -91,13 +94,6 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   3.5 to 8 minutes in the recorded option stream, and Schwab sends no time and sales to ask for
   again (AGENTS.md rule 19). Next: measure it at the next start in regular hours, then fix it at its
   source.
-- SIGNED-ZERO (NEXT): decided (operator 2026-11-30): a signed change keeps its true direction when
-  it rounds to zero (SPY's 757 strike reads "-0.0σ"), and a change of exactly 0, or a measure with
-  no direction, carries no sign (the flat $VIX reads "0.00%"). One formatter writes every signed
-  number, `numeric_contract._signed`, behind `signed_text`, `change_percent_text` and
-  `signed_count_text`, on every screen (`tests/test_matrix_key_levels_v1.py`,
-  `tests/test_watchlist_chg_pct_universality_v1.py`). Left: the rule's line in AGENTS.md rule 13,
-  which is governance's.
 
 ## Queued
 
@@ -193,7 +189,8 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
 - ENF-05 (QUEUED): every measurement and report covers every watchlist ticker; a check of the report
   scripts.
 - ENF-06 (QUEUED): a browser test that every shown time is Central Time.
-- ENF-08 (QUEUED): the "Before writing code" practices. `locks` requires the `## Group`,
+- ENF-08 (QUEUED): each value a change touches traced to its producer and lifecycle owner, and the
+  test practices that name this row (`.claude/rules/tests.md`). `locks` requires the `## Group`,
   `## Failure modes`, `## Proof` and `## Census before and after` sections. Left:
   `## Values touched` (trace each value, name its lifecycle owner) required when product files
   change.
@@ -295,9 +292,15 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   program asking nothing, 368 live contracts a request, answers of 322 KB): four at once ran 644 a
   minute, every answer 200 and whole, median 0.34 s; at six at once Schwab answered 429 once 808 to
   822 requests had gone in the 60 s before (901 to 911 in a run whose contracts had expired, its
-  answers about 100 bytes). Next: a regular session measured at the full four (429s, a round's time,
-  the stream's lag), then `schwab_client.REQUESTS_AT_ONCE` up one step at a time until Schwab
-  refuses a few.
+  answers about 100 bytes). Measured at the full four in the first regular session of live chains
+  (2026-11-30, 08:30-09:14 CT): 223 requests a minute, four 429s, and the program's own limit
+  reached first: Python's one lock held 88-96% of the time (py-spy `--gil`), the chain work 47-60%
+  of it, the stream's reader starved: Schwab's connection ended 16 times that day on "keepalive ping
+  timeout" (1 to 5 a day on 11-20, 11-24 and 11-25), and 84 pages were dropped for a beat unread (22
+  to 57). Every drop fell while full browser suites ran on the same four cores (07:43 to 09:11),
+  none after; one test process at a time in regular hours. `schwab_client.REQUESTS_AT_ONCE` dialed
+  back to two (the operator's 2026-10-01 "we can dial back if we need to"); it goes up again once
+  the chain work runs in its own process.
 - AS-SENT (OPERATOR): what still stands between Schwab and the screen, each his to keep or delete:
   model gates on derived reads (GSF/GRC under `GSF_EPS_FRAC`; the 25Δ risk reversal's 0.10 delta
   tolerance; depth to 5 levels); a book side with no levels has no depth total.

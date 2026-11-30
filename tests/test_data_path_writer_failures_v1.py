@@ -16,7 +16,9 @@ rebuilt from the captured contracts. Each induced failure is named in its test.
 from __future__ import annotations
 
 import asyncio
+import errno
 import json
+import logging
 import os
 import sqlite3
 import stat
@@ -32,6 +34,7 @@ import pytest
 
 import live_market_plane as lmp
 import server
+import stream_spine
 import time_et
 from app.market_data.schwab.streaming import capture
 from app.market_data.schwab.streaming.live_ui import LiveUiServer
@@ -48,6 +51,7 @@ from json_blob_codec import decode_json_blob
 from option_contract import read_chain
 from stream_spine import (
     LOG,
+    NEW_TABLE_INDEXES,
     CaptureWriter,
     HealthRegistry,
     MessageBus,
@@ -144,7 +148,7 @@ def _writable(db: Path) -> None:
 def test_a_writer_whose_thread_is_not_running_records_on_connections_it_closes(tmp_path):
     """A writer whose thread is not running records on connections it closes.
 
-    A writer whose thread is not running (not started) records a message itself (insert) and
+    A writer whose thread is not running (not started) records a message itself (_write_alone) and
     keeps a failure itself (keep_failure), each on a connection of its own that it closes: no
     connection is left for the collector, which Python 3.13 reports ("unclosed database"). The
     writer runs in a Python of its own, so no other code's connection can be counted. Real
@@ -157,8 +161,8 @@ def test_a_writer_whose_thread_is_not_running_records_on_connections_it_closes(t
         "from stream_spine import CaptureWriter, quote_msg\n"
         "native = json.loads(Path(sys.argv[2]).read_text(encoding='utf-8'))['quote']['native']\n"
         "writer = CaptureWriter(sys.argv[1])\n"
-        "writer.insert('quote.TSLA', "
-        "quote_msg(symbol='TSLA', src='schwab_stream', ts_recv=1.0, native=native))\n"
+        "writer._write_alone(('quote.TSLA', "
+        "quote_msg(symbol='TSLA', src='schwab_stream', ts_recv=1.0, native=native)))\n"
         "writer.keep_failure('chain.TSLA', {'native': native}, OSError('disk full'), 2.0)\n"
         "gc.collect()\n"
     )
@@ -390,6 +394,40 @@ def _defect() -> _Defect:
     )
 
 
+def test_a_stop_with_every_held_message_already_spilled_leaves_the_file_whole(tmp_path):
+    """INDUCED: the stream database read-only, and the memory the writer holds in 1 byte.
+
+    Each of 3 captured TSLA quotes the database refuses goes to a spill file at once, so at the
+    stop, refused again, nothing waits in memory: the spill file is left on disk with all 3,
+    listed for the next writer, and none is lost or uncounted.
+    """
+    db = tmp_path / "stream_capture.db"
+    writer = CaptureWriter(db, timeout_sec=0.05, retry_sec=0.05, hold_cap_bytes=1)
+    os.chmod(db, stat.S_IREAD)
+
+    async def go():
+        bus, health, stop = MessageBus(), HealthRegistry(), asyncio.Event()
+        task = asyncio.create_task(writer.run(bus.subscribe("", policy=LOG), stop=stop))
+        _tsla_quotes(bus, health, 3)
+
+        def spilled() -> bool:
+            s = writer.status()
+            return s["spill"] is not None and s["spill"]["messages"] == 3 and s["waiting"] == 0
+
+        await until(spilled, state=writer.status)
+        stop.set()
+        await task
+        return writer.status()
+
+    try:
+        after = asyncio.run(go())
+    finally:
+        _writable(db)
+    (left,) = after["left_on_disk"]
+    assert (left["messages"], after["spill"], after["waiting"]) == (3, None, 0)
+    assert (after["lost"], after["unrecorded"], _count(db, "stream_quotes_raw")) == (0, 0, 0)
+
+
 def test_a_writer_that_dies_in_a_retry_counts_each_held_message_not_recorded_once(tmp_path):
     """INDUCED CONDITIONS: the stream database is read-only before the writer starts.
 
@@ -457,6 +495,34 @@ def test_a_writer_that_dies_while_recording_counts_the_message_that_ended_it(tmp
     assert dead["state"] == "dead" and dead["unrecorded"] == 8
     assert later["unrecorded"] == 14
     assert (after["unrecorded"], after["held"], _count(db, "stream_quotes_raw")) == (14, 0, 0)
+
+
+def test_a_writer_that_dies_counts_what_still_waited_for_it_not_recorded(tmp_path):
+    """INDUCED: a _Defect message, then 4 captured TSLA quotes, handed over before its thread runs.
+
+    The writer takes one message a round (batch_rows=1): its first round ends the thread with the
+    4 still waiting for it. Each of the 5 is counted not recorded, once, and none is written: no
+    message is lost without a count (AGENTS.md rule 7).
+    """
+    db = tmp_path / "stream_capture.db"
+    writer = CaptureWriter(db, batch_rows=1, batch_sec=60.0)
+    quote = quote_msg(
+        symbol="TSLA", src="schwab_stream", ts_recv=_TSLA["ts_recv"], native=_TSLA["native"]
+    )
+    writer._hand(("quote.TSLA", _defect()))
+    for _ in range(4):
+        writer._hand(("quote.TSLA", quote))
+
+    async def go():
+        stop = asyncio.Event()
+        stop.set()
+        await writer.run(MessageBus().subscribe("", policy=LOG), stop=stop)
+
+    asyncio.run(go())
+    dead = writer.status()
+    assert (dead["state"], dead["error"]) == ("dead", "RuntimeError: a defect in the writer")
+    assert (dead["unrecorded"], dead["rows_written"], dead["held"]) == (5, 0, 0)
+    assert _count(db, "stream_quotes_raw") == 0
 
 
 def test_a_failure_kept_while_the_writer_runs_is_written_in_turn_even_one_json_cannot_hold(
@@ -1395,12 +1461,14 @@ def test_a_spill_file_is_never_opened_over_another_file(tmp_path):
     ], "the writer's files are not at the first millisecond no name was taken in"
 
 
-def test_a_database_made_before_the_receipt_time_indexes_is_not_reindexed_at_start(tmp_path):
+def test_a_database_made_before_the_receipt_time_indexes_is_not_reindexed_at_start(
+    tmp_path, caplog
+):
     """A new database gets the receipt-time indexes on quotes, books and option quotes.
 
     A database made before them (its tables indexed by symbol, as production's) keeps its
     indexes as they are when a writer starts on it: the change is made by hand at the
-    production step.
+    production step, and the start names each index the database lacks, with its statement.
     """
     new = tmp_path / "new" / "stream_capture.db"
     CaptureWriter(new)
@@ -1422,7 +1490,13 @@ def test_a_database_made_before_the_receipt_time_indexes_is_not_reindexed_at_sta
             "native_json TEXT NOT NULL, src TEXT NOT NULL);"
             "CREATE INDEX idx_soqr_sym_ts ON stream_options_quotes_raw(symbol, ts_recv);"
         )
-    CaptureWriter(old)
+    with caplog.at_level(logging.WARNING, logger="stream_spine"):
+        CaptureWriter(old)
+    assert sorted(r.getMessage() for r in caplog.records) == [
+        f"stream writer: {table} lacks the index its reads are planned on, built by hand "
+        f"(docs/DATA_FLOW.md §3.3): {NEW_TABLE_INDEXES[table]}"
+        for table in ("stream_book_raw", "stream_options_quotes_raw", "stream_quotes_raw")
+    ]
 
     def indexes(db) -> dict:
         with closing(sqlite3.connect(db)) as conn, conn:
@@ -1741,6 +1815,57 @@ def test_a_writer_that_dies_with_a_spill_file_lists_it_and_counts_its_messages(t
         f"left on disk: {Path(spilled['path']).name} ({spilled['messages']} messages, "
         f"{spilled['bytes']:,} bytes, 0 written back)"
     ) in dead["line"]
+
+
+class _CutShortDisk:
+    """STAND-IN for a disk that fills partway through a spill record, under the file's handle.
+
+    Its next write takes `taken` bytes of what it is given, and every write after that is
+    refused (ENOSPC); the rest is the spill file's own handle, `real`.
+    """
+
+    def __init__(self, real, taken: int) -> None:
+        self.real, self.taken = real, taken
+
+    def write(self, data) -> int:
+        if self.taken is None:
+            raise OSError(errno.ENOSPC, "No space left on device")
+        taken, self.taken = self.taken, None
+        return self.real.write(bytes(data[:taken]))
+
+    def __getattr__(self, name: str):
+        return getattr(self.real, name)
+
+
+def test_a_spill_record_the_disk_refuses_partway_leaves_no_gap_before_the_next(tmp_path):
+    """INDUCED CONDITION: the disk takes 10 bytes of the second spill record, then refuses.
+
+    The refused record is cut away (the writer counts it lost); when the disk takes writes again,
+    the third record lands right after the first. Read back, the file holds the first and the
+    third captured option quotes, whole and in order, and its length is the two records'.
+    """
+    items = []
+    for e in _EVENTS[:3]:
+        kind, msg = connection.bus_message(
+            "LEVELONE_OPTIONS", _CONTRACT, e["content"], None, e["ts_recv"]
+        )
+        items.append((f"{kind}.{_CONTRACT}", msg))
+    spill = stream_spine._NewSpill.new(tmp_path / "stream_capture.db", 1000, 1)
+    spill.append(stream_spine._spill_record(items[0]))
+    real = spill.out
+    spill.out = _CutShortDisk(real, 10)
+    with pytest.raises(OSError):
+        spill.append(stream_spine._spill_record(items[1]))
+    spill.out = real
+    spill.append(stream_spine._spill_record(items[2]))
+    spill.close()
+    found = stream_spine._Spill.found(spill.path, 0)
+    try:
+        read = [item for item, _end in found.read(10, 0.0)]
+    finally:
+        found.close()
+    assert read == [(t, json.loads(json.dumps(m))) for t, m in (items[0], items[2])]
+    assert spill.path.stat().st_size == spill.size
 
 
 def test_a_damaged_spill_record_is_kept_as_sent_and_every_record_after_it_is_written(tmp_path):

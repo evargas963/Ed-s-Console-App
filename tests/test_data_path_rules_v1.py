@@ -663,17 +663,17 @@ def test_d5_the_quotes_of_the_ticker_a_page_shows_are_asked_two_requests_togethe
     )
 
 
-def test_d5_a_tickers_expiries_are_asked_four_together_and_taken_in_expiry_order(tmp_path):
-    """Operator 2026-11-15: "Yes, 4 at a time": a ticker's /chains requests, four at once.
+def test_d5_a_tickers_expiries_are_asked_together_and_taken_in_expiry_order(tmp_path):
+    """Operator 2026-11-30: a ticker's /chains requests, REQUESTS_AT_ONCE (two) at once.
 
-    TSLA lists four expiries (its captured 2026-10-09 and three more, STAND-IN: each answered
-    with the captured contracts). INDUCED: Schwab's host answers a chain request only once four
-    are waiting together, and 503 to one left alone. All four are answered, each was sent before
-    any was answered, and the chain is delivered, not failed. The session never holds more than
-    four (tests/test_instant_ui_blockers_a_v1.py).
+    TSLA lists two expiries (its captured 2026-10-09 and one more, STAND-IN: answered with the
+    captured contracts). INDUCED: Schwab's host answers a chain request only once two are waiting
+    together, and 503 to one left alone. Both are answered, each was sent before either was
+    answered, and the chain is delivered, not failed. The session never holds more than two
+    (tests/test_instant_ui_blockers_a_v1.py).
     """
     swept = _Swept(tmp_path, "2026-10-01 10:00", ["TSLA"])
-    swept.schwab.more_expiries = ["2026-10-16", "2026-10-23", "2026-10-30"]
+    swept.schwab.more_expiries = ["2026-10-16"]
     swept.schwab.chains_together = threading.Barrier(sc.REQUESTS_AT_ONCE)
     failed: list = []
     publish = swept.sweep.publish
@@ -687,12 +687,7 @@ def test_d5_a_tickers_expiries_are_asked_four_together_and_taken_in_expiry_order
     finally:
         swept.close()
     assert set(chains) == {"TSLA"} and failed == []  # one delivery, its messages one per expiry
-    assert sorted(q["fromDate"] for _p, q, *_ in asked) == [
-        "2026-10-09",
-        "2026-10-16",
-        "2026-10-23",
-        "2026-10-30",
-    ]
+    assert sorted(q["fromDate"] for _p, q, *_ in asked) == ["2026-10-09", "2026-10-16"]
     assert max(started for _p, _q, started, *_ in asked) < min(a for _p, _q, _s, a, *_ in asked), (
         "every expiry was sent before any was answered"
     )
@@ -1380,27 +1375,31 @@ def test_d6_no_live_route_opens_a_database():
     ]
     writer = CaptureWriter()  # the canonical stream database
     for service, b in books.items():
-        writer.insert(
-            "book.SPY",
-            book_msg(
-                symbol="SPY",
-                service=service,
-                content=b["content"],
-                src="schwab_book",
+        writer._write_alone(
+            (
+                "book.SPY",
+                book_msg(
+                    symbol="SPY",
+                    service=service,
+                    content=b["content"],
+                    src="schwab_book",
+                    ts_recv=time_et.now(),
+                ),
+            )
+        )
+    writer._write_alone(
+        (
+            f"optquote.{_CONTRACT}",
+            verbatim_msg(
+                symbol=_CONTRACT,
+                content=_EVENTS[0]["content"],
+                src="schwab_options_l1",
                 ts_recv=time_et.now(),
             ),
         )
-    writer.insert(
-        f"optquote.{_CONTRACT}",
-        verbatim_msg(
-            symbol=_CONTRACT,
-            content=_EVENTS[0]["content"],
-            src="schwab_options_l1",
-            ts_recv=time_et.now(),
-        ),
     )
     get_db()  # the console database
-    client = TestClient(server.app, raise_server_exceptions=False)
+    client = TestClient(server.app, base_url="http://127.0.0.1", raise_server_exceptions=False)
     routes = [
         r.path
         for r in server.app.routes
@@ -1667,6 +1666,46 @@ def test_a_request_asked_once_its_endpoints_wait_has_passed_is_sent_and_ends_the
         "REQUEST GET /marketdata/v1/quotes: answered 200 after 1 server errors in a row; back to "
         "its pace"
     ) in told
+
+
+def test_a_request_waiting_on_server_errors_leaves_at_the_endpoints_first_good_answer(tmp_path):
+    """The first answer other than a server error ends a wait already begun (AGENTS.md rule 3).
+
+    INDUCED: a quotes request (its first symbol held by the stand-in, quotes_hold) leaves before
+    Schwab answers the next two 500 with its body of 2026-11-23; a request asked then waits at
+    least 1 s. The held request is let go by a quotes request of another client and answered
+    200, 0.2 s into that wait: the waiting request leaves at that answer, never at its wait's end.
+    """
+    schwab = LocalSchwab()
+    symbols = sorted(SPY_QUOTES)[:5]
+    schwab.quotes_hold = (symbols[0], 2)  # let go once a second quotes request has come
+    client, other = schwab.client(tmp_path), schwab.client(tmp_path)
+    answered: dict[str, int] = {}
+
+    def get(name: str, asked: list[str]) -> None:
+        answered[name] = client.get_quotes(asked).status_code
+
+    held = threading.Thread(target=get, args=("held", symbols), daemon=True)
+    waiting = threading.Thread(target=get, args=("waiting", symbols[1:3]), daemon=True)
+    try:
+        held.start()
+        asyncio.run(until(lambda: schwab._quotes_seen == 1, 10))  # it waits in the hold
+        schwab.quotes_status, schwab.quotes_error = 500, SERVER_ERROR_BODY
+        assert [client.get_quotes(symbols[1:]).status_code for _ in range(2)] == [500, 500]
+        schwab.quotes_status = 200
+        waiting.start()
+        threading.Event().wait(0.2)  # into its wait of at least 1 s
+        assert other.get_quotes(symbols[3:]).status_code == 200  # lets the held one go
+        held.join(5)
+        waiting.join(5)
+    finally:
+        schwab.close()
+    assert answered == {"held": 200, "waiting": 200}
+    quotes = [r for r in _gets(schwab) if r[0].endswith("/quotes")]
+    first = next(r for r in quotes if r[1]["symbols"].startswith(symbols[0] + ","))
+    last = next(r for r in quotes if r[1]["symbols"] == ",".join(symbols[1:3]))
+    # left at the held one's answer: sooner than any wait two errors in a row could put on it
+    assert last[2] - first[3] < sc.SERVER_ERROR_FIRST_WAIT_SEC / 2, (first, last)
 
 
 def test_the_daemons_stop_ends_a_wait_after_a_server_error(tmp_path):

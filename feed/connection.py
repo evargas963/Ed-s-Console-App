@@ -122,19 +122,6 @@ def stated_limit(service: str, code: int | None, msg: str, at: float) -> SymbolL
     return SymbolLimit(service, int(stated[1]), at) if stated else None
 
 
-#: LEVELONE_EQUITIES / CHART_EQUITY fields copied into the database's flat columns (the full
-#: Schwab item is kept verbatim beside them in native_json).
-LEVELONE_FIELDS = {
-    "BID_PRICE": "bid",
-    "ASK_PRICE": "ask",
-    "LAST_PRICE": "last",
-    "BID_SIZE": "bid_size",
-    "ASK_SIZE": "ask_size",
-    "TOTAL_VOLUME": "total_volume",
-    "LAST_SIZE": "last_size",
-    "QUOTE_TIME_MILLIS": "quote_time_ms",
-    "TRADE_TIME_MILLIS": "trade_time_ms",
-}
 #: The highest field number Schwab accepts on each service: every number above it, asked alone, is
 #: answered code 22 "SUBS command failed"
 #: (tests/fixtures/real_schwab_field_number_replies_2026_10_12.json). The daemon asks for every
@@ -203,8 +190,7 @@ def bus_message(
     kind, src = SERVICE_TOPIC[service]
     at: dict[str, Any] = {"src": src, "schwab_ts": schwab_ts, "ts_recv": ts_recv}
     if service == "LEVELONE_EQUITIES":
-        fields: dict[str, Any] = {name: item.get(k) for k, name in LEVELONE_FIELDS.items()}
-        return kind, quote_msg(symbol=sym, native=item, **at, **fields)
+        return kind, quote_msg(symbol=sym, native=item, **at)
     if service == "CHART_EQUITY":
         return kind, bar_msg(symbol=sym, native=item, **at, **chart_fields(item))
     if service == "LEVELONE_OPTIONS":
@@ -475,16 +461,16 @@ class Connection:
         return stream
 
     async def disconnect(self) -> None:
+        """Log the session out and close its socket; the next connection starts with nothing.
+
+        What Schwab sent while the logout waited for its answer is taken as every frame is
+        (take), with the time each was read, before what the session held is let go.
+        """
         s, self.stream = self.stream, None
-        # the next connection has asked for nothing and holds nothing; each limit Schwab stated
-        # stands
-        self.asked = {k: frozenset() for k in SERVICES}
-        self.held = {k: frozenset() for k in SERVICES}
-        self.since = {k: {} for k in SERVICES}
         if s is not None:
             logged_out = False
             try:
-                await asyncio.wait_for(s.logout(), timeout=5)
+                await asyncio.wait_for(s.log_out(), timeout=5)
                 logged_out = True
             except Exception as e:  # the session is dropped either way
                 log.info(
@@ -493,17 +479,32 @@ class Connection:
                     e,
                     exc_info=True,
                 )
+            for msg, received in s.read_in_logout:
+                try:
+                    self.take(msg, received)
+                except Exception as e:  # the next frame is taken; the session is ending
+                    log.warning(
+                        "schwab: a frame read during the logout was not taken (%s: %s)",
+                        type(e).__name__,
+                        str(e)[:250],
+                        exc_info=True,
+                    )
             await s.close(logged_out=logged_out)  # logged out or not, the socket is closed
+        # the next connection has asked for nothing and holds nothing; each limit Schwab stated
+        # stands
+        self.asked = {k: frozenset() for k in SERVICES}
+        self.held = {k: frozenset() for k in SERVICES}
+        self.since = {k: {} for k in SERVICES}
 
     async def read(self, stream: TimedStream) -> None:
-        """Handle every frame Schwab sends, as it comes, until the socket is gone.
+        """Take every frame Schwab sends (take), as it comes, until the socket is gone.
 
-        Each answer goes to its request (answered), the data to the services' publishers, each
-        with the one time the stream read its frame (TimedStream: a frame's receipt is timed once,
-        there). This task alone reads, so every answer reaches it; it awaits each frame with no
-        timer of its own (a stop cancels it, and websockets' recv is safe to cancel: no frame is
-        lost). A frame schwab-py cannot parse (UnparsableMessage) is logged and the next one read;
-        any other error ends the connection, which run logs and reconnects.
+        Each with the one time the stream read it (TimedStream: a frame's receipt is timed once,
+        there). This task alone reads while the session runs, so every answer reaches it; it
+        awaits each frame with no timer of its own (a stop cancels it, and websockets' recv is
+        safe to cancel: no frame is lost). A frame schwab-py cannot parse (UnparsableMessage) is
+        logged and the next one read; any other error ends the connection, which run logs and
+        reconnects.
         """
         while True:
             try:
@@ -516,19 +517,27 @@ class Connection:
                     exc_info=True,
                 )
                 continue
-            received = stream.last_frame_ts
-            responses: list[dict[str, Any]] = msg["response"] if "response" in msg else []
-            for response in responses:
-                self.answered(response, received)
-            try:
-                _dispatch(self.publishers, msg, received)
-            except Exception as e:  # that frame is logged; the next one is read
-                log.warning(
-                    "schwab: skipped a frame (%s: %s)",
-                    type(e).__name__,
-                    str(e)[:250],
-                    exc_info=True,
-                )
+            self.take(msg, stream.last_frame_ts)
+
+    def take(self, msg: dict[str, Any], received: float) -> None:
+        """Take one frame Schwab sent, read at `received`.
+
+        Each answer goes to its request (answered), the data to the services' publishers
+        (_dispatch). Data that cannot be handed on is logged with its frame's error, and the
+        next frame is taken.
+        """
+        responses: list[dict[str, Any]] = msg["response"] if "response" in msg else []
+        for response in responses:
+            self.answered(response, received)
+        try:
+            _dispatch(self.publishers, msg, received)
+        except Exception as e:  # that frame is logged; the next one is read
+            log.warning(
+                "schwab: skipped a frame (%s: %s)",
+                type(e).__name__,
+                str(e)[:250],
+                exc_info=True,
+            )
 
     async def send(self, stream: TimedStream) -> None:
         """Send what is asked (ask), as soon as it is asked, until the connection ends."""

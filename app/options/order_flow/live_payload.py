@@ -67,7 +67,8 @@ def options_live_payload(contract: str, now: float) -> ContractFlow:
     # the contract's top of book stands when it is not live; top_outage says why and
     # top_feed_label is the page's word for it. book_live is whether the book feed delivers now
     # (docs/DATA_FLOW.md §2 D5).
-    # QUOTE_TIME_MILLIS stays on the top; the book ages from that clock.
+    # QUOTE_TIME_MILLIS stays on the top, served as the quote's exchange time; the book ages from
+    # its own BOOK_TIME (calc.order_flow.book_age_sec).
     top = option_top(contract)
     quote_ms = top.quote_time_ms
     top_label, top_outage = lmp.live_state(contract, "LEVELONE_OPTIONS", now)

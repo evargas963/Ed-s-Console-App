@@ -463,6 +463,38 @@ def test_each_missing_column_says_why_and_an_unreported_count_is_not_called_zero
     }
 
 
+def test_the_oi_change_says_which_days_open_interest_is_missing():
+    """INDUCED on SPY's 2026-10-22 close capture: the book held as its own prior day.
+
+    The change since the prior day is "-" with why: no prior day held; else today's open
+    interest at the strike not reported; else the prior day's (register audit, task 3 row 18).
+    The prior day is never said to be missing while it is held.
+    """
+    rows = _expiry(SPY_CLOSE, "2026-10-22")
+    strike = rows[0]["strikePrice"]
+    unsent = [{k: v for k, v in r.items() if k != "openInterest"} for r in rows[:1]] + rows[1:]
+    at, spot = SPY_CLOSE.now, SPY_CLOSE.spot
+
+    def book(contracts: list) -> dict:
+        return compute_exposures_by_strike(
+            read_chain(contracts), spot=spot, now=at, sessions=sessions()
+        )[0]
+
+    def reason(today: list, prior: dict | None) -> tuple:
+        matrix = build_matrix(book(today), {}, {}, spot, {}, prior, {}, {})
+        (row,) = window_rows(matrix, [strike])
+        return row["oi_change_text"], row["oi_change_reason"]
+
+    assert reason(rows, book(rows)) == ("0", None)
+    assert reason(rows, None) == (None, "no prior day's chain is held")
+    assert reason(unsent, book(rows)) == (None, "today's open interest is missing")
+    assert reason(rows, book(unsent)) == (None, "the prior day's open interest is missing")
+    # INDUCED: the prior day held, listing no contract at the strike: the strike is new, which
+    # is no change and nothing missing
+    unlisted = [r for r in rows if r["strikePrice"] != strike]
+    assert reason(rows, book(unlisted)) == ("new", None)
+
+
 def test_a_negative_gamma_is_taken_as_sent_in_both_legs():
     """SPY's captured 0DTE chain (SPY_0DTE), the call at the strike nearest the price INDUCED.
 
@@ -1276,6 +1308,36 @@ def test_the_look_back_since_the_open_starts_at_schwabs_open_and_before_it_says_
         "the regular session has not opened",
     )
     assert "the look-back's hedging flow is not known" in json.dumps(before["headline"])
+
+
+def test_a_day_with_no_regular_session_says_so_never_that_it_has_not_opened():
+    """NFLX's captured chain (2026-10-07) read on Saturday 2026-10-10, then before Thursday's open.
+
+    Schwab's /markets answer for that Saturday holds no regular session: the look-back "since
+    the open" and each strike's visits say so, never that the session has not opened (register
+    audit, task 3 row 35). Before Thursday's 09:30 ET open they say it has not opened.
+    """
+    expiry, at = "2027-12-17", NFLX.now
+    saturday, thursday = (
+        datetime(2026, 10, 10, 12, 0, tzinfo=ET),
+        datetime(2026, 10, 8, 9, 0, tzinfo=ET),
+    )
+    assert not sessions()["2026-10-10"].regular, "as Schwab sent it: no regular session"
+    try:
+        publish_capture("NFLX", NFLX.chain, at.timestamp(), NFLX.spot, at.date().isoformat(), at)
+        said = {
+            when: push_confluence.confluence_payload("NFLX", expiry, when, "open")
+            for when in (saturday, thursday)
+        }
+    finally:
+        _forget("NFLX")
+    for when, why in (
+        (saturday, "no regular session today"),
+        (thursday, "the regular session has not opened"),
+    ):
+        body = said[when]
+        assert body["lookback"]["reason"] == why, when
+        assert body["rows"] and {r["visits_reason"] for r in body["rows"]} == {why}, when
 
 
 def test_an_expiry_sent_without_its_days_or_its_strikes_says_why():

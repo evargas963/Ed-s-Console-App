@@ -16,6 +16,7 @@ Real chains: CRWD, TSLA, MRVL and SPY's same-day chain of 2026-10-07 and SPY's w
 
 from __future__ import annotations
 
+import ast
 import json
 import subprocess
 from datetime import datetime
@@ -50,7 +51,8 @@ def test_no_product_file_reads_the_stock_streams_dividend_yield():
 
     Schwab also pushes a Dividend Yield with the stock's quote (LEVELONE_EQUITIES field 23), a
     different field with a different value (operator 2026-11-12: the chain's own is the one
-    source). No product file names the pushed one.
+    source). No product file names the pushed one in its code: a name, an attribute or a text, read
+    from its syntax tree (a code-rule check, `.claude/rules/tests.md`).
     """
     repo = Path(__file__).resolve().parent.parent
     # every product Python file the repository tracks, as check_end_to_end defines product
@@ -59,7 +61,24 @@ def test_no_product_file_reads_the_stock_streams_dividend_yield():
     ).stdout.split()
     product = [repo / f for f in files if cee.is_product(f)]
     assert len(product) > 40, "every product file is read"
-    assert [p.name for p in product if "DIVIDEND_YIELD" in p.read_text(encoding="utf-8")] == []
+    assert [p.name for p in product if FIELD in _names_in_code(p)] == []
+
+
+FIELD = "DIVIDEND_YIELD"
+
+
+def _names_in_code(path: Path) -> str:
+    """Return every name, attribute and text in the file's syntax tree, comments left out."""
+    return " ".join(
+        n.id
+        if isinstance(n, ast.Name)
+        else n.attr
+        if isinstance(n, ast.Attribute)
+        else n.value
+        if isinstance(n, ast.Constant) and isinstance(n.value, str)
+        else ""
+        for n in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+    )
 
 
 def test_a_contract_schwab_sent_without_its_rate_is_not_priced():
@@ -79,4 +98,4 @@ def test_a_contract_schwab_sent_without_its_rate_is_not_priced():
     now = datetime.fromtimestamp(held["ts_utc"], ET)
     snap = compute_terrain("SPY", chain, float(held["spot"]), now=now, sessions=sessions())
     assert contract_inputs(chain, now, sessions=sessions())[1]["no_rate"] > 0
-    assert snap.gamma_flip is None and snap.profile == []
+    assert (snap.gamma_flip, snap.gsf, snap.grc) == (None, None, None), "no curve, no level"

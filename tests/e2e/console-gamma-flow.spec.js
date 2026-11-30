@@ -488,7 +488,7 @@ test.describe("D — Gamma Flow subview", () => {
     await page.locator("#symInput").fill("QQQ");
     await page.locator("#symInput").press("Enter");
     await expect(page.locator("#flowBody")).toContainText("Select a Call or Put contract");
-    expect(await page.evaluate(() => window.EdFlow.selected())).toBeNull();
+    expect(await page.evaluate(() => window.EdShell.contract())).toBeNull();
     await expect.poll(() => ctx.posts).toEqual([SELECTED, null]);
   });
 
@@ -513,12 +513,12 @@ test.describe("D — Gamma Flow subview", () => {
     ctx.hangMicro = true;
     await selectCallAndOpenFlow(page);
     await expect.poll(() => ctx.microGets).toBeGreaterThanOrEqual(1); // the panel is asked, not yet sent
-    expect(await page.evaluate(() => window.EdFlow.selected())).toBe(SELECTED);
+    expect(await page.evaluate(() => window.EdShell.contract())).toBe(SELECTED);
 
     await page.locator("#symInput").fill("QQQ");
     await page.locator("#symInput").press("Enter");
     await expect(page.locator("#flowBody")).toContainText("Select a Call or Put contract");
-    expect(await page.evaluate(() => window.EdFlow.selected())).toBeNull();
+    expect(await page.evaluate(() => window.EdShell.contract())).toBeNull();
 
     // A single, non-retrying snapshot right after the late panel catches a transient bad paint:
     // the old contract's panel as the program sent it

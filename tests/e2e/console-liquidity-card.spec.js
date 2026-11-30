@@ -265,11 +265,10 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
       at = i;
     }
     await expect(card(page).locator(".liq-live")).toHaveCount(0);
-    // the served words: NYSE and Nasdaq lean opposite ways at this depth
-    expect(READOUT_LIVE.readout.disagree_said["5"]).toBe("VENUES DISAGREE");
-    await expect(card(page).locator(".liq-body")).toContainText(
-      READOUT_LIVE.readout.disagree_said["5"],
-    );
+    // NYSE and Nasdaq both read NEUTRAL at this depth (their percents of opposite sign, inside
+    // the 10% line): two neutral headlines do not disagree, so nothing is said
+    expect(READOUT_LIVE.readout.disagree_said["5"]).toBeNull();
+    await expect(card(page).locator(".liq-body")).not.toContainText("VENUES DISAGREE");
     // no predicted price move, no balance scale, no demo or not-live control, no weighting
     await expect(card(page)).not.toContainText(/ticks|price goes|weight/i);
     await expect(card(page).locator("button")).toHaveCount(7);
@@ -461,7 +460,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     expect([...new Set(bookVenues(sock))]).toEqual(["NYSE_BOOK"]);
   });
 
-  test("a book that stopped keeps its last numbers greyed, with its time, its age and not live on the source line", async ({
+  test("a book that stopped keeps its last numbers readable and marked stale, with its time, its age and not live on the source line", async ({
     page,
   }) => {
     const errs = watchErrors(page);

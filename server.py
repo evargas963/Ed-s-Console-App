@@ -18,6 +18,7 @@ from typing import Annotated, Any, Literal, NamedTuple, TypedDict
 from fastapi import Body, FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.types import Scope
 
 import live_market_plane as lmp
@@ -280,8 +281,16 @@ def _write_streamed_bars(msgs: list[dict[str, Any]], now: datetime) -> None:
                 exc_info=True,
             )
     for tk in dict.fromkeys(written):
-        live_ui.changed(app.state, tk, *BARS_PANELS)
-        _publish_price_levels(tk, now)
+        try:
+            live_ui.changed(app.state, tk, *BARS_PANELS)
+            _publish_price_levels(tk, now)
+        except Exception as e:  # logged; the next ticker is still told and built
+            log.warning(
+                "pages of %s not told of its bars or its price levels not built: %s",
+                tk,
+                e,
+                exc_info=True,
+            )
 
 
 def _bar_writer() -> None:
@@ -404,20 +413,22 @@ async def _app_lifespan(_app: FastAPI) -> AsyncGenerator[None]:
 
 
 app = FastAPI(title="Ed Console API", version="1.0", lifespan=_app_lifespan)
+# every request and socket names the console's own host (live_ui.CONSOLE_NAMES), or is refused
+# with 400 before any route: a page another site serves, its name pointed at this computer (DNS
+# rebinding), reaches no route (docs/SOURCES.md starlette-trustedhost)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(live_ui.CONSOLE_NAMES))
 #: the price server the page's socket serves while the program serves prices
 #: (live_ui.serve_live_ui), None before and after
 app.state.prices = None
 
 
 class _RevalidateStaticFiles(StaticFiles):
-    """StaticFiles sends no Cache-Control at all, leaving freshness to each browser's own heuristic.
+    """The page's files, each sent with Cache-Control: no-cache.
 
-    The heuristic is commonly ~10% of Last-Modified age, RFC 7234. MEASURED: after a code change
-    and a server restart, a browser served a stale ed-gamma.js across THREE separate full
-    navigations with zero requests reaching this server for that file -- staleness a `curl` or a
-    direct no-store fetch never reveals. `no-cache` forces revalidation on every load (the
-    existing ETag/Last-Modified still make an unchanged file a cheap 304, so this costs nothing
-    beyond a round trip) instead of trusting a heuristic a shipped fix cannot control.
+    StaticFiles sends no Cache-Control, which leaves a browser to judge a file's freshness by a
+    rule of its own, so after a change it may run a page file the program no longer serves without
+    asking for it. `no-cache` has it ask on every load; the ETag and Last-Modified make an
+    unchanged file a 304.
     """
 
     async def get_response(self, path: str, scope: Scope) -> Response:
@@ -660,7 +671,8 @@ STREAM_WORDS = {
 #: in the selector and, short, in the context line; on the Chain view, the expiry the program
 #: sends by default. Which expiries a value beside the choice covers: all of them, or the one
 #: chosen ("{expiry}"). The header's second line showing the news, or an alert (the program's or
-#: the page's own push down). The expiry chosen not in the surface, and what the viewer can do; no
+#: the page's own push down, or a page script that did not load). The expiry chosen not in the
+#: surface, and what the viewer can do; no
 #: strike chosen (the matrix, Strike Detail); the strikes panned away from the price
 #: ("{strike}": the served centre strike). A panel the page has asked for and not yet received
 #: (the chart's bars, "{name}" at "{tf}", its timeframe's label; the event queue's; any other, in
@@ -675,6 +687,7 @@ PAGE_WORDS = {
     "no_push_yet": "no push yet",
     "offline": "OFFLINE",
     "push_down": "live push down",
+    "not_loaded": "a part of the page did not load: reload",
     "no_row_yet": "no price row yet",
     "no_row_yet_symbol": "no price row yet for this symbol",
     "waiting_stream": "waiting for the {name} stream",
@@ -907,28 +920,6 @@ def _priced_at(
     return kept.priced_at if live[0] is None else live
 
 
-def _publication_spot(
-    previous: PublishedLevels | None,
-    capture: StoredCapture | None,
-    valued_at: datetime,
-    priced_at: tuple[float | None, str, float | None],
-    now: datetime,
-) -> tuple[float | None, str, float | None]:
-    """Return the price a publication is computed at: (price, source, time).
-
-    Once the window of a chain that is not a capture has ended, the spot already published is
-    the close, and a later print is not; otherwise `priced_at`.
-    """
-    if (
-        capture is None
-        and valued_at < now
-        and previous is not None
-        and previous.snap.spot is not None
-    ):
-        return previous.snap.spot, previous.spot_source, previous.spot_as_of_ts_utc
-    return priced_at
-
-
 class _Priced(NamedTuple):
     """A chain priced with each contract's newest values, and what the pricing read."""
 
@@ -1046,9 +1037,10 @@ def _publish_levels(
     decision 7): the two newest market days' stored captures; the newest is priced at its own
     chain spot and time (or its option close, once past), and the prior market day's is the
     prior day's levels (_prior). `now`: this publication's instant; a chain that is not a capture
-    is valued then, or at the option close once passed, after which the spot already published
-    stands (_publication_spot). Outside the window the close values (the first chain begun at or
-    after the close, as Schwab sent it, a 0 included) stand until the next open. None: no chain.
+    is valued then, or at the option close once passed. Once the market has closed, the levels
+    last published stand, their spot with them; with none (a start after the close), the close
+    values (the first chain begun at or after the close, as Schwab sent it, a 0 included) stand
+    until the next open. None: no chain.
     """
     previous = published_levels(tk)
     product = option_close_product(tk)
@@ -1074,7 +1066,7 @@ def _publish_levels(
     begun = datetime.fromtimestamp(fetched_ts, ET)
     valued_at = valuation_instant(begun if capture is not None else now, product)
     priced_at = _priced_at(tk, chain_spot, kept, now)
-    spot, spot_source, spot_ts = _publication_spot(previous, capture, valued_at, priced_at, now)
+    spot, spot_source, spot_ts = priced_at
     # the ticker's contracts are the ones Schwab listed in its newest chain
     listed = {c.symbol: c for c in chain if c.symbol} if kept is None else kept.contracts
     p = _price_chain_values(tk, chain, listed, fetched_ts, closed is None, now)
@@ -1587,12 +1579,13 @@ def _terrain_loop(stop: threading.Event, status_every: float = STATUS_EVERY_SEC)
     Once the daemon has said what the watchlist is, the stored levels are queued behind the
     delivered chains (_load_stored_levels), and the price levels come once the bar writer has
     written the record the start read back (SERVICES.read_back); then every
-    `status_every` seconds the status line is logged, each open page whose price or levels are not
-    live is told to read its levels again (refresh_not_live_pages) and the price levels of a new
-    session or a new ticker are published.
+    `status_every` seconds the status line is logged, each open page whose levels are not live is
+    told to read them again (refresh_not_live_pages) and the price levels of a new session or a
+    new ticker are published.
     The loop waits for each status itself, and the stop ends that wait at once. The chains, and the
     bars each ticker's price levels are built from, arrive from the daemon (_on_chain,
-    _bar_writer).
+    _bar_writer). A start step that fails is logged with its error and tried again at each
+    status until it succeeds; the status goes on meanwhile.
     """
     _wait_for(
         "the capture daemon's heartbeat (it says what the watchlist is)",
@@ -1602,14 +1595,46 @@ def _terrain_loop(stop: threading.Event, status_every: float = STATUS_EVERY_SEC)
     watchlist = lmp.watchlist()
     if watchlist is None:  # the stop came first: the daemon never said what the watchlist is
         return
-    cross_store.load(watchlist)
-    # the stored chains priced at once: their levels read no bar
-    queued = _load_stored_levels(watchlist)
-    # the record a start read back, written first, so no ticker's first price levels are built
-    # before its recorded bars and candles are held
-    _wait_for("the record read back, written by the bar writer", SERVICES.read_back.is_set, stop)
-    started = datetime.fromtimestamp(time_et.now(), ET)
-    _publish_missing_price_levels(watchlist, started)
+    ready = _levels_ready(watchlist, stop)
+    while not stop.wait(status_every):
+        try:
+            now = time_et.now()
+            log.info(_status_line(now))
+            refresh_not_live_pages(now)
+            watchlist = lmp.watchlist()
+            if watchlist is not None and not ready:
+                ready = _levels_ready(watchlist, stop)
+            elif watchlist is not None:
+                _publish_missing_price_levels(watchlist, datetime.fromtimestamp(now, ET))
+        except Exception as e:  # the status line says it failed, never silence
+            log.warning("levels loop: %s: %s", type(e).__name__, e, exc_info=True)
+    log.info("Terrain loop stopped")
+
+
+def _levels_ready(watchlist: list[str], stop: threading.Event) -> bool:
+    """Run the levels loop's start: True once it has run, False when a step failed (logged).
+
+    The stored crosses and levels of `watchlist` (the stored chains priced at once: their levels
+    read no bar), then, once the bar writer has written the record the start read back, the
+    price levels of each ticker that has none, so none is built before its recorded bars and
+    candles are held.
+    """
+    try:
+        cross_store.load(watchlist)
+        queued = _load_stored_levels(watchlist)
+        _wait_for(
+            "the record read back, written by the bar writer", SERVICES.read_back.is_set, stop
+        )
+        started = datetime.fromtimestamp(time_et.now(), ET)
+        _publish_missing_price_levels(watchlist, started)
+    except Exception as e:  # logged; the loop's next status tries its start again
+        log.warning(
+            "levels loop: its start failed, tried again at the next status: %s: %s",
+            type(e).__name__,
+            e,
+            exc_info=True,
+        )
+        return False
     log.info(
         "Ready: the stored levels of %d of %d watchlist tickers are queued to price (session: %s); "
         "the daemon's chains price them from here.",
@@ -1617,30 +1642,23 @@ def _terrain_loop(stop: threading.Event, status_every: float = STATUS_EVERY_SEC)
         len(watchlist),
         session_label(started),
     )
-    while not stop.wait(status_every):
-        try:
-            now = time_et.now()
-            log.info(_status_line(now))
-            refresh_not_live_pages(now)
-            watchlist = lmp.watchlist()
-            if watchlist is not None:
-                _publish_missing_price_levels(watchlist, datetime.fromtimestamp(now, ET))
-        except Exception as e:  # the status line says it failed, never silence
-            log.warning("levels loop: %s: %s", type(e).__name__, e, exc_info=True)
-    log.info("Terrain loop stopped")
+    return True
 
 
 def _load_stored_sessions(path: Path) -> None:
     """Schwab's /markets answers as the daemon recorded them in the stream database at `path`.
 
-    Oldest first, so a stored chain is priced on the sessions of its expiries. No database or
-    table yet, as at the first start before the daemon's, is no answer held. A database that
-    cannot be read, or a row that cannot be taken, stops the console's start with its error.
+    Each date's answers oldest first, so the date's newest is the one held (record_markets keeps
+    an answer by its date, the date it was asked for), in the order of the table's index by date
+    and receipt time; held before a stored chain is priced, on the sessions of its expiries. No
+    database or table yet, as at the first start before the daemon's, is no answer held. A
+    database that cannot be read, or a row that cannot be taken, stops the console's start with
+    its error.
     """
     rows = stored_rows(
         path,
         "stream_markets_raw",
-        "SELECT native_json FROM stream_markets_raw WHERE status = 200 ORDER BY ts_recv",
+        "SELECT native_json FROM stream_markets_raw WHERE status = 200 ORDER BY date, ts_recv",
     )
     for (answer,) in rows:
         record_markets(json.loads(answer))
@@ -1722,14 +1740,16 @@ def _load_stored_price_history(path: Path) -> int:
     it is taken as a pushed one is (_write_price_history): the daily candles the prior day's levels
     read are held from the start, as the 1-minute bars are, until the daemon's answer replaces
     them. No database or table yet is no answer; one that cannot be read stops the start with its
-    error. Returns how many were queued.
+    error. Each series is taken by itself, so they are read in the order of the table's index by
+    ticker, series and receipt time: only the newest answers are read from the table, and none is
+    sorted. Returns how many were queued.
     """
     rows = stored_rows(
         path,
         "stream_pricehistory_raw",
         "SELECT symbol, series, native_json FROM stream_pricehistory_raw AS p WHERE ts_recv = "
         "(SELECT MAX(ts_recv) FROM stream_pricehistory_raw WHERE symbol = p.symbol AND "
-        "series = p.series) ORDER BY ts_recv, rowid",
+        "series = p.series) ORDER BY symbol, series",
     )
     for symbol, series, answer in rows:
         streamed_bars.put({"symbol": symbol, "series": series, "answer": json.loads(answer)})
@@ -2021,11 +2041,7 @@ def health():
     }
     if capability["schwab"] == "UNAVAILABLE":
         capability["schwab_reason"] = NO_DAEMON_HEARTBEAT if st is None else st["schwab_down"]
-    return {
-        "status": "ok",
-        "time": datetime.fromtimestamp(now).isoformat(),
-        "capabilities": capability,
-    }
+    return {"status": "ok", "capabilities": capability}
 
 
 def checkout_head(checkout: str | Path) -> str | None:

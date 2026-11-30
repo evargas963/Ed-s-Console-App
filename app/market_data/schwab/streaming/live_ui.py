@@ -80,6 +80,10 @@ log = logging.getLogger(__name__)
 #: on this computer alone: the operator opens the console here only, so no other machine on the
 #: network reaches it (its port: capture.open_sockets)
 CONSOLE_HOST = "127.0.0.1"
+#: the names a browser reaches the console by: its address and localhost, this computer by name
+#: (RFC 6761 §6.3); a request naming any other host (server's TrustedHostMiddleware) and a page
+#: of any other origin (page_socket) are refused
+CONSOLE_NAMES = (CONSOLE_HOST, "localhost")
 #: feed verdict + row beat cadence (the heartbeat that keeps "live" honest)
 HEARTBEAT_SEC = 1.0
 
@@ -258,7 +262,7 @@ class LiveUiServer:
     def beat(self) -> lmp.Beat:
         """Return the daemon's whole status, recorded here and sent with every beat.
 
-        The status covers the Schwab socket, symbols held and refused per service, the watchlist
+        The status covers the Schwab socket, the symbols held per service, the watchlist
         and health; this is the console's one record of it. It carries this server's own counts
         (`page_socket`: its pages, the rows sent, the beats a page did not take, and what pages
         sent that it could not take, `page_refused`), and the header's line of what the program
@@ -539,7 +543,7 @@ async def page_socket(ws: WebSocket) -> None:
     """
     _, port = ws.scope["server"]
     origin = ws.headers.get("origin")
-    if origin not in (None, f"http://{CONSOLE_HOST}:{port}", f"http://localhost:{port}"):
+    if origin is not None and origin not in {f"http://{name}:{port}" for name in CONSOLE_NAMES}:
         log.warning("live ui: refused the page socket to a page from %s, not the console", origin)
         await ws.close()
         return

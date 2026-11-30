@@ -139,6 +139,12 @@ class LocalStreamer:
         #: induced condition: a LOGOUT gets no answer and the socket stays open, as on a
         #: connection that has gone silent
         self.silent_on_logout = False
+        #: induced condition: the LOGOUT answered with this code, not 0 (Schwab refusing it), its
+        #: socket closed after, as after any LOGOUT; None: answered 0
+        self.refuses_logout: int | None = None
+        #: induced condition: per service, a data entry sent after a LOGOUT arrives and before its
+        #: answer, as a stream still delivering sends it
+        self.data_on_logout: dict[str, dict] = {}
         #: induced condition: this many connections, in turn, are closed once logged in, as a
         #: dropped connection is
         self.drops = 0
@@ -192,6 +198,9 @@ class LocalStreamer:
     def _take(self, req: dict, out: _Outbox) -> bool:
         """Answer one request; False once the socket closes after it: the LOGOUT, or a drop."""
         self.requests.append(req)
+        if req["command"] == "LOGOUT":
+            for entry in self.data_on_logout.values():
+                out.send({"data": [entry]})
         frames = self.answer(req)
         for frame in frames:
             self.answers.append(frame)
@@ -232,6 +241,8 @@ class LocalStreamer:
                 ]
             }
 
+        if service == "ADMIN" and command == "LOGOUT" and self.refuses_logout is not None:
+            return [response(self.refuses_logout, f"{command} command failed")]
         if service == "ADMIN":
             return [response(0, f"{command} command succeeded")]
         keys = req["parameters"]["keys"].split(",")
