@@ -1,11 +1,15 @@
-"""A strike's net GEX in one expiry reads the same on every screen that shows it.
+"""A derived value shown on more than one screen reads the same on each: the one producer's.
 
-Four screens show it: the Confluence matrix's row (push.confluence, the snapshot's books merged
-for the expiry), the heatmap's cell (server.project_gamma_surface, the same books merged by
+The guard for a second producer: each derived value two or more screens show, read as each
+screen says it, on captured data. A strike's net GEX in one expiry, on four screens: the
+Confluence matrix's row (push.confluence, the snapshot's books merged for the expiry), the
+heatmap's cell (server.project_gamma_surface, the same books merged by
 expiry its own way), Strike Detail beside the chain (push.chain, the heatmap's column carried)
 and the strike panel's rows of that expiry (push.strikes). The matrix and the heatmap each
 compute it; this is the guard that they agree, as each screen says it (the one formatter,
 numeric_contract.dollars_text). The matrix's files are read here, never changed.
+
+The option levels: Key Levels, the matrix's tags and the strike panel's marks.
 
 Real data: SPY's whole chain of 2026-11-12 with its quotes (tests/real_chains.quoted), published
 at its capture; every strike the matrix shows, of its front expiry and of the next.
@@ -19,6 +23,7 @@ from push import chain as push_chain
 from push import confluence as push_confluence
 from push import strikes as push_strikes
 from push import surface as push_surface
+from push import terrain as push_terrain
 from state import level_store
 from tests.real_chains import quoted
 
@@ -65,3 +70,35 @@ def test_a_strikes_net_gex_in_an_expiry_reads_the_same_on_every_screen():
     assert len({e for e, _k, _t in shown}) == 2 and len(shown) > 20, shown
     differ = [(e, k, texts) for e, k, texts in shown if len(set(texts)) != 1]
     assert differ == [], differ[:5]
+
+
+def test_each_option_level_is_at_one_price_on_every_screen_that_marks_it():
+    """Each key option level reads the same on Key Levels, the matrix and the strike panel.
+
+    Key Levels serves the published snapshot (push.terrain); the matrix tags each of its key
+    option levels (push.confluence.KEY_OPTION_LEVELS) at the price it reads from the snapshot;
+    the strike panel marks the walls on their rows (push.strikes). Real data: SPY's whole chain
+    of 2026-11-12 with its quotes, published at its capture, the matrix on All Expirations.
+    """
+    tk = server.ticker_storage_key(SPY.ticker)
+    at = SPY.now.timestamp()
+    try:
+        server._publish_levels(
+            tk, read_chain(SPY.chain), at, chain_spot=(SPY.spot, at), now=SPY.now
+        )
+        levels = push_terrain.terrain(tk, at)
+        matrix = push_confluence.confluence_payload(tk, None, SPY.now)
+        panel = push_strikes.strikes(tk, at, EVERY)
+    finally:
+        with level_store._lock:
+            level_store._levels.pop(tk, None)
+        server._gamma_surface_seq.pop(tk, None)
+    shown = [lv for row in matrix["rows"] for lv in row["tags"]]
+    shown += matrix["levels_above"] + matrix["levels_below"]
+    named = [(name, levels[key]) for key, name in push_confluence.KEY_OPTION_LEVELS]
+    names = {name for name, _price in named}  # the whole book's; the 0DTE copies are their own
+    tagged = {lv["abbrev"]: lv["price"] for lv in shown if lv["abbrev"] in names}
+    assert [name for name, price in named if price is not None], named
+    assert {name: price for name, price in named if price is not None} == tagged
+    marked = {m["kind"]: row["strike"] for row in panel["today"] for m in row["marks"]}
+    assert (marked.get("call"), marked.get("put")) == (levels["call_wall"], levels["put_wall"])
