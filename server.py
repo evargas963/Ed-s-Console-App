@@ -64,6 +64,7 @@ from db import LevelCrossEvent, StoredCross, get_db, stored_rows
 from db_authority import canonical_db_path
 from instrument_identity import display_symbol, ticker_storage_key, vendor_option_root
 from json_blob_codec import decode_json_blob
+from live_price_rows import price_row
 from numeric_contract import (
     fixed_text,
     schwab_count,
@@ -1475,6 +1476,11 @@ FEED_CALLBACKS: dict[str, Callable[..., None]] = {
 
 
 STATUS_EVERY_SEC = 60.0
+#: the window's chains part before a round is timed: by whether the daemon's beat is current
+_CHAINS_UNTIMED = {
+    True: "chains: the daemon's first round is running",
+    False: "chains: NOT REPORTED (no current daemon heartbeat)",
+}
 
 
 def _record_state(st: lmp.Beat | None) -> str:
@@ -1494,14 +1500,19 @@ def _status_line(now: float) -> str:
     watchlist = lmp.watchlist()
     if st is None and watchlist is not None:
         prices = f"last watchlist: {len(watchlist)} tickers (daemon not reporting)"
-    elif watchlist is not None:
-        priced = sum(1 for tk in watchlist if resolve_spot(tk, now=now)[0] is not None)
-        prices = f"live prices: {priced} of {len(watchlist)} watchlist tickers"
+    elif watchlist is not None:  # live as the price row says it (AGENTS.md rule 3)
+        live = sum(1 for tk in watchlist if price_row(tk, now)["feed_live"])
+        prices = f"live prices: {live} of {len(watchlist)} watchlist tickers"
     else:  # no list has arrived: the list is unknown
         prices = "live prices: WATCHLIST UNKNOWN (no current daemon heartbeat)"
     as_of = [levels.levels_ts_utc for _, levels in level_store.every_published()]
     newest = ct_label(max(as_of)) if as_of else "none"
     round_sec = None if st is None else st["chain_round_sec"]
+    chains = (
+        _CHAINS_UNTIMED[st is not None]
+        if round_sec is None
+        else f"chains: the daemon's last round of the watchlist took {fixed_text(round_sec, 0)} s"
+    )
     return " | ".join(
         [
             "alive",
@@ -1512,12 +1523,7 @@ def _status_line(now: float) -> str:
             prices,
             f"levels: {len(as_of)} tickers, newest as of {newest}",
             _record_state(st),
-            (
-                "chains: the daemon's last round of the watchlist took "
-                f"{fixed_text(round_sec, 0)} s"
-                if round_sec
-                else "chains: the daemon's first round is running"
-            ),
+            chains,
         ]
     )
 

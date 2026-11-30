@@ -38,6 +38,7 @@ from app.options.order_flow import streaming as ofs
 from feed import connection
 from feed.chain_sweep import ChainSweep, chain_messages
 from feed.schwab_client import build_client_from_token
+from live_price_rows import price_row
 from option_contract import read_chain
 from push import surface as push_surface
 from state import level_store
@@ -454,6 +455,35 @@ def test_the_status_line_says_how_many_watchlist_tickers_have_a_live_price():
     counted = server._status_line(RTH_INSTANT)
     assert "live prices: WATCHLIST UNKNOWN (no current daemon heartbeat)" in unknown
     assert "live prices: 0 of 2 watchlist tickers" in counted
+
+
+def test_the_status_line_counts_a_price_live_only_as_the_price_row_says_it():
+    """AMZN's quote Schwab sent on 2026-11-12, held while the daemon's Schwab socket is not open.
+
+    The price is held and its row says it is not live, so the line counts no live price (AGENTS.md
+    rule 3: whether a price is live is the price row's). Before any beat the chains part says it
+    is not reported, never that the daemon's first round is running.
+    """
+    quote = json.loads(
+        (Path(__file__).parent / "fixtures" / "real_amzn_quote_2026_11_12.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    before = server._status_line(RTH_INSTANT)
+    try:
+        lmp.record_from_level_one_equity("AMZN", quote["native"], received_ts=quote["ts_recv"])
+        lmp.record_feed_heartbeat(
+            daemon_status(RTH_INSTANT, schwab_socket_open=False, watchlist=["AMZN"])
+        )
+        row = price_row("AMZN", RTH_INSTANT)
+        line = server._status_line(RTH_INSTANT)
+    finally:
+        lmp._by_ticker.pop("AMZN", None)
+        lmp._fields_by_ticker.pop("AMZN", None)
+    assert "chains: NOT REPORTED (no current daemon heartbeat)" in before
+    assert row["spot"] is not None and not row["feed_live"]
+    assert "live prices: 0 of 1 watchlist tickers" in line
+    assert "chains: the daemon's first round is running" in line
 
 
 def test_a_request_schwab_never_answers_ends_the_connection(tmp_path):
