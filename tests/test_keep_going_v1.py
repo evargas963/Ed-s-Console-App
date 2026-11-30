@@ -1,4 +1,4 @@
-"""tools/keep_going.py, the Stop hook (AGENTS.md Authority).
+"""tools/keep_going.py, the Stop hook (AGENTS.md, Working).
 
 A stop is refused while a message is unread or an order unanswered, and otherwise unless the
 agent's final message begins `WAITING ON OPERATOR:` (production not on main says why). Run as the
