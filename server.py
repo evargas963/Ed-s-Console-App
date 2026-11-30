@@ -661,7 +661,9 @@ STREAM_WORDS = {
 #: its place before its first answer), one whose answer has nothing to
 #: draw, one the program could not produce
 #: ("{what}": the panel's name; "{why}": the program's reason, as served), and one the page
-#: could not draw.
+#: could not draw. The page's own request answered with no JSON ("{status}": its HTTP status). The
+#: viewer's own settings: the theme chosen and the one it resolves to ("{pref}", "{theme}"), and
+#: the panel maximized or not.
 PAGE_WORDS = {
     "waiting": "WAITING",
     "no_push_yet": "no push yet",
@@ -701,6 +703,10 @@ PAGE_WORDS = {
     "not_produced": "the program could not produce the {what}",
     "not_produced_why": "the program could not produce the {what}: {why}",
     "not_drawn": "the page could not draw the answer of {what}",
+    "http_status": "HTTP {status}",
+    "theme_title": "Theme: {pref} (resolved {theme})",
+    "panel_maximize": "Maximize panel (Esc to restore)",
+    "panel_restore": "Restore panel (Esc)",
 }
 
 #: per ticker, the beat its open surface was last stamped from (_feed_stamp_key: the socket open,
