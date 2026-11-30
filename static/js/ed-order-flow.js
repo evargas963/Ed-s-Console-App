@@ -5,7 +5,7 @@
    so a book reads the same whether it's an option contract's or the ticker's own.
 
    The console streams the books of the ticker a page has selected; a book not yet arrived reads
-   "No <venue> for <ticker>". */
+   "-". */
 (function () {
   "use strict";
 

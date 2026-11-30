@@ -1331,7 +1331,6 @@
         labelled.push({ line: line, first: l.label, n: 1, y: y });
         S.priceLines.push(line);
       });
-      if (opts.onLevelsShown) opts.onLevelsShown(pick);
     }
     chart.timeScale().subscribeVisibleLogicalRangeChange(function () {
       scheduleLevels();

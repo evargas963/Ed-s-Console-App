@@ -960,6 +960,22 @@ test.describe("Trade Desk renders served values", () => {
     expect(errs).toEqual([]);
   });
 
+  // the key draws each family as the chart draws its lines (levelList's style): Extended hours
+  // dashed in the not-live colour, as Opening range is
+  test("Desk: the chart key draws Extended hours as its line, as Opening range", async ({
+    page,
+  }) => {
+    await intercept(page);
+    await openView(page, "trade-desk", "desk");
+    const mark = (id) =>
+      page
+        .locator("#tdmFamilies .tdm-fam.fam-" + id)
+        .evaluate((el) => getComputedStyle(el).getPropertyValue("--fam-mark").trim());
+    await expect(page.locator("#tdmFamilies .tdm-fam.fam-extended_hours")).toHaveCount(1);
+    expect(await mark("opening_range")).toContain("repeating-linear-gradient");
+    expect(await mark("extended_hours")).toBe(await mark("opening_range"));
+  });
+
   test("Desk: no one-day move or its ±1σ band is switched, drawn or written", async ({ page }) => {
     // operator 2026-11-20: the standard deviation bands of the implied one-day move are removed
     // from everywhere; SPY's real panels, as served
