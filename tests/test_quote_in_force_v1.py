@@ -102,13 +102,14 @@ def _quote(items: list[dict]) -> StreamedTop:
     )
 
 
-def test_a_record_with_no_quote_time_holds_no_quote():
-    """The put's first record: its quote as Schwab sent it, and with no quote time no quote.
+def test_a_record_with_no_quote_time_keeps_the_quote_schwab_sent():
+    """The put's first record: its quote as Schwab sent it, each field read on its own.
 
-    Schwab's quote time is the last time a bid or ask updated (Streamer API §3.1, field 34), so a
-    quote time of 0 says Schwab set no bid or ask: the bid, ask and sizes beside it are None,
-    never a price of 0. Schwab sends that for an index with no market ($VIX, $NDX); for an
-    option it is INDUCED here (none of its messages has sent it).
+    A quote time of 0 is no time (each of Schwab's times is when an event occurred), and it
+    voids no other field: the bid, ask and sizes beside it are as sent (operator 2026-11-29: "we
+    don't limit because of another issue, we take everything scwhab gives us"). Schwab sends a
+    quote time of 0 for an index with no market ($VIX, $NDX); for an option it is INDUCED here
+    (none of its messages has sent it).
     """
     first = _PUT[0]["item"]
     assert all(f in first for f in _QUOTE) and first["QUOTE_TIME_MILLIS"] > 0
@@ -116,9 +117,12 @@ def test_a_record_with_no_quote_time_holds_no_quote():
     assert (top.bid, top.ask, top.bid_size, top.ask_size, top.quote_time_ms) == tuple(
         first[f] for f in _QUOTE
     )
-    none = streamed_top({**first, "QUOTE_TIME_MILLIS": 0})
-    assert (none.bid, none.ask, none.bid_size, none.ask_size, none.quote_time_ms) == (None,) * 5
-    assert none.mark == top.mark
+    untimed = streamed_top({**first, "QUOTE_TIME_MILLIS": 0})
+    assert (untimed.bid, untimed.ask, untimed.bid_size, untimed.ask_size) == tuple(
+        first[f] for f in _QUOTE[:4]
+    )
+    assert untimed.quote_time_ms is None
+    assert untimed.mark == top.mark
 
 
 # ── the bus keeps the quote the newest quote replaced ────────────────────────────────────────

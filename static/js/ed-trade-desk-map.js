@@ -139,10 +139,11 @@
     document.querySelectorAll("#tdmFamilies [data-fam]").forEach(function (b) {
       b.classList.toggle("on", S.fam[b.getAttribute("data-fam")] !== 0);
     });
-    var pva = S.levels && S.levels.prior_value_area;
-    var v = { vwap: S.levels && S.levels.vwap_text, prior_day: pva && pva.text };
+    // served: what each family holds, as its switch says it (push.levels families_said); a
+    // family the panel holds none of, or a panel not received, is "-" (rule 5)
+    var said = S.levels ? S.levels.families_said : {};
     document.querySelectorAll("#tdmFamilies [data-famv]").forEach(function (b) {
-      b.textContent = orDash(v[b.getAttribute("data-famv")]); // not received: "-" (rule 5)
+      b.textContent = orDash(said[b.getAttribute("data-famv")]);
     });
     // the profile's basis, or why there is none: the levels panel's sentence
     var pn = $("tdmProfNote");
@@ -1253,7 +1254,9 @@
     if (!m) return "-";
     return (
       esc(orDash(m.row.spot_disp)) +
-      (m.row.chg_pct_text != null ? " (" + esc(m.row.chg_pct_text) + ")" : "") + // served
+      " (" +
+      esc(m.row.chg_pct != null ? orDash(m.row.chg_pct_text) : "-") + // served; not sent: "-"
+      ")" +
       esc(idxTail(m))
     );
   }
@@ -1272,11 +1275,12 @@
         "</span><b>" +
         esc(orDash(r && r.spot_disp)) + // served: "7425.50"
         "</b>" +
-        (r && r.chg_pct != null
+        // the change, served ("+0.57%"); a row without one: "-"
+        (r
           ? '<em class="' +
             window.EdDraw.bySign(r.chg_pct, "up", "dn", "") +
             '">' +
-            esc(orDash(r.chg_pct_text)) + // served: "+0.57%"
+            esc(r.chg_pct != null ? orDash(r.chg_pct_text) : "-") +
             "</em>"
           : "") +
         (tail
@@ -1328,6 +1332,8 @@
     document.addEventListener("ed:price_push_down", function (e) {
       S.pushDown = e.detail.label;
       if (onDesk()) {
+        var q = S.quotes[window.EdShell.getState().key];
+        if (S.chart && q) S.chart.setLivePrice(q.spot, window.EdShell.livePriceSaid());
         paintTrust();
         paintCards();
         markLevels();
@@ -1349,8 +1355,7 @@
       if (!onDesk()) return;
       if (q.ticker === window.EdShell.getState().key) {
         paintTrust();
-        if (S.chart)
-          S.chart.setLivePrice(q.spot, q.trade_age_text, q.spot != null ? q.trade_time_ct : null);
+        if (S.chart) S.chart.setLivePrice(q.spot, window.EdShell.livePriceSaid());
         paintCards(); // the Order Flow card's Schwab fields, on every row
         markLevels();
       }

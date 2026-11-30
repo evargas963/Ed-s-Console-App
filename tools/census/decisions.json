@@ -730,8 +730,8 @@
     {
       "verdict": "issue",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'init' has a complexity of 12\\.",
-      "reason": "more than one job: the page's start binds each control itself (the symbol input, the scope control, maximize, search, the AI drawer); each control's binding a function of its own, init keeping the start-up order, the socket and its timer (AGENTS.md, Size is not a rule)"
+      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'init' has a complexity of 11\\.",
+      "reason": "more than one job: the page's start binds each control itself (the symbol input, the scope control, maximize, search, the AI drawer); each control's binding a function of its own, init keeping the start-up order and the socket (AGENTS.md, Size is not a rule)"
     },
     {
       "verdict": "issue",
@@ -742,7 +742,7 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-gamma-chart\\.js:\\d+: Function 'render' has a complexity of 32\\.",
+      "pattern": "^static/js/ed-gamma-chart\\.js:\\d+: Function 'render' has a complexity of 27\\.",
       "reason": "one job: the Price + profile chart, each held panel one layer of it; the branches are each layer's missing or failed answer (AGENTS.md, Size is not a rule)"
     },
     {
@@ -756,12 +756,6 @@
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-gamma-panels\\.js:\\d+: Function 'renderLevels' has a complexity of 18\\.",
       "reason": "one job: the Key Levels rail across the terrain panel's states (AGENTS.md, Size is not a rule)"
-    },
-    {
-      "verdict": "ok",
-      "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-gamma-levels\\.js:\\d+: Function 'render' has a complexity of 13\\.",
-      "reason": "one job: the Levels table, its head and foot, from one served panel (AGENTS.md, Size is not a rule)"
     },
     {
       "verdict": "ok",
@@ -790,7 +784,7 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'setFeed' has a complexity of 14\\.",
+      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'setFeed' has a complexity of 12\\.",
       "reason": "one job: put the selected price's served feed state on every surface that shows it (AGENTS.md, Size is not a rule)"
     },
     {
@@ -838,7 +832,7 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Method 'state' has a complexity of 11\\.",
+      "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Method 'state' has a complexity of 12\\.",
       "reason": "one job: a read-only snapshot of what the chart holds, each field shown or null (AGENTS.md, Size is not a rule)"
     },
     {
