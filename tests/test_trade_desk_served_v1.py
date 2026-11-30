@@ -754,25 +754,17 @@ def test_the_chart_reads_the_prior_value_area_and_the_poc_label_as_served(spy_le
 
 #: the browser tests' levels panel of a ticker whose bars carry no volume (written by
 #: write_spx_levels, held to the producer by
-#: test_the_browser_tests_levels_with_no_volume_are_the_producers_own)
+#: test_no_prior_value_area_band_when_the_prior_session_has_none)
 SPX_LEVELS = Path(__file__).parent / "e2e" / "fixtures" / "levels_spx_no_volume.json"
 
 
-def _spx_levels() -> dict:
+def _spx_levels(tk: str) -> dict:
     """$SPX's levels panel after Friday 2026-10-02's close, as push.levels serves it.
 
-    The daemon's record of 2026-10-01 and 02 (real_daemon_bars_spx_2026_10_01_02.json) and
-    Schwab's $SPX daily candles (real_schwab_daily_spx_2026_10.json), whose 1-minute bars carry
-    no volume, through the one producer of the price levels.
+    From the bars kept under `tk` (the daemon's record of 2026-10-01 and 02, which carry no
+    volume) and Schwab's $SPX daily candles (real_schwab_daily_spx_2026_10.json), through the
+    one producer of the price levels.
     """
-    tk = "ZZDESKSPX"
-    _forget(tk)
-    for r in newest_bars(daemon_bars("real_daemon_bars_spx_2026_10_01_02.json", "$SPX"), "$SPX"):
-        bar = server._schwab_bar(
-            r["bar_start_ms"], r["open"], r["high"], r["low"], r["close"], r["volume"]
-        )
-        assert bar is not None
-        bar_store.keep_bar(tk, bar)
     hold_schwab_daily("$SPX", under=tk)
     try:
         server._publish_price_levels(tk, FRIDAY_CLOSE)
@@ -793,23 +785,36 @@ def write_spx_levels() -> None:
     for a in json.loads(markets.read_text(encoding="utf-8"))["answers"].values():
         if a["status"] == 200:
             time_et.record_markets(json.loads(a["body"]))
-    SPX_LEVELS.write_text(json.dumps(_spx_levels(), indent=2) + "\n", encoding="utf-8")
-
-
-def test_the_browser_tests_levels_with_no_volume_are_the_producers_own():
-    served = json.loads(json.dumps(_spx_levels()))  # as the socket carries it
-    assert json.loads(SPX_LEVELS.read_text(encoding="utf-8")) == served, (
-        "the browser tests' file drifted from the producer; regenerate with write_spx_levels()"
-    )
+    tk = "ZZDESKSPX"
+    for r in newest_bars(daemon_bars("real_daemon_bars_spx_2026_10_01_02.json", "$SPX"), "$SPX"):
+        bar = server._schwab_bar(
+            r["bar_start_ms"], r["open"], r["high"], r["low"], r["close"], r["volume"]
+        )
+        assert bar is not None
+        bar_store.keep_bar(tk, bar)
+    SPX_LEVELS.write_text(json.dumps(_spx_levels(tk), indent=2) + "\n", encoding="utf-8")
 
 
 def test_no_prior_value_area_band_when_the_prior_session_has_none():
     """Schwab's $SPX 1-minute bars carry no volume: no profile, so no value area for either day.
 
-    The prior session's value area is declared absent with why, and the panel serves no band, no
-    POC label and no VWAP.
+    The daemon's record of 2026-10-01 and 02 (real_daemon_bars_spx_2026_10_01_02.json) and
+    Schwab's $SPX daily candles (real_schwab_daily_spx_2026_10.json): the prior session's value
+    area is declared absent with why, and the panel serves no band, no POC label and no VWAP; the
+    browser tests draw this panel as the socket carries it.
     """
-    body = _spx_levels()
+    tk = "ZZDESKSPX"
+    _forget(tk)
+    for r in newest_bars(daemon_bars("real_daemon_bars_spx_2026_10_01_02.json", "$SPX"), "$SPX"):
+        bar = server._schwab_bar(
+            r["bar_start_ms"], r["open"], r["high"], r["low"], r["close"], r["volume"]
+        )
+        assert bar is not None
+        bar_store.keep_bar(tk, bar)
+    body = _spx_levels(tk)
+    assert json.loads(SPX_LEVELS.read_text(encoding="utf-8")) == json.loads(json.dumps(body)), (
+        "the browser tests' file drifted from the producer; regenerate with write_spx_levels()"
+    )
     absent = {f["family"]: f["reason"] for f in body["families_absent"]}
     assert absent["prior_value_area"] == (
         "no RTH volume in the prior session 2026-10-01's bars for its volume profile"
