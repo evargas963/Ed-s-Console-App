@@ -9,7 +9,7 @@ import itertools
 from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from datetime import datetime
-from typing import Literal, TypedDict
+from typing import Literal, NamedTuple, TypedDict
 
 import numpy as np
 
@@ -22,6 +22,7 @@ from calc.math_exposure_core import (
     expiry_years,
     key_level_strikes_with_oi,
     schwab_iv_to_sigma,
+    schwab_percent,
     strike_of_largest,
     strike_oi_legs,
 )
@@ -37,7 +38,8 @@ type ProfileRow = tuple[float, float, float, float, float, int, float, float]
 class CharmBucket(TypedDict):
     """One strike's charm exposure, delta-shares per day: each side's and the net, +call/-put.
 
-    None when a contract on that side cannot be priced (the net then too).
+    Each the sum over its contracts that can be priced; None when none with open interest can be
+    and one cannot, or when every contract at the strike has settled (compute_charm_by_strike).
     """
 
     call_charm: float | None
@@ -78,75 +80,113 @@ def compute_charm_by_strike(
 
     Units: charm/year * OI * multiplier / 365 -> delta-shares per day.
 
-    A contract that cannot be priced leaves its side None and the strike's net None, as a side's
-    unknown gamma does in compute_exposures_by_strike. A contract with open interest 0 adds
-    nothing, so a strike whose contracts all have none is 0. A settled one has no charm left.
+    Each side is the sum over its contracts that can be priced (AGENTS.md rule 5: every contract
+    used), as a leg's gamma is in compute_exposures_by_strike: one that cannot adds nothing, and
+    the side is None only when none of its contracts with open interest can be priced and one
+    cannot; the net is None only when that holds for both sides together. A contract with open
+    interest 0 adds nothing, so a strike whose contracts all have none is 0. A settled one has no
+    charm left: a strike whose every contract has settled is kept, None.
     """
-    out: dict[float, CharmBucket] = {}
-    tte = expiry_years(now, product, sessions)
-    # each contract that counts: its strike, its side's slot, and its pricing inputs (NaN: it
-    # cannot be priced, so its side's sum is not known)
-    slot: list[tuple[float, bool]]
-    inputs: list[tuple[float, ...]]
-    slot, inputs = [], []
-    for c in contracts:
-        years = t_years if t_years is not None else tte(c.expiration, c.settlement)
-        if years == 0 or c.strike is None or c.side is None:  # settled, or no strike or side
-            continue
-        out.setdefault(c.strike, {"call_charm": 0.0, "put_charm": 0.0, "net_charm": 0.0})
-        row = _profile_row(c, years)
-        if row == ZERO_OPEN_INTEREST:  # no contract open: it adds nothing to its strike's 0
-            continue
-        slot.append((c.strike, c.side == "CALL"))
-        inputs.append(row[1:] if isinstance(row, tuple) else (np.nan,) * 7)
-    if not slot:
-        return out
-    at = {k: i for i, k in enumerate(out)}
-    where = np.array([2 * at[k] + (not call) for k, call in slot])
-    oi, mult, years, sigma, sign, rate, dividend = np.array(inputs, float).T
-    strike = np.array([k for k, _call in slot], float)
-    charm = bs_charm_array(float(spot), strike, years, sigma, sign, rate, dividend)
-    exposure = charm * oi * mult / 365.0
-    known = ~np.isnan(exposure)
-    # bincount adds each side's exposures one at a time, in the chain's order
-    sums: list[float | None] = list(
-        np.bincount(where[known], weights=exposure[known], minlength=2 * len(at)).tolist()
+    return charm_map(
+        charm_terms(contracts, spot, now=now, sessions=sessions, t_years=t_years, product=product)
     )
-    for s in np.unique(where[~known]).tolist():  # one not known leaves its side not known
-        sums[s] = None
-    for i, b in enumerate(out.values()):
-        call, put = sums[2 * i], sums[2 * i + 1]
-        b["call_charm"], b["put_charm"] = call, put
-        b["net_charm"] = None if call is None or put is None else call - put
-    return out
 
 
-def _add_charm(bucket: CharmBucket, side: CharmSide, exposure: float | None) -> None:
-    """Add to one side of a strike. One unknown leaves that side and the strike's net unknown."""
-    side_now = bucket[side]
-    bucket[side] = None if side_now is None or exposure is None else side_now + exposure
-    call, put = bucket["call_charm"], bucket["put_charm"]
-    bucket["net_charm"] = None if call is None or put is None else call - put
+class CharmTerm(NamedTuple):
+    """One contract's charm (charm_terms): its strike, its side, and its exposure.
+
+    `live`: it has time left; `exposure`: delta-shares per day, NaN when it cannot be priced,
+    None when it adds nothing (open interest 0, or no time left).
+    """
+
+    strike: float
+    call: bool
+    live: bool
+    exposure: float | None
 
 
-def merge_charm_maps(
-    maps: dict[str | None, dict[float, CharmBucket]],
-) -> dict[float, CharmBucket]:
-    """Merge per-expiry maps of the same function into one strike map.
+def charm_terms(
+    contracts: list[OptionContract],
+    spot: float,
+    *,
+    now: datetime,
+    sessions: Mapping[str, Session],
+    t_years: float | None = None,
+    product: str = "EQO",
+) -> list[CharmTerm | None]:
+    """Return each contract's charm term, every contract priced once; None: no strike or side.
 
-    A strike listed on more than one expiry is the sum of those expiries, +call/−put, the same
-    as one call over every contract.
+    charm/year x open interest x multiplier / 365 (compute_charm_by_strike), in the order of
+    `contracts`, so any group of them is a charm_map of their terms.
+    """
+    tte = expiry_years(now, product, sessions)
+    terms: list[CharmTerm | None] = []
+    priced: list[tuple[int, CharmTerm]] = []  # the terms to price, with their places
+    inputs: list[tuple[float, ...]] = []  # their pricing inputs (NaN: it cannot be priced)
+    for c in contracts:
+        if c.strike is None or c.side is None:
+            terms.append(None)
+            continue
+        years = t_years if t_years is not None else tte(c.expiration, c.settlement)
+        term = CharmTerm(c.strike, c.side == "CALL", years != 0, None)
+        terms.append(term)
+        row = None if years == 0 else _profile_row(c, years)  # settled: no time left, no charm
+        if row is None or row == ZERO_OPEN_INTEREST:  # no contract open: it adds nothing
+            continue
+        priced.append((len(terms) - 1, term))
+        inputs.append(row[1:] if isinstance(row, tuple) else (np.nan,) * 7)
+    if inputs:
+        oi, mult, years, sigma, sign, rate, dividend = np.array(inputs, float).T
+        strike = np.array([term.strike for _i, term in priced], float)
+        charm = bs_charm_array(float(spot), strike, years, sigma, sign, rate, dividend)
+        exposure = charm * oi * mult / 365.0
+        for (i, term), x in zip(priced, exposure.tolist(), strict=True):
+            terms[i] = term._replace(exposure=x)
+    return terms
+
+
+def charm_map(terms: Iterable[CharmTerm | None]) -> dict[float, CharmBucket]:
+    """Return each strike's charm bucket from its contracts' terms (charm_terms), in their order.
+
+    Every strike of a term kept; each side the sum of its priced terms, as
+    compute_charm_by_strike says.
     """
     out: dict[float, CharmBucket] = {}
-    for part in maps.values():
-        for strike, bucket in part.items():
-            cur = out.get(strike)
-            if cur is None:
-                out[strike] = bucket.copy()
-                continue
-            for side in _CHARM_SIDES:
-                _add_charm(cur, side, bucket[side])
+    live: set[float] = set()  # the strikes holding a contract with time left
+    slot: list[tuple[float, bool, float]] = []  # each term that adds: strike, side, exposure
+    for t in terms:
+        if t is None:
+            continue
+        out.setdefault(t.strike, {"call_charm": None, "put_charm": None, "net_charm": None})
+        if t.live:
+            live.add(t.strike)
+        if t.exposure is not None:
+            slot.append((t.strike, t.call, t.exposure))
+    at = {k: i for i, k in enumerate(out)}
+    sides = 2 * len(at)
+    where = np.array([2 * at[k] + (not call) for k, call, _x in slot], np.int64)
+    exposure = np.array([x for _k, _call, x in slot], float)
+    known = ~np.isnan(exposure)
+    # bincount adds each side's exposures one at a time, in the chain's order (over no exposure it
+    # gives integers, so as float)
+    added = np.bincount(where[known], weights=exposure[known], minlength=sides)
+    sums = added.astype(float).tolist()
+    priced = np.bincount(where[known], minlength=sides).tolist()
+    unpriced = np.bincount(where[~known], minlength=sides).tolist()
+    for i, (k, b) in enumerate(out.items()):
+        c, p = 2 * i, 2 * i + 1
+        if k in live:
+            b["call_charm"] = _priced_sum(sums[c], priced[c], unpriced[c])
+            b["put_charm"] = _priced_sum(sums[p], priced[p], unpriced[p])
+            b["net_charm"] = _priced_sum(
+                sums[c] - sums[p], priced[c] + priced[p], unpriced[c] + unpriced[p]
+            )
     return out
+
+
+def _priced_sum(total: float, priced: int, unpriced: int) -> float | None:
+    """Return a sum over the contracts that could be priced: None when none was and one was not."""
+    return None if priced == 0 and unpriced > 0 else total
 
 
 def pick_charm_wall_strikes(
@@ -166,8 +206,6 @@ def pick_charm_wall_strikes(
 
     return wall("call_charm"), wall("put_charm")
 
-
-_CHARM_SIDES: tuple[CharmSide, ...] = ("call_charm", "put_charm")
 
 #: why a contract is not priced: the keys of contract_inputs' unpriced counts
 ZERO_OPEN_INTEREST = "zero_open_interest"
@@ -247,7 +285,7 @@ def _profile_row(c: OptionContract, t_years: float | None) -> ProfileRow | str:
     row = _contract_inputs(c, t_years)
     rate, dividend = c.interest_rate, c.dividend_yield
     if isinstance(row, tuple) and rate is not None and dividend is not None:
-        return (*row, rate / 100.0, dividend / 100.0)
+        return (*row, schwab_percent(rate), schwab_percent(dividend))
     return row if isinstance(row, str) else NO_RATE
 
 

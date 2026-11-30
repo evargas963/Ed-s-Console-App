@@ -279,6 +279,7 @@
   document.addEventListener("ed:ticker", function () {
     _last = { bars: undefined, forming: undefined, strikes: undefined, terrain: undefined };
     load();
+    if (_chart && isChart()) render(); // the last ticker's bars, profile and walls are not this one's
   });
   document.addEventListener("ed:scope", askPanels); // a new window: the profile's panel asks it
   document.addEventListener("ed:expiry", askPanels); // a new expiry: its rows are asked

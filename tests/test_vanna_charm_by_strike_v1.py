@@ -355,6 +355,34 @@ def test_a_settled_contract_leaves_the_vanna_of_every_live_one_known():
     assert sum(b["contracts"] for b in whole.values()) == len(chain)
 
 
+def test_the_charm_panel_keeps_every_strike_of_a_settled_expiry_as_vanna_does():
+    """A list by strike keeps every strike (AGENTS.md rule 5): one not known is "-".
+
+    SPY's 2026-11-12 expiry valued after it settled: no contract has time left, so no strike has a
+    charm or a vanna. Both panels list every strike Schwab listed for it, each with no value,
+    never "no usable strikes".
+    """
+    tk = server.ticker_storage_key("SPY")
+    chain = read_chain(SPY_BOOK.chain)
+    listed = sorted({c.strike for c in chain if c.expiry == SETTLED_DAY and c.strike is not None})
+    at = AFTER_CLOSE.timestamp()
+    asked = {**ALL, "expiry": SETTLED_DAY}
+    try:
+        server._publish_levels(tk, chain, at, chain_spot=(SPY_BOOK.spot, at), now=AFTER_CLOSE)
+        panels = {
+            key: push_strike_bars.strike_bars(key, tk, at, asked) for key in ("vanna", "charm")
+        }
+    finally:
+        with level_store._lock:
+            level_store._levels.pop(tk, None)
+        server._gamma_surface_seq.pop(tk, None)
+    assert listed
+    for key, panel in panels.items():
+        assert panel["available"] is True and panel["reason"] is None, key
+        assert [r["strike"] for r in panel["rows"]] == listed, key
+        assert all(r["value"] is None for r in panel["rows"]), key
+
+
 def test_the_panels_say_how_many_settled_contracts_they_leave_out():
     """The Vanna and Charm panels say the settled contracts their sums leave out, in one sentence.
 

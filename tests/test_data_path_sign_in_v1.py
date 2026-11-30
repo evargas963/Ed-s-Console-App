@@ -585,7 +585,7 @@ def _verdict(daemon, computed: float | None, at: datetime) -> tuple:
     return verdict["levels_state"], verdict["levels_stale_reason"]
 
 
-def test_a_refused_sign_in_is_why_the_screen_says_the_levels_are_not_live(tmp_path):
+def test_a_refused_sign_in_is_why_the_screen_says_the_levels_are_stale_or_not_live(tmp_path):
     """Schwab refusing the sign-in (REFUSED): the daemon's chain sweep asks for nothing.
 
     The sweep keeps why, and the daemon's status carries it. The console's verdict on SPY's
@@ -609,6 +609,7 @@ def test_a_refused_sign_in_is_why_the_screen_says_the_levels_are_not_live(tmp_pa
         past_due = _verdict(daemon, noon.timestamp() - 3600, noon)
         closed = _verdict(daemon, datetime(2026, 10, 7, 15, 0, tzinfo=ET).timestamp(), evening)
         none_yet = _verdict(daemon, None, noon)
+        signed = daemon.status(noon.timestamp())["sign_in"]
         unknown = _verdict(
             daemon,
             datetime(2026, 9, 20, 10, 0, tzinfo=ET).timestamp(),
@@ -625,8 +626,10 @@ def test_a_refused_sign_in_is_why_the_screen_says_the_levels_are_not_live(tmp_pa
         "STALE",
         "this ticker's options are closed and its levels were not current at the close" + why,
     )
-    assert none_yet == ("STALE", "no terrain snapshot has been computed yet" + why)
+    assert none_yet == ("NOT LIVE", "no terrain snapshot has been computed yet" + why)
     assert unknown == ("NOT LIVE", "the market session is unknown" + why)
+    assert signed is not None
+    assert (signed["word"], signed["why"]) == ("REFUSED", refused)
     assert sweep.waiting is None
 
 
@@ -672,6 +675,15 @@ def test_a_build_that_fails_is_logged_once_by_the_sweep_with_its_cause(tmp_path,
     error = warned[0].exc_info[1] if warned[0].exc_info else None
     assert isinstance(error, ConnectionError), warned[0].exc_info
     assert isinstance(error.__cause__, TimeoutError), error.__cause__
+    # the sign-in is usable, so the header says the sweep waits for its file, never that Schwab
+    # refused it or that a new one is needed
+    assert sweep.wait is not None and sweep.wait[1] == cch.TOKEN_FILE_HELD
+    line = capture.sign_in_line(*sweep.wait)
+    assert (line["word"], line["line"]) == (
+        "WAITING",
+        "WAITING: another program holds the token file",
+    )
+    assert "reauth" not in line["why"]
 
 
 def test_the_chain_sweep_waits_for_a_client_it_cannot_build_and_goes_on_once_built(
@@ -712,6 +724,13 @@ def test_the_chain_sweep_waits_for_a_client_it_cannot_build_and_goes_on_once_bui
             "the daemon holds no Schwab sign-in to ask with (no Schwab client ("
         )
         assert sweep.waiting.endswith("python reauth_schwab.py")
+        # no sign-in could be built, which Schwab never refused: NO SIGN-IN, and a new one is made
+        assert sweep.wait is not None and sweep.wait[1] == cch.SIGN_IN_NOT_BUILT
+        line = capture.sign_in_line(*sweep.wait)
+        assert (line["word"], line["line"]) == (
+            "NO SIGN-IN",
+            "NO SIGN-IN: run python reauth_schwab.py",
+        )
         _new_sign_in(token, "fresh")
         assert _work(sweep, schwab_client, 1)
     finally:

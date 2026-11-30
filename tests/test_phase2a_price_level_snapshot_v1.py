@@ -89,7 +89,7 @@ def _daily(tk: str) -> list:
 
 
 def _prior(tk: str, session):
-    return prior_session(_daily(tk), session)
+    return prior_session(_daily(tk), session, sessions())
 
 
 def _daemon_bars(name: str, tk: str) -> list:
@@ -170,7 +170,7 @@ def test_an_index_has_no_volume_levels_and_says_so_an_etf_has_them():
         snap = build_price_level_snapshot(
             friday,
             bars_from_candles(_daemon_bars(name, tk)),
-            prior=prior_session(schwab_daily(tk), friday),
+            prior=prior_session(schwab_daily(tk), friday, sessions()),
             bar_source=name,
             sessions=sessions(),
         )
