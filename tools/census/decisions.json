@@ -754,7 +754,7 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Function 'paintPin' has a complexity of 14\\.",
+      "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Function 'paintPin' has a complexity of 12\\.",
       "reason": "one job: the pin's readout box, for a heatmap cell (its own served price and sizes) or a bar, hidden when there is neither (AGENTS.md, Size is not a rule)"
     },
     {
