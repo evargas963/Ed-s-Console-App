@@ -82,7 +82,12 @@ def test_the_writer_takes_each_message_with_no_timer_and_writes_all_delivered_be
 
 
 def _quote(i: int) -> dict:
-    return quote_msg(symbol="SPY", bid=1.0, ask=1.1, last=1.05, ts_recv=1000.0 + i, src="schwab_l1")
+    return quote_msg(
+        symbol="SPY",
+        ts_recv=1000.0 + i,
+        src="schwab_l1",
+        native={"key": "SPY", "BID_PRICE": 1.0, "ASK_PRICE": 1.1, "LAST_PRICE": 1.05},
+    )
 
 
 def _hold_the_database(path, release: threading.Event) -> threading.Thread:
@@ -202,7 +207,7 @@ def test_a_rounds_rows_of_one_table_go_to_sqlite_in_one_statement(tmp_path):
         stored = many.stored_all(conn, burst)
         conn.commit()
     for item in burst:
-        one.insert(*item)
+        one._write_alone(item)
     inserts = [s.split("(", 1)[0] for s in statements if s.startswith("INSERT")]
     assert inserts == ["INSERT INTO stream_quotes_raw", "INSERT INTO stream_options_quotes_raw"]
     assert [item for item, _out in stored] == [i for i in burst if i[0] == "quote"] + [

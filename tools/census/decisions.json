@@ -520,7 +520,7 @@
     {
       "verdict": "ok",
       "category": "ruff S608 (bandit",
-      "pattern": "^(db\\.py:200|stream_spine\\.py:(1416|1464|1467)|tools/schwab_field_inventory\\.py:342|tests/test_capture_writer_off_event_loop_v1\\.py:(39|186)|tests/test_data_path_stream_kept_v1\\.py:(231|385|1019|1027)|tests/test_data_path_tables_stand_v1\\.py:91|tests/test_data_path_writer_failures_v1\\.py:(113|181)): Possible SQL injection",
+      "pattern": "^(db\\.py:200|stream_spine\\.py:(1367|1415|1418)|tools/schwab_field_inventory\\.py:342|tests/test_capture_writer_off_event_loop_v1\\.py:(39|191)|tests/test_data_path_stream_kept_v1\\.py:(227|381|1015|1023)|tests/test_data_path_tables_stand_v1\\.py:91|tests/test_data_path_writer_failures_v1\\.py:(113|181)): Possible SQL injection",
       "reason": "each line read: only a table's or a column's name is written in the text, the code's own or SQLite's catalog's (quoted where read from it), and every value is bound: SQLite's parameter is 'a placeholder in the expression for a value' (sqlite.org lang_expr, Parameters), not a name. Judged by file and line, so a new or moved one is read again"
     },
     {
@@ -616,8 +616,8 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintOptionsCard' has a complexity of 11\\.",
-      "reason": "one job: the Options Positioning card from the served terrain, or its served reason when there is none (split from paintCards) (AGENTS.md, Fix what you find)"
+      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintOptionsCard' has a complexity of 12\\.",
+      "reason": "one job: the Options Positioning card from the served terrain, its served words for what net GEX leaves out among them, or its served reason when there is none (split from paintCards) (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
@@ -724,8 +724,8 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'paintLine' has a complexity of 16\\.",
-      "reason": "one job: the header's second-row line across its states (alerts, news, none), scrolled when longer than its room (AGENTS.md, Fix what you find)"
+      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'paintLine' has a complexity of 17\\.",
+      "reason": "one job: the header's second-row line across its states (alerts, a page script not loaded among them, news, none), scrolled when longer than its room (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
@@ -736,7 +736,7 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'showMainView' has a complexity of 14\\.",
+      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'showMainView' has a complexity of 13\\.",
       "reason": "one job: show the selected Gamma view (its pane, title, chart-mode buttons and scope chip) (AGENTS.md, Fix what you find)"
     },
     {
@@ -754,7 +754,7 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Function 'paintPin' has a complexity of 14\\.",
+      "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Function 'paintPin' has a complexity of 12\\.",
       "reason": "one job: the pin's readout box, for a heatmap cell (its own served price and sizes) or a bar, hidden when there is neither (AGENTS.md, Fix what you find)"
     },
     {

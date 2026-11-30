@@ -272,6 +272,38 @@ def test_with_no_recorder_the_levels_are_published_and_the_post_is_logged(caplog
     )
 
 
+def test_a_ticker_whose_levels_cannot_be_posted_costs_no_other_ticker_its_levels(tmp_path, caplog):
+    """INDUCED: the Recorder's database, once made, turns into no database: each post fails.
+
+    Two tickers' Friday bars and daily answer written together, as the bar writer writes what
+    arrived together: the first ticker's post fails, logged with its error, and the second's
+    levels are still built (its post fails and is logged too). The bar writer goes on.
+    """
+    db = tmp_path / "ed.db"
+    other = f"{TK}2"
+    messages = _bar_messages(friday_bars())
+    forget_bars(TK, other)
+    recorder(db)
+    db.write_bytes(b"not a database" * 100)
+    try:
+        with caplog.at_level("WARNING", logger="ed_server"):
+            server._write_streamed_bars(
+                [*messages, *({**m, "symbol": other} for m in messages)], FRIDAY
+            )
+        built = canonical_price_level_snapshot(other, FRIDAY)
+    finally:
+        ofs.bind_daemon(None)
+        forget_bars(TK, other)
+    said = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+    assert built is not None and {"PDH", "VWAP"} <= set(built.levels)
+    for tk in (TK, other):
+        assert any(
+            m.startswith(f"pages of {tk} not told of its bars or its price levels not built: ")
+            and "not a database" in m
+            for m in said
+        ), said
+
+
 def test_a_build_that_fails_posts_nothing_and_replaces_nothing(tmp_path, caplog):
     """A build of the levels that fails is logged; the levels held and the Recorder's row stand.
 
@@ -342,7 +374,7 @@ def test_a_fresh_program_shows_the_posted_levels_at_once_for_their_own_session_a
     for n, (day, a) in enumerate(MARKETS.items()):  # as the daemon's Recorder writes each answer
         if a["status"] == 200:
             sent = {"ts_recv": n + 1.0, "date": day, "status": 200, "answer": json.loads(a["body"])}
-            writer.insert(f"markets.{day}", sent)
+            writer._write_alone((f"markets.{day}", sent))
     forget_bars(TK)
     try:
         _build(friday_bars(), FRIDAY)

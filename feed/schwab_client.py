@@ -194,12 +194,14 @@ class _ServerErrors:
     """An endpoint's server errors in a row.
 
     How many, the last wait's full length, and when its next request may leave (epoch seconds,
-    as request_sent stamps a request).
+    as request_sent stamps a request). `over` is set once the wait no longer holds: the
+    endpoint's first other answer, or the program's stop; a request waiting on it leaves then.
     """
 
     count: int
     full: float
     leaves: float
+    over: threading.Event = field(default_factory=threading.Event)
 
 
 def shown_path(url: httpx.URL) -> str:
@@ -301,7 +303,10 @@ class OneRefreshSession(OAuth2Client):
 
     def end_waits(self) -> None:
         """End every wait for a server error at once, and hold no request after (the stop)."""
-        self._ending.set()
+        with self._pace_lock:
+            self._ending.set()
+            for held in self._server_errors.values():
+                held.over.set()
 
     @property
     def ending(self) -> threading.Event:
@@ -312,16 +317,17 @@ class OneRefreshSession(OAuth2Client):
         """Hold a request whose endpoint Schwab last answered with a server error, for its wait.
 
         The wait counts from that answer, so a request asked for later waits only what is left,
-        and is stamped sent as it leaves; the program's stop ends it (end_waits).
+        and is stamped sent as it leaves; the endpoint's first other answer and the program's
+        stop end it (_ServerErrors.over).
         """
         path = request.url.path
         with self._pace_lock:
-            if path not in self._server_errors:
+            if path not in self._server_errors or self._ending.is_set():
                 return
-            leaves = self._server_errors[path].leaves
-        left = leaves - request.extensions["sent"]
+            held = self._server_errors[path]
+        left = held.leaves - request.extensions["sent"]
         if left > 0:
-            time_et.set_within_at_least(self._ending, left)
+            time_et.set_within_at_least(held.over, left)
             request_sent(request)  # stamped again as it leaves
 
     def _took(self, method: str, response: httpx.Response) -> None:
@@ -353,6 +359,7 @@ class OneRefreshSession(OAuth2Client):
                     wait,
                 )
             elif held is not None:
+                held.over.set()  # a request waiting on these errors leaves now
                 log.info(
                     "REQUEST %s %s: answered %d after %d server errors in a row; back to its pace",
                     method,
@@ -783,21 +790,17 @@ def safe_get_chain(
     client: Client,
     ticker: str,
     *,
-    strike_count: int | None = 20,
-    strike_range: str | None = None,
+    strike_range: str,
     from_date: date | None = None,
     to_date: date | None = None,
 ) -> httpx.Response:
-    # `strike_range` (e.g. "ALL", every strike) and `strike_count` (N strikes around the price)
-    # are different selections; a count can leave strikes out, so a given range is sent alone.
-    # The stock's quote is not asked for: the stream pushes it (AGENTS.md rule 3). schwab-py
-    # sends no parameter given as None.
+    # the strikes by `strike_range` ("ALL": every strike), never by a count of strikes round the
+    # price, which leaves strikes out
+    # (tests/fixtures/real_spy_strike_count_vs_strike_range_all_evidence.json). The stock's quote
+    # is not asked for: the stream pushes it (AGENTS.md rule 3). schwab-py sends no parameter
+    # given as None.
     return client.get_option_chain(
-        ticker,
-        strike_range=strike_range,
-        strike_count=strike_count if strike_range is None else None,
-        from_date=from_date,
-        to_date=to_date,
+        ticker, strike_range=strike_range, from_date=from_date, to_date=to_date
     )
 
 

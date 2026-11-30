@@ -32,15 +32,6 @@
   }
   var ticker = window.EdShell.ticker;
 
-  // each regime's colour on Key Levels and its tone on the Desk map, by the regime as served; its
-  // words are served with it (regime_text)
-  var REGIME = {
-    POSITIVE_GAMMA: { c: "var(--ed-pos-ink)", tone: "up" },
-    NEGATIVE_GAMMA: { c: "var(--ed-warn)", tone: "dn" },
-    UNAVAILABLE: { c: "var(--ed-ink-3)", tone: "" },
-  };
-  window.EdGammaRegime = REGIME;
-
   // ---------- Key Levels rail: the `terrain:levels` panel (push.terrain), sent on the page's
   // socket while a Gamma tab is on, at once and each time the levels change ----------
   var _levels,
@@ -167,7 +158,7 @@
     txt("klNetNote", d.net_gex_left_out != null ? d.net_gex_left_out : "");
     var reg = document.getElementById("klRegime");
     if (reg) {
-      var rm = REGIME[d.regime];
+      var rm = window.EdShell.regimes[d.regime];
       reg.textContent = orDash(d.regime_text); // served: the regime in words
       reg.style.color = rm ? rm.c : "var(--ed-ink-2)";
     }
@@ -188,9 +179,8 @@
       // by the shell (one producer of the price's verdict). #5: terrain levels are AGGREGATE
       // across expiries; with one expiry chosen the line says they are still of all of them, in
       // the served words.
-      src.textContent = chainMarked(
-        d.levels_state + (d.levels_age_text ? " · " + d.levels_age_text : ""),
-      );
+      src.textContent = chainMarked(d.levels_state);
+      src.insertAdjacentHTML("beforeend", window.EdShell.ageHtml(d.levels_age_text));
       var mark = document.createElement("span");
       mark.setAttribute("data-live-price-mark", "");
       src.appendChild(mark);
@@ -199,7 +189,7 @@
           document.createTextNode(" · " + window.EdShell.pageWords.scope_all_expiries),
         );
       src.title = d.levels_stale_reason == null ? "" : d.levels_stale_reason;
-      src.style.color = d.levels_state === "LIVE" ? "" : "var(--ed-stale)";
+      src.style.color = d.levels_state === "LIVE" ? "" : "var(--ed-stale-ink)";
       window.EdShell.paintLivePrice(src);
     }
     announceTotalGamma(d);
@@ -764,7 +754,7 @@
           esc(orDash(r.delta_text)) +
           "</td>" +
           '<td><span class="of-cls ' +
-          esc(r.classification || "unknown") +
+          esc(r.classification) + // always served: where it landed, NO_QUOTE when not known
           '">' +
           esc(orDash(r.classification_text)) + // served: where the print landed, in words
           "</span></td></tr>"
@@ -812,7 +802,7 @@
     loadCharm();
   });
   document.addEventListener("ed:strike", function (e) {
-    var det = e.detail || {};
+    var det = e.detail; // the shell's selection (setStrike)
     applyGbsHighlight(); // A: sync the GEX-by-strike highlight
     loadStrike(det.strike == null ? null : det.strike, det.strike == null ? null : det.expiry);
   });

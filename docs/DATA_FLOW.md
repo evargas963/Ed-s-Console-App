@@ -88,7 +88,7 @@ The rules for the data itself, at every hop from Schwab to the screen.
   books before the regular open plus 30 minutes and in the session's last 30 minutes
   (`stream_spine._book_kept`). After five sessions (`capture.SESSIONS_KEPT`,
   `capture.keep_sessions`) those rows move into `stream_archive` as compressed blocks
-  (`stream_spine.ARCHIVED`, read back by `stream_spine.archived_rows`); the tables of
+  (`stream_spine.ARCHIVED`, a block read by `stream_spine.unarchived`); the tables of
   `stream_spine.KEPT_BY_TIME` (price history, chain and quote answers, operational tables) drop rows
   older than five sessions. Every commit is durable: each connection the writer writes on is
   synchronous FULL (`stream_spine.writer_connection`, `docs/SOURCES.md` sqlite-synchronous; the
@@ -386,7 +386,8 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   the bar as it was, with its last trade's time; the program started within a minute builds none for
   it. Enforced by: `tests/test_forming_bar_v1.py`, `tests/e2e/console-forming-bar.spec.js`.
 - **Reference levels** (prior day, extended hours, opening range, VWAP, value area). Producer
-  `server._publish_price_levels`, from the bar store's bars after each bar, for the market's session
+  `server._publish_price_levels`, from the bar store's bars once a ticker for each batch the bar
+  writer takes (`server._write_streamed_bars`), for the market's session
   (`time_et.market_session_date`), reading every bar from the prior session's regular open as
   Schwab's /markets sent it (`calc.liquidity_value_engine.levels_start`; a prior session whose bars
   do not cover that window is disclosed as partial) → `state/price_level_store.py` → the `levels`

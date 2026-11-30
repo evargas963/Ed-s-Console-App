@@ -162,6 +162,21 @@ LEFT_OUT = (
     "charm_left_out",
 )
 _SET_ASIDE = COUNTS + GEX_COUNTS + tuple(f for pair in PRICED for f in pair) + LEFT_OUT
+#: deleted since the record was written, read by no code: the gamma curve's samples (`profile`;
+#: the levels read from it are compared here as they were) and each book's diagnostics' count of
+#: its contracts, of those missing a Greek, and its note (ExposureDiagnostics); the counts it
+#: keeps are compared as they were
+DELETED_SINCE = frozenset({"profile", "contracts_total", "greeks_missing", "note"})
+
+
+def _deleted_unread(v):
+    """Return a written-out value with every DELETED_SINCE field taken out."""
+    if isinstance(v, list) and v and all(isinstance(e, list) and e[:1] == ["d"] for e in v):
+        gone = [isinstance(k, str) and k in DELETED_SINCE for _d, k, _x in v]  # a key: a list
+        return [[d, k, _deleted_unread(x)] for (d, k, x), g in zip(v, gone, strict=True) if not g]
+    if isinstance(v, list):
+        return [_deleted_unread(x) for x in v]
+    return v
 
 
 def _counts_unread(v):
@@ -203,7 +218,8 @@ def test_every_value_is_what_it_was():
     of its contracts with open interest carrying its gamma, delta and multiplier (PRICED, new) is
     every contract with open interest above 0. The contracts vanna's and charm's sums cannot
     price (LEFT_OUT, new) are the raw chain's with open interest and nothing to price them by,
-    and those sent without open interest.
+    and those sent without open interest. The gamma curve's samples and three of each book's
+    diagnostics, read by no code, are deleted (DELETED_SINCE).
     """
     terrains = real_terrains()
     assert sorted(terrains) == sorted(BEFORE)
@@ -235,7 +251,7 @@ def test_every_value_is_what_it_was():
         left = (len(unpriced), oi, no_oi)
         assert snap.per_strike["vanna_left_out"] == snap.per_strike["charm_left_out"] == left, tk
         was = _as_said_now(_per_strike_keys(BEFORE[tk], {"all": "gex"}, {"near", "far"}))
-        was = _dex_unread(was)
+        was = _deleted_unread(_dex_unread(was))
         now = _dex_unread(_per_strike_keys(canonical(snap), {}, {"by_expiry", "charm"}))
         now = _counts_unread(now)
         assert _field(now, VALUED_AT) == VALUED[tk], tk

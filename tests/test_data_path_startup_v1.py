@@ -240,7 +240,6 @@ def test_a_contract_with_no_side_is_left_out_of_the_option_rule_on_a_price():
             "quote.SPY",
             quote_msg(
                 symbol="SPY",
-                last=fixture["spot"],
                 src="schwab_l1",
                 ts_recv=now,
                 native={"key": "SPY", "LAST_PRICE": fixture["spot"]},
@@ -283,7 +282,6 @@ def test_a_plane_row_listener_that_fails_ends_the_market_follower():
             "quote.SPY",
             quote_msg(
                 symbol="SPY",
-                last=fixture["spot"],
                 src="schwab_l1",
                 ts_recv=fixture["ts_utc"],
                 native={"key": "SPY", "LAST_PRICE": fixture["spot"]},
@@ -902,6 +900,61 @@ def test_the_levels_loop_logs_its_status_each_time_one_is_due(caplog):
             loop.join(10)
     assert not loop.is_alive(), "the stop did not end the loop's wait"
     assert all(" | last watchlist: 1 tickers (daemon not reporting) | " in s for s in statuses())
+
+
+#: the levels loop in a program whose database cannot be read: the child's lines, as JSON
+_START_FAILS = """
+import json, logging, sys, threading
+import live_market_plane as lmp
+import server
+from tests.feed_live_helper import daemon_status
+said = []
+class Kept(logging.Handler):
+    def emit(self, record):
+        said.append((record.levelname, record.getMessage()))
+logging.getLogger().addHandler(Kept())
+logging.getLogger().setLevel(logging.INFO)
+lmp.record_feed_heartbeat(
+    daemon_status(float(sys.argv[1]), schwab_socket_open=True, watchlist=["ZZZZ"])
+)
+stop = threading.Event()
+loop = threading.Thread(target=server._terrain_loop, args=(stop, 0.05), daemon=True)
+loop.start()
+for _ in range(400):
+    if sum(m.startswith("alive | ") for _l, m in said) >= 3 or stop.wait(0.05):
+        break
+alive = loop.is_alive()
+stop.set()
+loop.join(10)
+print(json.dumps({"alive": alive, "said": said}))
+"""
+
+
+def test_a_levels_loop_whose_start_fails_says_why_and_runs_on(tmp_path):
+    """INDUCED: the program's database is not a database, so the levels loop's start fails.
+
+    In a program of its own (its runtime root a scratch folder whose data/ed.db holds bytes that
+    are no SQLite file), the loop's start (the stored crosses read) fails: it is logged with its
+    error, the status line goes on each time one is due, and each status tries the start again.
+    """
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "ed.db").write_bytes(b"not a database" * 100)
+    repo = Path(__file__).resolve().parent.parent
+    done = subprocess.run(
+        [sys.executable, "-c", _START_FAILS, str(MRVL.now.timestamp())],
+        cwd=repo,
+        env={**os.environ, "ED_RUNTIME_ROOT": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert done.returncode == 0, done.stderr
+    out = json.loads(done.stdout.strip().splitlines()[-1])
+    failed = [m for lv, m in out["said"] if lv == "WARNING" and "its start failed" in m]
+    statuses = [m for _lv, m in out["said"] if m.startswith("alive | ")]
+    assert out["alive"], "the levels loop ended"
+    assert failed and "DatabaseError" in failed[0], out["said"]
+    assert len(statuses) >= 3 and len(failed) >= 2, "each status tries the start again"
 
 
 def test_the_first_levels_wait_for_the_record_the_start_read_back(caplog):

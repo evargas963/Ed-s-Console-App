@@ -3,7 +3,8 @@
     python -m app.market_data.schwab.streaming.capture_main  (its window: launch.window)
 
 It is the only part of Ed Console that talks to Schwab. Beside the loop below, its chain sweep
-(run_chains) fetches full option chains on its own thread, one request at a time, without end:
+(run_chains) fetches full option chains on its own threads, up to feed.schwab_client
+REQUESTS_AT_ONCE requests at a time, without end:
 every watchlist ticker, each in its turn in one rotation, a ticker on a page before each other.
 
   0. WATCHLIST The one list of tickers Schwab is asked for (Watchlist): the daemon holds it,

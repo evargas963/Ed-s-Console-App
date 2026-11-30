@@ -23,13 +23,13 @@ def test_the_console_and_the_daemon_hold_one_watchlist(tmp_path):
     db = tmp_path / "stream_capture.db"
     now = time_et.now()
     writer = CaptureWriter(db)
-    writer.insert(
-        *capture.watchlist_message(
+    writer._write_alone(
+        capture.watchlist_message(
             ["SPY", "TSLA"], op=capture.ADDED, ticker="TSLA", request_id=1, ts_recv=now
         )
     )
-    writer.insert(
-        *capture.watchlist_message(
+    writer._write_alone(
+        capture.watchlist_message(
             ["SPY", "TSLA", "$SPX"], op=capture.ADDED, ticker="$SPX", request_id=2, ts_recv=now
         )
     )

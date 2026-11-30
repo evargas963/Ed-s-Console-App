@@ -262,7 +262,7 @@ class LiveUiServer:
     def beat(self) -> lmp.Beat:
         """Return the daemon's whole status, recorded here and sent with every beat.
 
-        The status covers the Schwab socket, symbols held and refused per service, the watchlist
+        The status covers the Schwab socket, the symbols held per service, the watchlist
         and health; this is the console's one record of it. It carries this server's own counts
         (`page_socket`: its pages, the rows sent, the beats a page did not take, and what pages
         sent that it could not take, `page_refused`), and the header's line of what the program
