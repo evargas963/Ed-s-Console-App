@@ -23,7 +23,7 @@ pytestmark = pytest.mark.no_schwab_value
 
 def test_static_js_response_forces_revalidation():
     """A page script is served with no-cache, and an unchanged one is a 304."""
-    with TestClient(srv.app) as client:
+    with TestClient(srv.app, base_url="http://127.0.0.1") as client:
         r = client.get("/static/js/ed-gamma.js")
         assert r.status_code == 200
         assert r.headers.get("cache-control") == "no-cache", (
@@ -39,7 +39,7 @@ def test_static_js_response_forces_revalidation():
 
 def test_static_css_response_also_forces_revalidation():
     """A page stylesheet is served with no-cache too."""
-    with TestClient(srv.app) as client:
+    with TestClient(srv.app, base_url="http://127.0.0.1") as client:
         r = client.get("/static/css/ed-tokens.css")
         assert r.status_code == 200
         assert r.headers.get("cache-control") == "no-cache"

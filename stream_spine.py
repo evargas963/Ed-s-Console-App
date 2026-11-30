@@ -649,8 +649,8 @@ def _exchange_sizes(rows: Json, size_key: str) -> Exchanges | None:
 
     Each row is (EXCHANGE, BID_VOLUME or ASK_VOLUME, its quote time;
     docs/schwab/schwab_streamer_api.pdf §4 Book Market Makers: field 2, "Quote time in
-    milliseconds", which schwab-py names SEQUENCE; None when not sent). None when the level
-    carries none, or a row lacks its code or size.
+    milliseconds", which schwab-py names SEQUENCE; None when not sent, or sent as 0, which is no
+    time: schwab_time_ms). None when the level carries none, or a row lacks its code or size.
     """
     if not isinstance(rows, list) or not rows:
         return None
@@ -661,7 +661,7 @@ def _exchange_sizes(rows: Json, size_key: str) -> Exchanges | None:
         code, size = row.get("EXCHANGE"), schwab_count(row.get(size_key))
         if not isinstance(code, str) or not code or size is None:
             return None
-        out.append((code, size, schwab_number(row.get("SEQUENCE"))))
+        out.append((code, size, schwab_time_ms(row.get("SEQUENCE"))))
     return tuple(out)
 
 
@@ -1808,9 +1808,11 @@ class _NewSpill(_Spill):
     def append(self, record: bytes) -> None:
         """Append one record; the disk's refusal (OSError) is raised.
 
-        A refused record is cut away first, so the file holds only whole records. The file is
-        unbuffered, so a write may take part of the bytes; the rest is written next,
-        as Python's buffered writer does, and a disk that takes no more raises.
+        A refused record is cut away first, and the file's position goes back to the end of its
+        whole records (truncate leaves the position where the refused write stopped), so the file
+        holds only whole records and the next lands right after them. The file is unbuffered, so a
+        write may take part of the bytes; the rest is written next, as Python's buffered writer
+        does, and a disk that takes no more raises.
         """
         data = len(record).to_bytes(4, "big") + record
         left = memoryview(data)
@@ -1818,7 +1820,8 @@ class _NewSpill(_Spill):
             while left:
                 left = left[self.out.write(left) :]
         except OSError:
-            self.out.truncate(self.size)  # no partial record stays behind the whole ones
+            self.out.seek(self.size)
+            self.out.truncate()
             raise
         self.size += len(data)  # its message is counted by the writer (_spill)
 
@@ -2268,8 +2271,21 @@ class CaptureWriter:
             self._q.put(item)
 
     def _thread(self, q: queue.SimpleQueue[Item | None]) -> None:
+        """Run the writer until its stop, and until nothing is queued behind the stop.
+
+        A message handed in while the writer stops (_take, _stored_first) is written as every
+        message is: taken here before the thread ends (the queue is read empty and the writer
+        set stopped under the lock those hand-ins queue under), or, once it has ended, on a
+        connection of its own.
+        """
         try:
-            self._write(q)
+            while True:
+                self._write(q)
+                with self._lock:
+                    if q.empty():
+                        self.state = WRITER_STOPPED
+                        return
+                    q.put(None)  # behind what was handed in after the stop
         except Exception as e:  # recorded as the writer's death, then raised
             log.exception("stream writer died")
             with self._lock:
@@ -2290,9 +2306,6 @@ class CaptureWriter:
                 self._admitting, self._admitted = [], 0
                 self._batch_spilled = False
             raise
-        with self._lock:  # anything handed in after the stop is not written
-            self.state = WRITER_STOPPED
-            self._unrecorded(self._drained(q))
 
     def _unwritten(self) -> list[Item]:
         """Return the messages a refusal or the writer's death leaves unwritten, in order.

@@ -18,6 +18,7 @@ from typing import Annotated, Any, Literal, NamedTuple, TypedDict
 from fastapi import Body, FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.types import Scope
 
 import live_market_plane as lmp
@@ -404,6 +405,10 @@ async def _app_lifespan(_app: FastAPI) -> AsyncGenerator[None]:
 
 
 app = FastAPI(title="Ed Console API", version="1.0", lifespan=_app_lifespan)
+# every request and socket names the console's own host (live_ui.CONSOLE_NAMES), or is refused
+# with 400 before any route: a page another site serves, its name pointed at this computer (DNS
+# rebinding), reaches no route (docs/SOURCES.md starlette-trustedhost)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(live_ui.CONSOLE_NAMES))
 #: the price server the page's socket serves while the program serves prices
 #: (live_ui.serve_live_ui), None before and after
 app.state.prices = None
