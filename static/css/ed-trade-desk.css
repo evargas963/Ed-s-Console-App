@@ -516,7 +516,7 @@
   padding: 1px 0;
   cursor: pointer;
 
-  --fam-value: var(--ed-warn);
+  --fam-value: var(--ed-warn-ink);
   --fam-mark: currentcolor;
   --fam-mark-w: 18px;
   --fam-mark-h: 2px;
@@ -677,15 +677,15 @@
 }
 
 .tdm-q.up {
-  --q: var(--ed-pos);
+  --q: var(--ed-pos-ink);
 }
 
 .tdm-q.dn {
-  --q: var(--ed-neg);
+  --q: var(--ed-neg-ink);
 }
 
 .tdm-q.warn {
-  --q: var(--ed-warn);
+  --q: var(--ed-warn-ink);
 }
 
 .tdm-q:hover {
@@ -1067,11 +1067,11 @@
 }
 
 .liq .bid {
-  color: #3fb950;
+  color: var(--ed-pos-ink);
 }
 
 .liq .ask {
-  color: #f85149;
+  color: var(--ed-neg-ink);
 }
 
 .liq .bal {

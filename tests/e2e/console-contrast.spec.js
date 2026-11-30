@@ -8,6 +8,7 @@
 const { test, expect } = require("./fixtures/test");
 const AxeBuilder = require("@axe-core/playwright").default;
 const { eachPage } = require("./fixtures/pages");
+const { intercept, openView } = require("./fixtures/trade_desk");
 
 for (const theme of ["dark", "light"]) {
   test(`every page's text meets WCAG 2.2 AA contrast in the ${theme} theme`, async ({ page }) => {
@@ -21,6 +22,34 @@ for (const theme of ["dark", "light"]) {
         found.push(`${where}: ${n.target.join(" ")}: ${n.any.map((a) => a.message).join("; ")}`);
       }
     });
+    expect(found).toEqual([]);
+  });
+}
+
+// the same check on the pages holding the program's served data (fixtures/trade_desk.js: SPY's real
+// panels), the states the empty pages never draw: a live word, a side's colour, a stage's digits
+// (each with what its data draws, waited for before the check)
+const DATA_PAGES = [
+  ["trade-desk", "desk", "", "#tdmCardLiq .liq-sent"],
+  ["trade-desk", "right-now", "", "#tdBody .td-stage"],
+  ["liquidity", "map", "", "#liqmBody .tvc-plot"],
+];
+for (const theme of ["dark", "light"]) {
+  test(`the pages holding served data meet WCAG 2.2 AA contrast in the ${theme} theme`, async ({
+    page,
+  }) => {
+    await intercept(page);
+    await page.addInitScript((t) => localStorage.setItem("ed_theme", t), theme);
+    const found = [];
+    for (const [ws, sub, view, drawn] of DATA_PAGES) {
+      await openView(page, ws, sub, view);
+      await expect(page.locator(drawn).first()).toBeVisible();
+      const { violations } = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+      for (const n of violations.flatMap((v) => v.nodes))
+        found.push(
+          `${ws}/${sub}: ${n.target.join(" ")}: ${n.any.map((a) => a.message).join("; ")}`,
+        );
+    }
     expect(found).toEqual([]);
   });
 }
