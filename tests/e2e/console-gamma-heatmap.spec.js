@@ -71,8 +71,10 @@ const CELL_NEG = '.hcell[data-strike="262.5"][data-expiry="' + EXPIRIES[3] + '"]
 // AMZN's real All window as the server sends it: every strike (88) by every expiry (24).
 // Induced: its first expiry marked expired, as a prior session's column is, with the words the
 // program serves for one (push.surface EXPIRED_SAID) worded otherwise, so the page is seen to say
-// the served words
+// the served words, and its expiry's label (time_et.expiry_text) worded otherwise, so the page is
+// seen to draw the served label, never one it cuts from the date
 const EXPIRED_SAID = "SERVED: expired, a prior-session column";
+const EXPIRY_TEXT = "SERVED: its expiry";
 function allWindow() {
   const all = REAL.surface_all;
   return Object.assign({}, all, {
@@ -83,6 +85,7 @@ function allWindow() {
             front: false,
             dte_text: "EXPIRED",
             expired_said: EXPIRED_SAID,
+            expiry_text: EXPIRY_TEXT,
           })
         : e,
     ),
@@ -1234,6 +1237,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
       "title",
       EXPIRED_SAID,
     );
+    await expect(page.locator("#heatBody .heat thead .hexp.expired .d")).toHaveText(EXPIRY_TEXT);
     expect(await page.locator("#heatBody .hcell").count()).toBe(88 * 24); // no data loss
     const allRowH = await rows.first().evaluate((el) => el.getBoundingClientRect().height);
     expect(allRowH).toBeGreaterThanOrEqual(30); // never shrunk to fit
@@ -1884,7 +1888,10 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     // induced: the surface now includes the requested expiry: its one column, each real cell cut
     // to one column
     missing = Object.assign({}, SURFACE, {
-      expirations: [{ expiry: MISSING, dte: 2, expired: false, front: false }],
+      // its label as the program serves it (time_et.expiry_text: month and day)
+      expirations: [
+        { expiry: MISSING, dte: 2, expired: false, front: false, expiry_text: MISSING.slice(5) },
+      ],
       cells: SURFACE.cells.map((c) => withGex(cut(c, 1), [777000], ["$777.00K"])),
       surface_seq: 2,
     });

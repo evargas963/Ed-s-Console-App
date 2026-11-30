@@ -76,6 +76,14 @@ def day_text(day: date) -> str:
     return day.strftime("%a %b %d")
 
 
+def expiry_text(expiry: str | None) -> str | None:
+    """Return an expiry (YYYY-MM-DD) as a column, a strike or a trade labels it: "11-27".
+
+    None when there is none.
+    """
+    return None if expiry is None else date.fromisoformat(expiry).strftime("%m-%d")
+
+
 def ct_dated(ts_utc: float, now: float) -> str:
     """Return an instant as a line of dated items shows it at `now` (the header's news line).
 

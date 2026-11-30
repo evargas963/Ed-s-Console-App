@@ -716,6 +716,7 @@
    "expired": false,
    "expired_said": null,
    "expiry": "2026-10-22",
+   "expiry_text": "10-22",
    "front": true
   }
  ],
