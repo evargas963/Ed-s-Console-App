@@ -96,6 +96,9 @@ test.describe("the Gamma presentation scope", () => {
             text: null,
             volume_text: null,
             marks: r.marks,
+            prior: r.prior,
+            change: null,
+            change_text: null,
           }
         : r,
     );

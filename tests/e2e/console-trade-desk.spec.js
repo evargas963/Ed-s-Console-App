@@ -2148,19 +2148,13 @@ test.describe("Trade Desk renders served values", () => {
             text: null,
             volume_text: null,
             marks: r.marks,
+            prior: r.prior,
+            change: null,
+            change_text: null,
           }
         : r,
     );
-    deskPanels().strikes = Object.assign({}, STRIKES, {
-      today: today,
-      migration: Object.assign({}, STRIKES.migration, {
-        rows: STRIKES.migration.rows.map((r) =>
-          r.strike === K
-            ? { strike: K, value: null, prior: r.prior, change: null, change_text: null }
-            : r,
-        ),
-      }),
-    });
+    deskPanels().strikes = Object.assign({}, STRIKES, { today: today });
     await openView(page, "trade-desk", "right-now");
     await expect(page.locator("#tdMigration .gbs-k")).toHaveText(listed(STRIKES));
     const row = page
@@ -2225,13 +2219,7 @@ test.describe("Trade Desk renders served values", () => {
     await expect(panel.locator(".mig-exp")).toHaveText(ONE.expiry_text);
     // that expiry's own rows, and each one's change against the same expiry on the prior day
     await expect(panel.locator(".gbs-v")).toHaveText(drawn(ONE.today, "text"));
-    const change = Object.fromEntries(ONE.migration.rows.map((r) => [r.strike, r.change_text]));
-    await expect(panel.locator(".mig-delta")).toHaveText(
-      ONE.today
-        .slice()
-        .reverse()
-        .map((r) => (change[r.strike] == null ? "-" : change[r.strike])),
-    );
+    await expect(panel.locator(".mig-delta")).toHaveText(drawn(ONE.today, "change_text"));
     // an expiry the chain does not list: the program's words, never another expiry's rows
     await page.evaluate((e) => window.EdShell.setExpiry(e), MISSING_DATE);
     await expect(panel).toContainText(MISSING.reason);

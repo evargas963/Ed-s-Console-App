@@ -413,12 +413,8 @@
         "</div></div></div>"
       );
     }
-    // served: day-over-day rows {strike, value, prior, change, change_text} and the verdicts
+    // served: the day-over-day verdicts; each row its own prior, change and change_text
     var mig = strikesD.migration;
-    var migRow = {};
-    mig.rows.forEach(function (r) {
-      migRow[r.strike] = r;
-    });
     var view = strikesD.view;
     window.EdShell.panServed(_migPan, view.centre);
     var win = today.slice().reverse(); // the served window, high strikes on top
@@ -434,9 +430,8 @@
     var rows = "";
     win.forEach(function (r) {
       // a strike with no GEX value is unknown, not a zero bar
-      var m = migRow[r.strike],
-        gx = r.value,
-        gy = m ? m.prior : null;
+      var gx = r.value,
+        gy = r.prior;
       var hasGy = gy != null && gx != null;
       var tone = window.EdDraw.bySign(gx, "pos", "neg", ""),
         wToday = window.EdDraw.barWidth(gx, maxAbs);
@@ -447,14 +442,14 @@
           window.EdDraw.pct(window.EdDraw.barWidth(gy, maxAbs)) +
           '"></i>'
         : "";
-      var delta = m ? m.change : null; // served change
+      var delta = r.change; // served change
       var deltaHtml =
         delta == null
           ? '<span class="mig-delta">-</span>'
           : '<span class="mig-delta ' +
             window.EdDraw.bySign(delta, "pos", "neg", "") +
             '">' +
-            esc(m.change_text) + // served: "▲$1.23M" / "▼$1.23M"
+            esc(r.change_text) + // served: "▲$1.23M" / "▼$1.23M"
             "</span>";
       rows +=
         '<div class="gbs-row mig-row' +
