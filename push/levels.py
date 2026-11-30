@@ -263,12 +263,15 @@ def _placed(level: float, family: str, price: float | None) -> Placement:
 def _profile_note(vp: ProfileFields | None, absent: list[AbsentFamily]) -> str:
     """Return the chart foot's sentence for the volume profile, whole (AGENTS.md rule 4).
 
-    Its basis, with the RTH bars that sent no volume and are not in it; or, with no profile, why
-    none is drawn (the value area's reason); empty with neither.
+    Its basis, with the RTH bars that sent no volume and are not in it, nor in the session VWAP,
+    which reads the same bars (calc.liquidity_value_engine.compute_session_vwap_series); or, with
+    no profile, why none is drawn (the value area's reason); empty with neither.
     """
     if vp is not None:
         missing = vp["bars_without_volume"]
-        left_out = f" · {missing} of {vp['bars']} RTH bars sent no volume and are not in it"
+        left_out = (
+            f" · {missing} of {vp['bars']} RTH bars sent no volume and are not in it or in VWAP"
+        )
         return vp["basis"] + (left_out if missing else "")
     why = [a["reason"] for a in absent if a["family"] == "value_area"]
     return f"Volume profile (RTH) not drawn: {why[0]}" if why else ""
@@ -284,7 +287,7 @@ def _profile(vp: VolumeProfile | None) -> ProfileFields | None:
         "bars": vp.bars,
         "bars_without_volume": vp.bars_without_volume,
         # [price, volume, inside the value area]
-        "bins": [[p, v, vp.val <= p <= vp.vah] for p, v in vp.bins],
+        "bins": [[p, v, vp.in_value_area(p)] for p, v in vp.bins],
         # the largest bin's volume: the profile's scale
         "max_volume": max((v for _p, v in vp.bins), default=None),
         "poc": vp.poc,

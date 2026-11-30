@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any, TypedDict, overload
 
+from calc.math_exposure_core import strike_of_largest
 from calc.terrain_engine import (
     OPTION_LEVELS,
     SCOPES,
@@ -145,14 +146,16 @@ def max_abs_served(
 def max_abs_served(
     rows: Sequence[BarRow], measure: str, marks: Mapping[str, float | None]
 ) -> ServedRow | ServedValue | None:
-    """Return the row with the largest |value| of every strike, served; None with no known value.
+    """Return the row with the largest |value| of every strike, served; None with none above 0.
 
-    Every row is looked at, on screen or not: the chart labels it.
+    The one ranking of a largest at a strike (strike_of_largest: above 0, the lower strike on a
+    tie). Every row is looked at, on screen or not: the chart labels it.
     """
-    known = [(abs(r.value), r) for r in rows if r.value is not None]
-    if not known:
-        return None
-    return served(max(known, key=lambda size_row: size_row[0])[1], measure, marks)
+    by_strike = {r.strike: r for r in rows}
+    strike, _size = strike_of_largest(
+        by_strike, lambda r: None if r.value is None else abs(r.value)
+    )
+    return None if strike is None else served(by_strike[strike], measure, marks)
 
 
 @overload

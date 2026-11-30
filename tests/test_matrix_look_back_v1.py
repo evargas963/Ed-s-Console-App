@@ -29,10 +29,13 @@ from calc.confluence_composite import (
 )
 from calc.math_exposure_core import compute_exposures_by_strike
 from calc.option_window import strike_look_back
+from calc.terrain_engine import compute_terrain
+from calc.terrain_read import build_terrain_read
 from numeric_contract import dollars_text
 from option_contract import read_chain
 from stream_spine import LATEST, MessageBus
 from tests.feed_live_helper import apply_record, on_the_bus, replay_options
+from tests.real_chains import quoted
 from tests.shared_helpers import fixture_json
 from time_et import ET, sessions
 
@@ -198,7 +201,8 @@ def test_a_strike_is_its_calls_and_its_puts_or_nothing():
     share times the chain's multiplier; the volatility change iv_by_strike's blend on each
     contract's volume and volatility at each end, with the chain's open interest (the contracts'
     rows of SPY's newest stored capture of the expiry). A strike with a contract not held over
-    the window is nothing; one whose multiplier Schwab did not send has no flow (INDUCED).
+    the window, its volume at the start included, is nothing; one whose multiplier Schwab did not
+    send has no flow (INDUCED).
     """
     state = _replayed()
     looks = state.look_back(FX["symbols"], DAY, START)
@@ -229,12 +233,13 @@ def test_a_strike_is_its_calls_and_its_puts_or_nothing():
         assert got.iv_change == pytest.approx(blend("now") - blend("start"), rel=1e-12)
         missing = strike_look_back(legs, {call: looks[call]})
         assert missing.volume is None and missing.flow is None and missing.iv_change is None
-        # INDUCED: the call's volume at the window's start not known: the strike's volume and
-        # its volatility blend at that end (weighed by volume) are not known; its flow is
+        # INDUCED: the call's volume at the window's start not known: its steps before Schwab
+        # first sent its volume were never read, so the strike is nothing, never a part: its
+        # volume, volatility blend, sides and flow alike
         unstarted = {**looks, call: replace(looks[call], volume=(None, looks[call].volume[1]))}
         part = strike_look_back(legs, unstarted)
         assert (part.volume, part.iv_change) == (None, None)
-        assert part.flow == pytest.approx(got.flow, rel=1e-12, abs=1e-9)
+        assert part == NOT_HELD
 
 
 def test_the_flow_cell_says_why_it_is_not_known():
@@ -271,14 +276,15 @@ def test_the_flow_cell_says_why_it_is_not_known():
     assert "dealers long calls" not in hover
 
 
-def test_the_expirys_flow_and_its_at_the_money_iv_change_are_its_strikes_own():
+def test_the_expirys_flow_and_its_at_the_money_iv_change_at_the_levels_pair():
     """The headline's two readings of the expiry over the window from 10:04 ET.
 
     The expiry's hedging flow is its strikes' flows summed (each worked out from the raw items),
     known only while every strike's is; its at-the-money volatility change is the mean of the
-    blend's change at the two strikes the price lies between, the one strike's on it, none with
-    the price outside them (the stock's own, 720.19, below both). INDUCED: the prices between and
-    on the strikes, and a contract the chain sent no strike for, which no strike's blend reads.
+    blend's change at the two strikes the levels read the at-the-money volatility at, none
+    without that pair. INDUCED: the pair, 721 and 722 (the chain as captured sent no volatility,
+    so the levels read none), and a contract the chain sent no strike for, which no strike's
+    blend reads.
     """
     looks = _replayed().look_back(FX["symbols"], DAY, START)
     chain = read_chain(FX["chain_rows"])
@@ -303,9 +309,8 @@ def test_the_expirys_flow_and_its_at_the_money_iv_change_are_its_strikes_own():
         return sum(w * iv for w, iv in parts) / sum(w for w, _iv in parts)
 
     change = {k: blend(k, "now") - blend(k, "start") for k in (721.0, 722.0)}
-    assert atm_iv_change(matrix, 721.5) == pytest.approx(sum(change.values()) / 2, rel=1e-12)
-    assert atm_iv_change(matrix, 722.0) == pytest.approx(change[722.0], rel=1e-12)
-    assert spot < 721.0 and atm_iv_change(matrix, spot) is None
+    pair = (721.0, 722.0)
+    assert atm_iv_change(matrix, pair) == pytest.approx(sum(change.values()) / 2, rel=1e-12)
     assert atm_iv_change(matrix, None) is None
     unsent = {**by_strike, 722.0: NOT_HELD}
     assert expiry_flow(build_matrix(book, {}, {}, spot, {}, None, {}, unsent)) is None
@@ -315,6 +320,27 @@ def test_the_expirys_flow_and_its_at_the_money_iv_change_are_its_strikes_own():
         iv_by_strike(no_strike)[chain[0].strike]
         == iv_by_strike([c for c in chain[1:] if c.strike == chain[0].strike])[chain[0].strike]
     )
+
+
+def test_the_at_the_money_iv_change_is_read_where_the_levels_read_the_at_the_money_iv():
+    """SPY's chain of 2026-11-12, its 2028-12-15 expiry: the levels read its ATM IV at 820, 825.
+
+    There the volatility steps at the forward, two pairs above the strikes around the price
+    (calc.terrain_engine.atm_by_expiry). The matrix's at-the-money change is the mean of the
+    changes at the levels' own pair, never at the strikes around the price, which the matrix
+    once picked itself. INDUCED: no stream was recorded with that capture, so each strike's
+    change over the look-back is set to its strike over 1,000.
+    """
+    real = quoted("spy")
+    chain = read_chain(real.chain)
+    snap = compute_terrain("SPY", chain, real.spot, now=real.now, sessions=sessions())
+    pair = snap.atm_strikes_by_expiry["2028-12-15"]
+    assert pair == (820.0, 825.0) and real.spot < 820.0, (pair, real.spot)
+    contracts = [c for c in chain if c.expiry == "2028-12-15"]
+    book, _diagnostics = compute_exposures_by_strike(contracts, now=real.now, sessions=sessions())
+    looks = {s: replace(NOT_HELD, iv_change=s / 1000.0) for s in book}
+    matrix = build_matrix(book, {}, iv_by_strike(contracts), real.spot, {}, None, {}, looks)
+    assert atm_iv_change(matrix, pair) == pytest.approx((0.820 + 0.825) / 2.0, rel=1e-12)
 
 
 def _underlying(before_ts: float | None) -> float:
@@ -336,13 +362,18 @@ def test_each_family_votes_on_the_kind_of_move_by_its_definition():
     positioning: negative gamma wider. The stock's book casts no vote; a zero casts none, and
     its card says it is 0, apart from a reading not known. The gamma at the price and the
     volatility change are INDUCED, each sign in turn and 0 (their own producers are tested on
-    captured chains), as are a zero flow and a window with no move.
+    captured chains), as are a zero flow and a window with no move; positioning votes by the
+    regime its producer reads from that gamma (calc.terrain_read).
     """
     expected = _worked_out(START * 60.0)
     chain = read_chain(FX["chain_rows"])
     flow = sum(c.multiplier * expected[c.symbol]["totals"][3] for c in chain)
     start, end = _underlying(START * 60.0), _underlying(None)
-    votes = family_votes(-1.0e9, flow, (start, end), 0.5)
+
+    def at_price(gamma: float | None) -> tuple[str, float | None]:
+        return build_terrain_read(spot=end, gamma_at_spot=gamma).regime, gamma
+
+    votes = family_votes(at_price(-1.0e9), flow, (start, end), 0.5)
     move_sign = 1 if end > start else -1
     assert flow != 0 and end != start
     assert [v.vote for v in votes] == [1, (1 if flow > 0 else -1) * move_sign, 1, None]
@@ -354,12 +385,12 @@ def test_each_family_votes_on_the_kind_of_move_by_its_definition():
         + ("votes wider, continuing" if votes[1].vote == 1 else "votes calmer, reverting"),
         "At-the-money IV +0.50 in the look-back: votes wider, continuing",
     ]
-    calm = family_votes(2.0e9, 0.0, (start, end), -0.5)
+    calm = family_votes(at_price(2.0e9), 0.0, (start, end), -0.5)
     assert [v.vote for v in calm] == [-1, None, -1, None]
     assert calm[0].text == "Positive gamma at the price: votes calmer, reverting"
     assert calm[1].text == "the look-back's hedging flow is 0"
     assert calm[2].text == "At-the-money IV -0.50 in the look-back: votes calmer, reverting"
-    unknown = family_votes(None, flow, (None, end), None)
+    unknown = family_votes(at_price(None), flow, (None, end), None)
     assert [v.vote for v in unknown] == [None, None, None, None]
     assert [v.text for v in unknown] == [
         "the gamma at the price is not known",
@@ -367,7 +398,7 @@ def test_each_family_votes_on_the_kind_of_move_by_its_definition():
         "the look-back's at-the-money volatility change is not known",
         "not measured on the matrix yet",
     ]
-    still = family_votes(0.0, flow, (start, start), 0.0)
+    still = family_votes(at_price(0.0), flow, (start, start), 0.0)
     assert [v.vote for v in still] == [None, None, None, None]
     assert [v.text for v in still][:3] == [
         "the gamma at the price is 0",

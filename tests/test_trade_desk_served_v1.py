@@ -698,7 +698,8 @@ def test_the_profile_note_counts_the_rth_bars_that_sent_no_volume():
     """INDUCED: one of Friday's RTH bars (real SPY 1-minute bars) arrives with no volume.
 
     The bar cannot be placed: the profile counts it, and the levels panel's note says the basis
-    and the bars left out, a whole sentence (AGENTS.md rule 4), as the chart's foot draws it.
+    and the bars left out of the profile and of the session VWAP, which reads the same bars, a
+    whole sentence (AGENTS.md rule 4), as the chart's foot draws it.
     """
     bars = _spy_bars()
     at = [datetime.fromtimestamp(b["timestamp"] / 1000, time_et.ET) for b in bars]
@@ -719,7 +720,7 @@ def test_the_profile_note_counts_the_rth_bars_that_sent_no_volume():
     vp = body["volume_profile"]
     assert (vp["bars"], vp["bars_without_volume"]) == (390, 1)
     assert body["profile_note"] == (
-        vp["basis"] + " · 1 of 390 RTH bars sent no volume and are not in it"
+        vp["basis"] + " · 1 of 390 RTH bars sent no volume and are not in it or in VWAP"
     )
 
 

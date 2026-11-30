@@ -33,6 +33,7 @@ from calc.liquidity_models import (
     volume_profile,
 )
 from calc.micro_structure import Candle
+from calc.terrain_read import LEVEL_ABOVE, LEVEL_BELOW, level_side
 from numeric_contract import float_positive_or_none
 from time_et import ET, Session
 
@@ -41,8 +42,8 @@ log = logging.getLogger(__name__)
 #: one normalized bar (bars_from_candles): timestamp (ms), _dt (its ET time), open, high, low,
 #: close, volume
 type Bar = dict[str, Any]
-#: one cluster of levels: (zone_low, zone_high, zone_mid, source_tags, [(price, tag), ...])
-type Cluster = tuple[float, float, float, list[str], list[tuple[float, str]]]
+#: one cluster of levels: (zone_low, zone_high, source_tags, [(price, tag), ...])
+type Cluster = tuple[float, float, list[str], list[tuple[float, str]]]
 #: one point of the session VWAP series: (bar_epoch_sec, vwap)
 type VwapPoint = tuple[float, float]
 
@@ -376,8 +377,8 @@ def cluster_price_levels_into_zones(
 ) -> list[Cluster]:
     """Cluster nearby levels into zones.
 
-    Returns list of (zone_low, zone_high, zone_mid, source_tags, source_pairs). source_pairs =
-    [(price, tag), ...] for correct source_levels (actual level values, not zone mid).
+    Returns list of (zone_low, zone_high, source_tags, source_pairs). source_pairs =
+    [(price, tag), ...] for correct source_levels (actual level values).
 
     Adjacent levels merge while the gap is within config.clustering_threshold_pct of the lower one.
     """
@@ -393,14 +394,13 @@ def cluster_price_levels_into_zones(
 
     def _flush_current(cur: list[float]) -> None:
         lo, hi = min(cur), max(cur)
-        mid = (lo + hi) / 2
         tags: list[str] = []
         source_pairs: list[tuple[float, str]] = []
         for p in cur:
             for t in tag_map[p]:  # every price clustered came with its tags
                 tags.append(t)
                 source_pairs.append((p, t))
-        clusters.append((lo, hi, mid, list(dict.fromkeys(tags)), source_pairs))
+        clusters.append((lo, hi, list(dict.fromkeys(tags)), source_pairs))
 
     clusters: list[Cluster] = []
     current = [prices[0]]
@@ -457,12 +457,11 @@ def _held_levels(
 
 def _zone(cluster: Cluster, zone_type: ZoneType, notes: str) -> Zone:
     """Return the zone of one cluster (cluster_price_levels_into_zones)."""
-    lo, hi, mid, tags, source_pairs = cluster
+    lo, hi, tags, source_pairs = cluster
     return Zone(
         zone_type=zone_type,
         zone_low=lo,
         zone_high=hi,
-        zone_mid=mid,
         source_levels=[{"id": t, "value": p} for p, t in source_pairs],
         confluence_score=len(tags),
         interpretation_notes=notes,
@@ -526,9 +525,9 @@ def _classify_live_cluster(lo: float, hi: float, price: float | None) -> tuple[Z
     """
     if price is None:
         return ZoneType.SIDE_UNKNOWN, "No live price: the side of the price is not known"
-    if lo > price:
+    if level_side(lo, price) == LEVEL_ABOVE:  # the one side rule (calc.terrain_read)
         return ZoneType.RESISTANCE_LIQUIDITY, "Above the price"
-    if hi < price:
+    if level_side(hi, price) == LEVEL_BELOW:
         return ZoneType.SUPPORT_LIQUIDITY, "Below the price"
     return ZoneType.PIVOT_VALUE, "The price is inside it"
 
@@ -696,6 +695,7 @@ class PriceLevelValue:
         vendor_basis: str,
         as_of_ts_utc: float | None,
     ) -> None:
+        """Hold one level as its producer made it: its id, price, provenance and time."""
         self.level_id = level_id
         self.price = float(price)
         self.family = family
@@ -708,9 +708,11 @@ class PriceLevelValue:
 
     @property
     def session_scope(self) -> str:
+        """Return the session the level belongs to, by its semantic scope."""
         return _SESSION_SCOPE_OF[self.semantic_scope]
 
     def to_contract_dict(self) -> PriceLevelFields:
+        """Return the level as a screen carries it, with its name and short name."""
         label, short = LEVEL_NAMES[self.level_id]
         return {
             "id": self.level_id,
@@ -763,6 +765,7 @@ class PriceLevelSnapshot:
         vwap_series: list[VwapPoint],
         volume_profile: VolumeProfile | None,
     ) -> None:
+        """Hold one session's materialized levels, VWAP series, volume profile and absences."""
         self.session_date = session_date
         self.bar_source = bar_source
         self.as_of_ts_utc = as_of_ts_utc
@@ -1247,6 +1250,31 @@ class HoldCount:
     holds: int
     baseline_touches: int
     baseline_holds: int
+
+    def rates(self) -> HoldRates | None:
+        """Return its bounce frequencies; None under HOLD_MIN_TOUCHES hits or no random level hit.
+
+        No frequency is shown on so few.
+        """
+        if self.touches < HOLD_MIN_TOUCHES or self.baseline_touches == 0:
+            return None
+        rate, baseline = self.holds / self.touches, self.baseline_holds / self.baseline_touches
+        low, high = wilson_interval(self.holds, self.touches)
+        return HoldRates(rate, baseline, (rate - baseline) * 100, low, high)
+
+
+class HoldRates(NamedTuple):
+    """A hold count's bounce frequencies (HoldCount.rates).
+
+    The level's and the random levels', the level's less the random levels' in percentage
+    points, and the level's 95% Wilson interval.
+    """
+
+    rate: float
+    baseline: float
+    points: float
+    low: float
+    high: float
 
 
 @dataclass(frozen=True)
