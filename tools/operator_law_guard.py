@@ -488,11 +488,11 @@ def _runs_a_suite(st: Statement) -> bool:
 
 
 def _market_session() -> str | None:
-    """Return the market's session as the running program serves it on /api/health.
+    """Return what the running program says the market's session is, on its /api/health.
 
     The program listens on CONSOLE_PORT. None when nothing answers there, or the answer carries
-    no session. An answer that is not a JSON object (an error page) raises, naming its status
-    line, and hook_chain refuses the command: a program that answers so says no session is Closed.
+    no session. An answer that is not a JSON object (an error page, a program starting) is logged
+    and its status line returned: the program has not said the session is Closed.
     """
     try:
         with socket.create_connection(("127.0.0.1", CONSOLE_PORT), timeout=2.0) as conn:
@@ -503,13 +503,15 @@ def _market_session() -> str | None:
     except OSError as e:
         log.info("the program's /api/health did not answer: %s", e)
         return None
-    status = answer.partition(b"\r\n")[0]
+    status = answer.partition(b"\r\n")[0].decode("latin-1")
     try:
         health = json.loads(answer.partition(b"\r\n\r\n")[2])
     except ValueError as e:
-        raise ValueError(f"the program's /api/health answer is not JSON: {status!r}") from e
+        log.warning("the program's /api/health answer is not JSON (%s): %s", status, e)
+        return status
     if not isinstance(health, dict):
-        raise TypeError(f"the program's /api/health answer is not an object: {status!r}")
+        log.warning("the program's /api/health answer is not an object (%s)", status)
+        return status
     return health.get("session")
 
 
@@ -522,12 +524,13 @@ def bash_violations(cmd: str, powershell: bool = False) -> list[str]:
     """
     statements = read(cmd, powershell=powershell)
     out = [message for refused, message in _BANS if any(refused(st) for st in statements)]
-    if any(_runs_a_suite(st) for st in statements) and _market_session() not in (None, CLOSED):
+    session = _market_session() if any(_runs_a_suite(st) for st in statements) else None
+    if session not in (None, CLOSED):
         out.append(
-            "ACTION BLOCKED: a market session is open (the program's /api/health), and a "
-            "parallel or whole test run starves the program on this machine. Run one test file "
-            "at a time with no workers (pytest <file>); CI runs the full suites and the browser "
-            "specs."
+            "ACTION BLOCKED: the program's /api/health does not say the market is Closed (it says "
+            f"{session}), and a parallel or whole test run starves the program on this machine. "
+            "Run one test file at a time with no workers (pytest <file>); CI runs the full suites "
+            "and the browser specs."
         )
     sed = [w for st in statements for w in _sed_writes(st)]
     if sed:

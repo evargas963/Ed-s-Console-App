@@ -403,7 +403,7 @@ ONE_PROCESS = (
     "npx playwright --version",
     "npm install",
 )
-IN_SESSION = "a market session is open"
+IN_SESSION = "does not say the market is Closed"
 
 
 @contextlib.contextmanager
