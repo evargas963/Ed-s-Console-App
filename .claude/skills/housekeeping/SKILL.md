@@ -14,7 +14,8 @@ description:
      work is on `main`.
    - `git worktree list` — each worktree, its branch, and whether its tree has uncommitted work.
    - Disk: the largest files and folders outside `data/`, with size and last-modified time.
-2. Prove each candidate truly deletable (AGENTS.md Authority) and show the evidence, one line each:
+2. Prove each candidate truly deletable (`docs/decisions.md`, 2026-11-27) and show the evidence, one
+   line each:
 
    - nothing reads it: no tracked file of `origin/main` names it, and nothing changed it lately;
    - nothing is lost: its content is in `main`'s history (name the commit), or it is first copied

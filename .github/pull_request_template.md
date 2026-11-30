@@ -23,7 +23,7 @@ Deleted:
 End-to-end test:
 
 <!-- the test that failed on the old code
-(AGENTS.md "Before writing code": every change carries one) -->
+(AGENTS.md, Working: a fix's test failed before it) -->
 
 ## Failure modes
 
