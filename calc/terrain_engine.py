@@ -893,17 +893,18 @@ def _per_strike_measure_rows(exposures: dict[float, Bucket]) -> MeasureRows:
 def _strike_rows(exposures: dict[float, Bucket], charm: dict[float, CharmBucket]) -> StrikeRows:
     """Return one book's GEX rows (per_strike_rows), DEX, OI and vanna rows, and charm rows.
 
-    A charm row is each strike's net charm exposure of `charm` (compute_charm_by_strike's map, the
-    largest charm strikes' own), ascending; a strike whose net charm is not known keeps its row
-    with None. The book's settled contracts are counted from its buckets, the same contracts
-    charm's map was priced from.
+    A charm row is each strike of the book, ascending, with its net charm exposure of `charm`
+    (compute_charm_by_strike's map, the largest charm strikes' own); a strike whose net charm is
+    not known keeps its row with None, a strike whose every contract has settled (no row in the
+    map: no time left) as vanna's does. The book's settled contracts are counted from its
+    buckets, the same contracts charm's map was priced from.
     """
     return {
         "gex": per_strike_rows(exposures),
         **_per_strike_measure_rows(exposures),
-        "charm": sorted(
-            (StrikeValue(k, b["net_charm"]) for k, b in charm.items()), key=lambda r: r.strike
-        ),
+        "charm": [
+            StrikeValue(k, charm[k]["net_charm"] if k in charm else None) for k in sorted(exposures)
+        ],
         "settled": sum(b["settled"] for b in exposures.values()),
     }
 

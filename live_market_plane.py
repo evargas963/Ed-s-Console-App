@@ -439,6 +439,15 @@ def daemon_status(now: float) -> Beat | None:
     return feed_now(now).status
 
 
+#: why an option is not live, by whether its own market is open (time_et.options_open); None: no
+#: chain held lists it, so its market is not known
+_OPTION_HOURS_WHY: dict[bool | None, str | None] = {
+    True: None,
+    False: "outside Schwab's option market hours",
+    None: "no chain held lists this contract",
+}
+
+
 def option_market(symbol: str) -> str | None:
     """Return contract `symbol`'s option market (EQO, IND): its chain's ticker's.
 
@@ -464,9 +473,7 @@ def not_trading(symbol: str, service: str, now: float, market: str | None) -> st
     if session == CLOSED:
         return "outside Schwab's market hours"
     if service in OPTION_SERVICES:
-        if market is None:
-            return "no chain held lists this contract"
-        return None if options_open(at, market) else "outside Schwab's option market hours"
+        return _OPTION_HOURS_WHY[None if market is None else options_open(at, market)]
     t = ticker_storage_key(symbol)
     status = get_quote(t).security_status
     return f"Schwab marks {t} {status}" if status in ("Closed", "Halted") else None

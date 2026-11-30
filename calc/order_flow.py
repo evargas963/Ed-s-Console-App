@@ -1012,16 +1012,23 @@ def _window_start_ms(now: float, window_sec: float) -> float:
     return now * 1000.0 - int(window_sec * 1000)
 
 
-def compute_cum_delta_slope(
-    prints: list[KeptPrint], now: float, window_sec: float = 60.0
-) -> float | None:
-    """Slope of the estimated cumulative delta in receive order (l1_trade_observation's walk)."""
-    points = iter_signed_cum_points(prints, _window_start_ms(now, window_sec))
-    if len(points) < 2:
+def compute_cum_delta_slope(prints: list[KeptPrint]) -> float | None:
+    """Least-squares slope, per second, of the estimated cumulative delta over its window.
+
+    The running sum compute_cum_delta_proxy ends at, at each print it sums (iter_signed_cum_points
+    over every print: the window cum_delta_window serves beside it), against each print's Schwab
+    trade time. None when no print was signed (the cumulative delta is not known) or every print
+    has one trade time (a line through one instant has no slope).
+    """
+    if compute_cum_delta_proxy(prints) is None:
         return None
-    xs = np.array([p[0] for p in points])
-    ys = np.array([p[1] for p in points])
-    return float(np.polyfit(xs, ys, 1)[0])
+    points = iter_signed_cum_points(prints, None)
+    first = points[0][0]
+    xs = np.array([t - first for t, _cum in points])
+    ys = np.array([cum for _t, cum in points])
+    dx = xs - xs.mean()
+    spread = float(dx @ dx)
+    return None if spread == 0.0 else float(dx @ (ys - ys.mean())) / spread
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1083,7 +1090,7 @@ class OrderFlowEngine:
         unsigned_5m = unsigned_share(prints, _window_start_ms(now, OF_TAPE_WINDOW_5M_SEC))
         unsigned = unsigned_share(prints)
         proxy = compute_cum_delta_proxy(prints)
-        slope = compute_cum_delta_slope(prints, now)
+        slope = compute_cum_delta_slope(prints)
 
         return {
             "top_book_pressure": top,
