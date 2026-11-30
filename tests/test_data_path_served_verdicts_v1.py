@@ -61,7 +61,6 @@ def _forget() -> None:
     for tk in ("TSLA", "SPY"):
         level_store.chain_priced(tk)
         lmp._by_ticker.pop(tk, None)
-        lmp._fields_by_ticker.pop(tk, None)
     mark_feed_down()
 
 

@@ -80,7 +80,6 @@ def _reset() -> None:
     with ofls._rest_lock:
         ofls._REST_QUOTES.clear()
     lmp._by_ticker.pop(TK, None)
-    lmp._fields_by_ticker.pop(TK, None)
     with level_store._lock:
         level_store._levels.pop(TK, None)
     with server._chains_waiting_lock:

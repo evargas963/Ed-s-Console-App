@@ -51,7 +51,6 @@ def _clean():
     yield
     ofls.clear_all_live_state()
     lmp._by_ticker.pop(TK, None)
-    lmp._fields_by_ticker.pop(TK, None)
     with level_store._lock:
         level_store._levels.pop(TK, None)
 

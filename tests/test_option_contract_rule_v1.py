@@ -254,7 +254,6 @@ class _Market:
             self.rest.close()
             for tk in [*CHAINS, _MARK]:  # the plane rows these prices wrote
                 lmp._by_ticker.pop(tk, None)
-                lmp._fields_by_ticker.pop(tk, None)
 
 
 def _answers(streamer, service: str) -> list[int]:

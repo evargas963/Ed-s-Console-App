@@ -37,7 +37,6 @@ def test_the_chain_spot_carries_schwabs_trade_time():
         with level_store._lock:
             level_store._levels.pop(tk, None)
         lmp._by_ticker.pop(tk, None)
-        lmp._fields_by_ticker.pop(tk, None)
     # Schwab's last trade and its time are the price row's, as the texts the page shows
     assert (row["spot_disp"], row["trade_time_ct"]) == ("601.23", "Fri 09/25 06:59 PM CT")
     copies = {"spot", "spot_text", "spot_time_ct", "spot_strike", "spot_as_of_ts_utc"}

@@ -65,7 +65,6 @@ def _clear():
         level_store._levels.pop(TK, None)
     server._gamma_surface_seq.pop(TK, None)
     lmp._by_ticker.pop(TK, None)
-    lmp._fields_by_ticker.pop(TK, None)
 
 
 def _put_live_chain():

@@ -133,7 +133,6 @@ def _clear(tk: str) -> None:
     for key in [k for k in price_level_store._MATERIALIZED_SNAPSHOTS if k[0] == tk]:
         del price_level_store._MATERIALIZED_SNAPSHOTS[key]
     lmp._by_ticker.pop(tk, None)
-    lmp._fields_by_ticker.pop(tk, None)
     mark_feed_down()
     ofls.clear_all_live_state()
     with cross_store._lock:
