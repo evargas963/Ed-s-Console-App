@@ -1181,9 +1181,10 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
     minute stands over Schwab's history of it. Real data: SPY's and TSLA's /pricehistory 1-minute
     answers of 2026-10-07 09:57 UTC (10 days, through 05:59 ET), each pushed as the daemon builds
     its message (complete_chain_capture.price_history_message), and each ticker's newest streamed
-    receipt of Fri 2026-10-02 as the daemon recorded it. The bar writer builds the levels of the
-    session at its own clock (an entry point), so they are read at now: the newest session in the
-    history before it is Tue 10-06.
+    receipt of Fri 2026-10-02 as the daemon recorded it. The levels' producer
+    (server._publish_price_levels) builds them in Wed 10-07's pre-market (09:00 ET), the day the
+    history ends: its prior session is Tue 10-06. Built at the wall clock weeks later, Schwab's
+    sessions after 10-06 say its candle is not the prior one.
     """
     pushed = [newest_bars(_DAEMON_BARS, tk)[-1] for tk in _PAIR]
     history = {tk: price_history(tk, "1m") for tk in _PAIR}
@@ -1234,9 +1235,9 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
                 for d, c in at
                 if d.date().isoformat() == "2026-10-06" and 570 <= d.hour * 60 + d.minute < 960
             ]
-            snap = price_level_store.canonical_price_level_snapshot(
-                tk, datetime.fromtimestamp(time_et.now(), ET)
-            )
+            at = datetime(2026, 10, 7, 9, 0, tzinfo=ET)  # 10-07's pre-market: its session
+            server._publish_price_levels(tk, at)  # its one producer, at the history's own day
+            snap = price_level_store.canonical_price_level_snapshot(tk, at)
             assert snap.as_of_ts_utc == candles[-1]["datetime"] / 1000, tk
             assert (snap.levels["PDL"].price, snap.levels["PDH"].price) == (
                 min(c["low"] for c in monday),
