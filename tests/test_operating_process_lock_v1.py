@@ -348,6 +348,55 @@ def test_a_cross_checkout_target_that_cannot_be_placed_is_refused(tmp_path):
     assert len(bad) == 1 and "PROD_CHECKOUT_EDIT" in bad[0], bad
 
 
+def test_every_way_to_change_the_production_tree_or_main_is_refused():
+    """INDUCED: repo-review H3, each passing on main 2026-11-30.
+
+    The production tree changes by a delete as much as a write, by any PowerShell alias, by git
+    verbs that write the tree or index, and by a git aimed there through GIT_DIR or a second -C.
+    Main moves by a ref written with options, or by origin/main made to point at another branch.
+    """
+    primary = plg._primary_worktree_root(ROOT) or ROOT
+    p = primary.as_posix()
+    for cmd, ps in (
+        (f"rm {p}/server.py", False),
+        (f"rm -f {p}/static/x.js", False),
+        (f"robocopy C:/tmp/src {p} server.py", True),
+        (f"copy x.py {p}/server.py", True),
+        (f"cpi x.py {p}/server.py", True),
+        (f"Set-Content -Value x -LiteralPath {p}/server.py", True),
+        (f"Remove-Item {p}/server.py", True),
+    ):
+        bad = plg.production_checkout_shell_app_write_violations(plg.read(cmd, str(primary), ps))
+        assert bad, cmd
+    for cmd in (
+        f"git -C {p} apply C:/x.patch",
+        f"git -C {p} rm -f server.py",
+        f"git -C {p} mv server.py x.py",
+        f"git -C {p} read-tree -u --reset HEAD~1",
+        f"GIT_DIR={p}/.git git checkout -b evil",
+        f"git -C {primary.parent.as_posix()} -C {primary.name} checkout -b evil",
+    ):
+        assert plg.prod_checkout_git_move_violations(plg.read(cmd, str(ROOT))), cmd
+    for cmd in (
+        "git update-ref -m x refs/heads/main HEAD~5",
+        "git update-ref -d refs/heads/main",
+        "git fetch origin +claude/feature:refs/remotes/origin/main",
+        "git update-ref refs/remotes/origin/main HEAD",
+    ):
+        assert plg.main_ref_write_violations(plg.read(cmd, str(ROOT))), cmd
+    for cmd in (
+        f"git -C {p} apply --check C:/x.patch",
+        f"git -C {p} merge --ff-only origin/main",
+        "git fetch origin",
+        "git fetch origin main:refs/remotes/origin/main",
+    ):
+        statements = plg.read(cmd, str(ROOT))
+        assert not plg.prod_checkout_git_move_violations(statements), cmd
+        assert not plg.main_ref_write_violations(statements), cmd
+    quiet = plg.read("git status 2>$null", str(primary), True)
+    assert plg.production_checkout_shell_app_write_violations(quiet) == [], "$null is no file"
+
+
 def test_a_shell_write_to_a_production_file_is_refused_and_devices_are_not():
     """The shell rail places each write destination with `live_file`, in this repository's own.
 

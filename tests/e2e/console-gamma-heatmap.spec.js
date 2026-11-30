@@ -1311,9 +1311,14 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     // from the walls at 270 that it keeps its own label
     panels.terrain = Object.assign({}, TERRAIN, { gamma_flip: 262.5, gamma_flip_text: "262.50" });
     await socketWith(page, [priceRow("SPY", 269.43, { trade_time_ct: "14:00:01 CT" })]);
+    await holdClock(page); // the page's timers run when the test moves its time
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.locator('.vtab[data-view="chart"]').click();
     await expect(page.locator("#view-chart")).toHaveClass(/on/);
+    await expect.poll(() => page.evaluate(() => window.EdShell.getState().key)).toBe("SPY");
+    // the chart's frames drawn (its paints wait on the next animation frame); 1 s is under the
+    // push's 3 s silence
+    await page.clock.runFor(1000);
     // profile mode (default), on the shared chart: the bars, the signed profile, the flip level
     // line and the live price line
     const cs = async () =>
@@ -1323,12 +1328,23 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await expect.poll(async () => (await cs()).profile.rows).toBeGreaterThan(0);
     await expect.poll(async () => (await cs()).profile.style).toBe("bars");
     await expect.poll(async () => (await cs()).livePrice).toBe(269.43);
+    // the price, its time and age as every surface of it says them (EdShell.paintLivePrice)
     await expect(page.locator("#chartBody .gchart-head")).toContainText("spot 269.43");
-    await expect(page.locator("#chartBody .gchart-head")).toContainText("last trade 14:00:01 CT");
-    await expect.poll(async () => (await cs()).liveTitle).toBe("LAST · last trade 14:00:01 CT");
-    await expect(page.locator("#hFeed")).toHaveText("OFFLINE", { timeout: 6000 });
-    await expect(page.locator("#chartBody .gchart-head")).toContainText("last trade 14:00:01 CT");
-    await expect.poll(async () => (await cs()).liveTitle).toBe("LAST · last trade 14:00:01 CT");
+    await expect(page.locator("#chartBody .gchart-head")).toContainText(
+      "spot 269.43 · last trade 14:00:01 CT · 1s",
+    );
+    await expect
+      .poll(async () => (await cs()).liveTitle)
+      .toBe("LAST · last trade 14:00:01 CT · 1s");
+    // the push stops: both say OFFLINE, the time with no age
+    await page.clock.runFor(3500);
+    await expect(page.locator("#hFeed")).toHaveText("OFFLINE");
+    await expect(page.locator("#chartBody .gchart-head")).toContainText(
+      "spot 269.43 · OFFLINE · last trade 14:00:01 CT",
+    );
+    await expect
+      .poll(async () => (await cs()).liveTitle)
+      .toBe("LAST · OFFLINE · last trade 14:00:01 CT");
     await expect.poll(async () => (await cs()).levels).toContain("Gamma Flip");
     await page.setViewportSize({ width: 2560, height: 1440 });
     await page.screenshot({
@@ -1472,11 +1488,46 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.evaluate(() => window.EdShell.addSymbol("AMD"));
     await expect(page.locator('.wl-px[data-wlpx="AMD"]')).toHaveText("150.50");
+    // the row's words as every surface of a price says them: its trade time and age
     await expect(page.locator('.wl-px[data-wlpx="AMD"]')).toHaveAttribute(
       "title",
-      "last trade 14:00:01 CT",
+      "last trade 14:00:01 CT · 1s",
     );
     await expect(page.locator('.wl-chg[data-wlchg="AMD"]')).toHaveText("-1.25%");
+  });
+
+  // AGENTS.md rule 5: a quote that stops stands, marked not live with its word, why, its time and
+  // age, as every price is drawn (EdShell.paintLivePrice). The daemon's rows for Schwab's $SPX
+  // messages of 2026-11-20, live and once Schwab marked it Closed (fixtures/header_volatility.json)
+  test("a watchlist row whose quote has stopped is drawn not live, with its word, why, time and age", async ({
+    page,
+  }) => {
+    const MARKET = require("./fixtures/header_volatility.json");
+    const [live, closed] = [MARKET.market_live, MARKET.market_closed].map((rows) =>
+      rows.find((r) => r.ticker === "$SPX"),
+    );
+    await socketWith(page, [priceRow("SPY", 601.23), live]);
+    await holdClock(page); // the page's timers run when the test moves its time
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.evaluate(() => window.EdShell.addSymbol("SPX"));
+    const cell = page.locator('.wl-px[data-wlpx="SPX"]');
+    await expect(cell).toHaveText(live.spot_disp);
+    await expect(cell).toHaveAttribute("title", live.trade_said + " · " + live.trade_age_text);
+    await expect(cell).not.toHaveClass(/stale/);
+    sock.quotes([closed]);
+    await expect(cell).toHaveText(closed.spot_disp);
+    await expect(cell).toHaveClass(/stale/);
+    await expect(cell).toHaveAttribute(
+      "title",
+      closed.feed_label +
+        ": " +
+        closed.outage +
+        " · " +
+        closed.trade_said +
+        " · " +
+        closed.trade_age_text,
+    );
+    expect(await cell.evaluate((el) => el.style.color)).toBe("var(--ed-stale)");
   });
 
   // AGENTS.md rule 5: a price never received reads "-", never a word of the page's own; its
@@ -1486,7 +1537,8 @@ test.describe("Ed Console shell + gamma heatmap", () => {
   }) => {
     await socketWith(page, [
       priceRow("SPY", 601.23),
-      priceRow("AMD", 0, { spot: null, spot_disp: null }),
+      // no trade sent: no time and no age (live_price_rows.price_row)
+      priceRow("AMD", 0, { spot: null, spot_disp: null, trade_age_text: null }),
     ]);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.evaluate(() => window.EdShell.addSymbol("AMD"));

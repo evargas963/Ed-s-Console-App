@@ -173,21 +173,26 @@ test("a desk load asks for each value once; a timeframe switch asks only for tha
   expect(errs).toEqual([]);
 });
 
-test("Liquidity map: the live price keeps its last trade time", async ({ page }) => {
+test("Liquidity map: the live price line says the price's verdict, live and with the push stopped", async ({
+  page,
+}) => {
   // the price line is the header's own row (one producer), not a panel's copy
   await intercept(page, [priceRow("SPY", SPOT, { trade_time_ct: "Fri 10/02 10:00 AM CT" })]);
   deskPanels().levels = levelsAt(LEVELS);
+  await holdClock(page); // the page's timers run when the test moves its time
   await openView(page, "liquidity", "map");
-  await expect
-    .poll(() =>
-      page.evaluate(() => window.EdLiquidityMap.state() && window.EdLiquidityMap.state().liveTitle),
-    )
-    .toBe("LAST · last trade Fri 10/02 10:00 AM CT");
+  const title = () =>
+    page.evaluate(() => window.EdLiquidityMap.state() && window.EdLiquidityMap.state().liveTitle);
+  await expect.poll(title).toBe("LAST · last trade Fri 10/02 10:00 AM CT · 1s");
   await expect
     .poll(() =>
       page.evaluate(() => window.EdLiquidityMap.state() && window.EdLiquidityMap.state().livePrice),
     )
     .toBe(SPOT);
+  // the push stops: OFFLINE, the time with no age (the last age served is not the age now)
+  await page.clock.runFor(3500);
+  await expect(page.locator("#hFeed")).toHaveText("OFFLINE");
+  await expect.poll(title).toBe("LAST · OFFLINE · last trade Fri 10/02 10:00 AM CT");
 });
 
 test("a level at 0 draws as a price: the map lists its zone, the desk its value words", async ({
@@ -1232,47 +1237,55 @@ test.describe("Trade Desk renders served values", () => {
     expect(await span()).toBeCloseTo(widened, 6);
   });
 
-  test("Desk: the live price line keeps its last trade time", async ({ page }) => {
+  test("Desk: the live price line says the price's verdict, its words and colour, as every surface does", async ({
+    page,
+  }) => {
     await intercept(page);
-    await deskSocket(page, []);
+    const sock = await deskSocket(page, []);
+    await holdClock(page); // the page's timers run when the test moves its time
     await openView(page, "trade-desk", "desk");
     await expect
       .poll(() => page.evaluate(() => window.EdTradeDeskMap.state().bars))
       .toBeGreaterThan(0);
-    await page.evaluate(
-      (spot) =>
-        window.dispatchEvent(
-          new CustomEvent("ed:quote_tick", {
-            detail: {
-              ticker: "SPY",
-              spot: spot,
-              feed_live: false,
-              feed_label: "OFFLINE",
-              trade_age_text: "1s",
-              trade_time_ct: "14:00:01 CT",
-              trade_said: "last trade 14:00:01 CT",
-              outage: "Schwab LEVELONE_EQUITIES feed down during RTH",
-            },
-          }),
-        ),
-      SPOT,
-    );
+    const line = () =>
+      page.evaluate(() => {
+        const c = window.EdTradeDeskMap.state().chart;
+        return c && { price: c.livePrice, title: c.liveTitle, color: c.liveColor };
+      });
+    const token = (name) =>
+      page.evaluate(
+        (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(),
+        name,
+      );
+    const [accent, stale] = [await token("--ed-accent"), await token("--ed-stale")];
+    const TRADE = "14:00:01 CT";
+    // live: the price with its trade time and age, the words every surface of it says
+    sock.quotes([priceRow("SPY", SPOT, { trade_time_ct: TRADE })]);
     await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            window.EdTradeDeskMap.state().chart && window.EdTradeDeskMap.state().chart.liveTitle,
-        ),
-      )
-      .toBe("LAST · last trade 14:00:01 CT");
+      .poll(line)
+      .toEqual({ price: SPOT, title: "LAST · last trade " + TRADE + " · 1s", color: accent });
+    await expect(page.locator("#hAge")).toHaveText(TRADE + " · 1s"); // the header's own cell
+    // the push stops: OFFLINE, the time with no age (the last age served is not the age now)
+    await page.clock.runFor(3500);
+    await expect(page.locator("#hFeed")).toHaveText("OFFLINE");
     await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            window.EdTradeDeskMap.state().chart && window.EdTradeDeskMap.state().chart.livePrice,
-        ),
-      )
-      .toBe(SPOT);
+      .poll(line)
+      .toEqual({ price: SPOT, title: "LAST · OFFLINE · last trade " + TRADE, color: stale });
+    // Schwab's feed down (the row's own verdict): the served word, why, the time and its age
+    const OUTAGE = "Schwab LEVELONE_EQUITIES feed down during RTH";
+    sock.quotes([
+      priceRow("SPY", SPOT, {
+        trade_time_ct: TRADE,
+        feed_live: false,
+        feed_label: "OFFLINE",
+        outage: OUTAGE,
+      }),
+    ]);
+    await expect.poll(line).toEqual({
+      price: SPOT,
+      title: "LAST · OFFLINE: " + OUTAGE + " · last trade " + TRADE + " · 1s",
+      color: stale,
+    });
   });
 
   test("Price chart:the served last completed bar; a price tick moves the live LAST line and asks for no bars", async ({
@@ -1294,38 +1307,23 @@ test.describe("Trade Desk renders served values", () => {
     const legend = page.locator("#tdmChart .tvc-legend");
     await expect(legend).toContainText("Last completed bar " + BARS.last_bar.label);
     const before = barReads.length;
-    await page.evaluate((spot) => {
-      for (let i = 0; i < 3; i++)
-        window.dispatchEvent(
-          new CustomEvent("ed:quote_tick", {
-            detail: {
-              ticker: "SPY",
-              spot: spot + i / 100,
-              spot_disp: (spot + i / 100).toFixed(2),
-              feed_live: true,
-              trade_age_text: "1s",
-            },
-          }),
-        );
-    }, SPOT);
+    // three of the daemon's rows, each on the socket as the program sends it
+    for (let i = 0; i < 3; i++)
+      sock.quotes([priceRow("SPY", SPOT + i / 100, { trade_time_ct: "14:00:01 CT" })]);
     const chartState = () => page.evaluate(() => window.EdTradeDeskMap.state().chart);
     await expect.poll(async () => (await chartState()).livePrice).toBeCloseTo(SPOT + 0.02, 6);
-    expect((await chartState()).liveTitle).toBe("LAST · 1s");
+    expect((await chartState()).liveTitle).toBe("LAST · last trade 14:00:01 CT · 1s");
     expect((await chartState()).bars).toBe(BARS.bars.length); // the candles are untouched
-    await page.evaluate(() =>
-      window.dispatchEvent(
-        new CustomEvent("ed:quote_tick", {
-          detail: {
-            ticker: "SPY",
-            spot: null,
-            spot_disp: null,
-            feed_live: false,
-            feed_label: "OFFLINE",
-            trade_age_text: null,
-          },
-        }),
-      ),
-    );
+    // Schwab sent no price (the row's spot absent, no trade time or age)
+    sock.quotes([
+      priceRow("SPY", SPOT, {
+        spot: null,
+        spot_disp: null,
+        feed_live: false,
+        feed_label: "OFFLINE",
+        trade_age_text: null,
+      }),
+    ]);
     await expect.poll(async () => (await chartState()).livePrice).toBeNull(); // Schwab sent no price: no line
     await requests.settled(); // the ticks' own work, and any read it made, is done
     await page.clock.runFor(1500); // every page timer due in 1.5 s has run
