@@ -45,16 +45,28 @@ MESSAGE = (
 )
 
 
+#: what the agent is told when the ledger cannot record the operator's message. The hook still
+#: exits 0: on UserPromptSubmit, exit 2 erases his prompt, and any other failure lets it through
+#: unrecorded with nothing said (Claude Code's hooks reference, exit code 2 behavior)
+UNRECORDED = (
+    "\nTHE ORDER LEDGER COULD NOT RECORD THIS MESSAGE ({why}). Read it as the operator's message"
+    " all the same, give its reading and answer in your reply, and fix tools/wiring_rules.py."
+)
+
+
 def main() -> int:
-    payload = json.load(sys.stdin)
     said = RULES
-    n = record_message(payload)
-    if n is not None:
-        said += MESSAGE.format(n=n)
-        said += "".join(
-            f"\nStanding ORDER {k}: {text[:300]}" for k, text in standing_orders(payload)
-        )
-    out = {"hookEventName": payload["hook_event_name"], "additionalContext": said}
+    try:
+        payload = json.load(sys.stdin)
+        n = record_message(payload)
+        if n is not None:
+            said += MESSAGE.format(n=n)
+            said += "".join(
+                f"\nStanding ORDER {k}: {text[:300]}" for k, text in standing_orders(payload)
+            )
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        said += UNRECORDED.format(why=repr(e))
+    out = {"hookEventName": "UserPromptSubmit", "additionalContext": said}
     print(json.dumps({"hookSpecificOutput": out}))
     return 0
 
