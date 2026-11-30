@@ -1843,10 +1843,22 @@ def _no_drop(action: int, *_: str | None) -> int:
 def writer_connection(path: Path, timeout_sec: float = 5.0) -> sqlite3.Connection:
     """Open the database at `path` for the writer, waiting up to `timeout_sec` for its lock.
 
-    SQLite refuses a drop on it (_no_drop, Connection.set_authorizer). The wait is sqlite3's own
-    default unless given.
+    Every connection the writer writes on is opened here. Each commit is durable: synchronous
+    FULL, which in WAL mode syncs the WAL at every commit, where NORMAL lets a committed
+    transaction roll back after a power loss or a crash of the machine (docs/SOURCES.md
+    sqlite-synchronous; the operator's decision). The WAL is cut back to WAL_SIZE_LIMIT_BYTES
+    after each checkpoint, and SQLite refuses a drop (_no_drop, Connection.set_authorizer). The
+    wait is sqlite3's own default unless given. Both pragmas are the connection's own, so a
+    database that refuses writes is opened all the same; a file SQLite cannot read as a database
+    raises its error here, with the connection closed.
     """
     conn = sqlite3.connect(str(path), timeout=timeout_sec)
+    try:
+        conn.execute("PRAGMA synchronous=FULL")
+        conn.execute(f"PRAGMA journal_size_limit={WAL_SIZE_LIMIT_BYTES}")
+    except BaseException:
+        conn.close()
+        raise
     conn.set_authorizer(_no_drop)
     return conn
 
@@ -1854,9 +1866,9 @@ def writer_connection(path: Path, timeout_sec: float = 5.0) -> sqlite3.Connectio
 def _prepared(p: Path) -> list[_Spill]:
     """Prepare the database at `p` for the writer, and return the spill files found beside it.
 
-    WAL, its size limit, the tables (the chain history's captures among them) and the indexes of
-    tables new here (NEW_TABLE_INDEXES); each such index a table made before lacks is logged with
-    its statement, built by hand. Spill files an earlier writer left beside the database
+    WAL, the tables (the chain history's captures among them) and the indexes of tables new here
+    (NEW_TABLE_INDEXES); each such index a table made before lacks is logged with its statement,
+    built by hand. Spill files an earlier writer left beside the database
     (named in the order they began) hold the oldest messages there are: the writer thread writes
     them back first, each from after its committed parts, and deletes one whose every record is
     committed (ended between its last part and its deletion) without writing it again; new
@@ -1865,8 +1877,7 @@ def _prepared(p: Path) -> list[_Spill]:
     """
     conn = writer_connection(p)
     try:
-        conn.executescript("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;")
-        conn.execute(f"PRAGMA journal_size_limit={WAL_SIZE_LIMIT_BYTES}")
+        conn.execute("PRAGMA journal_mode=WAL")
         tables = {
             name for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
         }
@@ -2308,12 +2319,6 @@ class CaptureWriter:
             return self._keep(conn, item)
         return self.insert(*item, conn=conn)
 
-    def _open(self) -> sqlite3.Connection:
-        conn = writer_connection(self.db_path, self.timeout_sec)
-        conn.execute("PRAGMA synchronous=NORMAL")
-        conn.execute(f"PRAGMA journal_size_limit={WAL_SIZE_LIMIT_BYTES}")
-        return conn
-
     def _take_round(
         self, q: queue.SimpleQueue[Item | None], stopping: bool, last_commit: float
     ) -> tuple[list[Item], bool]:
@@ -2427,7 +2432,7 @@ class CaptureWriter:
                 del incoming  # the round is held by _round only; what was spilled, on disk only
                 try:
                     if conn is None:
-                        conn = self._open()
+                        conn = writer_connection(self.db_path, self.timeout_sec)
                     self._store_round(conn)
                     if self._batch and (
                         holding

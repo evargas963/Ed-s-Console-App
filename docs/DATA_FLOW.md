@@ -90,13 +90,16 @@ The rules for the data itself, at every hop from Schwab to the screen.
   `capture.keep_sessions`) those rows move into `stream_archive` as compressed blocks
   (`stream_spine.ARCHIVED`, a block read by `stream_spine.unarchived`); the tables of
   `stream_spine.KEPT_BY_TIME` (price history, chain and quote answers, operational tables) drop rows
-  older than five sessions. A row the database refuses, or a statement of the writer's own (a keep
-  part, a spill's progress row) that fails for its own reason, is kept as sent with its error in
-  `stream_write_failures` and the writer goes on: an error is every write's when its SQLite code is
-  in `stream_spine.REFUSAL_CODES` (busy, locked, full, I/O, read-only and the like), else that row's
-  or statement's alone (`stream_spine._its_own`). While the database refuses every write, the writer
-  holds messages in memory up to `stream_spine.HOLD_CAP_BYTES`, then in spill files beside the
-  database (`<stem>.<ms>.<n>.spill`), and writes them back in order, recording progress in
+  older than five sessions. Every commit is durable: each connection the writer writes on is
+  synchronous FULL (`stream_spine.writer_connection`, `docs/SOURCES.md` sqlite-synchronous; the
+  operator's decision), so a committed batch outlasts a power loss or a crash of the machine. A row
+  the database refuses, or a statement of the writer's own (a keep part, a spill's progress row)
+  that fails for its own reason, is kept as sent with its error in `stream_write_failures` and the
+  writer goes on: an error is every write's when its SQLite code is in `stream_spine.REFUSAL_CODES`
+  (busy, locked, full, I/O, read-only and the like), else that row's or statement's alone
+  (`stream_spine._its_own`). While the database refuses every write, the writer holds messages in
+  memory up to `stream_spine.HOLD_CAP_BYTES`, then in spill files beside the database
+  (`<stem>.<ms>.<n>.spill`), and writes them back in order, recording progress in
   `stream_spill_progress`; files a stop or crash left are written back at the next start. A message
   stored first (a close capture, a price's crosses) is committed with the batch that holds it, whose
   transaction begins before its first row (`CaptureWriter.stored_all`: a savepoint outside a
