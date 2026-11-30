@@ -35,47 +35,52 @@ const HOMES = [
   ["Liquidity · Levels", "liquidity", "levels", "#lvlBody"],
 ];
 
-// each price with its text as the server serves it (two decimals, numeric_contract.price_text)
+// each price with its text as the server serves it (two decimals, numeric_contract.price_text),
+// served in ladder order (price, highest first) with distance (push.levels)
+const LADDER = [
+  {
+    id: "PDH",
+    price: 101.5,
+    price_text: "101.50",
+    family: "session",
+    label: "Prior Day High",
+    evidence_tier: "MEASURED",
+    distance: 1.5,
+    provenance: { producer: "session_levels" },
+    staleness: { as_of_time_ct: null },
+  },
+  {
+    id: "VWAP",
+    price: 100.02,
+    price_text: "100.02",
+    family: "vwap",
+    label: "VWAP",
+    evidence_tier: "MEASURED",
+    distance: 0.02,
+    provenance: { producer: "liquidity_value_engine" },
+    staleness: { as_of_time_ct: null },
+  },
+  {
+    id: "POC",
+    price: 99.4,
+    price_text: "99.40",
+    family: "value",
+    label: "Point of Control",
+    evidence_tier: "DERIVED",
+    distance: -0.6,
+    provenance: { producer: "value_area" },
+    staleness: { as_of_time_ct: null },
+  },
+];
 const LEVELS = {
   ticker: "SPY",
   schema_version: 1,
   bar_source: "price_bars_1m",
-  // served in ladder order (price, highest first) with distance (server.py get_levels)
-  levels: [
-    {
-      id: "PDH",
-      price: 101.5,
-      price_text: "101.50",
-      family: "session",
-      label: "Prior Day High",
-      evidence_tier: "MEASURED",
-      distance: 1.5,
-      provenance: { producer: "session_levels" },
-      staleness: { as_of_time_ct: null },
-    },
-    {
-      id: "VWAP",
-      price: 100.02,
-      price_text: "100.02",
-      family: "vwap",
-      label: "VWAP",
-      evidence_tier: "MEASURED",
-      distance: 0.02,
-      provenance: { producer: "liquidity_value_engine" },
-      staleness: { as_of_time_ct: null },
-    },
-    {
-      id: "POC",
-      price: 99.4,
-      price_text: "99.40",
-      family: "value",
-      label: "Point of Control",
-      evidence_tier: "DERIVED",
-      distance: -0.6,
-      provenance: { producer: "value_area" },
-      staleness: { as_of_time_ct: null },
-    },
-  ],
+  levels: LADDER,
+  // none a same-day level, so the Levels view lists each under the 0DTE rows; and no 0DTE row
+  // (INDUCED: the producer serves every same-day level, each "-" while none is published)
+  beside_zero_dte: LADDER,
+  zero_dte: [],
   by_distance: ["VWAP", "POC", "PDH"],
   vwap_series: [[1757000000, 100.0]],
   // an absent and an estimated family as the program serves them ($SPX's bars carry no volume;
@@ -142,11 +147,11 @@ test.describe("D — Gamma Levels view", () => {
 
   test("a level keeps its price with the time the server sent", async ({ page }) => {
     const LEVEL_TIME = "Fri 09/25 06:59 PM CT";
-    const levels = JSON.parse(JSON.stringify(LEVELS));
-    levels.levels.forEach(function (r) {
+    const ladder = JSON.parse(JSON.stringify(LADDER));
+    ladder.forEach(function (r) {
       r.staleness.as_of_time_ct = LEVEL_TIME;
     });
-    panels.levels = levels;
+    panels.levels = Object.assign({}, LEVELS, { levels: ladder, beside_zero_dte: ladder });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const cell = page
       .locator("#levelsBody .lv-row", { hasText: "Prior Day High" })
@@ -230,7 +235,11 @@ test.describe("D — Gamma Levels view", () => {
   });
 
   test("the 0DTE table still shows when the canonical list is empty", async ({ page }) => {
-    panels.levels = Object.assign({}, LEVELS, { levels: [], zero_dte: [ZERO_DTE_CALL_WALL] });
+    panels.levels = Object.assign({}, LEVELS, {
+      levels: [],
+      beside_zero_dte: [],
+      zero_dte: [ZERO_DTE_CALL_WALL],
+    });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#levelsBody .placeholder")).toHaveCount(0);
     await expect(page.locator("#levelsBody th", { hasText: "Regular" })).toBeVisible();
@@ -258,7 +267,11 @@ test.describe("D — Gamma Levels view", () => {
         staleness: { as_of_time_ct: null },
       }),
     );
-    panels.levels = Object.assign({}, SERVED, { levels: [], zero_dte: unknown });
+    panels.levels = Object.assign({}, SERVED, {
+      levels: [],
+      beside_zero_dte: [],
+      zero_dte: unknown,
+    });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const rows = page.locator("#levelsBody .zd-row");
     await expect(rows).toHaveCount(unknown.length);
@@ -278,11 +291,10 @@ test.describe("D — Gamma Levels view", () => {
     await expect(pdh).toContainText("101.50");
     expect(sock.subscribes[sock.subscribes.length - 1].panels["levels:view"]).toEqual({ tf: "1" });
     const asked = sock.subscribes.length;
-    panels.levels = Object.assign({}, LEVELS, {
-      levels: LEVELS.levels.map((r) =>
-        r.id === "PDH" ? Object.assign({}, r, { price: 101.75, price_text: "101.75" }) : r,
-      ),
-    });
+    const moved = LADDER.map((r) =>
+      r.id === "PDH" ? Object.assign({}, r, { price: 101.75, price_text: "101.75" }) : r,
+    );
+    panels.levels = Object.assign({}, LEVELS, { levels: moved, beside_zero_dte: moved });
     sock.changed("levels");
     await expect(pdh).toContainText("101.75");
     const words =

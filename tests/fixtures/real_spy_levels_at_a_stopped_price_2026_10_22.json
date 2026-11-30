@@ -1,5 +1,28 @@
 {
  "bar_source": null,
+ "beside_zero_dte": [
+  {
+   "distance": -2.126899999999978,
+   "evidence_tier": "DERIVED",
+   "family": "gamma",
+   "from_spot_text": "2.13 below spot",
+   "id": "max_pain",
+   "label": "Max Pain",
+   "note": null,
+   "price": 771.0,
+   "price_text": "771.00",
+   "provenance": {
+    "carried": true,
+    "producer": "calc.terrain_engine.compute_terrain"
+   },
+   "reference_line": false,
+   "short": "Max Pain",
+   "side": "BELOW",
+   "staleness": {
+    "as_of_time_ct": "Thu 10/22 03:17 PM CT"
+   }
+  }
+ ],
  "by_distance": [
   "key_delta_strike",
   "put_delta_wall",
