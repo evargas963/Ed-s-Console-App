@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import sqlite3
 import stat
@@ -48,6 +49,7 @@ from json_blob_codec import decode_json_blob
 from option_contract import read_chain
 from stream_spine import (
     LOG,
+    NEW_TABLE_INDEXES,
     CaptureWriter,
     HealthRegistry,
     MessageBus,
@@ -1393,12 +1395,14 @@ def test_a_spill_file_is_never_opened_over_another_file(tmp_path):
     ], "the writer's files are not at the first millisecond no name was taken in"
 
 
-def test_a_database_made_before_the_receipt_time_indexes_is_not_reindexed_at_start(tmp_path):
+def test_a_database_made_before_the_receipt_time_indexes_is_not_reindexed_at_start(
+    tmp_path, caplog
+):
     """A new database gets the receipt-time indexes on quotes, books and option quotes.
 
     A database made before them (its tables indexed by symbol, as production's) keeps its
     indexes as they are when a writer starts on it: the change is made by hand at the
-    production step.
+    production step, and the start names each index the database lacks, with its statement.
     """
     new = tmp_path / "new" / "stream_capture.db"
     CaptureWriter(new)
@@ -1420,7 +1424,13 @@ def test_a_database_made_before_the_receipt_time_indexes_is_not_reindexed_at_sta
             "native_json TEXT NOT NULL, src TEXT NOT NULL);"
             "CREATE INDEX idx_soqr_sym_ts ON stream_options_quotes_raw(symbol, ts_recv);"
         )
-    CaptureWriter(old)
+    with caplog.at_level(logging.WARNING, logger="stream_spine"):
+        CaptureWriter(old)
+    assert sorted(r.getMessage() for r in caplog.records) == [
+        f"stream writer: {table} lacks the index its reads are planned on, built by hand "
+        f"(docs/DATA_FLOW.md §3.3): {NEW_TABLE_INDEXES[table]}"
+        for table in ("stream_book_raw", "stream_options_quotes_raw", "stream_quotes_raw")
+    ]
 
     def indexes(db) -> dict:
         with closing(sqlite3.connect(db)) as conn, conn:

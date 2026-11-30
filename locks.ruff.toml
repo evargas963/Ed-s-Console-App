@@ -21,6 +21,7 @@ select = [
   "RET",     # a return that says nothing
   "S102",
   "S307",    # code run from text
+  "S608",    # SQL built from strings: a name may be written in, a value is always bound
   "S110",
   "S112",    # an error passed over in silence
   "SIM107",

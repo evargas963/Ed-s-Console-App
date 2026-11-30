@@ -10,7 +10,7 @@ from __future__ import annotations
 import functools
 import sqlite3
 from contextlib import closing
-from dataclasses import dataclass, fields
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -31,13 +31,15 @@ def stored_rows(db_path: str | Path, table: str, query: str, *args: object) -> l
     """Return the rows `query` reads of the record's `table`, read once at startup.
 
     The database is opened read-only. One that does not exist yet, or holds no such table (a
-    first start), has no rows.
+    first start), has no rows; an index or view of that name is not the table.
     """
     if not Path(db_path).is_file():
         return []
     conn = sqlite3.connect(f"file:{Path(db_path).resolve().as_posix()}?mode=ro", uri=True)
     try:
-        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name=?", (table,)).fetchone():
+        if not conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)
+        ).fetchone():
             return []
         return conn.execute(query, args).fetchall()
     finally:
@@ -255,19 +257,17 @@ class EdDB:
         """
         if not self.db_path.is_file():
             return []
-        cols = ", ".join(["cross_id", *(f.name for f in fields(LevelCrossEvent))])
         with closing(self._connect()) as conn:
             if not conn.execute(
                 "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'level_crosses'"
             ).fetchone():
                 return []
             rows = conn.execute(
-                f"""
-                SELECT {cols} FROM level_crosses
-                WHERE ticker = ?
-                  AND ts_utc >= (SELECT MAX(ts_utc) FROM level_crosses WHERE ticker = ?) - ?
-                ORDER BY ts_utc DESC
-            """,
+                "SELECT cross_id, ticker, ts_utc, ts_et, level_name, level_value, direction, "
+                "spot_at_cross, zone_before, zone_after, timeframe FROM level_crosses "
+                "WHERE ticker = ? "
+                "AND ts_utc >= (SELECT MAX(ts_utc) FROM level_crosses WHERE ticker = ?) - ? "
+                "ORDER BY ts_utc DESC",
                 (ticker, ticker, within_sec),
             ).fetchall()
         return [StoredCross(**dict(r)) for r in rows]
