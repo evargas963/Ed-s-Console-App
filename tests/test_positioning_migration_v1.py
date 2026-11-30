@@ -104,6 +104,20 @@ def test_the_busiest_strikes_are_left_out_while_a_strikes_volume_is_not_known(tw
     assert (m["busiest"], m["busiest_vs_walls"]) == ([], None)
 
 
+def test_a_strike_whose_gex_did_not_move_is_said_unchanged_never_grown(two_days):
+    """PCG's two real days: strikes whose net GEX is the same on both, a change of 0.
+
+    A change of 0 has no direction, so it is "unchanged", never drawn as grown ("▲$0").
+    """
+    (prior, _), (today, snap) = two_days
+    m = positioning_migration(today["gex"], prior["gex"], snap.call_wall, snap.put_wall)
+    flat = [r for r in m["rows"] if r.change == 0]
+    assert flat, "PCG's two days hold strikes whose net GEX did not move"
+    assert {push_strikes.migration_change_text(r.change) for r in flat} == {"unchanged"}
+    grew = next(r for r in m["rows"] if r.change is not None and r.change > 0)
+    assert push_strikes.migration_change_text(grew.change).startswith("▲$")
+
+
 def test_where_the_busiest_strikes_sit_is_said_only_when_it_is_known(two_days):
     """The busiest strikes against the walls, on PCG's real rows; the walls are INDUCED around them.
 
@@ -221,10 +235,12 @@ def test_on_a_closed_market_the_prior_day_is_the_day_before_the_chains_own(two_d
     assert (
         m["compared"] and sum(1 for r in m["rows"] if r["change"]) > 10
     )  # real changes, not self vs self
-    # each change as the screen shows it, its direction and size in dollars
+    # each change as the screen shows it, its direction and size in dollars; a change of 0 has no
+    # direction: unchanged
     for r in m["rows"]:
         c = r["change"]
-        want = None if c is None else ("▲" if c >= 0 else "▼") + dollars_text(abs(c))
+        sized = "unchanged" if c == 0 else ("▲" if c > 0 else "▼") + dollars_text(abs(c))
+        want = None if c is None else sized
         assert r["change_text"] == want
     # the migration panel's one scale: the largest |GEX| today or the prior day among the strikes
     # drawn (every today bar too, whether or not the prior day lists its strike)

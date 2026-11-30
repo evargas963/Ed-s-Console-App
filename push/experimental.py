@@ -103,10 +103,13 @@ def _moved_text(fraction: None) -> None: ...
 def _moved_text(fraction: float | None) -> str | None:
     """Return a gap or a move as the tab shows it: its arrow and its signed percent.
 
-    None when there is none, which the page draws as missing.
+    None when there is none, which the page draws as missing; a move of 0 has no direction, so
+    it is "unchanged", as a strike's change of 0 is (push.strikes).
     """
     if fraction is None:
         return None
+    if fraction == 0:
+        return "unchanged"
     return f"{'▲' if fraction > 0 else '▼'} {change_percent_text(fraction * 100)}"
 
 
@@ -156,7 +159,7 @@ def _today_card(
     return {
         "label": label,
         "gap_text": _moved_text(gap),
-        "gap_up": None if gap is None else gap > 0,
+        "gap_up": None if gap is None or gap == 0 else gap > 0,  # a gap of 0 points neither way
         "when_text": when_text,
         "results": results,
     }

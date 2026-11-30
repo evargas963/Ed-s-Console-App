@@ -284,17 +284,20 @@ def test_a_page_showing_the_tab_is_told_again_with_each_price_row_of_its_ticker(
         assert on_socket.told(other) == set(), "a page showing another ticker is not"
 
 
-def _pre_open_card(socket_open: bool) -> tuple[list[dict], dict]:
+def _pre_open_card(socket_open: bool, change: float | None = None) -> tuple[list[dict], dict]:
     """TSLA's Schwab trades of 2026-11-11 taken in, and its card at 08:00 ET, before the open.
 
     tests/fixtures/real_premarket_first_prints_2026_11_11.json, with /markets for that date as
     sent: the evening's last trade, then the day's first, 04:00:01 ET. The daemon's beat at 08:00
-    holds TSLA on LEVELONE_EQUITIES, Schwab's socket open or not (`socket_open`). Returns the
-    messages taken and the card.
+    holds TSLA on LEVELONE_EQUITIES, Schwab's socket open or not (`socket_open`). INDUCED when
+    given: the newest message's NET_CHANGE_PERCENT set to `change`. Returns the messages taken
+    and the card.
     """
     sent = Path(__file__).parent / "fixtures" / "real_premarket_first_prints_2026_11_11.json"
     fx = json.loads(sent.read_text(encoding="utf-8"))
     taken = [m for m in fx["messages"] if m["ticker"] == "TSLA"]
+    if change is not None:
+        taken[-1] = {**taken[-1], "item": {**taken[-1]["item"], "NET_CHANGE_PERCENT": change}}
     held = time_et.HELD.sessions
     at = et_ts("2026-11-11 08:00")
     try:
@@ -338,6 +341,16 @@ def test_today_s_card_before_the_open_says_the_price_rows_own_state():
     _taken, card = _pre_open_card(socket_open=False)
     assert card["gap_text"] == "▲ +1.71%"
     assert card["when_text"] == "vs. prior close · Schwab, offline · Wed 11/11 03:00 AM CT"
+
+
+def test_a_pre_open_change_of_0_is_unchanged_and_points_neither_way():
+    """INDUCED: TSLA's newest pre-open message with NET_CHANGE_PERCENT 0, a reported 0.
+
+    A change of 0 has no direction: "unchanged", never "▼ +0.00%", and the gap points neither up
+    nor down, so the record shows the up gaps first, as with no gap yet.
+    """
+    _taken, card = _pre_open_card(socket_open=True, change=0)
+    assert (card["gap_text"], card["gap_up"]) == ("unchanged", None)
 
 
 def test_today_s_card_after_the_open_waits_for_the_bar_then_serves_its_result():
