@@ -13,7 +13,7 @@ from bisect import bisect_right
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from calc.order_flow import Book
+from calc.order_flow import Book, imbalance
 from calc.terrain_engine import side_total
 
 #: the five zones of the lean, from -1 to +1 in equal fifths
@@ -132,13 +132,6 @@ def split(left: float | None, right: float | None) -> Split:
     return Split(left, right, left / total, right / total)
 
 
-def _tilt(s: Split) -> float | None:
-    """Return (left - right) / (left + right), -1 to +1; None unless the shares are known."""
-    if s.left is None or s.right is None or s.left_share is None:
-        return None
-    return (s.left - s.right) / (s.left + s.right)
-
-
 @dataclass(frozen=True)
 class Lean:
     """The options lean: the plain average of three readings, each from -1 to +1.
@@ -160,9 +153,12 @@ class Lean:
 
 
 def lean(calls: Split, puts: Split, volume: Split) -> Lean:
-    """Return the options lean of the summary's three splits."""
-    c, v = _tilt(calls), _tilt(volume)
-    p = _tilt(Split(puts.right, puts.left, puts.right_share, puts.left_share))
+    """Return the options lean of the summary's three splits, each by the one imbalance formula.
+
+    (calc.order_flow.imbalance.) The puts' split read the other way round.
+    """
+    c, v = imbalance(calls.left, calls.right), imbalance(volume.left, volume.right)
+    p = imbalance(puts.right, puts.left)
     if c is None or p is None or v is None:
         return Lean(c, p, v, None, None, None, None)
     value = (c + p + v) / 3.0

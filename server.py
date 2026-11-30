@@ -46,6 +46,8 @@ from calc.math_exposure_core import (
     merge_exposure_books,
     overlay_streamed_contract_fields,
     strike_oi_legs,
+    strike_total_oi,
+    strike_total_volume,
     strike_volume_legs,
 )
 from calc.micro_structure import Candle
@@ -64,6 +66,7 @@ from db import LevelCrossEvent, StoredCross, get_db, stored_rows
 from db_authority import canonical_db_path
 from instrument_identity import display_symbol, ticker_storage_key, vendor_option_root
 from json_blob_codec import decode_json_blob
+from live_price_rows import price_row
 from numeric_contract import (
     fixed_text,
     schwab_count,
@@ -173,14 +176,14 @@ def _schwab_bar(
     return Candle(start / 1000.0, o, h, lo, c, schwab_count(volume))
 
 
-def _take_open_gap(tk: str, series: str, sent: list[dict[str, Any]]) -> None:
-    """Take one of the open-gap record's two answers.
+def _take_open_gap(tk: str, series: str, candles: list[Candle]) -> None:
+    """Take one of the open-gap record's two answers, its candles read (_schwab_bar).
 
     Each answer is held (state.bar_store) until both are in, then the record is computed from the
     newest of each. A record that changed is pushed to the pages showing that ticker (no bars or
     candles changed, so no levels are built).
     """
-    if bar_store.take_open_gap_answer(tk, series, sent) and bar_store.hold_open_gap(
+    if bar_store.take_open_gap_answer(tk, series, candles) and bar_store.hold_open_gap(
         tk, open_gap_record(*bar_store.open_gap_answers(tk))
     ):
         live_ui.changed(app.state, tk, "experimental")
@@ -197,9 +200,6 @@ def _write_price_history(msg: dict[str, Any]) -> str | None:
     """
     tk = ticker_storage_key(msg["symbol"])
     sent = msg["answer"]["candles"]
-    if msg["series"] in bar_store.OPEN_GAP_SERIES:  # no bars or candles: the open-gap record's
-        _take_open_gap(tk, msg["series"], sent)
-        return None
     if msg["series"] not in bar_store.MINUTE_SERIES:
         candles = [
             b
@@ -216,6 +216,9 @@ def _write_price_history(msg: dict[str, Any]) -> str | None:
             )
             if b is not None
         ]
+        if msg["series"] in bar_store.OPEN_GAP_SERIES:  # no bars or candles: the open-gap record's
+            _take_open_gap(tk, msg["series"], candles)
+            return None
         return tk if bar_store.put_series(tk, msg["series"], candles) else None
     held_minutes = bar_store.held_minutes(tk)
     taken: dict[float, Candle] = {}
@@ -789,6 +792,21 @@ def _surface_symbols(surface: GammaSurface) -> list[str]:
     ]
 
 
+def _stream_of(
+    feed: lmp.FeedNow, tk: str, symbols: Collection[str], now: float
+) -> tuple[dict[str, Streamed], set[str], set[str]]:
+    """Return what a heatmap's cells are stamped from, read from one beat (`feed`) at `now`.
+
+    Every contract of `symbols` with its last streamed values (streamed_values), those the feed
+    delivers now (live_market_plane.live_symbols, the one live rule) and those the daemon holds
+    (live_market_plane.held_option_symbols): the one reading of them, for the pricing and the
+    beat's restamp alike, so a cell says one state whichever stamped it last.
+    """
+    streamed = streamed_values(symbols)
+    live = lmp.live_symbols(feed, tk, streamed, "LEVELONE_OPTIONS", now)
+    return streamed, live, set(lmp.held_option_symbols(symbols, now, feed))
+
+
 def _feed_stamp_key(
     feed: lmp.FeedNow, symbols: frozenset[str], now: float
 ) -> tuple[bool, frozenset[str], bool | None]:
@@ -827,9 +845,7 @@ def restamp_open_surfaces(now: float) -> None:
         if _last_feed_stamp.get(tk) == key:
             continue
         _last_feed_stamp[tk] = key
-        held = key[1]
-        streamed = streamed_values(symbols)
-        live = lmp.live_symbols(feed, streamed, "LEVELONE_OPTIONS", now)
+        streamed, live, held = _stream_of(feed, tk, symbols, now)
         cells, by_expiry = _stamp_gamma_surface_cell_stream_state(
             surface["cells"], surface["expirations"], streamed, live, held
         )
@@ -924,6 +940,7 @@ class _Priced(NamedTuple):
 
 
 def _price_chain_values(
+    tk: str,
     chain: list[OptionContract],
     listed: Collection[str],
     fetched_ts: float,
@@ -938,9 +955,7 @@ def _price_chain_values(
     """
     # one read of the heartbeat: pricing and the cell stamp share it
     feed = lmp.feed_now(now.timestamp())
-    held = set(lmp.held_option_symbols(listed, now.timestamp(), feed))
-    streamed = streamed_values(held)
-    feed_live = lmp.live_symbols(feed, streamed, "LEVELONE_OPTIONS", now.timestamp())
+    streamed, feed_live, held = _stream_of(feed, tk, listed, now.timestamp())
     quoted = rest_quotes(listed, fetched_ts)
     priced = (
         overlay_streamed_contract_fields(chain, streamed, held, quoted) if window_open else chain
@@ -1060,7 +1075,7 @@ def _publish_levels(
     spot, spot_source, spot_ts = _publication_spot(previous, capture, valued_at, priced_at, now)
     # the ticker's contracts are the ones Schwab listed in its newest chain
     listed = {c.symbol: c for c in chain if c.symbol} if kept is None else kept.contracts
-    p = _price_chain_values(chain, listed, fetched_ts, closed is None, now)
+    p = _price_chain_values(tk, chain, listed, fetched_ts, closed is None, now)
     snap = compute_terrain(tk, p.priced, spot, now=valued_at, sessions=sessions())
     captures_key, prior = _prior(tk, previous, kept, captures, fetched_ts)
     surface, surface_symbols = None, frozenset[str]()
@@ -1474,6 +1489,11 @@ FEED_CALLBACKS: dict[str, Callable[..., None]] = {
 
 
 STATUS_EVERY_SEC = 60.0
+#: the window's chains part before a round is timed: by whether the daemon's beat is current
+_CHAINS_UNTIMED = {
+    True: "chains: the daemon's first round is running",
+    False: "chains: NOT REPORTED (no current daemon heartbeat)",
+}
 
 
 def _record_state(st: lmp.Beat | None) -> str:
@@ -1493,14 +1513,19 @@ def _status_line(now: float) -> str:
     watchlist = lmp.watchlist()
     if st is None and watchlist is not None:
         prices = f"last watchlist: {len(watchlist)} tickers (daemon not reporting)"
-    elif watchlist is not None:
-        priced = sum(1 for tk in watchlist if resolve_spot(tk, now=now)[0] is not None)
-        prices = f"live prices: {priced} of {len(watchlist)} watchlist tickers"
+    elif watchlist is not None:  # live as the price row says it (AGENTS.md rule 3)
+        live = sum(1 for tk in watchlist if price_row(tk, now)["feed_live"])
+        prices = f"live prices: {live} of {len(watchlist)} watchlist tickers"
     else:  # no list has arrived: the list is unknown
         prices = "live prices: WATCHLIST UNKNOWN (no current daemon heartbeat)"
     as_of = [levels.levels_ts_utc for _, levels in level_store.every_published()]
     newest = ct_label(max(as_of)) if as_of else "none"
     round_sec = None if st is None else st["chain_round_sec"]
+    chains = (
+        _CHAINS_UNTIMED[st is not None]
+        if round_sec is None
+        else f"chains: the daemon's last round of the watchlist took {fixed_text(round_sec, 0)} s"
+    )
     return " | ".join(
         [
             "alive",
@@ -1511,12 +1536,7 @@ def _status_line(now: float) -> str:
             prices,
             f"levels: {len(as_of)} tickers, newest as of {newest}",
             _record_state(st),
-            (
-                "chains: the daemon's last round of the watchlist took "
-                f"{fixed_text(round_sec, 0)} s"
-                if round_sec
-                else "chains: the daemon's first round is running"
-            ),
+            chains,
         ]
     )
 
@@ -1782,11 +1802,14 @@ def _prior_day(tk: str, prior: StoredCapture) -> TerrainSnapshot | None:
     )
 
 
-def _legs(legs: tuple[float, float] | None) -> CallPutTotal | None:
-    """Return a cell's call/put pair and their total; None when not known."""
-    if legs is None:
+def _legs(legs: tuple[float, float] | None, total: float | None) -> CallPutTotal | None:
+    """Return a cell's call/put pair and the strike's total; None when not known.
+
+    The total is its one reader's (strike_total_oi, strike_total_volume), never added again here.
+    """
+    if legs is None or total is None:
         return None
-    return {"call": legs[0], "put": legs[1], "total": legs[0] + legs[1]}
+    return {"call": legs[0], "put": legs[1], "total": total}
 
 
 def _gamma_surface_cell_fields(
@@ -1812,8 +1835,8 @@ def _gamma_surface_cell_fields(
         bucket_metric(bucket, "net_gex_1pct"),
         bucket_metric(bucket, "net_dex_dollars"),
         bucket_metric(bucket, "net_vanna"),
-        _legs(strike_oi_legs(bucket)),
-        _legs(strike_volume_legs(bucket)),
+        _legs(strike_oi_legs(bucket), strike_total_oi(bucket)),
+        _legs(strike_volume_legs(bucket), strike_total_volume(bucket)),
         contracts,
     )
 
@@ -1934,8 +1957,8 @@ async def _watchlist_change(action: str, ticker: str) -> JSONResponse:
 async def post_watchlist(ticker: Annotated[str, Body(embed=True)]) -> JSONResponse:
     """Add a ticker.
 
-    The daemon checks it with one /quotes request and adds it unless Schwab does not quote it
-    (names it in errors.invalidSymbols).
+    The daemon checks it with one /quotes request, sent again while Schwab refuses or fails it,
+    and adds it when Schwab quotes it (capture.Daemon.watchlist_request).
     """
     return await _watchlist_change("add", ticker)
 
@@ -2204,6 +2227,6 @@ FLOW_PANELS = ("book", "book_heatmap", "tape", "contract", "chain", "option_book
 OPTION_PANELS = ("contract", "chain", "option_book")
 #: the panels computed from the ticker's live price (each level's distance and side, the spot
 #: they are measured from; today's gap and open; each zone's side of the price and the zones
-#: nearest it; the bar forming from its trades): the socket sends them again with each of its
-#: price rows
-PRICED_PANELS = ("levels", "experimental", "liquidity", "forming")
+#: nearest it; the bar forming from its trades; the Desk's walls the price is through): the
+#: socket sends them again with each of its price rows
+PRICED_PANELS = ("levels", "experimental", "liquidity", "forming", "desk")

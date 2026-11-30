@@ -1560,8 +1560,8 @@ def _record_line(s: Mapping[str, Any]) -> tuple[str, str, str]:
     if s["last_failure"] is not None:
         parts.append(f"last {s['last_failure_ct']}: {s['last_failure']}")
     parts.append(
-        f"held in memory: {s['held']} messages, {fixed_text(s['held_bytes'] / 1e6, 1)} MB "
-        f"({s['waiting']} waiting for the database)"
+        f"held in memory: {s['held']} messages ({s['waiting']} waiting for the database, "
+        f"{fixed_text(s['held_bytes'] / 1e6, 1)} MB)"
     )
     if spill is not None:
         parts += [
@@ -1622,7 +1622,8 @@ def _held_size(item: Item) -> int:
     item decoded from the wire, its fields). The message's keys and its `src` are the writer's
     code constants, shared by every message, and not counted. Measured against tracemalloc on
     production's stream mix decoded from JSON:
-    tests/test_data_path_writer_failures_v1.py::test_the_hold_cap_holds_memory_to_its_size.
+    tests/test_data_path_writer_failures_v1.py::
+    test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size.
     """
     seen: set[int] = set()
     if isinstance(item, KeptFailure):

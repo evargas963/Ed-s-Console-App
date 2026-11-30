@@ -22,6 +22,14 @@
     "iv_change": null,
     "flow": null
    },
+   "view": {
+    "centre": 262.5
+   },
+   "ticker": "MRVL",
+   "available": true,
+   "reason": null,
+   "expiry": "2026-10-09",
+   "status_text": "LIVE \u00b7 chain as of Wed 10/07 09:31 AM CT, 0s old",
    "rows": [
     {
      "strike": 275.0,
@@ -326,7 +334,7 @@
      "dex": 30504539.026160903,
      "charm": -3910.7302748938528,
      "vanna": 68359.4364045784,
-     "iv": 72.86854457999999,
+     "iv": 72.86854458,
      "volume": null,
      "vol_oi": 0.4894347596407818,
      "visits": 0,
@@ -807,14 +815,6 @@
      "tags": []
     }
    ],
-   "view": {
-    "centre": 262.5
-   },
-   "ticker": "MRVL",
-   "available": true,
-   "reason": null,
-   "expiry": "2026-10-09",
-   "status_text": "LIVE \u00b7 chain as of Wed 10/07 09:31 AM CT, 0s old",
    "levels_above": [
     {
      "lane": "options",
@@ -858,7 +858,7 @@
    "headline": {
     "text": "Calmer, reverting moves",
     "tone": "pos",
-    "note": "The options' gamma at the price is positive gamma (the convention: dealers long calls, short puts), so the hedging absorbs moves: smaller ranges and more reversals. The price is above the Gamma Flip (249.97).",
+    "note": "The options' gamma at the price is positive gamma (the convention: dealers long calls, short puts), so the hedging absorbs moves: smaller ranges and more reversals.",
     "record": "untested \u00b7 direction words wait for 20 ordinary sessions and the test (decision 56)",
     "families": [
      {
@@ -986,6 +986,14 @@
     "iv_change": null,
     "flow": null
    },
+   "view": {
+    "centre": 302.5
+   },
+   "ticker": "MRVL",
+   "available": true,
+   "reason": null,
+   "expiry": "2026-10-16",
+   "status_text": "LIVE \u00b7 chain as of Wed 10/07 09:31 AM CT, 0s old",
    "rows": [
     {
      "strike": 315.0,
@@ -1277,7 +1285,7 @@
      "dex": 5762107.335862281,
      "charm": -1291.782355084047,
      "vanna": 106049.78641361251,
-     "iv": 62.15992837000001,
+     "iv": 62.15992837,
      "volume": null,
      "vol_oi": 0.14405986903648269,
      "visits": 0,
@@ -1722,7 +1730,7 @@
      "dex": 71624847.59524588,
      "charm": -3750.666802187423,
      "vanna": 294722.7909691059,
-     "iv": 61.84808497000001,
+     "iv": 61.84808497,
      "volume": null,
      "vol_oi": 0.07815398886827458,
      "visits": 0,
@@ -1783,14 +1791,6 @@
      "tags": []
     }
    ],
-   "view": {
-    "centre": 302.5
-   },
-   "ticker": "MRVL",
-   "available": true,
-   "reason": null,
-   "expiry": "2026-10-16",
-   "status_text": "LIVE \u00b7 chain as of Wed 10/07 09:31 AM CT, 0s old",
    "levels_above": [],
    "levels_below": [
     {
@@ -1821,7 +1821,7 @@
    "headline": {
     "text": "Calmer, reverting moves",
     "tone": "pos",
-    "note": "The options' gamma at the price is positive gamma (the convention: dealers long calls, short puts), so the hedging absorbs moves: smaller ranges and more reversals. The price is above the Gamma Flip (249.97).",
+    "note": "The options' gamma at the price is positive gamma (the convention: dealers long calls, short puts), so the hedging absorbs moves: smaller ranges and more reversals.",
     "record": "untested \u00b7 direction words wait for 20 ordinary sessions and the test (decision 56)",
     "families": [
      {
@@ -1932,9 +1932,9 @@
  "front_passed": {
   "ticker": "MRVL",
   "available": false,
-  "expiry": "2026-10-09",
+  "reason": "the chain lists no open contracts for 2026-10-09",
   "levels_above": [],
   "levels_below": [],
-  "reason": "the chain lists no open contracts for 2026-10-09"
+  "expiry": "2026-10-09"
  }
 }

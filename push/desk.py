@@ -1,8 +1,8 @@
 """The `desk` panel: the Trade Desk's alerts, one item per event, newest first.
 
 Read from State: the recorded level crosses (state.cross_store), the terrain panel at the live
-price (push.terrain), the live price itself (push.spot.resolve_spot, the price row's) and the
-chart's bars (push.bars).
+price (push.terrain) and the chart's bars (push.bars). It carries no copy of the live price or
+its time: those are the price row's (AGENTS.md rule 3).
 """
 
 from __future__ import annotations
@@ -14,7 +14,6 @@ from calc.micro_structure import Candle
 from calc.terrain_engine import OPTION_LEVELS, WALL_BREACHED
 from numeric_contract import count_text, price_text
 from push.bars import chart_bars, held_minutes
-from push.spot import resolve_spot
 from push.terrain import terrain
 from push.verdict import LEVELS_STALE
 from state import cross_store
@@ -235,11 +234,13 @@ def _cross_items(in_window: list[MergedCross]) -> list[CrossItem]:
 def _terrain_items(tk: str, now: datetime) -> list[QueueItem]:
     """Return Gamma Call or Gamma Put when the live price is through it, and stale levels.
 
-    In the terrain panel's words, each level by its name in the one list (OPTION_LEVELS).
+    In the terrain panel's words, each level by its name in the one list (OPTION_LEVELS). A
+    breach is the levels' state at the live price, as of the levels' time: it carries no copy of
+    the price or its time (AGENTS.md rule 3: those are the price row's), and the Desk is sent
+    again with each price row (server.PRICED_PANELS), so it never stands past the price's move.
     """
     items: list[QueueItem] = []
     t = terrain(tk, now.timestamp())  # the levels the page's terrain panel is sent
-    spot, _src, spot_ts = resolve_spot(tk, now=now.timestamp())  # the price they are through
     names = dict(OPTION_LEVELS)
     walls = (
         ("call_wall", "cw", "up", t["call_wall_state"], t["call_wall"]),
@@ -250,11 +251,11 @@ def _terrain_items(tk: str, now: datetime) -> list[QueueItem]:
             items.append(
                 _item(
                     key,
-                    spot_ts,
+                    t.get("levels_ts_utc"),
                     "OPTIONS",
                     way,
                     f"Spot through {names[level]}",
-                    f"{names[level]} {price_text(wall)} · spot {price_text(spot)}",
+                    f"{names[level]} {price_text(wall)}",
                     "gamma levels",
                 )
             )

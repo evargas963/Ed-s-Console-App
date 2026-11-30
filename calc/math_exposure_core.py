@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Literal, TypedDict, get_args
 
 import numpy as np
 
-from numeric_contract import float_finite_or_none
+from numeric_contract import count_text, float_finite_or_none
 from option_contract import (
     OptionContract,
     QuoteValues,
@@ -32,18 +32,27 @@ if TYPE_CHECKING:
 class Bucket(TypedDict):
     """One strike's exposure book.
 
-    Each leg's sums, the counts of what was not reported, the net fields (_finish_bucket) and
-    the `dollarized` flag. None is not known: a sum a contract's
-    unreported value enters (open interest, volume), or a dollar field or vanna built without
-    spot. A gamma, delta or open-interest-times-multiplier sum is always a number (a term not
-    known adds nothing and is counted unreported). `contracts`: the strike's contracts;
-    `settled`: those with no time left, which hold no vanna (left out of its sums).
+    Each leg's sums, the counts of its contracts with open interest that carry each term and
+    that do not, the net fields (_finish_bucket) and the `dollarized` flag. None is not known: a
+    sum a contract's unreported value enters (open interest, volume), or a dollar field or vanna
+    built without spot. A gamma, delta or open-interest-times-multiplier sum is always a number,
+    over the contracts that carry the term (one not known adds nothing and is counted
+    unreported); bucket_metric reads it. `contracts`: the strike's contracts; `settled`: those
+    with no time left, which hold no vanna (left out of its sums).
     """
 
     contracts: int
     settled: int
     oi_unreported: int
     volume_unreported: int
+    call_gamma_priced: int
+    call_delta_priced: int
+    call_vanna_priced: int
+    call_oi_mult_priced: int
+    put_gamma_priced: int
+    put_delta_priced: int
+    put_vanna_priced: int
+    put_oi_mult_priced: int
     call_gamma_unreported: int
     call_delta_unreported: int
     call_vanna_unreported: int
@@ -99,6 +108,17 @@ type BucketField = Literal[
     "call_volume",
     "put_volume",
     "net_vanna",
+]
+#: a count of a leg's contracts with open interest above 0 whose term is known
+type PricedField = Literal[
+    "call_gamma_priced",
+    "call_delta_priced",
+    "call_vanna_priced",
+    "call_oi_mult_priced",
+    "put_gamma_priced",
+    "put_delta_priced",
+    "put_vanna_priced",
+    "put_oi_mult_priced",
 ]
 #: a count of a leg's contracts whose term was not reported
 type UnreportedField = Literal[
@@ -317,8 +337,17 @@ def bs_charm_array(
     return np.where(priced & np.isfinite(c), c, np.nan)
 
 
+def schwab_percent[Num: (float, NDArray[np.float64])](value: Num) -> Num:
+    """Return one of Schwab's percents as a decimal: the ONE conversion.
+
+    Schwab's `volatility`, `interestRate` and `dividendYield` are percents (each a number or a
+    numpy array of them).
+    """
+    return value / 100.0
+
+
 def schwab_iv_to_sigma(iv: float | None) -> float | None:
-    """Convert Schwab's `volatility` field (a PERCENT) to a decimal sigma: the ONE conversion.
+    """Convert Schwab's `volatility` field (a PERCENT) to a decimal sigma (schwab_percent).
 
     Measured on 49,244 contracts across the 43-ticker board: min 7.967, median 51.0, max 4,256.8
     -- every value a percent, so one fixed conversion. Schwab's IV is carried as sent; a model input
@@ -326,40 +355,81 @@ def schwab_iv_to_sigma(iv: float | None) -> float | None:
     """
     if iv is None or iv <= 0:
         return None
-    return iv / 100.0
+    return schwab_percent(iv)
 
 
-def book_net_gex(exposures: dict[float, Bucket]) -> float | None:
-    """Net GEX per 1% move at spot: the sum of every strike's net_gex_1pct.
+def book_net_gex(exposures: dict[float, Bucket], diag: ExposureDiagnostics) -> float | None:
+    """Net GEX per 1% move at spot: every contract with a gamma from Schwab, summed.
 
-    Schwab's gamma as sent, +call/-put. The one gamma at spot (regime, headline, pin gate). None
-    when no strike carried a valid gamma.
+    Each contract's gamma x open interest x multiplier x spot^2 x 0.01, +call / -put
+    (docs/SOURCES.md flashalpha-gex-formula), added by strike: each strike's net_gex_1pct as its
+    legs sum it, a contract whose term is not known adding nothing. The one gamma at spot
+    (regime, headline, pin gate). None when no contract has a gamma, or the book was built
+    without spot; the contracts it leaves out are said by net_gex_left_out.
     """
-    vals = [v for b in exposures.values() if (v := bucket_metric(b, "net_gex_1pct")) is not None]
-    return sum(vals) if vals else None
+    nets = [b["net_gex_1pct"] for b in exposures.values()]
+    if not diag.gex_priced or any(v is None for v in nets):
+        return None
+    return sum(v for v in nets if v is not None)
 
 
-#: Bucket fields priced from Schwab's gamma / delta / volatility -> the counts of contracts on the
-#: field's legs whose term is not known (see compute_exposures_by_strike). A leg with one has no
-#: value for the field; every other sum is Schwab's inputs computed, 0 included.
-_GREEK_FIELD_UNREPORTED: dict[BucketField, tuple[UnreportedField, ...]] = {
-    "call_gamma": ("call_gamma_unreported",),
-    "put_gamma": ("put_gamma_unreported",),
-    "net_gamma": ("call_gamma_unreported", "put_gamma_unreported"),
-    "call_gex_1pct": ("call_gamma_unreported",),
-    "put_gex_1pct": ("put_gamma_unreported",),
-    "net_gex_1pct": ("call_gamma_unreported", "put_gamma_unreported"),
-    "call_delta": ("call_delta_unreported",),
-    "put_delta": ("put_delta_unreported",),
-    "net_delta": ("call_delta_unreported", "put_delta_unreported"),
-    "call_dex_dollars": ("call_delta_unreported",),
-    "put_dex_dollars": ("put_delta_unreported",),
-    "net_dex_dollars": ("call_delta_unreported", "put_delta_unreported"),
-    "call_vanna": ("call_vanna_unreported",),
-    "put_vanna": ("put_vanna_unreported",),
-    "net_vanna": ("call_vanna_unreported", "put_vanna_unreported"),
-    "call_oi_mult": ("call_oi_mult_unreported",),
-    "put_oi_mult": ("put_oi_mult_unreported",),
+def _contracts_text(n: int) -> str:
+    """Return a count of contracts in words: "1 contract", "8 contracts"."""
+    return f"{count_text(n)} contract{'' if n == 1 else 's'}"
+
+
+def net_gex_left_out(diag: ExposureDiagnostics) -> str | None:
+    """Return the sentence saying which contracts net GEX at spot leaves out; None when none.
+
+    The contracts with open interest above 0 and no gamma from Schwab, with their open interest,
+    and those whose open interest or multiplier Schwab did not send (AGENTS.md Standard of care
+    7: anything left out is counted and shown).
+    """
+    parts: list[str] = []
+    if diag.gex_left_out:
+        parts.append(
+            f"{_contracts_text(diag.gex_left_out)} with open interest and no gamma from Schwab"
+            f" (open interest {count_text(diag.gex_left_out_oi)})"
+        )
+    if diag.gex_not_known:
+        parts.append(
+            f"{_contracts_text(diag.gex_not_known)} whose open interest or multiplier Schwab did"
+            " not send"
+        )
+    return f"Net GEX at spot leaves out {' and '.join(parts)}." if parts else None
+
+
+#: a leg's counts of its contracts with open interest that carry a term, and that do not
+type _LegCounts = tuple[PricedField, UnreportedField]
+_CALL_GAMMA: _LegCounts = ("call_gamma_priced", "call_gamma_unreported")
+_PUT_GAMMA: _LegCounts = ("put_gamma_priced", "put_gamma_unreported")
+_CALL_DELTA: _LegCounts = ("call_delta_priced", "call_delta_unreported")
+_PUT_DELTA: _LegCounts = ("put_delta_priced", "put_delta_unreported")
+_CALL_VANNA: _LegCounts = ("call_vanna_priced", "call_vanna_unreported")
+_PUT_VANNA: _LegCounts = ("put_vanna_priced", "put_vanna_unreported")
+
+#: Bucket fields priced from Schwab's gamma / delta / volatility -> the counts of the field's
+#: legs (see compute_exposures_by_strike). The field is the sum over the contracts that carry
+#: its term, and not known only when none with open interest does and one does not
+#: (bucket_metric); every other sum is Schwab's inputs computed, 0 included.
+_GREEK_FIELD_COUNTS: dict[BucketField, tuple[_LegCounts, ...]] = {
+    "call_gamma": (_CALL_GAMMA,),
+    "put_gamma": (_PUT_GAMMA,),
+    "net_gamma": (_CALL_GAMMA, _PUT_GAMMA),
+    "call_gex_1pct": (_CALL_GAMMA,),
+    "put_gex_1pct": (_PUT_GAMMA,),
+    "net_gex_1pct": (_CALL_GAMMA, _PUT_GAMMA),
+    "call_delta": (_CALL_DELTA,),
+    "put_delta": (_PUT_DELTA,),
+    "net_delta": (_CALL_DELTA, _PUT_DELTA),
+    "call_dex_dollars": (_CALL_DELTA,),
+    "put_dex_dollars": (_PUT_DELTA,),
+    "net_dex_dollars": (_CALL_DELTA, _PUT_DELTA),
+    "call_vanna": (_CALL_VANNA,),
+    "put_vanna": (_PUT_VANNA,),
+    "net_vanna": (_CALL_VANNA, _PUT_VANNA),
+    "call_oi_mult": (("call_oi_mult_priced", "call_oi_mult_unreported"),),
+    "put_oi_mult": (("put_oi_mult_priced", "put_oi_mult_unreported"),),
     # sums no Greek prices: known or not by their own value (None)
     "call_oi": (),
     "put_oi": (),
@@ -375,13 +445,16 @@ _VANNA_FIELDS: tuple[BucketField, ...] = ("call_vanna", "put_vanna", "net_vanna"
 def bucket_metric(bucket: Bucket, key: BucketField) -> float | None:
     """One exposure-bucket field, or None when it is not known.
 
-    Not known: absent, not finite, a Greek field on a leg where a contract's term is not known
-    (see _GREEK_FIELD_UNREPORTED), or a vanna field at a strike whose every contract has settled
-    (a settled value is "-", as charm's map holds no row for such a strike).
+    A Greek field is the sum over every contract on its legs that carries the term (AGENTS.md
+    rule 5: every contract used). Not known: absent, not finite, a Greek field whose legs hold
+    no contract with open interest that carries the term and one that does not (see
+    _GREEK_FIELD_COUNTS), or a vanna field at a strike whose every contract has settled (no
+    time left, so no vanna).
     """
     if key not in bucket:
         return None
-    if any(bucket[u] for u in _GREEK_FIELD_UNREPORTED[key]):
+    legs = _GREEK_FIELD_COUNTS[key]
+    if not any(bucket[p] for p, _u in legs) and any(bucket[u] for _p, u in legs):
         return None
     if key in _VANNA_FIELDS and bucket["settled"] == bucket["contracts"]:
         return None
@@ -398,10 +471,27 @@ def bucket_metric_abs(bucket: Bucket, key: BucketField) -> float | None:
 
 @dataclass(frozen=True)
 class ExposureDiagnostics:
+    """A book's counts of its contracts.
+
+    `gex_priced`: the contracts whose GEX term is known (a gamma, open interest and multiplier
+    from Schwab); `gex_left_out`: those with open interest above 0 and no gamma, holding
+    `gex_left_out_oi` open interest; `gex_not_known`: those whose open interest or multiplier
+    Schwab did not send (book_net_gex, net_gex_left_out).
+    """
+
     contracts_total: int
     contracts_used: int
     greeks_missing: int
     note: str
+    gex_priced: int
+    gex_left_out: int
+    gex_left_out_oi: float
+    gex_not_known: int
+
+
+#: a book's GEX counts (ExposureDiagnostics): priced, left out, their open interest, not known
+type GexCounts = tuple[int, int, float, int]
+_NO_GEX_COUNTS: GexCounts = (0, 0, 0.0, 0)
 
 
 # ── Exposure primitives ──────────────────────────────────────────────────────
@@ -422,9 +512,19 @@ def _empty_bucket(dollarized: bool) -> Bucket:
         "oi_unreported": 0,
         # Same discipline for totalVolume: an unreported one is UNKNOWN, never zero.
         "volume_unreported": 0,
-        # Contracts on each leg whose gamma / delta / vanna term is not known: openInterest or
-        # multiplier not reported, or open interest above 0 with no Greek (Schwab sent -999 or
-        # none). That leg's sum of it is not known; a contract with open interest 0 adds 0.
+        # Contracts on each leg with open interest above 0 whose gamma / delta / vanna term is
+        # known, and those whose term is not: openInterest or multiplier not reported, or open
+        # interest above 0 with no Greek (Schwab sent -999 or none). The leg's sum is the first
+        # ones' and is not known only when there are none of them and some of the second; a
+        # contract with open interest 0 adds 0 and is in neither.
+        "call_gamma_priced": 0,
+        "call_delta_priced": 0,
+        "call_vanna_priced": 0,
+        "call_oi_mult_priced": 0,
+        "put_gamma_priced": 0,
+        "put_delta_priced": 0,
+        "put_vanna_priced": 0,
+        "put_oi_mult_priced": 0,
         "call_gamma_unreported": 0,
         "call_delta_unreported": 0,
         "call_vanna_unreported": 0,
@@ -513,7 +613,7 @@ def compute_exposures_by_strike(
     rows = [(c, k) for c in contracts if (k := c.strike) is not None and c.side is not None]
     at = {k: i for i, k in enumerate(dict.fromkeys(k for _c, k in rows))}
     if not rows:
-        return {}, _diagnostics(len(contracts), 0, 0)
+        return {}, _diagnostics(len(contracts), 0, 0, _NO_GEX_COUNTS)
     # each contract's slot: its strike's call leg (2i) or put leg (2i + 1)
     slot = np.array([2 * at[k] + (c.side != "CALL") for c, k in rows])
     # Schwab's values as read (option_contract), one row per contract; not sent: NaN
@@ -549,9 +649,11 @@ def compute_exposures_by_strike(
     )
     if spot is not None:
         spt = float(spot)
-        sigma = iv / 100.0  # schwab_iv_to_sigma: 0 or less is no sigma
+        sigma = schwab_percent(iv)  # as schwab_iv_to_sigma: 0 or less prices nothing
         # the chain's own rate and dividend yield, percents as sent (calc.math_levels._profile_row)
-        vanna = bs_vanna_array(spt, strike, years, sigma, rate / 100.0, dividend / 100.0)
+        vanna = bs_vanna_array(
+            spt, strike, years, sigma, schwab_percent(rate), schwab_percent(dividend)
+        )
         terms.update(
             dex_dollars=delta * oi * mult * spt,
             gex_1pct=gamma * oi * mult * spt * spt * 0.01,  # $-GEX per 1% spot move
@@ -561,7 +663,14 @@ def compute_exposures_by_strike(
         list(at), slot, known, years == 0.0, terms, volume, oi, priced=spot is not None
     )
     missing = int((~known).sum() + (known & (np.isnan(delta) | np.isnan(gamma))).sum())
-    return exposures, _diagnostics(len(contracts), int(known.sum()), missing)
+    no_gamma = known & (oi > 0) & np.isnan(gamma)  # open interest above 0 and no gamma
+    gex: GexCounts = (
+        int((known & ~np.isnan(terms["gamma"])).sum()),
+        int(no_gamma.sum()),
+        float(oi[no_gamma].sum()),
+        int((~known).sum()),
+    )
+    return exposures, _diagnostics(len(contracts), int(known.sum()), missing, gex)
 
 
 def _strike_buckets(
@@ -604,6 +713,14 @@ def _strike_buckets(
         ).tolist()
         for g in ("oi_mult", "gamma", "delta", "vanna")
     }
+    carrying = {
+        g: (
+            np.bincount(slot[counted & holding[g] & ~np.isnan(terms[g])], minlength=slots)
+            if g in terms
+            else np.zeros(slots, int)
+        ).tolist()
+        for g in ("oi_mult", "gamma", "delta", "vanna")
+    }
     strike_of = slot // 2
     listed = np.bincount(strike_of, minlength=len(exposures)).tolist()
     settled_at = np.bincount(strike_of[settled], minlength=len(exposures)).tolist()
@@ -613,6 +730,11 @@ def _strike_buckets(
         c, p = 2 * i, 2 * i + 1  # the strike's call and put legs
         b["contracts"], b["settled"] = listed[i], settled_at[i]
         b["volume_unreported"], b["oi_unreported"] = volume_unreported[i], oi_unreported[i]
+        b["call_oi_mult_priced"] = carrying["oi_mult"][c]
+        b["put_oi_mult_priced"] = carrying["oi_mult"][p]
+        b["call_gamma_priced"], b["put_gamma_priced"] = carrying["gamma"][c], carrying["gamma"][p]
+        b["call_delta_priced"], b["put_delta_priced"] = carrying["delta"][c], carrying["delta"][p]
+        b["call_vanna_priced"], b["put_vanna_priced"] = carrying["vanna"][c], carrying["vanna"][p]
         b["call_oi_mult_unreported"] = unreported["oi_mult"][c]
         b["put_oi_mult_unreported"] = unreported["oi_mult"][p]
         b["call_gamma_unreported"] = unreported["gamma"][c]
@@ -641,8 +763,9 @@ def _known_sums(slot: NDArray[np.int64], values: NDArray[np.float64], slots: int
     A term not known (NaN) adds nothing (the leg counts it unreported).
     """
     sent = ~np.isnan(values)
-    # bincount adds each slot's values one at a time, in the order given
-    return np.bincount(slot[sent], weights=values[sent], minlength=slots).tolist()
+    # bincount adds each slot's values one at a time, in the order given (over no value it gives
+    # integers, so as float)
+    return np.bincount(slot[sent], weights=values[sent], minlength=slots).astype(float).tolist()
 
 
 def _sticky_sums(
@@ -679,14 +802,22 @@ def _net(call: float | None, put: float | None, dollarized: bool, put_sign: floa
     return call + put_sign * put if dollarized and call is not None and put is not None else None
 
 
-def _diagnostics(total: int, used: int, missing: int) -> ExposureDiagnostics:
+def _diagnostics(total: int, used: int, missing: int, gex: GexCounts) -> ExposureDiagnostics:
     note = "OK"
     if used == 0:
         note = "No usable contracts (OI filtered or chain empty)."
     elif missing == used:
         note = "All greeks missing (Schwab sent -999, or no quote came back)."
+    priced, left_out, left_out_oi, not_known = gex
     return ExposureDiagnostics(
-        contracts_total=total, contracts_used=used, greeks_missing=missing, note=note
+        contracts_total=total,
+        contracts_used=used,
+        greeks_missing=missing,
+        note=note,
+        gex_priced=priced,
+        gex_left_out=left_out,
+        gex_left_out_oi=left_out_oi,
+        gex_not_known=not_known,
     )
 
 
@@ -725,11 +856,16 @@ def merge_exposure_books(
     order.
     """
     merged: dict[float, Bucket] = {}
-    total = used = missing = 0
+    total = used = missing = priced = left_out = not_known = 0
+    left_out_oi = 0.0
     for exposures, diag in books:
         total += diag.contracts_total
         used += diag.contracts_used
         missing += diag.greeks_missing
+        priced += diag.gex_priced
+        left_out += diag.gex_left_out
+        left_out_oi += diag.gex_left_out_oi
+        not_known += diag.gex_not_known
         for strike, bucket in exposures.items():
             cur = merged.get(strike)
             if cur is None:
@@ -745,14 +881,17 @@ def merge_exposure_books(
                 cur[k] = None if v is None or now is None else now + v
     for b in merged.values():
         _finish_bucket(b)
-    return merged, _diagnostics(total, used, missing)
+    gex: GexCounts = (priced, left_out, left_out_oi, not_known)
+    return merged, _diagnostics(total, used, missing, gex)
 
 
 #: The per-strike bucket fields summed when books merge (the flag is OR-ed; the net fields
 #: _finish_bucket computes from the legs): the counts, the sums always known, and the sums a
 #: value not reported leaves not known in either book (None)
 type _CountField = (
-    Literal["contracts", "settled", "oi_unreported", "volume_unreported"] | UnreportedField
+    Literal["contracts", "settled", "oi_unreported", "volume_unreported"]
+    | PricedField
+    | UnreportedField
 )
 type _KnownSumField = Literal[
     "call_oi_mult", "put_oi_mult", "call_gamma", "put_gamma", "call_delta", "put_delta"
@@ -774,6 +913,7 @@ _BUCKET_COUNTS: tuple[_CountField, ...] = (
     "settled",
     "oi_unreported",
     "volume_unreported",
+    *get_args(PricedField.__value__),
     *get_args(UnreportedField.__value__),
 )
 _BUCKET_KNOWN_SUMS: tuple[_KnownSumField, ...] = get_args(_KnownSumField.__value__)
