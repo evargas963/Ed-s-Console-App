@@ -22,8 +22,12 @@ runs = ["commit", "hardening", "locks"]
 open = ["STANDARD-CHECKS"]
 enforced_by = '''
 `tools/check_end_to_end.py` in `locks`, over the whole repository (every patch shape of product
-code counted on the base and the head) and on each line a change adds (in force); that a defect is
-fixed at its source — the builder's own audit (rule 14), no machine check; two constructs
+code counted on the base and the head) and on each line a change adds (in force); the shapes it
+reads are a literal standing in for a missing value, an error passed over and data repaired, so a
+substitute field (`q.get("LAST_PRICE") or q.get("MARK")`), a clamp (`max(0, x)`) and a truthiness
+ternary (`x if x else y`) pass it — the builder's audit (rule 14), no machine check,
+STANDARD-CHECKS; that a defect is fixed at its source — the builder's own audit (rule 14), no
+machine check; two constructs
 `check_end_to_end` allows: the running total `d[k] = d.get(k, 0) + x` (the sum of nothing is 0, a
 real value), and the program's port setting, exactly `os.environ.get("<name>", "<digits>")` for
 `ED_CONSOLE_PORT`, the one port the program listens on, with its written default, which a test
@@ -175,7 +179,9 @@ them, and a module at 0 (every calculator) may never start; that a Calculator im
 Push, Feed, database or network — import-linter's "The Calculators read no State, Push, Feed,
 database or network" in `locks.imports.toml`, on each Calculator's own import statements
 (`tests/test_data_path_only_feed_v1.py`, locks); a chain through another root module, and a global
-— no machine check, ENF-09
+— no machine check, ENF-09; the page's timers: the rule names one, the price push's silence watch,
+and the page holds eight (`setTimeout` and `setInterval` in `static/js/ed-core.js`,
+`static/js/ed-trade-desk-map.js` and `static/js/ed-tv-chart.js`) — no machine check, ENF-09
 '''
 
 [[rule]]
@@ -223,11 +229,14 @@ The test suite in `pytest-full` and `pytest-windows` (in force); the audit itsel
 n = 15
 name = "Tests are not taken from"
 runs = ["locks"]
-open = []
+open = ["STANDARD-CHECKS"]
 enforced_by = '''
 `tools/check_integrity.py` in `locks`, a net loss per test by its name, an assertion that names a
 function, a record's key or a module's constant the change deleted from the product not counted
-(`tests/test_check_integrity_v1.py`, locks); the rest — the builder's audit, no machine check
+(`tests/test_check_integrity_v1.py`, locks); it counts `assert` statements and `assert...` method
+calls, so a dropped `pytest.raises` block or a dropped call to an asserting helper function
+(`_assert_...`) is not seen — no machine check, STANDARD-CHECKS; the rest — the builder's audit, no
+machine check
 '''
 
 [[rule]]

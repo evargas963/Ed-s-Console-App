@@ -12,9 +12,10 @@ part of it: every rule a machine check, never one person's diligence; a determin
 that both passes and fails; a page that only draws; nothing dead or duplicated; every package pinned
 and verified; documents that match the code. Test coverage is a measure reported inside it, never
 the goal. A defect found is fixed in the task that found it or as the next pull request, never
-listed for later. Enforced by: `check_one_reader` in `hardening` (in force, at 0) and
-`check_end_to_end` in `locks` (in force, a rise refused; the count to 0 is the work); a wrong number
-on a screen — the browser and data-path tests that name it, and otherwise no machine check, ENF-12.
+listed for later. Enforced by: `check_one_reader` in `hardening` (in force, at 0 over the field
+names it reads; the plain-word fields — ENF-23) and `check_end_to_end` in `locks` (in force, a rise
+refused, over the shapes `rules.toml` rule 1 lists; the count to 0 is the work); a wrong number on a
+screen — the browser and data-path tests that name it, and otherwise no machine check, ENF-12.
 
 **The order of every decision.** When two pull against each other, the higher wins:
 
