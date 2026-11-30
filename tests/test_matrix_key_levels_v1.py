@@ -30,8 +30,6 @@ import pytest
 
 from tests.shared_helpers import rail_levels
 
-pytestmark = pytest.mark.rail
-
 _FX = Path(__file__).resolve().parent / "fixtures"
 _E2E = Path(__file__).resolve().parent / "e2e" / "fixtures"
 ET = ZoneInfo("America/New_York")

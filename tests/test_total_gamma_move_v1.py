@@ -36,8 +36,6 @@ from push.terrain import terrain, total_gamma_text
 from state import level_store
 from tests.capture_store import store_capture
 
-pytestmark = pytest.mark.rail
-
 _FX = Path(__file__).resolve().parent / "fixtures"
 TWO_DAYS = json.loads(
     gzip.decompress((_FX / "real_spy_two_day_captures_2026_11_12.json.gz").read_bytes())

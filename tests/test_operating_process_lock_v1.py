@@ -14,6 +14,8 @@ import pytest
 import tools.operating_process_lock as opl
 import tools.process_lock_guard as plg
 
+pytestmark = pytest.mark.rail
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -108,9 +110,10 @@ def test_the_primary_session_is_refused_only_its_own_app_code(tmp_path):
 
 
 def test_rail_fails_open_on_unreadable_topology(tmp_path):
-    """A malformed .git file must never block.
+    """A checkout whose .git file cannot be read is judged as a primary: closed inside it.
 
-    The rail blocks only on an affirmative cross-checkout hit.
+    A target outside it is no checkout's file and passes; a file inside it is refused as a
+    production file is (repo-review T26).
     """
     wt = tmp_path / "wt2"
     wt.mkdir()
@@ -121,6 +124,8 @@ def test_rail_fails_open_on_unreadable_topology(tmp_path):
         )
         == []
     )
+    inside = plg.production_checkout_edit_violations({"file_path": str(wt / "server.py")}, repo=wt)
+    assert len(inside) == 1 and "PROD_CHECKOUT_EDIT" in inside[0], inside
 
 
 def test_reset_guard_blocks_destructive_git_on_product():
@@ -216,12 +221,12 @@ def test_an_edit_target_is_placed_once_whatever_its_spelling(tmp_path):
 
 
 def test_every_file_the_console_and_daemon_run_is_app_code_to_the_rails():
-    """The rails' list of what is app code is checked against what runs.
+    """Every file the console and the daemon load is refused to an edit in the production checkout.
 
-    Every repository file
-    the console (server) and the capture daemon load is app code in the production checkout, so
-    an edit to it there is refused. A folder of running code left off the list fails here. The two
-    load in a fresh process, so what other tests imported into this worker is not counted.
+    The rail guards every file of the checkout, so a file of running code it lets through fails
+    here. It is checked against a path outside the checkout too, which the rail must let through,
+    or a rail that refused everything would pass (repo-review T26). The two load in a fresh
+    process, so what other tests imported into this worker is not counted.
     """
     loaded = subprocess.run(
         [
@@ -243,6 +248,8 @@ def test_every_file_the_console_and_daemon_run_is_app_code_to_the_rails():
         and not {".venv", "tests"} & set(Path(f).resolve().relative_to(ROOT).parts[:1])
     }
     assert any(f.parent.name == "calibration" for f in files)  # the daemon's chain sweep
+    outside = ROOT.parent / f"{ROOT.name}-not-a-checkout" / "server.py"
+    assert plg.live_file(str(outside), ROOT, ROOT, ROOT) is None, "the rail must tell files apart"
     missed = sorted(
         str(f.relative_to(ROOT)) for f in files if plg.live_file(str(f), ROOT, ROOT, ROOT) is None
     )

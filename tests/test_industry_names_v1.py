@@ -18,8 +18,6 @@ from typing import Any
 
 import pytest
 
-pytestmark = pytest.mark.rail
-
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "static"
 #: panels as the server answered them on Schwab's captured data

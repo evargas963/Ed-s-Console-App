@@ -24,6 +24,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from tools.process_lock_guard import (
     REPO as GUARD_REPO,
 )
@@ -32,6 +34,8 @@ from tools.process_lock_guard import (
     prod_checkout_git_move_violations,
 )
 from tools.shell_parse import read
+
+pytestmark = pytest.mark.rail
 
 REPO = Path(__file__).resolve().parent.parent
 
