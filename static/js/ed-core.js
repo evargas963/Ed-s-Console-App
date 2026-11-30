@@ -1160,7 +1160,7 @@
       cell.innerHTML =
         '<span class="k">' +
         esc(c.display) +
-        '</span><span class="mp">-</span><span class="mc"></span><span class="mt"></span>';
+        '</span><span class="mp">-</span><span class="mc">-</span><span class="mt"></span>';
       host.appendChild(cell);
       _mk[c.key] = { cell: cell, base: cell.className };
     });
@@ -1186,7 +1186,7 @@
     m.cell.className = mark ? m.base + " stale" : m.base;
     m.cell.title = mark ? mark.why : "";
     parts[1].textContent = orDash(q.spot_disp);
-    parts[2].textContent = q.chg_pct != null ? orDash(q.chg_pct_text) : "";
+    parts[2].textContent = q.chg_pct != null ? orDash(q.chg_pct_text) : "-"; // not sent: "-"
     parts[2].className = "mc " + window.EdDraw.bySign(q.chg_pct, "pos", "neg", "");
     parts[3].textContent = mark && mark.when != null ? mark.when : "";
     window.dispatchEvent(new CustomEvent("ed:market_row", { detail: { row: q, mark: mark } }));
