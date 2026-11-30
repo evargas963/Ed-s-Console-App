@@ -38797,6 +38797,8 @@
         "lvp",
         "call_delta_wall"
       ],
+      "frame": ["max_pain", "TODAY_POC", "VWAP", "TODAY_VAH", "ORB_HIGH", "PD_VAL"],
+      "frame_left_out_said": "22 farther levels left out here: the Levels view lists every level",
       "none_said": null,
       "walls_said": "Gamma Put 2.92 above spot, Gamma Call 17.92 above spot",
       "zero_dte": [
@@ -40654,6 +40656,8 @@
         "lvp",
         "call_delta_wall"
       ],
+      "frame": ["max_pain", "TODAY_POC", "VWAP", "TODAY_VAH", "ORB_HIGH", "PD_VAL"],
+      "frame_left_out_said": "22 farther levels left out here: the Levels view lists every level",
       "none_said": null,
       "walls_said": "Gamma Put 2.92 above spot, Gamma Call 17.92 above spot",
       "zero_dte": [
@@ -42463,6 +42467,8 @@
         "lvp",
         "call_delta_wall"
       ],
+      "frame": ["max_pain", "TODAY_POC", "VWAP", "TODAY_VAH", "ORB_HIGH", "PD_VAL"],
+      "frame_left_out_said": "22 farther levels left out here: the Levels view lists every level",
       "none_said": null,
       "walls_said": "Gamma Put 2.92 above spot, Gamma Call 17.92 above spot",
       "zero_dte": [

@@ -1583,6 +1583,15 @@ test.describe("Trade Desk renders served values", () => {
     const level = (id) => REAL.levels["1"].levels.find((r) => r.id === id);
     await expect(body).toContainText("Max Pain 757.00"); // nearest by the served by_distance
     await expect(body).toContainText("0.08 below spot");
+    // under it the next five the program lists (frame), then the farther ones counted
+    const served1 = REAL.levels["1"];
+    const frameRows = body.locator(".td-stage.td-accent-green .fl-row .k");
+    await expect(frameRows).toHaveText(
+      served1.frame
+        .slice(1)
+        .map((id) => level(id).label)
+        .concat([served1.frame_left_out_said]),
+    );
     await expect(body).toContainText(
       "Gamma Put " +
         level("put_wall").from_spot_text +

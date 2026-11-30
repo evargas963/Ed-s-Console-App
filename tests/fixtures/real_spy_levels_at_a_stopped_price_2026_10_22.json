@@ -51,6 +51,15 @@
   "volume_profile": null,
   "vwap": null
  },
+ "frame": [
+  "key_delta_strike",
+  "put_delta_wall",
+  "max_pain",
+  "lvp",
+  "call_wall",
+  "absolute_gamma_strike"
+ ],
+ "frame_left_out_said": "3 farther levels left out here: the Levels view lists every level",
  "levels": [
   {
    "distance": 2.873100000000022,
