@@ -858,12 +858,6 @@
       "category": "values a module holds at its top level, outside state/",
       "pattern": "^(app/options/order_flow/history\\.py:\\d+ (BOOKS = RecentBooks|LEAN = RecentLean)\\(\\)|app/options/order_flow/state\\.py:\\d+ (_REST_QUOTES: |_LIVE_STATE = OrderFlowState\\(\\))|live_market_plane\\.py:\\d+ (_beats: |_built: |_by_ticker: )|time_et\\.py:\\d+ HELD = Held\\()",
       "reason": "the only holder of its value, part of the one in-memory store as docs/ARCHITECTURE.md lists it: the books' window (BOOKS), the order-imbalance series (LEAN), each option contract's newest /quotes answer (_REST_QUOTES), each symbol's tape, each option contract's look-back record and each symbol's newest book of each service as read once from the bus record that brought it (_LIVE_STATE), the daemon's statuses as received (_beats), each ticker's forming minute (_built) and price row as read once from each version of its bus record (_by_ticker), Schwab's /markets sessions (HELD)"
-    },
-    {
-      "verdict": "issue",
-      "category": "values a module holds at its top level, outside state/",
-      "pattern": "^live_market_plane\\.py:\\d+ _fields_by_ticker: ",
-      "reason": "a second copy (rule 3): each LEVELONE_EQUITIES field with its receive time, merged again from the bus's current record, which already holds every field with its receive time (stream_spine.MessageBus._newest, field_ts) and is handed to the plane whole (capture.Daemon._took_quote); the fix builds the price row from that record and deletes the second merge"
     }
   ]
 }

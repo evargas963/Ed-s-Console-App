@@ -117,8 +117,7 @@ def build_readout_payload(
             mark_feed_down()
         return json.loads(json.dumps(push_book.order_flow_microstructure("SPY", "NYSE_BOOK", now)))
     finally:
-        for kept in (lmp._by_ticker, lmp._fields_by_ticker):
-            kept.pop("SPY", None)
+        lmp._by_ticker.pop("SPY", None)
         mark_feed_down()
         ofls.clear_all_live_state()
 

@@ -242,7 +242,6 @@ def test_the_pre_market_begins_with_the_first_trade_schwab_streams_that_day():
         time_et.HELD.first_trade = {}
         for tk in tickers:
             lmp._by_ticker.pop(tk, None)
-            lmp._fields_by_ticker.pop(tk, None)
 
 
 def test_every_beat_to_the_page_carries_the_session_at_that_beat():
@@ -493,4 +492,3 @@ def test_a_stock_quote_before_schwabs_pre_market_is_shown():
         assert server.resolve_spot(tk, now=at)[0] == native["LAST_PRICE"]
     finally:
         lmp._by_ticker.pop(tk, None)
-        lmp._fields_by_ticker.pop(tk, None)

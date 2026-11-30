@@ -338,7 +338,6 @@ def test_today_s_candle_is_the_one_schwab_pushes():
     finally:
         bar_store._series.pop((tk, "1d"), None)
         lmp._by_ticker.pop(tk, None)
-        lmp._fields_by_ticker.pop(tk, None)
 
 
 def test_the_atr_and_the_daily_chart_read_one_candle_for_today():
@@ -380,7 +379,6 @@ def test_the_atr_and_the_daily_chart_read_one_candle_for_today():
     finally:
         bar_store._series.pop((tk, "1d"), None)
         lmp._by_ticker.pop(tk, None)
-        lmp._fields_by_ticker.pop(tk, None)
 
 
 def test_the_console_takes_schwabs_bars_and_candles_from_the_push_and_computes_the_atr_from_them():

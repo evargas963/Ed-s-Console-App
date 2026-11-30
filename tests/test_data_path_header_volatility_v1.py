@@ -89,9 +89,8 @@ def _rows_after(messages: list[dict], socket_open: bool = True) -> list[dict]:
             lmp.record_from_level_one_equity(m["symbol"], m["item"], received_ts=m["ts_recv"])
         return json.loads(json.dumps([live_price_rows.price_row(k, at) for k in MARKET_CONTEXT]))
     finally:
-        for kept in (lmp._by_ticker, lmp._fields_by_ticker):
-            for key in MARKET_CONTEXT:
-                kept.pop(key, None)
+        for key in MARKET_CONTEXT:
+            lmp._by_ticker.pop(key, None)
         mark_feed_down()
 
 

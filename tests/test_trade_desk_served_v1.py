@@ -396,7 +396,6 @@ def _spy_bars() -> list:
 def _forget(tk):
     bar_store._bars.pop(tk, None)
     lmp._by_ticker.pop(tk, None)
-    lmp._fields_by_ticker.pop(tk, None)
     with level_store._lock:
         level_store._levels.pop(tk, None)
     for key in [k for k in price_level_store._MATERIALIZED_SNAPSHOTS if k[0] == tk]:
@@ -484,7 +483,6 @@ def test_the_largest_gamma_strikes_are_said_from_the_price_in_one_sentence(spy_l
         f"Gamma Put {_from_spot(put, spot)}, Gamma Call {_from_spot(call, spot)}"
     )
     lmp._by_ticker.pop(DESK, None)  # INDUCED: no price message taken in
-    lmp._fields_by_ticker.pop(DESK, None)
     body = push_levels.levels_payload(DESK, "1", FRIDAY_CLOSE)
     assert {r["id"] for r in body["levels"]} >= {"put_wall", "call_wall"}
     assert body["walls_said"] is None

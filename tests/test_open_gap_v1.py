@@ -319,7 +319,6 @@ def _pre_open_card(
         time_et.HELD.sessions = held
         time_et.HELD.first_trade = {}
         lmp._by_ticker.pop("TSLA", None)
-        lmp._fields_by_ticker.pop("TSLA", None)
 
 
 def test_today_s_card_before_the_open_is_schwabs_live_change_with_its_trade_time():

@@ -98,8 +98,7 @@ def build_book_closed_payload(
             mark_feed_down()
         return json.loads(json.dumps(push_book.order_flow_microstructure("SPY", "NYSE_BOOK", when)))
     finally:
-        for kept in (lmp._by_ticker, lmp._fields_by_ticker):
-            kept.pop("SPY", None)
+        lmp._by_ticker.pop("SPY", None)
         mark_feed_down()
         ofls.clear_all_live_state()
 
@@ -126,8 +125,7 @@ def _row_after(ticker: str, messages: list, at: float) -> dict:
             lmp.record_from_level_one_equity(ticker, m["item"], received_ts=m["ts_recv"])
         return json.loads(json.dumps(live_price_rows.price_row(ticker, at)))
     finally:
-        for kept in (lmp._by_ticker, lmp._fields_by_ticker):
-            kept.pop(ticker, None)
+        lmp._by_ticker.pop(ticker, None)
         mark_feed_down()
 
 
