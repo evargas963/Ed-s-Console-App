@@ -265,6 +265,7 @@
       [d.max_pain_label, orDash(d.max_pain_text)],
       ["Net GEX @ spot", orDash(d.net_gex_at_spot_text)],
     ];
+    if (d.net_gex_left_out != null) rows.push(["Net GEX @ spot note", d.net_gex_left_out]); // served
     if (d.flip_note != null) rows.push([names.gamma_flip + " note", d.flip_note]); // served: the flip's note
     // the hero is the regime as the terrain panel serves it in words (regime_text), the Desk's
     // Options card's own; the page draws no code. The levels verdict served with them is the
@@ -332,30 +333,18 @@
     return '<span class="mig-mark ' + cls + '">' + esc(txt) + "</span>";
   }
 
-  // one served level move with its texts, the level's name served with them: 'Gamma Call 755 →
-  // 760 (+5)'; a side not known is '-', and a change is said only when both days are known
-  function levelMove(v) {
-    return (
-      v.level_text +
-      " " +
-      orDash(v.prior_text) +
-      " → " +
-      orDash(v.today_text) +
-      (v.change_text == null ? "" : " (" + v.change_text + ")")
-    );
-  }
-  // m: the served positioning_migration of the expiry chosen; moves: the served level_moves. Each
-  // sentence is the program's, whole (push.strikes); one whose fact is not known is not sent.
-  function migrationCoach(m, moves) {
+  // m: the served positioning_migration of the expiry chosen; movesSaid: the served levels' moves
+  // (level_moves_said). Each sentence is the program's, whole (push.strikes); one whose fact is not
+  // known is not sent.
+  function migrationCoach(m, movesSaid) {
     var out = "";
     if (!m.compared) {
       // served: why no strike is compared (no prior day yet, or the prior day lacks this expiry)
       out += '<div class="mig-coach"><b>' + esc(m.warming_said) + "</b>" + esc(m.note) + "</div>";
     } else {
       out +=
-        '<div class="mig-coach"><b>Levels since the prior close: ' +
-        esc(moves.map(levelMove).join(" · ")) +
-        "</b>" +
+        '<div class="mig-coach">' +
+        (movesSaid == null ? "" : "<b>" + esc(movesSaid) + "</b>") +
         esc(m.moved_said) +
         "</div>";
     }
@@ -534,7 +523,7 @@
       rows +
       "</div></div>" +
       '<div class="gbs-scale"><span class="neg">−</span><span>0</span><span class="pos">+</span></div>' +
-      migrationCoach(mig, strikesD.level_moves) +
+      migrationCoach(mig, strikesD.level_moves_said) +
       "</div>"
     );
   }

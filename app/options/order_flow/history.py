@@ -238,9 +238,10 @@ DISPLAY_TAIL_SHARE = 0.01
 def _display_window(cells: list[Cell]) -> tuple[float, float]:
     """Return (lo, hi), the price window of displayed size, trimmed at each end.
 
-    It holds all but DISPLAY_TAIL_SHARE of displayed size at each end. When every size is at one
-    price, lo equals hi; the chart's library pads a one-price range (Lightweight Charts widens it
-    by five of its price steps each side).
+    It holds all but DISPLAY_TAIL_SHARE of displayed size at each end, by one rule at both
+    (_window_edge), so a wall at the top price is kept as one at the bottom is. When every size
+    is at one price, lo equals hi; the chart's library pads a one-price range (Lightweight Charts
+    widens it by five of its price steps each side).
     """
     totals: dict[float, float] = {}
     for c in cells:
@@ -251,17 +252,20 @@ def _display_window(cells: list[Cell]) -> tuple[float, float]:
     whole = sum(totals.values())
     if not whole:
         return prices[0], prices[-1]
-    lo = hi = None
+    return _window_edge(prices, totals, whole), _window_edge(prices[::-1], totals, whole)
+
+
+def _window_edge(prices: list[float], totals: dict[float, float], whole: float) -> float:
+    """Return the first of `prices`, in their order, whose running size reaches the tail share.
+
+    DISPLAY_TAIL_SHARE of `whole`: one end of the window, from the bottom or from the top.
+    """
     cum = 0.0
     for px in prices:
         cum += totals[px]
-        if lo is None and cum / whole >= DISPLAY_TAIL_SHARE:
-            lo = px
-        if cum / whole <= 1 - DISPLAY_TAIL_SHARE:
-            hi = px
-    lo = prices[0] if lo is None else lo
-    hi = prices[-1] if hi is None or hi <= lo else hi
-    return lo, hi
+        if cum / whole >= DISPLAY_TAIL_SHARE:
+            return px
+    return prices[-1]
 
 
 class RecentBooks:

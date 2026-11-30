@@ -303,6 +303,11 @@ class OneRefreshSession(OAuth2Client):
         """End every wait for a server error at once, and hold no request after (the stop)."""
         self._ending.set()
 
+    @property
+    def ending(self) -> threading.Event:
+        """The program's stop as this session holds it (end_waits): a request's wait ends on it."""
+        return self._ending
+
     def _paced(self, request: httpx.Request) -> None:
         """Hold a request whose endpoint Schwab last answered with a server error, for its wait.
 
@@ -822,13 +827,24 @@ def safe_get_quotes(client: Client, symbols: "list[str]") -> httpx.Response:
     return client.get_quotes(symbols, fields=["quote"])
 
 
-def check_ticker(client: Client, ticker: str) -> tuple[bool, int, object]:
-    """One /quotes request for `ticker`: (Schwab quotes it, its status, its answer as sent).
+def not_answered(resp: httpx.Response) -> bool:
+    """Tell whether Schwab refused a request (429) or failed it (a server error, 5xx).
 
-    A ticker Schwab names in errors.invalidSymbols, or does not quote, or an answer other than
-    200, is not a ticker Schwab answers for.
+    Either is no answer to what was asked: the watchlist's check is sent again
+    (chain_sweep.asked_again_if_refused), never read as Schwab's word on the ticker.
     """
-    resp = safe_get_quotes(client, [ticker])
+    return (
+        resp.status_code == HTTPStatus.TOO_MANY_REQUESTS
+        or resp.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR
+    )
+
+
+def check_ticker(resp: httpx.Response, ticker: str) -> tuple[bool, int, object]:
+    """Read Schwab's /quotes answer `resp` for `ticker`: (it quotes it, the status, the answer).
+
+    The answer as sent. Schwab quotes it when it answered 200 with a quote for it; a 200 that
+    names it in errors.invalidSymbols, or does not quote it, is Schwab's word that it does not.
+    """
     try:
         answer: Json = resp.json()
     except ValueError:

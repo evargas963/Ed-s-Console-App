@@ -1,5 +1,11 @@
 # Ed Console
 
+Non-negotiable: the seven qualities (AGENTS.md, "The seven qualities") and my five rules (each of my
+messages carries them) apply to every file of the repository, the program, the page, the tests, the
+tools, the hooks, the rules and the documents, every word. No file, folder or kind of file is
+exempt, and nothing is done in isolation. Every question is answered by what a bank would do before
+it comes to me.
+
 How to work with me (the operator). This is a live financial app; I act on what it shows, so a wrong
 number that looks right is worse than a '-'.
 
