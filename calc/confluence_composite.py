@@ -17,7 +17,10 @@ from typing import TypedDict
 from calc.math_exposure_core import (
     Bucket,
     bucket_metric,
+    put_call_volume_ratio,
     strike_oi_legs,
+    strike_total_oi,
+    strike_total_volume,
     strike_volume_legs,
 )
 from calc.math_levels import CharmBucket
@@ -145,7 +148,7 @@ def readings(
     """
     oi_legs = strike_oi_legs(bucket)
     volume_legs = strike_volume_legs(bucket)
-    oi, volume = _sum(oi_legs), _sum(volume_legs)
+    oi, volume = strike_total_oi(bucket), strike_total_volume(bucket)
     vanna = bucket_metric(bucket, "net_vanna")
     change = _oi_change(oi_legs, prior)
     return StrikeReadings(
@@ -162,9 +165,7 @@ def readings(
         volume=volume,
         volume_legs=volume_legs,
         vol_oi=None if oi is None or oi == 0 or volume is None else volume / oi,
-        pc_vol=(
-            None if volume_legs is None or volume_legs[0] == 0 else volume_legs[1] / volume_legs[0]
-        ),
+        pc_vol=put_call_volume_ratio([bucket]),
         gamma_here=gamma_here,
         touches=None if visit is None else visit[0],
         holds=None if visit is None else visit[1],
