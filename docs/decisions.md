@@ -13,7 +13,7 @@ Dated decisions of his that AGENTS.md recorded and no longer states, one line ea
 - 2026-11-28: Size, complexity and argument counts never gate; no working code reshaped to meet one.
 - 2026-11-29: No field voids another (a bid beside quote time 0, a Greek beside volatility -999).
 - 2026-11-29: A function over complexity 10 is judged, its verdict in `tools/census/decisions.json`.
-- 2026-11-29: No person's review; the reviewer is an automated required check on every pull request.
+- 2026-11-29: No person's review; the `review` job (`.github/workflows/review.yml`) reads every one.
 - 2026-11-29: The production `.venv` holds only the pins; research packages live in their own venv.
 
 ## Recommendations, his to decide
