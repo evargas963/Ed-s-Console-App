@@ -28,7 +28,6 @@ from numeric_contract import (
     fixed_text,
     iv_text,
     price_text,
-    schwab_number,
 )
 from option_contract import OptionContract
 
@@ -155,7 +154,7 @@ def readings(
         oi_change_legs=change,
         oi_new=prior_held and prior is None,
         dex=bucket_metric(bucket, "net_dex_dollars"),
-        charm=None if charm is None else schwab_number(charm["net_charm"]),
+        charm=None if charm is None else charm["net_charm"],  # its producer's, as computed
         vanna=None if vanna is None else vanna * spot,
         iv=iv,
         volume=volume,

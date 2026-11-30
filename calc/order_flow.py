@@ -27,7 +27,6 @@ from numeric_contract import (
     fixed_text,
     percent_text,
     price_text,
-    schwab_count,
 )
 from option_contract import NO_TOP, StreamedTop
 from time_et import ct_label
@@ -111,10 +110,11 @@ def _book_side_depth_total(levels: list[tuple[float, float]], depth: int) -> flo
     return sum(v for _, v in levels[:depth])
 
 
-def _book_imbalance_from_totals(bid_total: float | None, ask_total: float | None) -> float | None:
-    """Return the book imbalance (bid - ask) / (bid + ask): THE single book-imbalance formula.
+def imbalance(bid_total: float | None, ask_total: float | None) -> float | None:
+    """Return the imbalance (bid - ask) / (bid + ask), -1 to +1: THE single imbalance formula.
 
-    None if a side total is absent or the combined depth is non-positive.
+    The book's (bid and ask sizes) and the options lean's (calc.option_book: two sides' totals).
+    None if a side total is absent or the two add to 0 or less.
     """
     if bid_total is None or ask_total is None:
         return None
@@ -131,7 +131,7 @@ def _book_imbalance_from_totals(bid_total: float | None, ask_total: float | None
 
 def compute_top_book_pressure(data: FlowInput) -> float | None:
     """Top-of-book pressure: (bid_size - ask_size) / (bid_size + ask_size), streamed sizes."""
-    return _book_imbalance_from_totals(data.top.bid_size, data.top.ask_size)
+    return imbalance(data.top.bid_size, data.top.ask_size)
 
 
 def _resolve_bid_ask_prices(data: FlowInput) -> tuple[float | None, float | None]:
@@ -206,8 +206,7 @@ def extract_canonical_book(data: FlowInput) -> CanonicalBook:
     """
     snapshot = data.book
     bid, ask = _resolve_bid_ask_prices(data)
-    bid_size = schwab_count(data.top.bid_size)
-    ask_size = schwab_count(data.top.ask_size)
+    bid_size, ask_size = data.top.bid_size, data.top.ask_size  # read once, as they came in
 
     bid_levels = _sorted_valid_levels(snapshot.pairs("BIDS"), descending=True) if snapshot else []
     ask_levels = _sorted_valid_levels(snapshot.pairs("ASKS"), descending=False) if snapshot else []
@@ -672,7 +671,7 @@ def _views(bids: Levels, asks: Levels) -> dict[str, ReadoutView]:
     for view in READOUT_VIEWS:
         depth = int(view)
         bt, at = _book_side_depth_total(bids, depth), _book_side_depth_total(asks, depth)
-        imb = _book_imbalance_from_totals(bt, at)
+        imb = imbalance(bt, at)
         views[view] = ReadoutView(
             imbalance=imb,
             pct=_pct(imb),
