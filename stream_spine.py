@@ -1927,8 +1927,7 @@ def _prepared(p: Path) -> list[_Spill]:
 
     WAL, the tables (the chain history's captures among them) and the indexes of tables new here
     (NEW_TABLE_INDEXES); each such index a table made before lacks is logged with its statement,
-    built by hand, and a database that lacks none says so. Spill files an earlier writer left
-    beside the database
+    built by hand. Spill files an earlier writer left beside the database
     (named in the order they began) hold the oldest messages there are: the writer thread writes
     them back first, each from after its committed parts, and deletes one whose every record is
     committed (ended between its last part and its deletion) without writing it again; new
@@ -1945,23 +1944,16 @@ def _prepared(p: Path) -> list[_Spill]:
             name for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type='index'")
         }
         conn.executescript(STREAM_SCHEMA_SQL)
-        lacking = 0
         for table, index in NEW_TABLE_INDEXES.items():
             if table not in tables:
                 conn.execute(index)
             elif index.split()[2] not in indexes:
-                lacking += 1
                 log.warning(
                     "stream writer: %s lacks the index its reads are planned on, built by hand "
                     "(docs/DATA_FLOW.md §3.3): %s",
                     table,
                     index,
                 )
-        if not lacking:
-            log.info(
-                "stream writer: every index the statements are planned on is held (%d)",
-                len(NEW_TABLE_INDEXES),
-            )
         conn.commit()
         progress = dict(conn.execute("SELECT spill, written_back FROM stream_spill_progress"))
         return [

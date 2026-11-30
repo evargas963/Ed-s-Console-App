@@ -1406,17 +1406,10 @@ def test_a_database_made_before_the_receipt_time_indexes_is_not_reindexed_at_sta
 
     A database made before them (its tables indexed by symbol, as production's) keeps its
     indexes as they are when a writer starts on it: the change is made by hand at the
-    production step, and the start names each index the database lacks, with its statement, or
-    says it lacks none.
+    production step, and the start names each index the database lacks, with its statement.
     """
     new = tmp_path / "new" / "stream_capture.db"
-    with caplog.at_level(logging.INFO, logger="stream_spine"):
-        CaptureWriter(new)
-    assert [r.getMessage() for r in caplog.records] == [
-        "stream writer: every index the statements are planned on is held "
-        f"({len(NEW_TABLE_INDEXES)})"
-    ]
-    caplog.clear()
+    CaptureWriter(new)
     old = tmp_path / "old" / "stream_capture.db"
     old.parent.mkdir()
     with closing(sqlite3.connect(old)) as conn, conn:
