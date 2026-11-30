@@ -921,8 +921,9 @@ def _scripts(st: Statement) -> list[tuple[str, bool]]:
     if PYTHON.fullmatch(name):
         return [(script, False) for c in python_code(st) for script in _python_shell_commands(c)]
     if name == "cmd":  # its command is what follows its first /c or /k (// in Git Bash), if any
+        # read as PowerShell reads a line: in cmd, as there, a backslash is a path's, not an escape
         flags = [i for i, a in enumerate(args) if a.lower() in ("/c", "/k", "//c", "//k")]
-        return [(" ".join(args[i + 1 :]), False) for i in flags[:1]]
+        return [(" ".join(args[i + 1 :]), True) for i in flags[:1]]
     ps = name in PWSH
     if name in _SH:
         k = next((i for i, a in enumerate(args) if _SH_COMMAND.fullmatch(a)), None)
@@ -1198,10 +1199,22 @@ def git_subcommand(words) -> tuple[str, list[str]]:
 
 
 def git_repo(st: Statement) -> str:
-    """Return the repository a git statement acts on: its -C / --git-dir / --work-tree, else cwd."""
-    g, target = git_parts(st.words)[0], ""
+    """Return the repository a git statement acts on, as git itself finds it.
+
+    Every `-C` moves the folder, each relative to the one before (git's own rule). Then a
+    `--git-dir` or `--work-tree`, or the `GIT_DIR` or `GIT_WORK_TREE` the statement sets, names the
+    repository, read from that folder.
+    """
+    g, where, target = git_parts(st.words)[0], st.cwd, ""
     for i, a in enumerate(g):
         name, eq, val = a.partition("=")
-        if name in ("-C", "--git-dir", "--work-tree") and not target:
-            target = val if eq else (g[i + 1] if i + 1 < len(g) else "")
-    return repo_root_of((target and _join_dir(st.cwd, target)) or st.cwd)
+        value = val if eq else (g[i + 1] if i + 1 < len(g) else "")
+        if name == "-C":
+            where = _join_dir(where, value)
+        elif name in ("--git-dir", "--work-tree") and not target:
+            target = value
+    for assignment in st.env:
+        name, _, val = assignment.partition("=")
+        if name.upper() in ("GIT_DIR", "GIT_WORK_TREE") and not target:
+            target = val.strip("\"'")
+    return repo_root_of((target and _join_dir(where, target)) or where)

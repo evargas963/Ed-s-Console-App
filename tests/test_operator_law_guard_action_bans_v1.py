@@ -132,6 +132,17 @@ def test_lock_disable_routes_are_git_and_precommits_own():
         "some_tool --no-verify",
         "ED_UI_MOCKUP_LOCK=off git commit --no-verify -m x",
         "git add a && git commit --no-verify -m x && git push --no-verify",
+        # INDUCED: repo-review H4, each passing on main 2026-11-30: git takes a long option's
+        # unique prefix, and short flags combine
+        "git commit --no-veri -m x",
+        "git push --no-verif",
+        "git commit -nm x",
+        "git commit -an",
+        "rm .git/hooks/pre-commit",
+        "rm -rf .git/hooks",
+        "echo exit 0 > .git/hooks/pre-commit",
+        ".venv/Scripts/pre-commit.exe uninstall",
+        "python -m pre_commit uninstall",
     ):
         assert any(LOCK in b for b in bash_violations(cmd)), cmd
     for cmd in (
@@ -141,6 +152,10 @@ def test_lock_disable_routes_are_git_and_precommits_own():
         "git push -n origin main",
         "ED_UI_MOCKUP_LOCK=off git commit",
         "git commit -m 'normal'",
+        "git commit -mnope",
+        "git commit --no-edit",
+        "cat .git/hooks/pre-commit",
+        "python -m pre_commit run --all-files",
     ):
         assert not any(LOCK in b for b in bash_violations(cmd)), cmd
 
@@ -274,6 +289,9 @@ FOLDER = "changes the shell's folder"
         ("cd C:\\x", True),
         ("sl C:\\x", True),
         ("SET-LOCATION C:\\x", True),
+        # INDUCED: repo-review H5, passing on main 2026-11-30: PowerShell's own cd functions
+        ("cd..", True),
+        ("cd\\", True),
     ],
 )
 def test_every_change_of_folder_is_refused_in_every_shell(cmd, powershell):
