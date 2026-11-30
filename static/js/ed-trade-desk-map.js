@@ -509,7 +509,7 @@
   // ------------------------------------------------------------------ cards
   // the options lean of Options Level II at the expiry chosen, else the front one (the
   // `option_book:desk` panel, its expiry served), its gauge drawn as the Level II view draws it
-  // (EdOptionLean); with nothing to draw, why
+  // (EdShell.optionLean); with nothing to draw, why
   function paintLean(card) {
     var host = card.querySelector(".tdm-lean"),
       b = S.optBook;
@@ -533,7 +533,7 @@
         title: b.book_oldest_text,
       }) +
       "</span></div>" +
-      window.EdOptionLean.html(b, true);
+      window.EdShell.optionLean(b, true);
   }
   // a card's facts: one compact line of served values
   function row(k, v, cls) {
@@ -633,9 +633,8 @@
         src(c, "Schwab option chain · " + (t === undefined ? W.loading_text : esc(why(t))));
         c.querySelector(".tdm-rows").innerHTML = "";
       } else {
-        // the regime in words as served, and its tone from the one regime table
-        // (ed-gamma-panels.js)
-        var rm = t.regime ? window.EdGammaRegime[t.regime] : null;
+        // the regime in words as served, and its tone from the one regime table (the shell's)
+        var rm = t.regime ? window.EdShell.regimes[t.regime] : null;
         state(c, orDash(t.regime_text), t.levels_state !== "LIVE" ? "warn" : rm ? rm.tone : "");
         var ng = t.net_gex_at_spot; // absent is uncoloured, never read as 0
         c.querySelector(".tdm-hero").innerHTML =

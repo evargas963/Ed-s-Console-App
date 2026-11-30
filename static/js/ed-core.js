@@ -674,6 +674,57 @@
       return Object.assign({}, _toasts);
     },
   };
+  // each gamma regime's colour on Key Levels and its tone on the Desk map, by the regime as served;
+  // its words are served with it (regime_text)
+  var REGIMES = {
+    POSITIVE_GAMMA: { c: "var(--ed-pos-ink)", tone: "up" },
+    NEGATIVE_GAMMA: { c: "var(--ed-warn)", tone: "dn" },
+    UNAVAILABLE: { c: "var(--ed-ink-3)", tone: "" },
+  };
+  // the options lean's gauge (Options Level II's and the Desk card's, `compact`), its value and
+  // zone and the three readings beneath it; every number and word served, the needle at the served
+  // angle
+  function optionLean(d, compact) {
+    var x = d.lean,
+      z = x.zone_index == null ? "" : " z" + x.zone_index;
+    return (
+      '<div class="olg' +
+      (compact ? " compact" : "") +
+      '"><svg class="olg-dial" viewBox="0 0 200 112" role="img" aria-label="Options lean ' +
+      esc(orDash(x.value_text)) +
+      '">' +
+      window.EdDraw.gauge(x.needle_deg, d.zones.length) +
+      "</svg>" +
+      '<div class="olg-ends"><span>' +
+      esc(d.zones[0]) +
+      "</span><span>" +
+      esc(d.zones[d.zones.length - 1]) +
+      "</span></div>" +
+      '<div class="olg-read"><b class="olg-v' +
+      z +
+      '">' +
+      esc(orDash(x.value_text)) +
+      '</b><span class="olg-z' +
+      z +
+      '">' +
+      esc(orDash(x.zone)) +
+      "</span></div>" +
+      '<div class="olg-parts"><span>Calls resting <b>' +
+      esc(orDash(x.calls_text)) +
+      "</b></span><span>Puts resting <b>" +
+      esc(orDash(x.puts_text)) +
+      "</b></span><span>Volume <b>" +
+      esc(orDash(x.volume_text)) +
+      "</b></span></div></div>"
+    );
+  }
+  // the option contract the Chain selected (its click), cleared by a ticker or an expiry change:
+  // the Chain marks it and the Flow view streams it, one state, the shell's
+  var _contract = null;
+  function setContract(symbol) {
+    _contract = symbol;
+    emit("ed:contract", { contract: symbol });
+  }
   // A panel's as-of badge: its label, the served state word (o.state: LIVE, CLOSE, STALE, NOT LIVE,
   // the levels verdict), the served time and the served age text. The word's style follows the word.
   function asOfBadge(o) {
@@ -1946,6 +1997,12 @@
     panServed: panServed,
     wireStrikeAxis: wireStrikeAxis,
     asOfBadge: asOfBadge,
+    regimes: REGIMES,
+    optionLean: optionLean,
+    contract: function () {
+      return _contract;
+    },
+    setContract: setContract,
     toast: toast,
     verdictBadge: verdictBadge,
     snapshotBadge: snapshotBadge,

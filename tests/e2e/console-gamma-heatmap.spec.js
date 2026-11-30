@@ -425,7 +425,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
       await page.goto("/", { waitUntil: "domcontentloaded" });
       await expect(page.locator("#hPx")).not.toHaveText("CHOOSE A SYMBOL");
       if (p.sub) await page.evaluate((sub) => window.EdShell.setSubview(sub), p.sub);
-      if (p.contract) await page.evaluate((c) => window.EdFlow.select(c), p.contract);
+      if (p.contract) await page.evaluate((c) => window.EdShell.setContract(c), p.contract);
       await expect(page.locator(p.host)).toContainText(words);
       if (p.badge)
         await expect(page.locator(p.badge)).toHaveText(
