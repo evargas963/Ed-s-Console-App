@@ -10701,8 +10701,7 @@
         }
       }
     ],
-    "contracts_total": 2440,
-    "contracts_used": 2440,
+    "no_expiry": 0,
     "stream_by_expiry": {
       "2026-11-13": "unavailable",
       "2026-11-16": "unavailable",
@@ -10754,7 +10753,8 @@
       },
       "missing_expiry": null
     },
-    "missing_said": null
+    "missing_said": null,
+    "left_out_said": null
   },
   "surface_missing_expiry": {
     "ticker": "AMZN",
@@ -10969,8 +10969,7 @@
         }
       }
     ],
-    "contracts_total": 2440,
-    "contracts_used": 2440,
+    "no_expiry": 0,
     "stream_by_expiry": {
       "2026-11-13": "unavailable",
       "2026-11-16": "unavailable",
@@ -11022,7 +11021,8 @@
       },
       "missing_expiry": "2026-11-14"
     },
-    "missing_said": "Expiry 2026-11-14 unavailable"
+    "missing_said": "Expiry 2026-11-14 unavailable",
+    "left_out_said": null
   },
   "surface_second_expiry": {
     "ticker": "AMZN",
@@ -11599,8 +11599,7 @@
         }
       }
     ],
-    "contracts_total": 2440,
-    "contracts_used": 2440,
+    "no_expiry": 0,
     "stream_by_expiry": {
       "2026-11-13": "unavailable",
       "2026-11-16": "unavailable",
@@ -11652,7 +11651,8 @@
       },
       "missing_expiry": null
     },
-    "missing_said": null
+    "missing_said": null,
+    "left_out_said": null
   },
   "surface_all": {
     "ticker": "AMZN",
@@ -68820,8 +68820,7 @@
         }
       }
     ],
-    "contracts_total": 2440,
-    "contracts_used": 2440,
+    "no_expiry": 0,
     "stream_by_expiry": {
       "2026-11-13": "unavailable",
       "2026-11-16": "unavailable",
@@ -68873,7 +68872,8 @@
       },
       "missing_expiry": null
     },
-    "missing_said": null
+    "missing_said": null,
+    "left_out_said": null
   },
   "confluence": {
     "notes": [],

@@ -1014,8 +1014,7 @@ def _published_surface(
         "expirations": projected["expirations"],
         "strikes": projected["strikes"],
         "cells": cells,
-        "contracts_total": projected["contracts_total"],
-        "contracts_used": projected["contracts_used"],
+        "no_expiry": projected["no_expiry"],
         "stream_by_expiry": by_expiry,
         "surface_seq": _next_gamma_surface_seq(tk, now.timestamp()),
     }
@@ -1862,18 +1861,17 @@ def project_gamma_surface(
     # the vendor OSI symbol behind each (expiry, strike, side) leg, so the browser can ask the
     # stream for exactly the contracts it is showing
     leg_symbol: dict[tuple[str, float, str], str] = {}
-    contracts_used = 0
+    no_expiry = 0
     for c in chain:
         e = c.expiry
         if e not in per_expiry:
+            no_expiry += 1
             continue
-        contracts_used += 1
         if exp_dte.get(e) is None:  # native DTE for the column header, never inferred
             d = c.days_to_expiry
             exp_dte[e] = int(d) if d is not None else None
         if c.symbol and c.side is not None and c.strike is not None:
             leg_symbol[(e, c.strike, c.side.lower())] = str(c.symbol)
-    total_contracts = len(chain)
     strike_set = {float(k) for ex in per_expiry.values() for k in ex}
     expiries = sorted(per_expiry)
     strikes = sorted(strike_set)
@@ -1918,8 +1916,7 @@ def project_gamma_surface(
         "expirations": expirations,
         "strikes": strikes,
         "cells": cells,
-        "contracts_total": total_contracts,
-        "contracts_used": contracts_used,
+        "no_expiry": no_expiry,
     }
 
 

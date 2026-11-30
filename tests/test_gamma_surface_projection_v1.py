@@ -24,6 +24,7 @@ from calc.math_exposure_core import (
 )
 from option_contract import OptionContract, read_chain
 from push import strikes as push_strikes
+from push import surface as push_surface
 from server import project_gamma_surface, ticker_storage_key
 from state import level_store
 from tests.real_chains import MRVL
@@ -186,8 +187,7 @@ def test_input_projection_coverage():
         for exp in (E1, E2)
     }
     assert {e["expiry"]: e["dte"] for e in surface["expirations"]} == native_dte
-    assert surface["contracts_total"] == len(chain)
-    assert surface["contracts_used"] == len(chain)
+    assert surface["no_expiry"] == 0
 
 
 # G. MALFORMED / MISSING EXPIRY — excluded and counted, never reassigned to a column. The malformed
@@ -199,13 +199,32 @@ def test_malformed_expiry_excluded_not_reassigned():
         [dict(probe, expirationDate=None), dict(probe, expirationDate="bad")]
     )
     surface = _surface(chain, SPOT)
-    assert surface["contracts_total"] - surface["contracts_used"] == 2
+    assert surface["no_expiry"] == 2
     assert {e["expiry"] for e in surface["expirations"]} == {E1, E2}
     # the malformed OI must not have inflated the legitimate cells at that strike
     clean = _surface(clean_chain, SPOT)
     k = float(probe["strikePrice"])
     assert _cell(surface, k, E1) == _cell(clean, k, E1)
     assert _cell(surface, k, E2) == _cell(clean, k, E2)
+    # the heatmap's answer says the two it leaves out, and nothing for the clean chain
+    said = {}
+    for name, contracts in (("malformed", chain), ("clean", clean_chain)):
+        tk, at = ticker_storage_key("MRVL"), NOW.timestamp()
+        server._publish_levels(tk, contracts, at, chain_spot=(SPOT, at), now=NOW)
+        try:
+            body = push_surface.gamma_surface_payload(
+                tk, "all", None, 0, None, None, NOW, requested=False
+            )
+        finally:
+            with level_store._lock:
+                level_store._levels.pop(tk, None)
+        said[name] = body["left_out_said"]
+    assert said == {
+        "malformed": (
+            "Leaves out 2 contracts Schwab sent with no expiry date: no column holds them."
+        ),
+        "clean": None,
+    }
 
 
 # H. SPX / SPXW — canonical underlying->option-chain identity is unchanged; no UI translation.
