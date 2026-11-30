@@ -179,9 +179,10 @@ them, and a module at 0 (every calculator) may never start; that a Calculator im
 Push, Feed, database or network — import-linter's "The Calculators read no State, Push, Feed,
 database or network" in `locks.imports.toml`, on each Calculator's own import statements
 (`tests/test_data_path_only_feed_v1.py`, locks); a chain through another root module, and a global
-— no machine check, ENF-09; the page's timers: the rule names one, the price push's silence watch,
-and the page holds eight (`setTimeout` and `setInterval` in `static/js/ed-core.js`,
-`static/js/ed-trade-desk-map.js` and `static/js/ed-tv-chart.js`) — no machine check, ENF-09
+— no machine check, ENF-09; that no timer but the silence watch computes or decides a shown value
+or state (the page holds five, `setTimeout` in `static/js/ed-core.js`,
+`static/js/ed-trade-desk-map.js` and `static/js/ed-tv-chart.js`) — the builder's audit (rule 14),
+no machine check, ENF-09
 '''
 
 [[rule]]
@@ -219,10 +220,15 @@ one-way counts (locks)
 [[rule]]
 n = 14
 name = "The builder answers for the change"
-runs = ["pytest-full", "pytest-windows"]
+runs = ["pytest-full", "pytest-windows", "review"]
 open = []
 enforced_by = '''
-The test suite in `pytest-full` and `pytest-windows` (in force); the audit itself — no machine check
+The test suite in `pytest-full` and `pytest-windows` (in force); the audit itself — `review`
+(`.github/workflows/review.yml`, run from the base: Claude Code, holding Read, Grep and Glob alone,
+reads the change's `git diff base...head` against `AGENTS.md`, `CLAUDE.md` and
+`.claude/rules/tests.md`, and the job fails on a blocking finding, on an answer with no verdict and
+on a fork's head; `tests/test_review_verdict_v1.py`), once the operator requires `review` on
+`main`, each review spent from his plan's usage; until then no machine check
 '''
 
 [[rule]]
@@ -264,7 +270,15 @@ new name's source — the builder's audit (rule 14)
 [[rule]]
 n = 18
 name = "Security"
-runs = ["census", "commit", "hardening", "locks", "pytest-full", "pytest-windows", "mutmut"]
+runs = [
+  "census",
+  "commit",
+  "hardening",
+  "locks",
+  "pytest-full",
+  "pytest-windows",
+  "mutmut",
+]
 open = []
 enforced_by = '''
 gitleaks at commit and in `hardening`; `tests/test_data_path_rules_v1.py` (Schwab's errors logged

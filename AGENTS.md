@@ -342,10 +342,12 @@ required job too.
 11. **Calculators are pure** (serves 2, 5). They take `now` and their inputs; they read no clock,
     database, global or network. Only an entry point (a route, a loop, a stream handler) reads the
     clock. One clock, repo wide: the computer's clock is read in `time_et.py` alone (`time_et.now`,
-    `time_et.elapsed`), and the page reads none. Its one timer is the price push's silence watch
-    (`static/js/ed-core.js` `PRICE_SILENCE_MS`, 3 s against the program's 1 s beat): it reads no
-    time of day and computes no shown value, and marks the push down when nothing arrives, which a
-    stalled program cannot say itself. Enforced by: `rules.toml` rule 11.
+    `time_et.elapsed`), and the page reads none. No timer of the page computes or decides a shown
+    value or state but one, the price push's silence watch (`static/js/ed-core.js`
+    `PRICE_SILENCE_MS`, 3 s against the program's 1 s beat): it reads no time of day and computes no
+    shown value, and marks the push down when nothing arrives, which a stalled program cannot say
+    itself. Its other timers only schedule work: a socket's reconnect (`PRICE_RETRY_MS`), a paint
+    held to the next second, a mark cleared. Enforced by: `rules.toml` rule 11.
 12. **Typed records across boundaries** (serves 11). A value that crosses a module boundary is a
     dataclass whose states are named constants. Enforced by: `rules.toml` rule 12.
 13. **Python's guidelines** (serves 11; the order's best practice). PEP 8 and PEP 257 as
@@ -363,7 +365,9 @@ required job too.
     path, a new helper, label, gate or branch beside it, or a deleted function back under a new
     name, is a patch and is not merged; a construct a check refused is fixed, never reshaped to
     pass; coverage of live code is not dropped. Tests are written with the wiring, on real data. No
-    reviewer verdict or review record is required. Enforced by: `rules.toml` rule 14.
+    person's review or approval is required: the reviewer is a check that fails outright (operator
+    2026-11-29: an automated reviewer on every pull request, a required check). Enforced by:
+    `rules.toml` rule 14.
 15. **Tests are not taken from** (serves 11). An assertion of a surviving test is not lost, a test
     is not skipped and deferred-work markers are not added, with no opt-out of any kind. A deleted
     test goes with the code it tested, and so does an assertion with the function it calls or the
@@ -630,9 +634,17 @@ required job too.
   requirement files pin, each at its pinned version, so CI installs and tests what production runs;
   a package for research lives in an environment of its own outside the checkout (operator
   2026-11-29). A package enters or changes in production only through a requirement file's change
-  (its `.in`, compiled with every hash) and the operator's yes. Enforced by: the census's
-  `--machine` row of the program's packages at a version no requirements file pins
-  (`tools/census/census.py`, an issue each); pip-audit over the pins in `hardening` (in force).
+  (its `.in`, compiled with every hash) and the operator's yes. Its Python is the exact version
+  `.python-version` pins, and CI's Python and Node.js are the exact versions `.python-version` and
+  `.node-version` pin. Every workflow and the set-up action read those files, and no version is
+  written anywhere else. A new patch or line runs in CI first and reaches production as a deploy of
+  its own (the `deploy` skill, A new Python; `docs/SOURCES.md` python-version-status,
+  nodejs-release-schedule). Enforced by: the census's `--machine` row of the program's packages at a
+  version no requirements file pins (`tools/census/census.py`, an issue each); pip-audit over the
+  pins in `hardening` (in force); `tests/test_one_python_one_node_v1.py` (the pins are exact, every
+  setup step reads them, the running Python and Node are the pinned ones; in force); `/api/build`'s
+  `python_version`; and the census's `--machine` row of the program's Python and the machine's
+  Node.js off their pins (`tools/census/census.py`, an issue each).
 - Never `git reset`, `git checkout --`, `git stash` or a force push. Enforced by:
   `tools/process_lock_guard.py` for the forms its test table refuses
   (`tests/test_reset_guard_v1.py`); a git alias — ENF-13; every other form — ENF-12.

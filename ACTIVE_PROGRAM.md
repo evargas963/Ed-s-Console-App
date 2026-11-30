@@ -68,9 +68,12 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   reach with the kept 1-minute bars. An auction-imbalance source (Nasdaq NOII, NYSE) is by
   subscription only and is the operator's call.
 - STORE-ENOUGH (IN PROGRESS): keep enough to make informed decisions. The keep table is built in
-  `stream_spine.py`. Left: the order books (about 77% of a day's bytes): measure the open
-  (04:00-10:00 ET) and close (15:30-16:00) windows and their lossless compression, then the operator
-  decides their long-term keep; until then they are kept whole.
+  `stream_spine.py`. The order books (about 77% of a day's bytes) are held whole for the newest five
+  sessions; before those, only the books from the pre-market to 30 minutes after the regular open
+  and in the regular session's last 30 minutes are kept (`stream_spine.BOOK_OPEN_WINDOW`,
+  `BOOK_CLOSE_WINDOW`, by the day's session as Schwab's /markets answered it; a day whose session is
+  not held keeps every book), archived gzip-compressed, which is lossless (the operator, 2026-11-15:
+  windows and compression).
 
 ## Next
 

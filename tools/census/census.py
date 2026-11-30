@@ -55,7 +55,7 @@ import db
 import time_et
 from tools import check_end_to_end as e2e
 from tools import check_integrity, check_one_reader, check_tests_serve_app
-from tools.census import command, copied_blocks, python_literals
+from tools.census import command, copied_blocks, prose, python_literals
 
 log = logging.getLogger("census")
 ARGS = argparse.ArgumentParser(description="The census of everything that must reach 0.")
@@ -1398,27 +1398,9 @@ lines_matching(
     "regex",
     skip_comment=True,
 )
-# history: a date, a work item, a pull request, an incident, or what code once was; "no longer"
-# and "the operator asked" describe today's behavior (a contract no longer held, the pan the
-# person at the screen asked for), so they are not history
-HISTORY = re.compile(
-    r"\b20\d\d-\d\d-\d\d\b|\boperator 20\d\d|\boperator ruled|\bRC-\d+|\bPR ?#?\d+|"
-    r"(?<![\w&])#\d{3,}\b|\bincident\b|\bused to\b|\bpreviously\b|"
-    r"\bwas (?:removed|replaced|changed)",
-    re.I,
-)
-for f in [f for f in PRODUCT_PY + PAGE_JS if f in TEXT]:
-    for n, ln in enumerate(TEXT[f].splitlines(), 1):
-        s = ln.strip()
-        comment = s.startswith(("#", "//", "*")) or "  # " in ln or " // " in ln
-        if comment and HISTORY.search(s):
-            add(
-                S,
-                "prose in code: history, dates, PRs, incidents",
-                "1",
-                "regex",
-                f"{f}:{n}: {s[:140]}",
-            )
+for f in [f for f in prose.code_files(FILES) if f in TEXT]:
+    for n, s in prose.prose_in_code(TEXT[f]):
+        add(S, "prose in code: history, dates, PRs, incidents", "1", "regex", f"{f}:{n}: {s[:140]}")
 for f, n, name, length, _node in func_index:
     if area(f) == "product" and length > LONG_FUNCTION_LINES:
         add(S, LONG_FUNCTIONS, "1", "ast", f"{f}:{n} {name} ({length} lines)")
