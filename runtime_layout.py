@@ -88,7 +88,7 @@ def logs_dir() -> Path:
 
 def daemon_log_path(folder: Path, day: date) -> Path:
     """Return the capture daemon's log file for `day` (local date) in `folder`."""
-    return folder / f"stream_capture.{day:%Y-%m-%d}.log"
+    return folder / f"stream_capture.{day.isoformat()}.log"
 
 
 def live_binding_error(source: Path | None = None, runtime: Path | None = None) -> str | None:
