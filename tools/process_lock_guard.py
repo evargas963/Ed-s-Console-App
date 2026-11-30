@@ -29,7 +29,7 @@ from pathlib import Path
 
 import tools.operating_process_lock as opl
 from tools.hook_chain import BASH_TOOLS, MUTATING_TOOLS  # the ONE roster of each class
-from tools.pretooluse_guard import live_file
+from tools.pretooluse_guard import live_file, session_checkout
 from tools.shell_parse import (  # the ONE shell reader
     Statement,
     _join_dir,
@@ -226,22 +226,26 @@ def main_ref_write_violations(statements: list[Statement]) -> list[str]:
     ]
 
 
-def production_checkout_edit_violations(tool_input: dict, repo: Path = REPO) -> list[str]:
+def production_checkout_edit_violations(
+    tool_input: dict, repo: Path = REPO, cwd: str = ""
+) -> list[str]:
     """Return the refusal of an Edit or Write whose target belongs to the production checkout.
 
-    The production checkout is the live one. From a linked worktree: any file inside the
-    production checkout that is not under this worktree's own root (a worktree nested at
+    The production checkout is the live one. From a linked worktree, the session's own
+    (`session_checkout` of the payload's `cwd`, whichever checkout's hooks run): any file inside
+    the production checkout that is not under that worktree's root (a worktree nested at
     `<primary>/.claude/worktrees/<name>` owns its files). From the production checkout itself: any
     of its files (`live_file`). The topology is file logic only (`_primary_worktree_root`); a
     target that cannot be placed raises, and hook_chain refuses the event.
     """
     primary = _primary_worktree_root(repo) or repo
+    own = session_checkout(cwd, primary, repo)
     out: list[str] = []
     for key in _EDIT_TARGET_KEYS:
         raw = tool_input.get(key)
         if not raw or not isinstance(raw, str):
             continue
-        resolved = live_file(raw, repo, primary, repo)
+        resolved = live_file(raw, own, primary, own)
         if resolved is not None:
             out.append(
                 f"PROD_CHECKOUT_EDIT: {resolved} belongs to the PRODUCTION checkout {primary}, the "
@@ -350,7 +354,9 @@ def _ps_write_dest_paths(st: Statement) -> list[str]:
     return positionals[:1]
 
 
-def production_checkout_shell_app_write_violations(statements: list[Statement]) -> list[str]:
+def production_checkout_shell_app_write_violations(
+    statements: list[Statement], cwd: str = ""
+) -> list[str]:
     """PREVENT a materially-equivalent SHELL edit to any file of the PRODUCTION checkout.
 
     The Bash companion to production_checkout_edit_violations (Edit/Write) and to the universal
@@ -358,14 +364,15 @@ def production_checkout_shell_app_write_violations(statements: list[Statement]) 
     of a chained command (cwd tracked, so a leading `cd` cannot mislocate a later write), blocks
     a `>`/`>>` redirect or cp/mv/install/tee/sed -i/perl -i/truncate/dd whose destination resolves
     to a file INSIDE the production primary — whichever session runs it. Dev-worktree paths,
-    a worktree nested inside the primary included, are its own and stay free. Not
-    subject-disableable.
+    the session's own worktree nested inside the primary included (`session_checkout` of the
+    payload's `cwd`), are its own and stay free. Not subject-disableable.
     """
     primary = _primary_worktree_root(REPO) or REPO
+    own = session_checkout(cwd, primary, REPO)
     out: list[str] = []
     for st in statements:  # each destination against its statement's cwd
         for dest in _shell_write_dest_paths(st):
-            resolved = live_file(_join_dir(st.cwd or str(primary), dest), primary, primary, REPO)
+            resolved = live_file(_join_dir(st.cwd or str(primary), dest), primary, primary, own)
             if resolved is not None:
                 out.append(
                     f"PROD_CHECKOUT_EDIT (shell): a shell command "
@@ -380,7 +387,7 @@ def production_checkout_shell_app_write_violations(statements: list[Statement]) 
 def pretooluse_block(tool: str, tool_input: dict, payload_cwd: str = "") -> list[str]:
     out: list[str] = []
     if tool in _EDIT_TOOLS:
-        out.extend(production_checkout_edit_violations(tool_input))
+        out.extend(production_checkout_edit_violations(tool_input, cwd=payload_cwd))
     if tool in BASH_TOOLS:  # one roster (hook_chain.BASH_TOOLS)
         cmd = tool_input["command"]  # always sent for a shell tool; missing: refused
         ps = tool == "PowerShell"
@@ -397,7 +404,7 @@ def pretooluse_block(tool: str, tool_input: dict, payload_cwd: str = "") -> list
         out.extend(main_ref_write_violations(statements))
         # Live-checkout invariant #4: a materially-equivalent SHELL write to a production file
         # (cp/mv/sed -i/tee/...) is blocked too, not only Edit/Write tool calls.
-        out.extend(production_checkout_shell_app_write_violations(statements))
+        out.extend(production_checkout_shell_app_write_violations(statements, payload_cwd))
     return out
 
 

@@ -58,8 +58,11 @@ def bash(command: str, cwd: Path | None = None, tool: str = "Bash") -> dict:
     return out
 
 
-def edit(path: Path) -> dict:
-    return {"tool_name": "Edit", "tool_input": {"file_path": str(path)}}
+def edit(path: Path, cwd: Path | None = None) -> dict:
+    out = {"tool_name": "Edit", "tool_input": {"file_path": str(path)}}
+    if cwd is not None:
+        out["cwd"] = str(cwd)
+    return out
 
 
 #: Every module the wired PreToolUse roster imports, so a scratch checkout runs the REAL guards.
@@ -379,6 +382,48 @@ def test_5b_a_worktree_nested_inside_the_primary_edits_its_own_files_and_never_t
     assert own.returncode == 0 and own.stderr == "", own.stderr
     cross = _chain(bash(f'echo x > "{primary / "notes.md"}"', cwd=nested), root=nested)
     assert cross.returncode == 2 and "PROD_CHECKOUT_EDIT" in cross.stderr, cross.stderr
+
+
+def test_5c_a_session_judged_by_the_primarys_hooks_edits_its_own_nested_worktree_only(tmp_path):
+    """The app starts a session at the primary and works it in `<primary>/.claude/worktrees/<name>`.
+
+    Its hooks are the primary's, and the payload's `cwd` names its worktree: that worktree's files
+    are its own. The primary's files, a sibling worktree's, and a folder under `.claude/worktrees`
+    that git never registered stay refused, as does every file when no `cwd` is sent. Before the
+    fix, every file under the primary was refused, the session's own worktree included.
+    """
+    primary, _ = _primary_and_linked(tmp_path)
+    nested = primary / ".claude" / "worktrees" / "nested"
+    sibling = primary / ".claude" / "worktrees" / "sibling"
+    _git(primary, "worktree", "add", "-q", str(nested), "-b", "nested")
+    _git(primary, "worktree", "add", "-q", str(sibling), "-b", "sibling")
+    for rel in ("server.py", "tools/operator_law_guard.py", "static/index.html", "tests/test_x.py"):
+        own = _chain(edit(nested / rel, cwd=nested), root=primary)
+        assert own.returncode == 0 and own.stderr == "", (rel, own.stderr)
+    for target in (primary / "server.py", primary / "tools" / "process_lock_guard.py"):
+        cross = _chain(edit(target, cwd=nested), root=primary)
+        assert cross.returncode == 2 and "PROD_CHECKOUT_EDIT" in cross.stderr, (
+            target,
+            cross.stderr,
+        )
+    for payload in (
+        edit(sibling / "server.py", cwd=nested),
+        edit(nested / "server.py", cwd=primary),
+        edit(nested / "server.py"),
+    ):
+        r = _chain(payload, root=primary)
+        assert r.returncode == 2 and "PROD_CHECKOUT_EDIT" in r.stderr, (payload, r.stderr)
+    own = _chain(bash("echo x > notes.md", cwd=nested), root=primary)
+    assert own.returncode == 0 and own.stderr == "", own.stderr
+    cross = _chain(bash(f'echo x > "{primary / "notes.md"}"', cwd=nested), root=primary)
+    assert cross.returncode == 2 and "PROD_CHECKOUT_EDIT" in cross.stderr, cross.stderr
+    forged = primary / ".claude" / "worktrees" / "forged"
+    forged.mkdir()
+    (forged / ".git").write_text(
+        f"gitdir: {primary / '.git' / 'worktrees' / 'nested'}\n", encoding="utf-8"
+    )
+    r = _chain(edit(forged / "server.py", cwd=forged), root=primary)
+    assert r.returncode == 2 and "PROD_CHECKOUT_EDIT" in r.stderr, "git never registered it"
 
 
 def test_6_a_dev_worktree_commits_freely_production_refuses_moves_and_masked_forms_block(
