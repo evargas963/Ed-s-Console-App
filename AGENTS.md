@@ -458,9 +458,11 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
     worded as a fact: the assumption (dealers long calls, short puts) is stated once, beside the
     estimate. The strike levels are the operator's own naming: the Greek (or OI) first, then the
     side or the kind of level (Gamma Call, Delta Put, Charm Call, Gamma Total, Gamma Flip, OI Pin),
-    one list, `calc.terrain_engine.OPTION_LEVELS`. Enforced by: `tests/test_industry_names_v1.py`
-    (no screen says a name that was replaced), `tests/test_level_names_one_list_v1.py` (in force); a
-    new name's source — the builder's audit (rule 14)
+    one list, `calc.terrain_engine.OPTION_LEVELS`, served with the page and drawn from it by each
+    level's key. Enforced by: `tests/test_industry_names_v1.py` (no screen says a name that was
+    replaced), `tests/test_level_names_one_list_v1.py` (the list served, and the program's sentences
+    in its names), `tests/e2e/console-level-names.spec.js` (every screen draws the served names) (in
+    force); a new name's source — the builder's audit (rule 14)
 18. **Security** (serves 11). The account and the machine are protected. A secret (Schwab's token,
     the app's key and secret) is read from the token file and the environment alone, is written in
     no code, log line, error message or served value, and goes to Schwab alone, through Feed (rule

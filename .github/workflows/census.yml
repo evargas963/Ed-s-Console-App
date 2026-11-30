@@ -50,6 +50,7 @@ jobs:
       - name: Set up the tools
         uses: ./head/.github/actions/set-up-tools
         with:
+          checkout: head
           npm-lock: head/tools/census/package-lock.json
 
       - name: Install the program's and the census's Python checkers

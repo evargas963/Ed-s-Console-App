@@ -25,12 +25,13 @@ jobs:
           filter: blob:none # every commit; a file's old versions only when one is read
           persist-credentials: false
           path: judge
+      # the base's pinned Python and Node.js, as the base's tools are what judge
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
-          python-version: "3.13"
+          python-version-file: judge/.python-version
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "22"
+          node-version-file: judge/.node-version
       - name: the base's ruff and import-linter, and its Babel for page code
         run: |
           python -m pip install --require-hashes --only-binary :all: -r judge/requirements.txt \

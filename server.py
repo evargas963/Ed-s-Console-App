@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import platform
 import threading
 from collections.abc import AsyncGenerator, Callable, Collection, Iterable, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -445,10 +446,11 @@ def _with_page_settings(html: str) -> str:
     The market-context symbols it always asks for are live_push.MARKET_CONTEXT, each with its
     display name and whether it is the volatility index (live_push.VOLATILITY_INDEX), which the
     header draws first of them on every page and the Desk's Volatility card shows; the
-    scopes its strike windows take are calc.terrain_engine.SCOPES, each with its word; the
-    words for each streaming state are STREAM_WORDS; and the words for the states only the page
-    can see, its own connection to the program and the viewer's expiry choice, are PAGE_WORDS. A
-    page without a setting's empty meta is refused, never served without it.
+    scopes its strike windows take are calc.terrain_engine.SCOPES, each with its word; each
+    option level's name is the one list's (calc.terrain_engine.OPTION_LEVELS, AGENTS.md rule 17),
+    by its key; the words for each streaming state are STREAM_WORDS; and the words for the states
+    only the page can see, its own connection to the program and the viewer's expiry choice, are
+    PAGE_WORDS. A page without a setting's empty meta is refused, never served without it.
     """
     for name, value in (
         (
@@ -459,6 +461,7 @@ def _with_page_settings(html: str) -> str:
             ],
         ),
         ("ed-scopes", [{"key": s, "label": SCOPE_LABELS[s]} for s in SCOPES]),
+        ("ed-level-names", dict(OPTION_LEVELS)),
         ("ed-stream-words", STREAM_WORDS),
         ("ed-page-words", PAGE_WORDS),
     ):
@@ -2043,33 +2046,38 @@ def _is_full_git_sha(value: str) -> bool:
 #: captured once, at import, before uvicorn serves any request (one process, no --reload:
 #: launch.CONSOLE)
 RUNNING_COMMIT: str | None = checkout_head(APP_DIR)
+#: the Python the process runs, which the checkout's .python-version pins (production's is its
+#: .venv's): one interpreter for the process's life
+RUNNING_PYTHON: str = platform.python_version()
 
 
 class BuildAnswer(TypedDict):
-    """/api/build: the commit the program runs, the checkout's, and whether they differ."""
+    """/api/build: the commit the program runs, the checkout's, whether they differ, its Python."""
 
     running_commit: str | None
     checkout_commit: str | None
     differ: bool | None
+    python_version: str
 
 
-def build_answer(running: str | None, checkout: str | None) -> BuildAnswer:
-    """/api/build's answer: the commit the running process loaded, stable for its life.
+def build_answer(running: str | None, checkout: str | None, python: str) -> BuildAnswer:
+    """/api/build's answer: the commit and the Python the running process loaded, for its life.
 
-    The checkout's HEAD now is reported beside it, and whether the two differ (None while
+    The checkout's HEAD now is reported beside the commit, and whether the two differ (None while
     either is unknown).
     """
     return {
         "running_commit": running,
         "checkout_commit": checkout,
         "differ": None if running is None or checkout is None else running != checkout,
+        "python_version": python,
     }
 
 
 @app.get("/api/build")
 def api_build():
-    """Serve the commit the process loaded and the checkout's HEAD now (build_answer)."""
-    return build_answer(RUNNING_COMMIT, checkout_head(APP_DIR))
+    """Serve the commit and Python the process loaded, and the checkout's HEAD now."""
+    return build_answer(RUNNING_COMMIT, checkout_head(APP_DIR), RUNNING_PYTHON)
 
 
 #: a build of the price levels and its posting, one at a time (_publish_price_levels): the bar
