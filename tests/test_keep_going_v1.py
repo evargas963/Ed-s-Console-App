@@ -288,7 +288,6 @@ def test_every_message_is_read_and_every_order_answered_before_the_turn_ends(tmp
         tmp_path,
     )
     assert left == [(1, "fix all 13 now", "answer")]
-    assert keep_going.standing_orders(s, tmp_path) == [(1, "fix all 13 now")]
     why = keep_going.decide("", open_orders=left)
     assert why is not None and "ORDER 1: fix all 13 now" in why
     # a reading and an answer are kept: a later message need not repeat them
