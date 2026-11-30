@@ -680,12 +680,6 @@
       "reason": "more than one job: the page's start binds each control itself (the symbol input, the scope control, maximize, search, the AI drawer); each control's binding a function of its own, init keeping the start-up order and the socket (AGENTS.md, Fix what you find)"
     },
     {
-      "verdict": "issue",
-      "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-confluence\\.js:\\d+: Function 'draw' has a complexity of 12\\.",
-      "reason": "two jobs: it builds the Confluence page and also chooses which row stays selected across redraws; split the choice from the drawing (AGENTS.md, Fix what you find)"
-    },
-    {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-gamma-chart\\.js:\\d+: Function 'render' has a complexity of 28\\.",
