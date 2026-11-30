@@ -385,10 +385,14 @@ def atm_iv_change(matrix: Matrix, atm: tuple[float, float] | None) -> float | No
 
 
 def _share(value: float | None, peak: float | None) -> float | None:
-    """`value`'s size against its column's peak, 0 to 1; None when either is not known."""
-    if value is None or not peak:
+    """`value`'s size against its column's peak, 0 to 1; None when either is not known.
+
+    A column whose every known value is 0 (its peak 0) measures 0 at each strike: a reported 0
+    is a value, never "not measured".
+    """
+    if value is None or peak is None:
         return None
-    return min(1.0, abs(value) / peak)
+    return 0.0 if peak == 0 else min(1.0, abs(value) / peak)
 
 
 @dataclass(frozen=True)

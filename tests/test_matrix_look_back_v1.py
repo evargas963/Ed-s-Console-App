@@ -19,6 +19,7 @@ from calc.confluence_composite import (
     LOOK_REASON,
     NO_MULTIPLIER,
     NOT_HELD,
+    Composite,
     StrikeLookBack,
     atm_iv_change,
     build_matrix,
@@ -187,6 +188,33 @@ def test_a_window_begun_after_the_records_last_minute_reads_the_newest_values_an
         held = newest[sym]["now"]
         assert look.volume == (held[0], held[0]) and look.iv == (held[1], held[1])
         assert look.totals == (0.0, 0.0, 0.0, 0.0, 0.0)
+
+
+def test_a_column_whose_every_value_is_zero_is_measured_at_zero():
+    """The window from 10:11 ET, after the record's last message: no step at either strike.
+
+    The look-back's volume and its volatility change are 0 at both strikes, values Schwab's
+    numbers give, so each column's peak is 0. Each family is measured there at 0, never left
+    out as not measured (register audit, task 3 row 17). The chain as captured sent no gamma, so
+    positioning is not measured: the Composite is the two at 0, a strength of 0, never none.
+    """
+    late = int(datetime(2026, 11, 23, 10, 11, tzinfo=ET).timestamp() // 60)
+    looks = _replayed().look_back(FX["symbols"], DAY, late)
+    chain = read_chain(FX["chain_rows"])
+    now = datetime(2026, 11, 23, 10, 12, tzinfo=ET)
+    book, _diagnostics = compute_exposures_by_strike(chain, now=now, sessions=sessions())
+    by_strike = {
+        k: strike_look_back([c for c in chain if c.strike == k], looks) for k in (721.0, 722.0)
+    }
+    assert all(s.volume == (0.0, 0.0) and s.iv_change == 0.0 for s in by_strike.values())
+    gamma = {721.0: -1.0, 722.0: -1.0}  # INDUCED: a gamma there, so each strike has a Composite
+    matrix = build_matrix(
+        book, {}, iv_by_strike(chain), _underlying(None), gamma, None, {}, by_strike
+    )
+    assert (matrix.peaks["volume"], matrix.peaks["iv_change"]) == (0.0, 0.0)
+    assert all(matrix.readings[k].net_gex is None for k in (721.0, 722.0)), "as captured"
+    for k in (721.0, 722.0):
+        assert matrix.composites[k] == Composite(-1.0, 0.0, ("option trades", "volatility")), k
 
 
 def test_a_record_of_another_day_is_not_read():
