@@ -359,9 +359,7 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
    research, never for a live screen. Enforced by: `sqlite3`, a banned name counted per product file
    in `locks.ruff.toml`, so no module that does not hold it may start (locks), and refused in every
    Calculator by import-linter (`locks.imports.toml`); a test that the launcher starts one process;
-   the data path tests of `docs/DATA_FLOW.md` §2; every statement the program holds planned by
-   SQLite on the Recorder's schema, none sorting the Recorder's rows and each comparison with a
-   bound value a search of an index (`tests/test_sql_plans_v1.py`) (in force)
+   the data path tests of `docs/DATA_FLOW.md` §2 (in force)
 7. **All tickers** (serves 10). Measure and report across every watchlist ticker, never one. Every
    ticker is treated the same, but in what Schwab is asked for first: the ticker a page shows comes
    first on the stream and on the request line, and the others may lag. Enforced by: the order:
@@ -479,11 +477,9 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
     `tests/test_static_asset_revalidation_v1.py` (no path out of `static/`); pip-audit over the pins
     in `hardening`; every install in CI with each hash required, pip's `--require-hashes` in
     `hardening` and `locks`, uv's in `pytest-full`, `pytest-windows`, the census and mutation (in
-    force); SQL built from strings (ruff `S608`): a name may be written in, a value is always bound
-    (a parameter holds "a placeholder ... for a value", sqlite.org lang_expr §4; each line judged in
-    the census, a one-way count in locks); npm audit over the lockfile, the census (an issue each);
-    a secret in a log line other than Schwab's errors, and a request that runs a command — the
-    builder's audit (rule 14), no machine check.
+    force); npm audit over the lockfile, the census (an issue each); a secret in a log line other
+    than Schwab's errors, and a request that runs a command — the builder's audit (rule 14), no
+    machine check.
 19. **Reliability** (serves 5, 6, 7). The program stays up through the trading day and keeps
     capturing. A stream connection that ends is made again on its own after the waits
     `feed.connection.RECONNECT_BACKOFF_SEC` lists, in turn (1, 2, 5, 10, 30, then 60 s each), the
