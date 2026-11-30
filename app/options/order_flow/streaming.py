@@ -28,7 +28,6 @@ import logging
 import queue
 from collections.abc import Callable
 from dataclasses import dataclass
-from http import HTTPStatus
 from typing import TYPE_CHECKING, Any, TypedDict
 
 import live_market_plane as _lmp
@@ -47,7 +46,6 @@ from app.options.order_flow.state import (
 from calc.order_flow import BOOK_VENUES, book_readout
 from instrument_identity import ticker_storage_key
 from stream_spine import LATEST, MessageBus
-from time_et import record_markets
 
 if TYPE_CHECKING:
     from app.market_data.schwab.streaming.capture import Daemon
@@ -315,7 +313,8 @@ def _ingest_pushed(topic: str, msg: dict[str, Any]) -> None:
       optquote.SYM LEVELONE_OPTIONS -> order-flow state for the contract
       optquotes    Schwab's /quotes answer for option contracts -> each contract's newest values
                    (state.push_rest_quotes), at the answer's receive time
-      markets.DATE Schwab's /markets answer -> that date's sessions (time_et), when it is a 200
+      markets.DATE Schwab's /markets answer -> nothing: the chain sweep that took it holds it as
+                   that date's sessions (time_et), their one writer in the one program
 
     Every equity quote, every option quote carrying a _REPRICE_FIELDS value, and every contract
     of a /quotes answer, is passed to the tick callback. Each message is the daemon's own
@@ -326,9 +325,7 @@ def _ingest_pushed(topic: str, msg: dict[str, Any]) -> None:
     if topic.startswith("chain."):
         _apply_chain_part(msg)
         return
-    if topic.startswith("markets."):
-        if msg["status"] == HTTPStatus.OK:
-            record_markets(msg["answer"])
+    if topic.startswith("markets."):  # held as sessions by the sweep that took it, its one writer
         return
     if topic in _APPLY_BY_TOPIC:
         _APPLY_BY_TOPIC[topic](msg)
