@@ -23,6 +23,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import NoReturn
 
+import pytest
+
 import calibration.complete_chain_capture as cch
 import server
 from app.market_data.schwab.streaming import capture
@@ -42,9 +44,12 @@ from stream_spine import (
     MessageBus,
     StoredFirst,
     quote_msg,
+    refuses_every_write,
+    store_capture_message,
+    writer_connection,
 )
 from tests.shared_helpers import until
-from tests.test_data_path_writer_failures_v1 import _Defect
+from tests.test_data_path_writer_failures_v1 import _TSLA, _count, _Defect, _failures
 from time_et import ET, ct_label
 
 #: after MRVL's option close (16:00 ET): the day's close capture
@@ -117,11 +122,11 @@ def _until_counted(writer: CaptureWriter, counter: str) -> None:
     raise AssertionError(f"the Recorder counted nothing as {counter} in 10 s")
 
 
-def _hold_write_lock(db) -> tuple[threading.Event, threading.Thread]:
+def _hold_write_lock(db, most: float = 10.0) -> tuple[threading.Event, threading.Thread]:
     """INDUCED CONDITION: another connection takes the database's write lock and holds it.
 
-    Until the event returned is set, as a backup or a second writer would; with it, the thread
-    holding it.
+    Until the event returned is set, as a backup or a second writer would, or `most` seconds have
+    passed; with it, the thread holding it.
     """
     release, held = threading.Event(), threading.Event()
 
@@ -130,7 +135,7 @@ def _hold_write_lock(db) -> tuple[threading.Event, threading.Thread]:
         try:
             other.execute("BEGIN EXCLUSIVE")
             held.set()
-            release.wait(10)
+            release.wait(most)
             other.commit()
         finally:
             other.close()
@@ -174,6 +179,41 @@ def test_a_capture_the_database_refuses_partway_is_kept_and_leaves_nothing_store
         kept = read.execute("SELECT topic, msg_json FROM stream_write_failures").fetchall()
     assert [topic for topic, _msg in kept] == ["capture.MRVL"]
     assert json.loads(kept[0][1])["ts_utc"] == _BEGUN
+
+
+def test_a_capture_sqlite_answers_full_is_refused_as_every_write_with_sqlites_own_error(tmp_path):
+    """INDUCED CONDITION: SQLite full by its page limit on the Recorder's own connection.
+
+    MRVL's capture is written in an open batch after the captured TSLA quote. SQLite answers a
+    full database by rolling back the whole transaction when it must (sqlite.org
+    lang_transaction, Response To Errors Within A Transaction), and it does here: the quote's row
+    is gone with it. So the error that reaches the writer is SQLite's own, which refuses every
+    write: the writer holds the batch and writes it again. Never "no such savepoint" from undoing
+    the capture's part, an error the writer reads as the capture's own, keeping it as sent and
+    counting the quote written.
+    """
+    db = tmp_path / "stream_capture.db"
+    writer = CaptureWriter(db)
+    quote = quote_msg(
+        symbol="TSLA", src="schwab_stream", ts_recv=_TSLA["ts_recv"], native=_TSLA["native"]
+    )
+    with closing(writer_connection(db)) as conn:
+        (pages,) = conn.execute("PRAGMA page_count").fetchone()
+        conn.execute(f"PRAGMA max_page_count = {pages}")
+        conn.execute("BEGIN")
+        assert writer.insert("quote.TSLA", quote, conn=conn) is not None
+        with pytest.raises(sqlite3.OperationalError) as full:
+            store_capture_message(conn, _capture())
+        assert conn.in_transaction is False  # SQLite rolled the batch back itself
+        conn.execute("BEGIN")
+        assert writer.insert("quote.TSLA", quote, conn=conn) is not None
+        with pytest.raises(sqlite3.OperationalError) as through_the_writer:
+            writer.insert("capture.MRVL", _capture(), conn=conn)
+        assert conn.in_transaction is False
+    for error in (full.value, through_the_writer.value):
+        assert (error.sqlite_errorcode, refuses_every_write(error)) == (sqlite3.SQLITE_FULL, True)
+    assert _count(db, "stream_quotes_raw") == 0
+    assert _failures(db) == []
 
 
 def test_the_console_hears_of_a_chain_after_its_capture_is_stored(tmp_path):
@@ -551,21 +591,59 @@ def test_a_capture_the_disk_refuses_to_hold_is_refused_and_counted_lost(tmp_path
     assert _symbols(db) == []
 
 
-def test_a_capture_handed_to_the_writer_after_its_stop_is_refused_and_counted_not_recorded(
-    tmp_path,
-):
-    """The sweep waiting on it hears it refused; it is never left held.
+def test_a_capture_handed_to_the_writer_behind_its_stop_is_stored_before_it_ends(tmp_path):
+    """INDUCED CONDITIONS: as below, the lock released once the next capture is queued.
 
-    INDUCED CONDITIONS: another connection holds the database's write lock; the writer writes
-    each message as it takes it and waits up to 2 s for the lock on each try (batch_rows 1,
-    timeout_sec 2.0, inputs), so the stop, asked while the Recorder waits on the lock with MRVL's
-    capture, is queued behind that try, and the window's next capture comes after it. The writer
-    ends without it: the held capture is left on disk for the next start, still held, and the
-    next is not recorded.
+    The stop is queued behind MRVL's capture, which waits up to 10 s on the lock (timeout_sec, an
+    input), and the window's next capture behind the stop; then the lock is released. The writer
+    stores the first, takes the stop, and stores the next before it ends: both stored, none
+    counted not recorded, as a capture handed in once it has ended is stored on a connection of
+    its own.
     """
     db = tmp_path / "ed.db"
-    writer = CaptureWriter(db, batch_rows=1, timeout_sec=2.0)
+    writer = CaptureWriter(db, batch_rows=1, timeout_sec=10.0)
     release, holder = _hold_write_lock(db)
+
+    async def go() -> tuple[str, str, str, int]:
+        stop = asyncio.Event()
+        task = asyncio.create_task(writer.run(MessageBus().subscribe("", policy=LOG), stop=stop))
+        await until(lambda: writer.status()["state"] == "recording")
+        first = writer.store_capture(_capture())
+        await until(lambda: writer.status()["queue_depth"] == 0)  # taken: its try waits on the lock
+        stop.set()
+        await until(writer._stop_asked.is_set)  # the stop, queued behind it
+        behind = writer.store_capture(_capture(_BEGUN + 60))
+        release.set()
+        await task
+        ended = writer.store_capture(_capture(_BEGUN + 120))
+        return first.outcome(), behind.outcome(), ended.outcome(), writer.status()["unrecorded"]
+
+    try:
+        outcomes = asyncio.run(go())
+    finally:
+        release.set()
+        holder.join(10)
+    assert outcomes == (CAPTURE_STORED, CAPTURE_STORED, CAPTURE_STORED, 0)
+    with closing(sqlite3.connect(db)) as read, read:
+        times = read.execute("SELECT DISTINCT ts_utc FROM complete_chain_captures").fetchall()
+    assert sorted(t for (t,) in times) == [_BEGUN, _BEGUN + 60, _BEGUN + 120]
+
+
+def test_a_capture_handed_to_the_writer_behind_its_stop_is_kept_as_the_one_before_it(
+    tmp_path,
+):
+    """The writer does not end while anything is queued behind its stop.
+
+    INDUCED CONDITIONS: another connection holds the database's write lock; the writer writes
+    each message as it takes it and waits up to 5 s for the lock on each try (batch_rows 1,
+    timeout_sec 5.0, inputs), so the stop, asked while the Recorder waits on the lock with MRVL's
+    capture, is queued behind that try, and the window's next capture comes after it, inside the
+    stop's own try. The lock is held until the writer has ended (three tries). Both are left on
+    disk for the next start, each still held, and none is counted not recorded.
+    """
+    db = tmp_path / "ed.db"
+    writer = CaptureWriter(db, batch_rows=1, timeout_sec=5.0)
+    release, holder = _hold_write_lock(db, most=120.0)
 
     async def go() -> tuple[str, str, int]:
         stop = asyncio.Event()
@@ -574,7 +652,7 @@ def test_a_capture_handed_to_the_writer_after_its_stop_is_refused_and_counted_no
         first = writer.store_capture(_capture())
         await until(lambda: writer.status()["queue_depth"] == 0)  # taken: its try waits on the lock
         stop.set()
-        await until(lambda: writer.status()["queue_depth"] == 1)  # the stop, queued behind it
+        await until(writer._stop_asked.is_set)  # the stop, queued behind it
         after = writer.store_capture(_capture(_BEGUN + 60))
         await task
         return first.outcome(), after.outcome(), writer.status()["unrecorded"]
@@ -584,5 +662,5 @@ def test_a_capture_handed_to_the_writer_after_its_stop_is_refused_and_counted_no
     finally:
         release.set()
         holder.join(10)
-    assert (held, after, unrecorded) == (CAPTURE_HELD, CAPTURE_REFUSED, 1)
-    assert [k["messages"] for k in writer.status()["left_on_disk"]] == [1]
+    assert (held, after, unrecorded) == (CAPTURE_HELD, CAPTURE_HELD, 0)
+    assert [k["messages"] for k in writer.status()["left_on_disk"]] == [1, 1]

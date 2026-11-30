@@ -824,7 +824,12 @@ def _sentence(bid: float | None, ask: float | None) -> str | None:
 
 
 def _opposite(a: float | None, b: float | None) -> bool:
-    return a is not None and b is not None and a * b < 0
+    """Whether two venues' headlines lean opposite ways: one buy-heavy, the other sell-heavy.
+
+    By each one's tilt (tilt_of), the word its headline says: two within OF_TILT_PCT of balance
+    both read NEUTRAL, whatever their signs, and do not disagree.
+    """
+    return {tilt_of(a), tilt_of(b)} == {"BID_HEAVY", "OFFER_HEAVY"}
 
 
 class LeanSeries(TypedDict):

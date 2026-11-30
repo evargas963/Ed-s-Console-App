@@ -18,6 +18,7 @@ from typing import Annotated, Any, Literal, NamedTuple, TypedDict
 from fastapi import Body, FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.types import Scope
 
 import live_market_plane as lmp
@@ -404,6 +405,10 @@ async def _app_lifespan(_app: FastAPI) -> AsyncGenerator[None]:
 
 
 app = FastAPI(title="Ed Console API", version="1.0", lifespan=_app_lifespan)
+# every request and socket names the console's own host (live_ui.CONSOLE_NAMES), or is refused
+# with 400 before any route: a page another site serves, its name pointed at this computer (DNS
+# rebinding), reaches no route (docs/SOURCES.md starlette-trustedhost)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(live_ui.CONSOLE_NAMES))
 #: the price server the page's socket serves while the program serves prices
 #: (live_ui.serve_live_ui), None before and after
 app.state.prices = None
@@ -1495,6 +1500,8 @@ _CHAINS_UNTIMED = {
     True: "chains: the daemon's first round is running",
     False: "chains: NOT REPORTED (no current daemon heartbeat)",
 }
+#: the window's daemon-link part: by whether the daemon's beat is current
+_DAEMON_LINK = {True: "daemon link: connected", False: "daemon link: NOT CONNECTED"}
 
 
 def _record_state(st: lmp.Beat | None) -> str:
@@ -1531,7 +1538,7 @@ def _status_line(now: float) -> str:
         [
             "alive",
             f"session {session_label(datetime.fromtimestamp(now, ET))}",
-            "daemon link: " + ("connected" if st is not None else "NOT CONNECTED"),
+            _DAEMON_LINK[st is not None],
             "Schwab socket: "
             + ("open" if st is not None and st["schwab_socket_open"] else "NOT OPEN"),
             prices,
@@ -1630,14 +1637,17 @@ def _terrain_loop(stop: threading.Event, status_every: float = STATUS_EVERY_SEC)
 def _load_stored_sessions(path: Path) -> None:
     """Schwab's /markets answers as the daemon recorded them in the stream database at `path`.
 
-    Oldest first, so a stored chain is priced on the sessions of its expiries. No database or
-    table yet, as at the first start before the daemon's, is no answer held. A database that
-    cannot be read, or a row that cannot be taken, stops the console's start with its error.
+    Each date's answers oldest first, so the date's newest is the one held (record_markets keeps
+    an answer by its date, the date it was asked for), in the order of the table's index by date
+    and receipt time; held before a stored chain is priced, on the sessions of its expiries. No
+    database or table yet, as at the first start before the daemon's, is no answer held. A
+    database that cannot be read, or a row that cannot be taken, stops the console's start with
+    its error.
     """
     rows = stored_rows(
         path,
         "stream_markets_raw",
-        "SELECT native_json FROM stream_markets_raw WHERE status = 200 ORDER BY ts_recv",
+        "SELECT native_json FROM stream_markets_raw WHERE status = 200 ORDER BY date, ts_recv",
     )
     for (answer,) in rows:
         record_markets(json.loads(answer))
@@ -1719,14 +1729,16 @@ def _load_stored_price_history(path: Path) -> int:
     it is taken as a pushed one is (_write_price_history): the daily candles the prior day's levels
     read are held from the start, as the 1-minute bars are, until the daemon's answer replaces
     them. No database or table yet is no answer; one that cannot be read stops the start with its
-    error. Returns how many were queued.
+    error. Each series is taken by itself, so they are read in the order of the table's index by
+    ticker, series and receipt time: only the newest answers are read from the table, and none is
+    sorted. Returns how many were queued.
     """
     rows = stored_rows(
         path,
         "stream_pricehistory_raw",
         "SELECT symbol, series, native_json FROM stream_pricehistory_raw AS p WHERE ts_recv = "
         "(SELECT MAX(ts_recv) FROM stream_pricehistory_raw WHERE symbol = p.symbol AND "
-        "series = p.series) ORDER BY ts_recv, rowid",
+        "series = p.series) ORDER BY symbol, series",
     )
     for symbol, series, answer in rows:
         streamed_bars.put({"symbol": symbol, "series": series, "answer": json.loads(answer)})

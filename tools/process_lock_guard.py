@@ -512,15 +512,12 @@ def main() -> int:
         sys.stderr.write("BLOCKED by operating process lock: the hook payload is not an object.\n")
         return 2
 
-    tool = payload.get("tool_name") or ""
-    ti = payload.get("tool_input") or {}
-    payload_cwd = str(payload.get("cwd") or "")
-
-    if tool in _EDIT_TOOLS or tool in BASH_TOOLS:
-        bad = pretooluse_block(tool, ti, payload_cwd)
-    else:
+    tool = payload.get("tool_name")
+    if tool not in _EDIT_TOOLS and tool not in BASH_TOOLS:
         return 0  # no Stop path
-
+    # Claude Code sends a tool event's input and the session's folder with it; one missing raises,
+    # and hook_chain refuses an event a guard raises on
+    bad = pretooluse_block(tool, payload["tool_input"], payload["cwd"])
     if not bad:
         return 0
     sys.stderr.write(
