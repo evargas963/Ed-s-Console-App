@@ -75,6 +75,9 @@
       "</td></tr>"
     );
   }
+  // the served panel (push.levels): its same-day rows, every one of SAME_DAY_LEVELS, each "-" when
+  // not known, then the rest of its levels; the producer always serves the same-day rows, so a
+  // served panel always has a row to list
   function render(host, d) {
     var levels = d && d.levels != null ? d.levels : null;
     var zd = d && d.zero_dte != null ? d.zero_dte : null;
@@ -97,18 +100,6 @@
         var when = st != null && st.as_of_time_ct != null ? st.as_of_time_ct : null;
         body += pairRow(r.label, r.price_text, when, null, null, false, r.note);
       });
-    }
-    if (!body) {
-      // no level to list: the levels panel's own words for it (none_said, Right Now's too), with
-      // the snapshot's served degradations
-      var degraded = d.degraded != null && d.degraded.length ? d.degraded.join(", ") : null;
-      host.innerHTML =
-        '<div class="placeholder"><div class="big">' +
-        esc(d.none_said) +
-        "</div>" +
-        (degraded ? '<div class="sm">' + esc(degraded) + "</div>" : "") +
-        "</div>";
-      return;
     }
     // the price the levels' distances are from: the header's own row, painted by the shell (its
     // price, and its trade time, or why it is not live)
