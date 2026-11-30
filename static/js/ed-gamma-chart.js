@@ -212,8 +212,8 @@
     var empty = host.querySelector(".gchart-empty");
     empty.hidden = !words && !!(bars.length || win.length);
     // nothing to draw: the served sentences of what holds nothing, the bars' (push.bars
-    // none_said) and the per-strike rows' (push.strikes none_said)
-    var none = [barsD.none_said, sd && sd.failed == null ? sd.none_said : null]
+    // none_said) and the per-strike rows' (push.strikes none_said), each only as served
+    var none = [okBars ? barsD.none_said : null, sd && sd.failed == null ? sd.none_said : null]
       .filter(function (s) {
         return s != null;
       })

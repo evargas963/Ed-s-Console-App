@@ -1218,6 +1218,30 @@ test.describe("Trade Desk renders served values", () => {
     await expect(bars).toHaveText("-");
   });
 
+  // INDUCED: the desk panel the program could not produce (push.desk.desk_window_start raises
+  // while Schwab's /markets has sent no regular session that has begun), as the socket sends it
+  test("Desk: a queue the program could not produce says so in the served words, and the Desk draws on", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    await intercept(page);
+    deskPanels().desk = (key, params) => ({
+      tf: params.tf,
+      failed:
+        "the program could not produce this panel: ValueError: Schwab's /markets has sent no " +
+        "regular session that began by 2026-11-30T08:00:00-05:00",
+    });
+    await openView(page, "trade-desk", "desk");
+    const said = await page.evaluate(() =>
+      window.EdShell.say("not_produced", { what: "events" }),
+    );
+    await expect(page.locator("#tdmQueue .tdm-empty")).toHaveText(said);
+    await expect(page.locator("#tdmQueueCount")).toHaveText("-"); // no count was served
+    // the rest of the Desk's paint ran: its footer names the chain, as served
+    await expect(page.locator("#tdmFoot")).toContainText("Options: " + TERRAIN.chain_said);
+    expect(errs).toEqual([]);
+  });
+
   test("Desk: the footer names the chain the levels came from in the served words, never a code", async ({
     page,
   }) => {

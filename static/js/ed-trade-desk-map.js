@@ -462,6 +462,14 @@
         "</div>";
       return;
     }
+    if (S.events === null) {
+      // the program could not produce the queue: said in the served words, as each card says it
+      host.innerHTML =
+        '<div class="tdm-empty">' +
+        esc(window.EdShell.say("not_produced", { what: "events" })) +
+        "</div>";
+      return;
+    }
     if (!items.length) {
       host.innerHTML = '<div class="tdm-empty">' + esc(S.events.none_said) + "</div>";
       return;
