@@ -286,11 +286,12 @@ def test_a_streamed_contracts_bid_and_ask_are_the_streams_never_the_chains():
     assert (quiet["bid_text"], quiet["ask_text"]) == (None, None)
 
 
-def test_a_later_streamed_gamma_does_not_replace_the_quote():
+def test_a_later_streamed_gamma_is_the_streams():
     """A streamed contract's volume is the stream's, even one streamed before the chain.
 
-    Gamma stays the chain's, as the sweep took it: a gamma streamed after the chain does not
-    replace it. Open interest is the chain's.
+    So is each Greek the stream sends a value for, on its own (rule 3; operator 2026-11-29: "we
+    don't limit because of another issue"): a gamma streamed after the chain replaces the
+    chain's. Open interest is the chain's.
     """
     now = _AT.timestamp()
     target = _TSLA_CONTRACTS[0]
@@ -307,8 +308,8 @@ def test_a_later_streamed_gamma_does_not_replace_the_quote():
     )
     body = _get(ticker="TSLA")
     overlaid = _served(body)[target["symbol"]]
-    assert overlaid["volume_text"] == f"{volume:,.0f}" and overlaid["gamma"] == target["gamma"]
-    assert overlaid["gamma"] != gamma
+    assert overlaid["volume_text"] == f"{volume:,.0f}" and overlaid["gamma"] == gamma
+    assert overlaid["gamma"] != target["gamma"]
     assert overlaid["oi_text"] == f"{target['openInterest']:,.0f}"  # the chain's
     assert repriced(level_store.published_levels("TSLA")) == [target["symbol"]]
 
