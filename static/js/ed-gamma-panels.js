@@ -702,7 +702,7 @@
         '<table class="of"><thead><tr><th>Time</th><th>Symbol</th><th>Exp</th><th>Type</th><th>Strike</th>' +
         "<th>Bid×Size</th><th>Ask×Size</th><th>Trade</th><th>Size</th><th>Premium</th>" +
         "<th>Vol</th><th>OI</th><th>IV (%)</th><th>Δ</th><th>vs Market</th></tr></thead>" +
-        '<tbody><tr class="of-empty"><td colspan="14"><div class="oe-sub">' +
+        '<tbody><tr class="of-empty"><td colspan="15"><div class="oe-sub">' +
         esc(d.reason) +
         "</div></td></tr></tbody></table>"; // the server says why with every empty tape
       return;
