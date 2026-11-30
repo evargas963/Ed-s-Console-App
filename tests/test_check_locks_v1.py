@@ -73,7 +73,8 @@ def test_a_type_error_more_in_any_part_is_refused_under_the_bases_settings(tmp_p
     write(repo, "tests/test_x.py", 'VALUE: int = "one"\n')
     write(repo, "pyproject.toml", settings + 'exclude = ["tests"]\n')
     assert "type errors in tests: 0 -> 1" in _refused(repo)
-    write(repo, "tests/test_x.py", 'VALUE: int = "one"  # type: ignore\n')
+    # the comment built from two parts: this file's own line turns nothing off
+    write(repo, "tests/test_x.py", 'VALUE: int = "one"  # ' + "type: ignore\n")
     assert "type check suppressions: 0 -> 1" in _refused(repo)
 
 
