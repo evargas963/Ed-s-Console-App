@@ -256,6 +256,37 @@ def test_the_counts_are_counted_once_per_input_and_a_bar_of_the_open_session_is_
         price_level_store._HOLD_COUNTS.pop(tk, None)
 
 
+def test_an_ask_that_finds_the_counts_unchanged_reads_no_bar_through():
+    """INDUCED: Schwab's captured SPY bars, each counting the reads of its fields.
+
+    The first ask counts, converting every bar it reads. An ask with the same bars finds the
+    counts unchanged: it reads only the bars its window's bisects touch, fewer reads than there
+    are bars, so no bar is converted or packed to answer it.
+    """
+    reads = [0]
+
+    class Counted(Candle):
+        def __getattribute__(self, name: str) -> object:
+            if name in ("ts", "open", "high", "low", "close", "volume"):
+                reads[0] += 1
+            return super().__getattribute__(name)
+
+    candles = [Counted(**c.__dict__) for c in _candles("SPY", "1m")]
+    daily = _candles("SPY", "1d")
+    tk = "ZZHOLDREADS"
+    try:
+        first = price_level_store.materialize_hold_counts(tk, candles, daily=daily, now=EVENING)
+        assert reads[0] > 6 * len(candles) // 2, "the first ask converts the bars it counts"
+        reads[0] = 0
+        again = price_level_store.materialize_hold_counts(
+            tk, list(candles), daily=daily, now=EVENING
+        )
+        assert again is first
+        assert reads[0] < len(candles), f"{reads[0]} reads of {len(candles)} bars: a pass over them"
+    finally:
+        price_level_store._HOLD_COUNTS.pop(tk, None)
+
+
 def test_a_bar_older_than_the_counted_sessions_read_is_no_input():
     """INDUCED: the bar store holds one more bar, a minute before every bar the counts read.
 
