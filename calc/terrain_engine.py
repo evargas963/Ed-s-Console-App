@@ -592,7 +592,9 @@ def positioning_migration(
 
     rows: each strike's MigrationRow (None where either day has no value); grew / shrank: the
     two strikes that gained / lost the most GEX; busiest: the two strikes with the most volume
-    and where they sit against the walls; volume_total: the book's session volume (side_total).
+    and where they sit against the walls, none while a strike's volume is not known (it may be
+    the most: the fact is not known, so it is left out, AGENTS.md rule 5); volume_total: the
+    book's session volume (side_total).
     """
     prior_gex = {r.strike: r.value for r in prior}
     rows: list[MigrationRow] = []
@@ -609,7 +611,11 @@ def positioning_migration(
     grew = [k for k, c in changes if c > 0][:2]
     shrank = [k for k, c in changes if c < 0][-2:]
     vols = [(r.strike, r.volume) for r in today if r.volume]
-    busiest = sorted(k for k, _v in sorted(vols, key=lambda kv: kv[1], reverse=True)[:2])
+    busiest = (
+        []
+        if any(r.volume is None for r in today)
+        else sorted(k for k, _v in sorted(vols, key=lambda kv: kv[1], reverse=True)[:2])
+    )
     return {
         "rows": rows,
         "compared": bool(changes),

@@ -89,6 +89,21 @@ def test_busiest_strikes_and_volume_total_come_from_schwabs_volume(two_days):
     assert not m["compared"] and [v.change for v in level_moves(snap, None)] == [None] * 3
 
 
+def test_the_busiest_strikes_are_left_out_while_a_strikes_volume_is_not_known(two_days):
+    """INDUCED: PCG's rows with one quiet strike's volume not known (a contract there sent none).
+
+    That strike may have traded the most, so which strikes are busiest is not known: the fact is
+    left out (AGENTS.md rule 5), never the busiest of the rest served as if it were.
+    """
+    (_prior, _), (today, snap) = two_days
+    rows = today["gex"]
+    quiet = next(r for r in rows if r.volume == 0)
+    unknown = [r._replace(volume=None) if r is quiet else r for r in rows]
+    assert positioning_migration(rows, [], snap.call_wall, snap.put_wall)["busiest"]
+    m = positioning_migration(unknown, [], snap.call_wall, snap.put_wall)
+    assert (m["busiest"], m["busiest_vs_walls"]) == ([], None)
+
+
 def test_where_the_busiest_strikes_sit_is_said_only_when_it_is_known(two_days):
     """The busiest strikes against the walls, on PCG's real rows; the walls are INDUCED around them.
 
