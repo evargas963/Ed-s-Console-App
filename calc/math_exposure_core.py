@@ -337,8 +337,17 @@ def bs_charm_array(
     return np.where(priced & np.isfinite(c), c, np.nan)
 
 
+def schwab_percent[Num: (float, NDArray[np.float64])](value: Num) -> Num:
+    """Return one of Schwab's percents as a decimal: the ONE conversion.
+
+    Schwab's `volatility`, `interestRate` and `dividendYield` are percents (each a number or a
+    numpy array of them).
+    """
+    return value / 100.0
+
+
 def schwab_iv_to_sigma(iv: float | None) -> float | None:
-    """Convert Schwab's `volatility` field (a PERCENT) to a decimal sigma: the ONE conversion.
+    """Convert Schwab's `volatility` field (a PERCENT) to a decimal sigma (schwab_percent).
 
     Measured on 49,244 contracts across the 43-ticker board: min 7.967, median 51.0, max 4,256.8
     -- every value a percent, so one fixed conversion. Schwab's IV is carried as sent; a model input
@@ -346,7 +355,7 @@ def schwab_iv_to_sigma(iv: float | None) -> float | None:
     """
     if iv is None or iv <= 0:
         return None
-    return iv / 100.0
+    return schwab_percent(iv)
 
 
 def book_net_gex(exposures: dict[float, Bucket], diag: ExposureDiagnostics) -> float | None:
@@ -640,9 +649,11 @@ def compute_exposures_by_strike(
     )
     if spot is not None:
         spt = float(spot)
-        sigma = iv / 100.0  # schwab_iv_to_sigma: 0 or less is no sigma
+        sigma = schwab_percent(iv)  # as schwab_iv_to_sigma: 0 or less prices nothing
         # the chain's own rate and dividend yield, percents as sent (calc.math_levels._profile_row)
-        vanna = bs_vanna_array(spt, strike, years, sigma, rate / 100.0, dividend / 100.0)
+        vanna = bs_vanna_array(
+            spt, strike, years, sigma, schwab_percent(rate), schwab_percent(dividend)
+        )
         terms.update(
             dex_dollars=delta * oi * mult * spt,
             gex_1pct=gamma * oi * mult * spt * spt * 0.01,  # $-GEX per 1% spot move

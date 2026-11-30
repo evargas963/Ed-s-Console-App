@@ -22,6 +22,7 @@ from calc.math_exposure_core import (
     expiry_years,
     key_level_strikes_with_oi,
     schwab_iv_to_sigma,
+    schwab_percent,
     strike_of_largest,
     strike_oi_legs,
 )
@@ -284,7 +285,7 @@ def _profile_row(c: OptionContract, t_years: float | None) -> ProfileRow | str:
     row = _contract_inputs(c, t_years)
     rate, dividend = c.interest_rate, c.dividend_yield
     if isinstance(row, tuple) and rate is not None and dividend is not None:
-        return (*row, rate / 100.0, dividend / 100.0)
+        return (*row, schwab_percent(rate), schwab_percent(dividend))
     return row if isinstance(row, str) else NO_RATE
 
 

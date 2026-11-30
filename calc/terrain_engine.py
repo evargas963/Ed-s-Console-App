@@ -33,6 +33,7 @@ from calc.math_exposure_core import (
     put_call_oi_ratio,
     put_call_volume_ratio,
     schwab_iv_to_sigma,
+    schwab_percent,
     strike_total_oi,
     strike_total_volume,
 )
@@ -789,7 +790,7 @@ def atm_sigma_by_expiry(
         legs.setdefault(c.strike, {}).setdefault(c.side, c)
         if c.interest_rate is not None and c.days_to_expiry is not None:
             interest.setdefault(c.expiry, set()).add(
-                c.interest_rate / 100.0 * c.days_to_expiry / _DAYS_PER_YEAR
+                schwab_percent(c.interest_rate) * c.days_to_expiry / _DAYS_PER_YEAR
             )
     out: dict[str | None, float | None] = {}
     # a contract with no expiry date keeps its own key (None), last
