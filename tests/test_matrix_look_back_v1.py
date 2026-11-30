@@ -268,6 +268,11 @@ def test_a_strike_is_its_calls_and_its_puts_or_nothing():
         part = strike_look_back(legs, unstarted)
         assert (part.volume, part.iv_change) == (None, None)
         assert part == NOT_HELD
+        # INDUCED: the put sent with neither side: on neither leg, as the exposure book places
+        # it, never counted a put (register audit, task 3 row 23)
+        sideless = [replace(c, side=None) if c.side == "PUT" else c for c in legs]
+        assert got.volume is not None and got.volume[1] > 0, "the put traded: not vacuous"
+        assert strike_look_back(sideless, looks).volume == (got.volume[0], 0.0)
 
 
 def test_the_flow_cell_says_why_it_is_not_known():
