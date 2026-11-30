@@ -207,6 +207,9 @@ test("the answer to an add stands when a beat then carries no status", async ({ 
   socket.send(feed(["SPY", "QQQ"])); // the daemon reports again
   await expect(page.locator("#wlFeed")).toHaveText("");
   await expect(page.locator("#wlMsg")).toHaveText(said);
+  // no clock of the page wipes it (AGENTS.md rule 11): the result stands until the next action
+  await page.clock.runFor(5000);
+  await expect(page.locator("#wlMsg")).toHaveText(said);
 });
 
 // A ticker already listed is the daemon's to say (capture.ON_LIST, WATCHLIST_TEXT): the page asks,

@@ -263,7 +263,9 @@ test.describe("ticker / expiry / measure controls", () => {
     const said =
       'ZQZQZ is not added: Schwab does not quote it ({"errors": {"invalidSymbols": ["ZQZQZ"]}})';
     await expect(page.locator("#wlMsg")).toHaveText(said);
-    await page.clock.runFor(1500); // the watchdog's next look: no price row has come
+    // the silence watch's 3 s pass (PRICE_SILENCE_MS, from the socket's attempt): no price row
+    // has come, so the push is silent
+    await page.clock.runFor(3500);
     await expect(page.locator("#watchlist")).toHaveClass(/wl-degraded/);
     await expect(page.locator("#wlMsg")).toHaveText(said);
   });
