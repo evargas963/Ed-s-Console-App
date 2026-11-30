@@ -426,6 +426,15 @@ def test_4d_a_suite_in_a_session_is_refused_by_the_chain_where_the_hooks_run(tmp
             )
         said = r.returncode == 2 and "a market session is open" in r.stderr
         assert said == refused and "crashed" not in r.stderr, (session, r.returncode, r.stderr)
+    # a program that answers an error page has not said the market is Closed: the suite is
+    # refused, the guard's reason in the chain's words
+    with serving_health(time_et.RTH, status=500) as port:
+        r = _chain(
+            bash("npx playwright test", cwd=root),
+            root=root,
+            env={**_ENV, "ED_CONSOLE_PORT": str(port)},
+        )
+    assert r.returncode == 2 and "/api/health answer is not JSON" in r.stderr, r.stderr
 
 
 def test_4_a_malformed_payload_fails_safely_and_poisons_nothing(tmp_path):

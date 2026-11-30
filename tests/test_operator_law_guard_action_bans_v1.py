@@ -407,21 +407,26 @@ IN_SESSION = "a market session is open"
 
 
 @contextlib.contextmanager
-def serving_health(session: str | None) -> Iterator[int]:
+def serving_health(session: str | None, status: int = 200) -> Iterator[int]:
     """Yield a port whose /api/health serves `session`, or one nothing listens on (None).
 
-    INDUCED: the program is a stand-in of the test's own.
+    With another `status` than 200 it answers a plain-text error page instead, as a server that is
+    up and failing does. INDUCED: the program is a stand-in of the test's own.
     """
     if session is None:
         with socket.socket() as bound:  # bound, never listening: a connection is refused
             bound.bind(("127.0.0.1", 0))
             yield bound.getsockname()[1]
         return
-    body = json.dumps({"status": "ok", "session": session}).encode()
+    body = (
+        json.dumps({"status": "ok", "session": session}).encode()
+        if status == 200
+        else b"Internal Server Error"
+    )
 
     class Health(BaseHTTPRequestHandler):
         def do_GET(self):
-            self.send_response(200)
+            self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()

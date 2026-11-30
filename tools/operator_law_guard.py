@@ -491,7 +491,8 @@ def _market_session() -> str | None:
     """Return the market's session as the running program serves it on /api/health.
 
     The program listens on CONSOLE_PORT. None when nothing answers there, or the answer carries
-    no session.
+    no session. An answer that is not a JSON object (an error page) raises, naming its status
+    line, and hook_chain refuses the command: a program that answers so says no session is Closed.
     """
     try:
         with socket.create_connection(("127.0.0.1", CONSOLE_PORT), timeout=2.0) as conn:
@@ -502,7 +503,14 @@ def _market_session() -> str | None:
     except OSError as e:
         log.info("the program's /api/health did not answer: %s", e)
         return None
-    return json.loads(answer.partition(b"\r\n\r\n")[2]).get("session")
+    status = answer.partition(b"\r\n")[0]
+    try:
+        health = json.loads(answer.partition(b"\r\n\r\n")[2])
+    except ValueError as e:
+        raise ValueError(f"the program's /api/health answer is not JSON: {status!r}") from e
+    if not isinstance(health, dict):
+        raise ValueError(f"the program's /api/health answer is not an object: {status!r}")
+    return health.get("session")
 
 
 def bash_violations(cmd: str, powershell: bool = False) -> list[str]:
