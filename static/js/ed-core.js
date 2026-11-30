@@ -2002,7 +2002,6 @@
     levelNames: LEVEL_NAMES,
     say: say,
     request: request,
-    classTag: classTag,
     rowsHtml: rowsHtml,
     classOf: classOf,
     served: served,
@@ -2026,7 +2025,6 @@
     getScope: function () {
       return state.scope;
     },
-    windowParams: windowParams,
     windowAtExpiry: windowAtExpiry,
     showPanel: showPanel,
     newPan: newPan,
