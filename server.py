@@ -1496,6 +1496,8 @@ _CHAINS_UNTIMED = {
     True: "chains: the daemon's first round is running",
     False: "chains: NOT REPORTED (no current daemon heartbeat)",
 }
+#: the window's daemon-link part: by whether the daemon's beat is current
+_DAEMON_LINK = {True: "daemon link: connected", False: "daemon link: NOT CONNECTED"}
 
 
 def _record_state(st: lmp.Beat | None) -> str:
@@ -1532,7 +1534,7 @@ def _status_line(now: float) -> str:
         [
             "alive",
             f"session {session_label(datetime.fromtimestamp(now, ET))}",
-            "daemon link: " + ("connected" if st is not None else "NOT CONNECTED"),
+            _DAEMON_LINK[st is not None],
             "Schwab socket: "
             + ("open" if st is not None and st["schwab_socket_open"] else "NOT OPEN"),
             prices,

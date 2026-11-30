@@ -23,7 +23,7 @@ READS = ["Glob", "Grep", "Read"]
 
 @pytest.fixture
 def logged(caplog):
-    """The step's log, as the lines it wrote."""
+    """Return the step's log, as the lines it wrote."""
     caplog.set_level(logging.INFO, logger="review_verdict")
     return caplog
 
