@@ -529,6 +529,7 @@ def build_matrix(
     }
     shades: list[Mapping[str, object]] = [_shades(r) for r in by_strike.values()]
     peaks = {key: _peak(s[key] for s in shades) for key in shades[0]} if shades else {}
+    peaks["composite"] = COMPOSITE_PEAK
     composites = {
         s: composite(
             r.gamma_here,
@@ -676,12 +677,14 @@ def _sign(value: float) -> int:
 
 COMPOSITE_REASON = "the gamma at this strike or every family is not known"
 GAMMA_REASON = "no priced contract gives the gamma at this price"
+#: the Composite cell's peak: its shading number is its strength as a share of 100, signed
+COMPOSITE_PEAK = 1.0
 
 
 def _composite_shown(c: Composite) -> tuple[float, str, str]:
     """Return a known Composite's cell: its shading number, its text and its hover.
 
-    Shaded by the strength against a peak of 1, red where the gamma is negative.
+    Shaded by the strength against its peak (COMPOSITE_PEAK), red where the gamma is negative.
     """
     sign = _sign(c.gamma)
     hover = (

@@ -14167,7 +14167,8 @@
       "bought_sold": null,
       "pc_vol_lean": 3612.0,
       "iv_change": null,
-      "flow": null
+      "flow": null,
+      "composite": 1.0
     },
     "view": {
       "centre": 757.0
@@ -15091,6 +15092,7 @@
     "levels_below": [],
     "headline": {
       "text": "Wider, continuing moves",
+      "estimate_said": "est.",
       "tone": "neg",
       "note": "The options' gamma at the price is negative gamma (the convention: dealers long calls, short puts), so the hedging chases moves instead of absorbing them: larger ranges, follow-through, and continuation late in the day. The price is below the Gamma Flip (761.22).",
       "record": "untested \u00b7 direction words wait for 20 ordinary sessions and the test (decision 56)",
@@ -15216,7 +15218,8 @@
       "bought_sold": null,
       "pc_vol_lean": 416.3333333333333,
       "iv_change": null,
-      "flow": null
+      "flow": null,
+      "composite": 1.0
     },
     "view": {
       "centre": 757.0
@@ -16091,6 +16094,7 @@
     "levels_below": [],
     "headline": {
       "text": "Wider, continuing moves",
+      "estimate_said": "est.",
       "tone": "neg",
       "note": "The options' gamma at the price is negative gamma (the convention: dealers long calls, short puts), so the hedging chases moves instead of absorbing them: larger ranges, follow-through, and continuation late in the day. The price is below the Gamma Flip (761.22).",
       "record": "untested \u00b7 direction words wait for 20 ordinary sessions and the test (decision 56)",

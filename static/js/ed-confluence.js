@@ -24,8 +24,8 @@
 
   // the groups, read left to right by importance (decision 62), each with its columns and class,
   // and each column: its head, unit, what it is (hover), the served row keys of its text, shading
-  // number, reason and hover, the served peak it shades against ("one": the Composite's own
-  // scale, 1), and its cell's and head's classes (a group's last column has the edge)
+  // number, reason and hover, the served peak it shades against (the panel's `peaks`, by name), and
+  // its cell's and head's classes (a group's last column has the edge)
   var GROUPS = [
     ["Composite", 1, "group edge"],
     ["Price and levels", 4, "group edge"],
@@ -43,7 +43,7 @@
         "The sign of the expiry's gamma if the price were here (negative: the hedging accelerates moves; positive: it dampens them) and its strength, 0 to 100: the equal vote of the families measured here.",
       text: "composite_text",
       value: "composite",
-      peak: "one",
+      peak: "composite",
       reason: "composite_reason",
       hover: "composite_hover",
       cls: "comp edge",
@@ -382,7 +382,7 @@
     var missing = shown == null || shown === "";
     var cls = [col.cls, missing ? "missing" : null].filter(Boolean).join(" ");
     var title = missing ? row[col.reason] : col.hover ? row[col.hover] : null;
-    var peak = col.peak === "one" ? 1 : col.peak ? peaks[col.peak] : null;
+    var peak = col.peak ? peaks[col.peak] : null;
     var paint = missing || !col.value ? "" : shade(row[col.value], peak, heat);
     return (
       '<td class="' +
@@ -503,7 +503,7 @@
       esc(h.tone) +
       '">' +
       esc(orDash(h.text)) +
-      (h.text ? " <small>est.</small>" : "") +
+      (h.estimate_said ? " <small>" + esc(h.estimate_said) + "</small>" : "") +
       "</div><p>" +
       esc(orDash(h.note)) +
       "</p>" +
