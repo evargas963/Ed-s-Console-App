@@ -36,7 +36,6 @@ from app.options.order_flow.streaming import (
 )
 from calc.liquidity_value_engine import (
     PriceLevelSnapshot,
-    bars_from_candles,
     levels_start,
     posted_snapshot,
     snapshot_from_posted,
@@ -2155,7 +2154,7 @@ def _publish_price_levels(ticker: str, now: datetime) -> None:
             snap = materialize_price_level_snapshot(
                 tk,
                 day,
-                bars_from_candles(bar_store.bars_from(tk, start)),
+                bar_store.bars_from(tk, start),
                 daily=daily,
                 bar_source=bar_store.BAR_SOURCE,
             )
