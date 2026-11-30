@@ -279,21 +279,34 @@ def test_a_push_reprices_the_ticker_a_page_shows_through_the_feed(_clean):
     assert c.levels_ts_utc == _T
 
 
-def test_a_streamed_gamma_alone_does_not_replace_the_chains():
-    """A streamed contract's Greeks are the stream's as one set.
+def _per_strike_streamed(gammas: dict[str, float]):
+    """Return the per-strike levels with each contract of `gammas` taking that streamed gamma.
 
-    A gamma alone (the stream has not
-    sent the other five) leaves the chain's, which the sweep asked /quotes for; the contract's
-    volume is the stream's (the same 0 the chain carries here).
+    Worked apart from the overlay: each named contract's record with the stream's gamma and the
+    stream's volume of 0, every other contract the chain's.
+    """
+    records = [
+        replace(r, gamma=gammas[r.symbol], volume=0) if r.symbol in gammas else r for r in _RECORDS
+    ]
+    return compute_terrain(TK, records, _SPOT, now=_AT, sessions=time_et.sessions()).per_strike
+
+
+def test_a_streamed_gamma_alone_replaces_the_chains():
+    """A streamed contract takes each Greek the stream sends a value for, on its own.
+
+    A gamma alone (the stream has not sent the other five) is the stream's, and the others stay
+    the chain's, which the sweep asked /quotes for (operator 2026-11-29: "we don't limit because
+    of another issue"); the contract's volume is the stream's.
     """
     _daemon(held=[_A])
     _streamed(_A, {"GAMMA": 0.9, "TOTAL_VOLUME": 0}, _T)
     _put_chain(fetched_ts=_T - 5.0)
     c = _cached()
     assert repriced(c) == [_A]
+    assert c.snap.per_strike == _per_strike_streamed({_A: 0.9})
     assert (
         c.snap.per_strike
-        == compute_terrain(TK, _RECORDS, _SPOT, now=_AT, sessions=time_et.sessions()).per_strike
+        != compute_terrain(TK, _RECORDS, _SPOT, now=_AT, sessions=time_et.sessions()).per_strike
     )
 
 
@@ -322,26 +335,23 @@ def test_a_new_chain_does_not_turn_a_live_contracts_leg_stale():
     assert legs and all(leg["state"] == "live" for leg in legs)
 
 
-def test_a_streamed_gamma_alone_does_not_apply_before_or_after_the_chain():
-    """A streamed gamma alone, newer or older than the chain, leaves the chain's gamma."""
+def test_a_streamed_gamma_alone_applies_before_and_after_the_chain():
+    """A streamed gamma alone, newer or older than the chain, is the contract's gamma."""
     _daemon(held=[_A])
     _streamed(_A, {"GAMMA": 0.9, "TOTAL_VOLUME": 0}, _T - 60.0)
-    priced = compute_terrain(TK, _RECORDS, _SPOT, now=_AT, sessions=time_et.sessions()).per_strike
+    priced = _per_strike_streamed({_A: 0.9})
     _put_chain(fetched_ts=_T - 120.0)
     assert _cached().snap.per_strike == priced
     _put_chain(fetched_ts=_T - 30.0)
     assert _cached().snap.per_strike == priced
 
 
-def test_a_streamed_gamma_alone_on_two_contracts_does_not_replace_either():
+def test_a_streamed_gamma_alone_on_two_contracts_replaces_each():
     _daemon(held=[_A, _B])
     _streamed(_A, {"GAMMA": 0.9, "TOTAL_VOLUME": 0}, _T)
     _streamed(_B, {"GAMMA": 0.8, "TOTAL_VOLUME": 0}, _T)
     _put_chain(fetched_ts=_T - 5.0)
-    assert (
-        _cached().snap.per_strike
-        == compute_terrain(TK, _RECORDS, _SPOT, now=_AT, sessions=time_et.sessions()).per_strike
-    )
+    assert _cached().snap.per_strike == _per_strike_streamed({_A: 0.9, _B: 0.8})
 
 
 def test_repeated_reprices_start_from_the_raw_chain_never_a_prior_overlay():

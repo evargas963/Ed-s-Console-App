@@ -13,6 +13,8 @@ from pathlib import Path
 
 import pytest
 
+from tools.keep_going import ORDERS
+
 pytestmark = pytest.mark.rail
 
 REPO = Path(__file__).resolve().parent.parent
@@ -58,3 +60,38 @@ def test_every_message_carries_the_three_rules_and_the_three_questions():
     assert "`MESSAGE 1 READ: ORDER - <what it orders>; BREAKS: <what, or nothing>`" in said
     assert "`MESSAGE 1 READ: NOT AN ORDER - <why>`" in said
     assert "`ORDER 1 DONE: <evidence>`" in said and "`ORDER 1 PUSHBACK: <reason>`" in said
+
+
+def test_a_message_never_repeats_the_earlier_orders():
+    """What every message carries stays a few lines: the earlier orders are the conversation's own.
+
+    Operator 2026-11-30: everything proportional to the app. Repeating every order already given on
+    every message grew to 44 KB a message. INDUCED: a session whose ledger holds one order.
+    """
+    session = f"wiring-test-{uuid.uuid4().hex}"
+    ledger = ORDERS / f"{session}.jsonl"
+    ledger.parent.mkdir(parents=True, exist_ok=True)
+    order = "fix all 13 now " * 30
+    ledger.write_text(
+        json.dumps({"n": 1, "message": order})
+        + "\n"
+        + json.dumps({"read": 1, "order": True})
+        + "\n",
+        encoding="utf-8",
+    )
+    try:
+        done = subprocess.run(
+            [sys.executable, "-m", "tools.wiring_rules"],
+            input=json.dumps(
+                {"hook_event_name": "UserPromptSubmit", "prompt": "next", "session_id": session}
+            ),
+            capture_output=True,
+            text=True,
+            cwd=REPO,
+            check=True,
+        )
+    finally:
+        ledger.unlink()
+    said = json.loads(done.stdout)["hookSpecificOutput"]["additionalContext"]
+    assert "This is MESSAGE 2." in said
+    assert "fix all 13 now" not in said and len(said) < 2_000

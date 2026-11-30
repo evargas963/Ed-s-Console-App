@@ -8,7 +8,7 @@
  */
 const { test, expect } = require("./fixtures/test");
 const { expiriesAnswer, pushExpiries } = require("./fixtures/expiries");
-const { expiriesFrame, served, chainAt } = require("./fixtures/price_socket");
+const { expiriesFrame, served, chainAt, expiryLabel } = require("./fixtures/price_socket");
 const { routeWatchlist, beat } = require("./fixtures/watchlist");
 const { watchRequests, holdClock } = require("./fixtures/settled");
 
@@ -79,6 +79,34 @@ test.describe("ticker / expiry / measure controls", () => {
     // the old SYM/EXPIRY/MEASURE metadata chips are gone (the value itself is the control)
     await expect(page.locator(".viewbar .ctrls .sel")).toHaveCount(0);
     await expect(page.locator("#measureSel")).toHaveValue("gex");
+  });
+
+  test("a click on the ticker already shown keeps the expiry chosen", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.locator("#expSel").selectOption(PICK);
+    await page.locator(".wl-row.sel .wl-sym").click();
+    await expect(page.locator("#expSel")).toHaveValue(PICK);
+  });
+
+  test("a frame produced for the expiry left is not drawn under the one chosen", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.__gbs = []; // the expiry of each GEX by Strike frame the page draws
+      document.addEventListener("ed:panel", (e) => {
+        if (e.detail.type === "strikes:gbs") window.__gbs.push(e.detail.expiry);
+      });
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect.poll(() => page.evaluate(() => window.__gbs.length)).toBeGreaterThan(0);
+    await page.locator("#expSel").selectOption(PICK);
+    const chosen = await page.evaluate(() => window.__gbs.length);
+    // INDUCED: a frame produced for All Expirations lands after the choice, then the chosen one's
+    const at = (expiry) => Object.assign({}, SETS.SPY.strikes, { expiry: expiry });
+    sock.frame("strikes:gbs", "SPY", at(null));
+    sock.frame("strikes:gbs", "SPY", at(PICK));
+    await expect.poll(() => page.evaluate(() => window.__gbs.at(-1))).toBe(PICK);
+    expect(await page.evaluate((n) => window.__gbs.slice(n), chosen)).not.toContain(null);
   });
 
   test("expiry options come from the page's socket; All Expirations is the default", async ({
@@ -166,7 +194,7 @@ test.describe("ticker / expiry / measure controls", () => {
     await expect(page.locator("#view-heatmap .hexp")).toHaveCount(EXPS.length); // All Expirations
     await page.locator("#expSel").selectOption(PICK);
     await expect(page.locator("#view-heatmap .hexp")).toHaveCount(1); // just the selected expiry
-    await expect(page.locator("#view-heatmap .hexp .d")).toHaveText(PICK.slice(5));
+    await expect(page.locator("#view-heatmap .hexp .d")).toHaveText(expiryLabel(PICK));
     // Key Levels stays aggregate terrain, disclosed as of all expiries in the served words (never
     // relabeled selected-expiry)
     const all = await page.evaluate(() => window.EdShell.pageWords.scope_all_expiries);
@@ -263,7 +291,9 @@ test.describe("ticker / expiry / measure controls", () => {
     const said =
       'ZQZQZ is not added: Schwab does not quote it ({"errors": {"invalidSymbols": ["ZQZQZ"]}})';
     await expect(page.locator("#wlMsg")).toHaveText(said);
-    await page.clock.runFor(1500); // the watchdog's next look: no price row has come
+    // the silence watch's 3 s pass (PRICE_SILENCE_MS, from the socket's attempt): no price row
+    // has come, so the push is silent
+    await page.clock.runFor(3500);
     await expect(page.locator("#watchlist")).toHaveClass(/wl-degraded/);
     await expect(page.locator("#wlMsg")).toHaveText(said);
   });

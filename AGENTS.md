@@ -183,8 +183,11 @@ that fail outright. `gh` is allowed by a list and `gh api` only reads, in the fo
 
 ## The seven qualities
 
-The repository's quality standard (operator 2026-11-29): each change has all seven. Each says when a
-change passes it and what holds it.
+The repository's quality standard (operator 2026-11-29): every file of the repository has all seven,
+the program, the page, the tests, the tools, the hooks, the rules and the documents, every word of
+each, and each change keeps them (operator 2026-11-30: "the ENTIRE REPO"). Each says when a change
+passes it and what holds it. Together they cover ISO/IEC 25010's product qualities that apply to a
+one-user app (`docs/SOURCES.md` iso-iec-25010).
 
 1. **Maintainability.** A competent programmer new to the repository can read any file, see what it
    does and why, and change it without breaking something elsewhere: small functions with one job,
@@ -207,11 +210,14 @@ change passes it and what holds it.
 3. **Simplicity.** The smallest thing that solves the stated problem: no feature before it is asked
    for, no framework for a problem not yet here, no abstraction before the same pattern has appeared
    three times (the rule of three, Fowler's "Refactoring"), boring and obvious code over clever
-   code. Passes when the change is the smallest diff that does the job and removing any part of it
-   would break the feature. Held by the order of every decision (2) and rule 1: no patch shape and
-   no finding that rises, `tools/check_end_to_end.py` and `tools/check_locks.py` in `locks` (in
-   force); the rest, judged by rule 1 and never by a number — the builder's audit (rule 14) and
-   `/simplify` on every change, no machine check, ENF-12.
+   code. The machinery is held to it as the program is: each rule, hook, check, test and tool is the
+   smallest that does its job, sized to a one-user app, and a change to them removes at least as
+   much as it adds unless it closes a named gap (operator 2026-11-30: "everything we do is
+   proportional to the app"). Passes when the change is the smallest diff that does the job and
+   removing any part of it would break the feature. Held by the order of every decision (2) and rule
+   1: no patch shape and no finding that rises, `tools/check_end_to_end.py` and
+   `tools/check_locks.py` in `locks` (in force); the rest, judged by rule 1 and never by a number —
+   the builder's audit (rule 14) and `/simplify` on every change, no machine check, ENF-12.
 4. **Testability.** Every change can be verified: one that can be tested carries its test, one that
    cannot says how to check it by hand (what to run, what to look at, what correct looks like), and
    none is called working before its check has run. Passes when a reviewer can verify the change in
@@ -231,7 +237,12 @@ change passes it and what holds it.
    (`tools/census/census.py`) (in force); the rest — the builder's audit (rule 14), no machine
    check.
 6. **Security.** Rule 18.
-7. **Reliability.** Rule 19.
+7. **Reliability.** Rule 19, and timeliness: a live value reaches the screen promptly, and how
+   promptly is measured and shown, never assumed (Standard of care 5; ISO/IEC 25010's performance
+   efficiency, its time behaviour). Passes when a slower start, a stall or a later screen shows in
+   the measurement before anyone feels it. Held by the census's `--machine` rows of the stream's
+   delay and stalls, reported and never a gate (`tools/census/census.py`) — no machine check beyond
+   the measurement, ENF-12.
 
 ## Rules and what enforces them
 
@@ -266,8 +277,9 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
 2. **Schwab fields as sent** (serves 1, 3, 12). Not a number: absent, -999, text, NaN or infinity, a
    value Schwab's own field definition excludes (a negative volume or size; a time of 0, since each
    of Schwab's times is when an event occurred and 0 is sent where none has, as an index's quote
-   time; and so a bid, an ask and their sizes beside a quote time of 0, which says no bid or ask was
-   set, as an index with no market's 0s). Everything else is taken as sent, a gamma included
+   time). Each field is read on its own: no value voids, drops or replaces another, a bid and an ask
+   beside a quote time of 0 and a Greek beside a volatility of -999 included (operator 2026-11-29:
+   "we don't limit because of another issue"). Everything else is taken as sent, a gamma included
    whatever its size; a reported 0 is 0 (a price, a size, a count). No other bounds, no
    substitution. What Schwab sends or accepts is settled by Schwab's own documentation,
    `docs/schwab/schwab_market_data_api_spec.pdf` (with
@@ -276,9 +288,13 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
    stated there or in Schwab's own reply is our defect until shown otherwise. Enforced by:
    `tests/test_schwab_as_sent_v1.py`, `tests/test_absence_is_not_zero_v1.py`,
    `tests/test_gamma_as_sent_v1.py`, `tests/test_data_path_header_volatility_v1.py` (an index's
-   quote time of 0, `numeric_contract.schwab_time_ms`, and its bid and ask of 0 beside it,
+   quote time of 0, `numeric_contract.schwab_time_ms`, and its bid and ask of 0 beside it as sent,
    `live_market_plane.record_from_level_one_equity`), `tests/test_quote_in_force_v1.py` (an option
-   record's, INDUCED, `option_contract.streamed_top`) (in force)
+   record's, INDUCED, `option_contract.streamed_top`), `tests/test_data_path_gamma_as_sent_v1.py`
+   and `tests/test_data_path_rest_one_connection_v1.py` (a Greek beside a volatility of -999, from
+   /chains and from the stream); that each field is read on its own, over every option contract,
+   /quotes answer and LEVELONE_OPTIONS record the fixtures hold —
+   `tests/test_schwab_fields_read_on_their_own_v1.py` (in force)
 3. **One producer** (serves 2). Each value served, stored or shown has one producer; consumers carry
    its result and never select, compute, repair or relabel it. A second authority for the same value
    is banned whatever it is called: helper, parser, resolver or cache. One module reads each Schwab
@@ -306,16 +322,17 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
    its first other answer ends the wait, and the program's stop ends every wait (operator
    2026-11-24; Google Cloud's retry strategy, Amazon's Builders' Library). Enforced by:
    `tests/test_data_path_rest_one_connection_v1.py`: a contract Schwab streams is not asked for on
-   /quotes and takes the stream's Greeks as one set, an option record ends with its connection, and
-   a quotes request answered 429 is sent again, and each is as full as its measured URL holds (in
-   force); that no other limit rests on guidance — the builder's audit (rule 14), no machine check;
-   `tests/test_chain_history_v1.py`, `tests/test_data_path_rules_v1.py`: `/chains` asked with every
-   chain while the options trade, the next quotes request sent as an answer is taken, a GET with no
-   answer sent once more, and an endpoint's wait after a server error, ended by its first good
-   answer and by the stop (in force); a streamed contract's open interest, volume and quote fields,
-   which `/chains` still sends — STREAM-ONE; every other REST request for a field the stream sends —
-   no machine check, ENF-12; `tools/check_one_reader.py` in `hardening` refuses a pull request that
-   adds a second reader (in force); the fields already read by more than one module
+   /quotes and takes each Greek the stream sent a value for, /quotes asked only for the rest, an
+   option record ends with its connection, and a quotes request answered 429 is sent again, and each
+   is as full as its measured URL holds (in force); that no other limit rests on guidance — the
+   builder's audit (rule 14), no machine check; `tests/test_chain_history_v1.py`,
+   `tests/test_data_path_rules_v1.py`: `/chains` asked with every chain while the options trade, the
+   next quotes request sent as an answer is taken, a GET with no answer sent once more, and an
+   endpoint's wait after a server error, ended by its first good answer and by the stop (in force);
+   a streamed contract's open interest, volume and quote fields, which `/chains` still sends —
+   STREAM-ONE; every other REST request for a field the stream sends — no machine check, ENF-12;
+   `tools/check_one_reader.py` in `hardening` refuses a pull request that adds a second reader (in
+   force); the fields already read by more than one module
    (`python -m tools.check_one_reader --list`) — ENF-23; no page panel carries the live price, its
    time or its verdict — `tests/test_page_one_faucet_v1.py` (in force)
 4. **The page draws; it computes nothing** (serves 8). Every number, total, choice, comparison and
@@ -577,9 +594,6 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
     builder's audit (rule 14, no machine check). No test duplicates another
     (`tools/check_integrity.py`, `tests/test_check_integrity_v1.py`); a change updates every test it
     affects in the same PR.
-  - The daemon runs under `python` in its own window, where an error while it loads shows and its
-    requests and answers can be watched. Closing that window ends the daemon without its clean stop
-    (the rows held for the next write are lost); `python launch.py stop` is the stop.
   - The vendored chart library's one patch shape is left as it is: this repository cannot fix it at
     its source.
   - Every language the repository holds gets its standard checker, run over the whole repository
@@ -596,7 +610,10 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
   how it can fail in real use and carries a test that forces each one: anything that can block,
   stall, crash, restart halfway, arrive late, arrive twice or not arrive, and a screen that is slow.
   The failure is traced end to end, every link of it repaired at its source, never only the one that
-  showed first. Enforced by: the builder's audit (rule 14), no machine check.
+  showed first. Enforced by: that the ways are listed — `locks` refuses a pull request whose
+  `## Failure modes` section is empty (`.github/workflows/locks.yml`, in force); that a test forces
+  each one and every link is repaired at its source — the builder's audit (rule 14), no machine
+  check.
 - The operator's five rules: this is a simple wiring job; we use Schwab's data as Schwab sends it;
   this is a financial app, and a question is answered by what a bank would do; everything is repo
   wide; every repair is end to end. They apply to all code in the repository and to every answer,
@@ -617,9 +634,6 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
 - Name each touched responsibility's one lifecycle owner (what starts, refreshes, retries and
   expires it) and what fails when that owner fails, in `docs/DATA_FLOW.md` and in the code. Enforced
   by: no machine check — ENF-08.
-- A function that depends on the clock takes `now`; only an entry point (a route, a loop, a stream
-  handler) reads the clock, and the clock is read only in `time_et.py` (rule 11). Enforced by: ruff
-  `TID251` (rule 11); that only an entry point takes the time — ENF-09.
 - A product change carries end-to-end tests of what it wires, on real captured data, written with
   it. Enforced by: the builder's audit (rule 14), no machine check.
 - Edit source by hand, one edit at a time, never through a script; the exceptions are ENF-14's (a
@@ -683,21 +697,21 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
   current with `main`).
 - A pull request is opened for a group, never for one small fix: what it finishes whole (a census
   category, an order of the operator's) with every fix found along the way, named in its
-  description's `## Group` section; his override is his word in chat, quoted there. Enforced by:
-  `tools/operator_law_guard.py` refuses the agent's `gh pr create` without it
-  (`tests/test_operator_law_guard_action_bans_v1.py`); that the group is whole — the builder's audit
-  (rule 14), no machine check.
+  description's `## Group` section; his override is his word in chat, quoted there. Enforced by: one
+  judgment, `group_named` in `tools/operator_law_guard.py`, which refuses the agent's `gh pr create`
+  without it and, in `locks`, every pull request without it
+  (`tests/test_operator_law_guard_action_bans_v1.py`, in force); that the group is whole — the
+  builder's audit (rule 14), no machine check.
 - The one program stands in its five parts, and the hand-built checks a standard tool covers are
   deleted (the line-ending check for git's `.gitattributes`, the credential scanner for gitleaks);
   each other hand-built check goes once a standard tool refuses what it refuses (STANDARD-CHECKS). A
   wait on CI is not a stop: every pull request has auto-merge and Auto-fix on, so it merges by
   itself or the app wakes the session on a failure, and the next work starts meanwhile; the agent
   never polls CI itself. Work stops only for what the operator must decide, and a report, a finished
-  order or a wait is not a stop. Two failed attempts at the same thing send the agent to the cause,
-  down to the line of code or data with evidence (First gate 4), and a different approach (CLAUDE.md
-  item 6). Enforced by: the Stop hook `tools/keep_going.py` refuses every stop whose final message
-  does not begin `WAITING ON OPERATOR:` with what he must decide (`tests/test_keep_going_v1.py`);
-  that the wait is real — the builder's audit (rule 14), no machine check; the rest — ENF-12.
+  order or a wait is not a stop. Enforced by: the Stop hook `tools/keep_going.py` refuses every stop
+  whose final message does not begin `WAITING ON OPERATOR:` with what he must decide
+  (`tests/test_keep_going_v1.py`); that the wait is real — the builder's audit (rule 14), no machine
+  check; the rest — ENF-12.
 - Once the operator tells the agent to do something, it does it; it does not choose whether, when or
   what instead. It pushes back only when the thing is not allowed or not possible, and says so with
   the reason at once. Enforced by: `tools/wiring_rules.py` records every message he sends as a

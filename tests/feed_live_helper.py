@@ -24,7 +24,7 @@ from calibration.complete_chain_capture import StoredCapture
 from db import LevelCrossEvent, StoredCross
 from feed import connection
 from option_contract import read_chain
-from state import bar_store, news_store, price_level_store
+from state import bar_store, level_store, news_store, price_level_store
 from state.level_store import PublishedLevels
 from stream_spine import (
     CAPTURE_STORED,
@@ -35,6 +35,7 @@ from stream_spine import (
     current_key,
     held_key,
 )
+from tests.real_chains import TSLA
 
 _FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -318,6 +319,26 @@ def repriced(levels: PublishedLevels) -> list[str]:
         for sent, priced in zip(levels.chain, levels.priced_chain, strict=True)
         if priced is not sent
     ]
+
+
+def list_contract(symbol: str) -> str:
+    """Publish TSLA's captured chain (tests/real_chains.py TSLA) listing contract `symbol`.
+
+    INDUCED: TSLA's first contract of 2026-10-07 named `symbol`, for a TSLA contract Schwab
+    streamed (tests/fixtures) whose own chain was not captured. An option's market is its chain's
+    (live_market_plane.option_market): the console must hold a chain that lists it. Returns the
+    ticker, for forget_listing.
+    """
+    chain = [{**TSLA.chain[0], "symbol": symbol}, *TSLA.chain[1:]]
+    at = TSLA.now
+    publish_capture(TSLA.ticker, chain, at.timestamp(), TSLA.spot, at.date().isoformat(), at)
+    return TSLA.ticker
+
+
+def forget_listing(tk: str) -> None:
+    """Forget the levels published for `tk` (list_contract, publish_capture)."""
+    with level_store._lock:
+        level_store._levels.pop(tk, None)
 
 
 def publish_capture(

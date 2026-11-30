@@ -173,24 +173,42 @@ test("a desk load asks for each value once; a timeframe switch asks only for tha
   expect(errs).toEqual([]);
 });
 
-test("Liquidity map: the live price keeps its last trade time", async ({ page }) => {
+test("Liquidity map: the live price line says the price's verdict, live and with the push stopped", async ({
+  page,
+}) => {
   // the price line is the header's own row (one producer), not a panel's copy
   await intercept(page, [priceRow("SPY", SPOT, { trade_time_ct: "Fri 10/02 10:00 AM CT" })]);
   deskPanels().levels = levelsAt(LEVELS);
+  await holdClock(page); // the page's timers run when the test moves its time
   await openView(page, "liquidity", "map");
-  await expect
-    .poll(() =>
-      page.evaluate(() => window.EdLiquidityMap.state() && window.EdLiquidityMap.state().liveTitle),
-    )
-    .toBe("LAST · last trade Fri 10/02 10:00 AM CT");
+  const title = () =>
+    page.evaluate(() => window.EdLiquidityMap.state() && window.EdLiquidityMap.state().liveTitle);
+  await expect.poll(title).toBe("LAST · last trade Fri 10/02 10:00 AM CT · 1s");
   await expect
     .poll(() =>
       page.evaluate(() => window.EdLiquidityMap.state() && window.EdLiquidityMap.state().livePrice),
     )
     .toBe(SPOT);
+  // the push stops: OFFLINE, the time with no age (the last age served is not the age now)
+  await page.clock.runFor(3500);
+  await expect(page.locator("#hFeed")).toHaveText("OFFLINE");
+  await expect.poll(title).toBe("LAST · OFFLINE · last trade Fri 10/02 10:00 AM CT");
 });
 
-test("a level at 0 draws as a price: the map lists its zone, the desk its value words", async ({
+test("Liquidity map: the levels are drawn nearest the price first, as served (by_distance)", async ({
+  page,
+}) => {
+  const L = REAL.levels["1"]; // SPY's levels as the map's panel serves them
+  const nearest = L.by_distance
+    .map((id) => L.levels.find((l) => l.id === id))
+    .find((l) => l && l.reference_line && l.price != null);
+  await intercept(page, [priceRow("SPY", SPOT)]);
+  await openView(page, "liquidity", "map");
+  const first = () => page.evaluate(() => window.EdLiquidityMap.state()?.levels[0]?.split(" +")[0]);
+  await expect.poll(first).toBe(nearest.short);
+});
+
+test("a level at 0 draws as a price, and levels never computed are marked not live", async ({
   page,
 }) => {
   // the route's answer on SPY's bars with a session's prices at 0 (tests/test_data_path_liquidity_zero_v1.py
@@ -210,11 +228,13 @@ test("a level at 0 draws as a price: the map lists its zone, the desk its value 
     )
     .toBe(AT_ZERO.zones.length);
   // no chain is published for the stand-in ticker, and the zones' marks say so as served: the
-  // snapshot's time and age, and the levels STALE with why on hover and no time to show
+  // snapshot's time and age, and the levels NOT LIVE (never computed, so never stale) with why
+  // on hover and no time to show
   const asof = page.locator("#liqmSrc .asof");
   expect([AT_ZERO.levels_time_ct, AT_ZERO.levels_age_text]).toEqual([null, null]);
+  expect(AT_ZERO.levels_state).toBe("NOT LIVE");
   await expect(asof).toHaveText([snapshotMark(AT_ZERO), "terrain · " + AT_ZERO.levels_state]);
-  await expect(asof.nth(1)).toHaveClass("asof stale");
+  await expect(asof.nth(1)).toHaveClass("asof ref");
   await expect(asof.nth(1)).toHaveAttribute("title", AT_ZERO.levels_stale_reason);
   // each level type's hold rate as served, and what it is on hover
   const hold = page.locator(".liqm-hold");
@@ -600,9 +620,11 @@ test("Desk: a price push that stops reads OFFLINE on the map, not its last row's
   // SPY's row, then nothing (the push down, said by the page's own silence watch); the test then
   // resumes the push with $SPX's row, and later SPY's, each at the step it means (never a timer)
   const sock = await deskSocket(page, [ROWS.SPY]);
+  await holdClock(page); // the silence watch fires only when the test moves the page's time
   await openView(page, "trade-desk", "desk");
   await expect(page.locator("#tdmTrust")).toContainText("PRICE LIVE");
-  await expect(page.locator("#hFeed")).toHaveText("OFFLINE", { timeout: 6000 }); // the socket sends nothing more
+  await page.clock.runFor(3500); // past the push's 3 s silence: the socket sends nothing more
+  await expect(page.locator("#hFeed")).toHaveText("OFFLINE");
   await expect(page.locator("#tdmTrust")).toContainText("PRICE OFFLINE");
   await expect(page.locator("#tdmTrust")).not.toContainText("PRICE LIVE");
   await expect(page.locator("#tdmCardFlow")).toContainText("OFFLINE");
@@ -636,6 +658,7 @@ test("Desk: the first ticker chosen on it reads WAITING, its panels not sent yet
   // asked for used to read as one the program could not produce, its words read off nothing:
   // the page threw.
   const errs = watchErrors(page);
+  await holdClock(page); // the push's silence comes only when the test moves the page's time
   await page.routeWebSocket(/\/ws$/, () => {});
   await page.addInitScript(() => {
     localStorage.clear();
@@ -656,6 +679,26 @@ test("Desk: the first ticker chosen on it reads WAITING, its panels not sent yet
   expect(errs).toEqual([]);
 });
 
+test("Desk: while the push is down each pill keeps its served time with no age, until the price's own row", async ({
+  page,
+}) => {
+  const ROWS = require(path.join(__dirname, "fixtures", "price_rows_live.json"));
+  await intercept(page);
+  const sock = await deskSocket(page, [ROWS.SPY]);
+  await holdClock(page);
+  await openView(page, "trade-desk", "desk");
+  const pill = (name) => page.locator("#tdmTrust .tdm-pill", { hasText: name });
+  const aged = "BOOK " + MICRO.book_time_ct + " · " + MICRO.book_age_text;
+  await expect(pill("BOOK")).toHaveText(aged);
+  await page.clock.runFor(3500); // past the push's 3 s silence
+  await expect(pill("BOOK")).toHaveText("BOOK " + MICRO.book_time_ct);
+  await expect(pill("BOOK")).toHaveClass(/bad/);
+  await expect(pill("LEVELS")).toHaveText("LEVELS " + LEVELS.snapshot_time_ct);
+  await expect(pill("GAMMA")).toHaveText("GAMMA " + TERRAIN.levels_time_ct);
+  sock.quotes([ROWS.SPY]); // the price's own row ends it
+  await expect(pill("BOOK")).toHaveText(aged);
+});
+
 test("Desk: a book whose market is closed reads BOOK NOT LIVE and keeps Schwab's book time (the route's own answer)", async ({
   page,
 }) => {
@@ -674,7 +717,10 @@ test("Desk: a book whose market is closed reads BOOK NOT LIVE and keeps Schwab's
     localStorage.setItem("ed_book_venue", "NYSE_BOOK");
     localStorage.setItem("ed.desk.liqvenue", "BOOK");
   });
+  await holdClock(page);
   await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#tdmTrust")).toContainText("BOOK " + CLOSED_BOOK.book_time_ct);
+  await page.clock.runFor(1000); // the Liquidity card paints at most once a second (holdLiq)
   await expect(page.locator("#tdmCardLiq")).toContainText("BOOK NOT LIVE");
   await expect(page.locator("#tdmCardLiq .tdm-src")).toContainText(
     "book " +
@@ -711,7 +757,10 @@ test("Desk: the book age keeps Schwab's book time", async ({ page }) => {
   const BOOK_TIME = "Fri 09/25 06:59 PM CT";
   await intercept(page);
   deskPanels().book = Object.assign({}, MICRO, { book_time_ct: BOOK_TIME });
+  await holdClock(page);
   await openView(page, "trade-desk", "desk");
+  await expect(page.locator("#tdmTrust")).toContainText("BOOK " + BOOK_TIME);
+  await page.clock.runFor(1000); // the Liquidity card paints at most once a second (holdLiq)
   // the card's footnote keeps the served composite's book time; its side word and totals are served
   await expect(page.locator("#tdmCardLiq")).toContainText("Book " + COMP.book_time_ct);
   await expect(page.locator("#tdmCardLiq .liq-word")).toHaveText(COMP.views["5"].side_word);
@@ -731,6 +780,7 @@ test("Desk: the chain age keeps the chain's time", async ({ page }) => {
     levels_state: "LIVE",
     levels_time_ct: CHAIN_TIME,
   });
+  await holdClock(page); // the silence watch fires only when the test moves the page's time
   await openView(page, "trade-desk", "desk");
   await expect(page.locator("#tdmCardOpt .tdm-src")).toContainText(
     "Schwab option chain · " + CHAIN_TIME + " · LIVE · 4s",
@@ -760,6 +810,7 @@ test("Desk: the levels pill keeps the snapshot time", async ({ page }) => {
       snapshot_age_text: "2d",
     }),
   );
+  await holdClock(page); // the silence watch fires only when the test moves the page's time
   await openView(page, "trade-desk", "desk");
   await expect(page.locator("#tdmTrust")).toContainText("LEVELS " + SNAP_TIME + " · 2d"); // the served age, not the page's clock
   expect(errs).toEqual([]);
@@ -924,6 +975,49 @@ test.describe("Trade Desk renders served values", () => {
     expect(errs).toEqual([]);
   });
 
+  test("Desk: each level family's switch says what it holds, as served, and '-' only where it holds none", async ({
+    page,
+  }) => {
+    // the levels panel's words for each family (push.levels families_said): SPY's real panel
+    // holds every family, so no switch reads "-"; INDUCED then: the panel holding none of the
+    // opening range, which alone reads "-"
+    const errs = watchErrors(page);
+    await intercept(page);
+    await openView(page, "trade-desk", "desk");
+    const chip = (id) => page.locator(`#tdmFamilies [data-famv="${id}"]`);
+    const ids = await page.$$eval("#tdmFamilies [data-famv]", (els) =>
+      els.map((e) => e.getAttribute("data-famv")),
+    );
+    expect(ids.length).toBe(7);
+    for (const id of ids) {
+      expect(LEVELS.families_said[id], id).toBeTruthy();
+      await expect(chip(id)).toHaveText(LEVELS.families_said[id]);
+    }
+    deskPanels().levels = levelsAt((key, params) =>
+      Object.assign({}, REAL.levels[params.tf], {
+        families_said: Object.assign({}, REAL.levels[params.tf].families_said, {
+          opening_range: null,
+        }),
+      }),
+    );
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(chip("opening_range")).toHaveText("-");
+    await expect(chip("extended_hours")).toHaveText(LEVELS.families_said.extended_hours);
+    expect(errs).toEqual([]);
+  });
+
+  test("Desk: the chart key draws Extended hours dashed, as its line and Opening range's", async ({
+    page,
+  }) => {
+    await intercept(page);
+    await openView(page, "trade-desk", "desk");
+    const mark = (id) =>
+      page
+        .locator("#tdmFamilies .fam-" + id)
+        .evaluate((el) => getComputedStyle(el).getPropertyValue("--fam-mark"));
+    expect(await mark("extended_hours")).toBe(await mark("opening_range"));
+  });
+
   test("Desk: no one-day move or its ±1σ band is switched, drawn or written", async ({ page }) => {
     // operator 2026-11-20: the standard deviation bands of the implied one-day move are removed
     // from everywhere; SPY's real panels, as served
@@ -951,6 +1045,8 @@ test.describe("Trade Desk renders served values", () => {
     deskPanels().levels = levelsAt((key, params) =>
       Object.assign({}, REAL.levels[params.tf], {
         prior_value_area: null,
+        // and so the prior day's switch says nothing it holds (push.levels families_said)
+        families_said: Object.assign({}, REAL.levels[params.tf].families_said, { prior_day: null }),
         levels: REAL.levels[params.tf].levels.filter((r) => !/^PD_(VAL|VAH|POC)$/.test(r.id)),
         families_absent: REAL.levels[params.tf].families_absent.concat([
           {
@@ -1227,47 +1323,55 @@ test.describe("Trade Desk renders served values", () => {
     expect(await span()).toBeCloseTo(widened, 6);
   });
 
-  test("Desk: the live price line keeps its last trade time", async ({ page }) => {
+  test("Desk: the live price line says the price's verdict, its words and colour, as every surface does", async ({
+    page,
+  }) => {
     await intercept(page);
-    await deskSocket(page, []);
+    const sock = await deskSocket(page, []);
+    await holdClock(page); // the page's timers run when the test moves its time
     await openView(page, "trade-desk", "desk");
     await expect
       .poll(() => page.evaluate(() => window.EdTradeDeskMap.state().bars))
       .toBeGreaterThan(0);
-    await page.evaluate(
-      (spot) =>
-        window.dispatchEvent(
-          new CustomEvent("ed:quote_tick", {
-            detail: {
-              ticker: "SPY",
-              spot: spot,
-              feed_live: false,
-              feed_label: "OFFLINE",
-              trade_age_text: "1s",
-              trade_time_ct: "14:00:01 CT",
-              trade_said: "last trade 14:00:01 CT",
-              outage: "Schwab LEVELONE_EQUITIES feed down during RTH",
-            },
-          }),
-        ),
-      SPOT,
-    );
+    const line = () =>
+      page.evaluate(() => {
+        const c = window.EdTradeDeskMap.state().chart;
+        return c && { price: c.livePrice, title: c.liveTitle, color: c.liveColor };
+      });
+    const token = (name) =>
+      page.evaluate(
+        (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(),
+        name,
+      );
+    const [accent, stale] = [await token("--ed-accent"), await token("--ed-stale")];
+    const TRADE = "14:00:01 CT";
+    // live: the price with its trade time and age, the words every surface of it says
+    sock.quotes([priceRow("SPY", SPOT, { trade_time_ct: TRADE })]);
     await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            window.EdTradeDeskMap.state().chart && window.EdTradeDeskMap.state().chart.liveTitle,
-        ),
-      )
-      .toBe("LAST · last trade 14:00:01 CT");
+      .poll(line)
+      .toEqual({ price: SPOT, title: "LAST · last trade " + TRADE + " · 1s", color: accent });
+    await expect(page.locator("#hAge")).toHaveText(TRADE + " · 1s"); // the header's own cell
+    // the push stops: OFFLINE, the time with no age (the last age served is not the age now)
+    await page.clock.runFor(3500);
+    await expect(page.locator("#hFeed")).toHaveText("OFFLINE");
     await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            window.EdTradeDeskMap.state().chart && window.EdTradeDeskMap.state().chart.livePrice,
-        ),
-      )
-      .toBe(SPOT);
+      .poll(line)
+      .toEqual({ price: SPOT, title: "LAST · OFFLINE · last trade " + TRADE, color: stale });
+    // Schwab's feed down (the row's own verdict): the served word, why, the time and its age
+    const OUTAGE = "Schwab LEVELONE_EQUITIES feed down during RTH";
+    sock.quotes([
+      priceRow("SPY", SPOT, {
+        trade_time_ct: TRADE,
+        feed_live: false,
+        feed_label: "OFFLINE",
+        outage: OUTAGE,
+      }),
+    ]);
+    await expect.poll(line).toEqual({
+      price: SPOT,
+      title: "LAST · OFFLINE: " + OUTAGE + " · last trade " + TRADE + " · 1s",
+      color: stale,
+    });
   });
 
   test("Price chart:the served last completed bar; a price tick moves the live LAST line and asks for no bars", async ({
@@ -1289,38 +1393,23 @@ test.describe("Trade Desk renders served values", () => {
     const legend = page.locator("#tdmChart .tvc-legend");
     await expect(legend).toContainText("Last completed bar " + BARS.last_bar.label);
     const before = barReads.length;
-    await page.evaluate((spot) => {
-      for (let i = 0; i < 3; i++)
-        window.dispatchEvent(
-          new CustomEvent("ed:quote_tick", {
-            detail: {
-              ticker: "SPY",
-              spot: spot + i / 100,
-              spot_disp: (spot + i / 100).toFixed(2),
-              feed_live: true,
-              trade_age_text: "1s",
-            },
-          }),
-        );
-    }, SPOT);
+    // three of the daemon's rows, each on the socket as the program sends it
+    for (let i = 0; i < 3; i++)
+      sock.quotes([priceRow("SPY", SPOT + i / 100, { trade_time_ct: "14:00:01 CT" })]);
     const chartState = () => page.evaluate(() => window.EdTradeDeskMap.state().chart);
     await expect.poll(async () => (await chartState()).livePrice).toBeCloseTo(SPOT + 0.02, 6);
-    expect((await chartState()).liveTitle).toBe("LAST · 1s");
+    expect((await chartState()).liveTitle).toBe("LAST · last trade 14:00:01 CT · 1s");
     expect((await chartState()).bars).toBe(BARS.bars.length); // the candles are untouched
-    await page.evaluate(() =>
-      window.dispatchEvent(
-        new CustomEvent("ed:quote_tick", {
-          detail: {
-            ticker: "SPY",
-            spot: null,
-            spot_disp: null,
-            feed_live: false,
-            feed_label: "OFFLINE",
-            trade_age_text: null,
-          },
-        }),
-      ),
-    );
+    // Schwab sent no price (the row's spot absent, no trade time or age)
+    sock.quotes([
+      priceRow("SPY", SPOT, {
+        spot: null,
+        spot_disp: null,
+        feed_live: false,
+        feed_label: "OFFLINE",
+        trade_age_text: null,
+      }),
+    ]);
     await expect.poll(async () => (await chartState()).livePrice).toBeNull(); // Schwab sent no price: no line
     await requests.settled(); // the ticks' own work, and any read it made, is done
     await page.clock.runFor(1500); // every page timer due in 1.5 s has run
@@ -1749,6 +1838,29 @@ test.describe("Trade Desk renders served values", () => {
     expect(errs).toEqual([]);
   });
 
+  test("Right Now: the levels' moves since the prior close are the served sentence, left out when none is known", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    const sock = await intercept(page);
+    await openView(page, "trade-desk", "right-now");
+    const coach = page.locator("#tdBody .mig-coach").first();
+    // SPY's real panel, 2026-11-11 to 2026-11-12: each level known on both days
+    expect(STRIKES.migration.compared).toBe(true);
+    expect(STRIKES.level_moves_said).toBe(
+      "Levels since the prior close: Gamma Call 760 → 775 (+15) · Gamma Put 760 → 760 " +
+        "(unchanged) · Gamma Flip 760.77 → 761.22 (+0.45)",
+    );
+    await expect(coach.locator("b")).toHaveText(STRIKES.level_moves_said);
+    // INDUCED: the program's answer when no level is known on both days (push.strikes
+    // level_moves_said): the sentence is left out, never one with "-" in it
+    deskPanels().strikes = Object.assign({}, STRIKES, { level_moves_said: null });
+    sock.changed("strikes");
+    await expect(coach).toHaveText(STRIKES.migration.moved_said);
+    await expect(page.locator("#tdBody")).not.toContainText("Levels since the prior close");
+    expect(errs).toEqual([]);
+  });
+
   test("Right Now: the regime is said by its served name in the Confirm stage and the context summary", async ({
     page,
   }) => {
@@ -1795,6 +1907,7 @@ test.describe("Trade Desk renders served values", () => {
       top_outage: "Schwab NASDAQ_BOOK feed down during RTH",
       top_feed_label: "OFFLINE",
     });
+    await holdClock(page); // the silence watch fires only when the test moves the page's time
     await openView(page, "trade-desk", "right-now");
     const body = page.locator("#tdBody");
     await expect(body).toContainText("OFFLINE");
@@ -1804,6 +1917,22 @@ test.describe("Trade Desk renders served values", () => {
       MICRO.readout.venues.NASDAQ_BOOK.views["5"].tilt_text + " (Nasdaq, top 5)",
     );
     expect(errs).toEqual([]);
+  });
+
+  test("Right Now: while the push is down the book keeps Schwab's book time, no age, and the push's word", async ({
+    page,
+  }) => {
+    await intercept(page);
+    await holdClock(page);
+    await openView(page, "trade-desk", "right-now");
+    const body = page.locator("#tdBody");
+    const badge = body.locator(".td-stage").first().locator(".fl-badge"); // Detect's, the book's
+    await expect(body).toContainText(MICRO.book_when_age_text);
+    await page.clock.runFor(3500); // past the push's 3 s silence
+    await expect(badge).toHaveText("OFFLINE");
+    await expect(badge).toHaveClass(/stale/);
+    await expect(body).toContainText(MICRO.book_time_ct);
+    await expect(body).not.toContainText(MICRO.book_when_age_text);
   });
 
   test("Right Now: the book's tilt is drawn in the served words, words only the server knows too", async ({
@@ -1970,6 +2099,7 @@ test.describe("Trade Desk renders served values", () => {
       localStorage.setItem("ed_sub", "right-now");
       localStorage.setItem("ed_book_venue", "NYSE_BOOK");
     });
+    await holdClock(page); // no draw but the books' (the push's silence draws Right Now again)
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const body = page.locator("#tdBody");
     await expect(body).toContainText("(NYSE, top 5)");

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,7 +22,8 @@ from pathlib import Path
 
 import pytest
 
-from tools.hook_chain import argv_members, run_chain
+from tools import process_lock_guard as plg
+from tools.hook_chain import BASH_TOOLS, argv_members, run_chain
 
 pytestmark = pytest.mark.rail
 
@@ -37,7 +39,9 @@ WIRED_ROSTER = PRE_ROSTER + ("tools/operator_yes_guard.py",)
 def _chain(
     payload, roster: tuple[str, ...] = PRE_ROSTER, root: Path = ROOT
 ) -> subprocess.CompletedProcess[str]:
-    raw = payload if isinstance(payload, str) else json.dumps(payload)
+    # Claude Code sends the session's folder with every event: a payload naming none is sent from
+    # `root`, the checkout whose hooks run
+    raw = payload if isinstance(payload, str) else json.dumps({"cwd": str(root), **payload})
     return subprocess.run(
         [sys.executable, str(root / "tools" / "hook_chain.py"), *roster],
         cwd=str(root),
@@ -58,8 +62,11 @@ def bash(command: str, cwd: Path | None = None, tool: str = "Bash") -> dict:
     return out
 
 
-def edit(path: Path) -> dict:
-    return {"tool_name": "Edit", "tool_input": {"file_path": str(path)}}
+def edit(path: Path, cwd: Path | None = None) -> dict:
+    out = {"tool_name": "Edit", "tool_input": {"file_path": str(path)}}
+    if cwd is not None:
+        out["cwd"] = str(cwd)
+    return out
 
 
 #: Every module the wired PreToolUse roster imports, so a scratch checkout runs the REAL guards.
@@ -165,6 +172,31 @@ def test_both_hosts_wire_the_one_executor_with_the_same_rosters():
     assert wired["Stop"] == [".venv/Scripts/python.exe tools/keep_going.py"], wired
 
 
+#: the tool that types a command line into the operator's own PowerShell, outside any sandbox
+TERMINAL = "mcp__terminal__run_in_terminal"
+
+
+def test_a_command_typed_into_the_terminal_meets_every_guard_a_shell_command_does():
+    """Every tool that runs a command line is wired with the shell guards (repo-review H1).
+
+    The terminal tool's line runs in the operator's PowerShell, so each guard reads it as
+    PowerShell: what a guard refuses in the shell tools, it refuses there.
+    """
+    settings = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    shell = next(m["matcher"] for m in settings["hooks"]["PreToolUse"] if "Bash" in m["matcher"])
+    assert TERMINAL in BASH_TOOLS
+    assert all(re.fullmatch(shell, t) for t in BASH_TOOLS - {"Shell"}), (shell, BASH_TOOLS)
+    for command in ("git reset --hard", "git add -A", "Set-Location C:/x"):
+        tool_input = {"command": command, "cwd": str(ROOT)}
+        r = _chain(
+            {"tool_name": TERMINAL, "tool_input": tool_input, "cwd": str(ROOT)}, WIRED_ROSTER
+        )
+        assert r.returncode == 2, (command, r.stderr)
+    tool_input = {"command": "git status", "cwd": str(ROOT)}
+    ok = _chain({"tool_name": TERMINAL, "tool_input": tool_input, "cwd": str(ROOT)}, WIRED_ROSTER)
+    assert ok.returncode == 0, ok.stderr
+
+
 def test_every_wired_executable_refuses_an_unreadable_payload():
     """'Cannot judge' and 'judged clean' must not share an exit code.
 
@@ -194,8 +226,61 @@ def test_every_wired_executable_refuses_an_unreadable_payload():
             env=_ENV,
             timeout=120,
         )
-        assert r.returncode != 0, f"{rel} exits 0 on an unreadable payload — fails OPEN"
+        # Claude Code blocks on exit 2 alone: any other failure lets the tool run (repo-review H7)
+        assert r.returncode == 2, (
+            f"{rel} exits {r.returncode} on an unreadable payload: only 2 blocks"
+        )
         assert "ModuleNotFoundError" not in r.stderr, f"{rel} never read the payload: {r.stderr}"
+
+
+def test_the_deploy_and_housekeeping_skills_own_commands_pass_every_guard(tmp_path):
+    """The `deploy` and `housekeeping` skills' commands pass, from a session in this checkout.
+
+    A guard that refused one would stop the deploy or the cleanup the skills prescribe. The
+    junction unlink is a `cmd /c` line, whose backslashes are a path's, never escapes, and it runs
+    on a real link into the production checkout, as a worktree's `.venv` is: INDUCED, refused on
+    main, where the rail followed the link.
+    """
+    sibling = tmp_path / "skillprobe"
+    venv = sibling / ".venv"
+    sibling.mkdir()
+    production = plg._primary_worktree_root(ROOT) or ROOT
+    if os.name == "nt":
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(venv), str(production / "tools")])
+    else:
+        venv.symlink_to(production / "tools", target_is_directory=True)
+    try:
+        for tool, command in (
+            ("Bash", f'git -C "{ROOT}" pull -q --ff-only'),
+            ("Bash", f'git -C "{ROOT}" fetch -q origin'),
+            ("PowerShell", r".venv\Scripts\python.exe launch.py stop"),
+            ("PowerShell", f'explorer.exe "{ROOT / "start_ed_console.cmd"}"'),
+            ("Bash", f'git -C "{ROOT}" worktree add -b claude/skill-probe "{sibling}" origin/main'),
+            ("Bash", f'git -C "{ROOT}" worktree remove "{sibling}"'),
+            ("PowerShell", f"cmd /c rmdir {venv}"),
+        ):
+            r = _chain(bash(command, cwd=ROOT, tool=tool), WIRED_ROSTER)
+            assert r.returncode == 0, (command, r.stderr)
+    finally:  # the link alone, never what it points to
+        if os.name == "nt":
+            os.rmdir(venv)
+        else:
+            venv.unlink()
+    primary, linked = _primary_and_linked(tmp_path)
+    merged = _chain(bash(f'git -C "{linked}" branch -D claude/merged', cwd=linked), root=primary)
+    assert merged.returncode == 0, merged.stderr
+
+
+def test_a_monitor_watching_a_socket_runs_no_command_and_passes_every_guard():
+    """INDUCED: repo-review H5: a Monitor `ws` payload carries no `command`, and the guards raised.
+
+    A guard that raises is a block, so safe work was refused. A socket watched runs nothing.
+    """
+    tool_input = {"ws": {"url": "wss://example.invalid/stream"}, "description": "d"}
+    r = _chain({"tool_name": "Monitor", "tool_input": tool_input, "cwd": str(ROOT)}, WIRED_ROSTER)
+    assert r.returncode == 0, r.stderr
+    shell = _chain({"tool_name": "Bash", "tool_input": {}, "cwd": str(ROOT)}, WIRED_ROSTER)
+    assert shell.returncode == 2, "a shell tool with no command is still refused"
 
 
 def test_a_member_that_returns_no_exit_code_or_exits_blocks():
@@ -231,7 +316,7 @@ def test_a_member_block_reaches_the_host_with_the_members_stderr_and_the_judge_b
     standalone = subprocess.run(
         [sys.executable, "-m", "tools.process_lock_guard"],
         cwd=str(ROOT),
-        input=json.dumps(bash("git reset --hard")),
+        input=json.dumps(bash("git reset --hard", cwd=ROOT)),
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -307,12 +392,46 @@ def test_4b_a_shell_payload_without_its_command_is_refused_never_read_as_empty()
             assert r.returncode == 2 and "crashed" in r.stderr, (tool, tool_input, r.stderr)
 
 
+def test_4c_an_event_without_its_input_or_folder_is_refused_never_read_as_empty(tmp_path):
+    """Claude Code sends a tool event's `tool_input` and the session's `cwd` with every event.
+
+    process_lock_guard reads both as sent, so one missing raises and the chain refuses (2);
+    before, `or {}` and `or ""` judged an edit with no target, or a session with no folder, and
+    let it through.
+    """
+    whole = {"tool_name": "Edit", "tool_input": {"file_path": str(tmp_path / "x.py")}}
+    for missing in ("tool_input", "cwd"):
+        payload = {k: v for k, v in {**whole, "cwd": str(ROOT)}.items() if k != missing}
+        r = _chain(json.dumps(payload))
+        assert r.returncode == 2 and "crashed" in r.stderr, (missing, r.stderr)
+
+
 def test_4_a_malformed_payload_fails_safely_and_poisons_nothing(tmp_path):
     for junk in ("{not json", "", "[1,2]", "null"):
         r = _chain(junk)
         assert r.returncode == 2 and "cannot be judged" in r.stderr, (junk, r.stderr)
     ok = _chain(edit(tmp_path / "fine.py"))
     assert ok.returncode == 0 and ok.stderr == "", ok.stderr
+
+
+#: app code, tests, governance, docs and reports: every kind of file the rail judges alike
+_EVERY_KIND_OF_FILE = (
+    "server.py",
+    "tools/operator_law_guard.py",
+    "static/index.html",
+    "tests/test_x.py",
+    "governance/row.md",
+    "docs/note.md",
+    "reports/out.json",
+)
+#: the shell writes the production-checkout rail places, each with its tool
+_SHELL_WRITES = (
+    ("Bash", 'echo x > "{}"'),
+    ("Bash", 'echo x >> "{}"'),
+    ("Bash", 'cp notes.md "{}"'),
+    ("Bash", 'echo x | tee "{}"'),
+    ("PowerShell", 'Set-Content -Path "{}" -Value x'),
+)
 
 
 def test_5_every_file_is_free_in_a_worktree_and_refused_in_the_production_checkout(tmp_path):
@@ -326,15 +445,7 @@ def test_5_every_file_is_free_in_a_worktree_and_refused_in_the_production_checko
     primary, linked = _primary_and_linked(tmp_path)
     r = _chain(edit(tmp_path / "anything.py"))
     assert r.returncode == 0, r.stderr
-    for rel in (
-        "server.py",
-        "tools/operator_law_guard.py",
-        "static/index.html",
-        "tests/test_x.py",
-        "governance/row.md",
-        "docs/note.md",
-        "reports/out.json",
-    ):
+    for rel in _EVERY_KIND_OF_FILE:
         free = _chain(edit(linked / rel), root=linked)
         assert free.returncode == 0, (rel, free.stderr)
         prod = _chain(edit(primary / rel), root=primary)
@@ -379,6 +490,46 @@ def test_5b_a_worktree_nested_inside_the_primary_edits_its_own_files_and_never_t
     assert own.returncode == 0 and own.stderr == "", own.stderr
     cross = _chain(bash(f'echo x > "{primary / "notes.md"}"', cwd=nested), root=nested)
     assert cross.returncode == 2 and "PROD_CHECKOUT_EDIT" in cross.stderr, cross.stderr
+
+
+def test_5c_a_session_judged_by_the_primarys_hooks_edits_its_own_nested_worktree_only(tmp_path):
+    """The app starts a session at the primary and works it in `<primary>/.claude/worktrees/<name>`.
+
+    Its hooks are the primary's, and the payload's `cwd` names its worktree: that worktree's files
+    are its own. Every file and shell write the rail refuses in the primary today stays refused
+    from there (test_5's table), as do a sibling worktree's files, a folder under
+    `.claude/worktrees` that git never registered, and every file when `cwd` is the primary or
+    missing. Before the fix, every file under the primary was refused, the session's own worktree
+    included.
+    """
+    primary, _ = _primary_and_linked(tmp_path)
+    nested = primary / ".claude" / "worktrees" / "nested"
+    sibling = primary / ".claude" / "worktrees" / "sibling"
+    _git(primary, "worktree", "add", "-q", str(nested), "-b", "nested")
+    _git(primary, "worktree", "add", "-q", str(sibling), "-b", "sibling")
+    for rel in _EVERY_KIND_OF_FILE:
+        own = _chain(edit(nested / rel, cwd=nested), root=primary)
+        assert own.returncode == 0 and own.stderr == "", (rel, own.stderr)
+        for payload in (
+            edit(primary / rel, cwd=nested),
+            edit(sibling / rel, cwd=nested),
+            edit(nested / rel, cwd=primary),
+            edit(nested / rel),
+        ):
+            r = _chain(payload, root=primary)
+            assert r.returncode == 2 and "PROD_CHECKOUT_EDIT" in r.stderr, (payload, r.stderr)
+    for tool, form in _SHELL_WRITES:
+        own = _chain(bash(form.format(nested / "notes.md"), cwd=nested, tool=tool), root=primary)
+        assert own.returncode == 0 and own.stderr == "", (form, own.stderr)
+        cross = _chain(bash(form.format(primary / "notes.md"), cwd=nested, tool=tool), root=primary)
+        assert cross.returncode == 2 and "PROD_CHECKOUT_EDIT" in cross.stderr, (form, cross.stderr)
+    forged = primary / ".claude" / "worktrees" / "forged"
+    forged.mkdir()
+    (forged / ".git").write_text(
+        f"gitdir: {primary / '.git' / 'worktrees' / 'nested'}\n", encoding="utf-8"
+    )
+    r = _chain(edit(forged / "server.py", cwd=forged), root=primary)
+    assert r.returncode == 2 and "PROD_CHECKOUT_EDIT" in r.stderr, "git never registered it"
 
 
 def test_6_a_dev_worktree_commits_freely_production_refuses_moves_and_masked_forms_block(

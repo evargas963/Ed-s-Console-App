@@ -27,7 +27,7 @@ const TAPE_ROW = {
   trade_time_ct: "17:42:37.500 CT",
   symbol: "SPY   260918C00600000",
   expiry: "2026-09-18",
-  expiry_text: "09-18", // history.tape_row's time_et.expiry_text of expiry
+  expiry_text: "09/18/2026", // history.tape_row's time_et.expiry_text of expiry
   type: "CALL",
   strike: 600,
   bid: 1.17,
@@ -100,6 +100,9 @@ test.describe("Options Time & Sales (Gamma pane, native trade prints)", () => {
     const of = page.locator("#ofBody");
     await expect(of).toContainText("no active/additional option contract selected");
     await expect(of.locator("tbody tr:not(.of-empty)")).toHaveCount(0);
+    // its words span the whole table, every column the head names
+    const columns = await of.locator("thead th").count();
+    await expect(of.locator("tr.of-empty td")).toHaveAttribute("colspan", String(columns));
   });
 
   test("a real trade print renders every required schema column with native values, never fabricated buy/sell", async ({
@@ -134,7 +137,7 @@ test.describe("Options Time & Sales (Gamma pane, native trade prints)", () => {
     // Schwab's trade time (1789166557500 ms = 2026-09-11 17:42:37 Central), not a receive time
     await expect(row.locator("td").nth(0)).toHaveText("17:42:37.500 CT");
     await expect(row.locator("td").nth(1)).toHaveText(TAPE_ROW.symbol); // exact vendor symbol, verbatim
-    await expect(row.locator("td").nth(2)).toHaveText("09-18");
+    await expect(row.locator("td").nth(2)).toHaveText(TAPE_ROW.expiry_text); // served, with its year
     await expect(row.locator("td").nth(3)).toHaveText("CALL");
     await expect(row.locator("td").nth(4)).toHaveText("600");
     await expect(row.locator("td").nth(5)).toHaveText("1.17×187");

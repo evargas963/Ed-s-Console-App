@@ -32,9 +32,9 @@
   },
   "crossed": false,
   "deferred": [
-    "aggressor_side (PROXY: needs trade-vs-quote classification history)",
-    "cumulative volume delta (estimated: exists in the engine, from the trades)",
-    "absorption / replenishment (PROXY: exists in the engine, 2-snapshot compare)",
+    "aggressor side (estimated on the tape, each print by Lee and Ready's rules)",
+    "cumulative volume delta (estimated on the tape, from those signed prints)",
+    "absorption / replenishment (not computed: no compare of book snapshots is built)",
     "iceberg / add-pull / institutional_flow (PROXY: no evidence base in this slice)"
   ],
   "depth": {
@@ -167,7 +167,7 @@
     "disagree_said": {
       "1": "VENUES DISAGREE",
       "3": "VENUES DISAGREE",
-      "5": "VENUES DISAGREE"
+      "5": null
     },
     "venues": {
       "COMPOSITE": {

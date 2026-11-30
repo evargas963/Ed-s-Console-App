@@ -2,8 +2,9 @@
 
 How the overnight gap's direction has matched the first five minutes' direction, for one ticker.
 
-From two of Schwab's 5-minute /pricehistory answers, as sent: the regular session's bars alone
-(series 5m365r) and the bars with extended hours (5m365). Schwab's regular bars mark each day's
+From two of Schwab's 5-minute /pricehistory answers, each candle read once as every series is
+(server._schwab_bar): the regular session's bars alone (series 5m365r) and the bars with
+extended hours (5m365). Schwab's regular bars mark each day's
 session (AGENTS.md rule 8: no session time is typed): a day's first regular bar is its open, its
 last the day's close, and the extended bars of that date before the open are its pre-market. For
 each day with a prior regular session, a pre-market bar and an open bar that moved:
@@ -21,10 +22,9 @@ Registered in docs/derived_register.md. A calculator: no clock, no database.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Any
 
 from calc.liquidity_value_engine import wilson_interval
 from calc.micro_structure import Candle
@@ -32,8 +32,6 @@ from time_et import ET, Session
 
 #: the opens the track record shows, newest first
 LAST_OPENS = 10
-
-type SchwabCandle = Mapping[str, Any]
 
 
 @dataclass(frozen=True)
@@ -77,21 +75,19 @@ def _followed(opens: Sequence[Open]) -> Followed | None:
     return Followed(len(opens), matched, low, high)
 
 
-def _by_day(candles: Iterable[SchwabCandle]) -> dict[date, list[SchwabCandle]]:
-    days: dict[date, list[SchwabCandle]] = defaultdict(list)
-    for c in sorted(candles, key=lambda c: c["datetime"]):
-        days[datetime.fromtimestamp(c["datetime"] / 1000, ET).date()].append(c)
+def _by_day(candles: Iterable[Candle]) -> dict[date, list[Candle]]:
+    days: dict[date, list[Candle]] = defaultdict(list)
+    for c in sorted(candles, key=lambda c: c.ts):
+        days[datetime.fromtimestamp(c.ts, ET).date()].append(c)
     return days
 
 
-def open_gap_record(
-    regular: Iterable[SchwabCandle], extended: Iterable[SchwabCandle]
-) -> OpenGapRecord | None:
+def open_gap_record(regular: Iterable[Candle], extended: Iterable[Candle]) -> OpenGapRecord | None:
     """Return the record over Schwab's regular-session and extended-hours 5-minute candles.
 
-    A candle's datetime is Schwab's epoch milliseconds; its open and close as sent. None when no
-    open counts. An open whose gap is 0 or whose first five minutes did not move has no direction
-    and is not counted.
+    Each candle as read (server._schwab_bar): its start in epoch seconds, its open and close as
+    sent. None when no open counts. An open whose gap is 0 or whose first five minutes did not
+    move has no direction and is not counted.
     """
     sessions = _by_day(regular)
     hours = _by_day(extended)
@@ -99,13 +95,12 @@ def open_gap_record(
     opens: list[Open] = []
     for day in sorted(sessions):
         opening = sessions[day][0]
-        pre = [c for c in hours[day] if c["datetime"] < opening["datetime"]]  # a day none: []
+        pre = [c for c in hours[day] if c.ts < opening.ts]  # a day none: []
         if prior is not None and pre:
-            gap = pre[-1]["close"] / prior - 1
-            move = opening["close"] / opening["open"] - 1
-            if gap != 0 and move != 0:
-                opens.append(Open(day, gap, move))
-        prior = sessions[day][-1]["close"]
+            counted = _open(day, prior, pre[-1].close, opening)
+            if isinstance(counted, Open):
+                opens.append(counted)
+        prior = sessions[day][-1].close
     if not opens:
         return None
     return OpenGapRecord(
@@ -118,16 +113,25 @@ def open_gap_record(
 #: the length of one of Schwab's 5-minute bars, in seconds: an open bar is whole once it has passed
 BAR_SECONDS = 300.0
 
+#: why today has no open to count, as the card says it (today_open; with no prior session held
+#: in Schwab's /markets answers, push.experimental)
+NO_PRIOR_SESSION = "no prior session in Schwab's market hours"
+OPEN_BAR_NOT_CLOSED = "waiting for Schwab's open bar to close"
+NO_OPEN_BAR = "no open bar from Schwab"
+NO_PRE_MARKET = "no pre-market bar from Schwab today"
+NO_PRIOR_BAR = "no bar of the prior session from Schwab"
+NO_GAP = "no gap: the pre-market's last close is the prior session's"
+FLAT_OPEN = "the open bar closed where it opened: no direction"
 
-def today_open(
-    candles: Sequence[Candle], today: Session, prior: Session, now: float
-) -> Open | None:
+
+def today_open(candles: Sequence[Candle], today: Session, prior: Session, now: float) -> Open | str:
     """Today's open from Schwab's 5-minute bars (`candles`, oldest first) once its bar is whole.
 
     `today` and `prior` are the day's and the prior session's regular windows as Schwab's /markets
     answered them; `now` the time it is read. As the record defines it: the pre-market is today's
-    bars before the open. None until the open bar has closed, or without a pre-market bar or a
-    bar of the prior session; an open that did not move, or no gap, has no direction (None).
+    bars before the open. Else why there is none: the open bar not yet closed, no open bar, no
+    pre-market bar or no bar of the prior session; or an open with no direction, no gap or an
+    open bar that did not move.
     """
     opened_at = today.regular[0][0]
     opened = opened_at.timestamp()
@@ -139,10 +143,29 @@ def today_open(
         if c.ts < opened and datetime.fromtimestamp(c.ts, ET).date() == opened_at.date()
     ]
     before = [c for c in candles if prior_start <= c.ts < prior_end]
-    if now < opened + BAR_SECONDS or not first or not pre or not before:
-        return None
-    gap = pre[-1].close / before[-1].close - 1
-    move = first[0].close / first[0].open - 1
-    if gap == 0 or move == 0:
-        return None
-    return Open(today.regular[0][0].date(), gap, move)
+    missing = [
+        (now < opened + BAR_SECONDS, OPEN_BAR_NOT_CLOSED),
+        (not first, NO_OPEN_BAR),
+        (not pre, NO_PRE_MARKET),
+        (not before, NO_PRIOR_BAR),
+    ]
+    why = next((why for lacks, why in missing if lacks), None)
+    if why is not None:
+        return why
+    return _open(opened_at.date(), before[-1].close, pre[-1].close, first[0])
+
+
+def _open(day: date, prior_close: float, pre_close: float, opening: Candle) -> Open | str:
+    """Return a day's open: its gap and its first five minutes, the one definition of both.
+
+    The gap: the pre-market's last close against the prior session's last close; the first five
+    minutes: the open bar's close against its open. Why it has no direction when the gap is 0
+    (NO_GAP) or the open bar did not move (FLAT_OPEN): such an open is not counted.
+    """
+    gap = pre_close / prior_close - 1
+    move = opening.close / opening.open - 1
+    if gap == 0:
+        return NO_GAP
+    if move == 0:
+        return FLAT_OPEN
+    return Open(day, gap, move)

@@ -119,8 +119,8 @@ def _levels_state(
     if waiting:
         failure = f"no chain is fetched: {waiting}"
     sep = f" — {failure}" if failure else ""
-    if computed_ts_utc is None:
-        return LEVELS_STALE, "no terrain snapshot has been computed yet" + sep
+    if computed_ts_utc is None:  # never computed: not live, never stale (it was never current)
+        return lmp.NOT_LIVE, "no terrain snapshot has been computed yet" + sep
     at = datetime.fromtimestamp(now, ET)
     product = option_close_product(ticker)
     market_open = options_open(at)

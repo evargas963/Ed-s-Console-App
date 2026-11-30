@@ -105,11 +105,19 @@
         };
       }),
     );
-    // the levels the program marks as this map's reference lines (served: reference_line)
+    // the levels the program marks as this map's reference lines (served: reference_line), nearest
+    // the live price first (by_distance), as the chart keeps and pins them
+    var byId = {};
+    (levels ? levels.levels : []).forEach(function (l) {
+      byId[l.id] = l;
+    });
     c.setLevels(
-      (levels ? levels.levels : [])
+      (levels ? levels.by_distance : [])
+        .map(function (id) {
+          return byId[id];
+        })
         .filter(function (l) {
-          return l.reference_line && l.price != null;
+          return l && l.reference_line && l.price != null;
         })
         .map(function (l) {
           return {
@@ -174,14 +182,9 @@
   var _panels = {},
     _panelsTicker = null,
     _quote = null; // the selected ticker's price row, the header's own (one producer)
-  // the chart's live price line: the price row's price, with its trade time and age
+  // the chart's live price line: the price row's price, with the price's one verdict
   function livePrice(c) {
-    var q = _quote;
-    c.setLivePrice(
-      q ? q.spot : null,
-      q ? q.trade_age_text : null,
-      q && q.spot != null ? q.trade_time_ct : null,
-    );
+    c.setLivePrice(_quote ? _quote.spot : null, window.EdShell.livePriceSaid());
   }
   function load() {
     var on = isMap(),
@@ -220,6 +223,10 @@
     var q = e.detail;
     if (!q || q.ticker !== window.EdShell.getState().key) return;
     _quote = q;
+    if (_chart && isMap()) livePrice(_chart);
+  });
+  // the push down (the shell's word): the line takes the price's verdict now
+  document.addEventListener("ed:price_push_down", function () {
     if (_chart && isMap()) livePrice(_chart);
   });
   // read-only view for tests (e2e) -- never a control surface

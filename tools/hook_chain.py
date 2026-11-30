@@ -36,8 +36,25 @@ log = logging.getLogger(__name__)
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-#: THE roster of tools that carry a shell `command`; both shell guards import it.
-BASH_TOOLS = frozenset({"Bash", "PowerShell", "Shell", "Monitor"})
+#: THE roster of tools that carry a shell `command`; both shell guards import it. The terminal
+#: tool types its line into the operator's own shell, outside any sandbox.
+BASH_TOOLS = frozenset({"Bash", "PowerShell", "Shell", "Monitor", "mcp__terminal__run_in_terminal"})
+#: THE roster of those whose command PowerShell runs: the terminal's shell on this machine is it
+POWERSHELL_TOOLS = frozenset({"PowerShell", "mcp__terminal__run_in_terminal"})
+
+
+def runs_no_command(payload: dict) -> bool:
+    """Whether a shell-roster tool call runs no command: a Monitor watching a socket (`ws`).
+
+    Every other shell tool always sends its command, and one that does not is refused.
+    """
+    tool_input = payload.get("tool_input")
+    return (
+        payload.get("tool_name") == "Monitor"
+        and isinstance(tool_input, dict)
+        and "command" not in tool_input
+    )
+
 
 #: THE roster of file-target tools that MODIFY a tree: Claude's Edit/Write/MultiEdit/
 #: NotebookEdit and Cursor's StrReplace/Delete. Imported by every guard that decides the class;
@@ -63,9 +80,13 @@ def _git(*args: str) -> str:
 
 
 def judge_banner() -> str:
-    """Which checkout and commit judged the event — printed on every block."""
-    head = _git("rev-parse", "--short", "HEAD") or "unknown"
-    branch = _git("symbolic-ref", "--short", "HEAD") or "detached"
+    """Which checkout and commit judged the event — printed on every block.
+
+    The branch is git's own name for it (`HEAD` when detached); a part git cannot tell is left
+    empty, never a word of ours (`_git` logs a git that did not run).
+    """
+    branch = _git("rev-parse", "--abbrev-ref", "HEAD")
+    head = _git("rev-parse", "--short", "HEAD")
     return f"JUDGED BY: {REPO} @ {branch} {head}"
 
 

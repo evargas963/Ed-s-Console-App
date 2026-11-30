@@ -63,7 +63,9 @@ from tests.feed_live_helper import (
     daemon_bars,
     daemon_status,
     forget_bars,
+    forget_listing,
     hold_schwab_daily,
+    list_contract,
     mark_feed_down,
     newest_bars,
     on_the_bus,
@@ -386,6 +388,7 @@ def _served_at(now: float, feed_live: bool) -> dict:
         )
     else:
         mark_feed_down()
+    listed = list_contract(_CONTRACT)  # a TSLA option: its market is its chain's
     try:
         row = live_price_rows.price_row("SPY", now)
         return {
@@ -393,10 +396,11 @@ def _served_at(now: float, feed_live: bool) -> dict:
             "spot": server.resolve_spot("SPY", now=now),
             "equity_book": push_book.order_flow_microstructure("SPY", "NYSE_BOOK", now),
             "option_book": live_payload.options_live_payload(_CONTRACT, now),
-        }  # a TSLA option
+        }
     finally:
         lmp._by_ticker.pop("SPY", None)
         lmp._fields_by_ticker.pop("SPY", None)
+        forget_listing(listed)
         mark_feed_down()
 
 
@@ -1056,10 +1060,11 @@ def test_d5_a_ticker_with_no_listed_option_is_asked_once_a_day_whether_it_has_on
     assert len(asked_history) == len(PRICE_HISTORY)
 
 
-def test_d5_while_closed_levels_as_of_the_close_stand_and_older_ones_are_absent_with_the_reason():
+def test_d5_while_closed_close_levels_stand_older_ones_are_stale_and_none_yet_is_not_live():
     """Levels are as of the chain they were computed from (computed_ts_utc).
 
-    Ticker ZZCLOSED has no chain failure recorded.
+    Ticker ZZCLOSED has no chain failure recorded. Levels never computed were never current, so
+    they are not live, never stale.
     """
     sat, monday_early = et_ts("2026-10-03 12:00"), et_ts("2026-10-05 03:00")
     # the daemon's last status stands, its round of the watchlist reported (ROUND_SEC, 245 s)
@@ -1079,7 +1084,7 @@ def test_d5_while_closed_levels_as_of_the_close_stand_and_older_ones_are_absent_
             "this ticker's options are closed and its levels were not current at the close"
         ), st
         st = push_verdict.terrain_staleness(None, "ZZCLOSED", now=now)
-        assert st["levels_state"] == "STALE" and st["levels_age_text"] is None  # absent, not zero
+        assert st["levels_state"] == "NOT LIVE" and st["levels_age_text"] is None  # absent
     # in session the daemon reports its rounds (ROUND_SEC), which a chain is judged by
     lmp.record_feed_heartbeat(daemon_status(et_ts("2026-10-01 11:00"), chain_round_sec=ROUND_SEC))
     st = push_verdict.terrain_staleness(
@@ -1176,9 +1181,10 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
     minute stands over Schwab's history of it. Real data: SPY's and TSLA's /pricehistory 1-minute
     answers of 2026-10-07 09:57 UTC (10 days, through 05:59 ET), each pushed as the daemon builds
     its message (complete_chain_capture.price_history_message), and each ticker's newest streamed
-    receipt of Fri 2026-10-02 as the daemon recorded it. The bar writer builds the levels of the
-    session at its own clock (an entry point), so they are read at now: the newest session in the
-    history before it is Tue 10-06.
+    receipt of Fri 2026-10-02 as the daemon recorded it. The levels' producer
+    (server._publish_price_levels) builds them in Wed 10-07's pre-market (09:00 ET), the day the
+    history ends: its prior session is Tue 10-06. Built at the wall clock weeks later, Schwab's
+    sessions after 10-06 say its candle is not the prior one.
     """
     pushed = [newest_bars(_DAEMON_BARS, tk)[-1] for tk in _PAIR]
     history = {tk: price_history(tk, "1m") for tk in _PAIR}
@@ -1229,9 +1235,9 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
                 for d, c in at
                 if d.date().isoformat() == "2026-10-06" and 570 <= d.hour * 60 + d.minute < 960
             ]
-            snap = price_level_store.canonical_price_level_snapshot(
-                tk, datetime.fromtimestamp(time_et.now(), ET)
-            )
+            at = datetime(2026, 10, 7, 9, 0, tzinfo=ET)  # 10-07's pre-market: its session
+            server._publish_price_levels(tk, at)  # its one producer, at the history's own day
+            snap = price_level_store.canonical_price_level_snapshot(tk, at)
             assert snap.as_of_ts_utc == candles[-1]["datetime"] / 1000, tk
             assert (snap.levels["PDL"].price, snap.levels["PDH"].price) == (
                 min(c["low"] for c in monday),
@@ -1394,7 +1400,7 @@ def test_d6_no_live_route_opens_a_database():
         ),
     )
     get_db()  # the console database
-    client = TestClient(server.app, raise_server_exceptions=False)
+    client = TestClient(server.app, base_url="http://127.0.0.1", raise_server_exceptions=False)
     routes = [
         r.path
         for r in server.app.routes
@@ -1530,15 +1536,18 @@ def _gets(schwab: LocalSchwab) -> list:
     return [r for r in schwab.requests if r[0] != TOKEN]
 
 
-def test_twenty_requests_at_a_refresh_send_one_refresh_and_all_carry_the_new_token(tmp_path):
+def test_twenty_requests_at_a_refresh_send_one_refresh_and_all_carry_the_new_token(
+    tmp_path, caplog
+):
     """The token inside its refresh window and 20 requests at once: one refresh goes out.
 
-    The token has 100 s left; the client refreshes inside 300 s. With 20 requests at once, one
-    refresh reaches the token endpoint, and each request reaches the stand-in once, carrying the
-    token it returned: a request sent again would hide a connection lost on the way. INDUCED
-    CONDITION: the token endpoint's answer is the stand-in.
+    The token has 100 s left; the client refreshes inside 300 s. One refresh reaches the token
+    endpoint, and each request is answered once, carrying the token it returned; one reaches the
+    stand-in again only as rule 3's logged resend, its connection ended before any answer was read
+    (httpcore 1.0.9's pool can close one as another thread starts on it). INDUCED: the token answer.
     """
     schwab = LocalSchwab()
+    caplog.set_level("WARNING", logger="feed.schwab_client")
     try:
         client = schwab.client(tmp_path, 100)
         symbols = sorted(SPY_QUOTES)[:5]
@@ -1548,7 +1557,9 @@ def test_twenty_requests_at_a_refresh_send_one_refresh_and_all_carry_the_new_tok
         schwab.close()
     assert codes == [200] * 20
     assert len(_posts(schwab)) == 1, f"{len(_posts(schwab))} refreshes for one renewal"
-    assert len(_gets(schwab)) == 20, f"{len(_gets(schwab))} requests reached it for 20"
+    head, tail = "REQUEST GET /marketdata/v1/quotes: no answer (", "; sent once more"
+    resent = [m for m in caplog.messages if m.startswith(head) and m.endswith(tail)]
+    assert len(_gets(schwab)) == 20 + len(resent), f"{len(_gets(schwab))} for 20: {resent}"
     assert {r[5] for r in _gets(schwab)} == {"Bearer new-access"}
 
 

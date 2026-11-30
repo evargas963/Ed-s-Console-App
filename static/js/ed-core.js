@@ -1,6 +1,6 @@
 /* Ed Console shell core — navigation, watchlist foundation, ticker store,
    header live-data, CT clock, AI drawer. NO trading semantics are computed here: this
-   file only fetches canonical endpoints and formats/arranges the results (ONE FAUCET).
+   file holds the page's one socket to the program and draws what it pushes (ONE FAUCET).
    View-specific rendering (heatmap, levels, order flow) is wired in per-view modules. */
 (function () {
   "use strict";
@@ -242,15 +242,7 @@
     var html = '<span class="wtitle">' + cfg.title + "</span>";
     cfg.subs.forEach(function (s) {
       var cls = "tab" + (s.state === "na" ? " na" : "") + (s.id === state.subview ? " on" : "");
-      html +=
-        '<button class="' +
-        cls +
-        '" data-sub="' +
-        s.id +
-        '">' +
-        s.label +
-        (s.note ? '<span class="np">' + s.note + "</span>" : "") +
-        "</button>";
+      html += '<button class="' + cls + '" data-sub="' + s.id + '">' + s.label + "</button>";
     });
     sub.innerHTML = html;
     sub.querySelectorAll("button[data-sub]").forEach(function (b) {
@@ -815,7 +807,7 @@
         ' from watchlist">×</button>';
       row.addEventListener("click", function (e) {
         if (e.target.getAttribute("data-rm")) return;
-        setTicker(sym);
+        if (sym !== state.ticker) setTicker(sym); // the ticker shown, chosen again: nothing changes
       });
       host.insertBefore(row, add);
     });
@@ -829,16 +821,12 @@
     // the open price socket is told the new set; nothing reconnects, nothing blanks
     subscribePrices();
   }
-  var _wlMsgTimer = null;
+  // the result of the operator's last watchlist action (aria-live): it stands until the next
+  // action says its own, never wiped by a clock (AGENTS.md rule 11: no timer decides what shows)
   function wlNotify(msg) {
-    // understandable feedback for invalid/duplicate add — aria-live, self-clearing
     var el = document.getElementById("wlMsg");
     if (!el) return;
     el.textContent = msg;
-    if (_wlMsgTimer) clearTimeout(_wlMsgTimer);
-    _wlMsgTimer = setTimeout(function () {
-      el.textContent = "";
-    }, 3000);
   }
   // WATCHLIST = persistent symbols the operator chose to monitor. Adding is an explicit action
   // (the rail's "+ Add symbol"); analysing an instrument never adds it.
@@ -859,7 +847,7 @@
       .then(function (j) {
         // the program's answer, in its words; on the list now (added, or already): selected
         wlAnswer(j);
-        if (loadWL().indexOf(sym) !== -1) setTicker(sym);
+        if (loadWL().indexOf(sym) !== -1 && sym !== state.ticker) setTicker(sym);
       })
       .catch(function (e) {
         wlNotify(say("not_added", { ticker: sym, why: e.message }));
@@ -926,14 +914,10 @@
     state.selExpiry = null; // a new ticker clears the shared selection
     // this ticker's list is not received yet (the socket sends it on the subscribe below): '-'
     paintExpiries({ expiries: null, labels: null, dte_text: null, reason: "-" });
-    // just asked for this ticker: WAITING (not OFFLINE) until PRICE_SILENCE_MS passes with no row
-    _priceConnecting = true;
-    clearTimeout(_priceConnectTimer);
-    _priceConnectTimer = setTimeout(function () {
-      _priceConnecting = false;
-    }, PRICE_SILENCE_MS);
     _quoteShown = false; // the last ticker's price is not this one's
-    markHeaderPushDown(); // WAITING until the row the subscribe below asks lands
+    // WAITING until the row the subscribe below asks lands (the program answers every subscribe
+    // with each symbol's row, live_ui), or OFFLINE while the push is down: the push's own state
+    markHeaderPushDown();
     emit("ed:ticker", { ticker: state.ticker }); // each view names its panels for this ticker ...
     subscribePrices(); // ... then one subscribe asks for them and this ticker's row
   }
@@ -1045,7 +1029,7 @@
     emit("ed:strike", { strike: state.selStrike, expiry: state.selExpiry });
   }
 
-  // ================= header live data (single coordinated poll; degrades honestly) =================
+  // ================= header live data (the price row the socket pushes; degrades honestly) ========
   // The header's feed word and the selected price's trade time. `age`: the header's own cell,
   // under its Last trade label (the trade's time and age, or why there is none); `said`: the
   // same as the page's other surfaces say it ("last trade <CT> · <age>"; none: as the cell).
@@ -1067,10 +1051,20 @@
     // every other surface of this price: not live, it says so with the reason, the trade time
     // and age
     _live.stale = !!cls;
-    _live.words = [cls ? label + (ageTitle != null ? ": " + ageTitle : "") : "", shown]
-      .filter(Boolean)
-      .join(" · ");
+    _live.words = priceWords(_live.stale, label, ageTitle, shown);
     paintLivePrice(document);
+  }
+  // a price's words as every surface says them: while it is not live, its word and why; then its
+  // trade's time and age (`said`)
+  function priceWords(stale, label, why, said) {
+    return [stale ? label + (why != null ? ": " + why : "") : "", said].filter(Boolean).join(" · ");
+  }
+  // one element showing a price: its text, dimmed while it is not live, its title its words
+  function paintPrice(el, text, stale, words) {
+    el.textContent = text;
+    el.style.color = stale ? "var(--ed-stale)" : "";
+    el.classList.toggle("stale", stale);
+    el.title = words;
   }
   // The selected ticker's live price on every surface beyond the header's own cells, each drawn
   // from the header's one row (live_price_rows.price_row, the one producer), never a panel's copy:
@@ -1082,10 +1076,7 @@
   var _live = { price: "-", stale: true, words: "" };
   function paintLivePrice(root) {
     root.querySelectorAll("[data-live-price]").forEach(function (el) {
-      el.textContent = _live.price;
-      el.style.color = _live.stale ? "var(--ed-stale)" : "";
-      el.classList.toggle("stale", _live.stale);
-      el.title = _live.words;
+      paintPrice(el, _live.price, _live.stale, _live.words);
     });
     root.querySelectorAll("[data-live-price-when]").forEach(function (el) {
       el.textContent = _live.words;
@@ -1099,6 +1090,11 @@
   // holds no element): the row's words while the price is not live, nothing while it is
   function livePriceMark() {
     return _live.stale && _live.words ? " · " + _live.words : "";
+  }
+  // the live price's verdict for a chart's price line, which holds no element: whether it is not
+  // live, and its words as every other surface of the price says them
+  function livePriceSaid() {
+    return { stale: _live.stale, words: _live.words };
   }
   // ---- header quote + watchlist: PUSHED BY THE CAPTURE DAEMON over the page's socket (/ws on
   //      the program's own port, app/market_data/schwab/streaming/live_ui.py) -- the finished
@@ -1156,7 +1152,7 @@
       cell.innerHTML =
         '<span class="k">' +
         esc(c.display) +
-        '</span><span class="mp">-</span><span class="mc"></span><span class="mt"></span>';
+        '</span><span class="mp">-</span><span class="mc">-</span><span class="mt"></span>';
       host.appendChild(cell);
       _mk[c.key] = { cell: cell, base: cell.className };
     });
@@ -1182,7 +1178,7 @@
     m.cell.className = mark ? m.base + " stale" : m.base;
     m.cell.title = mark ? mark.why : "";
     parts[1].textContent = orDash(q.spot_disp);
-    parts[2].textContent = q.chg_pct != null ? orDash(q.chg_pct_text) : "";
+    parts[2].textContent = q.chg_pct != null ? orDash(q.chg_pct_text) : "-"; // not sent: "-"
     parts[2].className = "mc " + window.EdDraw.bySign(q.chg_pct, "pos", "neg", "");
     parts[3].textContent = mark && mark.when != null ? mark.when : "";
     window.dispatchEvent(new CustomEvent("ed:market_row", { detail: { row: q, mark: mark } }));
@@ -1292,20 +1288,27 @@
     track.className = "htrack";
     track.style.animationDuration = seconds + "s";
   }
-  // Watchlist quotes: setWlRow is the ONE writer for every wl-px/wl-chg cell, called from the
-  // quote_tick handler (and markWlDegraded). A null field CLEARS to "-" rather than leaving the previous
-  // text: failure and recovery must not leave a stale-but-current-looking number on screen.
-  function setWlRow(sym, spotText, chgPct, chgPctText, tradeSaid) {
+  // Watchlist quotes: setWlRow is the ONE writer for every wl-px/wl-chg cell, from the symbol's
+  // price row `q`. A null field CLEARS to "-" rather than leaving the previous text: failure and
+  // recovery must not leave a stale-but-current-looking number on screen. A row Schwab's feed has
+  // stopped is drawn as every price is (paintPrice): dimmed, its title its word, why, its trade's
+  // time and age.
+  function setWlRow(sym, q) {
     var pe = document.querySelector('.wl-px[data-wlpx="' + sym + '"]');
     if (pe) {
-      pe.textContent = orDash(spotText); // served: "740.65"; never received: "-"
-      pe.title = tradeSaid; // served: "last trade <CT>", or that none was sent
+      var said = [q.trade_said, q.trade_age_text].filter(Boolean).join(" · ");
+      paintPrice(
+        pe,
+        orDash(q.spot_disp), // served: "740.65"; never received: "-"
+        !q.feed_live,
+        priceWords(!q.feed_live, q.feed_label, q.outage, said),
+      );
     }
     var ce = document.querySelector('.wl-chg[data-wlchg="' + sym + '"]');
     if (ce) {
-      if (chgPct != null) {
-        ce.textContent = orDash(chgPctText); // served: "+0.57%"
-        ce.className = "wl-chg " + window.EdDraw.bySign(chgPct, "pos", "neg", "");
+      if (q.chg_pct != null) {
+        ce.textContent = orDash(q.chg_pct_text); // served: "+0.57%"
+        ce.className = "wl-chg " + window.EdDraw.bySign(q.chg_pct, "pos", "neg", "");
       } else {
         ce.textContent = "-";
         ce.className = "wl-chg";
@@ -1327,16 +1330,14 @@
   // the waits before each reconnect of the push, then the wait between every later one
   var PRICE_RETRY_MS = [250, 500, 1000],
     PRICE_RETRY_EVERY_MS = 2000;
-  // the page reads no clock: a row arriving starts a PRICE_SILENCE_MS timer, and the push is
-  // silent once it runs out with no newer row (_priceFresh); a ticker change is WAITING until one
-  // runs out the same way (_priceConnecting). Its time of day is the program's (feed.clock_ct).
+  // the page reads no clock: its one timer is the push's silence watch (AGENTS.md rule 11). The
+  // push is heard from each socket attempt and each frame of rows for PRICE_SILENCE_MS
+  // (_priceFresh); it is silent once that passes with nothing newer, and at once when the socket
+  // ends. Its time of day is the program's (feed.clock_ct).
   var _priceWs = null,
-    _priceUp = false,
     _priceFresh = false,
     _priceSilence = null,
     _priceRetry = 0;
-  var _priceConnecting = false,
-    _priceConnectTimer = null;
   var _quoteShown = false;
   // the shown price's served trade time, kept for a push outage, when no newer age is served and
   // the page computes none: as the header's cell shows it ("<CT>") and as the other surfaces say
@@ -1448,6 +1449,20 @@
     el.title = s ? s.line + " · " + s.why : "";
     el.className = s ? "hword " + s.cls : "hword neg";
   }
+  // a panel frame: one for a ticker the page has left, of a panel it no longer shows, or of a
+  // venue or an expiry it no longer asks, is not drawn
+  function takePanel(msg) {
+    if (msg.ticker !== state.key || !Object.prototype.hasOwnProperty.call(_panels, msg.type))
+      return;
+    var asked = _panels[msg.type];
+    if (msg.venue != null && msg.venue !== asked.venue) return;
+    if (asked.expiry != null && msg.expiry !== undefined && msg.expiry !== asked.expiry) return;
+    // a panel the program could not produce carries why (`failed`): its module draws the words
+    if (msg.type !== "expiries") emit("ed:panel", msg);
+    else if (msg.failed != null)
+      paintExpiries({ expiries: null, labels: null, dte_text: null, reason: msg.failed });
+    else paintExpiries(msg);
+  }
   function openPriceSocket() {
     var ws;
     try {
@@ -1456,8 +1471,10 @@
       schedulePriceReconnect();
       return;
     }
-    _priceWs = ws; // (_priceConnecting is set by a ticker change only: a reconnect during an
-    //  outage keeps reading OFFLINE, not WAITING)
+    _priceWs = ws;
+    // the program has PRICE_SILENCE_MS from this attempt to be heard; an outage stands (OFFLINE)
+    // until rows come
+    heard();
     ws.onopen = function () {
       _priceRetry = 0;
       subscribePrices();
@@ -1486,26 +1503,11 @@
         paintLine();
       }
       if (msg && msg.type !== "feed" && msg.type !== "quotes") {
-        // a panel: one for a ticker the page has left, of a panel it no longer shows, or of a
-        // venue it no longer asks, is not drawn
-        if (msg.ticker !== state.key || !Object.prototype.hasOwnProperty.call(_panels, msg.type))
-          return;
-        if (msg.venue != null && msg.venue !== _panels[msg.type].venue) return;
-        // a panel the program could not produce carries why (`failed`): its module draws the words
-        if (msg.type !== "expiries") emit("ed:panel", msg);
-        else if (msg.failed != null)
-          paintExpiries({ expiries: null, labels: null, dte_text: null, reason: msg.failed });
-        else paintExpiries(msg);
+        takePanel(msg);
         return;
       }
       if (!msg || !Array.isArray(msg.rows)) return;
-      _priceUp = true;
-      _priceFresh = true;
-      clearTimeout(_priceSilence);
-      _priceSilence = setTimeout(function () {
-        _priceFresh = false;
-        checkPriceSilence();
-      }, PRICE_SILENCE_MS);
+      heard();
       if (_pushDown) {
         // the push is back: the page's own alert goes, and the beat's stand
         _pushDown = false;
@@ -1517,7 +1519,10 @@
     ws.onclose = function () {
       if (_priceWs !== ws) return;
       _priceWs = null;
-      _priceUp = false;
+      // the socket ended: the push is silent now
+      clearTimeout(_priceSilence);
+      _priceFresh = false;
+      checkPriceSilence();
       paintSession(null, null, PAGE_WORDS.session_push_down);
       schedulePriceReconnect();
     };
@@ -1562,6 +1567,7 @@
       // throttle -- a few text writes per second. The price is Schwab's last trade with Schwab's
       // trade time, or absent with the served outage reason; the feed state is stated beside it.
       _quoteShown = true;
+      _priceDown = null; // the price's own row ends its push-down
       _tradeCell = tradeWhen(q, false);
       _tradeShown = _tradeCell != null ? q.trade_said : null;
       var trade = tradeWhen(q, true);
@@ -1583,23 +1589,32 @@
     }
     loadWL().forEach(function (wlSym) {
       if (!_served[wlSym] || _served[wlSym].key !== q.ticker) return;
-      setWlRow(wlSym, q.spot_disp, q.chg_pct, q.chg_pct_text, q.trade_said);
+      setWlRow(wlSym, q);
       markWlHealthy();
     });
     window.dispatchEvent(new CustomEvent("ed:quote_tick", { detail: q }));
   }
-  function pricePushHealthy() {
-    return _priceUp && _priceFresh;
+  // the push is heard (a socket attempt, a frame of rows): fresh for PRICE_SILENCE_MS, then
+  // silent unless heard again
+  function heard() {
+    _priceFresh = true;
+    clearTimeout(_priceSilence);
+    _priceSilence = setTimeout(function () {
+      _priceFresh = false;
+      checkPriceSilence();
+    }, PRICE_SILENCE_MS);
   }
-  // 1 s watchdog: a silent daemon withdraws every price within PRICE_SILENCE_MS + 1 s
+  // the push silent: every price it carried is withdrawn, at the silence or the socket's end
   function checkPriceSilence() {
-    if (pricePushHealthy()) return;
-    // on every page, a ticker chosen or not: the market context stands marked, and unless a row
-    // is on its way row 2's line says the push is down
+    if (_priceFresh) return;
+    // on every page, a ticker chosen or not: the market context stands marked, and row 2's line
+    // says the push is down
     Object.keys(_mkRows).forEach(function (key) {
       paintMarket(_mkRows[key], PUSH_DOWN);
     });
-    if (!_priceConnecting && !_pushDown) {
+    paintRecord(null); // the last beat's word is not the state now
+    paintSignIn(null);
+    if (!_pushDown) {
       _pushDown = true;
       paintFeedState();
       paintLine();
@@ -1631,12 +1646,11 @@
   // The push is not delivering: the last quote stays and the chip says so. Nothing polls
   // for a replacement. The session label is not a live quote and keeps its own slow read.
   function markHeaderPushDown() {
-    // just asked for this ticker (page load or a ticker change): the row is on its way
-    // (WAITING); otherwise the push itself is down (OFFLINE). A price already shown stays with its
-    // last trade time and no age: the last served age is not the age now.
-    var connecting = _priceConnecting;
-    var label = connecting ? PAGE_WORDS.waiting : PUSH_OFFLINE;
-    var age = connecting ? PAGE_WORDS.no_push_yet : PUSH_DOWN;
+    // the push down (its silence watch said so): OFFLINE; otherwise this ticker was just asked
+    // for and its row is on its way: WAITING. A price already shown stays with its last trade
+    // time and no age: the last served age is not the age now.
+    var label = _pushDown ? PUSH_OFFLINE : PAGE_WORDS.waiting;
+    var age = _pushDown ? PUSH_DOWN : PAGE_WORDS.no_push_yet;
     if (_quoteShown)
       setFeed("stale", label, _tradeCell != null ? _tradeCell : age, null, _tradeShown);
     else
@@ -1650,9 +1664,15 @@
         feedLabel: label,
         ageLabel: age,
       });
-    paintRecord(null);
-    // every surface of this price says so (the desk map), once the words above are its own
+    // every surface of this price says so, once the words above are its own
+    _priceDown = _pushDown ? label : null;
     emit("ed:price_push_down", { label: label });
+  }
+  // the header's word (OFFLINE) from the push's silence to the selected price's own next row:
+  // meanwhile each value the push carried stands with its time and no age (AGENTS.md rule 5)
+  var _priceDown = null;
+  function priceDown() {
+    return _priceDown;
   }
 
   // ================= CT clock: the program's, from its heartbeat; none until the first =========
@@ -1781,7 +1801,7 @@
         if (e.key === "Enter" && search.value.trim()) {
           var v = normSym(search.value);
           if (v) {
-            setTicker(v);
+            if (v !== state.ticker) setTicker(v);
             search.value = "";
           }
         }
@@ -1808,7 +1828,6 @@
     else paintNoTicker();
     _booting = false; // every REAL subsequent view/ticker change dispatches both events normally
     openPriceSocket(); // prices: daemon -> browser, one socket for the page
-    setInterval(checkPriceSilence, 1000);
   }
 
   // Every view module (ed-gamma.js, ed-gamma-panels.js, etc.) loads with `defer`, and per the
@@ -1902,6 +1921,8 @@
     served: served,
     paintLivePrice: paintLivePrice,
     livePriceMark: livePriceMark,
+    livePriceSaid: livePriceSaid,
+    priceDown: priceDown,
     ticker: function () {
       return state.ticker;
     },

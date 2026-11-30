@@ -26,12 +26,12 @@ from datetime import datetime
 
 import live_market_plane as lmp
 from app.options.order_flow import state
-from app.options.order_flow.history import tape_row
+from app.options.order_flow.history import quoted, tape_row
 from app.options.order_flow.state import OrderFlowState
 from app.options.order_flow.streaming import _ingest_pushed
-from calc.l1_trade_observation import KeptPrint
+from calc.l1_trade_observation import KeptPrint, TradePrint
 from feed import connection
-from option_contract import read_contract
+from option_contract import NO_GREEKS, StreamedTop, read_contract
 from push import contract as push_contract
 from push import tape as push_tape
 from state import level_store
@@ -105,7 +105,8 @@ def test_a_genuine_trade_print_is_shaped_to_the_operators_exact_schema():
     r = tape_row(CALL, rows[0], LISTED[CALL])
     assert r["symbol"] == CALL
     assert r["expiry"] == "2026-10-23" and r["type"] == "CALL" and r["strike"] == 761
-    assert r["expiry_text"] == "10-23"  # the expiry as the tape labels it (time_et.expiry_text)
+    # the expiry as every screen names it, its year with it (time_et.expiry_text)
+    assert r["expiry_text"] == "10/23/2026"
     assert r["bid"] == 2.03 and r["bid_size"] == 56
     assert r["ask"] == 2.04 and r["ask_size"] == 34
     assert r["trade"] == 2.03 and r["size"] == 1
@@ -335,6 +336,20 @@ def test_classification_at_bid_at_ask_and_outside_spread_are_mechanical_not_aggr
     assert landed[(None, 2.04, None)] == landed[(None, 3.04, None)] == "unknown"
     assert landed[(None, 2.51, None)] == "unknown"
     assert len(landed) == 7
+
+
+def test_a_print_against_a_crossed_quote_has_no_place():
+    """INDUCED: the call's real 2.03 trade read against a crossed quote, a bid of 2.05 over 2.04.
+
+    A price under that bid and over that ask at once lies at no one place between them: where
+    it landed is not known ("-"), never "below bid" (register audit, task 3 row 41). The same
+    trade against a locked quote, bid and ask both 2.03, is at the bid.
+    """
+    (trade,) = [r for r in _tape(CALL, _sent(CALL)) if r.price == 2.03]
+    print_ = TradePrint(price=trade.price, size=trade.size, time_millis=trade.time_millis)
+    crossed = quoted(print_, 0.0, StreamedTop(bid=2.05, ask=2.04), NO_GREEKS)
+    locked = quoted(print_, 0.0, StreamedTop(bid=2.03, ask=2.03), NO_GREEKS)
+    assert (crossed.landed, locked.landed) == ("unknown", "at_bid")
 
 
 #: SPY 261120P00703000's 45 LEVELONE_OPTIONS messages in a row, 2026-11-20 from 12:00:00 ET

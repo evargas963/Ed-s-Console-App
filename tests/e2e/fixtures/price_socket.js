@@ -84,7 +84,9 @@ async function mockPriceSocket(page, rows = [], expiries = undefined, panels = {
       conn[1] = req;
       subscribes.push(req);
       ws.send(JSON.stringify({ type: "symbols", symbols: req.symbols.map(served) }));
-      if (expiries && req.ticker) ws.send(expiriesFrame(req.ticker, expiries));
+      // the expiry list, as every panel: not sent again for the same ticker (live_ui._read)
+      if (expiries && req.ticker && !(was && was.ticker === req.ticker))
+        ws.send(expiriesFrame(req.ticker, expiries));
       sendPanels(ws, req, undefined, was);
       rows.forEach((r) => ws.send(JSON.stringify({ type: "quotes", rows: [r] })));
     });
@@ -101,15 +103,27 @@ async function mockPriceSocket(page, rows = [], expiries = undefined, panels = {
       open.forEach((c) => c[0].send(JSON.stringify({ type: "quotes", rows: pushed }))),
   };
 }
+// An expiry (YYYY-MM-DD) as time_et.expiry_text writes it: MM/DD/YYYY, its year with it
+function expiryLabel(expiry) {
+  return expiry.slice(5, 7) + "/" + expiry.slice(8, 10) + "/" + expiry.slice(0, 4);
+}
 // The chain panel's stand-in for `body`: the program answers each reader's expiry with that
-// expiry's chain (push.chain), and the front one's (the body's own) when it asks none; the
-// expiry's label as time_et.expiry_text writes it, its month and day ("11-18")
+// expiry's chain (push.chain), and the front one's (the body's own) when it asks none, with the
+// expiry's label
 function chainAt(body) {
   return (key, params) =>
     Object.assign(
       {},
       typeof body === "function" ? body(key, params) : body,
-      params.expiry ? { expiry: params.expiry, expiry_text: params.expiry.slice(5) } : {},
+      params.expiry ? { expiry: params.expiry, expiry_text: expiryLabel(params.expiry) } : {},
     );
 }
-module.exports = { mockPriceSocket, priceRow, served, expiriesFrame, panelFrame, chainAt };
+module.exports = {
+  mockPriceSocket,
+  priceRow,
+  served,
+  expiriesFrame,
+  panelFrame,
+  chainAt,
+  expiryLabel,
+};

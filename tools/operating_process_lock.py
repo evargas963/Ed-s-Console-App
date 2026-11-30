@@ -47,11 +47,26 @@ PRODUCT_WIPE_PROTECTED: tuple[str, ...] = (
 )
 
 
+def _checkout_discards(args: list[str]) -> bool:
+    """Whether a checkout overwrites the worktree's changes.
+
+    It does with paths after `--` wherever `--` stands, with `.` or `:/` (every path), and with
+    `-f` or `--force`, which drop the changes a switch would keep.
+    """
+    after = args[args.index("--") + 1 :] if "--" in args else []
+    return (
+        bool(after)
+        or any(a in (".", ":/", "./") for a in args)
+        or any(a == "--force" or re.fullmatch(r"-[a-zA-Z]*f[a-zA-Z]*", a) for a in args)
+    )
+
+
 def _hard(sub: str, args: list[str]) -> bool:
     """Return whether a git subcommand discards work whatever it names."""
     return (
         (sub == "reset" and "--hard" in args)
-        or (sub == "checkout" and args[:1] == ["--"] and len(args) > 1)
+        or (sub == "checkout" and _checkout_discards(args))
+        or (sub == "restore" and not _safe(sub, args))
         or (sub == "clean" and any(re.match(r"-[a-z]*f", a, re.I) for a in args))
         or (sub == "stash" and args[:1] != ["list"])
         or (
@@ -59,6 +74,7 @@ def _hard(sub: str, args: list[str]) -> bool:
             and any(
                 (a.startswith("--force") and not a.startswith("--force-with-lease"))
                 or re.fullmatch(r"-[a-zA-Z]*f[a-zA-Z]*", a)
+                or (a.startswith("+") and len(a) > 1)
                 for a in args
             )
         )
@@ -148,17 +164,15 @@ def commit_pipe_violations(cmd: str, powershell: bool = False) -> list[str]:
     reads as exit 0. Commits run UNPIPED; long hooks go to a background task whose full output is
     read back. A `|` inside a quoted -m message is not a pipe.
     """
-    if not cmd:
-        return []
     for st in read(cmd, powershell=powershell):
         up = st.upstream if st.program in _MASKING_FILTERS else None
-        while up is not None and git_subcommand(up.words)[0] != "commit":
+        while up is not None:
+            if git_subcommand(up.words)[0] == "commit":
+                return [
+                    "PIPE_MASKED_COMMIT: `git commit` piped into a filter — the filter's exit "
+                    "code replaces the commit's and hook failures vanish. Run the "
+                    "commit UNPIPED (background task for long hooks), then verify via "
+                    "`git show --stat`."
+                ]
             up = up.upstream
-        if up is not None:
-            return [
-                "PIPE_MASKED_COMMIT: `git commit` piped into a filter — the filter's exit "
-                "code replaces the commit's and hook failures vanish. Run the "
-                "commit UNPIPED (background task for long hooks), then verify via "
-                "`git show --stat`."
-            ]
     return []

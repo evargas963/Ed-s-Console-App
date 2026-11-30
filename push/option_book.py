@@ -271,10 +271,11 @@ def _book_state(
     )
     times = [b.book_time_ms for b in books.values() if b.book_time_ms is not None]
     oldest = min(times, default=None)
+    age = book_age_sec(oldest, now)  # the one book age (calc.order_flow)
     when = (
         None
-        if oldest is None
-        else f"oldest book {ct_label(oldest / 1000.0)} · {age_text(now - oldest / 1000.0)}"
+        if oldest is None or age is None
+        else f"oldest book {ct_label(oldest / 1000.0)} · {age_text(age)}"
     )
     return label, outage, when
 
@@ -322,7 +323,7 @@ def option_book(
             if book is not None:
                 books[symbol] = book
             listed.append((strike, side, leg(symbol, book, volume)))
-    live = lmp.live_symbols(lmp.feed_now(now), books, OPTIONS_BOOK, now)
+    live = lmp.live_symbols(lmp.feed_now(now), ticker, books, OPTIONS_BOOK, now)
     rows = book_rows(listed)
     held = summary(rows)
     scale = scales(rows)

@@ -122,11 +122,11 @@ def _until_counted(writer: CaptureWriter, counter: str) -> None:
     raise AssertionError(f"the Recorder counted nothing as {counter} in 10 s")
 
 
-def _hold_write_lock(db) -> tuple[threading.Event, threading.Thread]:
+def _hold_write_lock(db, most: float = 10.0) -> tuple[threading.Event, threading.Thread]:
     """INDUCED CONDITION: another connection takes the database's write lock and holds it.
 
-    Until the event returned is set, as a backup or a second writer would; with it, the thread
-    holding it.
+    Until the event returned is set, as a backup or a second writer would, or `most` seconds have
+    passed; with it, the thread holding it.
     """
     release, held = threading.Event(), threading.Event()
 
@@ -135,7 +135,7 @@ def _hold_write_lock(db) -> tuple[threading.Event, threading.Thread]:
         try:
             other.execute("BEGIN EXCLUSIVE")
             held.set()
-            release.wait(10)
+            release.wait(most)
             other.commit()
         finally:
             other.close()
@@ -591,21 +591,59 @@ def test_a_capture_the_disk_refuses_to_hold_is_refused_and_counted_lost(tmp_path
     assert _symbols(db) == []
 
 
-def test_a_capture_handed_to_the_writer_after_its_stop_is_refused_and_counted_not_recorded(
-    tmp_path,
-):
-    """The sweep waiting on it hears it refused; it is never left held.
+def test_a_capture_handed_to_the_writer_behind_its_stop_is_stored_before_it_ends(tmp_path):
+    """INDUCED CONDITIONS: as below, the lock released once the next capture is queued.
 
-    INDUCED CONDITIONS: another connection holds the database's write lock; the writer writes
-    each message as it takes it and waits up to 2 s for the lock on each try (batch_rows 1,
-    timeout_sec 2.0, inputs), so the stop, asked while the Recorder waits on the lock with MRVL's
-    capture, is queued behind that try, and the window's next capture comes after it. The writer
-    ends without it: the held capture is left on disk for the next start, still held, and the
-    next is not recorded.
+    The stop is queued behind MRVL's capture, which waits up to 10 s on the lock (timeout_sec, an
+    input), and the window's next capture behind the stop; then the lock is released. The writer
+    stores the first, takes the stop, and stores the next before it ends: both stored, none
+    counted not recorded, as a capture handed in once it has ended is stored on a connection of
+    its own.
     """
     db = tmp_path / "ed.db"
-    writer = CaptureWriter(db, batch_rows=1, timeout_sec=2.0)
+    writer = CaptureWriter(db, batch_rows=1, timeout_sec=10.0)
     release, holder = _hold_write_lock(db)
+
+    async def go() -> tuple[str, str, str, int]:
+        stop = asyncio.Event()
+        task = asyncio.create_task(writer.run(MessageBus().subscribe("", policy=LOG), stop=stop))
+        await until(lambda: writer.status()["state"] == "recording")
+        first = writer.store_capture(_capture())
+        await until(lambda: writer.status()["queue_depth"] == 0)  # taken: its try waits on the lock
+        stop.set()
+        await until(writer._stop_asked.is_set)  # the stop, queued behind it
+        behind = writer.store_capture(_capture(_BEGUN + 60))
+        release.set()
+        await task
+        ended = writer.store_capture(_capture(_BEGUN + 120))
+        return first.outcome(), behind.outcome(), ended.outcome(), writer.status()["unrecorded"]
+
+    try:
+        outcomes = asyncio.run(go())
+    finally:
+        release.set()
+        holder.join(10)
+    assert outcomes == (CAPTURE_STORED, CAPTURE_STORED, CAPTURE_STORED, 0)
+    with closing(sqlite3.connect(db)) as read, read:
+        times = read.execute("SELECT DISTINCT ts_utc FROM complete_chain_captures").fetchall()
+    assert sorted(t for (t,) in times) == [_BEGUN, _BEGUN + 60, _BEGUN + 120]
+
+
+def test_a_capture_handed_to_the_writer_behind_its_stop_is_kept_as_the_one_before_it(
+    tmp_path,
+):
+    """The writer does not end while anything is queued behind its stop.
+
+    INDUCED CONDITIONS: another connection holds the database's write lock; the writer writes
+    each message as it takes it and waits up to 5 s for the lock on each try (batch_rows 1,
+    timeout_sec 5.0, inputs), so the stop, asked while the Recorder waits on the lock with MRVL's
+    capture, is queued behind that try, and the window's next capture comes after it, inside the
+    stop's own try. The lock is held until the writer has ended (three tries). Both are left on
+    disk for the next start, each still held, and none is counted not recorded.
+    """
+    db = tmp_path / "ed.db"
+    writer = CaptureWriter(db, batch_rows=1, timeout_sec=5.0)
+    release, holder = _hold_write_lock(db, most=120.0)
 
     async def go() -> tuple[str, str, int]:
         stop = asyncio.Event()
@@ -614,7 +652,7 @@ def test_a_capture_handed_to_the_writer_after_its_stop_is_refused_and_counted_no
         first = writer.store_capture(_capture())
         await until(lambda: writer.status()["queue_depth"] == 0)  # taken: its try waits on the lock
         stop.set()
-        await until(lambda: writer.status()["queue_depth"] == 1)  # the stop, queued behind it
+        await until(writer._stop_asked.is_set)  # the stop, queued behind it
         after = writer.store_capture(_capture(_BEGUN + 60))
         await task
         return first.outcome(), after.outcome(), writer.status()["unrecorded"]
@@ -624,5 +662,5 @@ def test_a_capture_handed_to_the_writer_after_its_stop_is_refused_and_counted_no
     finally:
         release.set()
         holder.join(10)
-    assert (held, after, unrecorded) == (CAPTURE_HELD, CAPTURE_REFUSED, 1)
-    assert [k["messages"] for k in writer.status()["left_on_disk"]] == [1]
+    assert (held, after, unrecorded) == (CAPTURE_HELD, CAPTURE_HELD, 0)
+    assert [k["messages"] for k in writer.status()["left_on_disk"]] == [1, 1]

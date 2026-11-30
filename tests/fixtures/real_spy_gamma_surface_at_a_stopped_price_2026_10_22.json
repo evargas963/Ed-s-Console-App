@@ -707,8 +707,6 @@
   }
  ],
  "chain_basis": "every_expiry_strike_range_ALL",
- "contracts_total": 292,
- "contracts_used": 292,
  "expirations": [
   {
    "dte": 0,
@@ -716,15 +714,17 @@
    "expired": false,
    "expired_said": null,
    "expiry": "2026-10-22",
-   "expiry_text": "10-22",
+   "expiry_text": "10/22/2026",
    "front": true
   }
  ],
+ "left_out_said": null,
  "levels_age_text": "2h",
  "levels_stale_reason": "",
  "levels_state": "CLOSE",
  "levels_time_ct": "Thu 10/22 03:17 PM CT",
  "missing_said": null,
+ "no_expiry": 0,
  "reason": null,
  "source": "terrain_live_cache",
  "stream_by_expiry": {

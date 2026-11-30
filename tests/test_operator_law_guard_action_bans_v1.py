@@ -9,13 +9,16 @@ tools.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
 
-from tools.operator_law_guard import bash_violations
+from tools.operator_law_guard import bash_violations, group_named
 
 pytestmark = pytest.mark.rail
+
+REPO = Path(__file__).resolve().parents[1]
 
 LOCK = "disables a mechanical lock"
 
@@ -130,6 +133,17 @@ def test_lock_disable_routes_are_git_and_precommits_own():
         "some_tool --no-verify",
         "ED_UI_MOCKUP_LOCK=off git commit --no-verify -m x",
         "git add a && git commit --no-verify -m x && git push --no-verify",
+        # INDUCED: repo-review H4, each passing on main 2026-11-30: git takes a long option's
+        # unique prefix, and short flags combine
+        "git commit --no-veri -m x",
+        "git push --no-verif",
+        "git commit -nm x",
+        "git commit -an",
+        "rm .git/hooks/pre-commit",
+        "rm -rf .git/hooks",
+        "echo exit 0 > .git/hooks/pre-commit",
+        ".venv/Scripts/pre-commit.exe uninstall",
+        "python -m pre_commit uninstall",
     ):
         assert any(LOCK in b for b in bash_violations(cmd)), cmd
     for cmd in (
@@ -139,6 +153,10 @@ def test_lock_disable_routes_are_git_and_precommits_own():
         "git push -n origin main",
         "ED_UI_MOCKUP_LOCK=off git commit",
         "git commit -m 'normal'",
+        "git commit -mnope",
+        "git commit --no-edit",
+        "cat .git/hooks/pre-commit",
+        "python -m pre_commit run --all-files",
     ):
         assert not any(LOCK in b for b in bash_violations(cmd)), cmd
 
@@ -272,6 +290,9 @@ FOLDER = "changes the shell's folder"
         ("cd C:\\x", True),
         ("sl C:\\x", True),
         ("SET-LOCATION C:\\x", True),
+        # INDUCED: repo-review H5, passing on main 2026-11-30: PowerShell's own cd functions
+        ("cd..", True),
+        ("cd\\", True),
     ],
 )
 def test_every_change_of_folder_is_refused_in_every_shell(cmd, powershell):
@@ -326,6 +347,20 @@ def test_a_pull_request_is_opened_only_for_a_named_group_or_his_override(tmp_pat
         assert any(GROUP in b for b in bash_violations(pr + f"--body-file {body.as_posix()}"))
     assert any(GROUP in b for b in bash_violations(pr + "--body 'one small fix'"))
     assert any(GROUP in b for b in bash_violations(pr.strip())), "no description at all"
-    for body in (grouped, override):
-        assert not any(GROUP in b for b in bash_violations(pr + f"--body-file {body.as_posix()}"))
+    # Git Bash spells the drive `/c/`: INDUCED, refused on main as no file
+    git_bash = re.sub(r"^([A-Za-z]):", lambda m: "/" + m[1].lower(), grouped.as_posix())
+    for body in (grouped.as_posix(), override.as_posix(), git_bash):
+        assert not any(GROUP in b for b in bash_violations(pr + f"--body-file {body}"))
     assert not any(GROUP in b for b in bash_violations("gh pr view 1058"))
+
+
+def test_one_judgment_of_the_group_serves_the_guard_and_locks():
+    """`locks` runs the guard's own `group_named` on every pull request's description.
+
+    A comment is taken out whole, as `locks` takes it out of every other section: the template left
+    as it is, and a comment that runs over two lines, name no group. Real data: #1058's description.
+    """
+    template = (REPO / ".github" / "pull_request_template.md").read_text(encoding="utf-8")
+    assert not group_named(template), "the template's own guidance is not a group"
+    assert not group_named(_PR_1058 + "\n## Group\n<!-- what it\nfinishes whole -->\n")
+    assert group_named(_PR_1058 + "\n## Group\nThe census's doc contradictions, closed whole.\n")

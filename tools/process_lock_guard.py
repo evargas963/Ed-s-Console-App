@@ -28,8 +28,13 @@ import sys
 from pathlib import Path
 
 import tools.operating_process_lock as opl
-from tools.hook_chain import BASH_TOOLS, MUTATING_TOOLS  # the ONE roster of each class
-from tools.pretooluse_guard import live_file
+from tools.hook_chain import (  # the ONE roster of each class
+    BASH_TOOLS,
+    MUTATING_TOOLS,
+    POWERSHELL_TOOLS,
+    runs_no_command,
+)
+from tools.pretooluse_guard import live_file, session_checkout
 from tools.shell_parse import (  # the ONE shell reader
     Statement,
     _join_dir,
@@ -81,6 +86,10 @@ def _primary_worktree_root(repo: Path) -> Path | None:
 #: Git subcommands that move HEAD, create/re-point/delete a branch, or write history in the
 #: checkout they run against. On the production primary these are refused; reads, fetch, the
 #: fast-forward-to-origin/main update, and return-to-main are allowed (_prod_forbidden_git_reason).
+#: git subcommands that write the checkout's tree or index without moving HEAD
+_PROD_TREE_WRITERS = ("apply", "rm", "mv", "read-tree", "checkout-index", "update-index")
+#: `git apply` options that only read the patch against the tree
+_APPLY_READS = frozenset({"--check", "--stat", "--numstat", "--summary"})
 _PROD_MOVE_SUBCOMMANDS = frozenset(
     {
         "commit",
@@ -94,6 +103,7 @@ _PROD_MOVE_SUBCOMMANDS = frozenset(
         "checkout",
         "switch",
         "branch",
+        *_PROD_TREE_WRITERS,
     }
 )
 #: `git branch` listings that read, aimed at production: `--list` (`-l`) and `--contains`
@@ -154,6 +164,10 @@ def _prod_forbidden_git_reason(words: tuple[str, ...]) -> str | None:
         )  # a pattern or a commit, not a name
         creates = not lists and any(not a.startswith("-") for a in args)
         return "`git branch` creates/moves/deletes a branch" if (mutating or creates) else None
+    if sub in _PROD_TREE_WRITERS:
+        if sub == "apply" and _APPLY_READS & set(args) and "--apply" not in args:
+            return None  # reads the patch against the tree, writes nothing
+        return f"`git {sub}` writes the checkout's files or index"
     return f"`git {sub}` writes history / moves HEAD in the checkout"
 
 
@@ -196,18 +210,38 @@ _BRANCH_WRITE_FLAGS = frozenset(
 )
 
 
+#: the remote-tracking ref production fast-forwards to: written only from GitHub's main
+_ORIGIN_MAIN = ("refs/remotes/origin/main", "remotes/origin/main", "origin/main")
+
+
+def _update_ref_target(args: list[str]) -> str:
+    """Return the ref an update-ref writes or deletes: its first operand, past `-m <reason>`."""
+    operands = [
+        a for i, a in enumerate(args) if not a.startswith("-") and args[i - 1 : i] != ["-m"]
+    ]
+    return operands[0] if operands else ""
+
+
+def _refspec_writes_main(refspec: str) -> bool:
+    """Whether a fetch or local push refspec writes main, or writes origin/main from another ref."""
+    src, _, dest = refspec.partition(":")
+    return dest in _MAIN_REFS or (
+        dest in _ORIGIN_MAIN and src.lstrip("+") not in ("main", "heads/main", "refs/heads/main")
+    )
+
+
 def _writes_main(words: tuple[str, ...]) -> bool:
-    """One git statement writes refs/heads/main."""
+    """One git statement writes refs/heads/main, or makes origin/main name another branch."""
     sub, args = git_subcommand(words)
     refs = [a for a in args if not a.startswith("-")]
     if sub == "update-ref":
-        return bool(refs) and refs[0] == "refs/heads/main"
+        return _update_ref_target(args) in ("refs/heads/main", *_ORIGIN_MAIN)
     if sub == "branch":
         return any(a in _BRANCH_WRITE_FLAGS for a in args) and any(r in _MAIN_REFS for r in refs)
     if sub in ("fetch", "push"):
         if sub == "push" and refs[:1] != ["."]:
             return False  # a push to GitHub: its branch protection refuses one to main
-        return any(r.split(":", 1)[1] in _MAIN_REFS for r in refs[1:] if ":" in r)
+        return any(_refspec_writes_main(r) for r in refs[1:] if ":" in r)
     return False
 
 
@@ -219,29 +253,33 @@ def main_ref_write_violations(statements: list[Statement]) -> list[str]:
     """
     return [
         f"MAIN_REF_LOCK: `{st.text}` writes refs/heads/main, the branch the production "
-        f"checkout runs, shared by every checkout. main moves only by a PR merged on GitHub, "
-        f"then `git pull --ff-only` in production."
+        f"checkout runs, or points origin/main, what it fast-forwards to, at another branch. "
+        f"main moves only by a PR merged on GitHub, then `git pull --ff-only` in production."
         for st in statements
         if _writes_main(st.words)
     ]
 
 
-def production_checkout_edit_violations(tool_input: dict, repo: Path = REPO) -> list[str]:
+def production_checkout_edit_violations(
+    tool_input: dict, repo: Path = REPO, cwd: str = ""
+) -> list[str]:
     """Return the refusal of an Edit or Write whose target belongs to the production checkout.
 
-    The production checkout is the live one. From a linked worktree: any file inside the
-    production checkout that is not under this worktree's own root (a worktree nested at
+    The production checkout is the live one. From a linked worktree, the session's own
+    (`session_checkout` of the payload's `cwd`, whichever checkout's hooks run): any file inside
+    the production checkout that is not under that worktree's root (a worktree nested at
     `<primary>/.claude/worktrees/<name>` owns its files). From the production checkout itself: any
     of its files (`live_file`). The topology is file logic only (`_primary_worktree_root`); a
     target that cannot be placed raises, and hook_chain refuses the event.
     """
     primary = _primary_worktree_root(repo) or repo
+    own = session_checkout(cwd, primary, repo)
     out: list[str] = []
     for key in _EDIT_TARGET_KEYS:
         raw = tool_input.get(key)
         if not raw or not isinstance(raw, str):
             continue
-        resolved = live_file(raw, repo, primary, repo)
+        resolved = live_file(raw, repo, primary, own)
         if resolved is not None:
             out.append(
                 f"PROD_CHECKOUT_EDIT: {resolved} belongs to the PRODUCTION checkout {primary}, the "
@@ -259,16 +297,19 @@ def _shell_write_dest_paths(st: Statement) -> list[str]:
     production primary; an in-place edit there is refused whichever of its operands (a sed script
     among them) names the file.
     """
-    dests: list[str] = st.writes
+    dests: list[str] = [t for t in st.writes if t.lower() not in _NOT_A_FILE]
     verb = st.program
     if not verb:
         return dests
     args = list(st.words[1:])
     positionals = [a for a in args if not a.startswith("-")]
-    if verb in ("cp", "mv", "install", "rsync", "ln"):
+    if verb in ("cp", "mv", "install", "rsync", "ln", "xcopy"):
         dests += positionals[-1:]  # DEST is the last operand; sources are reads
-    elif verb in ("tee", "truncate"):
-        dests += positionals
+    elif verb == "robocopy" and len(positionals) > 1:
+        # robocopy SOURCE DEST [files]: it writes into DEST (its files, *) and each file named
+        dests += [f"{positionals[1]}/{name}" for name in ["*", *positionals[2:]]]
+    elif verb in _DELETERS or verb in ("tee", "truncate"):
+        dests += positionals  # each operand is deleted, renamed, emptied or written
     elif verb in ("sed", "gsed", "perl"):
         # in-place: -i / -i.bak / a combined short flag carrying 'i' (perl -pi, sed -ni) /
         # --in-place
@@ -322,35 +363,86 @@ def _write_flag_dest_paths(args: list[str]) -> list[str]:
 #: CI, so this rail is its only guard; in a dev worktree ruff and pytest catch a mangled write
 #: once it is committed.
 _PS_DEST_PARAM = {
-    "set-content": "-path",
-    "add-content": "-path",
-    "out-file": "-filepath",
-    "copy-item": "-destination",
-    "move-item": "-destination",
+    "set-content": ("-path", "-literalpath"),
+    "add-content": ("-path", "-literalpath"),
+    "ac": ("-path", "-literalpath"),
+    "out-file": ("-filepath", "-literalpath"),
+    "copy-item": ("-destination",),
+    "copy": ("-destination",),
+    "cpi": ("-destination",),
+    "move-item": ("-destination",),
+    "move": ("-destination",),
+    "mi": ("-destination",),
 }
+#: the cmdlets whose first positional is the source (a read) and the second the destination
+_PS_TWO_OPERANDS = frozenset({"copy-item", "copy", "cpi", "move-item", "move", "mi"})
+#: PowerShell parameters that take a value: the word after one is that value, never a path
+_PS_VALUE_PARAMS = frozenset(
+    {
+        "-value",
+        "-encoding",
+        "-filter",
+        "-include",
+        "-exclude",
+        "-credential",
+        "-stream",
+        "-delimiter",
+        "-width",
+        "-inputobject",
+        "-itemtype",
+    }
+)
+#: commands that delete, rename or empty their operands, in bash, cmd and PowerShell
+_DELETERS = frozenset(
+    {
+        "rm",
+        "del",
+        "erase",
+        "rmdir",
+        "rd",
+        "unlink",
+        "remove-item",
+        "ri",
+        "rename-item",
+        "rni",
+        "ren",
+        "rename",
+        "clear-content",
+        "clc",
+    }
+)
+#: a redirect target that is no file
+_NOT_A_FILE = frozenset({"/dev/null", "nul", "$null"})
 
 
 def _ps_write_dest_paths(st: Statement) -> list[str]:
     """Destination path a PowerShell write cmdlet targets in one statement, named or positional.
 
-    A documented limit: a destination built from a bare `$variable` (no literal path token) is
-    not resolvable by this or any static table.
+    Aliases count as their cmdlets, and a value-taking parameter's value (`-Value x`) is not a
+    positional. A documented limit: a destination built from a bare `$variable` (no literal path
+    token) is not resolvable by this or any static table.
     """
     verb = st.program
-    dest_flag = _PS_DEST_PARAM.get(verb)
-    if not dest_flag:
+    dest_flags = _PS_DEST_PARAM.get(verb)
+    if not dest_flags:
         return []
     args = list(st.words[1:])
     for i, a in enumerate(args):
-        if a.lower() == dest_flag and i + 1 < len(args):
+        if a.lower() in dest_flags and i + 1 < len(args):
             return [args[i + 1]]
-    positionals = [a for a in args if not a.startswith("-")]
-    if verb in ("copy-item", "move-item"):
+    positionals = [
+        a
+        for i, a in enumerate(args)
+        if not a.startswith("-") and not (i and args[i - 1].lower() in _PS_VALUE_PARAMS)
+    ]
+    if verb in _PS_TWO_OPERANDS:
         return positionals[1:2]  # first positional is -Path (the source, a read)
     return positionals[:1]
 
 
-def production_checkout_shell_app_write_violations(statements: list[Statement]) -> list[str]:
+def production_checkout_shell_app_write_violations(
+    statements: list[Statement], cwd: str = ""
+) -> list[str]:
     """PREVENT a materially-equivalent SHELL edit to any file of the PRODUCTION checkout.
 
     The Bash companion to production_checkout_edit_violations (Edit/Write) and to the universal
@@ -358,14 +450,18 @@ def production_checkout_shell_app_write_violations(statements: list[Statement]) 
     of a chained command (cwd tracked, so a leading `cd` cannot mislocate a later write), blocks
     a `>`/`>>` redirect or cp/mv/install/tee/sed -i/perl -i/truncate/dd whose destination resolves
     to a file INSIDE the production primary — whichever session runs it. Dev-worktree paths,
-    a worktree nested inside the primary included, are its own and stay free. Not
-    subject-disableable.
+    the session's own worktree nested inside the primary included (`session_checkout` of the
+    payload's `cwd`), are its own and stay free. Not subject-disableable.
     """
     primary = _primary_worktree_root(REPO) or REPO
+    own = session_checkout(cwd, primary, REPO)
     out: list[str] = []
     for st in statements:  # each destination against its statement's cwd
+        # a delete takes a link itself, never what it points to (a worktree's `.venv` junction)
+        deleted = set(st.words[1:]) if st.program in _DELETERS else set()
         for dest in _shell_write_dest_paths(st):
-            resolved = live_file(_join_dir(st.cwd or str(primary), dest), primary, primary, REPO)
+            target = _join_dir(st.cwd or str(primary), dest)
+            resolved = live_file(target, primary, primary, own, follow=dest not in deleted)
             if resolved is not None:
                 out.append(
                     f"PROD_CHECKOUT_EDIT (shell): a shell command "
@@ -380,11 +476,13 @@ def production_checkout_shell_app_write_violations(statements: list[Statement]) 
 def pretooluse_block(tool: str, tool_input: dict, payload_cwd: str = "") -> list[str]:
     out: list[str] = []
     if tool in _EDIT_TOOLS:
-        out.extend(production_checkout_edit_violations(tool_input))
-    if tool in BASH_TOOLS:  # one roster (hook_chain.BASH_TOOLS)
+        out.extend(production_checkout_edit_violations(tool_input, cwd=payload_cwd))
+    watched_socket = runs_no_command({"tool_name": tool, "tool_input": tool_input})
+    if tool in BASH_TOOLS and not watched_socket:  # one roster (hook_chain.BASH_TOOLS)
         cmd = tool_input["command"]  # always sent for a shell tool; missing: refused
-        ps = tool == "PowerShell"
-        statements = read(cmd, payload_cwd or "", ps)
+        ps = tool in POWERSHELL_TOOLS
+        # the terminal tool names the folder its line runs in; the shell tools run in the session's
+        statements = read(cmd, tool_input.get("cwd") or payload_cwd, ps)
         # piped commits mask hook failures as exit 0 — block BEFORE it runs.
         out.extend(opl.commit_pipe_violations(cmd, ps))
         # the tree-destructive git CLASS, soft forms included, blocks BEFORE the tree is touched.
@@ -397,7 +495,7 @@ def pretooluse_block(tool: str, tool_input: dict, payload_cwd: str = "") -> list
         out.extend(main_ref_write_violations(statements))
         # Live-checkout invariant #4: a materially-equivalent SHELL write to a production file
         # (cp/mv/sed -i/tee/...) is blocked too, not only Edit/Write tool calls.
-        out.extend(production_checkout_shell_app_write_violations(statements))
+        out.extend(production_checkout_shell_app_write_violations(statements, payload_cwd))
     return out
 
 
@@ -414,15 +512,12 @@ def main() -> int:
         sys.stderr.write("BLOCKED by operating process lock: the hook payload is not an object.\n")
         return 2
 
-    tool = payload.get("tool_name") or ""
-    ti = payload.get("tool_input") or {}
-    payload_cwd = str(payload.get("cwd") or "")
-
-    if tool in _EDIT_TOOLS or tool in BASH_TOOLS:
-        bad = pretooluse_block(tool, ti, payload_cwd)
-    else:
+    tool = payload.get("tool_name")
+    if tool not in _EDIT_TOOLS and tool not in BASH_TOOLS:
         return 0  # no Stop path
-
+    # Claude Code sends a tool event's input and the session's folder with it; one missing raises,
+    # and hook_chain refuses an event a guard raises on
+    bad = pretooluse_block(tool, payload["tool_input"], payload["cwd"])
     if not bad:
         return 0
     sys.stderr.write(

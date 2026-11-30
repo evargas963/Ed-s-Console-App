@@ -108,8 +108,10 @@ The rules for the data itself, at every hop from Schwab to the screen.
   writer as SQLite raised it, a refusal, never as an undo of a savepoint no longer there
   (`stream_spine._all_or_none`, `docs/SOURCES.md` sqlite-transaction-errors). Its waiter
   (`stream_spine.StoredFirst`) is told at that commit, or refused once it never will be: lost (the
-  disk refuses its spill file) or not recorded (the writer dead, or the message handed in after the
-  stop); one left in a spill file stays held for the next start to write. Its state
+  disk refuses its spill file) or not recorded (the writer dead); one left in a spill file stays
+  held for the next start to write. A message handed in while the writer stops is written as every
+  message is: the writer ends only once nothing is queued behind its stop, and once it has ended a
+  message is written on a connection of its own (`CaptureWriter._thread`). The writer's state
   (`stream_spine.WriterStatus`) rides the daemon's heartbeat to the header's Record cell: its one
   word, with the whole line as the title and, while it is not recording, on the alert line (§6,
   decision 11). Enforced by: `tests/test_data_path_stream_kept_v1.py`,
@@ -121,20 +123,23 @@ The rules for the data itself, at every hop from Schwab to the screen.
   `docs/SOURCES.md` as-of-join) is no older than `live_market_plane.FEED_HEARTBEAT_MAX_AGE_SEC`, the
   Schwab socket is open, the symbol is held on its service, and its market is in a window of
   Schwab's /markets answer (stocks: `time_et.session_label`, with the pre-market starting at the
-  day's first streamed trade, `time_et.record_trade`; options: `time_et.options_open`). Otherwise
-  the last value stands with its Schwab time and age, marked OFFLINE (the feed down) or NOT LIVE,
-  and every value computed from it is marked too. The levels carry their own verdict (§3.4 Levels).
-  A value never received, or sent invalid, shows "-". Calculations keep every digit; rounding is on
-  screen only. Enforced by: `tests/test_data_path_rules_v1.py`, `tests/test_markets_sessions_v1.py`,
-  `tests/test_data_path_live_status_v1.py`, `tests/test_data_path_strike_counts_v1.py`,
-  `tests/test_data_path_side_volume_v1.py`, `tests/test_data_path_book_size_v1.py`,
-  `tests/test_data_path_tape_size_v1.py`, `tests/test_data_path_silent_subscription_v1.py`,
-  `tests/test_data_path_quote_time_v1.py`, `tests/test_data_path_book_time_v1.py`,
-  `tests/test_data_path_option_quote_time_v1.py`, `tests/test_data_path_level_spot_v1.py`,
-  `tests/test_data_path_chain_spot_time_v1.py`, `tests/test_data_path_desk_spot_time_v1.py`,
-  `tests/test_data_path_chain_time_v1.py`, `tests/test_data_path_strike_chain_time_v1.py`,
-  `tests/test_data_path_snapshot_time_v1.py`, `tests/test_data_path_level_asof_time_v1.py`,
-  `tests/test_data_path_served_verdicts_v1.py`; the rest — ENF-22.
+  day's first streamed trade, `time_et.record_trade`; an option: `time_et.options_open` of its own
+  option market, its chain's ticker's, `live_market_plane.option_market`, and with no chain held
+  that lists it, not known). Otherwise the last value stands with its Schwab time and age, marked
+  OFFLINE (the feed down) or NOT LIVE, and every value computed from it is marked too. The levels
+  carry their own verdict (§3.4 Levels). A value never received, or sent invalid, shows "-".
+  Calculations keep every digit; rounding is on screen only. Enforced by:
+  `tests/test_data_path_rules_v1.py`, `tests/test_markets_sessions_v1.py`,
+  `tests/test_data_path_live_status_v1.py`, `tests/test_option_live_by_its_market_v1.py`,
+  `tests/test_data_path_strike_counts_v1.py`, `tests/test_data_path_side_volume_v1.py`,
+  `tests/test_data_path_book_size_v1.py`, `tests/test_data_path_tape_size_v1.py`,
+  `tests/test_data_path_silent_subscription_v1.py`, `tests/test_data_path_quote_time_v1.py`,
+  `tests/test_data_path_book_time_v1.py`, `tests/test_data_path_option_quote_time_v1.py`,
+  `tests/test_data_path_level_spot_v1.py`, `tests/test_data_path_chain_spot_time_v1.py`,
+  `tests/test_data_path_desk_spot_time_v1.py`, `tests/test_data_path_chain_time_v1.py`,
+  `tests/test_data_path_strike_chain_time_v1.py`, `tests/test_data_path_snapshot_time_v1.py`,
+  `tests/test_data_path_level_asof_time_v1.py`, `tests/test_data_path_served_verdicts_v1.py`; the
+  rest — ENF-22.
 - **D6. No live screen reads the database.** Every panel is served from memory; the database is read
   at startup, after the close and for research only. Enforced by:
   `tests/test_data_path_rules_v1.py`.
@@ -346,8 +351,11 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   then the newest `/pricehistory` answer of each ticker's series the Recorder kept
   (`server._load_stored_price_history`), so the daily candles the prior day's levels read are held
   from the start. The bar writer writes that read-back first and then says so
-  (`server.SERVICES.read_back`), and the levels loop builds no levels before it, as a bank recovers
-  its books from its journal before it opens (`tests/test_data_path_startup_v1.py`,
+  (`server.SERVICES.read_back`), and the levels loop builds no price levels before it, as a bank
+  recovers its books from its journal before it opens; the stored chains, whose levels read no bar,
+  are priced at once. Measured at the 2026-11-29 16:58 start: the read-back written 28 s after it
+  was queued, while the daemon's own first answers and the pages' sockets ran beside it (its own
+  work alone, 8 s) (`tests/test_data_path_startup_v1.py`,
   `tests/test_data_path_stored_sessions_v1.py`). The chain sweep asks `/pricehistory` for the 10
   series of `chain_sweep.PRICE_HISTORY`, each when due (`ChainSweep.series_due`), before the chains,
   ticker by ticker, a ticker a page shows before each other one (`ChainSweep.candles`, which reads
@@ -503,12 +511,15 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   (`calc.terrain_engine.price_relations`, `calc.terrain_read.level_side`). The price itself, its
   trade time and whether it is live have one producer, the price row (`live_price_rows.price_row`):
   no panel serves a copy of them, and the page draws them, and the mark beside every value computed
-  from the price, from that row alone (`EdShell.paintLivePrice`, `EdShell.livePriceMark`), its age
-  counting with each beat. While the published levels are not live, `server.refresh_not_live_pages`
-  tells their pages to read them again each minute so their age keeps counting. Enforced by:
-  `tests/test_level_crosses_wire.py`, `tests/test_trade_desk_served_v1.py`,
-  `tests/test_page_one_faucet_v1.py`, `tests/e2e/console-confluence.spec.js`,
-  `tests/e2e/console-gamma-levels.spec.js`.
+  from the price, from that row alone (`EdShell.paintLivePrice`, `EdShell.livePriceMark`; a chart's
+  price line, `EdShell.livePriceSaid`), its age counting with each beat; a watchlist row is drawn
+  the same way from its own symbol's row. While the published levels are not live,
+  `server.refresh_not_live_pages` tells their pages to read them again each minute so their age
+  keeps counting. Enforced by: `tests/test_level_crosses_wire.py`,
+  `tests/test_trade_desk_served_v1.py`, `tests/test_page_one_faucet_v1.py`,
+  `tests/e2e/console-confluence.spec.js`, `tests/e2e/console-gamma-levels.spec.js`,
+  `tests/e2e/console-trade-desk.spec.js` (the Desk's and the Zones map's price lines),
+  `tests/e2e/console-gamma-heatmap.spec.js` (the gamma chart's head and line, a watchlist row).
 - **Heatmap cells.** The `surface` panel (`push.surface.gamma_surface`): every listed strike a row,
   each cell the book's value for its strike and expiry; a cell with no value is None, drawn "-". Its
   streaming words come from `push.surface._stream_coverage`. Enforced by:
@@ -538,11 +549,13 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   day; where that day did not list it, no strike is compared and the migration says why. No fixed
   DTE bucket of ours stands in for the choice. The walls, the flip and their moves since the prior
   close stay the whole book's: they are defined over every contract, and Key Levels says so beside a
-  chosen expiry in the served words (`server.PAGE_WORDS` `scope_all_expiries`). Enforced by:
+  chosen expiry in the served words (`server.PAGE_WORDS` `scope_all_expiries`). A frame produced for
+  an expiry other than the one asked is not drawn (the page's panel gate, `static/js/ed-core.js`),
+  and the ticker shown, chosen again, keeps the choice. Enforced by:
   `tests/test_strikes_follow_the_expiry_v1.py`, `tests/test_vanna_charm_by_strike_v1.py`,
-  `tests/test_data_path_confluence_v1.py`, `tests/e2e/console-gamma-heatmap.spec.js`,
-  `tests/e2e/console-trade-desk.spec.js`, `tests/e2e/console-options-vanna-charm.spec.js`,
-  `tests/e2e/console-confluence.spec.js`.
+  `tests/test_data_path_confluence_v1.py`, `tests/e2e/console-gamma-controls.spec.js`,
+  `tests/e2e/console-gamma-heatmap.spec.js`, `tests/e2e/console-trade-desk.spec.js`,
+  `tests/e2e/console-options-vanna-charm.spec.js`, `tests/e2e/console-confluence.spec.js`.
 - **The Confluence matrix's levels and distances.** The matrix marks only the key levels
   (`push.confluence.KEY_OPTION_LEVELS`, `KEY_SAME_DAY_LEVELS`, `KEY_SESSION_LEVELS`, defined in
   `docs/derived_register.md` "Confluence key levels"): Gamma Flip, Gamma Call, Gamma Put, Gamma
@@ -652,8 +665,10 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
 - **Watchlist.** One list, the daemon's (`capture.Daemon.watchlist`), read at start from
   `stream_watchlist` (`capture.stored_watchlist`). An add or removal (`POST /api/watchlist`,
   `DELETE /api/watchlist/{ticker}`) goes to the daemon, which checks an added ticker with one
-  `/quotes` request and answers each request with a `watchlist` record of its own (D3), stored by
-  the Recorder. It takes effect at once on every stream service and REST request. The page draws the
+  `/quotes` request, sent again while Schwab refuses or fails it (`AGENTS.md` rule 3's waits; a
+  check never answered is said with its status, `capture.NOT_ANSWERED`, never as a ticker Schwab
+  does not quote), and answers each request with a `watchlist` record of its own (D3), stored by the
+  Recorder. It takes effect at once on every stream service and REST request. The page draws the
   list each beat carries, its one source: a change sends the pages their beat at once
   (`live_ui.watchlist_changed`), and the answer to the request says what happened, with no list.
   Enforced by: `tests/test_data_path_one_watchlist_v1.py`,
@@ -760,17 +775,17 @@ them".
   what was left out where its cell has no room for the sentence, which draws its dot alone there,
   never a part of a count. While the push itself is silent the page says so on that line in its own
   words, the feed word reads OFFLINE, every time stands with no age (D5) and the Desk's index rows
-  are marked OFFLINE. A value not yet received reads "-". The header is 82 pixels high
-  (`--ed-header-h`); nothing in it wraps or leaves it at the window widths the browser tests use,
-  and a window under 1,500 pixels wide draws the search box as its icon, which opens while it holds
-  the focus. Its layout is fitted to the console's own faces (`--ed-faces`); a machine with none of
-  them draws the header in a wide system face scaled to their width (`static/index.html`,
-  `Ed Header Fallback`), and the layout holds in both. Under it, at a 1920×950 window, the Trade
-  Desk's Desk page does not scroll, with every line of its Liquidity card drawn and with the market
-  context's rows arriving, live or stopped: its price chart's floor is 356 pixels, and 380 in a
-  window 1,400 pixels wide or narrower, which wraps the chart's toolbar and legend
-  (`static/css/ed-trade-desk.css` `.tdm`). Enforced by: `tests/e2e/console-header.spec.js`,
+  are marked OFFLINE; the recorder and the sign-in read "-". A value not yet received reads "-". The
+  header is 82 pixels high (`--ed-header-h`); nothing in it wraps or leaves it at the window widths
+  the browser tests use, and a window under 1,500 pixels wide draws the search box as its icon,
+  which opens while it holds the focus. Its layout is fitted to the console's own faces
+  (`--ed-faces`); a machine with none of them draws the header in a wide system face scaled to their
+  width (`static/index.html`, `Ed Header Fallback`), and the layout holds in both. Under it, at a
+  1920×950 window, the Trade Desk's Desk page does not scroll, with every line of its Liquidity card
+  drawn and with the market context's rows arriving, live or stopped: its price chart's floor is 356
+  pixels, and 380 in a window 1,400 pixels wide or narrower, which wraps the chart's toolbar and
+  legend (`static/css/ed-trade-desk.css` `.tdm`). Enforced by: `tests/e2e/console-header.spec.js`,
   `tests/e2e/console-sign-in.spec.js`, `tests/e2e/console-trade-desk.spec.js`,
-  `tests/e2e/console-liquidity-card.spec.js`, `tests/test_data_path_header_volatility_v1.py`,
-  `tests/test_data_path_header_news_v1.py`, `tests/test_data_path_sign_in_v1.py`,
-  `tests/test_live_ui_daemon_to_browser_v1.py`.
+  `tests/e2e/console-liquidity-card.spec.js`, `tests/e2e/console-order-flow-heatmap.spec.js`,
+  `tests/test_data_path_header_volatility_v1.py`, `tests/test_data_path_header_news_v1.py`,
+  `tests/test_data_path_sign_in_v1.py`, `tests/test_live_ui_daemon_to_browser_v1.py`.

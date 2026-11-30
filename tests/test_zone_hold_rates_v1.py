@@ -68,10 +68,13 @@ def _closed_days(symbol: str, now: datetime) -> dict[date, list[dict]]:
     return days
 
 
-def _baseline(days: dict[date, list[dict]], d: date, minutes: int) -> tuple[int, int]:
-    """(touches, holds) on session `d` of Osler's random levels, by the same rule from the open.
+def _baseline(
+    days: dict[date, list[dict]], d: date, minutes: int, after_open: int
+) -> tuple[int, int]:
+    """(touches, holds) on session `d` of Osler's random levels, by the same rule.
 
-    100 levels evenly spaced (each in the middle of its 1/100 slice) over the open +- the largest
+    From `after_open` minutes after the open, as the level they stand beside is counted. 100
+    levels evenly spaced (each in the middle of its 1/100 slice) over the open +- the largest
     open-to-high or open-to-low move of a session of the same month.
     """
     o = days[d][0]["open"]
@@ -83,9 +86,9 @@ def _baseline(days: dict[date, list[dict]], d: date, minutes: int) -> tuple[int,
         for e, rth in days.items()
         if (e.year, e.month) == (d.year, d.month)
     )
+    start = days[d][0]["dt"] + timedelta(minutes=after_open)
     found = [
-        _one_day(days[d], o - half + half * (2 * k + 1) / 100, days[d][0]["dt"], minutes)
-        for k in range(100)
+        _one_day(days[d], o - half + half * (2 * k + 1) / 100, start, minutes) for k in range(100)
     ]
     return sum(t for t, _h in found), sum(h for _t, h in found)
 
@@ -93,13 +96,13 @@ def _baseline(days: dict[date, list[dict]], d: date, minutes: int) -> tuple[int,
 def _expected(symbol: str, level_of, minutes: int, after_open: int = 0) -> HoldCount:
     """Count a level over the closed sessions, from the raw candles by the stated rule.
 
-    Its baseline is counted over the sessions the level existed.
+    Its baseline is counted over the sessions the level existed, from the level's own start.
     """
     days = _closed_days(symbol, EVENING)
     found = [
         (
             *_one_day(rth, level, rth[0]["dt"] + timedelta(minutes=after_open), minutes),
-            *_baseline(days, d, minutes),
+            *_baseline(days, d, minutes, after_open),
         )
         for d, rth in days.items()
         if (level := level_of(d, rth)) is not None

@@ -244,17 +244,16 @@ def test_the_market_context_rows_are_schwabs_three_indexes_as_sent():
         "$NDX": (0, None),
         "$VIX": (0, None),
     }
-    # with no quote time Schwab has set no bid or ask: the 0s it sends beside it are no quote, so
-    # none is served (the header's Bid x Ask draws "-"), never 0.00 x 0.00; $SPX's are as sent
+    # each field is read on its own: the quote time of 0 is no time, and the bid, ask and sizes
+    # beside it are as Schwab sent them, $NDX's and $VIX's 0 included (operator 2026-11-29: "we
+    # don't limit because of another issue, we take everything scwhab gives us")
     quote = ("bid", "ask", "bid_size", "ask_size")
     assert {k: tuple(r[f] for f in quote) for k, r in live.items()} == {
-        "$SPX": tuple(
-            float(sent["$SPX"][f]) for f in ("BID_PRICE", "ASK_PRICE", "BID_SIZE", "ASK_SIZE")
-        ),
-        "$NDX": (None, None, None, None),
-        "$VIX": (None, None, None, None),
+        k: tuple(float(sent[k][f]) for f in ("BID_PRICE", "ASK_PRICE", "BID_SIZE", "ASK_SIZE"))
+        for k in live
     }
     assert {sent[k][f] for k in ("$NDX", "$VIX") for f in ("BID_PRICE", "ASK_PRICE")} == {0}
+    assert {live[k][f] for k in ("$NDX", "$VIX") for f in ("bid", "ask")} == {0.0}
     closed = {r["ticker"]: r for r in served["market_closed"]}
     shown = ("feed_label", "spot_disp", "chg_pct_text", "trade_time_ct", "trade_age_text")
     assert {k: tuple(r[f] for f in shown) for k, r in closed.items()} == {
@@ -273,7 +272,7 @@ def test_the_market_context_rows_are_schwabs_three_indexes_as_sent():
     )
 
 
-def test_the_beats_carry_the_recorders_word_the_sign_in_and_schwabs_connection():
+def test_the_beats_carry_the_recorders_word_and_line_the_sign_in_and_schwabs_connection():
     """What row 1's status cells and row 2's alert read, each the daemon's own.
 
     A writer that has written Schwab's five headlines says RECORDING with its whole line; one
@@ -285,8 +284,8 @@ def test_the_beats_carry_the_recorders_word_the_sign_in_and_schwabs_connection()
     writer = served["beat"]["writer"]
     assert (writer["word"], writer["cls"], writer["state"]) == ("RECORDING", "", "recording")
     assert writer["line"] == (
-        "RECORDING · 5 rows · 0 failed, kept as sent · held in memory: 0 messages, 0.0 MB "
-        "(0 waiting for the database) · 0 not recorded"
+        "RECORDING · 5 rows · 0 failed, kept as sent · held in memory: 0 messages "
+        "(0 waiting for the database, 0.0 MB) · 0 not recorded"
     )
     idle = served["beat_not_recording"]["writer"]
     assert (idle["word"], idle["cls"]) == ("NOT STARTED", "neg")

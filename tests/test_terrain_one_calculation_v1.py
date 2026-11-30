@@ -41,6 +41,9 @@ BEFORE = json.loads(_RECORD)["terrains"]
 
 #: the one field read another way since the record was written (test_every_value_is_what_it_was)
 ATM_IV = "atm_iv_pct_by_expiry"
+#: added since too: the two strikes each expiry's ATM IV is read at; these chains were stored
+#: without their quotes, so none is read, asserted on its own
+ATM_STRIKES = "atm_strikes_by_expiry"
 #: the one field added since the record was written: the instant each chain was valued at
 #: (compute_terrain's `now`), at which the matrix prices its gamma if here; asserted on its own
 VALUED_AT = "valued_at"
@@ -130,12 +133,41 @@ def _dex_unread(v):
 #: (a settled contract holds no vanna), and each book's count of settled contracts; asserted on
 #: their own in test_every_value_is_what_it_was
 COUNTS = ("contracts", "settled")
+#: added since too: each book's counts for net GEX at spot (its contracts priced, those with open
+#: interest and no gamma with their open interest, and those whose open interest or multiplier
+#: was not sent) and the sentence saying which it leaves out; proved on a chain that leaves some
+#: out in tests/test_net_gex_every_contract_v1.py, asserted on their own here
+GEX_COUNTS = ("gex_priced", "gex_left_out", "gex_left_out_oi", "gex_not_known")
+NET_GEX_LEFT_OUT = "net_gex_left_out"
+#: added since too: each leg's count of its contracts with open interest that carry each term,
+#: which bucket_metric reads beside the unreported counts (a sum is "-" only when none does);
+#: these chains send every term, so each is every contract with open interest above 0,
+#: asserted on their own
+PRICED = (
+    ("call_gamma_priced", "put_gamma_priced"),
+    ("call_delta_priced", "put_delta_priced"),
+    ("call_oi_mult_priced", "put_oi_mult_priced"),
+    ("call_vanna_priced", "put_vanna_priced"),
+)
+#: added since too: the contracts with time left vanna's and charm's sums cannot price, counted
+#: at each strike (its bucket's and its charm map's) and over each book's rows; asserted on
+#: their own against the raw chain
+LEFT_OUT = (
+    "vanna_left_out",
+    "vanna_left_out_oi",
+    "vanna_not_known",
+    "left_out",
+    "left_out_oi",
+    "not_known",
+    "charm_left_out",
+)
+_SET_ASIDE = COUNTS + GEX_COUNTS + tuple(f for pair in PRICED for f in pair) + LEFT_OUT
 
 
 def _counts_unread(v):
-    """Return a written-out value with every COUNTS field taken out of each dict it is in."""
+    """Return a written-out value with every COUNTS, GEX_COUNTS and PRICED field taken out."""
     if isinstance(v, list) and v and all(isinstance(e, list) and e[:1] == ["d"] for e in v):
-        return [[d, k, _counts_unread(x)] for d, k, x in v if k not in COUNTS]
+        return [[d, k, _counts_unread(x)] for d, k, x in v if k not in _SET_ASIDE]
     if isinstance(v, list):
         return [_counts_unread(x) for x in v]
     return v
@@ -158,13 +190,20 @@ def test_every_value_is_what_it_was():
     where the two sides of the forward meet now, which takes the contracts' quotes, and these
     chains were stored without them (ATM_IV: its expiries and their order are what they were;
     its values are proved on real chains kept with their quotes in
-    tests/test_terrain_engine_v1.py). Net delta and net DEX are the signed sum of Schwab's deltas
+    tests/test_terrain_engine_v1.py), so the two strikes it is read at (ATM_STRIKES, new) are
+    none. Net delta and net DEX are the signed sum of Schwab's deltas
     since 2026-11-22 (DEX_KEYS: their places are what they were; their values are proved on the
     raw chain in tests/test_one_faucet_units_v1.py), and nothing else moved with them. The
     instant each chain was valued at (VALUED_AT, new) is the `now` it was computed at, and the
     same-day curve's contracts left out (SAME_DAY_LEFT_OUT, new) are none. Each strike's count of
     its contracts and of those settled, and each book's settled count (COUNTS, new), are every
-    contract with a strike and a side, none settled at the chain's own capture.
+    contract with a strike and a side, none settled at the chain's own capture. Net GEX at
+    spot's counts (GEX_COUNTS, new) price every contract with open interest, a multiplier and a
+    gamma, and leave none out, so its sentence (NET_GEX_LEFT_OUT, new) is None. Each leg's count
+    of its contracts with open interest carrying its gamma, delta and multiplier (PRICED, new) is
+    every contract with open interest above 0. The contracts vanna's and charm's sums cannot
+    price (LEFT_OUT, new) are the raw chain's with open interest and nothing to price them by,
+    and those sent without open interest.
     """
     terrains = real_terrains()
     assert sorted(terrains) == sorted(BEFORE)
@@ -175,13 +214,38 @@ def test_every_value_is_what_it_was():
         sided = [c for c in chains[tk] if c.strike is not None and c.side is not None]
         assert sum(b["contracts"] for b in buckets) == len(sided), tk
         assert sum(b["settled"] for b in buckets) == snap.per_strike["settled"] == 0, tk
+        diags = [diag for _book, diag in snap.books.values()]
+        priced = [c for c in sided if None not in (c.open_interest, c.multiplier, c.gamma)]
+        assert sum(d.gex_priced for d in diags) == len(priced), tk
+        assert [(d.gex_left_out, d.gex_left_out_oi, d.gex_not_known) for d in diags] == [
+            (0, 0.0, 0)
+        ] * len(diags), tk
+        held = [c for c in sided if c.open_interest]
+        for call, put in PRICED[:3]:
+            assert sum(b[call] + b[put] for b in buckets) == len(held), (tk, call)
+        # with open interest and no volatility, rate, dividend yield or multiplier to price them
+        unpriced = [
+            c
+            for c in held
+            if None in (c.volatility, c.interest_rate, c.dividend_yield, c.multiplier)
+            or (c.volatility is not None and c.volatility <= 0)
+        ]
+        no_oi = sum(c.open_interest is None for c in sided)
+        oi = sum(c.open_interest for c in unpriced if c.open_interest is not None)
+        left = (len(unpriced), oi, no_oi)
+        assert snap.per_strike["vanna_left_out"] == snap.per_strike["charm_left_out"] == left, tk
         was = _as_said_now(_per_strike_keys(BEFORE[tk], {"all": "gex"}, {"near", "far"}))
         was = _dex_unread(was)
         now = _dex_unread(_per_strike_keys(canonical(snap), {}, {"by_expiry", "charm"}))
         now = _counts_unread(now)
         assert _field(now, VALUED_AT) == VALUED[tk], tk
         assert _field(now, SAME_DAY_LEFT_OUT) is None, tk
-        now = [e for e in now if e[1] not in (VALUED_AT, SAME_DAY_LEFT_OUT)]
+        assert _field(now, NET_GEX_LEFT_OUT) is None, tk
+        read_at = _field(now, ATM_STRIKES)
+        assert [e[1] for e in read_at] == [e[1] for e in _field(now, ATM_IV)], tk
+        assert {e[2] for e in read_at} == {None}, tk
+        added = (VALUED_AT, SAME_DAY_LEFT_OUT, NET_GEX_LEFT_OUT, ATM_STRIKES)
+        now = [e for e in now if e[1] not in added]
         _same([e for e in was if e[1] != ATM_IV], [e for e in now if e[1] != ATM_IV], tk)
         assert [e[1] for e in _field(was, ATM_IV)] == [e[1] for e in _field(now, ATM_IV)], tk
         # the whole book's charm rows (new) are its charm map's nets, the map the record holds:
@@ -212,13 +276,13 @@ def test_each_value_is_computed_once_and_nothing_unread_is_computed():
     counts = calls(
         {
             "time_to_expiry_years": time_et.time_to_expiry_years.__code__,
-            "atm_sigma_by_expiry": terrain_engine.atm_sigma_by_expiry.__code__,
+            "atm_by_expiry": terrain_engine.atm_by_expiry.__code__,
             "merge_exposure_books": math_exposure_core.merge_exposure_books.__code__,
         },
         run,
     )
     assert counts["time_to_expiry_years"] <= 4 * len(expiries), counts
-    assert counts["atm_sigma_by_expiry"] == 1, counts
+    assert counts["atm_by_expiry"] == 1, counts
     # the full book, the front expiry's, the same-day levels' own, and each listed expiry's rows
     # (the strike views at the expiry chosen) once
     dated = {c.expiry for c in chain if c.expiry is not None}

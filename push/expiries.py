@@ -6,6 +6,7 @@ from typing import TypedDict
 
 from numeric_contract import dte_text
 from push.verdict import terrain_cache_get
+from time_et import expiry_text
 
 
 class Expiries(TypedDict):
@@ -18,15 +19,11 @@ class Expiries(TypedDict):
     reason: str | None
 
 
-def expiry_label(expiry: str) -> str:
-    """Return an expiry date (YYYY-MM-DD) as the screen names it: MM/DD/YYYY."""
-    return f"{expiry[5:7]}/{expiry[8:10]}/{expiry[:4]}"
-
-
 def expiries(ticker: str, now: float) -> Expiries:
     """Return the ticker's listed expiries at `now`, each with its dropdown texts.
 
-    `ticker` is the levels' own key ($SPX). Each expiry's label is its date, MM/DD/YYYY, and its
+    `ticker` is the levels' own key ($SPX). Each expiry's label is its date as every screen names
+    it (time_et.expiry_text, MM/DD/YYYY), and its
     `dte_text` Schwab's daysToExpiration as sent (18DTE), None when Schwab sent none. Before the
     ticker's first chain is priced the list is unknown (None), with the levels' own reason; a
     chain listing none is an empty list with its reason. The page's socket sends it (live_ui,
@@ -37,7 +34,7 @@ def expiries(ticker: str, now: float) -> Expiries:
     reason = verdict["levels_stale_reason"]
     if levels is not None:
         exps, dte = levels.snap.expiries, levels.snap.expiry_dte
-        labels = {e: expiry_label(e) for e in exps}
+        labels = {e: expiry_text(e) for e in exps}
         dte_texts = {e: dte_text(dte[e]) for e in exps}
         reason = None if exps else "no expiry listed in the published chain"
     return {

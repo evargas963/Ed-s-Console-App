@@ -513,25 +513,23 @@ def _reports(handler: ast.ExceptHandler) -> bool:
 
 def _swallows(stmt: ast.stmt) -> bool:
     """Return whether the one statement of an except body turns the error into silence."""
-    value = getattr(stmt, "value", None)
+    if isinstance(stmt, (ast.Pass, ast.Continue, ast.Expr)):
+        return True
+    if isinstance(stmt, ast.Return):
+        return stmt.value is None or _is_none(stmt.value) or _literal(stmt.value)
     return (
-        isinstance(stmt, (ast.Pass, ast.Continue, ast.Expr))
-        or (isinstance(stmt, ast.Return) and (value is None or _is_none(value) or _literal(value)))
-        or (
-            isinstance(stmt, (ast.Assign, ast.AnnAssign))
-            and value is not None
-            and (_is_none(value) or _literal(value))
-        )
+        isinstance(stmt, (ast.Assign, ast.AnnAssign))
+        and stmt.value is not None
+        and (_is_none(stmt.value) or _literal(stmt.value))
     )
 
 
 def _literal_fallback(stmt: ast.stmt) -> bool:
     """Return whether the one statement of an `if x is None:` returns or assigns a literal."""
-    value = getattr(stmt, "value", None)
     return (
         isinstance(stmt, (ast.Return, ast.Assign, ast.AnnAssign))
-        and value is not None
-        and _literal(value)
+        and stmt.value is not None
+        and _literal(stmt.value)
     )
 
 
