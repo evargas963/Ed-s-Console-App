@@ -78,8 +78,9 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
    stops is marked not live with its age, and one never received shows "-". Enforced by:
    `tests/test_live_quote_and_order_flow_no_fallbacks_v1.py`.
 6. **One program, one path.** Schwab → memory → page; the databases are history, never read by a
-   live screen. Enforced by: `sqlite3` banned in `locks.ruff.toml`,
-   `tests/test_memory_windows_cover_the_screen_v1.py`.
+   live screen; every statement is planned by SQLite on the Recorder's schema, none sorting its rows
+   and each bound comparison an index search. Enforced by: `sqlite3` banned in `locks.ruff.toml`,
+   `tests/test_memory_windows_cover_the_screen_v1.py`, `tests/test_sql_plans_v1.py`.
 7. **All tickers.** Every watchlist ticker is treated the same, but the one a page shows is asked
    for first. Enforced by: `tests/test_option_contract_rule_v1.py`.
 8. **Clocks.** Market logic in ET, the page in Central Time, sessions from Schwab's /markets
@@ -110,7 +111,8 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
     definition, its source in `docs/SOURCES.md`. Enforced by: `tests/test_industry_names_v1.py`,
     `tests/test_level_names_one_list_v1.py`, `tests/test_source_register_v1.py`.
 18. **Security.** A secret is read from the token file and environment alone, sent to Schwab alone;
-    the program listens on 127.0.0.1; packages pinned with hashes. Enforced by: gitleaks, pip-audit,
+    the program listens on 127.0.0.1; packages pinned with hashes; in SQL a name may be written in,
+    a value is always bound. Enforced by: gitleaks, pip-audit, ruff `S608` (locks),
     `tests/test_data_path_startup_v1.py`, `tests/test_one_python_one_node_v1.py`.
 19. **Reliability.** A dropped stream reconnects on `feed.connection.RECONNECT_BACKOFF_SEC`'s waits;
     a 429 is sent again on `feed.chain_sweep.REFUSED_WAITS_SEC`; a 5xx waits 1 s, doubled to 30 s.
