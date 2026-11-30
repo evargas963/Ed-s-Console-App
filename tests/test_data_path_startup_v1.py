@@ -27,6 +27,8 @@ from pathlib import Path
 import psutil
 import pytest
 import uvicorn
+from fastapi.testclient import TestClient
+from starlette.testclient import WebSocketDenialResponse
 from websockets.asyncio.client import connect
 from websockets.exceptions import InvalidStatus
 
@@ -1046,3 +1048,25 @@ def test_the_program_listens_on_this_computer_alone():
     """
     with capture.open_sockets() as sock:
         assert sock.getsockname()[0] == "127.0.0.1"
+
+
+def test_a_request_naming_another_host_reaches_no_route():
+    """INDUCED: requests and a socket naming another host than the console's (DNS rebinding).
+
+    A page another site serves, its name pointed at this computer, reaches the program with its
+    own name in Host: every route answers 400 before it runs (the watchlist is neither added to
+    nor removed from, the build is not read), and the socket is refused. The console by its
+    address or by localhost, with or without its port, is served.
+    """
+    for host in ("attacker.example", "attacker.example:8000"):
+        client = TestClient(server.app, base_url=f"http://{host}")
+        assert client.get("/api/build").status_code == 400, host
+        assert client.get("/api/health").status_code == 400, host
+        assert client.post("/api/watchlist", json={"ticker": "ZZZZ"}).status_code == 400, host
+        assert client.delete("/api/watchlist/SPY").status_code == 400, host
+        assert client.post("/api/flow-contract", json={"contract": None}).status_code == 400, host
+        with pytest.raises(WebSocketDenialResponse):
+            client.websocket_connect("/ws").__enter__()
+    for own in ("127.0.0.1", "localhost", "127.0.0.1:8000", "localhost:8000"):
+        client = TestClient(server.app, base_url=f"http://{own}")
+        assert client.get("/api/build").status_code == 200, own
