@@ -16,6 +16,7 @@ rebuilt from the captured contracts. Each induced failure is named in its test.
 from __future__ import annotations
 
 import asyncio
+import errno
 import json
 import os
 import sqlite3
@@ -32,6 +33,7 @@ import pytest
 
 import live_market_plane as lmp
 import server
+import stream_spine
 import time_et
 from app.market_data.schwab.streaming import capture
 from app.market_data.schwab.streaming.live_ui import LiveUiServer
@@ -1741,6 +1743,57 @@ def test_a_writer_that_dies_with_a_spill_file_lists_it_and_counts_its_messages(t
         f"left on disk: {Path(spilled['path']).name} ({spilled['messages']} messages, "
         f"{spilled['bytes']:,} bytes, 0 written back)"
     ) in dead["line"]
+
+
+class _CutShortDisk:
+    """STAND-IN for a disk that fills partway through a spill record, under the file's handle.
+
+    Its next write takes `taken` bytes of what it is given, and every write after that is
+    refused (ENOSPC); the rest is the spill file's own handle, `real`.
+    """
+
+    def __init__(self, real, taken: int) -> None:
+        self.real, self.taken = real, taken
+
+    def write(self, data) -> int:
+        if self.taken is None:
+            raise OSError(errno.ENOSPC, "No space left on device")
+        taken, self.taken = self.taken, None
+        return self.real.write(bytes(data[:taken]))
+
+    def __getattr__(self, name: str):
+        return getattr(self.real, name)
+
+
+def test_a_spill_record_the_disk_refuses_partway_leaves_no_gap_before_the_next(tmp_path):
+    """INDUCED CONDITION: the disk takes 10 bytes of the second spill record, then refuses.
+
+    The refused record is cut away (the writer counts it lost); when the disk takes writes again,
+    the third record lands right after the first. Read back, the file holds the first and the
+    third captured option quotes, whole and in order, and its length is the two records'.
+    """
+    items = []
+    for e in _EVENTS[:3]:
+        kind, msg = connection.bus_message(
+            "LEVELONE_OPTIONS", _CONTRACT, e["content"], None, e["ts_recv"]
+        )
+        items.append((f"{kind}.{_CONTRACT}", msg))
+    spill = stream_spine._NewSpill.new(tmp_path / "stream_capture.db", 1000, 1)
+    spill.append(stream_spine._spill_record(items[0]))
+    real = spill.out
+    spill.out = _CutShortDisk(real, 10)
+    with pytest.raises(OSError):
+        spill.append(stream_spine._spill_record(items[1]))
+    spill.out = real
+    spill.append(stream_spine._spill_record(items[2]))
+    spill.close()
+    found = stream_spine._Spill.found(spill.path, 0)
+    try:
+        read = [item for item, _end in found.read(10, 0.0)]
+    finally:
+        found.close()
+    assert read == [(t, json.loads(json.dumps(m))) for t, m in (items[0], items[2])]
+    assert spill.path.stat().st_size == spill.size
 
 
 def test_a_damaged_spill_record_is_kept_as_sent_and_every_record_after_it_is_written(tmp_path):

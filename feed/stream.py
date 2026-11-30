@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import enum
 from collections.abc import Callable
-from typing import Any, override
+from typing import Any, cast, override
 
 from schwab.client.base import BaseClient
 from schwab.streaming import StreamClient
@@ -37,19 +37,34 @@ def label(d: dict[str, Any]) -> dict[str, Any]:
     """Name a data entry's fields in place with schwab-py's field enums, a book's levels too.
 
     The names schwab-py's label_message gives, without the copy of the whole entry it makes first:
-    the entry is the reader's own, just decoded, and nothing else holds it.
+    the entry is the reader's own, just decoded, and nothing else holds it. Only objects are
+    named: anything else Schwab put in a list is left as sent, for its reader (the service's
+    publisher logs an item it cannot take; read_book passes over a level that is no object), so
+    one of them never costs the frame's other items.
     """
     if d["service"] in FIELD_NAMES:
-        for item in d["content"]:
+        for item in _objects(d.get("content")):
             FIELD_NAMES[d["service"]].relabel_message(item, item)
             for side, level_fields, venue_fields in BOOK_SIDES:
-                levels: list[dict[str, Any]] = item[side] if side in item else []
-                for level in levels:
+                for level in _objects(item.get(side)):
                     level_fields.relabel_message(level, level)
-                    venues: list[dict[str, Any]] = level[side] if side in level else []
-                    for venue in venues:
+                    for venue in _objects(level.get(side)):
                         venue_fields.relabel_message(venue, venue)
     return d
+
+
+def _objects(sent: Any) -> list[dict[str, Any]]:
+    """Return the objects Schwab sent where a list of them is due, in order.
+
+    As read_book reads a book's levels: an object sent alone is one, and a list's lists are read
+    one deep; anything else is left as sent.
+    """
+    out: list[dict[str, Any]] = []
+    for x in cast(list[Any], sent) if isinstance(sent, list) else [sent]:
+        for y in cast(list[Any], x) if isinstance(x, list) else [x]:
+            if isinstance(y, dict):
+                out.append(cast(dict[str, Any], y))
+    return out
 
 
 def streaming_fields() -> dict[str, list[str]]:

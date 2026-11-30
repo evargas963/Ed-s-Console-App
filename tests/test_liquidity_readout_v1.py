@@ -341,6 +341,25 @@ def test_a_copy_without_its_quote_time_is_never_the_newer():
     )
 
 
+def test_a_quote_time_of_zero_is_no_time():
+    """INDUCED: Schwab's pair with NASDAQ_BOOK's NSDQ rows sent with a quote time of 0.
+
+    Each of Schwab's times is when an event occurred, and 0 is sent where none has (AGENTS.md rule
+    2), so these copies carry no time: as with none sent, NYSE_BOOK's timed NSDQ counts once and
+    the composite's dedup is partial.
+    """
+    nq = json.loads(json.dumps(_PAIR["NASDAQ_BOOK"]["content"]))
+    for side in ("BIDS", "ASKS"):
+        for lv in nq[side]:
+            for x in lv[side]:
+                if x["EXCHANGE"] == "NSDQ":
+                    x["SEQUENCE"] = 0
+    comp = _readout({"NYSE_BOOK": _PAIR["NYSE_BOOK"]["content"], "NASDAQ_BOOK": nq})
+    assert comp["COMPOSITE"].dedup_partial is True
+    five = comp["COMPOSITE"].views["5"]
+    assert (five.bid_total, five.ask_total) == (800, 2160)
+
+
 def test_on_an_equal_quote_time_nyse_books_copy_counts():
     """INDUCED: Schwab's pair with NASDAQ_BOOK's NSDQ rows given NYSE_BOOK's NSDQ quote times.
 
