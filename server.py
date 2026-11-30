@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import platform
 import threading
 from collections.abc import AsyncGenerator, Callable, Collection, Iterable, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -2043,33 +2044,38 @@ def _is_full_git_sha(value: str) -> bool:
 #: captured once, at import, before uvicorn serves any request (one process, no --reload:
 #: launch.CONSOLE)
 RUNNING_COMMIT: str | None = checkout_head(APP_DIR)
+#: the Python the process runs, which the checkout's .python-version pins (production's is its
+#: .venv's): one interpreter for the process's life
+RUNNING_PYTHON: str = platform.python_version()
 
 
 class BuildAnswer(TypedDict):
-    """/api/build: the commit the program runs, the checkout's, and whether they differ."""
+    """/api/build: the commit the program runs, the checkout's, whether they differ, its Python."""
 
     running_commit: str | None
     checkout_commit: str | None
     differ: bool | None
+    python_version: str
 
 
-def build_answer(running: str | None, checkout: str | None) -> BuildAnswer:
-    """/api/build's answer: the commit the running process loaded, stable for its life.
+def build_answer(running: str | None, checkout: str | None, python: str) -> BuildAnswer:
+    """/api/build's answer: the commit and the Python the running process loaded, for its life.
 
-    The checkout's HEAD now is reported beside it, and whether the two differ (None while
+    The checkout's HEAD now is reported beside the commit, and whether the two differ (None while
     either is unknown).
     """
     return {
         "running_commit": running,
         "checkout_commit": checkout,
         "differ": None if running is None or checkout is None else running != checkout,
+        "python_version": python,
     }
 
 
 @app.get("/api/build")
 def api_build():
-    """Serve the commit the process loaded and the checkout's HEAD now (build_answer)."""
-    return build_answer(RUNNING_COMMIT, checkout_head(APP_DIR))
+    """Serve the commit and Python the process loaded, and the checkout's HEAD now."""
+    return build_answer(RUNNING_COMMIT, checkout_head(APP_DIR), RUNNING_PYTHON)
 
 
 #: a build of the price levels and its posting, one at a time (_publish_price_levels): the bar
