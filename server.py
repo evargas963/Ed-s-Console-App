@@ -448,10 +448,11 @@ def _with_page_settings(html: str) -> str:
     The market-context symbols it always asks for are live_push.MARKET_CONTEXT, each with its
     display name and whether it is the volatility index (live_push.VOLATILITY_INDEX), which the
     header draws first of them on every page and the Desk's Volatility card shows; the
-    scopes its strike windows take are calc.terrain_engine.SCOPES, each with its word; the
-    words for each streaming state are STREAM_WORDS; and the words for the states only the page
-    can see, its own connection to the program and the viewer's expiry choice, are PAGE_WORDS. A
-    page without a setting's empty meta is refused, never served without it.
+    scopes its strike windows take are calc.terrain_engine.SCOPES, each with its word; each
+    option level's name is the one list's (calc.terrain_engine.OPTION_LEVELS, AGENTS.md rule 17),
+    by its key; the words for each streaming state are STREAM_WORDS; and the words for the states
+    only the page can see, its own connection to the program and the viewer's expiry choice, are
+    PAGE_WORDS. A page without a setting's empty meta is refused, never served without it.
     """
     for name, value in (
         (
@@ -462,6 +463,7 @@ def _with_page_settings(html: str) -> str:
             ],
         ),
         ("ed-scopes", [{"key": s, "label": SCOPE_LABELS[s]} for s in SCOPES]),
+        ("ed-level-names", dict(OPTION_LEVELS)),
         ("ed-stream-words", STREAM_WORDS),
         ("ed-page-words", PAGE_WORDS),
     ):
