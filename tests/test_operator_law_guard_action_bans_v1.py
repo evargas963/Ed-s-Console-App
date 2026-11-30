@@ -11,8 +11,11 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+import os
 import re
 import socket
+import subprocess
+import sys
 import threading
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -22,12 +25,6 @@ import pytest
 
 import server
 import time_et
-from app.market_data.schwab.streaming.program_lock import (
-    Ports,
-    acquire_owner_lock,
-    record_ports,
-    release_owner_lock,
-)
 from tests.shared_helpers import until
 from tests.test_live_push_channel_v1 import listener, program_web
 from tools import operator_law_guard
@@ -410,40 +407,63 @@ IN_SESSION = "a market session is open"
 
 
 @contextlib.contextmanager
-def _program(session: str | None) -> Iterator[None]:
-    """Hold the program's lock naming a port, as the program does (record_ports).
+def serving_health(session: str | None) -> Iterator[int]:
+    """Yield a port whose /api/health serves `session`, or one nothing listens on (None).
 
-    The port serves /api/health with `session`, or nothing listens on it (None). INDUCED: the lock
-    is this test's process's and the program a stand-in of the test's own.
+    INDUCED: the program is a stand-in of the test's own.
     """
-    with contextlib.ExitStack() as held:
-        if session is None:
-            with socket.socket() as free:
-                free.bind(("127.0.0.1", 0))
-                port = free.getsockname()[1]
-        else:
-            body = json.dumps({"status": "ok", "session": session}).encode()
+    if session is None:
+        with socket.socket() as bound:  # bound, never listening: a connection is refused
+            bound.bind(("127.0.0.1", 0))
+            yield bound.getsockname()[1]
+        return
+    body = json.dumps({"status": "ok", "session": session}).encode()
 
-            class Health(BaseHTTPRequestHandler):
-                def do_GET(self):
-                    self.send_response(200)
-                    self.send_header("Content-Type", "application/json")
-                    self.send_header("Content-Length", str(len(body)))
-                    self.end_headers()
-                    self.wfile.write(body)
+    class Health(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
 
-                def log_message(self, *_args):
-                    pass
+        def log_message(self, *_args):
+            pass
 
-            server = ThreadingHTTPServer(("127.0.0.1", 0), Health)
-            threading.Thread(target=server.serve_forever, daemon=True).start()
-            held.callback(server.server_close)
-            held.callback(server.shutdown)
-            port = server.server_address[1]
-        fd, lock = acquire_owner_lock()
-        held.callback(release_owner_lock, fd, lock)
-        record_ports(fd, Ports(console=port))
-        yield
+    stand_in = ThreadingHTTPServer(("127.0.0.1", 0), Health)
+    threading.Thread(target=stand_in.serve_forever, daemon=True).start()
+    try:
+        yield stand_in.server_address[1]
+    finally:
+        stand_in.shutdown()
+        stand_in.server_close()
+
+
+#: the guard in a process of its own: whether each command (argv) is refused for a session
+_PROBE = (
+    "import json, sys\n"
+    "from tools.operator_law_guard import bash_violations\n"
+    f"print(json.dumps([any({IN_SESSION!r} in m for m in bash_violations(c)) "
+    "for c in sys.argv[1:]]))\n"
+)
+
+
+def refused_in_session(port: int, commands: tuple[str, ...]) -> dict[str, bool]:
+    """Return whether the guard refuses each command for a session, the program on `port`.
+
+    The guard runs in a process of its own whose ED_CONSOLE_PORT is `port`, as the hooks read
+    the program's port (tools/keep_going.CONSOLE_PORT).
+    """
+    ran = subprocess.run(
+        [sys.executable, "-c", _PROBE, *commands],
+        cwd=str(REPO),
+        env={**os.environ, "ED_CONSOLE_PORT": str(port)},
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=True,
+    )
+    return dict(zip(commands, json.loads(ran.stdout), strict=True))
 
 
 @pytest.mark.parametrize(
@@ -454,24 +474,23 @@ def test_a_parallel_or_whole_test_run_is_refused_while_the_market_is_not_closed(
 
     One test process at a time still runs.
     """
-    with _program(session):
-        for cmd in SUITES:
-            assert any(IN_SESSION in m for m in bash_violations(cmd)), (session, cmd)
-        for cmd in ONE_PROCESS:
-            assert not any(IN_SESSION in m for m in bash_violations(cmd)), (session, cmd)
+    with serving_health(session) as port:
+        said = refused_in_session(port, SUITES + ONE_PROCESS)
+    assert said == {**dict.fromkeys(SUITES, True), **dict.fromkeys(ONE_PROCESS, False)}, session
 
 
-@pytest.mark.parametrize("program", ["CLOSED", "not answering", "none running"])
+@pytest.mark.parametrize("program", ["Closed", "not answering", "none running"])
 def test_a_suite_runs_when_the_market_is_closed_or_no_program_answers(program):
-    """The market closed, a program that does not answer, or none running: every suite runs."""
-    serving = (
-        contextlib.nullcontext()
-        if program == "none running"
-        else _program(None if program == "not answering" else time_et.CLOSED)
-    )
-    with serving:
-        for cmd in SUITES:
-            assert not any(IN_SESSION in m for m in bash_violations(cmd)), (program, cmd)
+    """The market closed, a program that does not answer, or none running: every suite runs.
+
+    None running is the tests' own port setting, 0 (tests/conftest.py), where nothing listens.
+    """
+    if program == "none running":
+        said = refused_in_session(0, SUITES)
+    else:
+        with serving_health(time_et.CLOSED if program == "Closed" else None) as port:
+            said = refused_in_session(port, SUITES)
+    assert said == dict.fromkeys(SUITES, False), program
 
 
 def test_the_guards_closed_word_is_the_programs():
@@ -482,25 +501,23 @@ def test_the_guards_closed_word_is_the_programs():
 def test_the_guard_reads_the_session_the_programs_own_web_server_serves():
     """The program's web server (capture._PagesServer, its startup off) answers the guard.
 
-    Its port is in the program's lock, as the program writes it; the guard reads /api/health
-    whole and refuses a suite exactly when the session it serves is not Closed (today's in this
-    test's process: no /markets answer held, so Unknown, unless another test held one).
+    The guard reads its /api/health whole and refuses a suite exactly when the session it serves
+    is not Closed (today's in this test's process: no /markets answer held, so Unknown, unless
+    another test held one).
     """
     sock, _url = listener()
     web = program_web()
 
-    async def go() -> tuple[str, list[str]]:
+    async def go() -> tuple[str, dict[str, bool]]:
         serving = asyncio.create_task(web.serve(sockets=[sock]))
-        fd, lock = acquire_owner_lock()
         try:
             assert await until(lambda: web.started, 10)
-            record_ports(fd, Ports(console=sock.getsockname()[1]))
-            said = await asyncio.to_thread(bash_violations, "npx playwright test")
+            port = sock.getsockname()[1]
+            said = await asyncio.to_thread(refused_in_session, port, ("npx playwright test",))
             return server.health()["session"], said
         finally:
-            release_owner_lock(fd, lock)
             web.should_exit = True
             await serving
 
     session, said = asyncio.run(go())
-    assert any(IN_SESSION in m for m in said) == (session != time_et.CLOSED), (session, said)
+    assert said == {"npx playwright test": session != time_et.CLOSED}, session

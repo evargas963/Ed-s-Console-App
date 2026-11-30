@@ -48,12 +48,12 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from app.market_data.schwab.streaming.program_lock import program_ports
 from tools.hook_chain import (  # the ONE shell-tool rosters
     BASH_TOOLS,
     POWERSHELL_TOOLS,
     runs_no_command,
 )
+from tools.keep_going import CONSOLE_PORT  # the program's port, as the Stop hook probes it
 from tools.shell_parse import (  # the ONE shell reader
     PYTHON,
     Statement,
@@ -490,13 +490,11 @@ def _runs_a_suite(st: Statement) -> bool:
 def _market_session() -> str | None:
     """Return the market's session as the running program serves it on /api/health.
 
-    None when no program holds its lock, none answers, or its answer carries no session.
+    The program listens on CONSOLE_PORT. None when nothing answers there, or the answer carries
+    no session.
     """
-    ports = program_ports()
-    if ports is None:
-        return None
     try:
-        with socket.create_connection(("127.0.0.1", ports.console), timeout=2.0) as conn:
+        with socket.create_connection(("127.0.0.1", CONSOLE_PORT), timeout=2.0) as conn:
             conn.sendall(b"GET /api/health HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n")
             answer = b""
             while chunk := conn.recv(65536):

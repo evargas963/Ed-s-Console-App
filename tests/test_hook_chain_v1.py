@@ -22,6 +22,8 @@ from pathlib import Path
 
 import pytest
 
+import time_et
+from tests.test_operator_law_guard_action_bans_v1 import serving_health
 from tools import process_lock_guard as plg
 from tools.hook_chain import BASH_TOOLS, argv_members, run_chain
 
@@ -37,7 +39,7 @@ WIRED_ROSTER = PRE_ROSTER + ("tools/operator_yes_guard.py",)
 
 
 def _chain(
-    payload, roster: tuple[str, ...] = PRE_ROSTER, root: Path = ROOT
+    payload, roster: tuple[str, ...] = PRE_ROSTER, root: Path = ROOT, env: dict[str, str] = _ENV
 ) -> subprocess.CompletedProcess[str]:
     # Claude Code sends the session's folder with every event: a payload naming none is sent from
     # `root`, the checkout whose hooks run
@@ -50,7 +52,7 @@ def _chain(
         text=True,
         encoding="utf-8",
         errors="replace",
-        env=_ENV,
+        env=env,
         timeout=180,
     )
 
@@ -72,6 +74,7 @@ def edit(path: Path, cwd: Path | None = None) -> dict:
 #: Every module the wired PreToolUse roster imports, so a scratch checkout runs the REAL guards.
 _GUARD_MODULES = (
     "hook_chain.py",
+    "keep_going.py",
     "operator_law_guard.py",
     "process_lock_guard.py",
     "operating_process_lock.py",
@@ -404,6 +407,25 @@ def test_4c_an_event_without_its_input_or_folder_is_refused_never_read_as_empty(
         payload = {k: v for k, v in {**whole, "cwd": str(ROOT)}.items() if k != missing}
         r = _chain(json.dumps(payload))
         assert r.returncode == 2 and "crashed" in r.stderr, (missing, r.stderr)
+
+
+def test_4d_a_suite_in_a_session_is_refused_by_the_chain_where_the_hooks_run(tmp_path):
+    """The chain from a checkout holding only the guards' modules, as the hooks run them.
+
+    A browser suite is refused while the program's /api/health serves RTH and runs when it serves
+    Closed; the guard imports nothing the chain's checkout does not hold. INDUCED: the program is
+    a stand-in on ED_CONSOLE_PORT.
+    """
+    root = _checkout_with_the_wired_guards(tmp_path / "guards")
+    for session, refused in ((time_et.RTH, True), (time_et.CLOSED, False)):
+        with serving_health(session) as port:
+            r = _chain(
+                bash("npx playwright test", cwd=root),
+                root=root,
+                env={**_ENV, "ED_CONSOLE_PORT": str(port)},
+            )
+        said = r.returncode == 2 and "a market session is open" in r.stderr
+        assert said == refused and "crashed" not in r.stderr, (session, r.returncode, r.stderr)
 
 
 def test_4_a_malformed_payload_fails_safely_and_poisons_nothing(tmp_path):
