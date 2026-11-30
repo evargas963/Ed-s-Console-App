@@ -1141,7 +1141,7 @@ async def keep_sessions(
     guess, and the log says so once for that close. It looks every `every` seconds until `stop`.
     """
     kept_for = warned_for = None
-    while not stop.is_set():
+    while True:
         now = datetime.fromtimestamp(clock(), ET)
         closed = _last_option_close(now)
         if closed is not None and closed != kept_for:
@@ -1160,7 +1160,8 @@ async def keep_sessions(
                     SESSIONS_KEPT,
                 )
                 warned_for = closed
-        await time_et.set_within(stop, every)
+        if await time_et.set_within(stop, every):
+            return
 
 
 def collect_garbage(clock: Callable[[], float]) -> None:

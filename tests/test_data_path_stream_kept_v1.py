@@ -196,8 +196,8 @@ def _recorded(bus) -> None:
 def _kept_at(tmp_path, clock: str, wait: float) -> str:
     """Return a summary per table of the rows left after the daemon's keep runs at `clock` (ET).
 
-    The keep runs for `wait` seconds or until the old rows are gone, looking every 0.05 s, so
-    it looks many times after the one close.
+    The keep runs for `wait` seconds or until the old rows are gone, and looks many times after
+    the one close.
     """
     db = tmp_path / "stream_capture.db"
     writer = CaptureWriter(db, batch_rows=1, batch_sec=0.01)
