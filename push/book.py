@@ -32,7 +32,16 @@ from instrument_identity import ticker_storage_key
 from live_price_rows import price_row
 from option_contract import NO_TOP, StreamedTop
 from push.asked import venue_asked
-from time_et import CLOSE_AUCTION, ET, NO_AUCTION, OPEN_AUCTION, age_text, auction, ct_label
+from time_et import (
+    CLOSE_AUCTION,
+    ET,
+    NO_AUCTION,
+    OPEN_AUCTION,
+    age_text,
+    auction,
+    ct_label,
+    when_age,
+)
 
 
 class BookTimes(TypedDict):
@@ -103,15 +112,6 @@ NO_ASKS, NO_BIDS = "no displayed asks", "no displayed bids"
 def book(ticker: str, now: float, params: dict[str, Any]) -> BookPanel:
     """Return the `book` panel at `now`: the ticker's quote and Schwab book `venue`."""
     return order_flow_microstructure(ticker, venue_asked(params), now)
-
-
-def when_age(when: str | None, sec: float | None) -> str | None:
-    """Return a clock's time and its age as the screen shows them ("Fri 09/25 06:59 PM CT · 4s").
-
-    Either alone when the other is missing; None when both are.
-    """
-    shown = [x for x in (when, None if sec is None else age_text(sec)) if x is not None]
-    return " · ".join(shown) or None
 
 
 def book_times(provenance: BookProvenance, ages: BookAges) -> BookTimes:

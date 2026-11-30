@@ -96,6 +96,8 @@ class DeskQueue(TypedDict):
     window_start_ts_utc: float
     window_label: str
     items: list[CrossItem | QueueItem]
+    #: how many items, as the queue's heading says it (numeric_contract.count_text; none is 0)
+    count_text: str | None
     cross_counts: CrossCounts
     markers_off_chart: int
     markers_off_chart_text: str
@@ -149,6 +151,7 @@ def desk_events_payload(tk: str, tf: str, now: datetime, limit: object) -> DeskQ
         "window_start_ts_utc": start,
         "window_label": DESK_LOOKBACK[tf][1],
         "items": items,
+        "count_text": count_text(len(items)),
         "cross_counts": {
             "up": sum(1 for c in in_window if c.cross.direction == "up"),
             "down": sum(1 for c in in_window if c.cross.direction == "down"),

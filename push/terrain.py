@@ -21,8 +21,9 @@ from calc.terrain_engine import (
     price_relations,
 )
 from calc.terrain_read import REGIME_TEXT
+from calibration.complete_chain_capture import BASIS_TEXT
 from instrument_identity import ticker_storage_key
-from numeric_contract import price_text
+from numeric_contract import count_text, price_text
 from push.bars import daily_candles
 from push.spot import resolve_spot
 from push.verdict import LevelsVerdict, terrain_cache_get
@@ -67,6 +68,9 @@ class BesideTheLevels(LevelsVerdict, RelationFields, AtrFields):
     total_gamma_change: TotalGammaMoveText | None
     pcr_none_said: str | None
     atm_iv_none_said: str | None
+    #: the chain the levels were computed from, as the Desk's footer says it: its basis in words,
+    #: the strikes and the contracts used (chain_said); None before a ticker's first levels
+    chain_said: str | None
 
 
 #: what the screen says of a by-expiry series with no expiry in it
@@ -126,6 +130,18 @@ def _atr_fields(tk: str, now: datetime) -> AtrFields:
     }
 
 
+def chain_said(served: ServedLevels) -> str:
+    """Return the chain published levels were computed from, as the screen says it.
+
+    Its basis in words (BASIS_TEXT), then the strikes and contracts used:
+    "every listed expiry, every strike · 491 strikes · 12,996 contracts".
+    """
+    return (
+        f"{BASIS_TEXT[served['chain_basis']]} · {count_text(served['strikes_used'])} strikes"
+        f" · {served['contracts_used_text']} contracts"
+    )
+
+
 def terrain(tk: str, now: float) -> TerrainPanel | TerrainNotReady:
     """Return `tk`'s published levels at `now`, at the live price (the `terrain` panel).
 
@@ -151,6 +167,7 @@ def terrain(tk: str, now: float) -> TerrainPanel | TerrainNotReady:
             "total_gamma_change": total_gamma_text(cached.total_gamma.move),
             "pcr_none_said": None if served["pcr_by_expiry"] else NO_PCR,
             "atm_iv_none_said": None if served["atm_iv_pct_by_expiry"] else NO_ATM_IV,
+            "chain_said": chain_said(served),
         }
     _why = level_store.chain_failure(tk)
     empty = compute_terrain(tk, None, spot, now=at, sessions=sessions()).to_dict()
@@ -162,6 +179,7 @@ def terrain(tk: str, now: float) -> TerrainPanel | TerrainNotReady:
         "total_gamma_change": None,
         "pcr_none_said": None if empty["pcr_by_expiry"] else NO_PCR,
         "atm_iv_none_said": None if empty["atm_iv_pct_by_expiry"] else NO_ATM_IV,
+        "chain_said": None,
         # not ready, with the producer's reason when it has one, and the levels' verdict
         "error": (
             "terrain_not_ready: no chain from the daemon yet for this ticker"

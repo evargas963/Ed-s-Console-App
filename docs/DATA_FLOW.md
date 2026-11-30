@@ -376,10 +376,12 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   from the live price. What the Trade Desk chart draws from them is served whole: the prior
   session's value area band (`prior_value_area`), the VWAP's words (`vwap_text`) and the volume
   profile's POC label (`volume_profile.poc_label`). Both panels serve the snapshot's time and age
-  with its levels (`push.levels.snapshot_stamp`), and every screen that draws them shows both: the
-  Levels view in its two homes, Key Levels' reference levels, the zones chart, Right Now's Frame and
-  the Desk's LEVELS pill. Each changed snapshot is posted to the Recorder, which replaces the
-  ticker's row of `posted_price_levels` with it (`server._post_price_levels`, every slot as
+  with its levels, and the two as one phrase (`push.levels.snapshot_stamp`, `time_et.when_age`), and
+  every screen that draws them shows both: the Levels view in its two homes, Key Levels' reference
+  levels, the zones chart, Right Now's Frame and the Desk's LEVELS pill, which draws the phrase and
+  is toned by the snapshot's served state (`snapshot_state`: whole, degraded, or none published).
+  Each changed snapshot is posted to the Recorder, which replaces the ticker's row of
+  `posted_price_levels` with it (`server._post_price_levels`, every slot as
   `calc.liquidity_value_engine.posted_snapshot` keeps it; the builds and their postings one at a
   time, so the row is the newest), as a bank keeps each account's posted balance beside its journal.
   A start holds each row before the bar writer starts, for its own session
@@ -601,9 +603,10 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   committed in its wait, or, refused, logged and not held; a Recorder that dies answers each one it
   had not committed refused (D4), but one it left in a spill file, which the next start writes and
   reads. Held in `state/cross_store.py`, each in its place by its time, and served by the `desk`
-  panel (`push.desk.desk_events_payload`, window `push.desk.DESK_LOOKBACK`), which counts and words
-  the chart's markers before the first bar of the span its chart asks (`markers_off_chart`, the
-  `bars` panel's `push.bars.chart_bars`). Enforced by: `tests/test_level_crosses_wire.py`,
+  panel (`push.desk.desk_events_payload`, window `push.desk.DESK_LOOKBACK`), which counts its items
+  as the queue's heading says it (`count_text`, 0 for none) and counts and words the chart's markers
+  before the first bar of the span its chart asks (`markers_off_chart`, the `bars` panel's
+  `push.bars.chart_bars`). Enforced by: `tests/test_level_crosses_wire.py`,
   `tests/test_trade_desk_served_v1.py`.
 - **Market session.** The chain sweep asks `GET /markets` for today, the 7 days before it and each
   chain expiry date within a year (`ChainSweep.fetch_markets`) → the bus (`markets.<date>`) → the

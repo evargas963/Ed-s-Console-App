@@ -45,6 +45,15 @@ def age_text(sec: float) -> str:
     return f"{round(sec / 86400)}d"
 
 
+def when_age(when: str | None, sec: float | None) -> str | None:
+    """Return a clock's time and its age as the screen shows them ("Fri 09/25 06:59 PM CT · 4s").
+
+    Either alone when the other is missing; None when both are.
+    """
+    shown = [x for x in (when, None if sec is None else age_text(sec)) if x is not None]
+    return " · ".join(shown) or None
+
+
 def ct_ticks(ts_utc: float) -> list[str]:
     """Return an instant's labels on a chart's time axis, by the chart's kind of mark.
 

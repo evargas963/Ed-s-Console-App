@@ -219,6 +219,8 @@
  "profile_note": "",
  "schema_version": 1,
  "snapshot_age_text": null,
+ "snapshot_said": null,
+ "snapshot_state": "none",
  "snapshot_time_ct": null,
  "tf": "1",
  "ticker": "SPY",

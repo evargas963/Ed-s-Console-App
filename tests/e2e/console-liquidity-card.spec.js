@@ -466,6 +466,11 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
         " old · not live",
     );
     await expect(card(page).locator(".liq-pct")).toHaveText(c.views["5"].pct_text);
+    // the agreement strip keeps its last lean, marked with the book's served word, as the card is
+    expect(c.live).toBe(false);
+    const cell = page.locator("#tdmAgree .tdm-ag").first();
+    await expect(cell).toHaveText("LIQUIDITY" + c.views["5"].tilt_text + " · " + c.feed_label);
+    await expect(cell.locator("b")).toHaveClass(/stale/);
     expect(errs).toEqual([]);
   });
 

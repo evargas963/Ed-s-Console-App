@@ -1334,6 +1334,11 @@
   text-transform: capitalize;
 }
 
+/* a lean whose book stopped: the not-live colour every stopped value takes */
+.tdm-ag b.stale {
+  color: var(--ed-stale);
+}
+
 .tdm-ag-note {
   font-size: 11px;
   color: var(--ed-ink-3);
