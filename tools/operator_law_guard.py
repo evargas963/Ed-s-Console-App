@@ -49,6 +49,7 @@ from tools.shell_parse import (  # the ONE shell reader
     git_subcommand,
     python_calls,
     python_code,
+    python_strings,
     read,
     reads_stdin,
     unseen,
@@ -175,14 +176,7 @@ def _python_violation(code: str) -> bool:
     beside a protected path, is refused too. Code that does not parse cannot run, so it removes
     nothing.
     """
-    try:
-        everything = [
-            c.value
-            for c in ast.walk(ast.parse(code))
-            if isinstance(c, ast.Constant) and isinstance(c.value, str)
-        ]
-    except (SyntaxError, ValueError, MemoryError, RecursionError):  # as shell_parse: runs nothing
-        return False
+    everything = python_strings(code)
     if any(_protected(s) for s in everything) and any(_SQL_WRITE.search(s) for s in everything):
         return True
     for n in python_calls(code):

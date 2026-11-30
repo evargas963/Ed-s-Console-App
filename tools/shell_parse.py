@@ -1105,19 +1105,38 @@ def unseen(st: Statement) -> str:
     return ""
 
 
-def python_calls(code: str) -> list[ast.Call]:
-    """Return every call python source makes; none when Python could not compile it either.
+def _python_tree(code: str) -> ast.Module | None:
+    """Return python source parsed; None when Python could not compile it either.
 
     Code that does not compile runs nothing. The causes are a syntax error, a null byte or an
     unencodable character (ValueError), or nesting too deep for the parser (MemoryError,
     RecursionError).
     """
     try:
-        tree = ast.parse(code)
+        return ast.parse(code)
     except (SyntaxError, ValueError, MemoryError, RecursionError) as e:
         log.warning("shell_parse: python code that does not compile runs nothing: %r", e)
-        return []
-    return [n for n in ast.walk(tree) if isinstance(n, ast.Call)]
+        return None
+
+
+def python_calls(code: str) -> list[ast.Call]:
+    """Return every call python source makes; none when it does not compile."""
+    tree = _python_tree(code)
+    return [n for n in ast.walk(tree) if isinstance(n, ast.Call)] if tree else []
+
+
+def python_strings(code: str) -> list[str]:
+    """Return every string constant python source holds; none when it does not compile."""
+    tree = _python_tree(code)
+    return (
+        [
+            n.value
+            for n in ast.walk(tree)
+            if isinstance(n, ast.Constant) and isinstance(n.value, str)
+        ]
+        if tree
+        else []
+    )
 
 
 def _python_shell_commands(code: str) -> list[str]:
