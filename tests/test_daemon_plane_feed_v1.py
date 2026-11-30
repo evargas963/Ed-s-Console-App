@@ -36,7 +36,6 @@ def _push_l1(symbol, native, ts_recv):
         f"quote.{symbol}",
         quote_msg(
             symbol=symbol,
-            bid=native.get("BID_PRICE"),
             src="schwab_l1",
             ts_recv=ts_recv,
             native=native,

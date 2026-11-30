@@ -148,7 +148,7 @@ def _writable(db: Path) -> None:
 def test_a_writer_whose_thread_is_not_running_records_on_connections_it_closes(tmp_path):
     """A writer whose thread is not running records on connections it closes.
 
-    A writer whose thread is not running (not started) records a message itself (insert) and
+    A writer whose thread is not running (not started) records a message itself (_write_alone) and
     keeps a failure itself (keep_failure), each on a connection of its own that it closes: no
     connection is left for the collector, which Python 3.13 reports ("unclosed database"). The
     writer runs in a Python of its own, so no other code's connection can be counted. Real
@@ -161,8 +161,8 @@ def test_a_writer_whose_thread_is_not_running_records_on_connections_it_closes(t
         "from stream_spine import CaptureWriter, quote_msg\n"
         "native = json.loads(Path(sys.argv[2]).read_text(encoding='utf-8'))['quote']['native']\n"
         "writer = CaptureWriter(sys.argv[1])\n"
-        "writer.insert('quote.TSLA', "
-        "quote_msg(symbol='TSLA', src='schwab_stream', ts_recv=1.0, native=native))\n"
+        "writer._write_alone(('quote.TSLA', "
+        "quote_msg(symbol='TSLA', src='schwab_stream', ts_recv=1.0, native=native)))\n"
         "writer.keep_failure('chain.TSLA', {'native': native}, OSError('disk full'), 2.0)\n"
         "gc.collect()\n"
     )

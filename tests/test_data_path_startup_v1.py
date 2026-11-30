@@ -241,7 +241,6 @@ def test_a_contract_with_no_side_is_left_out_of_the_option_rule_on_a_price():
             "quote.SPY",
             quote_msg(
                 symbol="SPY",
-                last=fixture["spot"],
                 src="schwab_l1",
                 ts_recv=now,
                 native={"key": "SPY", "LAST_PRICE": fixture["spot"]},
@@ -284,7 +283,6 @@ def test_a_plane_row_listener_that_fails_ends_the_market_follower():
             "quote.SPY",
             quote_msg(
                 symbol="SPY",
-                last=fixture["spot"],
                 src="schwab_l1",
                 ts_recv=fixture["ts_utc"],
                 native={"key": "SPY", "LAST_PRICE": fixture["spot"]},

@@ -1,6 +1,6 @@
 """Everything compute_terrain produces on the real chains, written out exactly.
 
-Every field of the TerrainSnapshot, the heavy maps (books, profile, per-strike rows, charm maps)
+Every field of the TerrainSnapshot, the heavy maps (books, per-strike rows, charm maps)
 included: dicts as their items in order, a float by its exact repr, a tuple key as a list, so two
 terrains compare alike only when every value, its key and its order compare alike.
 """
