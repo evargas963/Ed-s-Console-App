@@ -43510,7 +43510,7 @@
         "disagree_said": {
           "1": "VENUES DISAGREE",
           "3": "VENUES DISAGREE",
-          "5": "VENUES DISAGREE"
+          "5": null
         },
         "detail": {
           "tilt": "Order book imbalance: the bid shares less the ask shares over the two together, each second, as it is. NEUTRAL under 10%; BUY-HEAVY or SELL-HEAVY from 10% (the line Bookmap's Imbalance indicator changes colour at): direction only, not strength. A flip is a change of side, buy to sell or back.",
@@ -45752,7 +45752,7 @@
         "disagree_said": {
           "1": "VENUES DISAGREE",
           "3": "VENUES DISAGREE",
-          "5": "VENUES DISAGREE"
+          "5": null
         },
         "detail": {
           "tilt": "Order book imbalance: the bid shares less the ask shares over the two together, each second, as it is. NEUTRAL under 10%; BUY-HEAVY or SELL-HEAVY from 10% (the line Bookmap's Imbalance indicator changes colour at): direction only, not strength. A flip is a change of side, buy to sell or back.",

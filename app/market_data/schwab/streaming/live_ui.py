@@ -201,7 +201,6 @@ class LiveUiServer:
     def __init__(
         self,
         heartbeat_fn: Callable[[float], lmp.DaemonStatus],
-        stats: dict[str, int],
         record_heartbeat: Callable[[lmp.Beat], object] = lmp.record_feed_heartbeat,
         clock: Callable[[], float] = time_et.now,
         *,
@@ -217,7 +216,8 @@ class LiveUiServer:
         self.record_heartbeat = (
             record_heartbeat  # where the daemon keeps its own record of each beat
         )
-        self.stats = stats
+        #: the page socket's counts, served on each beat (`page_socket`)
+        self.stats = {"clients": 0, "rows_sent": 0, "beat_send_failures": 0, "page_refused": 0}
         self.clients: set[_Client] = set()
         #: the version of the header's news line (mark_news), and the Central day its times were
         #: last written on (beat_loop; None before the first beat)
@@ -226,7 +226,6 @@ class LiveUiServer:
         #: set by a change the pages are sent at once, not a beat later: the next beat goes now
         #: (watchlist_changed)
         self.beat_early = asyncio.Event()
-        stats.update(clients=0, rows_sent=0, beat_send_failures=0, page_refused=0)
 
     # -- plane side -------------------------------------------------------------------
 
@@ -560,7 +559,6 @@ async def serve_live_ui(
     panels: dict[str, Callable[[Asked], Mapping[str, Any]]],
     priced: tuple[str, ...] = (),
     on_select: Callable[[str], object],
-    stats: dict[str, int] | None = None,
     record_heartbeat: Callable[[lmp.Beat], object] = lmp.record_feed_heartbeat,
     clock: Callable[[], float] = time_et.now,
 ) -> None:
@@ -574,10 +572,8 @@ async def serve_live_ui(
     selects (server.ticker_selected). The pages' connections end with the
     program's web server (capture.serve_console).
     """
-    stats = stats if stats is not None else {}
     srv = LiveUiServer(
         heartbeat_fn,
-        stats,
         record_heartbeat,
         clock,
         panels=panels,

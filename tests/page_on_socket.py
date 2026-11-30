@@ -28,7 +28,6 @@ class Pages:
         self.loop = asyncio.new_event_loop()
         self.server = LiveUiServer(
             lambda _now: {"apply_failures": 0, "tick_failures": 0},
-            {},
             panels=server.PAGE_PANELS,
             priced=server.PRICED_PANELS,
             on_select=server.ticker_selected,

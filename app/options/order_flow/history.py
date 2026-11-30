@@ -153,11 +153,12 @@ def quoted(
     when it traded (`top`: calc.l1_trade_observation.quote_in_force, never the quote that
     followed the trade); the record's streamed volume, volatility and delta (`streamed`); and
     `landed`: only where the trade landed against that bid and ask (no aggressor side); NO_QUOTE
-    when no quote in force is known.
+    when no quote in force is known, or it is crossed (its bid above its ask: no one place
+    lies between them, and a price can be under the bid and over the ask at once).
     """
     bid, ask = top.bid, top.ask
     landed = NO_QUOTE
-    if bid is not None and ask is not None:
+    if bid is not None and ask is not None and bid <= ask:
         if trade.price <= bid:
             landed = AT_BID if trade.price == bid else BELOW_BID
         elif trade.price >= ask:

@@ -80,9 +80,13 @@ def _git(*args: str) -> str:
 
 
 def judge_banner() -> str:
-    """Which checkout and commit judged the event — printed on every block."""
-    head = _git("rev-parse", "--short", "HEAD") or "unknown"
-    branch = _git("symbolic-ref", "--short", "HEAD") or "detached"
+    """Which checkout and commit judged the event — printed on every block.
+
+    The branch is git's own name for it (`HEAD` when detached); a part git cannot tell is left
+    empty, never a word of ours (`_git` logs a git that did not run).
+    """
+    branch = _git("rev-parse", "--abbrev-ref", "HEAD")
+    head = _git("rev-parse", "--short", "HEAD")
     return f"JUDGED BY: {REPO} @ {branch} {head}"
 
 

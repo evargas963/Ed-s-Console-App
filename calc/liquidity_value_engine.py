@@ -282,14 +282,15 @@ def compute_opening_range(
     """Return the range of the first OPENING_RANGE_MINUTES from the date's regular open (Schwab).
 
     From normalized bars (bars_from_candles). None when the date has no regular session, when
-    Schwab's /markets answer for it is not held (the open is unknown), or when no bar falls in it.
+    Schwab's /markets answer for it is not held (the open is unknown), when no bar falls in it,
+    or while its minutes have not passed (no bar from its end on is held): the range so far is
+    not the opening range.
     """
     regular = _regular(sessions, session_date)
     span = timedelta(minutes=OPENING_RANGE_MINUTES)
-    orb_bars = [
-        b for b in bars_norm if regular is not None and regular[0] <= b["_dt"] < regular[0] + span
-    ]
-
+    if regular is None or not any(b["_dt"] >= regular[0] + span for b in bars_norm):
+        return None
+    orb_bars = [b for b in bars_norm if regular[0] <= b["_dt"] < regular[0] + span]
     if not orb_bars:
         return None
     high, low = max(b["high"] for b in orb_bars), min(b["low"] for b in orb_bars)
@@ -1060,7 +1061,10 @@ def _opening_range_part(
     """Return the session's opening range."""
     orb = compute_opening_range(bars_norm, session_date, sessions=sessions)
     if orb is None:
-        return _Absent("opening_range", "no bar in the opening minutes, or no open known")
+        return _Absent(
+            "opening_range",
+            "no bar in the opening minutes, those minutes not yet passed, or no open known",
+        )
     return _Family(
         (("ORB_HIGH", orb.high), ("ORB_LOW", orb.low), ("ORB_MID", orb.mid)),
         f"{_PRODUCER_NS}.compute_opening_range",
@@ -1117,6 +1121,28 @@ def _vwap_part(
     ), vwap_series
 
 
+def _partial_today(
+    bars_norm: list[Bar], session_date: date, sessions: Mapping[str, Session]
+) -> list[str]:
+    """Return the session's VWAP and value area disclosed as read from a partial tape, if they are.
+
+    A partial tape: fewer of the session's RTH bars held than the minutes from its regular open
+    (Schwab's /markets) to the newest of them, so a minute between has no bar.
+    """
+    rth = _filter_rth_bars(bars_norm, session_date, sessions)
+    regular = _regular(sessions, session_date)
+    if not rth or regular is None:
+        return []
+    minutes = int((max(b["_dt"] for b in rth) - regular[0]).total_seconds() // 60) + 1
+    if len(rth) >= minutes:
+        return []
+    return [
+        f"{FAMILY_NAMES['vwap']}, {FAMILY_NAMES['value_area'].lower()} estimated from a partial "
+        f"tape: the session {session_date} holds only {len(rth)} RTH bars of the {minutes} minutes "
+        "from its open to its newest bar (Schwab's /markets)"
+    ]
+
+
 def _value_area_part(
     bars_norm: list[Bar],
     session_date: date,
@@ -1165,7 +1191,8 @@ def build_price_level_snapshot(
     Absent input stays absent: a family with no bars in its window is declared in
     `families_absent` and its ids are simply not present. Nothing substitutes spot,
     zero, or a neighbouring level. A prior session whose RTH bars do not cover its regular window
-    (Schwab's /markets) is disclosed in `degraded`, never filled.
+    (Schwab's /markets), and a session whose RTH bars so far miss a minute, are disclosed in
+    `degraded`, never filled.
     """
     as_of: float | None = max((b["_dt"].timestamp() for b in bars_norm), default=None)
     basis = f"1m bars ({bar_source}); Schwab streamed bars"
@@ -1191,6 +1218,7 @@ def build_price_level_snapshot(
             _overnight_part(bars_norm, session_date, prior_date, sessions, basis),
             value_area,
         ]
+        degraded += _partial_today(bars_norm, session_date, sessions)
     return PriceLevelSnapshot(
         session_date=session_date,
         bar_source=bar_source,
@@ -1229,7 +1257,8 @@ HOLD_LEVELS = (
 _AFTER_OPENING_RANGE = frozenset({"ORB_HIGH", "ORB_LOW", "ORB_MID"})
 #: minutes after a touch at which the close is read: Osler's 15, and her 30 as the check
 HOLD_MINUTES = (15, 30)
-#: the most recent completed sessions measured (Chung & Bellotti 2021: the effect decays)
+#: the most recent completed sessions measured, a count of ours: Chung & Bellotti 2021 measure
+#: the levels' decay in minutes, and Osler 2000 found firms' levels held their power five days
 HOLD_WINDOW_SESSIONS = 60
 #: below this many touches the rate is not shown: its 95% interval is wider than +-10 points
 HOLD_MIN_TOUCHES = 100
@@ -1334,8 +1363,9 @@ def hold_counts(
     the one level producer's (build_price_level_snapshot) over the bars to that session's close,
     with Schwab's daily candle of the session before. The baseline: HOLD_BASELINE_LEVELS levels
     evenly spaced over the session's open +- the largest open-to-high or open-to-low move of a
-    session of the same month in the window, by the same rules from the open (Osler 2000: random
-    levels "hold" more than half the time, so a rate means something only beside them).
+    session of the same month in the window, by the same rules from the level's own start: the
+    open, or the opening range's end for its levels (Osler 2000: random levels "hold" more than
+    half the time, so a rate means something only beside them).
     """
     days = _closed_sessions(bars_norm, now, sessions)
     moves: dict[tuple[int, int], list[float]] = {}
@@ -1364,30 +1394,55 @@ def hold_counts(
             lid: after_range if lid in _AFTER_OPENING_RANGE else hours[0] for lid in HOLD_LEVELS
         }
         for m in HOLD_MINUTES:
-            base = [touch_outcomes(rth, g, hours[0], m) for g in grid]
-            base_t, base_h = sum(t for t, _h in base), sum(h for _t, h in base)
+            base: dict[datetime, tuple[int, int]] = {}
+            for start in (hours[0], after_range):
+                outcomes = [touch_outcomes(rth, g, start, m) for g in grid]
+                base[start] = (sum(t for t, _h in outcomes), sum(h for _t, h in outcomes))
             for lid in HOLD_LEVELS:
                 price = snap.price(lid)
                 if price is not None:
                     t, h = touch_outcomes(rth, price, opened[lid], m)
+                    base_t, base_h = base[opened[lid]]
                     row = found[lid][m]
                     row[:] = [row[0] + t, row[1] + h, row[2] + base_t, row[3] + base_h]
     levels = {lid: {m: HoldCount(*found[lid][m]) for m in HOLD_MINUTES} for lid in HOLD_LEVELS}
     return HoldCounts(len(days), levels)
 
 
+#: why today's regular session has not begun (regular_open)
+NO_HOURS = "Schwab's market hours for today are not held"
+NO_REGULAR_SESSION = "no regular session today"
+NOT_OPENED = "the regular session has not opened"
+
+
+def regular_open(sessions: Mapping[str, Session], now: datetime) -> tuple[datetime, datetime] | str:
+    """Return the regular session of `now`'s ET date, (open, close), once it has opened.
+
+    As Schwab's /markets sent it. Else why there is none yet: the day's answer not held
+    (NO_HOURS), a day with no regular session (NO_REGULAR_SESSION), or before its open
+    (NOT_OPENED).
+    """
+    day = now.astimezone(ET).date()
+    if day.isoformat() not in sessions:
+        return NO_HOURS
+    hours = _regular(sessions, day)
+    if hours is None:
+        return NO_REGULAR_SESSION
+    return NOT_OPENED if now < hours[0] else hours
+
+
 def visits(
     bars_norm: list[Bar], strikes: list[float], now: datetime, sessions: Mapping[str, Session]
-) -> dict[float, tuple[int, int]]:
+) -> dict[float, tuple[int, int]] | str:
     """Return each strike's (touches, holds) in the regular session of `now`'s ET date so far.
 
     By the hold rates' own rule (touch_outcomes, at HOLD_MINUTES' first horizon, 15) over that
     session's regular-hours bars from its open; a touch counts once its 15 minutes have passed.
-    Empty before that session opens, or with no regular session that day (or its hours not held).
+    Before that session has begun, why (regular_open).
     """
-    hours = _regular(sessions, now.astimezone(ET).date())
-    if hours is None or now < hours[0]:
-        return {}
+    hours = regular_open(sessions, now)
+    if isinstance(hours, str):
+        return hours
     rth = sorted((b for b in bars_norm if hours[0] <= b["_dt"] < hours[1]), key=lambda b: b["_dt"])
     return {s: touch_outcomes(rth, s, hours[0], HOLD_MINUTES[0]) for s in strikes}
 

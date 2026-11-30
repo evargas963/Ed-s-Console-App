@@ -135,6 +135,12 @@ async def serve_page_socket(
         await serving
 
 
+async def page_socket_stats() -> dict[str, int]:
+    """Return the page socket's own counts once it serves (the server at `state.prices`)."""
+    assert await until(lambda: server.app.state.prices is not None, 5)  # serving
+    return server.app.state.prices.stats
+
+
 def _daemon_heartbeat(socket_open=True, held=("SPY",), clock=time_et.now):
     """Return what capture.py's heartbeat reports for a session holding `held`.
 
@@ -161,22 +167,19 @@ async def _run(body, heartbeat_fn=None, on_tick=None, on_chain=None):
     """
     bus = MessageBus()
     stop = asyncio.Event()
-    ui_stats: dict = {}
     daemon = capture.Daemon(bus, HealthRegistry(), [])
     web = program_web()
     ui = asyncio.create_task(
         serve_page_socket(
             stop,
             listener()[0],
-            {
-                "heartbeat_fn": heartbeat_fn if heartbeat_fn is not None else _daemon_heartbeat(),
-                "stats": ui_stats,
-            },
+            {"heartbeat_fn": heartbeat_fn if heartbeat_fn is not None else _daemon_heartbeat()},
             web=web,
         )
     )
     follower = asyncio.create_task(daemon.follow_market(stop))
-    assert await until(lambda: web.started and "clients" in ui_stats)  # both serving
+    await page_socket_stats()
+    assert await until(lambda: web.started)  # both serving
     ofs.bind_daemon(daemon)  # as capture.serve_console binds it
     assert ofs.start_order_flow_stream(on_tick_callback=on_tick, on_chain_callback=on_chain)
     try:
