@@ -979,37 +979,43 @@
   // operator's pick waits for a known list, which keeps it while it lists it, else All ----
   var _expiryPick = null;
   function paintExpiries(d) {
-    var exps = d.expiries,
-      labels = d.labels,
-      dteText = d.dte_text;
+    var exps = d.expiries;
     if (exps === null) {
       if (state.expiryFilter !== null) _expiryPick = state.expiryFilter;
       state.expiryFilter = null;
     }
     var sel = document.getElementById("expSel");
     if (!sel) return;
+    sel.innerHTML = expiryOptions(d);
+    if (exps !== null) settleExpiry(exps, sel);
+    relabelExpiryDefault();
+  }
+  // the list's options: All, each listed expiry's date then Schwab's days to expiration ('-' when
+  // Schwab sent none), and the served reason when none is listed
+  function expiryOptions(d) {
+    var exps = d.expiries;
     var opts = '<option value="">' + esc(PAGE_WORDS.all_expiries) + "</option>";
-    // the date, then Schwab's days to expiration ('-' when Schwab sent none)
     if (exps !== null)
       exps.forEach(function (e) {
         opts +=
           '<option value="' +
           e +
           '">' +
-          esc(labels[e] + " · " + (dteText[e] !== null ? dteText[e] : "-")) +
+          esc(d.labels[e] + " · " + (d.dte_text[e] !== null ? d.dte_text[e] : "-")) +
           "</option>";
       });
     if (exps === null || !exps.length)
       opts += '<option value="" disabled>' + esc(d.reason) + "</option>";
-    sel.innerHTML = opts;
-    if (exps !== null) {
-      var pick = _expiryPick !== null ? _expiryPick : state.expiryFilter;
-      _expiryPick = null;
-      var keep = pick !== null && exps.indexOf(pick) !== -1;
-      sel.value = keep ? pick : "";
-      setExpiry(keep ? pick : "");
-    }
-    relabelExpiryDefault();
+    return opts;
+  }
+  // the expiry in force against a known list: the operator's pick (the one held while the list
+  // was unknown, else the one in force) while the list holds it, else All
+  function settleExpiry(exps, sel) {
+    var pick = _expiryPick !== null ? _expiryPick : state.expiryFilter;
+    _expiryPick = null;
+    var keep = pick !== null && exps.indexOf(pick) !== -1;
+    sel.value = keep ? pick : "";
+    setExpiry(keep ? pick : "");
   }
   function setExpiry(v) {
     // v: an expiry, or '' -- the select's "All Expirations", no filter

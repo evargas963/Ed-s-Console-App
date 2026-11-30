@@ -698,12 +698,6 @@
       "reason": "one job: the served surface on screen, across its states (failed, not held, an expiry not in it, unchanged, drawn); its table, its legend and the starting selection are each a function of their own (AGENTS.md, Fix what you find)"
     },
     {
-      "verdict": "issue",
-      "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'paintExpiries' has a complexity of 12\\.",
-      "reason": "two jobs: it draws the expiry list's options and also settles which expiry is in force against the new list, which every panel follows; split the settling from the drawing (AGENTS.md, Fix what you find)"
-    },
-    {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-gamma-chart\\.js:\\d+: Function 'render' has a complexity of 28\\.",
