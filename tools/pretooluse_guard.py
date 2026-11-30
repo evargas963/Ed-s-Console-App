@@ -1,7 +1,7 @@
 """Where an edit target lies, for both of process_lock_guard's production-checkout rails.
 
 `live_file` places it in the production checkout (`checkout_path`), keeps every file there
-(`production_path`: the checkout stays `main == origin/main`, AGENTS.md Authority) and leaves a
+(`production_path`: the checkout stays `main == origin/main`, AGENTS.md, Working) and leaves a
 worktree of its own its own files. A library, not a hook.
 """
 

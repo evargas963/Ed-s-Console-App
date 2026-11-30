@@ -497,7 +497,7 @@
       "verdict": "ok",
       "category": "ruff S10",
       "pattern": "^tests/[\\w/]+\\.py:\\d+: Possible hardcoded password",
-      "reason": "a test's stand-in token or secret, made for the test and accepted by no service; gitleaks scans every commit for a real one (AGENTS.md, Authority)"
+      "reason": "a test's stand-in token or secret, made for the test and accepted by no service; gitleaks scans every commit for a real one (AGENTS.md, Working)"
     },
     {
       "verdict": "ok",
@@ -623,235 +623,235 @@
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^tools/census/census_js\\.mjs:\\d+: Function 'isString' has a complexity of 15\\.",
-      "reason": "one job: whether one expression is text, one branch for each kind of expression it can be (AGENTS.md, Size is not a rule)"
+      "reason": "one job: whether one expression is text, one branch for each kind of expression it can be (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^tools/census/census_js\\.mjs:\\d+: Arrow function has a complexity of 20\\.",
-      "reason": "one job: the walk's step that names what kind of computation one node of a page script is (value or layout arithmetic, a comparison, a Math call), one branch for each kind (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the walk's step that names what kind of computation one node of a page script is (value or layout arithmetic, a comparison, a Math call), one branch for each kind (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^scripts/run-pytest-full\\.mjs:\\d+: Function 'runWithFileSink' has a complexity of 11\\.",
-      "reason": "one job: run one command with its output in a file and return its exit code; the branches are a shell or not, and the two ways a run can end without a code of its own (AGENTS.md, Size is not a rule)"
+      "reason": "one job: run one command with its output in a file and return its exit code; the branches are a shell or not, and the two ways a run can end without a code of its own (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^tests/e2e/console-liquidity-card\\.spec\\.js:\\d+: Async arrow function has a complexity of 11\\.",
-      "reason": "one test of one thing, that every Desk card shows whole, at each window and each served state; its branches are the test's own loops and checks (AGENTS.md, Size is not a rule)"
+      "reason": "one test of one thing, that every Desk card shows whole, at each window and each served state; its branches are the test's own loops and checks (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^tests/e2e/console-header\\.spec\\.js:\\d+: Async arrow function has a complexity of 11\\.",
-      "reason": "one test of one thing, that the header holds its height with nothing wrapped or outside it, at each width, face and state; its branches are the test's own loops and checks (AGENTS.md, Size is not a rule)"
+      "reason": "one test of one thing, that the header holds its height with nothing wrapped or outside it, at each width, face and state; its branches are the test's own loops and checks (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintFlowCard' has a complexity of 23\\.",
-      "reason": "one job: the Order Flow card from the served quote, book and crosses; its branches are each served value shown or '-' and the feed's state (split from paintCards, which painted three cards) (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the Order Flow card from the served quote, book and crosses; its branches are each served value shown or '-' and the feed's state (split from paintCards, which painted three cards) (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintOptionsCard' has a complexity of 11\\.",
-      "reason": "one job: the Options Positioning card from the served terrain, or its served reason when there is none (split from paintCards) (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the Options Positioning card from the served terrain, or its served reason when there is none (split from paintCards) (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintVolCard' has a complexity of 13\\.",
-      "reason": "one job: the Volatility card from the served terrain, each value shown or '-' (split from paintCards) (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the Volatility card from the served terrain, each value shown or '-' (split from paintCards) (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintLiq' has a complexity of 13\\.",
-      "reason": "one job: the Liquidity card's frame and which of its three states it shows (no answer yet, no number, the readout); its repaint hold (holdLiq) and each section (liqDepth, liqNow, liqChart, liqGauges, liqFacts) split out, where it held a timer and built every section itself (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the Liquidity card's frame and which of its three states it shows (no answer yet, no number, the readout); its repaint hold (holdLiq) and each section (liqDepth, liqNow, liqChart, liqGauges, liqFacts) split out, where it held a timer and built every section itself (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintTrust' has a complexity of 26\\.",
-      "reason": "one job: the Desk's one strip of four trust pills (price, book, levels, gamma), each a few lines choosing its served state (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the Desk's one strip of four trust pills (price, book, levels, gamma), each a few lines choosing its served state (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'takePanel' has a complexity of 23\\.",
-      "reason": "one job: take one served answer into its place and paint what it changes, one branch for each kind of answer (AGENTS.md, Size is not a rule)"
+      "reason": "one job: take one served answer into its place and paint what it changes, one branch for each kind of answer (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintAgreement' has a complexity of 22\\.",
-      "reason": "one job: the agreement strip, five served labels in a row, each shown or '-' (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the agreement strip, five served labels in a row, each shown or '-' (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintChartLevels' has a complexity of 15\\.",
-      "reason": "one job: hand the chart its served level overlays (the lines, the value-area band, the volume profile, the VWAP), one call each (AGENTS.md, Size is not a rule)"
+      "reason": "one job: hand the chart its served level overlays (the lines, the value-area band, the volume profile, the VWAP), one call each (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintCardCharts' has a complexity of 11\\.",
-      "reason": "one job: each Desk card's small chart, one sparkline call per card from its served series (AGENTS.md, Size is not a rule)"
+      "reason": "one job: each Desk card's small chart, one sparkline call per card from its served series (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "issue",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-core\\.js:\\d+: Function has a complexity of 26\\.",
-      "reason": "more than one job: the page socket's message handler parses a frame and also handles the beat, routes a panel to its ticker and venue, and takes the price rows with their silence timer; split so it keeps the parse and the dispatch by type, each of the three a function of its own (AGENTS.md, Size is not a rule)"
+      "reason": "more than one job: the page socket's message handler parses a frame and also handles the beat, routes a panel to its ticker and venue, and takes the price rows with their silence timer; split so it keeps the parse and the dispatch by type, each of the three a function of its own (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "issue",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-gamma\\.js:\\d+: Function 'renderSurface' has a complexity of 22\\.",
-      "reason": "two jobs: it draws the heatmap and also sets the starting shared selection (the spot strike and the front expiry), which every panel follows; split the selection from the drawing (AGENTS.md, Size is not a rule)"
+      "reason": "two jobs: it draws the heatmap and also sets the starting shared selection (the spot strike and the front expiry), which every panel follows; split the selection from the drawing (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "issue",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Function has a complexity of 13\\.",
-      "reason": "two jobs: each chart callout's placement (the first free row at its bar) and its painting (the leader, the dot, the number, the label and its hit boxes); split placement from painting (AGENTS.md, Size is not a rule)"
+      "reason": "two jobs: each chart callout's placement (the first free row at its bar) and its painting (the leader, the dot, the number, the label and its hit boxes); split placement from painting (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "issue",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-core\\.js:\\d+: Function 'paintExpiries' has a complexity of 13\\.",
-      "reason": "two jobs: it draws the expiry list's options and also settles which expiry is in force against the new list, which every panel follows; split the settling from the drawing (AGENTS.md, Size is not a rule)"
+      "reason": "two jobs: it draws the expiry list's options and also settles which expiry is in force against the new list, which every panel follows; split the settling from the drawing (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "issue",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-core\\.js:\\d+: Function 'init' has a complexity of 11\\.",
-      "reason": "more than one job: the page's start binds each control itself (the symbol input, the scope control, maximize, search, the AI drawer); each control's binding a function of its own, init keeping the start-up order and the socket (AGENTS.md, Size is not a rule)"
+      "reason": "more than one job: the page's start binds each control itself (the symbol input, the scope control, maximize, search, the AI drawer); each control's binding a function of its own, init keeping the start-up order and the socket (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "issue",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-confluence\\.js:\\d+: Function 'draw' has a complexity of 12\\.",
-      "reason": "two jobs: it builds the Confluence page and also chooses which row stays selected across redraws; split the choice from the drawing (AGENTS.md, Size is not a rule)"
+      "reason": "two jobs: it builds the Confluence page and also chooses which row stays selected across redraws; split the choice from the drawing (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-gamma-chart\\.js:\\d+: Function 'render' has a complexity of 27\\.",
-      "reason": "one job: the Price + profile chart, each held panel one layer of it; the branches are each layer's missing or failed answer (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the Price + profile chart, each held panel one layer of it; the branches are each layer's missing or failed answer (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Function has a complexity of 18\\.",
-      "reason": "one job: the chart's keyboard shortcuts, one branch for each key (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the chart's keyboard shortcuts, one branch for each key (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-gamma-panels\\.js:\\d+: Function 'renderLevels' has a complexity of 18\\.",
-      "reason": "one job: the Key Levels rail across the terrain panel's states (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the Key Levels rail across the terrain panel's states (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-trade-desk\\.js:\\d+: Function 'detectStage' has a complexity of 16\\.",
-      "reason": "one job: the Detect card in each of the book panel's served states, one stage call per state (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the Detect card in each of the book panel's served states, one stage call per state (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-core\\.js:\\d+: Function 'paintLine' has a complexity of 16\\.",
-      "reason": "one job: the header's second-row line across its states (alerts, news, none), scrolled when longer than its room (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the header's second-row line across its states (alerts, news, none), scrolled when longer than its room (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-liquidity-map\\.js:\\d+: Function 'render' has a complexity of 15\\.",
-      "reason": "one job: the zones map and its list, each served panel one layer or one helper call (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the zones map and its list, each served panel one layer or one helper call (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-core\\.js:\\d+: Function 'showMainView' has a complexity of 14\\.",
-      "reason": "one job: show the selected Gamma view (its pane, title, chart-mode buttons and scope chip) (AGENTS.md, Size is not a rule)"
+      "reason": "one job: show the selected Gamma view (its pane, title, chart-mode buttons and scope chip) (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-core\\.js:\\d+: Function 'setFeed' has a complexity of 12\\.",
-      "reason": "one job: put the selected price's served feed state on every surface that shows it (AGENTS.md, Size is not a rule)"
+      "reason": "one job: put the selected price's served feed state on every surface that shows it (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-confluence\\.js:\\d+: Function 'showDetail' has a complexity of 14\\.",
-      "reason": "one job: the selected strike's readings, each with its served hover or reason (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the selected strike's readings, each with its served hover or reason (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Function 'paintPin' has a complexity of 14\\.",
-      "reason": "one job: the pin's readout box, for a heatmap cell (its own served price and sizes) or a bar, hidden when there is neither (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the pin's readout box, for a heatmap cell (its own served price and sizes) or a bar, hidden when there is neither (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-core\\.js:\\d+: Function 'paintMarket' has a complexity of 13\\.",
-      "reason": "one job: a header market cell from its price row, in its live, stopped and push-down states (AGENTS.md, Size is not a rule)"
+      "reason": "one job: a header market cell from its price row, in its live, stopped and push-down states (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Function has a complexity of 12\\.",
-      "reason": "one job: route a toolbar click to its action, one branch for each button (AGENTS.md, Size is not a rule)"
+      "reason": "one job: route a toolbar click to its action, one branch for each button (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-trade-desk\\.js:\\d+: Function 'migrationSection' has a complexity of 12\\.",
-      "reason": "one job: the migration panel, its served states and each row's optional parts (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the migration panel, its served states and each row's optional parts (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-gamma-book\\.js:\\d+: Function 'renderBook' has a complexity of 12\\.",
-      "reason": "one job: the Level II panel, its sections already in helpers of their own (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the Level II panel, its sections already in helpers of their own (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-confluence\\.js:\\d+: Function 'cell' has a complexity of 12\\.",
-      "reason": "one job: one matrix cell in its states (tags, missing, a shaded value) (AGENTS.md, Size is not a rule)"
+      "reason": "one job: one matrix cell in its states (tags, missing, a shaded value) (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Method 'state' has a complexity of 12\\.",
-      "reason": "one job: a read-only snapshot of what the chart holds, each field shown or null (AGENTS.md, Size is not a rule)"
+      "reason": "one job: a read-only snapshot of what the chart holds, each field shown or null (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-gamma\\.js:\\d+: Function has a complexity of 11\\.",
-      "reason": "one job: one heatmap cell in its states (AGENTS.md, Size is not a rule)"
+      "reason": "one job: one heatmap cell in its states (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-gamma-chain\\.js:\\d+: Function 'render' has a complexity of 11\\.",
-      "reason": "one job: the chain ladder, its texts updated in place when the rows are the same or the table rebuilt when not (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the chain ladder, its texts updated in place when the rows are the same or the table rebuilt when not (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-core\\.js:\\d+: Function 'renderViewbar' has a complexity of 11\\.",
-      "reason": "one job: the view bar for the current workspace, its tabs and its controls (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the view bar for the current workspace, its tabs and its controls (AGENTS.md, Fix what you find)"
     }
   ]
 }

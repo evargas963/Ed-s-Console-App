@@ -2081,12 +2081,12 @@ for cat, rule, tool in (
     ("remote branches", "housekeeping", "git branch -r"),
     ("open pull requests", "housekeeping", "gh pr list"),
     ("tracked data, logs or binaries outside tests/fixtures", "1", "git ls-files"),
-    ("documents naming a file that does not exist", "Close the change", "regex"),
+    ("documents naming a file that does not exist", "Working", "regex"),
     *(
         (
             (
                 "tracked code importing a file git does not hold (runs unreviewed)",
-                "Authority",
+                "Working",
                 "ast",
             ),
             ("worktrees", "housekeeping", "git worktree"),
@@ -2111,7 +2111,7 @@ if MACHINE:
     add(
         S,
         "files on disk git does not hold, all of them, by extension below (reported)",
-        "Authority",
+        "Working",
         "git ls-files",
         count=sum(
             1
@@ -2123,12 +2123,12 @@ if MACHINE:
     for kind, paths in (("untracked", untracked), ("ignored", ignored)):
         for p in [p for p in paths if not THIRD_PARTY.search(p) and not p.startswith("data/")]:
             if RUNTIME.search(p):
-                add(S, "runtime files the program or tools keep (reported)", "Authority", "git", p)
+                add(S, "runtime files the program or tools keep (reported)", "Working", "git", p)
             else:
                 add(
                     S,
                     f"files on disk git does not hold ({kind}), extension '{Path(p).suffix}'",
-                    "Authority",
+                    "Working",
                     "git ls-files",
                     p,
                 )
@@ -2146,7 +2146,7 @@ if MACHINE:
             add(
                 S,
                 "tracked code importing a file git does not hold (runs unreviewed)",
-                "Authority",
+                "Working",
                 "ast",
                 f"{f}: {name}",
             )
@@ -2306,7 +2306,7 @@ for f in [f for f in FILES if f.endswith(".md") and f in TEXT]:
             add(
                 S,
                 "documents naming a file that does not exist",
-                "Close the change",
+                "Working",
                 "regex",
                 f"{f}: {named}",
             )
@@ -2342,7 +2342,7 @@ MODULES |= {
 CODE_NAME = re.compile(r"`([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+)(?:\([^`]*\))?`")
 #: a name ending in a tracked file's suffix (`launch.py`, `config.yml`) is a file, checked above
 SUFFIXES = {Path(f).suffix[1:] for f in FILES}
-add(S, "documents naming code that does not exist", "Close the change", "ast")
+add(S, "documents naming code that does not exist", "Working", "ast")
 for f in [f for f in FILES if f.endswith(".md") and f in TEXT]:
     for m in CODE_NAME.finditer(TEXT[f]):
         parts = m.group(1).split(".")
@@ -2362,7 +2362,7 @@ for f in [f for f in FILES if f.endswith(".md") and f in TEXT]:
             add(
                 S,
                 "documents naming code that does not exist",
-                "Close the change",
+                "Working",
                 "ast",
                 f"{f}: {m.group(1)}",
             )
@@ -2533,7 +2533,7 @@ log.info("census: H")
 S = "H. Governance"
 for cat, rule, tool in (
     ("requirements with no machine check", "ENF-12", "regex"),
-    ("required CI on main not green", "Before saying done", "gh run list"),
+    ("required CI on main not green", "Working", "gh run list"),
     (
         "hand-built check tools (each until a standard tool does its job: STANDARD-CHECKS)",
         "1",
@@ -2551,8 +2551,9 @@ add(
     "ACTIVE_PROGRAM.md",
     count=len(WORK),
 )
-#: the governance files, as the tree counted holds them (a base before rules.toml has none)
-GOVERNANCE = ("AGENTS.md", "CLAUDE.md", "docs/DATA_FLOW.md", "rules.toml")
+#: the governance files, as the tree counted holds them (a base before the shared rules' own file
+#: has none)
+GOVERNANCE = ("AGENTS.md", "CLAUDE.md", "docs/DATA_FLOW.md", "docs/shared-rules.md")
 for f in [f for f in GOVERNANCE if f in TEXT] + [
     f for f in FILES if f.startswith(".claude/rules/")
 ]:
@@ -2599,7 +2600,7 @@ for wf, r_ in latest.items():
         add(
             S,
             "required CI on main not green",
-            "Before saying done",
+            "Working",
             "gh run list",
             f"{wf}: {r_['conclusion']} at {r_['headSha'][:8]} {r_['createdAt']}",
         )
@@ -3243,7 +3244,7 @@ for a, fs in sorted(scores.items()):
         "ruff C901",
         count=sum(s for s, _ in fs),
     )
-    # a function over it is judged by a person, never refused (AGENTS.md, Size is not a rule):
+    # a function over it is judged by a person, never refused (AGENTS.md, Fix what you find):
     # split where it does more than one job, or kept with its reason in decisions.json, whose
     # pattern names the function and its score, so a verdict ends when the function changes
     over = f"complexity, McCabe, {a}: functions over {MCCABE_DEFAULT}, each judged (check)"

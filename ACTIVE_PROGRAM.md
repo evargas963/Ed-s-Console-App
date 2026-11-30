@@ -47,10 +47,10 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   session, each watchlist ticker's minutes with no quote received, Schwab's quote time to its
   receipt and the stream's longest silences (on the machine), and the lines of the page's scripts no
   browser test runs (V8 coverage, `tests/e2e/fixtures/test.js`). Left: a verdict on each function
-  over complexity 10 (AGENTS.md, Size is not a rule: 36 in JavaScript when first counted,
-  2026-11-29; none in Python); rows still to build: the page's lag behind the program (SPEED's
-  numbers, each session), each streamed option contract's minutes with no record, and the contrast
-  of text drawn on a canvas and of panels holding data (every page's empty state is held by
+  over complexity 10 (AGENTS.md, Fix what you find: 36 in JavaScript when first counted, 2026-11-29;
+  none in Python); rows still to build: the page's lag behind the program (SPEED's numbers, each
+  session), each streamed option contract's minutes with no record, and the contrast of text drawn
+  on a canvas and of panels holding data (every page's empty state is held by
   `tests/e2e/console-contrast.spec.js`, AGENTS.md rule 4); the census's own npm checkers updated
   past their 11 known vulnerabilities; each finding fixed; each checker made a failing check at 0
   (ESLint, Stylelint, html-validate and Prettier are, in `hardening`; markdownlint, taplo, yamllint,
@@ -194,7 +194,8 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
 - ENF-05 (QUEUED): every measurement and report covers every watchlist ticker; a check of the report
   scripts.
 - ENF-06 (QUEUED): a browser test that every shown time is Central Time.
-- ENF-08 (QUEUED): the "Before writing code" practices. `locks` requires the `## Group`,
+- ENF-08 (QUEUED): each value a change touches traced to its producer and lifecycle owner, and the
+  test practices that name this row (`.claude/rules/tests.md`). `locks` requires the `## Group`,
   `## Failure modes`, `## Proof` and `## Census before and after` sections. Left:
   `## Values touched` (trace each value, name its lifecycle owner) required when product files
   change.
@@ -204,9 +205,8 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   product module, Feed through `typings/`): a check that a value crossing a boundary is a dataclass.
 - ENF-12 (QUEUED): the practices no machine can see (claims cite output, proof reproducible, another
   agent's work read in full, deploy means restarted and checked, `&&` chains, every requirement
-  outside the numbered rules naming its enforcement (the numbered rules' rows in `rules.toml` are
-  checked by `tests/test_rules_register_v1.py`), a screen's state said in its producer's words and
-  not the page's), each held by the builder's audit until a check exists.
+  naming its enforcement, a screen's state said in its producer's words and not the page's), each
+  held by the builder's audit until a check exists.
 - ENF-21 (QUEUED): a statement about what Schwab sends, accepts or limits cites `docs/schwab/` by
   section or Schwab's own reply; no machine check yet.
 - LIVE-SESSION (QUEUED): checks only a live session can show, across the watchlist: the heatmap
