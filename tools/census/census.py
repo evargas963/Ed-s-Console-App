@@ -2551,7 +2551,9 @@ add(
     "ACTIVE_PROGRAM.md",
     count=len(WORK),
 )
-for f in ["AGENTS.md", "CLAUDE.md", "docs/DATA_FLOW.md", "rules.toml"] + [
+#: the governance files, as the tree counted holds them (a base before rules.toml has none)
+GOVERNANCE = ("AGENTS.md", "CLAUDE.md", "docs/DATA_FLOW.md", "rules.toml")
+for f in [f for f in GOVERNANCE if f in TEXT] + [
     f for f in FILES if f.startswith(".claude/rules/")
 ]:
     # read across line breaks: a wrapped paragraph may break the phrase, or the work item that
