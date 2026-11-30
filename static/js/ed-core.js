@@ -219,7 +219,8 @@
       ic = document.getElementById("themeIcon"),
       btn = document.getElementById("themeBtn");
     if (ic) ic.textContent = THEME_ICON[pref];
-    if (btn) btn.title = "Theme: " + pref + " (resolved " + t.resolve(pref) + ")";
+    // the viewer's theme choice and the theme it resolves to, in the served words
+    if (btn) btn.title = say("theme_title", { pref: pref, theme: t.resolve(pref) });
   }
   function applyTheme(pref) {
     window.EdTheme.setPref(pref);
@@ -416,7 +417,7 @@
     var b = document.getElementById("maxBtn");
     if (b) {
       b.classList.toggle("on", !!on);
-      b.title = on ? "Restore panel (Esc)" : "Maximize panel (Esc to restore)";
+      b.title = on ? PAGE_WORDS.panel_restore : PAGE_WORDS.panel_maximize;
     }
     _lsSet(MAX_KEY, on ? "1" : "0");
   }
@@ -752,7 +753,7 @@
   function request(url, opts) {
     return fetch(url, opts).then(function (r) {
       return r.json().catch(function () {
-        throw new Error("HTTP " + r.status);
+        throw new Error(say("http_status", { status: r.status }));
       });
     });
   }
@@ -1749,7 +1750,8 @@
         if (g && g.classList.contains("maxed")) applyMaximize(false);
       }
     });
-    if (localStorage.getItem(MAX_KEY) === "1") applyMaximize(true);
+    // the viewer's last choice, and the button's title in the served words for it
+    applyMaximize(localStorage.getItem(MAX_KEY) === "1");
     window.addEventListener("resize", function () {
       emit("ed:resize", {});
     }); // a view event too
