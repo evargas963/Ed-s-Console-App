@@ -11,8 +11,6 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, TypedDict
 
-from numeric_contract import schwab_count, schwab_number
-
 #: The ONE volume-profile construction.
 #: A bar's volume did not trade at one price. It traded ACROSS [low, high], and the profile is
 #: the record of where; a bar's whole volume put in one bin at the typical price (H+L+C)/3 would
@@ -113,12 +111,8 @@ def volume_profile(
 
     vol_by_idx: dict[int, float] = defaultdict(float)
     no_volume = 0
-    for b in bars:
-        hi, lo, vol = (
-            schwab_number(b.get("high")),
-            schwab_number(b.get("low")),
-            schwab_count(b.get("volume")),
-        )
+    for b in bars:  # each read once as Schwab sent it, where it came in (bars_from_candles)
+        hi, lo, vol = b["high"], b["low"], b["volume"]
         no_volume += vol is None
         # high < low has no range to spread over (measured: 0 of 2,166,115 bars)
         if hi is None or lo is None or vol is None or vol == 0 or hi < lo:

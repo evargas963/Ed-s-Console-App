@@ -946,6 +946,50 @@ def test_the_first_levels_wait_for_the_record_the_start_read_back(caplog):
     assert before == [], "levels built before the record read back was written"
 
 
+def test_the_stored_chains_are_priced_while_the_record_read_back_is_written():
+    """A start's stored option levels are priced at once; only its price levels wait.
+
+    A stored chain's levels read no bar, so the levels loop queues the stored chains before it
+    waits for the bar writer's read-back (SERVICES.read_back). Through the real code, on
+    Schwab's capture of MRVL (tests/real_chains.py) stored as the daemon writes it. INDUCED: the
+    bar writer still writing its read-back, and a heartbeat at MRVL's captured chain's instant
+    whose watchlist is MRVL alone.
+    """
+    _store_as_the_daemon_writes(MRVL)
+    with level_store._lock:  # held by another test on this worker
+        level_store._levels.pop(MRVL.ticker, None)
+    with server._chains_waiting_lock:
+        server._chains_delivered.discard(MRVL.ticker)
+    lmp.record_feed_heartbeat(
+        daemon_status(MRVL.now.timestamp(), schwab_socket_open=True, watchlist=[MRVL.ticker])
+    )
+    said, server.SERVICES.read_back = server.SERVICES.read_back, threading.Event()
+    stop = threading.Event()
+    loop = threading.Thread(target=server._terrain_loop, args=(stop, 3600.0), name="terrain-loop")
+
+    def priced() -> bool:
+        with level_store._lock:
+            return MRVL.ticker in level_store._levels
+
+    loop.start()
+    try:
+        asyncio.run(until(priced, 60, state=priced))
+        written = server.SERVICES.read_back.is_set()
+    finally:
+        stop.set()
+        loop.join(10)
+        server.SERVICES.read_back = said
+        _drain()  # what still waits is priced
+        with level_store._lock:
+            level_store._levels.pop(MRVL.ticker, None)
+        with closing(sqlite3.connect(server.get_db().db_path)) as conn, conn:
+            conn.execute(
+                "DELETE FROM complete_chain_captures WHERE ticker=? AND ts_utc=?",
+                (MRVL.ticker, MRVL.now.timestamp()),
+            )
+    assert not written, "priced only once the read-back was written"
+
+
 def _levels_loops() -> set[threading.Thread]:
     """Return the levels loops running now (start_terrain_loop names each thread)."""
     return {t for t in threading.enumerate() if t.name == "terrain-loop" and t.is_alive()}

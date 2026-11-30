@@ -227,7 +227,7 @@ class Session:
     regular: Windows
     post: Windows
     options: tuple[tuple[str, Windows], ...]
-    option_hours: Windows
+    option_hours: tuple[tuple[str, Windows], ...]
 
     def option_windows(self, product: str) -> Windows:
         """Return option market `product`'s windows that date (`options`).
@@ -235,6 +235,13 @@ class Session:
         `product` is EQO or IND.
         """
         return next((w for p, w in self.options if p == product), ())
+
+    def option_hours_of(self, product: str | None = None) -> Windows:
+        """Return option market `product`'s windows that date, its pre-market included.
+
+        Every option market's when none is named (`option_hours`).
+        """
+        return tuple(w for p, windows in self.option_hours if product in (None, p) for w in windows)
 
 
 @dataclass
@@ -307,10 +314,15 @@ def record_markets(answer: dict[str, Any]) -> Session:
             for product, entry in answer["option"].items()
         ),
         tuple(
-            window
-            for entry in answer["option"].values()
-            for name in ("preMarket", "regularMarket", "postMarket")
-            for window in _windows(_hours(entry), name)
+            (
+                product,
+                tuple(
+                    window
+                    for name in ("preMarket", "regularMarket", "postMarket")
+                    for window in _windows(_hours(entry), name)
+                ),
+            )
+            for product, entry in answer["option"].items()
         ),
     )
     HELD.sessions = {**HELD.sessions, s.day: s}  # a new dict, never an insert (Held)
@@ -400,7 +412,7 @@ def options_opened(now: datetime) -> datetime | None:
     its answer is not held.
     """
     s = session(now.astimezone(ET).date().isoformat())
-    return min((start for start, _end in s.option_hours), default=None) if s else None
+    return min((start for start, _end in s.option_hours_of()), default=None) if s else None
 
 
 def option_window_began(now: datetime) -> datetime | None:
@@ -411,21 +423,22 @@ def option_window_began(now: datetime) -> datetime | None:
     None outside every window, and when Schwab's answer for today is not held.
     """
     s = session(now.astimezone(ET).date().isoformat())
-    windows = _unbroken(s.option_hours if s else ())
+    windows = _unbroken(s.option_hours_of() if s else ())
     return next((start for start, end in windows if start <= now < end), None)
 
 
-def options_open(now: datetime) -> bool | None:
-    """Tell whether `now` is inside a window Schwab sent for any option market, as sent.
+def options_open(now: datetime, product: str | None = None) -> bool | None:
+    """Tell whether `now` is inside a window Schwab sent for option market `product`, as sent.
 
-    It is what the chain sweep, the levels and an option's live mark follow; None when Schwab's
-    answer for today is not held. option_market_open leaves the pre-market out, for the close
-    values.
+    `product` is EQO or IND (option_close_product), or any option market when none is named. It
+    is what the chain sweep and the levels follow (any market) and an option's live mark (its
+    own); None when Schwab's answer for today is not held. option_market_open leaves the
+    pre-market out, for the close values.
     """
     s = session(now.astimezone(ET).date().isoformat())
     if s is None:
         return None
-    return any(start <= now < end for start, end in s.option_hours)
+    return any(start <= now < end for start, end in s.option_hours_of(product))
 
 
 def option_market_open(now: datetime, product: str | None = None) -> bool | None:

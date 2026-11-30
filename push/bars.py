@@ -59,6 +59,11 @@ class FormingPanel(TypedDict):
     trade_time_ct: str | None
 
 
+def _traded_since(row: lmp.QuoteRow, opened: float) -> bool:
+    """Whether the price row's last trade, by Schwab's TRADE_TIME, was at `opened` or after."""
+    return row.trade_ts is not None and row.trade_ts >= opened
+
+
 def todays_candles(tk: str, now: datetime) -> list[Candle]:
     """Today's daily candle as Schwab pushes it: one candle, or none yet.
 
@@ -67,11 +72,14 @@ def todays_candles(tk: str, now: datetime) -> list[Candle]:
     trades set the first three, and each is 0 until one does (Schwab Streamer API §3.1, fields
     17, 10 and 11); the last stands from the session's close while the extended hours trade on.
     None before today's regular session Schwab sent (/markets) opens, on a day without one, and
-    until the ticker's first regular trade. Its time is the session's open.
+    until the ticker's first regular trade; and while the row's last trade (Schwab's TRADE_TIME)
+    is before today's open, its values an earlier day's. Its time is the session's open.
     """
     s = session(now.astimezone(ET).date().isoformat())
     row = lmp.get_quote(tk)
     if s is None or not s.regular or now < s.regular[0][0]:
+        return []
+    if not _traded_since(row, s.regular[0][0].timestamp()):  # the day values are an earlier day's
         return []
     o, h, lo, c = row.open_price, row.high_price, row.low_price, row.regular_last
     if o is None or h is None or lo is None or c is None or o == 0:

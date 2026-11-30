@@ -643,7 +643,9 @@
           window.EdDraw.bySign(ng, "up", "dn", "") +
           '">' +
           orDash(t.net_gex_at_spot_text) +
-          "</span> <small>net GEX at spot, $ per 1% move</small>";
+          "</span> <small>net GEX at spot, $ per 1% move</small>" +
+          // served: which contracts net GEX at spot leaves out
+          (t.net_gex_left_out != null ? " <small>" + esc(t.net_gex_left_out) + "</small>" : "");
         src(c, "Schwab option chain · " + esc(chainAgeLabel(t)));
         // each level by its name in the served list; max pain's served name carries the day
         // count of the one expiry it is on
