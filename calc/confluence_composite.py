@@ -14,13 +14,23 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import TypedDict
 
+from calc.liquidity_value_engine import NOT_OPENED
 from calc.math_exposure_core import (
     Bucket,
     bucket_metric,
+    put_call_volume_ratio,
     strike_oi_legs,
+    strike_total_oi,
+    strike_total_volume,
     strike_volume_legs,
 )
 from calc.math_levels import CharmBucket
+from calc.terrain_read import (
+    REGIME_NEGATIVE_GAMMA,
+    REGIME_POSITIVE_GAMMA,
+    REGIME_TEXT,
+    REGIME_UNAVAILABLE,
+)
 from numeric_contract import (
     compact_text,
     count_text,
@@ -47,10 +57,11 @@ class StrikeReadings:
     """One strike's readings of one expiry, each as its producer computed it; None: not known.
 
     The open interest and volume with their (call, put) legs; the change in open interest since
-    the prior day's capture (`oi_new`: the prior day listed no contract at this strike); the
+    the prior day's capture (`oi_new`: the prior day listed no contract at this strike;
+    `oi_change_why`: why the change is not known, None when it is or the strike is new); the
     expiry's gamma profile at this strike's price (`gamma_here`); the regular session's touches
-    and holds at the strike so far (calc.liquidity_value_engine.visits; None before it opens);
-    its readings over the look-back window (`look`).
+    and holds at the strike so far (calc.liquidity_value_engine.visits; None before it has
+    begun, with why, `visits_why`); its readings over the look-back window (`look`).
     """
 
     net_gex: float | None
@@ -59,6 +70,7 @@ class StrikeReadings:
     oi_change: float | None
     oi_change_legs: tuple[float, float] | None
     oi_new: bool
+    oi_change_why: str | None
     dex: float | None
     charm: float | None
     vanna: float | None
@@ -70,6 +82,7 @@ class StrikeReadings:
     gamma_here: float | None
     touches: int | None
     holds: int | None
+    visits_why: str | None
     look: StrikeLookBack
 
     @property
@@ -125,6 +138,23 @@ def _oi_change(
     return legs[0] - before[0], legs[1] - before[1]
 
 
+def _oi_change_why(
+    legs: tuple[float, float] | None, prior: Bucket | None, prior_held: bool
+) -> str | None:
+    """Return why a strike's change in open interest is not known; None when it is, or is new.
+
+    No prior day held; else today's open interest not known at the strike; else the prior
+    day's not known there. A strike the prior day listed no contract at is new (`oi_new`).
+    """
+    if not prior_held:
+        return OI_CHANGE_REASON
+    if prior is None:
+        return None
+    if legs is None:
+        return OI_TODAY_MISSING
+    return None if strike_oi_legs(prior) is not None else OI_PRIOR_MISSING
+
+
 def readings(
     bucket: Bucket,
     charm: CharmBucket | None,
@@ -133,19 +163,21 @@ def readings(
     gamma_here: float | None,
     prior: Bucket | None,
     prior_held: bool,
-    visit: tuple[int, int] | None,
+    visit: tuple[int, int] | str | None,
     look: StrikeLookBack,
 ) -> StrikeReadings:
     """Return one strike's readings from its producers' values.
 
     Each leg's gamma is Schwab's as sent, whatever its sign (AGENTS rule 2). `prior` is the
     prior day's bucket of this strike (None: that day listed no contract here, or no prior day is
-    held, `prior_held` False); `visit` its (touches, holds) today (None: the session not open);
-    `look` its readings over the look-back (calc.option_window.strike_look_back).
+    held, `prior_held` False); `visit` its (touches, holds) today, or why there are none
+    (calc.liquidity_value_engine.visits; None: the session not open); `look` its readings over
+    the look-back (calc.option_window.strike_look_back).
     """
+    counted = visit if isinstance(visit, tuple) else None
     oi_legs = strike_oi_legs(bucket)
     volume_legs = strike_volume_legs(bucket)
-    oi, volume = _sum(oi_legs), _sum(volume_legs)
+    oi, volume = strike_total_oi(bucket), strike_total_volume(bucket)
     vanna = bucket_metric(bucket, "net_vanna")
     change = _oi_change(oi_legs, prior)
     return StrikeReadings(
@@ -155,6 +187,7 @@ def readings(
         oi_change=_sum(change),
         oi_change_legs=change,
         oi_new=prior_held and prior is None,
+        oi_change_why=_oi_change_why(oi_legs, prior, prior_held),
         dex=bucket_metric(bucket, "net_dex_dollars"),
         charm=None if charm is None else charm["net_charm"],  # its producer's, as computed
         vanna=None if vanna is None else vanna * spot,
@@ -162,12 +195,11 @@ def readings(
         volume=volume,
         volume_legs=volume_legs,
         vol_oi=None if oi is None or oi == 0 or volume is None else volume / oi,
-        pc_vol=(
-            None if volume_legs is None or volume_legs[0] == 0 else volume_legs[1] / volume_legs[0]
-        ),
+        pc_vol=put_call_volume_ratio([bucket]),
         gamma_here=gamma_here,
-        touches=None if visit is None else visit[0],
-        holds=None if visit is None else visit[1],
+        touches=None if counted is None else counted[0],
+        holds=None if counted is None else counted[1],
+        visits_why=visit if isinstance(visit, str) else NOT_OPENED if visit is None else None,
         look=look,
     )
 
@@ -275,11 +307,18 @@ def _why_none(*readings: tuple[str, float | None]) -> str:
     return next(f"{name} is 0" for name, x in readings if x == 0)
 
 
+#: the positioning family's vote by the regime (calc.terrain_read, the one sign of the whole
+#: book's net gamma at the price): negative wider and continuing, positive calmer and reverting
+_REGIME_VOTE = {REGIME_NEGATIVE_GAMMA: 1, REGIME_POSITIVE_GAMMA: -1, REGIME_UNAVAILABLE: None}
+#: the regime of each positioning vote, whose words its card says (REGIME_TEXT)
+_VOTE_REGIME = {1: REGIME_NEGATIVE_GAMMA, -1: REGIME_POSITIVE_GAMMA}
+
+
 def _voted_text(family: str, vote: int, reading: float) -> str:
     """Return what a family that voted read, in words: its reading and its vote."""
     words = VOTE_WORDS[vote]
     if family == "positioning":
-        return f"{'Negative' if vote == 1 else 'Positive'} gamma at the price: {words}"
+        return f"{REGIME_TEXT[_VOTE_REGIME[vote]]} at the price: {words}"
     if family == "option trades":
         side = "with" if vote == 1 else "against"
         return f"Hedging flow {dollars_text(reading)} {side} the look-back's move: {words}"
@@ -302,15 +341,17 @@ def _family(
 
 
 def family_votes(
-    gamma_at_price: float | None,
+    positioning: tuple[str, float | None],
     flow: float | None,
     prices: tuple[float | None, float | None],
     atm_iv_change: float | None,
 ) -> tuple[FamilyVote, ...]:
     """Return each family's vote on the kind of move, one equal vote each (decision 64, O-1).
 
-    Positioning: the whole book's net gamma at the price, negative wider and continuing (the
-    research's read). Option trades: the expiry's hedging flow in the look-back with the
+    Positioning: the regime and the whole book's net gamma at the price it is the sign of
+    (calc.terrain_read), negative wider and continuing (the research's read); the gamma says
+    why no vote is cast when the regime is unavailable. Option trades: the expiry's hedging
+    flow in the look-back with the
     look-back's price move (`prices`: at its start and now; continuing) or against it
     (reverting). Volatility: the expiry's at-the-money volatility rising (wider) or falling
     (calmer) in the look-back. The stock's book and tape are not measured on the matrix: no
@@ -320,11 +361,11 @@ def family_votes(
     move = None if start is None or now is None else now - start
     flow_sign, move_sign = _vote_sign(flow), _vote_sign(move)
     trades = None if flow_sign is None or move_sign is None else flow_sign * move_sign
-    positioning = _vote_sign(gamma_at_price)
+    regime, gamma_at_price = positioning
     return (
         _family(
             "positioning",
-            None if positioning is None else -positioning,
+            _REGIME_VOTE[regime],
             gamma_at_price,
             ("the gamma at the price", gamma_at_price),
         ),
@@ -353,30 +394,30 @@ def expiry_flow(matrix: Matrix) -> float | None:
     return sum(f for f in flows if f is not None)
 
 
-def atm_iv_change(matrix: Matrix, spot: float | None) -> float | None:
+def atm_iv_change(matrix: Matrix, atm: tuple[float, float] | None) -> float | None:
     """Return the expiry's at-the-money volatility change over the look-back.
 
-    The mean of the two listed strikes the price lies between (the at-the-money rule as built,
-    calc.terrain_engine.atm_sigma_by_expiry), each its blend's change; one strike when the
-    price is on it; None without a price, outside the strikes, or a change not known.
+    The mean of each blend's change at the two strikes the levels read the expiry's
+    at-the-money volatility at (`atm`, calc.terrain_engine.atm_by_expiry); None without that
+    pair or with a change not known.
     """
-    if spot is None:
+    if atm is None:
         return None
-    below = max((s for s in matrix.strikes if s <= spot), default=None)
-    above = min((s for s in matrix.strikes if s >= spot), default=None)
-    if below is None or above is None:
-        return None
-    changes = [matrix.readings[s].look.iv_change for s in {below, above}]
+    changes = [matrix.readings[s].look.iv_change for s in atm]
     if any(c is None for c in changes):
         return None
     return sum(c for c in changes if c is not None) / len(changes)
 
 
 def _share(value: float | None, peak: float | None) -> float | None:
-    """`value`'s size against its column's peak, 0 to 1; None when either is not known."""
-    if value is None or not peak:
+    """`value`'s size against its column's peak, 0 to 1; None when either is not known.
+
+    A column whose every known value is 0 (its peak 0) measures 0 at each strike: a reported 0
+    is a value, never "not measured".
+    """
+    if value is None or peak is None:
         return None
-    return min(1.0, abs(value) / peak)
+    return 0.0 if peak == 0 else min(1.0, abs(value) / peak)
 
 
 @dataclass(frozen=True)
@@ -457,7 +498,7 @@ def build_matrix(
     spot: float,
     gamma_profile: Mapping[float, float],
     prior: dict[float, Bucket] | None,
-    visits: Mapping[float, tuple[int, int]],
+    visits: Mapping[float, tuple[int, int]] | str,
     looks: Mapping[float, StrikeLookBack] | None,
 ) -> Matrix:
     """Build the readings of one expiry's book and each strike's Composite.
@@ -481,7 +522,7 @@ def build_matrix(
             gamma_profile.get(s),
             None if prior is None else prior.get(s),
             prior is not None,
-            visits.get(s),
+            visits if isinstance(visits, str) else visits.get(s),
             NOT_HELD if looks is None else looks.get(s, NOT_HELD),
         )
         for s in strikes
@@ -622,6 +663,10 @@ GAMMA_EFFECT = {
     1: "the hedging dampens moves",
 }
 OI_CHANGE_REASON = "no prior day's chain is held"
+#: why a strike's change in open interest is not known with the prior day held: today's count
+#: at the strike not reported, or the prior day's
+OI_TODAY_MISSING = "today's open interest is missing"
+OI_PRIOR_MISSING = "the prior day's open interest is missing"
 NEW_TEXT = "new"
 
 
@@ -775,7 +820,7 @@ def _row(strike: float, r: StrikeReadings, c: Composite | None) -> MatrixRow:
         "oi_reason": _absent(r.oi, "open interest is missing"),
         "oi_hover": _legs_text(r.oi_legs, "Open interest"),
         "oi_change_text": NEW_TEXT if r.oi_new else signed_count_text(r.oi_change),
-        "oi_change_reason": None if r.oi_new else _absent(r.oi_change, OI_CHANGE_REASON),
+        "oi_change_reason": r.oi_change_why,
         "oi_change_hover": _legs_text(r.oi_change_legs, "Change since the prior day"),
         "dex_text": dollars_text(r.dex),
         "dex_reason": _absent(r.dex, "delta exposure is missing"),
@@ -790,7 +835,7 @@ def _row(strike: float, r: StrikeReadings, c: Composite | None) -> MatrixRow:
         "pc_vol_reason": _absent(r.pc_vol, "put/call volume is missing"),
         "vol_oi_text": _text(r.vol_oi, 2),
         "vol_oi_reason": _absent(r.vol_oi, "volume/open interest is missing"),
-        **_visits_cells(r.touches, r.holds),
+        **_visits_cells(r.touches, r.holds, r.visits_why),
     }
 
 
@@ -846,13 +891,10 @@ def _look_cells(r: StrikeReadings) -> LookCells:
     }
 
 
-VISITS_REASON = "the regular session has not opened"
-
-
-def _visits_cells(touches: int | None, holds: int | None) -> VisitsCells:
-    """Today's hits and bounces at the strike: "b of h", "none yet" with no hit."""
+def _visits_cells(touches: int | None, holds: int | None, why: str | None) -> VisitsCells:
+    """Today's hits and bounces at the strike: "b of h", "none yet" with no hit; else why none."""
     if touches is None or holds is None:
-        return {"visits_text": None, "visits_reason": VISITS_REASON, "visits_hover": None}
+        return {"visits_text": None, "visits_reason": why, "visits_hover": None}
     return {
         "visits_text": "none yet" if touches == 0 else f"{holds} of {touches}",
         "visits_reason": None,

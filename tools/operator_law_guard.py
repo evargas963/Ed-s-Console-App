@@ -120,7 +120,7 @@ def _python_violation(code: str) -> bool:
     """
     for n in python_calls(code):
         f = n.func
-        name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
+        name = f.attr if isinstance(f, ast.Attribute) else f.id if isinstance(f, ast.Name) else None
         strings = [
             c.value for c in ast.walk(n) if isinstance(c, ast.Constant) and isinstance(c.value, str)
         ]
@@ -320,7 +320,7 @@ def _gh_refused(st: Statement) -> bool:
         return not _GH_API_READS.issuperset(flags)
     if group in ("--help", "--version", "help"):
         return bool(args)
-    return not args or args[0] not in _GH_ALLOWED.get(group, ())
+    return not args or group not in _GH_ALLOWED or args[0] not in _GH_ALLOWED[group]
 
 
 #: the section a pull request's description names its group in: what it finishes whole (a census

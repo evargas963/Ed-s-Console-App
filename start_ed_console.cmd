@@ -15,7 +15,8 @@ if exist "%VENV_PY%" (
 ) else (
     echo  ERROR: repo virtualenv interpreter not found at "%VENV_PY%".
     echo  Create it with the Python .python-version names:  python -m venv .venv
-    echo  then:  .venv\Scripts\python -m pip install --require-hashes --only-binary :all: -r requirements.txt -r requirements-dev.txt
+    echo  then:  .venv\Scripts\python -m pip install --require-hashes --only-binary :all: ^
+-r requirements.txt -r requirements-dev.txt
     pause
     exit /b 1
 )

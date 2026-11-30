@@ -64,8 +64,8 @@ def _msys_to_windows(path: str) -> str:
     m = _MSYS_DRIVE_RE.match(path.replace("\\", "/"))
     if not m:
         return path
-    rest = path.replace("\\", "/")[m.end() :]
-    return f"{m.group(1).upper()}:{rest or '/'}"
+    rest = path.replace("\\", "/")[m.end() + 1 :]  # past the drive's own slash, when it has one
+    return f"{m.group(1).upper()}:/{rest}"
 
 
 def normalize_repo(path) -> str:
@@ -502,6 +502,8 @@ class _Lexer:
                 i = self.redirected(i, m)
             else:
                 i = self.plain_word(i)
+        for tok in self.pending:  # a heredoc begun on the text's last line: no body follows it
+            tok[3] = ""
         return self.out
 
     def skipped(self, i: int) -> int | None:
@@ -802,7 +804,7 @@ def _statement(
     for w in [*words, *(r[2] for r in redirs)]:
         for text in w.nested:
             out += _nested(text, ctx)
-    heredoc = next((r[3] or "" for r in redirs if r[1] in ("<<", "<<-")), None)
+    heredoc = next((r[3] for r in redirs if r[1] in ("<<", "<<-")), None)
     kept = [r for r in redirs if r[1] not in ("<<", "<<-")]
     redirects = tuple((r[1], r[2].value) for r in kept)
     raws = [w.raw for w in words]
@@ -916,8 +918,10 @@ def _scripts(st: Statement) -> list[tuple[str, bool]]:
     name, args = st.program, list(st.words[1:])
     if name == "eval":
         return [(" ".join(args), False)]
-    if name in IEX:
-        return [(" ".join(args) if args else st.stdin or "", True)]
+    if name in IEX and args:
+        return [(" ".join(args), True)]
+    if name in IEX and st.stdin is not None:  # a stdin it does not hold is no script it shows
+        return [(st.stdin, True)]
     if PYTHON.fullmatch(name):
         return [(script, False) for c in python_code(st) for script in _python_shell_commands(c)]
     if name == "cmd":  # its command is what follows its first /c or /k (// in Git Bash), if any

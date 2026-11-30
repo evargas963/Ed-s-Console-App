@@ -96,7 +96,7 @@ from feed.chain_sweep import chain_messages
 from fastapi.testclient import TestClient
 from state import level_store
 fx =json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-with TestClient(server.app) as client:
+with TestClient(server.app, base_url="http://127.0.0.1") as client:
     ofs.FEED.on_chain = server._on_chain
     for topic, msg in chain_messages("SPY", fx["chain"], fx["capture_ts_utc"], """
     """fx["spot"], fx["capture_ts_utc"], False):

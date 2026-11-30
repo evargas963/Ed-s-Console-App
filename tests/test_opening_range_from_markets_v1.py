@@ -35,6 +35,22 @@ def test_the_range_is_the_bars_from_schwabs_open_for_the_configured_minutes():
     )
 
 
+def test_the_range_so_far_is_not_the_opening_range_before_its_minutes_pass():
+    """At 09:44 ET, with the 09:45 bar not yet held, the 15 minutes have not passed.
+
+    The range of the bars so far is not the opening range, served under its name: none is,
+    until a bar from the window's end on is held (register audit, task 3 row 36).
+    """
+    day = "2026-10-05"
+    bars = [_bar(day, "09:30", 104, 101), _bar(day, "09:44", 106, 100)]
+    on = datetime(2026, 10, 5).date()
+    assert compute_opening_range(bars, on, sessions=sessions()) is None
+    bars.append(_bar(day, "09:45", 130, 70))
+    assert compute_opening_range(bars, on, sessions=sessions()) == (
+        OpeningRange(high=106, low=100, mid=103.0)
+    )
+
+
 def test_a_closed_date_has_no_opening_range():
     bars = [_bar("2026-10-03", "09:35", 104, 101)]
     day = datetime(2026, 10, 3).date()
