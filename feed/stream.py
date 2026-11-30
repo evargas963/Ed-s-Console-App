@@ -59,12 +59,13 @@ def _objects(sent: Any) -> list[dict[str, Any]]:
     As read_book reads a book's levels: an object sent alone is one, and a list's lists are read
     one deep; anything else is left as sent.
     """
-    out: list[dict[str, Any]] = []
-    for x in cast(list[Any], sent) if isinstance(sent, list) else [sent]:
-        for y in cast(list[Any], x) if isinstance(x, list) else [x]:
-            if isinstance(y, dict):
-                out.append(cast(dict[str, Any], y))
-    return out
+    rows = cast(list[Any], sent) if isinstance(sent, list) else [sent]
+    return [
+        cast(dict[str, Any], y)
+        for x in rows
+        for y in (cast(list[Any], x) if isinstance(x, list) else [x])
+        if isinstance(y, dict)
+    ]
 
 
 def streaming_fields() -> dict[str, list[str]]:
