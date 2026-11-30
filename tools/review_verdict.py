@@ -17,9 +17,12 @@ stopped (GitHub's `::stop-commands::`), so no line of it is read as one.
 from __future__ import annotations
 
 import json
+import logging
 import secrets
 import sys
 from pathlib import Path
+
+log = logging.getLogger("review_verdict")
 
 PASS = "REVIEW: PASS"
 FAIL = "REVIEW: FAIL"
@@ -87,17 +90,18 @@ def main(argv: list[str]) -> int:
         if text is not None:
             summary.write(f"{text.strip()}\n")
     resume = secrets.token_hex(16)
-    print(f"::stop-commands::{resume}")
+    log.info("::stop-commands::%s", resume)
     if text is not None:
-        print(text.strip())
-    print(f"::{resume}::")
-    print(f"The session's tools: {held}.")
+        log.info("%s", text.strip())
+    log.info("::%s::", resume)
+    log.info("The session's tools: %s.", held)
     if says == SAYS[PASS]:
-        print(says)
+        log.info("%s", says)
         return 0
-    print(f"::error::{says}")
+    log.error("::error::%s", says)
     return 1
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     sys.exit(main(sys.argv[1:]))
