@@ -69,9 +69,16 @@
   function wrappedAway(el) {
     return el.scrollHeight > el.clientHeight;
   }
-  // the text colour that reads on a heat cell's colour: light on dark, dark on light
+  // the text colour that reads on a heat cell's colour c ([r, g, b], 0..255): black or white,
+  // whichever has the higher contrast with it by WCAG 2.2's relative luminance, so never below
+  // 4.58 to 1 (docs/SOURCES.md wcag-contrast-minimum)
   function heatInk(c) {
-    return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] < 140 ? "#f4f7fb" : "#0a0e17";
+    var lin = c.map(function (v) {
+      var s = v / 255;
+      return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    var lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+    return (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? "#000" : "#fff";
   }
   // a heat cell's text weight by its strength (null: no strength): heavier on a strong cell
   function heatWeight(t) {
