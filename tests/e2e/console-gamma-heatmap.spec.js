@@ -2250,4 +2250,19 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await page.locator("#measureSel").selectOption("gex");
     await expect(cell).toHaveText(CELL_K.text.gex[0]);
   });
+
+  test("Strike Detail and Specifications say the chain's own words for an expiry it does not list", async ({
+    page,
+  }) => {
+    // the program's chain panel for 2026-11-14, an expiry AMZN does not list
+    const none = REAL.chain_missing_expiry;
+    panels.chain = none;
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.evaluate(([k, e]) => window.EdShell.setStrike(k, e), [K, MISSING]);
+    await expect(page.locator("#sdBody")).toContainText(none.none_said);
+    await expect(page.locator("#sdBody tr")).toHaveCount(0);
+    await page.evaluate(() => window.EdShell.setSubview("structures"));
+    await expect(page.locator("#stBody")).toContainText(none.none_said);
+    await expect(page.locator("#stBody tbody tr")).toHaveCount(0);
+  });
 });

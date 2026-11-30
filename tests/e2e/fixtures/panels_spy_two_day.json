@@ -41279,6 +41279,22 @@
     },
     "none_said": null
   },
+  "chain_missing_expiry": {
+    "ticker": "SPY",
+    "expiry": "2026-11-14",
+    "ladder": [],
+    "status": "unavailable",
+    "levels_state": "LIVE",
+    "levels_stale_reason": "",
+    "levels_age_text": "0s",
+    "levels_time_ct": "Thu 11/12 09:30 AM CT",
+    "scope": {
+      "kind": "unavailable",
+      "reason": "the chain lists no contracts for 2026-11-14",
+      "kind_text": "unavailable"
+    },
+    "none_said": "chain unavailable \u2014 the chain lists no contracts for 2026-11-14"
+  },
   "book": {
     "NASDAQ_BOOK": {
       "status": "ok",
