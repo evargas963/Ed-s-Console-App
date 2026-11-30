@@ -196,7 +196,8 @@ def _recorded(bus) -> None:
 def _kept_at(tmp_path, clock: str, wait: float) -> str:
     """Return a summary per table of the rows left after the daemon's keep runs at `clock` (ET).
 
-    The keep runs for `wait` seconds or until the old rows are gone.
+    The keep runs for `wait` seconds or until the old rows are gone, and looks many times after
+    the one close.
     """
     db = tmp_path / "stream_capture.db"
     writer = CaptureWriter(db, batch_rows=1, batch_sec=0.01)
@@ -210,7 +211,7 @@ def _kept_at(tmp_path, clock: str, wait: float) -> str:
         await asyncio.sleep(0)
         _recorded(bus)
         await until(lambda: writer.status()["rows_written"] == 8)
-        keep = asyncio.create_task(capture.keep_sessions(writer, daemon.clock, stop))
+        keep = asyncio.create_task(capture.keep_sessions(writer, daemon.clock, stop, 0.05))
         # the keep runs until its every part is done (removed and archived) or `wait` is out; a
         # keep that removes nothing runs out the wait, and the caller reads what is left
         deadline = asyncio.get_running_loop().time() + wait
