@@ -2271,8 +2271,21 @@ class CaptureWriter:
             self._q.put(item)
 
     def _thread(self, q: queue.SimpleQueue[Item | None]) -> None:
+        """Run the writer until its stop, and until nothing is queued behind the stop.
+
+        A message handed in while the writer stops (_take, _stored_first) is written as every
+        message is: taken here before the thread ends (the queue is read empty and the writer
+        set stopped under the lock those hand-ins queue under), or, once it has ended, on a
+        connection of its own.
+        """
         try:
-            self._write(q)
+            while True:
+                self._write(q)
+                with self._lock:
+                    if q.empty():
+                        self.state = WRITER_STOPPED
+                        return
+                    q.put(None)  # behind what was handed in after the stop
         except Exception as e:  # recorded as the writer's death, then raised
             log.exception("stream writer died")
             with self._lock:
@@ -2293,9 +2306,6 @@ class CaptureWriter:
                 self._admitting, self._admitted = [], 0
                 self._batch_spilled = False
             raise
-        with self._lock:  # anything handed in after the stop is not written
-            self.state = WRITER_STOPPED
-            self._unrecorded(self._drained(q))
 
     def _unwritten(self) -> list[Item]:
         """Return the messages a refusal or the writer's death leaves unwritten, in order.
