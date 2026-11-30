@@ -23,6 +23,8 @@ The operator's master copy of the shared rules (First gate, Standard of care, re
 `docs/shared-rules.md`; his decisions are `docs/decisions.md`. Every path a governing document names
 exists (`tests/test_governing_docs_v1.py`).
 
+@docs/shared-rules.md
+
 ## The shape
 
 - **Feed** (`feed/`): only it talks to Schwab, fields as sent; never computes or writes a database.

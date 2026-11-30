@@ -1,7 +1,7 @@
 # Shared rules
 
-The operator's master copy, kept word for word; moved here from AGENTS.md so the file every session
-loads stays short. A change to it is proposed to him separately.
+The operator's master copy, kept word for word; every session loads it through AGENTS.md's import. A
+change to it is proposed to him separately.
 
 ## Shared rules (master copy: the operator's wording, copied in his Prompt Builder project on claude.ai; a change is proposed to him separately)
 
