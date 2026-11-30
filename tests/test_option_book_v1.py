@@ -265,6 +265,11 @@ def test_the_summary_and_the_lean_are_the_books_worked_out_from_the_raw_messages
     assert (got["zone_index"], got["zone"]) == (zone, ZONES[zone])
     assert got["needle_deg"] == pytest.approx(value * 90)
     assert panel["book_state"] == lmp.LIVE and panel["zones"] == list(ZONES)
+    # the dial's bounds, served: its ends and each zone's edge at the needle's angles, so the
+    # needle lies on its own zone's arc (the page holds no cut of its own)
+    bounds = panel["zone_bounds_deg"]
+    assert bounds == pytest.approx([-90.0, -54.0, -18.0, 18.0, 54.0, 90.0])
+    assert bounds[zone] <= got["needle_deg"] < bounds[zone + 1]
 
 
 def test_a_strike_listed_on_one_side_and_a_summary_of_one_strike():

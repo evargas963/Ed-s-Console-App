@@ -150,14 +150,15 @@ def test_a_genuine_trade_print_is_shaped_to_the_operators_exact_schema():
     assert (r["premium_text"], r["volume_text"], r["iv_text"]) == ("$203", "4,423", "27.03")
     assert (r["bid_size_text"], r["ask_size_text"], r["size_text"]) == ("56", "34", "1")
     assert r["oi_text"] == "843"
-    # the strike as listed, the prices two decimals, the delta three
+    # the strike as listed, the prices two decimals, the delta with every digit Schwab sent, as
+    # the chain shows the same contract's (AGENTS.md rule 13)
     assert (r["strike_text"], r["bid_text"], r["ask_text"], r["trade_text"]) == (
         "761",
         "2.03",
         "2.04",
         "2.03",
     )
-    assert r["delta_text"] == "0.466"
+    assert r["delta_text"] == "0.4662257"
 
 
 def test_a_re_emitted_duplicate_of_the_same_trade_is_not_counted_twice():

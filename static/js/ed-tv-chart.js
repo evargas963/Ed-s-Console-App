@@ -930,7 +930,7 @@
     }
     function ohlcHtml(b) {
       if (!b) return "";
-      var cls = b.chg == null ? "" : b.chg >= 0 ? "up" : "dn"; // the served bar change
+      var cls = window.EdDraw.bySign(b.chg, "up", "dn", ""); // the served bar change
       return (
         '<span>O <b class="' +
         cls +
@@ -1015,7 +1015,7 @@
         "</b><span>Close</span><b>" +
         b.c_text +
         '</b><span>Bar change</span><b class="' +
-        (chg == null ? "" : chg >= 0 ? "up" : "dn") +
+        window.EdDraw.bySign(chg, "up", "dn", "") +
         '">' +
         esc(orDash(b.chg_text)) + // served: "+1.25 (+0.18%)"
         "</b><span>Volume</span><b>" +
@@ -1456,7 +1456,11 @@
       _volPoint: function (b) {
         return b.v == null
           ? { time: b.t }
-          : { time: b.t, value: b.v, color: alpha(b.chg >= 0 ? P.up : P.down, 0.7) };
+          : {
+              time: b.t,
+              value: b.v,
+              color: alpha(window.EdDraw.bySign(b.chg, P.up, P.down, P.ink3), 0.7),
+            };
       },
       setVolume: function (bars) {
         volume.setData(bars.map(api._volPoint));

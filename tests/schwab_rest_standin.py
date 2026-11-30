@@ -434,6 +434,10 @@ class LocalSchwab:
         self.chains_together: threading.Barrier | None = None
         self.more_expiries: list[str] = []
         self.invalid: list[dict] = []
+        #: INDUCED: while set, the user preferences are answered once it is set, or after 5 s, as
+        #: a slow answer is; `preferences_asked` is set as their request arrives
+        self.preferences_hold: threading.Event | None = None
+        self.preferences_asked = threading.Event()
         self.server = _Server(self)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         LocalSchwab.open_now.append(self)
@@ -490,6 +494,9 @@ class LocalSchwab:
         return a["status"], a["body"].encode()
 
     def _preferences(self, _query: dict) -> tuple[int, dict]:
+        self.preferences_asked.set()
+        if self.preferences_hold is not None:
+            self.preferences_hold.wait(5)
         return 200, {
             "streamerInfo": [
                 {
