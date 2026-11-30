@@ -66,7 +66,6 @@ def _clear() -> None:
         level_store._levels.pop(TK, None)
     server._gamma_surface_seq.pop(TK, None)
     lmp._by_ticker.pop(TK, None)
-    lmp._fields_by_ticker.pop(TK, None)
     mark_feed_down()
     ofls.clear_all_live_state()
 

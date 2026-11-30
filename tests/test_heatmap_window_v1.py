@@ -56,7 +56,6 @@ def _price(spot):
         daemon_status(_AT.timestamp(), schwab_socket_open=True, held={"LEVELONE_EQUITIES": [TK]})
     )
     lmp._by_ticker.pop(TK, None)
-    lmp._fields_by_ticker.pop(TK, None)
     if spot is not None:
         lmp.record_from_level_one_equity(
             TK,
@@ -80,7 +79,6 @@ def _published():
     with level_store._lock:
         level_store._levels.pop(TK, None)
     lmp._by_ticker.pop(TK, None)
-    lmp._fields_by_ticker.pop(TK, None)
 
 
 def _heat(at=_AT, **kw):
