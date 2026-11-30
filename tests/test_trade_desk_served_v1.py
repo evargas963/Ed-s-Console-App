@@ -240,9 +240,12 @@ def test_the_desk_event_feed_numbers_orders_and_counts_the_real_crosses():
             events.setdefault((r["ts_utc"], r["level_value"], r["direction"]), r)
     crosses = [it for it in body["items"] if it["dom"] == "LEVELS"]
     assert len(crosses) == len(events) > 0
-    assert sorted(it["n"] for it in crosses) == list(range(1, len(events) + 1))
+    # each cross's mark is its number, oldest first, as a count is written (thousands separators)
+    assert sorted(it["badge"] for it in crosses) == sorted(
+        f"{k:,}" for k in range(1, len(events) + 1)
+    )
     oldest = min(events)[0]
-    assert next(it for it in crosses if it["n"] == 1)["ts"] == oldest
+    assert next(it for it in crosses if it["badge"] == "1")["ts"] == oldest
     ts = [it["ts"] for it in body["items"] if it["ts"] is not None]
     assert ts == sorted(ts, reverse=True)  # newest first
     up = sum(1 for k in events if k[2] == "up")
@@ -350,6 +353,7 @@ def test_a_breached_wall_on_the_desk_carries_no_copy_of_the_price_and_follows_ea
         "Gamma Call 765.00",
     )
     assert breached["ts"] == levels_ts and breached["ts"] != msg["ts_recv"]
+    assert breached["badge"] == "•"  # no numbered cross: its mark is served, not the page's own
     assert "desk" in server.PRICED_PANELS
 
 
