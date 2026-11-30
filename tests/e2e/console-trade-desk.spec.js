@@ -195,6 +195,19 @@ test("Liquidity map: the live price line says the price's verdict, live and with
   await expect.poll(title).toBe("LAST · OFFLINE · last trade Fri 10/02 10:00 AM CT");
 });
 
+test("Liquidity map: the levels are drawn nearest the price first, as served (by_distance)", async ({
+  page,
+}) => {
+  const L = REAL.levels["1"]; // SPY's levels as the map's panel serves them
+  const nearest = L.by_distance
+    .map((id) => L.levels.find((l) => l.id === id))
+    .find((l) => l && l.reference_line && l.price != null);
+  await intercept(page, [priceRow("SPY", SPOT)]);
+  await openView(page, "liquidity", "map");
+  const first = () => page.evaluate(() => window.EdLiquidityMap.state()?.levels[0]?.split(" +")[0]);
+  await expect.poll(first).toBe(nearest.short);
+});
+
 test("a level at 0 draws as a price, and levels never computed are marked not live", async ({
   page,
 }) => {

@@ -772,7 +772,7 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-liquidity-map\\.js:\\d+: Function 'render' has a complexity of 15\\.",
+      "pattern": "^static/js/ed-liquidity-map\\.js:\\d+: Function 'render' has a complexity of 16\\.",
       "reason": "one job: the zones map and its list, each served panel one layer or one helper call (AGENTS.md, Size is not a rule)"
     },
     {
@@ -832,7 +832,7 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Method 'state' has a complexity of 12\\.",
+      "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Method 'state' has a complexity of 13\\.",
       "reason": "one job: a read-only snapshot of what the chart holds, each field shown or null (AGENTS.md, Size is not a rule)"
     },
     {

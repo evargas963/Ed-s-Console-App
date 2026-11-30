@@ -604,14 +604,20 @@
     // marks by kind (`ticks`: year, month, day, time) and the crosshair's time (`full`)
     var barLabels = [],
       heatLabels = [],
+      formingLabels = [],
       labels = new Map();
     function served(t) {
       return labels.get(t);
     }
-    function heldLabels(bars, heat) {
+    // a bar's served time labels: its axis ticks and its crosshair time
+    function labelOf(b) {
+      return [Number(b.t), { ticks: b.ticks, full: b.time_ct }];
+    }
+    function heldLabels(bars, heat, forming) {
       barLabels = bars;
       heatLabels = heat;
-      labels = new Map(barLabels.concat(heatLabels));
+      formingLabels = forming;
+      labels = new Map(barLabels.concat(formingLabels, heatLabels));
     }
     // the time axis's mark at `t` (its kind: 0 year, 1 month, 2 day, 3 time, 4 with seconds,
     // which the axis does not show), and the crosshair's time: as served, "-" where none was
@@ -1405,12 +1411,7 @@
           S.served = bars;
           S.forming = { bars: [], time: null };
           S.bars = bars.map(barOf);
-          heldLabels(
-            bars.map(function (b) {
-              return [Number(b.t), { ticks: b.ticks, full: b.time_ct }];
-            }),
-            heatLabels,
-          );
+          heldLabels(bars.map(labelOf), heatLabels, []); // new bars drop the forming ones
           S.tf = tf;
           S.symbol = symbol;
           candles.setData(S.bars.map(candleOf));
@@ -1440,6 +1441,7 @@
       forming: function (d) {
         if (d.tf !== S.tf) return;
         S.forming = { bars: d.bars.map(barOf), time: d.trade_time_ct };
+        heldLabels(barLabels, heatLabels, d.bars.map(labelOf)); // each forming bar's served time
         S.forming.bars.forEach(function (b) {
           var last = S.bars[S.bars.length - 1];
           if (last && b.t < last.t) return; // older than a bar drawn since: the chart's own
@@ -1616,6 +1618,10 @@
           firstTime: (function (t) {
             return t == null ? null : { day: tickLabel(t, 2), crosshair: crossLabel(t) };
           })(S.bars.length ? S.bars[0].t : heat.h ? heat.h.bucket_ts[0] : null),
+          // the newest bar's, a forming one's too, as its axis and its crosshair read it
+          lastTime: (function (t) {
+            return t == null ? null : { time: tickLabel(t, 3), crosshair: crossLabel(t) };
+          })(S.bars.length ? S.bars[S.bars.length - 1].t : null),
           zones: zones.zones.length,
           volumeProfileBins: vprofile.rows.length,
           volumeProfileMark: vprofile.mark && vprofile.mark.label,
@@ -1667,6 +1673,7 @@
           (h ? h.bucket_ts : []).map(function (t, i) {
             return [t, { ticks: h.bucket_ticks[i], full: h.bucket_ct[i] }];
           }),
+          formingLabels,
         );
         // the axes need series values to exist: the first bucket carries the served window's low,
         // the last its high, on an invisible line (sizing only; never drawn, labelled or read)
@@ -1680,8 +1687,13 @@
                 : { time: t };
           }),
         );
-        chart.priceScale("right").applyOptions({ autoScale: true });
-        chart.timeScale().fitContent();
+        // fitted when new (its ticker and venue); its next frames keep the operator's view
+        var key = h ? h.ticker + "|" + h.venue : null;
+        if (key !== S.heatKey) {
+          S.heatKey = key;
+          chart.priceScale("right").applyOptions({ autoScale: true });
+          chart.timeScale().fitContent();
+        }
       },
       selectProfile: function (price) {
         profile.select(price);

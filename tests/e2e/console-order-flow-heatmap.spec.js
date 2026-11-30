@@ -92,6 +92,33 @@ test("the heatmap paints the served cells, and a click pins a readout, without a
   expect(errs).toEqual([]);
 });
 
+test("a streamed book keeps the operator's zoom on the heatmap", async ({ page }) => {
+  let heat = HEAT;
+  await routeWatchlist(page, ["TSLA"]);
+  const sock = await mockPriceSocket(page, [], undefined, { book_heatmap: () => heat });
+  await page.addInitScript(() => {
+    localStorage.setItem("ed_ticker", "TSLA");
+    localStorage.setItem("ed_ws", "order-flow");
+    localStorage.setItem("ed_sub", "heatmap");
+    localStorage.setItem("ed_book_venue", "NASDAQ_BOOK");
+  });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const state = () => page.evaluate(() => window.EdBookHeatmap.state());
+  await expect.poll(async () => (await state()).heatCells).toBe(HEAT.cells.length);
+  const span = (s) => s.to - s.from;
+  const fitted = span(await state());
+  const box = await page.locator("#ofhBody .ofh-plot .tvc-plot").boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, -600); // the operator zooms in
+  await expect.poll(async () => span(await state())).toBeLessThan(fitted);
+  const zoomed = await state();
+  heat = Object.assign({}, HEAT, { cells: HEAT.cells.slice(1) }); // the next streamed book
+  sock.changed("book_heatmap");
+  await expect.poll(async () => (await state()).heatCells).toBe(HEAT.cells.length - 1);
+  const after = await state();
+  expect([after.from, after.to]).toEqual([zoomed.from, zoomed.to]);
+});
+
 test("the Book panel names a failed read, never tells it as a book Schwab did not send", async ({
   page,
 }) => {
