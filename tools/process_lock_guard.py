@@ -335,8 +335,9 @@ def _shell_write_dest_paths(st: Statement) -> list[str]:
     elif verb in ("awk", "gawk"):
         if any(a.startswith("inplace") for a in args):
             dests += positionals
+    elif verb in _PS_DEST_PARAM:
+        dests += _ps_write_dest_paths(st, *_PS_DEST_PARAM[verb])
     dests += _write_flag_dest_paths(args)
-    dests += _ps_write_dest_paths(st)
     return [d for d in dests if d]  # an empty name (`> ""`) is no file
 
 
@@ -469,7 +470,9 @@ _DELETERS = frozenset(
 _NOT_A_FILE = frozenset({"/dev/null", "nul", "$null"})
 
 
-def _ps_write_dest_paths(st: Statement) -> list[str]:
+def _ps_write_dest_paths(
+    st: Statement, dest_names: tuple[str, ...], source_names: tuple[str, ...]
+) -> list[str]:
     """Return the paths a PowerShell write cmdlet writes in one statement, as PowerShell binds them.
 
     A parameter is named by any prefix of its name or alias (`-Dest`, `-LP`), its value in the
@@ -478,12 +481,8 @@ def _ps_write_dest_paths(st: Statement) -> list[str]:
     positional, which can only refuse more. With no destination named, a copy or move writes
     every positional but the first, or all of them when its source is named. A documented limit:
     a destination built from a bare `$variable` (no literal path token) is not resolvable by this
-    or any static table.
+    or any static table. `dest_names` and `source_names` are the cmdlet's row of `_PS_DEST_PARAM`.
     """
-    params = _PS_DEST_PARAM.get(st.program)
-    if params is None:
-        return []
-    dest_names, source_names = params
     dests: list[str] = []
     positionals: list[str] = []
     source_named = False
