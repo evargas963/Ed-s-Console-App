@@ -1903,12 +1903,17 @@ def writer_connection(path: Path, timeout_sec: float = 5.0) -> sqlite3.Connectio
     transaction roll back after a power loss or a crash of the machine (docs/SOURCES.md
     sqlite-synchronous; the operator's decision). The WAL is cut back to WAL_SIZE_LIMIT_BYTES
     after each checkpoint, and SQLite refuses a drop (_no_drop, Connection.set_authorizer). The
-    wait is sqlite3's own default unless given. Both pragmas are the connection's own and touch
-    no file, so a database that refuses writes is opened all the same.
+    wait is sqlite3's own default unless given. Both pragmas are the connection's own, so a
+    database that refuses writes is opened all the same; a file SQLite cannot read as a database
+    raises its error here, with the connection closed.
     """
     conn = sqlite3.connect(str(path), timeout=timeout_sec)
-    conn.execute("PRAGMA synchronous=FULL")
-    conn.execute(f"PRAGMA journal_size_limit={WAL_SIZE_LIMIT_BYTES}")
+    try:
+        conn.execute("PRAGMA synchronous=FULL")
+        conn.execute(f"PRAGMA journal_size_limit={WAL_SIZE_LIMIT_BYTES}")
+    except BaseException:
+        conn.close()
+        raise
     conn.set_authorizer(_no_drop)
     return conn
 
