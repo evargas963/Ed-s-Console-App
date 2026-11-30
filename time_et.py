@@ -386,7 +386,8 @@ def session_label(now: datetime) -> str:
 
 
 #: the exchange auctions around Schwab's regular window: the opening auction's minutes before it
-#: opens and the closing auction's minutes before it ends (no auction time is in Schwab's answer)
+#: opens and the closing auction's minutes before it ends (no auction time is in Schwab's answer),
+#: Nasdaq's order imbalance windows before its crosses (docs/SOURCES.md nasdaq-crosses)
 AUCTION_OPEN = timedelta(minutes=5)
 AUCTION_CLOSE = timedelta(minutes=10)
 #: auction(): inside the opening auction, the closing auction, or neither

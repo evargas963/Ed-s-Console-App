@@ -28,7 +28,7 @@ from calc.confluence_composite import (
     implied_move,
     window_rows,
 )
-from calc.liquidity_value_engine import bars_from_candles, visits
+from calc.liquidity_value_engine import bars_from_candles, regular_open, visits
 from calc.math_exposure_core import Bucket, merge_exposure_books
 from calc.math_levels import expiry_gamma, unpriced_note
 from calc.option_window import strike_look_back
@@ -79,24 +79,20 @@ LOOKBACKS = {
 }
 #: the window the matrix opens on (decision 11)
 DEFAULT_LOOKBACK = "5"
-#: why "since the open" has no window yet
-NOT_OPEN = "the regular session has not opened"
 
 
-def _window_start(choice: str, now: datetime) -> int | None:
-    """Return the look-back's first whole minute (minutes since the epoch), or None.
+def _window_start(choice: str, now: datetime) -> int | str:
+    """Return the look-back's first whole minute (minutes since the epoch), or why there is none.
 
     `choice` minutes before the minute `now` is in, so a window covers at least that long, as a
     bar does; "open": the minute the regular session opened, today's as Schwab's /markets sent
-    it. None before that open, or with no regular session held for the day.
+    it, and before it has begun why not (calc.liquidity_value_engine.regular_open).
     """
     minute = int(now.timestamp() // 60)
     if choice != "open":
         return minute - int(choice)
-    held, day = sessions(), now.astimezone(ET).date().isoformat()
-    if day not in held or not held[day].regular or now < held[day].regular[0][0]:
-        return None
-    return int(held[day].regular[0][0].timestamp() // 60)
+    hours = regular_open(sessions(), now)
+    return hours if isinstance(hours, str) else int(hours[0].timestamp() // 60)
 
 
 def _window_open(tk: str, start: int | None) -> float | None:
@@ -649,13 +645,16 @@ class MatrixAnswer(Tags):
     cards: list[Card]
 
 
-def _lookback(choice: str, start: int | None) -> Lookback:
-    """Return the look-back as served: the choice, the choices and the window's start in words."""
+def _lookback(choice: str, start: int | str) -> Lookback:
+    """Return the look-back as served: the choice, the choices and the window's start in words.
+
+    With no window, why (`start`, _window_start's).
+    """
     return {
         "chosen": choice,
         "choices": [{"key": k, "text": t, "on": k == choice} for k, t in LOOKBACKS.items()],
-        "start_text": None if start is None else f"since {ct_label(start * 60.0)}",
-        "reason": NOT_OPEN if start is None else None,
+        "start_text": None if isinstance(start, str) else f"since {ct_label(start * 60.0)}",
+        "reason": start if isinstance(start, str) else None,
     }
 
 
@@ -695,7 +694,8 @@ def confluence_payload(
         reason = f"the chain lists no open contracts for {chosen}"
         return {**_unavailable(tk, reason), "expiry": chosen}
     start = _window_start(lookback, now)
-    stored, left_out = _matrix(tk, published, (priced_at, valued_at), chosen, now, start)
+    begun = None if isinstance(start, str) else start  # the window's first minute; None: none
+    stored, left_out = _matrix(tk, published, (priced_at, valued_at), chosen, now, begun)
     fetched = published.computed_ts_utc
     live_spot, _src, _ts = resolve_spot(tk, now=now.timestamp())
     sigma_root_t = _sigma_root_t(published, tk, chosen, now)
@@ -724,7 +724,7 @@ def confluence_payload(
             family_votes(
                 (live.regime, live.net_gex_at_spot),
                 expiry_flow(stored),
-                (_window_open(tk, start), live_spot),
+                (_window_open(tk, begun), live_spot),
                 atm_iv_change(stored, live.atm_strikes_by_expiry[chosen]),
             ),
             live_spot,
