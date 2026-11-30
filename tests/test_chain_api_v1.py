@@ -56,7 +56,6 @@ def _clean():
         for tk in ("TSLA", "MRVL"):
             level_store._levels.pop(tk, None)
             lmp._by_ticker.pop(tk, None)
-            lmp._fields_by_ticker.pop(tk, None)
 
 
 def _hold(tk, contracts, fetched_ts, price, streamed=()):
