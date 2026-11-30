@@ -1530,15 +1530,18 @@ def _gets(schwab: LocalSchwab) -> list:
     return [r for r in schwab.requests if r[0] != TOKEN]
 
 
-def test_twenty_requests_at_a_refresh_send_one_refresh_and_all_carry_the_new_token(tmp_path):
+def test_twenty_requests_at_a_refresh_send_one_refresh_and_all_carry_the_new_token(
+    tmp_path, caplog
+):
     """The token inside its refresh window and 20 requests at once: one refresh goes out.
 
-    The token has 100 s left; the client refreshes inside 300 s. With 20 requests at once, one
-    refresh reaches the token endpoint, and each request reaches the stand-in once, carrying the
-    token it returned: a request sent again would hide a connection lost on the way. INDUCED
-    CONDITION: the token endpoint's answer is the stand-in.
+    The token has 100 s left; the client refreshes inside 300 s. One refresh reaches the token
+    endpoint, and each request is answered once, carrying the token it returned; one reaches the
+    stand-in again only as rule 3's logged resend, its connection ended before any answer was read
+    (httpcore 1.0.9's pool can close one as another thread starts on it). INDUCED: the token answer.
     """
     schwab = LocalSchwab()
+    caplog.set_level("WARNING", logger="feed.schwab_client")
     try:
         client = schwab.client(tmp_path, 100)
         symbols = sorted(SPY_QUOTES)[:5]
@@ -1548,7 +1551,9 @@ def test_twenty_requests_at_a_refresh_send_one_refresh_and_all_carry_the_new_tok
         schwab.close()
     assert codes == [200] * 20
     assert len(_posts(schwab)) == 1, f"{len(_posts(schwab))} refreshes for one renewal"
-    assert len(_gets(schwab)) == 20, f"{len(_gets(schwab))} requests reached it for 20"
+    head, tail = "REQUEST GET /marketdata/v1/quotes: no answer (", "; sent once more"
+    resent = [m for m in caplog.messages if m.startswith(head) and m.endswith(tail)]
+    assert len(_gets(schwab)) == 20 + len(resent), f"{len(_gets(schwab))} for 20: {resent}"
     assert {r[5] for r in _gets(schwab)} == {"Bearer new-access"}
 
 
