@@ -626,13 +626,6 @@
       );
   }
 
-  // the as-of badges print only served fields (asOfBadge): never a computed freshness, never one
-  // global "LIVE"
-  function _escBadge(s) {
-    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
-    });
-  }
   // a panel's placeholder: one line of words, drawn as text
   function placeholder(host, words) {
     host.innerHTML = '<div class="placeholder"><div class="sm"></div></div>';
@@ -736,16 +729,16 @@
       "asof" +
       (o.state === "LIVE" ? " live" : o.state === "STALE" ? " stale" : o.state ? " ref" : "");
     var parts = [];
-    if (o.label) parts.push(_escBadge(o.label));
-    if (o.state) parts.push(_escBadge(o.state));
-    if (o.when != null) parts.push(_escBadge(o.when));
+    if (o.label) parts.push(esc(o.label));
+    if (o.state) parts.push(esc(o.state));
+    if (o.when != null) parts.push(esc(o.when));
     // the detailed reason is DISCLOSED in the tooltip — never as a paragraph inside an analytical panel
     var title = o.reason || o.title || o.label;
     return (
       '<span class="' +
       cls +
       '" title="' +
-      _escBadge(title) +
+      esc(title) +
       '">' +
       parts.join(" · ") +
       ageHtml(o.age) +
@@ -755,7 +748,7 @@
   // a served age after its time, as every badge and line draws it; hidden while the push is down
   // (AGENTS.md rule 5: the last age served is not the age now; the stylesheet's `.push-down`)
   function ageHtml(age) {
-    return age ? '<span class="asof-age"> · ' + _escBadge(age) + "</span>" : "";
+    return age ? '<span class="asof-age"> · ' + esc(age) + "</span>" : "";
   }
   // The levels verdict a panel is served with (levels_state, the levels' time and age, why on
   // hover; `title` when there is no why), as its badge under `label`; '' with no panel to read it
@@ -1044,11 +1037,11 @@
           '<option value="' +
           e +
           '">' +
-          _escBadge(labels[e] + " · " + (dteText[e] !== null ? dteText[e] : "-")) +
+          esc(labels[e] + " · " + (dteText[e] !== null ? dteText[e] : "-")) +
           "</option>";
       });
     if (exps === null || !exps.length)
-      opts += '<option value="" disabled>' + _escBadge(d.reason) + "</option>";
+      opts += '<option value="" disabled>' + esc(d.reason) + "</option>";
     sel.innerHTML = opts;
     if (exps !== null) {
       var pick = _expiryPick !== null ? _expiryPick : state.expiryFilter;
