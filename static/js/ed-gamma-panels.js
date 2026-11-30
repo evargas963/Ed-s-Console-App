@@ -36,7 +36,7 @@
   // words are served with it (regime_text)
   var REGIME = {
     POSITIVE_GAMMA: { c: "var(--ed-pos-ink)", tone: "up" },
-    NEGATIVE_GAMMA: { c: "var(--ed-warn)", tone: "dn" },
+    NEGATIVE_GAMMA: { c: "var(--ed-warn-ink)", tone: "dn" },
     UNAVAILABLE: { c: "var(--ed-ink-3)", tone: "" },
   };
   window.EdGammaRegime = REGIME;
@@ -199,7 +199,7 @@
           document.createTextNode(" · " + window.EdShell.pageWords.scope_all_expiries),
         );
       src.title = d.levels_stale_reason == null ? "" : d.levels_stale_reason;
-      src.style.color = d.levels_state === "LIVE" ? "" : "var(--ed-stale)";
+      src.style.color = d.levels_state === "LIVE" ? "" : "var(--ed-stale-ink)";
       window.EdShell.paintLivePrice(src);
     }
     announceTotalGamma(d);

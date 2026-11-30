@@ -1298,7 +1298,7 @@
         background: var(--ed-panel-2);
       }
       .fl-sec.fl-dim {
-        opacity: 0.55;
+        border-style: dashed; /* not active: marked, its numbers kept readable */
       }
       .fl-sec-h {
         font-size: 11px;
@@ -1499,7 +1499,7 @@
         justify-content: center;
         font-size: 11px;
         font-weight: 700;
-        color: #04101c;
+        color: var(--ed-panel);
         flex: 0 0 auto;
         background: var(--ed-ink-3);
       }
@@ -1510,7 +1510,7 @@
         background: var(--ed-pos-ink);
       }
       .td-badge.td-accent-amber {
-        background: var(--ed-warn);
+        background: var(--ed-warn-ink);
       }
       .td-stage-title {
         font-size: 11px;
@@ -2520,12 +2520,12 @@
         color: var(--ed-accent-2);
       }
       .mig-mark.call {
-        background: var(--ed-neg);
-        color: #fff;
+        background: var(--ed-neg-ink);
+        color: var(--ed-panel);
       }
       .mig-mark.put {
-        background: var(--ed-pos);
-        color: #fff;
+        background: var(--ed-pos-ink);
+        color: var(--ed-panel);
       }
       .mig-coach {
         margin-top: 10px;
@@ -2598,10 +2598,6 @@
       .heat .hexp.expired .dte {
         color: var(--ed-stale-ink);
         font-weight: 700;
-      }
-      .heat .hcell.expired {
-        opacity: 0.42;
-        filter: saturate(0.35);
       }
       .heat-pan {
         font-size: 11px;

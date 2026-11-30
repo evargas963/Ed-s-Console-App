@@ -977,7 +977,7 @@
 .liq .scbtn.on {
   background: none;
   color: var(--ed-warn-ink);
-  border-color: #c9a227;
+  border-color: var(--ed-warn);
 }
 
 .liq.liq-composite .bookvenue .scbtn.on {
@@ -1011,11 +1011,9 @@
   min-height: 0;
 }
 
-.liq-body.stale > :not(.liq-keep, .liq-depth),
-.liq-body.stale .liq-now > :not(.liq-keep),
-.liq-body.stale .liq-facts > :not(.liq-keep) {
-  opacity: 0.55;
-  filter: grayscale(1);
+/* a book that stopped: its numbers stand readable (rule 5), the card edged in the stale colour */
+.liq-body.stale {
+  box-shadow: inset 3px 0 0 var(--ed-stale);
 }
 
 .liq-lbl {
@@ -1117,11 +1115,11 @@
 }
 
 .liq-track i.bid {
-  background: #3fb950;
+  background: var(--ed-pos);
 }
 
 .liq-track i.ask {
-  background: #f85149;
+  background: var(--ed-neg);
 }
 
 .liq-sent {
@@ -1139,7 +1137,7 @@
 .liq-pill {
   display: inline-flex;
   align-items: center;
-  border: 1px solid #c9a227;
+  border: 1px solid var(--ed-warn);
   color: var(--ed-warn-ink);
   border-radius: 999px;
   padding: 0 7px;
@@ -1218,25 +1216,29 @@
 }
 
 .liq-dot.sel {
-  box-shadow: 0 0 0 2px #fff;
+  box-shadow: 0 0 0 2px var(--ed-ink);
 }
 
 .liq-dot.NYSE_BOOK {
-  background: #3fb950;
+  background: var(--ed-pos);
 }
 
 .liq-dot.NASDAQ_BOOK {
-  background: #f85149;
+  background: var(--ed-neg);
 }
 
 .liq-dot.COMPOSITE {
-  background: #c9a227;
+  background: var(--ed-warn);
 }
 
 .liq-gauge {
   height: 12px;
   border-radius: 6px;
-  background: linear-gradient(to right, rgb(248 81 73 / 35%) 50%, rgb(63 185 80 / 35%) 50%);
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--ed-neg) 35%, transparent) 50%,
+    color-mix(in srgb, var(--ed-pos) 35%, transparent) 50%
+  );
 }
 
 .liq-gauge::after {
@@ -1250,7 +1252,7 @@
   height: 12px;
   margin-left: -6px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--ed-ink);
 }
 
 .liq-lean {
@@ -1608,8 +1610,8 @@
   max-width: 1740px;
   margin: 0 auto;
   padding: 14px;
-  background: #080d14;
-  color: #fff;
+  background: var(--ed-bg);
+  color: var(--ed-ink);
   font-family: "Arial Narrow", "Segoe UI", Arial, sans-serif;
   font-size: 13px;
   font-weight: 600;
@@ -1617,7 +1619,7 @@
 }
 
 .cm-page p {
-  color: #fff;
+  color: var(--ed-ink);
   line-height: 1.5;
   margin: 6px 0;
   font-size: 13px;
@@ -1626,42 +1628,42 @@
 
 .cm-page .cm-exp {
   font-size: 11px;
-  color: #fff;
+  color: var(--ed-ink);
   font-weight: 600;
   flex: none;
 }
 
 .cm-page button {
   font-family: inherit;
-  background: #172231;
-  color: #fff;
-  border: 1px solid #2b394d;
+  background: var(--ed-panel-2);
+  color: var(--ed-ink);
+  border: 1px solid var(--ed-edge);
   border-radius: 5px;
   cursor: pointer;
 }
 
 .cm-page button:focus-visible {
-  outline: 2px solid #9bd1ff;
+  outline: 2px solid var(--ed-accent-2);
 }
 
 .cm-page .summary {
   display: flex;
   margin: 0 0 8px;
-  background: #0c121c;
-  border: 1px solid #243044;
+  background: var(--ed-panel);
+  border: 1px solid var(--ed-edge);
   border-radius: 4px;
 }
 
 .cm-page .stat {
   padding: 13px 17px;
-  border-right: 1px solid #243044;
+  border-right: 1px solid var(--ed-edge);
   flex: 1;
   min-width: 0;
 }
 
 .cm-page .stat label {
   display: block;
-  color: #fff;
+  color: var(--ed-ink);
   font-size: 11px;
   margin-bottom: 7px;
   font-weight: 600;
@@ -1669,7 +1671,7 @@
 
 .cm-page .stat strong {
   display: block;
-  color: #fff;
+  color: var(--ed-ink);
   font-size: 21px;
   font-weight: 600;
   white-space: nowrap;
@@ -1679,7 +1681,7 @@
   font-size: 11px;
   padding: 8px 0;
   min-height: 29px;
-  color: #fff;
+  color: var(--ed-ink);
   font-weight: 600;
   display: flex;
   justify-content: space-between;
@@ -1700,17 +1702,17 @@
 
 .cm-page .offscreen .cm-past {
   font-size: 11px;
-  color: #fff;
+  color: var(--ed-ink);
   padding: 4px 7px;
-  background: #172231;
-  border: 1px solid #2b394d;
+  background: var(--ed-panel-2);
+  border: 1px solid var(--ed-edge);
   border-radius: 5px;
 }
 
 /* a column head's unit, under its name */
 .cm-page th small {
   display: block;
-  color: #fff;
+  color: var(--ed-ink);
   font-size: 10px;
   font-weight: 600;
   margin-top: 3px;
@@ -1730,8 +1732,9 @@
 }
 
 .cm-page .cm-lookback button.on {
-  background: #2f8cff;
-  border-color: #79b7ff;
+  color: var(--ed-accent-2);
+  background: var(--ed-accent-bg);
+  border-color: var(--ed-accent-edge);
 }
 
 .cm-page .cm-lookback small {
@@ -1743,15 +1746,15 @@
 .cm-page .cm-headline {
   margin: 0 0 10px;
   padding: 14px 16px;
-  background: #0c121c;
-  border: 1px solid #243044;
+  background: var(--ed-panel);
+  border: 1px solid var(--ed-edge);
   border-radius: 4px;
 }
 
 .cm-page .cm-headline .eyebrow {
   font-size: 11px;
   letter-spacing: 1.5px;
-  color: #fff;
+  color: var(--ed-ink);
 }
 
 .cm-page .cm-kind {
@@ -1775,39 +1778,39 @@
 
 .cm-page .cm-family {
   padding: 8px 10px;
-  border: 1px dashed #2d3d55;
+  border: 1px dashed var(--ed-edge-strong);
   border-radius: 6px;
-  color: #fff;
+  color: var(--ed-ink);
   font-size: 12px;
 }
 
 .cm-page .cm-family.neg {
-  color: #fff;
-  border: 1px solid #ef4444;
-  background: #3a1418;
+  color: var(--ed-ink);
+  border: 1px solid var(--ed-neg);
+  background: color-mix(in srgb, var(--ed-neg) 16%, var(--ed-panel));
 }
 
 .cm-page .cm-family.pos {
-  color: #fff;
-  border: 1px solid #22c55e;
-  background: #0f2a1a;
+  color: var(--ed-ink);
+  border: 1px solid var(--ed-pos);
+  background: color-mix(in srgb, var(--ed-pos) 16%, var(--ed-panel));
 }
 
 /* a served tone: red where the gamma accelerates moves, green where it dampens them */
 .cm-page .neg {
-  color: #ff6b6b;
+  color: var(--ed-neg-ink);
 }
 
 .cm-page .pos {
-  color: #3ddc84;
+  color: var(--ed-pos-ink);
 }
 
 .cm-page .frame {
   overflow: auto;
   position: relative;
-  border: 1px solid #28364b;
+  border: 1px solid var(--ed-edge);
   border-radius: 4px;
-  background: #0c121c;
+  background: var(--ed-panel);
 }
 
 .cm-page .matrix-wrap {
@@ -1825,9 +1828,9 @@
 
 .cm-page th {
   font-weight: 750;
-  color: #fff;
+  color: var(--ed-ink);
   font-size: 11px;
-  background: #111a27;
+  background: var(--ed-panel-2);
   height: 44px;
   text-align: center;
   padding: 4px;
@@ -1835,7 +1838,7 @@
 
 .cm-page .stat small {
   display: block;
-  color: #fff;
+  color: var(--ed-ink);
   font-size: 11px;
   font-weight: 600;
   margin-top: 2px;
@@ -1848,28 +1851,28 @@
   font-size: 9px;
   text-align: left;
   padding-left: 15px;
-  background: #152031;
-  border-bottom: 1px solid #28364b;
+  background: var(--ed-panel-3);
+  border-bottom: 1px solid var(--ed-edge);
   font-weight: 750;
 }
 
 .cm-page td {
   height: 52px;
-  border: 1px solid #0c131b;
+  border: 1px solid var(--ed-panel);
   text-align: center;
   font-size: 12px;
   padding: 4px;
   font-weight: 700;
-  color: #fff;
+  color: var(--ed-ink);
 }
 
 .cm-page td.edge,
 .cm-page th.edge {
-  border-right: 1px solid #344256;
+  border-right: 1px solid var(--ed-edge-strong);
 }
 
 .cm-page td.plain {
-  background: #0c121c;
+  background: var(--ed-panel);
 }
 
 .cm-page td.strike {
@@ -1896,15 +1899,14 @@
   white-space: nowrap;
   font-size: 11px;
   font-weight: 600;
-  color: #e6edf5;
-  background: #14202e;
-  border: 1px solid #6b7b92;
+  color: var(--ed-ink);
+  background: var(--ed-panel-2);
+  border: 1px solid var(--ed-quiet);
 }
 
 .cm-page .cm-tag.options {
-  color: #dbe9ff;
-  background: #0f2338;
-  border-color: #2f7be0;
+  background: var(--ed-accent-bg);
+  border-color: var(--ed-accent);
 }
 
 /* the live price: one line across the rows at its place between the two strikes, moved with
@@ -1915,7 +1917,7 @@
   left: 0;
   right: 0;
   height: 0;
-  border-top: 2px solid #ffb020;
+  border-top: 2px solid var(--ed-warn);
   pointer-events: none;
   z-index: 3;
 }
@@ -1926,8 +1928,8 @@
   top: -10px;
   padding: 1px 6px;
   border-radius: 3px;
-  background: #ffb020;
-  color: #111;
+  background: var(--ed-warn-ink);
+  color: var(--ed-panel);
   font-weight: 700;
   font-size: 12px;
   line-height: 16px;
@@ -1936,18 +1938,18 @@
 /* not live (the price row's word, painted by the shell on its label): dashed and grey */
 .cm-page .cm-spot:has(span.stale) {
   border-top-style: dashed;
-  border-top-color: #8a94a6;
+  border-top-color: var(--ed-quiet);
 }
 
 .cm-page .cm-spot span.stale {
-  background: #1b2230;
-  border: 1px dashed #8a94a6;
+  background: var(--ed-panel-2);
+  border: 1px dashed var(--ed-quiet);
 }
 
 .cm-page tr.selected td {
   box-shadow:
-    inset 0 2px #347cff,
-    inset 0 -2px #347cff;
+    inset 0 2px var(--ed-accent),
+    inset 0 -2px var(--ed-accent);
 }
 
 .cm-page tr.data-row td {
@@ -1959,13 +1961,19 @@
 }
 
 .cm-page tr.data-row:focus {
-  outline: 2px solid #7fb3ff;
+  outline: 2px solid var(--ed-accent-2);
   outline-offset: -2px;
 }
 
 .cm-page .missing {
-  background: repeating-linear-gradient(135deg, #151d28, #151d28 5px, #1e2938 5px, #1e2938 6px);
-  color: #fff;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--ed-panel-2),
+    var(--ed-panel-2) 5px,
+    var(--ed-panel-3) 5px,
+    var(--ed-panel-3) 6px
+  );
+  color: var(--ed-ink);
 }
 
 .cm-page .legend {
@@ -1974,7 +1982,7 @@
   gap: 25px;
   line-height: 1.6;
   margin: 12px 0;
-  color: #fff;
+  color: var(--ed-ink);
   font-size: 10px;
   font-weight: 600;
 }
@@ -1982,8 +1990,8 @@
 .cm-page .detail {
   margin-top: 18px;
   padding: 20px;
-  background: #111a27;
-  border: 1px solid #2b3c54;
+  background: var(--ed-panel-2);
+  border: 1px solid var(--ed-edge);
   border-radius: 4px;
 }
 
@@ -1991,7 +1999,7 @@
   font-size: 10px;
   letter-spacing: 2px;
   text-transform: uppercase;
-  color: #fff;
+  color: var(--ed-ink);
   font-weight: 600;
 }
 
@@ -1999,7 +2007,7 @@
   font-size: 16px;
   margin: 0 0 8px;
   font-weight: 700;
-  color: #fff;
+  color: var(--ed-ink);
 }
 
 /* the selected strike's readings, each with its served words */
@@ -2029,6 +2037,6 @@
   font-size: 11px;
   line-height: 1.5;
   margin-top: 16px;
-  color: #fff;
+  color: var(--ed-ink);
   white-space: pre-line;
 }
