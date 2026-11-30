@@ -1108,12 +1108,13 @@ def pin_by_open_interest(
     of today's expiry settled at today's close (an AM-settled one, Schwab's settlementType "A",
     is out), each strike's open interest (calls plus puts, as Schwab sent it) and its distance
     from the price in expected moves, z = ln(price/strike) / (sigma * sqrt(T)), sigma the strike's
-    implied volatility (the mean of its call's and put's, as sent) and T the time to today's
-    close. The strike with the most open interest with |z| <= PIN_MAX_EXPECTED_MOVES; on equal
-    open interest, the nearer. Its distance is also given in strike widths (the gap to its
-    nearest listed neighbour) and its minutes to the close. None when no expiry settles at
-    today's close, the close has passed, or no strike with known open interest and volatility is
-    that near. It says nothing about where the price will close.
+    implied volatility (the mean of its contracts' volatilities as sent, each one Schwab sent one
+    for: a leg sent none adds nothing, as every sum takes the contracts that carry the value) and
+    T the time to today's close. The strike with the most open interest with
+    |z| <= PIN_MAX_EXPECTED_MOVES; on equal open interest, the nearer. Its distance is also given
+    in strike widths (the gap to its nearest listed neighbour) and its minutes to the close. None
+    when no expiry settles at today's close, the close has passed, or no strike with known open
+    interest and volatility is that near. It says nothing about where the price will close.
     """
     today = now.astimezone(ET).date().isoformat()
     t_close = time_to_expiry_years(today, now, sessions=sessions, product=product)
