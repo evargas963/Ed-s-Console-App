@@ -3803,38 +3803,7 @@
       "note": null,
       "volume_zero_text": null
     },
-    "level_moves": [
-      {
-        "level": "call_wall",
-        "prior": 760.0,
-        "today": 775.0,
-        "change": 15.0,
-        "level_text": "Gamma Call",
-        "prior_text": "760",
-        "today_text": "775",
-        "change_text": "+15"
-      },
-      {
-        "level": "put_wall",
-        "prior": 760.0,
-        "today": 760.0,
-        "change": 0.0,
-        "level_text": "Gamma Put",
-        "prior_text": "760",
-        "today_text": "760",
-        "change_text": "unchanged"
-      },
-      {
-        "level": "gamma_flip",
-        "prior": 760.7703771219186,
-        "today": 761.2225055632189,
-        "change": 0.4521284413002604,
-        "level_text": "Gamma Flip",
-        "prior_text": "760.77",
-        "today_text": "761.22",
-        "change_text": "+0.45"
-      }
-    ],
+    "level_moves_said": "Levels since the prior close: Gamma Call 760 \u2192 775 (+15) \u00b7 Gamma Put 760 \u2192 760 (unchanged) \u00b7 Gamma Flip 760.77 \u2192 761.22 (+0.45)",
     "none_said": null,
     "levels_state": "LIVE",
     "levels_stale_reason": "",
@@ -7921,38 +7890,7 @@
       "note": null,
       "volume_zero_text": null
     },
-    "level_moves": [
-      {
-        "level": "call_wall",
-        "prior": 760.0,
-        "today": 775.0,
-        "change": 15.0,
-        "level_text": "Gamma Call",
-        "prior_text": "760",
-        "today_text": "775",
-        "change_text": "+15"
-      },
-      {
-        "level": "put_wall",
-        "prior": 760.0,
-        "today": 760.0,
-        "change": 0.0,
-        "level_text": "Gamma Put",
-        "prior_text": "760",
-        "today_text": "760",
-        "change_text": "unchanged"
-      },
-      {
-        "level": "gamma_flip",
-        "prior": 760.7703771219186,
-        "today": 761.2225055632189,
-        "change": 0.4521284413002604,
-        "level_text": "Gamma Flip",
-        "prior_text": "760.77",
-        "today_text": "761.22",
-        "change_text": "+0.45"
-      }
-    ],
+    "level_moves_said": "Levels since the prior close: Gamma Call 760 \u2192 775 (+15) \u00b7 Gamma Put 760 \u2192 760 (unchanged) \u00b7 Gamma Flip 760.77 \u2192 761.22 (+0.45)",
     "none_said": null,
     "levels_state": "LIVE",
     "levels_stale_reason": "",
@@ -9523,38 +9461,7 @@
       "note": null,
       "volume_zero_text": null
     },
-    "level_moves": [
-      {
-        "level": "call_wall",
-        "prior": 760.0,
-        "today": 775.0,
-        "change": 15.0,
-        "level_text": "Gamma Call",
-        "prior_text": "760",
-        "today_text": "775",
-        "change_text": "+15"
-      },
-      {
-        "level": "put_wall",
-        "prior": 760.0,
-        "today": 760.0,
-        "change": 0.0,
-        "level_text": "Gamma Put",
-        "prior_text": "760",
-        "today_text": "760",
-        "change_text": "unchanged"
-      },
-      {
-        "level": "gamma_flip",
-        "prior": 760.7703771219186,
-        "today": 761.2225055632189,
-        "change": 0.4521284413002604,
-        "level_text": "Gamma Flip",
-        "prior_text": "760.77",
-        "today_text": "761.22",
-        "change_text": "+0.45"
-      }
-    ],
+    "level_moves_said": "Levels since the prior close: Gamma Call 760 \u2192 775 (+15) \u00b7 Gamma Put 760 \u2192 760 (unchanged) \u00b7 Gamma Flip 760.77 \u2192 761.22 (+0.45)",
     "none_said": null,
     "levels_state": "LIVE",
     "levels_stale_reason": "",
