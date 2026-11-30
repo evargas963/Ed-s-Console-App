@@ -282,14 +282,15 @@ def compute_opening_range(
     """Return the range of the first OPENING_RANGE_MINUTES from the date's regular open (Schwab).
 
     From normalized bars (bars_from_candles). None when the date has no regular session, when
-    Schwab's /markets answer for it is not held (the open is unknown), or when no bar falls in it.
+    Schwab's /markets answer for it is not held (the open is unknown), when no bar falls in it,
+    or while its minutes have not passed (no bar from its end on is held): the range so far is
+    not the opening range.
     """
     regular = _regular(sessions, session_date)
     span = timedelta(minutes=OPENING_RANGE_MINUTES)
-    orb_bars = [
-        b for b in bars_norm if regular is not None and regular[0] <= b["_dt"] < regular[0] + span
-    ]
-
+    if regular is None or not any(b["_dt"] >= regular[0] + span for b in bars_norm):
+        return None
+    orb_bars = [b for b in bars_norm if regular[0] <= b["_dt"] < regular[0] + span]
     if not orb_bars:
         return None
     high, low = max(b["high"] for b in orb_bars), min(b["low"] for b in orb_bars)
@@ -1060,7 +1061,10 @@ def _opening_range_part(
     """Return the session's opening range."""
     orb = compute_opening_range(bars_norm, session_date, sessions=sessions)
     if orb is None:
-        return _Absent("opening_range", "no bar in the opening minutes, or no open known")
+        return _Absent(
+            "opening_range",
+            "no bar in the opening minutes, those minutes not yet passed, or no open known",
+        )
     return _Family(
         (("ORB_HIGH", orb.high), ("ORB_LOW", orb.low), ("ORB_MID", orb.mid)),
         f"{_PRODUCER_NS}.compute_opening_range",
