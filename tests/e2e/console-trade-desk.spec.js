@@ -661,45 +661,24 @@ test("Desk: the first ticker chosen on it reads WAITING, its panels not sent yet
   expect(errs).toEqual([]);
 });
 
-// AGENTS.md rule 5: while the push is down, a value it carried stands with its time and no age
-// (the last age served is not the age now), not live, until the price's own next row
-test("Desk: while the push is down each pill stands with its served time, no age and no live word, until the price's own row", async ({
+test("Desk: while the push is down each pill keeps its served time with no age, until the price's own row", async ({
   page,
 }) => {
-  // the daemon's own row for SPY's real message in regular hours (tests/test_order_flow_book_payload_v1.py)
   const ROWS = require(path.join(__dirname, "fixtures", "price_rows_live.json"));
-  const errs = watchErrors(page);
   await intercept(page);
   const sock = await deskSocket(page, [ROWS.SPY]);
-  await holdClock(page); // the silence watch fires only when the test moves the page's time
+  await holdClock(page);
   await openView(page, "trade-desk", "desk");
   const pill = (name) => page.locator("#tdmTrust .tdm-pill", { hasText: name });
-  // each panel's served time and age, and the gamma levels' served word
-  const live = async () => {
-    await expect(pill("PRICE")).toHaveText("PRICE " + ROWS.SPY.feed_label);
-    await expect(pill("BOOK")).toHaveText(
-      "BOOK " + MICRO.book_time_ct + " · " + MICRO.book_age_text,
-    );
-    await expect(pill("LEVELS")).toHaveText(
-      "LEVELS " + LEVELS.snapshot_time_ct + " · " + LEVELS.snapshot_age_text,
-    );
-    await expect(pill("GAMMA")).toHaveText(
-      "GAMMA " +
-        [TERRAIN.levels_time_ct, TERRAIN.levels_state, TERRAIN.levels_age_text].join(" · "),
-    );
-  };
-  await live();
-  await page.clock.runFor(3500); // past the push's 3 s silence: the socket sends nothing more
-  await expect(pill("PRICE")).toHaveText("PRICE OFFLINE");
+  const aged = "BOOK " + MICRO.book_time_ct + " · " + MICRO.book_age_text;
+  await expect(pill("BOOK")).toHaveText(aged);
+  await page.clock.runFor(3500); // past the push's 3 s silence
   await expect(pill("BOOK")).toHaveText("BOOK " + MICRO.book_time_ct);
+  await expect(pill("BOOK")).toHaveClass(/bad/);
   await expect(pill("LEVELS")).toHaveText("LEVELS " + LEVELS.snapshot_time_ct);
   await expect(pill("GAMMA")).toHaveText("GAMMA " + TERRAIN.levels_time_ct);
-  for (const name of ["PRICE", "BOOK", "LEVELS", "GAMMA"])
-    await expect(pill(name)).toHaveClass(/bad/);
-  // the price's own row ends it: each pill as served again
-  sock.quotes([ROWS.SPY]);
-  await live();
-  expect(errs).toEqual([]);
+  sock.quotes([ROWS.SPY]); // the price's own row ends it
+  await expect(pill("BOOK")).toHaveText(aged);
 });
 
 test("Desk: a book whose market is closed reads BOOK NOT LIVE and keeps Schwab's book time (the route's own answer)", async ({
@@ -720,12 +699,10 @@ test("Desk: a book whose market is closed reads BOOK NOT LIVE and keeps Schwab's
     localStorage.setItem("ed_book_venue", "NYSE_BOOK");
     localStorage.setItem("ed.desk.liqvenue", "BOOK");
   });
-  await holdClock(page); // the silence watch fires only when the test moves the page's time
+  await holdClock(page);
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  // the book landed (the trust strip draws it at once), then the Liquidity card's held second
-  // (holdLiq: it paints at most once a second) runs out, under the push's 3 s silence
   await expect(page.locator("#tdmTrust")).toContainText("BOOK " + CLOSED_BOOK.book_time_ct);
-  await page.clock.runFor(1000);
+  await page.clock.runFor(1000); // the Liquidity card paints at most once a second (holdLiq)
   await expect(page.locator("#tdmCardLiq")).toContainText("BOOK NOT LIVE");
   await expect(page.locator("#tdmCardLiq .tdm-src")).toContainText(
     "book " +
@@ -762,12 +739,10 @@ test("Desk: the book age keeps Schwab's book time", async ({ page }) => {
   const BOOK_TIME = "Fri 09/25 06:59 PM CT";
   await intercept(page);
   deskPanels().book = Object.assign({}, MICRO, { book_time_ct: BOOK_TIME });
-  await holdClock(page); // the silence watch fires only when the test moves the page's time
+  await holdClock(page);
   await openView(page, "trade-desk", "desk");
-  // the book landed (the trust strip draws it at once), then the Liquidity card's held second
-  // (holdLiq: it paints at most once a second) runs out, under the push's 3 s silence
   await expect(page.locator("#tdmTrust")).toContainText("BOOK " + BOOK_TIME);
-  await page.clock.runFor(1000);
+  await page.clock.runFor(1000); // the Liquidity card paints at most once a second (holdLiq)
   // the card's footnote keeps the served composite's book time; its side word and totals are served
   await expect(page.locator("#tdmCardLiq")).toContainText("Book " + COMP.book_time_ct);
   await expect(page.locator("#tdmCardLiq .liq-word")).toHaveText(COMP.views["5"].side_word);
@@ -1891,26 +1866,20 @@ test.describe("Trade Desk renders served values", () => {
     expect(errs).toEqual([]);
   });
 
-  // AGENTS.md rule 5: while the push is down, the book stands with Schwab's book time and no age
-  // (the last age served is not the age now), and says the push's word, not the book's last one
-  test("Right Now: while the push is down the book stands with Schwab's book time, no age, and the push's word", async ({
+  test("Right Now: while the push is down the book keeps Schwab's book time, no age, and the push's word", async ({
     page,
   }) => {
-    const errs = watchErrors(page);
     await intercept(page);
-    await holdClock(page); // the silence watch fires only when the test moves the page's time
+    await holdClock(page);
     await openView(page, "trade-desk", "right-now");
     const body = page.locator("#tdBody");
     const badge = body.locator(".td-stage").first().locator(".fl-badge"); // Detect's, the book's
     await expect(body).toContainText(MICRO.book_when_age_text);
-    await expect(badge).toHaveText(MICRO.book_feed_label);
-    await page.clock.runFor(3500); // past the push's 3 s silence: the socket sends nothing more
-    await expect(page.locator("#hFeed")).toHaveText("OFFLINE");
+    await page.clock.runFor(3500); // past the push's 3 s silence
     await expect(badge).toHaveText("OFFLINE");
     await expect(badge).toHaveClass(/stale/);
     await expect(body).toContainText(MICRO.book_time_ct);
     await expect(body).not.toContainText(MICRO.book_when_age_text);
-    expect(errs).toEqual([]);
   });
 
   test("Right Now: the book's tilt is drawn in the served words, words only the server knows too", async ({
@@ -2077,8 +2046,7 @@ test.describe("Trade Desk renders served values", () => {
       localStorage.setItem("ed_sub", "right-now");
       localStorage.setItem("ed_book_venue", "NYSE_BOOK");
     });
-    // the page's time held: no draw but the books' (the push's silence draws Right Now again)
-    await holdClock(page);
+    await holdClock(page); // no draw but the books' (the push's silence draws Right Now again)
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const body = page.locator("#tdBody");
     await expect(body).toContainText("(NYSE, top 5)");

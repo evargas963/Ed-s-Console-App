@@ -123,8 +123,7 @@
       depth = d.depth,
       cls = d.classification, // always served (engine.compute_book_microstructure)
       down = window.EdShell.priceDown(); // the header's word while the price's push is down
-    // Schwab's book time and its age, as served; while the push is down, the time alone (the last
-    // age served is not the age now); neither sent shows "-"
+    // Schwab's book time and its age as served, its time alone while the push is down; none "-"
     var bookAge = orDash(down ? d.book_time_ct : d.book_when_age_text);
     var rows = [
       [
@@ -151,16 +150,9 @@
     // escaped once, where stage() draws the unit
     var heroUnit = r5 && r5.tilt_text != null ? r5.tilt_text + " (" + vr.name + ", top 5)" : "";
     // the served words: the top of book's while it is not live, else the book's (book_feed_label);
-    // no book age served reads "-" (AGENTS.md rule 5), never live; while the push is down, the
-    // header's word for it
+    // no book age served reads "-" (AGENTS.md rule 5), never live
     var bs = d.ages.book_stale;
-    var badge = down
-      ? down
-      : d.top_outage
-        ? d.top_feed_label
-        : bs == null
-          ? "-"
-          : d.book_feed_label;
+    var badge = down || (d.top_outage ? d.top_feed_label : bs == null ? "-" : d.book_feed_label);
     return stage(
       1,
       "td-accent-blue",

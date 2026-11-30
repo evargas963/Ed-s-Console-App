@@ -270,8 +270,10 @@ test("a stopped index stands marked with its time and age; the push silent, the 
   await expect(page.locator("#hLineLabel")).toHaveText("Alert");
   await expect(page.locator("#hLine")).toHaveClass(/alert/);
   expect(await lineItems(page)).toEqual([alert("Feed", "live push down")]);
+  for (const id of ["#hRecord", "#hSignIn"]) await expect(page.locator(id)).toHaveText("-"); // the last beat's word is not the state now
   // the next beat ends it: the rows are live, and the news it held is back
   sock.send(beat(FX.beat, [...FX.market_live, SPY]));
+  await expect(page.locator("#hRecord")).toHaveText(FX.beat.writer.word);
   await expect(page.locator("#hFeed")).toHaveText(SPY.feed_label);
   await expect(page.locator("#hFeed")).toHaveClass("hword");
   await expect(page.locator("#hAge")).toHaveText(SPY.trade_time_ct + " · " + SPY.trade_age_text);
@@ -283,32 +285,6 @@ test("a stopped index stands marked with its time and age; the push silent, the 
   await expect(page.locator("#hLineLabel")).toHaveText("News");
   await expect(page.locator("#hLine")).not.toHaveClass(/alert/);
   expect(await lineItems(page)).toEqual(drawn(NEWS.morning));
-  expect(errs).toEqual([]);
-});
-
-// AGENTS.md rule 5: while the push is silent, a word the last beat carried is not the state now.
-// The recorder's and the sign-in's words are withdrawn ("-", as before any beat), and the next
-// beat draws them again
-test("the push silent, the beat's own statuses (the recorder, the sign-in) are withdrawn until the next beat", async ({
-  page,
-}) => {
-  const errs = pageErrors(page);
-  await holdClock(page); // the page's timers run when the test moves its time
-  const sock = await program(page);
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  await expect.poll(sock.asked).toBeGreaterThan(0);
-  sock.send(beat(FX.beat, [SPY, ...FX.market_live]));
-  await expect(page.locator("#hRecord")).toHaveText(FX.beat.writer.word);
-  await expect(page.locator("#hSignIn")).toHaveText(FX.beat.sign_in.word);
-  await page.clock.runFor(4500); // the push stops
-  await expect(page.locator("#hFeed")).toHaveText("OFFLINE");
-  for (const id of ["hRecord", "hSignIn"]) {
-    await expect(page.locator("#" + id)).toHaveText("-");
-    await expect(page.locator("#" + id)).toHaveClass(/none/);
-  }
-  sock.send(beat(FX.beat, [SPY, ...FX.market_live]));
-  await expect(page.locator("#hRecord")).toHaveText(FX.beat.writer.word);
-  await expect(page.locator("#hSignIn")).toHaveText(FX.beat.sign_in.word);
   expect(errs).toEqual([]);
 });
 

@@ -1610,13 +1610,12 @@
   // the push silent: every price it carried is withdrawn, at the silence or the socket's end
   function checkPriceSilence() {
     if (_priceFresh) return;
-    // on every page, a ticker chosen or not: the market context stands marked, row 2's line says
-    // the push is down, and the beat's own statuses (the recorder, the sign-in) are withdrawn:
-    // the last beat's word is not the state now
+    // on every page, a ticker chosen or not: the market context stands marked, and row 2's line
+    // says the push is down
     Object.keys(_mkRows).forEach(function (key) {
       paintMarket(_mkRows[key], PUSH_DOWN);
     });
-    paintRecord(null);
+    paintRecord(null); // the last beat's word is not the state now
     paintSignIn(null);
     if (!_pushDown) {
       _pushDown = true;
@@ -1668,14 +1667,12 @@
         feedLabel: label,
         ageLabel: age,
       });
-    // every surface of this price says so, once the words above are its own; while the push is
-    // down, so does each value the push carried, until the price's own next row (priceDown)
+    // every surface of this price says so, once the words above are its own
     _priceDown = _pushDown ? label : null;
     emit("ed:price_push_down", { label: label });
   }
-  // the push down: the header's word for it (OFFLINE) from the push's silence until the selected
-  // price's own next row, null otherwise. While it is set, each value the push carried stands with
-  // its time and no age, not live (AGENTS.md rule 5)
+  // the header's word (OFFLINE) from the push's silence to the selected price's own next row:
+  // meanwhile each value the push carried stands with its time and no age (AGENTS.md rule 5)
   var _priceDown = null;
   function priceDown() {
     return _priceDown;

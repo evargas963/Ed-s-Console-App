@@ -167,8 +167,7 @@
       ["Bid total (5)", orDash(depth["5"].bid_total_text), bk("depth.*.bid_total")],
       ["Ask total (5)", orDash(depth["5"].ask_total_text), bk("depth.*.ask_total")],
     ];
-    // Schwab's book and quote times with their served ages; while the push is down, the times
-    // alone (the last age served is not the age now)
+    // Schwab's book and quote times with their served ages, the times alone while the push is down
     var fresh = [
       ["Book age", orDash(down ? d.book_time_ct : d.book_when_age_text), bk("ages.book_age_sec")],
       [
@@ -180,10 +179,9 @@
     var deferred = d.deferred.join(" · ");
 
     // the book's served word (book_feed_label: LIVE, OFFLINE, NOT LIVE); with no book, no age is
-    // served and its state is not known: "-", as Right Now and the Desk draw it, never live; while
-    // the push is down, the header's word for it
+    // served and its state is not known: "-", as Right Now and the Desk draw it, never live
     var bs = ages.book_stale,
-      badge = down ? down : bs == null ? "-" : d.book_feed_label;
+      badge = down || (bs == null ? "-" : d.book_feed_label);
     h.innerHTML =
       '<div class="fl-head"><div class="fl-c"><span class="fl-lab">Ticker</span><span class="fl-sym">' +
       esc(tk) +

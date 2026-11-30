@@ -1149,22 +1149,24 @@
       m = S.micro,
       L = S.levels,
       down = window.EdShell.priceDown(); // the header's word while the price's push is down
-    // while the push is down, each value it carried stands with its served time and no age, not
-    // live (AGENTS.md rule 5): the last age served is not the age now
-    function held(lbl, when, title) {
-      return pill(lbl, orDash(when), "bad", title);
+    if (down) {
+      // each value the push carried stands with its time and no age, not live (AGENTS.md rule 5)
+      host.innerHTML =
+        pill("PRICE", down, "bad", "daemon price socket") +
+        pill("BOOK", orDash(m && m.book_time_ct), "bad") +
+        pill("LEVELS", orDash(L && L.snapshot_time_ct), "bad", "reference levels snapshot time") +
+        pill("GAMMA", orDash(t && t.levels_time_ct), "bad");
+      return;
     }
     var h = "";
-    h += down
-      ? pill("PRICE", down, "bad", "daemon price socket")
-      : q
-        ? pill("PRICE", q.feed_label, q.feed_live ? "ok" : "bad", "daemon price socket")
-        : pill(
-            "PRICE",
-            window.EdShell.pageWords.waiting,
-            "warn",
-            window.EdShell.pageWords.no_row_yet_symbol,
-          );
+    h += q
+      ? pill("PRICE", q.feed_label, q.feed_live ? "ok" : "bad", "daemon price socket")
+      : pill(
+          "PRICE",
+          window.EdShell.pageWords.waiting,
+          "warn",
+          window.EdShell.pageWords.no_row_yet_symbol,
+        );
     h +=
       m === undefined
         ? pill("BOOK", window.EdShell.pageWords.loading_text, "")
@@ -1172,20 +1174,18 @@
           ? pill("BOOK", window.EdShell.pageWords.failed, "bad")
           : m.status === "no_book"
             ? pill("BOOK", m.state_word, "warn", m.no_book_text)
-            : down
-              ? held("BOOK", m.book_time_ct)
-              : pill(
-                  "BOOK",
-                  bookAgeLabel(
-                    m,
-                    m.ages.book_stale === false
-                      ? m.book_age_text
-                      : m.ages.book_stale
-                        ? m.book_feed_label
-                        : "-", // its age not known (AGENTS.md rule 5)
-                  ),
-                  m.ages.book_stale === false ? "ok" : "bad",
-                );
+            : pill(
+                "BOOK",
+                bookAgeLabel(
+                  m,
+                  m.ages.book_stale === false
+                    ? m.book_age_text
+                    : m.ages.book_stale
+                      ? m.book_feed_label
+                      : "-", // its age not known (AGENTS.md rule 5)
+                ),
+                m.ages.book_stale === false ? "ok" : "bad",
+              );
     // the reference levels snapshot's served time and age
     var levelWord = L && L.snapshot_age_text != null ? L.snapshot_age_text : "-";
     var levelWhen = L && L.snapshot_time_ct != null ? L.snapshot_time_ct : null;
@@ -1195,14 +1195,12 @@
         ? pill("LEVELS", window.EdShell.pageWords.loading_text, "")
         : !L
           ? pill("LEVELS", window.EdShell.pageWords.failed, "bad")
-          : down
-            ? held("LEVELS", L.snapshot_time_ct, "reference levels snapshot time")
-            : pill(
-                "LEVELS",
-                levelShown,
-                L.degraded && L.degraded.length ? "warn" : "ok",
-                "reference levels snapshot age",
-              );
+          : pill(
+              "LEVELS",
+              levelShown,
+              L.degraded && L.degraded.length ? "warn" : "ok",
+              "reference levels snapshot age",
+            );
     var gammaWhen = t ? chainAgeLabel(t) : null;
     var gammaWhy = t && t.levels_stale_reason ? t.levels_stale_reason : null;
     h +=
@@ -1210,9 +1208,7 @@
         ? pill("GAMMA", window.EdShell.pageWords.loading_text, "")
         : why(t)
           ? pill("GAMMA", window.EdShell.pageWords.unavailable, "bad", why(t))
-          : down
-            ? held("GAMMA", t.levels_time_ct, gammaWhy)
-            : pill("GAMMA", gammaWhen, t.levels_state === "LIVE" ? "ok" : "warn", gammaWhy);
+          : pill("GAMMA", gammaWhen, t.levels_state === "LIVE" ? "ok" : "warn", gammaWhy);
     host.innerHTML = h;
   }
   function paintFooter() {
