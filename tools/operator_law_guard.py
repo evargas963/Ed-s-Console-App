@@ -326,16 +326,22 @@ def _gh_refused(st: Statement) -> bool:
 #: category, an order), or the operator's override in his words (operator 2026-11-15: "just open
 #: up pr's for groups and with the ability for me to override")
 GROUP = "## Group"
+#: an HTML comment, which may run over several lines (the template's guidance is one)
+_COMMENT = re.compile(r"<!--.*?-->", re.S)
 
 
-def _group_named(body: str) -> bool:
-    """Whether `body` has a GROUP section with something written in it."""
-    lines = body.replace("\r", "").split("\n")
+def group_named(body: str) -> bool:
+    """Whether `body` has a GROUP section with something written in it, comments taken out whole.
+
+    The one judgment of it: this guard's `gh pr create`, and every pull request in `locks`
+    (`.github/workflows/locks.yml`).
+    """
+    lines = _COMMENT.sub("", body.replace("\r", "")).split("\n")
     if GROUP not in lines:
         return False
     after = lines[lines.index(GROUP) + 1 :]
     section = after[: next((i for i, ln in enumerate(after) if ln.startswith("## ")), len(after))]
-    return any(ln.strip() and not ln.strip().startswith("<!--") for ln in section)
+    return any(ln.strip() for ln in section)
 
 
 def _pr_body(args: list[str]) -> str | None:
@@ -354,7 +360,7 @@ def _pr_without_group(st: Statement) -> bool:
     if st.program != "gh" or tuple(st.words[1:3]) != ("pr", "create"):
         return False
     body = _pr_body(list(st.words[3:]))
-    return body is None or not _group_named(body)
+    return body is None or not group_named(body)
 
 
 #: an option that makes sed edit its files in place: -i, -i.bak, -ni, -Ei, --in-place[=SUF]

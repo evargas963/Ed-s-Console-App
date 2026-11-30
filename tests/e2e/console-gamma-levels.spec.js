@@ -240,6 +240,33 @@ test.describe("D — Gamma Levels view", () => {
     );
   });
 
+  // AGENTS.md rule 5: with no levels published the panel still serves every same-day level, each
+  // unknown (push.levels._same_day_rows), and every row stands with "-", never left out
+  test("with no levels published every same-day level stands with '-'", async ({ page }) => {
+    const errs = [];
+    page.on("pageerror", (e) => errs.push(e.message));
+    // INDUCED from SPY's served panel: nothing published, each same-day level as push.levels
+    // serves it then
+    expect(SERVED.zero_dte.length).toBeGreaterThan(0);
+    const unknown = SERVED.zero_dte.map((r) =>
+      Object.assign({}, r, {
+        price: null,
+        carried: null,
+        price_text: null,
+        carried_text: null,
+        note: null,
+        staleness: { as_of_time_ct: null },
+      }),
+    );
+    panels.levels = Object.assign({}, SERVED, { levels: [], zero_dte: unknown });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const rows = page.locator("#levelsBody .zd-row");
+    await expect(rows).toHaveCount(unknown.length);
+    for (let i = 0; i < unknown.length; i++)
+      await expect(rows.nth(i).locator(".lv-px")).toHaveText(["-", "-"]);
+    expect(errs).toEqual([]);
+  });
+
   test("new levels reach the view on the page's socket with no ask; levels not produced say why", async ({
     page,
   }) => {
