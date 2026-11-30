@@ -345,7 +345,11 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   the 5-, 10-, 15- and 30-minute bars back about 260 days, whatever start is asked (SPY, measured
   2026-11-28: from 10-12 and from 03-13). A bar is checked once (`server._schwab_bar`); no bar built
   from quotes enters the bar store. → the `bars`, `liquidity` and `desk` panels
-  (`server.BARS_PANELS`). Enforced by: `tests/test_data_path_pricehistory_v1.py`,
+  (`server.BARS_PANELS`): once everything that arrived together is written, each ticker's pages are
+  told once (`server._write_streamed_bars`, one hand-off to the pages' loop per ticker, never one
+  per bar: a start's read-back of about 100,000 bars, one hand-off each, wrote the loop's wake-up
+  socket for every bar and was held 10 to 82 s). Enforced by: `tests/test_bars_from_stream_v1.py`,
+  `tests/test_data_path_pricehistory_v1.py`,
   `tests/test_data_path_rules_v1.py::test_d5_a_start_asks_every_tickers_price_history_before_any_chain`,
   `tests/test_data_path_rules_v1.py::test_d5_a_ticker_selected_while_the_price_history_is_asked_has_its_own_next`.
 - **The forming bar.** Each price row (the equity quote, above) → `calc.forming_bar.next_built`,
