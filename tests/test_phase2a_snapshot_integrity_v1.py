@@ -79,23 +79,26 @@ def _held_fingerprint(session):
     return price_level_store._MATERIALIZED_SNAPSHOTS[("ZZRC324", session.isoformat())][0]
 
 
+def _candles(bars) -> list[Candle]:
+    """Return `bars` as the bar store holds them: Candles, each at its start in seconds."""
+    return [
+        Candle(
+            ts=b["timestamp"] / 1000,
+            open=b["open"],
+            high=b["high"],
+            low=b["low"],
+            close=b["close"],
+            volume=b["volume"],
+        )
+        for b in bars
+    ]
+
+
 def _mat(session, bars):
     return materialize_price_level_snapshot(
         "ZZRC324",
         session,
-        lve.bars_from_candles(
-            [
-                Candle(
-                    ts=b["timestamp"] / 1000,
-                    open=b["open"],
-                    high=b["high"],
-                    low=b["low"],
-                    close=b["close"],
-                    volume=b["volume"],
-                )
-                for b in bars
-            ]
-        ),
+        _candles(bars),
         daily=_daily(session, bars),
         bar_source="test_fixture",
     )
@@ -168,7 +171,7 @@ def test_the_fingerprint_covers_every_bar_field():
 
     def key(bars, candle, hours=held):
         return lve.snapshot_input_fingerprint(
-            "ZZRC324", session, bars, "test_fixture", candle, hours
+            "ZZRC324", session, _candles(bars), "test_fixture", candle, hours
         )
 
     fp = key(base, prior)
