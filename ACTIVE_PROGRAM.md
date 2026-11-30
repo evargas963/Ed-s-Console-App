@@ -222,7 +222,9 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
 - TU-05 (QUEUED, after the rest): Options → Small Multiples and Key Levels: vanna and charm exposure
   in dollars per strike and expiry.
 - TU-08 (QUEUED, after the rest): Key Levels: the regime's dead zone around the gamma flip.
-- TU-11 (QUEUED, after the rest): Options → Small Multiples: skew and term fields.
+- TU-11 (QUEUED, after the rest): Options → Small Multiples: skew and term fields. Its tab is off
+  the screen until it is built (operator 2026-11-30: no tab for a feature not built, Portfolio
+  excepted).
 - TU-06 (QUEUED, after the rest; also TU-07, TU-09, TU-10, TU-12): call-put IV spread, ΔOI flow,
   GEX/ADV normalization, an external GEX benchmark, intraday DDOI; each meaning confirmed from its
   source before it is built. No implied one-day move or band of standard deviations is built: the
@@ -292,9 +294,15 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   program asking nothing, 368 live contracts a request, answers of 322 KB): four at once ran 644 a
   minute, every answer 200 and whole, median 0.34 s; at six at once Schwab answered 429 once 808 to
   822 requests had gone in the 60 s before (901 to 911 in a run whose contracts had expired, its
-  answers about 100 bytes). Next: a regular session measured at the full four (429s, a round's time,
-  the stream's lag), then `schwab_client.REQUESTS_AT_ONCE` up one step at a time until Schwab
-  refuses a few.
+  answers about 100 bytes). Measured at the full four in the first regular session of live chains
+  (2026-11-30, 08:30-09:14 CT): 223 requests a minute, four 429s, and the program's own limit
+  reached first: Python's one lock held 88-96% of the time (py-spy `--gil`), the chain work 47-60%
+  of it, the stream's reader starved: Schwab's connection ended 16 times that day on "keepalive ping
+  timeout" (1 to 5 a day on 11-20, 11-24 and 11-25), and 84 pages were dropped for a beat unread (22
+  to 57). Every drop fell while full browser suites ran on the same four cores (07:43 to 09:11),
+  none after; one test process at a time in regular hours. `schwab_client.REQUESTS_AT_ONCE` dialed
+  back to two (the operator's 2026-10-01 "we can dial back if we need to"); it goes up again once
+  the chain work runs in its own process.
 - AS-SENT (OPERATOR): what still stands between Schwab and the screen, each his to keep or delete:
   model gates on derived reads (GSF/GRC under `GSF_EPS_FRAC`; the 25Δ risk reversal's 0.10 delta
   tolerance; depth to 5 levels); a book side with no levels has no depth total.
@@ -315,7 +323,10 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   only once recorded data supports it (operator 2026-11-21). The matrix revamp (decisions 61 to 64
   of the operator's matrix plan) is built as one change and deployed when ready (operator
   2026-11-23); what it leaves for later, each needing sessions of the record: each reading's running
-  record session by session, pace's 20-session baseline, and the stock book and tape's vote.
+  record session by session, pace's 20-session baseline, and the stock book and tape's vote. The
+  matrix is protected (operator 2026-11-30): a change may improve it, never remove or weaken a
+  column, a reading, its words or its record; a change to its files says so in its pull request and
+  shows the matrix whole after (every column, in order: `tests/e2e/console-confluence.spec.js`).
 - Review decisions (OPERATOR, from REVIEW): the zone-width cap
   (`calc.liquidity_models.PlaybookConfig.max_zone_width`); compileall at push;
   `tools/bootstrap_worktree_venv.py`; an estimate of who holds the contracts from where streamed
@@ -325,7 +336,7 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
 
 - RESEARCH (DESIGNING): quant formulas that decide stock, calls, puts or spreads, run on the stored
   chain history; where it lives is undecided.
-- PLAN (DESIGNING): Trade Desk → Plan.
+- PLAN (DESIGNING): Trade Desk → Plan; its tab is off the screen until it is built.
 - QUANT (DESIGNING): studies on the recorded data, after the census, each making a screen message
   rest on measured evidence: event studies at levels, look-forward returns by served value, implied
   against realized volatility, regime detection, order-flow decay, the same study over every ticker,
@@ -338,6 +349,6 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   same-day expiries).
 - DESK-GAPS (DESIGNING): Trade Desk elements with no canonical value yet, each keeping its place and
   saying why: high- and low-volume nodes; absorption, liquidity pull and replenishment (need
-  per-trade prints the stream does not carry); R1/R2/S1/S2; severity and each card's 1-hour change.
-  The tick-rule trade-side estimate (`calc/order_flow.py`, labelled PROXY in Options → Flow) is
-  still to be deleted.
+  per-trade prints the stream does not carry); R1/R2/S1/S2; severity. The cards' "Change (1h)" cell,
+  which nothing filled, is removed (operator 2026-11-30). The tick-rule trade-side estimate
+  (`calc/order_flow.py`, labelled PROXY in Options → Flow) is still to be deleted.

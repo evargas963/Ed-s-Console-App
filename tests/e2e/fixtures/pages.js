@@ -14,7 +14,7 @@ async function eachPage(page, visit) {
       .evaluateAll((bs) => bs.map((b) => b.dataset.sub))) {
       await page.locator(`#subnav button[data-sub="${sub}"]`).click();
       const views = await page
-        .locator("#viewbar .vtab:not(.na)")
+        .locator("#viewbar .vtab")
         .evaluateAll((bs) => bs.map((b) => b.dataset.view));
       for (const view of views.length ? views : [null]) {
         if (view) await page.locator(`#viewbar .vtab[data-view="${view}"]`).click();

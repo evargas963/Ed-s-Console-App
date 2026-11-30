@@ -36,7 +36,6 @@ from app.options.order_flow.streaming import (
 )
 from calc.liquidity_value_engine import (
     PriceLevelSnapshot,
-    bars_from_candles,
     levels_start,
     posted_snapshot,
     snapshot_from_posted,
@@ -696,7 +695,6 @@ PAGE_WORDS = {
     "no_contract": "NONE",
     "choose_contract": "Select a Call or Put contract in Chain.",
     "all_expiries": "All Expirations",
-    "all_expiries_short": "All",
     "default_expiry": "Default Expiry",
     "scope_all_expiries": "all exp",
     "scope_expiry": "exp {expiry}",
@@ -2162,7 +2160,7 @@ def _publish_price_levels(ticker: str, now: datetime) -> None:
             snap = materialize_price_level_snapshot(
                 tk,
                 day,
-                bars_from_candles(bar_store.bars_from(tk, start)),
+                bar_store.bars_from(tk, start),
                 daily=daily,
                 bar_source=bar_store.BAR_SOURCE,
             )
