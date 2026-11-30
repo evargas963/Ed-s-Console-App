@@ -8,12 +8,29 @@ tools.
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import json
 import re
+import socket
+import threading
+from collections.abc import Iterator
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
 
+import server
+import time_et
+from app.market_data.schwab.streaming.program_lock import (
+    Ports,
+    acquire_owner_lock,
+    record_ports,
+    release_owner_lock,
+)
+from tests.shared_helpers import until
+from tests.test_live_push_channel_v1 import listener, program_web
+from tools import operator_law_guard
 from tools.operator_law_guard import bash_violations, group_named
 
 pytestmark = pytest.mark.rail
@@ -364,3 +381,126 @@ def test_one_judgment_of_the_group_serves_the_guard_and_locks():
     assert not group_named(template), "the template's own guidance is not a group"
     assert not group_named(_PR_1058 + "\n## Group\n<!-- what it\nfinishes whole -->\n")
     assert group_named(_PR_1058 + "\n## Group\nThe census's doc contradictions, closed whole.\n")
+
+
+#: test runs in parallel or whole: pytest with workers or no file named, the browser suite, npm's
+SUITES = (
+    "python -m pytest -n 4 tests/test_x.py",
+    "python -B -m pytest -q tests/",
+    "pytest",
+    "pytest --numprocesses=2 tests/test_x.py",
+    "pytest -n8 tests/test_x.py",
+    "pytest --dist loadfile tests/test_x.py",
+    "npx playwright test",
+    "npm test",
+    "npm run test:e2e",
+    "npm run test:all",
+    "node scripts/run-playwright-e2e.mjs",
+    "node scripts/run-pytest-full.mjs",
+)
+#: one test file or several in one process, and commands that run no test suite
+ONE_PROCESS = (
+    "python -m pytest -q tests/test_x.py",
+    "pytest tests/test_x.py::test_one -k thing",
+    "pytest tests/test_a.py tests/test_b.py",
+    "npx playwright --version",
+    "npm install",
+)
+IN_SESSION = "a market session is open"
+
+
+@contextlib.contextmanager
+def _program(session: str | None) -> Iterator[None]:
+    """Hold the program's lock naming a port, as the program does (record_ports).
+
+    The port serves /api/health with `session`, or nothing listens on it (None). INDUCED: the lock
+    is this test's process's and the program a stand-in of the test's own.
+    """
+    with contextlib.ExitStack() as held:
+        if session is None:
+            with socket.socket() as free:
+                free.bind(("127.0.0.1", 0))
+                port = free.getsockname()[1]
+        else:
+            body = json.dumps({"status": "ok", "session": session}).encode()
+
+            class Health(BaseHTTPRequestHandler):
+                def do_GET(self):
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+
+                def log_message(self, *_args):
+                    pass
+
+            server = ThreadingHTTPServer(("127.0.0.1", 0), Health)
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            held.callback(server.server_close)
+            held.callback(server.shutdown)
+            port = server.server_address[1]
+        fd, lock = acquire_owner_lock()
+        held.callback(release_owner_lock, fd, lock)
+        record_ports(fd, Ports(console=port))
+        yield
+
+
+@pytest.mark.parametrize(
+    "session", [time_et.PRE_MARKET, time_et.RTH, time_et.AFTER_HOURS, time_et.UNKNOWN]
+)
+def test_a_parallel_or_whole_test_run_is_refused_while_the_market_is_not_closed(session):
+    """The program says a session is open, or does not know today's: each suite run is refused.
+
+    One test process at a time still runs.
+    """
+    with _program(session):
+        for cmd in SUITES:
+            assert any(IN_SESSION in m for m in bash_violations(cmd)), (session, cmd)
+        for cmd in ONE_PROCESS:
+            assert not any(IN_SESSION in m for m in bash_violations(cmd)), (session, cmd)
+
+
+@pytest.mark.parametrize("program", ["CLOSED", "not answering", "none running"])
+def test_a_suite_runs_when_the_market_is_closed_or_no_program_answers(program):
+    """The market closed, a program that does not answer, or none running: every suite runs."""
+    serving = (
+        contextlib.nullcontext()
+        if program == "none running"
+        else _program(None if program == "not answering" else time_et.CLOSED)
+    )
+    with serving:
+        for cmd in SUITES:
+            assert not any(IN_SESSION in m for m in bash_violations(cmd)), (program, cmd)
+
+
+def test_the_guards_closed_word_is_the_programs():
+    """The guard's word for no session is the one time_et serves (operator_law_guard.CLOSED)."""
+    assert operator_law_guard.CLOSED == time_et.CLOSED
+
+
+def test_the_guard_reads_the_session_the_programs_own_web_server_serves():
+    """The program's web server (capture._PagesServer, its startup off) answers the guard.
+
+    Its port is in the program's lock, as the program writes it; the guard reads /api/health
+    whole and refuses a suite exactly when the session it serves is not Closed (today's in this
+    test's process: no /markets answer held, so Unknown, unless another test held one).
+    """
+    sock, _url = listener()
+    web = program_web()
+
+    async def go() -> tuple[str, list[str]]:
+        serving = asyncio.create_task(web.serve(sockets=[sock]))
+        fd, lock = acquire_owner_lock()
+        try:
+            assert await until(lambda: web.started, 10)
+            record_ports(fd, Ports(console=sock.getsockname()[1]))
+            said = await asyncio.to_thread(bash_violations, "npx playwright test")
+            return server.health()["session"], said
+        finally:
+            release_owner_lock(fd, lock)
+            web.should_exit = True
+            await serving
+
+    session, said = asyncio.run(go())
+    assert any(IN_SESSION in m for m in said) == (session != time_et.CLOSED), (session, said)

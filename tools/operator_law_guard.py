@@ -29,17 +29,26 @@ nothing runs are data.
     message to write it plainly: a program built at run time (a `$` or substitution in a bash
     program word, PowerShell `& $x` / `. $x` / `& (...)`, a script block made from text), text piped
     into a shell, cmd or node, a PowerShell -EncodedCommand, and Invoke-Expression.
+  * A TEST SUITE IN A MARKET SESSION. A parallel or whole test run starves the program on this
+    machine. While the running program says a session is not closed (`session` on its
+    /api/health: Schwab's /markets answer), pytest with workers (-n, --numprocesses, --dist) or
+    with no test file named, Playwright's runner and npm's test runs (and the scripts they run)
+    are refused; one test file at a time passes. With no program answering, or Closed, they pass.
+    A run started inside a script file is not seen.
 """
 
 from __future__ import annotations
 
 import ast
 import json
+import logging
 import re
+import socket
 import sys
 from collections.abc import Callable
 from pathlib import Path
 
+from app.market_data.schwab.streaming.program_lock import program_ports
 from tools.hook_chain import (  # the ONE shell-tool rosters
     BASH_TOOLS,
     POWERSHELL_TOOLS,
@@ -446,6 +455,58 @@ _BANS: tuple[tuple[Callable[[Statement], bool], str], ...] = (
 )
 
 
+log = logging.getLogger("operator_law_guard")
+#: the session word for a market with no session now, as /api/health serves it (time_et.CLOSED,
+#: whose import would slow every hook; tests/test_operator_law_guard_action_bans_v1.py holds them
+#: equal)
+CLOSED = "Closed"
+#: pytest's options that start workers (pytest-xdist)
+_PYTEST_WORKERS = ("-n", "--numprocesses", "--dist")
+#: the scripts npm's test runs start: the browser suite and the whole pytest suite
+_SUITE_SCRIPTS = ("run-playwright-e2e.mjs", "run-pytest-full.mjs")
+
+
+def _runs_a_suite(st: Statement) -> bool:
+    """Return whether the statement runs tests in parallel or whole.
+
+    pytest with workers or with no test file named, Playwright's runner, and npm's test runs or
+    the scripts they start.
+    """
+    name, args = st.program, list(st.words[1:])
+    if name == "npx":
+        return args[:2] == ["playwright", "test"]
+    if name == "npm":
+        return args[:1] == ["test"] or args[:2] in (["run", "test:e2e"], ["run", "test:all"])
+    if name == "node":
+        return any(Path(a).name in _SUITE_SCRIPTS for a in args)
+    if PYTHON.fullmatch(name) and "-m" in args and args[args.index("-m") + 1 :][:1] == ["pytest"]:
+        args = args[args.index("-m") + 2 :]
+    elif name != "pytest":
+        return False
+    workers = any(a.split("=")[0] in _PYTEST_WORKERS or re.fullmatch(r"-n\d+", a) for a in args)
+    return workers or not any(".py" in a for a in args)
+
+
+def _market_session() -> str | None:
+    """Return the market's session as the running program serves it on /api/health.
+
+    None when no program holds its lock, none answers, or its answer carries no session.
+    """
+    ports = program_ports()
+    if ports is None:
+        return None
+    try:
+        with socket.create_connection(("127.0.0.1", ports.console), timeout=2.0) as conn:
+            conn.sendall(b"GET /api/health HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n")
+            answer = b""
+            while chunk := conn.recv(65536):
+                answer += chunk
+    except OSError as e:
+        log.info("the program's /api/health did not answer: %s", e)
+        return None
+    return json.loads(answer.partition(b"\r\n\r\n")[2]).get("session")
+
+
 def bash_violations(cmd: str | None, powershell: bool = False) -> list[str]:
     """Return every host-wide ban that fires on `cmd` (a PowerShell command when `powershell`).
 
@@ -454,6 +515,13 @@ def bash_violations(cmd: str | None, powershell: bool = False) -> list[str]:
     """
     statements = read(cmd or "", powershell=powershell)
     out = [message for refused, message in _BANS if any(refused(st) for st in statements)]
+    if any(_runs_a_suite(st) for st in statements) and _market_session() not in (None, CLOSED):
+        out.append(
+            "ACTION BLOCKED: a market session is open (the program's /api/health), and a "
+            "parallel or whole test run starves the program on this machine. Run one test file "
+            "at a time with no workers (pytest <file>); CI runs the full suites and the browser "
+            "specs."
+        )
     sed = [w for st in statements for w in _sed_writes(st)]
     if sed:
         out.append(
