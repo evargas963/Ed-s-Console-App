@@ -85,7 +85,13 @@ from app.market_data.schwab.streaming.program_lock import (
 from app.options.order_flow import streaming as console_feed
 from calc.terrain_engine import nearest_position
 from config import build_config, load_dotenv_file
-from feed.chain_sweep import ChainSweep, asked_again_if_refused
+from feed.chain_sweep import (
+    SIGN_IN_NOT_BUILT,
+    SIGN_IN_REFUSED,
+    TOKEN_FILE_HELD,
+    ChainSweep,
+    asked_again_if_refused,
+)
 from feed.connection import SERVICES, SYMBOL_LIMIT, Connection, SymbolLimit, stated_limit
 from feed.schwab_client import (
     FeedClient,
@@ -337,22 +343,26 @@ def saved_window(ladders: list[Ladder], now: float) -> frozenset[str]:
     return frozenset()
 
 
-def sign_in_line(waiting: str | None) -> lmp.SignInLine:
-    """Return the header's Schwab sign-in from the chain sweep's `waiting` (ChainSweep.waits).
+#: the header's sign-in word and what to do, by why the sweep holds no sign-in (WAIT_CAUSES)
+_SIGN_IN_WAITS = {
+    SIGN_IN_REFUSED: ("REFUSED", "REFUSED: run python reauth_schwab.py"),
+    SIGN_IN_NOT_BUILT: ("NO SIGN-IN", "NO SIGN-IN: run python reauth_schwab.py"),
+    TOKEN_FILE_HELD: ("WAITING", "WAITING: another program holds the token file"),
+}
 
-    Its `word` (the header's cell), `line` (what to do, the header's alert while refused), `why`
-    (the full reason) and `cls` ("neg" while Schwab refuses it or none is held: nothing is asked
-    of Schwab's REST endpoints, so chains, /quotes answers and price history stop where they
-    are).
+
+def sign_in_line(waiting: str | None, cause: str = SIGN_IN_REFUSED) -> lmp.SignInLine:
+    """Return the header's Schwab sign-in from the chain sweep's `waiting` and its `cause`.
+
+    (ChainSweep.waits, waiting_cause.) Its `word` (the header's cell), `line` (what to do, the
+    header's alert while none is held), `why` (the full reason) and `cls` ("neg" while Schwab
+    refuses it or none is held: nothing is asked of Schwab's REST endpoints, so chains, /quotes
+    answers and price history stop where they are). REFUSED only when Schwab refused it.
     """
     match waiting:
         case str(why):
-            return {
-                "word": "REFUSED",
-                "line": "REFUSED: run python reauth_schwab.py",
-                "why": why,
-                "cls": "neg",
-            }
+            word, line = _SIGN_IN_WAITS[cause]
+            return {"word": word, "line": line, "why": why, "cls": "neg"}
         case None:
             return {
                 "word": "accepted",
@@ -360,6 +370,11 @@ def sign_in_line(waiting: str | None) -> lmp.SignInLine:
                 "why": "Schwab accepts the daemon's sign-in",
                 "cls": "",
             }
+
+
+def _sign_in(wait: tuple[str, str] | None) -> lmp.SignInLine:
+    """Return the header's sign-in for the chain sweep's `wait` (ChainSweep.wait: why, cause)."""
+    return sign_in_line(None) if wait is None else sign_in_line(*wait)
 
 
 def _not_started() -> NoReturn:
@@ -760,7 +775,7 @@ class Daemon:
             "held": {k: sorted(v) for k, v in self.connection.held.items()},
             "health": self.health.report(now),
             "writer": self.writer.status() if self.writer is not None else None,
-            "sign_in": sign_in_line(self.chains.waiting) if self.chains is not None else None,
+            "sign_in": None if self.chains is None else _sign_in(self.chains.wait),
             "apply_failures": console_feed.FEED.apply_failures,
             "tick_failures": console_feed.FEED.tick_failures,
         }
