@@ -28,6 +28,8 @@ from numeric_contract import (
     fixed_text,
     iv_text,
     price_text,
+    signed_count_text,
+    signed_text,
 )
 from option_contract import OptionContract
 
@@ -281,7 +283,7 @@ def _voted_text(family: str, vote: int, reading: float) -> str:
     if family == "option trades":
         side = "with" if vote == 1 else "against"
         return f"Hedging flow {dollars_text(reading)} {side} the look-back's move: {words}"
-    return f"At-the-money IV {_signed(reading, 2)} in the look-back: {words}"
+    return f"At-the-money IV {signed_text(reading, 2)} in the look-back: {words}"
 
 
 def _family(
@@ -557,9 +559,9 @@ def distance(price: float, spot: float | None, sigma_root_t: float | None) -> Di
     """
     sigma = None if spot is None or not sigma_root_t else math.log(price / spot) / sigma_root_t
     return {
-        "distance_text": None if spot is None else _signed(price - spot, 2),
+        "distance_text": None if spot is None else signed_text(price - spot, 2),
         "sigma": sigma,
-        "sigma_text": None if sigma is None else f"{_signed(sigma, 1)}σ",
+        "sigma_text": None if sigma is None else f"{signed_text(sigma, 1)}σ",
     }
 
 
@@ -594,26 +596,6 @@ def at_price(
             }
         )
     return shown
-
-
-def _signed(n: float, digits: int) -> str:
-    """Format a number signed: a positive one keeps its plus. Zero and a rounded zero do not."""
-    shown = f"{float(n):.{digits}f}"
-    if shown.startswith("-"):
-        if float(shown) == 0:
-            return shown[1:]
-        return shown
-    if float(shown) == 0:
-        return shown
-    return "+" + shown
-
-
-def _signed_count(n: float | None) -> str | None:
-    """Return a change in a count as the screen shows it: whole, signed, a rise with its plus."""
-    text = count_text(n)
-    if n is None or text is None:
-        return None
-    return "+" + text if n > 0 else text
 
 
 def _absent(value: float | None, words: str) -> str | None:
@@ -792,7 +774,7 @@ def _row(strike: float, r: StrikeReadings, c: Composite | None) -> MatrixRow:
         "oi_text": count_text(r.oi),
         "oi_reason": _absent(r.oi, "open interest is missing"),
         "oi_hover": _legs_text(r.oi_legs, "Open interest"),
-        "oi_change_text": NEW_TEXT if r.oi_new else _signed_count(r.oi_change),
+        "oi_change_text": NEW_TEXT if r.oi_new else signed_count_text(r.oi_change),
         "oi_change_reason": None if r.oi_new else _absent(r.oi_change, OI_CHANGE_REASON),
         "oi_change_hover": _legs_text(r.oi_change_legs, "Change since the prior day"),
         "dex_text": dollars_text(r.dex),
@@ -833,13 +815,13 @@ def _look_cells(r: StrikeReadings) -> LookCells:
         "volume_text": count_text(r.look_volume),
         "volume_reason": _absent(r.look_volume, LOOK_REASON),
         "volume_hover": " · ".join(t for t in (traded, day) if t) or None,
-        "iv_change_text": None if look.iv_change is None else _signed(look.iv_change, 2),
+        "iv_change_text": None if look.iv_change is None else signed_text(look.iv_change, 2),
         "iv_change_reason": _absent(look.iv_change, LOOK_REASON),
         "iv_change_hover": (
             "Schwab's volatility at the strike now less at the look-back's start (the blend over "
             "calls and puts); it moves with the price too, not only with volatility."
         ),
-        "bought_sold_text": _signed_count(r.bought_sold),
+        "bought_sold_text": signed_count_text(r.bought_sold),
         "bought_sold_reason": _absent(r.bought_sold, LOOK_REASON),
         "bought_sold_hover": None
         if unknown_share is None

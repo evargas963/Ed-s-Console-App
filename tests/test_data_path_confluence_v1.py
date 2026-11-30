@@ -764,14 +764,16 @@ def test_the_window_follows_the_live_price_off_the_chains_price():
     )
 
 
-def test_a_price_on_a_listed_strike_puts_the_spot_line_on_that_strike():
+def test_a_price_on_a_strike_has_its_spot_line_there_and_a_rounded_distance_keeps_its_sign():
     """SPY's 2026-10-22 close capture, and SPY's first print after it on one of its strikes.
 
     The print (LAST_PRICE 764.00, received 16:33:27 ET) is taken in by the plane and made the
     price row by the daemon's own function: the window is that strike and the five listed
     strikes each side of it, and the spot line is that strike's row, not the one above it. Each
-    row's distance is its strike less the price, signed, and that strike's 0.00 unsigned, also
-    for a price a rounding above it (INDUCED), whose spot line is the strike above.
+    row's distance is its strike less the price, signed, and that strike's 0.00 unsigned (no
+    direction). For a price a rounding above it (INDUCED), whose spot line is the strike above,
+    that strike is 0.004 below the price: "-0.00", its true direction kept (operator, message
+    461: "a bank never shows a debit as +0.00").
     """
     quote = _SPY_PRINT_ON_A_STRIKE
     on = quote["native"]["LAST_PRICE"]
@@ -794,7 +796,7 @@ def test_a_price_on_a_listed_strike_puts_the_spot_line_on_that_strike():
     above = on + 0.004  # INDUCED: a LAST_PRICE a rounding above the strike (four decimals sent)
     nudged = at_price(body["rows"], listed, above, None)
     assert [r["distance_text"] for r in nudged] == [
-        "0.00" if r["strike"] == on else f"{r['strike'] - above:+.2f}" for r in nudged
+        "-0.00" if r["strike"] == on else f"{r['strike'] - above:+.2f}" for r in nudged
     ]
     assert [r["strike"] for r in nudged if r["spot_line"]] == [listed[k + 1]]
 
