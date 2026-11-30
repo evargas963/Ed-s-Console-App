@@ -753,10 +753,11 @@ class ChainSweep:
         (`streamed`), so the chain as delivered and as stored carries a streamed contract's quote
         as it carries a quoted one's: the close values and a stored capture hold them. A contract
         the stream holds no full set of Greeks for is queued for its quote; the chain is
-        delivered at once when none is queued.
+        delivered at once when none is queued. The fields /chains sent stay as sent: a contract
+        with neither a streamed record nor a quote is read with its chain's totalVolume
+        (option_contract.read_contract).
         """
         for ct in chain.contracts():
-            ct["totalVolume"] = None  # the stream's or the quote's
             entry = self.streamed(ct["symbol"])
             sent = streamed_record(entry)
             greeks = streamed_greek_set(sent.greeks)
