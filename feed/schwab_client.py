@@ -783,21 +783,17 @@ def safe_get_chain(
     client: Client,
     ticker: str,
     *,
-    strike_count: int | None = 20,
-    strike_range: str | None = None,
+    strike_range: str,
     from_date: date | None = None,
     to_date: date | None = None,
 ) -> httpx.Response:
-    # `strike_range` (e.g. "ALL", every strike) and `strike_count` (N strikes around the price)
-    # are different selections; a count can leave strikes out, so a given range is sent alone.
-    # The stock's quote is not asked for: the stream pushes it (AGENTS.md rule 3). schwab-py
-    # sends no parameter given as None.
+    # the strikes by `strike_range` ("ALL": every strike), never by a count of strikes round the
+    # price, which leaves strikes out
+    # (tests/fixtures/real_spy_strike_count_vs_strike_range_all_evidence.json). The stock's quote
+    # is not asked for: the stream pushes it (AGENTS.md rule 3). schwab-py sends no parameter
+    # given as None.
     return client.get_option_chain(
-        ticker,
-        strike_range=strike_range,
-        strike_count=strike_count if strike_range is None else None,
-        from_date=from_date,
-        to_date=to_date,
+        ticker, strike_range=strike_range, from_date=from_date, to_date=to_date
     )
 
 

@@ -1444,16 +1444,6 @@ def archive_block(rows: list[tuple[Any, ...]]) -> bytes:
     return encode_text_blob("\n".join(json.dumps(list(r)) for r in rows))
 
 
-def archived_rows(conn: sqlite3.Connection, source: str) -> list[tuple[Any, ...]]:
-    """Every archived row of table `source`, in the order received, as its columns held it."""
-    return unarchived(
-        body
-        for (body,) in conn.execute(
-            "SELECT body FROM stream_archive WHERE source = ? ORDER BY first_ts, rowid", (source,)
-        )
-    )
-
-
 def _every_message(_topic: str, _msg: Any) -> bool:
     """Save every message: the writer's rule when no one has set one (CaptureWriter.saves)."""
     return True
