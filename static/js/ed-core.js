@@ -1062,7 +1062,7 @@
   // one element showing a price: its text, dimmed while it is not live, its title its words
   function paintPrice(el, text, stale, words) {
     el.textContent = text;
-    el.style.color = stale ? "var(--ed-stale)" : "";
+    el.style.color = stale ? "var(--ed-stale-ink)" : "";
     el.classList.toggle("stale", stale);
     el.title = words;
   }

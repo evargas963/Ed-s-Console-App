@@ -388,8 +388,8 @@ def net_gex_left_out(diag: ExposureDiagnostics) -> str | None:
     """Return the sentence saying which contracts net GEX at spot leaves out; None when none.
 
     The contracts with open interest above 0 and no gamma from Schwab, with their open interest,
-    and those whose open interest or multiplier Schwab did not send (AGENTS.md Standard of care
-    7: anything left out is counted and shown).
+    and those whose open interest or multiplier Schwab did not send (the shared rules' Standard
+    of care 7: anything left out is counted and shown).
     """
     parts: list[str] = []
     if diag.gex_left_out:
