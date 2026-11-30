@@ -11,8 +11,9 @@ every watchlist ticker, each in its turn in one rotation, a ticker on a page bef
              stores it in the database's stream_watchlist; the newest is read at startup).
              The console, in this program, asks for an add or a removal (console_frame):
              {"op": "watchlist", "action": "add"|"remove", "ticker": T, "id": n}. An added
-             ticker is checked with one /quotes request: one Schwab names in
-             errors.invalidSymbols, or does not quote, is not added. The record carries the
+             ticker is checked with one /quotes request, sent again while Schwab refuses or
+             fails it: one Schwab names in errors.invalidSymbols, or does not quote, is not
+             added, nor one whose check Schwab never answered. The record carries the
              request's id and Schwab's answer back to the console.
 
   1. WANTED  What Schwab's stream is asked for (wanted): every watchlist ticker on each equity
@@ -48,6 +49,8 @@ import threading
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
+from functools import partial
+from http import HTTPStatus
 from itertools import zip_longest
 from pathlib import Path
 from types import FrameType
@@ -82,15 +85,16 @@ from app.market_data.schwab.streaming.program_lock import (
 from app.options.order_flow import streaming as console_feed
 from calc.terrain_engine import nearest_position
 from config import build_config, load_dotenv_file
-from feed.chain_sweep import ChainSweep
+from feed.chain_sweep import ChainSweep, asked_again_if_refused
 from feed.connection import SERVICES, SYMBOL_LIMIT, Connection, SymbolLimit, stated_limit
 from feed.schwab_client import (
-    Client,
     FeedClient,
     SchwabClientState,
     build_client_from_token,
     check_ticker,
     end_waits,
+    not_answered,
+    safe_get_quotes,
 )
 from instrument_identity import ticker_storage_key
 from option_contract import GREEK_FIELDS, OptionContract
@@ -131,20 +135,22 @@ MARKET_CONTEXT_SERVICES = ("LEVELONE_EQUITIES", "CHART_EQUITY", "NEWS_HEADLINE")
 WATCHLIST_TOPIC = "watchlist"
 WATCHLIST_SRC = "daemon_watchlist"
 #: what a watchlist record says happened
-ADDED, REMOVED, INVALID, NOT_CHECKED, ON_LIST, NOT_ON_LIST = (
+ADDED, REMOVED, INVALID, NOT_ANSWERED, NOT_CHECKED, ON_LIST, NOT_ON_LIST = (
     "added",
     "removed",
     "invalid",
+    "not answered",
     "not checked",
     "already on the list",
     "not on the list",
 )
 #: the sentence the screen shows for each (`answer`: Schwab's /quotes answer to the check as
-#: sent, or why no check was made)
+#: sent, or why no check was made; `status`: that answer's HTTP status)
 WATCHLIST_TEXT = {
     ADDED: "{ticker} is added to the watchlist",
     REMOVED: "{ticker} is removed from the watchlist",
     INVALID: "{ticker} is not added: Schwab does not quote it ({answer})",
+    NOT_ANSWERED: "{ticker} is not added: Schwab answered its check {status} ({answer})",
     NOT_CHECKED: "{ticker} is not added: it was not checked with Schwab ({answer})",
     ON_LIST: "{ticker} is already on the watchlist",
     NOT_ON_LIST: "{ticker} is not on the watchlist",
@@ -210,7 +216,7 @@ def watchlist_message(
         "request_id": request_id,
         "status": status,
         "answer": answer,
-        "text": WATCHLIST_TEXT[op].format(ticker=ticker, answer=json.dumps(answer)),
+        "text": WATCHLIST_TEXT[op].format(ticker=ticker, status=status, answer=json.dumps(answer)),
     }
 
 
@@ -408,7 +414,7 @@ class Daemon:
         self.chains: ChainSweep | None = None  # its round time, its tickers
         self.writer: CaptureWriter | None = None  # its state rides the heartbeat
         #: the daemon's one Schwab client (run): the checks; none before run
-        self.schwab_client: Callable[[], Client] = _not_started
+        self.schwab_client: Callable[[], FeedClient] = _not_started
         #: the one Schwab stream connection, asking for what is wanted (wanted) within each
         #: service's symbol limit as Schwab last stated it (`limits`: stored_limits at startup)
         self.connection = Connection(bus, health, self.wanted, time_et.now, limits)
@@ -639,10 +645,12 @@ class Daemon:
 
         The request is {"op": "watchlist", "action", "ticker", "id"}, answered with the
         watchlist record (watchlist_message), which the writer stores and the console receives.
-        An added ticker is checked first with one /quotes request (check_ticker) and added only
-        when Schwab quotes it; on the list, Schwab is asked for it at once on every service and
-        by the chain sweep, and a removed one is asked for no more. A change of the list is sent
-        to every page at once, in its beat (live_ui.watchlist_changed).
+        An added ticker is checked first with one /quotes request (check_ticker), sent again
+        while Schwab refuses or fails it (AGENTS.md rule 3's waits), and added only when Schwab
+        quotes it; an answer that is still no answer (NOT_ANSWERED) is said with its status, never
+        as Schwab's word that it does not quote the ticker. On the list, Schwab is asked for it at
+        once on every service and by the chain sweep, and a removed one is asked for no more. A
+        change of the list is sent to every page at once, in its beat (live_ui.watchlist_changed).
         """
         ticker, rid = ticker_storage_key(str(req["ticker"])), req["id"]
         status = answer = None
@@ -672,9 +680,16 @@ class Daemon:
                 told(ON_LIST)
                 return
             try:
-                quoted, status, answer = await asyncio.to_thread(
-                    check_ticker, self.schwab_client(), ticker
+                client = self.schwab_client()
+                # sent again while Schwab refuses it or fails it, on rule 3's waits; the stop
+                # ends them (the session's)
+                resp = await asyncio.to_thread(
+                    asked_again_if_refused,
+                    partial(safe_get_quotes, client, [ticker]),
+                    client.feed_session.ending,
+                    not_answered,
                 )
+                quoted, status, answer = check_ticker(resp, ticker)
             except Exception as e:  # the check could not be made: not added, and why
                 log.warning(
                     "watchlist: %s not checked: %s: %s", ticker, type(e).__name__, e, exc_info=True
@@ -688,7 +703,8 @@ class Daemon:
                     status,
                     json.dumps(answer),
                 )
-                told(INVALID, status=status, answer=answer)
+                said = INVALID if status == HTTPStatus.OK else NOT_ANSWERED
+                told(said, status=status, answer=answer)
                 return
             if ticker in self.watchlist:  # added by another request during the check
                 told(ON_LIST)
@@ -749,7 +765,7 @@ class Daemon:
             "tick_failures": console_feed.FEED.tick_failures,
         }
 
-    async def run(self, schwab_client: Callable[[], Client], stop: asyncio.Event) -> None:
+    async def run(self, schwab_client: Callable[[], FeedClient], stop: asyncio.Event) -> None:
         """Run the stream connection until stop (Connection.run: it reconnects with backoff).
 
         It runs on the daemon's one Schwab client (`schwab_client()`), which also makes the

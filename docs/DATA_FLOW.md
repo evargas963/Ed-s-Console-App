@@ -642,8 +642,10 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
 - **Watchlist.** One list, the daemon's (`capture.Daemon.watchlist`), read at start from
   `stream_watchlist` (`capture.stored_watchlist`). An add or removal (`POST /api/watchlist`,
   `DELETE /api/watchlist/{ticker}`) goes to the daemon, which checks an added ticker with one
-  `/quotes` request and answers each request with a `watchlist` record of its own (D3), stored by
-  the Recorder. It takes effect at once on every stream service and REST request. The page draws the
+  `/quotes` request, sent again while Schwab refuses or fails it (`AGENTS.md` rule 3's waits; a
+  check never answered is said with its status, `capture.NOT_ANSWERED`, never as a ticker Schwab
+  does not quote), and answers each request with a `watchlist` record of its own (D3), stored by the
+  Recorder. It takes effect at once on every stream service and REST request. The page draws the
   list each beat carries, its one source: a change sends the pages their beat at once
   (`live_ui.watchlist_changed`), and the answer to the request says what happened, with no list.
   Enforced by: `tests/test_data_path_one_watchlist_v1.py`,

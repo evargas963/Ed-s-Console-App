@@ -978,6 +978,75 @@ def test_a_repeated_add_an_unlisted_removal_and_an_add_with_no_sign_in_change_no
     assert daemon.watchlist == ["SPY"]
 
 
+def _add_checked(schwab: LocalSchwab, tmp_path: Path, ticker: str) -> tuple[list[dict], list]:
+    """Add `ticker` on the daemon's client of the stand-in host: its records, the checks sent."""
+    bus = MessageBus()
+    daemon = capture.Daemon(bus, HealthRegistry(), ["SPY"])
+    client = schwab.client(tmp_path)
+    daemon.schwab_client = lambda: client
+
+    async def go():
+        answers = bus.subscribe("watchlist", policy=LOG)
+        await daemon.watchlist_request(
+            {"op": "watchlist", "action": "add", "ticker": ticker, "id": "r1"}
+        )
+        return [answers.queue.get_nowait()[1] for _ in range(answers.queue.qsize())]
+
+    try:
+        got = asyncio.run(go())
+    finally:
+        schwab.close()
+    return got, [q for q in schwab.asked(QUOTES) if q["symbols"] == ticker]
+
+
+def test_an_add_schwab_refuses_is_sent_again_and_added(tmp_path):
+    """AGENTS.md rule 3: a refused request is sent again before its ticker fails.
+
+    INDUCED: Schwab's host answers the first two checks of TSLA 429; the third is Schwab's
+    captured answer quoting TSLA, and TSLA is added.
+    """
+    schwab = LocalSchwab()
+    schwab.throttle_quotes = 2
+    got, sent = _add_checked(schwab, tmp_path, "TSLA")
+    assert len(sent) == 3
+    assert [(m["op"], m["status"], m["tickers"]) for m in got] == [
+        (capture.ADDED, 200, ["SPY", "TSLA"])
+    ]
+    assert got[0]["answer"] == CHECKS["TSLA"]["body"]
+
+
+def test_an_add_schwab_never_answers_is_not_called_a_ticker_schwab_does_not_quote(tmp_path):
+    """INDUCED: Schwab's host answers every check 503, a server error, and the program is stopping.
+
+    The stop ends the waits (the session's), so one check is sent. A check Schwab did not
+    answer is said with its status: never "Schwab does not quote it", which only a 200 that
+    leaves the ticker out says.
+    """
+    schwab = LocalSchwab()
+    schwab.quotes_status = 503
+    bus = MessageBus()
+    daemon = capture.Daemon(bus, HealthRegistry(), ["SPY"])
+    client = schwab.client(tmp_path)
+    client.feed_session.end_waits()  # the program's stop
+    daemon.schwab_client = lambda: client
+
+    async def go():
+        answers = bus.subscribe("watchlist", policy=LOG)
+        await daemon.watchlist_request(
+            {"op": "watchlist", "action": "add", "ticker": "TSLA", "id": "r1"}
+        )
+        return [answers.queue.get_nowait()[1] for _ in range(answers.queue.qsize())]
+
+    try:
+        (told,) = asyncio.run(go())
+    finally:
+        schwab.close()
+    assert len([q for q in schwab.asked(QUOTES) if q["symbols"] == "TSLA"]) == 1
+    assert (told["op"], told["status"], told["tickers"]) == (capture.NOT_ANSWERED, 503, ["SPY"])
+    assert told["text"] == f"TSLA is not added: Schwab answered its check 503 ({json.dumps({})})"
+    assert "does not quote" not in told["text"]
+
+
 def test_an_add_asked_before_the_schwab_connection_starts_is_answered_not_checked():
     """A ticker added before the daemon runs (no Schwab client yet) is not added.
 

@@ -1922,8 +1922,8 @@ async def _watchlist_change(action: str, ticker: str) -> JSONResponse:
 async def post_watchlist(ticker: Annotated[str, Body(embed=True)]) -> JSONResponse:
     """Add a ticker.
 
-    The daemon checks it with one /quotes request and adds it unless Schwab does not quote it
-    (names it in errors.invalidSymbols).
+    The daemon checks it with one /quotes request, sent again while Schwab refuses or fails it,
+    and adds it when Schwab quotes it (capture.Daemon.watchlist_request).
     """
     return await _watchlist_change("add", ticker)
 
