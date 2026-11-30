@@ -120,7 +120,7 @@ def _python_violation(code: str) -> bool:
     """
     for n in python_calls(code):
         f = n.func
-        name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
+        name = f.attr if isinstance(f, ast.Attribute) else f.id if isinstance(f, ast.Name) else None
         strings = [
             c.value for c in ast.walk(n) if isinstance(c, ast.Constant) and isinstance(c.value, str)
         ]
@@ -320,7 +320,7 @@ def _gh_refused(st: Statement) -> bool:
         return not _GH_API_READS.issuperset(flags)
     if group in ("--help", "--version", "help"):
         return bool(args)
-    return not args or args[0] not in _GH_ALLOWED.get(group, ())
+    return not args or group not in _GH_ALLOWED or args[0] not in _GH_ALLOWED[group]
 
 
 #: the section a pull request's description names its group in: what it finishes whole (a census
@@ -446,13 +446,13 @@ _BANS: tuple[tuple[Callable[[Statement], bool], str], ...] = (
 )
 
 
-def bash_violations(cmd: str | None, powershell: bool = False) -> list[str]:
+def bash_violations(cmd: str, powershell: bool = False) -> list[str]:
     """Return every host-wide ban that fires on `cmd` (a PowerShell command when `powershell`).
 
     Applicability is per rule, never an early return (a foreign-repository target
     exempts nothing host-wide); no rule reads a repository.
     """
-    statements = read(cmd or "", powershell=powershell)
+    statements = read(cmd, powershell=powershell)
     out = [message for refused, message in _BANS if any(refused(st) for st in statements)]
     sed = [w for st in statements for w in _sed_writes(st)]
     if sed:

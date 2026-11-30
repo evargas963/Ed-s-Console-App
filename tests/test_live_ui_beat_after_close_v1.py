@@ -67,10 +67,8 @@ class _Connection:
 
 def test_a_page_whose_connection_ends_while_the_beat_waits_is_not_sent_the_beat(caplog):
     caplog.set_level(logging.INFO, logger=live_ui.__name__)
-    stats: dict[str, int] = {}
     srv = live_ui.LiveUiServer(
         lambda _now: {"apply_failures": 0, "tick_failures": 0},
-        stats,
         record_heartbeat=lambda _hb: None,
         panels={},
         on_select=lambda _tk: None,
@@ -103,7 +101,7 @@ def test_a_page_whose_connection_ends_while_the_beat_waits_is_not_sent_the_beat(
         gone.lose()
         page = pages[conns.index(gone)]
         await asyncio.wait_for(asyncio.shield(page), 5)
-        assert gone_client not in srv.clients and stats["clients"] == 1
+        assert gone_client not in srv.clients and srv.stats["clients"] == 1
         # the beat goes on: the page it waited on gets it, and the page that is gone gets nothing
         waited.release.set()
         # the next beat reached it too: the beat that waited has been through every page

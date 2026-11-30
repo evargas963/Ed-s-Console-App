@@ -22,13 +22,12 @@ from tests.test_live_push_channel_v1 import (
     _run,
     _spy_trade,
     listener,
+    page_socket_stats,
     serve_page_socket,
 )
 
 
-def _serving(
-    stop: asyncio.Event, stats: dict, beats: list | None = None
-) -> tuple[asyncio.Task, str]:
+def _serving(stop: asyncio.Event, beats: list | None = None) -> tuple[asyncio.Task, str]:
     """Start the program's page socket on a port of its own; return its task and its URL.
 
     Each beat it records is appended to `beats`, when given.
@@ -40,7 +39,6 @@ def _serving(
             sock,
             {
                 "heartbeat_fn": _daemon_heartbeat(),
-                "stats": stats,
                 "record_heartbeat": beats.append if beats is not None else lambda _beat: None,
             },
         )
@@ -60,9 +58,9 @@ def test_a_page_frame_the_daemon_cannot_read_is_logged_with_what_arrived(caplog)
     beats: list[dict] = []
 
     async def go():
-        stop, stats = asyncio.Event(), {}
-        ui, url = _serving(stop, stats, beats)
-        assert await until(lambda: "clients" in stats)  # serving
+        stop = asyncio.Event()
+        ui, url = _serving(stop, beats)
+        stats = await page_socket_stats()
         ws = await connect(f"{url}/ws", max_size=None)
         try:
             for frame in (
@@ -111,9 +109,9 @@ def test_a_subscribes_panels_the_program_cannot_take_are_counted_and_the_rest_se
     """
 
     async def go():
-        stop, stats = asyncio.Event(), {}
-        ui, url = _serving(stop, stats)
-        assert await until(lambda: "clients" in stats)  # serving
+        stop = asyncio.Event()
+        ui, url = _serving(stop)
+        stats = await page_socket_stats()
         ws = await connect(f"{url}/ws", max_size=None)
         try:
             seen: set = set()
@@ -167,9 +165,9 @@ def test_a_page_selecting_a_ticker_queues_its_reprice_and_its_ticks_end_with_the
             return dict(server._chains_waiting)
 
     async def go():
-        stop, stats = asyncio.Event(), {}
-        ui, url = _serving(stop, stats)
-        assert await until(lambda: "clients" in stats)  # serving
+        stop = asyncio.Event()
+        ui, url = _serving(stop)
+        await page_socket_stats()  # serving
         ws = await connect(f"{url}/ws", max_size=None)
         try:
             for _ in range(2):
