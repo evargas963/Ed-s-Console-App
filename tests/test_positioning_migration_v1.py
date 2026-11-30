@@ -235,8 +235,8 @@ def test_on_a_closed_market_the_prior_day_is_the_day_before_the_chains_own(two_d
     assert (
         m["compared"] and sum(1 for r in m["rows"] if r["change"]) > 10
     )  # real changes, not self vs self
-    # each change as the screen shows it, its direction and size in dollars; a change of 0 has no
-    # direction: unchanged
+    # each change as the screen shows it, its direction and size in dollars, and a change of 0
+    # said unchanged, as it has no direction
     for r in m["rows"]:
         c = r["change"]
         sized = "unchanged" if c == 0 else ("▲" if c > 0 else "▼") + dollars_text(abs(c))

@@ -122,7 +122,8 @@ def tsla_listed():
     forget_listing(TSLA.ticker)
 
 
-def test_one_live_rule_every_reader_agrees_fails_closed_at_one_limit_and_ages_at_now(tsla_listed):
+@pytest.mark.usefixtures("tsla_listed")
+def test_one_live_rule_every_reader_agrees_fails_closed_at_one_limit_and_ages_at_now():
     """One limit for "is it live", so one moment never reads live on one card and dead on the next.
 
     The daemon's heartbeat is under FEED_HEARTBEAT_MAX_AGE_SEC, its Schwab socket is open, and
