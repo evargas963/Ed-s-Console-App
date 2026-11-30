@@ -570,6 +570,47 @@ def test_a_change_to_one_tickers_held_contracts_restamps_that_surface_alone():
     assert [states[s] for s in crwd[:2]] == ["pending", "pending"], "held, no tick yet"
 
 
+def test_a_cell_says_one_stream_state_whichever_job_stamped_it_last():
+    """CRWD priced (its real 2026-10-07 chain) while Schwab's socket is closed.
+
+    The daemon's last beat holds every CRWD contract, none ticked. The pricing stamps the
+    heatmap, then the beat's restamp stamps it again from the same beat: both read one set of
+    held contracts and streamed values (server._stream_of), so each leg reads the same state from
+    either, requested with no tick yet. The restamp had read the held set as empty with the
+    socket closed and said "not streaming".
+    """
+    at = CRWD.now.timestamp()
+    crwd = [c["symbol"] for c in CRWD.chain]
+    lmp.record_feed_heartbeat(
+        daemon_status(at, schwab_socket_open=False, held={"LEVELONE_OPTIONS": crwd})
+    )
+
+    def states() -> dict[str, str]:
+        surface = level_store.published_levels(CRWD.ticker).gamma_surface
+        return {
+            leg["symbol"]: leg["state"]
+            for cell in surface["cells"]
+            for col in cell["stream"]
+            if col
+            for side, leg in col.items()
+            if side in ("call", "put")
+        }
+
+    try:
+        server._publish_levels(
+            CRWD.ticker, read_chain(CRWD.chain), at, chain_spot=(CRWD.spot, at), now=CRWD.now
+        )
+        priced = states()
+        server._last_feed_stamp.pop(CRWD.ticker, None)
+        server.restamp_open_surfaces(at)
+        restamped = states()
+    finally:
+        with level_store._lock:
+            level_store._levels.pop(CRWD.ticker, None)
+    assert priced and set(priced.values()) == {"pending"}
+    assert restamped == priced
+
+
 def _sym_states() -> list[str]:
     """Return the states of SYM's legs on SPY's published heatmap."""
     return _leg_states(level_store.published_levels(TK).gamma_surface)

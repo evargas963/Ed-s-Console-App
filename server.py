@@ -792,6 +792,21 @@ def _surface_symbols(surface: GammaSurface) -> list[str]:
     ]
 
 
+def _stream_of(
+    feed: lmp.FeedNow, tk: str, symbols: Collection[str], now: float
+) -> tuple[dict[str, Streamed], set[str], set[str]]:
+    """Return what a heatmap's cells are stamped from, read from one beat (`feed`) at `now`.
+
+    Every contract of `symbols` with its last streamed values (streamed_values), those the feed
+    delivers now (live_market_plane.live_symbols, the one live rule) and those the daemon holds
+    (live_market_plane.held_option_symbols): the one reading of them, for the pricing and the
+    beat's restamp alike, so a cell says one state whichever stamped it last.
+    """
+    streamed = streamed_values(symbols)
+    live = lmp.live_symbols(feed, tk, streamed, "LEVELONE_OPTIONS", now)
+    return streamed, live, set(lmp.held_option_symbols(symbols, now, feed))
+
+
 def _feed_stamp_key(
     feed: lmp.FeedNow, symbols: frozenset[str], now: float
 ) -> tuple[bool, frozenset[str], bool | None]:
@@ -830,9 +845,7 @@ def restamp_open_surfaces(now: float) -> None:
         if _last_feed_stamp.get(tk) == key:
             continue
         _last_feed_stamp[tk] = key
-        held = key[1]
-        streamed = streamed_values(symbols)
-        live = lmp.live_symbols(feed, tk, streamed, "LEVELONE_OPTIONS", now)
+        streamed, live, held = _stream_of(feed, tk, symbols, now)
         cells, by_expiry = _stamp_gamma_surface_cell_stream_state(
             surface["cells"], surface["expirations"], streamed, live, held
         )
@@ -942,9 +955,7 @@ def _price_chain_values(
     """
     # one read of the heartbeat: pricing and the cell stamp share it
     feed = lmp.feed_now(now.timestamp())
-    held = set(lmp.held_option_symbols(listed, now.timestamp(), feed))
-    streamed = streamed_values(held)
-    feed_live = lmp.live_symbols(feed, tk, streamed, "LEVELONE_OPTIONS", now.timestamp())
+    streamed, feed_live, held = _stream_of(feed, tk, listed, now.timestamp())
     quoted = rest_quotes(listed, fetched_ts)
     priced = (
         overlay_streamed_contract_fields(chain, streamed, held, quoted) if window_open else chain
