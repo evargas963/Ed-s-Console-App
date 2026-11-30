@@ -775,62 +775,50 @@ if kept is None:
     log.error("census: import-linter printed no contract count:\n%s", out[-2000:])
     raise SystemExit(1)
 add(S, "import-linter contracts kept (reported)", "10", "lint-imports", count=int(kept.group(1)))
-for mode in ("basic", "strict"):
-    # the repository's own pyright settings (pyproject.toml: its files and its Python), so the
-    # count is the required check's; only the mode is the census's. The type stubs are named
-    # because pyright looks for them beside the config it is given, and they are in the tree
-    cfg = LINT / f"pyright_{mode}.json"
-    cfg.write_text(
-        json.dumps(
-            {
-                "extends": "head/pyproject.toml",
-                "stubPath": "head/typings",
-                "typeCheckingMode": mode,
-            }
-        ),
-        encoding="utf-8",
-    )
-    out = run(
-        [exe("pyright"), "-p", cfg, "--pythonpath", PY, "--outputjson"],
-        cwd=LINT,
-        stdout_only=True,
-        ok=(0, 1),  # errors reported 1; a fatal, configuration or command error 2, 3, 4
-    )
-    pj = json.JSONDecoder().raw_decode(out[out.index("{") :])[0]
-    diags = [d for d in pj["generalDiagnostics"] if d["severity"] == "error"]
+# the repository's own pyright settings (pyproject.toml: every tracked Python file, strict over
+# the product and standard over the tests and tools), so each part's count is the one hardening
+# gates or, for the tests, the one that falls to 0 area by area. The type stubs are named because
+# pyright looks for them beside the config it is given, and they are in the tree
+cfg = LINT / "pyright.json"
+cfg.write_text(
+    json.dumps({"extends": "head/pyproject.toml", "stubPath": "head/typings"}), encoding="utf-8"
+)
+out = run(
+    [exe("pyright"), "-p", cfg, "--pythonpath", PY, "--outputjson"],
+    cwd=LINT,
+    stdout_only=True,
+    ok=(0, 1),  # errors reported 1; a fatal, configuration or command error 2, 3, 4
+)
+pj = json.JSONDecoder().raw_decode(out[out.index("{") :])[0]
+diags = [d for d in pj["generalDiagnostics"] if d["severity"] == "error"]
+add(S, "pyright: files checked (reported)", "12", "pyright", count=pj["summary"]["filesAnalyzed"])
+for part in ("product", "tools", "tests"):
+    add(S, f"pyright errors in {part}", "12", "pyright")
+for d in diags:
+    where = Path(d["file"]).resolve().relative_to(HEAD.resolve()).as_posix()
     add(
         S,
-        f"pyright {mode}: files checked (reported)",
+        f"pyright errors in {area(where)}",
         "12",
-        f"pyright {mode}",
-        count=pj["summary"]["filesAnalyzed"],
+        "pyright",
+        f"{where}:{d['range']['start']['line'] + 1}: {d['message'].splitlines()[0][:120]}",
     )
-    add(S, f"pyright {mode}-mode errors in product code", "12", f"pyright {mode}")
-    for d in diags:
-        add(
-            S,
-            f"pyright {mode}-mode errors in product code",
-            "12",
-            f"pyright {mode}",
-            f"{Path(d['file']).resolve().relative_to(HEAD.resolve()).as_posix()}:"
-            f"{d['range']['start']['line'] + 1}: {d['message'].splitlines()[0][:120]}",
-        )
-    if pj["summary"]["errorCount"] == len(diags):
-        add(
-            S,
-            f"pyright {mode}: census count equals its own total (reported)",
-            "census",
-            "pyright",
-            count=len(diags),
-        )
-    else:
-        add(
-            S,
-            f"pyright {mode}: findings the census did not read (census error)",
-            "census",
-            "pyright",
-            f"pyright reports {pj['summary']['errorCount']}, the census read {len(diags)}",
-        )
+if pj["summary"]["errorCount"] == len(diags):
+    add(
+        S,
+        "pyright: census count equals its own total (reported)",
+        "census",
+        "pyright",
+        count=len(diags),
+    )
+else:
+    add(
+        S,
+        "pyright: findings the census did not read (census error)",
+        "census",
+        "pyright",
+        f"pyright reports {pj['summary']['errorCount']}, the census read {len(diags)}",
+    )
 
 # =============================================================================================
 # C. DEAD AND UNUSED CODE (rule 1: an existing piece that has no job is removed)

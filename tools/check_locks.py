@@ -16,14 +16,11 @@ import re
 import subprocess
 import sys
 import tempfile
-import tomllib
 from collections import Counter
 from pathlib import Path
 
 RULES = "locks.ruff.toml"
 COUNTED_RULES = ".locks-counted.toml"
-#: the base's pyright settings, written into each tree for its count of type errors
-COUNTED_TYPES = "pyrightconfig.json"
 REFUSED = 3
 #: the counts that may rise above 0, reported and never judged: size and work items (operator
 #: 2026-11-04: "i am not going to set some arbitrary number")
@@ -52,8 +49,6 @@ PATCH = re.compile(
     re.I,
 )
 FORMAT_OFF = re.compile(r"#\s*(?:ruff:\s*)?(?:fmt|yapf|isort):\s*(?:off|skip|disable)")
-#: a comment that turns the type checker off for a line or a file
-TYPES_OFF = re.compile(r"#\s*(?:type:\s*ignore|pyright:)")
 
 
 def _run(*args: str, cwd: Path) -> str:
@@ -113,48 +108,13 @@ def _ruff(tree: Path, names: list[str]) -> list[dict]:
     return found
 
 
-def _type_errors(tree: Path, types: dict) -> Counter:
-    """Pyright's errors in `tree` under the settings `types`, by the part of the repository."""
-    (tree / COUNTED_TYPES).write_text(json.dumps(types), encoding="utf-8")
-    try:
-        done = subprocess.run(
-            # the packages this interpreter holds, for both trees
-            [sys.executable, "-m", "pyright", "--outputjson", "--pythonpath", sys.executable]
-            + ["-p", COUNTED_TYPES],
-            cwd=tree,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-        )
-    finally:
-        (tree / COUNTED_TYPES).unlink()
-    # 0: no error found, 1: some, each with its report; no report, and pyright did not run (an
-    # interpreter without it exits 1 too)
-    if done.returncode not in (0, 1) or not done.stdout.lstrip().startswith("{"):
-        raise RuntimeError(f"pyright gave no report, exit {done.returncode}: {done.stderr[-2000:]}")
-    found: Counter = Counter()
-    for diagnostic in json.loads(done.stdout)["generalDiagnostics"]:
-        if diagnostic["severity"] == "error":
-            name = Path(diagnostic["file"]).resolve().relative_to(tree.resolve()).as_posix()
-            found[f"type errors in {_part(name)}"] += 1
-    return found
-
-
-def type_settings(tree: Path) -> dict | None:
-    """The pyright settings of `tree`'s pyproject.toml; None when it has no pyproject.toml."""
-    pyproject = tree / "pyproject.toml"
-    if not pyproject.is_file():
-        return None
-    return tomllib.loads(pyproject.read_text(encoding="utf-8"))["tool"]["pyright"]
-
-
-def counts(tree: Path, rules: str, types: dict | None = None) -> Counter:
-    """Return every lock's count in `tree` under `rules`, and pyright's under `types` when given.
+def counts(tree: Path, rules: str) -> Counter:
+    """Return every lock's count in `tree` under `rules`.
 
     The counts are the lines and bytes of everything that is not data, the open work items, the
-    patching lines in tests, the format and type check suppressions, the files Python can load that
-    the import contracts may not read, each rule's findings, and the type errors in each part. A
-    banned name counts per product file, so removing it from one module buys no use in another.
+    patching lines in tests, the format suppressions, the files Python can load that the import
+    contracts may not read, and each rule's findings. A banned name counts per product file, so
+    removing it from one module buys no use in another.
     """
     found: Counter = Counter()
     names = [n for n in _names("ls-files", cwd=tree) if (tree / n).is_file()]
@@ -167,7 +127,6 @@ def counts(tree: Path, rules: str, types: dict | None = None) -> Counter:
             found[f"lines of {_part(name)}"] += len(lines)
             found[f"bytes of {_part(name)}"] += len(text.encode("utf-8"))
             found["format suppressions"] += sum(1 for ln in lines if FORMAT_OFF.search(ln))
-            found["type check suppressions"] += sum(1 for ln in lines if TYPES_OFF.search(ln))
             if _part(name) == "tests":
                 found["patching lines in tests"] += sum(1 for ln in lines if PATCH.search(ln))
     work_list = (tree / "ACTIVE_PROGRAM.md").read_text(encoding="utf-8")
@@ -183,8 +142,6 @@ def counts(tree: Path, rules: str, types: dict | None = None) -> Counter:
                 found[f"ruff {item['code']}"] += 1
     finally:
         (tree / COUNTED_RULES).unlink()
-    if types is not None:
-        found.update(_type_errors(tree, types))
     return found
 
 
@@ -204,9 +161,8 @@ def judge(root: Path, base_ref: str) -> list[str]:
         tree = Path(scratch).resolve() / "base"
         _run("git", "worktree", "add", "--detach", "--quiet", str(tree), base_ref, cwd=root)
         try:
-            types = type_settings(tree)  # the base's, as the rules are
-            base = counts(tree, rules, types)
-            head = counts(root, rules, types)
+            base = counts(tree, rules)
+            head = counts(root, rules)
         finally:
             _run("git", "worktree", "remove", "--force", str(tree), cwd=root)
     for name in sorted(head | base):
