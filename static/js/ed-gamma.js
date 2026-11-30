@@ -32,8 +32,8 @@
     return row[measure];
   }
 
-  // the words for each cell's and column's streaming state, served in the page (meta
-  // ed-stream-words, server.STREAM_WORDS)
+  // the words for each column's streaming state, served in the page (meta ed-stream-words,
+  // server.STREAM_WORDS' column words); a cell's are in its served title
   var WORDS = JSON.parse(
     document.querySelector('meta[name="ed-stream-words"]').getAttribute("content"),
   );
@@ -198,7 +198,6 @@
   // the heatmap's table: a column per served expiry, a row per served strike (highest at the top),
   // each cell the measure's served text on its shade
   function surfaceTable(surface, measure) {
-    var words = WORDS;
     var exps = surface.expirations,
       cells = surface.cells; // always served (push.surface._surface_view)
     var maxAbs = surface.view.max_abs[measure],
@@ -208,7 +207,7 @@
       // served: an expired column's words, else its streaming state's (the served words cover
       // every state)
       var title =
-        e.expired_said != null ? e.expired_said : words.column[surface.stream_by_expiry[e.expiry]];
+        e.expired_said != null ? e.expired_said : WORDS[surface.stream_by_expiry[e.expiry]];
       tbl +=
         '<th class="hexp' +
         (e.front ? " col-front" : "") +
@@ -243,7 +242,7 @@
             st = cellStyle(v, maxAbs, heat);
           var cellState = row.stream[j],
             liveState = cellState ? cellState.state : null;
-          var stateTitle = (cellState && cellState.title) || words.cell[liveState];
+          var stateTitle = cellState && cellState.title;
           tbl +=
             '<td class="hcell' +
             (e.front ? " col-front" : "") +
