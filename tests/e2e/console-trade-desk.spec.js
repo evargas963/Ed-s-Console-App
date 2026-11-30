@@ -195,7 +195,7 @@ test("Liquidity map: the live price line says the price's verdict, live and with
   await expect.poll(title).toBe("LAST · OFFLINE · last trade Fri 10/02 10:00 AM CT");
 });
 
-test("a level at 0 draws as a price: the map lists its zone, the desk its value words", async ({
+test("a level at 0 draws as a price, and levels never computed are marked not live", async ({
   page,
 }) => {
   // the route's answer on SPY's bars with a session's prices at 0 (tests/test_data_path_liquidity_zero_v1.py
@@ -215,11 +215,13 @@ test("a level at 0 draws as a price: the map lists its zone, the desk its value 
     )
     .toBe(AT_ZERO.zones.length);
   // no chain is published for the stand-in ticker, and the zones' marks say so as served: the
-  // snapshot's time and age, and the levels STALE with why on hover and no time to show
+  // snapshot's time and age, and the levels NOT LIVE (never computed, so never stale) with why
+  // on hover and no time to show
   const asof = page.locator("#liqmSrc .asof");
   expect([AT_ZERO.levels_time_ct, AT_ZERO.levels_age_text]).toEqual([null, null]);
+  expect(AT_ZERO.levels_state).toBe("NOT LIVE");
   await expect(asof).toHaveText([snapshotMark(AT_ZERO), "terrain · " + AT_ZERO.levels_state]);
-  await expect(asof.nth(1)).toHaveClass("asof stale");
+  await expect(asof.nth(1)).toHaveClass("asof ref");
   await expect(asof.nth(1)).toHaveAttribute("title", AT_ZERO.levels_stale_reason);
   // each level type's hold rate as served, and what it is on hover
   const hold = page.locator(".liqm-hold");
