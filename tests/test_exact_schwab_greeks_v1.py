@@ -140,6 +140,19 @@ def test_no_cell_with_open_interest_and_greeks_reads_zero_unless_its_exact_gamma
     )
 
 
+def test_a_contract_whose_quote_did_not_come_back_keeps_the_volume_chains_sent(fetched):
+    """The 875 call's quote withheld: its volume is the totalVolume /chains sent, a 0 as 0.
+
+    AGENTS.md rule 2 (a reported 0 is 0) and Standard of care 6 (what Schwab sent is never
+    overwritten): the chain is delivered, and stored, with its record as Schwab sent it.
+    """
+    (sent,) = [ct["totalVolume"] for ct in SPY["chain"] if ct["symbol"] == _CALL_875]
+    assert sent == 0
+    contracts = fetched(withheld={_CALL_875})
+    call = next(c for c in contracts if c.symbol == _CALL_875)
+    assert call.volume == 0
+
+
 def test_a_contract_whose_quote_did_not_come_back_has_no_greek_never_the_chains(fetched):
     """The 875 call's quote withheld: its Greeks are absent and its cell has no GEX.
 

@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import replace
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import live_market_plane as lmp
@@ -23,19 +23,36 @@ import server
 import time_et
 from calc.liquidity_value_engine import wilson_interval
 from calc.micro_structure import Candle
-from open_gap import open_gap_record, today_open
+from open_gap import (
+    FLAT_OPEN,
+    NO_PRE_MARKET,
+    OPEN_BAR_NOT_CLOSED,
+    open_gap_record,
+    today_open,
+)
 from push import experimental as push_experimental
 from state import bar_store
 from tests.conftest import MARKETS_ANSWERS
+from tests.feed_live_helper import daemon_status
 from tests.page_on_socket import pages
 from tests.shared_helpers import et_ts
-from time_et import record_markets, session
+from time_et import ET, record_markets, session
 
-TSLA = json.loads(
+#: TSLA's two answers as Schwab sent them
+SENT = json.loads(
     (Path(__file__).parent / "fixtures" / "real_tsla_5m365_answers_2026_11_15.json").read_text(
         encoding="utf-8"
     )
 )
+#: each answer's candles, Schwab's fields as sent: start in epoch seconds, open, high, low, close
+#: and volume
+TSLA = {
+    k: [
+        Candle(c["datetime"] / 1000, c["open"], c["high"], c["low"], c["close"], c["volume"])
+        for c in SENT[k]
+    ]
+    for k in ("regular", "extended")
+}
 #: TSLA's last 10 opens to 2026-11-13: (day, gap, first five, called), from the script above
 LAST_10 = [
     ("Fri Nov 13", "▲ +1.10%", "▼ -1.11%", False),
@@ -70,8 +87,8 @@ def test_a_direction_with_no_open_counted_is_none_never_a_rate_of_nothing():
     The two opens counted, Nov 4 and Nov 5, both gapped down (LAST_10): the down gaps have their
     count and rate, and the up gaps, none counted, are None, never 0 of 0.
     """
-    lo, hi = et_ts("2026-11-03 00:00") * 1000, et_ts("2026-11-06 00:00") * 1000
-    cut = {k: [c for c in TSLA[k] if lo <= c["datetime"] < hi] for k in ("regular", "extended")}
+    lo, hi = et_ts("2026-11-03 00:00"), et_ts("2026-11-06 00:00")
+    cut = {k: [c for c in TSLA[k] if lo <= c.ts < hi] for k in ("regular", "extended")}
     record = open_gap_record(cut["regular"], cut["extended"])
     assert record is not None
     assert [o.day for o in record.opens] == [date(2026, 11, 4), date(2026, 11, 5)]
@@ -90,32 +107,27 @@ def test_an_open_with_no_gap_or_no_move_has_no_direction_and_is_not_counted():
     close is Nov 4's last close (no gap): neither has a direction, so neither is counted, and
     with no open counted there is no record.
     """
-    lo, hi = et_ts("2026-11-03 00:00") * 1000, et_ts("2026-11-06 00:00") * 1000
-    regular = [dict(c) for c in TSLA["regular"] if lo <= c["datetime"] < hi]
-    extended = [dict(c) for c in TSLA["extended"] if lo <= c["datetime"] < hi]
+    lo, hi = et_ts("2026-11-03 00:00"), et_ts("2026-11-06 00:00")
+    regular = [c for c in TSLA["regular"] if lo <= c.ts < hi]
+    extended = [c for c in TSLA["extended"] if lo <= c.ts < hi]
     nov4, nov5_day, nov5 = (
-        et_ts(t) * 1000 for t in ("2026-11-04 09:30", "2026-11-05 00:00", "2026-11-05 09:30")
+        et_ts(t) for t in ("2026-11-04 09:30", "2026-11-05 00:00", "2026-11-05 09:30")
     )
-    first = next(c for c in regular if c["datetime"] == nov4)
-    first["close"] = first["open"]
-    nov4_close = max((c for c in regular if c["datetime"] < nov5_day), key=lambda c: c["datetime"])
-    pre = max(
-        (c for c in extended if nov5_day <= c["datetime"] < nov5), key=lambda c: c["datetime"]
-    )
-    pre["close"] = nov4_close["close"]
+    nov4_close = max((c for c in regular if c.ts < nov5_day), key=lambda c: c.ts)
+    pre = max((c for c in extended if nov5_day <= c.ts < nov5), key=lambda c: c.ts)
+    regular = [replace(c, close=c.open) if c.ts == nov4 else c for c in regular]
+    extended = [replace(c, close=nov4_close.close) if c is pre else c for c in extended]
     assert open_gap_record(regular, extended) is None
 
 
-def test_today_s_open_from_schwab_s_bars_is_the_record_s_own_once_its_bar_has_closed():
+def test_today_s_open_is_the_record_s_own_once_its_bar_has_closed_else_why_there_is_none():
     """2026-10-07, a day whose /markets answer tests/conftest.py holds, and 2026-10-06 before it.
 
     Schwab's 5-minute bars with extended hours as the console's `5m` series holds them: the open
-    read from them equals the record's own for that day, and is absent until the bar has closed.
+    read from them equals the record's own for that day; before the bar has closed, with no
+    pre-market bar, or with an open bar that did not move, the reason there is none.
     """
-    candles = [
-        Candle(c["datetime"] / 1000, c["open"], c["high"], c["low"], c["close"], c["volume"])
-        for c in TSLA["extended"]
-    ]
+    candles = TSLA["extended"]
     today, prior = session("2026-10-07"), session("2026-10-06")
     (recorded,) = [
         o
@@ -123,13 +135,20 @@ def test_today_s_open_from_schwab_s_bars_is_the_record_s_own_once_its_bar_has_cl
         if o.day == date(2026, 10, 7)
     ]
     assert today_open(candles, today, prior, et_ts("2026-10-07 09:40")) == recorded
-    assert today_open(candles, today, prior, et_ts("2026-10-07 09:33")) is None, "bar not closed"
+    at = et_ts("2026-10-07 09:33")
+    assert today_open(candles, today, prior, at) == OPEN_BAR_NOT_CLOSED, "bar not closed"
     # INDUCED: the open's bar closed where it opened, so its first five minutes did not move and
     # the open has no direction to count
     opened = today.regular[0][0].timestamp()
     flat = [replace(c, close=c.open) if c.ts == opened else c for c in candles]
     assert flat != candles
-    assert today_open(flat, today, prior, et_ts("2026-10-07 09:40")) is None
+    assert today_open(flat, today, prior, et_ts("2026-10-07 09:40")) == FLAT_OPEN
+    # INDUCED: the day's bars before the open taken out: no pre-market, so no gap is known
+    day = today.regular[0][0].date()
+    pre = [c for c in candles if c.ts < opened and datetime.fromtimestamp(c.ts, ET).date() == day]
+    assert pre
+    rest = [c for c in candles if c not in pre]
+    assert today_open(rest, today, prior, et_ts("2026-10-07 09:40")) == NO_PRE_MARKET
 
 
 def answer(series: str, candles: list) -> dict:
@@ -150,6 +169,34 @@ def _forget_tsla() -> None:
     bar_store._series.pop(("TSLA", "5m"), None)
 
 
+def test_a_candle_schwab_sent_without_a_price_is_not_read_as_one():
+    """INDUCED: TSLA's last pre-market candle of 2026-11-05 sent with close -999.
+
+    -999 is Schwab's code for no value. The record reads each candle once, as every
+    /pricehistory series is read (server._schwab_bar): a candle whose price is not a number is
+    not kept, so Nov 5's gap is the last pre-market close Schwab sent as a number over Nov 4's
+    last close, never -999 over it.
+    """
+    nov5_day, nov5 = et_ts("2026-11-05 00:00") * 1000, et_ts("2026-11-05 09:30") * 1000
+    extended = [dict(c) for c in SENT["extended"]]
+    pre = sorted(
+        (c for c in extended if nov5_day <= c["datetime"] < nov5), key=lambda c: c["datetime"]
+    )
+    pre[-1]["close"] = -999
+    regular = SENT["regular"]
+    nov4 = max((c for c in regular if c["datetime"] < nov5_day), key=lambda c: c["datetime"])
+    _forget_tsla()
+    try:
+        server._write_price_history(answer("5m365", extended))
+        server._write_price_history(answer("5m365r", SENT["regular"]))
+        record = bar_store.open_gap("TSLA")
+    finally:
+        _forget_tsla()
+    assert record is not None
+    (nov5_open,) = [o for o in record.opens if o.day == date(2026, 11, 5)]
+    assert nov5_open.gap == pre[-2]["close"] / nov4["close"] - 1
+
+
 #: the Trade Desk's Experimental view's browser fixture: the panel as the server answers it
 E2E_EXPERIMENTAL = Path(__file__).parent / "e2e" / "fixtures" / "experimental_tsla.json"
 
@@ -158,18 +205,9 @@ def experimental_after_the_open() -> dict:
     """TSLA's Experimental panel at 2026-10-07 09:40 ET: its record and its open's bar closed."""
     _forget_tsla()
     try:
-        server._write_price_history(answer("5m365", TSLA["extended"]))
-        server._write_price_history(answer("5m365r", TSLA["regular"]))
-        bar_store.put_series(
-            "TSLA",
-            "5m",
-            [
-                Candle(
-                    c["datetime"] / 1000, c["open"], c["high"], c["low"], c["close"], c["volume"]
-                )
-                for c in TSLA["extended"]
-            ],
-        )
+        server._write_price_history(answer("5m365", SENT["extended"]))
+        server._write_price_history(answer("5m365r", SENT["regular"]))
+        bar_store.put_series("TSLA", "5m", TSLA["extended"])
         return push_experimental.experimental("TSLA", et_ts("2026-10-07 09:40"))
     finally:
         _forget_tsla()
@@ -203,12 +241,12 @@ def test_a_record_is_pushed_to_the_pages_showing_its_ticker_and_served_as_design
         with pages() as on_socket:
             page = on_socket.open("TSLA", "experimental")
             other = on_socket.open("SPY", "experimental")
-            assert server._write_price_history(answer("5m365", TSLA["extended"])) is None
+            assert server._write_price_history(answer("5m365", SENT["extended"])) is None
             assert on_socket.told(page) == set(), "one answer is not the record"
-            assert server._write_price_history(answer("5m365r", TSLA["regular"])) is None
+            assert server._write_price_history(answer("5m365r", SENT["regular"])) is None
             assert on_socket.told(page, 0.5) == {"experimental"}, "the page is told at once"
             assert on_socket.told(other) == set(), "a page showing another ticker is not"
-            assert server._write_price_history(answer("5m365r", TSLA["regular"])) is None
+            assert server._write_price_history(answer("5m365r", SENT["regular"])) is None
             assert on_socket.told(page, 0.2) == set(), "the same answer again tells nothing"
         assert ("TSLA", "5m365") not in bar_store._series  # their candles are not held as series
         weekend = push_experimental.experimental("TSLA", et_ts("2026-10-10 12:00"))
@@ -246,28 +284,44 @@ def test_a_page_showing_the_tab_is_told_again_with_each_price_row_of_its_ticker(
         assert on_socket.told(other) == set(), "a page showing another ticker is not"
 
 
-def test_today_s_card_before_the_open_is_schwabs_live_change_with_its_trade_time():
-    """2026-11-11 before the open: TSLA's trades as Schwab streamed them.
+def _pre_open_card(socket_open: bool, change: float | None = None) -> tuple[list[dict], dict]:
+    """TSLA's Schwab trades of 2026-11-11 taken in, and its card at 08:00 ET, before the open.
 
     tests/fixtures/real_premarket_first_prints_2026_11_11.json, with /markets for that date as
-    sent: the evening's last trade, then the day's first, 04:00:01 ET. The card is Schwab's
-    NET_CHANGE_PERCENT as sent with the newest (1.71415, against the prior close) and that
-    trade's time in Central Time.
+    sent: the evening's last trade, then the day's first, 04:00:01 ET. The daemon's beat at 08:00
+    holds TSLA on LEVELONE_EQUITIES, Schwab's socket open or not (`socket_open`). INDUCED when
+    given: the newest message's NET_CHANGE_PERCENT set to `change`. Returns the messages taken
+    and the card.
     """
     sent = Path(__file__).parent / "fixtures" / "real_premarket_first_prints_2026_11_11.json"
     fx = json.loads(sent.read_text(encoding="utf-8"))
     taken = [m for m in fx["messages"] if m["ticker"] == "TSLA"]
+    if change is not None:
+        taken[-1] = {**taken[-1], "item": {**taken[-1]["item"], "NET_CHANGE_PERCENT": change}}
     held = time_et.HELD.sessions
+    at = et_ts("2026-11-11 08:00")
     try:
         record_markets(fx["markets"])
         for m in taken:
             lmp.record_from_level_one_equity("TSLA", m["item"], received_ts=m["ts_recv"])
-        card = push_experimental.experimental("TSLA", et_ts("2026-11-11 08:00"))["today"]
+        lmp.record_feed_heartbeat(
+            daemon_status(at, schwab_socket_open=socket_open, held={"LEVELONE_EQUITIES": ["TSLA"]})
+        )
+        return taken, push_experimental.experimental("TSLA", at)["today"]
     finally:
         time_et.HELD.sessions = held
         time_et.HELD.first_trade = {}
         lmp._by_ticker.pop("TSLA", None)
         lmp._fields_by_ticker.pop("TSLA", None)
+
+
+def test_today_s_card_before_the_open_is_schwabs_live_change_with_its_trade_time():
+    """2026-11-11 before the open: TSLA's trades as Schwab streamed them, its feed live.
+
+    The card is Schwab's NET_CHANGE_PERCENT as sent with the newest (1.71415, against the prior
+    close), the price row's state and that trade's time in Central Time.
+    """
+    taken, card = _pre_open_card(socket_open=True)
     assert taken[-1]["item"]["NET_CHANGE_PERCENT"] == 1.71415
     assert card == {
         "label": "Today's gap · before the open",
@@ -278,16 +332,34 @@ def test_today_s_card_before_the_open_is_schwabs_live_change_with_its_trade_time
     }
 
 
+def test_today_s_card_before_the_open_says_the_price_rows_own_state():
+    """INDUCED: the same trades, the daemon's beat with Schwab's socket not open.
+
+    The change stands with its trade time, and the card says the price row's state, never "live"
+    while the row is not (AGENTS.md rule 3: whether a price is live is the price row's).
+    """
+    _taken, card = _pre_open_card(socket_open=False)
+    assert card["gap_text"] == "▲ +1.71%"
+    assert card["when_text"] == "vs. prior close · Schwab, offline · Wed 11/11 03:00 AM CT"
+
+
+def test_a_pre_open_change_of_0_is_unchanged_and_points_neither_way():
+    """INDUCED: TSLA's newest pre-open message with NET_CHANGE_PERCENT 0, a reported 0.
+
+    A change of 0 has no direction: "unchanged", never "▼ +0.00%", and the gap points neither up
+    nor down, so the record shows the up gaps first, as with no gap yet.
+    """
+    _taken, card = _pre_open_card(socket_open=True, change=0)
+    assert (card["gap_text"], card["gap_up"]) == ("unchanged", None)
+
+
 def test_today_s_card_after_the_open_waits_for_the_bar_then_serves_its_result():
     """2026-10-07, after 09:30 ET: Schwab's 5-minute bars as the console's `5m` series holds them.
 
     Until the 09:30 bar has closed the card says it waits; after, it serves the gap and the first
     five minutes the record holds for that day: a -0.58% gap, a +0.35% first five minutes.
     """
-    candles = [
-        Candle(c["datetime"] / 1000, c["open"], c["high"], c["low"], c["close"], c["volume"])
-        for c in TSLA["extended"]
-    ]
+    candles = TSLA["extended"]
     try:
         bar_store.put_series("TSLA", "5m", candles)
         waiting = push_experimental.experimental("TSLA", et_ts("2026-10-07 09:33"))
@@ -301,3 +373,20 @@ def test_today_s_card_after_the_open_waits_for_the_bar_then_serves_its_result():
     assert result["label"] == "Today 08:30 AM CT–08:35 AM CT"  # the 09:30 ET bar, as shown
     assert (result["five_text"], result["called"]) == ("▲ +0.35%", False)
     assert result["called_text"] == "✗ the gap pointed down, the open went up"
+
+
+def test_today_s_card_with_an_open_bar_that_did_not_move_says_so_never_that_it_waits():
+    """INDUCED: TSLA's 2026-10-07 09:30 ET bar closed where it opened, the card read at 09:40.
+
+    The bar has closed, so the card says it did not move (no direction to count), never that it
+    still waits for the bar to close.
+    """
+    opened = session("2026-10-07").regular[0][0].timestamp()
+    flat = [replace(c, close=c.open) if c.ts == opened else c for c in TSLA["extended"]]
+    try:
+        bar_store.put_series("TSLA", "5m", flat)
+        card = push_experimental.experimental("TSLA", et_ts("2026-10-07 09:40"))["today"]
+    finally:
+        bar_store._series.pop(("TSLA", "5m"), None)
+    assert (card["gap_text"], card["results"]) == (None, [])
+    assert card["when_text"] == "the open bar closed where it opened: no direction"
