@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any, Literal, TypedDict
 
-from numeric_contract import SCHWAB_NO_VALUE, schwab_count, schwab_number, schwab_time_ms
+from numeric_contract import schwab_count, schwab_number, schwab_time_ms
 
 log = logging.getLogger("option_contract")
 
@@ -90,7 +90,7 @@ class OptionContract:
     multiplier: float | None
     #: Schwab's volatility, a percent
     volatility: float | None
-    #: each Greek: None when not sent, -999, or the contract's volatility was sent as -999
+    #: each Greek as Schwab sent it: None when not sent or sent as no number (rule 2)
     gamma: float | None
     delta: float | None
     theta: float | None
@@ -109,10 +109,6 @@ class OptionContract:
     listing: Listing = field(repr=False)
     #: the fields Schwab sent: the screen shows a field Schwab did not send only with a value
     sent: frozenset[str] = field(repr=False, default=frozenset())
-
-
-def _greek(raw: Mapping[str, Any], name: str, void: bool) -> float | None:
-    return None if void else schwab_number(raw.get(name))
 
 
 def _received(
@@ -143,8 +139,8 @@ def streamed_greeks(
     )
 
 
-class GreekSet(TypedDict):
-    """A streamed contract's Greeks and volatility as one set, each a value."""
+class GreekSet(TypedDict, total=False):
+    """The Greeks and volatility the stream has sent a contract a value for, each as sent."""
 
     gamma: float
     delta: float
@@ -154,32 +150,28 @@ class GreekSet(TypedDict):
     volatility: float
 
 
-def streamed_greek_set(greeks: StreamedGreeks) -> GreekSet | None:
-    """Return all six of a contract's streamed Greeks and volatility when each is a value.
+def streamed_greek_set(greeks: StreamedGreeks) -> GreekSet:
+    """Return each of a contract's six Greek fields the stream has sent a value for, as sent.
 
-    A contract Schwab streams takes its Greeks from the stream as one set, never some from the
-    stream and some from the quotes endpoint: None when any is not sent or no value, and the
-    contract's Greeks are then the quote's (the chain sweep).
+    The stream is the producer of what it pushes (rule 3), field by field: a field it has not
+    sent, or sent as no number, is not here, and its value is the quote's (the chain sweep asks
+    /quotes for it). No field's value voids another's (operator 2026-11-29: "we don't limit
+    because of another issue").
     """
-    gamma, delta, theta = greeks.gamma.value, greeks.delta.value, greeks.theta.value
-    vega, rho, volatility = greeks.vega.value, greeks.rho.value, greeks.volatility.value
-    if (
-        gamma is None
-        or delta is None
-        or theta is None
-        or vega is None
-        or rho is None
-        or volatility is None
-    ):
-        return None
-    return {
-        "gamma": gamma,
-        "delta": delta,
-        "theta": theta,
-        "vega": vega,
-        "rho": rho,
-        "volatility": volatility,
-    }
+    out: GreekSet = {}
+    if (v := greeks.gamma.value) is not None:
+        out["gamma"] = v
+    if (v := greeks.delta.value) is not None:
+        out["delta"] = v
+    if (v := greeks.theta.value) is not None:
+        out["theta"] = v
+    if (v := greeks.vega.value) is not None:
+        out["vega"] = v
+    if (v := greeks.rho.value) is not None:
+        out["rho"] = v
+    if (v := greeks.volatility.value) is not None:
+        out["volatility"] = v
+    return out
 
 
 #: a streamed contract's top of book on LEVELONE_OPTIONS: each stream field, the record's name
@@ -300,14 +292,12 @@ def streamed_top(content: Mapping[str, Any]) -> StreamedTop:
 
     The one reader of those stream fields (the console's order-flow state and the chain sweep).
     A field the record does not carry is None; one it carries is as Schwab sent it, None when it
-    is not a number. A record whose quote time is no time (0: Schwab's quote time is the
-    last time a bid or ask updated, Streamer API §3.1, field 34) holds no quote: its bid, ask and
-    sizes are None, never a price of 0 (live_market_plane reads an equity's the same way).
+    is not a number, each read from its own field alone: a quote time of 0 is no time, and the
+    bid, ask and sizes beside it are as sent (live_market_plane reads an equity's the same way).
     """
-    top = {name: read(content[field]) for field, name, read in STREAMED_TOP if field in content}
-    if "quote_time_ms" in top and top["quote_time_ms"] is None:
-        top.update(bid=None, ask=None, bid_size=None, ask_size=None)
-    return StreamedTop(**top)
+    return StreamedTop(
+        **{name: read(content[field]) for field, name, read in STREAMED_TOP if field in content}
+    )
 
 
 def _expires_at(raw: Any, symbol: Any) -> float | None:
@@ -347,30 +337,27 @@ class QuoteValues(TypedDict):
 def quote_values(quote: Mapping[str, Any]) -> QuoteValues:
     """Return a contract record's values from Schwab's /quotes answer for it (its `quote`).
 
-    Its bid and ask, volume, Greeks and volatility, each as sent (rule 2; a -999 volatility voids
-    the Greeks).
+    Its bid and ask, volume, Greeks and volatility, each read from its own field as sent (rule 2).
     """
-    vol = quote.get("volatility")
-    void = vol is not None and vol == SCHWAB_NO_VALUE
     return {
         "bid": schwab_number(quote.get("bidPrice")),
         "ask": schwab_number(quote.get("askPrice")),
         "money_intrinsic": schwab_number(quote.get("moneyIntrinsicValue")),
         "volume": schwab_count(quote.get("totalVolume")),
-        "volatility": schwab_number(vol),
-        "gamma": _greek(quote, "gamma", void),
-        "delta": _greek(quote, "delta", void),
-        "theta": _greek(quote, "theta", void),
-        "vega": _greek(quote, "vega", void),
-        "rho": _greek(quote, "rho", void),
+        "volatility": schwab_number(quote.get("volatility")),
+        "gamma": schwab_number(quote.get("gamma")),
+        "delta": schwab_number(quote.get("delta")),
+        "theta": schwab_number(quote.get("theta")),
+        "vega": schwab_number(quote.get("vega")),
+        "rho": schwab_number(quote.get("rho")),
     }
 
 
 def _quoted(raw: Mapping[str, Any]) -> Mapping[str, Any]:
     """Return a contract's quote values as the chain sweep delivered it, or none.
 
-    A contract Schwab streams: the stream's bid, ask and volume when its chain was complete, as
-    the sweep read them (ChainSweep.take_greeks); any other, its /quotes answer's (quote_values).
+    A contract Schwab streams: the stream's bid, ask and volume as the sweep read them
+    (ChainSweep.take_greeks); any other, its /quotes answer's (quote_values).
     """
     if isinstance(raw.get("streamed"), Mapping):
         return raw["streamed"]
@@ -379,15 +366,33 @@ def _quoted(raw: Mapping[str, Any]) -> Mapping[str, Any]:
     return {}
 
 
+def _greeks(raw: Mapping[str, Any]) -> dict[str, float | None]:
+    """Return a contract's Greeks and volatility as the chain sweep delivered them, field by field.
+
+    Each the stream's where the stream sent it a value (the fields `greeksTime` stamps); any
+    other its /quotes answer's when it has one (quote_values), else the value the contract
+    carries. No field's value voids another's.
+    """
+    streamed: Mapping[str, Any] = (
+        raw["greeksTime"] if isinstance(raw.get("greeksTime"), Mapping) else {}
+    )
+    quoted: Mapping[str, Any] = (
+        quote_values(raw["quote"]) if isinstance(raw.get("quote"), Mapping) else {}
+    )
+    return {
+        g: quoted[g] if g not in streamed and quoted else schwab_number(raw.get(g))
+        for g in GREEK_FIELDS
+    }
+
+
 def read_contract(raw: Mapping[str, Any]) -> OptionContract:
     """Return the record of one contract as the chain sweep delivers it."""
     put_call = raw.get("putCall")
     side = put_call.strip().upper() if isinstance(put_call, str) else None
     expiration = raw.get("expirationDate")
-    vol_sent = raw.get("volatility")
-    void = vol_sent is not None and vol_sent == SCHWAB_NO_VALUE
     multiplier = schwab_number(raw.get("multiplier"))
     quoted = _quoted(raw)
+    volume = quoted.get("volume")
     listing: Listing = {}
     for name in LISTED:
         if name in raw:
@@ -402,19 +407,14 @@ def read_contract(raw: Mapping[str, Any]) -> OptionContract:
         days_to_expiry=schwab_number(raw.get("daysToExpiration")),
         settlement=raw.get("settlementType"),
         open_interest=schwab_count(raw.get("openInterest")),
-        # the quote's (the sweep's /quotes answer) or, for a streamed contract, the stream's; a
-        # chain stored before quotes were kept with it carries only the volume /chains sent
-        volume=quoted["volume"] if quoted else schwab_count(raw.get("totalVolume")),
+        # the quote's (the sweep's /quotes answer) or, for a streamed contract, the stream's; until
+        # one has a value, the volume /chains sent
+        volume=volume if volume is not None else schwab_count(raw.get("totalVolume")),
         bid=quoted.get("bid"),
         ask=quoted.get("ask"),
         money_intrinsic=quoted.get("money_intrinsic"),
         multiplier=None if multiplier is None or multiplier < 0 else multiplier,
-        # the stream's, as the sweep wrote them, or the quote's
-        **{
-            "volatility": schwab_number(vol_sent),
-            **{g: _greek(raw, g, void) for g in GREEKS},
-            **{k: v for k, v in quoted.items() if k in GREEK_FIELDS},
-        },
+        **_greeks(raw),
         non_standard=flag if isinstance(flag := raw.get("nonStandard"), bool) else None,
         interest_rate=schwab_number(raw.get("interestRate")),
         dividend_yield=schwab_number(raw.get("dividendYield")),
