@@ -32,15 +32,6 @@
   }
   var ticker = window.EdShell.ticker;
 
-  // each regime's colour on Key Levels and its tone on the Desk map, by the regime as served; its
-  // words are served with it (regime_text)
-  var REGIME = {
-    POSITIVE_GAMMA: { c: "var(--ed-pos-ink)", tone: "up" },
-    NEGATIVE_GAMMA: { c: "var(--ed-warn-ink)", tone: "dn" },
-    UNAVAILABLE: { c: "var(--ed-ink-3)", tone: "" },
-  };
-  window.EdGammaRegime = REGIME;
-
   // ---------- Key Levels rail: the `terrain:levels` panel (push.terrain), sent on the page's
   // socket while a Gamma tab is on, at once and each time the levels change ----------
   var _levels,
@@ -167,7 +158,7 @@
     txt("klNetNote", d.net_gex_left_out != null ? d.net_gex_left_out : "");
     var reg = document.getElementById("klRegime");
     if (reg) {
-      var rm = REGIME[d.regime];
+      var rm = window.EdShell.regimes[d.regime];
       reg.textContent = orDash(d.regime_text); // served: the regime in words
       reg.style.color = rm ? rm.c : "var(--ed-ink-2)";
     }

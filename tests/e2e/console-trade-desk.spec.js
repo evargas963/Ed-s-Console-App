@@ -1452,6 +1452,21 @@ test.describe("Trade Desk renders served values", () => {
     expect(errs).toEqual([]);
   });
 
+  test("Price chart: a bar whose change is 0 is drawn neither up nor down", async ({ page }) => {
+    const errs = watchErrors(page);
+    await intercept(page);
+    // SPY's real 5-minute bars up to the first whose served change is 0 (unchanged: no direction)
+    const flat = BARS.bars.findIndex((b) => b.chg === 0);
+    expect(flat).toBeGreaterThan(0);
+    deskPanels().bars = tfAt(Object.assign({}, BARS, { bars: BARS.bars.slice(0, flat + 1) }));
+    await openView(page, "trade-desk", "desk");
+    const close = page
+      .locator("#tdmChart .tvc-legend b")
+      .filter({ hasText: BARS.bars[flat].c_text });
+    await expect(close.first()).toHaveAttribute("class", "");
+    expect(errs).toEqual([]);
+  });
+
   test("Desk: the venue switch asks for one Schwab book at a time", async ({ page }) => {
     const errs = watchErrors(page);
     const sock = await intercept(page);
@@ -2076,7 +2091,7 @@ test.describe("Trade Desk renders served values", () => {
     ];
     for (const [ws, sub, view, name] of panels) {
       await openView(page, ws, sub, view);
-      if (sub === "flow") await page.evaluate((c) => window.EdFlow.select(c), CONTRACT);
+      if (sub === "flow") await page.evaluate((c) => window.EdShell.setContract(c), CONTRACT);
       await expect
         .poll(() => page.evaluate(() => window.__landed), sub + " " + view)
         .toContain(name); // the panel has landed
@@ -2396,4 +2411,18 @@ test.describe("Trade Desk renders served values", () => {
     expect(plain.canvases.length).toBeGreaterThan(0);
     expect(withRanges).toEqual(plain);
   });
+});
+
+test("a view's file that fails to load leaves the Desk drawing: no view reads another view's file", async ({
+  page,
+}) => {
+  const errs = watchErrors(page);
+  // INDUCED: Level II's and the gamma panels' files fail to load, as Windows refused one a port
+  // on CI (net::ERR_ADDRESS_IN_USE); the Desk's lean gauge and regime word are drawn without them
+  await page.route(/ed-gamma-(book|panels)\.js$/, (r) => r.abort("addressunreachable"));
+  await intercept(page);
+  await openView(page, "trade-desk", "desk");
+  await expect(page.locator("#tdmCardOpt .tdm-lean .olg")).toBeVisible();
+  await expect(page.locator("#tdmCardOpt .tdm-state")).toHaveText("Negative gamma");
+  expect(errs).toEqual([]);
 });
