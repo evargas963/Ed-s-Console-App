@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import ast
 import re
-import sqlite3
 import subprocess
 from contextlib import closing
 from pathlib import Path
@@ -23,7 +22,7 @@ from pathlib import Path
 import pytest
 
 import stream_spine
-from stream_spine import CaptureWriter
+from stream_spine import CaptureWriter, writer_connection
 
 pytestmark = pytest.mark.no_schwab_value
 
@@ -92,8 +91,11 @@ def _keep_statements() -> list[tuple[str, str]]:
 
 
 def _plans(db: Path) -> dict[str, tuple[str, list[str]]]:
-    """Each statement's plan on the database at `db`, every bound value None."""
-    with closing(sqlite3.connect(db)) as conn:
+    """Each statement's plan on the database at `db`, every bound value None.
+
+    Asked on the Recorder's own connection (writer_connection).
+    """
+    with closing(writer_connection(db)) as conn:
         return {
             where: (
                 sql,
