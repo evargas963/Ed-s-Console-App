@@ -140,12 +140,12 @@ def test_snapshot_carries_value_scope_provenance_and_as_of():
 
 def test_one_materialization_per_input_returns_the_same_object():
     """A new input may invoke the producer once; re-asking is a READ."""
-    tape, daily = bars_from_candles(_tape()), _daily("SPY")
+    tape, daily = _tape(), _daily("SPY")
     a = materialize_price_level_snapshot("SPY", SESSION, tape, daily=daily, bar_source="unit_tape")
     b = materialize_price_level_snapshot("SPY", SESSION, tape, daily=daily, bar_source="unit_tape")
     assert a is b, "the same input re-materialized — that is a second result"
 
-    moved = bars_from_candles(_tape() + [_bar(2026, 8, 4, 11, 1, 107, 112, 106, 111)])
+    moved = _tape() + [_bar(2026, 8, 4, 11, 1, 107, 112, 106, 111)]
     c = materialize_price_level_snapshot("SPY", SESSION, moved, daily=daily, bar_source="unit_tape")
     assert c is not a, "a new bar input must be built again"
     assert c.bars_used == a.bars_used + 1
