@@ -1171,7 +1171,9 @@ test.describe("Trade Desk renders served values", () => {
     });
     await openView(page, "trade-desk", "desk");
     const bars = page.locator("#tdmFoot span", { hasText: "Bars:" }).locator("b");
-    await expect(bars).toHaveText("streamed 1m bars");
+    // served: where the bars come from (push.bars source_said)
+    expect(BARS.source_said).toBe("Schwab /pricehistory 1-minute bars and CHART_EQUITY");
+    await expect(bars).toHaveText(BARS.source_said);
     await page.evaluate(() => window.EdShell.setTicker("MU"));
     await expect(page.locator("#tdmChartEmpty")).toHaveText(NO_BARS);
     await expect(bars).toHaveText("-");

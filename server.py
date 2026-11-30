@@ -146,8 +146,6 @@ APP_DIR = str(Path(__file__).parent.resolve())
 log = logging.getLogger("ed_server")
 
 
-#: where the bars come from, named in every level's provenance
-BAR_SOURCE = "Schwab /pricehistory 1-minute bars and CHART_EQUITY"
 #: how far back from its newest a start reads the archived 1-minute bars (_load_stored_bars):
 #: 13 weeks, at least 62 sessions, the most the bar store keeps (state.bar_store.BARS_KEPT)
 STORED_BARS_SEC = 92 * 86_400.0
@@ -651,10 +649,13 @@ STREAM_WORDS = {
 #: ("{typed}"); a watchlist change on its way, or its request failing before any answer
 #: ("{ticker}", "{why}": the failure as the browser reports it). No expiry chosen: all of them,
 #: in the selector and, short, in the context line; on the Chain view, the expiry the program
-#: sends by default. The expiry chosen not in the surface, and what the viewer can do; no strike
-#: chosen on the matrix; the strikes panned away from the price ("{strike}": the served centre
-#: strike). A panel the page has asked for and not yet received (the chart's bars,
-#: "{name}" at "{tf}", its timeframe's label; the event queue's), one whose answer has nothing to
+#: sends by default. Which expiries a value beside the choice covers: all of them, or the one
+#: chosen ("{expiry}"). The header's second line showing the news, or an alert (the program's or
+#: the page's own push down). The expiry chosen not in the surface, and what the viewer can do; no
+#: strike chosen (the matrix, Strike Detail); the strikes panned away from the price
+#: ("{strike}": the served centre strike). A panel the page has asked for and not yet received
+#: (the chart's bars, "{name}" at "{tf}", its timeframe's label; the event queue's; any other, in
+#: its place before its first answer), one whose answer has nothing to
 #: draw, one the program could not produce
 #: ("{what}": the panel's name; "{why}": the program's reason, as served), and one the page
 #: could not draw.
@@ -673,6 +674,10 @@ PAGE_WORDS = {
     "all_expiries": "All Expirations",
     "all_expiries_short": "All",
     "default_expiry": "Default Expiry",
+    "scope_all_expiries": "all exp",
+    "scope_expiry": "exp {expiry}",
+    "line_news": "News",
+    "line_alert": "Alert",
     "missing_expiry_hint": "not in this surface — choose another expiry, or All Expirations",
     "choose_strike": "Click a strike for its readings.",
     "panned_to": "Panned to {strike} · double-click the strikes to follow the price",
@@ -2102,7 +2107,7 @@ def _publish_price_levels(ticker: str, now: datetime) -> None:
                 day,
                 bars_from_candles(bar_store.bars_from(tk, start)),
                 daily=daily,
-                bar_source=BAR_SOURCE,
+                bar_source=bar_store.BAR_SOURCE,
             )
         except Exception as e:  # logged; the ticker's next bar builds them
             log.warning("price levels for %s not built: %s", tk, e, exc_info=True)

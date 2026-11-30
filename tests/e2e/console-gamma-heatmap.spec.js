@@ -69,12 +69,22 @@ function view(over = {}) {
 const CELL = '.hcell[data-strike="' + K + '"][data-expiry="' + E1 + '"]';
 const CELL_NEG = '.hcell[data-strike="262.5"][data-expiry="' + EXPIRIES[3] + '"]';
 // AMZN's real All window as the server sends it: every strike (88) by every expiry (24).
-// Induced: its first expiry marked expired, as a prior session's column is.
+// Induced: its first expiry marked expired, as a prior session's column is, with the words the
+// program serves for one (push.surface EXPIRED_SAID) worded otherwise, so the page is seen to say
+// the served words
+const EXPIRED_SAID = "SERVED: expired, a prior-session column";
 function allWindow() {
   const all = REAL.surface_all;
   return Object.assign({}, all, {
     expirations: all.expirations.map((e, i) =>
-      i === 0 ? Object.assign({}, e, { expired: true, front: false, dte_text: "EXPIRED" }) : e,
+      i === 0
+        ? Object.assign({}, e, {
+            expired: true,
+            front: false,
+            dte_text: "EXPIRED",
+            expired_said: EXPIRED_SAID,
+          })
+        : e,
     ),
   });
 }
@@ -1220,6 +1230,10 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await expect(cols).toHaveCount(24);
     await expect(page.locator("#heatBody .heat thead .hexp.expired")).toHaveCount(1);
     await expect(page.locator("#heatBody .heat thead .hexp.expired .dte")).toHaveText("EXPIRED");
+    await expect(page.locator("#heatBody .heat thead .hexp.expired")).toHaveAttribute(
+      "title",
+      EXPIRED_SAID,
+    );
     expect(await page.locator("#heatBody .hcell").count()).toBe(88 * 24); // no data loss
     const allRowH = await rows.first().evaluate((el) => el.getBoundingClientRect().height);
     expect(allRowH).toBeGreaterThanOrEqual(30); // never shrunk to fit
@@ -1765,7 +1779,9 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await page.locator(CELL).click();
     await expect(page.locator("#sdCtx")).toContainText("270");
     await page.evaluate(() => window.EdShell.setTicker("QQQ"));
-    await expect(page.locator("#sdBody")).toContainText("Select a strike/expiry");
+    // no strike chosen, in the served words (server.PAGE_WORDS choose_strike)
+    const choose = await page.evaluate(() => window.EdShell.pageWords.choose_strike);
+    await expect(page.locator("#sdBody")).toHaveText(choose);
 
     sock.frame("chain:detail", "SPY", CHAIN); // SPY's, late ...
     sock.frame(
@@ -1778,7 +1794,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
       ),
     );
     await expect(page.locator("#klFlip")).toHaveText("123.45");
-    await expect(page.locator("#sdBody")).toContainText("Select a strike/expiry");
+    await expect(page.locator("#sdBody")).toHaveText(choose);
     await expect(page.locator(".sd")).toHaveCount(0);
   });
 

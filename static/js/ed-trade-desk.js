@@ -730,7 +730,7 @@
             '</td><td class="r ' +
             dir(o.called) +
             '">' +
-            (o.called ? "✓" : "✗") +
+            esc(o.called_mark) + // served: the call's mark
             "</td></tr>"
           );
         })

@@ -34,10 +34,10 @@ test("the heatmap paints the served cells, and a click pins a readout, without a
   // drawn on the one shared chart (ed-tv-chart.js), every served cell handed to it
   const plot = page.locator("#ofhBody .ofh-plot");
   await expect(plot.locator("canvas").first()).toBeVisible();
-  // the window as served (history.book_heatmap_for_ticker's time_et.ct_label of each end)
-  await expect(page.locator("#ofhBody .ofh-foot")).toContainText(
-    "Fri 09/25 06:55 PM CT – Fri 09/25 07:00 PM CT",
-  );
+  // the caption as served, whole (history.book_heatmap_for_ticker window_said: the count, and
+  // time_et.ct_label of each end)
+  await expect(page.locator("#ofhBody .ofh-foot")).toHaveText(HEAT.window_said);
+  expect(HEAT.window_said).toContain("Fri 09/25 06:55 PM CT – Fri 09/25 07:00 PM CT");
   await expect
     .poll(() => page.evaluate(() => window.EdBookHeatmap.state().heatCells))
     .toBe(HEAT.cells.length);
@@ -135,6 +135,19 @@ test("with no book held the panel says the program's served reason, not one of i
   await expect(page.locator("#obBody .placeholder")).toHaveText(NO_BOOK.no_book_text);
   await openBook(page, Object.assign({}, NO_BOOK, { no_book_text: OFFLINE_BOOK.top_outage }));
   await expect(page.locator("#obBody .placeholder")).toHaveText(OFFLINE_BOOK.top_outage);
+});
+
+// AGENTS.md rule 5: a book whose age is not known (Schwab sent no book time) has its state not
+// known: "-", as Right Now and the Desk draw it, never a word of the page's own. INDUCED: the
+// closed market's book with no age served
+test("a book whose age is not known has its state drawn '-'", async ({ page }) => {
+  await openBook(
+    page,
+    Object.assign({}, CLOSED_BOOK, {
+      ages: Object.assign({}, CLOSED_BOOK.ages, { book_age_sec: null, book_stale: null }),
+    }),
+  );
+  await expect(page.locator("#obBody .fl-badge")).toHaveText("-");
 });
 
 test("a feed down keeps the last bid and the panel says OFFLINE", async ({ page }) => {

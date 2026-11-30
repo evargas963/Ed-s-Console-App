@@ -129,6 +129,10 @@
   var PAGE_WORDS = JSON.parse(
     document.querySelector('meta[name="ed-page-words"]').getAttribute("content"),
   );
+  // a page word in the page's markup is drawn from the served list by its key (data-page-word)
+  document.querySelectorAll("[data-page-word]").forEach(function (el) {
+    el.textContent = PAGE_WORDS[el.getAttribute("data-page-word")];
+  });
   // one served page word, its placeholders ("{ticker}") filled with `values`
   function say(key, values) {
     return PAGE_WORDS[key].replace(/\{(\w+)\}/g, function (_whole, name) {
@@ -1239,7 +1243,7 @@
     }
     _lineOf = shows;
     document.getElementById("hLine").className = about != null ? "hline alert" : "hline";
-    label.textContent = about != null ? "Alert" : "News";
+    label.textContent = about != null ? PAGE_WORDS.line_alert : PAGE_WORDS.line_news;
     label.title = about == null && _news ? _news.left_out : "";
     var items =
       about != null

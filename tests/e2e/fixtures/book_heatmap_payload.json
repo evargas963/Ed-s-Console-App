@@ -217,6 +217,7 @@
   "display_hi": 375.0,
   "max_size": 1000.0,
   "rows_scanned": 136,
+  "window_said": "136 books \u00b7 Fri 09/25 06:55 PM CT \u2013 Fri 09/25 07:00 PM CT, Schwab's book times \u2014 every cell is a captured book tick; nothing is interpolated between ticks.",
   "cells": [
     {
       "t": 0,

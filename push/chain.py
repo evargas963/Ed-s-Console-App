@@ -116,15 +116,15 @@ class NoChainScope(ChainScope):
 class ChainPanel(LevelsVerdict):
     """The `chain` panel (chain): one expiry of the ticker's chain, with the levels' verdict.
 
-    The expiry answered, whether Schwab lists two contracts at one strike and side, the ladder
-    (its spot row at the live price), how many strikes it holds, and what the chain screens say
-    with no row to draw (None with rows). The price itself is the price row's, which the page
-    draws (one producer).
+    The expiry answered, what the chain screens say when Schwab lists two contracts at one strike
+    and side (None when it lists each once), the ladder (its spot row at the live price), how
+    many strikes it holds, and what the chain screens say with no row to draw (None with rows).
+    The price itself is the price row's, which the page draws (one producer).
     """
 
     ticker: str
     expiry: str
-    has_duplicate_contracts: bool
+    duplicates_said: str | None
     status: Literal["ok"]
     ladder: list[ServedLadderRow]
     n_strikes: int
@@ -264,9 +264,14 @@ def _served_ladder(
     return served
 
 
-def _has_duplicates(contracts: list[OptionContract]) -> bool:
-    """Tell whether Schwab lists two contracts at one (strike, side): not strike-unique."""
-    return len({(c.strike, c.side) for c in contracts}) < len(contracts)
+#: what the chain screens say when Schwab lists two contracts at one strike and side: each is kept
+DUPLICATES_SAID = "duplicate contracts retained"
+
+
+def _duplicates_said(contracts: list[OptionContract]) -> str | None:
+    """Say that Schwab lists two contracts at one (strike, side); None when each is listed once."""
+    listed_once = len({(c.strike, c.side) for c in contracts}) == len(contracts)
+    return None if listed_once else DUPLICATES_SAID
 
 
 @dataclass(frozen=True)
@@ -370,7 +375,7 @@ def chain(ticker: str, now: float, params: dict[str, Any]) -> ChainPanel | NoCha
     return {
         "ticker": t,
         "expiry": resolved_expiry,
-        "has_duplicate_contracts": _has_duplicates(response_contracts),
+        "duplicates_said": _duplicates_said(response_contracts),
         **verdict,
         "status": CHAIN_OK,
         "ladder": served,

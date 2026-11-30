@@ -525,8 +525,8 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   why, never read as one whose expiry is null. The migration compares the same expiry on the prior
   day; where that day did not list it, no strike is compared and the migration says why. No fixed
   DTE bucket of ours stands in for the choice. The walls, the flip and their moves since the prior
-  close stay the whole book's: they are defined over every contract, and Key Levels says all-exp
-  beside a chosen expiry. Enforced by: `tests/test_strikes_follow_the_expiry_v1.py`,
+  close stay the whole book's: they are defined over every contract, and Key Levels says so beside
+  a chosen expiry in the served words (`server.PAGE_WORDS` `scope_all_expiries`). Enforced by: `tests/test_strikes_follow_the_expiry_v1.py`,
   `tests/test_vanna_charm_by_strike_v1.py`, `tests/test_data_path_confluence_v1.py`,
   `tests/e2e/console-gamma-heatmap.spec.js`, `tests/e2e/console-trade-desk.spec.js`,
   `tests/e2e/console-options-vanna-charm.spec.js`, `tests/e2e/console-confluence.spec.js`.
