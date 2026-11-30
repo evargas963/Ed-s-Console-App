@@ -407,7 +407,9 @@ def _range_said(snap: PriceLevelSnapshot | None, low_id: str, high_id: str) -> s
 
 
 def _families_said(
-    snap: PriceLevelSnapshot | None, session: SessionFields, gamma_levels: int
+    snap: PriceLevelSnapshot | None,
+    session: SessionFields,
+    levels: list[SessionLevelRow | CarriedLevelRow],
 ) -> dict[str, str | None]:
     """Return what each level family the Desk chart switches holds, as its switch says it.
 
@@ -418,6 +420,7 @@ def _families_said(
     """
     profile, prior = session["volume_profile"], session["prior_value_area"]
     value_area = _range_said(snap, "TODAY_VAL", "TODAY_VAH")
+    gamma_levels = sum(r["family"] == "gamma" for r in levels)  # the terrain's, carried
     return {
         "volume_profile": None if profile is None else profile["poc_label"],
         "value_area": None if value_area is None else f"VA {value_area}",
@@ -464,8 +467,8 @@ def levels_payload(tk: str, tf: str, now: datetime) -> LevelsPanel:
         session = _snapshot(snap, tf, served_ts)
         levels += _session_rows(snap, spot)
         families_absent += snap.families_absent
-    carried = [] if published is None else _carried_rows(published, spot)
-    levels += carried
+    if published is not None:
+        levels += _carried_rows(published, spot)
     # the ladder in price order (highest first), and the order by distance to spot
     levels.sort(key=lambda r: r["price"], reverse=True)
     # the order the chart draws them in: nearest Schwab's last price (spot, with its trade time)
@@ -501,6 +504,6 @@ def levels_payload(tk: str, tf: str, now: datetime) -> LevelsPanel:
         "tf": tf,
         "families_absent": families_absent,
         # what each family the Desk chart switches holds, as its switch says it
-        "families_said": _families_said(snap, session, len(carried)),
+        "families_said": _families_said(snap, session, levels),
         "degraded": session["degraded"],
     }
