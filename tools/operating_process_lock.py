@@ -47,11 +47,26 @@ PRODUCT_WIPE_PROTECTED: tuple[str, ...] = (
 )
 
 
+def _checkout_discards(args: list[str]) -> bool:
+    """Whether a checkout overwrites the worktree's changes.
+
+    It does with paths after `--` wherever `--` stands, with `.` or `:/` (every path), and with
+    `-f` or `--force`, which drop the changes a switch would keep.
+    """
+    after = args[args.index("--") + 1 :] if "--" in args else []
+    return (
+        bool(after)
+        or any(a in (".", ":/", "./") for a in args)
+        or any(a == "--force" or re.fullmatch(r"-[a-zA-Z]*f[a-zA-Z]*", a) for a in args)
+    )
+
+
 def _hard(sub: str, args: list[str]) -> bool:
     """Return whether a git subcommand discards work whatever it names."""
     return (
         (sub == "reset" and "--hard" in args)
-        or (sub == "checkout" and args[:1] == ["--"] and len(args) > 1)
+        or (sub == "checkout" and _checkout_discards(args))
+        or (sub == "restore" and not _safe(sub, args))
         or (sub == "clean" and any(a == "--force" or re.match(r"-[a-z]*f", a, re.I) for a in args))
         or (sub == "stash" and args[:1] != ["list"])
         or (
@@ -59,6 +74,7 @@ def _hard(sub: str, args: list[str]) -> bool:
             and any(
                 (a.startswith("--force") and not a.startswith("--force-with-lease"))
                 or re.fullmatch(r"-[a-zA-Z]*f[a-zA-Z]*", a)
+                or (a.startswith("+") and len(a) > 1)
                 for a in args
             )
         )

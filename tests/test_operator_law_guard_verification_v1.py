@@ -78,12 +78,30 @@ def test_git_push_dry_run_not_lock_disable():
         "git add -u",
         "git add *",
         'cd "../OtherRepo" && git add -A && git commit -m x',
+        # INDUCED: repo-review H4, each passing on main 2026-11-30
+        "git add -v -A",
+        "git add -f .",
+        "git add ./",
+        "git add :/",
+        "git commit -am x",
+        "git commit -a -m x",
+        "git commit --all -m x",
     ],
 )
 def test_blind_staging_blocks(cmd):
     assert any("blind staging" in v for v in guard.bash_violations(cmd)), cmd
 
 
-@pytest.mark.parametrize("cmd", ["git add tools/x.py", "git add -p", "git add tests/ tools/"])
+@pytest.mark.parametrize(
+    "cmd",
+    [
+        "git add tools/x.py",
+        "git add -p",
+        "git add tests/ tools/",
+        "git add -v tools/x.py",
+        "git commit -m 'stage all of it'",
+        "git commit --amend -m x",
+    ],
+)
 def test_explicit_staging_passes(cmd):
     assert guard.bash_violations(cmd) == [], cmd
