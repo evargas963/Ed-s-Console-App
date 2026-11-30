@@ -52,7 +52,8 @@ jobs:
         name: Install Python and Node dependencies
         shell: bash
         run: |
-          uv pip install --system --require-hashes -r requirements-dev.txt -r requirements.txt
+          uv pip install --system --require-hashes --only-binary :all: \
+            -r requirements-dev.txt -r requirements.txt
           npm ci
 
       - name: Cache Playwright browsers

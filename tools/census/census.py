@@ -2228,6 +2228,22 @@ if MACHINE:
         if d.version not in pins[name]:
             pinned_at = "".join(f", pinned {v}" for v in sorted(pins[name]))
             add(S, DRIFT, "Standard of care 11", TOOL, f"{name}=={d.version}{pinned_at}")
+# the program's Python and the machine's Node.js, each the exact version its pin file holds, as CI
+# runs it (.python-version, .node-version; tests/test_one_python_one_node_v1.py on every run)
+OFF_PIN = "the program's Python (<repo>/.venv) and the machine's Node.js off their pin files"
+if not MACHINE:
+    add(S, f"the program's Python and Node.js: {NOT_HERE}", "Standard of care 11", "--version")
+if MACHINE:
+    add(S, OFF_PIN, "Standard of care 11", "--version")
+    (venv_py,) = [*REPO.glob(".venv/Scripts/python.exe"), *REPO.glob(".venv/bin/python")]
+    for pin_file, cmd in (
+        (".python-version", [venv_py, "-c", "import platform; print(platform.python_version())"]),
+        (".node-version", ["node", "-p", "process.versions.node"]),
+    ):
+        pin = (HEAD / pin_file).read_text(encoding="utf-8").strip()
+        runs = run(cmd, stdout_only=True).strip()
+        if runs != pin:
+            add(S, OFF_PIN, "Standard of care 11", "--version", f"{pin_file} {pin}, runs {runs}")
 audit = run(
     [PY, "-m", "pip_audit", "--disable-pip", "--no-deps", "-r", LINT / "pinned.txt", "-f", "json"],
     stdout_only=True,

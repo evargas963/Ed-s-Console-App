@@ -300,6 +300,47 @@ def test_every_message_is_read_and_every_order_answered_before_the_turn_ends(tmp
     assert keep_going.open_messages({"session_id": "orders-2"}, "", tmp_path) == []
 
 
+#: INDUCED, in the shape of the operator's prompt of 2026-11-30 01:18 UTC that the ledger missed:
+#: the app's notice about a linked session put in front of his words
+_NOTICE = (
+    '<system-reminder>\nThe session "Fix the flaky watchlist double-add test" you started finished'
+    " a turn (PR #1488).\n</system-reminder>\n"
+)
+_HIS_WORDS = (
+    "yes, fix it narrowly, but does this now give us the opportunity to review the enter repo with"
+    " this new reviewer?"
+)
+
+
+def test_his_words_are_recorded_whatever_notices_ride_with_them(tmp_path):
+    """The app puts its notices in front of the operator's message, or after it; they are not his.
+
+    His words are recorded with the notices taken out, and so is a message that is only his paste
+    (the app wraps it in `<pasted_content>`). A prompt that is only notices, or an event the app
+    sends, is no one's message.
+    """
+    s = {"session_id": "orders-3"}
+    tagged = '<system-reminder id="eeab0ee661e2b077">\nLinked sessions now.\n</system-reminder>'
+    for n, prompt in enumerate(
+        (
+            f"{_NOTICE}\n {_HIS_WORDS}",
+            f"{_NOTICE}{tagged}\n\n i am not going to spend any money.",
+            f"check now\n{tagged}",
+            '<pasted_content id="7308">\n1. MAINTAINABILITY\n</pasted_content>',
+        ),
+        1,
+    ):
+        assert keep_going.record_message({**s, "prompt": prompt}, tmp_path) == n, prompt
+    assert [text for _n, text, _need in keep_going.open_messages(s, "", tmp_path)] == [
+        _HIS_WORDS,
+        "i am not going to spend any money.",
+        "check now",
+        '<pasted_content id="7308">\n1. MAINTAINABILITY\n</pasted_content>',
+    ]
+    for event in (_NOTICE, f"{_NOTICE}{tagged}", f"{_NOTICE}<task-notification>x"):
+        assert keep_going.record_message({**s, "prompt": event}, tmp_path) is None, event
+
+
 @pytest.mark.parametrize(
     "payload", [{}, {"session_id": ""}, {"session_id": "../x"}, {"session_id": 5}]
 )
