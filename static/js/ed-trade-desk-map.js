@@ -778,7 +778,7 @@
         return t == null ? "" : "<p>" + esc(t) + "</p>";
       };
     return (
-      '<div class="liq-detail liq-keep"><div class="liq-lbl"><span>DETAIL</span><button type="button" class="scbtn" data-liqclose>Close</button></div>' +
+      '<div class="liq-detail"><div class="liq-lbl"><span>DETAIL</span><button type="button" class="scbtn" data-liqclose>Close</button></div>' +
       p(d.tilt) +
       (key === "COMPOSITE" ? p(d.construction) : "") +
       p(d.spans) +
@@ -848,7 +848,7 @@
       depth +
       liqNow(r, v, view, one) +
       liqChart(r, v, one) +
-      (rd.auction_text ? '<div class="liq-flag liq-keep">' + esc(rd.auction_text) + "</div>" : "") +
+      (rd.auction_text ? '<div class="liq-flag">' + esc(rd.auction_text) + "</div>" : "") +
       liqGauges(rd, r, v, view, key) +
       liqFacts(rd, r, view, one) +
       (S.liqDetail ? liqDetail(rd, key) : "");
@@ -881,7 +881,7 @@
   function liqNow(r, v, view, one) {
     var tone = one || !v.tilt ? "" : TILT_TONE[v.tilt];
     return (
-      '<div class="liq-now liq-keep"><div class="liq-lbl liq-keep"><span>' +
+      '<div class="liq-now"><div class="liq-lbl"><span>' +
       "ORDER BOOK IMBALANCE · TOP " +
       view +
       "</span>" +
@@ -979,7 +979,7 @@
   // the facts under the gauges
   function liqFacts(rd, r, view, one) {
     return (
-      '<div class="tdm-rows liq-facts liq-keep">' +
+      '<div class="tdm-rows liq-facts">' +
       (r.levels_text ? '<span class="tdm-r">' + esc(r.levels_text) + "</span>" : "") +
       (r.dedup_partial_text && !one
         ? '<span class="tdm-r">' + esc(r.dedup_partial_text) + "</span>"

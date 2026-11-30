@@ -678,7 +678,7 @@
   // its words are served with it (regime_text)
   var REGIMES = {
     POSITIVE_GAMMA: { c: "var(--ed-pos-ink)", tone: "up" },
-    NEGATIVE_GAMMA: { c: "var(--ed-warn)", tone: "dn" },
+    NEGATIVE_GAMMA: { c: "var(--ed-warn-ink)", tone: "dn" },
     UNAVAILABLE: { c: "var(--ed-ink-3)", tone: "" },
   };
   // the options lean's gauge (Options Level II's and the Desk card's, `compact`), its value and
@@ -1113,7 +1113,7 @@
   // one element showing a price: its text, dimmed while it is not live, its title its words
   function paintPrice(el, text, stale, words) {
     el.textContent = text;
-    el.style.color = stale ? "var(--ed-stale)" : "";
+    el.style.color = stale ? "var(--ed-stale-ink)" : "";
     el.classList.toggle("stale", stale);
     el.title = words;
   }

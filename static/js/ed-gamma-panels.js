@@ -190,7 +190,7 @@
           document.createTextNode(" · " + window.EdShell.pageWords.scope_all_expiries),
         );
       src.title = d.levels_stale_reason == null ? "" : d.levels_stale_reason;
-      src.style.color = d.levels_state === "LIVE" ? "" : "var(--ed-stale)";
+      src.style.color = d.levels_state === "LIVE" ? "" : "var(--ed-stale-ink)";
       window.EdShell.paintLivePrice(src);
     }
     announceTotalGamma(d);
