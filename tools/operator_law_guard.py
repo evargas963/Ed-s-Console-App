@@ -446,13 +446,13 @@ _BANS: tuple[tuple[Callable[[Statement], bool], str], ...] = (
 )
 
 
-def bash_violations(cmd: str, powershell: bool = False) -> list[str]:
+def bash_violations(cmd: str | None, powershell: bool = False) -> list[str]:
     """Return every host-wide ban that fires on `cmd` (a PowerShell command when `powershell`).
 
     Applicability is per rule, never an early return (a foreign-repository target
     exempts nothing host-wide); no rule reads a repository.
     """
-    statements = read(cmd, powershell=powershell)
+    statements = read(cmd or "", powershell=powershell)
     out = [message for refused, message in _BANS if any(refused(st) for st in statements)]
     sed = [w for st in statements for w in _sed_writes(st)]
     if sed:

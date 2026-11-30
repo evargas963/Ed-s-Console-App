@@ -61,6 +61,7 @@ def test_a_page_frame_the_daemon_cannot_read_is_logged_with_what_arrived(caplog)
         stop = asyncio.Event()
         ui, url = _serving(stop, beats)
         stats = await page_socket_stats()
+        assert await until(lambda: "clients" in stats)  # serving
         ws = await connect(f"{url}/ws", max_size=None)
         try:
             for frame in (
@@ -112,6 +113,7 @@ def test_a_subscribes_panels_the_program_cannot_take_are_counted_and_the_rest_se
         stop = asyncio.Event()
         ui, url = _serving(stop)
         stats = await page_socket_stats()
+        assert await until(lambda: "clients" in stats)  # serving
         ws = await connect(f"{url}/ws", max_size=None)
         try:
             seen: set = set()
@@ -167,7 +169,8 @@ def test_a_page_selecting_a_ticker_queues_its_reprice_and_its_ticks_end_with_the
     async def go():
         stop = asyncio.Event()
         ui, url = _serving(stop)
-        await page_socket_stats()  # serving
+        stats = await page_socket_stats()
+        assert await until(lambda: "clients" in stats)  # serving
         ws = await connect(f"{url}/ws", max_size=None)
         try:
             for _ in range(2):

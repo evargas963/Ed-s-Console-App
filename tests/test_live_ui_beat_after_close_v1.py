@@ -73,6 +73,7 @@ def test_a_page_whose_connection_ends_while_the_beat_waits_is_not_sent_the_beat(
         panels={},
         on_select=lambda _tk: None,
     )
+    stats = srv.stats  # the page socket's own counts
 
     async def serve(conn: _Connection) -> None:
         conn.ws = WebSocket(
@@ -101,7 +102,7 @@ def test_a_page_whose_connection_ends_while_the_beat_waits_is_not_sent_the_beat(
         gone.lose()
         page = pages[conns.index(gone)]
         await asyncio.wait_for(asyncio.shield(page), 5)
-        assert gone_client not in srv.clients and srv.stats["clients"] == 1
+        assert gone_client not in srv.clients and stats["clients"] == 1
         # the beat goes on: the page it waited on gets it, and the page that is gone gets nothing
         waited.release.set()
         # the next beat reached it too: the beat that waited has been through every page
