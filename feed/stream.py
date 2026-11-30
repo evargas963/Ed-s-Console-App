@@ -109,9 +109,34 @@ class TimedStream(StreamClient):
         self.clock = clock
         self.last_frame_ts = clock()
         self.schwab_ts: float | None = None
+        #: every frame read while the logout waited for its answer, each with the time it was
+        #: read, the logout's own answer taken out (log_out)
+        self.read_in_logout: list[tuple[dict[str, Any], float]] = []
+
+    async def log_out(self) -> None:
+        """Log out (Streamer API ADMIN LOGOUT), reading every frame until Schwab answers it.
+
+        Each frame read meanwhile is kept with its time (read_in_logout), for the connection to
+        take as it takes every frame: Schwab goes on sending data and answers until the logout's
+        own answer. schwab-py's logout parks that data where nothing reads it, and raises at
+        another request's answer. Schwab's refusal of the logout (an answer code other than 0) is
+        raised once its frame is kept.
+        """
+        request, request_id = self._make_request(service="ADMIN", command="LOGOUT", parameters={})
+        await self._send({"requests": [request]})
+        while True:
+            msg = await self.receive()
+            answers: list[dict[str, Any]] = msg["response"] if "response" in msg else []
+            ours = [a for a in answers if int(a["requestid"]) == request_id]
+            others = [a for a in answers if int(a["requestid"]) != request_id]
+            self.read_in_logout.append(({**msg, "response": others}, self.last_frame_ts))
+            if ours:
+                if ours[0]["content"]["code"] != 0:
+                    raise ConnectionError(f"Schwab refused the logout: {ours[0]['content']}")
+                return
 
     async def close(self, *, logged_out: bool) -> None:
-        """Close the websocket, which schwab-py's logout, and a login that fails, leave open.
+        """Close the websocket, which the logout, and a login that fails, leave open.
 
         A login that failed before it opened one has none to close. Logged out, Schwab closes its
         end ("Streamer will close the connection", Streamer API

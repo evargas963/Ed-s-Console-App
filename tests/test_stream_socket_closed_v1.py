@@ -13,9 +13,9 @@ from __future__ import annotations
 import asyncio
 
 from app.market_data.schwab.streaming import capture
-from stream_spine import HealthRegistry, MessageBus
+from stream_spine import HealthRegistry, MessageBus, held_key
 from tests.schwab_rest_standin import LocalSchwab
-from tests.schwab_stream_standin import LocalStreamer
+from tests.schwab_stream_standin import FIELD_REPLIES, LocalStreamer
 from tests.shared_helpers import until
 
 
@@ -56,6 +56,45 @@ def _connection_ended(tmp_path, *, silent_on_logout: bool):
 def test_a_connection_logged_out_is_closed(tmp_path):
     closed, _took = _connection_ended(tmp_path, silent_on_logout=False)
     assert closed, "the websocket stayed open after the logout"
+
+
+def test_what_schwab_sends_while_the_logout_waits_is_published(tmp_path):
+    """Induced condition: a LEVELONE_EQUITIES frame arrives after the LOGOUT, before its answer.
+
+    Real data: Schwab's frame (tests/fixtures/real_schwab_field_number_replies_2026_10_12.json,
+    level_one_equities_data), as a stream still delivering sends it at a stop. Each of its quotes
+    is published, at the time the logout read its frame.
+    """
+    quote = FIELD_REPLIES["level_one_equities_data"]
+    streamer = LocalStreamer({}, data={}, beat=0.05)
+    streamer.data_on_logout = {"LEVELONE_EQUITIES": quote}
+    rest = LocalSchwab(streamer.url)
+    client = rest.client(tmp_path)
+    bus = MessageBus()
+    conn = capture.Daemon(bus, HealthRegistry(), []).connection
+
+    async def go():
+        stop = asyncio.Event()
+        run = asyncio.create_task(conn.run_connection(client, stop))
+        await until(lambda: conn.stream is not None and conn.stream.schwab_ts is not None, 30)
+        stream = conn.stream
+        stop.set()
+        await asyncio.wait_for(run, 30)
+        return stream
+
+    try:
+        stream = asyncio.run(go())
+    finally:
+        streamer.close()
+        rest.close()
+    held = {
+        item["key"]: bus.current.get(held_key("LEVELONE_EQUITIES", item["key"]))
+        for item in quote["content"]
+    }
+    assert all(held.values()), f"not published: {[k for k, v in held.items() if not v]}"
+    (frame_read,) = [t for m, t in stream.read_in_logout if "data" in m]
+    for key, (topic, msg) in held.items():
+        assert (topic, msg["ts_recv"]) == (f"quote.{key}", frame_read), key
 
 
 def test_a_silent_connection_is_dropped_when_its_logout_gets_no_answer(tmp_path):

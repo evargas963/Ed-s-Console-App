@@ -563,9 +563,9 @@ def test_a_frame_the_daemon_cannot_take_is_logged_and_the_stream_read_on(tmp_pat
     notice; the two are SPY's item as sent, on LEVELONE_EQUITIES, and an answer's code and
     message on ADMIN.
 
-    The data frame that cannot be taken is logged with what failed, each notice and the untaken
-    data as sent; none is published, so SPY's one quote is its real entry, its fields named, and
-    the next frame is read.
+    The data entry that cannot be taken is logged as it came by its service's publisher, each
+    notice and the untaken data as sent; none is published, so SPY's one quote is its real entry,
+    its fields named, and the next frame is read.
     """
     real = FIELD_REPLIES["level_one_equities_data"]
     spy = next(i for i in real["content"] if i["key"] == "SPY")
@@ -578,11 +578,12 @@ def test_a_frame_the_daemon_cannot_take_is_logged_and_the_stream_read_on(tmp_pat
     schwab = _Schwab(tmp_path, limits={}, data={"LEVELONE_EQUITIES": real})
     answer = schwab.streamer.answer
 
+    broken = {**real, "content": "not a list of items"}
+
     def broken_first(req: dict) -> list[dict]:
         frames = answer(req)
         if req["service"] == "LEVELONE_EQUITIES" and req["command"] == "SUBS":
-            broken = {"data": [{**real, "content": "not a list of items"}]}
-            return [broken, {"notify": notices}, {"data": [untaken]}, *frames]
+            return [{"data": [broken]}, {"notify": notices}, {"data": [untaken]}, *frames]
         return frames
 
     schwab.streamer.answer = broken_first
@@ -602,9 +603,13 @@ def test_a_frame_the_daemon_cannot_take_is_logged_and_the_stream_read_on(tmp_pat
             asyncio.run(go())
     finally:
         schwab.close()
-    lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("schwab: ")]
+    lines = [
+        r.getMessage()
+        for r in caplog.records
+        if r.getMessage().startswith(("schwab: ", "LEVELONE_EQUITIES: "))
+    ]
     assert lines[:4] == [
-        "schwab: skipped a frame (AttributeError: 'str' object has no attribute 'items')",
+        "LEVELONE_EQUITIES: a frame with no list of items, not taken: " + repr(broken)[:500],
         f"schwab: a notice that is no heartbeat: {notices[0]!r}",
         f"schwab: a notice that is no heartbeat: {notices[1]!r}",
         "schwab: data of a service the program takes none of: " + repr(untaken)[:500],
