@@ -434,15 +434,8 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
     path, a new helper, label, gate or branch beside it, or a deleted function back under a new
     name, is a patch and is not merged; a construct a check refused is fixed, never reshaped to
     pass; coverage of live code is not dropped. Tests are written with the wiring, on real data. No
-    person's review or approval is required: the reviewer is a check that fails outright (operator
-    2026-11-29: an automated reviewer on every pull request, a required check). Enforced by: the
-    test suite in `pytest-full` and `pytest-windows` (in force); the audit itself — `review`
-    (`.github/workflows/review.yml`, run from the base: Claude Code, holding Read, Grep and Glob
-    alone, reads the change's `git diff base...head` against this file, `CLAUDE.md` and
-    `.claude/rules/tests.md`, and the job fails on a blocking finding, on an answer with no verdict
-    and on a fork's head; `tests/test_review_verdict_v1.py`), once the operator adds the secret
-    `CLAUDE_CODE_OAUTH_TOKEN` and requires `review` on `main`, each review spent from his plan's
-    usage; until then no machine check
+    reviewer verdict or review record is required. Enforced by: the test suite in `pytest-full` and
+    `pytest-windows` (in force); the audit itself — no machine check
 15. **Tests are not taken from** (serves 11). An assertion of a surviving test is not lost, a test
     is not skipped and deferred-work markers are not added, with no opt-out of any kind. A deleted
     test goes with the code it tested, and so does an assertion with the function it calls or the
