@@ -14,7 +14,15 @@ from typing import TypedDict, overload
 from instrument_identity import ticker_storage_key
 from live_price_rows import price_row
 from numeric_contract import change_percent_text, share_text
-from open_gap import BAR_SECONDS, LAST_OPENS, Followed, Open, OpenGapRecord, today_open
+from open_gap import (
+    BAR_SECONDS,
+    LAST_OPENS,
+    NO_PRIOR_SESSION,
+    Followed,
+    Open,
+    OpenGapRecord,
+    today_open,
+)
 from state import bar_store
 from time_et import ET, Session, ct_dated, day_text, sessions
 
@@ -177,9 +185,13 @@ def _today_served(tk: str, now: float) -> TodayCard:
         return _today_card(label, live / 100, " · ".join(said), [])
     label = "Today's gap · at the open"
     prior = _prior_session(day)
-    o = None if prior is None else today_open(bar_store.series(tk, "5m"), today, prior, now)
-    if o is None:
-        return _today_card(label, None, "waiting for Schwab's open bar to close", [])
+    o = (
+        NO_PRIOR_SESSION
+        if prior is None
+        else today_open(bar_store.series(tk, "5m"), today, prior, now)
+    )
+    if isinstance(o, str):  # why there is no open to count yet
+        return _today_card(label, None, o, [])
     went = "up" if o.first_five > 0 else "down"
     bar_start = today.regular[0][0].timestamp()
     return _today_card(

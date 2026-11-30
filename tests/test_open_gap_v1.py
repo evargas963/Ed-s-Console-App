@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import replace
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import live_market_plane as lmp
@@ -23,14 +23,20 @@ import server
 import time_et
 from calc.liquidity_value_engine import wilson_interval
 from calc.micro_structure import Candle
-from open_gap import open_gap_record, today_open
+from open_gap import (
+    FLAT_OPEN,
+    NO_PRE_MARKET,
+    OPEN_BAR_NOT_CLOSED,
+    open_gap_record,
+    today_open,
+)
 from push import experimental as push_experimental
 from state import bar_store
 from tests.conftest import MARKETS_ANSWERS
 from tests.feed_live_helper import daemon_status
 from tests.page_on_socket import pages
 from tests.shared_helpers import et_ts
-from time_et import record_markets, session
+from time_et import ET, record_markets, session
 
 #: TSLA's two answers as Schwab sent them
 SENT = json.loads(
@@ -114,11 +120,12 @@ def test_an_open_with_no_gap_or_no_move_has_no_direction_and_is_not_counted():
     assert open_gap_record(regular, extended) is None
 
 
-def test_today_s_open_from_schwab_s_bars_is_the_record_s_own_once_its_bar_has_closed():
+def test_today_s_open_is_the_record_s_own_once_its_bar_has_closed_else_why_there_is_none():
     """2026-10-07, a day whose /markets answer tests/conftest.py holds, and 2026-10-06 before it.
 
     Schwab's 5-minute bars with extended hours as the console's `5m` series holds them: the open
-    read from them equals the record's own for that day, and is absent until the bar has closed.
+    read from them equals the record's own for that day; before the bar has closed, with no
+    pre-market bar, or with an open bar that did not move, the reason there is none.
     """
     candles = TSLA["extended"]
     today, prior = session("2026-10-07"), session("2026-10-06")
@@ -128,13 +135,20 @@ def test_today_s_open_from_schwab_s_bars_is_the_record_s_own_once_its_bar_has_cl
         if o.day == date(2026, 10, 7)
     ]
     assert today_open(candles, today, prior, et_ts("2026-10-07 09:40")) == recorded
-    assert today_open(candles, today, prior, et_ts("2026-10-07 09:33")) is None, "bar not closed"
+    at = et_ts("2026-10-07 09:33")
+    assert today_open(candles, today, prior, at) == OPEN_BAR_NOT_CLOSED, "bar not closed"
     # INDUCED: the open's bar closed where it opened, so its first five minutes did not move and
     # the open has no direction to count
     opened = today.regular[0][0].timestamp()
     flat = [replace(c, close=c.open) if c.ts == opened else c for c in candles]
     assert flat != candles
-    assert today_open(flat, today, prior, et_ts("2026-10-07 09:40")) is None
+    assert today_open(flat, today, prior, et_ts("2026-10-07 09:40")) == FLAT_OPEN
+    # INDUCED: the day's bars before the open taken out: no pre-market, so no gap is known
+    day = today.regular[0][0].date()
+    pre = [c for c in candles if c.ts < opened and datetime.fromtimestamp(c.ts, ET).date() == day]
+    assert pre
+    rest = [c for c in candles if c not in pre]
+    assert today_open(rest, today, prior, et_ts("2026-10-07 09:40")) == NO_PRE_MARKET
 
 
 def answer(series: str, candles: list) -> dict:
@@ -346,3 +360,20 @@ def test_today_s_card_after_the_open_waits_for_the_bar_then_serves_its_result():
     assert result["label"] == "Today 08:30 AM CT–08:35 AM CT"  # the 09:30 ET bar, as shown
     assert (result["five_text"], result["called"]) == ("▲ +0.35%", False)
     assert result["called_text"] == "✗ the gap pointed down, the open went up"
+
+
+def test_today_s_card_with_an_open_bar_that_did_not_move_says_so_never_that_it_waits():
+    """INDUCED: TSLA's 2026-10-07 09:30 ET bar closed where it opened, the card read at 09:40.
+
+    The bar has closed, so the card says it did not move (no direction to count), never that it
+    still waits for the bar to close.
+    """
+    opened = session("2026-10-07").regular[0][0].timestamp()
+    flat = [replace(c, close=c.open) if c.ts == opened else c for c in TSLA["extended"]]
+    try:
+        bar_store.put_series("TSLA", "5m", flat)
+        card = push_experimental.experimental("TSLA", et_ts("2026-10-07 09:40"))["today"]
+    finally:
+        bar_store._series.pop(("TSLA", "5m"), None)
+    assert (card["gap_text"], card["results"]) == (None, [])
+    assert card["when_text"] == "the open bar closed where it opened: no direction"

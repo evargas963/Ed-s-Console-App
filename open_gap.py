@@ -114,16 +114,25 @@ def open_gap_record(regular: Iterable[Candle], extended: Iterable[Candle]) -> Op
 #: the length of one of Schwab's 5-minute bars, in seconds: an open bar is whole once it has passed
 BAR_SECONDS = 300.0
 
+#: why today has no open to count, as the card says it (today_open; with no prior session held
+#: in Schwab's /markets answers, push.experimental)
+NO_PRIOR_SESSION = "no prior session in Schwab's market hours"
+OPEN_BAR_NOT_CLOSED = "waiting for Schwab's open bar to close"
+NO_OPEN_BAR = "no open bar from Schwab"
+NO_PRE_MARKET = "no pre-market bar from Schwab today"
+NO_PRIOR_BAR = "no bar of the prior session from Schwab"
+NO_GAP = "no gap: the pre-market's last close is the prior session's"
+FLAT_OPEN = "the open bar closed where it opened: no direction"
 
-def today_open(
-    candles: Sequence[Candle], today: Session, prior: Session, now: float
-) -> Open | None:
+
+def today_open(candles: Sequence[Candle], today: Session, prior: Session, now: float) -> Open | str:
     """Today's open from Schwab's 5-minute bars (`candles`, oldest first) once its bar is whole.
 
     `today` and `prior` are the day's and the prior session's regular windows as Schwab's /markets
     answered them; `now` the time it is read. As the record defines it: the pre-market is today's
-    bars before the open. None until the open bar has closed, or without a pre-market bar or a
-    bar of the prior session; an open that did not move, or no gap, has no direction (None).
+    bars before the open. Else why there is none: the open bar not yet closed, no open bar, no
+    pre-market bar or no bar of the prior session; or an open with no direction, no gap or an
+    open bar that did not move.
     """
     opened_at = today.regular[0][0]
     opened = opened_at.timestamp()
@@ -135,10 +144,19 @@ def today_open(
         if c.ts < opened and datetime.fromtimestamp(c.ts, ET).date() == opened_at.date()
     ]
     before = [c for c in candles if prior_start <= c.ts < prior_end]
-    if now < opened + BAR_SECONDS or not first or not pre or not before:
-        return None
+    missing = [
+        (now < opened + BAR_SECONDS, OPEN_BAR_NOT_CLOSED),
+        (not first, NO_OPEN_BAR),
+        (not pre, NO_PRE_MARKET),
+        (not before, NO_PRIOR_BAR),
+    ]
+    why = next((why for lacks, why in missing if lacks), None)
+    if why is not None:
+        return why
     gap = pre[-1].close / before[-1].close - 1
     move = first[0].close / first[0].open - 1
-    if gap == 0 or move == 0:
-        return None
+    if gap == 0:
+        return NO_GAP
+    if move == 0:
+        return FLAT_OPEN
     return Open(today.regular[0][0].date(), gap, move)
