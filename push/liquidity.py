@@ -21,7 +21,6 @@ from calc.liquidity_value_engine import (
     ZONE_OPTION_LEVELS,
     HoldCount,
     HoldCounts,
-    bars_from_candles,
     build_zone_snapshot,
 )
 from calc.terrain_engine import OPTION_LEVELS
@@ -193,7 +192,7 @@ def held_counts(tk: str, now: datetime) -> HoldCounts | None:
         return None
     return materialize_hold_counts(
         tk,
-        bars_from_candles(bar_store.bars_1m(tk, bar_store.BARS_KEPT)),
+        bar_store.bars_1m(tk, bar_store.BARS_KEPT),
         daily=bar_store.series(tk, "1d"),
         now=now,
     )

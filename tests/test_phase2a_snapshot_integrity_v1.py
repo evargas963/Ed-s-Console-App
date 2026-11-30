@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import threading
 from concurrent.futures import ThreadPoolExecutor, wait
+from dataclasses import replace
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -22,8 +23,8 @@ from time_et import ET, sessions
 REPO = Path(__file__).resolve().parent.parent
 
 
-def _bars(session, high_of_interior: float = 105.0) -> list:
-    """Return the prior trading session plus this one.
+def _bars(session, high_of_interior: float = 105.0) -> list[Candle]:
+    """Return the prior trading session plus this one, as the bar store holds them.
 
     The interior bar's HIGH is the mutation target.
     """
@@ -37,14 +38,14 @@ def _bars(session, high_of_interior: float = 105.0) -> list:
             if d == prior and i == 30:  # interior bar of the PRIOR session -> PDH
                 hi = high_of_interior
             out.append(
-                {
-                    "timestamp": int(ts.timestamp() * 1000),
-                    "open": px,
-                    "high": hi,
-                    "low": px - 0.05,
-                    "close": px,
-                    "volume": 1000.0 + i,
-                }
+                Candle(
+                    ts=ts.timestamp(),
+                    open=px,
+                    high=hi,
+                    low=px - 0.05,
+                    close=px,
+                    volume=1000.0 + i,
+                )
             )
     return out
 
@@ -61,15 +62,15 @@ def _daily(session, bars) -> list:
     It is made of its bars above.
     """
     prior = most_recent_trading_day_et(on_or_before=session - timedelta(days=1))
-    held = [b for b in bars if datetime.fromtimestamp(b["timestamp"] / 1000, ET).date() == prior]
+    held = [b for b in bars if datetime.fromtimestamp(b.ts, ET).date() == prior]
     return [
         Candle(
             ts=datetime(prior.year, prior.month, prior.day, tzinfo=ET).timestamp(),
-            open=held[0]["open"],
-            high=max(b["high"] for b in held),
-            low=min(b["low"] for b in held),
-            close=held[-1]["close"],
-            volume=sum(b["volume"] for b in held),
+            open=held[0].open,
+            high=max(b.high for b in held),
+            low=min(b.low for b in held),
+            close=held[-1].close,
+            volume=sum(b.volume for b in held if b.volume is not None),
         )
     ]
 
@@ -83,19 +84,7 @@ def _mat(session, bars):
     return materialize_price_level_snapshot(
         "ZZRC324",
         session,
-        lve.bars_from_candles(
-            [
-                Candle(
-                    ts=b["timestamp"] / 1000,
-                    open=b["open"],
-                    high=b["high"],
-                    low=b["low"],
-                    close=b["close"],
-                    volume=b["volume"],
-                )
-                for b in bars
-            ]
-        ),
+        bars,
         daily=_daily(session, bars),
         bar_source="test_fixture",
     )
@@ -174,8 +163,8 @@ def test_the_fingerprint_covers_every_bar_field():
     fp = key(base, prior)
 
     for field in ("open", "high", "low", "close", "volume"):
-        mutated = [dict(b) for b in base]
-        mutated[30][field] = mutated[30][field] + 7.0
+        mutated = list(base)
+        mutated[30] = replace(base[30], **{field: getattr(base[30], field) + 7.0})
         other = key(mutated, prior)
         assert other != fp, (
             f"changing an interior bar's {field} left the fingerprint unchanged — that "
@@ -183,17 +172,17 @@ def test_the_fingerprint_covers_every_bar_field():
         )
 
     # A timestamp change must also register.
-    shifted = [dict(b) for b in base]
-    shifted[30]["timestamp"] = shifted[30]["timestamp"] + 60_000
+    shifted = list(base)
+    shifted[30] = replace(base[30], ts=base[30].ts + 60)
     assert key(shifted, prior) != fp
 
     # INDUCED: a volume absent (not a number as sent) is not a reported 0, and a bar before it
     # still moves the key
-    absent, zero = [dict(b) for b in base], [dict(b) for b in base]
-    absent[30]["volume"], zero[30]["volume"] = None, 0.0
+    absent, zero = list(base), list(base)
+    absent[30], zero[30] = replace(base[30], volume=None), replace(base[30], volume=0.0)
     assert key(absent, prior) not in (fp, key(zero, prior))
-    earlier = [dict(b) for b in absent]
-    earlier[10]["high"] = earlier[10]["high"] + 7.0
+    earlier = list(absent)
+    earlier[10] = replace(absent[10], high=absent[10].high + 7.0)
     assert key(earlier, prior) != key(absent, prior)
 
     # So must each field of the prior session's daily candle, and its absence.

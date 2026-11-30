@@ -12,9 +12,9 @@ import threading
 from datetime import date, datetime
 
 from calc.liquidity_value_engine import (
-    Bar,
     HoldCounts,
     PriceLevelSnapshot,
+    bars_from_candles,
     build_price_level_snapshot,
     hold_counts,
     hold_window,
@@ -45,24 +45,25 @@ _HOLD_LOCK = threading.Lock()
 def materialize_price_level_snapshot(
     ticker: str,
     session_date: date,
-    bars_norm: list[Bar],
+    candles: list[Candle],
     *,
     daily: list[Candle],
     bar_source: str,
 ) -> PriceLevelSnapshot:
     """Build once per input; return the SAME object while the input is the same.
 
-    Built by the calculator (calc.liquidity_value_engine.build_price_level_snapshot) from normalized
-    bars (bars_from_candles) and Schwab's daily candles (`daily`, state.bar_store), and held here,
-    the one store of it. A new input (the bars, the prior session's candle or the regular hours
-    Schwab's /markets sent changed) builds exactly once; every later ask with that input is a read,
-    never a recomputation. One held as posted (hold_posted) has no input: the first ask builds.
+    Built by the calculator (calc.liquidity_value_engine.build_price_level_snapshot) from the bar
+    store's Candles, normalized (bars_from_candles) only to build, and Schwab's daily candles
+    (`daily`, state.bar_store), and held here, the one store of it. A new input (the bars, the
+    prior session's candle or the regular hours Schwab's /markets sent changed) builds exactly
+    once; every later ask with that input is a read, never a recomputation. One held as posted
+    (hold_posted) has no input: the first ask builds.
     """
     tk = ticker_storage_key(ticker)
     key = (tk, session_date.isoformat())
     held = sessions()  # one set of Schwab's /markets answers for the key and the build
     prior = prior_session(daily, session_date, held)
-    fingerprint = snapshot_input_fingerprint(tk, session_date, bars_norm, bar_source, prior, held)
+    fingerprint = snapshot_input_fingerprint(tk, session_date, candles, bar_source, prior, held)
     # the read, the decision to build, the build and the write-back are one critical section:
     # unguarded, two concurrent callers can both see no result for this input and build two
     with _MATERIALIZE_LOCK:
@@ -70,7 +71,11 @@ def materialize_price_level_snapshot(
         if existing is not None and existing[0] == fingerprint:
             return existing[1]
         snap = build_price_level_snapshot(
-            session_date, bars_norm, prior=prior, bar_source=bar_source, sessions=held
+            session_date,
+            bars_from_candles(candles),
+            prior=prior,
+            bar_source=bar_source,
+            sessions=held,
         )
         _MATERIALIZED_SNAPSHOTS[key] = (fingerprint, snap)
         return snap
@@ -104,7 +109,7 @@ def posted(ticker: str, now: datetime) -> bool:
 
 def materialize_hold_counts(
     ticker: str,
-    bars_norm: list[Bar],
+    candles: list[Candle],
     *,
     daily: list[Candle],
     now: datetime,
@@ -114,11 +119,11 @@ def materialize_hold_counts(
     The counts at `now` read only the bars before the newest closed session's close
     (hold_window), so they are counted from those, and a new bar of the open session is a read,
     never a recount. Those bars, the daily candles and the sessions decide the counts: a session
-    that closes adds its bars.
+    that closes adds its bars. The bar store's Candles are converted to bars only to count.
     """
     tk = ticker_storage_key(ticker)
     held = sessions()  # one set of Schwab's /markets answers for the key and the count
-    window = hold_window(bars_norm, now, held)
+    window = hold_window(candles, now, held)
     fingerprint = (
         snapshot_input_fingerprint(tk, date.min, window, "", None, held),
         repr(daily),
@@ -127,7 +132,7 @@ def materialize_hold_counts(
         existing = _HOLD_COUNTS.get(tk)
         if existing is not None and existing[0] == fingerprint:
             return existing[1]
-        counts = hold_counts(window, daily, now, sessions=held)
+        counts = hold_counts(bars_from_candles(window), daily, now, sessions=held)
         _HOLD_COUNTS[tk] = (fingerprint, counts)
         return counts
 
