@@ -170,6 +170,8 @@
     var drawn = host.querySelector(".chn-bodytbl");
     if (shape === _shape && drawn) {
       host.querySelector(".chn-head").outerHTML = head;
+      // the head's price elements are new: painted at once from the one row, as on a full draw
+      window.EdShell.paintLivePrice(host.querySelector(".chn-head"));
       var trs = drawn.tBodies[0].rows;
       rows.forEach(function (r, i) {
         var tds = trs[i].cells;
