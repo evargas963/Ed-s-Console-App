@@ -46,6 +46,8 @@ from calc.math_exposure_core import (
     merge_exposure_books,
     overlay_streamed_contract_fields,
     strike_oi_legs,
+    strike_total_oi,
+    strike_total_volume,
     strike_volume_legs,
 )
 from calc.micro_structure import Candle
@@ -1788,11 +1790,14 @@ def _prior_day(tk: str, prior: StoredCapture) -> TerrainSnapshot | None:
     )
 
 
-def _legs(legs: tuple[float, float] | None) -> CallPutTotal | None:
-    """Return a cell's call/put pair and their total; None when not known."""
-    if legs is None:
+def _legs(legs: tuple[float, float] | None, total: float | None) -> CallPutTotal | None:
+    """Return a cell's call/put pair and the strike's total; None when not known.
+
+    The total is its one reader's (strike_total_oi, strike_total_volume), never added again here.
+    """
+    if legs is None or total is None:
         return None
-    return {"call": legs[0], "put": legs[1], "total": legs[0] + legs[1]}
+    return {"call": legs[0], "put": legs[1], "total": total}
 
 
 def _gamma_surface_cell_fields(
@@ -1818,8 +1823,8 @@ def _gamma_surface_cell_fields(
         bucket_metric(bucket, "net_gex_1pct"),
         bucket_metric(bucket, "net_dex_dollars"),
         bucket_metric(bucket, "net_vanna"),
-        _legs(strike_oi_legs(bucket)),
-        _legs(strike_volume_legs(bucket)),
+        _legs(strike_oi_legs(bucket), strike_total_oi(bucket)),
+        _legs(strike_volume_legs(bucket), strike_total_volume(bucket)),
         contracts,
     )
 
