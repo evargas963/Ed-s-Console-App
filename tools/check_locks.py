@@ -128,8 +128,10 @@ def _type_errors(tree: Path, types: dict) -> Counter:
         )
     finally:
         (tree / COUNTED_TYPES).unlink()
-    if done.returncode not in (0, 1):  # 0: no error found, 1: some; any other, pyright failed
-        raise RuntimeError(f"pyright exited {done.returncode}: {done.stderr[-2000:]}")
+    # 0: no error found, 1: some, each with its report; no report, and pyright did not run (an
+    # interpreter without it exits 1 too)
+    if done.returncode not in (0, 1) or not done.stdout.lstrip().startswith("{"):
+        raise RuntimeError(f"pyright gave no report, exit {done.returncode}: {done.stderr[-2000:]}")
     found: Counter = Counter()
     for diagnostic in json.loads(done.stdout)["generalDiagnostics"]:
         if diagnostic["severity"] == "error":
