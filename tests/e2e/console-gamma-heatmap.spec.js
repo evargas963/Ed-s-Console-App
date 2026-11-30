@@ -255,10 +255,10 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     });
   });
 
-  test("shell structure: rail has all six workspaces + 3-tier nav", async ({ page }) => {
+  test("shell structure: rail has all five workspaces + 3-tier nav", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page.locator(".navitem[data-ws]")).toHaveCount(6); // Desk / Research dropped (operator 2026-09-27)
-    for (const ws of ["trade-desk", "order-flow", "options", "liquidity", "portfolio", "system"]) {
+    await expect(page.locator(".navitem[data-ws]")).toHaveCount(5);
+    for (const ws of ["trade-desk", "order-flow", "options", "liquidity", "portfolio"]) {
       await expect(page.locator(`.navitem[data-ws="${ws}"]`)).toHaveCount(1);
     }
     await expect(page.locator("#subnav .wtitle")).toContainText("OPTIONS");
@@ -986,11 +986,11 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     page,
   }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await page.locator('.navitem[data-ws="system"]').click();
-    await expect(page.locator('[data-ws-pane="system"]')).toBeVisible();
+    await page.locator('.navitem[data-ws="portfolio"]').click();
+    await expect(page.locator('[data-ws-pane="portfolio"]')).toBeVisible();
     await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(page.locator('[data-ws-pane="system"]')).toBeVisible(); // restored from localStorage
-    await expect(page.locator("#subnav .wtitle")).toContainText("SYSTEM");
+    await expect(page.locator('[data-ws-pane="portfolio"]')).toBeVisible(); // restored from localStorage
+    await expect(page.locator("#subnav .wtitle")).toContainText("PORTFOLIO / RISK");
   });
 
   test("Key Levels says the regime in the served words, each regime", async ({ page }) => {
@@ -1304,9 +1304,9 @@ test.describe("Ed Console shell + gamma heatmap", () => {
 
   test("workspace switching + editable watchlist foundation", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await page.locator('.navitem[data-ws="system"]').click();
-    await expect(page.locator('[data-ws-pane="system"]')).toBeVisible();
-    await expect(page.locator("#subnav .wtitle")).toContainText("SYSTEM");
+    await page.locator('.navitem[data-ws="portfolio"]').click();
+    await expect(page.locator('[data-ws-pane="portfolio"]')).toBeVisible();
+    await expect(page.locator("#subnav .wtitle")).toContainText("PORTFOLIO / RISK");
     // add a symbol via the shell API (the console's watchlist route: the daemon keeps the list)
     await page.evaluate(() => window.EdShell.addSymbol("AMD"));
     await expect(page.locator(".wl-row .wl-sym", { hasText: "AMD" })).toHaveCount(1);

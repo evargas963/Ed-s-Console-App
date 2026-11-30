@@ -1,5 +1,5 @@
 /* Ed Console shell core — navigation, watchlist foundation, ticker store,
-   header live-data, CT clock, AI drawer. NO trading semantics are computed here: this
+   header live-data, CT clock. NO trading semantics are computed here: this
    file holds the page's one socket to the program and draws what it pushes (ONE FAUCET).
    View-specific rendering (heatmap, levels, order flow) is wired in per-view modules. */
 (function () {
@@ -26,23 +26,15 @@
         { id: "desk", label: "Desk" },
         { id: "confluence", label: "Confluence Matrix" },
         { id: "right-now", label: "Right Now" },
-        { id: "plan", label: "Plan" },
         { id: "experimental", label: "Experimental" },
-        { id: "expression", label: "Expression", state: "na" },
       ],
       views: Object.create(null),
     },
-    // Level II (the book panel) and Heatmap are wired; the rest stay `na`
-    // (a labelled placeholder) until they have their own real wiring.
     "order-flow": {
       title: "ORDER FLOW",
       subs: [
         { id: "book", label: "Level II" },
         { id: "heatmap", label: "Heatmap" },
-        { id: "overview", label: "Overview", state: "na" },
-        { id: "tape", label: "Time & Sales", state: "na" },
-        { id: "options-book", label: "Options Level II", state: "na" },
-        { id: "history", label: "History", state: "na" },
       ],
       views: Object.create(null),
     },
@@ -61,32 +53,23 @@
       ],
       views: (function () {
         // dex/oi present the SAME strike x expiry grid + view family gamma does (heatmap/
-        // chart/levels/small multiples), just a different `measure` (see MEASURE_BY_SUBVIEW) --
-        // one shared view list, not three copies to keep in sync by hand.
+        // chart/levels), just a different `measure` (see MEASURE_BY_SUBVIEW) -- one shared view
+        // list, not three copies to keep in sync by hand.
         var gammaViews = [
           { id: "heatmap", label: "Heatmap" },
           { id: "chart", label: "Chart" },
           { id: "levels", label: "Levels" },
-          { id: "multimap", label: "Small Multiples" },
-          { id: "term", label: "Term Structure", state: "na" },
-          { id: "analytics", label: "Analytics", state: "na" },
         ];
         return { gamma: gammaViews, dex: gammaViews, oi: gammaViews };
       })(),
     },
-    // Zones and Levels are wired: Zones is a chart, not a table -- the liquidity panel's own
-    // support and resistance zones on a price axis; Levels reuses
-    // ed-gamma-levels.js's levels renderer verbatim. The rest stay `na` until they have
-    // their own real wiring.
+    // Zones is a chart, not a table -- the liquidity panel's own support and resistance zones on
+    // a price axis; Levels reuses ed-gamma-levels.js's levels renderer verbatim.
     liquidity: {
       title: "LIQUIDITY",
       subs: [
         { id: "map", label: "Zones" },
         { id: "levels", label: "Levels" },
-        { id: "profile", label: "Profile", state: "na" },
-        { id: "vwap", label: "VWAP / Value", state: "na" },
-        { id: "session", label: "Session", state: "na" },
-        { id: "history", label: "History", state: "na" },
       ],
       views: Object.create(null),
     },
@@ -97,16 +80,6 @@
         { id: "exposure", label: "Exposure", state: "na" },
         { id: "risk", label: "Risk", state: "na" },
         { id: "scenarios", label: "Scenarios", state: "na" },
-      ],
-      views: Object.create(null),
-    },
-    system: {
-      title: "SYSTEM",
-      subs: [
-        { id: "data-health", label: "Data Health" },
-        { id: "feeds", label: "Feeds" },
-        { id: "provenance", label: "Provenance" },
-        { id: "runtime", label: "Runtime" },
       ],
       views: Object.create(null),
     },
@@ -276,16 +249,12 @@
     // rebuild only the tab region, preserve the controls block
     var tabHtml = "";
     views.forEach(function (v) {
-      var na = v.state === "na";
       tabHtml +=
         '<button class="vtab' +
         (v.id === state.view ? " on" : "") +
-        (na ? " na" : "") +
         '" data-view="' +
         v.id +
-        '"' +
-        (na ? ' title="not yet implemented"' : "") +
-        ">" +
+        '">' +
         v.label +
         "</button>";
     });
@@ -296,7 +265,6 @@
     if (ctrls) ctrls.insertAdjacentHTML("beforebegin", tabHtml);
     else bar.insertAdjacentHTML("afterbegin", tabHtml);
     bar.querySelectorAll(".vtab").forEach(function (b) {
-      if (b.classList.contains("na")) return; // unavailable shell tab — part of the IA, not clickable
       b.addEventListener("click", function () {
         setView(b.getAttribute("data-view"));
       });
@@ -321,7 +289,7 @@
   // Subview panes (Gamma grid / Chain ladder / Flow, and Liquidity / Order Flow / Trade
   // Desk's own sub-panes) swap in the one workspace canvas; scoped to the CURRENT workspace's
   // own <section data-ws-pane="..."> so two different workspaces reusing the same sub id (e.g.
-  // both Liquidity and Order Flow have a "history" sub) never resolve to the wrong pane. Within
+  // both Options and Order Flow have a "book" sub) never resolve to the wrong pane. Within
   // Options specifically, a subview with no dedicated pane still falls back to the Gamma grid
   // so that workspace is never blank -- no other workspace has (or needs) that fallback.
   function showSubPane() {
@@ -366,7 +334,7 @@
       )
     )
       return;
-    ["heatmap", "chart", "levels", "multimap"].forEach(function (v) {
+    ["heatmap", "chart", "levels"].forEach(function (v) {
       var el = document.getElementById("view-" + v);
       if (el) el.classList.toggle("on", v === state.view);
     });
@@ -451,11 +419,6 @@
     document.querySelectorAll(".navitem[data-ws]").forEach(function (n) {
       n.classList.toggle("active", n.getAttribute("data-ws") === state.workspace);
     });
-    var aiWs = document.getElementById("aiCtxWs");
-    if (aiWs)
-      aiWs.textContent =
-        NAV[state.workspace].title.replace(/\s*\/\s*/g, " / ") +
-        (state.subview ? " · " + state.subview : "");
     showSubPane();
     showMainView();
     reflectScopeVisibility();
@@ -946,10 +909,8 @@
   // display name (ingestIdentity).
   // Every panel header ticker label shares .hticker, so a panel added later is never missed.
   function paintIdentity(name) {
-    ["hSym", "aiCtxSym"].forEach(function (id) {
-      var el = document.getElementById(id);
-      if (el) el.textContent = name;
-    });
+    var sym = document.getElementById("hSym");
+    if (sym) sym.textContent = name;
     document.querySelectorAll(".hticker").forEach(function (el) {
       el.textContent = name;
     });
@@ -1024,8 +985,6 @@
     if (exps === null) {
       if (state.expiryFilter !== null) _expiryPick = state.expiryFilter;
       state.expiryFilter = null;
-      var ctx = document.getElementById("aiCtxExp");
-      if (ctx) ctx.textContent = PAGE_WORDS.all_expiries_short;
     }
     var sel = document.getElementById("expSel");
     if (!sel) return;
@@ -1059,12 +1018,6 @@
     state.expiryFilter = nv;
     var sel = document.getElementById("expSel");
     if (sel) sel.value = v;
-    var ctx = document.getElementById("aiCtxExp"); // the selected option's served label
-    if (ctx)
-      ctx.textContent =
-        sel && nv && sel.selectedIndex >= 0
-          ? sel.options[sel.selectedIndex].text
-          : PAGE_WORDS.all_expiries_short;
     emit("ed:expiry", { expiry: nv });
   }
   // B: the chain panel is a COMPLETE SINGLE-EXPIRY surface, so the null option must NOT read
@@ -1105,8 +1058,6 @@
     }
     if (said == null) said = age;
     var shown = said != null ? said : a ? a.textContent : "";
-    var fresh = document.getElementById("aiCtxFresh");
-    if (fresh) fresh.textContent = label + (shown && shown !== "-" ? " · " + shown : "");
     // every other surface of this price: not live, it says so with the reason, the trade time
     // and age
     _live.stale = !!cls;
@@ -1839,8 +1790,6 @@
       expSel.addEventListener("change", function () {
         setExpiry(expSel.value);
       });
-    var ctxExp = document.getElementById("aiCtxExp"); // no expiry chosen yet: all of them
-    if (ctxExp) ctxExp.textContent = PAGE_WORDS.all_expiries_short;
     // #8: maximize / restore the Gamma main panel
     var maxBtn = document.getElementById("maxBtn");
     if (maxBtn) maxBtn.addEventListener("click", toggleMaximize);
@@ -1886,17 +1835,6 @@
           }
         }
       });
-    // AI drawer
-    document.getElementById("aiOpen").addEventListener("click", function () {
-      var d = document.getElementById("aidrawer");
-      d.classList.add("open");
-      d.inert = false; // open: its buttons take focus
-    });
-    document.getElementById("aiClose").addEventListener("click", function () {
-      var d = document.getElementById("aidrawer");
-      d.classList.remove("open");
-      d.inert = true; // closed: out of the tab order and the accessibility tree
-    });
     // initial ticker + header
     buildMarket();
     // a line that stood may no longer fit, and one that ran may: it is drawn again

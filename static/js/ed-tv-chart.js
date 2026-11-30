@@ -23,9 +23,9 @@
 
   var esc = window.EdShell.esc,
     orDash = window.EdShell.orDash;
-  function tok(name, fallback) {
-    var v = getComputedStyle(document.documentElement).getPropertyValue(name);
-    return (v && v.trim()) || fallback;
+  // a theme token's value (static/css/ed-tokens.css, in the page's head)
+  function tok(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   }
   function alpha(hex, a) {
     var m = /^#([0-9a-f]{6})$/i.exec(String(hex).trim());
@@ -35,19 +35,19 @@
   }
   function palette() {
     return {
-      bg: tok("--ed-panel", "#0f1622"),
-      text: tok("--ed-ink-2", "#d3ddeb"),
-      ink: tok("--ed-ink", "#f6f9fd"),
-      grid: tok("--ed-edge-soft", "#212d3d"),
-      edge: tok("--ed-edge", "#324055"),
-      up: tok("--ed-pos", "#23c06b"),
-      down: tok("--ed-neg", "#e5484d"),
-      accent: tok("--ed-accent", "#3d8bfd"),
-      accent2: tok("--ed-accent-2", "#61a5ff"),
-      warn: tok("--ed-warn", "#e9b949"),
-      stale: tok("--ed-stale", "#d9822b"),
-      ink3: tok("--ed-ink-3", "#a7b6c9"),
-      research: tok("--ed-research", "#b18cff"),
+      bg: tok("--ed-panel"),
+      text: tok("--ed-ink-2"),
+      ink: tok("--ed-ink"),
+      grid: tok("--ed-edge-soft"),
+      edge: tok("--ed-edge"),
+      up: tok("--ed-pos"),
+      down: tok("--ed-neg"),
+      accent: tok("--ed-accent"),
+      accent2: tok("--ed-accent-2"),
+      warn: tok("--ed-warn"),
+      stale: tok("--ed-stale"),
+      ink3: tok("--ed-ink-3"),
+      research: tok("--ed-research"),
     };
   }
   var pref = window.EdShell.pref,
@@ -189,7 +189,7 @@
             var x0 = side === "left" ? 0 : W - band;
             c.fillStyle = mk.color;
             c.fillRect(x0, my * vr - hr, band, 2 * vr);
-            c.font = "600 " + Math.round(11 * vr) + "px " + tok("--ed-sans", "sans-serif");
+            c.font = "600 " + Math.round(11 * vr) + "px " + tok("--ed-sans");
             c.textBaseline = "bottom";
             c.textAlign = side === "left" ? "left" : "right";
             c.fillText(mk.label, side === "left" ? x0 + 4 * hr : W - 4 * hr, my * vr - 3 * vr);
@@ -265,7 +265,7 @@
             // the label sits inside its band, below the legend line (28px) when the band's top is above it
             if (z.label) {
               c.fillStyle = z.color;
-              c.font = Math.round(11 * vr) + "px " + tok("--ed-sans", "sans-serif");
+              c.font = Math.round(11 * vr) + "px " + tok("--ed-sans");
               c.fillText(
                 z.label,
                 6 * hr,
@@ -373,7 +373,7 @@
             rows = [],
             R = CALLOUT_R;
           for (var k = 0; k < CALLOUT_ROWS; k++) rows.push([]);
-          c.font = "600 12px " + tok("--ed-sans", "sans-serif");
+          c.font = "600 12px " + tok("--ed-sans");
           self.list.forEach(function (m) {
             var x = ts.timeToCoordinate(m.time),
               y = self._series.priceToCoordinate(m.price);
@@ -455,8 +455,8 @@
     this._req = null;
     this.h = null;
     this.step = 0.01;
-    this.up = "#22c55e";
-    this.down = "#ef4444";
+    this.up = null; // the theme's, from set()
+    this.down = null;
     var renderer = {
       draw: function (target) {
         var h = self.h;
@@ -547,7 +547,7 @@
     this._req = null;
     this.lines = [];
     this.preview = null;
-    this.color = "#61a5ff";
+    this.color = null; // the theme's accent, set by the chart that makes it
     function xy(p) {
       var lg = ctx.logicalOf(p.time);
       var x = lg == null ? null : ctx.chart.timeScale().logicalToCoordinate(lg);
@@ -644,7 +644,7 @@
         background: { type: "solid", color: P.bg },
         textColor: P.text,
         fontSize: 11,
-        fontFamily: tok("--ed-sans", "system-ui"),
+        fontFamily: tok("--ed-sans"),
         attributionLogo: true,
       },
       grid: { vertLines: { color: P.grid }, horzLines: { color: P.grid } },

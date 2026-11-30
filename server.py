@@ -696,7 +696,6 @@ PAGE_WORDS = {
     "no_contract": "NONE",
     "choose_contract": "Select a Call or Put contract in Chain.",
     "all_expiries": "All Expirations",
-    "all_expiries_short": "All",
     "default_expiry": "Default Expiry",
     "scope_all_expiries": "all exp",
     "scope_expiry": "exp {expiry}",
