@@ -281,7 +281,9 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
    `live_market_plane.record_from_level_one_equity`), `tests/test_quote_in_force_v1.py` (an option
    record's, INDUCED, `option_contract.streamed_top`), `tests/test_data_path_gamma_as_sent_v1.py`
    and `tests/test_data_path_rest_one_connection_v1.py` (a Greek beside a volatility of -999, from
-   /chains and from the stream) (in force)
+   /chains and from the stream); that each field is read on its own, over every option contract,
+   /quotes answer and LEVELONE_OPTIONS record the fixtures hold —
+   `tests/test_schwab_fields_read_on_their_own_v1.py` (in force)
 3. **One producer** (serves 2). Each value served, stored or shown has one producer; consumers carry
    its result and never select, compute, repair or relabel it. A second authority for the same value
    is banned whatever it is called: helper, parser, resolver or cache. One module reads each Schwab
