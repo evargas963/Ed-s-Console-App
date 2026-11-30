@@ -1076,7 +1076,8 @@ def wall_lean(wall: float | None, price: float | None, side: str) -> str | None:
 
 
 #: How far from the price a strike may be to be the pin strike, in expected moves: within one
-#: (|z| <= 1, the distance measure of Avellaneda & Lipkin 2003's pinning model; pin_research.md).
+#: (|z| <= 1, the distance measure of Avellaneda & Lipkin 2003's pinning model, docs/SOURCES.md
+#: avellaneda-lipkin-2003; the cut at one is ours).
 PIN_MAX_EXPECTED_MOVES = 1.0
 #: days and minutes in a year of ACT/365 (time_et.YEAR_SECONDS / 60)
 _DAYS_PER_YEAR = 365.0
@@ -1103,7 +1104,7 @@ def pin_by_open_interest(
 ) -> PinStrike | None:
     """Return the strike with the most open interest near the price, of an expiry closing today.
 
-    The pinning studies' measure (pin_research.md: Ni, Pearson & Poteshman 2005; Golez &
+    The pinning studies' measure (docs/SOURCES.md: Ni, Pearson & Poteshman 2005; Golez &
     Jackwerth 2012; Avellaneda & Lipkin 2003), from Schwab's chain alone and no dealer sign:
     of today's expiry settled at today's close (an AM-settled one, Schwab's settlementType "A",
     is out), each strike's open interest (calls plus puts, as Schwab sent it) and its distance
