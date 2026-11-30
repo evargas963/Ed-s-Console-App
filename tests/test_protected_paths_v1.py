@@ -115,6 +115,69 @@ def test_restore_read_and_ordinary_cleanup_pass(cmd):
     assert not any(f"under {D}" in b for b in guard.bash_violations(cmd)), f"wrongly blocked: {cmd}"
 
 
+#: the one database as its files are named (data/ed.db, its -wal and -shm)
+DB = f"{D}ed.db"
+
+
+@pytest.mark.parametrize(
+    ("cmd", "powershell"),
+    [
+        *[
+            pytest.param(c, False, id=f"bash: {c}")
+            for c in (
+                f'sqlite3 {DB} "DROP TABLE stream_quotes_raw"',
+                f'sqlite3 {DB} "DELETE FROM stream_quotes_raw"',
+                f'sqlite3 {DB} "VACUUM"',
+                f'sqlite3 {DB} "UPDATE stream_quotes_raw SET last = 0"',
+                f'sqlite3 {DB} "INSERT INTO stream_quotes_raw VALUES (1)"',
+                f'sqlite3 {DB} "PRAGMA journal_mode = DELETE"',
+                f"sqlite3 {DB} < drop.sql",
+                f'sqlite3 {DB} ".read drop.sql"',
+                'sqlite3 ed.db "DROP TABLE x"',
+                f"python -c \"import sqlite3; sqlite3.connect('{DB}').execute('DROP TABLE x')\"",
+                f"dd if=/dev/zero of={DB} bs=1 count=1",
+            )
+        ],
+        *[
+            pytest.param(c, True, id=f"powershell: {c}")
+            for c in (
+                "Clear-Content data\\ed.db",
+                "Set-Content data\\ed.db x",
+                "Add-Content data\\ed.db x",
+                "New-Item -Force data\\ed.db",
+                "[System.IO.File]::WriteAllText('data\\ed.db', '')",
+            )
+        ],
+    ],
+)
+def test_what_windows_own_deny_cannot_stop_is_refused(cmd, powershell):
+    """An overwrite of the record, and SQL that writes it, are refused (Standard of care 6).
+
+    Windows' deny refuses ed.db's delete and move (the deploy skill); it cannot refuse a write,
+    which the daemon needs. INDUCED: each passing on main 2026-11-30 (repo-review H2, H6).
+    """
+    said = guard.bash_violations(cmd, powershell=powershell)
+    assert any(f"under {D}" in b for b in said), f"NOT blocked: {cmd}"
+
+
+@pytest.mark.parametrize(
+    "cmd",
+    [
+        f'sqlite3 {DB} "SELECT count(*) FROM stream_quotes_raw"',
+        f'sqlite3 {DB} ".schema stream_quotes_raw"',
+        f'sqlite3 -readonly {DB} "PRAGMA table_info(stream_quotes_raw)"',
+        "python -c \"import sqlite3; sqlite3.connect('file:data/ed.db?mode=ro', uri=True)"
+        ".execute('SELECT 1')\"",
+        "python -c \"print('never DELETE FROM a table')\"",
+        f"dd if={DB} of=/tmp/ed_copy.db",
+    ],
+)
+def test_reading_the_record_still_passes(cmd):
+    """The record is read as freely as before: agents measure from ed.db."""
+    said = guard.bash_violations(cmd)
+    assert not any(f"under {D}" in b for b in said), f"wrongly blocked: {cmd}"
+
+
 def test_a_commit_message_quoting_a_destructive_command_is_not_blocked():
     """A commit message that quotes a destructive command is not refused.
 

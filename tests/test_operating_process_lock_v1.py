@@ -413,3 +413,34 @@ def test_a_shell_write_to_a_production_file_is_refused_and_devices_are_not():
         assert (
             plg.production_checkout_shell_app_write_violations(plg.read(cmd, str(primary))) == []
         ), cmd
+
+
+def test_a_link_into_the_checkout_is_removed_as_a_link(tmp_path):
+    """A worktree's `.venv` is a junction to production's; housekeeping unlinks it first.
+
+    INDUCED: the housekeeping skill's `cmd /c rmdir <worktree>\\.venv`, on a link that exists, was
+    refused on main: the rail followed the link to the folder it points to, which a delete of the
+    link leaves alone. A delete of a production file itself stays refused.
+    """
+    primary = plg._primary_worktree_root(ROOT) or ROOT
+    link = tmp_path / "venv"
+    if os.name == "nt":
+        made = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(primary / "tools")])
+        assert made.returncode == 0, "a junction is made as the worktrees' are"
+    else:
+        link.symlink_to(primary / "tools", target_is_directory=True)
+    try:
+        for cmd, ps in (
+            (f"cmd /c rmdir {link}", True),
+            (f"rm {link.as_posix()}", False),
+            (f"Remove-Item {link}", True),
+        ):
+            statements = plg.read(cmd, str(tmp_path), ps)
+            assert not plg.production_checkout_shell_app_write_violations(statements), cmd
+        statements = plg.read(f"rm {(primary / 'tools' / 'x.py').as_posix()}", str(tmp_path))
+        assert plg.production_checkout_shell_app_write_violations(statements), "a file is refused"
+    finally:  # the link alone, never what it points to
+        if os.name == "nt":
+            os.rmdir(link)
+        else:
+            link.unlink()

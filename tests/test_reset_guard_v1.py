@@ -61,6 +61,13 @@ def test_every_spelling_that_discards_the_worktree_is_refused_on_any_path():
         assert not opl.reset_guard_violations(cmd), f"wrongly refused: {cmd}"
 
 
+def test_clean_spelled_long_is_the_same_clean():
+    """INDUCED: repo-review H2, `git clean --force -dx -- data` passed: `--force` is `-f`."""
+    for cmd in ("git clean --force -dx", "git clean --force -dx -- data", "git clean -dx --force"):
+        assert opl.reset_guard_violations(cmd), f"reset guard silent on: {cmd}"
+    assert not opl.reset_guard_violations("git clean -n"), "a dry run removes nothing"
+
+
 def test_safe_forms_allow():
     for cmd in (
         "git log --oneline -5",

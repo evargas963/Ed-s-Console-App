@@ -48,6 +48,7 @@ from tools.hook_chain import (  # the ONE shell-tool rosters
 from tools.shell_parse import (  # the ONE shell reader
     PYTHON,
     Statement,
+    _msys_to_windows,
     git_parts,
     git_subcommand,
     python_calls,
@@ -61,10 +62,23 @@ REPO = Path(__file__).resolve().parent.parent
 
 #: The gitignored tree with no history. A path SEGMENT: `AppData/`, `mydata/`, `_data/`
 #: do not match; `data/x`, `./data/x`, `C:/repo/data/x` do.
-_PROTECTED_TREE = re.compile(r"(?:^|[\\/\"'=(,\s])data[\\/]", re.I)
+_PROTECTED_TREE = re.compile(r"(?:^|[\\/\"'=(,:\s])data[\\/]", re.I)
 #: The tree itself as a shell argument: `data`, `./data`, `C:/repo/data`.
 _TREE_ROOT = re.compile(r"(?:^|[\\/])data[\\/]?$", re.I)
-#: Shell commands that delete, move or rename their arguments.
+#: The database's files by name, so a command run inside data/ names them too. Windows' own deny
+#: refuses ed.db's delete (the deploy skill); nothing refuses SQL that writes it, or an overwrite.
+_DB_FILE = re.compile(r"(?:^|[\\/\"'=(,:\s])ed\.db(?:-wal|-shm|-journal)?(?=$|[\"'),?\s])", re.I)
+#: SQL that changes what is stored, which only the Recorder writes (AGENTS.md rule 6)
+_SQL_WRITE = re.compile(
+    r"\bDROP\s+(?:TABLE|INDEX|VIEW|TRIGGER)\b|\bDELETE\s+FROM\b|\bVACUUM\b|\bREINDEX\b"
+    r"|\bUPDATE\s+(?:OR\s+\w+\s+)?[\w.\"]+\s+SET\b|\b(?:INSERT|REPLACE)\s+(?:OR\s+\w+\s+)?INTO\b"
+    r"|\bALTER\s+TABLE\b|\bCREATE\s+(?:TEMP\w*\s+|UNIQUE\s+)?(?:TABLE|INDEX|VIEW|TRIGGER)\b"
+    r"|\bATTACH\b|\bPRAGMA\s+[\w.]+\s*=",
+    re.I,
+)
+#: a .NET file call PowerShell runs that writes or replaces a path
+_DOTNET_WRITE = re.compile(r"::(?:WriteAll\w*|AppendAll\w*|Create\w*|Open\w*|Replace|Copy)\b", re.I)
+#: Shell commands that delete, move, rename, empty or overwrite their arguments.
 _SHELL_REMOVERS = frozenset(
     {
         "rm",
@@ -83,6 +97,16 @@ _SHELL_REMOVERS = frozenset(
         "rename",
         "rename-item",
         "truncate",
+        "clear-content",
+        "clc",
+        "set-content",
+        "add-content",
+        "ac",
+        "out-file",
+        "new-item",
+        "ni",
+        "tee",
+        "tee-object",
     }
 )
 #: icacls flags that remove or override a file's protection (adding a deny is protection).
@@ -108,16 +132,43 @@ _PY_REMOVERS = frozenset(
 
 
 def _protected(arg: str) -> bool:
-    return bool(_PROTECTED_TREE.search(" " + arg.strip("\"'")))
+    """Whether `arg` names a path in the protected tree or one of the database's files."""
+    text = " " + arg.strip("\"'")
+    return bool(_PROTECTED_TREE.search(text) or _DB_FILE.search(text))
+
+
+def _sql_writes(st: Statement) -> bool:
+    """Whether a sqlite3 statement on the database could change it.
+
+    Against a protected file sqlite3 reads only: SQL that writes is refused, and so is SQL it cannot
+    see (from stdin, a redirect, a pipe or `.read`).
+    """
+    args = list(st.words[1:])
+    if st.program != "sqlite3" or not any(_protected(a) for a in args):
+        return False
+    sql = [a for a in args if not a.startswith("-") and not _protected(a)]
+    unseen_sql = (
+        st.heredoc is not None
+        or st.upstream is not None
+        or any(op.startswith("<") for op, _target in st.redirects)
+        or any(a.lstrip().lower().startswith(".read") for a in sql)
+    )
+    return unseen_sql or any(_SQL_WRITE.search(a) for a in sql)
 
 
 def _python_violation(code: str) -> bool:
     """Return whether the code holds a call that deletes, moves or overwrites a protected path.
 
-    The path is one inside a protected tree. Code that does not parse cannot run, so it removes
-    nothing.
+    The path is one inside a protected tree, or the database by name; SQL that writes, beside a
+    protected path in the code's calls, is refused too. Code that does not parse cannot run, so it
+    removes nothing.
     """
-    for n in python_calls(code):
+    calls = python_calls(code)
+    said = [c.value for n in calls for c in ast.walk(n) if isinstance(c, ast.Constant)]
+    texts = [s for s in said if isinstance(s, str)]
+    if any(_protected(s) for s in texts) and any(_SQL_WRITE.search(s) for s in texts):
+        return True
+    for n in calls:
         f = n.func
         name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
         strings = [
@@ -153,6 +204,10 @@ def _destroys_protected(st: Statement) -> bool:
             for a in args[: next((i for i, a in enumerate(args) if a.startswith("-")), len(args))]
         )
     ):
+        return True
+    if name == "dd" and any(a.lower().startswith("of=") and _protected(a[3:]) for a in args):
+        return True
+    if _sql_writes(st) or (_DOTNET_WRITE.search(st.text) and _protected(st.text)):
         return True
     if (
         name == "icacls"
@@ -350,7 +405,7 @@ def _pr_body(args: list[str]) -> str | None:
         if flag in ("--body", "-b"):
             return value
         if flag in ("--body-file", "-F"):
-            path = Path(value)
+            path = Path(_msys_to_windows(value))  # Git Bash's /c/ is the drive C:/
             return path.read_text(encoding="utf-8") if path.is_file() else None
     return None
 
@@ -410,7 +465,8 @@ _BANS: tuple[tuple[Callable[[Statement], bool], str], ...] = (
     ),
     (
         _destroys_protected,
-        "ACTION BLOCKED: this deletes, moves or truncates something under data/. That "
+        "ACTION BLOCKED: this deletes, moves, overwrites or drops something under data/ "
+        "(the database included, by name or by SQL that writes). That "
         "tree is gitignored -- there is NO history and NO undo. Test destructive "
         "behaviour against a COPY in a temp directory, never the real artefact. "
         "Restores INTO it stay legal; removal from it is operator-only.",

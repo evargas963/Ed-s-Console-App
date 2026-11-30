@@ -67,7 +67,7 @@ def _hard(sub: str, args: list[str]) -> bool:
         (sub == "reset" and "--hard" in args)
         or (sub == "checkout" and _checkout_discards(args))
         or (sub == "restore" and not _safe(sub, args))
-        or (sub == "clean" and any(re.match(r"-[a-z]*f", a, re.I) for a in args))
+        or (sub == "clean" and any(a == "--force" or re.match(r"-[a-z]*f", a, re.I) for a in args))
         or (sub == "stash" and args[:1] != ["list"])
         or (
             sub == "push"
