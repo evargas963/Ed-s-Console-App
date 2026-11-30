@@ -151,6 +151,23 @@ def test_the_views_of_schwabs_nyse_book_are_plain_sums():
         assert (v.difference, v.total_depth) == (abs(b - a), b + a)
 
 
+def test_venues_disagree_only_when_their_headlines_lean_opposite_ways():
+    """Schwab's NYSE_BOOK and NASDAQ_BOOK at each view: disagree means BUY-HEAVY against SELL-HEAVY.
+
+    Two percents of opposite sign inside the 10% line both read NEUTRAL, and two NEUTRAL
+    headlines do not disagree (register audit, task 3 row 43). INDUCED as well, the touch's
+    readings set to +5% and -5%.
+    """
+    ends = {v: 2.0 for v in (*e.BOOK_VENUES, e.COMPOSITE)}
+    card = e.readout_card(_pair_readout(), [(1.0, _pair_readout())], ends)
+    for view in e.READOUT_VIEWS:
+        words = {card["venues"][v]["views"][view]["side_word"] for v in e.BOOK_VENUES}
+        assert card["disagree"][view] == (words == {"BUY-HEAVY", "SELL-HEAVY"}), view
+    assert e.tilt_of(5.0) == e.tilt_of(-5.0) == "BALANCED"
+    assert not e._opposite(5.0, -5.0)
+    assert e._opposite(15.0, -15.0) and not e._opposite(15.0, 5.0)
+
+
 def test_the_touch_and_the_top_five_are_served_apart():
     """Schwab's NASDAQ_BOOK: the touch leans to the bids, the top five to the offers.
 
@@ -339,6 +356,25 @@ def test_a_copy_without_its_quote_time_is_never_the_newer():
         "Dedup partial: a level came without per-exchange sizes (its total taken whole), or a"
         " quote in both books without its quote time (a timed copy counts over it)"
     )
+
+
+def test_a_quote_time_of_zero_is_no_time():
+    """INDUCED: Schwab's pair with NASDAQ_BOOK's NSDQ rows sent with a quote time of 0.
+
+    Each of Schwab's times is when an event occurred, and 0 is sent where none has (AGENTS.md rule
+    2), so these copies carry no time: as with none sent, NYSE_BOOK's timed NSDQ counts once and
+    the composite's dedup is partial.
+    """
+    nq = json.loads(json.dumps(_PAIR["NASDAQ_BOOK"]["content"]))
+    for side in ("BIDS", "ASKS"):
+        for lv in nq[side]:
+            for x in lv[side]:
+                if x["EXCHANGE"] == "NSDQ":
+                    x["SEQUENCE"] = 0
+    comp = _readout({"NYSE_BOOK": _PAIR["NYSE_BOOK"]["content"], "NASDAQ_BOOK": nq})
+    assert comp["COMPOSITE"].dedup_partial is True
+    five = comp["COMPOSITE"].views["5"]
+    assert (five.bid_total, five.ask_total) == (800, 2160)
 
 
 def test_on_an_equal_quote_time_nyse_books_copy_counts():

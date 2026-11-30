@@ -189,6 +189,31 @@ def test_an_expect_taken_from_a_surviving_spec_test_is_refused(repo):
     assert _found(repo) == ["a page: assertion lost: expect(b).toBe(2);"]
 
 
+PAGE = '<div id="kept"></div><div id="ctx"></div>\n'
+FINDS = '  expect(page.locator("#ctx")).toHaveText("x");\n'
+
+
+def _spec_finding_ctx(repo: Path) -> None:
+    write(repo, "static/index.html", PAGE)
+    write(repo, "tests/e2e/page.spec.js", SPEC.replace("});\n", FINDS + "});\n"))
+    _commit(repo)
+    _git(repo, "branch", "-f", "main")
+
+
+def test_an_expect_gone_with_the_page_element_it_finds_passes(repo):
+    _spec_finding_ctx(repo)
+    write(repo, "static/index.html", '<div id="kept"></div>\n')
+    write(repo, "tests/e2e/page.spec.js", SPEC)
+    assert _found(repo) == []
+
+
+def test_an_expect_lost_while_the_page_element_it_finds_lives_is_refused(repo):
+    _spec_finding_ctx(repo)
+    write(repo, "static/index.html", PAGE + "<p></p>\n")
+    write(repo, "tests/e2e/page.spec.js", SPEC)
+    assert _found(repo) == [f"a page: assertion lost: {FINDS.strip()}"]
+
+
 def test_a_spec_in_prettier_s_layout_keeps_its_expects(repo):
     """Prettier's double quotes, line breaks and trailing commas lose no assertion."""
     write(

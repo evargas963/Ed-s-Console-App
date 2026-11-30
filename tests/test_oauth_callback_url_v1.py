@@ -212,29 +212,6 @@ def test_after_a_save_reauth_prints_what_the_token_holds_and_fails_one_it_cannot
     assert '"a"' not in shown and "'a'" not in shown, "no secret value shown"
 
 
-def test_reauth_removes_the_old_token_file_before_a_new_sign_in(tmp_path, capsys):
-    token = tmp_path / "schwab_token.json"
-    token.write_text("{}", encoding="utf-8")
-    reauth_schwab._remove_old_token(str(token))
-    assert not token.exists()
-    assert "Removed existing token file." in capsys.readouterr().out
-
-
-def test_an_old_token_file_that_cannot_be_removed_is_left_for_the_save(tmp_path, capsys):
-    """One that cannot be removed is said, and the sign-in goes on: its save replaces it.
-
-    INDUCED: the token path is a folder, which no file removal takes, as a file held or locked
-    past the lock's wait is not taken.
-    """
-    held = tmp_path / "schwab_token.json"
-    held.mkdir()
-    reauth_schwab._remove_old_token(str(held))
-    shown = capsys.readouterr().out
-    assert "Could not remove old token: " in shown, shown
-    assert "Continuing — login flow will overwrite it." in shown
-    assert held.is_dir()
-
-
 def _exchanged(schwab: LocalSchwab, tmp_path) -> None:
     """Check the sign-in reached Schwab's token host once, with the code, and saved its token.
 
@@ -252,9 +229,9 @@ def _exchanged(schwab: LocalSchwab, tmp_path) -> None:
 def test_the_browsers_sign_in_saves_the_token_schwab_returns_for_its_code(tmp_path):
     """`python reauth_schwab.py`: the browser opens at Schwab's sign-in, which returns a code.
 
-    The old token file is removed; schwab-py's callback server takes the code the browser
-    brings back, and the code is exchanged at Schwab's token host: the token it answers is
-    saved whole, what it holds printed, exit 0.
+    The old token file stands until the save; schwab-py's callback server takes the code the
+    browser brings back, and the code is exchanged at Schwab's token host: the token it answers
+    is saved whole over the old one, what it holds printed, exit 0.
     """
     (tmp_path / "schwab_token.json").write_text("{}", encoding="utf-8")  # the old sign-in
     schwab = LocalSchwab()
@@ -263,7 +240,7 @@ def test_the_browsers_sign_in_saves_the_token_schwab_returns_for_its_code(tmp_pa
     finally:
         schwab.close()
     assert done.returncode == 0, done.stdout + done.stderr
-    assert "Removed existing token file." in done.stdout
+    assert "Removed existing token file." not in done.stdout, "the old sign-in deleted first"
     assert "Opening browser for Schwab login (waiting for callback server)..." in done.stdout
     assert f"SUCCESS: Token written to {tmp_path / 'schwab_token.json'}" in done.stdout
     assert "  refreshable:       True" in done.stdout
