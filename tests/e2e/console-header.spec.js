@@ -142,13 +142,13 @@ test('row 2 draws the market context from its served rows, the volatility index 
   const vol = context.filter((c) => c.volatility)[0];
   expect(vol.key).toBe(FX.live.ticker);
   // one cell for each symbol the server names, under its served display name; no row has
-  // arrived: "-", no change, no time
+  // arrived: "-" for its value and its change, and no time
   await expect(page.locator("#hMarket .hmk")).toHaveCount(context.length);
   for (const c of context) {
     const cell = page.locator("#hMk" + c.display);
     await expect(cell.locator(".k")).toHaveText(c.display);
     await expect(cell.locator(".mp")).toHaveText("-");
-    await expect(cell.locator(".mc")).toHaveText("");
+    await expect(cell.locator(".mc")).toHaveText("-"); // not sent: "-", as the price beside it
     await expect(cell.locator(".mt")).toHaveText("");
     await expect(cell).not.toHaveAttribute("title", /./);
   }
@@ -189,6 +189,12 @@ test('row 2 draws the market context from its served rows, the volatility index 
       " · " +
       FX.closed.trade_age_text,
   );
+  // INDUCED: the index's next row carries no change: "-" in its place on all three, never blank
+  const noChange = Object.assign({}, FX.live, { chg_pct: null, chg_pct_text: null });
+  sock.send({ type: "quotes", rows: [noChange] });
+  await expect(cellOf(page, context, noChange).locator(".mc")).toHaveText("-");
+  await expect(page.locator("#tdmIdx" + vol.display + " em")).toHaveText("-");
+  await expect(page.locator("#tdmCardVol")).toContainText(noChange.spot_disp + " (-)");
   expect(errs).toEqual([]);
 });
 
@@ -301,6 +307,37 @@ test("the push's silence is said in the words served with the page", async ({ pa
   await page.clock.runFor(4500); // the push stops
   await expect(page.locator("#hFeed")).toHaveText("SERVED OFFLINE");
   expect(await lineItems(page)).toEqual([alert("Feed", "served push down")]);
+  expect(errs).toEqual([]);
+});
+
+// The header's word is the push's own state: a ticker chosen while the push is down says OFFLINE
+// at once, never WAITING for a row that cannot come; chosen while the push is heard, WAITING
+// until its row lands. No timer of the page decides it (AGENTS.md rule 11). INDUCED: the push
+// stops, then the operator changes ticker
+test("a ticker chosen while the push is down reads OFFLINE at once, never WAITING", async ({
+  page,
+}) => {
+  const errs = pageErrors(page);
+  await holdClock(page);
+  const sock = await program(page);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect.poll(sock.asked).toBeGreaterThan(0);
+  sock.send(beat(FX.beat, [...FX.market_live, SPY]));
+  await expect(page.locator("#hFeed")).toHaveText(SPY.feed_label);
+  await page.clock.runFor(4500); // the push stops
+  await expect(page.locator("#hFeed")).toHaveText("OFFLINE");
+  const asked = sock.asked();
+  await page.evaluate(() => window.EdShell.setTicker("QQQ"));
+  await expect.poll(sock.asked).toBeGreaterThan(asked);
+  // the clock held: whatever the page shows now, no timer of its own chose it
+  await expect(page.locator("#hFeed")).toHaveText("OFFLINE");
+  await expect(page.locator("#hAge")).toHaveText("live push down");
+  // the push heard again, its row for the new ticker not yet in: WAITING, until the row lands
+  sock.send(beat(FX.beat, FX.market_live));
+  await page.evaluate(() => window.EdShell.setTicker("SPY"));
+  await expect(page.locator("#hFeed")).toHaveText("WAITING");
+  sock.send({ type: "quotes", rows: [SPY] });
+  await expect(page.locator("#hFeed")).toHaveText(SPY.feed_label);
   expect(errs).toEqual([]);
 });
 

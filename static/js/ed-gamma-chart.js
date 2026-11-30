@@ -208,9 +208,7 @@
         });
     }
     c.setLevels(lv);
-    var spot = liveSpot();
-    var tradeTime = _liveQuote && spot != null ? _liveQuote.trade_time_ct : null;
-    c.setLivePrice(spot, _liveQuote && spot != null ? _liveQuote.trade_age_text : null, tradeTime);
+    c.setLivePrice(liveSpot(), window.EdShell.livePriceSaid());
     var empty = host.querySelector(".gchart-empty");
     empty.hidden = !words && !!(bars.length || win.length);
     // nothing to draw: the served sentences of what holds nothing, the bars' (push.bars
@@ -221,17 +219,9 @@
       })
       .join(" · ");
     empty.textContent = words || (empty.hidden ? "" : none);
-    paintHead(
-      host.querySelector(".gchart-head"),
-      okBars ? barsD.last_bar : null,
-      win,
-      prof,
-      sd,
-      spot == null ? null : _liveQuote.spot_disp,
-      tradeTime,
-    );
+    paintHead(host.querySelector(".gchart-head"), okBars ? barsD.last_bar : null, win, prof, sd);
   }
-  function paintHead(el, lastBar, win, prof, sd, spotText, tradeTime) {
+  function paintHead(el, lastBar, win, prof, sd) {
     var n = prof.name;
     var asof =
       (lastBar
@@ -251,14 +241,13 @@
           "</span>"
         : '<span><span class="sw" style="background:var(--ed-accent)"></span>' + n + "</span>") +
       '<span><span class="sw" style="background:var(--ed-accent)"></span>flip</span>' +
-      "<span>spot " +
-      orDash(spotText) +
-      (tradeTime ? " · last trade " + esc(tradeTime) : "") +
-      "</span>" +
+      // the price as every surface draws it, from the one row (EdShell.paintLivePrice)
+      "<span>spot <span data-live-price></span> · <span data-live-price-when></span></span>" +
       (top
         ? "<span>largest |" + n + "| " + esc(top.strike_text) + " · " + esc(shown) + "</span>"
         : "") +
       "</div>";
+    window.EdShell.paintLivePrice(el);
   }
 
   function bindModes() {
@@ -280,6 +269,11 @@
     if (q.ticker !== window.EdShell.getState().key) return;
     _liveQuote = q;
     if (isChart() && _chart && _last.bars !== undefined) render();
+  });
+  // the push down (the shell's word): the price line takes the price's verdict now; the head's
+  // elements the shell paints itself
+  document.addEventListener("ed:price_push_down", function () {
+    if (isChart() && _chart) _chart.setLivePrice(liveSpot(), window.EdShell.livePriceSaid());
   });
   document.addEventListener("ed:view", load);
   document.addEventListener("ed:ticker", function () {

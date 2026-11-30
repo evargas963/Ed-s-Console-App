@@ -89,6 +89,7 @@
     tb: null,
     chart: null,
     bars: [],
+    barsSource: null, // where the bars shown come from, as served (push.bars source_said)
     quotes: {},
     // each market context row with the shell's mark of it (ed:market_row): {row, mark}
     market: {},
@@ -138,10 +139,11 @@
     document.querySelectorAll("#tdmFamilies [data-fam]").forEach(function (b) {
       b.classList.toggle("on", S.fam[b.getAttribute("data-fam")] !== 0);
     });
-    var pva = S.levels && S.levels.prior_value_area;
-    var v = { vwap: S.levels && S.levels.vwap_text, prior_day: pva && pva.text };
+    // served: what each family holds, as its switch says it (push.levels families_said); a
+    // family the panel holds none of, or a panel not received, is "-" (rule 5)
+    var said = S.levels ? S.levels.families_said : {};
     document.querySelectorAll("#tdmFamilies [data-famv]").forEach(function (b) {
-      b.textContent = orDash(v[b.getAttribute("data-famv")]); // not received: "-" (rule 5)
+      b.textContent = orDash(said[b.getAttribute("data-famv")]);
     });
     // the profile's basis, or why there is none: the levels panel's sentence
     var pn = $("tdmProfNote");
@@ -206,6 +208,7 @@
     sset("ed.desk.tf", tf);
     paintTfButtons();
     S.bars = [];
+    S.barsSource = null;
     S.levels = S.events = undefined; // answers for another timeframe are dropped (tf check)
     clearChart();
     paintQueue();
@@ -237,6 +240,7 @@
   function takeBars(d) {
     var bars = d.failed == null ? d.bars : [];
     S.bars = bars;
+    S.barsSource = d.failed == null ? d.source_said : null;
     S.chart.setBars(bars, S.tf, shown(), d.last_bar && d.last_bar.label);
     $("tdmChartEmpty").hidden = bars.length > 0;
     // with no bar to draw: the panel's words (it could not be produced) or its own sentence
@@ -944,7 +948,10 @@
         })
         .join("") +
       "</div>" +
-      (rd.disagree[view] ? '<span class="liq-pill">VENUES DISAGREE</span>' : "") +
+      // served: the books' disagreement at this depth, said; none said where they agree
+      (rd.disagree_said[view] != null
+        ? '<span class="liq-pill">' + esc(rd.disagree_said[view]) + "</span>"
+        : "") +
       "</div>" +
       '<div><div class="liq-lbl"><span>TOP OF BOOK</span><b>' +
       esc(orDash(r.touch_text)) +
@@ -1154,7 +1161,7 @@
           );
     h +=
       m === undefined
-        ? pill("BOOK", "…", "")
+        ? pill("BOOK", window.EdShell.pageWords.loading_text, "")
         : !m
           ? pill("BOOK", window.EdShell.pageWords.failed, "bad")
           : m.status === "no_book"
@@ -1177,7 +1184,7 @@
     var levelShown = levelWhen != null ? levelWhen + " · " + levelWord : levelWord;
     h +=
       L === undefined
-        ? pill("LEVELS", "…", "")
+        ? pill("LEVELS", window.EdShell.pageWords.loading_text, "")
         : !L
           ? pill("LEVELS", window.EdShell.pageWords.failed, "bad")
           : pill(
@@ -1190,7 +1197,7 @@
     var gammaWhy = t && t.levels_stale_reason ? t.levels_stale_reason : null;
     h +=
       t === undefined
-        ? pill("GAMMA", "…", "")
+        ? pill("GAMMA", window.EdShell.pageWords.loading_text, "")
         : why(t)
           ? pill("GAMMA", window.EdShell.pageWords.unavailable, "bad", why(t))
           : pill("GAMMA", gammaWhen, t.levels_state === "LIVE" ? "ok" : "warn", gammaWhy);
@@ -1203,7 +1210,7 @@
       m = S.micro,
       L = S.levels;
     host.innerHTML = [
-      "Bars: <b>" + (S.bars.length ? "streamed 1m bars" : "-") + "</b>",
+      "Bars: <b>" + esc(orDash(S.barsSource)) + "</b>", // served: where the bars come from
       "Book: <b>" + esc(orDash(m && m.provenance && m.provenance.book_source)) + "</b>",
       "Levels: <b>" + esc(orDash(L && L.bar_source)) + "</b>",
       "Options: <b>" +
@@ -1247,7 +1254,9 @@
     if (!m) return "-";
     return (
       esc(orDash(m.row.spot_disp)) +
-      (m.row.chg_pct_text != null ? " (" + esc(m.row.chg_pct_text) + ")" : "") + // served
+      " (" +
+      esc(m.row.chg_pct != null ? orDash(m.row.chg_pct_text) : "-") + // served; not sent: "-"
+      ")" +
       esc(idxTail(m))
     );
   }
@@ -1266,11 +1275,12 @@
         "</span><b>" +
         esc(orDash(r && r.spot_disp)) + // served: "7425.50"
         "</b>" +
-        (r && r.chg_pct != null
+        // the change, served ("+0.57%"); a row without one: "-"
+        (r
           ? '<em class="' +
             window.EdDraw.bySign(r.chg_pct, "up", "dn", "") +
             '">' +
-            esc(orDash(r.chg_pct_text)) + // served: "+0.57%"
+            esc(r.chg_pct != null ? orDash(r.chg_pct_text) : "-") +
             "</em>"
           : "") +
         (tail
@@ -1291,6 +1301,7 @@
     if (tk !== S.ticker) {
       S.ticker = tk;
       S.bars = []; // undefined = not sent YET (loading); null = not produced
+      S.barsSource = null;
       S.levels = S.terrain = S.micro = S.events = S.liq = S.optBook = S.flowBars = undefined;
       S.sel = null;
       clearChart();
@@ -1321,6 +1332,8 @@
     document.addEventListener("ed:price_push_down", function (e) {
       S.pushDown = e.detail.label;
       if (onDesk()) {
+        var q = S.quotes[window.EdShell.getState().key];
+        if (S.chart && q) S.chart.setLivePrice(q.spot, window.EdShell.livePriceSaid());
         paintTrust();
         paintCards();
         markLevels();
@@ -1342,8 +1355,7 @@
       if (!onDesk()) return;
       if (q.ticker === window.EdShell.getState().key) {
         paintTrust();
-        if (S.chart)
-          S.chart.setLivePrice(q.spot, q.trade_age_text, q.spot != null ? q.trade_time_ct : null);
+        if (S.chart) S.chart.setLivePrice(q.spot, window.EdShell.livePriceSaid());
         paintCards(); // the Order Flow card's Schwab fields, on every row
         markLevels();
       }

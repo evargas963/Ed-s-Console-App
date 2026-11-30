@@ -157,9 +157,10 @@
       heat = window.EdShell.heatColors();
     var tbl = '<table class="heat"><thead><tr><th class="hcorner">Strike</th>';
     exps.forEach(function (e, j) {
-      var title = e.expired
-        ? "expired: a prior-session column, not current structure"
-        : words.column[surface.stream_by_expiry[e.expiry]]; // the served words cover every state
+      // served: an expired column's words, else its streaming state's (the served words cover
+      // every state)
+      var title =
+        e.expired_said != null ? e.expired_said : words.column[surface.stream_by_expiry[e.expiry]];
       tbl +=
         '<th class="hexp' +
         (e.front ? " col-front" : "") +
@@ -169,7 +170,7 @@
         '" title="' +
         escapeHtml(title) +
         '"><span class="d">' +
-        escapeHtml(e.expiry.slice(5)) +
+        escapeHtml(orDash(e.expiry_text)) + // served: the expiry as the column labels it
         '</span><span class="dte">' +
         escapeHtml(orDash(e.dte_text)) + // served: EXPIRED, or Schwab's day count
         "</span></th>";
