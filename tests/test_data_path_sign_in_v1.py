@@ -18,6 +18,7 @@ import asyncio
 import contextlib
 import json
 import logging
+import os
 import sqlite3
 import subprocess
 import sys
@@ -953,3 +954,35 @@ def test_a_sign_in_a_client_cannot_use_is_not_taken(tmp_path, caplog):
     finally:
         schwab.close()
     assert _asked(schwab) == [(EXPIRATIONS, "Bearer fresh")]
+
+
+def test_a_new_sign_in_that_fails_leaves_the_old_token_as_it_was(tmp_path):
+    """INDUCED: the sign-in is run while the old token works, and it fails before it signs in.
+
+    reauth_schwab.py, run as the operator runs it, with a callback URL that names no port: the
+    flow refuses before it opens anything. The token file (the repository's example of one) is
+    as it was, byte for byte, so the program goes on signing in with it.
+    """
+    repo = Path(__file__).resolve().parent.parent
+    token = tmp_path / "schwab_token.json"
+    token.write_bytes((repo / "schwab_token.json.example").read_bytes())
+    before = token.read_bytes()
+    # not offline, so the script takes the credentials; the URL stops it before any network
+    env = {
+        **{k: v for k, v in os.environ.items() if k != "ED_CI_OFFLINE"},
+        "SCHWAB_API_KEY": "fake-key-not-ci-placeholder",  # no flow reaches Schwab with it
+        "SCHWAB_APP_SECRET": "fake-secret-not-ci-placeholder",
+        "SCHWAB_TOKEN_PATH": str(token),
+        "SCHWAB_CALLBACK_URL": "https://127.0.0.1",
+    }
+    done = subprocess.run(
+        [sys.executable, "reauth_schwab.py"],
+        cwd=repo,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert "the callback URL names no host or no port" in done.stdout
+    assert token.read_bytes() == before

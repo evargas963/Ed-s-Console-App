@@ -52,7 +52,8 @@ def test_each_pin_file_holds_one_exact_version():
 
 def test_the_python_the_program_runs_is_the_pinned_one():
     """/api/build reports the process's Python, and it is the one `.python-version` pins."""
-    assert TestClient(srv.app).get("/api/build").json()["python_version"] == PYTHON_PIN
+    client = TestClient(srv.app, base_url="http://127.0.0.1")
+    assert client.get("/api/build").json()["python_version"] == PYTHON_PIN
 
 
 def test_the_node_on_the_path_is_the_pinned_one():

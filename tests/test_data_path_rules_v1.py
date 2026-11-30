@@ -1400,7 +1400,7 @@ def test_d6_no_live_route_opens_a_database():
         ),
     )
     get_db()  # the console database
-    client = TestClient(server.app, raise_server_exceptions=False)
+    client = TestClient(server.app, base_url="http://127.0.0.1", raise_server_exceptions=False)
     routes = [
         r.path
         for r in server.app.routes
