@@ -29,6 +29,7 @@ from calc.liquidity_value_engine import (
     bars_from_candles,
     hold_counts,
     hold_window,
+    levels_start,
     touch_outcomes,
     wilson_interval,
 )
@@ -196,17 +197,22 @@ def test_a_session_still_open_is_not_counted():
 def test_a_session_closing_at_now_is_counted_and_its_bars_are_read_to_its_close():
     """At 16:00 ET on 2026-10-06, that session's regular close: it is closed, so it is counted.
 
-    The bars read are each one before that close: the bar of 16:00 itself is not.
+    The bars read are each one before that close: the bar of 16:00 itself is not. They begin at
+    the oldest counted session's level start: no bar older is read.
     """
     candles, daily = _candles("SPY", "1m"), _candles("SPY", "1d")
     bars = bars_from_candles(candles)
     held = sessions()
     close = session("2026-10-06").regular[-1][1]
     assert any(b["_dt"] == close for b in bars), "no bar at the close: the check would be vacuous"
-    assert hold_window(candles, close, held) == [c for c in candles if c.ts < close.timestamp()]
+    oldest = sorted(_closed_days("SPY", close))[-HOLD_WINDOW_SESSIONS:][0]
+    start = levels_start(daily, oldest, held).timestamp()
+    assert hold_window(candles, daily, close, held) == [
+        c for c in candles if start <= c.ts < close.timestamp()
+    ]
     # before the first regular close Schwab's /markets answers hold, no session is closed: no bar
     first = min(s.regular[-1][1] for s in held.values() if s.regular)
-    assert hold_window(candles, first - timedelta(minutes=1), held) == []
+    assert hold_window(candles, daily, first - timedelta(minutes=1), held) == []
     assert hold_counts(bars, daily, close, sessions=held) == hold_counts(
         bars, daily, EVENING, sessions=held
     )
@@ -246,6 +252,29 @@ def test_the_counts_are_counted_once_per_input_and_a_bar_of_the_open_session_is_
         recounted = price_level_store.materialize_hold_counts(tk, edited, daily=daily, now=later)
         assert recounted is not first
         assert recounted == hold_counts(bars_from_candles(edited), daily, later, sessions=held)
+    finally:
+        price_level_store._HOLD_COUNTS.pop(tk, None)
+
+
+def test_a_bar_older_than_the_counted_sessions_read_is_no_input():
+    """INDUCED: the bar store holds one more bar, a minute before every bar the counts read.
+
+    The oldest counted session's level start (levels_start) is the oldest bar its levels read, so
+    a bar before it, outside every regular session, is read by no count: the store holding it,
+    or letting it go once full (BARS_KEPT), returns the very counts already counted.
+    """
+    candles, daily = _candles("SPY", "1m"), _candles("SPY", "1d")
+    held = sessions()
+    oldest = sorted(_closed_days("SPY", EVENING))[-HOLD_WINDOW_SESSIONS:][0]
+    start = levels_start(daily, oldest, held).timestamp()
+    older = replace(candles[0], ts=start - 60)
+    with_older = sorted([older, *candles], key=lambda c: c.ts)
+    tk = "ZZHOLDOLDER"
+    try:
+        first = price_level_store.materialize_hold_counts(tk, candles, daily=daily, now=EVENING)
+        again = price_level_store.materialize_hold_counts(tk, with_older, daily=daily, now=EVENING)
+        assert again is first, "a bar no count reads recounts nothing"
+        assert first == hold_counts(bars_from_candles(candles), daily, EVENING, sessions=held)
     finally:
         price_level_store._HOLD_COUNTS.pop(tk, None)
 
