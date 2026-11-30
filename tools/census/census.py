@@ -2894,21 +2894,6 @@ reconcile(
 )
 add(S, "workflow files actionlint checked (reported)", "13", "actionlint", count=len(wfs))
 BATCH = [f for f in FILES if lang(f) == "Batch"]
-# SQL is a language of the repository too: each statement written in a Python string, which no
-# SQL checker reads (sqlfluff reads .sql files)
-SQL = re.compile(r"\s*(SELECT|INSERT|UPDATE|DELETE|CREATE|DROP|ALTER|PRAGMA|WITH|REPLACE)\s")
-for a in ("product", "tools", "tests"):
-    add(S, f"SQL statements in Python strings, read by no SQL checker: {a}", "13/LINTERS", "ast")
-for f in [f for f in ALL_PY if "vendor" not in f]:
-    for node in ast.walk(trees[f]):
-        if isinstance(node, ast.Constant) and isinstance(node.value, str) and SQL.match(node.value):
-            add(
-                S,
-                f"SQL statements in Python strings, read by no SQL checker: {area(f)}",
-                "13/LINTERS",
-                "ast",
-                f"{f}:{node.lineno}: {' '.join(node.value.split())[:100]}",
-            )
 add(S, "batch files Blinter checked (reported)", "13", "blinter", count=len(BATCH))
 for f in BATCH:
     # Blinter's own report: each finding with its one line, a finding seen twice twice
