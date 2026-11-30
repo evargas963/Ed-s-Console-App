@@ -21,6 +21,7 @@ from calc.l1_trade_observation import (
     cum_delta_window,
     iter_signed_cum_points,
     unsigned_share,
+    window_start_ms,
 )
 from numeric_contract import (
     count_text,
@@ -1008,11 +1009,6 @@ def readout_card(
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-def _window_start_ms(now: float, window_sec: float) -> float:
-    """Return the first millisecond of the window of `window_sec` that ends at `now`."""
-    return now * 1000.0 - int(window_sec * 1000)
-
-
 def compute_cum_delta_slope(prints: list[KeptPrint]) -> float | None:
     """Least-squares slope, per second, of the estimated cumulative delta over its window.
 
@@ -1086,9 +1082,9 @@ class OrderFlowEngine:
         pressure_30s = compute_tape_pressure(prints, OF_TAPE_WINDOW_30S_SEC, ms)
         pressure_2m = compute_tape_pressure(prints, OF_TAPE_WINDOW_2M_SEC, ms)
         pressure_5m = compute_tape_pressure(prints, OF_TAPE_WINDOW_5M_SEC, ms)
-        unsigned_30s = unsigned_share(prints, _window_start_ms(now, OF_TAPE_WINDOW_30S_SEC))
-        unsigned_2m = unsigned_share(prints, _window_start_ms(now, OF_TAPE_WINDOW_2M_SEC))
-        unsigned_5m = unsigned_share(prints, _window_start_ms(now, OF_TAPE_WINDOW_5M_SEC))
+        unsigned_30s = unsigned_share(prints, window_start_ms(ms, OF_TAPE_WINDOW_30S_SEC))
+        unsigned_2m = unsigned_share(prints, window_start_ms(ms, OF_TAPE_WINDOW_2M_SEC))
+        unsigned_5m = unsigned_share(prints, window_start_ms(ms, OF_TAPE_WINDOW_5M_SEC))
         unsigned = unsigned_share(prints)
         proxy = compute_cum_delta_proxy(prints)
         slope = compute_cum_delta_slope(prints)
