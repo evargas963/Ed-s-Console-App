@@ -89,10 +89,6 @@
   function fitCount(width, minPx, lo, hi) {
     return Math.max(lo, Math.min(hi, Math.floor(width / minPx)));
   }
-  // whether two drawn positions are apart (more than a tenth of a pixel)
-  function apart(a, b) {
-    return Math.abs(a - b) > 0.1;
-  }
   // where `price` falls among drawn rows `points` ([{price, y}], highest price first): in
   // proportion between the two that hold it; a single row only at its own price; null outside
   function priceY(price, points) {
@@ -306,7 +302,6 @@
     rowsMoved: rowsMoved,
     stepWithin: stepWithin,
     fitCount: fitCount,
-    apart: apart,
     priceY: priceY,
     middleY: middleY,
     sparkline: sparkline,

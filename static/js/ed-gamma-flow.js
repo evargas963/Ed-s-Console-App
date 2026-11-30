@@ -11,7 +11,7 @@
        estimated flow is, on hover;
      d.streaming_plane — producer binding / feed health (no classification concept).
    Every NATIVE/DERIVED/PROXY tag is the backend's own string, verbatim; a served value the backend
-   did not classify is tagged UNKNOWN. Nothing is classified, inferred, or defaulted here. */
+   did not classify carries no tag. Nothing is classified, inferred, or defaulted here. */
 (function () {
   "use strict";
 

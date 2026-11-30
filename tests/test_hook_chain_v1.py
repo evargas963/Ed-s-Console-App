@@ -22,6 +22,7 @@ from pathlib import Path
 
 import pytest
 
+from tools import process_lock_guard as plg
 from tools.hook_chain import BASH_TOOLS, argv_members, run_chain
 
 pytestmark = pytest.mark.rail
@@ -234,20 +235,35 @@ def test_the_deploy_and_housekeeping_skills_own_commands_pass_every_guard(tmp_pa
     """The `deploy` and `housekeeping` skills' commands pass, from a session in this checkout.
 
     A guard that refused one would stop the deploy or the cleanup the skills prescribe. The
-    junction unlink is a `cmd /c` line, whose backslashes are a path's, never escapes.
+    junction unlink is a `cmd /c` line, whose backslashes are a path's, never escapes, and it runs
+    on a real link into the production checkout, as a worktree's `.venv` is: INDUCED, refused on
+    main, where the rail followed the link.
     """
-    sibling = ROOT.parent / f"{ROOT.name}-skillprobe"
-    for tool, command in (
-        ("Bash", f'git -C "{ROOT}" pull -q --ff-only'),
-        ("Bash", f'git -C "{ROOT}" fetch -q origin'),
-        ("PowerShell", r".venv\Scripts\python.exe launch.py stop"),
-        ("PowerShell", f'explorer.exe "{ROOT / "start_ed_console.cmd"}"'),
-        ("Bash", f'git -C "{ROOT}" worktree add -b claude/skill-probe "{sibling}" origin/main'),
-        ("Bash", f'git -C "{ROOT}" worktree remove "{sibling}"'),
-        ("PowerShell", f"cmd /c rmdir {sibling}\\.venv"),
-    ):
-        r = _chain(bash(command, cwd=ROOT, tool=tool), WIRED_ROSTER)
-        assert r.returncode == 0, (command, r.stderr)
+    sibling = tmp_path / "skillprobe"
+    venv = sibling / ".venv"
+    sibling.mkdir()
+    production = plg._primary_worktree_root(ROOT) or ROOT
+    if os.name == "nt":
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(venv), str(production / "tools")])
+    else:
+        venv.symlink_to(production / "tools", target_is_directory=True)
+    try:
+        for tool, command in (
+            ("Bash", f'git -C "{ROOT}" pull -q --ff-only'),
+            ("Bash", f'git -C "{ROOT}" fetch -q origin'),
+            ("PowerShell", r".venv\Scripts\python.exe launch.py stop"),
+            ("PowerShell", f'explorer.exe "{ROOT / "start_ed_console.cmd"}"'),
+            ("Bash", f'git -C "{ROOT}" worktree add -b claude/skill-probe "{sibling}" origin/main'),
+            ("Bash", f'git -C "{ROOT}" worktree remove "{sibling}"'),
+            ("PowerShell", f"cmd /c rmdir {venv}"),
+        ):
+            r = _chain(bash(command, cwd=ROOT, tool=tool), WIRED_ROSTER)
+            assert r.returncode == 0, (command, r.stderr)
+    finally:  # the link alone, never what it points to
+        if os.name == "nt":
+            os.rmdir(venv)
+        else:
+            venv.unlink()
     primary, linked = _primary_and_linked(tmp_path)
     merged = _chain(bash(f'git -C "{linked}" branch -D claude/merged', cwd=linked), root=primary)
     assert merged.returncode == 0, merged.stderr
