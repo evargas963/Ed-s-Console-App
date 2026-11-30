@@ -321,7 +321,7 @@ def expiry_asked(t: str, now: float, params: dict[str, Any]) -> ExpiryAsked:
         return why(held.snap.error)
     if resolved is None:
         return why("no listed expiry for this ticker")
-    priced = [c for c in held.priced_chain if c.expiry == resolved]
+    priced = held.priced_by_expiry.get(resolved)
     if not priced:
         return why(f"the chain lists no contracts for {resolved}")
     return ExpiryAsked(held, verdict, resolved, _newest(t, held, priced, now), None)

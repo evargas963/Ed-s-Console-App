@@ -7,8 +7,10 @@ every live reader reads them here, never a database (docs/DATA_FLOW.md §2 D6).
 from __future__ import annotations
 
 import threading
+from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import cached_property
 from typing import TypedDict
 
 from calc.math_exposure_core import OverlaySource
@@ -165,6 +167,18 @@ class PublishedLevels:
     #: moved it since the program started (calc.terrain_engine.total_gamma_record); the terrain
     #: panel announces the move (push.terrain)
     total_gamma: TotalGammaRecord = TotalGammaRecord()
+
+    @cached_property
+    def priced_by_expiry(self) -> dict[str | None, list[OptionContract]]:
+        """Return the priced chain's contracts by expiry, each in the chain's order.
+
+        Grouped once for the publication, at its first ask: the chain screens ask for one
+        expiry's contracts on every build.
+        """
+        out: dict[str | None, list[OptionContract]] = defaultdict(list)
+        for c in self.priced_chain:
+            out[c.expiry].append(c)
+        return dict(out)
 
     def served(self) -> ServedLevels:
         """Return the levels as the terrain panel sends them, before the live price's relations."""
