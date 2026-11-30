@@ -279,17 +279,22 @@ def cum_delta_window(prints: list[KeptPrint]) -> tuple[float | None, float | Non
     return (min(times), max(times)) if times else (None, None)
 
 
+def window_start_ms(now_ms: float, window_sec: float) -> float:
+    """Return the first millisecond of the window of `window_sec` that ends at `now_ms`."""
+    return now_ms - int(window_sec * 1000)
+
+
 def compute_tape_pressure(
     prints: list[KeptPrint], window_sec: float, now_ms: float
 ) -> float | None:
     """Return the signed size over the size of the signed prints traded in the window.
 
-    The window is the `window_sec` before `now_ms` (signed_walk); None when no signed print
-    traded in it. The unsigned prints' share is unsigned_share's, served beside it.
+    The window is the `window_sec` before `now_ms` (window_start_ms, signed_walk); None when no
+    signed print traded in it. The unsigned prints' share is unsigned_share's, served beside it.
     """
     walk = [
         (size, signed)
-        for _x, size, signed in signed_walk(prints, now_ms - int(window_sec * 1000))
+        for _x, size, signed in signed_walk(prints, window_start_ms(now_ms, window_sec))
         if signed is not None
     ]
     total_sz = sum(size for size, _signed in walk)

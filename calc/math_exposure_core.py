@@ -38,11 +38,17 @@ class Bucket(TypedDict):
     built without spot. A gamma, delta or open-interest-times-multiplier sum is always a number,
     over the contracts that carry the term (one not known adds nothing and is counted
     unreported); bucket_metric reads it. `contracts`: the strike's contracts; `settled`: those
-    with no time left, which hold no vanna (left out of its sums).
+    with no time left, which hold no vanna (left out of its sums). Of those with time left, the
+    ones vanna's sums leave out: `vanna_left_out`, with open interest above 0 and no vanna priced
+    from what Schwab sent, holding `vanna_left_out_oi` open interest, and `vanna_not_known`,
+    whose open interest Schwab did not send.
     """
 
     contracts: int
     settled: int
+    vanna_left_out: int
+    vanna_left_out_oi: float
+    vanna_not_known: int
     oi_unreported: int
     volume_unreported: int
     call_gamma_priced: int
@@ -373,7 +379,7 @@ def book_net_gex(exposures: dict[float, Bucket], diag: ExposureDiagnostics) -> f
     return sum(v for v in nets if v is not None)
 
 
-def _contracts_text(n: int) -> str:
+def contracts_text(n: int) -> str:
     """Return a count of contracts in words: "1 contract", "8 contracts"."""
     return f"{count_text(n)} contract{'' if n == 1 else 's'}"
 
@@ -388,12 +394,12 @@ def net_gex_left_out(diag: ExposureDiagnostics) -> str | None:
     parts: list[str] = []
     if diag.gex_left_out:
         parts.append(
-            f"{_contracts_text(diag.gex_left_out)} with open interest and no gamma from Schwab"
+            f"{contracts_text(diag.gex_left_out)} with open interest and no gamma from Schwab"
             f" (open interest {count_text(diag.gex_left_out_oi)})"
         )
     if diag.gex_not_known:
         parts.append(
-            f"{_contracts_text(diag.gex_not_known)} whose open interest or multiplier Schwab did"
+            f"{contracts_text(diag.gex_not_known)} whose open interest or multiplier Schwab did"
             " not send"
         )
     return f"Net GEX at spot leaves out {' and '.join(parts)}." if parts else None
@@ -462,6 +468,7 @@ def bucket_metric(bucket: Bucket, key: BucketField) -> float | None:
 
 
 def bucket_metric_abs(bucket: Bucket, key: BucketField) -> float | None:
+    """Return the size of one exposure-bucket field (bucket_metric); None when it is not known."""
     v = bucket_metric(bucket, key)
     return abs(v) if v is not None else None
 
@@ -507,6 +514,10 @@ def _empty_bucket(dollarized: bool) -> Bucket:
         # the strike's contracts, and those settled (no time left at the valuation instant)
         "contracts": 0,
         "settled": 0,
+        # of those with time left, the ones vanna's sums leave out (Bucket)
+        "vanna_left_out": 0,
+        "vanna_left_out_oi": 0.0,
+        "vanna_not_known": 0,
         # Contracts at this strike whose openInterest was NOT REPORTED (absent, -999, text);
         # strike_total_oi() reads this so no total treats unknown as zero.
         "oi_unreported": 0,
@@ -724,11 +735,25 @@ def _strike_buckets(
     strike_of = slot // 2
     listed = np.bincount(strike_of, minlength=len(exposures)).tolist()
     settled_at = np.bincount(strike_of[settled], minlength=len(exposures)).tolist()
+    # with time left: open interest above 0 and no vanna priced (without spot none is priced, so
+    # none is left out), and open interest not sent
+    no_vanna = np.zeros_like(settled)
+    if priced:
+        no_vanna = (oi > 0) & ~settled & np.isnan(terms["vanna"])
+    vanna_left_out = np.bincount(strike_of[no_vanna], minlength=len(exposures)).tolist()
+    vanna_left_out_oi = np.bincount(
+        strike_of[no_vanna], weights=oi[no_vanna], minlength=len(exposures)
+    ).tolist()
+    vanna_not_known = np.bincount(
+        strike_of[np.isnan(oi) & ~settled], minlength=len(exposures)
+    ).tolist()
     volume_unreported = np.bincount(strike_of[np.isnan(volume)], minlength=len(exposures)).tolist()
     oi_unreported = np.bincount(strike_of[np.isnan(oi)], minlength=len(exposures)).tolist()
     for i, b in enumerate(exposures.values()):
         c, p = 2 * i, 2 * i + 1  # the strike's call and put legs
         b["contracts"], b["settled"] = listed[i], settled_at[i]
+        b["vanna_left_out"], b["vanna_left_out_oi"] = vanna_left_out[i], vanna_left_out_oi[i]
+        b["vanna_not_known"] = vanna_not_known[i]
         b["volume_unreported"], b["oi_unreported"] = volume_unreported[i], oi_unreported[i]
         b["call_oi_mult_priced"] = carrying["oi_mult"][c]
         b["put_oi_mult_priced"] = carrying["oi_mult"][p]
@@ -889,12 +914,25 @@ def merge_exposure_books(
 #: _finish_bucket computes from the legs): the counts, the sums always known, and the sums a
 #: value not reported leaves not known in either book (None)
 type _CountField = (
-    Literal["contracts", "settled", "oi_unreported", "volume_unreported"]
+    Literal[
+        "contracts",
+        "settled",
+        "vanna_left_out",
+        "vanna_not_known",
+        "oi_unreported",
+        "volume_unreported",
+    ]
     | PricedField
     | UnreportedField
 )
 type _KnownSumField = Literal[
-    "call_oi_mult", "put_oi_mult", "call_gamma", "put_gamma", "call_delta", "put_delta"
+    "vanna_left_out_oi",
+    "call_oi_mult",
+    "put_oi_mult",
+    "call_gamma",
+    "put_gamma",
+    "call_delta",
+    "put_delta",
 ]
 type _SumField = Literal[
     "call_oi",
@@ -911,6 +949,8 @@ type _SumField = Literal[
 _BUCKET_COUNTS: tuple[_CountField, ...] = (
     "contracts",
     "settled",
+    "vanna_left_out",
+    "vanna_not_known",
     "oi_unreported",
     "volume_unreported",
     *get_args(PricedField.__value__),
@@ -935,8 +975,9 @@ def overlay_streamed_contract_fields(
 
     A contract Schwab streams takes its newest streamed record (`streamed_by_symbol`); the pushed
     field is its one producer (AGENTS.md rule 3). Its volume, bid, ask and money intrinsic value
-    are the stream's (`total_volume`, `bid`, `ask`, `money_intrinsic`), each None until the
-    stream sends it. Each of its Greeks and
+    are the stream's (`total_volume`, `bid`, `ask`, `money_intrinsic`) once the stream sends
+    each; until then the chain's stand, a value Schwab sent never replaced by none (the chain
+    sweep keeps /chains' volume the same way). Each of its Greeks and
     its volatility is the stream's newest once the stream has sent it a value
     (option_contract.streamed_greek_set); until then it is the chain's, which the sweep asked
     /quotes for because the stream had not sent it. Open interest is the chain's for every
@@ -950,9 +991,23 @@ def overlay_streamed_contract_fields(
             out.append(replace(c, **quoted[c.symbol][1]) if c.symbol in quoted else c)
         elif c.symbol in streamed_by_symbol:
             sent = streamed_by_symbol[c.symbol]
-            out.append(replace(c, **streamed_quote(sent), **streamed_greek_set(sent.greeks)))
+            quote = streamed_quote(sent)
+            out.append(
+                replace(
+                    c,
+                    volume=c.volume if quote["volume"] is None else quote["volume"],
+                    bid=c.bid if quote["bid"] is None else quote["bid"],
+                    ask=c.ask if quote["ask"] is None else quote["ask"],
+                    money_intrinsic=(
+                        c.money_intrinsic
+                        if quote["money_intrinsic"] is None
+                        else quote["money_intrinsic"]
+                    ),
+                    **streamed_greek_set(sent.greeks),
+                )
+            )
         else:
-            out.append(replace(c, volume=None, bid=None, ask=None, money_intrinsic=None))
+            out.append(c)
     return out
 
 
@@ -1068,6 +1123,7 @@ def total_gex_dollars_at_strike(bucket: Bucket) -> float | None:
 
 
 def net_gex_dollars_at_strike(bucket: Bucket) -> float | None:
+    """Return a strike's net GEX in dollars per 1% move; None when it is not known."""
     return bucket_metric(bucket, "net_gex_1pct")
 
 

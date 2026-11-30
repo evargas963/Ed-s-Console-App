@@ -76,7 +76,9 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
 
 - STREAM-ONE (NEXT): what Schwab streams comes only from the stream (AGENTS.md rule 3). Left: a
   streamed contract's open interest, volume and quote fields, which `/chains` still sends, read from
-  the stream alone (open interest stays the chain's, rule 3's exception).
+  the stream alone (open interest stays the chain's, rule 3's exception). Until the stream sends a
+  field, the chain's value of it stands, never replaced by none (operator, message 452;
+  `calc.math_exposure_core.overlay_streamed_contract_fields`, the chain sweep likewise).
 - SPEED (NEXT; also LIVE-MEASURE): one regular session's numbers across the watchlist, from the
   daemon log and py-spy: the chain rotation time, the program's memory and CPU, the levels' age, and
   how far the push runs behind Schwab, a streamed contract's chain ladder cell among them (a median

@@ -49,6 +49,10 @@ class VolumeProfile:
     bars: int
     bars_without_volume: int
 
+    def in_value_area(self, price: float) -> bool:
+        """Return whether a bin's `price` lies in the value area, from its low to its high."""
+        return self.val <= price <= self.vah
+
 
 def _spread(vol_by_idx: dict[int, float], lo_i: int, hi_i: int, vol: float) -> None:
     """Spread one bar's volume evenly over the tick bins `lo_i`..`hi_i` (a flat bar: one bin).
@@ -146,8 +150,7 @@ class SnapshotType(str, Enum):
 
 
 class ZoneType(str, Enum):
-    """
-    Canonical zone types for structure/value mapping.
+    """Canonical zone types for structure/value mapping.
 
     The extreme is named for what it is, geometrically: the LOW extreme of the prior session /
     overnight window. No name claims a mechanism (resting stop orders pooling beyond it).
@@ -184,7 +187,6 @@ class Zone:
     zone_type: ZoneType
     zone_low: float
     zone_high: float
-    zone_mid: float
     source_levels: list[SourceLevel] = field(default_factory=list[SourceLevel])
     confluence_score: int = 0
     interpretation_notes: str = ""

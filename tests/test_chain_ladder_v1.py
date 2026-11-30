@@ -124,6 +124,26 @@ def test_a_streamed_contract_takes_the_streams_money_intrinsic_value():
     assert "moneyIntrinsicValue" not in rows[0]["call"]
 
 
+def test_a_streamed_record_keeps_the_chains_values_of_the_fields_it_has_not_sent():
+    """The real TSLA 367.5 call record carries ASK_PRICE but no BID_PRICE or TOTAL_VOLUME.
+
+    Stand-in: it is laid over a SPY contract of the capture. Its ask is the stream's; its bid and
+    its volume stay the chain's, values Schwab sent never replaced by none (operator's order,
+    message 452), until the stream sends its own.
+    """
+    content = STREAM["contracts"][0]["events"][0]["content"]
+    assert "ASK_PRICE" in content and not {"BID_PRICE", "TOTAL_VOLUME"} & set(content)
+    raw = dict(SPY["chain"][0], quote=SPY_QUOTES[SPY["chain"][0]["symbol"]])
+    (contract,) = read_chain([raw])
+    assert contract.bid is not None and contract.volume is not None, "not vacuous"
+    sym = contract.symbol
+    (streamed,) = overlay_streamed_contract_fields(
+        [contract], {sym: Streamed(streamed_top(content), NO_GREEKS)}, {sym}, {}
+    )
+    assert streamed.ask == content["ASK_PRICE"]
+    assert (streamed.bid, streamed.volume) == (contract.bid, contract.volume)
+
+
 def test_a_second_contract_at_one_strike_and_side_gets_its_own_row():
     """Stand-in: the CRWD capture lists one contract per strike and side; one call is repeated."""
     chain = FX["chain"] + [dict(FX["chain"][0], symbol="CRWD-ADJ")]
