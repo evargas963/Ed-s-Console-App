@@ -1,6 +1,6 @@
 /* Ed Console shell core — navigation, watchlist foundation, ticker store,
    header live-data, CT clock, AI drawer. NO trading semantics are computed here: this
-   file only fetches canonical endpoints and formats/arranges the results (ONE FAUCET).
+   file holds the page's one socket to the program and draws what it pushes (ONE FAUCET).
    View-specific rendering (heatmap, levels, order flow) is wired in per-view modules. */
 (function () {
   "use strict";
@@ -242,15 +242,7 @@
     var html = '<span class="wtitle">' + cfg.title + "</span>";
     cfg.subs.forEach(function (s) {
       var cls = "tab" + (s.state === "na" ? " na" : "") + (s.id === state.subview ? " on" : "");
-      html +=
-        '<button class="' +
-        cls +
-        '" data-sub="' +
-        s.id +
-        '">' +
-        s.label +
-        (s.note ? '<span class="np">' + s.note + "</span>" : "") +
-        "</button>";
+      html += '<button class="' + cls + '" data-sub="' + s.id + '">' + s.label + "</button>";
     });
     sub.innerHTML = html;
     sub.querySelectorAll("button[data-sub]").forEach(function (b) {
@@ -1037,7 +1029,7 @@
     emit("ed:strike", { strike: state.selStrike, expiry: state.selExpiry });
   }
 
-  // ================= header live data (single coordinated poll; degrades honestly) =================
+  // ================= header live data (the price row the socket pushes; degrades honestly) ========
   // The header's feed word and the selected price's trade time. `age`: the header's own cell,
   // under its Last trade label (the trade's time and age, or why there is none); `said`: the
   // same as the page's other surfaces say it ("last trade <CT> · <age>"; none: as the cell).

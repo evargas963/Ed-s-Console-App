@@ -547,7 +547,7 @@
 }
 
 .tdm-fam.fam-opening_range,
-.tdm-fam.fam-overnight {
+.tdm-fam.fam-extended_hours {
   --fam-mark: repeating-linear-gradient(90deg, var(--ed-stale) 0 4px, transparent 4px 7px);
 }
 

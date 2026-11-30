@@ -799,7 +799,6 @@
     resetStrikeDetailForTickerChange();
     loadAll();
   });
-  document.addEventListener("ed:expiry", loadLevels); // the ratio is scoped to the selected expiry
   document.addEventListener("ed:view", loadAll);
   // a new scope is a new window: every per-strike panel re-reads it from the server
   document.addEventListener("ed:scope", function () {
@@ -813,7 +812,8 @@
     loadStrike(det.strike == null ? null : det.strike, det.strike == null ? null : det.expiry);
   });
   document.addEventListener("ed:expiry", function () {
-    // the expiry choice: Strike Detail and GEX by Strike follow it; Levels stay aggregate + disclose
+    // the expiry choice: Strike Detail and GEX by Strike follow it, and Key Levels' ratio is the
+    // selected expiry's
     loadLevels();
     loadGbs(); // a new expiry is a new answer: the server sends that expiry's rows
     loadVanna();

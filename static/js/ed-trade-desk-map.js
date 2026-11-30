@@ -12,7 +12,7 @@
                      price row (Schwab LEVELONE)
      DATA STATUS  <- the same panels' own state/age fields
    Every panel arrives on the page's one socket. The browser computes nothing: it picks which
-   served values to show, formats them, and places a served event on the bar that contains it.
+   served values to show, as served, and places a served event on the bar that contains it.
    A value with no producer yet says so. */
 (function () {
   "use strict";
