@@ -1,5 +1,6 @@
 /* Trade Desk / Desk subview + the shared TradingView-style chart (ed-tv-chart.js).
-   Colors are ed-tokens only; text meets WCAG 2.2 AA contrast (tests/e2e/console-contrast.spec.js). */
+   Text colours are ed-tokens, and text meets WCAG 2.2 AA contrast
+   (tests/e2e/console-contrast.spec.js). */
 
 /* ---------- shared chart ---------- */
 .tvc {
@@ -547,7 +548,7 @@
 }
 
 .tdm-fam.fam-opening_range,
-.tdm-fam.fam-overnight {
+.tdm-fam.fam-extended_hours {
   --fam-mark: repeating-linear-gradient(90deg, var(--ed-stale) 0 4px, transparent 4px 7px);
 }
 
