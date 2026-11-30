@@ -214,7 +214,7 @@ _ORIGIN_MAIN = ("refs/remotes/origin/main", "remotes/origin/main", "origin/main"
 
 
 def _update_ref_target(args: list[str]) -> str:
-    """The ref an update-ref writes or deletes: its first operand, past `-m <reason>`."""
+    """Return the ref an update-ref writes or deletes: its first operand, past `-m <reason>`."""
     operands = [
         a for i, a in enumerate(args) if not a.startswith("-") and args[i - 1 : i] != ["-m"]
     ]
