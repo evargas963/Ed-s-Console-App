@@ -1,7 +1,7 @@
 {
-  "name": "Axiom",
-  "short_name": "Axiom",
-  "description": "Systematic market intelligence",
+  "name": "Ed Console",
+  "short_name": "Ed Console",
+  "description": "Schwab's data, live",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -10,25 +10,25 @@
   "theme_color": "#0A1930",
   "icons": [
     {
-      "src": "/static/icons/axiom-192.png",
+      "src": "/static/icons/ed-console-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/static/icons/axiom-256.png",
+      "src": "/static/icons/ed-console-256.png",
       "sizes": "256x256",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/static/icons/axiom-512.png",
+      "src": "/static/icons/ed-console-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/static/icons/axiom-512.png",
+      "src": "/static/icons/ed-console-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
