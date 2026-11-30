@@ -671,7 +671,8 @@ STREAM_WORDS = {
 #: in the selector and, short, in the context line; on the Chain view, the expiry the program
 #: sends by default. Which expiries a value beside the choice covers: all of them, or the one
 #: chosen ("{expiry}"). The header's second line showing the news, or an alert (the program's or
-#: the page's own push down). The expiry chosen not in the surface, and what the viewer can do; no
+#: the page's own push down, or a page script that did not load). The expiry chosen not in the
+#: surface, and what the viewer can do; no
 #: strike chosen (the matrix, Strike Detail); the strikes panned away from the price
 #: ("{strike}": the served centre strike). A panel the page has asked for and not yet received
 #: (the chart's bars, "{name}" at "{tf}", its timeframe's label; the event queue's; any other, in
@@ -686,6 +687,7 @@ PAGE_WORDS = {
     "no_push_yet": "no push yet",
     "offline": "OFFLINE",
     "push_down": "live push down",
+    "not_loaded": "a part of the page did not load: reload",
     "no_row_yet": "no price row yet",
     "no_row_yet_symbol": "no price row yet for this symbol",
     "waiting_stream": "waiting for the {name} stream",

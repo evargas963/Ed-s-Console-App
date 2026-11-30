@@ -9,7 +9,8 @@
 const path = require("path");
 const { test, expect } = require("./fixtures/test");
 const { routeWatchlist } = require("./fixtures/watchlist");
-const { mockPriceSocket, chainAt } = require("./fixtures/price_socket");
+const { mockPriceSocket, chainAt, priceRow } = require("./fixtures/price_socket");
+const { holdClock } = require("./fixtures/settled");
 
 // the heatmap, the levels and the strikes panel as the server sends them on CRWD's real chain
 // (held to the server by tests/test_vanna_charm_by_strike_v1.py): LIVE, with the chain's own
@@ -41,7 +42,7 @@ const CHAIN = {
 function routes(over = {}) {
   return async (page) => {
     await routeWatchlist(page, ["SPY"]);
-    await mockPriceSocket(page, [], undefined, {
+    return mockPriceSocket(page, [], undefined, {
       bars: BARS,
       terrain: TERRAIN,
       strikes: over.strikes || STRIKES,
@@ -67,6 +68,21 @@ test.describe("#4 per-panel source / as-of / freshness", () => {
     await expect(badge).toBeVisible();
     await expect(badge).toContainText("terrain · LIVE"); // the served levels_state
     await expect(badge).toContainText(STRIKES.levels_age_text); // the server's own age
+  });
+
+  test("while the push is down a badge's age is hidden and its time stands, until the price's row", async ({
+    page,
+  }) => {
+    await holdClock(page);
+    const sock = await routes()(page);
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const age = page.locator("#gbsSrc .asof .asof-age");
+    await expect(age).toBeVisible();
+    await page.clock.runFor(3500); // past the push's 3 s silence
+    await expect(age).toBeHidden();
+    await expect(page.locator("#gbsSrc .asof")).toBeVisible(); // its word and time stand
+    sock.quotes([priceRow("SPY", 100)]); // the price's own row ends it
+    await expect(age).toBeVisible();
   });
 
   test("GEX-by-strike after its option close reads CLOSE with the close values' time and age (the route's own answer)", async ({

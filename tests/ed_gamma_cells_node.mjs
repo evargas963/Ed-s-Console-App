@@ -20,6 +20,7 @@ const DARK = Object.fromEntries(
 );
 const surface = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const events = new EventTarget(); // the document's events, as a browser dispatches them
+const windowEvents = new EventTarget(); // the window's own (a script's load error among them)
 // the heatmap's host: its placeholder's words element ('.sm', EdShell.placeholder) is one to write
 const host = {
   innerHTML: "",
@@ -47,6 +48,7 @@ const ctx = {
     querySelector: (sel) => ({ getAttribute: () => METAS[/name="([^"]*)"/.exec(sel)[1]] }),
     addEventListener: events.addEventListener.bind(events),
   },
+  addEventListener: windowEvents.addEventListener.bind(windowEvents),
   localStorage: { getItem: () => null, setItem: () => {} },
   getComputedStyle: () => ({ getPropertyValue: (name) => DARK[name] }),
   AbortController,
