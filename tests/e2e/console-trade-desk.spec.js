@@ -647,7 +647,10 @@ test("Desk: the first ticker chosen on it reads WAITING, its panels not sent yet
   await page.evaluate(() => window.EdShell.setTicker("SPY"));
   const trust = page.locator("#tdmTrust");
   await expect(trust).toContainText("PRICE WAITING");
-  for (const panel of ["BOOK", "LEVELS", "GAMMA"]) await expect(trust).toContainText(panel + " …");
+  // each panel not received yet, in the served words the Desk's cards say it in
+  const loading = await page.evaluate(() => window.EdShell.pageWords.loading_text);
+  for (const panel of ["BOOK", "LEVELS", "GAMMA"])
+    await expect(trust).toContainText(panel + " " + loading);
   await expect(trust).not.toContainText("FAILED");
   await expect(page.locator("#tdmCardVol")).not.toContainText("UNAVAILABLE");
   expect(errs).toEqual([]);

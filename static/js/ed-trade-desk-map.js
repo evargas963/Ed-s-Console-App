@@ -2,8 +2,9 @@
 
    One page for the SELECTED ticker, one global timeframe:
      PRICE CHART  <- the bars panel (completed Schwab bars at the timeframe), the levels panel
-                     (value area, VWAP, prior day, opening range, extended hours), the terrain
-                     panel (Gamma Call, Gamma Put, Gamma Flip, Max Pain -- full chain)
+                     (value area, VWAP, prior day, opening range, extended hours, and the
+                     terrain's levels carried beside them, each under its served name), the
+                     terrain panel (the walls' leans from the live price)
      ALERTS       <- the desk panel (served, numbered; each marker is its alert, linked both
                      ways): level crosses judged by their minute's bar, the price through Gamma
                      Call or Gamma Put, stale levels
@@ -339,7 +340,8 @@
   function levelList() {
     var P = S.chart.palette(),
       out = [];
-    // the reference's key: value-area levels amber, every other key level orange dashed
+    // the reference's key: value-area levels amber, every other key level orange dashed, and the
+    // walls, the flip and max pain each in its own
     var style = {
       value_area: [P.warn, 2, 1],
       prior_day: [P.stale, 2, 1],
@@ -348,10 +350,10 @@
       gamma: [P.stale, 2, 1],
     };
     var gamma = {
-      call_wall: ["Gamma Call", P.up, 0, 2],
-      put_wall: ["Gamma Put", P.down, 0, 2],
-      gamma_flip: ["Gamma Flip", P.accent, 0, 2],
-      max_pain: ["Max Pain", P.ink3, 3, 1],
+      call_wall: [P.up, 0, 2],
+      put_wall: [P.down, 0, 2],
+      gamma_flip: [P.accent, 0, 2],
+      max_pain: [P.ink3, 3, 1],
     };
     var byId = {};
     (S.levels ? S.levels.levels : []).forEach(function (l) {
@@ -361,28 +363,16 @@
     (S.levels ? S.levels.by_distance : []).forEach(function (id) {
       var l = byId[id];
       if (!l || l.price == null || S.fam[l.family] === 0) return;
-      var g = l.family === "gamma" && gamma[l.id];
-      var lean = S.terrain && S.terrain[l.id + "_lean"]; // served: call_wall_lean / put_wall_lean
-      if (g) {
-        out.push({
-          id: l.id,
-          price: Number(l.price),
-          price_text: l.price_text,
-          // the lean is from the live price: its mark, the price row's words (the shell's)
-          label: g[0] + (lean ? " · " + lean + window.EdShell.livePriceMark() : ""),
-          color: g[1],
-          style: g[2],
-          width: g[3],
-        });
-        return;
-      }
-      var s = style[l.family];
+      var s = l.family === "gamma" && gamma[l.id] ? gamma[l.id] : style[l.family];
       if (!s) return;
+      var lean = S.terrain && S.terrain[l.id + "_lean"]; // served: call_wall_lean / put_wall_lean
       out.push({
         id: l.id,
         price: Number(l.price),
         price_text: l.price_text,
-        label: l.short,
+        // the level's served name; the lean is from the live price: its mark, the price row's
+        // words (the shell's)
+        label: l.short + (lean ? " · " + lean + window.EdShell.livePriceMark() : ""),
         color: s[0],
         style: s[1],
         width: s[2],
@@ -654,13 +644,16 @@
           orDash(t.net_gex_at_spot_text) +
           "</span> <small>net GEX at spot, $ per 1% move</small>";
         src(c, "Schwab option chain · " + esc(chainAgeLabel(t)));
+        // each level by its name in the served list; max pain's served name carries the day
+        // count of the one expiry it is on
+        var names = window.EdShell.levelNames;
         c.querySelector(".tdm-rows").innerHTML =
-          row("Gamma Call", orDash(t.call_wall_text), "up") +
-          row("Gamma Put", orDash(t.put_wall_text), "dn") +
-          row("Gamma Flip", orDash(t.gamma_flip_text)) +
-          (t.flip_note != null ? row("Gamma Flip note", esc(t.flip_note)) : "") +
+          row(names.call_wall, orDash(t.call_wall_text), "up") +
+          row(names.put_wall, orDash(t.put_wall_text), "dn") +
+          row(names.gamma_flip, orDash(t.gamma_flip_text)) +
+          (t.flip_note != null ? row(names.gamma_flip + " note", esc(t.flip_note)) : "") +
           row("Put/call OI", orDash(t.pcr_all_text)) +
-          row("Max Pain", orDash(t.max_pain_text)) +
+          row(t.max_pain_label, orDash(t.max_pain_text)) +
           row("Option series", orDash(t.contracts_used_text));
       }
       paintLean(c);

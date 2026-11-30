@@ -7,6 +7,8 @@
     <meta name="ed-market-context" content="" />
     <!-- the strike-window scopes, [{key, label}]: filled in by the console -->
     <meta name="ed-scopes" content="" />
+    <!-- each option level's name by its key, {call_wall: "Gamma Call", ...}: filled in by the console -->
+    <meta name="ed-level-names" content="" />
     <!-- the words for each streaming state, {cell, column}: filled in by the console -->
     <meta name="ed-stream-words" content="" />
     <!-- the words for the page's own connection states: filled in by the console -->
@@ -3725,19 +3727,24 @@
                     <div class="kl-pairs">
                       <span></span><span class="h">Regular</span><span class="h">0DTE</span>
                       <span class="k">Spot</span><span class="v" id="klSpot" data-live-price>-</span
-                      ><span class="v"></span> <span class="k">Gamma Flip</span
+                      ><span class="v"></span> <span class="k" data-level-name="gamma_flip"></span
                       ><span class="v" id="klFlip">-</span><span class="v" id="kl0Flip">-</span>
-                      <span class="k">Gamma Call</span><span class="v" id="klCall">-</span
-                      ><span class="v" id="kl0Call">-</span> <span class="k">Gamma Put</span
+                      <span class="k" data-level-name="call_wall"></span
+                      ><span class="v" id="klCall">-</span><span class="v" id="kl0Call">-</span>
+                      <span class="k" data-level-name="put_wall"></span
                       ><span class="v" id="klPut">-</span><span class="v" id="kl0Put">-</span>
-                      <span class="k">Gamma Total</span><span class="v" id="klAbs">-</span
-                      ><span class="v" id="kl0Abs">-</span> <span class="k">Delta Call</span
+                      <span class="k" data-level-name="absolute_gamma_strike"></span
+                      ><span class="v" id="klAbs">-</span><span class="v" id="kl0Abs">-</span>
+                      <span class="k" data-level-name="call_delta_wall"></span
                       ><span class="v" id="klCallDelta">-</span
-                      ><span class="v" id="kl0CallDelta">-</span> <span class="k">Delta Put</span
+                      ><span class="v" id="kl0CallDelta">-</span>
+                      <span class="k" data-level-name="put_delta_wall"></span
                       ><span class="v" id="klPutDelta">-</span
-                      ><span class="v" id="kl0PutDelta">-</span> <span class="k">Charm Call</span
+                      ><span class="v" id="kl0PutDelta">-</span>
+                      <span class="k" data-level-name="call_charm_wall"></span
                       ><span class="v" id="klCallCharm">-</span
-                      ><span class="v" id="kl0CallCharm">-</span> <span class="k">Charm Put</span
+                      ><span class="v" id="kl0CallCharm">-</span>
+                      <span class="k" data-level-name="put_charm_wall"></span
                       ><span class="v" id="klPutCharm">-</span
                       ><span class="v" id="kl0PutCharm">-</span>
                     </div>

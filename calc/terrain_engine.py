@@ -50,11 +50,10 @@ from calc.math_levels import (
     unpriced_note,
 )
 from calc.terrain_read import (
-    FLIP_RELATION_TEXT,
     LEVEL_ABOVE,
+    LEVEL_AT,
     LEVEL_BELOW,
     build_terrain_read,
-    flip_note,
     level_side,
     price_side,
 )
@@ -306,7 +305,7 @@ class TerrainSnapshot:
     contracts_used: int = 0
     strikes_used: int = 0
     dollarized: bool = False
-    #: the note shown beside the gamma flip (calc.terrain_read.flip_note), None for none
+    #: the note shown beside the gamma flip (flip_note), None for none
     flip_note: str | None = None
     error: str = ""
 
@@ -967,7 +966,7 @@ class RelationFields(TypedDict):
 class PriceRelations:
     """Every relation of a price to the published levels, as the routes serve it beside them.
 
-    The price's side of the flip is served with its words (terrain_read.FLIP_RELATION_TEXT).
+    The price's side of the flip is served with its words (FLIP_RELATION_TEXT).
     """
 
     call_wall_state: str | None
@@ -1125,6 +1124,38 @@ def _max_pain_label(days: float | None) -> str:
     """Return max pain's name (OPTION_LEVELS) with its expiry's day count, as a screen shows it."""
     name, count = dict(OPTION_LEVELS)["max_pain"], dte_text(days)
     return name if count is None else f"{name} ({count})"
+
+
+#: the gamma flip's name in the one list (OPTION_LEVELS), as every sentence about it says it
+_FLIP = dict(OPTION_LEVELS)["gamma_flip"]
+#: the flip's note (flip_note): the flip is placed by a modelled curve, the regime is Schwab's
+#: gamma, and at the chain's price the two disagree on the sign
+FLIP_CURVE_DISAGREES = (
+    f"{_FLIP} is placed by a modelled curve that disagrees with Schwab's gamma at today's price."
+)
+#: where the price sits against the gamma flip (price_side), as the Desk's agreement strip says
+#: it; no words where it is not known
+FLIP_RELATION_TEXT: dict[str | None, str | None] = {
+    LEVEL_ABOVE: f"Above {_FLIP}",
+    LEVEL_AT: f"At {_FLIP}",
+    LEVEL_BELOW: f"Below {_FLIP}",
+    None: None,
+}
+
+
+def flip_note(gamma_at_spot: float | None, curve_at_spot: float | None) -> str | None:
+    """Return the note shown beside the gamma flip, or None when there is nothing to say.
+
+    FLIP_CURVE_DISAGREES when Schwab's gamma (`gamma_at_spot`) and the flip's curve
+    (`curve_at_spot`) are both known at the chain's price and their signs differ; None when they
+    agree or one is unknown.
+    """
+    differ = (
+        gamma_at_spot is not None
+        and curve_at_spot is not None
+        and (gamma_at_spot > 0) != (curve_at_spot > 0)
+    )
+    return FLIP_CURVE_DISAGREES if differ else None
 
 
 #: The levels a same-day clock can move: all but the two read on the whole book alone.
