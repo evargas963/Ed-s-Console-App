@@ -266,8 +266,9 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
 2. **Schwab fields as sent** (serves 1, 3, 12). Not a number: absent, -999, text, NaN or infinity, a
    value Schwab's own field definition excludes (a negative volume or size; a time of 0, since each
    of Schwab's times is when an event occurred and 0 is sent where none has, as an index's quote
-   time; and so a bid, an ask and their sizes beside a quote time of 0, which says no bid or ask was
-   set, as an index with no market's 0s). Everything else is taken as sent, a gamma included
+   time). Each field is read on its own: no value voids, drops or replaces another, a bid and an ask
+   beside a quote time of 0 and a Greek beside a volatility of -999 included (operator 2026-11-29:
+   "we don't limit because of another issue"). Everything else is taken as sent, a gamma included
    whatever its size; a reported 0 is 0 (a price, a size, a count). No other bounds, no
    substitution. What Schwab sends or accepts is settled by Schwab's own documentation,
    `docs/schwab/schwab_market_data_api_spec.pdf` (with
@@ -276,9 +277,13 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
    stated there or in Schwab's own reply is our defect until shown otherwise. Enforced by:
    `tests/test_schwab_as_sent_v1.py`, `tests/test_absence_is_not_zero_v1.py`,
    `tests/test_gamma_as_sent_v1.py`, `tests/test_data_path_header_volatility_v1.py` (an index's
-   quote time of 0, `numeric_contract.schwab_time_ms`, and its bid and ask of 0 beside it,
+   quote time of 0, `numeric_contract.schwab_time_ms`, and its bid and ask of 0 beside it as sent,
    `live_market_plane.record_from_level_one_equity`), `tests/test_quote_in_force_v1.py` (an option
-   record's, INDUCED, `option_contract.streamed_top`) (in force)
+   record's, INDUCED, `option_contract.streamed_top`), `tests/test_data_path_gamma_as_sent_v1.py`
+   and `tests/test_data_path_rest_one_connection_v1.py` (a Greek beside a volatility of -999, from
+   /chains and from the stream); that each field is read on its own, over every option contract,
+   /quotes answer and LEVELONE_OPTIONS record the fixtures hold —
+   `tests/test_schwab_fields_read_on_their_own_v1.py` (in force)
 3. **One producer** (serves 2). Each value served, stored or shown has one producer; consumers carry
    its result and never select, compute, repair or relabel it. A second authority for the same value
    is banned whatever it is called: helper, parser, resolver or cache. One module reads each Schwab
@@ -306,16 +311,17 @@ or in the required `hardening` (`.github/workflows/hardening.yml`), `pytest-full
    its first other answer ends the wait, and the program's stop ends every wait (operator
    2026-11-24; Google Cloud's retry strategy, Amazon's Builders' Library). Enforced by:
    `tests/test_data_path_rest_one_connection_v1.py`: a contract Schwab streams is not asked for on
-   /quotes and takes the stream's Greeks as one set, an option record ends with its connection, and
-   a quotes request answered 429 is sent again, and each is as full as its measured URL holds (in
-   force); that no other limit rests on guidance — the builder's audit (rule 14), no machine check;
-   `tests/test_chain_history_v1.py`, `tests/test_data_path_rules_v1.py`: `/chains` asked with every
-   chain while the options trade, the next quotes request sent as an answer is taken, a GET with no
-   answer sent once more, and an endpoint's wait after a server error, ended by its first good
-   answer and by the stop (in force); a streamed contract's open interest, volume and quote fields,
-   which `/chains` still sends — STREAM-ONE; every other REST request for a field the stream sends —
-   no machine check, ENF-12; `tools/check_one_reader.py` in `hardening` refuses a pull request that
-   adds a second reader (in force); the fields already read by more than one module
+   /quotes and takes each Greek the stream sent a value for, /quotes asked only for the rest, an
+   option record ends with its connection, and a quotes request answered 429 is sent again, and each
+   is as full as its measured URL holds (in force); that no other limit rests on guidance — the
+   builder's audit (rule 14), no machine check; `tests/test_chain_history_v1.py`,
+   `tests/test_data_path_rules_v1.py`: `/chains` asked with every chain while the options trade, the
+   next quotes request sent as an answer is taken, a GET with no answer sent once more, and an
+   endpoint's wait after a server error, ended by its first good answer and by the stop (in force);
+   a streamed contract's open interest, volume and quote fields, which `/chains` still sends —
+   STREAM-ONE; every other REST request for a field the stream sends — no machine check, ENF-12;
+   `tools/check_one_reader.py` in `hardening` refuses a pull request that adds a second reader (in
+   force); the fields already read by more than one module
    (`python -m tools.check_one_reader --list`) — ENF-23; no page panel carries the live price, its
    time or its verdict — `tests/test_page_one_faucet_v1.py` (in force)
 4. **The page draws; it computes nothing** (serves 8). Every number, total, choice, comparison and
