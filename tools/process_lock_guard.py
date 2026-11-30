@@ -301,8 +301,8 @@ def _shell_write_dest_paths(st: Statement) -> list[str]:
     if verb in ("cp", "mv", "install", "rsync", "ln", "xcopy"):
         dests += positionals[-1:]  # DEST is the last operand; sources are reads
     elif verb == "robocopy" and len(positionals) > 1:
-        # robocopy SOURCE DEST [files]: each file named, or every file (*), lands in DEST
-        dests += [f"{positionals[1]}/{name}" for name in positionals[2:] or ["*"]]
+        # robocopy SOURCE DEST [files]: it writes into DEST (its files, *) and each file named
+        dests += [f"{positionals[1]}/{name}" for name in ["*", *positionals[2:]]]
     elif verb in _DELETERS or verb in ("tee", "truncate"):
         dests += positionals  # each operand is deleted, renamed, emptied or written
     elif verb in ("sed", "gsed", "perl"):
