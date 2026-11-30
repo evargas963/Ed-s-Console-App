@@ -151,6 +151,23 @@ def test_the_views_of_schwabs_nyse_book_are_plain_sums():
         assert (v.difference, v.total_depth) == (abs(b - a), b + a)
 
 
+def test_venues_disagree_only_when_their_headlines_lean_opposite_ways():
+    """Schwab's NYSE_BOOK and NASDAQ_BOOK at each view: disagree means BUY-HEAVY against SELL-HEAVY.
+
+    Two percents of opposite sign inside the 10% line both read NEUTRAL, and two NEUTRAL
+    headlines do not disagree (register audit, task 3 row 43). INDUCED as well, the touch's
+    readings set to +5% and -5%.
+    """
+    ends = {v: 2.0 for v in (*e.BOOK_VENUES, e.COMPOSITE)}
+    card = e.readout_card(_pair_readout(), [(1.0, _pair_readout())], ends)
+    for view in e.READOUT_VIEWS:
+        words = {card["venues"][v]["views"][view]["side_word"] for v in e.BOOK_VENUES}
+        assert card["disagree"][view] == (words == {"BUY-HEAVY", "SELL-HEAVY"}), view
+    assert e.tilt_of(5.0) == e.tilt_of(-5.0) == "BALANCED"
+    assert not e._opposite(5.0, -5.0)
+    assert e._opposite(15.0, -15.0) and not e._opposite(15.0, 5.0)
+
+
 def test_the_touch_and_the_top_five_are_served_apart():
     """Schwab's NASDAQ_BOOK: the touch leans to the bids, the top five to the offers.
 
