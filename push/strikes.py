@@ -31,7 +31,6 @@ from calc.terrain_engine import (
 )
 from numeric_contract import dollars_text, strike_text
 from push.answers import NotAvailable, not_available
-from push.expiries import expiry_label
 from push.spot import resolve_spot
 from push.strike_rows import (
     BarView,
@@ -45,6 +44,7 @@ from push.strike_rows import (
     windowed,
 )
 from push.verdict import LEVELS_STALE, LevelsVerdict, terrain_cache_get
+from time_et import expiry_text
 
 
 class ShownMigrationRow(TypedDict):
@@ -380,7 +380,7 @@ def terrain_strikes_payload(
         "ticker": tk,
         # the expiry these rows are (None: every expiry), as the screen names it
         "expiry": expiry,
-        "expiry_text": ALL_EXPIRATIONS if expiry is None else expiry_label(expiry),
+        "expiry_text": ALL_EXPIRATIONS if expiry is None else expiry_text(expiry),
         # each strike's net GEX $ and volume, by name, with their texts and marks (served)
         "today": [served(r, "gex", marks) for r in gex[0]],
         # the Chart view's DEX and OI profiles: each measure's window (terrain_engine
