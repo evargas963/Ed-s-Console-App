@@ -742,7 +742,7 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-gamma-chart\\.js:\\d+: Function 'render' has a complexity of 32\\.",
+      "pattern": "^static/js/ed-gamma-chart\\.js:\\d+: Function 'render' has a complexity of 27\\.",
       "reason": "one job: the Price + profile chart, each held panel one layer of it; the branches are each layer's missing or failed answer (AGENTS.md, Size is not a rule)"
     },
     {
@@ -790,7 +790,7 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'setFeed' has a complexity of 14\\.",
+      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'setFeed' has a complexity of 12\\.",
       "reason": "one job: put the selected price's served feed state on every surface that shows it (AGENTS.md, Size is not a rule)"
     },
     {
@@ -838,7 +838,7 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Method 'state' has a complexity of 11\\.",
+      "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Method 'state' has a complexity of 12\\.",
       "reason": "one job: a read-only snapshot of what the chart holds, each field shown or null (AGENTS.md, Size is not a rule)"
     },
     {

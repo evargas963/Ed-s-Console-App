@@ -1339,6 +1339,8 @@
     // verdict is not the state now; the next row ends it
     document.addEventListener("ed:price_push_down", function () {
       if (onDesk()) {
+        var q = S.quotes[window.EdShell.getState().key];
+        if (S.chart && q) S.chart.setLivePrice(q.spot, window.EdShell.livePriceSaid());
         paintTrust();
         paintCards();
         markLevels();
@@ -1359,8 +1361,7 @@
       if (!onDesk()) return;
       if (q.ticker === window.EdShell.getState().key) {
         paintTrust();
-        if (S.chart)
-          S.chart.setLivePrice(q.spot, q.trade_age_text, q.spot != null ? q.trade_time_ct : null);
+        if (S.chart) S.chart.setLivePrice(q.spot, window.EdShell.livePriceSaid());
         paintCards(); // the Order Flow card's Schwab fields, on every row
         markLevels();
       }
