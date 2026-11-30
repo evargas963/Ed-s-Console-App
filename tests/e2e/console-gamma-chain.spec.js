@@ -119,8 +119,12 @@ test.describe("D — Gamma Chain subview", () => {
     await expect(page.locator("#chainBody .chn-head")).toContainText(
       "SINGLE EXPIRY · " + FRONT.expiry,
     );
-    await expect(page.locator("#chainBody .chn-head")).toContainText("server default");
-    await expect(page.locator("#expSel option").first()).toHaveText("Default Expiry");
+    // the program's default expiry, said in the one served wording, the selector's and the ladder's
+    const words = await page.evaluate(() => window.EdShell.pageWords);
+    await expect(page.locator("#chainBody .chn-head")).toContainText(
+      "(" + words.default_expiry + ")",
+    );
+    await expect(page.locator("#expSel option").first()).toHaveText(words.default_expiry);
     await expect(page.locator("#chSrc .asof")).toContainText("complete (ALL)");
     await page.locator("#subnav .tab", { hasText: "Gamma" }).click();
     await expect(page.locator('.sub-pane[data-sub-pane="gamma"]')).toBeVisible();

@@ -135,6 +135,9 @@ class BookHeatmap(TypedDict):
     display_hi: float
     max_size: float
     rows_scanned: int
+    #: the grid's caption, whole: how many books, the window in Schwab's book times, and that no
+    #: cell is interpolated
+    window_said: str
     cells: list[Cell]
     method: str
 
@@ -450,6 +453,11 @@ def book_heatmap_for_ticker(
         "display_hi": display_hi,
         "max_size": max(v for c in cell_list for v in (c["bid"], c["ask"]) if v is not None),
         "rows_scanned": len(rows),
+        "window_said": (
+            f"{count_text(len(rows))} books · {ct_label(t0)} – {ct_label(rows[-1][0])}, "
+            "Schwab's book times — every cell is a captured book tick; nothing is interpolated "
+            "between ticks."
+        ),
         "cells": cell_list,
         "method": (
             "the venue's books in the console's memory, one per second, in the window "

@@ -53,6 +53,12 @@ class StampedColumn(SurfaceColumn):
     #: its day count as the screen shows it: EXPIRED, or Schwab's daysToExpiration
     #: (numeric_contract.dte_text); None when Schwab sent none
     dte_text: str | None
+    #: what the screen says of an expired column (EXPIRED_SAID); None for one that has not
+    expired_said: str | None
+
+
+#: what the heatmap says of a column whose expiry is before today
+EXPIRED_SAID = "expired: a prior-session column, not current structure"
 
 
 class ShownCell(GridCell):
@@ -296,6 +302,7 @@ def _stamp_columns(columns: list[SurfaceColumn], now: datetime) -> list[StampedC
             "expired": e["expiry"] < today,
             "front": e["expiry"] == front,
             "dte_text": "EXPIRED" if e["expiry"] < today else dte_text(e["dte"]),
+            "expired_said": EXPIRED_SAID if e["expiry"] < today else None,
         }
         for e in columns
     ]

@@ -391,7 +391,7 @@ def test_chain_flags_are_served():
         if {leg["symbol"] for leg in (r["call"], r["put"]) if leg} <= set(plain)
     ]
     assert plain and on_plain and True not in on_plain
-    assert body["has_duplicate_contracts"] is False
+    assert body["duplicates_said"] is None
 
 
 def test_an_index_option_is_not_flagged_adjusted_only_schwabs_nonstandard_would_be():

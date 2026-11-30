@@ -167,11 +167,13 @@ test.describe("ticker / expiry / measure controls", () => {
     await page.locator("#expSel").selectOption(PICK);
     await expect(page.locator("#view-heatmap .hexp")).toHaveCount(1); // just the selected expiry
     await expect(page.locator("#view-heatmap .hexp .d")).toHaveText(PICK.slice(5));
-    // Key Levels stays aggregate terrain, disclosed as all-exp (never relabeled selected-expiry)
-    await expect(page.locator("#klSrc")).toContainText("all-exp");
+    // Key Levels stays aggregate terrain, disclosed as of all expiries in the served words (never
+    // relabeled selected-expiry)
+    const all = await page.evaluate(() => window.EdShell.pageWords.scope_all_expiries);
+    await expect(page.locator("#klSrc")).toContainText(" · " + all);
     await page.locator("#expSel").selectOption("");
     await expect(page.locator("#view-heatmap .hexp")).toHaveCount(EXPS.length);
-    await expect(page.locator("#klSrc")).not.toContainText("all-exp");
+    await expect(page.locator("#klSrc")).not.toContainText(" · " + all);
   });
 
   async function typeSymbol(page, sym) {

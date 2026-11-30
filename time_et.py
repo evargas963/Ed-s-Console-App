@@ -71,6 +71,11 @@ def ct_day(ts_utc: float) -> str:
     return datetime.fromtimestamp(float(ts_utc), CT).strftime("%a, %b %d")
 
 
+def day_text(day: date) -> str:
+    """Return a market day as a list of days shows it: "Mon Nov 30"."""
+    return day.strftime("%a %b %d")
+
+
 def ct_dated(ts_utc: float, now: float) -> str:
     """Return an instant as a line of dated items shows it at `now` (the header's news line).
 

@@ -129,6 +129,10 @@
   var PAGE_WORDS = JSON.parse(
     document.querySelector('meta[name="ed-page-words"]').getAttribute("content"),
   );
+  // a page word in the page's markup is drawn from the served list by its key (data-page-word)
+  document.querySelectorAll("[data-page-word]").forEach(function (el) {
+    el.textContent = PAGE_WORDS[el.getAttribute("data-page-word")];
+  });
   // Each option level's name by its key, served in the page (meta ed-level-names, the one list
   // calc.terrain_engine.OPTION_LEVELS, AGENTS.md rule 17): every screen names a level by it, and
   // a name in the page's markup is drawn from it by its key (data-level-name).
@@ -1248,7 +1252,7 @@
     }
     _lineOf = shows;
     document.getElementById("hLine").className = about != null ? "hline alert" : "hline";
-    label.textContent = about != null ? "Alert" : "News";
+    label.textContent = about != null ? PAGE_WORDS.line_alert : PAGE_WORDS.line_news;
     label.title = about == null && _news ? _news.left_out : "";
     var items =
       about != null

@@ -647,7 +647,10 @@ test("Desk: the first ticker chosen on it reads WAITING, its panels not sent yet
   await page.evaluate(() => window.EdShell.setTicker("SPY"));
   const trust = page.locator("#tdmTrust");
   await expect(trust).toContainText("PRICE WAITING");
-  for (const panel of ["BOOK", "LEVELS", "GAMMA"]) await expect(trust).toContainText(panel + " …");
+  // each panel not received yet, in the served words the Desk's cards say it in
+  const loading = await page.evaluate(() => window.EdShell.pageWords.loading_text);
+  for (const panel of ["BOOK", "LEVELS", "GAMMA"])
+    await expect(trust).toContainText(panel + " " + loading);
   await expect(trust).not.toContainText("FAILED");
   await expect(page.locator("#tdmCardVol")).not.toContainText("UNAVAILABLE");
   expect(errs).toEqual([]);
@@ -1171,7 +1174,9 @@ test.describe("Trade Desk renders served values", () => {
     });
     await openView(page, "trade-desk", "desk");
     const bars = page.locator("#tdmFoot span", { hasText: "Bars:" }).locator("b");
-    await expect(bars).toHaveText("streamed 1m bars");
+    // served: where the bars come from (push.bars source_said)
+    expect(BARS.source_said).toBe("Schwab /pricehistory 1-minute bars and CHART_EQUITY");
+    await expect(bars).toHaveText(BARS.source_said);
     await page.evaluate(() => window.EdShell.setTicker("MU"));
     await expect(page.locator("#tdmChartEmpty")).toHaveText(NO_BARS);
     await expect(bars).toHaveText("-");
