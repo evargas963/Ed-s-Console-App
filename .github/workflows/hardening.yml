@@ -25,8 +25,10 @@ jobs:
         with:
           python-version-file: .python-version
           cache: pip
-      - name: Install the pins, each file checked against its hash (pip's hash-checking mode)
-        run: python -m pip install --require-hashes -r requirements.txt -r requirements-dev.txt
+      - name: Install the pins, wheels only, each checked against its hash (pip's secure installs)
+        run: >-
+          python -m pip install --require-hashes --only-binary :all: -r requirements.txt -r
+          requirements-dev.txt
       - name: ruff (pyproject.toml's selection)
         run: python -P -m ruff check .
       - name: ruff format (the one Python formatter)
