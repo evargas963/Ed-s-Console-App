@@ -14,6 +14,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import TypedDict
 
+from calc.liquidity_value_engine import NOT_OPENED
 from calc.math_exposure_core import (
     Bucket,
     bucket_metric,
@@ -59,8 +60,8 @@ class StrikeReadings:
     the prior day's capture (`oi_new`: the prior day listed no contract at this strike;
     `oi_change_why`: why the change is not known, None when it is or the strike is new); the
     expiry's gamma profile at this strike's price (`gamma_here`); the regular session's touches
-    and holds at the strike so far (calc.liquidity_value_engine.visits; None before it opens);
-    its readings over the look-back window (`look`).
+    and holds at the strike so far (calc.liquidity_value_engine.visits; None before it has
+    begun, with why, `visits_why`); its readings over the look-back window (`look`).
     """
 
     net_gex: float | None
@@ -81,6 +82,7 @@ class StrikeReadings:
     gamma_here: float | None
     touches: int | None
     holds: int | None
+    visits_why: str | None
     look: StrikeLookBack
 
     @property
@@ -161,16 +163,18 @@ def readings(
     gamma_here: float | None,
     prior: Bucket | None,
     prior_held: bool,
-    visit: tuple[int, int] | None,
+    visit: tuple[int, int] | str | None,
     look: StrikeLookBack,
 ) -> StrikeReadings:
     """Return one strike's readings from its producers' values.
 
     Each leg's gamma is Schwab's as sent, whatever its sign (AGENTS rule 2). `prior` is the
     prior day's bucket of this strike (None: that day listed no contract here, or no prior day is
-    held, `prior_held` False); `visit` its (touches, holds) today (None: the session not open);
-    `look` its readings over the look-back (calc.option_window.strike_look_back).
+    held, `prior_held` False); `visit` its (touches, holds) today, or why there are none
+    (calc.liquidity_value_engine.visits; None: the session not open); `look` its readings over
+    the look-back (calc.option_window.strike_look_back).
     """
+    counted = visit if isinstance(visit, tuple) else None
     oi_legs = strike_oi_legs(bucket)
     volume_legs = strike_volume_legs(bucket)
     oi, volume = strike_total_oi(bucket), strike_total_volume(bucket)
@@ -193,8 +197,9 @@ def readings(
         vol_oi=None if oi is None or oi == 0 or volume is None else volume / oi,
         pc_vol=put_call_volume_ratio([bucket]),
         gamma_here=gamma_here,
-        touches=None if visit is None else visit[0],
-        holds=None if visit is None else visit[1],
+        touches=None if counted is None else counted[0],
+        holds=None if counted is None else counted[1],
+        visits_why=visit if isinstance(visit, str) else NOT_OPENED if visit is None else None,
         look=look,
     )
 
@@ -493,7 +498,7 @@ def build_matrix(
     spot: float,
     gamma_profile: Mapping[float, float],
     prior: dict[float, Bucket] | None,
-    visits: Mapping[float, tuple[int, int]],
+    visits: Mapping[float, tuple[int, int]] | str,
     looks: Mapping[float, StrikeLookBack] | None,
 ) -> Matrix:
     """Build the readings of one expiry's book and each strike's Composite.
@@ -517,7 +522,7 @@ def build_matrix(
             gamma_profile.get(s),
             None if prior is None else prior.get(s),
             prior is not None,
-            visits.get(s),
+            visits if isinstance(visits, str) else visits.get(s),
             NOT_HELD if looks is None else looks.get(s, NOT_HELD),
         )
         for s in strikes
@@ -830,7 +835,7 @@ def _row(strike: float, r: StrikeReadings, c: Composite | None) -> MatrixRow:
         "pc_vol_reason": _absent(r.pc_vol, "put/call volume is missing"),
         "vol_oi_text": _text(r.vol_oi, 2),
         "vol_oi_reason": _absent(r.vol_oi, "volume/open interest is missing"),
-        **_visits_cells(r.touches, r.holds),
+        **_visits_cells(r.touches, r.holds, r.visits_why),
     }
 
 
@@ -886,13 +891,10 @@ def _look_cells(r: StrikeReadings) -> LookCells:
     }
 
 
-VISITS_REASON = "the regular session has not opened"
-
-
-def _visits_cells(touches: int | None, holds: int | None) -> VisitsCells:
-    """Today's hits and bounces at the strike: "b of h", "none yet" with no hit."""
+def _visits_cells(touches: int | None, holds: int | None, why: str | None) -> VisitsCells:
+    """Today's hits and bounces at the strike: "b of h", "none yet" with no hit; else why none."""
     if touches is None or holds is None:
-        return {"visits_text": None, "visits_reason": VISITS_REASON, "visits_hover": None}
+        return {"visits_text": None, "visits_reason": why, "visits_hover": None}
     return {
         "visits_text": "none yet" if touches == 0 else f"{holds} of {touches}",
         "visits_reason": None,

@@ -1380,18 +1380,40 @@ def hold_counts(
     return HoldCounts(len(days), levels)
 
 
+#: why today's regular session has not begun (regular_open)
+NO_HOURS = "Schwab's market hours for today are not held"
+NO_REGULAR_SESSION = "no regular session today"
+NOT_OPENED = "the regular session has not opened"
+
+
+def regular_open(sessions: Mapping[str, Session], now: datetime) -> tuple[datetime, datetime] | str:
+    """Return the regular session of `now`'s ET date, (open, close), once it has opened.
+
+    As Schwab's /markets sent it. Else why there is none yet: the day's answer not held
+    (NO_HOURS), a day with no regular session (NO_REGULAR_SESSION), or before its open
+    (NOT_OPENED).
+    """
+    day = now.astimezone(ET).date()
+    if day.isoformat() not in sessions:
+        return NO_HOURS
+    hours = _regular(sessions, day)
+    if hours is None:
+        return NO_REGULAR_SESSION
+    return NOT_OPENED if now < hours[0] else hours
+
+
 def visits(
     bars_norm: list[Bar], strikes: list[float], now: datetime, sessions: Mapping[str, Session]
-) -> dict[float, tuple[int, int]]:
+) -> dict[float, tuple[int, int]] | str:
     """Return each strike's (touches, holds) in the regular session of `now`'s ET date so far.
 
     By the hold rates' own rule (touch_outcomes, at HOLD_MINUTES' first horizon, 15) over that
     session's regular-hours bars from its open; a touch counts once its 15 minutes have passed.
-    Empty before that session opens, or with no regular session that day (or its hours not held).
+    Before that session has begun, why (regular_open).
     """
-    hours = _regular(sessions, now.astimezone(ET).date())
-    if hours is None or now < hours[0]:
-        return {}
+    hours = regular_open(sessions, now)
+    if isinstance(hours, str):
+        return hours
     rth = sorted((b for b in bars_norm if hours[0] <= b["_dt"] < hours[1]), key=lambda b: b["_dt"])
     return {s: touch_outcomes(rth, s, hours[0], HOLD_MINUTES[0]) for s in strikes}
 

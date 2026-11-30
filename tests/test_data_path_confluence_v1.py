@@ -1306,6 +1306,36 @@ def test_the_look_back_since_the_open_starts_at_schwabs_open_and_before_it_says_
     assert "the look-back's hedging flow is not known" in json.dumps(before["headline"])
 
 
+def test_a_day_with_no_regular_session_says_so_never_that_it_has_not_opened():
+    """NFLX's captured chain (2026-10-07) read on Saturday 2026-10-10, then before Thursday's open.
+
+    Schwab's /markets answer for that Saturday holds no regular session: the look-back "since
+    the open" and each strike's visits say so, never that the session has not opened (register
+    audit, task 3 row 35). Before Thursday's 09:30 ET open they say it has not opened.
+    """
+    expiry, at = "2027-12-17", NFLX.now
+    saturday, thursday = (
+        datetime(2026, 10, 10, 12, 0, tzinfo=ET),
+        datetime(2026, 10, 8, 9, 0, tzinfo=ET),
+    )
+    assert not sessions()["2026-10-10"].regular, "as Schwab sent it: no regular session"
+    try:
+        publish_capture("NFLX", NFLX.chain, at.timestamp(), NFLX.spot, at.date().isoformat(), at)
+        said = {
+            when: push_confluence.confluence_payload("NFLX", expiry, when, "open")
+            for when in (saturday, thursday)
+        }
+    finally:
+        _forget("NFLX")
+    for when, why in (
+        (saturday, "no regular session today"),
+        (thursday, "the regular session has not opened"),
+    ):
+        body = said[when]
+        assert body["lookback"]["reason"] == why, when
+        assert body["rows"] and {r["visits_reason"] for r in body["rows"]} == {why}, when
+
+
 def test_an_expiry_sent_without_its_days_or_its_strikes_says_why():
     """INDUCED: an expiry sent without daysToExpiration, another whose contracts lack strikePrice.
 
