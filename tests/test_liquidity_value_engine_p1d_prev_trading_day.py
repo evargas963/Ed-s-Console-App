@@ -205,9 +205,10 @@ def test_each_family_with_no_bar_in_its_window_is_declared_absent_by_name_with_w
         },
         {
             "family": "opening_range",
-            "reason": "no bar in the opening minutes, or no open known",
-            "said": "Opening range (15 min) not shown: no bar in the opening minutes, or no open "
+            "reason": "no bar in the opening minutes, those minutes not yet passed, or no open "
             "known",
+            "said": "Opening range (15 min) not shown: no bar in the opening minutes, those "
+            "minutes not yet passed, or no open known",
         },
         {
             "family": "extended_hours",
@@ -224,6 +225,39 @@ def test_each_family_with_no_bar_in_its_window_is_declared_absent_by_name_with_w
     ]
     assert set(snap.levels) == {"PDH", "PDL", "PDC", "PD_POC", "PD_VAH", "PD_VAL"}
     assert (snap.degraded, snap.vwap_series, snap.volume_profile) == ([], [], None)
+
+
+@pytest.mark.parametrize("dropped", [False, True])
+def test_a_session_whose_bars_so_far_miss_a_minute_is_a_partial_tape(dropped):
+    """Tuesday's tape from its 9:30 ET open to its 11:59 bar, every minute with a bar.
+
+    INDUCED: the 10:00 bar left out, as a minute the stream did not deliver. Its VWAP and value
+    area are served and disclosed as read from 149 bars of the 150 minutes from the open; with
+    every bar, nothing is disclosed. Monday's regular bars are all kept.
+    """
+    daily, minutes = _held("SPY")
+    noon = datetime(2026, 10, 6, 12, 0, tzinfo=ET).timestamp()
+    ten = datetime(2026, 10, 6, 10, 0, tzinfo=ET).timestamp()
+    tuesday = [m for m in _regular_bars(minutes, TUESDAY) if m.ts < noon]
+    assert len(tuesday) == 150
+    tape = [m for m in tuesday if not (dropped and m.ts == ten)]
+    snap = build_price_level_snapshot(
+        TUESDAY,
+        bars_from_candles(_regular_bars(minutes, MONDAY) + tape),
+        prior=prior_session(daily, TUESDAY, sessions()),
+        bar_source="real_pricehistory_spy_tsla_2026_10_07.json",
+        sessions=sessions(),
+    )
+    assert {"VWAP", "TODAY_POC", "TODAY_VAH", "TODAY_VAL"} <= set(snap.levels)
+    assert snap.degraded == (
+        [
+            "VWAP, point of control and value area estimated from a partial tape: the session "
+            "2026-10-06 holds only 149 RTH bars of the 150 minutes from its open to its newest bar "
+            "(Schwab's /markets)"
+        ]
+        if dropped
+        else []
+    )
 
 
 @pytest.mark.parametrize("kept", [0, 299, 300, 389, 390])

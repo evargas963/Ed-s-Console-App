@@ -1454,6 +1454,21 @@ test.describe("Trade Desk renders served values", () => {
     expect(errs).toEqual([]);
   });
 
+  test("Price chart: a bar whose change is 0 is drawn neither up nor down", async ({ page }) => {
+    const errs = watchErrors(page);
+    await intercept(page);
+    // SPY's real 5-minute bars up to the first whose served change is 0 (unchanged: no direction)
+    const flat = BARS.bars.findIndex((b) => b.chg === 0);
+    expect(flat).toBeGreaterThan(0);
+    deskPanels().bars = tfAt(Object.assign({}, BARS, { bars: BARS.bars.slice(0, flat + 1) }));
+    await openView(page, "trade-desk", "desk");
+    const close = page
+      .locator("#tdmChart .tvc-legend b")
+      .filter({ hasText: BARS.bars[flat].c_text });
+    await expect(close.first()).toHaveAttribute("class", "");
+    expect(errs).toEqual([]);
+  });
+
   test("Desk: the venue switch asks for one Schwab book at a time", async ({ page }) => {
     const errs = watchErrors(page);
     const sock = await intercept(page);

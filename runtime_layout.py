@@ -23,30 +23,10 @@ from __future__ import annotations
 
 import os
 import subprocess
-from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 
 SOURCE_ROOT = Path(__file__).resolve().parent
-
-
-def _dir_from_env(name: str, default: Callable[[], Path]) -> Path:
-    """Return the folder environment variable `name` names, else `default()`.
-
-    The default is worked out only when the variable names none.
-    """
-    raw = os.environ.get(name, "").strip()
-    if not raw:
-        return default()
-    resolved = Path(raw).expanduser().resolve()
-    if name == "ED_RUNTIME_ROOT" and any(
-        (candidate / ".git").is_file() for candidate in (resolved, *resolved.parents)
-    ):
-        raise ValueError(
-            f"{name} cannot select a linked source worktree or any path inside it "
-            f"as production runtime: {resolved}"
-        )
-    return resolved
 
 
 def default_runtime_root(source: Path = SOURCE_ROOT) -> Path:
@@ -79,10 +59,21 @@ def default_runtime_root(source: Path = SOURCE_ROOT) -> Path:
 def runtime_root() -> Path:
     """Return where the live database, logs and token live, as the environment says now.
 
-    Linked worktrees share the primary root. Read on each call, so an entry point that loads
-    `.env` and a test that sets ED_RUNTIME_ROOT need not do it before this module is imported.
+    The folder ED_RUNTIME_ROOT names (never a linked source worktree or a path inside one), else
+    default_runtime_root(): linked worktrees share the primary root. Read on each call, so an entry
+    point that loads `.env` and a test that sets ED_RUNTIME_ROOT need not do it before this module
+    is imported.
     """
-    return _dir_from_env("ED_RUNTIME_ROOT", default_runtime_root)
+    named = os.environ.get("ED_RUNTIME_ROOT")
+    if named is None or not named.strip():
+        return default_runtime_root()
+    resolved = Path(named.strip()).expanduser().resolve()
+    if any((candidate / ".git").is_file() for candidate in (resolved, *resolved.parents)):
+        raise ValueError(
+            "ED_RUNTIME_ROOT cannot select a linked source worktree or any path inside it "
+            f"as production runtime: {resolved}"
+        )
+    return resolved
 
 
 def data_dir() -> Path:
@@ -97,7 +88,7 @@ def logs_dir() -> Path:
 
 def daemon_log_path(folder: Path, day: date) -> Path:
     """Return the capture daemon's log file for `day` (local date) in `folder`."""
-    return folder / f"stream_capture.{day:%Y-%m-%d}.log"
+    return folder / f"stream_capture.{day.isoformat()}.log"
 
 
 def live_binding_error(source: Path | None = None, runtime: Path | None = None) -> str | None:

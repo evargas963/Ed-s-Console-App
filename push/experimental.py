@@ -13,7 +13,7 @@ from typing import TypedDict, overload
 
 from instrument_identity import ticker_storage_key
 from live_price_rows import price_row
-from numeric_contract import change_percent_text, share_text
+from numeric_contract import change_percent_text, count_text, share_text
 from open_gap import (
     BAR_SECONDS,
     LAST_OPENS,
@@ -30,8 +30,7 @@ from time_et import ET, Session, ct_dated, day_text, sessions
 class GapFollowed(TypedDict):
     """How one gap direction was followed, as the tab shows it.
 
-    Its words, then the bar's band, its mark and whether the band is above the coin flip, in
-    percent of the bar's width.
+    Its words, then the bar's band and its mark, in percent of the bar's width.
     """
 
     title: str
@@ -42,7 +41,6 @@ class GapFollowed(TypedDict):
     band_left: float
     band_width: float
     mark: float
-    above_half: bool
 
 
 class OpenRow(TypedDict):
@@ -119,17 +117,17 @@ def _followed_served(direction: str, f: Followed) -> GapFollowed:
     return {
         "title": f"When the gap was {direction}, the first 5 minutes went {direction}",
         "share_text": share_text(share),
-        "count_text": f"{f.matched} of {f.opens} opens",
+        "count_text": f"{count_text(f.matched)} of {count_text(f.opens)} opens",
         "range_text": f"95% range {share_text(f.low)}-{share_text(f.high)}",
         "line": (
-            f"{direction.capitalize()} gaps, for reference: {direction} {f.matched} of "
-            f"{f.opens} ({share_text(share)}, range {share_text(f.low)}-{share_text(f.high)})"
+            f"{direction.capitalize()} gaps, for reference: {direction} {count_text(f.matched)} "
+            f"of {count_text(f.opens)} ({share_text(share)}, range {share_text(f.low)}-"
+            f"{share_text(f.high)})"
         ),
-        # the bar's band, its mark and the coin flip, in percent of its width
+        # the bar's band and its mark, in percent of its width
         "band_left": f.low * 100,
         "band_width": (f.high - f.low) * 100,
         "mark": share * 100,
-        "above_half": f.low > 0.5,
     }
 
 
@@ -253,11 +251,12 @@ def _record_served(record: OpenGapRecord, *, down_first: bool) -> GapRecord:
         "others": blocks[1:],
         "last": [_open_served(o) for o in last],
         "last_title": (
-            f"Last {len(last)} opens · the gap called {sum(o.called for o in last)} of {len(last)}"
+            f"Last {count_text(len(last))} opens · the gap called "
+            f"{count_text(sum(o.called for o in last))} of {count_text(len(last))}"
         ),
         "footer": (
-            f"Schwab's 5-minute bars, {record.opens[0].day:%b %d} – "
-            f"{record.opens[-1].day:%b %d} ({len(record.opens)} opens). Says how often the gap "
-            "called the open, not where today's will go."
+            f"Schwab's 5-minute bars, {day_text(record.opens[0].day)} – "
+            f"{day_text(record.opens[-1].day)} ({count_text(len(record.opens))} opens). Says how "
+            "often the gap called the open, not where today's will go."
         ),
     }

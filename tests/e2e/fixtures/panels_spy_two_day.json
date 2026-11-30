@@ -21109,8 +21109,7 @@
         }
       }
     ],
-    "contracts_total": 12996,
-    "contracts_used": 12996,
+    "no_expiry": 0,
     "stream_by_expiry": {
       "2026-11-12": "unavailable",
       "2026-11-13": "unavailable",
@@ -21172,7 +21171,8 @@
       },
       "missing_expiry": null
     },
-    "missing_said": null
+    "missing_said": null,
+    "left_out_said": null
   },
   "surface_missing_expiry": {
     "ticker": "SPY",
@@ -21387,8 +21387,7 @@
         }
       }
     ],
-    "contracts_total": 12996,
-    "contracts_used": 12996,
+    "no_expiry": 0,
     "stream_by_expiry": {
       "2026-11-12": "unavailable",
       "2026-11-13": "unavailable",
@@ -21450,7 +21449,8 @@
       },
       "missing_expiry": "2026-11-14"
     },
-    "missing_said": "Expiry 2026-11-14 unavailable"
+    "missing_said": "Expiry 2026-11-14 unavailable",
+    "left_out_said": null
   },
   "surface_second_expiry": {
     "ticker": "SPY",
@@ -22027,8 +22027,7 @@
         }
       }
     ],
-    "contracts_total": 12996,
-    "contracts_used": 12996,
+    "no_expiry": 0,
     "stream_by_expiry": {
       "2026-11-12": "unavailable",
       "2026-11-13": "unavailable",
@@ -22090,7 +22089,8 @@
       },
       "missing_expiry": null
     },
-    "missing_said": null
+    "missing_said": null,
+    "left_out_said": null
   },
   "confluence": {
     "notes": [],
@@ -43510,7 +43510,7 @@
         "disagree_said": {
           "1": "VENUES DISAGREE",
           "3": "VENUES DISAGREE",
-          "5": "VENUES DISAGREE"
+          "5": null
         },
         "detail": {
           "tilt": "Order book imbalance: the bid shares less the ask shares over the two together, each second, as it is. NEUTRAL under 10%; BUY-HEAVY or SELL-HEAVY from 10% (the line Bookmap's Imbalance indicator changes colour at): direction only, not strength. A flip is a change of side, buy to sell or back.",
@@ -45752,7 +45752,7 @@
         "disagree_said": {
           "1": "VENUES DISAGREE",
           "3": "VENUES DISAGREE",
-          "5": "VENUES DISAGREE"
+          "5": null
         },
         "detail": {
           "tilt": "Order book imbalance: the bid shares less the ask shares over the two together, each second, as it is. NEUTRAL under 10%; BUY-HEAVY or SELL-HEAVY from 10% (the line Bookmap's Imbalance indicator changes colour at): direction only, not strength. A flip is a change of side, buy to sell or back.",
@@ -45781,7 +45781,6 @@
         "zone_high": 758.01,
         "zone_low_text": "757.00",
         "zone_high_text": "758.01",
-        "anchor": 757.505,
         "source_levels": [
           {
             "id": "max_pain",
@@ -45818,7 +45817,6 @@
         "zone_high": 756.7,
         "zone_low_text": "754.90",
         "zone_high_text": "756.70",
-        "anchor": 755.8,
         "source_levels": [
           {
             "id": "PDL",
@@ -45861,7 +45859,6 @@
         "zone_high": 761.62,
         "zone_low_text": "759.81",
         "zone_high_text": "761.62",
-        "anchor": 760.7149999999999,
         "source_levels": [
           {
             "id": "PDC",
@@ -45922,7 +45919,6 @@
         "zone_high": 753.67,
         "zone_low_text": "752.82",
         "zone_high_text": "753.67",
-        "anchor": 753.245,
         "source_levels": [
           {
             "id": "OVERNIGHT_LOW",
@@ -45947,7 +45943,6 @@
         "zone_high": 762.51,
         "zone_low_text": "762.51",
         "zone_high_text": "762.51",
-        "anchor": 762.51,
         "source_levels": [
           {
             "id": "PDH",
@@ -45966,7 +45961,6 @@
         "zone_high": 750.0,
         "zone_low_text": "750.00",
         "zone_high_text": "750.00",
-        "anchor": 750.0,
         "source_levels": [
           {
             "id": "hvp",
@@ -45985,7 +45979,6 @@
         "zone_high": 775.0,
         "zone_low_text": "775.00",
         "zone_high_text": "775.00",
-        "anchor": 775.0,
         "source_levels": [
           {
             "id": "call_wall",

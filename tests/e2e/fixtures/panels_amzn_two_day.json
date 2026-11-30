@@ -10608,8 +10608,7 @@
         }
       }
     ],
-    "contracts_total": 2440,
-    "contracts_used": 2440,
+    "no_expiry": 0,
     "stream_by_expiry": {
       "2026-11-13": "unavailable",
       "2026-11-16": "unavailable",
@@ -10661,7 +10660,8 @@
       },
       "missing_expiry": null
     },
-    "missing_said": null
+    "missing_said": null,
+    "left_out_said": null
   },
   "surface_missing_expiry": {
     "ticker": "AMZN",
@@ -10876,8 +10876,7 @@
         }
       }
     ],
-    "contracts_total": 2440,
-    "contracts_used": 2440,
+    "no_expiry": 0,
     "stream_by_expiry": {
       "2026-11-13": "unavailable",
       "2026-11-16": "unavailable",
@@ -10929,7 +10928,8 @@
       },
       "missing_expiry": "2026-11-14"
     },
-    "missing_said": "Expiry 2026-11-14 unavailable"
+    "missing_said": "Expiry 2026-11-14 unavailable",
+    "left_out_said": null
   },
   "surface_second_expiry": {
     "ticker": "AMZN",
@@ -11506,8 +11506,7 @@
         }
       }
     ],
-    "contracts_total": 2440,
-    "contracts_used": 2440,
+    "no_expiry": 0,
     "stream_by_expiry": {
       "2026-11-13": "unavailable",
       "2026-11-16": "unavailable",
@@ -11559,7 +11558,8 @@
       },
       "missing_expiry": null
     },
-    "missing_said": null
+    "missing_said": null,
+    "left_out_said": null
   },
   "surface_all": {
     "ticker": "AMZN",
@@ -68727,8 +68727,7 @@
         }
       }
     ],
-    "contracts_total": 2440,
-    "contracts_used": 2440,
+    "no_expiry": 0,
     "stream_by_expiry": {
       "2026-11-13": "unavailable",
       "2026-11-16": "unavailable",
@@ -68770,7 +68769,7 @@
         "unavailable": 1220,
         "state": "partial",
         "label": "0% STREAMING",
-        "title": "0 of 1220 cells streaming \u00b7 1220 unavailable"
+        "title": "0 of 1,220 cells streaming \u00b7 1,220 unavailable"
       },
       "max_abs": {
         "gex": 71978097.40643565,
@@ -68780,7 +68779,8 @@
       },
       "missing_expiry": null
     },
-    "missing_said": null
+    "missing_said": null,
+    "left_out_said": null
   },
   "confluence": {
     "notes": [],
@@ -80006,7 +80006,6 @@
         "zone_high": 270.1575,
         "zone_low_text": "269.83",
         "zone_high_text": "270.16",
-        "anchor": 269.99375,
         "source_levels": [
           {
             "id": "TODAY_VAL",
@@ -80055,7 +80054,6 @@
         "zone_high": 271.02180563918836,
         "zone_low_text": "270.88",
         "zone_high_text": "271.02",
-        "anchor": 270.9520028195942,
         "source_levels": [
           {
             "id": "OVERNIGHT_HIGH",
@@ -80080,7 +80078,6 @@
         "zone_high": 267.835,
         "zone_low_text": "267.37",
         "zone_high_text": "267.83",
-        "anchor": 267.60249999999996,
         "source_levels": [
           {
             "id": "PD_VAH",
@@ -80105,7 +80102,6 @@
         "zone_high": 271.74,
         "zone_low_text": "271.74",
         "zone_high_text": "271.74",
-        "anchor": 271.74,
         "source_levels": [
           {
             "id": "TODAY_POC",
@@ -80124,7 +80120,6 @@
         "zone_high": 266.54,
         "zone_low_text": "265.62",
         "zone_high_text": "266.54",
-        "anchor": 266.08000000000004,
         "source_levels": [
           {
             "id": "PDL",
@@ -80161,7 +80156,6 @@
         "zone_high": 272.48,
         "zone_low_text": "272.48",
         "zone_high_text": "272.48",
-        "anchor": 272.48,
         "source_levels": [
           {
             "id": "ORB_HIGH",
@@ -80180,7 +80174,6 @@
         "zone_high": 273.44,
         "zone_low_text": "273.44",
         "zone_high_text": "273.44",
-        "anchor": 273.44,
         "source_levels": [
           {
             "id": "TODAY_VAH",
@@ -80199,7 +80192,6 @@
         "zone_high": 275.0,
         "zone_low_text": "274.87",
         "zone_high_text": "275.00",
-        "anchor": 274.935,
         "source_levels": [
           {
             "id": "PDH",
@@ -80224,7 +80216,6 @@
         "zone_high": 263.16,
         "zone_low_text": "263.16",
         "zone_high_text": "263.16",
-        "anchor": 263.16,
         "source_levels": [
           {
             "id": "OVERNIGHT_LOW",
@@ -80243,7 +80234,6 @@
         "zone_high": 260.0,
         "zone_low_text": "260.00",
         "zone_high_text": "260.00",
-        "anchor": 260.0,
         "source_levels": [
           {
             "id": "max_pain",
@@ -80262,7 +80252,6 @@
         "zone_high": 250.0,
         "zone_low_text": "250.00",
         "zone_high_text": "250.00",
-        "anchor": 250.0,
         "source_levels": [
           {
             "id": "call_delta_wall",
@@ -80281,7 +80270,6 @@
         "zone_high": 243.91411813739333,
         "zone_low_text": "243.91",
         "zone_high_text": "243.91",
-        "anchor": 243.91411813739333,
         "source_levels": [
           {
             "id": "gamma_flip",
@@ -80300,7 +80288,6 @@
         "zone_high": 240.0,
         "zone_low_text": "240.00",
         "zone_high_text": "240.00",
-        "anchor": 240.0,
         "source_levels": [
           {
             "id": "hvp",

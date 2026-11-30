@@ -46,19 +46,27 @@ def test_every_date_time_and_number_the_program_writes_is_written_by_its_one_for
     """A date or a time is written by time_et, a set-digit number by numeric_contract (rule 13).
 
     A number to set digits, as a percent or with thousands, in every file of the program (all
-    but tests/ and tools/). A strftime call anywhere else, or an f-string whose format sets
-    digits (`.0f`), a percent (`.0%`) or thousands (`,`), is a second formatter of that format.
+    but tests/ and tools/). A strftime call anywhere else, or an f-string whose format writes a
+    date (`%b %d`, as strftime's directives), sets digits (`.0f`), a percent (`.0%`) or
+    thousands (`,`), is a second formatter of that format.
     """
     found = []
     for f in tracked_files:
         if not f.endswith(".py") or f.startswith(("tests/", "tools/")):
             continue
         for node in ast.walk(ast.parse((REPO / f).read_text(encoding="utf-8"))):
-            dated = (
-                f != "time_et.py"
-                and isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Attribute)
-                and node.func.attr == "strftime"
+            spec = (
+                ast.unparse(node.format_spec)
+                if isinstance(node, ast.FormattedValue) and node.format_spec is not None
+                else None
+            )
+            dated = f != "time_et.py" and (
+                (
+                    isinstance(node, ast.Call)
+                    and isinstance(node.func, ast.Attribute)
+                    and node.func.attr == "strftime"
+                )
+                or (spec is not None and re.search(r"%[A-Za-z]", spec) is not None)
             )
             numbered = (
                 f != "numeric_contract.py"

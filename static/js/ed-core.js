@@ -682,7 +682,7 @@
   // its words are served with it (regime_text)
   var REGIMES = {
     POSITIVE_GAMMA: { c: "var(--ed-pos-ink)", tone: "up" },
-    NEGATIVE_GAMMA: { c: "var(--ed-warn)", tone: "dn" },
+    NEGATIVE_GAMMA: { c: "var(--ed-warn-ink)", tone: "dn" },
     UNAVAILABLE: { c: "var(--ed-ink-3)", tone: "" },
   };
   // the options lean's gauge (Options Level II's and the Desk card's, `compact`), its value and
@@ -697,7 +697,7 @@
       '"><svg class="olg-dial" viewBox="0 0 200 112" role="img" aria-label="Options lean ' +
       esc(orDash(x.value_text)) +
       '">' +
-      window.EdDraw.gauge(x.needle_deg, d.zones.length) +
+      window.EdDraw.gauge(x.needle_deg, d.zone_bounds_deg) +
       "</svg>" +
       '<div class="olg-ends"><span>' +
       esc(d.zones[0]) +
@@ -1128,7 +1128,7 @@
   // one element showing a price: its text, dimmed while it is not live, its title its words
   function paintPrice(el, text, stale, words) {
     el.textContent = text;
-    el.style.color = stale ? "var(--ed-stale)" : "";
+    el.style.color = stale ? "var(--ed-stale-ink)" : "";
     el.classList.toggle("stale", stale);
     el.title = words;
   }

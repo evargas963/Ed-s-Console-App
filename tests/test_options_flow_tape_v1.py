@@ -26,12 +26,12 @@ from datetime import datetime
 
 import live_market_plane as lmp
 from app.options.order_flow import state
-from app.options.order_flow.history import tape_row
+from app.options.order_flow.history import quoted, tape_row
 from app.options.order_flow.state import OrderFlowState
 from app.options.order_flow.streaming import _ingest_pushed
-from calc.l1_trade_observation import KeptPrint
+from calc.l1_trade_observation import KeptPrint, TradePrint
 from feed import connection
-from option_contract import read_contract
+from option_contract import NO_GREEKS, StreamedTop, read_contract
 from push import contract as push_contract
 from push import tape as push_tape
 from state import level_store
@@ -150,14 +150,15 @@ def test_a_genuine_trade_print_is_shaped_to_the_operators_exact_schema():
     assert (r["premium_text"], r["volume_text"], r["iv_text"]) == ("$203", "4,423", "27.03")
     assert (r["bid_size_text"], r["ask_size_text"], r["size_text"]) == ("56", "34", "1")
     assert r["oi_text"] == "843"
-    # the strike as listed, the prices two decimals, the delta three
+    # the strike as listed, the prices two decimals, the delta with every digit Schwab sent, as
+    # the chain shows the same contract's (AGENTS.md rule 13)
     assert (r["strike_text"], r["bid_text"], r["ask_text"], r["trade_text"]) == (
         "761",
         "2.03",
         "2.04",
         "2.03",
     )
-    assert r["delta_text"] == "0.466"
+    assert r["delta_text"] == "0.4662257"
 
 
 def test_a_re_emitted_duplicate_of_the_same_trade_is_not_counted_twice():
@@ -336,6 +337,20 @@ def test_classification_at_bid_at_ask_and_outside_spread_are_mechanical_not_aggr
     assert landed[(None, 2.04, None)] == landed[(None, 3.04, None)] == "unknown"
     assert landed[(None, 2.51, None)] == "unknown"
     assert len(landed) == 7
+
+
+def test_a_print_against_a_crossed_quote_has_no_place():
+    """INDUCED: the call's real 2.03 trade read against a crossed quote, a bid of 2.05 over 2.04.
+
+    A price under that bid and over that ask at once lies at no one place between them: where
+    it landed is not known ("-"), never "below bid" (register audit, task 3 row 41). The same
+    trade against a locked quote, bid and ask both 2.03, is at the bid.
+    """
+    (trade,) = [r for r in _tape(CALL, _sent(CALL)) if r.price == 2.03]
+    print_ = TradePrint(price=trade.price, size=trade.size, time_millis=trade.time_millis)
+    crossed = quoted(print_, 0.0, StreamedTop(bid=2.05, ask=2.04), NO_GREEKS)
+    locked = quoted(print_, 0.0, StreamedTop(bid=2.03, ask=2.03), NO_GREEKS)
+    assert (crossed.landed, locked.landed) == ("unknown", "at_bid")
 
 
 #: SPY 261120P00703000's 45 LEVELONE_OPTIONS messages in a row, 2026-11-20 from 12:00:00 ET

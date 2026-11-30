@@ -873,7 +873,7 @@
         outline-offset: -1px;
       }
       .wl.wl-degraded .wl-msg {
-        color: var(--ed-stale);
+        color: var(--ed-stale-ink);
       }
       .wl-add {
         display: flex;
@@ -1225,7 +1225,7 @@
         padding: 2px 2px 8px;
       }
       .chn-head .chn-default {
-        color: var(--ed-stale);
+        color: var(--ed-stale-ink);
       }
       .chn-head .chn-dup {
         color: var(--ed-warn-ink);
@@ -1275,7 +1275,7 @@
         color: var(--ed-ink-2);
       }
       .fl-badge.live {
-        color: var(--ed-live);
+        color: var(--ed-live-ink);
         border-color: var(--ed-live);
       }
       .fl-badge.warn {
@@ -1283,7 +1283,7 @@
         border-color: var(--ed-warn);
       }
       .fl-badge.stale {
-        color: var(--ed-stale);
+        color: var(--ed-stale-ink);
         border-color: var(--ed-stale);
       }
       .fl-grid {
@@ -1298,7 +1298,7 @@
         background: var(--ed-panel-2);
       }
       .fl-sec.fl-dim {
-        opacity: 0.55;
+        border-style: dashed; /* not active: marked, its numbers kept readable */
       }
       .fl-sec-h {
         font-size: 11px;
@@ -1499,7 +1499,7 @@
         justify-content: center;
         font-size: 11px;
         font-weight: 700;
-        color: #04101c;
+        color: var(--ed-panel);
         flex: 0 0 auto;
         background: var(--ed-ink-3);
       }
@@ -1510,7 +1510,7 @@
         background: var(--ed-pos-ink);
       }
       .td-badge.td-accent-amber {
-        background: var(--ed-warn);
+        background: var(--ed-warn-ink);
       }
       .td-stage-title {
         font-size: 11px;
@@ -1721,7 +1721,7 @@
         white-space: nowrap;
       }
       .asof.live {
-        color: var(--ed-live);
+        color: var(--ed-live-ink);
         border-color: var(--ed-edge-strong);
       }
       /* while the push is down every served age is hidden: its time stands alone (rule 5) */
@@ -1729,7 +1729,7 @@
         display: none;
       }
       .asof.stale {
-        color: var(--ed-stale);
+        color: var(--ed-stale-ink);
         border-color: var(--ed-stale);
       }
       .asof.ref {
@@ -2109,7 +2109,7 @@
       }
       .heat-banner.stale {
         background: var(--ed-proxy-bg);
-        color: var(--ed-stale);
+        color: var(--ed-stale-ink);
         border: 1px solid var(--ed-stale);
       }
       .heat-banner.warming {
@@ -2355,7 +2355,7 @@
       .gbs-allexp {
         font-family: var(--ed-sans);
         font-size: 10px;
-        color: var(--ed-stale);
+        color: var(--ed-stale-ink);
         padding: 0 0 5px;
       }
       /* pinned-axis layout: note fixed on top, bars scroll, magnitude axis pinned at the foot */
@@ -2476,7 +2476,7 @@
         margin-top: 2px;
       }
       .mig-vol-note.stale {
-        color: var(--ed-stale);
+        color: var(--ed-stale-ink);
       }
       .mig-ghost {
         position: absolute;
@@ -2524,12 +2524,12 @@
         color: var(--ed-accent-2);
       }
       .mig-mark.call {
-        background: var(--ed-neg);
-        color: #fff;
+        background: var(--ed-neg-ink);
+        color: var(--ed-panel);
       }
       .mig-mark.put {
-        background: var(--ed-pos);
-        color: #fff;
+        background: var(--ed-pos-ink);
+        color: var(--ed-panel);
       }
       .mig-coach {
         margin-top: 10px;
@@ -2600,12 +2600,8 @@
         text-decoration: line-through;
       }
       .heat .hexp.expired .dte {
-        color: var(--ed-stale);
+        color: var(--ed-stale-ink);
         font-weight: 700;
-      }
-      .heat .hcell.expired {
-        opacity: 0.42;
-        filter: saturate(0.35);
       }
       .heat-pan {
         font-size: 11px;
@@ -2817,7 +2813,7 @@
         color: var(--ed-ink-2);
       }
       .ob-n.nl span {
-        color: var(--ed-stale);
+        color: var(--ed-stale-ink);
       }
       .ob-k {
         width: 12%;
@@ -3133,7 +3129,7 @@
         padding: 10px 2px 0;
       }
       .lv-foot .lv-absent {
-        color: var(--ed-stale);
+        color: var(--ed-stale-ink);
       }
       /* Options Time & Sales — reference card structure; truthful empty state inside the table */
       .of {

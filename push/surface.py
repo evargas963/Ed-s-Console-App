@@ -11,6 +11,7 @@ from datetime import datetime
 from typing import Any, Literal, TypedDict
 
 import live_market_plane as lmp
+from calc.math_exposure_core import contracts_text
 from calc.terrain_engine import nearest_strike
 from numeric_contract import count_text, dollars_text, dte_text, strike_text
 from push.answers import NotAvailable, not_available
@@ -92,8 +93,9 @@ class SurfacePanel(LevelsVerdict, SurfaceState):
     """The `surface` panel (gamma_surface_payload): the heatmap's window of the published grid.
 
     The levels' verdict, the chain's basis, the columns, strikes and cells drawn, the grid's own
-    counts, stream state and revision (SurfaceState), the view, and what the heatmap says when
-    the selected expiry is not in it (None while it is).
+    count left out, stream state and revision (SurfaceState), the view, what the heatmap says
+    when the selected expiry is not in it (None while it is), and the sentence saying the
+    contracts no column holds (None: none).
     """
 
     ticker: str
@@ -107,6 +109,7 @@ class SurfacePanel(LevelsVerdict, SurfaceState):
     cells: list[ShownCell]
     view: HeatView
     missing_said: str | None
+    left_out_said: str | None
 
 
 class NoSurface(TypedDict):
@@ -170,15 +173,19 @@ def _stream_coverage(cells: list[ShownCell], cols: list[int], expired_only: bool
     elif not cells_n:
         state, label, title = COVERAGE_WARMING, "WARMING", "no cell on screen has a contract yet"
     elif counts["live"] == cells_n:
-        state, label, title = COVERAGE_LIVE, "ALL STREAMING", f"all {cells_n} cells streaming"
+        state, label, title = (
+            COVERAGE_LIVE,
+            "ALL STREAMING",
+            f"all {count_text(cells_n)} cells streaming",
+        )
     else:
         rest = ", ".join(
-            f"{n} {k.replace('_', ' ')}" for k, n in counts.items() if n and k != "live"
+            f"{count_text(n)} {k.replace('_', ' ')}" for k, n in counts.items() if n and k != "live"
         )
         # the share rounded down, so it never claims more than streams; under 1% is "<1%", not 0
         state = COVERAGE_PARTIAL
         label = f"{live_pct}% STREAMING" if live_pct or not counts["live"] else "<1% STREAMING"
-        title = f"{counts['live']} of {cells_n} cells streaming · {rest}"
+        title = f"{count_text(counts['live'])} of {count_text(cells_n)} cells streaming · {rest}"
     return {
         "cells": cells_n,
         "live": counts["live"],
@@ -390,8 +397,7 @@ def gamma_surface_payload(
         "expirations": columns,
         "strikes": strikes,
         "cells": cells,
-        "contracts_total": surf["contracts_total"],
-        "contracts_used": surf["contracts_used"],
+        "no_expiry": surf["no_expiry"],
         "stream_by_expiry": surf["stream_by_expiry"],
         "surface_seq": surf["surface_seq"],
         "view": view,
@@ -400,7 +406,21 @@ def gamma_surface_payload(
             if view["missing_expiry"] is None
             else f"Expiry {view['missing_expiry']} unavailable"
         ),
+        "left_out_said": _no_expiry_said(surf["no_expiry"]),
     }
+
+
+def _no_expiry_said(count: int) -> str | None:
+    """Return the sentence saying the contracts no column holds; None when there are none.
+
+    A contract Schwab sent with a missing or malformed expiry has no column on the grid: it is
+    counted and said (AGENTS.md rule 7: nothing left out is silent).
+    """
+    if count == 0:
+        return None
+    return (
+        f"Leaves out {contracts_text(count)} Schwab sent with no expiry date: no column holds them."
+    )
 
 
 def _no_surface(

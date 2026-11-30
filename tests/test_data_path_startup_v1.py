@@ -27,6 +27,8 @@ from pathlib import Path
 import psutil
 import pytest
 import uvicorn
+from fastapi.testclient import TestClient
+from starlette.testclient import WebSocketDenialResponse
 from websockets.asyncio.client import connect
 from websockets.exceptions import InvalidStatus
 
@@ -49,7 +51,7 @@ from tests.feed_live_helper import daemon_status
 from tests.page_on_socket import Pages
 from tests.real_chains import CRWD, MRVL, NFLX
 from tests.shared_helpers import until
-from tests.test_live_push_channel_v1 import listener, serve_page_socket
+from tests.test_live_push_channel_v1 import listener, page_socket_stats, serve_page_socket
 from tests.test_one_levels_producer_v1 import _drain
 
 REPO = Path(__file__).resolve().parent.parent
@@ -371,18 +373,15 @@ def test_a_browser_that_stopped_reading_is_dropped_others_keep_beats_and_the_sto
 
     async def go():
         stop = asyncio.Event()
-        stats: dict = {}
         sock, url = listener()
         daemon_side = asyncio.create_task(
             serve_page_socket(
                 stop,
                 sock,
-                {
-                    "heartbeat_fn": lambda now: {**daemon.status(now), "pad": "x" * 2_000_000},
-                    "stats": stats,
-                },
+                {"heartbeat_fn": lambda now: {**daemon.status(now), "pad": "x" * 2_000_000}},
             )
         )
+        stats = await page_socket_stats()
         beats: asyncio.Queue[float] = asyncio.Queue()  # each beat's arrival, as it arrives
         async with (
             connect(f"{url}/ws", max_size=None) as reading,
@@ -905,6 +904,61 @@ def test_the_levels_loop_logs_its_status_each_time_one_is_due(caplog):
     assert all(" | last watchlist: 1 tickers (daemon not reporting) | " in s for s in statuses())
 
 
+#: the levels loop in a program whose database cannot be read: the child's lines, as JSON
+_START_FAILS = """
+import json, logging, sys, threading
+import live_market_plane as lmp
+import server
+from tests.feed_live_helper import daemon_status
+said = []
+class Kept(logging.Handler):
+    def emit(self, record):
+        said.append((record.levelname, record.getMessage()))
+logging.getLogger().addHandler(Kept())
+logging.getLogger().setLevel(logging.INFO)
+lmp.record_feed_heartbeat(
+    daemon_status(float(sys.argv[1]), schwab_socket_open=True, watchlist=["ZZZZ"])
+)
+stop = threading.Event()
+loop = threading.Thread(target=server._terrain_loop, args=(stop, 0.05), daemon=True)
+loop.start()
+for _ in range(400):
+    if sum(m.startswith("alive | ") for _l, m in said) >= 3 or stop.wait(0.05):
+        break
+alive = loop.is_alive()
+stop.set()
+loop.join(10)
+print(json.dumps({"alive": alive, "said": said}))
+"""
+
+
+def test_a_levels_loop_whose_start_fails_says_why_and_runs_on(tmp_path):
+    """INDUCED: the program's database is not a database, so the levels loop's start fails.
+
+    In a program of its own (its runtime root a scratch folder whose data/ed.db holds bytes that
+    are no SQLite file), the loop's start (the stored crosses read) fails: it is logged with its
+    error, the status line goes on each time one is due, and each status tries the start again.
+    """
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "ed.db").write_bytes(b"not a database" * 100)
+    repo = Path(__file__).resolve().parent.parent
+    done = subprocess.run(
+        [sys.executable, "-c", _START_FAILS, str(MRVL.now.timestamp())],
+        cwd=repo,
+        env={**os.environ, "ED_RUNTIME_ROOT": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert done.returncode == 0, done.stderr
+    out = json.loads(done.stdout.strip().splitlines()[-1])
+    failed = [m for lv, m in out["said"] if lv == "WARNING" and "its start failed" in m]
+    statuses = [m for _lv, m in out["said"] if m.startswith("alive | ")]
+    assert out["alive"], "the levels loop ended"
+    assert failed and "DatabaseError" in failed[0], out["said"]
+    assert len(statuses) >= 3 and len(failed) >= 2, "each status tries the start again"
+
+
 def test_the_first_levels_wait_for_the_record_the_start_read_back(caplog):
     """A start's first price levels are built once the bar writer has written the record read back.
 
@@ -1049,3 +1103,25 @@ def test_the_program_listens_on_this_computer_alone():
     """
     with capture.open_sockets() as sock:
         assert sock.getsockname()[0] == "127.0.0.1"
+
+
+def test_a_request_naming_another_host_reaches_no_route():
+    """INDUCED: requests and a socket naming another host than the console's (DNS rebinding).
+
+    A page another site serves, its name pointed at this computer, reaches the program with its
+    own name in Host: every route answers 400 before it runs (the watchlist is neither added to
+    nor removed from, the build is not read), and the socket is refused. The console by its
+    address or by localhost, with or without its port, is served.
+    """
+    for host in ("attacker.example", "attacker.example:8000"):
+        client = TestClient(server.app, base_url=f"http://{host}")
+        assert client.get("/api/build").status_code == 400, host
+        assert client.get("/api/health").status_code == 400, host
+        assert client.post("/api/watchlist", json={"ticker": "ZZZZ"}).status_code == 400, host
+        assert client.delete("/api/watchlist/SPY").status_code == 400, host
+        assert client.post("/api/flow-contract", json={"contract": None}).status_code == 400, host
+        with pytest.raises(WebSocketDenialResponse):
+            client.websocket_connect("/ws").__enter__()
+    for own in ("127.0.0.1", "localhost", "127.0.0.1:8000", "localhost:8000"):
+        client = TestClient(server.app, base_url=f"http://{own}")
+        assert client.get("/api/build").status_code == 200, own

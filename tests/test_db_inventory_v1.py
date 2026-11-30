@@ -12,7 +12,7 @@ import pytest
 
 from calc.terrain_read import CROSSED_UP
 from db import ColumnInventory, LevelCrossEvent, inventory
-from stream_spine import CAPTURE_TABLE, RECEIPT_TIME_INDEXES, STREAM_SCHEMA_SQL, CaptureWriter
+from stream_spine import CAPTURE_TABLE, NEW_TABLE_INDEXES, STREAM_SCHEMA_SQL, CaptureWriter
 from tests.feed_live_helper import stored_crosses
 from tests.real_chains import SPY_PRINT_A_STRIKE_AWAY
 
@@ -36,7 +36,7 @@ def test_every_stream_table_the_writer_creates_is_counted_with_its_columns(tmp_p
     # Schwab's item as sent, nothing copied out of it beside it (every row checked, ONE-DB)
     assert quotes == ["ts_recv", "symbol", "native_json", "schwab_ts"]
     assert "src" not in quotes  # one value in every row: dropped (ONE-DB)
-    for table, index in RECEIPT_TIME_INDEXES.items():
+    for table, index in NEW_TABLE_INDEXES.items():
         name = index.split()[2]
         assert name in tables[table].indexes
     assert [c.name for c in tables["stream_spill_progress"].columns] == [

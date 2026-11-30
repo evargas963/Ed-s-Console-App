@@ -18,6 +18,7 @@ from typing import Annotated, Any, Literal, NamedTuple, TypedDict
 from fastapi import Body, FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.types import Scope
 
 import live_market_plane as lmp
@@ -58,6 +59,7 @@ from calc.terrain_engine import (
     ExpiryKey,
     TerrainSnapshot,
     compute_terrain,
+    expiry_days,
     total_gamma_record,
 )
 from calc.terrain_read import crossed
@@ -279,8 +281,16 @@ def _write_streamed_bars(msgs: list[dict[str, Any]], now: datetime) -> None:
                 exc_info=True,
             )
     for tk in dict.fromkeys(written):
-        live_ui.changed(app.state, tk, *BARS_PANELS)
-        _publish_price_levels(tk, now)
+        try:
+            live_ui.changed(app.state, tk, *BARS_PANELS)
+            _publish_price_levels(tk, now)
+        except Exception as e:  # logged; the next ticker is still told and built
+            log.warning(
+                "pages of %s not told of its bars or its price levels not built: %s",
+                tk,
+                e,
+                exc_info=True,
+            )
 
 
 def _bar_writer() -> None:
@@ -338,6 +348,7 @@ SERVICES = Services()
 
 
 def start_bar_writer() -> None:
+    """Start the bar writer's thread, and the event it sets once the record is read back."""
     SERVICES.read_back = threading.Event()  # set by this writer once it wrote the record read back
     SERVICES.bar_writer = threading.Thread(target=_bar_writer, name="bar-writer", daemon=True)
     SERVICES.bar_writer.start()
@@ -402,6 +413,10 @@ async def _app_lifespan(_app: FastAPI) -> AsyncGenerator[None]:
 
 
 app = FastAPI(title="Ed Console API", version="1.0", lifespan=_app_lifespan)
+# every request and socket names the console's own host (live_ui.CONSOLE_NAMES), or is refused
+# with 400 before any route: a page another site serves, its name pointed at this computer (DNS
+# rebinding), reaches no route (docs/SOURCES.md starlette-trustedhost)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(live_ui.CONSOLE_NAMES))
 #: the price server the page's socket serves while the program serves prices
 #: (live_ui.serve_live_ui), None before and after
 app.state.prices = None
@@ -477,6 +492,7 @@ def _with_page_settings(html: str) -> str:
 
 @app.get("/", response_class=HTMLResponse)
 def root() -> HTMLResponse:
+    """Serve the page with its settings."""
     # "/" is never cached: a cached page would run stale page code after an edit
     return HTMLResponse(
         content=_with_page_settings((static_dir / "index.html").read_text(encoding="utf-8")),
@@ -1016,8 +1032,7 @@ def _published_surface(
         "expirations": projected["expirations"],
         "strikes": projected["strikes"],
         "cells": cells,
-        "contracts_total": projected["contracts_total"],
-        "contracts_used": projected["contracts_used"],
+        "no_expiry": projected["no_expiry"],
         "stream_by_expiry": by_expiry,
         "surface_seq": _next_gamma_surface_seq(tk, now.timestamp()),
     }
@@ -1496,6 +1511,8 @@ _CHAINS_UNTIMED = {
     True: "chains: the daemon's first round is running",
     False: "chains: NOT REPORTED (no current daemon heartbeat)",
 }
+#: the window's daemon-link part: by whether the daemon's beat is current
+_DAEMON_LINK = {True: "daemon link: connected", False: "daemon link: NOT CONNECTED"}
 
 
 def _record_state(st: lmp.Beat | None) -> str:
@@ -1532,7 +1549,7 @@ def _status_line(now: float) -> str:
         [
             "alive",
             f"session {session_label(datetime.fromtimestamp(now, ET))}",
-            "daemon link: " + ("connected" if st is not None else "NOT CONNECTED"),
+            _DAEMON_LINK[st is not None],
             "Schwab socket: "
             + ("open" if st is not None and st["schwab_socket_open"] else "NOT OPEN"),
             prices,
@@ -1590,7 +1607,8 @@ def _terrain_loop(stop: threading.Event, status_every: float = STATUS_EVERY_SEC)
     session or a new ticker are published.
     The loop waits for each status itself, and the stop ends that wait at once. The chains, and the
     bars each ticker's price levels are built from, arrive from the daemon (_on_chain,
-    _bar_writer).
+    _bar_writer). A start step that fails is logged with its error and tried again at each
+    status until it succeeds; the status goes on meanwhile.
     """
     _wait_for(
         "the capture daemon's heartbeat (it says what the watchlist is)",
@@ -1600,14 +1618,46 @@ def _terrain_loop(stop: threading.Event, status_every: float = STATUS_EVERY_SEC)
     watchlist = lmp.watchlist()
     if watchlist is None:  # the stop came first: the daemon never said what the watchlist is
         return
-    cross_store.load(watchlist)
-    # the stored chains priced at once: their levels read no bar
-    queued = _load_stored_levels(watchlist)
-    # the record a start read back, written first, so no ticker's first price levels are built
-    # before its recorded bars and candles are held
-    _wait_for("the record read back, written by the bar writer", SERVICES.read_back.is_set, stop)
-    started = datetime.fromtimestamp(time_et.now(), ET)
-    _publish_missing_price_levels(watchlist, started)
+    ready = _levels_ready(watchlist, stop)
+    while not stop.wait(status_every):
+        try:
+            now = time_et.now()
+            log.info(_status_line(now))
+            refresh_not_live_pages(now)
+            watchlist = lmp.watchlist()
+            if watchlist is not None and not ready:
+                ready = _levels_ready(watchlist, stop)
+            elif watchlist is not None:
+                _publish_missing_price_levels(watchlist, datetime.fromtimestamp(now, ET))
+        except Exception as e:  # the status line says it failed, never silence
+            log.warning("levels loop: %s: %s", type(e).__name__, e, exc_info=True)
+    log.info("Terrain loop stopped")
+
+
+def _levels_ready(watchlist: list[str], stop: threading.Event) -> bool:
+    """Run the levels loop's start: True once it has run, False when a step failed (logged).
+
+    The stored crosses and levels of `watchlist` (the stored chains priced at once: their levels
+    read no bar), then, once the bar writer has written the record the start read back, the
+    price levels of each ticker that has none, so none is built before its recorded bars and
+    candles are held.
+    """
+    try:
+        cross_store.load(watchlist)
+        queued = _load_stored_levels(watchlist)
+        _wait_for(
+            "the record read back, written by the bar writer", SERVICES.read_back.is_set, stop
+        )
+        started = datetime.fromtimestamp(time_et.now(), ET)
+        _publish_missing_price_levels(watchlist, started)
+    except Exception as e:  # logged; the loop's next status tries its start again
+        log.warning(
+            "levels loop: its start failed, tried again at the next status: %s: %s",
+            type(e).__name__,
+            e,
+            exc_info=True,
+        )
+        return False
     log.info(
         "Ready: the stored levels of %d of %d watchlist tickers are queued to price (session: %s); "
         "the daemon's chains price them from here.",
@@ -1615,30 +1665,23 @@ def _terrain_loop(stop: threading.Event, status_every: float = STATUS_EVERY_SEC)
         len(watchlist),
         session_label(started),
     )
-    while not stop.wait(status_every):
-        try:
-            now = time_et.now()
-            log.info(_status_line(now))
-            refresh_not_live_pages(now)
-            watchlist = lmp.watchlist()
-            if watchlist is not None:
-                _publish_missing_price_levels(watchlist, datetime.fromtimestamp(now, ET))
-        except Exception as e:  # the status line says it failed, never silence
-            log.warning("levels loop: %s: %s", type(e).__name__, e, exc_info=True)
-    log.info("Terrain loop stopped")
+    return True
 
 
 def _load_stored_sessions(path: Path) -> None:
     """Schwab's /markets answers as the daemon recorded them in the stream database at `path`.
 
-    Oldest first, so a stored chain is priced on the sessions of its expiries. No database or
-    table yet, as at the first start before the daemon's, is no answer held. A database that
-    cannot be read, or a row that cannot be taken, stops the console's start with its error.
+    Each date's answers oldest first, so the date's newest is the one held (record_markets keeps
+    an answer by its date, the date it was asked for), in the order of the table's index by date
+    and receipt time; held before a stored chain is priced, on the sessions of its expiries. No
+    database or table yet, as at the first start before the daemon's, is no answer held. A
+    database that cannot be read, or a row that cannot be taken, stops the console's start with
+    its error.
     """
     rows = stored_rows(
         path,
         "stream_markets_raw",
-        "SELECT native_json FROM stream_markets_raw WHERE status = 200 ORDER BY ts_recv",
+        "SELECT native_json FROM stream_markets_raw WHERE status = 200 ORDER BY date, ts_recv",
     )
     for (answer,) in rows:
         record_markets(json.loads(answer))
@@ -1720,14 +1763,16 @@ def _load_stored_price_history(path: Path) -> int:
     it is taken as a pushed one is (_write_price_history): the daily candles the prior day's levels
     read are held from the start, as the 1-minute bars are, until the daemon's answer replaces
     them. No database or table yet is no answer; one that cannot be read stops the start with its
-    error. Returns how many were queued.
+    error. Each series is taken by itself, so they are read in the order of the table's index by
+    ticker, series and receipt time: only the newest answers are read from the table, and none is
+    sorted. Returns how many were queued.
     """
     rows = stored_rows(
         path,
         "stream_pricehistory_raw",
         "SELECT symbol, series, native_json FROM stream_pricehistory_raw AS p WHERE ts_recv = "
         "(SELECT MAX(ts_recv) FROM stream_pricehistory_raw WHERE symbol = p.symbol AND "
-        "series = p.series) ORDER BY ts_recv, rowid",
+        "series = p.series) ORDER BY symbol, series",
     )
     for symbol, series, answer in rows:
         streamed_bars.put({"symbol": symbol, "series": series, "answer": json.loads(answer)})
@@ -1860,26 +1905,25 @@ def project_gamma_surface(
         e: (bs[0][0] if len(bs) == 1 else merge_exposure_books(bs)[0])
         for e, bs in by_expiry.items()
     }
-    exp_dte: dict[str, int | None] = {}
     # the vendor OSI symbol behind each (expiry, strike, side) leg, so the browser can ask the
     # stream for exactly the contracts it is showing
     leg_symbol: dict[tuple[str, float, str], str] = {}
-    contracts_used = 0
+    no_expiry = 0
     for c in chain:
         e = c.expiry
         if e not in per_expiry:
+            no_expiry += 1
             continue
-        contracts_used += 1
-        if exp_dte.get(e) is None:  # native DTE for the column header, never inferred
-            d = c.days_to_expiry
-            exp_dte[e] = int(d) if d is not None else None
         if c.symbol and c.side is not None and c.strike is not None:
             leg_symbol[(e, c.strike, c.side.lower())] = str(c.symbol)
-    total_contracts = len(chain)
     strike_set = {float(k) for ex in per_expiry.values() for k in ex}
     expiries = sorted(per_expiry)
     strikes = sorted(strike_set)
-    expirations: list[SurfaceColumn] = [{"expiry": e, "dte": exp_dte.get(e)} for e in expiries]
+    # each column's DTE as the levels read it (expiry_days): None where its contracts disagree
+    days = expiry_days(books)
+    expirations: list[SurfaceColumn] = [
+        {"expiry": e, "dte": None if (d := days[e]) is None else int(d)} for e in expiries
+    ]
     # Each cell carries every measure its bucket already holds -- GEX, DEX, vanna (call - put,
     # the dealer convention of calc.math_exposure_core._finish_bucket), OI and volume -- so one grid
     # serves every heatmap measure; a measure with no value is None (_gamma_surface_cell_fields).
@@ -1920,8 +1964,7 @@ def project_gamma_surface(
         "expirations": expirations,
         "strikes": strikes,
         "cells": cells,
-        "contracts_total": total_contracts,
-        "contracts_used": contracts_used,
+        "no_expiry": no_expiry,
     }
 
 
@@ -2008,6 +2051,7 @@ NO_DAEMON_HEARTBEAT = "the capture daemon's heartbeat is not current"
 
 @app.get("/api/health")
 def health():
+    """Answer whether the app is alive, and Schwab's state as the daemon's heartbeat says it."""
     # docs/ARCHITECTURE.md "Failure domains": application availability and capability
     # availability are separate, so `status` answers "is the app alive" and never folds a
     # vendor outage into it. Schwab is the capture daemon's: its heartbeat says whether its

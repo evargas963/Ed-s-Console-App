@@ -21,6 +21,7 @@ from calc.l1_trade_observation import (
     cum_delta_window,
     iter_signed_cum_points,
     unsigned_share,
+    window_start_ms,
 )
 from numeric_contract import (
     count_text,
@@ -750,6 +751,7 @@ def _standing(points: Points, venue: str, view: str, first: int, last: int) -> l
 
 
 def tilt_of(pct: float | None) -> str | None:
+    """Return a book's lean by its imbalance percent: balanced within OF_TILT_PCT, else its side."""
     if pct is None:
         return None
     if abs(pct) < OF_TILT_PCT:
@@ -822,7 +824,12 @@ def _sentence(bid: float | None, ask: float | None) -> str | None:
 
 
 def _opposite(a: float | None, b: float | None) -> bool:
-    return a is not None and b is not None and a * b < 0
+    """Whether two venues' headlines lean opposite ways: one buy-heavy, the other sell-heavy.
+
+    By each one's tilt (tilt_of), the word its headline says: two within OF_TILT_PCT of balance
+    both read NEUTRAL, whatever their signs, and do not disagree.
+    """
+    return {tilt_of(a), tilt_of(b)} == {"BID_HEAVY", "OFFER_HEAVY"}
 
 
 class LeanSeries(TypedDict):
@@ -1008,11 +1015,6 @@ def readout_card(
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-def _window_start_ms(now: float, window_sec: float) -> float:
-    """Return the first millisecond of the window of `window_sec` that ends at `now`."""
-    return now * 1000.0 - int(window_sec * 1000)
-
-
 def compute_cum_delta_slope(prints: list[KeptPrint]) -> float | None:
     """Least-squares slope, per second, of the estimated cumulative delta over its window.
 
@@ -1086,9 +1088,9 @@ class OrderFlowEngine:
         pressure_30s = compute_tape_pressure(prints, OF_TAPE_WINDOW_30S_SEC, ms)
         pressure_2m = compute_tape_pressure(prints, OF_TAPE_WINDOW_2M_SEC, ms)
         pressure_5m = compute_tape_pressure(prints, OF_TAPE_WINDOW_5M_SEC, ms)
-        unsigned_30s = unsigned_share(prints, _window_start_ms(now, OF_TAPE_WINDOW_30S_SEC))
-        unsigned_2m = unsigned_share(prints, _window_start_ms(now, OF_TAPE_WINDOW_2M_SEC))
-        unsigned_5m = unsigned_share(prints, _window_start_ms(now, OF_TAPE_WINDOW_5M_SEC))
+        unsigned_30s = unsigned_share(prints, window_start_ms(ms, OF_TAPE_WINDOW_30S_SEC))
+        unsigned_2m = unsigned_share(prints, window_start_ms(ms, OF_TAPE_WINDOW_2M_SEC))
+        unsigned_5m = unsigned_share(prints, window_start_ms(ms, OF_TAPE_WINDOW_5M_SEC))
         unsigned = unsigned_share(prints)
         proxy = compute_cum_delta_proxy(prints)
         slope = compute_cum_delta_slope(prints)

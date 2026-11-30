@@ -47,10 +47,10 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   session, each watchlist ticker's minutes with no quote received, Schwab's quote time to its
   receipt and the stream's longest silences (on the machine), and the lines of the page's scripts no
   browser test runs (V8 coverage, `tests/e2e/fixtures/test.js`). Left: a verdict on each function
-  over complexity 10 (AGENTS.md, Size is not a rule: 36 in JavaScript when first counted,
-  2026-11-29; none in Python); rows still to build: the page's lag behind the program (SPEED's
-  numbers, each session), each streamed option contract's minutes with no record, and the contrast
-  of text drawn on a canvas and of panels holding data (every page's empty state is held by
+  over complexity 10 (AGENTS.md, Fix what you find: 36 in JavaScript when first counted, 2026-11-29;
+  none in Python); rows still to build: the page's lag behind the program (SPEED's numbers, each
+  session), each streamed option contract's minutes with no record, and the contrast of text drawn
+  on a canvas and of panels holding data (every page's empty state is held by
   `tests/e2e/console-contrast.spec.js`, AGENTS.md rule 4); the census's own npm checkers updated
   past their 11 known vulnerabilities; each finding fixed; each checker made a failing check at 0
   (ESLint, Stylelint, html-validate and Prettier are, in `hardening`; markdownlint, taplo, yamllint,
@@ -68,15 +68,20 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   reach with the kept 1-minute bars. An auction-imbalance source (Nasdaq NOII, NYSE) is by
   subscription only and is the operator's call.
 - STORE-ENOUGH (IN PROGRESS): keep enough to make informed decisions. The keep table is built in
-  `stream_spine.py`. Left: the order books (about 77% of a day's bytes): measure the open
-  (04:00-10:00 ET) and close (15:30-16:00) windows and their lossless compression, then the operator
-  decides their long-term keep; until then they are kept whole.
+  `stream_spine.py`. The order books (about 77% of a day's bytes) are held whole for the newest five
+  sessions; before those, only the books from the pre-market to 30 minutes after the regular open
+  and in the regular session's last 30 minutes are kept (`stream_spine.BOOK_OPEN_WINDOW`,
+  `BOOK_CLOSE_WINDOW`, by the day's session as Schwab's /markets answered it; a day whose session is
+  not held keeps every book), archived gzip-compressed, which is lossless (the operator, 2026-11-15:
+  windows and compression).
 
 ## Next
 
 - STREAM-ONE (NEXT): what Schwab streams comes only from the stream (AGENTS.md rule 3). Left: a
   streamed contract's open interest, volume and quote fields, which `/chains` still sends, read from
-  the stream alone (open interest stays the chain's, rule 3's exception).
+  the stream alone (open interest stays the chain's, rule 3's exception). Until the stream sends a
+  field, the chain's value of it stands, never replaced by none (operator, message 452;
+  `calc.math_exposure_core.overlay_streamed_contract_fields`, the chain sweep likewise).
 - SPEED (NEXT; also LIVE-MEASURE): one regular session's numbers across the watchlist, from the
   daemon log and py-spy: the chain rotation time, the program's memory and CPU, the levels' age, and
   how far the push runs behind Schwab, a streamed contract's chain ladder cell among them (a median
@@ -89,13 +94,6 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   3.5 to 8 minutes in the recorded option stream, and Schwab sends no time and sales to ask for
   again (AGENTS.md rule 19). Next: measure it at the next start in regular hours, then fix it at its
   source.
-- SIGNED-ZERO (NEXT): decided (operator 2026-11-30): a signed change keeps its true direction when
-  it rounds to zero (SPY's 757 strike reads "-0.0σ"), and a change of exactly 0, or a measure with
-  no direction, carries no sign (the flat $VIX reads "0.00%"). One formatter writes every signed
-  number, `numeric_contract._signed`, behind `signed_text`, `change_percent_text` and
-  `signed_count_text`, on every screen (`tests/test_matrix_key_levels_v1.py`,
-  `tests/test_watchlist_chg_pct_universality_v1.py`). Left: the rule's line in AGENTS.md rule 13,
-  which is governance's.
 
 ## Queued
 
@@ -191,7 +189,8 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
 - ENF-05 (QUEUED): every measurement and report covers every watchlist ticker; a check of the report
   scripts.
 - ENF-06 (QUEUED): a browser test that every shown time is Central Time.
-- ENF-08 (QUEUED): the "Before writing code" practices. `locks` requires the `## Group`,
+- ENF-08 (QUEUED): each value a change touches traced to its producer and lifecycle owner, and the
+  test practices that name this row (`.claude/rules/tests.md`). `locks` requires the `## Group`,
   `## Failure modes`, `## Proof` and `## Census before and after` sections. Left:
   `## Values touched` (trace each value, name its lifecycle owner) required when product files
   change.
