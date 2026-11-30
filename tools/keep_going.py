@@ -1,4 +1,4 @@
-"""The Stop hook (AGENTS.md Authority): every order answered, production on main, no idle stop.
+"""The Stop hook (AGENTS.md, Working): every order answered, production on main, no idle stop.
 
 A turn ends only when its final message begins `WAITING ON OPERATOR:` (decide).
 
