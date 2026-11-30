@@ -191,11 +191,13 @@ def level_change_text(change: float | None) -> str | None:
 def migration_change_text(change: float | None) -> str | None:
     """Return a strike's net GEX change since the prior session as the screen shows it.
 
-    "▲$1.23M" grew, "▼$1.23M" shrank; None when either day has no value.
+    "▲$1.23M" grew, "▼$1.23M" shrank, "unchanged" neither; None when either day has no value.
     """
     if change is None:
         return None
-    return ("▲" if change >= 0 else "▼") + dollars_text(abs(change))
+    if change == 0:
+        return "unchanged"
+    return ("▲" if change > 0 else "▼") + dollars_text(abs(change))
 
 
 def _scale_with_prior(
