@@ -92,13 +92,6 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   3.5 to 8 minutes in the recorded option stream, and Schwab sends no time and sales to ask for
   again (AGENTS.md rule 19). Next: measure it at the next start in regular hours, then fix it at its
   source.
-- SIGNED-ZERO (NEXT): decided (operator 2026-11-30): a signed change keeps its true direction when
-  it rounds to zero (SPY's 757 strike reads "-0.0σ"), and a change of exactly 0, or a measure with
-  no direction, carries no sign (the flat $VIX reads "0.00%"). One formatter writes every signed
-  number, `numeric_contract._signed`, behind `signed_text`, `change_percent_text` and
-  `signed_count_text`, on every screen (`tests/test_matrix_key_levels_v1.py`,
-  `tests/test_watchlist_chg_pct_universality_v1.py`). Left: the rule's line in AGENTS.md rule 13,
-  which is governance's.
 
 ## Queued
 
