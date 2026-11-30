@@ -1557,42 +1557,16 @@
       _priceRetry = 0;
       subscribePrices();
     };
+    // each frame by its type (live_ui): the subscribe's identities, the beat with its rows, the
+    // price rows, else a panel
     ws.onmessage = function (ev) {
       var msg = JSON.parse(ev.data);
-      if (msg && msg.type === "symbols" && Array.isArray(msg.symbols)) {
-        ingestIdentity(msg.symbols);
-        return;
-      }
-      if (msg && msg.type === "feed") {
-        paintRecord(msg.feed && msg.feed.writer);
-        paintSignIn(msg.feed && msg.feed.sign_in);
-        paintLeftOut(msg.feed && msg.feed.left_out);
-        if (msg.feed) paintSession(msg.feed.session, msg.feed.session_word, "");
-        else paintSession(null, null, PAGE_WORDS.session_no_status);
-        ingestWatchlist(msg.feed);
-        if (msg.feed) tickClock(msg.feed);
-        // row 2's line: the header's news as the beat carries it when it changed (push.news), on
-        // every page, a ticker chosen or not; and what the beat says is wrong, which takes its
-        // place and colours the feed word
-        if (msg.news) _news = msg.news;
-        _beatAlerts = msg.feed ? alertsOf(msg.feed) : [];
-        _beatFeedDown = !!msg.feed && msg.feed.schwab_down != null;
-        paintFeedState();
-        paintLine();
-      }
-      if (msg && msg.type !== "feed" && msg.type !== "quotes") {
-        takePanel(msg);
-        return;
-      }
-      if (!msg || !Array.isArray(msg.rows)) return;
-      heard();
-      if (_pushDown) {
-        // the push is back: the page's own alert goes, and the beat's stand
-        _pushDown = false;
-        paintFeedState();
-        paintLine();
-      }
-      msg.rows.forEach(ingestPriceRow);
+      if (msg.type === "symbols") ingestIdentity(msg.symbols);
+      else if (msg.type === "feed") {
+        takeBeat(msg);
+        takeRows(msg.rows);
+      } else if (msg.type === "quotes") takeRows(msg.rows);
+      else takePanel(msg);
     };
     ws.onclose = function () {
       if (_priceWs !== ws) return;
@@ -1607,6 +1581,37 @@
     ws.onerror = function () {
       ws.close();
     };
+  }
+  // the beat (a `feed` frame): the program's record, sign-in, session, watchlist and clock, then
+  // row 2's line
+  function takeBeat(msg) {
+    paintRecord(msg.feed && msg.feed.writer);
+    paintSignIn(msg.feed && msg.feed.sign_in);
+    paintLeftOut(msg.feed && msg.feed.left_out);
+    if (msg.feed) paintSession(msg.feed.session, msg.feed.session_word, "");
+    else paintSession(null, null, PAGE_WORDS.session_no_status);
+    ingestWatchlist(msg.feed);
+    if (msg.feed) tickClock(msg.feed);
+    // row 2's line: the header's news as the beat carries it when it changed (push.news), on
+    // every page, a ticker chosen or not; and what the beat says is wrong, which takes its place
+    // and colours the feed word
+    if (msg.news) _news = msg.news;
+    _beatAlerts = msg.feed ? alertsOf(msg.feed) : [];
+    _beatFeedDown = !!msg.feed && msg.feed.schwab_down != null;
+    paintFeedState();
+    paintLine();
+  }
+  // price rows (a `quotes` frame's, or the beat's own): the push is heard, and each row taken
+  function takeRows(rows) {
+    if (!Array.isArray(rows)) return;
+    heard();
+    if (_pushDown) {
+      // the push is back: the page's own alert goes, and the beat's stand
+      _pushDown = false;
+      paintFeedState();
+      paintLine();
+    }
+    rows.forEach(ingestPriceRow);
   }
   function schedulePriceReconnect() {
     // 0.25 s, 0.5 s, 1 s, then every 2 s: the daemon restarting is seen and recovered at once
