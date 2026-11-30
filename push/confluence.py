@@ -35,8 +35,6 @@ from calc.option_window import strike_look_back
 from calc.terrain_engine import (
     OPTION_LEVELS,
     SAME_DAY_LEVELS,
-    Book,
-    ExpiryKey,
     TerrainSnapshot,
     nearest_strike,
 )
@@ -132,9 +130,13 @@ def _expiry_order(item: tuple[str, float | None]) -> tuple[int, float, str]:
     return (1, 0.0, item[0])
 
 
-def _confluence_expiries(books: dict[ExpiryKey, Book]) -> list[dict[str, Any]]:
-    """Each expiry of the chain with Schwab's daysToExpiration, the key of its book."""
-    found = {str(exp)[:10]: dte for exp, dte in books if exp}
+def _confluence_expiries(snap: TerrainSnapshot) -> list[dict[str, Any]]:
+    """Each listed expiry of the chain with its days to expiration, as the terrain says them.
+
+    Schwab's daysToExpiration of its contracts (terrain_engine's expiry_dte): None where the
+    expiry's contracts were sent different counts, never one of them picked.
+    """
+    found = {exp: snap.expiry_dte[exp] for exp in snap.expiries}
     return [{"expiry": exp, "dte": dte} for exp, dte in sorted(found.items(), key=_expiry_order)]
 
 
@@ -675,7 +677,7 @@ def confluence_payload(
         return _unavailable(tk, "no priced chain is held for this ticker")
     live = published.snap
     today = et_date_str_from_ts_utc(now.timestamp())
-    listed = [e for e in _confluence_expiries(live.books) if e["expiry"] >= today]
+    listed = [e for e in _confluence_expiries(live) if e["expiry"] >= today]
     if not listed:
         return _unavailable(tk, "no expiry on this chain is still open")
     chosen = expiry

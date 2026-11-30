@@ -31,6 +31,7 @@ from calc.math_levels import (
     expiry_gamma,
     gamma_at_strikes,
 )
+from calc.terrain_engine import compute_terrain
 from calibration.complete_chain_capture import CAPTURE_BASIS
 from numeric_contract import price_text
 from option_contract import read_chain
@@ -213,6 +214,24 @@ def _published_matrix(tk: str, fx_chain: list, ts_utc: float, spot: float, expir
         {},
         {},
     )
+
+
+def test_an_expiry_sent_two_day_counts_has_no_count_in_the_matrix_list():
+    """INDUCED: one of NFLX's contracts of its first expiry sent one more daysToExpiration.
+
+    The terrain says that expiry's count is not known (expiry_dte: None), and the matrix's list
+    of expiries says the same, never one of the two counts picked.
+    """
+    chain = [dict(c) for c in NFLX.chain]
+    chain[0]["daysToExpiration"] = NFLX.chain[0]["daysToExpiration"] + 1
+    snap = compute_terrain(
+        NFLX.ticker, read_chain(chain), NFLX.spot, now=NFLX.now, sessions=sessions()
+    )
+    expiry = str(NFLX.chain[0]["expirationDate"])[:10]
+    assert snap.expiry_dte[expiry] is None
+    listed = {e["expiry"]: e["dte"] for e in push_confluence._confluence_expiries(snap)}
+    assert listed[expiry] is None
+    assert listed == snap.expiry_dte
 
 
 def test_a_gamma_schwab_did_not_send_leaves_the_strike_with_no_composite():
