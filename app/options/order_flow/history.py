@@ -21,7 +21,7 @@ from instrument_identity import ticker_storage_key
 from numeric_contract import (
     count_text,
     dollars_text,
-    fixed_text,
+    greek_text,
     iv_text,
     price_text,
     strike_text,
@@ -218,7 +218,7 @@ def tape_row(symbol: str, kept: KeptPrint, contract: OptionContract) -> TapeRow:
         "bid_text": price_text(kept.bid),
         "ask_text": price_text(kept.ask),
         "trade_text": price_text(kept.price),
-        "delta_text": fixed_text(kept.delta, 3),
+        "delta_text": greek_text(kept.delta),
         "premium_text": dollars_text(premium),
         "bid_size_text": count_text(kept.bid_size),
         "ask_size_text": count_text(kept.ask_size),

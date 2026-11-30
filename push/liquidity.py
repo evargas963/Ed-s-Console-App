@@ -27,7 +27,7 @@ from calc.liquidity_value_engine import (
 from calc.terrain_engine import OPTION_LEVELS
 from calc.terrain_read import LEVEL_ABOVE, LEVEL_BELOW, level_side, within
 from instrument_identity import ticker_storage_key
-from numeric_contract import price_text, share_text, signed_text
+from numeric_contract import count_text, price_text, share_text, signed_text
 from push.levels import NO_PRICE_LEVELS_REASON, SnapshotStamp, snapshot_stamp
 from push.spot import resolve_spot
 from push.verdict import LevelsVerdict, terrain_cache_get
@@ -168,9 +168,10 @@ def hold_text(c: HoldCount) -> str:
     """
     r = c.rates()
     if r is None:
-        return f"- ({c.touches} hits)"
+        return f"- ({count_text(c.touches)} hits)"
     return (
-        f"bounced {share_text(r.rate)} of {c.touches} hits; random {share_text(r.baseline)}; "
+        f"bounced {share_text(r.rate)} of {count_text(c.touches)} hits; random "
+        f"{share_text(r.baseline)}; "
         f"{signed_text(r.points, 0)} points (95%: {share_text(r.low)} to {share_text(r.high)})"
     )
 

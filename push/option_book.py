@@ -345,7 +345,10 @@ def option_book(
         },
         "lean": _served_lean(held.lean),
         "zones": list(ZONES),
-        "books_held_text": f"{len(books)} of {len(listed)} contracts shown have a Schwab book",
+        "books_held_text": (
+            f"{count_text(len(books))} of {count_text(len(listed))} contracts shown have a "
+            "Schwab book"
+        ),
         "book_state": state,
         "book_outage": outage,
         "book_oldest_text": oldest,
