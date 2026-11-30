@@ -1323,9 +1323,7 @@ test.describe("Trade Desk renders served values", () => {
         "regular session that began by 2026-11-30T08:00:00-05:00",
     });
     await openView(page, "trade-desk", "desk");
-    const said = await page.evaluate(() =>
-      window.EdShell.say("not_produced", { what: "events" }),
-    );
+    const said = await page.evaluate(() => window.EdShell.say("not_produced", { what: "events" }));
     await expect(page.locator("#tdmQueue .tdm-empty")).toHaveText(said);
     await expect(page.locator("#tdmQueueCount")).toHaveText("-"); // no count was served
     // the rest of the Desk's paint ran: its footer names the chain, as served
