@@ -6,8 +6,8 @@ The hook is UserPromptSubmit. Wired by `.claude/settings.json`.
 Prints Claude Code's hook JSON with the rules as `additionalContext`. It refuses nothing: that they
 were applied is the builder's audit (AGENTS.md rule 14). It also records the message as the
 session's next message (tools/keep_going.record_message), which the Stop hook holds the turn open
-on until the agent reads it, and, read as an order, answers it; the session's standing orders come
-with it, so a conflict with one is seen at once.
+on until the agent reads it, and, read as an order, answers it. The earlier orders are the
+conversation's own and are not repeated here: what every message carries stays a few lines.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import sys
 
-from tools.keep_going import record_message, standing_orders
+from tools.keep_going import record_message
 
 RULES = (
     "The operator's five rules (they decide every question):\n"
@@ -61,11 +61,10 @@ def main() -> int:
         n = record_message(payload)
         if n is not None:
             said += MESSAGE.format(n=n)
-            said += "".join(
-                f"\nStanding ORDER {k}: {text[:300]}" for k, text in standing_orders(payload)
-            )
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
         said += UNRECORDED.format(why=repr(e))
+    # the one event this hook is wired to (.claude/settings.json); a payload it could not read
+    # names none
     out = {"hookEventName": "UserPromptSubmit", "additionalContext": said}
     print(json.dumps({"hookSpecificOutput": out}))
     return 0
