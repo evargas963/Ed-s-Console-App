@@ -77,7 +77,7 @@
       window.EdShell.placeholder(host, d.none_said); // served: no row to draw, and why
       return;
     }
-    var desired = window.EdFlow.selected();
+    var desired = window.EdShell.contract();
     // B: the chain panel is a COMPLETE SINGLE-EXPIRY surface — say so, name the exact expiry returned, and
     // flag when the workspace filter was null (the server chose the default expiry).
     var filterNull = !window.EdShell.getExpiry();
@@ -226,7 +226,8 @@
     window.EdShell.paintLivePrice(host);
     // C: the CALL side selects the exact CALL vendor symbol, the PUT side the exact PUT symbol; the
     // centre Strike selects ONLY the shared strike. The symbol is the vendor's own, verbatim — never
-    // reconstructed. A contract click selects it for Flow (EdFlow); it asks Schwab for nothing.
+    // reconstructed. A contract click selects it for Flow (EdShell.setContract); it asks Schwab for
+    // nothing.
     host.querySelectorAll("tr[data-strike]").forEach(function (tr) {
       tr.addEventListener("click", function (e) {
         var k = Number(tr.getAttribute("data-strike"));
@@ -265,7 +266,7 @@
           n.classList.add("chn-selc");
         });
     }
-    window.EdFlow.select(symbol);
+    window.EdShell.setContract(symbol);
   }
 
   document.addEventListener("ed:view", load); // fires on subview change too
