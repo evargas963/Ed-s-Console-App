@@ -19,7 +19,7 @@ from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from itertools import pairwise
+from itertools import islice, pairwise
 from typing import Any, NamedTuple, TypedDict
 
 from calc.liquidity_models import (
@@ -1436,22 +1436,38 @@ def visits(
 
 
 def hold_window(
-    candles: list[Candle], now: datetime, sessions: Mapping[str, Session]
+    candles: list[Candle], daily: list[Candle], now: datetime, sessions: Mapping[str, Session]
 ) -> list[Candle]:
-    """Return the Candles the hold counts are counted from at `now`: each before a regular close.
+    """Return the Candles the hold counts read at `now`: their whole input and nothing else.
 
-    Every closed session's bars and everything before them: each bar before the newest regular
-    close at or before `now`; no bar of a session still open, and none with no session closed.
-    `candles` are oldest first, as the bar store holds them.
+    The newest HOLD_WINDOW_SESSIONS sessions closed at `now` with a regular-hours bar held (the
+    sessions _closed_sessions counts), from the oldest one's level start (levels_start: the
+    oldest bar its levels read) to the newest one's close. A bar before that, or of a session
+    still open, is read by no count. `candles` are oldest first, as the bar store holds them.
     """
-    closes = [
-        r[1]
-        for day in sessions
-        if (r := _regular(sessions, date.fromisoformat(day))) is not None and r[1] <= now
-    ]
-    if not closes:
+
+    def first_at(t: datetime) -> int:
+        return bisect_left(candles, t.timestamp(), key=lambda c: c.ts)
+
+    def bar_held(hours: tuple[datetime, datetime]) -> bool:
+        i = first_at(hours[0])
+        return i < len(candles) and candles[i].ts < hours[1].timestamp()
+
+    newest_first = (date.fromisoformat(day) for day in sorted(sessions, reverse=True))
+    counted = list(
+        islice(
+            (
+                (d, r)
+                for d in newest_first
+                if (r := _regular(sessions, d)) is not None and r[1] <= now and bar_held(r)
+            ),
+            HOLD_WINDOW_SESSIONS,
+        )
+    )
+    if not counted:
         return []
-    return candles[: bisect_left(candles, max(closes).timestamp(), key=lambda c: c.ts)]
+    oldest, (_hours, newest_close) = counted[-1][0], counted[0][1]
+    return candles[first_at(levels_start(daily, oldest, sessions)) : first_at(newest_close)]
 
 
 def _closed_sessions(
