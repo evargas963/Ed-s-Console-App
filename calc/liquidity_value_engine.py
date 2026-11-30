@@ -1257,7 +1257,8 @@ HOLD_LEVELS = (
 _AFTER_OPENING_RANGE = frozenset({"ORB_HIGH", "ORB_LOW", "ORB_MID"})
 #: minutes after a touch at which the close is read: Osler's 15, and her 30 as the check
 HOLD_MINUTES = (15, 30)
-#: the most recent completed sessions measured (Chung & Bellotti 2021: the effect decays)
+#: the most recent completed sessions measured, a count of ours: Chung & Bellotti 2021 measure
+#: the levels' decay in minutes, and Osler 2000 found firms' levels held their power five days
 HOLD_WINDOW_SESSIONS = 60
 #: below this many touches the rate is not shown: its 95% interval is wider than +-10 points
 HOLD_MIN_TOUCHES = 100
