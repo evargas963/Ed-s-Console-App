@@ -44,9 +44,9 @@ from stream_spine import (
     CaptureWriter,
     HealthRegistry,
     MessageBus,
-    archived_rows,
     book_msg,
     quote_msg,
+    unarchived,
     verbatim_msg,
 )
 from tests.real_chains import MRVL, SPY_0DTE
@@ -101,7 +101,6 @@ def test_only_the_option_contracts_traded_are_recorded_and_every_equity_message(
                 f"quote.{rc.ticker}",
                 quote_msg(
                     symbol=rc.ticker,
-                    last=rc.spot,
                     src="schwab_l1",
                     ts_recv=rc.now.timestamp(),
                     native={"key": rc.ticker, "LAST_PRICE": rc.spot},
@@ -134,7 +133,6 @@ def test_only_the_option_contracts_traded_are_recorded_and_every_equity_message(
             "quote.SPY",
             quote_msg(
                 symbol="SPY",
-                last=776.62,
                 src="schwab_l1",
                 ts_recv=daemon.clock(),
                 native={"key": "SPY", "LAST_PRICE": 776.62},
@@ -171,9 +169,7 @@ def _recorded(bus) -> None:
     for when in ("2026-09-30 15:00", "2026-10-01 09:31"):
         bus.publish(
             "quote.SPY",
-            quote_msg(
-                symbol="SPY", last=1.0, src="schwab_l1", ts_recv=et_ts(when), native={"key": "SPY"}
-            ),
+            quote_msg(symbol="SPY", src="schwab_l1", ts_recv=et_ts(when), native={"key": "SPY"}),
         )
         bus.publish(
             "feedstatus.LEVELONE_EQUITIES",
@@ -1031,7 +1027,8 @@ def test_rows_older_than_the_sessions_move_into_the_archive_exactly_books_in_the
 
     asyncio.run(go())
     with closing(sqlite3.connect(db)) as read, read:
-        archived = {t: archived_rows(read, t) for t in ARCHIVED}
+        blocks = "SELECT body FROM stream_archive WHERE source = ? ORDER BY first_ts, rowid"
+        archived = {t: unarchived(body for (body,) in read.execute(blocks, (t,))) for t in ARCHIVED}
     unknown_day_ends, close = et_ts("2026-09-30 00:00"), et_ts("2026-09-30 15:30")
     assert archived["stream_book_raw"] == [
         r for r in before["stream_book_raw"] if r[0] < unknown_day_ends or r[0] >= close

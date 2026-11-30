@@ -122,19 +122,6 @@ def stated_limit(service: str, code: int | None, msg: str, at: float) -> SymbolL
     return SymbolLimit(service, int(stated[1]), at) if stated else None
 
 
-#: LEVELONE_EQUITIES / CHART_EQUITY fields copied into the database's flat columns (the full
-#: Schwab item is kept verbatim beside them in native_json).
-LEVELONE_FIELDS = {
-    "BID_PRICE": "bid",
-    "ASK_PRICE": "ask",
-    "LAST_PRICE": "last",
-    "BID_SIZE": "bid_size",
-    "ASK_SIZE": "ask_size",
-    "TOTAL_VOLUME": "total_volume",
-    "LAST_SIZE": "last_size",
-    "QUOTE_TIME_MILLIS": "quote_time_ms",
-    "TRADE_TIME_MILLIS": "trade_time_ms",
-}
 #: The highest field number Schwab accepts on each service: every number above it, asked alone, is
 #: answered code 22 "SUBS command failed"
 #: (tests/fixtures/real_schwab_field_number_replies_2026_10_12.json). The daemon asks for every
@@ -203,8 +190,7 @@ def bus_message(
     kind, src = SERVICE_TOPIC[service]
     at: dict[str, Any] = {"src": src, "schwab_ts": schwab_ts, "ts_recv": ts_recv}
     if service == "LEVELONE_EQUITIES":
-        fields: dict[str, Any] = {name: item.get(k) for k, name in LEVELONE_FIELDS.items()}
-        return kind, quote_msg(symbol=sym, native=item, **at, **fields)
+        return kind, quote_msg(symbol=sym, native=item, **at)
     if service == "CHART_EQUITY":
         return kind, bar_msg(symbol=sym, native=item, **at, **chart_fields(item))
     if service == "LEVELONE_OPTIONS":

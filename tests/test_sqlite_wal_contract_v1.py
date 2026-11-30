@@ -11,22 +11,46 @@ from db import (
     SQLITE_MMAP_SIZE_BYTES,
     configure_sqlite_connection,
 )
+from stream_spine import WAL_SIZE_LIMIT_BYTES, CaptureWriter, writer_connection
 
 pytestmark = pytest.mark.rail
+
+#: SQLite's PRAGMA synchronous answer for FULL (sqlite.org pragma.html#pragma_synchronous)
+FULL = 2
+
+
+def test_every_connection_the_recorder_opens_commits_durably_within_the_wals_size_limit(tmp_path):
+    """The Recorder's one opener gives every connection it writes on FULL and the WAL's limit.
+
+    The preparation's, the writer thread's and a write while the thread is not running all open
+    through writer_connection. FULL is "atomic, consistent, isolated, and durable (ACID) in WAL
+    mode", where NORMAL "might roll back following a power loss or system crash" a transaction
+    it committed (docs/SOURCES.md sqlite-synchronous; the operator's decision: what Schwab sent is
+    kept once the Recorder commits it).
+    """
+    db = tmp_path / "ed.db"
+    CaptureWriter(db)
+    conn = writer_connection(db)
+    try:
+        assert str(conn.execute("PRAGMA journal_mode").fetchone()[0]).lower() == "wal"
+        assert int(conn.execute("PRAGMA synchronous").fetchone()[0]) == FULL
+        assert int(conn.execute("PRAGMA journal_size_limit").fetchone()[0]) == WAL_SIZE_LIMIT_BYTES
+    finally:
+        conn.close()
 
 
 def test_configure_sqlite_connection_applies_access_tuning_rc50():
     """RC-50: every configured connection must carry the mmap + cache tuning.
 
     Not the 2 MB / no-mmap defaults that starved reads on the ~30 GB DB. The durability
-    settings are the writer's (WAL, synchronous=NORMAL, as stream_spine sets them), and the
+    settings are the writer's (WAL, synchronous=FULL, as stream_spine sets them), and the
     tuning leaves them as the writer set them.
     """
     with tempfile.TemporaryDirectory() as td:
         p = Path(td) / "t.db"
-        conn = sqlite3.connect(str(p), timeout=30.0)
+        CaptureWriter(p)
+        conn = writer_connection(p)
         try:
-            conn.executescript("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;")
             configure_sqlite_connection(conn)
             mmap = int(conn.execute("PRAGMA mmap_size").fetchone()[0])
             cache = int(conn.execute("PRAGMA cache_size").fetchone()[0])
@@ -39,7 +63,7 @@ def test_configure_sqlite_connection_applies_access_tuning_rc50():
             assert cache == SQLITE_CACHE_SIZE_KIB == -131072  # 128 MiB (negative = KiB)
             # tuning must not have disturbed durability settings
             assert str(conn.execute("PRAGMA journal_mode").fetchone()[0]).lower() == "wal"
-            assert int(conn.execute("PRAGMA synchronous").fetchone()[0]) == 1
+            assert int(conn.execute("PRAGMA synchronous").fetchone()[0]) == FULL
         finally:
             conn.close()
 

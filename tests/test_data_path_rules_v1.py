@@ -1375,24 +1375,28 @@ def test_d6_no_live_route_opens_a_database():
     ]
     writer = CaptureWriter()  # the canonical stream database
     for service, b in books.items():
-        writer.insert(
-            "book.SPY",
-            book_msg(
-                symbol="SPY",
-                service=service,
-                content=b["content"],
-                src="schwab_book",
+        writer._write_alone(
+            (
+                "book.SPY",
+                book_msg(
+                    symbol="SPY",
+                    service=service,
+                    content=b["content"],
+                    src="schwab_book",
+                    ts_recv=time_et.now(),
+                ),
+            )
+        )
+    writer._write_alone(
+        (
+            f"optquote.{_CONTRACT}",
+            verbatim_msg(
+                symbol=_CONTRACT,
+                content=_EVENTS[0]["content"],
+                src="schwab_options_l1",
                 ts_recv=time_et.now(),
             ),
         )
-    writer.insert(
-        f"optquote.{_CONTRACT}",
-        verbatim_msg(
-            symbol=_CONTRACT,
-            content=_EVENTS[0]["content"],
-            src="schwab_options_l1",
-            ts_recv=time_et.now(),
-        ),
     )
     get_db()  # the console database
     client = TestClient(server.app, base_url="http://127.0.0.1", raise_server_exceptions=False)

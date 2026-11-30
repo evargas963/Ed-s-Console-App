@@ -87,15 +87,7 @@ def _trade(sym: str, last: float, ts: float, **extra) -> dict:
         "QUOTE_TIME_MILLIS": int(ts * 1000),
         **extra,
     }
-    return quote_msg(
-        symbol=sym,
-        bid=last - 0.01,
-        ask=last + 0.01,
-        last=last,
-        src="schwab_l1",
-        ts_recv=ts,
-        native=native,
-    )
+    return quote_msg(symbol=sym, src="schwab_l1", ts_recv=ts, native=native)
 
 
 class _Feed:

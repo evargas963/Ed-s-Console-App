@@ -103,7 +103,6 @@ def _market(bus, ticker: str, contracts: list[dict], price: float, ts: float) ->
         f"quote.{ticker}",
         quote_msg(
             symbol=ticker,
-            last=price,
             src="schwab_l1",
             ts_recv=ts,
             native={"key": ticker, "LAST_PRICE": price},
@@ -442,6 +441,22 @@ def test_a_watchlist_request_that_ends_on_an_error_is_logged_with_its_traceback(
     assert record.exc_info is not None
 
 
+def test_a_console_request_the_daemon_has_no_act_for_is_said_and_not_acted_on(caplog):
+    """INDUCED: a console request whose op is neither a watchlist change nor a Flow selection.
+
+    The console sends only those two; a third would be a defect of its own. The daemon says it
+    in the log and changes nothing: before, it fell through without a word (AGENTS.md rule 7).
+    """
+    daemon = capture.Daemon(MessageBus(), HealthRegistry(), ["SPY"])
+    with caplog.at_level(logging.ERROR, logger="capture"):
+        daemon.console_frame({"op": "rename", "ticker": "SPY"})
+    assert [r.getMessage() for r in caplog.records] == [
+        "console: a request the daemon has no act for, not acted on: "
+        "{'op': 'rename', 'ticker': 'SPY'}"
+    ]
+    assert (daemon.watchlist, daemon.flow_contract) == (["SPY"], None)
+
+
 def test_the_status_line_says_how_many_watchlist_tickers_have_a_live_price():
     """The console window's line, before the daemon's first beat and with it.
 
@@ -617,7 +632,7 @@ def test_a_frame_the_daemon_cannot_take_is_logged_and_the_stream_read_on(tmp_pat
     ]
     (topic, msg), *after = [quotes.queue.get_nowait() for _ in range(quotes.queue.qsize())]
     assert (topic, after) == ("quote.SPY", [])
-    assert msg["last"] == spy["3"] and msg["native"]["LAST_PRICE"] == spy["3"]
+    assert msg["native"]["LAST_PRICE"] == spy["3"]
 
 
 def test_a_stream_that_goes_silent_ends_the_connection(tmp_path):
@@ -1151,6 +1166,27 @@ def test_the_same_ticker_added_twice_at_once_is_added_once(tmp_path, caplog):
     assert [q["symbols"] for q in schwab.asked(QUOTES)] == ["TSLA", "TSLA"], (
         f"each add checked; the stand-in's requests: {schwab.requests}; the answers: {got}; "
         f"logged: {logged}"
+    )
+
+
+def test_a_watchlist_request_whose_answer_never_arrives_is_answered_in_its_time():
+    """INDUCED: the daemon is bound but no reader of its bus runs, so its record never arrives.
+
+    Over HTTP through the real app. The daemon takes the removal of QQQ, not listed, and answers
+    on its bus at once; the console reads none of it (bind_daemon with no
+    start_order_flow_stream). After WATCHLIST_ANSWER_SEC (30 s) the route answers 504 and says
+    the daemon did not answer: the page is told, never left waiting.
+    """
+    daemon = capture.Daemon(MessageBus(), HealthRegistry(), ["SPY"])
+    ofs.bind_daemon(daemon)
+    try:
+        client = TestClient(server.app, base_url="http://127.0.0.1", raise_server_exceptions=False)
+        gone = client.delete("/api/watchlist/QQQ")
+    finally:
+        ofs.bind_daemon(None)
+    assert (gone.status_code, gone.json()) == (
+        504,
+        {"ok": False, "text": "QQQ is not removed: the capture daemon did not answer"},
     )
 
 
