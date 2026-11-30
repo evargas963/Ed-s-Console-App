@@ -31,7 +31,7 @@ export default [
   js.configs.recommended,
   // ESLint's names, a property exempt, as Schwab spells its fields (AGENTS.md rule 2); a function
   // over complexity 10 is a warning, never an error: the census lists it for a person to judge
-  // (AGENTS.md, Size is not a rule; census.py MCCABE_DEFAULT)
+  // (AGENTS.md, Fix what you find; census.py MCCABE_DEFAULT)
   {
     rules: {
       camelcase: ["error", { properties: "never", ignoreDestructuring: true }],
