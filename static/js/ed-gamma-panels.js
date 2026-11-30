@@ -217,7 +217,7 @@
       was = _announced[d.ticker];
     _announced[d.ticker] = id;
     if (first || id === null || id === was) return;
-    window.EdShell.toast(d.ticker + " · " + move.text + " · " + move.time_ct);
+    window.EdShell.toast(move.said); // served whole: the ticker, the move and its time
   }
 
   // ---------- Put/Call OI and volume <- the terrain panel's ratio texts (the selected expiry's, else the whole book's) ----------
