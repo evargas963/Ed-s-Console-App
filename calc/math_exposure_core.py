@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import functools
 import math
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import TYPE_CHECKING, Literal, TypedDict, get_args
@@ -946,55 +946,87 @@ _BUCKET_KNOWN_SUMS: tuple[_KnownSumField, ...] = get_args(_KnownSumField.__value
 _BUCKET_SUMS: tuple[_SumField, ...] = get_args(_SumField.__value__)
 
 
-def overlay_streamed_contract_fields(
-    contracts: list[OptionContract],
-    streamed_by_symbol: dict[str, Streamed],
-    held: set[str],
-    quoted: dict[str, tuple[float, QuoteValues]],
-) -> list[OptionContract]:
-    """Give each contract its newest values: the stream's when it is held, else /quotes'.
+#: what a contract's newest values are read from: its streamed record while Schwab streams it,
+#: else its newest /quotes answer (receive time, values)
+type OverlaySource = Streamed | tuple[float, QuoteValues]
 
-    A contract Schwab does not stream (not in `held`) takes the values of its newest /quotes
+
+def overlay_sources(
+    symbols: Iterable[str],
+    streamed_by_symbol: Mapping[str, Streamed],
+    held: Collection[str],
+    quoted: Mapping[str, tuple[float, QuoteValues]],
+) -> dict[str, OverlaySource]:
+    """Return what each of `symbols` takes its newest values from; one with none is left out.
+
+    A contract Schwab streams (in `held`) takes its newest streamed record (`streamed_by_symbol`):
+    the pushed field is its one producer (AGENTS.md rule 3). Every other takes its newest /quotes
     answer received since its chain began (`quoted`: symbol -> (receive time, values),
-    app.options.order_flow.state.rest_quotes), the moment that answer arrives; with no such
-    answer it keeps the chain's.
-
-    A contract Schwab streams takes its newest streamed record (`streamed_by_symbol`); the pushed
-    field is its one producer (AGENTS.md rule 3). Its volume, bid, ask and money intrinsic value
-    are the stream's (`total_volume`, `bid`, `ask`, `money_intrinsic`) once the stream sends
-    each; until then the chain's stand, a value Schwab sent never replaced by none (the chain
-    sweep keeps /chains' volume the same way). Each of its Greeks and
-    its volatility is the stream's newest once the stream has sent it a value
-    (option_contract.streamed_greek_set); until then it is the chain's, which the sweep asked
-    /quotes for because the stream had not sent it. Open interest is the chain's for every
-    contract (the stream does not send it for every contract it streams).
-
-    Pure: a contract given values is a new record, every other the same one.
+    app.options.order_flow.state.rest_quotes), the moment that answer arrives.
     """
-    out: list[OptionContract] = []
-    for c in contracts:
-        if c.symbol not in held:
-            out.append(replace(c, **quoted[c.symbol][1]) if c.symbol in quoted else c)
-        elif c.symbol in streamed_by_symbol:
-            sent = streamed_by_symbol[c.symbol]
-            quote = streamed_quote(sent)
-            out.append(
-                replace(
-                    c,
-                    volume=c.volume if quote["volume"] is None else quote["volume"],
-                    bid=c.bid if quote["bid"] is None else quote["bid"],
-                    ask=c.ask if quote["ask"] is None else quote["ask"],
-                    money_intrinsic=(
-                        c.money_intrinsic
-                        if quote["money_intrinsic"] is None
-                        else quote["money_intrinsic"]
-                    ),
-                    **streamed_greek_set(sent.greeks),
-                )
-            )
-        else:
-            out.append(c)
+    out: dict[str, OverlaySource] = {}
+    for s in symbols:
+        source = streamed_by_symbol.get(s) if s in held else quoted.get(s)
+        if source is not None:
+            out[s] = source
     return out
+
+
+def source_of(c: OptionContract, sources: Mapping[str, OverlaySource]) -> OverlaySource | None:
+    """Return what `c` takes its newest values from in `sources` (overlay_sources); None: none."""
+    return None if c.symbol is None else sources.get(c.symbol)
+
+
+def overlay_contract(c: OptionContract, source: OverlaySource | None) -> OptionContract:
+    """Give a contract its newest values, from `source` (overlay_sources); with none, the chain's.
+
+    From its streamed record: its volume, bid, ask and money intrinsic value are the stream's
+    (`total_volume`, `bid`, `ask`, `money_intrinsic`) once the stream sends each; until then the
+    chain's stand, a value Schwab sent never replaced by none (the chain sweep keeps /chains'
+    volume the same way). Each of its Greeks and its volatility is the stream's newest once the
+    stream has sent it a value (option_contract.streamed_greek_set); until then it is the chain's,
+    which the sweep asked /quotes for because the stream had not sent it. From a /quotes answer:
+    the answer's values. Open interest is the chain's for every contract (the stream does not send
+    it for every contract it streams).
+
+    Pure: a contract given values is a new record; one with no source is the same one.
+    """
+    if source is None:
+        return c
+    if not isinstance(source, Streamed):
+        return replace(c, **source[1])
+    quote = streamed_quote(source)
+    return replace(
+        c,
+        volume=c.volume if quote["volume"] is None else quote["volume"],
+        bid=c.bid if quote["bid"] is None else quote["bid"],
+        ask=c.ask if quote["ask"] is None else quote["ask"],
+        money_intrinsic=(
+            c.money_intrinsic if quote["money_intrinsic"] is None else quote["money_intrinsic"]
+        ),
+        **streamed_greek_set(source.greeks),
+    )
+
+
+def overlay_newest(
+    contracts: Sequence[OptionContract],
+    sources: Mapping[str, OverlaySource],
+    made: Sequence[OptionContract],
+    made_from: Mapping[str, OverlaySource],
+) -> list[OptionContract]:
+    """Return each of `contracts` with its newest values (overlay_contract, from `sources`).
+
+    `made` is `contracts` as last overlaid, each from what `made_from` held for it: a contract
+    whose source is that same record comes back as made, so only one whose stream or /quotes
+    answer is new since is overlaid again (overlay_contract gives the same record from the same
+    source).
+    """
+    return [
+        before
+        if (source := source_of(c, sources)) is source_of(c, made_from)
+        else overlay_contract(c, source)
+        for c, before in zip(contracts, made, strict=True)
+    ]
 
 
 def strike_total_oi(bucket: Bucket) -> float | None:

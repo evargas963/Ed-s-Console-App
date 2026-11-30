@@ -14,6 +14,7 @@ from typing import Any, Final, Literal, TypedDict
 
 import live_market_plane as lmp
 from app.options.order_flow.state import rest_quotes, streamed_values
+from calc.math_exposure_core import overlay_sources
 from calc.terrain_engine import LadderRow, chain_ladder
 from numeric_contract import (
     count_text,
@@ -169,27 +170,23 @@ def _net_gex_at(column: dict[float, float | None] | None, strike: float) -> floa
 
 
 def _newest(
-    t: str, expiry: str, contracts: list[OptionContract], since: float, now: float
+    t: str, held: PublishedLevels, contracts: list[OptionContract], now: float
 ) -> list[OptionContract]:
-    """Return `contracts` (as the levels priced them) with the newest values Schwab sent by `now`.
+    """Return `contracts` (as `held`, the levels, priced them) with the newest values Schwab sent.
 
-    A contract live on LEVELONE_OPTIONS by the one live rule takes its newest streamed record,
-    and one Schwab does not stream its newest /quotes answer received at or after `since` (the
-    chain's start), as the levels' pricing gives them (overlay_streamed_contract_fields). Every
-    other contract keeps the values the levels priced: the last value stands. Overlaid once per
-    change for the chain screens of `expiry` (state.overlay_store).
+    By `now`: a contract live on LEVELONE_OPTIONS by the one live rule takes its newest streamed
+    record, and one Schwab does not stream its newest /quotes answer received since the chain
+    began, as the levels' pricing gives them (calc.math_exposure_core.overlay_sources). Every
+    other contract keeps the values the levels priced: the last value stands. Only a contract
+    whose source is newer than its pricing's is overlaid, once per change (state.overlay_store).
     """
     syms = [c.symbol for c in contracts if c.symbol]
     feed = lmp.feed_now(now)
     streamed = streamed_values(lmp.held_option_symbols(syms, now, feed))
     live = lmp.live_symbols(feed, t, streamed, "LEVELONE_OPTIONS", now)
-    return overlay_store.overlaid(
-        ("chain", t, expiry),
-        contracts,
-        {s: streamed[s] for s in live},
-        live,
-        rest_quotes([s for s in syms if s not in streamed], since),
-    )
+    quoted = rest_quotes([s for s in syms if s not in streamed], held.computed_ts_utc)
+    sources = overlay_sources(syms, streamed, live, quoted)
+    return overlay_store.newest(t, contracts, sources, held.overlaid_from)
 
 
 def _shown(contracts: list[OptionContract]) -> list[ChainLeg]:
@@ -327,9 +324,7 @@ def expiry_asked(t: str, now: float, params: dict[str, Any]) -> ExpiryAsked:
     priced = [c for c in held.priced_chain if c.expiry == resolved]
     if not priced:
         return why(f"the chain lists no contracts for {resolved}")
-    return ExpiryAsked(
-        held, verdict, resolved, _newest(t, resolved, priced, held.computed_ts_utc, now), None
-    )
+    return ExpiryAsked(held, verdict, resolved, _newest(t, held, priced, now), None)
 
 
 def chain(ticker: str, now: float, params: dict[str, Any]) -> ChainPanel | NoChain:

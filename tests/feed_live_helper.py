@@ -311,7 +311,7 @@ def repriced(levels: PublishedLevels) -> list[str]:
     """Return the contracts `levels`' pricing gave newer values than the chain's, in its order.
 
     The pricing gives a contract its values in a new record and leaves every other the chain's
-    own (calc.math_exposure_core.overlay_streamed_contract_fields): outside the window every
+    own (calc.math_exposure_core.overlay_contract): outside the window every
     contract is the chain's.
     """
     return [

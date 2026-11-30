@@ -247,10 +247,9 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   together at the console's stop (`order_flow.state.clear_all_live_state`); the published levels
   (`state/level_store.py`); the price-level snapshots (`state/price_level_store.py`); the 1-minute
   bars and other price-history series (`state/bar_store.py`); the two newest days' chain captures
-  (`state/capture_store.py`); the level crosses (`state/cross_store.py`); each reader's contracts
-  with their newest streamed or /quotes values, the pricing's of a chain and the chain screens' of
-  an expiry, each overlaid again only when its contract, streamed record or /quotes answer is new
-  (`state/overlay_store.py`).
+  (`state/capture_store.py`); the level crosses (`state/cross_store.py`); each ticker's contracts
+  that its chain screens' last build gave values newer than the levels' pricing, each overlaid
+  again only when its streamed record or /quotes answer is new (`state/overlay_store.py`).
 - **`ed.db`** (`db_authority.canonical_db_path`): the stream's tables (D4), written by
   `stream_spine.CaptureWriter`; the chain captures (`complete_chain_captures`), written by the same
   writer (`CaptureWriter.store_capture`); the level crosses (`level_crosses`), written by the same
@@ -464,7 +463,10 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   contracts tick, and at startup from the newest stored captures (`state.capture_store`) →
   `state/level_store.py` → the panels of `server.LEVELS_PANELS`, marked changed by
   `server._levels_changed`. Streamed values are laid over the chain
-  (`calc.math_exposure_core.overlay_streamed_contract_fields`). After the ticker's option close the
+  (`calc.math_exposure_core.overlay_contract`), each contract from its streamed record or /quotes
+  answer (`overlay_sources`); the levels keep what each was laid from
+  (`PublishedLevels.overlaid_from`), so a reprice lays again only a contract whose record or answer
+  is new since (`overlay_newest`). After the ticker's option close the
   chain is valued at that close (`time_et.valuation_instant`) and the close values stand until the
   next open. The verdict (`push.verdict.terrain_staleness`): LIVE, CLOSE, STALE past two of the
   sweep's rounds, or NOT LIVE, with the levels' time and age. Each panel that serves the levels'

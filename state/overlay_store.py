@@ -1,74 +1,66 @@
-"""Each reader's contracts with their newest values, overlaid once per change of what they read.
+"""The chain screens' contracts newer than the levels' pricing, each overlaid once per change.
 
-calc.math_exposure_core.overlay_streamed_contract_fields gives each contract its newest values:
-its streamed record when its stream is held, else its /quotes answer. A reader (the pricing of a
-ticker's chain; the chain screens of one expiry) asks for its contracts overlaid (overlaid), and
-a contract comes back as the reader's last ask made it when its contract, its streamed record and
-its /quotes answer are the same objects and its stream is held as it was then: a stream message
-makes a new record (stream_spine.MessageBus), a /quotes answer a new entry
-(app.options.order_flow.state.rest_quotes), a reprice new contracts. Only the others are
-overlaid again, so a build between two changes overlays none. A reader holds the contracts of its
-last ask alone.
+The levels price a ticker's chain at most once a second, and a pricing takes time; the chain
+screens (push.chain) show each contract's newest values the moment Schwab sends them, built at the
+stream's pace. A contract whose source (calc.math_exposure_core.overlay_sources) is the one the
+levels priced it from is shown as priced. One whose stream or /quotes answer is newer is overlaid
+(overlay_contract) and held here, with what it was made from, for the next build of its ticker's
+screens: a stream message makes a new record (stream_spine.MessageBus) and a /quotes answer a new
+entry (app.options.order_flow.state.rest_quotes), so a build between two changes overlays none.
+A ticker holds only what its last build overlaid.
 """
 
 from __future__ import annotations
 
 import threading
+from collections import defaultdict
+from collections.abc import Mapping
+from typing import NamedTuple
 
-from calc.math_exposure_core import overlay_streamed_contract_fields
-from option_contract import OptionContract, QuoteValues, Streamed
+from calc.math_exposure_core import OverlaySource, overlay_contract, source_of
+from option_contract import OptionContract
 
-#: what a contract was overlaid from, and the record it made: (its contract as read, its
-#: streamed record, its /quotes answer, whether its stream was held, its overlaid record)
-type Made = tuple[
-    OptionContract, Streamed | None, tuple[float, QuoteValues] | None, bool, OptionContract
-]
-#: reader -> symbol -> what its contract was overlaid from on the reader's last ask
-_MADE: dict[tuple[str, ...], dict[str, Made]] = {}
+
+class Made(NamedTuple):
+    """A contract overlaid with values newer than its pricing's."""
+
+    #: the contract as the levels priced it
+    contract: OptionContract
+    #: what it was overlaid from
+    source: OverlaySource | None
+    #: the record the overlay made
+    record: OptionContract
+
+
+#: ticker -> symbol -> each contract its chain screens' last build overlaid
+_MADE: defaultdict[str, dict[str, Made]] = defaultdict(dict)
 _lock = threading.Lock()
 
 
-def overlaid(
-    reader: tuple[str, ...],
+def newest(
+    ticker: str,
     contracts: list[OptionContract],
-    streamed_by_symbol: dict[str, Streamed],
-    held: set[str],
-    quoted: dict[str, tuple[float, QuoteValues]],
+    sources: Mapping[str, OverlaySource],
+    priced_from: Mapping[str, OverlaySource],
 ) -> list[OptionContract]:
-    """Return `contracts` with their newest values, overlaid only where an input changed.
+    """Return `ticker`'s priced `contracts` with their newest values, from `sources`.
 
-    The arguments are overlay_streamed_contract_fields'; `reader` names whose ask this is. The
-    answer is the one overlay_streamed_contract_fields gives, contract for contract, in order.
+    Each was priced from what `priced_from` holds for it (PublishedLevels.overlaid_from).
     """
     with _lock:
-        last = _MADE.get(reader)
-    out: list[OptionContract] = []
-    changed: list[int] = []
+        last = _MADE[ticker]
     made: dict[str, Made] = {}
+    out: list[OptionContract] = []
     for c in contracts:
-        sym = c.symbol
-        if (
-            sym is not None
-            and last is not None
-            and (prior := last.get(sym)) is not None
-            and prior[0] is c
-            and prior[1] is streamed_by_symbol.get(sym)
-            and prior[2] is quoted.get(sym)
-            and prior[3] == (sym in held)
-        ):
-            out.append(prior[4])
-            made[sym] = prior
-        else:
-            changed.append(len(out))
+        source = source_of(c, sources)
+        if (sym := c.symbol) is None or source is source_of(c, priced_from):
             out.append(c)
-    if changed:
-        fresh = overlay_streamed_contract_fields(
-            [out[i] for i in changed], streamed_by_symbol, held, quoted
-        )
-        for i, record in zip(changed, fresh, strict=True):
-            c, out[i] = out[i], record
-            if (sym := c.symbol) is not None:
-                made[sym] = (c, streamed_by_symbol.get(sym), quoted.get(sym), sym in held, record)
+            continue
+        prior = last.get(sym)
+        if prior is None or prior.contract is not c or prior.source is not source:
+            prior = Made(c, source, overlay_contract(c, source))
+        made[sym] = prior
+        out.append(prior.record)
     with _lock:
-        _MADE[reader] = made
+        _MADE[ticker] = made
     return out

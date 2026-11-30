@@ -1,12 +1,14 @@
-"""The chain screens overlay a contract's newest values once per change, never once per build.
+"""A contract is overlaid with its newest values once per new value, never once per build.
 
-calc.math_exposure_core.overlay_streamed_contract_fields gives each contract its newest streamed
-or /quotes values; state.overlay_store holds what each reader last overlaid from, so a build in
-which no contract, streamed record or /quotes answer is new overlays none and serves the same.
+calc.math_exposure_core.overlay_contract gives a contract its newest streamed or /quotes values.
+The levels keep what each priced contract was overlaid from (PublishedLevels.overlaid_from): a
+reprice overlays again only a contract whose streamed record is new since, and the chain screens
+only one newer than the pricing, once (state.overlay_store); a build in which nothing is new
+overlays none and serves the same.
 
 Real data: TSLA's complete chain (tests/fixtures/real_tsla_complete_chain_strike_range_all.json),
-priced at the chain tests' instant, then one of its contracts live on the stream at 11:00 ET on
-2026-10-07 (INDUCED: its messages, the stream's bid a few cents from the chain's), as
+published at the chain tests' instant with two of its contracts streamed, then streamed again at
+11:00 ET on 2026-10-07 (INDUCED: their messages, the stream's bid a few cents from the chain's), as
 test_chain_api_v1's quote streamed after the last pricing.
 """
 
@@ -15,16 +17,19 @@ from __future__ import annotations
 import pytest
 
 import live_market_plane as lmp
+import option_contract
+import server as srv
 from app.options.order_flow import state as ofls
-from calc import math_exposure_core
 from push import chain as push_chain
-from state import level_store
 from stream_spine import verbatim_msg
 from tests.call_count import calls
 from tests.feed_live_helper import daemon_status, pushed
 from tests.test_chain_api_v1 import _AT, _OPEN, _TSLA_CONTRACTS, _TSLA_EXPIRY, _hold
 
-OVERLAY = {"overlay": math_exposure_core.overlay_streamed_contract_fields.__code__}
+#: one call for each contract overlaid from its streamed record (overlay_contract), as on main
+OVERLAID = {"overlaid": option_contract.streamed_quote.__code__}
+#: the two contracts the stream holds
+LIVE = _TSLA_CONTRACTS[:2]
 
 
 @pytest.fixture(autouse=True)
@@ -32,13 +37,10 @@ def _clean():
     ofls.clear_all_live_state()
     yield
     ofls.clear_all_live_state()
-    with level_store._lock:
-        level_store._levels.pop("TSLA", None)
-        lmp._by_ticker.pop("TSLA", None)
-        lmp._fields_by_ticker.pop("TSLA", None)
 
 
 def _stream(contract: dict, bid: float) -> None:
+    """Stream a new bid of `contract` at _OPEN, as the daemon puts it on the bus."""
     sym = contract["symbol"]
     pushed(
         f"optquote.{sym}",
@@ -51,19 +53,26 @@ def _stream(contract: dict, bid: float) -> None:
     )
 
 
-def test_a_build_with_no_new_value_overlays_no_contract_and_serves_the_same():
-    """The second build of the chain panel, with no message between, overlays nothing.
+def test_a_contract_is_overlaid_once_per_new_value_never_once_per_build():
+    """Each build and each reprice overlays only the contracts streamed since, and shows them.
 
-    A new message for the live contract overlays it again on the next build, and the panel shows
-    its new bid.
+    The chain screens overlay the two contracts streamed after the pricing once, then none on a
+    build with nothing new; one new message overlays that contract alone. A reprice overlays
+    each contract whose record is new since the last pricing, and the build after it none.
     """
-    live = _TSLA_CONTRACTS[0]
-    sym = live["symbol"]
-    first = {"BID_PRICE": live["bid"], "ASK_PRICE": live["ask"], "TOTAL_VOLUME": 1}
-    _hold("TSLA", _TSLA_CONTRACTS, _AT.timestamp(), 330.0, [(sym, first, _AT.timestamp())])
-    held = {"LEVELONE_EQUITIES": ["TSLA"], "LEVELONE_OPTIONS": [sym]}
+    streamed = [
+        (
+            c["symbol"],
+            {"BID_PRICE": c["bid"], "ASK_PRICE": c["ask"], "TOTAL_VOLUME": 1},
+            _AT.timestamp(),
+        )
+        for c in LIVE
+    ]
+    _hold("TSLA", _TSLA_CONTRACTS, _AT.timestamp(), 330.0, streamed)
+    held = {"LEVELONE_EQUITIES": ["TSLA"], "LEVELONE_OPTIONS": [c["symbol"] for c in LIVE]}
     lmp.record_feed_heartbeat(daemon_status(_OPEN.timestamp(), schwab_socket_open=True, held=held))
-    _stream(live, live["bid"] + 0.07)
+    for c in LIVE:
+        _stream(c, c["bid"] + 0.07)
     built: dict[str, dict] = {}
 
     def build(name: str):
@@ -72,14 +81,24 @@ def test_a_build_with_no_new_value_overlays_no_contract_and_serves_the_same():
 
         return run
 
-    def bid_shown(name: str) -> str | None:
-        legs = (leg for row in built[name]["ladder"] for leg in (row["call"], row["put"]) if leg)
-        return next(leg["bid_text"] for leg in legs if leg["symbol"] == sym)
+    def bids(name: str) -> list[str]:
+        legs = [leg for row in built[name]["ladder"] for leg in (row["call"], row["put"]) if leg]
+        return [next(g["bid_text"] for g in legs if g["symbol"] == c["symbol"]) for c in LIVE]
 
-    assert calls(OVERLAY, build("first"))["overlay"] == 1
-    assert bid_shown("first") == f"{live['bid'] + 0.07:.2f}"
-    assert calls(OVERLAY, build("again"))["overlay"] == 0, "a build with nothing new overlays"
+    def reprice() -> None:
+        srv._publish_levels("TSLA", now=_OPEN)
+
+    assert calls(OVERLAID, build("first"))["overlaid"] == 2
+    assert bids("first") == [f"{c['bid'] + 0.07:.2f}" for c in LIVE]
+    assert calls(OVERLAID, build("again"))["overlaid"] == 0, "a build with nothing new overlays"
     assert built["again"] == built["first"]
-    _stream(live, live["bid"] + 0.09)
-    assert calls(OVERLAY, build("after"))["overlay"] == 1
-    assert bid_shown("after") == f"{live['bid'] + 0.09:.2f}"
+    _stream(LIVE[0], LIVE[0]["bid"] + 0.09)
+    assert calls(OVERLAID, build("after"))["overlaid"] == 1
+    assert bids("after") == [f"{LIVE[0]['bid'] + 0.09:.2f}", f"{LIVE[1]['bid'] + 0.07:.2f}"]
+    assert calls(OVERLAID, reprice)["overlaid"] == 2, "both are new since the last pricing"
+    assert calls(OVERLAID, build("repriced"))["overlaid"] == 0, "both are as priced"
+    assert bids("repriced") == bids("after")
+    _stream(LIVE[1], LIVE[1]["bid"] + 0.11)
+    assert calls(OVERLAID, reprice)["overlaid"] == 1, "one record is new since the reprice"
+    assert calls(OVERLAID, build("last"))["overlaid"] == 0
+    assert bids("last") == [f"{LIVE[0]['bid'] + 0.09:.2f}", f"{LIVE[1]['bid'] + 0.11:.2f}"]

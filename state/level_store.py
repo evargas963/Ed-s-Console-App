@@ -11,6 +11,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TypedDict
 
+from calc.math_exposure_core import OverlaySource
 from calc.terrain_engine import TerrainFields, TerrainSnapshot, TotalGammaRecord
 from instrument_identity import ticker_storage_key
 from option_contract import OptionContract
@@ -150,6 +151,10 @@ class PublishedLevels:
     #: the chain as Schwab sent it, and as priced with the values pushed since
     chain: list[OptionContract]
     priced_chain: list[OptionContract]
+    #: what each priced contract took its newest values from (calc.math_exposure_core
+    #: .overlay_sources): a reprice keeps a contract whose source is still that record as priced,
+    #: and the chain screens overlay only a contract whose source is newer
+    overlaid_from: Mapping[str, OverlaySource]
     #: the contracts Schwab listed in the newest chain, each record by its symbol
     contracts: Mapping[str, OptionContract]
     #: the prior market day's levels, read from the stored captures, recomputed only when
