@@ -95,28 +95,6 @@ def crossed(level: float | None, before: float | None, after: float | None) -> s
     return None
 
 
-#: the flip's note (flip_note): the flip is placed by a modelled curve, the regime is Schwab's
-#: gamma, and at the chain's price the two disagree on the sign
-FLIP_CURVE_DISAGREES = (
-    "Gamma Flip is placed by a modelled curve that disagrees with Schwab's gamma at today's price."
-)
-
-
-def flip_note(gamma_at_spot: float | None, curve_at_spot: float | None) -> str | None:
-    """Return the note shown beside the gamma flip, or None when there is nothing to say.
-
-    FLIP_CURVE_DISAGREES when Schwab's gamma (`gamma_at_spot`) and the flip's curve
-    (`curve_at_spot`) are both known at the chain's price and their signs differ; None when they
-    agree or one is unknown.
-    """
-    differ = (
-        gamma_at_spot is not None
-        and curve_at_spot is not None
-        and (gamma_at_spot > 0) != (curve_at_spot > 0)
-    )
-    return FLIP_CURVE_DISAGREES if differ else None
-
-
 @dataclass(frozen=True)
 class TerrainRead:
     """The regime, the headline and its sources (shown on hover)."""
@@ -166,14 +144,6 @@ REGIME_TEXT = {
     REGIME_POSITIVE_GAMMA: "Positive gamma",
     REGIME_NEGATIVE_GAMMA: "Negative gamma",
     REGIME_UNAVAILABLE: "unavailable",
-}
-#: where the price sits against the gamma flip (price_side), as the Desk's agreement strip says
-#: it; no words where it is not known
-FLIP_RELATION_TEXT: dict[str | None, str | None] = {
-    LEVEL_ABOVE: "Above Gamma Flip",
-    LEVEL_AT: "At Gamma Flip",
-    LEVEL_BELOW: "Below Gamma Flip",
-    None: None,
 }
 
 
