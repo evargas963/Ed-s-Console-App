@@ -68,6 +68,7 @@ const CALL_SYM = "CRWD  260918C00272500";
 const PUT_SYM = "CRWD  260918P00272500";
 const CHAIN = {
   expiry: "2026-09-18",
+  expiry_text: "09/18/2026", // time_et.expiry_text, as push.chain serves it
   status: "ok",
   scope: { kind: "complete_single_expiry", kind_text: "complete (ALL)" }, // push.chain.SCOPE_TEXT
   // push.chain's ladder: the strike's call and put rows, no surface value (net_gex unknown)
@@ -195,6 +196,29 @@ test.describe("Options/Gamma Chart subview", () => {
     expect(await page.evaluate(() => window.EdShell.getState().selExpiry)).toBeNull();
   });
 
+  test("Strike Detail at All Expirations names the expiry answered and draws each listing at the strike", async ({
+    page,
+  }) => {
+    const { panels } = await intercept(page);
+    // INDUCED: a second contract listed at the strike and side, its own ladder row (chain_ladder)
+    const row = CHAIN.ladder[0];
+    const second = Object.assign({}, row, {
+      first: false,
+      call: Object.assign({}, row.call, { oi_text: "7,777" }),
+      put: Object.assign({}, row.put, { oi_text: "8,888" }),
+    });
+    panels.chain = Object.assign({}, CHAIN, {
+      ladder: [row, second],
+      duplicates_said: "duplicate contracts retained", // push.chain.DUPLICATES_SAID
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.locator('.vtab[data-view="chart"]').click();
+    await clickStrike(page, K);
+    await expect(page.locator("#sdCtx")).toHaveText(row.strike_text + " · " + CHAIN.expiry_text);
+    await expect(page.locator("#sdBody td")).toContainText(["1,200", "980", "7,777", "8,888"]);
+    await expect(page.locator("#sdBody .sd-src")).toContainText("duplicate contracts retained");
+  });
+
   test("the GEX profile leaves a strike of GEX not known undrawn, with no page error", async ({
     page,
   }) => {
@@ -288,5 +312,26 @@ test.describe("Options/Gamma Chart subview", () => {
           STRIKES.measures[sub].max_abs_row.strike,
       );
     }
+  });
+
+  test("a ticker switch leaves nothing of the last ticker's chart: bars, profile, walls", async ({
+    page,
+  }) => {
+    const { panels } = await intercept(page);
+    for (const k of ["terrain", "strikes", "bars"]) {
+      const spy = panels[k];
+      panels[k] = (key) => (key === "SPY" ? spy : undefined); // QQQ's are not sent
+    }
+    await routeWatchlist(page, ["SPY", "QQQ"]);
+    await page.addInitScript(() => localStorage.setItem("ed_view", "chart"));
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const drawn = () =>
+      page.evaluate(() => {
+        const s = window.EdGammaChart.state();
+        return s && [s.bars > 0, s.profile.rows > 0, s.levels.length > 0];
+      });
+    await expect.poll(drawn).toEqual([true, true, true]);
+    await page.evaluate(() => window.EdShell.setTicker("QQQ"));
+    await expect.poll(drawn).toEqual([false, false, false]);
   });
 });

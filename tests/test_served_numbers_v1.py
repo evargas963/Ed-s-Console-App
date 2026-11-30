@@ -351,14 +351,11 @@ def test_the_strikes_and_their_moves_are_served_as_listed():
             map(listed, m["busiest"])
         )
     # SPY's walls and flip, 2026-11-11 to 2026-11-12: the call wall moved up 15, the put wall
-    # stood, the flip rose 0.45
-    assert [
-        (v["prior_text"], v["today_text"], v["change_text"]) for v in strikes["level_moves"]
-    ] == [
-        ("760", "775", "+15"),
-        ("760", "760", "unchanged"),
-        ("760.77", "761.22", "+0.45"),
-    ]
+    # stood, the flip rose 0.45, each strike as the screen lists it
+    assert strikes["level_moves_said"] == (
+        "Levels since the prior close: Gamma Call 760 → 775 (+15) · Gamma Put 760 → 760 "
+        "(unchanged) · Gamma Flip 760.77 → 761.22 (+0.45)"
+    )
 
 
 def test_the_heatmaps_strikes_are_served_as_listed():
@@ -452,3 +449,11 @@ def test_a_value_not_known_has_no_text_and_zero_is_a_value():
         "0",
         "0.00",
     )
+
+
+def test_a_compact_number_takes_its_unit_after_rounding():
+    """INDUCED: values at a unit's edge: 999.6 is 1.00K, 999,999 is 1.00M, $999.996M is $1.00B."""
+    assert (compact_text(999.6), dollars_text(999.6)) == ("1.00K", "$1.00K")
+    assert (compact_text(999_999.0), dollars_text(-999_999.0)) == ("1.00M", "-$1.00M")
+    assert (compact_text(999_996_000.0), dollars_text(999_996_000.0)) == ("1.00B", "$1.00B")
+    assert (compact_text(999.4), compact_text(999_994.0)) == ("999", "999.99K")

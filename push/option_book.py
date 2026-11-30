@@ -322,7 +322,7 @@ def option_book(
             if book is not None:
                 books[symbol] = book
             listed.append((strike, side, leg(symbol, book, volume)))
-    live = lmp.live_symbols(lmp.feed_now(now), books, OPTIONS_BOOK, now)
+    live = lmp.live_symbols(lmp.feed_now(now), ticker, books, OPTIONS_BOOK, now)
     rows = book_rows(listed)
     held = summary(rows)
     scale = scales(rows)

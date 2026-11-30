@@ -1,5 +1,6 @@
 /* Trade Desk / Desk subview + the shared TradingView-style chart (ed-tv-chart.js).
-   Colors are ed-tokens only; text meets WCAG 2.2 AA contrast (tests/e2e/console-contrast.spec.js). */
+   Text colours are ed-tokens, and text meets WCAG 2.2 AA contrast
+   (tests/e2e/console-contrast.spec.js). */
 
 /* ---------- shared chart ---------- */
 .tvc {
@@ -489,10 +490,13 @@
   padding: 1px 3px;
 }
 
-/* the chart key, as the reference sets it: a swatch, the name, the served value; a click hides or shows */
+/* the chart key, as the reference sets it: a swatch, the name, the served value; a click hides or
+   shows. One line whatever its words: on a window narrower than the key it scrolls sideways, and
+   the chart below keeps its height */
 .tdm-families {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
   align-items: center;
   gap: 4px 16px;
   padding: 6px 14px;
@@ -500,6 +504,8 @@
 }
 
 .tdm-fam {
+  flex-shrink: 0;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -542,7 +548,7 @@
 }
 
 .tdm-fam.fam-opening_range,
-.tdm-fam.fam-overnight {
+.tdm-fam.fam-extended_hours {
   --fam-mark: repeating-linear-gradient(90deg, var(--ed-stale) 0 4px, transparent 4px 7px);
 }
 
@@ -564,6 +570,8 @@
 }
 
 .tdm-fam-note {
+  flex-shrink: 0;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 7px;

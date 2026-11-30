@@ -86,8 +86,8 @@ def _settles(name: str, expiry: str) -> datetime:
 
 
 def _signed(x: float, digits: int) -> str:
-    shown = f"{x:+.{digits}f}"
-    return shown[1:] if float(shown) == 0 else shown
+    """A signed change: its true direction kept when it rounds to zero, none on exactly 0."""
+    return f"{x:+.{digits}f}" if x != 0 else f"{0.0:.{digits}f}"
 
 
 @pytest.mark.parametrize(("name", "key"), CASES)

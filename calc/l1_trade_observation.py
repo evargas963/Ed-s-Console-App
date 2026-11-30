@@ -237,11 +237,13 @@ def unsigned_share(prints: list[KeptPrint], cutoff_ms: float | None = None) -> f
     return sum(size for _x, size, signed in walk if signed is None) / total
 
 
-def iter_signed_cum_points(prints: list[KeptPrint], cutoff_ms: float) -> list[tuple[float, float]]:
+def iter_signed_cum_points(
+    prints: list[KeptPrint], cutoff_ms: float | None
+) -> list[tuple[float, float]]:
     """Return (trade time in seconds, cumulative signed size) at each print of the walk.
 
-    It is for the slope of the cumulative delta: the prints traded at or after `cutoff_ms`
-    (signed_walk), each of which has a trade time.
+    It is for the slope of the cumulative delta: the prints traded at or after `cutoff_ms`, every
+    one when None (signed_walk), each of which has a trade time.
     """
     points: list[tuple[float, float]] = []
     cum = 0.0
