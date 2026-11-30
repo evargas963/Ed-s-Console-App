@@ -28,7 +28,11 @@ import sys
 from pathlib import Path
 
 import tools.operating_process_lock as opl
-from tools.hook_chain import BASH_TOOLS, MUTATING_TOOLS  # the ONE roster of each class
+from tools.hook_chain import (  # the ONE roster of each class
+    BASH_TOOLS,
+    MUTATING_TOOLS,
+    POWERSHELL_TOOLS,
+)
 from tools.pretooluse_guard import live_file
 from tools.shell_parse import (  # the ONE shell reader
     Statement,
@@ -383,8 +387,9 @@ def pretooluse_block(tool: str, tool_input: dict, payload_cwd: str = "") -> list
         out.extend(production_checkout_edit_violations(tool_input))
     if tool in BASH_TOOLS:  # one roster (hook_chain.BASH_TOOLS)
         cmd = tool_input["command"]  # always sent for a shell tool; missing: refused
-        ps = tool == "PowerShell"
-        statements = read(cmd, payload_cwd or "", ps)
+        ps = tool in POWERSHELL_TOOLS
+        # the terminal tool names the folder its line runs in; the shell tools run in the session's
+        statements = read(cmd, tool_input.get("cwd") or payload_cwd or "", ps)
         # piped commits mask hook failures as exit 0 — block BEFORE it runs.
         out.extend(opl.commit_pipe_violations(cmd, ps))
         # the tree-destructive git CLASS, soft forms included, blocks BEFORE the tree is touched.

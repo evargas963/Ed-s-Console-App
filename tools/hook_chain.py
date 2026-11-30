@@ -36,8 +36,11 @@ log = logging.getLogger(__name__)
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-#: THE roster of tools that carry a shell `command`; both shell guards import it.
-BASH_TOOLS = frozenset({"Bash", "PowerShell", "Shell", "Monitor"})
+#: THE roster of tools that carry a shell `command`; both shell guards import it. The terminal
+#: tool types its line into the operator's own shell, outside any sandbox.
+BASH_TOOLS = frozenset({"Bash", "PowerShell", "Shell", "Monitor", "mcp__terminal__run_in_terminal"})
+#: THE roster of those whose command PowerShell runs: the terminal's shell on this machine is it
+POWERSHELL_TOOLS = frozenset({"PowerShell", "mcp__terminal__run_in_terminal"})
 
 #: THE roster of file-target tools that MODIFY a tree: Claude's Edit/Write/MultiEdit/
 #: NotebookEdit and Cursor's StrReplace/Delete. Imported by every guard that decides the class;

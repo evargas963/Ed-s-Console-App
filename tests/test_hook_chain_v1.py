@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.hook_chain import argv_members, run_chain
+from tools.hook_chain import BASH_TOOLS, argv_members, run_chain
 
 pytestmark = pytest.mark.rail
 
@@ -163,6 +164,31 @@ def test_both_hosts_wire_the_one_executor_with_the_same_rosters():
     assert all(roster(c) == set(WIRED_ROSTER) for c in guards), wired
     # the Stop hook holds a turn while an order is unanswered or production is down
     assert wired["Stop"] == [".venv/Scripts/python.exe tools/keep_going.py"], wired
+
+
+#: the tool that types a command line into the operator's own PowerShell, outside any sandbox
+TERMINAL = "mcp__terminal__run_in_terminal"
+
+
+def test_a_command_typed_into_the_terminal_meets_every_guard_a_shell_command_does():
+    """Every tool that runs a command line is wired with the shell guards (repo-review H1).
+
+    The terminal tool's line runs in the operator's PowerShell, so each guard reads it as
+    PowerShell: what a guard refuses in the shell tools, it refuses there.
+    """
+    settings = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    shell = next(m["matcher"] for m in settings["hooks"]["PreToolUse"] if "Bash" in m["matcher"])
+    assert TERMINAL in BASH_TOOLS
+    assert all(re.fullmatch(shell, t) for t in BASH_TOOLS - {"Shell"}), (shell, BASH_TOOLS)
+    for command in ("git reset --hard", "git add -A", "Set-Location C:/x"):
+        tool_input = {"command": command, "cwd": str(ROOT)}
+        r = _chain(
+            {"tool_name": TERMINAL, "tool_input": tool_input, "cwd": str(ROOT)}, WIRED_ROSTER
+        )
+        assert r.returncode == 2, (command, r.stderr)
+    tool_input = {"command": "git status", "cwd": str(ROOT)}
+    ok = _chain({"tool_name": TERMINAL, "tool_input": tool_input, "cwd": str(ROOT)}, WIRED_ROSTER)
+    assert ok.returncode == 0, ok.stderr
 
 
 def test_every_wired_executable_refuses_an_unreadable_payload():
