@@ -39,6 +39,20 @@ if str(REPO) not in sys.path:
 #: THE roster of tools that carry a shell `command`; both shell guards import it.
 BASH_TOOLS = frozenset({"Bash", "PowerShell", "Shell", "Monitor"})
 
+
+def runs_no_command(payload: dict) -> bool:
+    """Whether a shell-roster tool call runs no command: a Monitor watching a socket (`ws`).
+
+    Every other shell tool always sends its command, and one that does not is refused.
+    """
+    tool_input = payload.get("tool_input")
+    return (
+        payload.get("tool_name") == "Monitor"
+        and isinstance(tool_input, dict)
+        and "command" not in tool_input
+    )
+
+
 #: THE roster of file-target tools that MODIFY a tree: Claude's Edit/Write/MultiEdit/
 #: NotebookEdit and Cursor's StrReplace/Delete. Imported by every guard that decides the class;
 #: no guard keeps a private copy.

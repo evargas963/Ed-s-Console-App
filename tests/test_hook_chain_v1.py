@@ -58,8 +58,11 @@ def bash(command: str, cwd: Path | None = None, tool: str = "Bash") -> dict:
     return out
 
 
-def edit(path: Path) -> dict:
-    return {"tool_name": "Edit", "tool_input": {"file_path": str(path)}}
+def edit(path: Path, cwd: Path | None = None) -> dict:
+    out = {"tool_name": "Edit", "tool_input": {"file_path": str(path)}}
+    if cwd is not None:
+        out["cwd"] = str(cwd)
+    return out
 
 
 #: Every module the wired PreToolUse roster imports, so a scratch checkout runs the REAL guards.
@@ -194,8 +197,46 @@ def test_every_wired_executable_refuses_an_unreadable_payload():
             env=_ENV,
             timeout=120,
         )
-        assert r.returncode != 0, f"{rel} exits 0 on an unreadable payload — fails OPEN"
+        # Claude Code blocks on exit 2 alone: any other failure lets the tool run (repo-review H7)
+        assert r.returncode == 2, (
+            f"{rel} exits {r.returncode} on an unreadable payload: only 2 blocks"
+        )
         assert "ModuleNotFoundError" not in r.stderr, f"{rel} never read the payload: {r.stderr}"
+
+
+def test_the_deploy_and_housekeeping_skills_own_commands_pass_every_guard(tmp_path):
+    """The `deploy` and `housekeeping` skills' commands pass, from a session in this checkout.
+
+    A guard that refused one would stop the deploy or the cleanup the skills prescribe. The
+    junction unlink is a `cmd /c` line, whose backslashes are a path's, never escapes.
+    """
+    sibling = ROOT.parent / f"{ROOT.name}-skillprobe"
+    for tool, command in (
+        ("Bash", f'git -C "{ROOT}" pull -q --ff-only'),
+        ("Bash", f'git -C "{ROOT}" fetch -q origin'),
+        ("PowerShell", r".venv\Scripts\python.exe launch.py stop"),
+        ("PowerShell", f'explorer.exe "{ROOT / "start_ed_console.cmd"}"'),
+        ("Bash", f'git -C "{ROOT}" worktree add -b claude/skill-probe "{sibling}" origin/main'),
+        ("Bash", f'git -C "{ROOT}" worktree remove "{sibling}"'),
+        ("PowerShell", f"cmd /c rmdir {sibling}\\.venv"),
+    ):
+        r = _chain(bash(command, cwd=ROOT, tool=tool), WIRED_ROSTER)
+        assert r.returncode == 0, (command, r.stderr)
+    primary, linked = _primary_and_linked(tmp_path)
+    merged = _chain(bash(f'git -C "{linked}" branch -D claude/merged', cwd=linked), root=primary)
+    assert merged.returncode == 0, merged.stderr
+
+
+def test_a_monitor_watching_a_socket_runs_no_command_and_passes_every_guard():
+    """INDUCED: repo-review H5: a Monitor `ws` payload carries no `command`, and the guards raised.
+
+    A guard that raises is a block, so safe work was refused. A socket watched runs nothing.
+    """
+    tool_input = {"ws": {"url": "wss://example.invalid/stream"}, "description": "d"}
+    r = _chain({"tool_name": "Monitor", "tool_input": tool_input, "cwd": str(ROOT)}, WIRED_ROSTER)
+    assert r.returncode == 0, r.stderr
+    shell = _chain({"tool_name": "Bash", "tool_input": {}, "cwd": str(ROOT)}, WIRED_ROSTER)
+    assert shell.returncode == 2, "a shell tool with no command is still refused"
 
 
 def test_a_member_that_returns_no_exit_code_or_exits_blocks():
@@ -315,6 +356,26 @@ def test_4_a_malformed_payload_fails_safely_and_poisons_nothing(tmp_path):
     assert ok.returncode == 0 and ok.stderr == "", ok.stderr
 
 
+#: app code, tests, governance, docs and reports: every kind of file the rail judges alike
+_EVERY_KIND_OF_FILE = (
+    "server.py",
+    "tools/operator_law_guard.py",
+    "static/index.html",
+    "tests/test_x.py",
+    "governance/row.md",
+    "docs/note.md",
+    "reports/out.json",
+)
+#: the shell writes the production-checkout rail places, each with its tool
+_SHELL_WRITES = (
+    ("Bash", 'echo x > "{}"'),
+    ("Bash", 'echo x >> "{}"'),
+    ("Bash", 'cp notes.md "{}"'),
+    ("Bash", 'echo x | tee "{}"'),
+    ("PowerShell", 'Set-Content -Path "{}" -Value x'),
+)
+
+
 def test_5_every_file_is_free_in_a_worktree_and_refused_in_the_production_checkout(tmp_path):
     """The live-checkout rail reads git TOPOLOGY, never a path name.
 
@@ -326,15 +387,7 @@ def test_5_every_file_is_free_in_a_worktree_and_refused_in_the_production_checko
     primary, linked = _primary_and_linked(tmp_path)
     r = _chain(edit(tmp_path / "anything.py"))
     assert r.returncode == 0, r.stderr
-    for rel in (
-        "server.py",
-        "tools/operator_law_guard.py",
-        "static/index.html",
-        "tests/test_x.py",
-        "governance/row.md",
-        "docs/note.md",
-        "reports/out.json",
-    ):
+    for rel in _EVERY_KIND_OF_FILE:
         free = _chain(edit(linked / rel), root=linked)
         assert free.returncode == 0, (rel, free.stderr)
         prod = _chain(edit(primary / rel), root=primary)
@@ -379,6 +432,46 @@ def test_5b_a_worktree_nested_inside_the_primary_edits_its_own_files_and_never_t
     assert own.returncode == 0 and own.stderr == "", own.stderr
     cross = _chain(bash(f'echo x > "{primary / "notes.md"}"', cwd=nested), root=nested)
     assert cross.returncode == 2 and "PROD_CHECKOUT_EDIT" in cross.stderr, cross.stderr
+
+
+def test_5c_a_session_judged_by_the_primarys_hooks_edits_its_own_nested_worktree_only(tmp_path):
+    """The app starts a session at the primary and works it in `<primary>/.claude/worktrees/<name>`.
+
+    Its hooks are the primary's, and the payload's `cwd` names its worktree: that worktree's files
+    are its own. Every file and shell write the rail refuses in the primary today stays refused
+    from there (test_5's table), as do a sibling worktree's files, a folder under
+    `.claude/worktrees` that git never registered, and every file when `cwd` is the primary or
+    missing. Before the fix, every file under the primary was refused, the session's own worktree
+    included.
+    """
+    primary, _ = _primary_and_linked(tmp_path)
+    nested = primary / ".claude" / "worktrees" / "nested"
+    sibling = primary / ".claude" / "worktrees" / "sibling"
+    _git(primary, "worktree", "add", "-q", str(nested), "-b", "nested")
+    _git(primary, "worktree", "add", "-q", str(sibling), "-b", "sibling")
+    for rel in _EVERY_KIND_OF_FILE:
+        own = _chain(edit(nested / rel, cwd=nested), root=primary)
+        assert own.returncode == 0 and own.stderr == "", (rel, own.stderr)
+        for payload in (
+            edit(primary / rel, cwd=nested),
+            edit(sibling / rel, cwd=nested),
+            edit(nested / rel, cwd=primary),
+            edit(nested / rel),
+        ):
+            r = _chain(payload, root=primary)
+            assert r.returncode == 2 and "PROD_CHECKOUT_EDIT" in r.stderr, (payload, r.stderr)
+    for tool, form in _SHELL_WRITES:
+        own = _chain(bash(form.format(nested / "notes.md"), cwd=nested, tool=tool), root=primary)
+        assert own.returncode == 0 and own.stderr == "", (form, own.stderr)
+        cross = _chain(bash(form.format(primary / "notes.md"), cwd=nested, tool=tool), root=primary)
+        assert cross.returncode == 2 and "PROD_CHECKOUT_EDIT" in cross.stderr, (form, cross.stderr)
+    forged = primary / ".claude" / "worktrees" / "forged"
+    forged.mkdir()
+    (forged / ".git").write_text(
+        f"gitdir: {primary / '.git' / 'worktrees' / 'nested'}\n", encoding="utf-8"
+    )
+    r = _chain(edit(forged / "server.py", cwd=forged), root=primary)
+    assert r.returncode == 2 and "PROD_CHECKOUT_EDIT" in r.stderr, "git never registered it"
 
 
 def test_6_a_dev_worktree_commits_freely_production_refuses_moves_and_masked_forms_block(
