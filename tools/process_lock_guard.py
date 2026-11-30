@@ -33,13 +33,14 @@ from tools.hook_chain import (  # the ONE roster of each class
     MUTATING_TOOLS,
     runs_no_command,
 )
-from tools.pretooluse_guard import live_file, session_checkout
+from tools.pretooluse_guard import holds_checkout, live_file, session_checkout
 from tools.shell_parse import (  # the ONE shell reader
     Statement,
     _join_dir,
     git_repo,
     git_subcommand,
     normalize_repo,
+    operands,
     read,
 )
 
@@ -292,23 +293,26 @@ def _shell_write_dest_paths(st: Statement) -> list[str]:
 
     They include a `>` / `>>` redirect on ANY command (e.g. `printf x > static/index.html`,
     `echo x > static/app.js`), PLUS the material file-mutating verbs
-    cp/mv/install/rsync/ln/tee/sed -i/perl -i/truncate/dd of=. The caller keeps those inside the
-    production primary; an in-place edit there is refused whichever of its operands (a sed script
-    among them) names the file.
+    cp/mv/install/rsync/ln/tee/sed -i/perl -i/truncate/dd of=; what it deletes or moves away is
+    `_shell_removed_paths`. The caller keeps those inside the production primary; an in-place
+    edit there is refused whichever of its operands (a sed script among them) names the file.
     """
     dests: list[str] = [t for t in st.writes if t.lower() not in _NOT_A_FILE]
     verb = st.program
     if not verb:
         return dests
     args = list(st.words[1:])
-    positionals = [a for a in args if not a.startswith("-")]
-    if verb in ("cp", "mv", "install", "rsync", "ln", "xcopy"):
+    positionals = operands(args)
+    if verb in ("cp", "mv", "install", "ln"):
+        # the last operand, or the directory -t names, when every operand counts (the flag may be
+        # spelled in a cluster or abbreviated); a copy's sources are reads
+        dests += positionals if any(map(_names_target, args)) else positionals[-1:]
+    elif verb in ("rsync", "xcopy"):
         dests += positionals[-1:]  # DEST is the last operand; sources are reads
-    elif verb == "robocopy" and len(positionals) > 1:
-        # robocopy SOURCE DEST [files]: it writes into DEST (its files, *) and each file named
-        dests += [f"{positionals[1]}/{name}" for name in ["*", *positionals[2:]]]
-    elif verb in _DELETERS or verb in ("tee", "truncate"):
-        dests += positionals  # each operand is deleted, renamed, emptied or written
+    elif verb == "robocopy":
+        dests += positionals[1:2]  # robocopy SOURCE DEST [files] writes into DEST
+    elif verb in ("tee", "truncate"):
+        dests += positionals  # each operand is written or emptied
     elif verb in ("sed", "gsed", "perl"):
         # in-place: -i / -i.bak / a combined short flag carrying 'i' (perl -pi, sed -ni) /
         # --in-place
@@ -333,7 +337,56 @@ def _shell_write_dest_paths(st: Statement) -> list[str]:
             dests += positionals
     dests += _write_flag_dest_paths(args)
     dests += _ps_write_dest_paths(st)
-    return dests
+    return [d for d in dests if d]  # an empty name (`> ""`) is no file
+
+
+#: commands that move their operands away from where they were, in bash, cmd and PowerShell
+_MOVERS = frozenset({"mv", "move-item", "move", "mi"})
+
+
+def _shell_removed_paths(st: Statement) -> list[str]:
+    """Return every path a statement deletes, renames, empties or moves away, folders included.
+
+    A move's destination is among them, which can only refuse more.
+    """
+    args = list(st.words[1:])
+    positionals = operands(args)
+    if st.program in _DELETERS or st.program in _MOVERS:
+        return positionals
+    if st.program == "rsync" and any(a.startswith("--rem") for a in args):
+        return positionals[:-1]  # --remove-source-files, in any unambiguous prefix
+    if st.program == "robocopy" and any(a.lower() in ("/mov", "/move") for a in args):
+        return positionals[:1]
+    return []
+
+
+def _descends(st: Statement) -> bool:
+    """Return whether a delete may descend into the folders it names.
+
+    `rm -r` (in a cluster or `--recursive` by any prefix), Remove-Item's `-Recurse` (by any
+    prefix), and cmd's `rmdir /s`, `rd /s` and `del /s`. A single-dash word with an `r` anywhere
+    counts (`-Force` too), which can only refuse more.
+    """
+    for word in (w.lower() for w in st.words[1:]):
+        name = word.lstrip("-").partition(":")[0]
+        if word == "/s" or (word.startswith("--") and "recursive".startswith(name) and name):
+            return True
+        if word.startswith("-") and not word.startswith("--") and "r" in name:
+            return True
+    return False
+
+
+def _names_target(word: str) -> bool:
+    """Return whether `word` is cp's, mv's, install's or ln's `-t DIR` in any spelling.
+
+    GNU's short flags combine (`-rt`), and a long option is taken by any unambiguous prefix of
+    its name (`--target`, `--target-directory=DIR`); `--target-directory` is the only one of the
+    four commands' long options to begin with `t`.
+    """
+    if word.startswith("--"):
+        name = word.partition("=")[0]
+        return len(name) > 2 and "--target-directory".startswith(name)
+    return word.startswith("-") and "t" in word
 
 
 #: the long forms of an explicit write-intent flag (a bare `-i` collides with grep/sort/pip)
@@ -355,26 +408,28 @@ def _write_flag_dest_paths(args: list[str]) -> list[str]:
     return []
 
 
-#: PowerShell write-cmdlet destination parameter, keyed by cmdlet name (lower-case). Copy-Item
-#: and Move-Item read their first positional (the source, `-Path`) and write their SECOND
-#: (`-Destination`); Set-Content/Add-Content/Out-File write their only positional (`-Path` /
-#: `-FilePath`). A write landing directly in the PRODUCTION checkout never reaches a commit or
-#: CI, so this rail is its only guard; in a dev worktree ruff and pytest catch a mangled write
-#: once it is committed.
+#: -LiteralPath and its aliases, a parameter of every cmdlet below
+_PS_LITERAL = ("literalpath", "pspath", "lp")
+_PS_CONTENT = (("path", *_PS_LITERAL), ())
+_PS_COPY = (("destination",), ("path", *_PS_LITERAL))
+#: each PowerShell write cmdlet, by its name and aliases (lower-case): the parameters, aliases
+#: included, that name what it writes, then those that name the source a copy or a move reads.
+#: Copy-Item and Move-Item read their first positional and write the next; Set-Content,
+#: Add-Content and Out-File write their first. A write landing directly in the PRODUCTION
+#: checkout never reaches a commit or CI, so this rail is its only guard; in a dev worktree ruff
+#: and pytest catch a mangled write once it is committed.
 _PS_DEST_PARAM = {
-    "set-content": ("-path", "-literalpath"),
-    "add-content": ("-path", "-literalpath"),
-    "ac": ("-path", "-literalpath"),
-    "out-file": ("-filepath", "-literalpath"),
-    "copy-item": ("-destination",),
-    "copy": ("-destination",),
-    "cpi": ("-destination",),
-    "move-item": ("-destination",),
-    "move": ("-destination",),
-    "mi": ("-destination",),
+    "set-content": _PS_CONTENT,
+    "add-content": _PS_CONTENT,
+    "ac": _PS_CONTENT,
+    "out-file": (("filepath", "path", *_PS_LITERAL), ()),
+    "copy-item": _PS_COPY,
+    "copy": _PS_COPY,
+    "cpi": _PS_COPY,
+    "move-item": _PS_COPY,
+    "move": _PS_COPY,
+    "mi": _PS_COPY,
 }
-#: the cmdlets whose first positional is the source (a read) and the second the destination
-_PS_TWO_OPERANDS = frozenset({"copy-item", "copy", "cpi", "move-item", "move", "mi"})
 #: PowerShell parameters that take a value: the word after one is that value, never a path
 _PS_VALUE_PARAMS = frozenset(
     {
@@ -415,28 +470,42 @@ _NOT_A_FILE = frozenset({"/dev/null", "nul", "$null"})
 
 
 def _ps_write_dest_paths(st: Statement) -> list[str]:
-    """Destination path a PowerShell write cmdlet targets in one statement, named or positional.
+    """Return the paths a PowerShell write cmdlet writes in one statement, as PowerShell binds them.
 
-    Aliases count as their cmdlets, and a value-taking parameter's value (`-Value x`) is not a
-    positional. A documented limit: a destination built from a bare `$variable` (no literal path
-    token) is not resolvable by this or any static table.
+    A parameter is named by any prefix of its name or alias (`-Dest`, `-LP`), its value in the
+    next word or after a colon (`-Destination:x`). A value parameter (`-Value x`) spelled in full
+    takes the next word; any other flag is read as a switch, so the word after it counts as a
+    positional, which can only refuse more. With no destination named, a copy or move writes
+    every positional but the first, or all of them when its source is named. A documented limit:
+    a destination built from a bare `$variable` (no literal path token) is not resolvable by this
+    or any static table.
     """
-    verb = st.program
-    dest_flags = _PS_DEST_PARAM.get(verb)
-    if not dest_flags:
+    params = _PS_DEST_PARAM.get(st.program)
+    if params is None:
         return []
-    args = list(st.words[1:])
-    for i, a in enumerate(args):
-        if a.lower() in dest_flags and i + 1 < len(args):
-            return [args[i + 1]]
-    positionals = [
-        a
-        for i, a in enumerate(args)
-        if not a.startswith("-") and not (i and args[i - 1].lower() in _PS_VALUE_PARAMS)
-    ]
-    if verb in _PS_TWO_OPERANDS:
-        return positionals[1:2]  # first positional is -Path (the source, a read)
-    return positionals[:1]
+    dest_names, source_names = params
+    dests: list[str] = []
+    positionals: list[str] = []
+    source_named = False
+    words = iter(st.words[1:])
+    for word in words:
+        if len(word) < 2 or not word.startswith("-"):
+            positionals.append(word)
+            continue
+        name, colon, value = word[1:].partition(":")
+        name = name.lower()
+        writes = any(n.startswith(name) for n in dest_names)
+        reads = any(n.startswith(name) for n in source_names)
+        if not colon and (writes or reads or f"-{name}" in _PS_VALUE_PARAMS):
+            value = next(words, "")
+        if writes:
+            dests.append(value)
+        source_named = source_named or reads
+    if dests:
+        return dests
+    if not source_names:  # a content cmdlet writes the one file it names
+        return positionals[:1]
+    return positionals if source_named else positionals[1:]
 
 
 def production_checkout_shell_app_write_violations(
@@ -456,8 +525,12 @@ def production_checkout_shell_app_write_violations(
     own = session_checkout(cwd, primary, REPO)
     out: list[str] = []
     for st in statements:  # each destination against its statement's cwd
+        base = st.cwd or str(primary)
         for dest in _shell_write_dest_paths(st):
-            resolved = live_file(_join_dir(st.cwd or str(primary), dest), primary, primary, own)
+            target = _join_dir(base, dest)
+            # a destination that is the checkout's own folder is written into (cp x.py <checkout>)
+            into = Path(target).resolve() == primary.resolve()
+            resolved = primary if into else live_file(target, primary, primary, own)
             if resolved is not None:
                 out.append(
                     f"PROD_CHECKOUT_EDIT (shell): a shell command "
@@ -465,6 +538,17 @@ def production_checkout_shell_app_write_violations(
                     f"Development does not modify the live checkout by ANY means; make the change "
                     f"in the separate dev worktree and land via PR. "
                     f"See AGENTS.md."
+                )
+        # a delete or a move takes a link itself; a delete that descends may go through it
+        follows = (False, True) if _descends(st) else (False,)
+        for gone in _shell_removed_paths(st):
+            target = _join_dir(base, gone)
+            places = [live_file(target, primary, primary, own, follow) for follow in follows]
+            if holds_checkout(target, primary) or any(places):
+                out.append(
+                    f"PROD_CHECKOUT_EDIT (shell): a shell command removes {target}, which is "
+                    f"or holds a file of the PRODUCTION checkout {primary}. Development does "
+                    f"not modify the live checkout by ANY means. See AGENTS.md."
                 )
     return out
 

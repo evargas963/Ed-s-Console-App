@@ -47,6 +47,7 @@ from tools.shell_parse import (  # the ONE shell reader
     Statement,
     git_parts,
     git_subcommand,
+    operands,
     python_calls,
     python_code,
     python_strings,
@@ -204,7 +205,7 @@ def _destroys_protected(st: Statement) -> bool:
     tree is a restore and stays legal.
     """
     name, args = st.program, list(st.words[1:])
-    paths = [a for a in args if not a.startswith("-")]
+    paths = operands(args)
     if name in _SHELL_REMOVERS and any(
         _protected(a) or _TREE_ROOT.search(a) or _could_reach(a) for a in paths
     ):

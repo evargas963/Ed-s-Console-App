@@ -108,8 +108,11 @@ def repo_root_of(path) -> str:
 
 
 def _join_dir(base: str, path: str) -> str:
-    """Resolve `path` against `base`; "" when it is relative and `base` is unknown."""
-    path = _msys_to_windows(path)
+    """Resolve `path` against `base`; "" when it is relative and `base` is unknown.
+
+    A leading `~` is the user's home, as both shells expand it.
+    """
+    path = os.path.expanduser(_msys_to_windows(path))
     if _ABS_RE.match(path):
         return path
     if not base:
@@ -749,6 +752,25 @@ def pwsh_option(args, name: str) -> int | None:
     The option may be spelled as any prefix of it (`-c`, `-com`, `-Command`).
     """
     return next((i for i, a in enumerate(args) if len(a) > 1 and name.startswith(a.lower())), None)
+
+
+def operands(args) -> list[str]:
+    """Return every word of `args` that may name a path, the flags left out.
+
+    A flag's value given in the same word is kept: PowerShell's `-Path:data\\ed.db` and a long
+    option's `--target-directory=data`.
+    """
+    out: list[str] = []
+    for word in args:
+        if word.startswith("--"):
+            value = word.partition("=")[2]
+        elif word.startswith("-"):
+            value = word.partition(":")[2]
+        else:
+            value = word
+        if value:
+            out.append(value)
+    return out
 
 
 _SH_COMMAND = re.compile(r"-[A-Za-z]*c[A-Za-z]*")

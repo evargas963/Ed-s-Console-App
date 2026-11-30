@@ -397,6 +397,114 @@ def test_every_way_to_change_the_production_tree_or_main_is_refused():
     assert plg.production_checkout_shell_app_write_violations(quiet) == [], "$null is no file"
 
 
+def test_a_write_is_read_as_the_shell_binds_its_words(tmp_path):
+    """INDUCED: each write passing on main d736f6450 2026-11-30.
+
+    PowerShell names a parameter by any prefix of it, takes its value after a colon and binds the
+    positionals the named ones leave; GNU's cp and mv take `-t DIR` in a cluster or by a long
+    option's prefix. A read of the production checkout stays free.
+    """
+    primary = plg._primary_worktree_root(ROOT) or ROOT
+    p = primary.as_posix()
+    out = (tmp_path / "x.py").as_posix()
+    for cmd, ps in (
+        (f"Copy-Item -Dest {p}/server.py -Path x.py", True),
+        (f"Copy-Item x.py -Destination:{p}/server.py", True),
+        (f"Copy-Item {p}/server.py -Path x.py", True),
+        (f"Copy-Item -ToSession s x.py {p}/server.py", True),
+        (f"Set-Content -Path:{p}/server.py -Value x", True),
+        (f"cp -t {p} x.py", False),
+        (f"cp -rt {p} x.py", False),
+        (f"cp --target-directory={p} x.py", False),
+        (f"mv --target {p} x.py", False),
+        (f"cp x.py {p}", False),
+        (f"Copy-Item x.py {p}", True),
+    ):
+        statements = plg.read(cmd, str(tmp_path), ps)
+        assert plg.production_checkout_shell_app_write_violations(statements), cmd
+    for cmd, ps in (
+        (f"Copy-Item {p}/server.py {out}", True),
+        (f"Copy-Item -Path {p}/server.py -Destination {out}", True),
+        (f"Copy-Item -LiteralPath:{p}/server.py {out}", True),
+        (f"cp {p}/server.py {out}", False),
+        (f"cp -r {p}/static {out}", False),
+    ):
+        statements = plg.read(cmd, str(tmp_path), ps)
+        assert not plg.production_checkout_shell_app_write_violations(statements), cmd
+
+
+def test_a_delete_or_move_of_the_checkout_or_a_folder_holding_it_is_refused(tmp_path):
+    """INDUCED: each passing on main d736f6450 2026-11-30, `rm -rf` of the checkout among them.
+
+    The rail kept a file of the checkout and never the checkout itself, so a delete of it, of a
+    folder holding it (`..` from a sibling worktree) or of a pattern there took it whole, with the
+    record inside; a move takes its sources away as much as a delete. `~` is the user's home.
+    """
+    primary = plg._primary_worktree_root(ROOT) or ROOT
+    p = primary.as_posix()
+    holder = primary.parent.as_posix()
+    out = (tmp_path / "x.py").as_posix()
+    for cmd, ps in (
+        (f"rm -rf {p}", False),
+        (f"Remove-Item -Recurse -Force {p}", True),
+        (f"rm -rf {holder}", False),
+        (f"rm -rf {holder}/*", False),
+        (f"rm -f {p}/static/*.js", False),
+        (f"mv {p}/server.py {out}", False),
+        (f"Move-Item {p}/server.py {out}", True),
+        (f"rsync -a --remove-source-files {p}/static {tmp_path.as_posix()}", False),
+        (f"robocopy {p}/static {tmp_path.as_posix()} /MOVE", True),
+    ):
+        statements = plg.read(cmd, str(tmp_path), ps)
+        assert plg.production_checkout_shell_app_write_violations(statements), cmd
+    for cmd, ps in (
+        (f"rm -rf {(tmp_path / 'build').as_posix()}", False),
+        (f"Remove-Item -Recurse {(tmp_path / 'build').as_posix()}", True),
+        (f"mv {out} {(tmp_path / 'y.py').as_posix()}", False),
+        (f"rsync -a {p}/static {tmp_path.as_posix()}", False),
+    ):
+        statements = plg.read(cmd, str(tmp_path), ps)
+        assert not plg.production_checkout_shell_app_write_violations(statements), cmd
+    assert Path(plg._join_dir(str(tmp_path), "~/x")) == Path.home() / "x", "~ is the home"
+
+
+def test_a_link_into_the_checkout_is_removed_as_a_link(tmp_path):
+    """A worktree's `.venv` is a junction to production's; housekeeping unlinks it first.
+
+    INDUCED: the housekeeping skill's `cmd /c rmdir <worktree>\\.venv`, on a link that exists, was
+    refused on main d736f6450: the rail followed the link to the folder it points to, which a
+    delete of the link leaves alone. A delete that descends may go through it, and stays refused.
+    """
+    primary = plg._primary_worktree_root(ROOT) or ROOT
+    link = tmp_path / "venv"
+    if os.name == "nt":
+        made = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(primary / "tools")])
+        assert made.returncode == 0, "a junction is made as the worktrees' are"
+    else:
+        link.symlink_to(primary / "tools", target_is_directory=True)
+    try:
+        for cmd, ps in (
+            (f"cmd /c rmdir {link}", True),
+            (f"rm {link.as_posix()}", False),
+            (f"Remove-Item {link}", True),
+            (f"mv {link.as_posix()} {(tmp_path / 'old').as_posix()}", False),
+        ):
+            statements = plg.read(cmd, str(tmp_path), ps)
+            assert not plg.production_checkout_shell_app_write_violations(statements), cmd
+        for cmd, ps in (
+            (f"rm -rf {link.as_posix()}", False),
+            (f"cmd /c rmdir /s /q {link}", True),
+            (f"Remove-Item -Recurse -Force {link}", True),
+        ):
+            statements = plg.read(cmd, str(tmp_path), ps)
+            assert plg.production_checkout_shell_app_write_violations(statements), cmd
+    finally:  # the link alone, never what it points to
+        if os.name == "nt":
+            os.rmdir(link)
+        else:
+            link.unlink()
+
+
 def test_a_shell_write_to_a_production_file_is_refused_and_devices_are_not():
     """The shell rail places each write destination with `live_file`, in this repository's own.
 

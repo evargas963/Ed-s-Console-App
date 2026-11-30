@@ -129,6 +129,24 @@ def test_every_way_to_delete_overwrite_or_drop_the_record_is_refused(cmd, powers
 
 
 @pytest.mark.parametrize(
+    ("cmd", "powershell"),
+    [
+        (f"Remove-Item -LiteralPath:{DB}", True),
+        (f"Move-Item -Path:{DB} x.db", True),
+        ("mv ed.db --target-directory=data", False),
+    ],
+)
+def test_a_path_given_in_its_flags_word_is_still_a_path(cmd, powershell):
+    """INDUCED: each passing on main d736f6450 2026-11-30.
+
+    The guard read no word that began with `-`, so PowerShell's `-Path:x` and a long option's
+    `--name=x` hid the path inside it.
+    """
+    said = guard.bash_violations(cmd, powershell=powershell)
+    assert any(f"under {D}" in b for b in said), f"NOT blocked: {cmd}"
+
+
+@pytest.mark.parametrize(
     "cmd",
     [
         f'sqlite3 {DB} "SELECT count(*) FROM stream_quotes_raw"',
