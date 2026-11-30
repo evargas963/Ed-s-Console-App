@@ -29,13 +29,13 @@ from calc.confluence_composite import (
     window_rows,
 )
 from calc.liquidity_value_engine import bars_from_candles, regular_open, visits
-from calc.math_exposure_core import Bucket, merge_exposure_books
 from calc.math_levels import expiry_gamma, unpriced_note
 from calc.option_window import strike_look_back
 from calc.terrain_engine import (
     OPTION_LEVELS,
     SAME_DAY_LEVELS,
     TerrainSnapshot,
+    expiry_book,
     flip_sentence,
     nearest_strike,
 )
@@ -302,12 +302,6 @@ def _tags(levels: list[Level], rows: list[ShownRow]) -> Tags:
     }
 
 
-def _book(snap: TerrainSnapshot, chosen: str) -> dict[float, Bucket]:
-    """Return the exposure book of one expiry of `snap`: its books merged (none: no strike)."""
-    selected = [book for key, book in snap.books.items() if str(key[0])[:10] == chosen]
-    return selected[0][0] if len(selected) == 1 else merge_exposure_books(selected)[0]
-
-
 def _matrix(
     tk: str,
     published: PublishedLevels,
@@ -326,8 +320,8 @@ def _matrix(
     `start` (_looks). With which contracts the gamma could not price (unpriced_note; None: none).
     """
     snap, prior_day = published.snap, published.prior_day
-    exposures = _book(snap, chosen)
-    prior = None if prior_day is None else _book(prior_day, chosen)
+    exposures = expiry_book(snap.books, chosen)
+    prior = None if prior_day is None else expiry_book(prior_day.books, chosen)
     bars = bars_from_candles(bar_store.bars_1m(tk, bar_store.BARS_KEPT))
     contracts = [c for c in published.chain if c.expiry == chosen]
     gamma, unpriced = expiry_gamma(
