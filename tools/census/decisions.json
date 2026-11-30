@@ -676,12 +676,6 @@
     {
       "verdict": "issue",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Function has a complexity of 13\\.",
-      "reason": "two jobs: each chart callout's placement (the first free row at its bar) and its painting (the leader, the dot, the number, the label and its hit boxes); split placement from painting (AGENTS.md, Fix what you find)"
-    },
-    {
-      "verdict": "issue",
-      "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-core\\.js:\\d+: Function 'paintExpiries' has a complexity of 13\\.",
       "reason": "two jobs: it draws the expiry list's options and also settles which expiry is in force against the new list, which every panel follows; split the settling from the drawing (AGENTS.md, Fix what you find)"
     },
@@ -767,7 +761,7 @@
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Function has a complexity of 12\\.",
-      "reason": "one job: route a toolbar click to its action, one branch for each button (AGENTS.md, Fix what you find)"
+      "reason": "one job each, two functions with no name: route a toolbar click to its action, one branch for each button; and paint one chart callout (its leader, dot, number, label and hit boxes) where placeCallout puts it (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
