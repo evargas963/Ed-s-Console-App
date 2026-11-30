@@ -941,13 +941,6 @@
         color: var(--ed-ink-3);
         cursor: not-allowed;
       }
-      .tab .np {
-        font-size: 8px;
-        letter-spacing: 0.1em;
-        vertical-align: 2px;
-        margin-left: 4px;
-        color: var(--ed-ink-3);
-      }
 
       .viewbar {
         height: var(--ed-viewbar-h);
@@ -976,14 +969,6 @@
         color: var(--ed-ink);
         background: var(--ed-panel-3);
         box-shadow: inset 0 -2px 0 var(--ed-accent);
-      }
-      .vtab.na {
-        color: var(--ed-ink-3);
-        cursor: not-allowed;
-      }
-      .vtab.na:hover {
-        background: none;
-        color: var(--ed-ink-3);
       }
       .viewbar .ctrls,
       .subnav .ctrls {
@@ -3396,13 +3381,11 @@
           <button type="button" class="tab" data-sub="vanna">Vanna</button>
           <button type="button" class="tab" data-sub="charm">Charm</button>
           <button type="button" class="tab" data-sub="book">Level II</button>
-          <button type="button" class="tab na" data-sub="dex">Delta Exposure</button>
-          <button type="button" class="tab na" data-sub="oi">OI</button>
+          <button type="button" class="tab" data-sub="dex">Delta Exposure</button>
+          <button type="button" class="tab" data-sub="oi">Open Interest</button>
           <button type="button" class="tab" data-sub="flow">Flow</button>
           <button type="button" class="tab" data-sub="chain">Chain</button>
-          <button type="button" class="tab na" data-sub="structures">
-            Specifications<span class="np">NOT PROVEN</span>
-          </button>
+          <button type="button" class="tab" data-sub="structures">Specifications</button>
         </div>
         <!-- tier 3: view controls -->
         <div class="viewbar" id="viewbar">
@@ -3955,9 +3938,7 @@
             </div>
           </section>
 
-          <!-- ORDER FLOW / LEVEL II — real L2 book microstructure for the underlying ticker
-           (operator, 2026-09-13). Other subs (Overview/Time & Sales/Options Level II/History) stay
-           `state:'na'` in ed-core.js's NAV until they have their own real wiring. -->
+          <!-- ORDER FLOW — Level II, the underlying ticker's book, and its Heatmap -->
           <section class="workspace" data-ws-pane="order-flow">
             <div class="sub-pane" data-sub-pane="book">
               <div class="panel">
@@ -4020,8 +4001,7 @@
           </section>
 
           <!-- LIQUIDITY — Zones (the Map sub, ed-liquidity-map.js) and Levels, which reuses the
-           levels renderer of Options > Gamma > Levels (ed-gamma-levels.js). The other subs
-           (Profile, VWAP / Value, Session, History) stay `state:'na'` until they are wired. -->
+           levels renderer of Options > Gamma > Levels (ed-gamma-levels.js) -->
           <section class="workspace" data-ws-pane="liquidity">
             <div class="sub-pane" data-sub-pane="map">
               <div class="panel">

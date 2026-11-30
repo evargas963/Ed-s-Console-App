@@ -27,21 +27,14 @@
         { id: "confluence", label: "Confluence Matrix" },
         { id: "right-now", label: "Right Now" },
         { id: "experimental", label: "Experimental" },
-        { id: "expression", label: "Expression", state: "na" },
       ],
       views: Object.create(null),
     },
-    // Level II (the book panel) and Heatmap are wired; the rest stay `na`
-    // (a labelled placeholder) until they have their own real wiring.
     "order-flow": {
       title: "ORDER FLOW",
       subs: [
         { id: "book", label: "Level II" },
         { id: "heatmap", label: "Heatmap" },
-        { id: "overview", label: "Overview", state: "na" },
-        { id: "tape", label: "Time & Sales", state: "na" },
-        { id: "options-book", label: "Options Level II", state: "na" },
-        { id: "history", label: "History", state: "na" },
       ],
       views: Object.create(null),
     },
@@ -66,25 +59,17 @@
           { id: "heatmap", label: "Heatmap" },
           { id: "chart", label: "Chart" },
           { id: "levels", label: "Levels" },
-          { id: "term", label: "Term Structure", state: "na" },
-          { id: "analytics", label: "Analytics", state: "na" },
         ];
         return { gamma: gammaViews, dex: gammaViews, oi: gammaViews };
       })(),
     },
-    // Zones and Levels are wired: Zones is a chart, not a table -- the liquidity panel's own
-    // support and resistance zones on a price axis; Levels reuses
-    // ed-gamma-levels.js's levels renderer verbatim. The rest stay `na` until they have
-    // their own real wiring.
+    // Zones is a chart, not a table -- the liquidity panel's own support and resistance zones on
+    // a price axis; Levels reuses ed-gamma-levels.js's levels renderer verbatim.
     liquidity: {
       title: "LIQUIDITY",
       subs: [
         { id: "map", label: "Zones" },
         { id: "levels", label: "Levels" },
-        { id: "profile", label: "Profile", state: "na" },
-        { id: "vwap", label: "VWAP / Value", state: "na" },
-        { id: "session", label: "Session", state: "na" },
-        { id: "history", label: "History", state: "na" },
       ],
       views: Object.create(null),
     },
@@ -253,16 +238,12 @@
     // rebuild only the tab region, preserve the controls block
     var tabHtml = "";
     views.forEach(function (v) {
-      var na = v.state === "na";
       tabHtml +=
         '<button class="vtab' +
         (v.id === state.view ? " on" : "") +
-        (na ? " na" : "") +
         '" data-view="' +
         v.id +
-        '"' +
-        (na ? ' title="not yet implemented"' : "") +
-        ">" +
+        '">' +
         v.label +
         "</button>";
     });
@@ -273,7 +254,6 @@
     if (ctrls) ctrls.insertAdjacentHTML("beforebegin", tabHtml);
     else bar.insertAdjacentHTML("afterbegin", tabHtml);
     bar.querySelectorAll(".vtab").forEach(function (b) {
-      if (b.classList.contains("na")) return; // unavailable shell tab — part of the IA, not clickable
       b.addEventListener("click", function () {
         setView(b.getAttribute("data-view"));
       });
@@ -298,7 +278,7 @@
   // Subview panes (Gamma grid / Chain ladder / Flow, and Liquidity / Order Flow / Trade
   // Desk's own sub-panes) swap in the one workspace canvas; scoped to the CURRENT workspace's
   // own <section data-ws-pane="..."> so two different workspaces reusing the same sub id (e.g.
-  // both Liquidity and Order Flow have a "history" sub) never resolve to the wrong pane. Within
+  // both Options and Order Flow have a "book" sub) never resolve to the wrong pane. Within
   // Options specifically, a subview with no dedicated pane still falls back to the Gamma grid
   // so that workspace is never blank -- no other workspace has (or needs) that fallback.
   function showSubPane() {
