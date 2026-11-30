@@ -245,7 +245,7 @@ def production_checkout_edit_violations(
         raw = tool_input.get(key)
         if not raw or not isinstance(raw, str):
             continue
-        resolved = live_file(raw, own, primary, own)
+        resolved = live_file(raw, repo, primary, own)
         if resolved is not None:
             out.append(
                 f"PROD_CHECKOUT_EDIT: {resolved} belongs to the PRODUCTION checkout {primary}, the "
