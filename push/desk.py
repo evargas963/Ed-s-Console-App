@@ -38,10 +38,12 @@ DESK_LOOKBACK: dict[str, tuple[int | Literal["session"], str]] = {
 #: the chart draws the newest cross at each level, for the newest this-many levels (the queue
 #: lists every cross)
 DESK_MARKERS = 6
+#: the queue's mark of an event the queue does not number (a cross's mark is its number)
+UNNUMBERED = "•"
 
 
 class QueueItem(TypedDict):
-    """One event of the desk's queue as the page draws it: its time, domain and words.
+    """One event of the desk's queue as the page draws it: its time, domain, words and mark.
 
     `time_ct` is the event's own time as the screen shows it; None for an event with no time.
     """
@@ -54,6 +56,7 @@ class QueueItem(TypedDict):
     title: str
     detail: str | None
     src: str
+    mark: str
     time_ct: str | None
 
 
@@ -74,6 +77,7 @@ class CrossItem(TypedDict):
     detail: str
     src: str
     n: int
+    mark: str
     price: float
     marker: bool
     marker_said: str
@@ -197,6 +201,7 @@ def _item(
         "title": title,
         "detail": detail,
         "src": src,
+        "mark": UNNUMBERED,
         "time_ct": None if ts is None else ct_label(ts),
     }
 
@@ -221,6 +226,7 @@ def _cross_items(in_window: list[MergedCross]) -> list[CrossItem]:
                 f"{price_text(c.spot_at_cross)} at the cross",
                 "src": "level_crosses",
                 "n": i + 1,
+                "mark": str(i + 1),
                 "price": c.level_value,
                 "marker": False,
                 "marker_said": f"Crossed {_CROSS_WORD[c.direction]}",

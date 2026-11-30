@@ -241,6 +241,9 @@ def test_the_desk_event_feed_numbers_orders_and_counts_the_real_crosses():
     crosses = [it for it in body["items"] if it["dom"] == "LEVELS"]
     assert len(crosses) == len(events) > 0
     assert sorted(it["n"] for it in crosses) == list(range(1, len(events) + 1))
+    # each item's mark in the queue, served: a cross its number, every other event the one bullet
+    assert [it["mark"] for it in crosses] == [str(it["n"]) for it in crosses]
+    assert {it["mark"] for it in body["items"] if it["dom"] != "LEVELS"} <= {"•"}
     oldest = min(events)[0]
     assert next(it for it in crosses if it["n"] == 1)["ts"] == oldest
     ts = [it["ts"] for it in body["items"] if it["ts"] is not None]

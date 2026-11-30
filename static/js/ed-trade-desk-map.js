@@ -484,7 +484,7 @@
           esc(q.key) +
           '">' +
           '<span class="tdm-q-n">' +
-          (q.n || "•") +
+          esc(q.mark) + // served: a cross's number, another event's bullet (push.desk)
           "</span>" +
           '<span class="tdm-q-b"><span class="tdm-dom">' +
           esc(q.dom) +
