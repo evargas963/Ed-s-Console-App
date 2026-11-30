@@ -379,6 +379,7 @@
       "volume_text": "+0.05"
     },
     "zones": ["Defensive", "Leaning defensive", "Neutral", "Leaning constructive", "Constructive"],
+    "zone_bounds_deg": [-90.0, -54.0, -18.0, 18.0, 54.0, 90.0],
     "books_held_text": "22 of 22 contracts shown have a Schwab book",
     "book_state": "LIVE",
     "book_outage": null,
@@ -1100,6 +1101,7 @@
       "volume_text": "+0.03"
     },
     "zones": ["Defensive", "Leaning defensive", "Neutral", "Leaning constructive", "Constructive"],
+    "zone_bounds_deg": [-90.0, -54.0, -18.0, 18.0, 54.0, 90.0],
     "books_held_text": "24 of 46 contracts shown have a Schwab book",
     "book_state": "LIVE",
     "book_outage": null,
@@ -1485,6 +1487,7 @@
       "volume_text": "+0.05"
     },
     "zones": ["Defensive", "Leaning defensive", "Neutral", "Leaning constructive", "Constructive"],
+    "zone_bounds_deg": [-90.0, -54.0, -18.0, 18.0, 54.0, 90.0],
     "books_held_text": "22 of 22 contracts shown have a Schwab book",
     "book_state": "OFFLINE",
     "book_outage": "Schwab OPTIONS_BOOK feed down during REGULAR",
@@ -1865,6 +1868,7 @@
       "volume_text": "+0.18"
     },
     "zones": ["Defensive", "Leaning defensive", "Neutral", "Leaning constructive", "Constructive"],
+    "zone_bounds_deg": [-90.0, -54.0, -18.0, 18.0, 54.0, 90.0],
     "books_held_text": "16 of 22 contracts shown have a Schwab book",
     "book_state": "LIVE",
     "book_outage": null,
@@ -2250,6 +2254,7 @@
       "volume_text": null
     },
     "zones": ["Defensive", "Leaning defensive", "Neutral", "Leaning constructive", "Constructive"],
+    "zone_bounds_deg": [-90.0, -54.0, -18.0, 18.0, 54.0, 90.0],
     "books_held_text": "0 of 22 contracts shown have a Schwab book",
     "book_state": "NO BOOK",
     "book_outage": null,

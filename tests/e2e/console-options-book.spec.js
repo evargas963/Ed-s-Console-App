@@ -206,6 +206,25 @@ test.describe("Options Level II: the panel on the page's socket", () => {
     expect(errs).toEqual([]);
   });
 
+  test("the lean's dial draws one arc a zone, between the bounds the program serves", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    // INDUCED: an unequal cut of three zones (the program serves five equal ones), so the dial
+    // shows whether it follows what is served
+    const zones = ["Defensive", "Neutral", "Constructive"];
+    const bounds = [-90, -60, 60, 90];
+    await openBook(page, Object.assign({}, BOOK.auto, { zones, zone_bounds_deg: bounds }));
+    await expect(page.locator("#opbBody .olg-dial path[class^='z']")).toHaveCount(zones.length);
+    // the first arc ends at the served edge between the first two zones (the arcs' gap aside):
+    // its end point's angle from the dial's right end, around the dial's centre (100, 100)
+    const d = await page.locator("#opbBody .olg-dial path.z0").getAttribute("d");
+    const [x, y] = d.split(" A")[1].split(" ").slice(-2).map(Number);
+    const deg = (Math.atan2(100 - y, x - 100) * 180) / Math.PI;
+    expect(Math.abs(deg - (90 - bounds[1]))).toBeLessThan(2);
+    expect(errs).toEqual([]);
+  });
+
   test("with no live price the Book says why its rows are not around it, and marks no row", async ({
     page,
   }, testInfo) => {
