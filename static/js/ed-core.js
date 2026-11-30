@@ -1245,6 +1245,16 @@
   // while the push is silent, as served: the feed's word, and why.
   var PUSH_OFFLINE = PAGE_WORDS.offline,
     PUSH_DOWN = PAGE_WORDS.push_down;
+  // a page script that did not load (a refused connection): its view is missing until a reload,
+  // and row 2's line says so (AGENTS.md Standard of care 7); every script loads after this one
+  var _notLoaded = false;
+  window.addEventListener(
+    "error",
+    function (e) {
+      if (e.target && e.target.tagName === "SCRIPT") _notLoaded = true;
+    },
+    true,
+  );
   var _beatAlerts = [],
     _beatFeedDown = false,
     _pushDown = false,
@@ -1276,7 +1286,9 @@
   var _news = null,
     _lineOf = null;
   function paintLine() {
-    var alerts = _pushDown ? [["Feed", PUSH_DOWN]] : _beatAlerts,
+    var alerts = (_pushDown ? [["Feed", PUSH_DOWN]] : _beatAlerts).concat(
+        _notLoaded ? [["Page", PAGE_WORDS.not_loaded]] : [],
+      ),
       tape = document.getElementById("hTape"),
       label = document.getElementById("hLineLabel");
     // a served sentence is always readable: what was left out joins the alerts where its cell

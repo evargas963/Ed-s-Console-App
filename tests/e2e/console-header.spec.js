@@ -857,3 +857,16 @@ test("in both themes every text in the header reads against its background at 4.
   }
   expect(errs).toEqual([]);
 });
+
+test("a page script that does not load is said on row 2's line, in the served words", async ({
+  page,
+}) => {
+  // INDUCED: Level II's file refused, as Windows refused it a port on CI (net::ERR_ADDRESS_IN_USE)
+  await page.route(/ed-gamma-book\.js$/, (r) => r.abort("addressunreachable"));
+  const sock = await program(page);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect.poll(sock.asked).toBeGreaterThan(0);
+  sock.send(beat(FX.beat, [SPY, ...FX.market_live]));
+  const said = await page.evaluate(() => window.EdShell.pageWords.not_loaded);
+  await expect.poll(() => lineItems(page)).toEqual([alert("Page", said)]);
+});

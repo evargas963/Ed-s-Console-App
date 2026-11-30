@@ -766,8 +766,8 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'paintLine' has a complexity of 16\\.",
-      "reason": "one job: the header's second-row line across its states (alerts, news, none), scrolled when longer than its room (AGENTS.md, Size is not a rule)"
+      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'paintLine' has a complexity of 17\\.",
+      "reason": "one job: the header's second-row line across its states (alerts, a page script not loaded among them, news, none), scrolled when longer than its room (AGENTS.md, Size is not a rule)"
     },
     {
       "verdict": "ok",
