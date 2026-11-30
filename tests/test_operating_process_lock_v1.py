@@ -58,6 +58,72 @@ def _linked_worktree_layout(tmp_path: Path) -> tuple[Path, Path]:
     return primary, wt
 
 
+def _nested_worktree_layout(tmp_path: Path) -> tuple[Path, Path]:
+    """Make a primary and a worktree nested at `primary/.claude/worktrees/nested`, as git does.
+
+    The worktree's .git FILE names its entry in `primary/.git/worktrees`, and the entry's
+    `gitdir` names that file back: the registration the app's own worktrees carry.
+    """
+    primary, _ = _linked_worktree_layout(tmp_path)
+    nested = primary / ".claude" / "worktrees" / "nested"
+    entry = primary / ".git" / "worktrees" / "nested"
+    nested.mkdir(parents=True)
+    entry.mkdir()
+    (nested / ".git").write_text(f"gitdir: {entry}\n", encoding="utf-8")
+    (entry / "gitdir").write_text(f"{nested / '.git'}\n", encoding="utf-8")
+    return primary, nested
+
+
+#: every spelling of a production file the edit rail refuses (as in
+#: test_an_edit_target_is_placed_once_whatever_its_spelling), and the batch files
+_PRODUCTION_TARGETS = (
+    "db.py",
+    "tools/x.py",
+    "tests/test_x.py",
+    "docs/x.py",
+    "scratchpad/x.py",
+    "start.bat",
+    "start.cmd",
+)
+
+
+def test_a_session_in_its_nested_worktree_edits_only_that_worktree_under_productions_hooks(
+    tmp_path,
+):
+    """Production's hooks judge a session the app works in `<primary>/.claude/worktrees/<name>`.
+
+    With the payload's `cwd` in that registered worktree, its own files are free. Every production
+    target refused today is still refused, written absolute or relative, as is every target when
+    `cwd` is the primary, missing, or an unregistered folder under `.claude/worktrees`.
+    """
+    primary, nested = _nested_worktree_layout(tmp_path)
+    for rel in ("own.py", "server.py", "tools/x.py", "tests/test_x.py", "start.cmd"):
+        assert (
+            plg.production_checkout_edit_violations(
+                {"file_path": str(nested / rel)}, primary, cwd=str(nested)
+            )
+            == []
+        ), rel
+    for cwd in (str(nested), str(nested / "tools"), str(primary), ""):
+        for target in (*_PRODUCTION_TARGETS, *(str(primary / t) for t in _PRODUCTION_TARGETS)):
+            bad = plg.production_checkout_edit_violations({"file_path": target}, primary, cwd=cwd)
+            assert len(bad) == 1 and "PROD_CHECKOUT_EDIT" in bad[0], (cwd, target, bad)
+    for cwd in (str(primary), ""):
+        bad = plg.production_checkout_edit_violations(
+            {"file_path": str(nested / "own.py")}, primary, cwd=cwd
+        )
+        assert len(bad) == 1 and "PROD_CHECKOUT_EDIT" in bad[0], (cwd, bad)
+    unregistered = primary / ".claude" / "worktrees" / "unregistered"
+    unregistered.mkdir()
+    (unregistered / ".git").write_text(
+        f"gitdir: {primary / '.git' / 'worktrees' / 'nested'}\n", encoding="utf-8"
+    )
+    bad = plg.production_checkout_edit_violations(
+        {"file_path": str(unregistered / "own.py")}, primary, cwd=str(unregistered)
+    )
+    assert len(bad) == 1 and "PROD_CHECKOUT_EDIT" in bad[0], bad
+
+
 def test_cross_checkout_edit_into_primary_blocks(tmp_path):
     """A linked-worktree session editing the PRIMARY working tree.
 
@@ -287,6 +353,55 @@ def test_a_cross_checkout_target_that_cannot_be_placed_is_refused(tmp_path):
         return
     bad = plg.production_checkout_edit_violations(target, repo=wt)
     assert len(bad) == 1 and "PROD_CHECKOUT_EDIT" in bad[0], bad
+
+
+def test_every_way_to_change_the_production_tree_or_main_is_refused():
+    """INDUCED: repo-review H3, each passing on main 2026-11-30.
+
+    The production tree changes by a delete as much as a write, by any PowerShell alias, by git
+    verbs that write the tree or index, and by a git aimed there through GIT_DIR or a second -C.
+    Main moves by a ref written with options, or by origin/main made to point at another branch.
+    """
+    primary = plg._primary_worktree_root(ROOT) or ROOT
+    p = primary.as_posix()
+    for cmd, ps in (
+        (f"rm {p}/server.py", False),
+        (f"rm -f {p}/static/x.js", False),
+        (f"robocopy C:/tmp/src {p} server.py", True),
+        (f"copy x.py {p}/server.py", True),
+        (f"cpi x.py {p}/server.py", True),
+        (f"Set-Content -Value x -LiteralPath {p}/server.py", True),
+        (f"Remove-Item {p}/server.py", True),
+    ):
+        bad = plg.production_checkout_shell_app_write_violations(plg.read(cmd, str(primary), ps))
+        assert bad, cmd
+    for cmd in (
+        f"git -C {p} apply C:/x.patch",
+        f"git -C {p} rm -f server.py",
+        f"git -C {p} mv server.py x.py",
+        f"git -C {p} read-tree -u --reset HEAD~1",
+        f"GIT_DIR={p}/.git git checkout -b evil",
+        f"git -C {primary.parent.as_posix()} -C {primary.name} checkout -b evil",
+    ):
+        assert plg.prod_checkout_git_move_violations(plg.read(cmd, str(ROOT))), cmd
+    for cmd in (
+        "git update-ref -m x refs/heads/main HEAD~5",
+        "git update-ref -d refs/heads/main",
+        "git fetch origin +claude/feature:refs/remotes/origin/main",
+        "git update-ref refs/remotes/origin/main HEAD",
+    ):
+        assert plg.main_ref_write_violations(plg.read(cmd, str(ROOT))), cmd
+    for cmd in (
+        f"git -C {p} apply --check C:/x.patch",
+        f"git -C {p} merge --ff-only origin/main",
+        "git fetch origin",
+        "git fetch origin main:refs/remotes/origin/main",
+    ):
+        statements = plg.read(cmd, str(ROOT))
+        assert not plg.prod_checkout_git_move_violations(statements), cmd
+        assert not plg.main_ref_write_violations(statements), cmd
+    quiet = plg.read("git status 2>$null", str(primary), True)
+    assert plg.production_checkout_shell_app_write_violations(quiet) == [], "$null is no file"
 
 
 def test_a_shell_write_to_a_production_file_is_refused_and_devices_are_not():

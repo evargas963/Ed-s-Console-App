@@ -2,7 +2,7 @@
   "spy_call_first_quote": {
     "duplicates_said": null,
     "expiry": "2026-10-23",
-    "expiry_text": "10-23",
+    "expiry_text": "10/23/2026",
     "ladder": [
       {
         "call": {
@@ -9768,7 +9768,7 @@
   "spy_call_last_quote": {
     "duplicates_said": null,
     "expiry": "2026-10-23",
-    "expiry_text": "10-23",
+    "expiry_text": "10/23/2026",
     "ladder": [
       {
         "call": {
@@ -19534,7 +19534,7 @@
   "tsla": {
     "duplicates_said": null,
     "expiry": "2026-08-31",
-    "expiry_text": "08-31",
+    "expiry_text": "08/31/2026",
     "ladder": [
       {
         "call": {

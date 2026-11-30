@@ -199,6 +199,9 @@ def test_killing_a_process_of_no_production_passes(kill, procs):
         "ForEach-Object { Stop-Process -Id $_.ProcessId -Force }",
         "$p = Get-CimInstance Win32_Process -Filter \"Name like 'python%'\"; "
         "Stop-Process -Id $p.ProcessId -Force",
+        # INDUCED: repo-review H4, passing on main 2026-11-30: taskkill's filter names the image
+        'taskkill /F /FI "IMAGENAME eq python.exe"',
+        "taskkill /FI 'IMAGENAME eq python.exe' /F",
     ],
 )
 @pytest.mark.usefixtures("procs")
