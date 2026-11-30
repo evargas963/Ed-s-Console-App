@@ -126,7 +126,7 @@ def bars_1m(tk: str, limit: int = CANDLE_1M_MAX_BARS) -> list[Candle]:
     """
     key = ticker_storage_key(tk)
     with _lock:
-        return list(_bars[key][-int(limit) :]) if key in _bars else []
+        return _bars[key][-int(limit) :] if key in _bars else []  # a slice is its own copy
 
 
 def bars_from(tk: str, start: float) -> list[Candle]:

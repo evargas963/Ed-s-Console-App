@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import gzip
 import json
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -197,14 +198,15 @@ def test_a_session_closing_at_now_is_counted_and_its_bars_are_read_to_its_close(
 
     The bars read are each one before that close: the bar of 16:00 itself is not.
     """
-    bars, daily = bars_from_candles(_candles("SPY", "1m")), _candles("SPY", "1d")
+    candles, daily = _candles("SPY", "1m"), _candles("SPY", "1d")
+    bars = bars_from_candles(candles)
     held = sessions()
     close = session("2026-10-06").regular[-1][1]
     assert any(b["_dt"] == close for b in bars), "no bar at the close: the check would be vacuous"
-    assert hold_window(bars, close, held) == [b for b in bars if b["_dt"] < close]
+    assert hold_window(candles, close, held) == [c for c in candles if c.ts < close.timestamp()]
     # before the first regular close Schwab's /markets answers hold, no session is closed: no bar
     first = min(s.regular[-1][1] for s in held.values() if s.regular)
-    assert hold_window(bars, first - timedelta(minutes=1), held) == []
+    assert hold_window(candles, first - timedelta(minutes=1), held) == []
     assert hold_counts(bars, daily, close, sessions=held) == hold_counts(
         bars, daily, EVENING, sessions=held
     )
@@ -216,31 +218,34 @@ def test_the_counts_are_counted_once_per_input_and_a_bar_of_the_open_session_is_
     A bar of the session still open returns the very counts already counted (no recount); a
     changed bar of a closed session is a new input and is counted again.
     """
-    bars, daily = bars_from_candles(_candles("SPY", "1m")), _candles("SPY", "1d")
+    candles, daily = _candles("SPY", "1m"), _candles("SPY", "1d")
+    bars = bars_from_candles(candles)
     held = sessions()
     newest = max(b["_dt"] for b in bars).date()  # the capture's last day, open at its noon
     noon = datetime(newest.year, newest.month, newest.day, 12, 0, tzinfo=ET)
-    before = [b for b in bars if b["_dt"] < noon]
-    assert len(before) + 1 == len([b for b in bars if b["_dt"] <= noon]), "its noon bar"
+    cut = noon.timestamp()
+    before = [c for c in candles if c.ts < cut]
+    to_noon = [c for c in candles if c.ts <= cut]
+    assert len(before) + 1 == len(to_noon), "its noon bar"
     tk = "ZZHOLDONCE"
     try:
         first = price_level_store.materialize_hold_counts(tk, before, daily=daily, now=noon)
         assert first == hold_counts(bars, daily, noon, sessions=held)
         later = noon + timedelta(minutes=1)
-        again = price_level_store.materialize_hold_counts(
-            tk, [b for b in bars if b["_dt"] <= noon], daily=daily, now=later
-        )
+        again = price_level_store.materialize_hold_counts(tk, to_noon, daily=daily, now=later)
         assert again is first, "a bar of the open session recounts nothing"
         closed = datetime(newest.year, newest.month, newest.day, 20, 0, tzinfo=ET)
-        at_close = price_level_store.materialize_hold_counts(tk, bars, daily=daily, now=closed)
+        at_close = price_level_store.materialize_hold_counts(tk, candles, daily=daily, now=closed)
         assert at_close is not first, "once the session closes its bars are counted"
         assert at_close == hold_counts(bars, daily, closed, sessions=held)
-        edited = [dict(b) for b in before]
-        closed_day = next(b for b in edited if b["_dt"].date() < newest)
-        closed_day["high"] += 50.0  # a bar of a closed session: a new input
+        edited = list(before)
+        at = next(
+            i for i, c in enumerate(edited) if datetime.fromtimestamp(c.ts, ET).date() < newest
+        )
+        edited[at] = replace(edited[at], high=edited[at].high + 50.0)  # a closed session's bar
         recounted = price_level_store.materialize_hold_counts(tk, edited, daily=daily, now=later)
         assert recounted is not first
-        assert recounted == hold_counts(edited, daily, later, sessions=held)
+        assert recounted == hold_counts(bars_from_candles(edited), daily, later, sessions=held)
     finally:
         price_level_store._HOLD_COUNTS.pop(tk, None)
 
