@@ -43,7 +43,6 @@ from calc.liquidity_value_engine import (
 from calc.math_exposure_core import (
     Bucket,
     bucket_metric,
-    merge_exposure_books,
     overlay_streamed_contract_fields,
     strike_oi_legs,
     strike_total_oi,
@@ -58,6 +57,7 @@ from calc.terrain_engine import (
     ExpiryKey,
     TerrainSnapshot,
     compute_terrain,
+    expiry_book,
     expiry_days,
     total_gamma_record,
 )
@@ -1872,14 +1872,7 @@ def project_gamma_surface(
     number the levels and per-strike rows were computed from. No exposure math here. A contract
     with a missing or malformed expiry is counted, never given a column.
     """
-    by_expiry: dict[str, list[Book]] = {}
-    for (exp, _dte), book in books.items():
-        if exp is not None:
-            by_expiry.setdefault(exp, []).append(book)
-    per_expiry = {
-        e: (bs[0][0] if len(bs) == 1 else merge_exposure_books(bs)[0])
-        for e, bs in by_expiry.items()
-    }
+    per_expiry = {e: expiry_book(books, e) for e in {exp for exp, _dte in books if exp is not None}}
     # the vendor OSI symbol behind each (expiry, strike, side) leg, so the browser can ask the
     # stream for exactly the contracts it is showing
     leg_symbol: dict[tuple[str, float, str], str] = {}

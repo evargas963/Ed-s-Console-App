@@ -951,6 +951,18 @@ def _strike_rows(exposures: dict[float, Bucket], charm: dict[float, CharmBucket]
     }
 
 
+def expiry_book(books: dict[ExpiryKey, Book], expiry: str) -> dict[float, Bucket]:
+    """Return one expiry's exposure book: each strike's bucket over that expiry's contracts.
+
+    The one producer of an expiry's book, which the strike rows' `by_expiry`, the gamma heatmap's
+    column and the Confluence matrix read: its books in `books` (exposure_books, one per
+    daysToExpiration Schwab sent its contracts under, an AM- and a PM-settled series of one date
+    apart) merged (merge_exposure_books); an expiry with no book has no strike.
+    """
+    dated = [book for (e, _dte), book in books.items() if e == expiry]
+    return dated[0][0] if len(dated) == 1 else merge_exposure_books(dated)[0]
+
+
 def per_strike_view(
     books: dict[ExpiryKey, Book],
     exposures: dict[float, Bucket],
@@ -960,20 +972,16 @@ def per_strike_view(
     """Return the per-strike rows of the whole book and of each listed expiry, from one pricing.
 
     The whole book is `exposures`, the merge of the chain's exposure_books `books`, with its charm
-    map `charm_by_strike` (the merge of `charm_by_expiry`); an expiry's rows are the merge of its
-    own books alone (its contracts under whatever daysToExpiration Schwab sent them) and its own
-    charm map. A contract with no expiry date is in the whole book only: it belongs to no expiry
-    a page can choose.
+    map `charm_by_strike` (the merge of `charm_by_expiry`); an expiry's rows are its own book
+    (expiry_book) and its own charm map. A contract with no expiry date is in the whole book only:
+    it belongs to no expiry a page can choose.
     """
-    by_date: dict[str, list[Book]] = {}
-    for (expiry, _dte), book in books.items():
-        if expiry is not None:
-            by_date.setdefault(expiry, []).append(book)
+    listed = sorted({expiry for expiry, _dte in books if expiry is not None})
     return {
         **_strike_rows(exposures, charm_by_strike),
         "by_expiry": {
-            expiry: _strike_rows(merge_exposure_books(dated)[0], charm_by_expiry[expiry])
-            for expiry, dated in sorted(by_date.items())
+            expiry: _strike_rows(expiry_book(books, expiry), charm_by_expiry[expiry])
+            for expiry in listed
         },
     }
 
