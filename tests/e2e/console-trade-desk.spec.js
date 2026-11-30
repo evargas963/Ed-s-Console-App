@@ -722,6 +722,10 @@ test("Desk: a book whose market is closed reads BOOK NOT LIVE and keeps Schwab's
   });
   await holdClock(page); // the silence watch fires only when the test moves the page's time
   await page.goto("/", { waitUntil: "domcontentloaded" });
+  // the book landed (the trust strip draws it at once), then the Liquidity card's held second
+  // (holdLiq: it paints at most once a second) runs out, under the push's 3 s silence
+  await expect(page.locator("#tdmTrust")).toContainText("BOOK " + CLOSED_BOOK.book_time_ct);
+  await page.clock.runFor(1000);
   await expect(page.locator("#tdmCardLiq")).toContainText("BOOK NOT LIVE");
   await expect(page.locator("#tdmCardLiq .tdm-src")).toContainText(
     "book " +
@@ -760,6 +764,10 @@ test("Desk: the book age keeps Schwab's book time", async ({ page }) => {
   deskPanels().book = Object.assign({}, MICRO, { book_time_ct: BOOK_TIME });
   await holdClock(page); // the silence watch fires only when the test moves the page's time
   await openView(page, "trade-desk", "desk");
+  // the book landed (the trust strip draws it at once), then the Liquidity card's held second
+  // (holdLiq: it paints at most once a second) runs out, under the push's 3 s silence
+  await expect(page.locator("#tdmTrust")).toContainText("BOOK " + BOOK_TIME);
+  await page.clock.runFor(1000);
   // the card's footnote keeps the served composite's book time; its side word and totals are served
   await expect(page.locator("#tdmCardLiq")).toContainText("Book " + COMP.book_time_ct);
   await expect(page.locator("#tdmCardLiq .liq-word")).toHaveText(COMP.views["5"].side_word);
