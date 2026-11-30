@@ -397,6 +397,20 @@ def test_every_answer_read_is_freed_with_no_full_collection(tmp_path):
     assert "Response" not in found, found
 
 
+def _stream_again(daemon, record: dict, content: dict) -> None:
+    """Publish HELD's stream `record` again with `content`, a second after it was received."""
+    daemon.bus.publish(
+        f"optquote.{HELD}",
+        verbatim_msg(
+            symbol=HELD,
+            content=content,
+            src="schwab_options_l1",
+            ts_recv=record["ts_recv"] + 1,
+            schwab_ts=int((record["ts_recv"] + 1) * 1000),
+        ),
+    )
+
+
 def test_a_streamed_no_value_code_does_not_block_the_quote(tmp_path):
     """The stream record holds every greek field as Schwab's -999.
 
@@ -406,16 +420,7 @@ def test_a_streamed_no_value_code_does_not_block_the_quote(tmp_path):
     schwab = LocalSchwab()
     daemon, sweep, client, published = _setup(tmp_path, schwab, et_ts("2026-10-01 10:15"))
     record = daemon.option_record(HELD)[1]
-    daemon.bus.publish(
-        f"optquote.{HELD}",
-        verbatim_msg(
-            symbol=HELD,
-            content={**record["content"], **{f.upper(): -999 for f in GREEKS}},
-            src="schwab_options_l1",
-            ts_recv=record["ts_recv"] + 1,
-            schwab_ts=int((record["ts_recv"] + 1) * 1000),
-        ),
-    )
+    _stream_again(daemon, record, {**record["content"], **{f.upper(): -999 for f in GREEKS}})
     try:
         assert sweep.rotation(client, ["SPY"], threading.Event()) == {"SPY"}
     finally:
@@ -439,16 +444,7 @@ def test_a_streamed_no_value_volatility_keeps_the_streams_greeks(tmp_path):
     daemon, sweep, client, published = _setup(tmp_path, schwab, et_ts("2026-10-01 10:15"))
     record = daemon.option_record(HELD)[1]
     content = {**record["content"], "VOLATILITY": -999}
-    daemon.bus.publish(
-        f"optquote.{HELD}",
-        verbatim_msg(
-            symbol=HELD,
-            content=content,
-            src="schwab_options_l1",
-            ts_recv=record["ts_recv"] + 1,
-            schwab_ts=int((record["ts_recv"] + 1) * 1000),
-        ),
-    )
+    _stream_again(daemon, record, content)
     try:
         assert sweep.rotation(client, ["SPY"], threading.Event()) == {"SPY"}
     finally:
@@ -682,7 +678,7 @@ def test_a_ticker_check_answered_with_what_is_not_json_is_not_a_ticker_schwab_qu
     schwab = LocalSchwab()
     schwab.quotes_body = b"<html>not json</html>"
     try:
-        checked = sc.check_ticker(schwab.client(tmp_path), "AAPL")
+        checked = sc.check_ticker(sc.safe_get_quotes(schwab.client(tmp_path), ["AAPL"]), "AAPL")
     finally:
         schwab.close()
     assert checked == (False, 200, "<html>not json</html>")

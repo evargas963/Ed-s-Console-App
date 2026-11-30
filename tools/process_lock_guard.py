@@ -31,6 +31,7 @@ import tools.operating_process_lock as opl
 from tools.hook_chain import (  # the ONE roster of each class
     BASH_TOOLS,
     MUTATING_TOOLS,
+    POWERSHELL_TOOLS,
     runs_no_command,
 )
 from tools.pretooluse_guard import live_file, session_checkout
@@ -214,7 +215,7 @@ _ORIGIN_MAIN = ("refs/remotes/origin/main", "remotes/origin/main", "origin/main"
 
 
 def _update_ref_target(args: list[str]) -> str:
-    """The ref an update-ref writes or deletes: its first operand, past `-m <reason>`."""
+    """Return the ref an update-ref writes or deletes: its first operand, past `-m <reason>`."""
     operands = [
         a for i, a in enumerate(args) if not a.startswith("-") and args[i - 1 : i] != ["-m"]
     ]
@@ -456,8 +457,11 @@ def production_checkout_shell_app_write_violations(
     own = session_checkout(cwd, primary, REPO)
     out: list[str] = []
     for st in statements:  # each destination against its statement's cwd
+        # a delete takes a link itself, never what it points to (a worktree's `.venv` junction)
+        deleted = set(st.words[1:]) if st.program in _DELETERS else set()
         for dest in _shell_write_dest_paths(st):
-            resolved = live_file(_join_dir(st.cwd or str(primary), dest), primary, primary, own)
+            target = _join_dir(st.cwd or str(primary), dest)
+            resolved = live_file(target, primary, primary, own, follow=dest not in deleted)
             if resolved is not None:
                 out.append(
                     f"PROD_CHECKOUT_EDIT (shell): a shell command "
@@ -476,8 +480,9 @@ def pretooluse_block(tool: str, tool_input: dict, payload_cwd: str = "") -> list
     watched_socket = runs_no_command({"tool_name": tool, "tool_input": tool_input})
     if tool in BASH_TOOLS and not watched_socket:  # one roster (hook_chain.BASH_TOOLS)
         cmd = tool_input["command"]  # always sent for a shell tool; missing: refused
-        ps = tool == "PowerShell"
-        statements = read(cmd, payload_cwd or "", ps)
+        ps = tool in POWERSHELL_TOOLS
+        # the terminal tool names the folder its line runs in; the shell tools run in the session's
+        statements = read(cmd, tool_input.get("cwd") or payload_cwd, ps)
         # piped commits mask hook failures as exit 0 — block BEFORE it runs.
         out.extend(opl.commit_pipe_violations(cmd, ps))
         # the tree-destructive git CLASS, soft forms included, blocks BEFORE the tree is touched.
@@ -507,15 +512,12 @@ def main() -> int:
         sys.stderr.write("BLOCKED by operating process lock: the hook payload is not an object.\n")
         return 2
 
-    tool = payload.get("tool_name") or ""
-    ti = payload.get("tool_input") or {}
-    payload_cwd = str(payload.get("cwd") or "")
-
-    if tool in _EDIT_TOOLS or tool in BASH_TOOLS:
-        bad = pretooluse_block(tool, ti, payload_cwd)
-    else:
+    tool = payload.get("tool_name")
+    if tool not in _EDIT_TOOLS and tool not in BASH_TOOLS:
         return 0  # no Stop path
-
+    # Claude Code sends a tool event's input and the session's folder with it; one missing raises,
+    # and hook_chain refuses an event a guard raises on
+    bad = pretooluse_block(tool, payload["tool_input"], payload["cwd"])
     if not bad:
         return 0
     sys.stderr.write(

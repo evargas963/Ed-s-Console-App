@@ -662,6 +662,8 @@
     selectedStrike = null;
     centre = null;
     quote = null;
+    var box = document.getElementById("cmBody");
+    if (box) window.EdShell.placeholder(box, "-"); // the last ticker's matrix is not this one's
     load();
   });
 })();

@@ -37,7 +37,7 @@ from push import terrain as push_terrain
 from state import level_store
 from tests.conftest import MARKETS_ANSWERS
 from tests.feed_live_helper import ROUND_SEC, daemon_status, mark_feed_down, mark_feed_live
-from tests.real_chains import CRWD, quoted
+from tests.real_chains import CRWD, NFLX, quoted
 
 _SPOT = CRWD.spot
 #: the instant the panels are read: the chain's capture, when its levels are published
@@ -355,6 +355,34 @@ def test_a_settled_contract_leaves_the_vanna_of_every_live_one_known():
     assert sum(b["contracts"] for b in whole.values()) == len(chain)
 
 
+def test_the_charm_panel_keeps_every_strike_of_a_settled_expiry_as_vanna_does():
+    """A list by strike keeps every strike (AGENTS.md rule 5): one not known is "-".
+
+    SPY's 2026-11-12 expiry valued after it settled: no contract has time left, so no strike has a
+    charm or a vanna. Both panels list every strike Schwab listed for it, each with no value,
+    never "no usable strikes".
+    """
+    tk = server.ticker_storage_key("SPY")
+    chain = read_chain(SPY_BOOK.chain)
+    listed = sorted({c.strike for c in chain if c.expiry == SETTLED_DAY and c.strike is not None})
+    at = AFTER_CLOSE.timestamp()
+    asked = {**ALL, "expiry": SETTLED_DAY}
+    try:
+        server._publish_levels(tk, chain, at, chain_spot=(SPY_BOOK.spot, at), now=AFTER_CLOSE)
+        panels = {
+            key: push_strike_bars.strike_bars(key, tk, at, asked) for key in ("vanna", "charm")
+        }
+    finally:
+        with level_store._lock:
+            level_store._levels.pop(tk, None)
+        server._gamma_surface_seq.pop(tk, None)
+    assert listed
+    for key, panel in panels.items():
+        assert panel["available"] is True and panel["reason"] is None, key
+        assert [r["strike"] for r in panel["rows"]] == listed, key
+        assert all(r["value"] is None for r in panel["rows"]), key
+
+
 def test_the_panels_say_how_many_settled_contracts_they_leave_out():
     """The Vanna and Charm panels say the settled contracts their sums leave out, in one sentence.
 
@@ -374,6 +402,46 @@ def test_the_panels_say_how_many_settled_contracts_they_leave_out():
                 f"Leaves out {settled} settled contracts: no time left, so no {key}."
             )
             assert next_day["left_out"] is None
+    finally:
+        with level_store._lock:
+            level_store._levels.pop(tk, None)
+        server._gamma_surface_seq.pop(tk, None)
+
+
+def test_the_panels_say_the_contracts_with_open_interest_they_cannot_price():
+    """NFLX's chain captured 2026-10-07: Schwab sent no volatility for eight with open interest.
+
+    Schwab sent -999 for their volatility, so neither their vanna nor their charm can be priced:
+    each panel's sums leave them out, and its sentence counts them with their open interest
+    (AGENTS.md rule 7), every expiry's and the 2027-12-17 expiry's own, counted on the raw chain.
+    No contract of it is settled at its capture, and none was sent without its open interest.
+    """
+    tk = server.ticker_storage_key("NFLX")
+    at = NFLX.now.timestamp()
+
+    def unpriced(expiry: str | None) -> tuple[int, int]:
+        rows = [
+            c
+            for c in NFLX.chain
+            if c["openInterest"]
+            and c["volatility"] == -999
+            and expiry in (None, str(c["expirationDate"])[:10])
+        ]
+        return len(rows), sum(c["openInterest"] for c in rows)
+
+    assert unpriced(None) == (8, 1921) and unpriced("2027-12-17") == (3, 173)
+    try:
+        server._publish_levels(
+            tk, read_chain(NFLX.chain), at, chain_spot=(NFLX.spot, at), now=NFLX.now
+        )
+        for key in ("vanna", "charm"):
+            for expiry in (None, "2027-12-17"):
+                n, oi = unpriced(expiry)
+                panel = push_strike_bars.strike_bars(key, tk, at, {**ALL, "expiry": expiry})
+                assert panel["left_out"] == (
+                    f"Leaves out {n} contracts with open interest whose {key} cannot be priced"
+                    f" from what Schwab sent (open interest {oi:,})."
+                ), (key, expiry)
     finally:
         with level_store._lock:
             level_store._levels.pop(tk, None)

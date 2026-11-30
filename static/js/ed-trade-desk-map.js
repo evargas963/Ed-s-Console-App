@@ -12,7 +12,7 @@
                      price row (Schwab LEVELONE)
      DATA STATUS  <- the same panels' own state/age fields
    Every panel arrives on the page's one socket. The browser computes nothing: it picks which
-   served values to show, formats them, and places a served event on the bar that contains it.
+   served values to show, as served, and places a served event on the bar that contains it.
    A value with no producer yet says so. */
 (function () {
   "use strict";
@@ -103,7 +103,6 @@
     liqHold: null,
     liqPending: false,
     liqDetail: false,
-    pushDown: null, // the header's word while the daemon's price push is down (ed:price_push_down)
   };
 
   // ------------------------------------------------------------------ layout wiring
@@ -576,19 +575,20 @@
     if (c) {
       var m = S.micro,
         q = S.quotes[window.EdShell.getState().key],
-        tob = m && m.top_of_book;
+        tob = m && m.top_of_book,
+        down = window.EdShell.priceDown(); // the header's word while the price's push is down
       var cc = S.events ? S.events.cross_counts : null; // served for the window
       // Schwab's values with Schwab's trade time; the outage stays beside that time, and the feed state beside them
       state(
         c,
-        S.pushDown
-          ? S.pushDown
+        down
+          ? down
           : !q
             ? window.EdShell.pageWords.waiting
             : q.feed_live
               ? "SESSION VOLUME"
               : q.feed_label,
-        q && q.feed_live && !S.pushDown ? "" : "warn",
+        q && q.feed_live && !down ? "" : "warn",
       );
       c.querySelector(".tdm-hero").innerHTML =
         q && q.total_volume_text != null
@@ -643,7 +643,9 @@
           window.EdDraw.bySign(ng, "up", "dn", "") +
           '">' +
           orDash(t.net_gex_at_spot_text) +
-          "</span> <small>net GEX at spot, $ per 1% move</small>";
+          "</span> <small>net GEX at spot, $ per 1% move</small>" +
+          // served: which contracts net GEX at spot leaves out
+          (t.net_gex_left_out != null ? " <small>" + esc(t.net_gex_left_out) + "</small>" : "");
         src(c, "Schwab option chain · " + esc(chainAgeLabel(t)));
         // each level by its name in the served list; max pain's served name carries the day
         // count of the one expiry it is on
@@ -1147,18 +1149,26 @@
     var q = S.quotes[window.EdShell.getState().key],
       t = S.terrain,
       m = S.micro,
-      L = S.levels;
+      L = S.levels,
+      down = window.EdShell.priceDown(); // the header's word while the price's push is down
+    if (down) {
+      // each value the push carried stands with its time and no age, not live (AGENTS.md rule 5)
+      host.innerHTML =
+        pill("PRICE", down, "bad", "daemon price socket") +
+        pill("BOOK", orDash(m && m.book_time_ct), "bad") +
+        pill("LEVELS", orDash(L && L.snapshot_time_ct), "bad", "reference levels snapshot time") +
+        pill("GAMMA", orDash(t && t.levels_time_ct), "bad");
+      return;
+    }
     var h = "";
-    h += S.pushDown
-      ? pill("PRICE", S.pushDown, "bad", "daemon price socket")
-      : q
-        ? pill("PRICE", q.feed_label, q.feed_live ? "ok" : "bad", "daemon price socket")
-        : pill(
-            "PRICE",
-            window.EdShell.pageWords.waiting,
-            "warn",
-            window.EdShell.pageWords.no_row_yet_symbol,
-          );
+    h += q
+      ? pill("PRICE", q.feed_label, q.feed_live ? "ok" : "bad", "daemon price socket")
+      : pill(
+          "PRICE",
+          window.EdShell.pageWords.waiting,
+          "warn",
+          window.EdShell.pageWords.no_row_yet_symbol,
+        );
     h +=
       m === undefined
         ? pill("BOOK", window.EdShell.pageWords.loading_text, "")
@@ -1254,7 +1264,9 @@
     if (!m) return "-";
     return (
       esc(orDash(m.row.spot_disp)) +
-      (m.row.chg_pct_text != null ? " (" + esc(m.row.chg_pct_text) + ")" : "") + // served
+      " (" +
+      esc(m.row.chg_pct != null ? orDash(m.row.chg_pct_text) : "-") + // served; not sent: "-"
+      ")" +
       esc(idxTail(m))
     );
   }
@@ -1273,11 +1285,12 @@
         "</span><b>" +
         esc(orDash(r && r.spot_disp)) + // served: "7425.50"
         "</b>" +
-        (r && r.chg_pct != null
+        // the change, served ("+0.57%"); a row without one: "-"
+        (r
           ? '<em class="' +
             window.EdDraw.bySign(r.chg_pct, "up", "dn", "") +
             '">' +
-            esc(orDash(r.chg_pct_text)) + // served: "+0.57%"
+            esc(r.chg_pct != null ? orDash(r.chg_pct_text) : "-") +
             "</em>"
           : "") +
         (tail
@@ -1326,8 +1339,7 @@
     });
     // the header's word while the daemon's push is down (WAITING, OFFLINE): the last row's
     // verdict is not the state now; the next row ends it
-    document.addEventListener("ed:price_push_down", function (e) {
-      S.pushDown = e.detail.label;
+    document.addEventListener("ed:price_push_down", function () {
       if (onDesk()) {
         var q = S.quotes[window.EdShell.getState().key];
         if (S.chart && q) S.chart.setLivePrice(q.spot, window.EdShell.livePriceSaid());
@@ -1347,7 +1359,6 @@
     window.addEventListener("ed:quote_tick", function (e) {
       var q = e.detail;
       if (!q || !q.ticker) return;
-      if (q.ticker === window.EdShell.getState().key) S.pushDown = null; // the selected price's own row ends it, as in the header
       S.quotes[q.ticker] = q;
       if (!onDesk()) return;
       if (q.ticker === window.EdShell.getState().key) {

@@ -155,20 +155,32 @@ def count_text(value: float | None) -> str | None:
     return f"{float(value):,.0f}"
 
 
+#: compact_text's units, each with its decimals: whole below a thousand, then two decimals
+_COMPACT_UNITS = ((1.0, "", 0), (1e3, "K", 2), (1e6, "M", 2), (1e9, "B", 2))
+
+
 def compact_text(value: float | None) -> str | None:
     """Return an estimate (an exposure in delta-shares) as the screen shows it, compact.
 
     Two decimals in thousands, millions and billions, whole below a thousand: 1.23B, -4.56M,
-    7.89K, 950. None when there is none.
+    7.89K, 950. The unit is the first whose rounded value is under a thousand (999,999 is
+    1.00M, never 1000.00K), billions past that. None when there is none.
     """
     if value is None:
         return None
     v = float(value)
-    sign, a = ("-" if v < 0 else ""), abs(v)
-    for size, unit in ((1e9, "B"), (1e6, "M"), (1e3, "K")):
-        if a >= size:
-            return f"{sign}{a / size:.2f}{unit}"
-    return f"{sign}{a:.0f}"
+    shown, unit = _compact(abs(v))
+    return f"{'-' if v < 0 else ''}{shown}{unit}"
+
+
+def _compact(size_of: float) -> tuple[str, str]:
+    """Return a value of no sign as compact_text writes it, with its unit (_COMPACT_UNITS)."""
+    for size, unit, places in _COMPACT_UNITS[:-1]:
+        shown = f"{size_of / size:.{places}f}"
+        if float(shown) < 1000.0:
+            return shown, unit
+    size, unit, places = _COMPACT_UNITS[-1]
+    return f"{size_of / size:.{places}f}", unit
 
 
 @overload
@@ -188,14 +200,34 @@ def dollars_text(value: float | None) -> str | None:
     return f"-${text[1:]}" if text.startswith("-") else f"${text}"
 
 
+def _signed(value: float, spec: str) -> str:
+    """Return a change written by format `spec` with its sign: THE rule of every signed change.
+
+    A change keeps its true direction when it rounds to zero: -0.004 is "-0.00", never "+0.00"
+    or "0.00" (operator, message 461: "a bank never shows a debit as +0.00"). A change of exactly
+    0 has no direction, so it carries no sign: "0.00".
+    """
+    return format(value, "+" + spec) if value != 0 else format(0.0, spec)
+
+
 def change_percent_text(value: float | None) -> str | None:
     """Return a percent change as the screen shows it: signed, two decimals (+0.57%, -1.25%).
 
-    None when there is none.
+    Its sign by _signed. None when there is none.
     """
     if value is None:
         return None
-    return f"{float(value):+.2f}%"
+    return f"{_signed(float(value), '.2f')}%"
+
+
+def signed_count_text(value: float | None) -> str | None:
+    """Return a change in a count as the screen shows it: whole, separated, signed (+1,200, -35).
+
+    Its sign by _signed. None when there is none.
+    """
+    if value is None:
+        return None
+    return _signed(float(value), ",.0f")
 
 
 @overload
@@ -207,11 +239,11 @@ def signed_text(value: float | None, places: int) -> str | None: ...
 def signed_text(value: float | None, places: int) -> str | None:
     """Return a change or a lean as the screen shows it: signed, `places` decimals (+0.23, -1.20).
 
-    None when there is none.
+    Its sign by _signed. None when there is none.
     """
     if value is None:
         return None
-    return f"{float(value):+.{places}f}"
+    return _signed(float(value), f".{places}f")
 
 
 @overload

@@ -40,10 +40,15 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from tools.hook_chain import BASH_TOOLS, runs_no_command  # the ONE shell-tool roster
+from tools.hook_chain import (  # the ONE shell-tool rosters
+    BASH_TOOLS,
+    POWERSHELL_TOOLS,
+    runs_no_command,
+)
 from tools.shell_parse import (  # the ONE shell reader
     PYTHON,
     Statement,
+    _msys_to_windows,
     git_parts,
     git_subcommand,
     python_calls,
@@ -115,7 +120,7 @@ def _python_violation(code: str) -> bool:
     """
     for n in python_calls(code):
         f = n.func
-        name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
+        name = f.attr if isinstance(f, ast.Attribute) else f.id if isinstance(f, ast.Name) else None
         strings = [
             c.value for c in ast.walk(n) if isinstance(c, ast.Constant) and isinstance(c.value, str)
         ]
@@ -315,7 +320,7 @@ def _gh_refused(st: Statement) -> bool:
         return not _GH_API_READS.issuperset(flags)
     if group in ("--help", "--version", "help"):
         return bool(args)
-    return not args or args[0] not in _GH_ALLOWED.get(group, ())
+    return not args or group not in _GH_ALLOWED or args[0] not in _GH_ALLOWED[group]
 
 
 #: the section a pull request's description names its group in: what it finishes whole (a census
@@ -346,7 +351,7 @@ def _pr_body(args: list[str]) -> str | None:
         if flag in ("--body", "-b"):
             return value
         if flag in ("--body-file", "-F"):
-            path = Path(value)
+            path = Path(_msys_to_windows(value))  # Git Bash's /c/ is the drive C:/
             return path.read_text(encoding="utf-8") if path.is_file() else None
     return None
 
@@ -489,7 +494,7 @@ def main() -> int:
     if payload.get("tool_name") not in BASH_TOOLS or runs_no_command(payload):
         return 0  # file edits and a watched socket carry no shell action to judge
     cmd = payload["tool_input"]["command"]  # always sent for a shell tool; missing: refused
-    bad = bash_violations(cmd, powershell=payload.get("tool_name") == "PowerShell")
+    bad = bash_violations(cmd, powershell=payload.get("tool_name") in POWERSHELL_TOOLS)
     if bad:
         sys.stderr.write(
             "BLOCKED — OPERATOR LAW: ban the ACTION, not the word.\n\n"

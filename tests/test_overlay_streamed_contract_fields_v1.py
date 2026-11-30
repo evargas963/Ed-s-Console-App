@@ -1,7 +1,8 @@
 """overlay_streamed_contract_fields (math_exposure_core.py).
 
-A contract Schwab streams takes its volume from the stream alone, never the chain's (AGENTS.md
-rule 3: the pushed field is its one producer); one the stream has not sent is None. Its Greeks and
+A contract Schwab streams takes its volume from the stream once the stream sends it (AGENTS.md
+rule 3: the pushed field is its one producer); until then the chain's stands, a value Schwab sent
+never replaced by none (operator's order, message 452). Its Greeks and
 volatility are the stream's once the stream holds all six (one set, as the chain sweep takes
 them), else the chain's. Open interest is the chain's for every contract (the stream does not send
 it for every contract it streams). A contract the stream does not hold keeps the chain's. Pure
@@ -132,16 +133,19 @@ def test_only_the_streamed_symbol_is_copied_others_stay_the_original_object():
     assert out[1] is contracts[1], "an unmatched contract must never be copied either"
 
 
-def test_a_streamed_contract_never_shows_the_chains_volume():
-    """The chain's volume is never the screen's for a contract Schwab streams.
+def test_a_streamed_contract_keeps_the_chains_volume_until_the_stream_sends_one():
+    """The chain's volume stands for a contract Schwab streams until the stream sends its own.
 
-    One the stream has not sent is unknown (None), and one it sent before the chain is still the
-    stream's (the cell stamp says whether it is live).
+    Before the stream has sent any record of it, and while its record holds no volume, the
+    chain's is the screen's, never none; once the stream sends one, the stream's is (the cell
+    stamp says whether it is live).
     """
     contracts = [_contract("A", openInterest=100, totalVolume=7)]
     out = overlay_streamed_contract_fields(contracts, {}, {"A"}, {})
-    assert out[0] is not contracts[0]
-    assert (out[0].open_interest, out[0].volume) == (100, None)
+    assert out[0] is contracts[0]
+    assert (out[0].open_interest, out[0].volume) == (100, 7)
+    quiet = {"A": _streamed(gamma=0.05)}
+    assert overlay_streamed_contract_fields(contracts, quiet, {"A"}, {})[0].volume == 7
     older = {"A": _streamed(total_volume=4)}
     out = overlay_streamed_contract_fields(contracts, older, {"A"}, {})
     assert (out[0].open_interest, out[0].volume) == (100, 4)

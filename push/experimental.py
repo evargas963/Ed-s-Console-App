@@ -14,7 +14,15 @@ from typing import TypedDict, overload
 from instrument_identity import ticker_storage_key
 from live_price_rows import price_row
 from numeric_contract import change_percent_text, share_text
-from open_gap import BAR_SECONDS, LAST_OPENS, Followed, Open, OpenGapRecord, today_open
+from open_gap import (
+    BAR_SECONDS,
+    LAST_OPENS,
+    NO_PRIOR_SESSION,
+    Followed,
+    Open,
+    OpenGapRecord,
+    today_open,
+)
 from state import bar_store
 from time_et import ET, Session, ct_dated, day_text, sessions
 
@@ -22,8 +30,7 @@ from time_et import ET, Session, ct_dated, day_text, sessions
 class GapFollowed(TypedDict):
     """How one gap direction was followed, as the tab shows it.
 
-    Its words, then the bar's band, its mark and whether the band is above the coin flip, in
-    percent of the bar's width.
+    Its words, then the bar's band and its mark, in percent of the bar's width.
     """
 
     title: str
@@ -34,7 +41,6 @@ class GapFollowed(TypedDict):
     band_left: float
     band_width: float
     mark: float
-    above_half: bool
 
 
 class OpenRow(TypedDict):
@@ -95,10 +101,13 @@ def _moved_text(fraction: None) -> None: ...
 def _moved_text(fraction: float | None) -> str | None:
     """Return a gap or a move as the tab shows it: its arrow and its signed percent.
 
-    None when there is none, which the page draws as missing.
+    None when there is none, which the page draws as missing; a move of 0 has no direction, so
+    it is "unchanged", as a strike's change of 0 is (push.strikes).
     """
     if fraction is None:
         return None
+    if fraction == 0:
+        return "unchanged"
     return f"{'▲' if fraction > 0 else '▼'} {change_percent_text(fraction * 100)}"
 
 
@@ -114,11 +123,10 @@ def _followed_served(direction: str, f: Followed) -> GapFollowed:
             f"{direction.capitalize()} gaps, for reference: {direction} {f.matched} of "
             f"{f.opens} ({share_text(share)}, range {share_text(f.low)}-{share_text(f.high)})"
         ),
-        # the bar's band, its mark and the coin flip, in percent of its width
+        # the bar's band and its mark, in percent of its width
         "band_left": f.low * 100,
         "band_width": (f.high - f.low) * 100,
         "mark": share * 100,
-        "above_half": f.low > 0.5,
     }
 
 
@@ -148,7 +156,7 @@ def _today_card(
     return {
         "label": label,
         "gap_text": _moved_text(gap),
-        "gap_up": None if gap is None else gap > 0,
+        "gap_up": None if gap is None or gap == 0 else gap > 0,  # a gap of 0 points neither way
         "when_text": when_text,
         "results": results,
     }
@@ -170,14 +178,20 @@ def _today_served(tk: str, now: float) -> TodayCard:
         live = row["chg_pct"]
         if live is None:
             return _today_card(label, None, "no trade from Schwab yet", [])
-        return _today_card(
-            label, live / 100, f"vs. prior close · Schwab, live · {row['trade_time_ct']}", []
-        )
+        # the price row's own state and its trade time, left out when Schwab sent none
+        said = [f"vs. prior close · Schwab, {row['feed_label'].lower()}"]
+        if row["trade_time_ct"] is not None:
+            said.append(row["trade_time_ct"])
+        return _today_card(label, live / 100, " · ".join(said), [])
     label = "Today's gap · at the open"
     prior = _prior_session(day)
-    o = None if prior is None else today_open(bar_store.series(tk, "5m"), today, prior, now)
-    if o is None:
-        return _today_card(label, None, "waiting for Schwab's open bar to close", [])
+    o = (
+        NO_PRIOR_SESSION
+        if prior is None
+        else today_open(bar_store.series(tk, "5m"), today, prior, now)
+    )
+    if isinstance(o, str):  # why there is no open to count yet
+        return _today_card(label, None, o, [])
     went = "up" if o.first_five > 0 else "down"
     bar_start = today.regular[0][0].timestamp()
     return _today_card(

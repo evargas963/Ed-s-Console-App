@@ -110,19 +110,38 @@ def capture_slot(now_ts: float, ticker: str) -> float | None:
 #: once (measured). Then spaced: its 429 names no time to wait (no Retry-After; an empty body).
 REFUSED_WAITS_SEC = (0.0, 1.0, 2.0)
 
+#: why the sweep holds no Schwab sign-in to ask with (ChainSweep.waits): Schwab refused it, no
+#: client could be built from the token file, or another program holds the token file past the
+#: lock's wait
+SIGN_IN_REFUSED, SIGN_IN_NOT_BUILT, TOKEN_FILE_HELD = "refused", "not built", "token file held"
+WAIT_CAUSES = (SIGN_IN_REFUSED, SIGN_IN_NOT_BUILT, TOKEN_FILE_HELD)
+#: what the operator does, said after why the client is not held: a new sign-in when none could
+#: be built, nothing when another program holds the token file (it is read again on the next ask)
+_WAIT_TODO = {
+    False: "; a new one is saved by python reauth_schwab.py",
+    True: "; another program holds its token file, read again on the next ask",
+}
 
-def asked_again_if_refused(ask: Callable[[], Answer], stop: threading.Event) -> Answer:
+
+def _refused(resp: Answer) -> bool:
+    return resp.status_code == HTTPStatus.TOO_MANY_REQUESTS
+
+
+def asked_again_if_refused(
+    ask: Callable[[], Answer], stop: threading.Event, again: Callable[[Answer], bool] = _refused
+) -> Answer:
     """Return Schwab's answer to the request `ask` sends, sent again while it is a 429.
 
     It is sent again after each of REFUSED_WAITS_SEC, at least that long by the one stopwatch
     (time_et.set_within_at_least); a 429 after the last is the answer, and a stop ends the wait.
     A waiting request keeps its place among the REQUESTS_AT_ONCE, so the more Schwab refuses the
     fewer requests are sent: the rate settles at what Schwab takes, and a refused request does
-    not cost its ticker a round.
+    not cost its ticker a round. `again`: which answers are sent again (the watchlist's check:
+    a server error too, schwab_client.not_answered, its endpoint's wait the client's own).
     """
     resp = ask()
     for wait in REFUSED_WAITS_SEC:
-        if resp.status_code != HTTPStatus.TOO_MANY_REQUESTS or set_within_at_least(stop, wait):
+        if not again(resp) or set_within_at_least(stop, wait):
             break
         resp = ask()
     return resp
@@ -411,7 +430,9 @@ class ChainSweep:
         self.streamed = streamed  # option symbol -> its stream record on the bus, or None
         self.began: float | None = None  # this run's first rotation began: a chain since is ours
         self.round_sec: float | None = None
-        self.waiting: str | None = None  # why no chain is asked for (waits), else None
+        #: why no chain is asked for and which of WAIT_CAUSES that is (waits), else None: one
+        #: value, so the daemon's status never reads a reason beside another's cause
+        self.wait: tuple[str, str] | None = None
         self._markets_day: dict[str, date] = {}  # market date -> the ET date Schwab answered it
         self._optioned: set[str] = set()  # tickers Schwab has answered a chain for
         self._fetched: dict[str, float] = {}  # ticker -> when its newest delivered chain began
@@ -463,24 +484,29 @@ class ChainSweep:
     def waits(self, schwab_client: _SchwabClient) -> str | None:
         """Why the daemon holds no Schwab sign-in to ask with, kept as `waiting` for its status.
 
-        Else None. Its client not built (capture.OneSchwabClient: built again on each ask until
-        a build succeeds), or Schwab having refused it (schwab_client.OneRefreshSession.refusal).
-        A build that fails (no usable token file), or a token file locked past its wait, is
-        logged once, until it passes.
+        Else None. Schwab having refused it (schwab_client.OneRefreshSession.refusal), its client
+        not built (capture.OneSchwabClient: built again on each ask until a build succeeds), or
+        its token file held by another program past the lock's wait; kept with which one it is
+        (`wait`, WAIT_CAUSES). A build that fails, or a token file held, is logged once, until it
+        passes.
         """
         try:
-            self.waiting = schwab_client().feed_session.refusal()
+            refused = schwab_client().feed_session.refusal()
+            self.wait = None if refused is None else (refused, SIGN_IN_REFUSED)
         except (ConnectionError, TimeoutError) as e:
-            why = (
-                f"the daemon holds no Schwab sign-in to ask with ({e}); a new one is saved by "
-                "python reauth_schwab.py"
-            )
+            held = isinstance(e, TimeoutError) or isinstance(e.__cause__, TimeoutError)
+            why = f"the daemon holds no Schwab sign-in to ask with ({e}){_WAIT_TODO[held]}"
             if why != self.waiting:
                 log.warning(
                     "chain sweep waits for the daemon's Schwab client: %s", e, exc_info=True
                 )
-            self.waiting = why
+            self.wait = (why, TOKEN_FILE_HELD if held else SIGN_IN_NOT_BUILT)
         return self.waiting
+
+    @property
+    def waiting(self) -> str | None:
+        """Why no chain is asked for (waits), else None."""
+        return None if self.wait is None else self.wait[0]
 
     def candles_due(self, ticker: str, now: datetime) -> list[str]:
         """Return the series of `ticker`'s price history asked for at `now` (series_due)."""

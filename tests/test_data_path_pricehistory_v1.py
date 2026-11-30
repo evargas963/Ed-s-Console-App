@@ -262,6 +262,20 @@ def test_a_ticker_removed_from_the_watchlist_while_its_history_waits_is_not_aske
     assert {msg["symbol"] for _topic, msg in published} == {"SPY"}
 
 
+def test_an_earlier_day_s_pushed_candle_is_never_today_s():
+    """INDUCED: SPY's quotes of 2026-11-10 pushed, then the stream silent into 2026-11-11.
+
+    At 10:00 ET on 11-11 the price row still holds 11-10's open, high, low and last, and its last
+    trade (Schwab's TRADE_TIME) is 11-10's: there is no candle of 11-11 yet, never 11-10's
+    values as 11-11's, which the daily chart, its forming bar and the ATR would read.
+    """
+    tk = "SPY"
+    for q in _DAY["quotes"]:
+        lmp.record_from_level_one_equity(tk, q["native"], received_ts=q["ts_recv"])
+    assert push_bars.todays_candles(tk, datetime(2026, 11, 10, 16, 30, tzinfo=ET))
+    assert push_bars.todays_candles(tk, datetime(2026, 11, 11, 10, 0, tzinfo=ET)) == []
+
+
 def test_today_s_candle_is_the_one_schwab_pushes():
     """Today's daily candle is Schwab's pushed open, high, low and regular session's last.
 

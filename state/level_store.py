@@ -84,26 +84,24 @@ class GridCell(ProjectedCell):
 class ProjectedSurface(TypedDict):
     """The strike x expiry grid as server.project_gamma_surface shapes it from the priced books.
 
-    `contracts_total`: the chain's contracts; `contracts_used`: those given a column (a contract
-    with a missing or malformed expiry is counted and has none).
+    `no_expiry`: the chain's contracts sent with a missing or malformed expiry, which no column
+    holds: counted, never given one.
     """
 
     expirations: list[SurfaceColumn]
     strikes: list[float]
     cells: list[ProjectedCell]
-    contracts_total: int
-    contracts_used: int
+    no_expiry: int
 
 
 class SurfaceState(TypedDict):
-    """What the grid carries beside its cells: its counts, its stream state and its revision.
+    """What the grid carries beside its cells: its count left out, stream state and revision.
 
-    `stream_by_expiry`: each column's state from its cells'; `surface_seq`: the grid's revision,
-    new with every publication and restamp.
+    `no_expiry`: ProjectedSurface's; `stream_by_expiry`: each column's state from its cells';
+    `surface_seq`: the grid's revision, new with every publication and restamp.
     """
 
-    contracts_total: int
-    contracts_used: int
+    no_expiry: int
     stream_by_expiry: dict[str, str]
     surface_seq: int
 

@@ -142,13 +142,13 @@ test('row 2 draws the market context from its served rows, the volatility index 
   const vol = context.filter((c) => c.volatility)[0];
   expect(vol.key).toBe(FX.live.ticker);
   // one cell for each symbol the server names, under its served display name; no row has
-  // arrived: "-", no change, no time
+  // arrived: "-" for its value and its change, and no time
   await expect(page.locator("#hMarket .hmk")).toHaveCount(context.length);
   for (const c of context) {
     const cell = page.locator("#hMk" + c.display);
     await expect(cell.locator(".k")).toHaveText(c.display);
     await expect(cell.locator(".mp")).toHaveText("-");
-    await expect(cell.locator(".mc")).toHaveText("");
+    await expect(cell.locator(".mc")).toHaveText("-"); // not sent: "-", as the price beside it
     await expect(cell.locator(".mt")).toHaveText("");
     await expect(cell).not.toHaveAttribute("title", /./);
   }
@@ -189,6 +189,12 @@ test('row 2 draws the market context from its served rows, the volatility index 
       " · " +
       FX.closed.trade_age_text,
   );
+  // INDUCED: the index's next row carries no change: "-" in its place on all three, never blank
+  const noChange = Object.assign({}, FX.live, { chg_pct: null, chg_pct_text: null });
+  sock.send({ type: "quotes", rows: [noChange] });
+  await expect(cellOf(page, context, noChange).locator(".mc")).toHaveText("-");
+  await expect(page.locator("#tdmIdx" + vol.display + " em")).toHaveText("-");
+  await expect(page.locator("#tdmCardVol")).toContainText(noChange.spot_disp + " (-)");
   expect(errs).toEqual([]);
 });
 
@@ -264,8 +270,10 @@ test("a stopped index stands marked with its time and age; the push silent, the 
   await expect(page.locator("#hLineLabel")).toHaveText("Alert");
   await expect(page.locator("#hLine")).toHaveClass(/alert/);
   expect(await lineItems(page)).toEqual([alert("Feed", "live push down")]);
+  for (const id of ["#hRecord", "#hSignIn"]) await expect(page.locator(id)).toHaveText("-"); // the last beat's word is not the state now
   // the next beat ends it: the rows are live, and the news it held is back
   sock.send(beat(FX.beat, [...FX.market_live, SPY]));
+  await expect(page.locator("#hRecord")).toHaveText(FX.beat.writer.word);
   await expect(page.locator("#hFeed")).toHaveText(SPY.feed_label);
   await expect(page.locator("#hFeed")).toHaveClass("hword");
   await expect(page.locator("#hAge")).toHaveText(SPY.trade_time_ct + " · " + SPY.trade_age_text);

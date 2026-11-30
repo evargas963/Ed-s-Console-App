@@ -24,6 +24,7 @@ from calc.math_exposure_core import (
     exposures_have_dollar_gex,
     merge_exposure_books,
     net_gex_dollars_at_strike,
+    net_gex_left_out,
     pick_absolute_gamma_strike,
     pick_delta_wall_strikes,
     pick_gamma_wall_strikes,
@@ -32,11 +33,14 @@ from calc.math_exposure_core import (
     put_call_oi_ratio,
     put_call_volume_ratio,
     schwab_iv_to_sigma,
+    schwab_percent,
     strike_total_oi,
     strike_total_volume,
 )
 from calc.math_levels import (
     CharmBucket,
+    charm_map,
+    charm_terms,
     compute_charm_by_strike,
     compute_gamma_profile,
     compute_gamma_support_levels,
@@ -44,7 +48,6 @@ from calc.math_levels import (
     contract_inputs,
     gamma_at_price,
     gamma_flip_from_profile,
-    merge_charm_maps,
     pick_charm_wall_strikes,
     repriced_to_close,
     unpriced_note,
@@ -117,15 +120,31 @@ class MeasureRows(TypedDict):
     vanna: list[StrikeValue]
 
 
+class LeftOut(NamedTuple):
+    """The contracts with time left a book's vanna or charm sums leave out (_strike_rows).
+
+    `contracts`: those with open interest above 0 that cannot be priced from what Schwab sent,
+    holding `open_interest`; `not_known`: those whose open interest Schwab did not send.
+    """
+
+    contracts: int
+    open_interest: float
+    not_known: int
+
+
 class StrikeRows(MeasureRows):
     """One book's per-strike rows: its GEX rows beside its DEX, OI, net vanna and net charm rows.
 
-    `settled`: the book's settled contracts, which vanna's and charm's sums leave out.
+    `settled`: the book's settled contracts, which vanna's and charm's sums leave out; with
+    those, each sum leaves out the contracts it cannot price (`vanna_left_out`,
+    `charm_left_out`).
     """
 
     gex: list[StrikeRow]
     charm: list[StrikeValue]
     settled: int
+    vanna_left_out: LeftOut
+    charm_left_out: LeftOut
 
 
 class PerStrikeView(StrikeRows):
@@ -182,6 +201,7 @@ class TerrainFields(TypedDict):
     hvp: float | None
     lvp: float | None
     net_gex_at_spot: float | None
+    net_gex_left_out: str | None
     gsf: float | None
     grc: float | None
     same_day: dict[str, float | None]
@@ -275,6 +295,9 @@ class TerrainSnapshot:
     #: Net GEX$ per 1% move AT SPOT — the regime's own number (regime = its sign).
     #: Disambiguates walls that share a strike.
     net_gex_at_spot: float | None = None
+    #: which contracts net GEX at spot leaves out (net_gex_left_out, said beside it); None when
+    #: it sums every contract, or it is absent
+    net_gex_left_out: str | None = None
 
     #: Gamma Support Floor / Gamma Resistance Ceiling — computed from the SAME
     #: materialized profile as the flip. GSF = highest level
@@ -346,8 +369,13 @@ class TerrainSnapshot:
     valued_at: datetime | None = None
     #: {expiry: put OI / call OI} for each listed expiry: put/call OI (positions held)
     pcr_by_expiry: dict[str, float | None] = field(default_factory=dict[str, float | None])
-    #: each expiry's ATM implied vol, percent (atm_sigma_by_expiry); None when a leg has no IV
+    #: each expiry's ATM implied vol, percent (atm_by_expiry); None when a leg has no IV
     atm_iv_pct_by_expiry: dict[str, float | None] = field(default_factory=dict[str, float | None])
+    #: the two listed strikes each expiry's ATM implied vol is read at (atm_by_expiry); the
+    #: confluence matrix reads its at-the-money change there and picks no pair of its own
+    atm_strikes_by_expiry: dict[str, tuple[float, float] | None] = field(
+        default_factory=dict[str, tuple[float, float] | None], repr=False
+    )
     #: {expiry: put volume / call volume} (today's trading)
     pcr_volume_by_expiry: dict[str, float | None] = field(default_factory=dict[str, float | None])
     #: the same two ratios over the whole book (every expiry)
@@ -397,6 +425,7 @@ class TerrainSnapshot:
             "hvp": self.hvp,
             "lvp": self.lvp,
             "net_gex_at_spot": self.net_gex_at_spot,
+            "net_gex_left_out": self.net_gex_left_out,
             "gsf": self.gsf,
             "grc": self.grc,
             "same_day": dict(self.same_day),
@@ -585,7 +614,9 @@ def positioning_migration(
 
     rows: each strike's MigrationRow (None where either day has no value); grew / shrank: the
     two strikes that gained / lost the most GEX; busiest: the two strikes with the most volume
-    and where they sit against the walls; volume_total: the book's session volume (side_total).
+    and where they sit against the walls, none while a strike's volume is not known (it may be
+    the most: the fact is not known, so it is left out, AGENTS.md rule 5); volume_total: the
+    book's session volume (side_total).
     """
     prior_gex = {r.strike: r.value for r in prior}
     rows: list[MigrationRow] = []
@@ -602,7 +633,11 @@ def positioning_migration(
     grew = [k for k, c in changes if c > 0][:2]
     shrank = [k for k, c in changes if c < 0][-2:]
     vols = [(r.strike, r.volume) for r in today if r.volume]
-    busiest = sorted(k for k, _v in sorted(vols, key=lambda kv: kv[1], reverse=True)[:2])
+    busiest = (
+        []
+        if any(r.volume is None for r in today)
+        else sorted(k for k, _v in sorted(vols, key=lambda kv: kv[1], reverse=True)[:2])
+    )
     return {
         "rows": rows,
         "compared": bool(changes),
@@ -754,17 +789,23 @@ def chain_ladder[L](
     return rows, unplaced
 
 
-def atm_sigma_by_expiry(
-    contracts: list[OptionContract], spot: float
-) -> dict[str | None, float | None]:
-    """Return each expiry date's ATM implied vol as a fraction, over all its contracts.
+class AtmRead(NamedTuple):
+    """An expiry's at-the-money implied vol, a fraction, and the two listed strikes read for it."""
+
+    sigma: float
+    below: float
+    above: float
+
+
+def atm_by_expiry(contracts: list[OptionContract], spot: float) -> dict[str | None, AtmRead | None]:
+    """Return each expiry date's ATM implied vol and where it is read, over all its contracts.
 
     Schwab sends one volatility for a strike, and a strike below the forward price and one above
     it differ by a step the size of the interest to the expiry (docs/derived_register.md). The
     value is the mean volatility of the two listed strikes that step lies between
-    (_sigma_at_the_step), one from each side of it. A strike's legs are its first call and its
-    first put. None for an expiry Schwab sent no rate or no days for (interestRate, a percent;
-    daysToExpiration).
+    (_read_at_the_step), one from each side of it, with those two strikes. A strike's legs are
+    its first call and its first put. None for an expiry Schwab sent no rate or no days for
+    (interestRate, a percent; daysToExpiration).
     """
     strikes: dict[str | None, dict[float, dict[str, OptionContract]]] = {}
     # each expiry's interest to it as a share of the price, by each contract that carries both
@@ -776,19 +817,19 @@ def atm_sigma_by_expiry(
         legs.setdefault(c.strike, {}).setdefault(c.side, c)
         if c.interest_rate is not None and c.days_to_expiry is not None:
             interest.setdefault(c.expiry, set()).add(
-                c.interest_rate / 100.0 * c.days_to_expiry / _DAYS_PER_YEAR
+                schwab_percent(c.interest_rate) * c.days_to_expiry / _DAYS_PER_YEAR
             )
-    out: dict[str | None, float | None] = {}
+    out: dict[str | None, AtmRead | None] = {}
     # a contract with no expiry date keeps its own key (None), last
     for k, legs in sorted(strikes.items(), key=lambda kv: (kv[0] is None, kv[0])):
         # one chain sends one rate and one count of days for an expiry: the least were there two
-        out[k] = _sigma_at_the_step(legs, float(spot), min(interest[k])) if k in interest else None
+        out[k] = _read_at_the_step(legs, float(spot), min(interest[k])) if k in interest else None
     return out
 
 
-def _sigma_at_the_step(
+def _read_at_the_step(
     legs: Mapping[float, Mapping[str, OptionContract]], spot: float, interest: float
-) -> float | None:
+) -> AtmRead | None:
     """Return the mean volatility of the two listed strikes the volatility's step lies between.
 
     The step sits at the forward, between two readings of it: the one the expiry's own options
@@ -837,7 +878,7 @@ def _sigma_at_the_step(
         and rises[step] > max(0.0, rises[step - 1], rises[step + 1])
     )
     read = step if stands_out else implied
-    return (sigmas[read] + sigmas[read + 1]) / 2.0
+    return AtmRead((sigmas[read] + sigmas[read + 1]) / 2.0, listed[read], listed[read + 1])
 
 
 def _call_and_put(
@@ -887,18 +928,33 @@ def _per_strike_measure_rows(exposures: dict[float, Bucket]) -> MeasureRows:
 def _strike_rows(exposures: dict[float, Bucket], charm: dict[float, CharmBucket]) -> StrikeRows:
     """Return one book's GEX rows (per_strike_rows), DEX, OI and vanna rows, and charm rows.
 
-    A charm row is each strike's net charm exposure of `charm` (compute_charm_by_strike's map, the
-    largest charm strikes' own), ascending; a strike whose net charm is not known keeps its row
-    with None. The book's settled contracts are counted from its buckets, the same contracts
-    charm's map was priced from.
+    A charm row is each strike of the book, ascending, with its net charm exposure of `charm`
+    (charm_map's map of the same contracts, the largest charm strikes' own, which keeps every
+    strike); a strike whose net charm is not known keeps its row with None, a strike whose every
+    contract has settled (no time left) as vanna's does, and so does one the map does not hold (a
+    book priced with no price has no charm map). The book's settled contracts are counted from its
+    buckets, the same contracts charm's map was priced from; the contracts vanna's and charm's
+    sums cannot price, from the strikes' own counts.
     """
+    buckets, charms = exposures.values(), charm.values()
     return {
         "gex": per_strike_rows(exposures),
         **_per_strike_measure_rows(exposures),
-        "charm": sorted(
-            (StrikeValue(k, b["net_charm"]) for k, b in charm.items()), key=lambda r: r.strike
+        "charm": [
+            StrikeValue(k, None if (held := charm.get(k)) is None else held["net_charm"])
+            for k in sorted(exposures)
+        ],
+        "settled": sum(b["settled"] for b in buckets),
+        "vanna_left_out": LeftOut(
+            sum(b["vanna_left_out"] for b in buckets),
+            sum(b["vanna_left_out_oi"] for b in buckets),
+            sum(b["vanna_not_known"] for b in buckets),
         ),
-        "settled": sum(b["settled"] for b in exposures.values()),
+        "charm_left_out": LeftOut(
+            sum(c["left_out"] for c in charms),
+            sum(c["left_out_oi"] for c in charms),
+            sum(c["not_known"] for c in charms),
+        ),
     }
 
 
@@ -977,6 +1033,7 @@ class PriceRelations:
     flip_relation_text: str | None
 
     def to_dict(self) -> RelationFields:
+        """Return the relations as the terrain panel carries them."""
         return {
             "call_wall_state": self.call_wall_state,
             "put_wall_state": self.put_wall_state,
@@ -1019,7 +1076,8 @@ def wall_lean(wall: float | None, price: float | None, side: str) -> str | None:
 
 
 #: How far from the price a strike may be to be the pin strike, in expected moves: within one
-#: (|z| <= 1, the distance measure of Avellaneda & Lipkin 2003's pinning model; pin_research.md).
+#: (|z| <= 1, the distance measure of Avellaneda & Lipkin 2003's pinning model, docs/SOURCES.md
+#: avellaneda-lipkin-2003; the cut at one is ours).
 PIN_MAX_EXPECTED_MOVES = 1.0
 #: days and minutes in a year of ACT/365 (time_et.YEAR_SECONDS / 60)
 _DAYS_PER_YEAR = 365.0
@@ -1046,17 +1104,18 @@ def pin_by_open_interest(
 ) -> PinStrike | None:
     """Return the strike with the most open interest near the price, of an expiry closing today.
 
-    The pinning studies' measure (pin_research.md: Ni, Pearson & Poteshman 2005; Golez &
+    The pinning studies' measure (docs/SOURCES.md: Ni, Pearson & Poteshman 2005; Golez &
     Jackwerth 2012; Avellaneda & Lipkin 2003), from Schwab's chain alone and no dealer sign:
     of today's expiry settled at today's close (an AM-settled one, Schwab's settlementType "A",
     is out), each strike's open interest (calls plus puts, as Schwab sent it) and its distance
     from the price in expected moves, z = ln(price/strike) / (sigma * sqrt(T)), sigma the strike's
-    implied volatility (the mean of its call's and put's, as sent) and T the time to today's
-    close. The strike with the most open interest with |z| <= PIN_MAX_EXPECTED_MOVES; on equal
-    open interest, the nearer. Its distance is also given in strike widths (the gap to its
-    nearest listed neighbour) and its minutes to the close. None when no expiry settles at
-    today's close, the close has passed, or no strike with known open interest and volatility is
-    that near. It says nothing about where the price will close.
+    implied volatility (the mean of its contracts' volatilities as sent, each one Schwab sent one
+    for: a leg sent none adds nothing, as every sum takes the contracts that carry the value) and
+    T the time to today's close. The strike with the most open interest with
+    |z| <= PIN_MAX_EXPECTED_MOVES; on equal open interest, the nearer. Its distance is also given
+    in strike widths (the gap to its nearest listed neighbour) and its minutes to the close. None
+    when no expiry settles at today's close, the close has passed, or no strike with known open
+    interest and volatility is that near. It says nothing about where the price will close.
     """
     today = now.astimezone(ET).date().isoformat()
     t_close = time_to_expiry_years(today, now, sessions=sessions, product=product)
@@ -1141,6 +1200,24 @@ FLIP_RELATION_TEXT: dict[str | None, str | None] = {
     LEVEL_BELOW: f"Below {_FLIP}",
     None: None,
 }
+#: where the price sits against the gamma flip (price_side), as a sentence says it (flip_sentence)
+_FLIP_SIDE_WORD: dict[str | None, str | None] = {
+    LEVEL_ABOVE: "above",
+    LEVEL_AT: "at",
+    LEVEL_BELOW: "below",
+    None: None,
+}
+
+
+def flip_sentence(terrain: TerrainFields, price: float | None) -> str | None:
+    """Return the sentence saying `price`'s side of the published gamma flip; None when unknown.
+
+    The side is price_relations' at that price, the one producer every panel draws.
+    """
+    side = _FLIP_SIDE_WORD[price_relations(terrain, price).flip_relation]
+    if side is None:
+        return None
+    return f"The price is {side} the {_FLIP} ({price_text(terrain['gamma_flip'])})."
 
 
 def flip_note(gamma_at_spot: float | None, curve_at_spot: float | None) -> str | None:
@@ -1148,11 +1225,13 @@ def flip_note(gamma_at_spot: float | None, curve_at_spot: float | None) -> str |
 
     FLIP_CURVE_DISAGREES when Schwab's gamma (`gamma_at_spot`) and the flip's curve
     (`curve_at_spot`) are both known at the chain's price and their signs differ; None when they
-    agree or one is unknown.
+    agree, one is unknown, or one is exactly 0, which has no sign to differ by.
     """
     differ = (
         gamma_at_spot is not None
         and curve_at_spot is not None
+        and gamma_at_spot != 0
+        and curve_at_spot != 0
         and (gamma_at_spot > 0) != (curve_at_spot > 0)
     )
     return FLIP_CURVE_DISAGREES if differ else None
@@ -1288,7 +1367,7 @@ def compute_terrain(
         return _unavailable(ticker, spot, "chain produced no exposures")
     pin = pin_by_open_interest(contracts, spot, now=now, sessions=sessions, product=product)
     # ONE gamma at spot: Schwab's gamma as sent, summed over the book (the walls' own gamma)
-    gamma_at_spot = book_net_gex(exposures)
+    gamma_at_spot = book_net_gex(exposures, diag)
     flip = _flip_fields(contracts, spot, gamma_at_spot, now, sessions, product)
     expiry_rows = _expiry_rows(contracts)
     by_expiry = _by_expiry(expiry_rows, spot, now, sessions, product)
@@ -1302,6 +1381,7 @@ def compute_terrain(
         books=books,
         charm_by_expiry=by_expiry["charm_by_expiry"],
     )
+    atm = {e: r for e, r in atm_by_expiry(contracts, spot).items() if e is not None}
 
     return TerrainSnapshot(
         ticker=ticker,
@@ -1312,6 +1392,7 @@ def compute_terrain(
         headline_source=read.headline_source,
         **flip,
         net_gex_at_spot=gamma_at_spot,
+        net_gex_left_out=net_gex_left_out(diag),
         **_walls(exposures),
         pcr_all=put_call_oi_ratio(exposures.values()),
         pcr_volume_all=put_call_volume_ratio(exposures.values()),
@@ -1331,16 +1412,15 @@ def compute_terrain(
         books=books,
         **by_expiry,
         **_expiry_fields(books),
-        atm_iv_pct_by_expiry={
-            e: None if s is None else s * 100.0
-            for e, s in atm_sigma_by_expiry(contracts, spot).items()
-            if e is not None
+        atm_iv_pct_by_expiry={e: None if r is None else r.sigma * 100.0 for e, r in atm.items()},
+        atm_strikes_by_expiry={
+            e: None if r is None else (r.below, r.above) for e, r in atm.items()
         },
     )
 
 
 class _ByExpiry(TypedDict):
-    """Each expiry's charm and implied vol by strike, and the charm walls of their merge."""
+    """Each expiry's charm and implied vol by strike, and the whole book's charm and its walls."""
 
     charm_by_expiry: dict[str | None, dict[float, CharmBucket]]
     charm_by_strike: dict[float, CharmBucket]
@@ -1356,12 +1436,24 @@ def _by_expiry(
     sessions: Mapping[str, Session],
     product: str,
 ) -> _ByExpiry:
-    """Return each expiry's charm (one call per expiry) and IV by strike, and the charm walls."""
-    charm_by_expiry = {
-        exp: compute_charm_by_strike(rows, float(spot), now=now, sessions=sessions, product=product)
-        for exp, rows in expiry_rows.items()
-    }
-    charm_by_strike = merge_charm_maps(charm_by_expiry)
+    """Return each expiry's charm and IV by strike, and the whole book's charm and its walls.
+
+    Every contract's charm is priced once (charm_terms); each expiry's map and the whole book's
+    are charm_map of their own contracts' terms.
+    """
+    terms = charm_terms(
+        [c for rows in expiry_rows.values() for c in rows],
+        float(spot),
+        now=now,
+        sessions=sessions,
+        product=product,
+    )
+    charm_by_expiry: dict[str | None, dict[float, CharmBucket]] = {}
+    start = 0
+    for exp, rows in expiry_rows.items():  # the terms are in the expiries' order
+        charm_by_expiry[exp] = charm_map(terms[start : start + len(rows)])
+        start += len(rows)
+    charm_by_strike = charm_map(terms)
     call_charm_wall, put_charm_wall = pick_charm_wall_strikes(charm_by_strike)
     return {
         "charm_by_expiry": charm_by_expiry,
@@ -1488,21 +1580,31 @@ class _ExpiryFields(TypedDict):
     expiry_dte: dict[str, float | None]
 
 
+def expiry_days(books: Iterable[ExpiryKey]) -> dict[str, float | None]:
+    """Return each dated expiry's DTE: Schwab's daysToExpiration for its contracts.
+
+    Read from the exposure books' keys (each an expiry and the count its contracts were sent);
+    None for an expiry whose contracts were not all sent the same one.
+    """
+    dtes: dict[str, set[float | None]] = {}
+    for e, d in books:
+        if e is not None:
+            dtes.setdefault(e, set()).add(d)
+    return {e: next(iter(d)) if len(d) == 1 else None for e, d in dtes.items()}
+
+
 def _expiry_fields(books: dict[ExpiryKey, Book]) -> _ExpiryFields:
     """Return each dated expiry's own, over every book of that date.
 
-    A contract with no expiry date is in the book only. An expiry's DTE is Schwab's
-    daysToExpiration for its contracts; None when they were not all sent the same one.
+    A contract with no expiry date is in the book only. An expiry's DTE is expiry_days'.
     """
     buckets: dict[str, list[Bucket]] = {}
-    dtes: dict[str, set[float | None]] = {}
-    for (e, d), (book, _diag) in books.items():
+    for (e, _d), (book, _diag) in books.items():
         if e is not None:
             buckets.setdefault(e, []).extend(book.values())
-            dtes.setdefault(e, set()).add(d)
     return {
         "pcr_by_expiry": {e: put_call_oi_ratio(buckets[e]) for e in sorted(buckets)},
         "pcr_volume_by_expiry": {e: put_call_volume_ratio(b) for e, b in buckets.items()},
         "expiries": sorted(buckets),
-        "expiry_dte": {e: next(iter(d)) if len(d) == 1 else None for e, d in dtes.items()},
+        "expiry_dte": expiry_days(books),
     }

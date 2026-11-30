@@ -1,7 +1,9 @@
-"""A side's charm with a contract not known is unknown, never the sum of the rest.
+"""A contract whose charm is not known adds nothing; a side is unknown only when none has one.
 
-NFLX's captured calls of 2027-12-17 and 2028-01-21 at $3: Schwab sent their volatility as -999,
-open interest known.
+AGENTS.md rule 5: every contract with the value is used. A side's charm is the sum over its
+contracts that can be priced, and not known only when no contract on it with open interest can
+be; a strike whose every contract has settled is kept, with no charm. NFLX's captured calls of
+2027-12-17 and 2028-01-21 at $3: Schwab sent their volatility as -999, open interest known.
 """
 
 from __future__ import annotations
@@ -27,14 +29,25 @@ def test_a_contract_schwab_sent_no_volatility_leaves_its_side_and_net_unknown():
     assert isinstance(bucket["put_charm"], float)
 
 
-def test_an_expired_contract_with_no_volatility_has_no_charm_left():
+#: a strike's charm bucket when no contract at it has a charm: none has time left, so none is
+#: left out of a sum
+NO_CHARM = {
+    "call_charm": None,
+    "put_charm": None,
+    "net_charm": None,
+    "left_out": 0,
+    "left_out_oi": 0.0,
+    "not_known": 0,
+}
+
+
+def test_an_expired_contract_has_no_charm_left_and_its_strike_is_kept():
     after_all = datetime(2028, 2, 1, 12, 0, tzinfo=ET)
-    assert (
-        compute_charm_by_strike(
-            read_chain(NFLX.chain), NFLX.spot, now=after_all, sessions=sessions()
-        )
-        == {}
+    book = compute_charm_by_strike(
+        read_chain(NFLX.chain), NFLX.spot, now=after_all, sessions=sessions()
     )
+    assert sorted(book) == sorted({c["strikePrice"] for c in NFLX.chain})
+    assert all(b == NO_CHARM for b in book.values())
 
 
 def test_a_live_contract_with_no_time_to_expiry_leaves_its_side_unknown():
@@ -55,10 +68,11 @@ def test_a_live_contract_with_no_time_to_expiry_leaves_its_side_unknown():
     assert book and all(b["net_charm"] is None for b in book.values())
 
 
-def test_a_contract_past_its_date_with_no_session_held_has_settled():
+def test_a_contract_past_its_date_with_no_session_held_has_settled_and_its_strike_is_kept():
     """$SPX's AM-settled 2027-12-17 contracts on 2028-02-01.
 
-    No /markets answer is held, and the date has passed.
+    No /markets answer is held, and the date has passed: every contract has settled, so every
+    strike is kept with no charm.
     """
     fx = json.loads(
         (
@@ -67,16 +81,19 @@ def test_a_contract_past_its_date_with_no_session_held_has_settled():
     )
     now = datetime(2028, 2, 1, 12, 0, tzinfo=ET)
     chain = read_chain(fx["chain"])
-    assert (
-        compute_charm_by_strike(
-            chain, fx["spot"], now=now, sessions=sessions(), product=INDEX_OPTIONS
-        )
-        == {}
+    book = compute_charm_by_strike(
+        chain, fx["spot"], now=now, sessions=sessions(), product=INDEX_OPTIONS
     )
+    assert sorted(book) == sorted({c["strikePrice"] for c in fx["chain"]})
+    assert all(b == NO_CHARM for b in book.values())
 
 
-def test_a_reported_multiplier_of_0_is_0_and_a_missing_one_is_not_known():
-    """Induced test condition: NFLX's $5 call, which has a charm, with its multiplier changed."""
+def test_a_reported_multiplier_of_0_adds_0_and_a_missing_one_adds_nothing():
+    """Induced test condition: NFLX's $5 call, which has a charm, with its multiplier changed.
+
+    The $5 calls of the other expiries are priced, so the side is theirs either way; with no
+    other call priced, a missing multiplier leaves the call side not known.
+    """
     call = next(
         c
         for c in NFLX.chain
@@ -89,12 +106,24 @@ def test_a_reported_multiplier_of_0_is_0_and_a_missing_one_is_not_known():
     gone_chain = read_chain([*book, dict(call, multiplier=None)])
     zero = compute_charm_by_strike(zero_chain, NFLX.spot, now=NFLX.now, sessions=sessions())
     gone = compute_charm_by_strike(gone_chain, NFLX.spot, now=NFLX.now, sessions=sessions())
+    rest = compute_charm_by_strike(read_chain(book), NFLX.spot, now=NFLX.now, sessions=sessions())
     assert zero[5.0]["call_charm"] is not None
-    assert gone[5.0]["call_charm"] is None
+    assert zero[5.0]["call_charm"] == gone[5.0]["call_charm"] == rest[5.0]["call_charm"]
+    puts = [c for c in book if c["putCall"] == "PUT"]
+    alone = compute_charm_by_strike(
+        read_chain([*puts, dict(call, multiplier=None)]),
+        NFLX.spot,
+        now=NFLX.now,
+        sessions=sessions(),
+    )
+    assert alone[5.0]["call_charm"] is None
 
 
-def test_a_contract_with_no_readable_date_leaves_its_side_unknown_in_the_terrain():
-    """Induced test condition: NFLX's $5 call put back with its expirationDate removed."""
+def test_a_contract_with_no_readable_date_adds_nothing_to_its_side_in_the_terrain():
+    """Induced test condition: NFLX's $5 call put back with its expirationDate removed.
+
+    It cannot be priced, so the side is the other $5 calls' charm, as the chain alone gives it.
+    """
     call = next(
         c
         for c in NFLX.chain
@@ -104,4 +133,8 @@ def test_a_contract_with_no_readable_date_leaves_its_side_unknown_in_the_terrain
     snap = compute_terrain(
         NFLX.ticker, read_chain(chain), NFLX.spot, now=NFLX.now, sessions=sessions()
     )
-    assert snap.charm_by_strike[5.0]["call_charm"] is None
+    alone = compute_terrain(
+        NFLX.ticker, read_chain(NFLX.chain), NFLX.spot, now=NFLX.now, sessions=sessions()
+    )
+    assert snap.charm_by_strike[5.0]["call_charm"] is not None
+    assert snap.charm_by_strike[5.0]["call_charm"] == alone.charm_by_strike[5.0]["call_charm"]
