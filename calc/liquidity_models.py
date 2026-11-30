@@ -187,7 +187,6 @@ class Zone:
     zone_type: ZoneType
     zone_low: float
     zone_high: float
-    zone_mid: float
     source_levels: list[SourceLevel] = field(default_factory=list[SourceLevel])
     confluence_score: int = 0
     interpretation_notes: str = ""

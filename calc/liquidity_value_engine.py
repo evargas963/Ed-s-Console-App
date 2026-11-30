@@ -42,8 +42,8 @@ log = logging.getLogger(__name__)
 #: one normalized bar (bars_from_candles): timestamp (ms), _dt (its ET time), open, high, low,
 #: close, volume
 type Bar = dict[str, Any]
-#: one cluster of levels: (zone_low, zone_high, zone_mid, source_tags, [(price, tag), ...])
-type Cluster = tuple[float, float, float, list[str], list[tuple[float, str]]]
+#: one cluster of levels: (zone_low, zone_high, source_tags, [(price, tag), ...])
+type Cluster = tuple[float, float, list[str], list[tuple[float, str]]]
 #: one point of the session VWAP series: (bar_epoch_sec, vwap)
 type VwapPoint = tuple[float, float]
 
@@ -377,8 +377,8 @@ def cluster_price_levels_into_zones(
 ) -> list[Cluster]:
     """Cluster nearby levels into zones.
 
-    Returns list of (zone_low, zone_high, zone_mid, source_tags, source_pairs). source_pairs =
-    [(price, tag), ...] for correct source_levels (actual level values, not zone mid).
+    Returns list of (zone_low, zone_high, source_tags, source_pairs). source_pairs =
+    [(price, tag), ...] for correct source_levels (actual level values).
 
     Adjacent levels merge while the gap is within config.clustering_threshold_pct of the lower one.
     """
@@ -394,14 +394,13 @@ def cluster_price_levels_into_zones(
 
     def _flush_current(cur: list[float]) -> None:
         lo, hi = min(cur), max(cur)
-        mid = (lo + hi) / 2
         tags: list[str] = []
         source_pairs: list[tuple[float, str]] = []
         for p in cur:
             for t in tag_map[p]:  # every price clustered came with its tags
                 tags.append(t)
                 source_pairs.append((p, t))
-        clusters.append((lo, hi, mid, list(dict.fromkeys(tags)), source_pairs))
+        clusters.append((lo, hi, list(dict.fromkeys(tags)), source_pairs))
 
     clusters: list[Cluster] = []
     current = [prices[0]]
@@ -458,12 +457,11 @@ def _held_levels(
 
 def _zone(cluster: Cluster, zone_type: ZoneType, notes: str) -> Zone:
     """Return the zone of one cluster (cluster_price_levels_into_zones)."""
-    lo, hi, mid, tags, source_pairs = cluster
+    lo, hi, tags, source_pairs = cluster
     return Zone(
         zone_type=zone_type,
         zone_low=lo,
         zone_high=hi,
-        zone_mid=mid,
         source_levels=[{"id": t, "value": p} for p, t in source_pairs],
         confluence_score=len(tags),
         interpretation_notes=notes,

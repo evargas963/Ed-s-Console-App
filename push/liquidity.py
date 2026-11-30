@@ -61,7 +61,6 @@ class ZoneRow(TypedDict):
     zone_high: float
     zone_low_text: str
     zone_high_text: str
-    anchor: float
     source_levels: list[ShownSourceLevel]
     confluence_score: int
     interpretation_notes: str
@@ -307,7 +306,6 @@ def liquidity_snapshot(ticker: str, now: datetime) -> LiquidityPanel | NoLiquidi
             "zone_high": z.zone_high,
             "zone_low_text": price_text(z.zone_low),
             "zone_high_text": price_text(z.zone_high),
-            "anchor": z.zone_mid,
             "source_levels": [
                 {**s, "label": ZONE_LEVEL_NAMES[s["id"]], "value_text": price_text(s["value"])}
                 for s in z.source_levels

@@ -541,7 +541,7 @@ def test_a_price_on_a_zones_edge_or_between_them_is_inside_it():
     wide = [z for z in zones(0.0) if z.zone_low < z.zone_high]
     assert wide, "no zone of two levels or more on these bars: the check would be vacuous"
     for z in wide:
-        for price in (z.zone_low, (z.zone_mid + z.zone_high) / 2, z.zone_high):
+        for price in (z.zone_low, (z.zone_low + 3 * z.zone_high) / 4, z.zone_high):
             (got,) = [
                 y.zone_type
                 for y in zones(price)
@@ -556,8 +556,8 @@ def test_source_levels_use_actual_values():
     cfg = PlaybookConfig(clustering_threshold_pct=0.1)
     clusters = cluster_price_levels_into_zones(levels, cfg)
     assert len(clusters) == 1
-    lo, hi, mid, tags, source_pairs = clusters[0]
-    assert mid == 102.5
+    lo, hi, tags, source_pairs = clusters[0]
+    assert (lo, hi) == (100.0, 105.0)
     for p, t in source_pairs:
         if t == "A":
             assert p == 100.0
@@ -576,6 +576,6 @@ def test_max_zone_width():
 
     cfg_cap = PlaybookConfig(clustering_threshold_pct=0.02, max_zone_width=1.5)
     clusters_cap = cluster_price_levels_into_zones(levels, cfg_cap)
-    for lo, hi, _, _, _ in clusters_cap:
+    for lo, hi, _, _ in clusters_cap:
         assert hi - lo <= 1.5 + 0.001, f"zone {lo}-{hi} exceeds max_zone_width 1.5"
     assert len(clusters_cap) >= len(clusters), "cap should produce more zones when width limited"
