@@ -1060,10 +1060,11 @@ def test_d5_a_ticker_with_no_listed_option_is_asked_once_a_day_whether_it_has_on
     assert len(asked_history) == len(PRICE_HISTORY)
 
 
-def test_d5_while_closed_levels_as_of_the_close_stand_and_older_ones_are_absent_with_the_reason():
+def test_d5_while_closed_close_levels_stand_older_ones_are_stale_and_none_yet_is_not_live():
     """Levels are as of the chain they were computed from (computed_ts_utc).
 
-    Ticker ZZCLOSED has no chain failure recorded.
+    Ticker ZZCLOSED has no chain failure recorded. Levels never computed were never current, so
+    they are not live, never stale.
     """
     sat, monday_early = et_ts("2026-10-03 12:00"), et_ts("2026-10-05 03:00")
     # the daemon's last status stands, its round of the watchlist reported (ROUND_SEC, 245 s)
@@ -1083,7 +1084,7 @@ def test_d5_while_closed_levels_as_of_the_close_stand_and_older_ones_are_absent_
             "this ticker's options are closed and its levels were not current at the close"
         ), st
         st = push_verdict.terrain_staleness(None, "ZZCLOSED", now=now)
-        assert st["levels_state"] == "STALE" and st["levels_age_text"] is None  # absent, not zero
+        assert st["levels_state"] == "NOT LIVE" and st["levels_age_text"] is None  # absent
     # in session the daemon reports its rounds (ROUND_SEC), which a chain is judged by
     lmp.record_feed_heartbeat(daemon_status(et_ts("2026-10-01 11:00"), chain_round_sec=ROUND_SEC))
     st = push_verdict.terrain_staleness(

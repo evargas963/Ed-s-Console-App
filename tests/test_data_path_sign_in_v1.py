@@ -585,7 +585,7 @@ def _verdict(daemon, computed: float | None, at: datetime) -> tuple:
     return verdict["levels_state"], verdict["levels_stale_reason"]
 
 
-def test_a_refused_sign_in_is_why_the_screen_says_the_levels_are_not_live(tmp_path):
+def test_a_refused_sign_in_is_why_the_screen_says_the_levels_are_stale_or_not_live(tmp_path):
     """Schwab refusing the sign-in (REFUSED): the daemon's chain sweep asks for nothing.
 
     The sweep keeps why, and the daemon's status carries it. The console's verdict on SPY's
@@ -626,7 +626,7 @@ def test_a_refused_sign_in_is_why_the_screen_says_the_levels_are_not_live(tmp_pa
         "STALE",
         "this ticker's options are closed and its levels were not current at the close" + why,
     )
-    assert none_yet == ("STALE", "no terrain snapshot has been computed yet" + why)
+    assert none_yet == ("NOT LIVE", "no terrain snapshot has been computed yet" + why)
     assert unknown == ("NOT LIVE", "the market session is unknown" + why)
     assert signed is not None
     assert (signed["word"], signed["why"]) == ("REFUSED", refused)
