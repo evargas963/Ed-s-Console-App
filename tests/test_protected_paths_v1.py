@@ -6,6 +6,9 @@ command RUNS, not text that mentions the folder; restores into it and reads stay
 
 from __future__ import annotations
 
+import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -151,5 +154,21 @@ def test_the_protected_tree_is_guarded_and_backups_is_not():
 
 
 def test_empty_and_none_commands_do_not_crash():
+    """An empty command is judged, and nothing in it is refused.
+
+    A command that is not there (null) is a malformed event: the guard cannot read it, so it
+    raises and hook_chain refuses the event, as it refuses one with no command at all.
+    """
     assert guard.bash_violations("") == []
-    assert guard.bash_violations(None) == []
+    event = {"tool_name": "Bash", "tool_input": {"command": None}, "cwd": str(REPO)}
+    chain = subprocess.run(
+        [sys.executable, "tools/hook_chain.py", "tools/operator_law_guard.py"],
+        cwd=str(REPO),
+        input=json.dumps(event),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=120,
+    )
+    assert chain.returncode == 2 and "crashed" in chain.stderr, chain.stderr
