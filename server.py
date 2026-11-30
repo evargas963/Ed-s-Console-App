@@ -174,14 +174,14 @@ def _schwab_bar(
     return Candle(start / 1000.0, o, h, lo, c, schwab_count(volume))
 
 
-def _take_open_gap(tk: str, series: str, sent: list[dict[str, Any]]) -> None:
-    """Take one of the open-gap record's two answers.
+def _take_open_gap(tk: str, series: str, candles: list[Candle]) -> None:
+    """Take one of the open-gap record's two answers, its candles read (_schwab_bar).
 
     Each answer is held (state.bar_store) until both are in, then the record is computed from the
     newest of each. A record that changed is pushed to the pages showing that ticker (no bars or
     candles changed, so no levels are built).
     """
-    if bar_store.take_open_gap_answer(tk, series, sent) and bar_store.hold_open_gap(
+    if bar_store.take_open_gap_answer(tk, series, candles) and bar_store.hold_open_gap(
         tk, open_gap_record(*bar_store.open_gap_answers(tk))
     ):
         live_ui.changed(app.state, tk, "experimental")
@@ -198,9 +198,6 @@ def _write_price_history(msg: dict[str, Any]) -> str | None:
     """
     tk = ticker_storage_key(msg["symbol"])
     sent = msg["answer"]["candles"]
-    if msg["series"] in bar_store.OPEN_GAP_SERIES:  # no bars or candles: the open-gap record's
-        _take_open_gap(tk, msg["series"], sent)
-        return None
     if msg["series"] not in bar_store.MINUTE_SERIES:
         candles = [
             b
@@ -217,6 +214,9 @@ def _write_price_history(msg: dict[str, Any]) -> str | None:
             )
             if b is not None
         ]
+        if msg["series"] in bar_store.OPEN_GAP_SERIES:  # no bars or candles: the open-gap record's
+            _take_open_gap(tk, msg["series"], candles)
+            return None
         return tk if bar_store.put_series(tk, msg["series"], candles) else None
     held_minutes = bar_store.held_minutes(tk)
     taken: dict[float, Candle] = {}

@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import threading
 from bisect import bisect_left
-from typing import Any
 
 from calc.micro_structure import Candle
 from instrument_identity import ticker_storage_key
@@ -33,21 +32,22 @@ _series: dict[tuple[str, str], list[Candle]] = {}
 #: the series the open-gap record is computed from, in open_gap_record's order: Schwab's 5-minute
 #: bars of the regular session and with extended hours, each asked once a day
 OPEN_GAP_SERIES = ("5m365r", "5m365")
-#: (ticker, series of OPEN_GAP_SERIES) -> Schwab's newest answer of it, as sent
-_open_gap_answers: dict[tuple[str, str], list[dict[str, Any]]] = {}
+#: (ticker, series of OPEN_GAP_SERIES) -> Schwab's newest answer of it, its candles as read
+#: (server._schwab_bar, the one reader of a /pricehistory candle)
+_open_gap_answers: dict[tuple[str, str], list[Candle]] = {}
 #: ticker -> its open-gap record from both answers (None: no open counted)
 _open_gap: dict[str, OpenGapRecord | None] = {}
 _lock = threading.Lock()
 
 
-def take_open_gap_answer(tk: str, series: str, sent: list[dict[str, Any]]) -> bool:
+def take_open_gap_answer(tk: str, series: str, candles: list[Candle]) -> bool:
     """Hold Schwab's newest answer of open-gap `series` for `tk`; True once both are held."""
     with _lock:
-        _open_gap_answers[(tk, series)] = sent
+        _open_gap_answers[(tk, series)] = candles
         return all((tk, s) in _open_gap_answers for s in OPEN_GAP_SERIES)
 
 
-def open_gap_answers(tk: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def open_gap_answers(tk: str) -> tuple[list[Candle], list[Candle]]:
     """Return `tk`'s two held open-gap answers, regular session first (take_open_gap_answer)."""
     regular, extended = OPEN_GAP_SERIES
     with _lock:

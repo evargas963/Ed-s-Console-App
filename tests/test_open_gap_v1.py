@@ -31,11 +31,21 @@ from tests.page_on_socket import pages
 from tests.shared_helpers import et_ts
 from time_et import record_markets, session
 
-TSLA = json.loads(
+#: TSLA's two answers as Schwab sent them
+SENT = json.loads(
     (Path(__file__).parent / "fixtures" / "real_tsla_5m365_answers_2026_11_15.json").read_text(
         encoding="utf-8"
     )
 )
+#: each answer's candles, Schwab's fields as sent: start in epoch seconds, open, high, low, close
+#: and volume
+TSLA = {
+    k: [
+        Candle(c["datetime"] / 1000, c["open"], c["high"], c["low"], c["close"], c["volume"])
+        for c in SENT[k]
+    ]
+    for k in ("regular", "extended")
+}
 #: TSLA's last 10 opens to 2026-11-13: (day, gap, first five, called), from the script above
 LAST_10 = [
     ("Fri Nov 13", "▲ +1.10%", "▼ -1.11%", False),
@@ -70,8 +80,8 @@ def test_a_direction_with_no_open_counted_is_none_never_a_rate_of_nothing():
     The two opens counted, Nov 4 and Nov 5, both gapped down (LAST_10): the down gaps have their
     count and rate, and the up gaps, none counted, are None, never 0 of 0.
     """
-    lo, hi = et_ts("2026-11-03 00:00") * 1000, et_ts("2026-11-06 00:00") * 1000
-    cut = {k: [c for c in TSLA[k] if lo <= c["datetime"] < hi] for k in ("regular", "extended")}
+    lo, hi = et_ts("2026-11-03 00:00"), et_ts("2026-11-06 00:00")
+    cut = {k: [c for c in TSLA[k] if lo <= c.ts < hi] for k in ("regular", "extended")}
     record = open_gap_record(cut["regular"], cut["extended"])
     assert record is not None
     assert [o.day for o in record.opens] == [date(2026, 11, 4), date(2026, 11, 5)]
@@ -90,19 +100,16 @@ def test_an_open_with_no_gap_or_no_move_has_no_direction_and_is_not_counted():
     close is Nov 4's last close (no gap): neither has a direction, so neither is counted, and
     with no open counted there is no record.
     """
-    lo, hi = et_ts("2026-11-03 00:00") * 1000, et_ts("2026-11-06 00:00") * 1000
-    regular = [dict(c) for c in TSLA["regular"] if lo <= c["datetime"] < hi]
-    extended = [dict(c) for c in TSLA["extended"] if lo <= c["datetime"] < hi]
+    lo, hi = et_ts("2026-11-03 00:00"), et_ts("2026-11-06 00:00")
+    regular = [c for c in TSLA["regular"] if lo <= c.ts < hi]
+    extended = [c for c in TSLA["extended"] if lo <= c.ts < hi]
     nov4, nov5_day, nov5 = (
-        et_ts(t) * 1000 for t in ("2026-11-04 09:30", "2026-11-05 00:00", "2026-11-05 09:30")
+        et_ts(t) for t in ("2026-11-04 09:30", "2026-11-05 00:00", "2026-11-05 09:30")
     )
-    first = next(c for c in regular if c["datetime"] == nov4)
-    first["close"] = first["open"]
-    nov4_close = max((c for c in regular if c["datetime"] < nov5_day), key=lambda c: c["datetime"])
-    pre = max(
-        (c for c in extended if nov5_day <= c["datetime"] < nov5), key=lambda c: c["datetime"]
-    )
-    pre["close"] = nov4_close["close"]
+    nov4_close = max((c for c in regular if c.ts < nov5_day), key=lambda c: c.ts)
+    pre = max((c for c in extended if nov5_day <= c.ts < nov5), key=lambda c: c.ts)
+    regular = [replace(c, close=c.open) if c.ts == nov4 else c for c in regular]
+    extended = [replace(c, close=nov4_close.close) if c is pre else c for c in extended]
     assert open_gap_record(regular, extended) is None
 
 
@@ -112,10 +119,7 @@ def test_today_s_open_from_schwab_s_bars_is_the_record_s_own_once_its_bar_has_cl
     Schwab's 5-minute bars with extended hours as the console's `5m` series holds them: the open
     read from them equals the record's own for that day, and is absent until the bar has closed.
     """
-    candles = [
-        Candle(c["datetime"] / 1000, c["open"], c["high"], c["low"], c["close"], c["volume"])
-        for c in TSLA["extended"]
-    ]
+    candles = TSLA["extended"]
     today, prior = session("2026-10-07"), session("2026-10-06")
     (recorded,) = [
         o
@@ -150,6 +154,34 @@ def _forget_tsla() -> None:
     bar_store._series.pop(("TSLA", "5m"), None)
 
 
+def test_a_candle_schwab_sent_without_a_price_is_not_read_as_one():
+    """INDUCED: TSLA's last pre-market candle of 2026-11-05 sent with close -999.
+
+    -999 is Schwab's code for no value. The record reads each candle once, as every
+    /pricehistory series is read (server._schwab_bar): a candle whose price is not a number is
+    not kept, so Nov 5's gap is the last pre-market close Schwab sent as a number over Nov 4's
+    last close, never -999 over it.
+    """
+    nov5_day, nov5 = et_ts("2026-11-05 00:00") * 1000, et_ts("2026-11-05 09:30") * 1000
+    extended = [dict(c) for c in SENT["extended"]]
+    pre = sorted(
+        (c for c in extended if nov5_day <= c["datetime"] < nov5), key=lambda c: c["datetime"]
+    )
+    pre[-1]["close"] = -999
+    regular = SENT["regular"]
+    nov4 = max((c for c in regular if c["datetime"] < nov5_day), key=lambda c: c["datetime"])
+    _forget_tsla()
+    try:
+        server._write_price_history(answer("5m365", extended))
+        server._write_price_history(answer("5m365r", SENT["regular"]))
+        record = bar_store.open_gap("TSLA")
+    finally:
+        _forget_tsla()
+    assert record is not None
+    (nov5_open,) = [o for o in record.opens if o.day == date(2026, 11, 5)]
+    assert nov5_open.gap == pre[-2]["close"] / nov4["close"] - 1
+
+
 #: the Trade Desk's Experimental view's browser fixture: the panel as the server answers it
 E2E_EXPERIMENTAL = Path(__file__).parent / "e2e" / "fixtures" / "experimental_tsla.json"
 
@@ -158,18 +190,9 @@ def experimental_after_the_open() -> dict:
     """TSLA's Experimental panel at 2026-10-07 09:40 ET: its record and its open's bar closed."""
     _forget_tsla()
     try:
-        server._write_price_history(answer("5m365", TSLA["extended"]))
-        server._write_price_history(answer("5m365r", TSLA["regular"]))
-        bar_store.put_series(
-            "TSLA",
-            "5m",
-            [
-                Candle(
-                    c["datetime"] / 1000, c["open"], c["high"], c["low"], c["close"], c["volume"]
-                )
-                for c in TSLA["extended"]
-            ],
-        )
+        server._write_price_history(answer("5m365", SENT["extended"]))
+        server._write_price_history(answer("5m365r", SENT["regular"]))
+        bar_store.put_series("TSLA", "5m", TSLA["extended"])
         return push_experimental.experimental("TSLA", et_ts("2026-10-07 09:40"))
     finally:
         _forget_tsla()
@@ -203,12 +226,12 @@ def test_a_record_is_pushed_to_the_pages_showing_its_ticker_and_served_as_design
         with pages() as on_socket:
             page = on_socket.open("TSLA", "experimental")
             other = on_socket.open("SPY", "experimental")
-            assert server._write_price_history(answer("5m365", TSLA["extended"])) is None
+            assert server._write_price_history(answer("5m365", SENT["extended"])) is None
             assert on_socket.told(page) == set(), "one answer is not the record"
-            assert server._write_price_history(answer("5m365r", TSLA["regular"])) is None
+            assert server._write_price_history(answer("5m365r", SENT["regular"])) is None
             assert on_socket.told(page, 0.5) == {"experimental"}, "the page is told at once"
             assert on_socket.told(other) == set(), "a page showing another ticker is not"
-            assert server._write_price_history(answer("5m365r", TSLA["regular"])) is None
+            assert server._write_price_history(answer("5m365r", SENT["regular"])) is None
             assert on_socket.told(page, 0.2) == set(), "the same answer again tells nothing"
         assert ("TSLA", "5m365") not in bar_store._series  # their candles are not held as series
         weekend = push_experimental.experimental("TSLA", et_ts("2026-10-10 12:00"))
@@ -284,10 +307,7 @@ def test_today_s_card_after_the_open_waits_for_the_bar_then_serves_its_result():
     Until the 09:30 bar has closed the card says it waits; after, it serves the gap and the first
     five minutes the record holds for that day: a -0.58% gap, a +0.35% first five minutes.
     """
-    candles = [
-        Candle(c["datetime"] / 1000, c["open"], c["high"], c["low"], c["close"], c["volume"])
-        for c in TSLA["extended"]
-    ]
+    candles = TSLA["extended"]
     try:
         bar_store.put_series("TSLA", "5m", candles)
         waiting = push_experimental.experimental("TSLA", et_ts("2026-10-07 09:33"))
