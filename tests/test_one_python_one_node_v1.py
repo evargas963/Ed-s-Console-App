@@ -79,6 +79,19 @@ def test_every_setup_step_takes_its_version_from_the_pin_files():
     assert all(taken.values()), taken
 
 
+def test_every_job_that_runs_python_sets_up_the_pinned_one_first():
+    """A job's `python` is the pinned one, never the runner image's own, which moves with it."""
+    for path in sorted((REPO / ".github" / "workflows").glob("*.yml")):
+        for job, spec in yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"].items():
+            set_up = False
+            for step in spec["steps"]:
+                uses = str(step["uses"]) if "uses" in step else ""
+                set_up |= uses.startswith("actions/setup-python@")
+                set_up |= uses.endswith("/.github/actions/set-up-tools")
+                if "run" in step and re.search(r"\bpython3?\b", step["run"]):
+                    assert set_up, (path.name, job, step["run"][:80])
+
+
 def test_every_tool_that_reads_a_python_line_reads_the_pinned_one():
     """The pin's line is ruff's and pyright's target and uv's for every requirement file."""
     project = tomllib.loads((REPO / "pyproject.toml").read_text(encoding="utf-8"))

@@ -130,8 +130,11 @@ jobs:
             finding, and REVIEW: PASS otherwise.
             REVIEW: PASS
             REVIEW: FAIL
-      # the runner's own Python: the step uses its standard library alone
+      # the base's pinned Python, which runs the base's verdict step (its standard library alone)
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version-file: .python-version
       - name: the verdict
         env:
           EXECUTION_FILE: ${{ steps.review.outputs.execution_file }}
-        run: python3 tools/review_verdict.py "$EXECUTION_FILE" "$GITHUB_STEP_SUMMARY"
+        run: python tools/review_verdict.py "$EXECUTION_FILE" "$GITHUB_STEP_SUMMARY"
