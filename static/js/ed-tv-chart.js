@@ -1619,8 +1619,7 @@
           firstTime: (function (t) {
             return t == null ? null : { day: tickLabel(t, 2), crosshair: crossLabel(t) };
           })(S.bars.length ? S.bars[0].t : heat.h ? heat.h.bucket_ts[0] : null),
-          // the newest bar's (a forming one's too), as its axis marks its time and its crosshair
-          // reads it
+          // the newest bar's, a forming one's too, as its axis and its crosshair read it
           lastTime: (function (t) {
             return t == null ? null : { time: tickLabel(t, 3), crosshair: crossLabel(t) };
           })(S.bars.length ? S.bars[S.bars.length - 1].t : null),
@@ -1689,8 +1688,7 @@
                 : { time: t };
           }),
         );
-        // a new heatmap (another ticker or venue) is fitted; the next frames of the same one keep
-        // the operator's zoom and pan, as setBars keeps them for the same symbol and timeframe
+        // fitted when new (its ticker and venue); its next frames keep the operator's view
         var key = h ? h.ticker + "|" + h.venue : null;
         if (key !== S.heatKey) {
           S.heatKey = key;
