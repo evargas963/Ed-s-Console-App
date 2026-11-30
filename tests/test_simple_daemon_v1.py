@@ -22,7 +22,7 @@ import stream_spine as ss
 from app.market_data.schwab.streaming import program_lock as pl
 from app.options.order_flow import streaming as ofs
 from feed import connection
-from tests.feed_live_helper import RTH_INSTANT
+from tests.feed_live_helper import RTH_INSTANT, forget_listing, publish_capture
 from tests.real_chains import TSLA
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -113,14 +113,23 @@ def test_news_and_every_subscription_answer_are_written(tmp_path):
 # ------------------------------------------------------------------ the console side
 
 
-def test_one_live_rule_every_reader_agrees_and_all_fail_closed_at_one_limit():
+@pytest.fixture
+def tsla_listed():
+    """TSLA's captured chain published, as the program publishes a chain, then forgotten."""
+    at = TSLA.now
+    publish_capture(TSLA.ticker, TSLA.chain, at.timestamp(), TSLA.spot, at.date().isoformat(), at)
+    yield
+    forget_listing(TSLA.ticker)
+
+
+def test_one_live_rule_every_reader_agrees_and_all_fail_closed_at_one_limit(tsla_listed):
     """One limit for "is it live", so one moment never reads live on one card and dead on the next.
 
     The daemon's heartbeat is under FEED_HEARTBEAT_MAX_AGE_SEC, its Schwab socket is open, and
     it holds the symbol on that service. A service quiet for 45 s on that feed is live (Schwab
     sends changes).
-    Two of TSLA's captured 2026-10-07 contracts, judged by TSLA's own option market. STAND-IN
-    (named): the daemon's status. Judged in regular hours (RTH_INSTANT).
+    Two of TSLA's captured 2026-10-07 contracts, judged by TSLA's own option market, its chain
+    published. STAND-IN (named): the daemon's status. Judged in regular hours (RTH_INSTANT).
     """
     a, b = TSLA.chain[0]["symbol"], TSLA.chain[1]["symbol"]
     status = {

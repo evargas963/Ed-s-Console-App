@@ -26,6 +26,8 @@ from tests.feed_live_helper import (
     RTH_INSTANT,
     apply_record,
     daemon_status,
+    forget_listing,
+    list_contract,
     mark_feed_live,
     on_the_bus,
 )
@@ -599,11 +601,12 @@ def test_an_option_contracts_top_is_what_schwab_sent_on_a_live_feed():
     for ev in c["events"][:4]:
         if ev["kind"] == "l1":
             on_the_bus(bus, OPT, {**ev["content"], "key": sym}, ev["ts_recv"])
+    listed = list_contract(sym)  # a TSLA option: its market is its chain's
     try:
         lmp.record_feed_heartbeat(
             daemon_status(RTH_INSTANT, schwab_socket_open=True, held={"LEVELONE_OPTIONS": [sym]})
         )
-        payload = options_live_payload(sym, RTH_INSTANT)  # a TSLA option
+        payload = options_live_payload(sym, RTH_INSTANT)
         assert payload["flow"]["top_book_pressure"] is not None and payload["top_outage"] is None
         # the option's price between bid and ask is Schwab's MARK as sent (LEVELONE_OPTIONS
         # field 37, the newest one sent); nothing computes a mid beside it
@@ -611,6 +614,7 @@ def test_an_option_contracts_top_is_what_schwab_sent_on_a_live_feed():
         assert sent and payload["mark"] == sent[-1]
         assert payload["classification"]["mark"] == "NATIVE" and "mid" not in payload
     finally:
+        forget_listing(listed)
         ofls.clear_all_live_state()
 
 

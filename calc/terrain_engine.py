@@ -24,6 +24,7 @@ from calc.math_exposure_core import (
     exposures_have_dollar_gex,
     merge_exposure_books,
     net_gex_dollars_at_strike,
+    net_gex_left_out,
     pick_absolute_gamma_strike,
     pick_delta_wall_strikes,
     pick_gamma_wall_strikes,
@@ -182,6 +183,7 @@ class TerrainFields(TypedDict):
     hvp: float | None
     lvp: float | None
     net_gex_at_spot: float | None
+    net_gex_left_out: str | None
     gsf: float | None
     grc: float | None
     same_day: dict[str, float | None]
@@ -275,6 +277,9 @@ class TerrainSnapshot:
     #: Net GEX$ per 1% move AT SPOT — the regime's own number (regime = its sign).
     #: Disambiguates walls that share a strike.
     net_gex_at_spot: float | None = None
+    #: which contracts net GEX at spot leaves out (net_gex_left_out, said beside it); None when
+    #: it sums every contract, or it is absent
+    net_gex_left_out: str | None = None
 
     #: Gamma Support Floor / Gamma Resistance Ceiling — computed from the SAME
     #: materialized profile as the flip. GSF = highest level
@@ -397,6 +402,7 @@ class TerrainSnapshot:
             "hvp": self.hvp,
             "lvp": self.lvp,
             "net_gex_at_spot": self.net_gex_at_spot,
+            "net_gex_left_out": self.net_gex_left_out,
             "gsf": self.gsf,
             "grc": self.grc,
             "same_day": dict(self.same_day),
@@ -1141,6 +1147,24 @@ FLIP_RELATION_TEXT: dict[str | None, str | None] = {
     LEVEL_BELOW: f"Below {_FLIP}",
     None: None,
 }
+#: where the price sits against the gamma flip (price_side), as a sentence says it (flip_sentence)
+_FLIP_SIDE_WORD: dict[str | None, str | None] = {
+    LEVEL_ABOVE: "above",
+    LEVEL_AT: "at",
+    LEVEL_BELOW: "below",
+    None: None,
+}
+
+
+def flip_sentence(terrain: TerrainFields, price: float | None) -> str | None:
+    """Return the sentence saying `price`'s side of the published gamma flip; None when unknown.
+
+    The side is price_relations' at that price, the one producer every panel draws.
+    """
+    side = _FLIP_SIDE_WORD[price_relations(terrain, price).flip_relation]
+    if side is None:
+        return None
+    return f"The price is {side} the {_FLIP} ({price_text(terrain['gamma_flip'])})."
 
 
 def flip_note(gamma_at_spot: float | None, curve_at_spot: float | None) -> str | None:
@@ -1288,7 +1312,7 @@ def compute_terrain(
         return _unavailable(ticker, spot, "chain produced no exposures")
     pin = pin_by_open_interest(contracts, spot, now=now, sessions=sessions, product=product)
     # ONE gamma at spot: Schwab's gamma as sent, summed over the book (the walls' own gamma)
-    gamma_at_spot = book_net_gex(exposures)
+    gamma_at_spot = book_net_gex(exposures, diag)
     flip = _flip_fields(contracts, spot, gamma_at_spot, now, sessions, product)
     expiry_rows = _expiry_rows(contracts)
     by_expiry = _by_expiry(expiry_rows, spot, now, sessions, product)
@@ -1312,6 +1336,7 @@ def compute_terrain(
         headline_source=read.headline_source,
         **flip,
         net_gex_at_spot=gamma_at_spot,
+        net_gex_left_out=net_gex_left_out(diag),
         **_walls(exposures),
         pcr_all=put_call_oi_ratio(exposures.values()),
         pcr_volume_all=put_call_volume_ratio(exposures.values()),

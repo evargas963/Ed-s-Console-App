@@ -63,7 +63,9 @@ from tests.feed_live_helper import (
     daemon_bars,
     daemon_status,
     forget_bars,
+    forget_listing,
     hold_schwab_daily,
+    list_contract,
     mark_feed_down,
     newest_bars,
     on_the_bus,
@@ -386,6 +388,7 @@ def _served_at(now: float, feed_live: bool) -> dict:
         )
     else:
         mark_feed_down()
+    listed = list_contract(_CONTRACT)  # a TSLA option: its market is its chain's
     try:
         row = live_price_rows.price_row("SPY", now)
         return {
@@ -393,10 +396,11 @@ def _served_at(now: float, feed_live: bool) -> dict:
             "spot": server.resolve_spot("SPY", now=now),
             "equity_book": push_book.order_flow_microstructure("SPY", "NYSE_BOOK", now),
             "option_book": live_payload.options_live_payload(_CONTRACT, now),
-        }  # a TSLA option
+        }
     finally:
         lmp._by_ticker.pop("SPY", None)
         lmp._fields_by_ticker.pop("SPY", None)
+        forget_listing(listed)
         mark_feed_down()
 
 

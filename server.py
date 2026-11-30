@@ -817,7 +817,7 @@ def restamp_open_surfaces(now: float) -> None:
         _last_feed_stamp[tk] = key
         held = key[1]
         streamed = streamed_values(symbols)
-        live = lmp.live_symbols(feed, streamed, "LEVELONE_OPTIONS", now)
+        live = lmp.live_symbols(feed, tk, streamed, "LEVELONE_OPTIONS", now)
         cells, by_expiry = _stamp_gamma_surface_cell_stream_state(
             surface["cells"], surface["expirations"], streamed, live, held
         )
@@ -912,6 +912,7 @@ class _Priced(NamedTuple):
 
 
 def _price_chain_values(
+    tk: str,
     chain: list[OptionContract],
     listed: Collection[str],
     fetched_ts: float,
@@ -928,7 +929,7 @@ def _price_chain_values(
     feed = lmp.feed_now(now.timestamp())
     held = set(lmp.held_option_symbols(listed, now.timestamp(), feed))
     streamed = streamed_values(held)
-    feed_live = lmp.live_symbols(feed, streamed, "LEVELONE_OPTIONS", now.timestamp())
+    feed_live = lmp.live_symbols(feed, tk, streamed, "LEVELONE_OPTIONS", now.timestamp())
     quoted = rest_quotes(listed, fetched_ts)
     priced = (
         overlay_streamed_contract_fields(chain, streamed, held, quoted) if window_open else chain
@@ -1048,7 +1049,7 @@ def _publish_levels(
     spot, spot_source, spot_ts = _publication_spot(previous, capture, valued_at, priced_at, now)
     # the ticker's contracts are the ones Schwab listed in its newest chain
     listed = {c.symbol: c for c in chain if c.symbol} if kept is None else kept.contracts
-    p = _price_chain_values(chain, listed, fetched_ts, closed is None, now)
+    p = _price_chain_values(tk, chain, listed, fetched_ts, closed is None, now)
     snap = compute_terrain(tk, p.priced, spot, now=valued_at, sessions=sessions())
     captures_key, prior = _prior(tk, previous, kept, captures, fetched_ts)
     surface, surface_symbols = None, frozenset[str]()

@@ -242,7 +242,18 @@ def test_the_desks_stale_levels_item_carries_the_levels_time():
     )
 
 
+def _listed() -> None:
+    """Publish SPY's captured chain, which lists SYM: an option's market is its chain's."""
+    server._publish_levels(
+        TK,
+        read_chain(_CAPTURE["chain"]),
+        _CAPTURE["capture_ts_utc"],
+        now=datetime.fromtimestamp(_AT, ET),
+    )
+
+
 def test_a_status_sent_past_the_live_limit_is_not_current():
+    _listed()
     _beat(_AT - lmp.FEED_HEARTBEAT_MAX_AGE_SEC)
     assert lmp.daemon_status(_AT) is None and not lmp.feed_live_for(SYM, "LEVELONE_OPTIONS", _AT)
     _beat(_AT - 1.0)
@@ -337,8 +348,10 @@ def test_a_value_is_live_only_while_its_market_trades(at, equities, options, why
     """The daemon's socket is open and it holds SPY and SYM at every instant.
 
     Schwab's /markets answers captured 2026-10-07 say which days those are: a valid session is
-    live, stock and option alike, and with none each names why not.
+    live, stock and option alike, and with none each names why not. SYM's market is its
+    chain's, SPY's, published.
     """
+    _listed()
     lmp.record_from_level_one_equity(TK, _QUOTE["item"], received_ts=_QUOTE["ts_recv"])
     _all_held(at, TK)
     assert lmp.feed_live_for(TK, "LEVELONE_EQUITIES", at) is equities

@@ -128,6 +128,7 @@
       });
       txt("klSrc", why);
       txt("klFlipNote", "");
+      txt("klNetNote", "");
       var src0 = document.getElementById("klSrc");
       if (src0) {
         src0.title = "";
@@ -162,6 +163,8 @@
       net.textContent = orDash(d.net_gex_at_spot_text);
       net.style.color = window.EdDraw.bySign(v, "var(--ed-pos-ink)", "var(--ed-neg-ink)", "");
     }
+    // served: which contracts net GEX at spot leaves out
+    txt("klNetNote", d.net_gex_left_out != null ? d.net_gex_left_out : "");
     var reg = document.getElementById("klRegime");
     if (reg) {
       var rm = REGIME[d.regime];

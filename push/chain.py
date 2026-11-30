@@ -167,7 +167,9 @@ def _net_gex_at(column: dict[float, float | None] | None, strike: float) -> floa
     return column.get(strike)
 
 
-def _newest(contracts: list[OptionContract], since: float, now: float) -> list[OptionContract]:
+def _newest(
+    t: str, contracts: list[OptionContract], since: float, now: float
+) -> list[OptionContract]:
     """Return `contracts` (as the levels priced them) with the newest values Schwab sent by `now`.
 
     A contract live on LEVELONE_OPTIONS by the one live rule takes its newest streamed record,
@@ -178,7 +180,7 @@ def _newest(contracts: list[OptionContract], since: float, now: float) -> list[O
     syms = [c.symbol for c in contracts if c.symbol]
     feed = lmp.feed_now(now)
     streamed = streamed_values(lmp.held_option_symbols(syms, now, feed))
-    live = lmp.live_symbols(feed, streamed, "LEVELONE_OPTIONS", now)
+    live = lmp.live_symbols(feed, t, streamed, "LEVELONE_OPTIONS", now)
     return overlay_streamed_contract_fields(
         contracts,
         {s: streamed[s] for s in live},
@@ -317,7 +319,7 @@ def expiry_asked(t: str, now: float, params: dict[str, Any]) -> ExpiryAsked:
     priced = [c for c in held.priced_chain if c.expiry == resolved]
     if not priced:
         return why(f"the chain lists no contracts for {resolved}")
-    return ExpiryAsked(held, verdict, resolved, _newest(priced, held.computed_ts_utc, now), None)
+    return ExpiryAsked(held, verdict, resolved, _newest(t, priced, held.computed_ts_utc, now), None)
 
 
 def chain(ticker: str, now: float, params: dict[str, Any]) -> ChainPanel | NoChain:

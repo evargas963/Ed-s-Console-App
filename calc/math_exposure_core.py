@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Literal, TypedDict, get_args
 
 import numpy as np
 
-from numeric_contract import float_finite_or_none
+from numeric_contract import count_text, float_finite_or_none
 from option_contract import (
     OptionContract,
     QuoteValues,
@@ -329,14 +329,45 @@ def schwab_iv_to_sigma(iv: float | None) -> float | None:
     return iv / 100.0
 
 
-def book_net_gex(exposures: dict[float, Bucket]) -> float | None:
-    """Net GEX per 1% move at spot: the sum of every strike's net_gex_1pct.
+def book_net_gex(exposures: dict[float, Bucket], diag: ExposureDiagnostics) -> float | None:
+    """Net GEX per 1% move at spot: every contract with a gamma from Schwab, summed.
 
-    Schwab's gamma as sent, +call/-put. The one gamma at spot (regime, headline, pin gate). None
-    when no strike carried a valid gamma.
+    Each contract's gamma x open interest x multiplier x spot^2 x 0.01, +call / -put
+    (docs/SOURCES.md flashalpha-gex-formula), added by strike: each strike's net_gex_1pct as its
+    legs sum it, a contract whose term is not known adding nothing. The one gamma at spot
+    (regime, headline, pin gate). None when no contract has a gamma, or the book was built
+    without spot; the contracts it leaves out are said by net_gex_left_out.
     """
-    vals = [v for b in exposures.values() if (v := bucket_metric(b, "net_gex_1pct")) is not None]
-    return sum(vals) if vals else None
+    nets = [b["net_gex_1pct"] for b in exposures.values()]
+    if not diag.gex_priced or any(v is None for v in nets):
+        return None
+    return sum(v for v in nets if v is not None)
+
+
+def _contracts_text(n: int) -> str:
+    """Return a count of contracts in words: "1 contract", "8 contracts"."""
+    return f"{count_text(n)} contract{'' if n == 1 else 's'}"
+
+
+def net_gex_left_out(diag: ExposureDiagnostics) -> str | None:
+    """Return the sentence saying which contracts net GEX at spot leaves out; None when none.
+
+    The contracts with open interest above 0 and no gamma from Schwab, with their open interest,
+    and those whose open interest or multiplier Schwab did not send (AGENTS.md Standard of care
+    7: anything left out is counted and shown).
+    """
+    parts = []
+    if diag.gex_left_out:
+        parts.append(
+            f"{_contracts_text(diag.gex_left_out)} with open interest and no gamma from Schwab"
+            f" (open interest {count_text(diag.gex_left_out_oi)})"
+        )
+    if diag.gex_not_known:
+        parts.append(
+            f"{_contracts_text(diag.gex_not_known)} whose open interest or multiplier Schwab did"
+            " not send"
+        )
+    return f"Net GEX at spot leaves out {' and '.join(parts)}." if parts else None
 
 
 #: Bucket fields priced from Schwab's gamma / delta / volatility -> the counts of contracts on the
@@ -398,10 +429,27 @@ def bucket_metric_abs(bucket: Bucket, key: BucketField) -> float | None:
 
 @dataclass(frozen=True)
 class ExposureDiagnostics:
+    """A book's counts of its contracts.
+
+    `gex_priced`: the contracts whose GEX term is known (a gamma, open interest and multiplier
+    from Schwab); `gex_left_out`: those with open interest above 0 and no gamma, holding
+    `gex_left_out_oi` open interest; `gex_not_known`: those whose open interest or multiplier
+    Schwab did not send (book_net_gex, net_gex_left_out).
+    """
+
     contracts_total: int
     contracts_used: int
     greeks_missing: int
     note: str
+    gex_priced: int
+    gex_left_out: int
+    gex_left_out_oi: float
+    gex_not_known: int
+
+
+#: a book's GEX counts (ExposureDiagnostics): priced, left out, their open interest, not known
+type GexCounts = tuple[int, int, float, int]
+_NO_GEX_COUNTS: GexCounts = (0, 0, 0.0, 0)
 
 
 # ── Exposure primitives ──────────────────────────────────────────────────────
@@ -513,7 +561,7 @@ def compute_exposures_by_strike(
     rows = [(c, k) for c in contracts if (k := c.strike) is not None and c.side is not None]
     at = {k: i for i, k in enumerate(dict.fromkeys(k for _c, k in rows))}
     if not rows:
-        return {}, _diagnostics(len(contracts), 0, 0)
+        return {}, _diagnostics(len(contracts), 0, 0, _NO_GEX_COUNTS)
     # each contract's slot: its strike's call leg (2i) or put leg (2i + 1)
     slot = np.array([2 * at[k] + (c.side != "CALL") for c, k in rows])
     # Schwab's values as read (option_contract), one row per contract; not sent: NaN
@@ -561,7 +609,14 @@ def compute_exposures_by_strike(
         list(at), slot, known, years == 0.0, terms, volume, oi, priced=spot is not None
     )
     missing = int((~known).sum() + (known & (np.isnan(delta) | np.isnan(gamma))).sum())
-    return exposures, _diagnostics(len(contracts), int(known.sum()), missing)
+    no_gamma = known & (oi > 0) & np.isnan(gamma)  # open interest above 0 and no gamma
+    gex: GexCounts = (
+        int((known & ~np.isnan(terms["gamma"])).sum()),
+        int(no_gamma.sum()),
+        float(oi[no_gamma].sum()),
+        int((~known).sum()),
+    )
+    return exposures, _diagnostics(len(contracts), int(known.sum()), missing, gex)
 
 
 def _strike_buckets(
@@ -679,14 +734,22 @@ def _net(call: float | None, put: float | None, dollarized: bool, put_sign: floa
     return call + put_sign * put if dollarized and call is not None and put is not None else None
 
 
-def _diagnostics(total: int, used: int, missing: int) -> ExposureDiagnostics:
+def _diagnostics(total: int, used: int, missing: int, gex: GexCounts) -> ExposureDiagnostics:
     note = "OK"
     if used == 0:
         note = "No usable contracts (OI filtered or chain empty)."
     elif missing == used:
         note = "All greeks missing (Schwab sent -999, or no quote came back)."
+    priced, left_out, left_out_oi, not_known = gex
     return ExposureDiagnostics(
-        contracts_total=total, contracts_used=used, greeks_missing=missing, note=note
+        contracts_total=total,
+        contracts_used=used,
+        greeks_missing=missing,
+        note=note,
+        gex_priced=priced,
+        gex_left_out=left_out,
+        gex_left_out_oi=left_out_oi,
+        gex_not_known=not_known,
     )
 
 
@@ -725,11 +788,16 @@ def merge_exposure_books(
     order.
     """
     merged: dict[float, Bucket] = {}
-    total = used = missing = 0
+    total = used = missing = priced = left_out = not_known = 0
+    left_out_oi = 0.0
     for exposures, diag in books:
         total += diag.contracts_total
         used += diag.contracts_used
         missing += diag.greeks_missing
+        priced += diag.gex_priced
+        left_out += diag.gex_left_out
+        left_out_oi += diag.gex_left_out_oi
+        not_known += diag.gex_not_known
         for strike, bucket in exposures.items():
             cur = merged.get(strike)
             if cur is None:
@@ -745,7 +813,8 @@ def merge_exposure_books(
                 cur[k] = None if v is None or now is None else now + v
     for b in merged.values():
         _finish_bucket(b)
-    return merged, _diagnostics(total, used, missing)
+    gex: GexCounts = (priced, left_out, left_out_oi, not_known)
+    return merged, _diagnostics(total, used, missing, gex)
 
 
 #: The per-strike bucket fields summed when books merge (the flag is OR-ed; the net fields

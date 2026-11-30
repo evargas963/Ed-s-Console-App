@@ -23,7 +23,16 @@ from calc.l1_trade_observation import (
 )
 from instrument_identity import ticker_storage_key
 from numeric_contract import schwab_count, schwab_number, schwab_time_ms
-from time_et import CLOSED, ET, UNKNOWN, options_open, record_trade, session_label
+from state.level_store import listing_ticker
+from time_et import (
+    CLOSED,
+    ET,
+    UNKNOWN,
+    option_close_product,
+    options_open,
+    record_trade,
+    session_label,
+)
 
 if TYPE_CHECKING:
     from stream_spine import ServiceAge, WriterStatus
@@ -430,12 +439,23 @@ def daemon_status(now: float) -> Beat | None:
     return feed_now(now).status
 
 
-def not_trading(symbol: str, service: str, now: float) -> str | None:
+def option_market(symbol: str) -> str | None:
+    """Return contract `symbol`'s option market (EQO, IND): its chain's ticker's.
+
+    The ticker is the one whose chain Schwab listed it in (level_store.listing_ticker), its market
+    time_et.option_close_product's; None while no chain held lists it.
+    """
+    tk = listing_ticker(symbol)
+    return None if tk is None else option_close_product(tk)
+
+
+def not_trading(symbol: str, service: str, now: float, market: str | None) -> str | None:
     """Why `symbol`'s values on Schwab `service` are not live at `now`, or None in a valid session.
 
     The session is time_et.session_label's. Why: no valid session, that /markets answer not held,
-    for an option today's option markets closed (time_et.options_open), or for a stock or an index
-    Schwab's own SECURITY_STATUS for it Closed or Halted.
+    for an option its own option market (`market`, option_market) not known or closed
+    (time_et.options_open), or for a stock or an index Schwab's own SECURITY_STATUS for it Closed
+    or Halted.
     """
     at = datetime.fromtimestamp(now, ET)
     session = session_label(at)
@@ -444,7 +464,9 @@ def not_trading(symbol: str, service: str, now: float) -> str | None:
     if session == CLOSED:
         return "outside Schwab's market hours"
     if service in OPTION_SERVICES:
-        return None if options_open(at) else "outside Schwab's option market hours"
+        if market is None:
+            return "no chain held lists this contract"
+        return None if options_open(at, market) else "outside Schwab's option market hours"
     t = ticker_storage_key(symbol)
     status = get_quote(t).security_status
     return f"Schwab marks {t} {status}" if status in ("Closed", "Halted") else None
@@ -463,7 +485,8 @@ def live_state(symbol: str, service: str, now: float) -> tuple[str, str | None]:
     of 4,039 messages carried bid+ask+last together), so a quiet symbol's unchanged value is its
     current value; judging by arrival age blanks quiet names on a healthy feed.
     """
-    return _judge(feed_now(now), symbol, service, now)
+    market = option_market(symbol) if service in OPTION_SERVICES else None
+    return _judge(feed_now(now), symbol, service, now, market)
 
 
 def held_option_symbols(
@@ -484,15 +507,21 @@ def held_option_symbols(
     return [sym for sym in listed if sym in opts]
 
 
-def live_symbols(feed: FeedNow, symbols: Iterable[str], service: str, now: float) -> set[str]:
-    """Return the `symbols` live on Schwab `service` at `now` by the live rule.
+def live_symbols(
+    feed: FeedNow, ticker: str, symbols: Iterable[str], service: str, now: float
+) -> set[str]:
+    """Return `ticker`'s option contracts (`symbols`) live on Schwab `service` at `now`.
 
-    They are judged on one read of the heartbeat (`feed`).
+    By the live rule, on one read of the heartbeat (`feed`), each in its chain's option market
+    (time_et.option_close_product of `ticker`).
     """
-    return {s for s in symbols if _judge(feed, s, service, now)[0] == LIVE}
+    market = option_close_product(ticker)
+    return {s for s in symbols if _judge(feed, s, service, now, market)[0] == LIVE}
 
 
-def _judge(feed: FeedNow, symbol: str, service: str, now: float) -> tuple[str, str | None]:
+def _judge(
+    feed: FeedNow, symbol: str, service: str, now: float, market: str | None
+) -> tuple[str, str | None]:
     if not feed_up(feed):
         return (
             OFFLINE,
@@ -501,7 +530,7 @@ def _judge(feed: FeedNow, symbol: str, service: str, now: float) -> tuple[str, s
     t, held = ticker_storage_key(symbol), feed.held.get(service)
     if not t or held is None or t not in held:  # the heartbeat says Schwab delivers it, or not
         return NOT_LIVE, f"{t} is not streamed on Schwab {service}"
-    why = not_trading(symbol, service, now)
+    why = not_trading(symbol, service, now, market)
     return (LIVE, None) if why is None else (NOT_LIVE, why)
 
 
