@@ -133,6 +133,15 @@
   document.querySelectorAll("[data-page-word]").forEach(function (el) {
     el.textContent = PAGE_WORDS[el.getAttribute("data-page-word")];
   });
+  // Each option level's name by its key, served in the page (meta ed-level-names, the one list
+  // calc.terrain_engine.OPTION_LEVELS, AGENTS.md rule 17): every screen names a level by it, and
+  // a name in the page's markup is drawn from it by its key (data-level-name).
+  var LEVEL_NAMES = JSON.parse(
+    document.querySelector('meta[name="ed-level-names"]').getAttribute("content"),
+  );
+  document.querySelectorAll("[data-level-name]").forEach(function (el) {
+    el.textContent = LEVEL_NAMES[el.getAttribute("data-level-name")];
+  });
   // one served page word, its placeholders ("{ticker}") filled with `values`
   function say(key, values) {
     return PAGE_WORDS[key].replace(/\{(\w+)\}/g, function (_whole, name) {
@@ -1882,6 +1891,7 @@
     esc: esc,
     orDash: orDash,
     pageWords: PAGE_WORDS,
+    levelNames: LEVEL_NAMES,
     say: say,
     request: request,
     classTag: classTag,

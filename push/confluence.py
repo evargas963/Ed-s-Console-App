@@ -473,9 +473,9 @@ def _kind_note(live: TerrainSnapshot, effect: str) -> str:
         f"The options' gamma at the price is {REGIME_TEXT[live.regime].lower()} ({ASSUMPTION}), "
         f"so {effect}."
     )
-    flip = price_text(live.gamma_flip)
+    flip, name = price_text(live.gamma_flip), dict(OPTION_LEVELS)["gamma_flip"]
     side = "below" if live.regime == REGIME_NEGATIVE_GAMMA else "above"
-    return note if flip is None else f"{note} The price is {side} the Gamma Flip ({flip})."
+    return note if flip is None else f"{note} The price is {side} the {name} ({flip})."
 
 
 class Card(TypedDict):

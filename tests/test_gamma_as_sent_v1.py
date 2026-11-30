@@ -11,8 +11,7 @@ import pytest
 
 from app.options.order_flow.state import streamed_record
 from calc.math_exposure_core import bucket_metric, compute_exposures_by_strike
-from calc.terrain_engine import compute_terrain
-from calc.terrain_read import FLIP_CURVE_DISAGREES
+from calc.terrain_engine import FLIP_CURVE_DISAGREES, compute_terrain
 from feed.schwab_client import flatten_chain_contracts
 from option_contract import Received, read_chain
 from stream_spine import MessageBus

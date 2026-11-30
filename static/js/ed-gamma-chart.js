@@ -173,14 +173,15 @@
         ? null
         : Number(window.EdShell.getState().selStrike),
     );
-    var lv = [];
+    var lv = [],
+      names = window.EdShell.levelNames; // each level by its name in the served list
     if (t && !t.error && t.failed == null) {
       if (t.gamma_flip != null)
         lv.push({
           id: "gamma_flip",
           price: Number(t.gamma_flip),
           price_text: t.gamma_flip_text,
-          label: "Gamma Flip",
+          label: names.gamma_flip,
           color: P.accent,
           style: 2,
           width: 1,
@@ -190,7 +191,7 @@
           id: "call_wall",
           price: Number(t.call_wall),
           price_text: t.call_wall_text,
-          label: "Gamma Call",
+          label: names.call_wall,
           color: P.down,
           style: 0,
           width: 1,
@@ -200,7 +201,7 @@
           id: "put_wall",
           price: Number(t.put_wall),
           price_text: t.put_wall_text,
-          label: "Gamma Put",
+          label: names.put_wall,
           color: P.up,
           style: 0,
           width: 1,
