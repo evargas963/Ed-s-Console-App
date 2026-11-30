@@ -81994,6 +81994,15 @@
       },
       "tf": "1",
       "families_absent": [],
+      "families_said": {
+        "volume_profile": "POC est 271.74",
+        "value_area": "VA 269.83 \u2013 273.44",
+        "vwap": "271.02",
+        "gamma": "14 levels",
+        "prior_day": "VA 265.77 \u2013 267.37",
+        "opening_range": "267.83 \u2013 272.48",
+        "extended_hours": "263.16 \u2013 270.88"
+      },
       "degraded": []
     },
     "5": {
@@ -83471,6 +83480,15 @@
       },
       "tf": "5",
       "families_absent": [],
+      "families_said": {
+        "volume_profile": "POC est 271.74",
+        "value_area": "VA 269.83 \u2013 273.44",
+        "vwap": "271.02",
+        "gamma": "14 levels",
+        "prior_day": "VA 265.77 \u2013 267.37",
+        "opening_range": "267.83 \u2013 272.48",
+        "extended_hours": "263.16 \u2013 270.88"
+      },
       "degraded": []
     },
     "15": {
@@ -84939,6 +84957,15 @@
       },
       "tf": "15",
       "families_absent": [],
+      "families_said": {
+        "volume_profile": "POC est 271.74",
+        "value_area": "VA 269.83 \u2013 273.44",
+        "vwap": "271.02",
+        "gamma": "14 levels",
+        "prior_day": "VA 265.77 \u2013 267.37",
+        "opening_range": "267.83 \u2013 272.48",
+        "extended_hours": "263.16 \u2013 270.88"
+      },
       "degraded": []
     }
   },

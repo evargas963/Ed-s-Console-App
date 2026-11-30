@@ -489,10 +489,13 @@
   padding: 1px 3px;
 }
 
-/* the chart key, as the reference sets it: a swatch, the name, the served value; a click hides or shows */
+/* the chart key, as the reference sets it: a swatch, the name, the served value; a click hides or
+   shows. One line whatever its words: on a window narrower than the key it scrolls sideways, and
+   the chart below keeps its height */
 .tdm-families {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
   align-items: center;
   gap: 4px 16px;
   padding: 6px 14px;
@@ -500,6 +503,8 @@
 }
 
 .tdm-fam {
+  flex-shrink: 0;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -564,6 +569,8 @@
 }
 
 .tdm-fam-note {
+  flex-shrink: 0;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 7px;
