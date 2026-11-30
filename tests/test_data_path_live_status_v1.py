@@ -242,7 +242,18 @@ def test_the_desks_stale_levels_item_carries_the_levels_time():
     )
 
 
+def _listed() -> None:
+    """Publish SPY's captured chain, which lists SYM: an option's market is its chain's."""
+    server._publish_levels(
+        TK,
+        read_chain(_CAPTURE["chain"]),
+        _CAPTURE["capture_ts_utc"],
+        now=datetime.fromtimestamp(_AT, ET),
+    )
+
+
 def test_a_status_sent_past_the_live_limit_is_not_current():
+    _listed()
     _beat(_AT - lmp.FEED_HEARTBEAT_MAX_AGE_SEC)
     assert lmp.daemon_status(_AT) is None and not lmp.feed_live_for(SYM, "LEVELONE_OPTIONS", _AT)
     _beat(_AT - 1.0)
@@ -337,8 +348,10 @@ def test_a_value_is_live_only_while_its_market_trades(at, equities, options, why
     """The daemon's socket is open and it holds SPY and SYM at every instant.
 
     Schwab's /markets answers captured 2026-10-07 say which days those are: a valid session is
-    live, stock and option alike, and with none each names why not.
+    live, stock and option alike, and with none each names why not. SYM's market is its
+    chain's, SPY's, published.
     """
+    _listed()
     lmp.record_from_level_one_equity(TK, _QUOTE["item"], received_ts=_QUOTE["ts_recv"])
     _all_held(at, TK)
     assert lmp.feed_live_for(TK, "LEVELONE_EQUITIES", at) is equities
@@ -555,6 +568,47 @@ def test_a_change_to_one_tickers_held_contracts_restamps_that_surface_alone():
         if side in ("call", "put")
     }
     assert [states[s] for s in crwd[:2]] == ["pending", "pending"], "held, no tick yet"
+
+
+def test_a_cell_says_one_stream_state_whichever_job_stamped_it_last():
+    """CRWD priced (its real 2026-10-07 chain) while Schwab's socket is closed.
+
+    The daemon's last beat holds every CRWD contract, none ticked. The pricing stamps the
+    heatmap, then the beat's restamp stamps it again from the same beat: both read one set of
+    held contracts and streamed values (server._stream_of), so each leg reads the same state from
+    either, requested with no tick yet. The restamp had read the held set as empty with the
+    socket closed and said "not streaming".
+    """
+    at = CRWD.now.timestamp()
+    crwd = [c["symbol"] for c in CRWD.chain]
+    lmp.record_feed_heartbeat(
+        daemon_status(at, schwab_socket_open=False, held={"LEVELONE_OPTIONS": crwd})
+    )
+
+    def states() -> dict[str, str]:
+        surface = level_store.published_levels(CRWD.ticker).gamma_surface
+        return {
+            leg["symbol"]: leg["state"]
+            for cell in surface["cells"]
+            for col in cell["stream"]
+            if col
+            for side, leg in col.items()
+            if side in ("call", "put")
+        }
+
+    try:
+        server._publish_levels(
+            CRWD.ticker, read_chain(CRWD.chain), at, chain_spot=(CRWD.spot, at), now=CRWD.now
+        )
+        priced = states()
+        server._last_feed_stamp.pop(CRWD.ticker, None)
+        server.restamp_open_surfaces(at)
+        restamped = states()
+    finally:
+        with level_store._lock:
+            level_store._levels.pop(CRWD.ticker, None)
+    assert priced and set(priced.values()) == {"pending"}
+    assert restamped == priced
 
 
 def _sym_states() -> list[str]:
