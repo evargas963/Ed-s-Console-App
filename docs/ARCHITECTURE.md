@@ -36,6 +36,13 @@ EdWebConsole/
 └── start_capture_daemon.cmd the program's window, which launch.py opens (launch.window)
 ```
 
+The one in-memory store is `state/` and these, each the only holder of its value, held where they
+are (no folder moves, operator 2026-11-16): the books' window (`order_flow.history.BOOKS`), the
+order-imbalance series (`order_flow.history.LEAN`) and each option contract's newest /quotes answer
+(`order_flow.state._REST_QUOTES`) in `app/options/order_flow/`; the daemon's statuses as received
+(`live_market_plane._beats`) and each ticker's forming minute (`live_market_plane._built`); Schwab's
+/markets sessions (`time_et.HELD`).
+
 Imports flow one way: push → state → calc; feed → state. `locks.imports.toml` holds the rules that
 matter (only Feed talks to Schwab; the Calculators read no State, Push, Feed, database or network)
 and ruff's ban on `sqlite3` holds the Recorder's; no layers contract is built (operator 2026-11-16).

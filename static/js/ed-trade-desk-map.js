@@ -436,7 +436,7 @@
             id: q.key,
             time: q.ts,
             price: q.price,
-            num: q.n,
+            num: q.badge, // served: the cross's number (push.desk)
             text: q.marker_said, // served: the marker's words (push.desk)
             color: q.dir === "up" ? P.up : P.down,
             meta: q.key,
@@ -481,7 +481,7 @@
           esc(q.key) +
           '">' +
           '<span class="tdm-q-n">' +
-          (q.n || "•") +
+          esc(q.badge) +
           "</span>" +
           '<span class="tdm-q-b"><span class="tdm-dom">' +
           esc(q.dom) +
@@ -732,18 +732,22 @@
   }
   function liqSpark(w) {
     var d = window.EdDraw.centredPath(w.values, w.step, w.seconds, 96, 14);
-    // each served lean's colour; null (no value known in the window) is the neutral one
-    var col = { BID_HEAVY: "#3fb950", OFFER_HEAVY: "#f85149", MIXED: "#c9a227", null: "#8fa1c4" }[
-      w.lean
-    ];
+    // each served lean's colour, the theme's; null (no value known in the window) is the neutral one
+    var col = {
+      BID_HEAVY: "--ed-pos",
+      OFFER_HEAVY: "--ed-neg",
+      MIXED: "--ed-warn",
+      null: "--ed-quiet",
+    }[w.lean];
     return (
-      '<svg viewBox="0 0 96 28" preserveAspectRatio="none"><line x1="0" y1="14" x2="96" y2="14" stroke="#2c3d63"/>' +
+      '<svg viewBox="0 0 96 28" preserveAspectRatio="none"><line x1="0" y1="14" x2="96" y2="14"' +
+      ' style="stroke:var(--ed-edge)"/>' +
       (d
         ? '<path d="' +
           d +
-          '" fill="none" stroke="' +
+          '" fill="none" style="stroke:var(' +
           col +
-          '" stroke-width="1.5" vector-effect="non-scaling-stroke"/>'
+          ')" stroke-width="1.5" vector-effect="non-scaling-stroke"/>'
         : "") +
       "</svg>"
     );
@@ -1414,7 +1418,7 @@
         tf: S.tf,
         bars: S.bars.length,
         queue: S.queue.map(function (q) {
-          return { key: q.key, n: q.n, marker: !!q.marker, ts: q.ts };
+          return { key: q.key, badge: q.badge, marker: !!q.marker, ts: q.ts };
         }),
         sel: S.sel,
         chart: S.chart ? S.chart.state() : null,
