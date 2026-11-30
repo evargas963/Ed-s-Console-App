@@ -164,17 +164,15 @@ def commit_pipe_violations(cmd: str, powershell: bool = False) -> list[str]:
     reads as exit 0. Commits run UNPIPED; long hooks go to a background task whose full output is
     read back. A `|` inside a quoted -m message is not a pipe.
     """
-    if not cmd:
-        return []
     for st in read(cmd, powershell=powershell):
         up = st.upstream if st.program in _MASKING_FILTERS else None
-        while up is not None and git_subcommand(up.words)[0] != "commit":
+        while up is not None:
+            if git_subcommand(up.words)[0] == "commit":
+                return [
+                    "PIPE_MASKED_COMMIT: `git commit` piped into a filter — the filter's exit "
+                    "code replaces the commit's and hook failures vanish. Run the "
+                    "commit UNPIPED (background task for long hooks), then verify via "
+                    "`git show --stat`."
+                ]
             up = up.upstream
-        if up is not None:
-            return [
-                "PIPE_MASKED_COMMIT: `git commit` piped into a filter — the filter's exit "
-                "code replaces the commit's and hook failures vanish. Run the "
-                "commit UNPIPED (background task for long hooks), then verify via "
-                "`git show --stat`."
-            ]
     return []

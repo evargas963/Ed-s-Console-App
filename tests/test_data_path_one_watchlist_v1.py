@@ -38,6 +38,7 @@ from app.options.order_flow import streaming as ofs
 from feed import connection
 from feed.chain_sweep import ChainSweep, chain_messages
 from feed.schwab_client import build_client_from_token
+from live_price_rows import price_row
 from option_contract import read_chain
 from push import surface as push_surface
 from state import level_store
@@ -454,6 +455,36 @@ def test_the_status_line_says_how_many_watchlist_tickers_have_a_live_price():
     counted = server._status_line(RTH_INSTANT)
     assert "live prices: WATCHLIST UNKNOWN (no current daemon heartbeat)" in unknown
     assert "live prices: 0 of 2 watchlist tickers" in counted
+    assert "daemon link: NOT CONNECTED" in unknown and "daemon link: connected" in counted
+
+
+def test_the_status_line_counts_a_price_live_only_as_the_price_row_says_it():
+    """AMZN's quote Schwab sent on 2026-11-12, held while the daemon's Schwab socket is not open.
+
+    The price is held and its row says it is not live, so the line counts no live price (AGENTS.md
+    rule 3: whether a price is live is the price row's). Before any beat the chains part says it
+    is not reported, never that the daemon's first round is running.
+    """
+    quote = json.loads(
+        (Path(__file__).parent / "fixtures" / "real_amzn_quote_2026_11_12.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    before = server._status_line(RTH_INSTANT)
+    try:
+        lmp.record_from_level_one_equity("AMZN", quote["native"], received_ts=quote["ts_recv"])
+        lmp.record_feed_heartbeat(
+            daemon_status(RTH_INSTANT, schwab_socket_open=False, watchlist=["AMZN"])
+        )
+        row = price_row("AMZN", RTH_INSTANT)
+        line = server._status_line(RTH_INSTANT)
+    finally:
+        lmp._by_ticker.pop("AMZN", None)
+        lmp._fields_by_ticker.pop("AMZN", None)
+    assert "chains: NOT REPORTED (no current daemon heartbeat)" in before
+    assert row["spot"] is not None and not row["feed_live"]
+    assert "live prices: 0 of 1 watchlist tickers" in line
+    assert "chains: the daemon's first round is running" in line
 
 
 def test_a_request_schwab_never_answers_ends_the_connection(tmp_path):
@@ -533,9 +564,9 @@ def test_a_frame_the_daemon_cannot_take_is_logged_and_the_stream_read_on(tmp_pat
     notice; the two are SPY's item as sent, on LEVELONE_EQUITIES, and an answer's code and
     message on ADMIN.
 
-    The data frame that cannot be taken is logged with what failed, each notice and the untaken
-    data as sent; none is published, so SPY's one quote is its real entry, its fields named, and
-    the next frame is read.
+    The data entry that cannot be taken is logged as it came by its service's publisher, each
+    notice and the untaken data as sent; none is published, so SPY's one quote is its real entry,
+    its fields named, and the next frame is read.
     """
     real = FIELD_REPLIES["level_one_equities_data"]
     spy = next(i for i in real["content"] if i["key"] == "SPY")
@@ -548,11 +579,12 @@ def test_a_frame_the_daemon_cannot_take_is_logged_and_the_stream_read_on(tmp_pat
     schwab = _Schwab(tmp_path, limits={}, data={"LEVELONE_EQUITIES": real})
     answer = schwab.streamer.answer
 
+    broken = {**real, "content": "not a list of items"}
+
     def broken_first(req: dict) -> list[dict]:
         frames = answer(req)
         if req["service"] == "LEVELONE_EQUITIES" and req["command"] == "SUBS":
-            broken = {"data": [{**real, "content": "not a list of items"}]}
-            return [broken, {"notify": notices}, {"data": [untaken]}, *frames]
+            return [{"data": [broken]}, {"notify": notices}, {"data": [untaken]}, *frames]
         return frames
 
     schwab.streamer.answer = broken_first
@@ -572,9 +604,13 @@ def test_a_frame_the_daemon_cannot_take_is_logged_and_the_stream_read_on(tmp_pat
             asyncio.run(go())
     finally:
         schwab.close()
-    lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("schwab: ")]
+    lines = [
+        r.getMessage()
+        for r in caplog.records
+        if r.getMessage().startswith(("schwab: ", "LEVELONE_EQUITIES: "))
+    ]
     assert lines[:4] == [
-        "schwab: skipped a frame (AttributeError: 'str' object has no attribute 'items')",
+        "LEVELONE_EQUITIES: a frame with no list of items, not taken: " + repr(broken)[:500],
         f"schwab: a notice that is no heartbeat: {notices[0]!r}",
         f"schwab: a notice that is no heartbeat: {notices[1]!r}",
         "schwab: data of a service the program takes none of: " + repr(untaken)[:500],
@@ -904,7 +940,7 @@ def test_the_routes_that_take_a_json_body_read_it_and_refuse_none():
     before the route runs; one with its JSON reaches the route: an add says the daemon is away, no
     contract selected is taken, and a contract no chain lists is refused by the route.
     """
-    client = TestClient(server.app, raise_server_exceptions=False)
+    client = TestClient(server.app, base_url="http://127.0.0.1", raise_server_exceptions=False)
     for route, field in (("/api/watchlist", "ticker"), ("/api/flow-contract", "contract")):
         assert client.post(route).status_code == 422, route
         assert client.post(route, json={}).status_code == 422, route
@@ -976,6 +1012,75 @@ def test_a_repeated_add_an_unlisted_removal_and_an_add_with_no_sign_in_change_no
         None,
     )
     assert daemon.watchlist == ["SPY"]
+
+
+def _add_checked(schwab: LocalSchwab, tmp_path: Path, ticker: str) -> tuple[list[dict], list]:
+    """Add `ticker` on the daemon's client of the stand-in host: its records, the checks sent."""
+    bus = MessageBus()
+    daemon = capture.Daemon(bus, HealthRegistry(), ["SPY"])
+    client = schwab.client(tmp_path)
+    daemon.schwab_client = lambda: client
+
+    async def go():
+        answers = bus.subscribe("watchlist", policy=LOG)
+        await daemon.watchlist_request(
+            {"op": "watchlist", "action": "add", "ticker": ticker, "id": "r1"}
+        )
+        return [answers.queue.get_nowait()[1] for _ in range(answers.queue.qsize())]
+
+    try:
+        got = asyncio.run(go())
+    finally:
+        schwab.close()
+    return got, [q for q in schwab.asked(QUOTES) if q["symbols"] == ticker]
+
+
+def test_an_add_schwab_refuses_is_sent_again_and_added(tmp_path):
+    """AGENTS.md rule 3: a refused request is sent again before its ticker fails.
+
+    INDUCED: Schwab's host answers the first two checks of TSLA 429; the third is Schwab's
+    captured answer quoting TSLA, and TSLA is added.
+    """
+    schwab = LocalSchwab()
+    schwab.throttle_quotes = 2
+    got, sent = _add_checked(schwab, tmp_path, "TSLA")
+    assert len(sent) == 3
+    assert [(m["op"], m["status"], m["tickers"]) for m in got] == [
+        (capture.ADDED, 200, ["SPY", "TSLA"])
+    ]
+    assert got[0]["answer"] == CHECKS["TSLA"]["body"]
+
+
+def test_an_add_schwab_never_answers_is_not_called_a_ticker_schwab_does_not_quote(tmp_path):
+    """INDUCED: Schwab's host answers every check 503, a server error, and the program is stopping.
+
+    The stop ends the waits (the session's), so one check is sent. A check Schwab did not
+    answer is said with its status: never "Schwab does not quote it", which only a 200 that
+    leaves the ticker out says.
+    """
+    schwab = LocalSchwab()
+    schwab.quotes_status = 503
+    bus = MessageBus()
+    daemon = capture.Daemon(bus, HealthRegistry(), ["SPY"])
+    client = schwab.client(tmp_path)
+    client.feed_session.end_waits()  # the program's stop
+    daemon.schwab_client = lambda: client
+
+    async def go():
+        answers = bus.subscribe("watchlist", policy=LOG)
+        await daemon.watchlist_request(
+            {"op": "watchlist", "action": "add", "ticker": "TSLA", "id": "r1"}
+        )
+        return [answers.queue.get_nowait()[1] for _ in range(answers.queue.qsize())]
+
+    try:
+        (told,) = asyncio.run(go())
+    finally:
+        schwab.close()
+    assert len([q for q in schwab.asked(QUOTES) if q["symbols"] == "TSLA"]) == 1
+    assert (told["op"], told["status"], told["tickers"]) == (capture.NOT_ANSWERED, 503, ["SPY"])
+    assert told["text"] == f"TSLA is not added: Schwab answered its check 503 ({json.dumps({})})"
+    assert "does not quote" not in told["text"]
 
 
 def test_an_add_asked_before_the_schwab_connection_starts_is_answered_not_checked():

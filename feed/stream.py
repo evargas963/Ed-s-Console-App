@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import enum
 from collections.abc import Callable
-from typing import Any, override
+from typing import Any, cast, override
 
 from schwab.client.base import BaseClient
 from schwab.streaming import StreamClient
@@ -37,19 +37,35 @@ def label(d: dict[str, Any]) -> dict[str, Any]:
     """Name a data entry's fields in place with schwab-py's field enums, a book's levels too.
 
     The names schwab-py's label_message gives, without the copy of the whole entry it makes first:
-    the entry is the reader's own, just decoded, and nothing else holds it.
+    the entry is the reader's own, just decoded, and nothing else holds it. Only objects are
+    named: anything else Schwab put in a list is left as sent, for its reader (the service's
+    publisher logs an item it cannot take; read_book passes over a level that is no object), so
+    one of them never costs the frame's other items.
     """
     if d["service"] in FIELD_NAMES:
-        for item in d["content"]:
+        for item in _objects(d.get("content")):
             FIELD_NAMES[d["service"]].relabel_message(item, item)
             for side, level_fields, venue_fields in BOOK_SIDES:
-                levels: list[dict[str, Any]] = item[side] if side in item else []
-                for level in levels:
+                for level in _objects(item.get(side)):
                     level_fields.relabel_message(level, level)
-                    venues: list[dict[str, Any]] = level[side] if side in level else []
-                    for venue in venues:
+                    for venue in _objects(level.get(side)):
                         venue_fields.relabel_message(venue, venue)
     return d
+
+
+def _objects(sent: Any) -> list[dict[str, Any]]:
+    """Return the objects Schwab sent where a list of them is due, in order.
+
+    As read_book reads a book's levels: an object sent alone is one, and a list's lists are read
+    one deep; anything else is left as sent.
+    """
+    rows = cast(list[Any], sent) if isinstance(sent, list) else [sent]
+    return [
+        cast(dict[str, Any], y)
+        for x in rows
+        for y in (cast(list[Any], x) if isinstance(x, list) else [x])
+        if isinstance(y, dict)
+    ]
 
 
 def streaming_fields() -> dict[str, list[str]]:
@@ -94,9 +110,34 @@ class TimedStream(StreamClient):
         self.clock = clock
         self.last_frame_ts = clock()
         self.schwab_ts: float | None = None
+        #: every frame read while the logout waited for its answer, each with the time it was
+        #: read, the logout's own answer taken out (log_out)
+        self.read_in_logout: list[tuple[dict[str, Any], float]] = []
+
+    async def log_out(self) -> None:
+        """Log out (Streamer API ADMIN LOGOUT), reading every frame until Schwab answers it.
+
+        Each frame read meanwhile is kept with its time (read_in_logout), for the connection to
+        take as it takes every frame: Schwab goes on sending data and answers until the logout's
+        own answer. schwab-py's logout parks that data where nothing reads it, and raises at
+        another request's answer. Schwab's refusal of the logout (an answer code other than 0) is
+        raised once its frame is kept.
+        """
+        request, request_id = self._make_request(service="ADMIN", command="LOGOUT", parameters={})
+        await self._send({"requests": [request]})
+        while True:
+            msg = await self.receive()
+            answers: list[dict[str, Any]] = msg["response"] if "response" in msg else []
+            ours = [a for a in answers if int(a["requestid"]) == request_id]
+            others = [a for a in answers if int(a["requestid"]) != request_id]
+            self.read_in_logout.append(({**msg, "response": others}, self.last_frame_ts))
+            if ours:
+                if ours[0]["content"]["code"] != 0:
+                    raise ConnectionError(f"Schwab refused the logout: {ours[0]['content']}")
+                return
 
     async def close(self, *, logged_out: bool) -> None:
-        """Close the websocket, which schwab-py's logout, and a login that fails, leave open.
+        """Close the websocket, which the logout, and a login that fails, leave open.
 
         A login that failed before it opened one has none to close. Logged out, Schwab closes its
         end ("Streamer will close the connection", Streamer API

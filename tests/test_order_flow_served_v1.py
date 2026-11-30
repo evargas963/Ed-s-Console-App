@@ -13,6 +13,7 @@ import pytest
 from app.options.order_flow.history import (
     DISPLAY_TAIL_SHARE,
     RecentBooks,
+    _display_window,
     book_heatmap_for_ticker,
 )
 from app.options.order_flow.state import read_book
@@ -81,12 +82,29 @@ def test_the_default_window_drops_the_thin_tails(heat):
     for c in heat["cells"]:
         totals[c["price"]] = totals.get(c["price"], 0.0) + sum(_sizes(c))
     whole, cum, inside = sum(totals.values()), 0.0, []
-    for px in sorted(totals):
+    for px in sorted(totals):  # the share below it, and the share up to it, each end's own rule
+        below = cum
         cum += totals[px]
-        if DISPLAY_TAIL_SHARE <= cum / whole <= 1 - DISPLAY_TAIL_SHARE:
+        if cum / whole >= DISPLAY_TAIL_SHARE and below / whole <= 1 - DISPLAY_TAIL_SHARE:
             inside.append(px)
     assert heat["display_lo"] == inside[0] and heat["display_hi"] == inside[-1]
     assert min(totals) <= heat["display_lo"] < heat["display_hi"] <= max(totals)
+
+
+def test_a_wall_at_either_end_stays_in_the_default_window():
+    """INDUCED: 98% of the displayed size at the top price, then the same at the bottom one.
+
+    One rule trims both ends, so the wall is in the window wherever it rests: the top's was cut
+    out, leaving (100.00, 100.01), while the bottom's mirror kept its wall.
+    """
+
+    def cells(sizes: dict[float, float]) -> list:
+        return [{"price": px, "bid": size, "ask": None} for px, size in sizes.items()]
+
+    top = cells({100.0: 1.0, 100.01: 1.0, 100.02: 98.0})
+    bottom = cells({100.0: 98.0, 100.01: 1.0, 100.02: 1.0})
+    assert _display_window(top) == (100.0, 100.02)
+    assert _display_window(bottom) == (100.0, 100.02)
 
 
 def test_a_book_at_one_price_is_served_its_one_price_with_no_width_of_ours():

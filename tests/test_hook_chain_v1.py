@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,7 +22,8 @@ from pathlib import Path
 
 import pytest
 
-from tools.hook_chain import argv_members, run_chain
+from tools import process_lock_guard as plg
+from tools.hook_chain import BASH_TOOLS, argv_members, run_chain
 
 pytestmark = pytest.mark.rail
 
@@ -37,7 +39,9 @@ WIRED_ROSTER = PRE_ROSTER + ("tools/operator_yes_guard.py",)
 def _chain(
     payload, roster: tuple[str, ...] = PRE_ROSTER, root: Path = ROOT
 ) -> subprocess.CompletedProcess[str]:
-    raw = payload if isinstance(payload, str) else json.dumps(payload)
+    # Claude Code sends the session's folder with every event: a payload naming none is sent from
+    # `root`, the checkout whose hooks run
+    raw = payload if isinstance(payload, str) else json.dumps({"cwd": str(root), **payload})
     return subprocess.run(
         [sys.executable, str(root / "tools" / "hook_chain.py"), *roster],
         cwd=str(root),
@@ -168,6 +172,31 @@ def test_both_hosts_wire_the_one_executor_with_the_same_rosters():
     assert wired["Stop"] == [".venv/Scripts/python.exe tools/keep_going.py"], wired
 
 
+#: the tool that types a command line into the operator's own PowerShell, outside any sandbox
+TERMINAL = "mcp__terminal__run_in_terminal"
+
+
+def test_a_command_typed_into_the_terminal_meets_every_guard_a_shell_command_does():
+    """Every tool that runs a command line is wired with the shell guards (repo-review H1).
+
+    The terminal tool's line runs in the operator's PowerShell, so each guard reads it as
+    PowerShell: what a guard refuses in the shell tools, it refuses there.
+    """
+    settings = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    shell = next(m["matcher"] for m in settings["hooks"]["PreToolUse"] if "Bash" in m["matcher"])
+    assert TERMINAL in BASH_TOOLS
+    assert all(re.fullmatch(shell, t) for t in BASH_TOOLS - {"Shell"}), (shell, BASH_TOOLS)
+    for command in ("git reset --hard", "git add -A", "Set-Location C:/x"):
+        tool_input = {"command": command, "cwd": str(ROOT)}
+        r = _chain(
+            {"tool_name": TERMINAL, "tool_input": tool_input, "cwd": str(ROOT)}, WIRED_ROSTER
+        )
+        assert r.returncode == 2, (command, r.stderr)
+    tool_input = {"command": "git status", "cwd": str(ROOT)}
+    ok = _chain({"tool_name": TERMINAL, "tool_input": tool_input, "cwd": str(ROOT)}, WIRED_ROSTER)
+    assert ok.returncode == 0, ok.stderr
+
+
 def test_every_wired_executable_refuses_an_unreadable_payload():
     """'Cannot judge' and 'judged clean' must not share an exit code.
 
@@ -208,20 +237,35 @@ def test_the_deploy_and_housekeeping_skills_own_commands_pass_every_guard(tmp_pa
     """The `deploy` and `housekeeping` skills' commands pass, from a session in this checkout.
 
     A guard that refused one would stop the deploy or the cleanup the skills prescribe. The
-    junction unlink is a `cmd /c` line, whose backslashes are a path's, never escapes.
+    junction unlink is a `cmd /c` line, whose backslashes are a path's, never escapes, and it runs
+    on a real link into the production checkout, as a worktree's `.venv` is: INDUCED, refused on
+    main, where the rail followed the link.
     """
-    sibling = ROOT.parent / f"{ROOT.name}-skillprobe"
-    for tool, command in (
-        ("Bash", f'git -C "{ROOT}" pull -q --ff-only'),
-        ("Bash", f'git -C "{ROOT}" fetch -q origin'),
-        ("PowerShell", r".venv\Scripts\python.exe launch.py stop"),
-        ("PowerShell", f'explorer.exe "{ROOT / "start_ed_console.cmd"}"'),
-        ("Bash", f'git -C "{ROOT}" worktree add -b claude/skill-probe "{sibling}" origin/main'),
-        ("Bash", f'git -C "{ROOT}" worktree remove "{sibling}"'),
-        ("PowerShell", f"cmd /c rmdir {sibling}\\.venv"),
-    ):
-        r = _chain(bash(command, cwd=ROOT, tool=tool), WIRED_ROSTER)
-        assert r.returncode == 0, (command, r.stderr)
+    sibling = tmp_path / "skillprobe"
+    venv = sibling / ".venv"
+    sibling.mkdir()
+    production = plg._primary_worktree_root(ROOT) or ROOT
+    if os.name == "nt":
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(venv), str(production / "tools")])
+    else:
+        venv.symlink_to(production / "tools", target_is_directory=True)
+    try:
+        for tool, command in (
+            ("Bash", f'git -C "{ROOT}" pull -q --ff-only'),
+            ("Bash", f'git -C "{ROOT}" fetch -q origin'),
+            ("PowerShell", r".venv\Scripts\python.exe launch.py stop"),
+            ("PowerShell", f'explorer.exe "{ROOT / "start_ed_console.cmd"}"'),
+            ("Bash", f'git -C "{ROOT}" worktree add -b claude/skill-probe "{sibling}" origin/main'),
+            ("Bash", f'git -C "{ROOT}" worktree remove "{sibling}"'),
+            ("PowerShell", f"cmd /c rmdir {venv}"),
+        ):
+            r = _chain(bash(command, cwd=ROOT, tool=tool), WIRED_ROSTER)
+            assert r.returncode == 0, (command, r.stderr)
+    finally:  # the link alone, never what it points to
+        if os.name == "nt":
+            os.rmdir(venv)
+        else:
+            venv.unlink()
     primary, linked = _primary_and_linked(tmp_path)
     merged = _chain(bash(f'git -C "{linked}" branch -D claude/merged', cwd=linked), root=primary)
     assert merged.returncode == 0, merged.stderr
@@ -272,7 +316,7 @@ def test_a_member_block_reaches_the_host_with_the_members_stderr_and_the_judge_b
     standalone = subprocess.run(
         [sys.executable, "-m", "tools.process_lock_guard"],
         cwd=str(ROOT),
-        input=json.dumps(bash("git reset --hard")),
+        input=json.dumps(bash("git reset --hard", cwd=ROOT)),
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -346,6 +390,20 @@ def test_4b_a_shell_payload_without_its_command_is_refused_never_read_as_empty()
                 {"tool_name": tool, "tool_input": tool_input, "cwd": str(ROOT)}, WIRED_ROSTER
             )
             assert r.returncode == 2 and "crashed" in r.stderr, (tool, tool_input, r.stderr)
+
+
+def test_4c_an_event_without_its_input_or_folder_is_refused_never_read_as_empty(tmp_path):
+    """Claude Code sends a tool event's `tool_input` and the session's `cwd` with every event.
+
+    process_lock_guard reads both as sent, so one missing raises and the chain refuses (2);
+    before, `or {}` and `or ""` judged an edit with no target, or a session with no folder, and
+    let it through.
+    """
+    whole = {"tool_name": "Edit", "tool_input": {"file_path": str(tmp_path / "x.py")}}
+    for missing in ("tool_input", "cwd"):
+        payload = {k: v for k, v in {**whole, "cwd": str(ROOT)}.items() if k != missing}
+        r = _chain(json.dumps(payload))
+        assert r.returncode == 2 and "crashed" in r.stderr, (missing, r.stderr)
 
 
 def test_4_a_malformed_payload_fails_safely_and_poisons_nothing(tmp_path):

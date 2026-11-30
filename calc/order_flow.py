@@ -21,13 +21,13 @@ from calc.l1_trade_observation import (
     cum_delta_window,
     iter_signed_cum_points,
     unsigned_share,
+    window_start_ms,
 )
 from numeric_contract import (
     count_text,
     fixed_text,
     percent_text,
     price_text,
-    schwab_count,
 )
 from option_contract import NO_TOP, StreamedTop
 from time_et import ct_label
@@ -111,10 +111,11 @@ def _book_side_depth_total(levels: list[tuple[float, float]], depth: int) -> flo
     return sum(v for _, v in levels[:depth])
 
 
-def _book_imbalance_from_totals(bid_total: float | None, ask_total: float | None) -> float | None:
-    """Return the book imbalance (bid - ask) / (bid + ask): THE single book-imbalance formula.
+def imbalance(bid_total: float | None, ask_total: float | None) -> float | None:
+    """Return the imbalance (bid - ask) / (bid + ask), -1 to +1: THE single imbalance formula.
 
-    None if a side total is absent or the combined depth is non-positive.
+    The book's (bid and ask sizes) and the options lean's (calc.option_book: two sides' totals).
+    None if a side total is absent or the two add to 0 or less.
     """
     if bid_total is None or ask_total is None:
         return None
@@ -131,7 +132,7 @@ def _book_imbalance_from_totals(bid_total: float | None, ask_total: float | None
 
 def compute_top_book_pressure(data: FlowInput) -> float | None:
     """Top-of-book pressure: (bid_size - ask_size) / (bid_size + ask_size), streamed sizes."""
-    return _book_imbalance_from_totals(data.top.bid_size, data.top.ask_size)
+    return imbalance(data.top.bid_size, data.top.ask_size)
 
 
 def _resolve_bid_ask_prices(data: FlowInput) -> tuple[float | None, float | None]:
@@ -152,8 +153,8 @@ def _resolve_quote_mark(data: FlowInput) -> float | None:
 # result. Nothing re-walks or re-sums the raw book. `compute_book_microstructure` is its one
 # producer: the book panel (`push.book.book`) and a contract's Flow panel both call it.
 # Every field is classified NATIVE (a Schwab wire field), DERIVED (a deterministic function of
-# NATIVE fields), or PROXY (temporal inference). STATIC book state only — no aggressor/CVD/
-# absorption/iceberg (see `deferred`). No opaque composite score.
+# NATIVE fields), or PROXY (temporal inference). STATIC book state only: no aggressor side or
+# CVD (the tape's), no absorption or iceberg (see `deferred`). No opaque composite score.
 
 #: Depth ladder for the canonical depth totals/imbalance — the existing 1/3/5 ladder.
 OF_MICRO_DEPTH_LADDER: tuple[int, ...] = (
@@ -206,8 +207,7 @@ def extract_canonical_book(data: FlowInput) -> CanonicalBook:
     """
     snapshot = data.book
     bid, ask = _resolve_bid_ask_prices(data)
-    bid_size = schwab_count(data.top.bid_size)
-    ask_size = schwab_count(data.top.ask_size)
+    bid_size, ask_size = data.top.bid_size, data.top.ask_size  # read once, as they came in
 
     bid_levels = _sorted_valid_levels(snapshot.pairs("BIDS"), descending=True) if snapshot else []
     ask_levels = _sorted_valid_levels(snapshot.pairs("ASKS"), descending=False) if snapshot else []
@@ -299,11 +299,13 @@ _BOOK_CLASSIFICATION = {
     "provenance.exchange_quote_ts": "NATIVE",
     "provenance.server_received_ts": "DERIVED",
 }
-#: the book measures not served, each with why
+#: the book measures not served, each with why: what the tape estimates instead
+#: (calc.l1_trade_observation: each print's side by Lee and Ready's rules, and the cumulative
+#: volume delta of those signed prints), and what nothing computes
 _BOOK_DEFERRED = (
-    "aggressor_side (PROXY: needs trade-vs-quote classification history)",
-    "cumulative volume delta (estimated: exists in the engine, from the trades)",
-    "absorption / replenishment (PROXY: exists in the engine, 2-snapshot compare)",
+    "aggressor side (estimated on the tape, each print by Lee and Ready's rules)",
+    "cumulative volume delta (estimated on the tape, from those signed prints)",
+    "absorption / replenishment (not computed: no compare of book snapshots is built)",
     "iceberg / add-pull / institutional_flow (PROXY: no evidence base in this slice)",
 )
 
@@ -670,7 +672,7 @@ def _views(bids: Levels, asks: Levels) -> dict[str, ReadoutView]:
     for view in READOUT_VIEWS:
         depth = int(view)
         bt, at = _book_side_depth_total(bids, depth), _book_side_depth_total(asks, depth)
-        imb = _book_imbalance_from_totals(bt, at)
+        imb = imbalance(bt, at)
         views[view] = ReadoutView(
             imbalance=imb,
             pct=_pct(imb),
@@ -749,6 +751,7 @@ def _standing(points: Points, venue: str, view: str, first: int, last: int) -> l
 
 
 def tilt_of(pct: float | None) -> str | None:
+    """Return a book's lean by its imbalance percent: balanced within OF_TILT_PCT, else its side."""
     if pct is None:
         return None
     if abs(pct) < OF_TILT_PCT:
@@ -821,7 +824,12 @@ def _sentence(bid: float | None, ask: float | None) -> str | None:
 
 
 def _opposite(a: float | None, b: float | None) -> bool:
-    return a is not None and b is not None and a * b < 0
+    """Whether two venues' headlines lean opposite ways: one buy-heavy, the other sell-heavy.
+
+    By each one's tilt (tilt_of), the word its headline says: two within OF_TILT_PCT of balance
+    both read NEUTRAL, whatever their signs, and do not disagree.
+    """
+    return {tilt_of(a), tilt_of(b)} == {"BID_HEAVY", "OFFER_HEAVY"}
 
 
 class LeanSeries(TypedDict):
@@ -1007,21 +1015,23 @@ def readout_card(
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-def _window_start_ms(now: float, window_sec: float) -> float:
-    """Return the first millisecond of the window of `window_sec` that ends at `now`."""
-    return now * 1000.0 - int(window_sec * 1000)
+def compute_cum_delta_slope(prints: list[KeptPrint]) -> float | None:
+    """Least-squares slope, per second, of the estimated cumulative delta over its window.
 
-
-def compute_cum_delta_slope(
-    prints: list[KeptPrint], now: float, window_sec: float = 60.0
-) -> float | None:
-    """Slope of the estimated cumulative delta in receive order (l1_trade_observation's walk)."""
-    points = iter_signed_cum_points(prints, _window_start_ms(now, window_sec))
-    if len(points) < 2:
+    The running sum compute_cum_delta_proxy ends at, at each print it sums (iter_signed_cum_points
+    over every print: the window cum_delta_window serves beside it), against each print's Schwab
+    trade time. None when no print was signed (the cumulative delta is not known) or every print
+    has one trade time (a line through one instant has no slope).
+    """
+    if compute_cum_delta_proxy(prints) is None:
         return None
-    xs = np.array([p[0] for p in points])
-    ys = np.array([p[1] for p in points])
-    return float(np.polyfit(xs, ys, 1)[0])
+    points = iter_signed_cum_points(prints, None)
+    first = points[0][0]
+    xs = np.array([t - first for t, _cum in points])
+    ys = np.array([cum for _t, cum in points])
+    dx = xs - xs.mean()
+    spread = float(dx @ dx)
+    return None if spread == 0.0 else float(dx @ (ys - ys.mean())) / spread
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1078,12 +1088,12 @@ class OrderFlowEngine:
         pressure_30s = compute_tape_pressure(prints, OF_TAPE_WINDOW_30S_SEC, ms)
         pressure_2m = compute_tape_pressure(prints, OF_TAPE_WINDOW_2M_SEC, ms)
         pressure_5m = compute_tape_pressure(prints, OF_TAPE_WINDOW_5M_SEC, ms)
-        unsigned_30s = unsigned_share(prints, _window_start_ms(now, OF_TAPE_WINDOW_30S_SEC))
-        unsigned_2m = unsigned_share(prints, _window_start_ms(now, OF_TAPE_WINDOW_2M_SEC))
-        unsigned_5m = unsigned_share(prints, _window_start_ms(now, OF_TAPE_WINDOW_5M_SEC))
+        unsigned_30s = unsigned_share(prints, window_start_ms(ms, OF_TAPE_WINDOW_30S_SEC))
+        unsigned_2m = unsigned_share(prints, window_start_ms(ms, OF_TAPE_WINDOW_2M_SEC))
+        unsigned_5m = unsigned_share(prints, window_start_ms(ms, OF_TAPE_WINDOW_5M_SEC))
         unsigned = unsigned_share(prints)
         proxy = compute_cum_delta_proxy(prints)
-        slope = compute_cum_delta_slope(prints, now)
+        slope = compute_cum_delta_slope(prints)
 
         return {
             "top_book_pressure": top,

@@ -16,6 +16,7 @@ rebuilt from the captured contracts. Each induced failure is named in its test.
 from __future__ import annotations
 
 import asyncio
+import errno
 import json
 import logging
 import os
@@ -33,6 +34,7 @@ import pytest
 
 import live_market_plane as lmp
 import server
+import stream_spine
 import time_et
 from app.market_data.schwab.streaming import capture
 from app.market_data.schwab.streaming.live_ui import LiveUiServer
@@ -118,7 +120,7 @@ def _beat(daemon: capture.Daemon) -> dict:
     live_market_plane.daemon_status; the console's record is cleared after.
     """
     beat = LiveUiServer(
-        daemon.status, {}, panels=server.PAGE_PANELS, on_select=server.ticker_selected
+        daemon.status, panels=server.PAGE_PANELS, on_select=server.ticker_selected
     ).beat()
     try:
         assert lmp.daemon_status(time_et.now())["writer"] == beat["writer"]
@@ -315,7 +317,9 @@ def test_a_database_locked_by_another_connection_holds_the_writer_and_it_goes_on
     assert _count(db, "stream_options_quotes_raw") == len(_EVENTS)
 
 
-def test_a_database_read_only_when_the_writer_starts_is_written_once_it_accepts_writes(tmp_path):
+def test_a_database_read_only_at_the_writers_start_holds_every_message_until_it_takes_writes(
+    tmp_path,
+):
     """INDUCED CONDITION: the stream database file is read-only before the writer starts.
 
     It stands in for a disk that refuses writes, and is made writable again once the writer
@@ -357,8 +361,8 @@ def test_a_database_read_only_when_the_writer_starts_is_written_once_it_accepts_
     assert during["waiting"] == during["held"] == len(_EVENTS) and during["queue_depth"] == 0
     assert during["held_bytes"] > 0 and during["spill"] is None
     assert (
-        f"held in memory: {len(_EVENTS)} messages, {during['held_bytes'] / 1e6:.1f} MB "
-        f"({len(_EVENTS)} waiting for the database)"
+        f"held in memory: {len(_EVENTS)} messages ({len(_EVENTS)} waiting for the database, "
+        f"{during['held_bytes'] / 1e6:.1f} MB)"
     ) in during["line"]
     assert (after["state"], after["rows_written"], after["held"]) == ("recording", len(_EVENTS), 0)
 
@@ -1556,7 +1560,31 @@ def test_the_indexes_add_no_more_pages_than_the_rows_they_index(tmp_path):
     )
 
 
-def test_the_hold_cap_holds_memory_to_its_size(tmp_path):
+def test_the_record_says_the_megabytes_beside_the_messages_they_are_the_memory_of(tmp_path):
+    """INDUCED: a writer behind, the captured quotes handed to it and none taken yet.
+
+    Its thread is not started, so every quote is queued and none waits for the database. The
+    held count is every message in memory; the megabytes are the memory of those waiting for the
+    database (held_bytes), so they are said beside that count, never beside the held one: 0 MB
+    for the queued quotes read "held in memory: N messages, 0.0 MB" before.
+    """
+    writer = CaptureWriter(tmp_path / "stream_capture.db", batch_rows=1, batch_sec=0.01)
+
+    async def go():
+        bus, health = MessageBus(), HealthRegistry()
+        sub = bus.subscribe("", policy=LOG)
+        _publish_options(bus, health, _EVENTS)
+        while not sub.queue.empty():
+            writer._hand(await sub.get())
+
+    asyncio.run(go())
+    s = writer.status()
+    assert s["held"] == s["queue_depth"] > 0
+    assert (s["waiting"], s["held_bytes"]) == (0, 0)
+    assert f"held in memory: {s['held']} messages (0 waiting for the database, 0.0 MB)" in s["line"]
+
+
+def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path):
     """The cap counts each held message's memory once, when it is held.
 
     INDUCED CONDITIONS: the
@@ -1631,7 +1659,7 @@ def test_the_hold_cap_holds_memory_to_its_size(tmp_path):
         f"the hold took {held_memory:,} bytes; the writer counted {during['held_bytes']:,}"
     )
     assert (
-        f"{during['held_bytes'] / 1e6:.1f} MB ({during['waiting']} waiting for the database)"
+        f"({during['waiting']} waiting for the database, {during['held_bytes'] / 1e6:.1f} MB)"
         in during["line"]
     )
     assert {t: _count(db, t) for t in _MIX_TABLES} == {
@@ -1725,6 +1753,57 @@ def test_a_writer_that_dies_with_a_spill_file_lists_it_and_counts_its_messages(t
         f"left on disk: {Path(spilled['path']).name} ({spilled['messages']} messages, "
         f"{spilled['bytes']:,} bytes, 0 written back)"
     ) in dead["line"]
+
+
+class _CutShortDisk:
+    """STAND-IN for a disk that fills partway through a spill record, under the file's handle.
+
+    Its next write takes `taken` bytes of what it is given, and every write after that is
+    refused (ENOSPC); the rest is the spill file's own handle, `real`.
+    """
+
+    def __init__(self, real, taken: int) -> None:
+        self.real, self.taken = real, taken
+
+    def write(self, data) -> int:
+        if self.taken is None:
+            raise OSError(errno.ENOSPC, "No space left on device")
+        taken, self.taken = self.taken, None
+        return self.real.write(bytes(data[:taken]))
+
+    def __getattr__(self, name: str):
+        return getattr(self.real, name)
+
+
+def test_a_spill_record_the_disk_refuses_partway_leaves_no_gap_before_the_next(tmp_path):
+    """INDUCED CONDITION: the disk takes 10 bytes of the second spill record, then refuses.
+
+    The refused record is cut away (the writer counts it lost); when the disk takes writes again,
+    the third record lands right after the first. Read back, the file holds the first and the
+    third captured option quotes, whole and in order, and its length is the two records'.
+    """
+    items = []
+    for e in _EVENTS[:3]:
+        kind, msg = connection.bus_message(
+            "LEVELONE_OPTIONS", _CONTRACT, e["content"], None, e["ts_recv"]
+        )
+        items.append((f"{kind}.{_CONTRACT}", msg))
+    spill = stream_spine._NewSpill.new(tmp_path / "stream_capture.db", 1000, 1)
+    spill.append(stream_spine._spill_record(items[0]))
+    real = spill.out
+    spill.out = _CutShortDisk(real, 10)
+    with pytest.raises(OSError):
+        spill.append(stream_spine._spill_record(items[1]))
+    spill.out = real
+    spill.append(stream_spine._spill_record(items[2]))
+    spill.close()
+    found = stream_spine._Spill.found(spill.path, 0)
+    try:
+        read = [item for item, _end in found.read(10, 0.0)]
+    finally:
+        found.close()
+    assert read == [(t, json.loads(json.dumps(m))) for t, m in (items[0], items[2])]
+    assert spill.path.stat().st_size == spill.size
 
 
 def test_a_damaged_spill_record_is_kept_as_sent_and_every_record_after_it_is_written(tmp_path):

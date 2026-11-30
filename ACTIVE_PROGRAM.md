@@ -76,7 +76,9 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
 
 - STREAM-ONE (NEXT): what Schwab streams comes only from the stream (AGENTS.md rule 3). Left: a
   streamed contract's open interest, volume and quote fields, which `/chains` still sends, read from
-  the stream alone (open interest stays the chain's, rule 3's exception).
+  the stream alone (open interest stays the chain's, rule 3's exception). Until the stream sends a
+  field, the chain's value of it stands, never replaced by none (operator, message 452;
+  `calc.math_exposure_core.overlay_streamed_contract_fields`, the chain sweep likewise).
 - SPEED (NEXT; also LIVE-MEASURE): one regular session's numbers across the watchlist, from the
   daemon log and py-spy: the chain rotation time, the program's memory and CPU, the levels' age, and
   how far the push runs behind Schwab, a streamed contract's chain ladder cell among them (a median
@@ -89,6 +91,13 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   3.5 to 8 minutes in the recorded option stream, and Schwab sends no time and sales to ask for
   again (AGENTS.md rule 19). Next: measure it at the next start in regular hours, then fix it at its
   source.
+- SIGNED-ZERO (NEXT): decided (operator 2026-11-30): a signed change keeps its true direction when
+  it rounds to zero (SPY's 757 strike reads "-0.0σ"), and a change of exactly 0, or a measure with
+  no direction, carries no sign (the flat $VIX reads "0.00%"). One formatter writes every signed
+  number, `numeric_contract._signed`, behind `signed_text`, `change_percent_text` and
+  `signed_count_text`, on every screen (`tests/test_matrix_key_levels_v1.py`,
+  `tests/test_watchlist_chg_pct_universality_v1.py`). Left: the rule's line in AGENTS.md rule 13,
+  which is governance's.
 
 ## Queued
 
@@ -244,11 +253,6 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   start reads the recorded bars (operator 2026-11-28: "build it"), so from about 2026-12-28, when
   Schwab's 48 days no longer reach 11-09, the count keeps growing a session a day, to 60 about early
   February.
-- SIGNED-ZERO (OPERATOR): two formatters write a signed number (rule 13's one formatter per format):
-  `numeric_contract.signed_text` and `change_percent_text` write a zero "+0.00" and a rounded
-  negative zero "-0.00" (the watchlist's flat $VIX reads "+0.00%"), while the matrix's
-  `calc.confluence_composite._signed` writes both "0.00". Merging them into the one formatter
-  changes how one screen shows a zero; which form every screen shows is his.
 - ONE-30 (OPERATOR): an option contract's own SECURITY_STATUS is not read; inside its option window
   a Halted contract reads LIVE (`live_market_plane.not_trading`). Re-subscription snapshots resend
   old statuses, so taking the field needs a rule for which message is current.

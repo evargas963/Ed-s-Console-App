@@ -319,6 +319,40 @@ def test_a_breached_wall_says_where_the_live_price_is():
     assert out["call_wall_state"] == WALL_CONTAINS
 
 
+def test_a_breached_wall_on_the_desk_carries_no_copy_of_the_price_and_follows_each_row():
+    """SPY's 2026-10-22 close capture published, then its 16:39 print (773.1269) taken in.
+
+    The print is past the call wall 765. The Desk says Gamma Call is breached as of the levels'
+    own time, with no copy of the live price or its time (AGENTS.md rule 3: those are the price
+    row's), and the Desk is sent again with each price row (server.PRICED_PANELS), so the breach
+    never stands past the price's move.
+    """
+    at = SPY_CLOSE.now.timestamp()
+    msg = SPY_PRINT_A_STRIKE_AWAY
+    try:
+        server._publish_levels(
+            "SPY",
+            read_chain(SPY_CLOSE.chain),
+            at,
+            chain_spot=(SPY_CLOSE.spot, at),
+            now=SPY_CLOSE.now,
+        )
+        lmp.record_from_level_one_equity("SPY", msg["native"], received_ts=msg["ts_recv"])
+        levels_ts = level_store.published_levels("SPY").levels_ts_utc
+        when = datetime.fromtimestamp(msg["ts_recv"], ET)
+        items = {it["key"]: it for it in push_desk._terrain_items("SPY", when)}
+    finally:
+        with level_store._lock:
+            level_store._levels.pop("SPY", None)
+    breached = items["cw"]
+    assert (breached["title"], breached["detail"]) == (
+        "Spot through Gamma Call",
+        "Gamma Call 765.00",
+    )
+    assert breached["ts"] == levels_ts and breached["ts"] != msg["ts_recv"]
+    assert "desk" in server.PRICED_PANELS
+
+
 def test_a_containing_wall_carries_no_word():
     """The 18:00 print (764.27) is between the put wall 764 and the call wall 765.
 
@@ -659,7 +693,8 @@ def test_the_profile_note_counts_the_rth_bars_that_sent_no_volume():
     """INDUCED: one of Friday's RTH bars (real SPY 1-minute bars) arrives with no volume.
 
     The bar cannot be placed: the profile counts it, and the levels panel's note says the basis
-    and the bars left out, a whole sentence (AGENTS.md rule 4), as the chart's foot draws it.
+    and the bars left out of the profile and of the session VWAP, which reads the same bars, a
+    whole sentence (AGENTS.md rule 4), as the chart's foot draws it.
     """
     bars = _spy_bars()
     at = [datetime.fromtimestamp(b["timestamp"] / 1000, time_et.ET) for b in bars]
@@ -680,7 +715,7 @@ def test_the_profile_note_counts_the_rth_bars_that_sent_no_volume():
     vp = body["volume_profile"]
     assert (vp["bars"], vp["bars_without_volume"]) == (390, 1)
     assert body["profile_note"] == (
-        vp["basis"] + " · 1 of 390 RTH bars sent no volume and are not in it"
+        vp["basis"] + " · 1 of 390 RTH bars sent no volume and are not in it or in VWAP"
     )
 
 

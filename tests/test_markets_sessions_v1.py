@@ -26,7 +26,7 @@ import time_et
 from app.market_data.schwab.streaming import capture
 from app.market_data.schwab.streaming.live_ui import LiveUiServer
 from app.options.order_flow import streaming as ofs
-from feed.chain_sweep import markets_message
+from feed.chain_sweep import ChainSweep
 from option_contract import read_chain
 from push import verdict as push_verdict
 from stream_spine import LOG, CaptureWriter, HealthRegistry, MessageBus
@@ -111,20 +111,45 @@ def test_the_daemon_asks_each_date_once_and_records_every_answer_as_sent(tmp_pat
             assert (status, json.loads(native)) == (sent["status"], json.loads(sent["body"])), day
 
 
-def test_the_console_holds_each_200_answer_and_never_a_400():
-    """The console's intake (streaming._ingest_pushed) takes a 200 as that date's sessions.
+def test_the_sweep_holds_each_200_answer_never_a_400_and_the_console_writes_none_again(tmp_path):
+    """The chain sweep (ChainSweep.fetch_markets) takes a 200 as that date's sessions.
 
-    As the daemon publishes it; Schwab's 400 (more than 7 days back) is no session: the date stays
-    unknown.
+    It is their one writer. Schwab's 400 (more than 7 days back) is no session: the date stays
+    unknown. The console's intake of the answer the sweep publishes (streaming._ingest_pushed)
+    writes none again: the sweep and the console are one program, one store (launch.py).
+    2026-10-07's sessions are taken out first, so each writer's own write is seen.
     """
-    for day in ("2026-09-29", "2026-10-07"):
-        a = MARKETS_ANSWERS[day]
-        topic, msg = markets_message(day, a["status"], json.loads(a["body"]), time_et.now())
-        assert topic == f"markets.{day}"
-        ofs._ingest_pushed(topic, msg)  # the bus message, as the console's _bus_loop hands it
-    assert time_et.session("2026-09-29") is None
-    s = time_et.session("2026-10-07")
-    assert s.is_open and s.regular == ((_et("2026-10-07 09:30"), _et("2026-10-07 16:00")),)
+    held = time_et.HELD.sessions
+    published: list[tuple[str, dict]] = []
+    schwab = LocalSchwab()
+    sweep = ChainSweep(
+        tmp_path / "ed_console.db",
+        [],
+        lambda topic, msg: published.append((topic, msg)),
+        clock=lambda: _et("2026-10-07 10:00").timestamp(),
+        failures=CaptureWriter(tmp_path / "ed_console.db"),
+        streamed=lambda _symbol: None,
+    )
+    try:
+        client = schwab.client(tmp_path, 100)
+        time_et.HELD.sessions = {d: s for d, s in held.items() if d != "2026-10-07"}
+        sweep.fetch_markets(lambda: client, ["2026-09-29", "2026-10-07"])
+        recorded, before = time_et.session("2026-10-07"), time_et.session("2026-09-29")
+        time_et.HELD.sessions = {d: s for d, s in held.items() if d != "2026-10-07"}
+        for topic, msg in published:
+            ofs._ingest_pushed(topic, msg)  # the bus message, as the console's _bus_loop hands it
+        again = time_et.session("2026-10-07")
+    finally:
+        schwab.close()
+        time_et.HELD.sessions = held
+    assert [(topic, msg["status"]) for topic, msg in published] == [
+        ("markets.2026-09-29", MARKETS_ANSWERS["2026-09-29"]["status"]),
+        ("markets.2026-10-07", 200),
+    ]
+    assert before is None
+    assert recorded is not None and recorded.is_open
+    assert recorded.regular == ((_et("2026-10-07 09:30"), _et("2026-10-07 16:00")),)
+    assert again is None, "the console writes no session again"
 
 
 # ── question 3: each session reading is correct against Schwab's answer ──────────────────────
@@ -230,7 +255,6 @@ def test_every_beat_to_the_page_carries_the_session_at_that_beat():
     recorded: list[dict] = []
     ui = LiveUiServer(
         daemon.status,
-        {},
         panels=server.PAGE_PANELS,
         on_select=server.ticker_selected,
         record_heartbeat=recorded.append,

@@ -29,7 +29,7 @@ from option_contract import read_chain
 from push import strike_bars as push_strike_bars
 from push import strikes as push_strikes
 from state import level_store
-from tests.real_chains import number
+from tests.real_chains import number, quoted
 
 TK = "PCG"
 _FX = json.loads(
@@ -142,6 +142,30 @@ def test_all_expirations_is_every_expirys_contracts(published):
     assert body["max_abs_row"]["strike"] == top["strike"]
 
 
+def test_an_expiry_with_no_open_interest_has_no_largest_row():
+    """AMZN's chain of 2026-11-12: Schwab sent open interest 0 for every 2026-12-31 contract.
+
+    Every strike's net GEX, DEX and open interest there is 0, a known value; the largest of
+    them is none, by the one ranking of a largest at a strike (strike_of_largest: above 0), so
+    no row is labelled the largest, never a 0 named so.
+    """
+    real, tk, expiry = quoted("amzn"), "AMZN", "2026-12-31"
+    sent = [c["openInterest"] for c in real.chain if c["expirationDate"][:10] == expiry]
+    assert sent and set(sent) == {0}
+    at = real.now.timestamp()
+    server._publish_levels(tk, read_chain(real.chain), at, chain_spot=(real.spot, at), now=real.now)
+    try:
+        body = push_strikes.strikes(tk, at, {**EVERY, "expiry": expiry})
+    finally:
+        with level_store._lock:
+            level_store._levels.pop(tk, None)
+    assert body["today"] and {r["value"] for r in body["today"]} == {0.0}
+    assert body["max_abs_row"] is None
+    for m, measure in body["measures"].items():
+        assert {r["value"] for r in measure["rows"]} == {0.0}, m
+        assert measure["max_abs_row"] is None, m
+
+
 @pytest.mark.usefixtures("published")
 def test_an_expiry_the_chain_does_not_list_is_said_never_another():
     body = _strikes(NOT_LISTED)
@@ -221,46 +245,18 @@ def test_a_prior_day_with_no_value_known_at_any_strike_says_so(published):
 def test_each_level_is_served_against_the_prior_days_own_with_its_texts(published):
     """PCG's largest call gamma strike moved from 13 to 12 between the captures; its put stood.
 
-    Neither day has a gamma flip. Each level is served with both days' strikes and the move as
-    the screen shows them: a move down signed, none as "unchanged", an unknown level as nothing.
+    Neither day has a gamma flip. The levels' moves are served as one sentence, each level with
+    both days' strikes and the move as the screen shows them: a move down signed, none as
+    "unchanged", and a level not known on a day left out, never shown with "-" in it.
     """
     today, prior = published.snap, published.prior_day
     assert (prior.call_wall, today.call_wall) == (13.0, 12.0)
     assert (prior.put_wall, today.put_wall) == (13.0, 13.0)
     assert prior.gamma_flip is None and today.gamma_flip is None
     for expiry in (None, CHOSEN):  # the levels are the book's, whichever expiry is shown
-        assert _strikes(expiry)["level_moves"] == [
-            {
-                "level": "call_wall",
-                "prior": 13.0,
-                "today": 12.0,
-                "change": -1.0,
-                "level_text": "Gamma Call",
-                "prior_text": "13",
-                "today_text": "12",
-                "change_text": "-1",
-            },
-            {
-                "level": "put_wall",
-                "prior": 13.0,
-                "today": 13.0,
-                "change": 0.0,
-                "level_text": "Gamma Put",
-                "prior_text": "13",
-                "today_text": "13",
-                "change_text": "unchanged",
-            },
-            {
-                "level": "gamma_flip",
-                "prior": None,
-                "today": None,
-                "change": None,
-                "level_text": "Gamma Flip",
-                "prior_text": None,
-                "today_text": None,
-                "change_text": None,
-            },
-        ]
+        assert _strikes(expiry)["level_moves_said"] == (
+            "Levels since the prior close: Gamma Call 13 → 12 (-1) · Gamma Put 13 → 13 (unchanged)"
+        )
 
 
 def _bars(key: str, expiry: str | None) -> dict[float, float]:
@@ -300,13 +296,15 @@ def test_an_expiry_with_no_value_known_has_no_bar_and_says_so():
 
     No vanna, charm, DEX or open interest of that expiry is known: every strike stands with no
     value, never 0 and never left out, so it has no bar and its text says so ('-'), as the GEX
-    rows of that expiry stand; the expiry beside it is answered as before.
+    rows of that expiry stand, and the vanna and charm panels count the contracts sent without
+    their open interest; the expiry beside it is answered as before.
     """
     blank = "2026-10-30"
     chain = [
         {k: v for k, v in c.items() if k != "openInterest" or c["expirationDate"][:10] != blank}
         for c in FRIDAY["contracts"]
     ]
+    unsent = sum(c["expirationDate"][:10] == blank for c in FRIDAY["contracts"])
     at = FRIDAY["ts_utc"]
     server._publish_levels(
         TK, read_chain(chain), at, chain_spot=(FRIDAY["spot"], at), now=_at(FRIDAY)
@@ -333,7 +331,9 @@ def test_an_expiry_with_no_value_known_has_no_bar_and_says_so():
                 "scope": "all",
                 "reason": None,
                 "method": method,
-                "left_out": None,
+                "left_out": (
+                    f"Leaves out {unsent} contracts whose open interest Schwab did not send."
+                ),
             }, key
             beside = push_strike_bars.strike_bars(key, TK, at, {**EVERY, "expiry": CHOSEN})
             assert beside["available"] and beside["reason"] is None, key

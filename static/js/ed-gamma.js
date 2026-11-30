@@ -4,7 +4,7 @@
    strikes and expiries (push.surface._surface_view), counts the cells streaming, names the contracts to
    stream, marks the spot row and the front column, and sends each
    measure's colour scale. This module positions cells, formats each value, maps sign to colour and
-   shade to the served scale. Pure helpers are exposed on globalThis.EdGamma for node tests. */
+   shade to the served scale. */
 (function () {
   "use strict";
 

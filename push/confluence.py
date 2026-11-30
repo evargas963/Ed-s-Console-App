@@ -28,16 +28,15 @@ from calc.confluence_composite import (
     implied_move,
     window_rows,
 )
-from calc.liquidity_value_engine import bars_from_candles, visits
+from calc.liquidity_value_engine import bars_from_candles, regular_open, visits
 from calc.math_exposure_core import Bucket, merge_exposure_books
 from calc.math_levels import expiry_gamma, unpriced_note
 from calc.option_window import strike_look_back
 from calc.terrain_engine import (
     OPTION_LEVELS,
     SAME_DAY_LEVELS,
-    Book,
-    ExpiryKey,
     TerrainSnapshot,
+    flip_sentence,
     nearest_strike,
 )
 from calc.terrain_read import (
@@ -50,7 +49,7 @@ from numeric_contract import fixed_text, iv_text, price_text
 from option_contract import OptionContract
 from push.answers import NotAvailable, not_available
 from push.levels import pin_note
-from push.liquidity import held_counts, hold_text
+from push.liquidity import held_counts, level_hold_text
 from push.spot import resolve_spot
 from push.strike_rows import WindowView, centre_asked, expiry_unreadable, window
 from push.verdict import LevelsVerdict, terrain_staleness
@@ -80,24 +79,20 @@ LOOKBACKS = {
 }
 #: the window the matrix opens on (decision 11)
 DEFAULT_LOOKBACK = "5"
-#: why "since the open" has no window yet
-NOT_OPEN = "the regular session has not opened"
 
 
-def _window_start(choice: str, now: datetime) -> int | None:
-    """Return the look-back's first whole minute (minutes since the epoch), or None.
+def _window_start(choice: str, now: datetime) -> int | str:
+    """Return the look-back's first whole minute (minutes since the epoch), or why there is none.
 
     `choice` minutes before the minute `now` is in, so a window covers at least that long, as a
     bar does; "open": the minute the regular session opened, today's as Schwab's /markets sent
-    it. None before that open, or with no regular session held for the day.
+    it, and before it has begun why not (calc.liquidity_value_engine.regular_open).
     """
     minute = int(now.timestamp() // 60)
     if choice != "open":
         return minute - int(choice)
-    held, day = sessions(), now.astimezone(ET).date().isoformat()
-    if day not in held or not held[day].regular or now < held[day].regular[0][0]:
-        return None
-    return int(held[day].regular[0][0].timestamp() // 60)
+    hours = regular_open(sessions(), now)
+    return hours if isinstance(hours, str) else int(hours[0].timestamp() // 60)
 
 
 def _window_open(tk: str, start: int | None) -> float | None:
@@ -132,9 +127,13 @@ def _expiry_order(item: tuple[str, float | None]) -> tuple[int, float, str]:
     return (1, 0.0, item[0])
 
 
-def _confluence_expiries(books: dict[ExpiryKey, Book]) -> list[dict[str, Any]]:
-    """Each expiry of the chain with Schwab's daysToExpiration, the key of its book."""
-    found = {str(exp)[:10]: dte for exp, dte in books if exp}
+def _confluence_expiries(snap: TerrainSnapshot) -> list[dict[str, Any]]:
+    """Each listed expiry of the chain with its days to expiration, as the terrain says them.
+
+    Schwab's daysToExpiration of its contracts (terrain_engine's expiry_dte): None where the
+    expiry's contracts were sent different counts, never one of them picked.
+    """
+    found = {exp: snap.expiry_dte[exp] for exp in snap.expiries}
     return [{"expiry": exp, "dte": dte} for exp, dte in sorted(found.items(), key=_expiry_order)]
 
 
@@ -214,8 +213,7 @@ def _hold_rate(tk: str, now: datetime) -> str | None:
     held = held_counts(tk, now)
     if held is None:
         return None
-    counts = held.levels[HOLD_MEASURED]
-    return f"hold rate: {hold_text(counts[15])} [30 min: {hold_text(counts[30])}]"
+    return f"hold rate: {level_hold_text(held.levels[HOLD_MEASURED])}"
 
 
 def _confluence_markers(
@@ -435,10 +433,13 @@ class Headline(TypedDict):
     grade_text: str | None
 
 
-def _headline(live: TerrainSnapshot, votes: tuple[FamilyVote, ...]) -> Headline:
+def _headline(
+    live: TerrainSnapshot, votes: tuple[FamilyVote, ...], live_spot: float | None
+) -> Headline:
     """Return the Composite's headline: the kind of move the gamma at the price makes, est.
 
-    With each family's card and how many of those measured agree with it, every one untested.
+    With each family's card and how many of those measured agree with it, every one untested,
+    and the live price's side of the flip.
     """
     families: list[Family] = [
         {
@@ -454,7 +455,7 @@ def _headline(live: TerrainSnapshot, votes: tuple[FamilyVote, ...]) -> Headline:
     return {
         "text": None if kind is None else kind[0],
         "tone": None if kind is None else kind[1],
-        "note": GAMMA_UNKNOWN if kind is None else _kind_note(live, kind[2]),
+        "note": GAMMA_UNKNOWN if kind is None else _kind_note(live, kind[2], live_spot),
         "record": UNTESTED,
         "families": families,
         "grade_text": None
@@ -467,15 +468,17 @@ def _headline(live: TerrainSnapshot, votes: tuple[FamilyVote, ...]) -> Headline:
 GAMMA_UNKNOWN = "the gamma at the price is not known"
 
 
-def _kind_note(live: TerrainSnapshot, effect: str) -> str:
-    """Return what the gamma at the price does, in words, and the price's side of the flip."""
+def _kind_note(live: TerrainSnapshot, effect: str, live_spot: float | None) -> str:
+    """Return what the gamma at the price does, in words, and the live price's side of the flip.
+
+    The side is said where it is known (flip_sentence), and left out where it is not.
+    """
     note = (
         f"The options' gamma at the price is {REGIME_TEXT[live.regime].lower()} ({ASSUMPTION}), "
         f"so {effect}."
     )
-    flip, name = price_text(live.gamma_flip), dict(OPTION_LEVELS)["gamma_flip"]
-    side = "below" if live.regime == REGIME_NEGATIVE_GAMMA else "above"
-    return note if flip is None else f"{note} The price is {side} the {name} ({flip})."
+    side = flip_sentence(live.to_dict(), live_spot)
+    return note if side is None else f"{note} {side}"
 
 
 class Card(TypedDict):
@@ -642,13 +645,16 @@ class MatrixAnswer(Tags):
     cards: list[Card]
 
 
-def _lookback(choice: str, start: int | None) -> Lookback:
-    """Return the look-back as served: the choice, the choices and the window's start in words."""
+def _lookback(choice: str, start: int | str) -> Lookback:
+    """Return the look-back as served: the choice, the choices and the window's start in words.
+
+    With no window, why (`start`, _window_start's).
+    """
     return {
         "chosen": choice,
         "choices": [{"key": k, "text": t, "on": k == choice} for k, t in LOOKBACKS.items()],
-        "start_text": None if start is None else f"since {ct_label(start * 60.0)}",
-        "reason": NOT_OPEN if start is None else None,
+        "start_text": None if isinstance(start, str) else f"since {ct_label(start * 60.0)}",
+        "reason": start if isinstance(start, str) else None,
     }
 
 
@@ -675,7 +681,7 @@ def confluence_payload(
         return _unavailable(tk, "no priced chain is held for this ticker")
     live = published.snap
     today = et_date_str_from_ts_utc(now.timestamp())
-    listed = [e for e in _confluence_expiries(live.books) if e["expiry"] >= today]
+    listed = [e for e in _confluence_expiries(live) if e["expiry"] >= today]
     if not listed:
         return _unavailable(tk, "no expiry on this chain is still open")
     chosen = expiry
@@ -683,17 +689,13 @@ def confluence_payload(
         # All Expirations: the matrix reads one expiry, the front one still open
         live_listed = [e for e in listed if e["dte"] is not None and e["dte"] >= 0]
         chosen = (live_listed or listed)[0]["expiry"]
-    match = next((e for e in listed if e["expiry"] == chosen), None)
-    if match is None or match["dte"] is None:
-        absent = match is None
-        reason = (
-            f"the chain lists no open contracts for {chosen}"
-            if absent
-            else "that expiry did not carry days to expiration"
-        )
+    # the matrix reads no day count: an expiry Schwab sent none for is read like any other
+    if all(e["expiry"] != chosen for e in listed):
+        reason = f"the chain lists no open contracts for {chosen}"
         return {**_unavailable(tk, reason), "expiry": chosen}
     start = _window_start(lookback, now)
-    stored, left_out = _matrix(tk, published, (priced_at, valued_at), chosen, now, start)
+    begun = None if isinstance(start, str) else start  # the window's first minute; None: none
+    stored, left_out = _matrix(tk, published, (priced_at, valued_at), chosen, now, begun)
     fetched = published.computed_ts_utc
     live_spot, _src, _ts = resolve_spot(tk, now=now.timestamp())
     sigma_root_t = _sigma_root_t(published, tk, chosen, now)
@@ -720,11 +722,12 @@ def confluence_payload(
         "headline": _headline(
             live,
             family_votes(
-                live.net_gex_at_spot,
+                (live.regime, live.net_gex_at_spot),
                 expiry_flow(stored),
-                (_window_open(tk, start), live_spot),
-                atm_iv_change(stored, live_spot),
+                (_window_open(tk, begun), live_spot),
+                atm_iv_change(stored, live.atm_strikes_by_expiry[chosen]),
             ),
+            live_spot,
         ),
         "lookback": _lookback(lookback, start),
         "cards": _cards(live_spot, live, chosen, sigma_root_t),
