@@ -23,13 +23,17 @@ from pathlib import Path
 import numpy as np
 
 from calc.terrain_engine import OPTION_LEVELS
+from live_price_rows import bar_change
 from numeric_contract import (
+    change_percent_text,
     compact_text,
     count_text,
     dollars_text,
     dte_text,
+    fixed_text,
     greek_text,
     iv_text,
+    price_text,
     share_text,
     signed_text,
     strike_text,
@@ -452,3 +456,27 @@ def test_a_value_not_known_has_no_text_and_zero_is_a_value():
         "0",
         "0.00",
     )
+
+
+def test_a_number_that_rounds_to_zero_shows_no_minus_sign():
+    """INDUCED: values that round to zero on screen, as Python's format writes them with 'z'.
+
+    PEP 682 (format's "z" option): a negative zero after rounding is shown as 0. SPY two cents
+    down, Schwab's NET_CHANGE_PERCENT -0.0027, shows +0.00%; a bar whose close equals its open
+    in floating point (0.1 + 0.2 against 0.3) shows +0.00 (+0.00%).
+    """
+    assert change_percent_text(-0.0027) == "+0.00%"
+    assert signed_text(-0.004, 2) == "+0.00"
+    assert fixed_text(-0.0004, 3) == "0.000"
+    assert (count_text(-0.4), compact_text(-0.4), dollars_text(-0.4)) == ("0", "0", "$0")
+    assert price_text(-0.001) == "0.00"
+    assert bar_change(0.1 + 0.2, 0.3)["chg_text"] == "+0.00 (+0.00%)"
+    assert (count_text(-1.6), compact_text(-1.6), signed_text(-1.006, 2)) == ("-2", "-2", "-1.01")
+
+
+def test_a_compact_number_takes_its_unit_after_rounding():
+    """INDUCED: values at a unit's edge: 999.6 is 1.00K, 999,999 is 1.00M, $999.996M is $1.00B."""
+    assert (compact_text(999.6), dollars_text(999.6)) == ("1.00K", "$1.00K")
+    assert (compact_text(999_999.0), dollars_text(-999_999.0)) == ("1.00M", "-$1.00M")
+    assert (compact_text(999_996_000.0), dollars_text(999_996_000.0)) == ("1.00B", "$1.00B")
+    assert (compact_text(999.4), compact_text(999_994.0)) == ("999", "999.99K")

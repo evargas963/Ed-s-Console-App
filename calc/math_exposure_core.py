@@ -356,7 +356,7 @@ def net_gex_left_out(diag: ExposureDiagnostics) -> str | None:
     and those whose open interest or multiplier Schwab did not send (AGENTS.md Standard of care
     7: anything left out is counted and shown).
     """
-    parts = []
+    parts: list[str] = []
     if diag.gex_left_out:
         parts.append(
             f"{_contracts_text(diag.gex_left_out)} with open interest and no gamma from Schwab"
