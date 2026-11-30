@@ -828,6 +828,36 @@
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-core\\.js:\\d+: Function 'renderViewbar' has a complexity of 11\\.",
       "reason": "one job: the view bar for the current workspace, its tabs and its controls (AGENTS.md, Fix what you find)"
+    },
+    {
+      "verdict": "ok",
+      "category": "values a module holds at its top level, outside state/",
+      "pattern": "^app/options/order_flow/streaming\\.py:\\d+ (FEED = Feed\\(\\)|_watchlist_answers: |_chain_parts: )",
+      "reason": "running bookkeeping, no value a screen shows: the console's one bus reader and its counts (FEED), the futures awaiting the daemon's answer to a watchlist request, a chain received in parts until it is whole"
+    },
+    {
+      "verdict": "ok",
+      "category": "values a module holds at its top level, outside state/",
+      "pattern": "^(live_market_plane\\.py:\\d+ _row_listeners: |server\\.py:\\d+ (SERVICES = Services\\(\\)|_gamma_surface_seq: |_last_feed_stamp: |_crosses_unanswered: |_repriced_at: |_reprice_timers: |_chains_waiting: |_chains_delivered: ))",
+      "reason": "running bookkeeping, no value a screen shows: callbacks told of a new price row, the console's threads, the heatmap push's sequence numbers, what the feed's state last pushed (to send only a change), crosses awaiting the Recorder's answer, the reprice throttle and its timers, the pricing thread's queue"
+    },
+    {
+      "verdict": "ok",
+      "category": "values a module holds at its top level, outside state/",
+      "pattern": "^(app/options/order_flow/history\\.py:\\d+ (BOOKS = RecentBooks|LEAN = RecentLean)\\(\\)|app/options/order_flow/state\\.py:\\d+ _REST_QUOTES: |live_market_plane\\.py:\\d+ (_beats: |_built: )|time_et\\.py:\\d+ HELD = Held\\()",
+      "reason": "the only holder of its value, part of the one in-memory store as docs/ARCHITECTURE.md lists it: the books' window (BOOKS), the order-imbalance series (LEAN), each option contract's newest /quotes answer (_REST_QUOTES), the daemon's statuses as received (_beats), each ticker's forming minute (_built), Schwab's /markets sessions (HELD)"
+    },
+    {
+      "verdict": "issue",
+      "category": "values a module holds at its top level, outside state/",
+      "pattern": "^live_market_plane\\.py:\\d+ (_fields_by_ticker|_by_ticker): ",
+      "reason": "a second copy (rule 3): each LEVELONE_EQUITIES field with its receive time, filled from the messages whose fields the bus's current record already merges with theirs (stream_spine.MessageBus._newest, field_ts), and the price row built from it; the fix reads the row from the bus record once per version, as streamed_record reads an option's"
+    },
+    {
+      "verdict": "issue",
+      "category": "values a module holds at its top level, outside state/",
+      "pattern": "^app/options/order_flow/state\\.py:\\d+ _LIVE_STATE = OrderFlowState\\(\\)",
+      "reason": "a second copy (rule 3): its newest book of each symbol and venue (OrderFlowState._book) is the same book the books' window holds as its newest (order_flow.streaming records it in BOOKS from push_book's answer); the fix keeps the window the one holder and reads its newest"
     }
   ]
 }
