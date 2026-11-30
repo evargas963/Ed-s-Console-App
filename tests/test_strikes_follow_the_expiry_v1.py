@@ -29,7 +29,7 @@ from option_contract import read_chain
 from push import strike_bars as push_strike_bars
 from push import strikes as push_strikes
 from state import level_store
-from tests.real_chains import number
+from tests.real_chains import number, quoted
 
 TK = "PCG"
 _FX = json.loads(
@@ -140,6 +140,30 @@ def test_all_expirations_is_every_expirys_contracts(published):
     # the largest row is of the same rows
     top = max((r for r in body["today"] if r["value"] is not None), key=lambda r: abs(r["value"]))
     assert body["max_abs_row"]["strike"] == top["strike"]
+
+
+def test_an_expiry_with_no_open_interest_has_no_largest_row():
+    """AMZN's chain of 2026-11-12: Schwab sent open interest 0 for every 2026-12-31 contract.
+
+    Every strike's net GEX, DEX and open interest there is 0, a known value; the largest of
+    them is none, by the one ranking of a largest at a strike (strike_of_largest: above 0), so
+    no row is labelled the largest, never a 0 named so.
+    """
+    real, tk, expiry = quoted("amzn"), "AMZN", "2026-12-31"
+    sent = [c["openInterest"] for c in real.chain if c["expirationDate"][:10] == expiry]
+    assert sent and set(sent) == {0}
+    at = real.now.timestamp()
+    server._publish_levels(tk, read_chain(real.chain), at, chain_spot=(real.spot, at), now=real.now)
+    try:
+        body = push_strikes.strikes(tk, at, {**EVERY, "expiry": expiry})
+    finally:
+        with level_store._lock:
+            level_store._levels.pop(tk, None)
+    assert body["today"] and {r["value"] for r in body["today"]} == {0.0}
+    assert body["max_abs_row"] is None
+    for m, measure in body["measures"].items():
+        assert {r["value"] for r in measure["rows"]} == {0.0}, m
+        assert measure["max_abs_row"] is None, m
 
 
 @pytest.mark.usefixtures("published")
