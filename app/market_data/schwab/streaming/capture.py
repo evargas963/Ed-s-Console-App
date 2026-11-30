@@ -360,15 +360,17 @@ def sign_in_line(waiting: str | None, cause: str = SIGN_IN_REFUSED) -> lmp.SignI
     refuses it or none is held: nothing is asked of Schwab's REST endpoints, so chains, /quotes
     answers and price history stop where they are). REFUSED only when Schwab refused it.
     """
-    if waiting is None:
-        return {
-            "word": "accepted",
-            "line": "accepted",
-            "why": "Schwab accepts the daemon's sign-in",
-            "cls": "",
-        }
-    word, line = _SIGN_IN_WAITS[cause]
-    return {"word": word, "line": line, "why": waiting, "cls": "neg"}
+    match waiting:
+        case None:
+            return {
+                "word": "accepted",
+                "line": "accepted",
+                "why": "Schwab accepts the daemon's sign-in",
+                "cls": "",
+            }
+        case why:
+            word, line = _SIGN_IN_WAITS[cause]
+            return {"word": word, "line": line, "why": why, "cls": "neg"}
 
 
 def _sign_in(wait: tuple[str, str] | None) -> lmp.SignInLine:
