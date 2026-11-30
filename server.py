@@ -232,10 +232,10 @@ def _write_price_history(msg: dict[str, Any]) -> str | None:
     return tk if bar_store.take_history(tk, list(taken.values())) else None
 
 
-def _write_streamed_bar(msg: dict[str, Any]) -> bool:
-    """Keep one streamed 1-minute bar with the ticker's bars.
+def _write_streamed_bar(msg: dict[str, Any]) -> str | None:
+    """Keep one streamed 1-minute bar with the ticker's bars; return the ticker (its key).
 
-    The bar is Schwab CHART_EQUITY, pushed by the capture daemon, which records it. False when it
+    The bar is Schwab CHART_EQUITY, pushed by the capture daemon, which records it. None when it
     lacks a valid field (then it is not kept).
     """
     bar = _schwab_bar(
@@ -248,31 +248,27 @@ def _write_streamed_bar(msg: dict[str, Any]) -> bool:
     )
     if bar is None:
         log.warning("streamed bar for %s lacks a valid field, not kept: %s", msg["symbol"], msg)
-        return False
+        return None
     tk = ticker_storage_key(msg["symbol"])
     bar_store.keep_bar(tk, bar)  # what every live reader reads
-    live_ui.changed(app.state, tk, *BARS_PANELS)
-    return True
+    return tk
 
 
 def _write_streamed_bars(msgs: list[dict[str, Any]], now: datetime) -> None:
-    """Write streamed bars and price histories, then build the price levels of each ticker.
+    """Write streamed bars and price histories, then tell the pages and build each ticker's levels.
 
-    A price history is a message with a `series`. The levels are built for each ticker whose
-    1-minute bars were written, for the market's session at `now`: everything that arrived
-    together is written before any level is built (a minute's bars for the whole watchlist arrive
-    together).
+    A price history is a message with a `series`. Everything that arrived together is written
+    before the pages are told and any level is built (a minute's bars for the whole watchlist
+    arrive together; a start's read-back is about 100,000 bars): then, for each ticker whose
+    1-minute bars or candles were written, its pages are told once (BARS_PANELS, one hand-off to
+    the pages' loop, live_ui.changed) and its price levels built for the market's session at `now`.
     """
     written: list[str] = []
     for msg in msgs:
         try:
-            if "series" in msg:
-                tk = _write_price_history(msg)
-                if tk is not None:  # 1-minute bars or daily candles: both are the levels' inputs
-                    live_ui.changed(app.state, ticker_storage_key(tk), *BARS_PANELS)
-                    written.append(tk)
-            elif _write_streamed_bar(msg):
-                written.append(msg["symbol"])
+            tk = _write_price_history(msg) if "series" in msg else _write_streamed_bar(msg)
+            if tk is not None:  # 1-minute bars or daily candles: both are the levels' inputs
+                written.append(tk)
         except Exception as e:  # logged; the next bar is still written
             log.warning(
                 "streamed bar or price history for %s not written: %s",
@@ -281,6 +277,7 @@ def _write_streamed_bars(msgs: list[dict[str, Any]], now: datetime) -> None:
                 exc_info=True,
             )
     for tk in dict.fromkeys(written):
+        live_ui.changed(app.state, tk, *BARS_PANELS)
         _publish_price_levels(tk, now)
 
 
