@@ -921,8 +921,9 @@ def _scripts(st: Statement) -> list[tuple[str, bool]]:
     if PYTHON.fullmatch(name):
         return [(script, False) for c in python_code(st) for script in _python_shell_commands(c)]
     if name == "cmd":  # its command is what follows its first /c or /k (// in Git Bash), if any
+        # read as PowerShell reads a line: in cmd, as there, a backslash is a path's, not an escape
         flags = [i for i, a in enumerate(args) if a.lower() in ("/c", "/k", "//c", "//k")]
-        return [(" ".join(args[i + 1 :]), False) for i in flags[:1]]
+        return [(" ".join(args[i + 1 :]), True) for i in flags[:1]]
     ps = name in PWSH
     if name in _SH:
         k = next((i for i, a in enumerate(args) if _SH_COMMAND.fullmatch(a)), None)
