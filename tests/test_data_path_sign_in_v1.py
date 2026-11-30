@@ -168,7 +168,7 @@ def test_a_token_schwab_calls_invalid_is_refreshed_once_whatever_its_expiry_says
 
 
 def test_two_requests_refused_together_refresh_the_token_once(tmp_path):
-    """Two requests in flight when Schwab stops taking their token (a round sends four at once).
+    """Two requests in flight when Schwab stops taking their token (a round sends two at once).
 
     Each is answered 401 invalid_token. The first refreshes the token and is sent again; the
     second, answered after that refresh, is sent again with the new token and never refreshes
