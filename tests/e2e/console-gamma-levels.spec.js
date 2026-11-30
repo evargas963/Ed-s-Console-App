@@ -358,4 +358,20 @@ test.describe("D — Gamma Levels view", () => {
     await expect(page.locator("#levelsBody .lv-row")).toHaveCount(0);
     await expect(page.locator("#levelsBody .asof")).toHaveCount(0);
   });
+
+  for (const sub of ["dex", "oi"])
+    test(`${sub}: a ticker switch leaves nothing of the last ticker's levels or tape prints`, async ({
+      page,
+    }) => {
+      await routeWatchlist(page, ["SPY", "QQQ"]);
+      panels.levels = (key) => (key === "SPY" ? SERVED : undefined); // QQQ's are not sent
+      panels.tape = (key) => (key === "SPY" ? REAL.tape : undefined);
+      await page.addInitScript((s) => localStorage.setItem("ed_sub", s), sub);
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      await expect(page.locator("#levelsBody .lv-row").first()).toBeVisible();
+      await expect(page.locator("#ofBody tbody tr").first()).toBeVisible();
+      await page.evaluate(() => window.EdShell.setTicker("QQQ"));
+      await expect(page.locator("#levelsBody .placeholder")).toHaveText("-");
+      await expect(page.locator("#ofBody .placeholder")).toHaveText("-");
+    });
 });

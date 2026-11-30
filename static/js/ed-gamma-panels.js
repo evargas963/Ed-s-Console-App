@@ -797,6 +797,8 @@
   }
   document.addEventListener("ed:ticker", function () {
     resetStrikeDetailForTickerChange();
+    var of = document.getElementById("ofBody");
+    if (of) window.EdShell.placeholder(of, "-"); // the last ticker's prints are not this one's
     loadAll();
   });
   document.addEventListener("ed:view", loadAll);
