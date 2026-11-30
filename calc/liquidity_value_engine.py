@@ -1121,6 +1121,28 @@ def _vwap_part(
     ), vwap_series
 
 
+def _partial_today(
+    bars_norm: list[Bar], session_date: date, sessions: Mapping[str, Session]
+) -> list[str]:
+    """Return the session's VWAP and value area disclosed as read from a partial tape, if they are.
+
+    A partial tape: fewer of the session's RTH bars held than the minutes from its regular open
+    (Schwab's /markets) to the newest of them, so a minute between has no bar.
+    """
+    rth = _filter_rth_bars(bars_norm, session_date, sessions)
+    regular = _regular(sessions, session_date)
+    if not rth or regular is None:
+        return []
+    minutes = int((max(b["_dt"] for b in rth) - regular[0]).total_seconds() // 60) + 1
+    if len(rth) >= minutes:
+        return []
+    return [
+        f"{FAMILY_NAMES['vwap']}, {FAMILY_NAMES['value_area'].lower()} estimated from a partial "
+        f"tape: the session {session_date} holds only {len(rth)} RTH bars of the {minutes} minutes "
+        "from its open to its newest bar (Schwab's /markets)"
+    ]
+
+
 def _value_area_part(
     bars_norm: list[Bar],
     session_date: date,
@@ -1169,7 +1191,8 @@ def build_price_level_snapshot(
     Absent input stays absent: a family with no bars in its window is declared in
     `families_absent` and its ids are simply not present. Nothing substitutes spot,
     zero, or a neighbouring level. A prior session whose RTH bars do not cover its regular window
-    (Schwab's /markets) is disclosed in `degraded`, never filled.
+    (Schwab's /markets), and a session whose RTH bars so far miss a minute, are disclosed in
+    `degraded`, never filled.
     """
     as_of: float | None = max((b["_dt"].timestamp() for b in bars_norm), default=None)
     basis = f"1m bars ({bar_source}); Schwab streamed bars"
@@ -1195,6 +1218,7 @@ def build_price_level_snapshot(
             _overnight_part(bars_norm, session_date, prior_date, sessions, basis),
             value_area,
         ]
+        degraded += _partial_today(bars_norm, session_date, sessions)
     return PriceLevelSnapshot(
         session_date=session_date,
         bar_source=bar_source,
@@ -1338,8 +1362,9 @@ def hold_counts(
     the one level producer's (build_price_level_snapshot) over the bars to that session's close,
     with Schwab's daily candle of the session before. The baseline: HOLD_BASELINE_LEVELS levels
     evenly spaced over the session's open +- the largest open-to-high or open-to-low move of a
-    session of the same month in the window, by the same rules from the open (Osler 2000: random
-    levels "hold" more than half the time, so a rate means something only beside them).
+    session of the same month in the window, by the same rules from the level's own start: the
+    open, or the opening range's end for its levels (Osler 2000: random levels "hold" more than
+    half the time, so a rate means something only beside them).
     """
     days = _closed_sessions(bars_norm, now, sessions)
     moves: dict[tuple[int, int], list[float]] = {}
@@ -1368,12 +1393,15 @@ def hold_counts(
             lid: after_range if lid in _AFTER_OPENING_RANGE else hours[0] for lid in HOLD_LEVELS
         }
         for m in HOLD_MINUTES:
-            base = [touch_outcomes(rth, g, hours[0], m) for g in grid]
-            base_t, base_h = sum(t for t, _h in base), sum(h for _t, h in base)
+            base: dict[datetime, tuple[int, int]] = {}
+            for start in (hours[0], after_range):
+                outcomes = [touch_outcomes(rth, g, start, m) for g in grid]
+                base[start] = (sum(t for t, _h in outcomes), sum(h for _t, h in outcomes))
             for lid in HOLD_LEVELS:
                 price = snap.price(lid)
                 if price is not None:
                     t, h = touch_outcomes(rth, price, opened[lid], m)
+                    base_t, base_h = base[opened[lid]]
                     row = found[lid][m]
                     row[:] = [row[0] + t, row[1] + h, row[2] + base_t, row[3] + base_h]
     levels = {lid: {m: HoldCount(*found[lid][m]) for m in HOLD_MINUTES} for lid in HOLD_LEVELS}
