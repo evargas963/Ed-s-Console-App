@@ -280,7 +280,7 @@ def test_a_push_reprices_the_ticker_a_page_shows_through_the_feed(_clean):
 
 
 def _per_strike_streamed(gammas: dict[str, float]):
-    """The levels' per-strike values with each contract of `gammas` taking that streamed gamma.
+    """Return the per-strike levels with each contract of `gammas` taking that streamed gamma.
 
     Worked apart from the overlay: each named contract's record with the stream's gamma and the
     stream's volume of 0, every other contract the chain's.
