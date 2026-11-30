@@ -130,8 +130,11 @@ jobs:
             finding, and REVIEW: PASS otherwise.
             REVIEW: PASS
             REVIEW: FAIL
-      # the runner's own Python: the step uses its standard library alone
+      # the runner's own Python: the step uses its standard library alone. It runs after a
+      # session that failed too (the action names its execution file then as well), so the
+      # session's own error is in the summary and the log, never only "is_error: true"
       - name: the verdict
+        if: ${{ !cancelled() && steps.review.outcome != 'skipped' }}
         env:
           EXECUTION_FILE: ${{ steps.review.outputs.execution_file }}
         run: python3 tools/review_verdict.py "$EXECUTION_FILE" "$GITHUB_STEP_SUMMARY"
