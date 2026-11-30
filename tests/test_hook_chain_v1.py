@@ -221,7 +221,7 @@ def test_the_deploy_and_housekeeping_skills_own_commands_pass_every_guard(tmp_pa
         ("PowerShell", f"cmd /c rmdir {sibling}\\.venv"),
     ):
         r = _chain(bash(command, cwd=ROOT, tool=tool), WIRED_ROSTER)
-        assert r.returncode == 0, (command, r.stderr)
+        assert r.returncode == 0, f"{command}\n{r.stderr}"  # a string: a crash's traceback whole
     primary, linked = _primary_and_linked(tmp_path)
     merged = _chain(bash(f'git -C "{linked}" branch -D claude/merged', cwd=linked), root=primary)
     assert merged.returncode == 0, merged.stderr
