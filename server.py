@@ -1343,6 +1343,18 @@ def ticker_selected(tk: str) -> None:
 
 #: prices every ticker's levels, off the event loop, one at a time
 chain_pricing = ThreadPoolExecutor(max_workers=1, thread_name_prefix="chain-pricing")
+
+
+def stop_pricing() -> None:
+    """End the levels' pricing at the program's stop, once its Recorder has ended.
+
+    The pricing running ends; each still queued is cancelled. A pool never shut down runs every
+    job queued before the interpreter exits (concurrent.futures.thread), and after the Recorder
+    has ended one records nothing and no page shows it, so a backlog only held the stop.
+    """
+    chain_pricing.shutdown(wait=False, cancel_futures=True)
+
+
 #: what waits to be priced for a ticker: a chain the daemon DELIVERED, the ticker's STORED
 #: captures (startup, for a ticker the daemon has not delivered yet), or a REPRICE of its held
 #: chain (a page selecting the ticker, or a streamed tick of it or of one of its contracts while

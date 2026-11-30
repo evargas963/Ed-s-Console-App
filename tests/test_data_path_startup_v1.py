@@ -1234,3 +1234,49 @@ def test_a_request_naming_another_host_reaches_no_route():
     for own in ("127.0.0.1", "localhost", "127.0.0.1:8000", "localhost:8000"):
         client = TestClient(server.app, base_url=f"http://{own}")
         assert client.get("/api/build").status_code == 200, own
+
+
+#: a program of its own whose levels pricing has one job running and three queued when its stop
+#: comes (server.stop_pricing, as capture.run calls it once the Recorder has ended); each job
+#: says when it runs, and the running one ends only after the stop
+_QUEUED_AT_THE_STOP = """
+import threading
+
+import server
+
+started, release = threading.Event(), threading.Event()
+
+
+def job(n):
+    if n == 0:
+        started.set()
+        release.wait(60)
+    print(f"ran {n}", flush=True)
+
+
+futures = [server.chain_pricing.submit(job, n) for n in range(4)]
+started.wait(60)
+server.stop_pricing()
+print("cancelled", [f.cancelled() for f in futures[1:]], flush=True)
+release.set()
+"""
+
+
+def test_the_stop_lets_go_of_the_levels_pricing_still_queued():
+    """The program's stop cancels the pricing still queued; the one running ends.
+
+    INDUCED: one pricing running and three queued as the stop comes, in a program of its own
+    (the interpreter's exit is the program's). A pool never shut down runs every queued job
+    before the interpreter exits, after the Recorder has ended: each records nothing, no page
+    shows it, and the stop waits out them all.
+    """
+    ran = subprocess.run(
+        [sys.executable, "-c", _QUEUED_AT_THE_STOP],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+    assert ran.returncode == 0, ran.stderr
+    assert ran.stdout.splitlines() == ["cancelled [True, True, True]", "ran 0"]
