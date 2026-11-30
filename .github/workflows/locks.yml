@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   locks:
-    # `edited` also fires for a closed pull request, which has no test merge left to judge
+    # `edited` also fires for a closed pull request, which nothing merges any more
     if: github.event.pull_request.state == 'open'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -39,20 +39,15 @@ jobs:
           npm ci --prefix judge
       - name: the change, against the base
         env:
-          PR: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          # the head merged here into the base checked out above, so the base judged is the
-          # judge's own commit; GitHub's test merge (refs/pull/N/merge) is built in a background
-          # job and can still stand on an older base after the base moves. --no-ff: a head
-          # already current with the base still merges, so the merge's first parent is the base.
-          # A head that does not merge cleanly is refused, as GitHub refuses to merge it.
+          # the base judged is the judge's own commit, the head merged into it here; a head that
+          # does not merge cleanly is refused, as GitHub refuses to merge it
           git -C judge fetch -q "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$HEAD_SHA"
           git -C judge worktree add -q --detach "$PWD/head" HEAD
           cd head
-          git -c user.name=locks -c user.email=locks@localhost merge -q --no-ff --no-edit \
-            "$HEAD_SHA"
-          base="$(git rev-parse HEAD^1)"
+          base="$(git rev-parse HEAD)"
+          git -c user.name=locks -c user.email=locks@localhost merge -q --no-edit "$HEAD_SHA"
           python ../judge/tools/check_locks.py --base "$base"
           python ../judge/tools/check_end_to_end.py --base "$base"
           python ../judge/tools/check_integrity.py --base "$base"
