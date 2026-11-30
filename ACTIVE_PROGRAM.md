@@ -223,7 +223,9 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
 - TU-05 (QUEUED, after the rest): Options → Small Multiples and Key Levels: vanna and charm exposure
   in dollars per strike and expiry.
 - TU-08 (QUEUED, after the rest): Key Levels: the regime's dead zone around the gamma flip.
-- TU-11 (QUEUED, after the rest): Options → Small Multiples: skew and term fields.
+- TU-11 (QUEUED, after the rest): Options → Small Multiples: skew and term fields. Its tab is off
+  the screen until it is built (operator 2026-11-30: no tab for a feature not built, Portfolio
+  excepted).
 - TU-06 (QUEUED, after the rest; also TU-07, TU-09, TU-10, TU-12): call-put IV spread, ΔOI flow,
   GEX/ADV normalization, an external GEX benchmark, intraday DDOI; each meaning confirmed from its
   source before it is built. No implied one-day move or band of standard deviations is built: the
@@ -322,7 +324,10 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   only once recorded data supports it (operator 2026-11-21). The matrix revamp (decisions 61 to 64
   of the operator's matrix plan) is built as one change and deployed when ready (operator
   2026-11-23); what it leaves for later, each needing sessions of the record: each reading's running
-  record session by session, pace's 20-session baseline, and the stock book and tape's vote.
+  record session by session, pace's 20-session baseline, and the stock book and tape's vote. The
+  matrix is protected (operator 2026-11-30): a change may improve it, never remove or weaken a
+  column, a reading, its words or its record; a change to its files says so in its pull request and
+  shows the matrix whole after (every column, in order: `tests/e2e/console-confluence.spec.js`).
 - Review decisions (OPERATOR, from REVIEW): the zone-width cap
   (`calc.liquidity_models.PlaybookConfig.max_zone_width`); compileall at push;
   `tools/bootstrap_worktree_venv.py`; an estimate of who holds the contracts from where streamed
@@ -332,7 +337,7 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
 
 - RESEARCH (DESIGNING): quant formulas that decide stock, calls, puts or spreads, run on the stored
   chain history; where it lives is undecided.
-- PLAN (DESIGNING): Trade Desk → Plan.
+- PLAN (DESIGNING): Trade Desk → Plan; its tab is off the screen until it is built.
 - QUANT (DESIGNING): studies on the recorded data, after the census, each making a screen message
   rest on measured evidence: event studies at levels, look-forward returns by served value, implied
   against realized volatility, regime detection, order-flow decay, the same study over every ticker,
@@ -345,6 +350,6 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   same-day expiries).
 - DESK-GAPS (DESIGNING): Trade Desk elements with no canonical value yet, each keeping its place and
   saying why: high- and low-volume nodes; absorption, liquidity pull and replenishment (need
-  per-trade prints the stream does not carry); R1/R2/S1/S2; severity and each card's 1-hour change.
-  The tick-rule trade-side estimate (`calc/order_flow.py`, labelled PROXY in Options → Flow) is
-  still to be deleted.
+  per-trade prints the stream does not carry); R1/R2/S1/S2; severity. The cards' "Change (1h)" cell,
+  which nothing filled, is removed (operator 2026-11-30). The tick-rule trade-side estimate
+  (`calc/order_flow.py`, labelled PROXY in Options → Flow) is still to be deleted.

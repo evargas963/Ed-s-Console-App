@@ -148,8 +148,14 @@
     {
       "verdict": "ok",
       "category": "clock taken",
-      "pattern": "in (_reprice_from_tick|_reprice_due|_price_waiting_chain|_on_beat)\\b",
-      "reason": "an entry point (rule 11): the stream handler's own once-a-second gate (called by _on_stream_tick alone), a timer's callback, a job the pricing thread runs, the feed's callback"
+      "pattern": "in (_reprice_from_tick|_reprice_due|_price_waiting_chain|_on_beat|_levels_ready)\\b",
+      "reason": "an entry point (rule 11): the stream handler's own once-a-second gate (called by _on_stream_tick alone), a timer's callback, a job the pricing thread runs, the feed's callback, the levels loop's start (called by _terrain_loop alone), which reads the time after its wait for the record read back"
+    },
+    {
+      "verdict": "ok",
+      "category": "clock taken",
+      "pattern": "threading\\.Timer\\(wait, lambda: _reprice_due\\(tk, time_et\\.elapsed\\(\\)\\)\\) in _arm_reprice$",
+      "reason": "the timer's handler, the lambda threading.Timer calls as it wakes, reads the clock then and hands _reprice_due the time: an entry point (rule 11)"
     },
     {
       "verdict": "ok",
@@ -198,6 +204,30 @@
       "category": "vulture: attribute set",
       "pattern": "'row_factory'",
       "reason": "sqlite3's Connection reads row_factory"
+    },
+    {
+      "verdict": "ok",
+      "category": "vulture: attribute set",
+      "pattern": "'close_connection'",
+      "reason": "http.server's BaseHTTPRequestHandler reads close_connection to end the connection after the answer"
+    },
+    {
+      "verdict": "ok",
+      "category": "vulture: attribute set",
+      "pattern": "'daemon_threads'",
+      "reason": "socketserver's ThreadingMixIn reads daemon_threads to start each request's thread as a daemon"
+    },
+    {
+      "verdict": "ok",
+      "category": "vulture: attribute set",
+      "pattern": "^tests/test_live_ui_beat_after_close_v1\\.py:\\d+: unused attribute 'pending'",
+      "reason": "live_ui's pump reads a page's pending symbols and sends their rows; the test gives the page a row it is owed (INDUCED) so the pump's next send meets the closed connection"
+    },
+    {
+      "verdict": "ok",
+      "category": "vulture: attribute set",
+      "pattern": "^tests/test_chain_api_v1\\.py:\\d+: unused attribute 'on_flow'",
+      "reason": "the order-flow feed's output port, which start_order_flow_stream sets from its caller (server passes flow_changed): a test sets it as the start does, to server.flow_changed for the whole path (the page told) or to its own list to read what the feed sends, and back to None at its end; the feed reads it on every quote"
     },
     {
       "verdict": "ok",
@@ -388,14 +418,14 @@
     {
       "verdict": "ok",
       "category": "dict reads with .get by a field's name",
-      "pattern": "^(config|db_authority|app/market_data/schwab/streaming/capture)\\.py:\\d+: os\\.environ\\.get\\('[A-Z_]+'(, '[^']*')?\\)$",
+      "pattern": "^(config|db_authority|runtime_layout|app/market_data/schwab/streaming/capture)\\.py:\\d+: os\\.environ\\.get\\('[A-Z_]+'(, '[^']*')?\\)$",
       "reason": "the process environment, a setting read by its name: one not set is its written default or none"
     },
     {
       "verdict": "ok",
       "category": "dict reads with .get by a field's name",
-      "pattern": "^(app/market_data/schwab/streaming/live_ui\\.py:\\d+: req|push/[a-z_]+\\.py:\\d+: params|server\\.py:\\d+: a\\.params)\\.get\\('[a-z_]+'\\)$",
-      "reason": "the page's request over its socket, read by name and checked where it is read: a page may send any JSON"
+      "pattern": "^(app/market_data/schwab/streaming/live_ui\\.py:\\d+: (req|ws\\.headers)|push/[a-z_]+\\.py:\\d+: params|server\\.py:\\d+: a\\.params)\\.get\\('[a-z_]+'\\)$",
+      "reason": "the page's request, a header its socket opens with or a message over it, read by name and checked where it is read: a page may send any JSON, and a client that is no browser sends no Origin (RFC 6455 §10.2)"
     },
     {
       "verdict": "ok",
@@ -406,8 +436,8 @@
     {
       "verdict": "ok",
       "category": "dict reads with .get by a field's name",
-      "pattern": "^stream_spine\\.py:\\d+: (content|content_item|lv|row)\\.get\\('(TOTAL_VOLUME|BIDS|ASKS|BOOK_TIME|EXCHANGE|SEQUENCE)'\\)$",
-      "reason": "Schwab's LEVELONE or book message as received, each field read by its one reader and checked there (rule 2): a field Schwab did not send is none"
+      "pattern": "^stream_spine\\.py:\\d+: (content|content_item|lv|row|item)\\.get\\('(TOTAL_VOLUME|BIDS|ASKS|BOOK_TIME|EXCHANGE|SEQUENCE|CHART_TIME_MILLIS|OPEN_PRICE|HIGH_PRICE|LOW_PRICE|CLOSE_PRICE|VOLUME)'\\)$",
+      "reason": "Schwab's LEVELONE, book or CHART_EQUITY message as received, each field read by its one reader (chart_fields for a bar) and checked there (rule 2): a field Schwab did not send is none"
     },
     {
       "verdict": "ok",
@@ -418,7 +448,7 @@
     {
       "verdict": "ok",
       "category": "dict reads with .get by a field's name",
-      "pattern": "^(stream_spine\\.py:\\d+: (msg|held\\[1\\]|rec|m)|app/market_data/schwab/streaming/live_push\\.py:\\d+: msg)\\.get\\('(schwab_ts|ts_recv|ts|src|service|content|schwab_last_frame_ts|last_data_ts)'\\)$",
+      "pattern": "^(stream_spine\\.py:\\d+: (msg|held\\[1\\]|rec|m)|app/market_data/schwab/streaming/live_push\\.py:\\d+: (msg|first))\\.get\\('(schwab_ts|ts_recv|ts|src|service|content|schwab_last_frame_ts|last_data_ts)'\\)$",
       "reason": "a bus message as any JSON value (stream_spine.Payload: one of the stream's kinds, or read back from a spill file), a field some kinds do not carry, checked where it is read"
     },
     {
@@ -682,14 +712,8 @@
     {
       "verdict": "issue",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'paintExpiries' has a complexity of 13\\.",
+      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'paintExpiries' has a complexity of 12\\.",
       "reason": "two jobs: it draws the expiry list's options and also settles which expiry is in force against the new list, which every panel follows; split the settling from the drawing (AGENTS.md, Fix what you find)"
-    },
-    {
-      "verdict": "issue",
-      "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'init' has a complexity of 11\\.",
-      "reason": "more than one job: the page's start binds each control itself (the symbol input, the scope control, maximize, search, the AI drawer); each control's binding a function of its own, init keeping the start-up order and the socket (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "issue",
@@ -738,12 +762,6 @@
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-core\\.js:\\d+: Function 'showMainView' has a complexity of 13\\.",
       "reason": "one job: show the selected Gamma view (its pane, title, chart-mode buttons and scope chip) (AGENTS.md, Fix what you find)"
-    },
-    {
-      "verdict": "ok",
-      "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'setFeed' has a complexity of 12\\.",
-      "reason": "one job: put the selected price's served feed state on every surface that shows it (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
@@ -810,6 +828,36 @@
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-core\\.js:\\d+: Function 'renderViewbar' has a complexity of 11\\.",
       "reason": "one job: the view bar for the current workspace, its tabs and its controls (AGENTS.md, Fix what you find)"
+    },
+    {
+      "verdict": "ok",
+      "category": "values a module holds at its top level, outside state/",
+      "pattern": "^app/options/order_flow/streaming\\.py:\\d+ (FEED = Feed\\(\\)|_watchlist_answers: |_chain_parts: )",
+      "reason": "running bookkeeping, no value a screen shows: the console's one bus reader and its counts (FEED), the futures awaiting the daemon's answer to a watchlist request, a chain received in parts until it is whole"
+    },
+    {
+      "verdict": "ok",
+      "category": "values a module holds at its top level, outside state/",
+      "pattern": "^(live_market_plane\\.py:\\d+ _row_listeners: |server\\.py:\\d+ (SERVICES = Services\\(\\)|_gamma_surface_seq: |_last_feed_stamp: |_crosses_unanswered: |_repriced_at: |_reprice_timers: |_chains_waiting: |_chains_delivered: ))",
+      "reason": "running bookkeeping, no value a screen shows: callbacks told of a new price row, the console's threads, the heatmap push's sequence numbers, what the feed's state last pushed (to send only a change), crosses awaiting the Recorder's answer, the reprice throttle and its timers, the pricing thread's queue"
+    },
+    {
+      "verdict": "ok",
+      "category": "values a module holds at its top level, outside state/",
+      "pattern": "^(app/options/order_flow/history\\.py:\\d+ (BOOKS = RecentBooks|LEAN = RecentLean)\\(\\)|app/options/order_flow/state\\.py:\\d+ _REST_QUOTES: |live_market_plane\\.py:\\d+ (_beats: |_built: )|time_et\\.py:\\d+ HELD = Held\\()",
+      "reason": "the only holder of its value, part of the one in-memory store as docs/ARCHITECTURE.md lists it: the books' window (BOOKS), the order-imbalance series (LEAN), each option contract's newest /quotes answer (_REST_QUOTES), the daemon's statuses as received (_beats), each ticker's forming minute (_built), Schwab's /markets sessions (HELD)"
+    },
+    {
+      "verdict": "issue",
+      "category": "values a module holds at its top level, outside state/",
+      "pattern": "^live_market_plane\\.py:\\d+ (_fields_by_ticker|_by_ticker): ",
+      "reason": "a second copy (rule 3): each LEVELONE_EQUITIES field with its receive time, filled from the messages whose fields the bus's current record already merges with theirs (stream_spine.MessageBus._newest, field_ts), and the price row built from it; the fix reads the row from the bus record once per version, as streamed_record reads an option's"
+    },
+    {
+      "verdict": "issue",
+      "category": "values a module holds at its top level, outside state/",
+      "pattern": "^app/options/order_flow/state\\.py:\\d+ _LIVE_STATE = OrderFlowState\\(\\)",
+      "reason": "a second copy (rule 3): its newest book of each symbol and venue (OrderFlowState._book) is the same book the books' window holds as its newest (order_flow.streaming records it in BOOKS from push_book's answer); the fix keeps the window the one holder and reads its newest"
     }
   ]
 }
