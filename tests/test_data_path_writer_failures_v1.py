@@ -394,6 +394,40 @@ def _defect() -> _Defect:
     )
 
 
+def test_a_stop_with_every_held_message_already_spilled_leaves_the_file_whole(tmp_path):
+    """INDUCED: the stream database read-only, and the memory the writer holds in 1 byte.
+
+    Each of 3 captured TSLA quotes the database refuses goes to a spill file at once, so at the
+    stop, refused again, nothing waits in memory: the spill file is left on disk with all 3,
+    listed for the next writer, and none is lost or uncounted.
+    """
+    db = tmp_path / "stream_capture.db"
+    writer = CaptureWriter(db, timeout_sec=0.05, retry_sec=0.05, hold_cap_bytes=1)
+    os.chmod(db, stat.S_IREAD)
+
+    async def go():
+        bus, health, stop = MessageBus(), HealthRegistry(), asyncio.Event()
+        task = asyncio.create_task(writer.run(bus.subscribe("", policy=LOG), stop=stop))
+        _tsla_quotes(bus, health, 3)
+
+        def spilled() -> bool:
+            s = writer.status()
+            return s["spill"] is not None and s["spill"]["messages"] == 3 and s["waiting"] == 0
+
+        await until(spilled, state=writer.status)
+        stop.set()
+        await task
+        return writer.status()
+
+    try:
+        after = asyncio.run(go())
+    finally:
+        _writable(db)
+    (left,) = after["left_on_disk"]
+    assert (left["messages"], after["spill"], after["waiting"]) == (3, None, 0)
+    assert (after["lost"], after["unrecorded"], _count(db, "stream_quotes_raw")) == (0, 0, 0)
+
+
 def test_a_writer_that_dies_in_a_retry_counts_each_held_message_not_recorded_once(tmp_path):
     """INDUCED CONDITIONS: the stream database is read-only before the writer starts.
 

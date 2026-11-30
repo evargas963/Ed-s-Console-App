@@ -79,6 +79,18 @@ def test_the_migration_matches_the_two_days_rows(two_days):
     }
 
 
+def test_a_level_that_did_not_move_is_said_unchanged(two_days):
+    """INDUCED: PCG's second day held as its own prior: every known level is where it was.
+
+    The sentence says each "unchanged", never "+0" (push.strikes.level_change_text).
+    """
+    (_prior, _), (_today, snap) = two_days
+    said = push_strikes.level_moves_said(level_moves(snap, snap))
+    known = [n for n in ("call_wall", "put_wall", "gamma_flip") if getattr(snap, n) is not None]
+    assert known and said is not None and said.count("(unchanged)") == len(known), said
+    assert "+0" not in said
+
+
 def test_busiest_strikes_and_volume_total_come_from_schwabs_volume(two_days):
     (_prior, _), (today, snap) = two_days
     m = positioning_migration(today["gex"], [], snap.call_wall, snap.put_wall)
