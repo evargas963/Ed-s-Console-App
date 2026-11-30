@@ -18,6 +18,7 @@ import app.options.order_flow.streaming as ofs
 import live_market_plane as lmp
 from app.options.order_flow.live_payload import options_live_payload
 from app.options.order_flow.state import OrderFlowState, streamed_record
+from calc import l1_trade_observation
 from calc import order_flow as ofe
 from option_contract import NO_TOP, StreamedTop
 from push import book as push_book
@@ -26,6 +27,8 @@ from tests.feed_live_helper import (
     RTH_INSTANT,
     apply_record,
     daemon_status,
+    forget_listing,
+    list_contract,
     mark_feed_live,
     on_the_bus,
 )
@@ -191,6 +194,25 @@ def test_the_intake_keeps_a_book_only_with_a_side_and_a_symbol():
     assert state.push_book("SPY", {"key": "SPY", "BOOK_TIME": 1}, "NASDAQ_BOOK") is None
     assert state.push_book(" ", content, "NASDAQ_BOOK") is None
     assert state.newest_book("SPY", "NASDAQ_BOOK") is kept
+
+
+def test_the_book_footer_says_what_the_tape_estimates_and_what_nothing_computes():
+    """The book's deferred list, served with the panel, says each measure's true state.
+
+    The tape estimates each print's side (calc.l1_trade_observation.trade_sign: Lee and Ready's
+    quote and tick rules) and the cumulative volume delta of those prints
+    (compute_cum_delta_proxy); no code compares book snapshots, so absorption and replenishment
+    are not computed, never said to exist in the engine.
+    """
+    deferred = _micro(_data(), now_ts=1787233772.0)["deferred"]
+    assert callable(l1_trade_observation.trade_sign)
+    assert callable(l1_trade_observation.compute_cum_delta_proxy)
+    assert not any("exists in the engine" in d for d in deferred), deferred
+    assert deferred[:3] == [
+        "aggressor side (estimated on the tape, each print by Lee and Ready's rules)",
+        "cumulative volume delta (estimated on the tape, from those signed prints)",
+        "absorption / replenishment (not computed: no compare of book snapshots is built)",
+    ]
 
 
 def test_every_emitted_metric_is_classified():
@@ -599,11 +621,12 @@ def test_an_option_contracts_top_is_what_schwab_sent_on_a_live_feed():
     for ev in c["events"][:4]:
         if ev["kind"] == "l1":
             on_the_bus(bus, OPT, {**ev["content"], "key": sym}, ev["ts_recv"])
+    listed = list_contract(sym)  # a TSLA option: its market is its chain's
     try:
         lmp.record_feed_heartbeat(
             daemon_status(RTH_INSTANT, schwab_socket_open=True, held={"LEVELONE_OPTIONS": [sym]})
         )
-        payload = options_live_payload(sym, RTH_INSTANT)  # a TSLA option
+        payload = options_live_payload(sym, RTH_INSTANT)
         assert payload["flow"]["top_book_pressure"] is not None and payload["top_outage"] is None
         # the option's price between bid and ask is Schwab's MARK as sent (LEVELONE_OPTIONS
         # field 37, the newest one sent); nothing computes a mid beside it
@@ -611,6 +634,7 @@ def test_an_option_contracts_top_is_what_schwab_sent_on_a_live_feed():
         assert sent and payload["mark"] == sent[-1]
         assert payload["classification"]["mark"] == "NATIVE" and "mid" not in payload
     finally:
+        forget_listing(listed)
         ofls.clear_all_live_state()
 
 

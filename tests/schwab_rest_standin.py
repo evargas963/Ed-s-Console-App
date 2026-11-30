@@ -508,8 +508,6 @@ class LocalSchwab:
                 self.quotes_together.wait(5)
             except threading.BrokenBarrierError:
                 return 503, {}
-        if query["symbols"] in CHECKS:
-            return CHECKS[query["symbols"]]["status"], CHECKS[query["symbols"]]["body"]
         if self.quotes_status != 200:
             return self.quotes_status, self.quotes_error
         with self._quotes_arrived:
@@ -525,6 +523,8 @@ class LocalSchwab:
                 and not self._quotes_arrived.wait_for(lambda: self._quotes_seen >= hold[1], 5)
             ):
                 return 503, {}
+        if query["symbols"] in CHECKS:
+            return CHECKS[query["symbols"]]["status"], CHECKS[query["symbols"]]["body"]
         if self.quotes_body is not None:
             return 200, self.quotes_body
         asked = query["symbols"].split(",")
