@@ -34,7 +34,7 @@ def _forget(tk: str) -> None:
 
 
 def _state(symbol: str, hh: int, mm: int) -> tuple[str, str | None]:
-    """The contract's state by the one live rule at hh:mm ET on 2026-11-27, held on the stream."""
+    """Return the contract's state by the one live rule at hh:mm ET on 2026-11-27, it streamed."""
     now = datetime(2026, 11, 27, hh, mm, tzinfo=ET).timestamp()
     lmp.record_feed_heartbeat(
         daemon_status(now, schwab_socket_open=True, held={"LEVELONE_OPTIONS": [symbol]})

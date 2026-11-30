@@ -52,7 +52,7 @@ def _sent(v) -> bool:
 
 
 def _gamma(c: dict) -> float | None:
-    """The contract's gamma as Schwab sent it, or None: absent, -999, text or not finite."""
+    """Return the contract's gamma as Schwab sent it, or None: absent, -999, text or not finite."""
     g = c.get("gamma")
     return g if _sent(g) else None
 
