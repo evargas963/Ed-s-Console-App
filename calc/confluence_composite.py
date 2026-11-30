@@ -565,12 +565,6 @@ def under_strike(price: float, strikes: list[float]) -> float | None:
     return min(at_or_above)
 
 
-def _text(n: float | None, digits: int) -> str | None:
-    if n is None:
-        return None
-    return f"{n:.{digits}f}"
-
-
 def implied_move(atm_iv_pct: float | None, years: float | None) -> float | None:
     """Return an expiry's one implied move as a share of the price: σ_ATM × √(time left).
 
@@ -834,9 +828,9 @@ def _row(strike: float, r: StrikeReadings, c: Composite | None) -> MatrixRow:
         "iv_text": iv_text(r.iv),
         "iv_reason": _absent(r.iv, "implied volatility is missing"),
         **_look_cells(r),
-        "pc_vol_text": _text(r.pc_vol, 2),
+        "pc_vol_text": fixed_text(r.pc_vol, 2),
         "pc_vol_reason": _absent(r.pc_vol, "put/call volume is missing"),
-        "vol_oi_text": _text(r.vol_oi, 2),
+        "vol_oi_text": fixed_text(r.vol_oi, 2),
         "vol_oi_reason": _absent(r.vol_oi, "volume/open interest is missing"),
         **_visits_cells(r.touches, r.holds, r.visits_why),
     }

@@ -7,6 +7,7 @@ Schwab put on a frame, and the client that records when each frame was read.
 
 from __future__ import annotations
 
+import asyncio
 import enum
 from collections.abc import Callable
 from typing import Any, cast, override
@@ -97,16 +98,35 @@ def schwab_time(msg: dict[str, Any]) -> float | None:
     return max(stamps) / 1000 if stamps else None
 
 
+class _SignInOffTheLoop:
+    """The client schwab-py's stream signs in with: `client`, but for its user preferences.
+
+    schwab-py's login asks the client for them (GET /userPreference) and awaits the answer when
+    it is a coroutine, as an async client's is. Asked here on a worker thread, the event loop
+    (Schwab's stream, the bus, the Recorder's intake, the pages' beat) goes on meanwhile, however
+    long the request, a token refresh or the token file's lock takes. The rest is the client's.
+    """
+
+    def __init__(self, client: BaseClient) -> None:
+        self._client = client
+
+    async def get_user_preferences(self) -> Any:
+        return await asyncio.to_thread(self._client.get_user_preferences)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._client, name)
+
+
 class TimedStream(StreamClient):
     """schwab-py's StreamClient, recording the time of every frame Schwab sends.
 
     Data, responses and Schwab's heartbeats alike are timed: when the reader took it
     (last_frame_ts, the liveness test) and the newest time Schwab put on one (schwab_ts, how far
-    Schwab's stream has been read).
+    Schwab's stream has been read). It signs in through _SignInOffTheLoop.
     """
 
     def __init__(self, client: BaseClient, clock: Callable[[], float]) -> None:
-        super().__init__(client)
+        super().__init__(cast(BaseClient, _SignInOffTheLoop(client)))
         self.clock = clock
         self.last_frame_ts = clock()
         self.schwab_ts: float | None = None
