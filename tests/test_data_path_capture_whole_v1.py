@@ -19,7 +19,8 @@ import stat
 import sys
 import threading
 from contextlib import closing
-from datetime import datetime
+from dataclasses import replace
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import NoReturn
 
@@ -489,6 +490,55 @@ def test_a_close_capture_refused_after_its_wait_gives_its_window_to_the_next_cha
     with closing(sqlite3.connect(db)) as read, read:
         kept = read.execute("SELECT topic, msg_json FROM stream_write_failures").fetchall()
     assert [(topic, json.loads(msg)["ts_utc"]) for topic, msg in kept] == [("capture.MRVL", _BEGUN)]
+
+
+def _locked_for_reading(db) -> sqlite3.Connection:
+    """INDUCED CONDITION: another connection holds `db` locked, so a read waits on it.
+
+    The database in rollback-journal mode, under that connection's exclusive lock: the read of a
+    ticker's stored captures (whole chains, read and decoded) takes as long as the lock is held.
+    """
+    other = sqlite3.connect(db, isolation_level=None)
+    other.execute("PRAGMA journal_mode=DELETE")
+    other.execute("BEGIN EXCLUSIVE")
+    return other
+
+
+def test_a_capture_kept_while_captures_load_waits_on_nothing_and_is_held(tmp_path):
+    """INDUCED: MRVL's stored capture loads from a database another connection holds locked.
+
+    Meanwhile the event loop keeps a capture for another ticker and the next day's for MRVL
+    (its stored one, dated a day on): neither waits on the load (state.capture_store). Once the
+    load lands, MRVL holds the capture kept during it beside the one it read.
+    """
+    db = tmp_path / "ed.db"
+    assert CaptureWriter(db).store_capture(_capture()).outcome() == CAPTURE_STORED
+    [stored] = last_capture_per_day(db, "MRVL", capture_store.CAPTURE_DAYS)
+    next_day = (date.fromisoformat(stored.et_date) + timedelta(days=1)).isoformat()
+    kept = replace(stored, et_date=next_day, ts_utc=stored.ts_utc + 86400)
+    holder = _locked_for_reading(db)
+    loader = threading.Thread(target=capture_store.captures, args=(db, "MRVL"), daemon=True)
+
+    def keep_both() -> None:
+        capture_store.keep("ZZOTHER", stored)
+        capture_store.keep("MRVL", kept)
+
+    async def meanwhile() -> bool:
+        loader.start()
+        await until(lambda: "MRVL" in capture_store._kept_while_loading, 10)  # it reads now
+        keeper = threading.Thread(target=keep_both, daemon=True)
+        keeper.start()
+        await asyncio.to_thread(keeper.join, 5)
+        return keeper.is_alive()
+
+    try:
+        waited = asyncio.run(meanwhile())
+    finally:
+        holder.execute("ROLLBACK")
+        holder.close()
+        loader.join(30)
+    assert not waited, "keep waited on another load's read of the database"
+    assert capture_store.captures(db, "MRVL") == [kept, stored]
 
 
 def test_a_dead_writer_refuses_the_capture_and_counts_it_not_recorded(tmp_path):

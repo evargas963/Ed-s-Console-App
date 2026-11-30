@@ -281,8 +281,16 @@ def _write_streamed_bars(msgs: list[dict[str, Any]], now: datetime) -> None:
                 exc_info=True,
             )
     for tk in dict.fromkeys(written):
-        live_ui.changed(app.state, tk, *BARS_PANELS)
-        _publish_price_levels(tk, now)
+        try:
+            live_ui.changed(app.state, tk, *BARS_PANELS)
+            _publish_price_levels(tk, now)
+        except Exception as e:  # logged; the next ticker is still told and built
+            log.warning(
+                "pages of %s not told of its bars or its price levels not built: %s",
+                tk,
+                e,
+                exc_info=True,
+            )
 
 
 def _bar_writer() -> None:
@@ -1574,7 +1582,8 @@ def _terrain_loop(stop: threading.Event, status_every: float = STATUS_EVERY_SEC)
     new ticker are published.
     The loop waits for each status itself, and the stop ends that wait at once. The chains, and the
     bars each ticker's price levels are built from, arrive from the daemon (_on_chain,
-    _bar_writer).
+    _bar_writer). A start step that fails is logged with its error and tried again at each
+    status until it succeeds; the status goes on meanwhile.
     """
     _wait_for(
         "the capture daemon's heartbeat (it says what the watchlist is)",
@@ -1584,14 +1593,46 @@ def _terrain_loop(stop: threading.Event, status_every: float = STATUS_EVERY_SEC)
     watchlist = lmp.watchlist()
     if watchlist is None:  # the stop came first: the daemon never said what the watchlist is
         return
-    cross_store.load(watchlist)
-    # the stored chains priced at once: their levels read no bar
-    queued = _load_stored_levels(watchlist)
-    # the record a start read back, written first, so no ticker's first price levels are built
-    # before its recorded bars and candles are held
-    _wait_for("the record read back, written by the bar writer", SERVICES.read_back.is_set, stop)
-    started = datetime.fromtimestamp(time_et.now(), ET)
-    _publish_missing_price_levels(watchlist, started)
+    ready = _levels_ready(watchlist, stop)
+    while not stop.wait(status_every):
+        try:
+            now = time_et.now()
+            log.info(_status_line(now))
+            refresh_not_live_pages(now)
+            watchlist = lmp.watchlist()
+            if watchlist is not None and not ready:
+                ready = _levels_ready(watchlist, stop)
+            elif watchlist is not None:
+                _publish_missing_price_levels(watchlist, datetime.fromtimestamp(now, ET))
+        except Exception as e:  # the status line says it failed, never silence
+            log.warning("levels loop: %s: %s", type(e).__name__, e, exc_info=True)
+    log.info("Terrain loop stopped")
+
+
+def _levels_ready(watchlist: list[str], stop: threading.Event) -> bool:
+    """Run the levels loop's start: True once it has run, False when a step failed (logged).
+
+    The stored crosses and levels of `watchlist` (the stored chains priced at once: their levels
+    read no bar), then, once the bar writer has written the record the start read back, the
+    price levels of each ticker that has none, so none is built before its recorded bars and
+    candles are held.
+    """
+    try:
+        cross_store.load(watchlist)
+        queued = _load_stored_levels(watchlist)
+        _wait_for(
+            "the record read back, written by the bar writer", SERVICES.read_back.is_set, stop
+        )
+        started = datetime.fromtimestamp(time_et.now(), ET)
+        _publish_missing_price_levels(watchlist, started)
+    except Exception as e:  # logged; the loop's next status tries its start again
+        log.warning(
+            "levels loop: its start failed, tried again at the next status: %s: %s",
+            type(e).__name__,
+            e,
+            exc_info=True,
+        )
+        return False
     log.info(
         "Ready: the stored levels of %d of %d watchlist tickers are queued to price (session: %s); "
         "the daemon's chains price them from here.",
@@ -1599,17 +1640,7 @@ def _terrain_loop(stop: threading.Event, status_every: float = STATUS_EVERY_SEC)
         len(watchlist),
         session_label(started),
     )
-    while not stop.wait(status_every):
-        try:
-            now = time_et.now()
-            log.info(_status_line(now))
-            refresh_not_live_pages(now)
-            watchlist = lmp.watchlist()
-            if watchlist is not None:
-                _publish_missing_price_levels(watchlist, datetime.fromtimestamp(now, ET))
-        except Exception as e:  # the status line says it failed, never silence
-            log.warning("levels loop: %s: %s", type(e).__name__, e, exc_info=True)
-    log.info("Terrain loop stopped")
+    return True
 
 
 def _load_stored_sessions(path: Path) -> None:
