@@ -58,6 +58,13 @@ def test_pass_passes_the_job_and_the_answer_is_in_the_summary(tmp_path, logged):
     assert not [m for m in logged.messages if m.startswith("::error::")]
 
 
+def test_a_verdict_line_ending_in_crlf_is_the_verdict(tmp_path, logged):
+    answer = "No blocking finding.\r\n\r\nREVIEW: FAIL\r\n"
+    code, _ = _run(tmp_path, _session(tmp_path, _result(answer)))
+    assert code == 1
+    assert logged.messages[-1] == f"::error::{rv.SAYS[rv.FAIL]}"
+
+
 def test_fail_fails_the_job_with_its_finding_shown(tmp_path, logged):
     code, summary = _run(tmp_path, _session(tmp_path, _result(f"{FINDING}\n\nREVIEW: FAIL")))
     assert code == 1

@@ -121,8 +121,6 @@ def price_row(ticker: str, now: float) -> PriceRow:
     label, outage = lmp.live_state(tk, "LEVELONE_EQUITIES", now)
     row = lmp.get_quote(tk)
     spot = row.spot
-    if spot is None and row.bid is not None and row.ask is not None:
-        spot = (row.bid + row.ask) / 2  # the quote's midpoint until a trade prints
     trade_ts = row.trade_ts
     trade_ct = ct_label(trade_ts) if trade_ts is not None else None
     quote_ts = row.exchange_quote_ts
