@@ -1059,10 +1059,20 @@
     // every other surface of this price: not live, it says so with the reason, the trade time
     // and age
     _live.stale = !!cls;
-    _live.words = [cls ? label + (ageTitle != null ? ": " + ageTitle : "") : "", shown]
-      .filter(Boolean)
-      .join(" · ");
+    _live.words = priceWords(_live.stale, label, ageTitle, shown);
     paintLivePrice(document);
+  }
+  // a price's words as every surface says them: while it is not live, its word and why; then its
+  // trade's time and age (`said`)
+  function priceWords(stale, label, why, said) {
+    return [stale ? label + (why != null ? ": " + why : "") : "", said].filter(Boolean).join(" · ");
+  }
+  // one element showing a price: its text, dimmed while it is not live, its title its words
+  function paintPrice(el, text, stale, words) {
+    el.textContent = text;
+    el.style.color = stale ? "var(--ed-stale)" : "";
+    el.classList.toggle("stale", stale);
+    el.title = words;
   }
   // The selected ticker's live price on every surface beyond the header's own cells, each drawn
   // from the header's one row (live_price_rows.price_row, the one producer), never a panel's copy:
@@ -1074,10 +1084,7 @@
   var _live = { price: "-", stale: true, words: "" };
   function paintLivePrice(root) {
     root.querySelectorAll("[data-live-price]").forEach(function (el) {
-      el.textContent = _live.price;
-      el.style.color = _live.stale ? "var(--ed-stale)" : "";
-      el.classList.toggle("stale", _live.stale);
-      el.title = _live.words;
+      paintPrice(el, _live.price, _live.stale, _live.words);
     });
     root.querySelectorAll("[data-live-price-when]").forEach(function (el) {
       el.textContent = _live.words;
@@ -1091,6 +1098,11 @@
   // holds no element): the row's words while the price is not live, nothing while it is
   function livePriceMark() {
     return _live.stale && _live.words ? " · " + _live.words : "";
+  }
+  // the live price's verdict for a chart's price line, which holds no element: whether it is not
+  // live, and its words as every other surface of the price says them
+  function livePriceSaid() {
+    return { stale: _live.stale, words: _live.words };
   }
   // ---- header quote + watchlist: PUSHED BY THE CAPTURE DAEMON over the page's socket (/ws on
   //      the program's own port, app/market_data/schwab/streaming/live_ui.py) -- the finished
@@ -1284,20 +1296,27 @@
     track.className = "htrack";
     track.style.animationDuration = seconds + "s";
   }
-  // Watchlist quotes: setWlRow is the ONE writer for every wl-px/wl-chg cell, called from the
-  // quote_tick handler (and markWlDegraded). A null field CLEARS to "-" rather than leaving the previous
-  // text: failure and recovery must not leave a stale-but-current-looking number on screen.
-  function setWlRow(sym, spotText, chgPct, chgPctText, tradeSaid) {
+  // Watchlist quotes: setWlRow is the ONE writer for every wl-px/wl-chg cell, from the symbol's
+  // price row `q`. A null field CLEARS to "-" rather than leaving the previous text: failure and
+  // recovery must not leave a stale-but-current-looking number on screen. A row Schwab's feed has
+  // stopped is drawn as every price is (paintPrice): dimmed, its title its word, why, its trade's
+  // time and age.
+  function setWlRow(sym, q) {
     var pe = document.querySelector('.wl-px[data-wlpx="' + sym + '"]');
     if (pe) {
-      pe.textContent = orDash(spotText); // served: "740.65"; never received: "-"
-      pe.title = tradeSaid; // served: "last trade <CT>", or that none was sent
+      var said = [q.trade_said, q.trade_age_text].filter(Boolean).join(" · ");
+      paintPrice(
+        pe,
+        orDash(q.spot_disp), // served: "740.65"; never received: "-"
+        !q.feed_live,
+        priceWords(!q.feed_live, q.feed_label, q.outage, said),
+      );
     }
     var ce = document.querySelector('.wl-chg[data-wlchg="' + sym + '"]');
     if (ce) {
-      if (chgPct != null) {
-        ce.textContent = orDash(chgPctText); // served: "+0.57%"
-        ce.className = "wl-chg " + window.EdDraw.bySign(chgPct, "pos", "neg", "");
+      if (q.chg_pct != null) {
+        ce.textContent = orDash(q.chg_pct_text); // served: "+0.57%"
+        ce.className = "wl-chg " + window.EdDraw.bySign(q.chg_pct, "pos", "neg", "");
       } else {
         ce.textContent = "-";
         ce.className = "wl-chg";
@@ -1572,7 +1591,7 @@
     }
     loadWL().forEach(function (wlSym) {
       if (!_served[wlSym] || _served[wlSym].key !== q.ticker) return;
-      setWlRow(wlSym, q.spot_disp, q.chg_pct, q.chg_pct_text, q.trade_said);
+      setWlRow(wlSym, q);
       markWlHealthy();
     });
     window.dispatchEvent(new CustomEvent("ed:quote_tick", { detail: q }));
@@ -1896,6 +1915,7 @@
     served: served,
     paintLivePrice: paintLivePrice,
     livePriceMark: livePriceMark,
+    livePriceSaid: livePriceSaid,
     ticker: function () {
       return state.ticker;
     },
