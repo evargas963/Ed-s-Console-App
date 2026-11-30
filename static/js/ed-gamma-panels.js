@@ -755,7 +755,7 @@
           esc(orDash(r.delta_text)) +
           "</td>" +
           '<td><span class="of-cls ' +
-          esc(r.classification || "unknown") +
+          esc(r.classification) + // always served: where it landed, NO_QUOTE when not known
           '">' +
           esc(orDash(r.classification_text)) + // served: where the print landed, in words
           "</span></td></tr>"
@@ -803,7 +803,7 @@
     loadCharm();
   });
   document.addEventListener("ed:strike", function (e) {
-    var det = e.detail || {};
+    var det = e.detail; // the shell's selection (setStrike)
     applyGbsHighlight(); // A: sync the GEX-by-strike highlight
     loadStrike(det.strike == null ? null : det.strike, det.strike == null ? null : det.expiry);
   });

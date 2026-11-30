@@ -778,7 +778,7 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'showMainView' has a complexity of 14\\.",
+      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'showMainView' has a complexity of 13\\.",
       "reason": "one job: show the selected Gamma view (its pane, title, chart-mode buttons and scope chip) (AGENTS.md, Size is not a rule)"
     },
     {

@@ -804,7 +804,7 @@
       var b = S.bars;
       if (!b.length) return null;
       var i = barIndexAt(t),
-        step = TF_SECONDS[S.tf] || 60;
+        step = TF_SECONDS[S.tf]; // S.tf is always one of TFS (setBars), each with its seconds
       if (i < 0) return (t - b[0].t) / step;
       var next = i + 1 < b.length ? b[i + 1].t : b[i].t + step;
       return i + Math.min(1, (t - b[i].t) / Math.max(1, next - b[i].t));
@@ -1123,7 +1123,7 @@
       var lg = chart.timeScale().coordinateToLogical(x);
       if (lg == null || !S.bars.length) return null;
       var i = Math.max(0, Math.min(S.bars.length - 1, Math.floor(lg))),
-        step = TF_SECONDS[S.tf] || 60;
+        step = TF_SECONDS[S.tf];
       return S.bars[i].t + (lg - i) * step;
     }
     (function installDrawPointer() {
@@ -1558,7 +1558,7 @@
         var c = chart.takeScreenshot(),
           a = document.createElement("a");
         a.href = c.toDataURL("image/png");
-        a.download = (S.symbol || "chart") + "_" + (S.tf === "D" ? "1D" : S.tf + "m") + ".png";
+        a.download = S.symbol + "_" + (S.tf === "D" ? "1D" : S.tf + "m") + ".png"; // as drawn
         a.click();
       },
       fullscreen: function () {

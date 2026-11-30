@@ -2408,3 +2408,16 @@ test("a view's file that fails to load leaves the Desk drawing: no view reads an
   await expect(page.locator("#tdmCardOpt .tdm-state")).toHaveText("Negative gamma");
   expect(errs).toEqual([]);
 });
+
+test("Desk: a kept timeframe or level count the chart does not offer is not taken", async ({
+  page,
+}) => {
+  await intercept(page);
+  await page.addInitScript(() => {
+    localStorage.setItem("ed.desk.tf", "7"); // INDUCED: settings kept from no offered choice
+    localStorage.setItem("ed.desk.nearest", "5");
+  });
+  await openView(page, "trade-desk", "desk");
+  await expect(page.locator('#tdmToolbar [data-tf="5"]')).toHaveClass(/on/);
+  await expect(page.locator("#tdmNearest")).toHaveValue("6");
+});

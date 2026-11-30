@@ -317,9 +317,8 @@
     MAX_AUTO_COLS = 11,
     MIN_AUTO_COLS = 3;
   function autoColCount(host) {
-    var w = (host && host.clientWidth) || 0;
-    if (!w) return MAX_AUTO_COLS;
-    var avail = w - 70 /* strike column */ - 64; /* magnitude legend */
+    if (!host || !host.clientWidth) return MAX_AUTO_COLS; // not laid out yet
+    var avail = host.clientWidth - 70 /* strike column */ - 64; /* magnitude legend */
     return window.EdDraw.fitCount(avail, MIN_COL_PX, MIN_AUTO_COLS, MAX_AUTO_COLS);
   }
   var escapeHtml = window.EdShell.esc,
