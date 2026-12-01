@@ -20,11 +20,11 @@ from calc.math_exposure_core import (
     ExposureDiagnostics,
     book_net_gex,
     bucket_metric,
+    contracts_text,
     exposure_books,
     exposures_have_dollar_gex,
     merge_exposure_books,
     net_gex_dollars_at_strike,
-    net_gex_left_out,
     pick_absolute_gamma_strike,
     pick_delta_wall_strikes,
     pick_gamma_wall_strikes,
@@ -957,16 +957,35 @@ def _strike_rows(exposures: dict[float, Bucket], charm: dict[float, CharmBucket]
 
 
 def gex_left_out(buckets: Collection[Bucket]) -> LeftOut:
-    """Return the contracts the GEX sums of `buckets` leave out (the strike rows, the heatmap).
+    """Return the contracts the GEX sums of `buckets` leave out.
 
     Those with open interest above 0 and no gamma term from what Schwab sent, with their open
-    interest, and those whose open interest Schwab did not send.
+    interest, and those whose open interest Schwab did not send: the one count net GEX at spot
+    (net_gex_left_out), the strike rows, the heatmap and the matrix say.
     """
     return LeftOut(
         sum(b["gamma_left_out"] for b in buckets),
         sum(b["gamma_left_out_oi"] for b in buckets),
         sum(b["oi_unreported"] for b in buckets),
     )
+
+
+def net_gex_left_out(left: LeftOut) -> str | None:
+    """Return the sentence saying which contracts net GEX at spot leaves out; None when none.
+
+    The book's GEX left out (gex_left_out): those with open interest whose gamma cannot be
+    priced from what Schwab sent, with their open interest, and those whose open interest Schwab
+    did not send (the shared rules' Standard of care 7: anything left out is counted and shown).
+    """
+    parts: list[str] = []
+    if left.contracts:
+        parts.append(
+            f"{contracts_text(left.contracts)} with open interest whose gamma cannot be priced"
+            f" from what Schwab sent (open interest {count_text(left.open_interest)})"
+        )
+    if left.not_known:
+        parts.append(f"{contracts_text(left.not_known)} whose open interest Schwab did not send")
+    return f"Net GEX at spot leaves out {' and '.join(parts)}." if parts else None
 
 
 def dex_left_out(buckets: Collection[Bucket]) -> LeftOut:
@@ -1437,7 +1456,7 @@ def compute_terrain(
         headline_source=read.headline_source,
         **flip,
         net_gex_at_spot=gamma_at_spot,
-        net_gex_left_out=net_gex_left_out(diag),
+        net_gex_left_out=net_gex_left_out(gex_left_out(exposures.values())),
         **_walls(exposures),
         pcr_all=put_call_oi_ratio(exposures.values()),
         pcr_volume_all=put_call_volume_ratio(exposures.values()),

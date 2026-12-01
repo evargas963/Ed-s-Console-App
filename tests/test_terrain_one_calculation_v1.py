@@ -133,11 +133,10 @@ def _dex_unread(v):
 #: (a settled contract holds no vanna), and each book's count of settled contracts; asserted on
 #: their own in test_every_value_is_what_it_was
 COUNTS = ("contracts", "settled")
-#: added since too: each book's counts for net GEX at spot (its contracts priced, those with open
-#: interest and no gamma with their open interest, and those whose open interest or multiplier
-#: was not sent) and the sentence saying which it leaves out; proved on a chain that leaves some
-#: out in tests/test_net_gex_every_contract_v1.py, asserted on their own here
-GEX_COUNTS = ("gex_priced", "gex_left_out", "gex_left_out_oi", "gex_not_known")
+#: added since too: each book's count of its contracts net GEX at spot prices, and the sentence
+#: saying which it leaves out (its strikes' own counts, gex_left_out); proved on a chain that
+#: leaves some out in tests/test_net_gex_every_contract_v1.py, asserted on their own here
+GEX_COUNTS = ("gex_priced",)
 NET_GEX_LEFT_OUT = "net_gex_left_out"
 #: added since too: each leg's count of its contracts with open interest that carry each term,
 #: which bucket_metric reads beside the unreported counts (a sum is "-" only when none does);
@@ -219,8 +218,8 @@ def test_every_value_is_what_it_was():
     same-day curve's contracts left out (SAME_DAY_LEFT_OUT, new) are none. Each strike's count of
     its contracts and of those settled, and each book's settled count (COUNTS, new), are every
     contract with a strike and a side, none settled at the chain's own capture. Net GEX at
-    spot's counts (GEX_COUNTS, new) price every contract with open interest, a multiplier and a
-    gamma, and leave none out, so its sentence (NET_GEX_LEFT_OUT, new) is None. Each leg's count
+    spot prices every contract with open interest, a multiplier and a gamma (GEX_COUNTS, new),
+    and its books leave none out, so its sentence (NET_GEX_LEFT_OUT, new) is None. Each leg's count
     of its contracts with open interest carrying its gamma, delta and multiplier (PRICED, new) is
     every contract with open interest above 0. The contracts vanna's and charm's sums cannot
     price (LEFT_OUT, new) are the raw chain's with open interest and nothing to price them by,
@@ -239,7 +238,7 @@ def test_every_value_is_what_it_was():
         diags = [diag for _book, diag in snap.books.values()]
         priced = [c for c in sided if None not in (c.open_interest, c.multiplier, c.gamma)]
         assert sum(d.gex_priced for d in diags) == len(priced), tk
-        assert [(d.gex_left_out, d.gex_left_out_oi, d.gex_not_known) for d in diags] == [
+        assert [terrain_engine.gex_left_out(b.values()) for b, _d in snap.books.values()] == [
             (0, 0.0, 0)
         ] * len(diags), tk
         held = [c for c in sided if c.open_interest]

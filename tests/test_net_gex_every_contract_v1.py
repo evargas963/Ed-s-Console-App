@@ -4,9 +4,10 @@ AGENTS.md rule 5 (calculations use every contract) and Standard of care 7 (anyth
 counted and shown). Net GEX at spot is the sum, over every contract with a gamma from Schwab, of
 (+1 call, -1 put) x gamma x open interest x multiplier x spot^2 x 0.01 (docs/SOURCES.md
 flashalpha-gex-formula); it is not known only when no contract has one. The contracts with open
-interest and no gamma are counted, with their open interest, in one sentence the program serves
-beside it. Each strike's GEX, DEX, vanna and charm is likewise the sum over its contracts with the
-value, "-" only where no contract with open interest has one.
+interest whose gamma cannot be priced (no gamma or no multiplier from Schwab) are counted, with
+their open interest, in one sentence the program serves beside it, the strike rows' own count.
+Each strike's GEX, DEX, vanna and charm is likewise the sum over its contracts with the value, "-"
+only where no contract with open interest has one.
 
 Real data: AMZN's whole chain of 2026-10-29, where Schwab sent volatility -999 for 71 contracts
 with open interest at the strikes 232.5 to 245, and NFLX's of 2026-10-07 (tests/real_chains.py).
@@ -65,9 +66,9 @@ def _expected(chain: list[dict], spot: float) -> tuple[float, int, float]:
     left_out_oi = 0.0
     for c in chain:
         oi, mult, gamma = c.get("openInterest"), c.get("multiplier"), _gamma(c)
-        if not (_sent(oi) and _sent(mult)):
+        if not _sent(oi):
             continue
-        if gamma is None:
+        if gamma is None or not _sent(mult):
             if oi > 0:
                 left_out += 1
                 left_out_oi += oi
@@ -86,13 +87,35 @@ def test_net_gex_sums_every_contract_with_a_gamma_and_says_what_it_left_out():
     assert math.isclose(snap.net_gex_at_spot, total, rel_tol=1e-12), (snap.net_gex_at_spot, total)
     assert round(snap.net_gex_at_spot) == 134_256_261
     said = (
-        "Net GEX at spot leaves out 71 contracts with open interest and no gamma from Schwab "
-        "(open interest 129,828)."
+        "Net GEX at spot leaves out 71 contracts with open interest whose gamma cannot be priced"
+        " from what Schwab sent (open interest 129,828)."
     )
     assert snap.net_gex_left_out == said
     served = snap.to_dict()
     assert served["net_gex_left_out"] == said
     assert served["net_gex_at_spot"] == snap.net_gex_at_spot
+
+
+def test_net_gex_and_the_strike_rows_say_one_count_of_what_they_leave_out():
+    """INDUCED: _AMZN_NO_GAMMA with one more contract, one with a gamma, sent no multiplier.
+
+    Its gamma cannot be scaled, so net GEX at spot and the strike rows' GEX both leave it out,
+    counted once with its open interest: one count (calc.terrain_engine.gex_left_out), said by
+    net GEX's sentence and carried by the strike rows alike, never two definitions of one fact.
+    """
+    unscaled = next(c for c in _AMZN_NO_GAMMA if _gamma(c) is not None and c["openInterest"] > 0)
+    chain = [
+        {k: v for k, v in c.items() if k != "multiplier"} if c is unscaled else c
+        for c in _AMZN_NO_GAMMA
+    ]
+    _total, left_out, left_out_oi = _expected(chain, float(_AMZN["spot"]))
+    assert (left_out, left_out_oi) == (72, 129_828.0 + unscaled["openInterest"])
+    snap = _amzn_terrain(chain)
+    assert snap.per_strike["gex_left_out"] == (left_out, left_out_oi, 0)
+    assert snap.net_gex_left_out == (
+        f"Net GEX at spot leaves out {left_out} contracts with open interest whose gamma cannot be"
+        f" priced from what Schwab sent (open interest {left_out_oi:,.0f})."
+    )
 
 
 def test_net_gex_is_not_known_only_when_no_contract_has_a_gamma():
