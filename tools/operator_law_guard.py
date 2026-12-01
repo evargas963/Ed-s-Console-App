@@ -60,6 +60,7 @@ from tools.shell_parse import (  # the ONE shell reader
     _msys_to_windows,
     git_parts,
     git_subcommand,
+    program_name,
     python_calls,
     python_code,
     read,
@@ -333,8 +334,7 @@ def _gh_refused(st: Statement) -> bool:
 
 
 #: the section a pull request's description names its group in: what it finishes whole (a census
-#: category, an order), or the operator's override in his words (operator 2026-11-15: "just open
-#: up pr's for groups and with the ability for me to override")
+#: category, an order), or the operator's override in his words
 GROUP = "## Group"
 #: an HTML comment, which may run over several lines (the template's guidance is one)
 _COMMENT = re.compile(r"<!--.*?-->", re.S)
@@ -441,9 +441,9 @@ _BANS: tuple[tuple[Callable[[Statement], bool], str], ...] = (
     ),
     (
         _pr_without_group,
-        "ACTION BLOCKED: a pull request is opened for a group, never one small fix (operator "
-        f"2026-11-15). Its description needs a '{GROUP}' section naming what it finishes "
-        "whole (a census category, an order of his), or his override quoted in his words.",
+        "ACTION BLOCKED: a pull request is opened for a group, never one small fix. Its "
+        f"description needs a '{GROUP}' section naming what it finishes whole (a census "
+        "category, an order of his), or his override quoted in his words.",
     ),
     (
         lambda st: bool(PYTHON.fullmatch(st.program)) and reads_stdin(st),
@@ -464,21 +464,32 @@ CLOSED = "Closed"
 _PYTEST_WORKERS = ("-n", "--numprocesses", "--dist")
 #: the scripts npm's test runs start: the browser suite and the whole pytest suite
 _SUITE_SCRIPTS = ("run-playwright-e2e.mjs", "run-pytest-full.mjs")
+#: npm's names for its test run (`npm help test`)
+_NPM_TEST = ("test", "t", "tst")
 
 
 def _runs_a_suite(st: Statement) -> bool:
     """Return whether the statement runs tests in parallel or whole.
 
     pytest with workers or with no test file named, Playwright's runner, and npm's test runs or
-    the scripts they start.
+    the scripts they start; through `uv run`, `uvx` or `npx` too, each judged on the program it
+    starts, its own options set aside.
     """
     name, args = st.program, list(st.words[1:])
-    if name == "npx":
-        return args[:2] == ["playwright", "test"]
+    if (name == "uv" and args[:1] == ["run"]) or name in ("uvx", "npx"):
+        args = args[1:] if name == "uv" else args
+        first = next((i for i, a in enumerate(args) if not a.startswith("-")), len(args))
+        if first == len(args):
+            return False
+        name, args = program_name(args[first]).partition("@")[0], args[first + 1 :]
+    if name == "playwright":
+        return args[:1] == ["test"]
     if name == "npm":
-        return args[:1] == ["test"] or args[:2] in (["run", "test:e2e"], ["run", "test:all"])
+        npm_test = bool(args) and args[0] in _NPM_TEST
+        return npm_test or args[:2] in (["run", "test:e2e"], ["run", "test:all"])
     if name == "node":
-        return any(Path(a).name in _SUITE_SCRIPTS for a in args)
+        playwright = any(Path(a).name == "cli.js" and "playwright" in a for a in args)
+        return any(Path(a).name in _SUITE_SCRIPTS for a in args) or (playwright and "test" in args)
     if PYTHON.fullmatch(name) and "-m" in args and args[args.index("-m") + 1 :][:1] == ["pytest"]:
         args = args[args.index("-m") + 2 :]
     elif name != "pytest":

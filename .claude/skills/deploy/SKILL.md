@@ -22,7 +22,7 @@ both stopped, Ed runs `icacls <file> /remove:d evarg`, moves it with its `-wal` 
 `icacls <new folder> /deny "evarg:(DC)"`.
 
 1. Post a notice in chat that production restarts now; no yes is needed at any hour (CLAUDE.md item
-   5, operator 2026-11-03).
+   5).
 2. Before: `git -C <production> log --oneline -1` and
    `git -C <production> fetch -q && git -C <production> log --oneline -1 origin/main` — what will
    deploy. Then `git -C <production> diff --quiet HEAD origin/main -- "requirements*.txt"`: a

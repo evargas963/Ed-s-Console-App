@@ -894,6 +894,9 @@ test.describe("Trade Desk renders served values", () => {
     // carries open interest and no bars for the symbol
     const errs = watchErrors(page);
     const words = "the program could not produce this panel: RuntimeError: chain lock timed out";
+    // no price row is sent: the push's silence comes only when the test moves the page's time, so
+    // the GAMMA pill is the terrain's own state, never the push's down (paintTrust)
+    await holdClock(page);
     await intercept(page); // every panel sent in its real shape, then the two that fail
     deskPanels().terrain = { failed: words };
     deskPanels().bars = (key, params, name) =>
@@ -974,6 +977,48 @@ test.describe("Trade Desk renders served values", () => {
     expect((await chart()).volumeProfileMark).toBe(LEVELS.volume_profile.poc_label);
     await expect(page.locator('#tdmFamilies [data-famv="prior_day"]')).toHaveText(pva.text);
     await expect(page.locator('#tdmFamilies [data-famv="vwap"]')).toHaveText(LEVELS.vwap_text);
+    expect(errs).toEqual([]);
+  });
+
+  test("Desk: a level family's switch takes its lines off the chart and puts them back, the choice kept", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    await intercept(page);
+    await openView(page, "trade-desk", "desk");
+    const lines = () =>
+      page.evaluate(() => (window.EdTradeDeskMap.state().chart || { levels: [] }).levels);
+    await expect.poll(async () => (await lines()).length).toBeGreaterThan(0);
+    const before = await lines();
+    // the family of the level nearest the price, the first the chart draws (by_distance)
+    const fam = LEVELS.levels.find((l) => l.id === LEVELS.by_distance[0]).family;
+    const chip = page.locator(`#tdmFamilies [data-fam="${fam}"]`);
+    await expect(chip).toHaveClass(/\bon\b/);
+    await chip.click();
+    await expect(chip).not.toHaveClass(/\bon\b/);
+    await expect.poll(lines).not.toEqual(before);
+    const kept = await page.evaluate(() => localStorage.getItem("ed.desk.fam"));
+    expect(JSON.parse(kept)[fam]).toBe(0);
+    await chip.click();
+    await expect(chip).toHaveClass(/\bon\b/);
+    await expect.poll(lines).toEqual(before);
+    expect(errs).toEqual([]);
+  });
+
+  test("Desk: the nearest-levels choice is kept for the next time the page opens", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    await intercept(page);
+    await openView(page, "trade-desk", "desk");
+    const nearest = page.locator("#tdmNearest");
+    await expect(nearest).toHaveValue("6"); // the Desk's first choice
+    await nearest.selectOption("3");
+    expect(await page.evaluate(() => localStorage.getItem("ed.desk.nearest"))).toBe("3");
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(page.locator("#tdmNearest")).toHaveValue("3");
+    await page.locator("#tdmNearest").selectOption("12");
+    expect(await page.evaluate(() => localStorage.getItem("ed.desk.nearest"))).toBe("12");
     expect(errs).toEqual([]);
   });
 
@@ -1581,6 +1626,50 @@ test.describe("Trade Desk renders served values", () => {
     expect(errs).toEqual([]);
   });
 
+  test("Right Now: the GHOST chip hides the prior day's bars and changes and shows them again", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    await intercept(page);
+    await openView(page, "trade-desk", "right-now");
+    const chip = page.locator("#tdMigration [data-mig-ghost]");
+    const rows = page.locator("#tdMigration .mig-row");
+    await expect(rows.first()).toBeVisible();
+    const n = await rows.count();
+    // on at first: each row its change beside the value
+    await expect(chip).toHaveClass(/\bon\b/);
+    await expect(page.locator("#tdMigration .mig-delta")).toHaveCount(n);
+    const ghosts = await page.locator("#tdMigration .mig-ghost").count();
+    expect(ghosts).toBeGreaterThan(0); // SPY's prior day is compared: its bars are drawn
+    await chip.click();
+    await expect(page.locator("#tdMigration [data-mig-ghost]")).not.toHaveClass(/\bon\b/);
+    await expect(page.locator("#tdMigration .mig-ghost")).toHaveCount(0);
+    await expect(page.locator("#tdMigration .mig-delta")).toHaveCount(0);
+    await page.locator("#tdMigration [data-mig-ghost]").click();
+    await expect(page.locator("#tdMigration .mig-ghost")).toHaveCount(ghosts);
+    await expect(page.locator("#tdMigration .mig-delta")).toHaveCount(n);
+    expect(errs).toEqual([]);
+  });
+
+  test("Right Now: with no book held Detect says the program's state word and why, nothing more", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    // the program's book panel when Schwab has sent no book (held to the producer by
+    // tests/test_order_flow_book_payload_v1.py), for the venue it names
+    const NONE = require(path.join(__dirname, "fixtures", "order_flow_book_none_payload.json"));
+    expect(NONE.status).toBe("no_book");
+    await intercept(page);
+    await page.addInitScript((v) => localStorage.setItem("ed_book_venue", v), NONE.venue);
+    deskPanels().book = NONE;
+    await openView(page, "trade-desk", "right-now");
+    const detect = page.locator("#tdBody .td-stage.td-accent-blue");
+    // the hero: the state word, then why, as the program words them; the badge the word
+    await expect(detect.locator(".td-hero")).toHaveText(NONE.state_word + NONE.no_book_text);
+    await expect(detect.locator(".fl-badge")).toHaveText(NONE.state_word);
+    expect(errs).toEqual([]);
+  });
+
   test("Right Now: detect, frame, context and the migration read the served fields", async ({
     page,
   }) => {
@@ -1603,6 +1692,15 @@ test.describe("Trade Desk renders served values", () => {
     const level = (id) => REAL.levels["1"].levels.find((r) => r.id === id);
     await expect(body).toContainText("Max Pain 757.00"); // nearest by the served by_distance
     await expect(body).toContainText("0.08 below spot");
+    // under it the next five the program lists (frame), then the farther ones counted
+    const served1 = REAL.levels["1"];
+    const frameRows = body.locator(".td-stage.td-accent-green .fl-row .k");
+    await expect(frameRows).toHaveText(
+      served1.frame
+        .slice(1)
+        .map((id) => level(id).label)
+        .concat([served1.frame_left_out_said]),
+    );
     await expect(body).toContainText(
       "Gamma Put " +
         level("put_wall").from_spot_text +
@@ -2168,19 +2266,13 @@ test.describe("Trade Desk renders served values", () => {
             text: null,
             volume_text: null,
             marks: r.marks,
+            prior: r.prior,
+            change: null,
+            change_text: null,
           }
         : r,
     );
-    deskPanels().strikes = Object.assign({}, STRIKES, {
-      today: today,
-      migration: Object.assign({}, STRIKES.migration, {
-        rows: STRIKES.migration.rows.map((r) =>
-          r.strike === K
-            ? { strike: K, value: null, prior: r.prior, change: null, change_text: null }
-            : r,
-        ),
-      }),
-    });
+    deskPanels().strikes = Object.assign({}, STRIKES, { today: today });
     await openView(page, "trade-desk", "right-now");
     await expect(page.locator("#tdMigration .gbs-k")).toHaveText(listed(STRIKES));
     const row = page
@@ -2245,13 +2337,7 @@ test.describe("Trade Desk renders served values", () => {
     await expect(panel.locator(".mig-exp")).toHaveText(ONE.expiry_text);
     // that expiry's own rows, and each one's change against the same expiry on the prior day
     await expect(panel.locator(".gbs-v")).toHaveText(drawn(ONE.today, "text"));
-    const change = Object.fromEntries(ONE.migration.rows.map((r) => [r.strike, r.change_text]));
-    await expect(panel.locator(".mig-delta")).toHaveText(
-      ONE.today
-        .slice()
-        .reverse()
-        .map((r) => (change[r.strike] == null ? "-" : change[r.strike])),
-    );
+    await expect(panel.locator(".mig-delta")).toHaveText(drawn(ONE.today, "change_text"));
     // an expiry the chain does not list: the program's words, never another expiry's rows
     await page.evaluate((e) => window.EdShell.setExpiry(e), MISSING_DATE);
     await expect(panel).toContainText(MISSING.reason);
@@ -2259,6 +2345,88 @@ test.describe("Trade Desk renders served values", () => {
     await page.evaluate(() => window.EdShell.setExpiry(""));
     await expect(panel.locator(".mig-exp")).toHaveText("All Expirations");
     await expect(panel.locator(".gbs-v")).toHaveText(drawn(STRIKES.today, "text"));
+    expect(errs).toEqual([]);
+  });
+
+  test("Right Now: with no level and no strike held, Frame and the migration say the program's words for none", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    // the program's levels and strikes answers for a ticker it holds nothing for
+    // (tests/test_e2e_panels_two_day_v1.py levels_none, strikes_none)
+    const NO_LEVELS = REAL.levels_none;
+    const NO_ROWS = REAL.strikes_none;
+    await intercept(page);
+    deskPanels().levels = levelsAt(NO_LEVELS);
+    deskPanels().strikes = NO_ROWS;
+    await openView(page, "trade-desk", "right-now");
+    const frame = page.locator("#tdBody .td-stage.td-accent-green");
+    await expect(frame.locator(".td-hero")).toHaveText(NO_LEVELS.none_said);
+    const migration = page.locator("#tdMigration");
+    await expect(migration.locator(".placeholder")).toHaveText(NO_ROWS.none_said);
+    await expect(migration.locator(".mig-row")).toHaveCount(0);
+    expect(errs).toEqual([]);
+  });
+
+  test("Right Now: a ticker's first day before its first option trade says why nothing is compared and what a volume of 0 means", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    // INDUCED: the program's strikes answer for SPY's newer chain alone, every volume a reported
+    // 0 (tests/test_e2e_panels_two_day_v1.py strikes_first_day)
+    const FIRST = REAL.strikes_first_day;
+    await intercept(page);
+    deskPanels().strikes = FIRST;
+    await openView(page, "trade-desk", "right-now");
+    const migration = page.locator("#tdMigration");
+    await expect(migration.locator(".mig-row")).toHaveCount(FIRST.today.length);
+    // why nothing is compared, the program's two sentences; no prior day's bar or change
+    await expect(migration.locator(".mig-coach")).toHaveText(
+      FIRST.migration.warming_said + FIRST.migration.note,
+    );
+    await expect(migration.locator(".mig-ghost")).toHaveCount(0);
+    // the session's volume of 0, said as the levels are live
+    const zero = migration.locator(".mig-vol-note");
+    await expect(zero).toHaveText(FIRST.migration.volume_zero_text);
+    await expect(zero).not.toHaveClass(/\bstale\b/);
+    expect(errs).toEqual([]);
+  });
+
+  test("Right Now: a drag on the migration's strikes asks the window there and says the strike panned to, until a double-click", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    const sock = await intercept(page);
+    const asked = () =>
+      sock.subscribes
+        .map((s) => s.panels && s.panels["strikes:migration"])
+        .filter(Boolean)
+        .pop();
+    await openView(page, "trade-desk", "right-now");
+    const migration = page.locator("#tdMigration");
+    // the strike label of the row at the price, the one in view (the panel scrolls to it)
+    const label = migration.locator(".gbs-row.mark-spot .gbs-k");
+    await expect(label).toBeVisible();
+    await expect(migration.locator(".gbs-allexp")).toHaveCount(0);
+    // three rows down from the window on screen, centred on the served centre strike
+    await label.scrollIntoViewIfNeeded();
+    const box = await label.boundingBox();
+    const row = (await migration.locator(".gbs-row.mark-spot").boundingBox()).height;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 3 * row, { steps: 6 });
+    await page.mouse.up();
+    await expect.poll(() => asked().centre).toBe(STRIKES.view.centre);
+    expect(asked().shift).not.toBe(0);
+    const said = await page.evaluate(
+      (strike) => window.EdShell.say("panned_to", { strike }),
+      STRIKES.view.centre_text,
+    );
+    await expect(migration.locator(".gbs-allexp")).toHaveText(said);
+    // a double-click follows the price again: no centre asked, no pan said
+    await label.dblclick();
+    await expect.poll(() => asked().centre).toBe(null);
+    await expect(migration.locator(".gbs-allexp")).toHaveCount(0);
     expect(errs).toEqual([]);
   });
 

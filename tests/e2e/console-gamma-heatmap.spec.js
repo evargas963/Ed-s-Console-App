@@ -107,10 +107,18 @@ function surfaceWithContracts(nExps, nStrikes) {
   });
 }
 // Always-live heatmap mandate (2026-09-15). Induced: the real cell at the price, cut to one
-// column per `perCol` entry, its value 12345 and its `stream` (the field server.py's
-// _stamp_gamma_surface_cell_stream_state stamps on every cell) set to the named states: each
-// `{call, put}` names that leg's state ('live'|'stale'|'unavailable', or omitted entirely for
-// "no contract on this leg").
+// column per `perCol` entry, its value 12345 and its `stream` set as server.py's
+// _stamp_gamma_surface_cell_stream_state stamps it: each `{call, put}` names that leg's state
+// ('live'|'stale'|'unavailable', or omitted entirely for "no contract on this leg"); a leg Schwab
+// streamed (live or stale) was last received at RECV; and the cell's title is the producer's
+// (_stream_cell_title): none when live, else its state's word and its oldest receipt's time.
+const RECV = 1763658000;
+const RECV_CT = "Thu 11/20 11:00 AM CT"; // time_et.ct_label(RECV)
+const CELL_WORDS = {
+  partial: "one side of this cell is streaming",
+  stale: "this cell has stopped streaming",
+  unavailable: "not streaming",
+};
 function surfaceWithStreamState(perCol) {
   var strike = K;
   var expirations = perCol.map(function (_, i) {
@@ -120,12 +128,7 @@ function surfaceWithStreamState(perCol) {
     return { call: legs.call ? "C" + i : null, put: legs.put ? "P" + i : null };
   });
   function leg(state, sym) {
-    return {
-      symbol: sym,
-      state: state,
-      ts_recv: state === "live" ? Date.now() / 1000 : null,
-      age_sec: state === "live" ? 1.0 : null,
-    };
+    return { symbol: sym, state: state, ts_recv: state === "unavailable" ? null : RECV };
   }
   var stream = perCol.map(function (legs, i) {
     var states = [legs.call, legs.put].filter(Boolean);
@@ -145,7 +148,14 @@ function surfaceWithStreamState(perCol) {
                 })
               ? "stale"
               : "unavailable";
-    var out = { state: cellState };
+    var received = states.some(function (s) {
+      return s !== "unavailable";
+    });
+    var out = {
+      state: cellState,
+      title:
+        cellState === "live" ? null : CELL_WORDS[cellState] + (received ? " · " + RECV_CT : ""),
+    };
     if (legs.call) out.call = leg(legs.call, "C" + i);
     if (legs.put) out.put = leg(legs.put, "P" + i);
     return out;
@@ -877,7 +887,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await expect(cell).toHaveAttribute("data-cell-state", "stale");
     await expect(cell).toHaveAttribute("data-gex", "12345");
     await expect(cell).toHaveClass(/state-stale/);
-    await expect(cell).toHaveAttribute("title", "this cell has stopped streaming");
+    await expect(cell).toHaveAttribute("title", "this cell has stopped streaming · " + RECV_CT);
     // never mislabelled as live
     const cls = await cell.getAttribute("class");
     expect(cls).not.toMatch(/state-live/);
@@ -913,6 +923,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await expect(cell).toHaveText("$12.35K"); // ONE FAUCET: the already-computed value is not re-derived
     await expect(cell).toHaveAttribute("data-cell-state", "partial");
     await expect(cell).toHaveClass(/state-partial/);
+    await expect(cell).toHaveAttribute("title", "one side of this cell is streaming · " + RECV_CT);
   });
 
   test("always-live heatmap mandate NEGATIVE CONTROL: a live cell that goes stale on the next refresh keeps its value but is relabelled from live to snapshot -- never silently kept as live", async ({
@@ -945,7 +956,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     sock.changed("surface");
     await expect(cell).toHaveAttribute("data-cell-state", "stale");
     await expect(cell).toHaveText("$12.35K"); // the same valid value -- never blanked
-    await expect(cell).toHaveAttribute("title", "this cell has stopped streaming"); // relabelled, not kept as live
+    await expect(cell).toHaveAttribute("title", "this cell has stopped streaming · " + RECV_CT); // relabelled, not kept as live
   });
 
   test("a surface that is not live is shown as absent -- never as a reference", async ({
@@ -1011,15 +1022,14 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     // INDUCED: the move the program serves when AMZN's next day is published (the 0DTE column's
     // 265 → 270 between its 2026-11-11 and 2026-11-12 captures), as push.terrain words it
     const move = {
-      id: "1794497958.2236 Gamma Total ·0DTE 265.00 → 270.00",
-      text: "Gamma Total ·0DTE 265.00 → 270.00",
-      time_ct: "09:39:18 CT",
+      id: "1794497958.2236 Gamma Total · 0DTE 265.00 → 270.00",
+      said: "SPY · Gamma Total · 0DTE 265.00 → 270.00 · 09:39:18 CT",
     };
     panels.terrain = Object.assign({}, TERRAIN, { total_gamma_change: move });
     sock.changed("terrain");
     // the page's ticker is SPY, and the stand-in socket sends each panel as that ticker's
     const toast = page.locator("#edToast");
-    await expect(toast).toHaveText("SPY · Gamma Total ·0DTE 265.00 → 270.00 · 09:39:18 CT×");
+    await expect(toast).toHaveText("SPY · Gamma Total · 0DTE 265.00 → 270.00 · 09:39:18 CT×");
     await expect(toast).toHaveAttribute("role", "status");
     const box = await toast.boundingBox();
     const view = page.viewportSize();
@@ -1028,7 +1038,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     expect(await page.evaluate(() => window.EdToast.state())).toEqual({
       shown: 1,
       chimed: 0,
-      text: "SPY · " + move.text + " · " + move.time_ct,
+      text: move.said,
     });
     // the same move sent again with the levels repriced (INDUCED: the regime turned) is not
     // announced again; the regime drawn shows the frame was taken
@@ -1046,19 +1056,18 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     // after that click the page may sound: the next move shows and chimes (INDUCED: the regular
     // column one strike higher)
     const next = {
-      id: "1794498000.5 Gamma Total ·Regular 270.00 → 275.00",
-      text: "Gamma Total ·Regular 270.00 → 275.00",
-      time_ct: "09:40:00 CT",
+      id: "1794498000.5 Gamma Total · Regular 270.00 → 275.00",
+      said: "SPY · Gamma Total · Regular 270.00 → 275.00 · 09:40:00 CT",
     };
     panels.terrain = Object.assign({}, TERRAIN, { total_gamma_change: next });
     sock.changed("terrain");
-    await expect(toast).toContainText("SPY · " + next.text + " · " + next.time_ct);
+    await expect(toast).toContainText(next.said);
     await expect
       .poll(() => page.evaluate(() => window.EdToast.state()))
       .toEqual({
         shown: 2,
         chimed: 1,
-        text: "SPY · " + next.text + " · " + next.time_ct,
+        text: next.said,
       });
   });
 
@@ -1762,6 +1771,11 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await reload();
     await expect(page.locator("#heatBody .heat-banner")).toContainText("STALE");
     await expect(marked()).toHaveCount(1);
+    // E: live again with no cell change -> no rebuild, and the STALE banner leaves
+    served.s = live(4);
+    await reload();
+    await expect(page.locator("#heatBody .heat-banner")).toHaveCount(0);
+    await expect(marked()).toHaveCount(1);
   });
 
   test("after its own option close the heatmap banner reads CLOSE with the close values' time and age (the route's own answer)", async ({
@@ -2234,5 +2248,67 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await page.clock.fastForward(60000);
     await requests.settled(); // and every read a timer would have made
     expect(reads.slice(settled)).toEqual([]);
+  });
+
+  test("the measure the select names is the one every cell draws: open interest and volume as their served totals and texts", async ({
+    page,
+  }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const cell = page.locator(CELL);
+    await expect(cell).toHaveText(CELL_K.text.gex[0]); // E1, the front expiry, is column 0
+    for (const m of ["oi", "volume"]) {
+      await page.locator("#measureSel").selectOption(m);
+      await expect(cell).toHaveText(CELL_K.text[m][0]);
+      await expect(cell).toHaveAttribute("data-gex", String(CELL_K[m][0].total));
+    }
+    await page.locator("#measureSel").selectOption("gex");
+    await expect(cell).toHaveText(CELL_K.text.gex[0]);
+  });
+
+  test("Ctrl and the wheel over the heatmap step the scope, a plain wheel leaves it, and an axis label never drags", async ({
+    page,
+  }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const wrap = page.locator("#heatBody .heat-wrap");
+    await expect(wrap).toBeVisible();
+    // the scopes in their served order (meta ed-scopes, calc.terrain_engine.SCOPES)
+    const order = await page.evaluate(() =>
+      JSON.parse(document.querySelector('meta[name="ed-scopes"]').content).map((s) => s.key),
+    );
+    const scope = () => page.evaluate(() => window.EdShell.getState().scope);
+    expect(await scope()).toBe(order[0]);
+    await wrap.hover();
+    await page.mouse.wheel(0, 100);
+    expect(await scope()).toBe(order[0]);
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, 100);
+    await expect.poll(scope).toBe(order[1]);
+    await page.mouse.wheel(0, -100);
+    await expect.poll(scope).toBe(order[0]);
+    await page.keyboard.up("Control");
+    // a strike label is dragged by the page's own pan, never by the browser's drag
+    const label = page.locator("#heatBody .hstrike").first();
+    await expect(label).toHaveAttribute("draggable", "false");
+    const prevented = await label.evaluate((el) => {
+      const e = new Event("dragstart", { bubbles: true, cancelable: true });
+      el.dispatchEvent(e);
+      return e.defaultPrevented;
+    });
+    expect(prevented).toBe(true);
+  });
+
+  test("Strike Detail and Specifications say the chain's own words for an expiry it does not list", async ({
+    page,
+  }) => {
+    // the program's chain panel for 2026-11-14, an expiry AMZN does not list
+    const none = REAL.chain_missing_expiry;
+    panels.chain = none;
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.evaluate(([k, e]) => window.EdShell.setStrike(k, e), [K, MISSING]);
+    await expect(page.locator("#sdBody")).toContainText(none.none_said);
+    await expect(page.locator("#sdBody tr")).toHaveCount(0);
+    await page.evaluate(() => window.EdShell.setSubview("structures"));
+    await expect(page.locator("#stBody")).toContainText(none.none_said);
+    await expect(page.locator("#stBody tbody tr")).toHaveCount(0);
   });
 });

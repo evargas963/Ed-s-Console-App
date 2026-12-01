@@ -79,7 +79,7 @@ from numeric_contract import (
 from open_gap import (
     open_gap_record,
 )
-from option_contract import NO_GREEKS, OptionContract, Streamed
+from option_contract import OptionContract, Streamed
 from push import bars as push_bars
 from push import book as push_book
 from push import book_heatmap as push_book_heatmap
@@ -463,7 +463,8 @@ def _with_page_settings(html: str) -> str:
     header draws first of them on every page and the Desk's Volatility card shows; the
     scopes its strike windows take are calc.terrain_engine.SCOPES, each with its word; each
     option level's name is the one list's (calc.terrain_engine.OPTION_LEVELS, AGENTS.md rule 17),
-    by its key; the words for each streaming state are STREAM_WORDS; and the words for the states
+    by its key; the words for an expiry column's streaming state are STREAM_WORDS' column words
+    (a cell's is its served title); and the words for the states
     only the page can see, its own connection to the program and the viewer's expiry choice, are
     PAGE_WORDS. A page without a setting's empty meta is refused, never served without it.
     """
@@ -477,7 +478,7 @@ def _with_page_settings(html: str) -> str:
         ),
         ("ed-scopes", [{"key": s, "label": SCOPE_LABELS[s]} for s in SCOPES]),
         ("ed-level-names", dict(OPTION_LEVELS)),
-        ("ed-stream-words", STREAM_WORDS),
+        ("ed-stream-words", STREAM_WORDS["column"]),
         ("ed-page-words", PAGE_WORDS),
     ):
         empty = f'<meta name="{name}" content="" />'
@@ -554,6 +555,20 @@ def _stream_state_of(states: list[str]) -> str:
     return next((o for o in _STREAM_STATE_ORDER if o in states), "unavailable")
 
 
+def _leg_state(
+    symbol: str,
+    streamed: dict[str, Streamed],
+    overlay_symbols: Collection[str],
+    held_symbols: Collection[str],
+) -> str:
+    """One contract's stream state (_stamp_gamma_surface_cell_stream_state's four)."""
+    if symbol in overlay_symbols:
+        return "live"
+    if symbol in streamed:
+        return "stale"
+    return "pending" if symbol in held_symbols else "unavailable"
+
+
 def _stream_cell_title(state: str, ts_recv: float | None) -> str | None:
     """Return the tooltip for a cell that is not live.
 
@@ -605,23 +620,20 @@ def _stamp_gamma_surface_cell_stream_state(
             leg_states: list[str] = []
             received: list[float] = []
             for side in _SIDES:
-                sym = pair[side]
-                if not sym:
+                syms = pair[side]
+                if not syms:
                     continue
-                greeks = streamed[sym].greeks if sym in streamed else NO_GREEKS
-                if sym in overlay_symbols:
-                    leg_state = "live"
-                elif sym in streamed:
-                    leg_state = "stale"
-                elif sym in held_symbols:
-                    leg_state = "pending"
-                else:
-                    leg_state = "unavailable"
+                states = [_leg_state(s, streamed, overlay_symbols, held_symbols) for s in syms]
+                sent = (streamed[s].greeks.newest_ts() for s in syms if s in streamed)
+                times = [t for t in sent if t is not None]
+                leg_state = _stream_state_of(states)
                 leg_states.append(leg_state)
-                ts_recv = greeks.newest_ts()
-                if ts_recv is not None:
-                    received.append(ts_recv)
-                legs[side] = {"symbol": sym, "state": leg_state, "ts_recv": ts_recv}
+                received.extend(times)
+                legs[side] = {
+                    "symbols": syms,
+                    "state": leg_state,
+                    "ts_recv": min(times) if times else None,
+                }
             if not leg_states:  # the expiry lists no contract at this strike: nothing streams
                 state_row.append(None)
                 continue
@@ -636,8 +648,8 @@ def _stamp_gamma_surface_cell_stream_state(
     }
 
 
-#: The words for each streaming state (_stream_state_of): a heatmap cell's tooltip, and an expiry
-#: column's; served in the page (meta ed-stream-words)
+#: The words for each streaming state (_stream_state_of): a heatmap cell's tooltip, served in its
+#: title (_stream_cell_title), and an expiry column's, served in the page (meta ed-stream-words)
 STREAM_WORDS = {
     "cell": {
         "partial": "one side of this cell is streaming",
@@ -795,8 +807,7 @@ def _surface_symbols(surface: GammaSurface) -> list[str]:
         s
         for cell in surface["cells"]
         for pair in cell["contracts"]
-        for s in (pair["call"], pair["put"])
-        if s
+        for s in pair["call"] + pair["put"]
     ]
 
 
@@ -1888,20 +1899,23 @@ def project_gamma_surface(
     with a missing or malformed expiry is counted, never given a column.
     """
     per_expiry = {e: expiry_book(books, e) for e in {exp for exp, _dte in books if exp is not None}}
-    # the vendor OSI symbol behind each (expiry, strike, side) leg, so the browser can ask the
-    # stream for exactly the contracts it is showing
-    leg_symbol: dict[tuple[str, float, str], str] = {}
-    no_expiry = 0
-    for c in chain:
-        e = c.expiry
-        if e not in per_expiry:
-            no_expiry += 1
-            continue
-        if c.symbol and c.side is not None and c.strike is not None:
-            leg_symbol[(e, c.strike, c.side.lower())] = str(c.symbol)
     strike_set = {float(k) for ex in per_expiry.values() for k in ex}
     expiries = sorted(per_expiry)
     strikes = sorted(strike_set)
+    # every vendor OSI symbol behind each cell's call and put, so the browser can ask the stream
+    # for exactly the contracts it is showing: two can share a side ($SPX's AM-settled monthly
+    # and SPXW's PM contract on a third Friday), and a side no contract is listed on names none
+    legs_at: dict[tuple[str, float], CellContracts] = {
+        (e, k): {"call": [], "put": []} for e in expiries for k in strikes
+    }
+    no_expiry = 0
+    for c in chain:
+        if c.expiry not in per_expiry:
+            no_expiry += 1
+            continue
+        cell = None if c.strike is None else legs_at.get((c.expiry, c.strike))
+        if c.symbol and c.side is not None and cell is not None:
+            (cell["call"] if c.side.lower() == "call" else cell["put"]).append(str(c.symbol))
     # each column's DTE as the levels read it (expiry_days): None where its contracts disagree
     days = expiry_days(books)
     expirations: list[SurfaceColumn] = [
@@ -1921,11 +1935,9 @@ def project_gamma_surface(
         row, dex_row, vanna_row, oi_row, vol_row, contracts_row = [], [], [], [], [], []
         for e in expiries:
             bucket = per_expiry[e].get(k)  # every column is one of per_expiry's
-            legs: CellContracts = {
-                "call": leg_symbol.get((e, k, "call")),
-                "put": leg_symbol.get((e, k, "put")),
-            }
-            gex, dex, vanna, oi, volume, contracts = _gamma_surface_cell_fields(bucket, legs)
+            gex, dex, vanna, oi, volume, contracts = _gamma_surface_cell_fields(
+                bucket, legs_at[(e, k)]
+            )
             row.append(gex)
             dex_row.append(dex)
             vanna_row.append(vanna)

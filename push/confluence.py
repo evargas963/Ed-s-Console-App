@@ -37,6 +37,7 @@ from calc.terrain_engine import (
     TerrainSnapshot,
     expiry_book,
     flip_sentence,
+    front_expiry,
     nearest_strike,
 )
 from calc.terrain_read import (
@@ -416,9 +417,14 @@ class Family(TypedDict):
 
 
 class Headline(TypedDict):
-    """The Composite's headline: the kind of move, its tone and note, and the families' cards."""
+    """The Composite's headline: the kind of move, its tone and note, and the families' cards.
+
+    `estimate_said`: the word beside the kind of move that says it is an estimate (None with no
+    kind of move).
+    """
 
     text: str | None
+    estimate_said: str | None
     tone: str | None
     note: str
     record: str
@@ -447,6 +453,7 @@ def _headline(
     agree = sum(v.vote == votes[0].vote for v in measured)
     return {
         "text": None if kind is None else kind[0],
+        "estimate_said": None if kind is None else ESTIMATE,
         "tone": None if kind is None else kind[1],
         "note": GAMMA_UNKNOWN if kind is None else _kind_note(live, kind[2], live_spot),
         "record": UNTESTED,
@@ -459,6 +466,8 @@ def _headline(
 
 #: why the headline has no kind of move
 GAMMA_UNKNOWN = "the gamma at the price is not known"
+#: the word beside the kind of move: it is the convention's estimate (ASSUMPTION, never a fact)
+ESTIMATE = "est."
 
 
 def _kind_note(live: TerrainSnapshot, effect: str, live_spot: float | None) -> str:
@@ -677,11 +686,15 @@ def confluence_payload(
     listed = [e for e in _confluence_expiries(live) if e["expiry"] >= today]
     if not listed:
         return _unavailable(tk, "no expiry on this chain is still open")
-    chosen = expiry
+    # All Expirations: the matrix reads one expiry, the front one at `now`, a settled one passed
+    # over as on every panel (front_expiry); the operator's own pick is read as he picks it
+    chosen = (
+        front_expiry(published.chain, now, sessions=sessions(), product=option_close_product(tk))
+        if expiry is None
+        else expiry
+    )
     if chosen is None:
-        # All Expirations: the matrix reads one expiry, the front one still open
-        live_listed = [e for e in listed if e["dte"] is not None and e["dte"] >= 0]
-        chosen = (live_listed or listed)[0]["expiry"]
+        return _unavailable(tk, "no expiry on this chain is still open")
     # the matrix reads no day count: an expiry Schwab sent none for is read like any other
     if all(e["expiry"] != chosen for e in listed):
         reason = f"the chain lists no open contracts for {chosen}"
