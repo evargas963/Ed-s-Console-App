@@ -17,11 +17,10 @@ from pathlib import Path
 import app.options.order_flow.state as ofls
 import live_market_plane as lmp
 import time_et
-from app.options.order_flow import streaming as ofs
 from push import contract as push_contract
 from state import level_store
 from stream_spine import book_msg
-from tests.feed_live_helper import daemon_status, mark_feed_down, publish_capture
+from tests.feed_live_helper import daemon_status, mark_feed_down, publish_capture, pushed
 from tests.real_chains import SPY_0DTE
 
 CONTRACT = "SPY   261005C00774000"
@@ -62,7 +61,7 @@ def test_the_flow_panel_shows_schwabs_newest_option_book_as_sent():
     _daemon_holds("LEVELONE_OPTIONS", "OPTIONS_BOOK")
     try:
         for m in BOOKS:
-            ofs._ingest_pushed(
+            pushed(
                 f"book.{CONTRACT}",
                 book_msg(
                     symbol=CONTRACT,
