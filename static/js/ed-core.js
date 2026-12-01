@@ -684,16 +684,16 @@
     _contract = symbol;
     emit("ed:contract", { contract: symbol });
   }
-  // A panel's as-of badge: its label, the served state word (o.state: LIVE, CLOSE, STALE, NOT LIVE,
-  // the levels verdict), the served time and the served age text. The word's style follows the word.
+  // A panel's as-of mark, as every one reads (operator 2026-12-01): its label, the served phrase
+  // of the value's state word and time (o.said: push.verdict.state_said), then the served age
+  // text. The mark's style follows the served state word (o.state: LIVE, CLOSE, STALE, NOT LIVE).
   function asOfBadge(o) {
     var cls =
       "asof" +
       (o.state === "LIVE" ? " live" : o.state === "STALE" ? " stale" : o.state ? " ref" : "");
     var parts = [];
     if (o.label) parts.push(esc(o.label));
-    if (o.state) parts.push(esc(o.state));
-    if (o.when != null) parts.push(esc(o.when));
+    if (o.said != null) parts.push(esc(o.said));
     // the detailed reason is DISCLOSED in the tooltip — never as a paragraph inside an analytical panel
     var title = o.reason || o.title || o.label;
     return (
@@ -712,15 +712,15 @@
   function ageHtml(age) {
     return age ? '<span class="asof-age"> · ' + esc(age) + "</span>" : "";
   }
-  // The levels verdict a panel is served with (levels_state, the levels' time and age, why on
-  // hover; `title` when there is no why), as its badge under `label`; '' with no panel to read it
-  // from. Every screen that draws the levels' values draws it.
+  // The levels verdict a panel is served with (levels_said: its state word and time; its age; why
+  // on hover, `title` when there is no why), as its badge under `label`; '' with no panel to read
+  // it from. Every screen that draws the levels' values draws it.
   function verdictBadge(d, label, title) {
     if (!d) return "";
     return asOfBadge({
       label: label,
       state: d.levels_state,
-      when: d.levels_time_ct,
+      said: d.levels_said,
       age: d.levels_age_text,
       reason: d.levels_stale_reason,
       title: title,
@@ -731,7 +731,7 @@
   // no snapshot published (no time served).
   function snapshotBadge(d, label) {
     if (!d || d.snapshot_time_ct == null) return "";
-    return asOfBadge({ label: label, when: d.snapshot_time_ct, age: d.snapshot_age_text });
+    return asOfBadge({ label: label, said: d.snapshot_time_ct, age: d.snapshot_age_text });
   }
   // Both marks of a panel that serves the session's reference levels beside the option levels (the
   // levels panel, the liquidity zones), as its badges: the snapshot's, then the verdict's.
