@@ -44,6 +44,7 @@ from stream_spine import (
     CaptureWriter,
     HealthRegistry,
     MessageBus,
+    WriterStatus,
     book_msg,
     quote_msg,
     unarchived,
@@ -311,7 +312,7 @@ def _publish_mix(bus: MessageBus, services: set, limit: int | None = None) -> in
     return len(sent)
 
 
-def _status_while_locked(db, writer: CaptureWriter, ready) -> tuple[dict, int]:
+def _status_while_locked(db, writer: CaptureWriter, ready) -> tuple[WriterStatus, int]:
     """Hand `writer` the mix's equity quotes while another connection holds the write lock.
 
     Once `ready(subscription, sent)` holds, the writer's status is read and the lock let go, and
@@ -508,7 +509,8 @@ def test_messages_spilled_when_the_database_refuses_a_round_are_not_counted_as_h
         )
 
     during, sent = _status_while_locked(db, writer, admitted)
-    assert during["state"] == WRITER_BLOCKED and during["spill"]["messages"] > 0
+    assert during["state"] == WRITER_BLOCKED
+    assert during["spill"] is not None and during["spill"]["messages"] > 0
     assert during["held"] == during["queue_depth"] + during["waiting"] == during["queue_depth"], (
         f"held {during['held']}: {during['spill']['messages']} spilled, "
         f"{during['queue_depth']} queued"
@@ -741,7 +743,7 @@ class _Unprintable:
         raise RuntimeError("a value no spill record can write")
 
 
-def _dies_holding(db, cap: int, eleventh: dict, *, stop: bool) -> dict:
+def _dies_holding(db, cap: int, eleventh: dict, *, stop: bool) -> WriterStatus:
     """Return the writer's status once it has died holding the mix's first ten equity quotes.
 
     It then holds the eleventh's message `eleventh`, the write lock held throughout; with `stop`,
@@ -772,7 +774,8 @@ def _dies_holding(db, cap: int, eleventh: dict, *, stop: bool) -> dict:
     return writer.status()
 
 
-def _eleventh() -> dict:
+def _eleventh():
+    """Return the mix's eleventh equity quote as Feed makes it a bus message (bus_message)."""
     m = [m for m in _MIX["messages"] if m["service"] == "LEVELONE_EQUITIES"][10]
     key = m["item"]["key"].upper()
     return connection.bus_message(m["service"], key, m["item"], m["schwab_ts"], m["ts_recv"])[1]
@@ -870,7 +873,7 @@ def test_a_refused_commit_holds_every_message_counted_once_and_writes_each_once_
     bus = MessageBus()
     sub = bus.subscribe("", policy=LOG)
     sent = _publish_mix(bus, {"LEVELONE_EQUITIES"})
-    samples: list[dict] = []
+    samples: list[WriterStatus] = []
     sampling = threading.Event()
 
     def sample() -> None:
@@ -917,7 +920,8 @@ def test_a_refused_commit_holds_every_message_counted_once_and_writes_each_once_
     assert during["state"] == WRITER_BLOCKED
     assert during["error"] == "OperationalError: database is locked"
     assert (during["rows_written"], during["held"], during["lost"]) == (0, during["waiting"], 0)
-    assert during["waiting"] > 0 and during["spill"]["messages"] > 0
+    assert during["waiting"] > 0
+    assert during["spill"] is not None and during["spill"]["messages"] > 0
     assert (after["state"], after["held"], after["failures"], after["lost"]) == (
         WRITER_RECORDING,
         0,
