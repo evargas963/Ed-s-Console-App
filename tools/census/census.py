@@ -623,7 +623,7 @@ def stores_written(tree, private):
 # outside it (SLF001), over the files locks.ruff.toml reads. A private name reached is an issue
 # where a test writes into a private store (private_reach): a value put in past the code that
 # fills it. A test that checks a private function's answer is counted and reported: the guidance
-# is to prefer a public path, not never to test a step (operator 2026-11-29). Reached to set the
+# is to prefer a public path, not never to test a step. Reached to set the
 # code up, reset it or drive it, it is reported. A function's size (pylint's returns, branches,
 # arguments and statements) is counted and reported, never judged (AGENTS.md, Fix what you find);
 # a bare number compared (PLR2004) is checked by hand, an expected value in an assert being a
@@ -3260,7 +3260,7 @@ out = run(
         "--select",
         "D",
         "--ignore",
-        "D1",  # a missing docstring: one is written only where it does work (operator 2026-11-08)
+        "D1",  # a missing docstring: one is written only where it does work
         "--config",
         'lint.pydocstyle.convention = "pep257"',
         "--output-format",
