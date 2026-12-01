@@ -243,11 +243,12 @@ def test_no_setting_or_comment_of_the_change_hides_a_type_error(tmp_path):
         repo,
         "tests/test_z.py",
         "Z: int = 'x'  # type: ignore\n# pyright: basic\nT = '# type: ignore'\n"
-        "# pyright: reportAssignmentType=false\n",
+        "# pyright: reportAssignmentType=false\n# pyright: strict, reportCallIssue=warning\n"
+        "# pyright: reportUnusedImport=error\n",
     )
     refused = _refused(repo)
     assert "pyright errors in tests: 0 -> 1" in refused
-    assert "type-check suppressions: 0 -> 3" in refused
+    assert "type-check suppressions: 0 -> 4" in refused
 
 
 def test_no_module_of_the_change_runs_inside_the_judge(tmp_path):

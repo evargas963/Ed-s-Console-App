@@ -58,9 +58,11 @@ PATCH = re.compile(
     re.I,
 )
 FORMAT_OFF = re.compile(r"#\s*(?:ruff:\s*)?(?:fmt|yapf|isort):\s*(?:off|skip|disable)")
-#: a comment that hides a type error from pyright, or lowers its mode or one of its rules for a file
+#: a comment that hides a type error from pyright, or lowers its mode for a file, or sets one of its
+#: rules to anything but `error` (false, none, warning, information), which the count does not read
 TYPES_OFF = re.compile(
-    r"#\s*(?:type:\s*ignore|pyright:\s*(?:ignore|basic|standard|off|report\w+\s*=\s*(?:false|none)))"
+    r"#\s*(?:type:\s*ignore|pyright:\s*(?:ignore|basic|standard|off"
+    r"|[^#]*\breport\w+\s*=\s*(?!error\b)\w))"
 )
 
 
