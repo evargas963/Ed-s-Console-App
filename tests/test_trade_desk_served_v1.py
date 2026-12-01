@@ -244,6 +244,8 @@ def test_the_desk_event_feed_numbers_orders_and_counts_the_real_crosses():
     assert sorted(it["badge"] for it in crosses) == sorted(
         f"{k:,}" for k in range(1, len(events) + 1)
     )
+    # every other event's mark is the one bullet
+    assert {it["badge"] for it in body["items"] if it["dom"] != "LEVELS"} <= {"•"}
     oldest = min(events)[0]
     assert next(it for it in crosses if it["badge"] == "1")["ts"] == oldest
     ts = [it["ts"] for it in body["items"] if it["ts"] is not None]
@@ -255,6 +257,7 @@ def test_the_desk_event_feed_numbers_orders_and_counts_the_real_crosses():
     assert {it["dir"] for it in crosses} == {"up", "down"}
     assert all(it["marker_said"] == said[it["dir"]] for it in crosses)
     assert body["none_said"] is None  # the queue has items: no sentence for an empty one
+    assert body["count_text"] == f"{len(body['items']):,}"  # the heading's count, as served
 
 
 @pytest.mark.usefixtures("spy_levels")
@@ -269,6 +272,7 @@ def test_a_window_with_nothing_in_it_says_so_in_one_sentence():
     cross_store._crosses.pop(DESK, None)
     body = push_desk.desk_events_payload(DESK, "1", FRIDAY_CLOSE, 12000)
     assert body["items"] == []
+    assert body["count_text"] == "0"  # none is a count: 0, never left blank
     assert body["none_said"] == (
         f"Nothing in the {body['window_label']}. Level crosses and wall breaches land here."
     )
@@ -609,6 +613,11 @@ def test_every_level_is_served_with_its_name_and_short_tag(spy_levels):
             assert (r["label"], r["short"]) == LEVEL_NAMES[r["id"]]
     # the 0DTE rows too: a page draws `label`, never an id in its place
     assert [r["label"] for r in body["zero_dte"]] == [label for _id, label in SAME_DAY_LEVELS]
+    # the Levels view lists the 0DTE rows, then every other level once: none twice, none left out
+    zero = {r["id"] for r in body["zero_dte"]}
+    beside = [r["id"] for r in body["beside_zero_dte"]]
+    assert not zero & set(beside) and len(beside) == len(set(beside))
+    assert set(beside) | zero >= {r["id"] for r in body["levels"]}
 
 
 def test_vwap_is_served_per_chart_bar(spy_levels):
@@ -641,6 +650,12 @@ def test_levels_are_served_in_ladder_order_with_distance(spy_levels):
     assert body["by_distance"] == [
         r["id"] for r in sorted(priced, key=lambda r: abs(r["price"] - spot))
     ]
+    # Right Now's Frame: the nearest six, and the farther ones counted, never dropped in silence
+    left = len(priced) - 6
+    assert left > 1 and body["frame"] == body["by_distance"][:6]
+    assert body["frame_left_out_said"] == (
+        f"{left} farther levels left out here: the Levels view lists every level"
+    )
 
 
 def test_the_volume_profile_the_value_area_is_read_from_is_served(spy_levels):
@@ -760,6 +775,15 @@ def test_the_chart_reads_the_prior_value_area_and_the_poc_label_as_served(spy_le
 SPX_LEVELS = Path(__file__).parent / "e2e" / "fixtures" / "levels_spx_no_volume.json"
 
 
+def _spx_bars() -> list:
+    """Return the daemon's $SPX 1-minute bars of 2026-10-01 and 02 begun by Friday's close.
+
+    As the daemon held them at FRIDAY_CLOSE: its record runs on to 16:59 ET, after that instant.
+    """
+    rows = newest_bars(daemon_bars("real_daemon_bars_spx_2026_10_01_02.json", "$SPX"), "$SPX")
+    return [r for r in rows if r["bar_start_ms"] < FRIDAY_CLOSE.timestamp() * 1000]
+
+
 def _spx_levels(tk: str) -> dict:
     """$SPX's levels panel after Friday 2026-10-02's close, as push.levels serves it.
 
@@ -788,7 +812,7 @@ def write_spx_levels() -> None:
         if a["status"] == 200:
             time_et.record_markets(json.loads(a["body"]))
     tk = "ZZDESKSPX"
-    for r in newest_bars(daemon_bars("real_daemon_bars_spx_2026_10_01_02.json", "$SPX"), "$SPX"):
+    for r in _spx_bars():
         bar = server._schwab_bar(
             r["bar_start_ms"], r["open"], r["high"], r["low"], r["close"], r["volume"]
         )
@@ -807,7 +831,7 @@ def test_no_prior_value_area_band_when_the_prior_session_has_none():
     """
     tk = "ZZDESKSPX"
     _forget(tk)
-    for r in newest_bars(daemon_bars("real_daemon_bars_spx_2026_10_01_02.json", "$SPX"), "$SPX"):
+    for r in _spx_bars():
         bar = server._schwab_bar(
             r["bar_start_ms"], r["open"], r["high"], r["low"], r["close"], r["volume"]
         )
@@ -817,6 +841,8 @@ def test_no_prior_value_area_band_when_the_prior_session_has_none():
     assert json.loads(SPX_LEVELS.read_text(encoding="utf-8")) == json.loads(json.dumps(body)), (
         "the browser tests' file drifted from the producer; regenerate with write_spx_levels()"
     )
+    # the newest bar held at the close is the snapshot's time: never after the instant read
+    assert body["snapshot_said"] == "Fri 10/02 03:01 PM CT · 4m"
     absent = {f["family"]: f["reason"] for f in body["families_absent"]}
     assert absent["prior_value_area"] == (
         "no RTH volume in the prior session 2026-10-01's bars for its volume profile"

@@ -26,6 +26,7 @@ test("the desk chart's newest candle redraws from each forming bar, and Schwab's
   deskPanels().liquidity = () => undefined;
   await openView(page, "trade-desk", "desk", "");
   const chart = () => page.evaluate(() => window.EdTradeDeskMap.state().chart);
+  await expect.poll(chart).not.toBeNull(); // made as the Desk first draws: none before it
   // 10:04:30: the 10:00 bar is Schwab's 10:00-10:03 and the built 10:04, drawn over the served one
   await expect
     .poll(async () => (await chart()).lastCandle)
@@ -84,5 +85,27 @@ test("the liquidity map keeps the forming candle when another panel redraws it",
   sock.changed("liquidity");
   await expect.poll(async () => (await chart()).zones).toBe(REAL.liquidity.zones.length);
   expect((await chart()).lastCandle).toEqual(candle(F.forming_late.bars[0]));
+  expect(errs).toEqual([]);
+});
+
+test("a forming bar the program could not produce is said over the chart, and the next one clears it", async ({
+  page,
+}) => {
+  const errs = watchErrors(page);
+  const sock = await intercept(page);
+  // INDUCED: the program could not produce the forming panel, in live_ui's words for that
+  const words = "the program could not produce this panel: OSError: trades read failed";
+  let failed = true;
+  deskPanels().bars = (key, params, name) => (name === "bars:flow" ? REAL.bars_flow : F.bars);
+  deskPanels().forming = () => (failed ? { failed: words } : F.forming_early);
+  deskPanels().levels = () => undefined;
+  deskPanels().liquidity = () => undefined;
+  await openView(page, "trade-desk", "desk", "");
+  const empty = page.locator("#tdmChartEmpty");
+  await expect(empty).toBeVisible();
+  await expect(empty).toHaveText(words);
+  failed = false;
+  sock.changed("forming");
+  await expect(empty).toBeHidden();
   expect(errs).toEqual([]);
 });

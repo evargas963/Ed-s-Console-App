@@ -1022,15 +1022,14 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     // INDUCED: the move the program serves when AMZN's next day is published (the 0DTE column's
     // 265 → 270 between its 2026-11-11 and 2026-11-12 captures), as push.terrain words it
     const move = {
-      id: "1794497958.2236 Gamma Total ·0DTE 265.00 → 270.00",
-      text: "Gamma Total ·0DTE 265.00 → 270.00",
-      time_ct: "09:39:18 CT",
+      id: "1794497958.2236 Gamma Total · 0DTE 265.00 → 270.00",
+      said: "SPY · Gamma Total · 0DTE 265.00 → 270.00 · 09:39:18 CT",
     };
     panels.terrain = Object.assign({}, TERRAIN, { total_gamma_change: move });
     sock.changed("terrain");
     // the page's ticker is SPY, and the stand-in socket sends each panel as that ticker's
     const toast = page.locator("#edToast");
-    await expect(toast).toHaveText("SPY · Gamma Total ·0DTE 265.00 → 270.00 · 09:39:18 CT×");
+    await expect(toast).toHaveText("SPY · Gamma Total · 0DTE 265.00 → 270.00 · 09:39:18 CT×");
     await expect(toast).toHaveAttribute("role", "status");
     const box = await toast.boundingBox();
     const view = page.viewportSize();
@@ -1039,7 +1038,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     expect(await page.evaluate(() => window.EdToast.state())).toEqual({
       shown: 1,
       chimed: 0,
-      text: "SPY · " + move.text + " · " + move.time_ct,
+      text: move.said,
     });
     // the same move sent again with the levels repriced (INDUCED: the regime turned) is not
     // announced again; the regime drawn shows the frame was taken
@@ -1057,19 +1056,18 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     // after that click the page may sound: the next move shows and chimes (INDUCED: the regular
     // column one strike higher)
     const next = {
-      id: "1794498000.5 Gamma Total ·Regular 270.00 → 275.00",
-      text: "Gamma Total ·Regular 270.00 → 275.00",
-      time_ct: "09:40:00 CT",
+      id: "1794498000.5 Gamma Total · Regular 270.00 → 275.00",
+      said: "SPY · Gamma Total · Regular 270.00 → 275.00 · 09:40:00 CT",
     };
     panels.terrain = Object.assign({}, TERRAIN, { total_gamma_change: next });
     sock.changed("terrain");
-    await expect(toast).toContainText("SPY · " + next.text + " · " + next.time_ct);
+    await expect(toast).toContainText(next.said);
     await expect
       .poll(() => page.evaluate(() => window.EdToast.state()))
       .toEqual({
         shown: 2,
         chimed: 1,
-        text: "SPY · " + next.text + " · " + next.time_ct,
+        text: next.said,
       });
   });
 
@@ -1365,6 +1363,25 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await page.locator('.cmode[data-cmode="bubbles"]').click();
     await expect.poll(async () => (await cs()).profile.style).toBe("bubbles");
     await expect(page.locator('#chartModes .cmode[data-cmode="bubbles"]')).toHaveClass(/on/);
+  });
+
+  // a chart mode chosen before the bars' panel has arrived draws what is held and throws nothing:
+  // a panel not sent yet draws nothing (ed-gamma-chart.js render)
+  test("chart view: a mode chosen before the bars arrive throws nothing, and the mode is taken", async ({
+    page,
+  }) => {
+    const errs = [];
+    page.on("pageerror", (e) => errs.push(e.message));
+    panels.bars = () => undefined; // INDUCED: the bars' panel not answered yet
+    await socketWith(page, [priceRow("SPY", 269.43, { trade_time_ct: "14:00:01 CT" })]);
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.locator('.vtab[data-view="chart"]').click();
+    await expect(page.locator("#view-chart")).toHaveClass(/on/);
+    await page.locator('.cmode[data-cmode="bubbles"]').click();
+    await expect(page.locator('#chartModes .cmode[data-cmode="bubbles"]')).toHaveClass(/on/);
+    await page.locator('.cmode[data-cmode="profile"]').click();
+    await expect(page.locator('#chartModes .cmode[data-cmode="profile"]')).toHaveClass(/on/);
+    expect(errs).toEqual([]);
   });
 
   test("header never paints a quote from a poll: no push -> -, not a fallback", async ({
@@ -1772,6 +1789,11 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     served.s = live(3, true);
     await reload();
     await expect(page.locator("#heatBody .heat-banner")).toContainText("STALE");
+    await expect(marked()).toHaveCount(1);
+    // E: live again with no cell change -> no rebuild, and the STALE banner leaves
+    served.s = live(4);
+    await reload();
+    await expect(page.locator("#heatBody .heat-banner")).toHaveCount(0);
     await expect(marked()).toHaveCount(1);
   });
 

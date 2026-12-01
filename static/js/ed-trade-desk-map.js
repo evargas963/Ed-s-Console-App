@@ -457,13 +457,22 @@
     if (!host) return;
     var items = queueItems();
     S.queue = items;
-    $("tdmQueueCount").textContent = items.length ? String(items.length) : "";
+    // the served count (none is 0); not sent yet, "-"
+    $("tdmQueueCount").textContent = S.events ? orDash(S.events.count_text) : "-";
     // the chart's markers with no bar to stand on, counted and worded by the desk panel
     $("tdmQueueOff").textContent = S.events ? S.events.markers_off_chart_text : "";
     if (S.events === undefined) {
       host.innerHTML =
         '<div class="tdm-empty">' +
         esc(window.EdShell.say("loading_events", { name: shown() })) +
+        "</div>";
+      return;
+    }
+    if (S.events === null) {
+      // the program could not produce the queue: said in the served words, as each card says it
+      host.innerHTML =
+        '<div class="tdm-empty">' +
+        esc(window.EdShell.say("not_produced", { what: "events" })) +
         "</div>";
       return;
     }
@@ -1105,9 +1114,15 @@
     // the page changes no case and adds no word
     var lv = m && m.readout && m.readout.venues[liqKey()],
       lw = lv && lv.views[S.liqView],
-      lt = lw && lw.tilt;
+      lt = lw && lw.tilt,
+      // a book that stopped keeps its last lean, marked with its served word, as the card is
+      lvStopped = lv && !lv.live && lv.status !== "no_book";
     var cells = [
-      ["LIQUIDITY", orDash(lw && lw.tilt_text), lt ? TILT_ARROW[lt] : ""],
+      [
+        "LIQUIDITY",
+        orDash(lw && lw.tilt_text) + (lvStopped ? " · " + lv.feed_label : ""),
+        (lt ? TILT_ARROW[lt] : "") + (lvStopped ? " stale" : ""),
+      ],
       [
         "VALUE",
         l && l.summary ? orDash(l.summary.value_state_text) : "-", // served, in words
@@ -1147,6 +1162,9 @@
   }
 
   // ------------------------------------------------------------------ header trust + footer
+  // the reference levels snapshot's served state (push.levels SNAPSHOT_*), as its pill is toned:
+  // published whole, or not (an input degraded, or none published yet)
+  var SNAPSHOT_TONE = { whole: "ok", degraded: "warn", none: "warn" };
   function pill(lbl, val, cls, title) {
     return (
       '<span class="tdm-pill ' +
@@ -1205,10 +1223,7 @@
                 ),
                 m.ages.book_stale === false ? "ok" : "bad",
               );
-    // the reference levels snapshot's served time and age
-    var levelWord = L && L.snapshot_age_text != null ? L.snapshot_age_text : "-";
-    var levelWhen = L && L.snapshot_time_ct != null ? L.snapshot_time_ct : null;
-    var levelShown = levelWhen != null ? levelWhen + " · " + levelWord : levelWord;
+    // the reference levels snapshot's served words (its time and age) and its served state
     h +=
       L === undefined
         ? pill("LEVELS", window.EdShell.pageWords.loading_text, "")
@@ -1216,8 +1231,8 @@
           ? pill("LEVELS", window.EdShell.pageWords.failed, "bad")
           : pill(
               "LEVELS",
-              levelShown,
-              L.degraded && L.degraded.length ? "warn" : "ok",
+              orDash(L.snapshot_said),
+              SNAPSHOT_TONE[L.snapshot_state],
               "reference levels snapshot age",
             );
     var gammaWhen = t ? chainAgeLabel(t) : null;
@@ -1240,18 +1255,8 @@
       "Bars: <b>" + esc(orDash(S.barsSource)) + "</b>", // served: where the bars come from
       "Book: <b>" + esc(orDash(m && m.provenance && m.provenance.book_source)) + "</b>",
       "Levels: <b>" + esc(orDash(L && L.bar_source)) + "</b>",
-      "Options: <b>" +
-        esc(
-          t && !why(t)
-            ? (t.chain_basis == null ? "-" : t.chain_basis) +
-                " chain · " +
-                (t.strikes_used == null ? "-" : t.strikes_used) +
-                " strikes · " +
-                orDash(t.contracts_used_text) +
-                " contracts"
-            : "-",
-        ) +
-        "</b>",
+      // served whole: the chain's basis in words, the strikes and contracts used
+      "Options: <b>" + esc(orDash(t && !why(t) ? t.chain_said : null)) + "</b>",
       "Clock: <b>Central</b>",
     ]
       .map(function (x) {

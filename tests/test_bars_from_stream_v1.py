@@ -68,7 +68,8 @@ def test_the_feed_hands_each_streamed_bar_to_the_writer():
     while not ofs.streamed_bars.empty():
         ofs.streamed_bars.get_nowait()
     ofs._ingest_pushed(f"bar1m.{TK}", _bar(T0))
-    assert ofs.streamed_bars.get_nowait()["bar_start_ms"] == int(T0 * 1000)
+    taken = ofs.streamed_bars.get_nowait()
+    assert taken is not None and taken["bar_start_ms"] == int(T0 * 1000)
 
 
 def test_a_batch_of_bars_tells_each_tickers_pages_once_not_once_a_bar():

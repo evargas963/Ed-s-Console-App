@@ -9,6 +9,7 @@
 const { test, expect } = require("./fixtures/test");
 const { expiriesAnswer, pushExpiries } = require("./fixtures/expiries");
 const { expiriesFrame, priceRow, served: servedSymbol } = require("./fixtures/price_socket");
+const { holdClock } = require("./fixtures/settled");
 const { routeWatchlist } = require("./fixtures/watchlist");
 // the strikes panel as the server sends it on CRWD's real chain (held to the server by
 // tests/test_vanna_charm_by_strike_v1.py)
@@ -308,6 +309,33 @@ test.describe("D — Gamma Chain subview", () => {
     // even though it just genuinely re-rendered with new data.
     const after = await page.evaluate(() => document.getElementById("chainScroll").scrollTop);
     expect(after).toBe(before);
+  });
+
+  // the head is written again with each frame; its price, the header's own row, is painted at once
+  // whether the ladder is rebuilt or written in place (EdShell.paintLivePrice)
+  test("a quote written in place keeps the chain's spot: the head's price painted again, never blank", async ({
+    page,
+  }) => {
+    let frame = FIRST;
+    panels.chain = () => frame;
+    await holdClock(page); // the price's words stand: the push's silence watch never fires
+    await toChain(page);
+    await expect(volumeCell(page)).toHaveText(volume761(FIRST));
+    sock.quotes([priceRow("SPY", 757.075, { trade_time_ct: "Thu 11/12 09:30 AM CT" })]);
+    const head = page.locator("#chainBody .chn-head");
+    const SAID = "spot 757.08 · last trade Thu 11/12 09:30 AM CT · 1s";
+    await expect(head).toContainText(SAID);
+    await page.evaluate(() => {
+      document.querySelector("#chainBody table.chn-bodytbl").dataset.drawn = "first";
+    });
+    frame = LAST; // the same rows, the 761 call's values moved by its streamed quotes
+    sock.changed("chain");
+    await expect(volumeCell(page)).toHaveText(volume761(LAST));
+    await expect(page.locator("#chainBody table.chn-bodytbl")).toHaveAttribute(
+      "data-drawn",
+      "first",
+    ); // written in place, not rebuilt
+    await expect(head).toContainText(SAID);
   });
 
   test("a quote that moves a value is written into the drawn ladder: the same table, its cell's new text", async ({

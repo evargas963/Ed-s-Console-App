@@ -50,6 +50,7 @@ from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 import time_et
 from feed import schwab_client as sc
+from option_contract import OptionContract
 
 FX = Path(__file__).resolve().parent / "fixtures"
 SPY = json.loads((FX / "real_spy_2026_11_20_chain_and_quotes.json").read_text(encoding="utf-8"))
@@ -647,7 +648,7 @@ class LocalSchwab:
             LocalSchwab.open_now.remove(self)
 
 
-def delivered(published: list, ticker: str) -> dict[str, dict]:
+def delivered(published: list, ticker: str) -> dict[str, OptionContract]:
     """Return the ticker's contracts in the chain the sweep published (read), by symbol."""
     return {
         ct.symbol: ct

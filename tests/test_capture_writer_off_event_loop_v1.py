@@ -18,6 +18,7 @@ from pathlib import Path
 
 from feed import connection
 from stream_spine import LOG, CaptureWriter, KeptFailure, MessageBus, RowWritten, quote_msg
+from tests.feed_live_helper import run_to_its_stop
 from tests.shared_helpers import TimerCountingLoop, until
 
 #: production's stream of 2026-10-05 14:00:00-14:00:03 CT (RTH): every LEVELONE_EQUITIES and
@@ -169,16 +170,9 @@ def test_a_writer_that_is_behind_commits_a_batch_at_a_time(tmp_path):
     burst = [item for item in _BURST if writer.saves(*item)]
     for item in burst:
         writer._hand(item)
-    sub = MessageBus().subscribe("", policy=LOG)
-
-    async def go():
-        stop = asyncio.Event()
-        stop.set()
-        await writer.run(sub, stop=stop)
-
     threading.setprofile_all_threads(profile)
     try:
-        asyncio.run(go())
+        run_to_its_stop(writer)
     finally:
         threading.setprofile_all_threads(None)
     assert len(burst) > 50, "a burst many batches long"

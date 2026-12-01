@@ -1,4 +1,4 @@
-# schwab-py 1.5.1 ships no types (no py.typed): what Feed uses of it, as its source defines it.
+# schwab-py 1.6.0 ships no types (no py.typed): what Feed uses of it, as its source defines it.
 # stubtest checks every line against the installed library (hardening).
 from . import auth as auth
 from . import client as client
