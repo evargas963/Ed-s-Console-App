@@ -1,9 +1,9 @@
 {
   "ticker": "ZZDESKSPX",
   "schema_version": 1,
-  "snapshot_time_ct": "Fri 10/02 03:59 PM CT",
-  "snapshot_age_text": "-3240s",
-  "snapshot_said": "Fri 10/02 03:59 PM CT \u00b7 -3240s",
+  "snapshot_time_ct": "Fri 10/02 03:01 PM CT",
+  "snapshot_age_text": "4m",
+  "snapshot_said": "Fri 10/02 03:01 PM CT \u00b7 4m",
   "snapshot_state": "degraded",
   "levels_state": "NOT LIVE",
   "levels_stale_reason": "no terrain snapshot has been computed yet",
@@ -28,7 +28,7 @@
         "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
       },
       "staleness": {
-        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+        "as_of_time_ct": "Fri 10/02 03:01 PM CT"
       },
       "distance": null,
       "from_spot_text": null,
@@ -52,7 +52,7 @@
         "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
       },
       "staleness": {
-        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+        "as_of_time_ct": "Fri 10/02 03:01 PM CT"
       },
       "distance": null,
       "from_spot_text": null,
@@ -76,7 +76,7 @@
         "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
       },
       "staleness": {
-        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+        "as_of_time_ct": "Fri 10/02 03:01 PM CT"
       },
       "distance": null,
       "from_spot_text": null,
@@ -100,7 +100,7 @@
         "vendor_basis": "Schwab's daily candle (/pricehistory, frequencyType daily), as sent"
       },
       "staleness": {
-        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+        "as_of_time_ct": "Fri 10/02 03:01 PM CT"
       },
       "distance": null,
       "from_spot_text": null,
@@ -124,7 +124,7 @@
         "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
       },
       "staleness": {
-        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+        "as_of_time_ct": "Fri 10/02 03:01 PM CT"
       },
       "distance": null,
       "from_spot_text": null,
@@ -148,7 +148,7 @@
         "vendor_basis": "Schwab's daily candle (/pricehistory, frequencyType daily), as sent"
       },
       "staleness": {
-        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+        "as_of_time_ct": "Fri 10/02 03:01 PM CT"
       },
       "distance": null,
       "from_spot_text": null,
@@ -172,7 +172,7 @@
         "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
       },
       "staleness": {
-        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+        "as_of_time_ct": "Fri 10/02 03:01 PM CT"
       },
       "distance": null,
       "from_spot_text": null,
@@ -196,7 +196,7 @@
         "vendor_basis": "Schwab's daily candle (/pricehistory, frequencyType daily), as sent"
       },
       "staleness": {
-        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+        "as_of_time_ct": "Fri 10/02 03:01 PM CT"
       },
       "distance": null,
       "from_spot_text": null,

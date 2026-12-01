@@ -764,6 +764,15 @@ def test_the_chart_reads_the_prior_value_area_and_the_poc_label_as_served(spy_le
 SPX_LEVELS = Path(__file__).parent / "e2e" / "fixtures" / "levels_spx_no_volume.json"
 
 
+def _spx_bars() -> list:
+    """Return the daemon's $SPX 1-minute bars of 2026-10-01 and 02 begun by Friday's close.
+
+    As the daemon held them at FRIDAY_CLOSE: its record runs on to 16:59 ET, after that instant.
+    """
+    rows = newest_bars(daemon_bars("real_daemon_bars_spx_2026_10_01_02.json", "$SPX"), "$SPX")
+    return [r for r in rows if r["bar_start_ms"] < FRIDAY_CLOSE.timestamp() * 1000]
+
+
 def _spx_levels(tk: str) -> dict:
     """$SPX's levels panel after Friday 2026-10-02's close, as push.levels serves it.
 
@@ -792,7 +801,7 @@ def write_spx_levels() -> None:
         if a["status"] == 200:
             time_et.record_markets(json.loads(a["body"]))
     tk = "ZZDESKSPX"
-    for r in newest_bars(daemon_bars("real_daemon_bars_spx_2026_10_01_02.json", "$SPX"), "$SPX"):
+    for r in _spx_bars():
         bar = server._schwab_bar(
             r["bar_start_ms"], r["open"], r["high"], r["low"], r["close"], r["volume"]
         )
@@ -811,7 +820,7 @@ def test_no_prior_value_area_band_when_the_prior_session_has_none():
     """
     tk = "ZZDESKSPX"
     _forget(tk)
-    for r in newest_bars(daemon_bars("real_daemon_bars_spx_2026_10_01_02.json", "$SPX"), "$SPX"):
+    for r in _spx_bars():
         bar = server._schwab_bar(
             r["bar_start_ms"], r["open"], r["high"], r["low"], r["close"], r["volume"]
         )
@@ -821,6 +830,8 @@ def test_no_prior_value_area_band_when_the_prior_session_has_none():
     assert json.loads(SPX_LEVELS.read_text(encoding="utf-8")) == json.loads(json.dumps(body)), (
         "the browser tests' file drifted from the producer; regenerate with write_spx_levels()"
     )
+    # the newest bar held at the close is the snapshot's time: never after the instant read
+    assert body["snapshot_said"] == "Fri 10/02 03:01 PM CT · 4m"
     absent = {f["family"]: f["reason"] for f in body["families_absent"]}
     assert absent["prior_value_area"] == (
         "no RTH volume in the prior session 2026-10-01's bars for its volume profile"
