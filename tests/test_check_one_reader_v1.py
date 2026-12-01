@@ -122,6 +122,18 @@ def test_a_read_through_an_annotated_module_constant_is_a_read():
     assert cor.fields_read(source, {"LAST_PRICE", "LAST_SIZE"}) == {"LAST_PRICE"}
 
 
+def test_a_literal_type_is_no_read():
+    """push/desk.py's lookback is `int | Literal["session"]`: a type's value, not a mapping's."""
+    source = (
+        "import typing\n"
+        "from typing import Literal\n"
+        'LOOKBACK: dict[str, int | Literal["session"]] = {"5": "session"}\n'
+        'KIND: typing.Literal["type"] = "type"\n\n\n'
+        'def word(msg):\n    return msg["status"]\n'
+    )
+    assert cor.fields_read(source, {"session", "type", "status"}) == {"status"}
+
+
 def test_moving_the_one_reader_and_a_test_reading_it_are_not_refused(tmp_path):
     root = _pr(
         tmp_path,
@@ -149,20 +161,25 @@ def test_a_rest_field_in_camel_case_is_read_from_any_mapping(tmp_path):
     ]
 
 
-def test_our_own_records_keys_named_like_a_plain_schwab_word_are_not_judged(tmp_path):
-    """`status`, `type` and `symbol` are in Schwab's field list.
+def test_a_plain_lowercase_schwab_field_is_judged(tmp_path):
+    """`bid`, `gamma` and `status` are on Schwab's field list, as a chain's contract sends them.
 
-    They are our own records' keys too.
+    Each is judged as `LAST_PRICE` is: one reader passes, a second is refused.
     """
     root = _pr(
         tmp_path,
         {
             "feed.py": '_feed = {"status": None}\n\n\ndef state():\n    return _feed["status"]\n',
-            "push.py": 'def kind(msg):\n    return msg.get("type"), msg["symbol"]\n',
-            "more.py": 'def kind(msg):\n    return msg.get("type"), msg["symbol"]\n',
+            "book.py": 'def top(ct):\n    return ct["bid"], ct.get("gamma")\n',
+            "exposure.py": 'def top(ct):\n    return ct["bid"], ct.get("gamma")\n',
         },
     )
-    assert cor.violations(root, "main") == []
+    assert cor.violations(root, "main") == [
+        "bid: read raw by 2 modules, 0 before (added book.py, exposure.py); "
+        "one module reads a Schwab field",
+        "gamma: read raw by 2 modules, 0 before (added book.py, exposure.py); "
+        "one module reads a Schwab field",
+    ]
 
 
 def test_removing_a_field_from_the_list_does_not_take_it_out_of_the_check(tmp_path):

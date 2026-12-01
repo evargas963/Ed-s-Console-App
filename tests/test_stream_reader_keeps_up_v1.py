@@ -91,13 +91,13 @@ def test_each_frame_is_named_as_the_daemon_stored_schwabs_items():
             for i in items
         ]
         entry = {"service": svc, "timestamp": 0, "command": "SUBS", "content": numbered}
-        assert stream.label(entry) is entry, "named in place, never copied"
+        assert stream.label(svc, entry) is entry, "named in place, never copied"
         assert json.dumps(entry["content"]) == json.dumps(items), svc
     assert any(level["BIDS"] for i in stored["NYSE_BOOK"] for level in i["BIDS"]), "with venues"
     assert all(len(items) > 1 for items in stored.values())
     raw = copy.deepcopy(FIELD_REPLIES["level_one_equities_data"])  # Schwab's own numbers, sent
     named = {f.value for f in stream.FIELD_NAMES["LEVELONE_EQUITIES"]}
-    left = {k for i in stream.label(raw)["content"] for k in i if k.isdigit()}
+    left = {k for i in stream.label(raw["service"], raw)["content"] for k in i if k.isdigit()}
     assert left and not {int(k) for k in left} & named, (
         "each field with a name named, the rest as sent"
     )
