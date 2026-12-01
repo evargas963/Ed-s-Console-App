@@ -38,7 +38,7 @@ import psutil
 
 import runtime_layout
 from tools.hook_chain import BASH_TOOLS, POWERSHELL_TOOLS, runs_no_command
-from tools.keep_going import program_health, restart_held
+from tools.keep_going import LIVE_FAULT, in_market_hours
 from tools.shell_parse import PYTHON, Statement, program_name, read
 
 REPO = Path(__file__).resolve().parent.parent
@@ -56,8 +56,6 @@ MACHINE_STOPPERS = ("stop-computer", "restart-computer", "shutdown")
 WMI_STOPS = ("remove-ciminstance", "remove-wmiobject")
 #: programs that open or run a file or command line they are handed: `explorer.exe x.cmd`
 OPENERS = ("explorer", "cmd", "start", "start-process", "saps", "invoke-item", "ii", "wmic")
-#: what names a fix for something broken on the operator's screen, on the command line
-LIVE_FAULT = re.compile(r"#\s*live fault:\s*\S", re.I)
 #: process ids and image names a stop names (Stop-Process -Id, taskkill /PID, ProcessId=N;
 #: -Name, /IM, Get-Process <name>, Name='x.exe')
 _PIDS = re.compile(r"(?:-id|/pid|processid\s*=)\s*['\"]?(\d[\d,\s]*)", re.I)
@@ -213,19 +211,6 @@ def _starts_or_stops(st: Statement) -> bool:
     return PureWindowsPath(name).stem in LAUNCHERS
 
 
-def _in_market_hours() -> str | None:
-    """Return why the running program holds its restarts (keep_going.restart_held), or None.
-
-    None too when nothing answers: a program that is down is started at any hour.
-    """
-    health = program_health()
-    if health is None:
-        return None
-    if not isinstance(health, dict):
-        return f"its /api/health answered {health}"
-    return restart_held(health)
-
-
 def decide(payload: dict) -> tuple[str, list[str]]:
     """Return the answer to the action in `payload` (PASS, ASK or DENY), with its reasons."""
     if payload.get("tool_name") not in BASH_TOOLS or runs_no_command(payload):
@@ -247,7 +232,7 @@ def decide(payload: dict) -> tuple[str, list[str]]:
         and not any(s.upstream is st for s in statements)
     }
     if any(_starts_or_stops(st) for st in statements) and not LIVE_FAULT.search(cmd):
-        hours = _in_market_hours()
+        hours = in_market_hours()
         if hours is not None:
             denies.append(
                 f"starts or stops production in market hours ({hours}): production is not "
@@ -299,6 +284,7 @@ def decide(payload: dict) -> tuple[str, list[str]]:
 
 
 def main() -> int:
+    """Answer the PreToolUse payload on stdin: pass, ask the operator, or refuse (decide)."""
     try:
         payload = json.load(sys.stdin)
     except (json.JSONDecodeError, ValueError):

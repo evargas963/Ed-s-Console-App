@@ -35,6 +35,11 @@ nothing runs are data.
     with no test file named, Playwright's runner and npm's test runs (and the scripts they run)
     are refused; one test file at a time passes. With no program answering, or Closed, they pass.
     A run started inside a script file is not seen.
+  * CPU-HEAVY WORK IN MARKET HOURS. While the running program holds market hours
+    (keep_going.in_market_hours: `market_hours` true, or it cannot say), `git push` (its hooks run
+    pyright over every file) and pyright itself (`pyright`, `python -m pyright`, through `uv run`
+    or `npx` too, and tools/check_locks.py) are refused, but for a push or run that names a live
+    fault (`# live fault: <what is broken>`). A run started inside a script file is not seen.
 """
 
 from __future__ import annotations
@@ -51,7 +56,11 @@ from tools.hook_chain import (  # the ONE shell-tool rosters
     POWERSHELL_TOOLS,
     runs_no_command,
 )
-from tools.keep_going import program_health  # the program's /api/health, as the hooks read it
+from tools.keep_going import (  # the program's /api/health, as the hooks read it
+    LIVE_FAULT,
+    in_market_hours,
+    program_health,
+)
 from tools.shell_parse import (  # the ONE shell reader
     PYTHON,
     Statement,
@@ -465,20 +474,28 @@ _SUITE_SCRIPTS = ("run-playwright-e2e.mjs", "run-pytest-full.mjs")
 _NPM_TEST = ("test", "t", "tst")
 
 
-def _runs_a_suite(st: Statement) -> bool:
-    """Return whether the statement runs tests in parallel or whole.
+def _started(st: Statement) -> tuple[str, list[str]]:
+    """Return the program the statement starts and its arguments, through `uv run`, `uvx` or `npx`.
 
-    pytest with workers or with no test file named, Playwright's runner, and npm's test runs or
-    the scripts they start; through `uv run`, `uvx` or `npx` too, each judged on the program it
-    starts, its own options set aside.
+    Their own options set aside; no program (an empty name) when they name none.
     """
     name, args = st.program, list(st.words[1:])
     if (name == "uv" and args[:1] == ["run"]) or name in ("uvx", "npx"):
         args = args[1:] if name == "uv" else args
         first = next((i for i, a in enumerate(args) if not a.startswith("-")), len(args))
         if first == len(args):
-            return False
+            return "", []
         name, args = program_name(args[first]).partition("@")[0], args[first + 1 :]
+    return name, args
+
+
+def _runs_a_suite(st: Statement) -> bool:
+    """Return whether the statement runs tests in parallel or whole.
+
+    pytest with workers or with no test file named, Playwright's runner, and npm's test runs or
+    the scripts they start; through `uv run`, `uvx` or `npx` too (_started).
+    """
+    name, args = _started(st)
     if name == "playwright":
         return args[:1] == ["test"]
     if name == "npm":
@@ -493,6 +510,25 @@ def _runs_a_suite(st: Statement) -> bool:
         return False
     workers = any(a.split("=")[0] in _PYTEST_WORKERS or re.fullmatch(r"-n\d+", a) for a in args)
     return workers or not any(".py" in a for a in args)
+
+
+def _runs_heavy(st: Statement) -> bool:
+    """Return whether the statement pushes or runs pyright, each a load the program cannot carry.
+
+    A push runs the pre-push hooks, whose check_locks runs pyright over every tracked file at the
+    base and at the head; pyright through any program (`pyright`, `python -m pyright`, `uv run` or
+    `npx` too), and tools/check_locks.py as a script or a module.
+    """
+    if st.program == "git":
+        return git_subcommand(st.words)[0] == "push"
+    name, args = _started(st)
+    if name == "pyright":
+        return True
+    module = args[args.index("-m") + 1 :][:1] if "-m" in args else []
+    return bool(PYTHON.fullmatch(name)) and (
+        module in (["pyright"], ["tools.check_locks"])
+        or any(Path(a).name == "check_locks.py" for a in args)
+    )
 
 
 def _market_session() -> str | None:
@@ -523,6 +559,17 @@ def bash_violations(cmd: str, powershell: bool = False) -> list[str]:
             "Run one test file at a time with no workers (pytest <file>); CI runs the full suites "
             "and the browser specs."
         )
+    heavy = any(_runs_heavy(st) for st in statements) and not LIVE_FAULT.search(cmd)
+    held = in_market_hours() if heavy else None
+    if held is not None:
+        out.append(
+            f"ACTION BLOCKED: market hours ({held}), and a push (its hooks run pyright over every "
+            "file) or a pyright run beside the program puts its stream behind Schwab: on "
+            "2026-12-01 the reader fell 20.5 s behind and Schwab's connection closed. Commit now "
+            "and push after the close. A fix for something broken on the operator's screen is "
+            "pushed at once: post a notice and end the command with "
+            "`# live fault: <what is broken>`"
+        )
     sed = [w for st in statements for w in _sed_writes(st)]
     if sed:
         out.append(
@@ -552,6 +599,7 @@ def bash_violations(cmd: str, powershell: bool = False) -> list[str]:
 
 
 def main() -> int:
+    """Judge the PreToolUse payload on stdin; return 2, the reasons on stderr, to refuse it."""
     try:
         payload = json.load(sys.stdin)
     except (json.JSONDecodeError, ValueError):
