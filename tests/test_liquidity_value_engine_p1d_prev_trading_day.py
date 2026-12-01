@@ -62,7 +62,7 @@ def _sent(symbol: str, day: date) -> dict:
 
 
 def _prior(daily: list[Candle], day: date) -> Candle:
-    """The prior session's daily candle of `day`: Schwab sent one before it."""
+    """Return the prior session's daily candle of `day`: Schwab sent one before it."""
     prior = prior_session(daily, day, sessions())
     assert prior is not None, day
     return prior

@@ -46,14 +46,14 @@ def _profile(contracts: list[OptionContract], spot: float) -> list[tuple[float, 
 
 
 def _gamma_at(prof: list[tuple[float, float]], price: float) -> float:
-    """The profile's net GEX at `price`, one inside its strikes."""
+    """Return the profile's net GEX at `price`, one inside its strikes."""
     gamma = gamma_at_price(prof, price)
     assert gamma is not None, price
     return gamma
 
 
 def _strike(c: OptionContract) -> float:
-    """The contract's strike, as Schwab sent it: every captured contract has one."""
+    """Return the contract's strike, as Schwab sent it: every captured contract has one."""
     assert c.strike is not None, c.symbol
     return c.strike
 

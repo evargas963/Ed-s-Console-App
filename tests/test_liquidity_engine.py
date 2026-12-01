@@ -89,7 +89,7 @@ def _typical_price_dump(bars, tick_size=0.01):
 
 
 def _profile(bars: list[dict[str, Any]]) -> VolumeProfile:
-    """The volume profile of `bars` with a 70% value area: bars with volume make one."""
+    """Return the volume profile of `bars` with a 70% value area: bars with volume make one."""
     p = volume_profile(bars, value_area_pct=0.70)
     assert p is not None
     return p

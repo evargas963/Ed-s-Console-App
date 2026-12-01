@@ -109,7 +109,7 @@ def test_a_contract_whose_gamma_was_not_sent_adds_nothing_to_its_strike():
 
 
 def _poc(bars: list[dict[str, Any]]) -> float:
-    """The point of control of `bars`' volume profile: a bar with volume makes one."""
+    """Return the point of control of `bars`' volume profile: a bar with volume makes one."""
     profile = volume_profile(bars)
     assert profile is not None
     return profile.poc

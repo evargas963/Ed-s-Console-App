@@ -37,13 +37,13 @@ NOW = SPY_0DTE.now
 
 @functools.cache
 def _known(value: float | None) -> float:
-    """A number Schwab sent: known (the captured chains carry it)."""
+    """Return a number Schwab sent: known (the captured chains carry it)."""
     assert value is not None
     return value
 
 
 def _expiry(c: OptionContract) -> str:
-    """The contract's expiry, as Schwab sent it: every captured contract has one."""
+    """Return the contract's expiry, as Schwab sent it: every captured contract has one."""
     assert c.expiry is not None, c.symbol
     return c.expiry
 
