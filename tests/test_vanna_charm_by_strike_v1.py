@@ -507,3 +507,36 @@ def test_the_panels_say_the_contracts_with_open_interest_they_cannot_price():
         with level_store._lock:
             level_store._levels.pop(tk, None)
         server._gamma_surface_seq.pop(tk, None)
+
+
+def test_the_strikes_panel_says_the_contracts_its_gex_and_dex_cannot_price():
+    """INDUCED: CRWD's real chain with one contract's gamma and another's delta sent as -999.
+
+    Schwab sends -999 where it has no value (AGENTS.md rule 2), so the GEX sums leave the first
+    out and the DEX sums the second: each is counted with its open interest and said beside its
+    rows, every expiry's and its own expiry's (AGENTS.md rule 7). Open interest leaves none out:
+    a strike missing one shows "-". With every Greek sent nothing is said (the browser fixtures).
+    """
+    chain = [dict(c) for c in CRWD.chain]
+    no_gamma = next(c for c in chain if c["openInterest"])
+    expiry = str(no_gamma["expirationDate"])[:10]
+    no_delta = next(
+        c
+        for c in chain
+        if c["openInterest"] and c is not no_gamma and str(c["expirationDate"])[:10] == expiry
+    )
+    no_gamma["gamma"], no_delta["delta"] = -999, -999
+    at = CRWD.now.timestamp()
+    server._publish_levels(TK, read_chain(chain), at, chain_spot=(_SPOT, at), now=CRWD.now)
+    for asked in (None, expiry):
+        panel = push_strikes.strikes(TK, at, {**ALL, "expiry": asked})
+        assert "today" in panel, panel
+        assert panel["left_out"] == (
+            "Leaves out 1 contract with open interest whose GEX cannot be priced from what Schwab"
+            f" sent (open interest {no_gamma['openInterest']:,})."
+        ), asked
+        assert panel["measures"]["dex"]["left_out"] == (
+            "Leaves out 1 contract with open interest whose DEX cannot be priced from what Schwab"
+            f" sent (open interest {no_delta['openInterest']:,})."
+        ), asked
+        assert panel["measures"]["oi"]["left_out"] is None, asked

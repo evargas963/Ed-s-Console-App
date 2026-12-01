@@ -559,6 +559,7 @@
         "change_text": null
       }
     ],
+    "left_out": null,
     "measures": {
       "dex": {
         "rows": [
@@ -662,7 +663,8 @@
           "strike_text": "117.5",
           "text": "$99.36M",
           "marks": []
-        }
+        },
+        "left_out": null
       },
       "oi": {
         "rows": [
@@ -766,7 +768,8 @@
           "strike_text": "300",
           "text": "7,116",
           "marks": []
-        }
+        },
+        "left_out": null
       }
     },
     "view": {
@@ -1103,6 +1106,7 @@
         "change_text": null
       }
     ],
+    "left_out": null,
     "measures": {
       "dex": {
         "rows": [
@@ -1295,7 +1299,8 @@
           "strike_text": "117.5",
           "text": "$99.36M",
           "marks": []
-        }
+        },
+        "left_out": null
       },
       "oi": {
         "rows": [
@@ -1488,7 +1493,8 @@
           "strike_text": "300",
           "text": "7,116",
           "marks": []
-        }
+        },
+        "left_out": null
       }
     },
     "view": {
@@ -3013,6 +3019,7 @@
         "change_text": null
       }
     ],
+    "left_out": null,
     "measures": {
       "dex": {
         "rows": [
@@ -3898,7 +3905,8 @@
           "strike_text": "117.5",
           "text": "$99.36M",
           "marks": []
-        }
+        },
+        "left_out": null
       },
       "oi": {
         "rows": [
@@ -4784,7 +4792,8 @@
           "strike_text": "300",
           "text": "7,116",
           "marks": []
-        }
+        },
+        "left_out": null
       }
     },
     "view": {

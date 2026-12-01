@@ -1,6 +1,7 @@
 {
  "expiry": null,
  "expiry_text": "All Expirations",
+ "left_out": null,
  "level_moves_said": null,
  "levels_age_text": "24h",
  "levels_stale_reason": "this ticker's options are closed and its levels were not current at the close",
@@ -22,6 +23,7 @@
  },
  "measures": {
   "dex": {
+   "left_out": null,
    "max_abs_row": {
     "marks": [],
     "strike": 772.0,
@@ -121,6 +123,7 @@
    }
   },
   "oi": {
+   "left_out": null,
    "max_abs_row": {
     "marks": [],
     "strike": 776.0,

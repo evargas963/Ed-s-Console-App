@@ -37,6 +37,7 @@ from push.strike_rows import (
     ServedRow,
     ServedValue,
     expiry_unreadable,
+    left_out_said,
     max_abs_served,
     rows_of,
     served,
@@ -85,13 +86,15 @@ class ShownMigration(TypedDict):
 class MeasureWindow(TypedDict):
     """One of the Chart view's profiles, DEX or open interest (terrain_strikes_payload).
 
-    Its window's rows as the page draws them, the window's view, and its row with the largest
-    magnitude, on screen or not.
+    Its window's rows as the page draws them, the window's view, its row with the largest
+    magnitude, on screen or not, and which contracts its sums leave out (left_out_said; None:
+    none, and always for open interest, a strike missing one showing "-").
     """
 
     rows: list[ServedValue]
     view: BarView
     max_abs_row: ServedValue | None
+    left_out: str | None
 
 
 class GexView(BarView):
@@ -103,15 +106,17 @@ class GexView(BarView):
 class StrikesPanel(LevelsVerdict):
     """The `strikes` panel (terrain_strikes_payload): one expiry's per-strike rows, windowed.
 
-    The expiry as the screen names it, the GEX window's rows and view, the DEX and open interest
-    profiles by name, the row with the largest net GEX, the day-over-day migration and the
-    levels' moves as one sentence (level_moves_said), and the levels' verdict these rows carry.
+    The expiry as the screen names it, the GEX window's rows and view, which contracts their sums
+    leave out (`left_out`, left_out_said; None: none), the DEX and open interest profiles by
+    name, the row with the largest net GEX, the day-over-day migration and the levels' moves as
+    one sentence (level_moves_said), and the levels' verdict these rows carry.
     """
 
     ticker: str
     expiry: str | None
     expiry_text: str
     today: list[GexRow]
+    left_out: str | None
     measures: dict[str, MeasureWindow]
     view: GexView
     max_abs_row: ServedRow | None
@@ -358,6 +363,8 @@ def terrain_strikes_payload(
     # every row's marks, in every list: the strike at the price (of this expiry's GEX strikes)
     # and the walls of the levels these rows are
     marks = {"spot": spot_strike, "call": walls[0], "put": walls[1]}
+    # the contracts each profile's sums leave out; a strike missing its open interest shows "-"
+    left_out = {"dex": left_out_said("DEX", 0, today["dex_left_out"]), "oi": None}
     return {
         "ticker": tk,
         # the expiry these rows are (None: every expiry), as the screen names it
@@ -366,13 +373,17 @@ def terrain_strikes_payload(
         # each strike's net GEX $ and volume, by name, with their texts and marks (served)
         # with each strike's change since the prior session (a row of every one of them)
         "today": [_with_change(served(r, "gex", marks), moved[r.strike]) for r in gex[0]],
+        # the contracts the GEX sums leave out, said (None: none)
+        "left_out": left_out_said("GEX", 0, today["gex_left_out"]),
         # the Chart view's DEX and OI profiles: each measure's window (terrain_engine
-        # _per_strike_measure_rows) and its largest-magnitude row, on screen or not (the label)
+        # _per_strike_measure_rows), its largest-magnitude row, on screen or not (the label), and
+        # the contracts its sums leave out
         "measures": {
             m: {
                 "rows": [served(r, m, marks) for r in windows[m][0]],
                 "view": windows[m][1],
                 "max_abs_row": max_abs_served(today[m], m, marks),
+                "left_out": left_out[m],
             }
             for m in ("dex", "oi")
         },

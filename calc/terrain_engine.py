@@ -122,10 +122,11 @@ class MeasureRows(TypedDict):
 
 
 class LeftOut(NamedTuple):
-    """The contracts with time left a book's vanna or charm sums leave out (_strike_rows).
+    """The contracts a book's GEX, DEX, vanna or charm sums leave out (_strike_rows).
 
     `contracts`: those with open interest above 0 that cannot be priced from what Schwab sent,
-    holding `open_interest`; `not_known`: those whose open interest Schwab did not send.
+    holding `open_interest`; `not_known`: those whose open interest Schwab did not send. Vanna's
+    and charm's are of the contracts with time left.
     """
 
     contracts: int
@@ -137,13 +138,15 @@ class StrikeRows(MeasureRows):
     """One book's per-strike rows: its GEX rows beside its DEX, OI, net vanna and net charm rows.
 
     `settled`: the book's settled contracts, which vanna's and charm's sums leave out; with
-    those, each sum leaves out the contracts it cannot price (`vanna_left_out`,
-    `charm_left_out`).
+    those, each sum leaves out the contracts it cannot price (`gex_left_out`, `dex_left_out`,
+    `vanna_left_out`, `charm_left_out`).
     """
 
     gex: list[StrikeRow]
     charm: list[StrikeValue]
     settled: int
+    gex_left_out: LeftOut
+    dex_left_out: LeftOut
     vanna_left_out: LeftOut
     charm_left_out: LeftOut
 
@@ -927,8 +930,8 @@ def _strike_rows(exposures: dict[float, Bucket], charm: dict[float, CharmBucket]
     strike); a strike whose net charm is not known keeps its row with None, a strike whose every
     contract has settled (no time left) as vanna's does, and so does one the map does not hold (a
     book priced with no price has no charm map). The book's settled contracts are counted from its
-    buckets, the same contracts charm's map was priced from; the contracts vanna's and charm's
-    sums cannot price, from the strikes' own counts.
+    buckets, the same contracts charm's map was priced from; the contracts the GEX, DEX, vanna
+    and charm sums cannot price, from the strikes' own counts.
     """
     buckets, charms = exposures.values(), charm.values()
     return {
@@ -939,6 +942,16 @@ def _strike_rows(exposures: dict[float, Bucket], charm: dict[float, CharmBucket]
             for k in sorted(exposures)
         ],
         "settled": sum(b["settled"] for b in buckets),
+        "gex_left_out": LeftOut(
+            sum(b["gamma_left_out"] for b in buckets),
+            sum(b["gamma_left_out_oi"] for b in buckets),
+            sum(b["oi_unreported"] for b in buckets),
+        ),
+        "dex_left_out": LeftOut(
+            sum(b["delta_left_out"] for b in buckets),
+            sum(b["delta_left_out_oi"] for b in buckets),
+            sum(b["oi_unreported"] for b in buckets),
+        ),
         "vanna_left_out": LeftOut(
             sum(b["vanna_left_out"] for b in buckets),
             sum(b["vanna_left_out_oi"] for b in buckets),

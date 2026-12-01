@@ -41,7 +41,10 @@ class Bucket(TypedDict):
     with no time left, which hold no vanna (left out of its sums). Of those with time left, the
     ones vanna's sums leave out: `vanna_left_out`, with open interest above 0 and no vanna priced
     from what Schwab sent, holding `vanna_left_out_oi` open interest, and `vanna_not_known`,
-    whose open interest Schwab did not send.
+    whose open interest Schwab did not send. Likewise every contract the gamma and delta sums
+    leave out with open interest above 0 (`gamma_left_out`, `delta_left_out`, holding
+    `gamma_left_out_oi` and `delta_left_out_oi`); those whose open interest Schwab did not send
+    are `oi_unreported`.
     """
 
     contracts: int
@@ -49,6 +52,10 @@ class Bucket(TypedDict):
     vanna_left_out: int
     vanna_left_out_oi: float
     vanna_not_known: int
+    gamma_left_out: int
+    gamma_left_out_oi: float
+    delta_left_out: int
+    delta_left_out_oi: float
     oi_unreported: int
     volume_unreported: int
     call_gamma_priced: int
@@ -515,6 +522,11 @@ def _empty_bucket(dollarized: bool) -> Bucket:
         "vanna_left_out": 0,
         "vanna_left_out_oi": 0.0,
         "vanna_not_known": 0,
+        # with open interest above 0, the ones the gamma and delta sums leave out (Bucket)
+        "gamma_left_out": 0,
+        "gamma_left_out_oi": 0.0,
+        "delta_left_out": 0,
+        "delta_left_out_oi": 0.0,
         # Contracts at this strike whose openInterest was NOT REPORTED (absent, -999, text);
         # strike_total_oi() reads this so no total treats unknown as zero.
         "oi_unreported": 0,
@@ -743,6 +755,15 @@ def _strike_buckets(
     vanna_not_known = np.bincount(
         strike_of[np.isnan(oi) & ~settled], minlength=len(exposures)
     ).tolist()
+    # open interest above 0 and no gamma or delta term from what Schwab sent (the Greek or the
+    # multiplier): each sum leaves the contract out
+    left_out: dict[str, tuple[list[int], list[float]]] = {}
+    for g in ("gamma", "delta"):
+        no_term = (oi > 0) & np.isnan(terms[g])
+        left_out[g] = (
+            np.bincount(strike_of[no_term], minlength=len(exposures)).tolist(),
+            np.bincount(strike_of[no_term], weights=oi[no_term], minlength=len(exposures)).tolist(),
+        )
     volume_unreported = np.bincount(strike_of[np.isnan(volume)], minlength=len(exposures)).tolist()
     oi_unreported = np.bincount(strike_of[np.isnan(oi)], minlength=len(exposures)).tolist()
     for i, b in enumerate(exposures.values()):
@@ -750,6 +771,14 @@ def _strike_buckets(
         b["contracts"], b["settled"] = listed[i], settled_at[i]
         b["vanna_left_out"], b["vanna_left_out_oi"] = vanna_left_out[i], vanna_left_out_oi[i]
         b["vanna_not_known"] = vanna_not_known[i]
+        b["gamma_left_out"], b["gamma_left_out_oi"] = (
+            left_out["gamma"][0][i],
+            left_out["gamma"][1][i],
+        )
+        b["delta_left_out"], b["delta_left_out_oi"] = (
+            left_out["delta"][0][i],
+            left_out["delta"][1][i],
+        )
         b["volume_unreported"], b["oi_unreported"] = volume_unreported[i], oi_unreported[i]
         b["call_oi_mult_priced"] = carrying["oi_mult"][c]
         b["put_oi_mult_priced"] = carrying["oi_mult"][p]
@@ -905,6 +934,8 @@ type _CountField = (
         "settled",
         "vanna_left_out",
         "vanna_not_known",
+        "gamma_left_out",
+        "delta_left_out",
         "oi_unreported",
         "volume_unreported",
     ]
@@ -913,6 +944,8 @@ type _CountField = (
 )
 type _KnownSumField = Literal[
     "vanna_left_out_oi",
+    "gamma_left_out_oi",
+    "delta_left_out_oi",
     "call_oi_mult",
     "put_oi_mult",
     "call_gamma",
@@ -937,6 +970,8 @@ _BUCKET_COUNTS: tuple[_CountField, ...] = (
     "settled",
     "vanna_left_out",
     "vanna_not_known",
+    "gamma_left_out",
+    "delta_left_out",
     "oi_unreported",
     "volume_unreported",
     *get_args(PricedField.__value__),
