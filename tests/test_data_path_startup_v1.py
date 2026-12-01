@@ -51,7 +51,7 @@ from tests.capture_store import store_capture
 from tests.feed_live_helper import daemon_status
 from tests.page_on_socket import Pages
 from tests.real_chains import CRWD, MRVL, NFLX
-from tests.shared_helpers import until
+from tests.shared_helpers import end_tree, until
 from tests.test_live_push_channel_v1 import listener, page_socket_stats, serve_page_socket
 from tests.test_one_levels_producer_v1 import _drain
 
@@ -143,9 +143,7 @@ def test_the_stop_takes_only_this_checkouts_processes(tmp_path):
         )
     finally:
         for p in (ours, theirs):
-            for c in psutil.Process(p.pid).children(recursive=True):
-                c.kill()
-            p.kill()
+            end_tree(p)
 
 
 def test_a_chain_sweep_that_ends_on_an_error_is_logged(tmp_path, caplog):
@@ -462,14 +460,6 @@ def test_a_page_whose_buffers_drain_within_a_beat_is_kept(caplog):
     assert not [r for r in caplog.records if "stopped reading" in r.getMessage()]
 
 
-def _end(process: subprocess.Popen) -> None:
-    if process.poll() is None:
-        for child in psutil.Process(process.pid).children(recursive=True):
-            child.kill()
-    process.kill()
-    process.wait(30)
-
-
 @pytest.mark.alone
 def test_the_stop_ends_the_real_daemon_and_says_when_it_could_not_ask(tmp_path):
     """The real daemon as its batch runs it, in a folder of its own with launch.py beside it.
@@ -495,16 +485,20 @@ def test_the_stop_ends_the_real_daemon_and_says_when_it_could_not_ask(tmp_path):
         "SCHWAB_TOKEN_PATH": str(tmp_path / "missing_token.json"),
     }
     daemon = subprocess.Popen([sys.executable, *launch.DAEMON_START], cwd=home, env=env)
+    started: list[subprocess.Popen] = [daemon]
 
     def stop(folder: Path, runtime: Path = tmp_path) -> subprocess.Popen:
-        return subprocess.Popen(
-            [sys.executable, "launch.py", "stop"],
-            cwd=folder,
-            env={**env, "ED_RUNTIME_ROOT": str(runtime)},
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
+        started.append(
+            subprocess.Popen(
+                [sys.executable, "launch.py", "stop"],
+                cwd=folder,
+                env={**env, "ED_RUNTIME_ROOT": str(runtime)},
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
         )
+        return started[-1]
 
     def runtime_holding(lock: str | None) -> Path:
         """Make a runtime folder of its own holding `lock` as its lock (None: no lock)."""
@@ -564,7 +558,8 @@ def test_the_stop_ends_the_real_daemon_and_says_when_it_could_not_ask(tmp_path):
         out, err = stopping.communicate(timeout=60)
         assert (stopping.returncode, out) == (0, "Ed Console: stopped\n"), err
     finally:
-        _end(daemon)
+        for p in started:
+            end_tree(p)
 
 
 @pytest.mark.alone
@@ -632,6 +627,7 @@ def test_a_daemon_that_ends_without_being_asked_is_not_reported_stopped(tmp_path
         }
         loading = {**env, "PYTHONPATH": os.pathsep.join((str(site), str(launch.ROOT)))}
         daemon = subprocess.Popen([sys.executable, *launch.DAEMON_START], cwd=home, env=loading)
+        started: list[subprocess.Popen] = [daemon]
         try:
             stopping = subprocess.Popen(
                 [sys.executable, "launch.py", "stop"],
@@ -641,6 +637,7 @@ def test_a_daemon_that_ends_without_being_asked_is_not_reported_stopped(tmp_path
                 stderr=subprocess.PIPE,
                 text=True,
             )
+            started.append(stopping)
             said: list[str] = []
             told, warned = stopping.stdout, stopping.stderr
             assert told is not None and warned is not None, "both pipes asked for"
@@ -663,7 +660,8 @@ def test_a_daemon_that_ends_without_being_asked_is_not_reported_stopped(tmp_path
             warned.close()
             err = "".join(said)
         finally:
-            _end(daemon)
+            for p in started:
+                end_tree(p)
     assert stopping.returncode == 1, (out, err)
     assert "Ed Console: not asked to stop: " in err
     assert "Ed Console: still running (" in out
@@ -700,7 +698,7 @@ def test_a_process_that_only_names_the_console_is_not_the_console():
         assert not found & {p.pid for p in searches}
     finally:
         for p in searches:
-            _end(p)
+            end_tree(p)
 
 
 def test_a_module_that_fails_to_load_shows_its_reason_in_the_daemons_window(tmp_path):

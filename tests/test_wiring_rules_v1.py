@@ -6,6 +6,7 @@ Run as `.claude/settings.json` wires it.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import uuid
@@ -20,24 +21,31 @@ pytestmark = pytest.mark.rail
 REPO = Path(__file__).resolve().parent.parent
 
 
-def test_every_message_carries_the_three_rules_and_the_three_questions():
-    settings = json.loads((REPO / ".claude" / "settings.json").read_text(encoding="utf-8"))
-    wired = [h["command"] for e in settings["hooks"]["UserPromptSubmit"] for h in e["hooks"]]
-    assert wired == [".venv/Scripts/python.exe -m tools.wiring_rules"]
-    done = subprocess.run(
+def _hook(stdin: str, temp: Path) -> subprocess.CompletedProcess[str]:
+    """Run the hook as `.claude/settings.json` wires it, with its ledger under `temp`."""
+    env = {**os.environ, "TMPDIR": str(temp), "TEMP": str(temp), "TMP": str(temp)}
+    return subprocess.run(
         [sys.executable, "-m", "tools.wiring_rules"],
-        input=json.dumps(
-            {
-                "hook_event_name": "UserPromptSubmit",
-                "prompt": "go",
-                "session_id": f"wiring-test-{uuid.uuid4().hex}",
-            }
-        ),
+        input=stdin,
         capture_output=True,
         text=True,
         cwd=REPO,
-        check=True,
+        env=env,
+        check=False,
     )
+
+
+def test_every_message_carries_the_three_rules_and_the_three_questions(tmp_path):
+    settings = json.loads((REPO / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    wired = [h["command"] for e in settings["hooks"]["UserPromptSubmit"] for h in e["hooks"]]
+    assert wired == [".venv/Scripts/python.exe -m tools.wiring_rules"]
+    session = f"wiring-test-{uuid.uuid4().hex}"
+    done = _hook(
+        json.dumps({"hook_event_name": "UserPromptSubmit", "prompt": "go", "session_id": session}),
+        tmp_path,
+    )
+    assert done.returncode == 0, done.stderr
+    assert (tmp_path / "ed_orders" / f"{session}.jsonl").is_file(), "recorded in the test's folder"
     out = json.loads(done.stdout)["hookSpecificOutput"]
     assert out["hookEventName"] == "UserPromptSubmit"
     said = out["additionalContext"]
@@ -60,6 +68,25 @@ def test_every_message_carries_the_three_rules_and_the_three_questions():
     assert "`MESSAGE 1 READ: ORDER - <what it orders>; BREAKS: <what, or nothing>`" in said
     assert "`MESSAGE 1 READ: NOT AN ORDER - <why>`" in said
     assert "`ORDER 1 DONE: <evidence>`" in said and "`ORDER 1 PUSHBACK: <reason>`" in said
+
+
+@pytest.mark.parametrize(
+    "stdin",
+    ["not json", '"a string"', '{"prompt": "go"}', '{"prompt": "go", "session_id": "../x"}'],
+)
+def test_a_message_the_ledger_cannot_record_still_reaches_the_agent_and_says_so(stdin, tmp_path):
+    """INDUCED: a payload the hook cannot read.
+
+    On UserPromptSubmit, exit 2 erases the operator's prompt, and any other non-zero exit lets it
+    through unrecorded with nothing said. So the hook exits 0, the five rules still come, and the
+    agent is told the ledger did not record his message.
+    """
+    done = _hook(stdin, tmp_path)
+    assert done.returncode == 0, done.stderr
+    out = json.loads(done.stdout)["hookSpecificOutput"]
+    assert out["hookEventName"] == "UserPromptSubmit"
+    assert "simple wiring job" in out["additionalContext"]
+    assert "THE ORDER LEDGER COULD NOT RECORD THIS MESSAGE" in out["additionalContext"]
 
 
 def test_a_message_never_repeats_the_earlier_orders():
