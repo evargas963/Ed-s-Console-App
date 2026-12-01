@@ -203,10 +203,14 @@ test("a pinned bar the next bars no longer hold lets its readout go, the legend 
   // the legend with nothing pinned: the newest bar's
   const legend = page.locator("#tdmChart .tvc-legend");
   const newest = await legend.textContent();
-  await page.mouse.click(...(await at(page, 0.5, 0.5)));
+  // a bar left of the middle: the opening view leaves room after the newest bar, which can then
+  // sit at the middle, and the volume profile takes the pane's left sixth
+  await page.mouse.click(...(await at(page, 0.3, 0.5)));
   const readout = page.locator("#tdmChart .tvc-pin");
   await expect(readout).toBeVisible();
-  const pinned = (await chart(page)).pinned.time;
+  const held = await chart(page);
+  const pinned = held.pinned.time;
+  expect(pinned).toBeLessThan(held.lastCandle.time); // an older bar than the newest
   await expect(legend).not.toHaveText(newest); // the pinned bar's
   // INDUCED: the program's next bars of the same ticker and timeframe begin after the pinned bar
   // (its window moved past it)
