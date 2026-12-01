@@ -20,6 +20,7 @@ from calc.confluence_composite import (
     NO_MULTIPLIER,
     NOT_HELD,
     Composite,
+    MatrixRow,
     StrikeLookBack,
     atm_iv_change,
     build_matrix,
@@ -90,13 +91,14 @@ def _worked_out(start_ts: float) -> dict:
         bid = ask = None
         for q in quotes:
             t = q.get("QUOTE_TIME_MILLIS")
-            same_day = (
+            # a quote of the trade's own ET day, made at or before the trade
+            if (
                 t is not None
                 and trade_ms is not None
                 and datetime.fromtimestamp(t / 1000, ET).date()
                 == datetime.fromtimestamp(trade_ms / 1000, ET).date()
-            )
-            if same_day and t <= trade_ms:
+                and t <= trade_ms
+            ):
                 bid, ask = _number(q.get("BID_PRICE")), _number(q.get("ASK_PRICE"))
                 break
         price = _number(was.get("LAST_PRICE"))
@@ -293,13 +295,13 @@ def test_the_flow_cell_says_why_it_is_not_known():
     now = datetime(2026, 11, 23, 10, 10, tzinfo=ET)
     book, _diagnostics = compute_exposures_by_strike(legs, now=now, sessions=sessions())
 
-    def row_of(look: StrikeLookBack) -> dict:
+    def row_of(look: StrikeLookBack) -> MatrixRow:
         matrix = build_matrix(
             book, {}, iv_by_strike(legs), _underlying(None), {}, None, {}, {721.0: look}
         )
         return window_rows(matrix, [721.0])[0]
 
-    def flow_cell(look: StrikeLookBack) -> tuple[str, str | None]:
+    def flow_cell(look: StrikeLookBack) -> tuple[str | None, str | None]:
         row = row_of(look)
         return row["flow_text"], row["flow_reason"]
 
@@ -310,6 +312,7 @@ def test_the_flow_cell_says_why_it_is_not_known():
     assert flow_cell(unsent) == (dollars_text(None), NO_MULTIPLIER)
     assert flow_cell(NOT_HELD) == (dollars_text(None), LOOK_REASON)
     hover = row_of(held)["flow_hover"]
+    assert hover is not None, "a known flow has its hover"
     assert "the dealers take the other side of each trade" in hover
     assert "dealers long calls" not in hover
 
