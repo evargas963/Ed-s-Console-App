@@ -33,6 +33,7 @@ from stream_spine import (
     CaptureWriter,
     HealthRegistry,
     MessageBus,
+    Subscription,
     cross_ids,
     current_key,
     held_key,
@@ -54,16 +55,18 @@ def recorder(db_path: Path | str) -> CaptureWriter:
     return daemon.writer
 
 
-def run_to_its_stop(writer: CaptureWriter) -> None:
+def run_to_its_stop(writer: CaptureWriter, sub: Subscription | None = None) -> None:
     """Run the Recorder with its stop already asked, as the program's stop runs it.
 
-    It writes what it holds and ends (CaptureWriter.run).
+    It writes what it holds and what `sub` (a subscription the test published to; None: one of
+    its own, empty) delivers, then ends (CaptureWriter.run).
     """
 
     async def go() -> None:
         stop = asyncio.Event()
         stop.set()
-        await writer.run(MessageBus().subscribe("", policy=LOG), stop=stop)
+        taken = MessageBus().subscribe("", policy=LOG) if sub is None else sub
+        await writer.run(taken, stop=stop)
 
     asyncio.run(go())
 

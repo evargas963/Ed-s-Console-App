@@ -49,6 +49,7 @@ from stream_spine import (
     unarchived,
     verbatim_msg,
 )
+from tests.feed_live_helper import run_to_its_stop
 from tests.real_chains import MRVL, SPY_0DTE
 from tests.schwab_rest_standin import SPY_QUOTES
 from tests.shared_helpers import et_ts, until
@@ -403,9 +404,7 @@ def test_a_stop_asked_during_the_keep_writes_what_was_queued_and_removes_nothing
     sub = bus.subscribe("", policy=LOG)
     assert _publish_mix(bus, {"LEVELONE_EQUITIES"}, limit=10) == 10
     writer.prune(et_ts(_FIVE_SESSIONS))
-    stop = asyncio.Event()
-    stop.set()  # the stop is asked as the ten are handed over
-    asyncio.run(writer.run(sub, stop=stop))
+    run_to_its_stop(writer, sub)  # the stop is asked as the ten are handed over
     assert _rows(db, "SELECT COUNT(*) FROM stream_quotes_raw")[0][0] == 10
     assert _old_rows(db) >= old - PRUNE_ROWS
 
