@@ -542,8 +542,8 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   `EdShell.windowAtExpiry`), shown on the Options and the Trade Desk bars: the heatmap, GEX by
   Strike, the Chart's GEX, DEX and OI profiles, Vanna and Charm by strike, Right Now's migration,
   and Options Level II and the Desk map's options lean (an expiry each, so none chosen is the front
-  one, as on the chain screens: `push.chain.expiry_asked`), and the Confluence matrix (one expiry
-  ranked by its days to expiration, so none chosen is the front one still open:
+  one, as on the chain screens: `push.chain.expiry_asked`), and the Confluence matrix (one expiry,
+  so none chosen is the front one, `calc.terrain_engine.front_expiry`, as on the chain screens:
   `push.confluence.confluence_payload`). A listed expiry's rows are its contracts alone, by Schwab's
   expirationDate (`calc.terrain_engine.per_strike_view`'s `by_expiry`, one pricing pass with the
   whole book, its charm the expiry's own charm map); All Expirations (null) is the whole book; an
