@@ -14,13 +14,7 @@
   var centre = null;
   // the look-back the operator picked (a served choice's key); null until one is picked: the
   // program's own (5 minutes). Kept in this browser only, a convenience, never a value.
-  var lookback = (function () {
-    try {
-      return localStorage.getItem("ed_cm_lookback");
-    } catch {
-      return null;
-    }
-  })();
+  var lookback = window.EdShell.pref("ed_cm_lookback", null);
 
   // the groups, read left to right by importance (decision 62), each with its columns and class,
   // and each column: its head, unit, what it is (hover), the served row keys of its text, shading
@@ -465,11 +459,7 @@
       var pickLb = e.target.closest("[data-lookback]");
       if (pickLb && box.contains(pickLb)) {
         lookback = pickLb.getAttribute("data-lookback");
-        try {
-          localStorage.setItem("ed_cm_lookback", lookback);
-        } catch {
-          // a browser that keeps nothing still shows the choice for this page
-        }
+        window.EdShell.setPref("ed_cm_lookback", lookback);
         load();
         return;
       }
