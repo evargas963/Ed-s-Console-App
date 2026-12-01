@@ -42,13 +42,14 @@ import launch
 import time_et
 from app.market_data.schwab.streaming.program_lock import (
     Ports,
+    StopRequest,
     acquire_owner_lock,
     ask_to_stop,
     program_ports,
     record_ports,
     release_owner_lock,
 )
-from tests.shared_helpers import end_processes, git, until
+from tests.shared_helpers import end_processes, end_tree, git, until
 
 pytestmark = pytest.mark.rail
 
@@ -517,6 +518,34 @@ def test_a_stop_between_two_runs_ends_the_windows_wait_and_nothing_runs_again(tm
     assert runs.read_text().splitlines() == ["run"], "the window ran it again after the stop"
 
 
+@windows_only
+def test_the_stop_asks_first_then_looks_for_what_to_wait_on(tmp_path):
+    """`launch.py stop` sets the request before it looks for the program's processes.
+
+    INDUCED: the request held by this test alone, as a program or a window held it that the look
+    cannot find (one whose command line or folder cannot be read, launch.running). The look reads
+    every process's command line, twice, seconds on a busy machine, all of which the program
+    waited before it was asked. The stop, in a runtime of its own, sets the request, and says it
+    asked and found nothing in this checkout to wait on.
+    """
+    request = StopRequest(tmp_path / "data" / "stream_capture.db")
+    try:
+        done = subprocess.run(
+            [sys.executable, "launch.py", "stop"],
+            cwd=launch.ROOT,
+            env={**os.environ, "ED_RUNTIME_ROOT": str(tmp_path)},
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        asked = request.wait(0)
+    finally:
+        request.close()
+    assert asked, done.stdout + done.stderr
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "Ed Console: asked to stop; none of its processes found" in done.stdout, done.stdout
+
+
 #: the program's window (launch.window) with Ctrl+C pressed while its program runs. INDUCED: the
 #: window takes Ctrl+C's signal once its program has noted its run, as a console's Ctrl+C reaches
 #: it: on POSIX the signal to its main thread, which the terminal's reaches and which ends its
@@ -563,10 +592,13 @@ def test_ctrl_c_in_the_window_waits_for_the_program_to_end_and_runs_it_no_more(t
         stderr=subprocess.PIPE,
         text=True,
     ) as window:
-        assert asyncio.run(until(pressed.exists, 60)), "Ctrl+C was not pressed"
-        window.stdin.close()  # the program's input: it ends
-        told = window.stderr.read()
-        assert window.wait(60) == 1, told
+        try:
+            assert asyncio.run(until(pressed.exists, 60)), "Ctrl+C was not pressed"
+            window.stdin.close()  # the program's input: it ends
+            told = window.stderr.read()
+            assert window.wait(60) == 1, told
+        finally:
+            end_tree(window)
     assert "Ctrl+C: Ed Console is stopping; waiting for it to end" in told
     assert "Ed Console ended (exit 1): Ctrl+C in its window; not run again" in told
     assert runs.read_text() == "run" and (tmp_path / "ended").exists(), "not run to its end"

@@ -48,6 +48,29 @@ def end_processes(found: list[psutil.Process]) -> None:
             log.info("it had ended before the kill: %s", e)
 
 
+def end_tree(proc: subprocess.Popen) -> None:
+    """End a process a test started and every process under it, and wait for each to end.
+
+    The tree is read first and each of it killed, never the first process alone: a process under
+    it can outlive that kill (a venv's python.exe runs the interpreter as a child of its own, and a
+    child that leaves its parent's job outlives both). One that has already ended is passed over,
+    said (psutil's own recipe for a process tree). Every test that starts a process ends it here,
+    in a fixture's teardown or a `finally`, so a failure ends it too. The tree is read only while
+    the process runs: Popen holds it until it is reaped, so its pid is still its own, where an
+    ended one's may already be another program's.
+    """
+    tree: list[psutil.Process] = []
+    if proc.poll() is None:
+        try:
+            tree = psutil.Process(proc.pid).children(recursive=True)
+        except psutil.NoSuchProcess as e:
+            log.info("it had ended before its tree was read: %s", e)
+    proc.kill()
+    end_processes(tree)
+    proc.wait(timeout=30)
+    psutil.wait_procs(tree, timeout=30)
+
+
 class TimerCountingLoop(asyncio.SelectorEventLoop):
     """asyncio's own event loop, counting each timer scheduled on it (call_at); nothing else."""
 

@@ -34,18 +34,19 @@ BOOK_SIDES = (
 )
 
 
-def label(d: dict[str, Any]) -> dict[str, Any]:
-    """Name a data entry's fields in place with schwab-py's field enums, a book's levels too.
+def label(service: str, d: dict[str, Any]) -> dict[str, Any]:
+    """Name a data entry's fields in place with its service's field enums, a book's levels too.
 
-    The names schwab-py's label_message gives, without the copy of the whole entry it makes first:
-    the entry is the reader's own, just decoded, and nothing else holds it. Only objects are
-    named: anything else Schwab put in a list is left as sent, for its reader (the service's
-    publisher logs an item it cannot take; read_book passes over a level that is no object), so
-    one of them never costs the frame's other items.
+    `service` is the entry's own, as feed.connection read it. The names schwab-py's label_message
+    gives, without the copy of the whole entry it makes first: the entry is the reader's own,
+    just decoded, and nothing else holds it. Only objects are named: anything else Schwab put in
+    a list is left as sent, for its reader (the service's publisher logs an item it cannot take;
+    read_book passes over a level that is no object), so one of them never costs the frame's
+    other items.
     """
-    if d["service"] in FIELD_NAMES:
+    if service in FIELD_NAMES:
         for item in _objects(d.get("content")):
-            FIELD_NAMES[d["service"]].relabel_message(item, item)
+            FIELD_NAMES[service].relabel_message(item, item)
             for side, level_fields, venue_fields in BOOK_SIDES:
                 for level in _objects(item.get(side)):
                     level_fields.relabel_message(level, level)
@@ -80,16 +81,22 @@ def streaming_fields() -> dict[str, list[str]]:
     }
 
 
+def sent_at(entry: dict[str, Any]) -> Any:
+    """Return the `timestamp` Schwab put on a frame's answer or data entry, as sent; None: none.
+
+    Streamer API §1.3: milliseconds since the epoch.
+    """
+    return entry.get("timestamp")
+
+
 def schwab_time(msg: dict[str, Any]) -> float | None:
     """Return the time Schwab put on a frame, in seconds since the epoch.
 
-    The newest of its answers' and data's `timestamp` and its heartbeat (Streamer API §1.3:
-    milliseconds since the epoch, a heartbeat's sent as digits in text). None when it carries
-    none that is a number (rule 2).
+    The newest of its answers' and data's `timestamp` (sent_at) and its heartbeat (Streamer API
+    §1.3: milliseconds since the epoch, a heartbeat's sent as digits in text). None when it
+    carries none that is a number (rule 2).
     """
-    sent = [
-        e["timestamp"] for k in ("response", "data") if k in msg for e in msg[k] if "timestamp" in e
-    ]
+    sent = [sent_at(e) for k in ("response", "data") if k in msg for e in msg[k]]
     stamps = [v for v in map(schwab_time_ms, sent) if v is not None]
     beats = (
         [str(n["heartbeat"]) for n in msg["notify"] if "heartbeat" in n] if "notify" in msg else []
@@ -126,6 +133,7 @@ class TimedStream(StreamClient):
     """
 
     def __init__(self, client: BaseClient, clock: Callable[[], float]) -> None:
+        """Time `client`'s stream on `clock`; no frame is read yet."""
         super().__init__(cast(BaseClient, _SignInOffTheLoop(client)))
         self.clock = clock
         self.last_frame_ts = clock()

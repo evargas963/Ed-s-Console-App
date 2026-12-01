@@ -26,6 +26,7 @@ import reauth_schwab
 from feed import schwab_client as sc
 from feed.schwab_client import complete_oauth_from_redirect_url, run_login_flow
 from tests.schwab_rest_standin import REFRESHED, SCHWAB_HOST, TOKEN, LocalSchwab
+from tests.shared_helpers import end_tree
 
 pytestmark = pytest.mark.rail
 
@@ -155,13 +156,16 @@ def _reauth_pasting(tmp_path, schwab: LocalSchwab) -> tuple[int, str]:
         stderr=subprocess.STDOUT,
         encoding="utf-8",  # as it writes (reauth_schwab.reauth)
     ) as signing_in:
-        assert signing_in.stdout is not None, "its output is piped"
-        printed = []
-        while "/oauth/authorize?" not in (line := signing_in.stdout.readline()) and line:
-            printed.append(line)
-        state = parse_qs(urlparse(line.strip()).query)["state"][0]
-        pasted = f"{env['SCHWAB_CALLBACK_URL']}/?code={CODE}&state={state}\n"
-        rest, _ = signing_in.communicate(pasted, timeout=120)
+        try:
+            assert signing_in.stdout is not None, "its output is piped"
+            printed = []
+            while "/oauth/authorize?" not in (line := signing_in.stdout.readline()) and line:
+                printed.append(line)
+            state = parse_qs(urlparse(line.strip()).query)["state"][0]
+            pasted = f"{env['SCHWAB_CALLBACK_URL']}/?code={CODE}&state={state}\n"
+            rest, _ = signing_in.communicate(pasted, timeout=120)
+        finally:
+            end_tree(signing_in)
     return signing_in.returncode, "".join(printed) + line + rest
 
 
