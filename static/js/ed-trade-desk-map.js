@@ -281,7 +281,7 @@
     var on = onDesk(),
       venue = window.EdShell.getState().bookVenue;
     window.EdShell.showPanel("levels:map", on ? { tf: S.tf } : null);
-    window.EdShell.showPanel("terrain:map", on ? {} : null);
+    window.EdShell.showPanel("terrain:map", on ? { expiry: null } : null);
     window.EdShell.showPanel("option_book:desk", on ? window.EdShell.windowAtExpiry(null) : null);
     window.EdShell.showPanel("bars:deskmap", on ? { tf: S.tf, limit: FULL_LIMIT[S.tf] } : null);
     window.EdShell.showPanel("forming:deskmap", on ? { tf: S.tf } : null);
@@ -666,7 +666,7 @@
           row(names.put_wall, orDash(t.put_wall_text), "dn") +
           row(names.gamma_flip, orDash(t.gamma_flip_text)) +
           (t.flip_note != null ? row(names.gamma_flip + " note", esc(t.flip_note)) : "") +
-          row("Put/call OI", orDash(t.pcr_all_text)) +
+          row("Put/call OI", orDash(t.pcr_text)) + // every expiry's, as asked
           row(t.max_pain_label, orDash(t.max_pain_text)) +
           row("Option series", orDash(t.contracts_used_text));
       }

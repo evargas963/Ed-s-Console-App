@@ -50,7 +50,8 @@
     }
     renderLevels(_levels);
     renderPriceLevels(_price);
-    window.EdShell.showPanel("terrain:levels", {});
+    // the put/call ratios of the expiry chosen (null: every expiry's), served for it
+    window.EdShell.showPanel("terrain:levels", { expiry: window.EdShell.getExpiry() });
     window.EdShell.showPanel("levels:kl", { tf: "1" });
   }
   document.addEventListener("ed:panel", function (e) {
@@ -204,23 +205,21 @@
     window.EdShell.toast(move.said); // served whole: the ticker, the move and its time
   }
 
-  // ---------- Put/Call OI and volume <- the terrain panel's ratio texts (the selected expiry's, else the whole book's) ----------
+  // ---------- Put/Call OI and volume <- the terrain panel's ratio texts, served for the expiry
+  // Key Levels asked (pcr_expiry; null: the whole book) ----------
   function expiryFilter() {
     return window.EdShell.getExpiry();
   }
   function paintPcr(d) {
-    // the selected expiry, else the whole book -- both served on every terrain answer (TerrainSnapshot
-    // fields); the page picks no expiry itself. A failed read (no d) is missing: "-"
-    var ex = expiryFilter();
-    var v = !d ? null : ex ? d.pcr_by_expiry_text[ex] : d.pcr_all_text;
-    var vv = !d ? null : ex ? d.pcr_volume_by_expiry_text[ex] : d.pcr_volume_all_text;
-    // which expiries the ratio is of, in the served words: the one chosen, or all of them
+    // a failed read (no d) is missing: "-"
+    var ex = d ? d.pcr_expiry : null;
+    // which expiries the ratio is of, in the served words: the one it is of, or all of them
     var scope = ex
       ? window.EdShell.say("scope_expiry", { expiry: ex })
       : window.EdShell.pageWords.scope_all_expiries;
-    txt("klPcr", orDash(v));
+    txt("klPcr", orDash(d ? d.pcr_text : null));
     txt("klPcrScope", "OI · " + scope);
-    txt("klPcrVol", orDash(vv));
+    txt("klPcrVol", orDash(d ? d.pcr_volume_text : null));
     txt("klPcrVolScope", "volume · " + scope);
   }
 
