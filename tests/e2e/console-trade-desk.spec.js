@@ -1581,6 +1581,25 @@ test.describe("Trade Desk renders served values", () => {
     expect(errs).toEqual([]);
   });
 
+  test("Right Now: with no book held Detect says the program's state word and why, nothing more", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    // the program's book panel when Schwab has sent no book (held to the producer by
+    // tests/test_order_flow_book_payload_v1.py), for the venue it names
+    const NONE = require(path.join(__dirname, "fixtures", "order_flow_book_none_payload.json"));
+    expect(NONE.status).toBe("no_book");
+    await intercept(page);
+    await page.addInitScript((v) => localStorage.setItem("ed_book_venue", v), NONE.venue);
+    deskPanels().book = NONE;
+    await openView(page, "trade-desk", "right-now");
+    const detect = page.locator("#tdBody .td-stage.td-accent-blue");
+    // the hero: the state word, then why, as the program words them; the badge the word
+    await expect(detect.locator(".td-hero")).toHaveText(NONE.state_word + NONE.no_book_text);
+    await expect(detect.locator(".fl-badge")).toHaveText(NONE.state_word);
+    expect(errs).toEqual([]);
+  });
+
   test("Right Now: detect, frame, context and the migration read the served fields", async ({
     page,
   }) => {
