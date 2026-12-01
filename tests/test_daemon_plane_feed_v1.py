@@ -22,7 +22,7 @@ from app.options.order_flow import history as recent
 from app.options.order_flow.state import read_book
 from push import book as push_book
 from stream_spine import book_msg, quote_msg
-from tests.feed_live_helper import RTH_INSTANT, daemon_status, mark_feed_down, pushed
+from tests.feed_live_helper import RTH_INSTANT, Staged, daemon_status, mark_feed_down, pushed
 
 
 def _reset(tmp_path):
@@ -181,7 +181,7 @@ def test_a_book_is_live_by_the_one_rule_on_its_venue_not_by_its_book_time(tmp_pa
     def stale(svc):
         return push_book.order_flow_microstructure("SPY", svc, RTH_INSTANT)["ages"]["book_stale"]
 
-    held = {
+    held: Staged = {
         "schwab_socket_open": True,
         "held": {"LEVELONE_EQUITIES": ["SPY"], "NASDAQ_BOOK": ["SPY"], "NYSE_BOOK": []},
     }
