@@ -1337,6 +1337,49 @@ test.describe("Trade Desk renders served values", () => {
     expect(errs).toEqual([]);
   });
 
+  test("Desk: crosses at one bar beyond the strip's two rows sit beside the others, no number covering another", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    await intercept(page);
+    // INDUCED: the 15-minute queue's three marked crosses (max pain, the flip, the delta walls)
+    // made in one bar, the flip's: its two rows hold two of them at the bar, the third goes beside
+    const queue = REAL.desk["15"];
+    const flip = queue.items.find((it) => it.marker && it.title.includes("Gamma Flip"));
+    const oneBar = Object.assign({}, queue, {
+      items: queue.items.map((it) => (it.marker ? Object.assign({}, it, { ts: flip.ts }) : it)),
+    });
+    deskPanels().desk = (key, params) => (params.tf === "15" ? oneBar : REAL.desk[params.tf]);
+    await page.addInitScript(() => {
+      localStorage.setItem("ed_ticker", "SPY");
+      localStorage.setItem("ed_ws", "trade-desk");
+      localStorage.setItem("ed_sub", "desk");
+      localStorage.setItem("ed.desk.tf", "15");
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const marked = queue.items.filter((it) => it.marker).map((it) => it.key);
+    expect(marked).toHaveLength(3);
+    const drawn = () => page.evaluate(() => window.EdTradeDeskMap.state().chart.callouts);
+    await expect.poll(async () => (await drawn()).map((c) => c.id).sort()).toEqual(marked.sort());
+    const all = await drawn();
+    // two at the bar, one in each row of the strip; the third beside them, in one of those rows
+    const xs = all.map((c) => Math.round(c.x));
+    const atBar = all.filter((c, i) => xs.filter((x) => x === xs[i]).length === 2);
+    expect(atBar).toHaveLength(2);
+    expect(new Set(atBar.map((c) => c.y)).size).toBe(2);
+    const beside = all.filter((c) => !atBar.includes(c))[0];
+    expect(atBar.map((c) => c.y)).toContain(beside.y);
+    // no number covers another's, and every one is inside the plot
+    const width = await page.locator("#tdmChart .tvc-plot").evaluate((p) => p.clientWidth);
+    for (const a of all) {
+      expect(a.x).toBeGreaterThanOrEqual(0);
+      expect(a.x).toBeLessThanOrEqual(width);
+      for (const b of all)
+        if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(22);
+    }
+    expect(errs).toEqual([]);
+  });
+
   test("Desk: the footer names the bars source only while this ticker has bars", async ({
     page,
   }) => {

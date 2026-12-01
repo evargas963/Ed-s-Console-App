@@ -7,7 +7,7 @@
  * error fails the test.
  */
 const { test, expect } = require("./fixtures/test");
-const { intercept, openView, watchErrors } = require("./fixtures/trade_desk");
+const { intercept, deskPanels, openView, watchErrors } = require("./fixtures/trade_desk");
 
 // the Desk chart's state as the chart reports it (EdTvChart state)
 const chart = (page) => page.evaluate(() => window.EdTradeDeskMap.state().chart);
@@ -189,6 +189,39 @@ test.describe("the chart's own tools", () => {
     expect(await kept()).toBe("candles");
     expect(errs).toEqual([]);
   });
+});
+
+test("a pinned bar the next bars no longer hold lets its readout go, the legend back on the newest bar", async ({
+  page,
+}) => {
+  const errs = watchErrors(page);
+  const sock = await intercept(page);
+  await openView(page, "trade-desk", "desk");
+  await expect
+    .poll(() => page.evaluate(() => window.EdTradeDeskMap.state().bars))
+    .toBeGreaterThan(0);
+  // the legend with nothing pinned: the newest bar's
+  const legend = page.locator("#tdmChart .tvc-legend");
+  const newest = await legend.textContent();
+  await page.mouse.click(...(await at(page, 0.5, 0.5)));
+  const readout = page.locator("#tdmChart .tvc-pin");
+  await expect(readout).toBeVisible();
+  const pinned = (await chart(page)).pinned.time;
+  await expect(legend).not.toHaveText(newest); // the pinned bar's
+  // INDUCED: the program's next bars of the same ticker and timeframe begin after the pinned bar
+  // (its window moved past it)
+  const served = deskPanels().bars;
+  deskPanels().bars = (key, params, name) => {
+    const body = served(key, params, name);
+    if (name === "bars:flow") return body;
+    return Object.assign({}, body, { bars: body.bars.filter((b) => b.t > pinned) });
+  };
+  sock.changed("bars");
+  await expect(readout).toBeHidden();
+  expect((await chart(page)).pinned).toBeNull();
+  // the legend reads the newest bar again, as with nothing pinned
+  await expect(legend).toHaveText(newest);
+  expect(errs).toEqual([]);
 });
 
 test("drawings kept in a form the chart cannot read are none, and the next line is drawn and kept", async ({
