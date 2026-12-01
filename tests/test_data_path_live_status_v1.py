@@ -703,10 +703,10 @@ def test_levels_with_no_surface_are_passed_over_by_the_beats_restamp():
         _CAPTURE["capture_ts_utc"],
         now=datetime.fromtimestamp(_AT, ET),
     )
-    levels = level_store.published_levels(TK)
-    assert levels is not None and levels.gamma_surface is None
+    levels = levels_of(TK)
+    assert levels.gamma_surface is None
     server.restamp_open_surfaces(_AT)
-    assert level_store.published_levels(TK) is levels
+    assert levels_of(TK) is levels
     assert TK not in server._last_feed_stamp
 
 

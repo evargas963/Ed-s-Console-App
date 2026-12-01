@@ -45,6 +45,7 @@ from tests.feed_live_helper import (
     mark_feed_live,
     publish_capture,
     pushed,
+    surface_of,
 )
 from tests.real_chains import CRWD, SPY_CLOSE, SPY_PRINT_A_STRIKE_AWAY
 from tests.shared_helpers import et_ts
@@ -191,7 +192,7 @@ def test_chain_serves_this_expirys_net_gex_from_the_heatmaps_own_column(held):
     Each ladder row carries the surface's cell at its strike; a strike the surface has no value
     for carries None (unknown), never 0.
     """
-    surf = held.gamma_surface
+    surf = surface_of(held)
     col = [e["expiry"] for e in surf["expirations"]].index(EXPIRY)
     cells = {c["strike"]: c["gex"][col] for c in surf["cells"]}
     assert any(v is not None for v in cells.values()), "the real chain yields net GEX cells"
@@ -212,7 +213,7 @@ def test_oi_and_volume_cells_carry_the_served_total(held):
     Schwab's call OI + put OI at the strike, read straight from the chain; the browser adds
     nothing.
     """
-    surf = held.gamma_surface
+    surf = surface_of(held)
     col = [e["expiry"] for e in surf["expirations"]].index(EXPIRY)
     checked = 0
     for c in surf["cells"]:

@@ -194,7 +194,7 @@ def test_a_chain_after_its_window_keeps_the_close_price_never_a_later_print():
     try:
         at = inside.timestamp()
         server._publish_levels(TK, chain, at, chain_spot=(CRWD.spot, at), now=inside)
-        closed = level_store.published_levels(TK)
+        closed = levels_of(TK)
         late = (CRWD.spot + 5.0, after.timestamp())
         server._publish_levels(TK, chain, after.timestamp(), chain_spot=late, now=after)
         held = levels_of(TK)
