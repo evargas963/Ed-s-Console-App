@@ -14,7 +14,7 @@ import pytest
 
 import server
 import time_et
-from calc.terrain_engine import compute_terrain, level_moves, positioning_migration
+from calc.terrain_engine import PerStrikeView, compute_terrain, level_moves, positioning_migration
 from calibration.complete_chain_capture import CAPTURE_BASIS
 from db import last_capture_per_day
 from numeric_contract import dollars_text
@@ -129,7 +129,8 @@ def test_a_strike_whose_gex_did_not_move_is_said_unchanged_never_grown(two_days)
     assert flat, "PCG's two days hold strikes whose net GEX did not move"
     assert {push_strikes.migration_change_text(r.change) for r in flat} == {"unchanged"}
     grew = next(r for r in m["rows"] if r.change is not None and r.change > 0)
-    assert push_strikes.migration_change_text(grew.change).startswith("▲$")
+    grew_text = push_strikes.migration_change_text(grew.change)
+    assert grew_text is not None and grew_text.startswith("▲$")
 
 
 def test_where_the_busiest_strikes_sit_is_said_only_when_it_is_known(two_days):
@@ -184,14 +185,21 @@ def test_where_the_busiest_strikes_sit_is_served_in_the_screens_words(two_days):
     assert said(mid + 0.01, mid - 0.01) == "That is across Gamma Put and Gamma Call."
 
 
-def _prior_gex(body: dict) -> dict:
+def _prior_gex(body: push_strikes.StrikesPanel) -> dict[float, float]:
     """Return the prior day's net GEX each drawn GEX row was compared with, by strike."""
     return {r["strike"]: r["prior"] for r in body["today"] if r["prior"] is not None}
 
 
-def _gex(per_strike: dict) -> dict:
+def _gex(per_strike: PerStrikeView) -> dict[float, float]:
     """Return a day's own net GEX by strike, from its per-strike rows."""
     return {r.strike: r.value for r in per_strike["gex"] if r.value is not None}
+
+
+def _strikes(at: datetime) -> push_strikes.StrikesPanel:
+    """Return PCG's strikes panel at `at` (Auto), said to be answered with its rows."""
+    body = push_strikes.strikes("PCG", at.timestamp(), _AUTO)
+    assert "today" in body, body
+    return body
 
 
 def test_on_a_closed_market_the_prior_day_is_the_day_before_the_chains_own(two_days):
@@ -226,7 +234,7 @@ def test_on_a_closed_market_the_prior_day_is_the_day_before_the_chains_own(two_d
         # capture (Friday) and, with it, the prior day's rows the route serves
         sunday = datetime(2026, 9, 27, 12, 0, tzinfo=time_et.ET)
         assert server._publish_levels("PCG", captures=stored, now=sunday) is not None
-        body = push_strikes.strikes("PCG", sunday.timestamp(), _AUTO)
+        body = _strikes(sunday)
         # a new market day's first chain (Monday 2026-09-28 10:00 ET), before that day's first
         # capture: the prior day is recomputed against the new day
         monday = datetime(2026, 9, 28, 10, 0, tzinfo=time_et.ET)
@@ -240,7 +248,7 @@ def test_on_a_closed_market_the_prior_day_is_the_day_before_the_chains_own(two_d
         prior = levels_of("PCG").prior_day
         assert prior is not None, "Monday's levels carry the prior day"
         monday_prior = prior.per_strike
-        monday_body = push_strikes.strikes("PCG", monday.timestamp(), _AUTO)
+        monday_body = _strikes(monday)
     finally:
         with level_store._lock:
             level_store._levels.pop("PCG", None)
@@ -258,9 +266,11 @@ def test_on_a_closed_market_the_prior_day_is_the_day_before_the_chains_own(two_d
     # said unchanged, as it has no direction
     for r in today_rows:
         c = r["change"]
-        sized = "unchanged" if c == 0 else ("▲" if c > 0 else "▼") + dollars_text(abs(c))
-        want = None if c is None else sized
-        assert r["change_text"] == want
+        if c is None:
+            assert r["change_text"] is None
+        else:
+            sized = "unchanged" if c == 0 else ("▲" if c > 0 else "▼") + dollars_text(abs(c))
+            assert r["change_text"] == sized
     # the migration panel's one scale: the largest |GEX| today or the prior day among the strikes
     # drawn (every today bar too, whether or not the prior day lists its strike)
     both = [abs(v) for r in today_rows for v in (r["value"], r["prior"]) if v is not None]

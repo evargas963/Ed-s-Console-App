@@ -7,7 +7,7 @@ import live_market_plane as lmp
 import server
 from option_contract import read_chain
 from state import level_store
-from tests.feed_live_helper import mark_feed_down, repriced
+from tests.feed_live_helper import legs_listing, mark_feed_down, repriced
 from tests.test_one_levels_producer_v1 import (
     _A,
     _AT,
@@ -42,13 +42,7 @@ def test_a_missing_heartbeat_keeps_the_last_streamed_volume_on_the_levels():
         row = next(r for r in cached.snap.per_strike["gex"] if r[0] == strike)
         surface = cached.gamma_surface
         assert surface is not None, "the levels were published with their surface"
-        states = [
-            col[side]["state"]
-            for cell in surface["cells"]
-            for col, pair in zip(cell["stream"], cell["contracts"], strict=True)
-            for side in ("call", "put")
-            if col and _A in pair[side]
-        ]
+        states = [leg["state"] for leg in legs_listing(surface, _A)]
         volume = row[2]
         assert volume is not None and volume >= 999999
         assert repriced(cached) == [_A]
