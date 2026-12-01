@@ -635,9 +635,13 @@ test("Desk: a price push that stops reads OFFLINE on the map, not its last row's
     "last trade " + ROWS["$SPX"].trade_time_ct,
     { timeout: 10000 },
   );
-  deskPanels().book = Object.assign({}, MICRO, { book_time_ct: BOOK_TIME });
+  deskPanels().book = Object.assign({}, MICRO, {
+    book_time_ct: BOOK_TIME,
+    book_said: MICRO.book_feed_label + " · " + BOOK_TIME,
+  });
   sock.changed("book");
-  await expect(page.locator("#tdmTrust")).toContainText("BOOK " + BOOK_TIME); // the new book has landed and the map has repainted
+  // the new book has landed and the map has repainted; the push is down, so its time alone
+  await expect(page.locator("#tdmTrust")).toContainText("BOOK " + BOOK_TIME);
   // read once: SPY's own row is not sent yet, so the outage stands
   expect(await page.locator("#hFeed").textContent()).toBe("OFFLINE");
   const trust = await page.locator("#tdmTrust").textContent();
@@ -688,15 +692,19 @@ test("Desk: while the push is down each pill keeps its served time with no age, 
   await holdClock(page);
   await openView(page, "trade-desk", "desk");
   const pill = (name) => page.locator("#tdmTrust .tdm-pill", { hasText: name });
-  const aged = "BOOK " + MICRO.book_time_ct + " · " + MICRO.book_age_text;
+  // every as-of mark's order (operator 2026-12-01): label, state word, time, age
+  const aged = "BOOK LIVE · " + MICRO.book_time_ct + " · " + MICRO.book_age_text;
   await expect(pill("BOOK")).toHaveText(aged);
   await page.clock.runFor(3500); // past the push's 3 s silence
   await expect(pill("BOOK")).toHaveText("BOOK " + MICRO.book_time_ct);
   await expect(pill("BOOK")).toHaveClass(/bad/);
   await expect(pill("LEVELS")).toHaveText("LEVELS " + LEVELS.snapshot_time_ct);
   await expect(pill("GAMMA")).toHaveText("GAMMA " + TERRAIN.levels_time_ct);
-  const chain = "Schwab option chain · " + TERRAIN.levels_time_ct + " · " + TERRAIN.levels_state;
-  await expect(page.locator("#tdmCardOpt .tdm-src")).toHaveText(chain); // the card's line too
+  // the card's line too, as the screen shows it: the age hidden while the push is down
+  const chain = "Schwab option chain · " + TERRAIN.levels_state + " · " + TERRAIN.levels_time_ct;
+  const line = page.locator("#tdmCardOpt .tdm-src");
+  await expect(line).toHaveText(chain, { useInnerText: true });
+  await expect(line.locator(".asof-age")).toBeHidden();
   sock.quotes([ROWS.SPY]); // the price's own row ends it
   await expect(pill("BOOK")).toHaveText(aged);
 });
@@ -721,7 +729,9 @@ test("Desk: a book whose market is closed reads BOOK NOT LIVE and keeps Schwab's
   });
   await holdClock(page);
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  await expect(page.locator("#tdmTrust")).toContainText("BOOK " + CLOSED_BOOK.book_time_ct);
+  await expect(page.locator("#tdmTrust")).toContainText(
+    "BOOK NOT LIVE · " + CLOSED_BOOK.book_time_ct,
+  );
   await page.clock.runFor(1000); // the Liquidity card paints at most once a second (holdLiq)
   await expect(page.locator("#tdmCardLiq")).toContainText("BOOK NOT LIVE");
   await expect(page.locator("#tdmCardLiq .tdm-src")).toContainText(
@@ -737,8 +747,9 @@ test("Desk: a book whose market is closed reads BOOK NOT LIVE and keeps Schwab's
   // the stock's own book, named: its shares and the exchange's book, never an option's
   await expect(page.locator("#tdmLiqTitle")).toHaveText("SPY shares");
   await expect(page.locator('#tdmCardLiq [data-venue="NYSE_BOOK"]')).toHaveClass(/\bon\b/);
+  // every as-of mark's order (operator 2026-12-01): the state word, the time, the age
   await expect(page.locator("#tdmTrust")).toContainText(
-    "BOOK " + CLOSED_BOOK.book_time_ct + " · NOT LIVE",
+    "BOOK NOT LIVE · " + CLOSED_BOOK.book_time_ct + " · " + CLOSED_BOOK.book_age_text,
   );
   await expect(page.locator("#tdmTrust")).not.toContainText("STALE");
   // with one book held, the composite is that book: its numbers, named on the source line
@@ -758,17 +769,23 @@ test("Desk: the book age keeps Schwab's book time", async ({ page }) => {
   const errs = watchErrors(page);
   const BOOK_TIME = "Fri 09/25 06:59 PM CT";
   await intercept(page);
-  deskPanels().book = Object.assign({}, MICRO, { book_time_ct: BOOK_TIME });
+  deskPanels().book = Object.assign({}, MICRO, {
+    book_time_ct: BOOK_TIME,
+    book_said: MICRO.book_feed_label + " · " + BOOK_TIME,
+  });
   await holdClock(page);
   await openView(page, "trade-desk", "desk");
-  await expect(page.locator("#tdmTrust")).toContainText("BOOK " + BOOK_TIME);
+  await expect(page.locator("#tdmTrust")).toContainText(
+    "BOOK " + MICRO.book_feed_label + " · " + BOOK_TIME,
+  );
   await page.clock.runFor(1000); // the Liquidity card paints at most once a second (holdLiq)
   // the card's footnote keeps the served composite's book time; its side word and totals are served
   await expect(page.locator("#tdmCardLiq")).toContainText("Book " + COMP.book_time_ct);
   await expect(page.locator("#tdmCardLiq .liq-word")).toHaveText(COMP.views["5"].side_word);
   await expect(page.locator("#tdmCardLiq .liq-body")).toContainText(COMP.views["5"].ask_text);
+  // every as-of mark's order (operator 2026-12-01): the state word, the time, the age
   await expect(page.locator("#tdmTrust")).toContainText(
-    "BOOK " + BOOK_TIME + " · " + MICRO.book_age_text,
+    "BOOK LIVE · " + BOOK_TIME + " · " + MICRO.book_age_text,
   );
   expect(errs).toEqual([]);
 });
@@ -781,11 +798,13 @@ test("Desk: the chain age keeps the chain's time", async ({ page }) => {
     levels_age_text: "4s",
     levels_state: "LIVE",
     levels_time_ct: CHAIN_TIME,
+    levels_said: "LIVE · " + CHAIN_TIME,
   });
   await holdClock(page); // the silence watch fires only when the test moves the page's time
   await openView(page, "trade-desk", "desk");
+  // every as-of mark's order (operator 2026-12-01): the state word, the time, the age
   await expect(page.locator("#tdmCardOpt .tdm-src")).toContainText(
-    "Schwab option chain · " + CHAIN_TIME + " · LIVE · 4s",
+    "Schwab option chain · LIVE · " + CHAIN_TIME + " · 4s",
   );
   // SPY's real Gamma Call and Gamma Put, each on its row in its colour
   const card = (name) => page.locator("#tdmCardOpt .tdm-r", { hasText: name });
@@ -796,8 +815,10 @@ test("Desk: the chain age keeps the chain's time", async ({ page }) => {
   // the served regime word (SPY's: NEGATIVE_GAMMA), toned from the one regime table
   await expect(page.locator("#tdmCardOpt .tdm-state")).toHaveText("Negative gamma");
   await expect(page.locator("#tdmCardOpt .tdm-state")).toHaveClass("tdm-state dn");
-  await expect(page.locator("#tdmCardVol .tdm-src")).toContainText(CHAIN_TIME + " · LIVE · 4s");
-  await expect(page.locator("#tdmTrust")).toContainText("GAMMA " + CHAIN_TIME + " · LIVE · 4s");
+  await expect(page.locator("#tdmCardVol .tdm-src")).toContainText(
+    "LIVE · " + CHAIN_TIME + " · 4s",
+  );
+  await expect(page.locator("#tdmTrust")).toContainText("GAMMA LIVE · " + CHAIN_TIME + " · 4s");
   expect(errs).toEqual([]);
 });
 
@@ -1850,6 +1871,7 @@ test.describe("Trade Desk renders served values", () => {
     const laterTerrain = Object.assign({}, TERRAIN, REAL.later.terrain);
     const laterStrikes = Object.assign({}, STRIKES, {
       levels_state: laterTerrain.levels_state,
+      levels_said: laterTerrain.levels_said,
       levels_stale_reason: laterTerrain.levels_stale_reason,
       levels_age_text: laterTerrain.levels_age_text,
     });

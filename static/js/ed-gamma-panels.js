@@ -50,7 +50,8 @@
     }
     renderLevels(_levels);
     renderPriceLevels(_price);
-    window.EdShell.showPanel("terrain:levels", {});
+    // the put/call ratios of the expiry chosen (null: every expiry's), served for it
+    window.EdShell.showPanel("terrain:levels", { expiry: window.EdShell.getExpiry() });
     window.EdShell.showPanel("levels:kl", { tf: "1" });
   }
   document.addEventListener("ed:panel", function (e) {
@@ -165,21 +166,15 @@
     // the levels rail recedes while the served levels are STALE
     var klb = document.getElementById("klBody");
     if (klb) klb.classList.toggle("recede", d.levels_state === "STALE");
-    // freshness / provenance line. The chain's time stands beside the mark. The mark is
-    // unchanged when no chain time was sent.
+    // freshness / provenance line
     var src = document.getElementById("klSrc");
-    function chainMarked(words) {
-      var when = d.levels_time_ct != null ? d.levels_time_ct : null;
-      if (when != null) return when + " · " + words;
-      return words;
-    }
     if (src) {
-      // the levels' own verdict (levels_state) with their age, why on hover; then, as the walls'
-      // relations are from the live price, that price's mark: the header's own row's, painted
-      // by the shell (one producer of the price's verdict). #5: terrain levels are AGGREGATE
-      // across expiries; with one expiry chosen the line says they are still of all of them, in
-      // the served words.
-      src.textContent = chainMarked(d.levels_state);
+      // the levels' own verdict, its state word and time as served (levels_said), with its age,
+      // why on hover; then, as the walls' relations are from the live price, that price's mark:
+      // the header's own row's, painted by the shell (one producer of the price's verdict). #5:
+      // terrain levels are AGGREGATE across expiries; with one expiry chosen the line says they
+      // are still of all of them, in the served words.
+      src.textContent = d.levels_said;
       src.insertAdjacentHTML("beforeend", window.EdShell.ageHtml(d.levels_age_text));
       var mark = document.createElement("span");
       mark.setAttribute("data-live-price-mark", "");
@@ -210,23 +205,21 @@
     window.EdShell.toast(move.said); // served whole: the ticker, the move and its time
   }
 
-  // ---------- Put/Call OI and volume <- the terrain panel's ratio texts (the selected expiry's, else the whole book's) ----------
+  // ---------- Put/Call OI and volume <- the terrain panel's ratio texts, served for the expiry
+  // Key Levels asked (pcr_expiry; null: the whole book) ----------
   function expiryFilter() {
     return window.EdShell.getExpiry();
   }
   function paintPcr(d) {
-    // the selected expiry, else the whole book -- both served on every terrain answer (TerrainSnapshot
-    // fields); the page picks no expiry itself. A failed read (no d) is missing: "-"
-    var ex = expiryFilter();
-    var v = !d ? null : ex ? d.pcr_by_expiry_text[ex] : d.pcr_all_text;
-    var vv = !d ? null : ex ? d.pcr_volume_by_expiry_text[ex] : d.pcr_volume_all_text;
-    // which expiries the ratio is of, in the served words: the one chosen, or all of them
+    // a failed read (no d) is missing: "-"
+    var ex = d ? d.pcr_expiry : null;
+    // which expiries the ratio is of, in the served words: the one it is of, or all of them
     var scope = ex
       ? window.EdShell.say("scope_expiry", { expiry: ex })
       : window.EdShell.pageWords.scope_all_expiries;
-    txt("klPcr", orDash(v));
+    txt("klPcr", orDash(d ? d.pcr_text : null));
     txt("klPcrScope", "OI · " + scope);
-    txt("klPcrVol", orDash(vv));
+    txt("klPcrVol", orDash(d ? d.pcr_volume_text : null));
     txt("klPcrVolScope", "volume · " + scope);
   }
 

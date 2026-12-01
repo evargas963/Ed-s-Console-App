@@ -135,3 +135,12 @@ def rail_levels(body: dict) -> list[dict]:
     """Every level a Confluence answer serves: each row's tags, then the levels past the rows."""
     tags = [tag for row in body["rows"] for tag in row["tags"]]
     return [*tags, *body["levels_above"], *body["levels_below"]]
+
+
+def signed(x: float, places: int) -> str:
+    """Return a signed change as AGENTS.md rule 13 writes it, worked here apart from the producer.
+
+    Its true direction is kept when it rounds to zero (-0.004 is "-0.00"); exactly 0 has no
+    direction, so it carries no sign ("0.00").
+    """
+    return f"{x:+.{places}f}" if x != 0 else f"{0.0:.{places}f}"
