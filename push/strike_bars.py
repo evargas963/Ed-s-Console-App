@@ -4,15 +4,14 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from calc.math_exposure_core import contracts_text
-from calc.terrain_engine import LeftOut, nearest_strike
-from numeric_contract import count_text
+from calc.terrain_engine import nearest_strike
 from push.answers import NotAvailable, not_available
 from push.spot import resolve_spot
 from push.strike_rows import (
     BarView,
     ServedValue,
     expiry_unreadable,
+    left_out_said,
     rows_of,
     served,
     window_asked,
@@ -36,7 +35,7 @@ class StrikeBarPanel(LevelsVerdict):
     The levels' verdict (the rows are the published levels': their state, time, age and why), the
     window's rows as the page draws them with the window's view and scope, whether there is a bar
     to draw and why not, how the rows are made, and the sentences saying the contracts the sums
-    leave out (`left_out`, _left_out).
+    leave out (`left_out`, push.strike_rows.left_out_said).
     """
 
     ticker: str
@@ -48,31 +47,6 @@ class StrikeBarPanel(LevelsVerdict):
     reason: str | None
     method: str
     left_out: str | None
-
-
-def _left_out(key: BarKey, settled: int, left: LeftOut) -> str | None:
-    """Return the sentences saying which contracts the sums leave out; None: none.
-
-    A settled contract has no time left, so it holds no vanna or charm; of those with time left,
-    one with open interest that cannot be priced from what Schwab sent, with their open interest,
-    and one whose open interest Schwab did not send. Each left out of every sum, counted and said
-    (AGENTS.md rule 7: nothing left out is silent).
-    """
-    said: list[str] = []
-    if settled:
-        said.append(
-            f"Leaves out {count_text(settled)} settled contracts: no time left, so no {key}."
-        )
-    if left.contracts:
-        said.append(
-            f"Leaves out {contracts_text(left.contracts)} with open interest whose {key} cannot be"
-            f" priced from what Schwab sent (open interest {count_text(left.open_interest)})."
-        )
-    if left.not_known:
-        said.append(
-            f"Leaves out {contracts_text(left.not_known)} whose open interest Schwab did not send."
-        )
-    return " ".join(said) if said else None
 
 
 def strike_bar_payload(
@@ -112,7 +86,7 @@ def strike_bar_payload(
         "scope": scope,
         "reason": None if rows else "no usable strikes for this chain",
         "method": method,
-        "left_out": _left_out(
+        "left_out": left_out_said(
             key, book["settled"], book["vanna_left_out" if key == "vanna" else "charm_left_out"]
         ),
     }

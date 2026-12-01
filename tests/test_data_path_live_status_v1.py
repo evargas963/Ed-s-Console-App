@@ -380,7 +380,7 @@ def test_a_feed_down_in_a_trading_session_reads_offline():
     _beat(at, socket_open=False)
     row = live_price_rows.price_row(TK, at)
     assert (row["feed_live"], row["feed_label"]) == (False, "OFFLINE")
-    assert row["outage"] == "Schwab LEVELONE_EQUITIES feed down during RTH"
+    assert row["outage"] == "Schwab LEVELONE_EQUITIES feed down during REGULAR"
 
 
 def test_a_symbol_the_daemon_does_not_hold_reads_not_live_not_offline():
@@ -427,7 +427,7 @@ def test_a_symbol_schwab_marks_closed_is_not_live_in_an_open_session():
         at = _et("2026-10-19", 17)
         _all_held(at, "$SPX", "NVDA")
         assert lmp.feed_live_for("$SPX", "LEVELONE_EQUITIES", at) is False
-        assert lmp.outage("$SPX", "LEVELONE_EQUITIES", at) == "Schwab marks $SPX Closed"
+        assert lmp.outage("$SPX", "LEVELONE_EQUITIES", at) == "Schwab marks SPX Closed"
         assert live_price_rows.price_row("$SPX", at)["feed_label"] == "NOT LIVE"
         lmp.record_from_level_one_equity(
             "NVDA", nvda_closed["item"], received_ts=nvda_closed["ts_recv"]
@@ -458,7 +458,7 @@ def test_the_console_serves_the_daemons_verdict_on_a_price_schwab_marks_closed()
 
     The console in the same program reads the daemon's one price row. At 17:00 ET on
     2026-10-19 (After-Hours, the feed up and holding $SPX) the row says NOT LIVE, "Schwab marks
-    $SPX Closed"; the price's state, the equity book's top and its book and the spot's reason
+    SPX Closed"; the price's state, the equity book's top and its book and the spot's reason
     (a row with no price: Schwab's -999 for LAST_PRICE) say the same. The page draws the
     price's mark from that row, which each beat carries: a page open on $SPX with no levels
     published is not told to read its levels again for it (the not-live refresh is the levels').
@@ -471,12 +471,12 @@ def test_the_console_serves_the_daemons_verdict_on_a_price_schwab_marks_closed()
         quote_on_the_bus(spx_close["item"], spx_close["ts_recv"])
         _all_held(at, "$SPX")
         row = live_price_rows.price_row("$SPX", at)
-        assert (row["feed_label"], row["outage"]) == ("NOT LIVE", "Schwab marks $SPX Closed")
-        assert ofs.price_state("$SPX", at) == ("NOT LIVE", "Schwab marks $SPX Closed")
+        assert (row["feed_label"], row["outage"]) == ("NOT LIVE", "Schwab marks SPX Closed")
+        assert ofs.price_state("$SPX", at) == ("NOT LIVE", "Schwab marks SPX Closed")
         book = push_book.order_flow_microstructure("$SPX", "NYSE_BOOK", at)
         assert (book["top_feed_label"], book["top_outage"]) == (
             "NOT LIVE",
-            "Schwab marks $SPX Closed",
+            "Schwab marks SPX Closed",
         )
         assert book["book_feed_label"] == "NOT LIVE"
 
@@ -486,7 +486,7 @@ def test_the_console_serves_the_daemons_verdict_on_a_price_schwab_marks_closed()
             assert served.told(page, 0.3) == set()
         quote_on_the_bus({"key": "$SPX", "LAST_PRICE": -999.0}, spx_close["ts_recv"])
         assert live_price_rows.price_row("$SPX", at)["spot"] is None
-        assert server.resolve_spot("$SPX", now=at) == (None, "Schwab marks $SPX Closed", None)
+        assert server.resolve_spot("$SPX", now=at) == (None, "Schwab marks SPX Closed", None)
     finally:
         lmp._by_ticker.pop("$SPX", None)
 

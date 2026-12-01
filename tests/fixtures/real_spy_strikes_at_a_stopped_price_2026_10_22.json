@@ -1,6 +1,7 @@
 {
  "expiry": null,
  "expiry_text": "All Expirations",
+ "left_out": null,
  "level_moves_said": null,
  "levels_age_text": "2h",
  "levels_said": "CLOSE \u00b7 Thu 10/22 03:17 PM CT",
@@ -23,6 +24,7 @@
  },
  "measures": {
   "dex": {
+   "left_out": null,
    "max_abs_row": {
     "marks": [],
     "strike": 772.0,
@@ -122,6 +124,7 @@
    }
   },
   "oi": {
+   "left_out": null,
    "max_abs_row": {
     "marks": [],
     "strike": 776.0,
