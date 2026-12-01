@@ -104,6 +104,9 @@ test("a streamed book keeps the operator's zoom on the heatmap", async ({ page }
   });
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const state = () => page.evaluate(() => window.EdBookHeatmap.state());
+  // the chart is made with the first grid the socket brings: none before it (expect.poll does not
+  // poll again past a read that throws)
+  await expect.poll(state).not.toBeNull();
   await expect.poll(async () => (await state()).heatCells).toBe(HEAT.cells.length);
   const span = (s) => s.to - s.from;
   const fitted = span(await state());

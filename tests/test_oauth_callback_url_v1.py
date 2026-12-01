@@ -155,6 +155,7 @@ def _reauth_pasting(tmp_path, schwab: LocalSchwab) -> tuple[int, str]:
         stderr=subprocess.STDOUT,
         encoding="utf-8",  # as it writes (reauth_schwab.reauth)
     ) as signing_in:
+        assert signing_in.stdout is not None, "its output is piped"
         printed = []
         while "/oauth/authorize?" not in (line := signing_in.stdout.readline()) and line:
             printed.append(line)
