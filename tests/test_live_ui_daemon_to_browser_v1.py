@@ -80,7 +80,7 @@ from tests.feed_live_helper import (
     surface_of,
 )
 from tests.real_chains import CRWD, MRVL
-from tests.shared_helpers import until
+from tests.shared_helpers import served_paths, until
 from tests.test_live_push_channel_v1 import listener, page_socket_stats, serve_page_socket
 
 
@@ -834,7 +834,7 @@ def test_a_page_gets_its_tickers_expiry_list_at_once_with_no_get():
             _assert_list(await _next_list(ws), A, CRWD)
 
     asyncio.run(_serve_panels(body))
-    assert "/api/expiries" not in {r.path for r in server.app.routes}
+    assert "/api/expiries" not in served_paths(server.app.routes)
 
 
 @pytest.mark.usefixtures("no_levels")
@@ -992,7 +992,7 @@ def test_a_page_on_the_vanna_and_charm_tabs_gets_each_panel_at_once():
                 assert frame["rows"] == _published_rows(A, key) and frame["rows"]
 
     asyncio.run(_serve_panels(body))
-    paths = {r.path for r in server.app.routes}
+    paths = served_paths(server.app.routes)
     assert not paths & {"/api/options/vanna-by-strike", "/api/options/charm-by-strike"}
 
 
@@ -1208,7 +1208,7 @@ def test_each_terrain_reader_gets_the_published_levels_at_once_with_no_get():
                 assert seen[name]["call_wall"] is not None
 
     asyncio.run(_serve_panels(body))
-    assert "/api/terrain" not in {r.path for r in server.app.routes}
+    assert "/api/terrain" not in served_paths(server.app.routes)
 
 
 @pytest.mark.usefixtures("no_levels")
@@ -1364,7 +1364,7 @@ def test_each_strikes_reader_gets_its_own_window_at_once_with_no_get():
             assert seen["strikes:gbs"]["view"]["max_abs"] == drawn
 
     asyncio.run(_serve_panels(body))
-    assert "/api/terrain/strikes" not in {r.path for r in server.app.routes}
+    assert "/api/terrain/strikes" not in served_paths(server.app.routes)
 
 
 @pytest.mark.usefixtures("no_levels")
@@ -1496,7 +1496,7 @@ def test_the_heatmap_gets_the_published_surface_in_its_window_at_once_with_no_ge
             }
 
     asyncio.run(_serve_panels(body))
-    assert "/api/options/gamma-surface" not in {r.path for r in server.app.routes}
+    assert "/api/options/gamma-surface" not in served_paths(server.app.routes)
 
 
 @pytest.mark.usefixtures("no_levels")
@@ -1609,7 +1609,7 @@ def test_each_chain_reader_gets_its_own_expiry_at_once_with_no_get():
             assert (await _next(ws, "chain:ladder"))["status"] == "unavailable"
 
     asyncio.run(_serve_panels(body, clock=clock_from(CAPTURED)))
-    assert "/api/chain" not in {r.path for r in server.app.routes}
+    assert "/api/chain" not in served_paths(server.app.routes)
 
 
 @pytest.mark.usefixtures("no_levels")
@@ -1689,7 +1689,7 @@ def test_each_levels_reader_gets_its_own_timeframe_at_once_with_no_get():
             )
 
     asyncio.run(_serve_panels(body))
-    assert "/api/levels" not in {r.path for r in server.app.routes}
+    assert "/api/levels" not in served_paths(server.app.routes)
 
 
 @pytest.mark.usefixtures("no_levels")

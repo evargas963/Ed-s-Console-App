@@ -19,7 +19,6 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from starlette.routing import Mount, Route, WebSocketRoute
 
 import app.options.order_flow.state as ofls
 import app.options.order_flow.streaming as ofs
@@ -35,6 +34,7 @@ from stream_spine import book_msg, verbatim_msg
 from tests.call_count import calls
 from tests.feed_live_helper import daemon_status, levels_of, pushed, repriced
 from tests.page_on_socket import Pages
+from tests.shared_helpers import served_paths
 from time_et import ET
 
 _FIXTURES = Path(__file__).parent / "fixtures"
@@ -469,9 +469,7 @@ def test_the_panel_is_plain_json_as_the_socket_sends_it_and_no_route_serves_it()
     _hold("TSLA", _TSLA_CONTRACTS, _AT.timestamp(), 330.0)
     body = _get(ticker="TSLA")
     assert json.loads(json.dumps(body)) == body and body["expiry"] == _TSLA_EXPIRY
-    assert "/api/chain" not in {
-        r.path for r in srv.app.routes if isinstance(r, Route | WebSocketRoute | Mount)
-    }
+    assert "/api/chain" not in served_paths(srv.app.routes)
     asked = Asked("TSLA", _AT.timestamp(), {"expiry": None})
     assert srv.PAGE_PANELS["chain"](asked) == push_chain.chain("TSLA", asked.now, asked.params)
 

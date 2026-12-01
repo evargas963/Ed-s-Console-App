@@ -14,10 +14,11 @@ from push import surface as push_surface
 from state import level_store
 from tests.feed_live_helper import publish_capture
 from tests.real_chains import MRVL
+from tests.shared_helpers import served_paths
 
 
 def test_gamma_surface_is_the_sockets_panel_and_no_route():
-    paths = [route.path for route in srv.app.routes]
+    paths = served_paths(srv.app.routes)
     assert "/api/options/gamma-surface" not in paths
     publish_capture(
         "MRVL", MRVL.chain, MRVL.now.timestamp(), MRVL.spot, MRVL.now.date().isoformat(), MRVL.now
