@@ -182,9 +182,8 @@
         null,
       );
     var levelsD = sent;
-    // served: every level's id, nearest the live price first (by_distance); none when there is no
-    // level or no price to order them by, and why (push.levels none_said)
-    if (!levelsD.by_distance.length)
+    if (!levelsD.frame.length)
+      // served: why no level is shown, none published or none priced (push.levels none_said)
       return stage(
         2,
         "td-accent-green",
@@ -195,17 +194,20 @@
         [],
         null,
       );
+    // served: the levels the Frame lists, nearest the live price first (frame), each with its
+    // distance and side, then how many farther ones it leaves out (frame_left_out_said)
     var byId = {};
     levelsD.levels.forEach(function (r) {
       byId[r.id] = r;
     });
-    var sorted = levelsD.by_distance.map(function (id) {
+    var listed = levelsD.frame.map(function (id) {
       return byId[id];
     });
-    var nearest = sorted[0];
-    var rows = sorted.slice(1, 6).map(function (r) {
+    var nearest = listed[0];
+    var rows = listed.slice(1).map(function (r) {
       return [r.label, r.price_text, r.evidence_tier];
     });
+    if (levelsD.frame_left_out_said != null) rows.push([levelsD.frame_left_out_said, "", null]);
     var heroVal = nearest.label + " " + nearest.price_text; // served: every level has its name
     // the rows are the session's price levels and the gamma levels carried beside them: the
     // snapshot's time and age and the levels verdict, each served with them
@@ -399,12 +401,8 @@
         "</div></div></div>"
       );
     }
-    // served: day-over-day rows {strike, value, prior, change, change_text} and the verdicts
+    // served: the day-over-day verdicts; each row its own prior, change and change_text
     var mig = strikesD.migration;
-    var migRow = {};
-    mig.rows.forEach(function (r) {
-      migRow[r.strike] = r;
-    });
     var view = strikesD.view;
     window.EdShell.panServed(_migPan, view.centre);
     var win = today.slice().reverse(); // the served window, high strikes on top
@@ -420,9 +418,8 @@
     var rows = "";
     win.forEach(function (r) {
       // a strike with no GEX value is unknown, not a zero bar
-      var m = migRow[r.strike],
-        gx = r.value,
-        gy = m ? m.prior : null;
+      var gx = r.value,
+        gy = r.prior;
       var hasGy = gy != null && gx != null;
       var tone = window.EdDraw.bySign(gx, "pos", "neg", ""),
         wToday = window.EdDraw.barWidth(gx, maxAbs);
@@ -433,14 +430,14 @@
           window.EdDraw.pct(window.EdDraw.barWidth(gy, maxAbs)) +
           '"></i>'
         : "";
-      var delta = m ? m.change : null; // served change
+      var delta = r.change; // served change
       var deltaHtml =
         delta == null
           ? '<span class="mig-delta">-</span>'
           : '<span class="mig-delta ' +
             window.EdDraw.bySign(delta, "pos", "neg", "") +
             '">' +
-            esc(m.change_text) + // served: "▲$1.23M" / "▼$1.23M"
+            esc(r.change_text) + // served: "▲$1.23M" / "▼$1.23M"
             "</span>";
       rows +=
         '<div class="gbs-row mig-row' +
@@ -624,8 +621,7 @@
   "use strict";
 
   var esc = window.EdShell.esc,
-    orDash = window.EdShell.orDash,
-    ticker = window.EdShell.ticker;
+    orDash = window.EdShell.orDash;
   function isExperimental() {
     var s = window.EdShell.getState();
     return s.workspace === "trade-desk" && s.subview === "experimental";
@@ -753,15 +749,18 @@
       d.records.map(lastTable).join("") +
       "</div>";
   }
+  // the selected ticker's only: the shell sends no panel of another (ed-core.js, by its served key)
   document.addEventListener("ed:panel", function (e) {
-    // the selected ticker's only: one asked before a switch is not drawn
-    if (e.detail.type === "experimental" && isExperimental() && e.detail.ticker === ticker()) {
-      draw(e.detail);
-    }
+    if (e.detail.type === "experimental" && isExperimental()) draw(e.detail);
   });
   function ask() {
     window.EdShell.showPanel("experimental", isExperimental() ? {} : null);
   }
   document.addEventListener("ed:view", ask);
-  document.addEventListener("ed:ticker", ask);
+  // a new ticker: nothing of the last one's, the served words for a panel on its way, as at start
+  document.addEventListener("ed:ticker", function () {
+    var h = document.getElementById("xpBody");
+    if (h) window.EdShell.placeholder(h, window.EdShell.pageWords.loading_text);
+    ask();
+  });
 })();

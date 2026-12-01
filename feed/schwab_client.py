@@ -84,8 +84,10 @@ TOKEN_LOCK_WAIT_SEC = 10
 #: how long the sign-in waits for the browser to return to the local callback (schwab-py's
 #: callback_timeout)
 OAUTH_CALLBACK_TIMEOUT_SEC = 900.0
-#: a chain round's requests sent together, its /chains and its /quotes (the operator's setting:
-#: two since 2026-11-30, dialed back from four, whose chain work starved the stream's reader)
+#: how many of a chain round's requests, its /chains and its /quotes, are in flight at once (the
+#: operator's setting), and so the sweep's asking threads and the session's connections; more at
+#: once gives the answers' work more of Python's one lock, and the stream's reader, which shares
+#: it, falls behind until the stream's keepalive ping times out and its connection ends
 REQUESTS_AT_ONCE = 2
 #: the session's connections, as many as the requests sent together, each kept through a pause
 #: (httpx closes an idle one after 5 s): only Schwab or the network ends one, and then the next

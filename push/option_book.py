@@ -33,12 +33,11 @@ from calc.order_flow import STATE_WORDS, Book, book_age_sec
 from calc.terrain_engine import nearest_strike
 from numeric_contract import count_text, share_text, signed_text, strike_text
 from push.answers import NotAvailable, not_available
-from push.book import when_age
 from push.chain import expiry_asked
 from push.spot import resolve_spot
 from push.strike_rows import MARK_LABELS, Mark, WindowView, window, window_asked
 from push.verdict import LevelsVerdict
-from time_et import age_text, ct_label
+from time_et import age_text, ct_label, when_age
 
 #: Schwab's service for an option contract's book
 OPTIONS_BOOK = "OPTIONS_BOOK"

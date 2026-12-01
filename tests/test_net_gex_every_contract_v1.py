@@ -23,6 +23,7 @@ import math
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
+from typing import TypeIs
 
 from calc.terrain_engine import compute_terrain
 from option_contract import read_chain
@@ -47,7 +48,7 @@ _AMZN_NO_GAMMA = [
 ]
 
 
-def _sent(v) -> bool:
+def _sent(v: object) -> TypeIs[float]:
     return isinstance(v, (int, float)) and v != NO_VALUE and math.isfinite(v)
 
 
@@ -184,10 +185,15 @@ def test_each_strike_sums_every_contract_with_a_gamma_or_a_delta():
     want_dex = _net_by_strike(_AMZN_NO_GAMMA, _dex, 1.0)
     assert [want_gex[k] is None for k in _AMZN_STRIKES] == [False, False, True, False, True, False]
     for k in _AMZN_STRIKES:
-        assert (gex[k] is None) == (want_gex[k] is None), k
-        assert gex[k] is None or math.isclose(gex[k], want_gex[k], rel_tol=1e-9), k
-        assert (dex[k] is None) == (want_dex[k] is None), k
-        assert dex[k] is None or math.isclose(dex[k], want_dex[k], rel_tol=1e-9), k
+        got_gex, got_dex, wanted_gex, wanted_dex = gex[k], dex[k], want_gex[k], want_dex[k]
+        assert (got_gex is None) == (wanted_gex is None), k
+        assert got_gex is None or (
+            wanted_gex is not None and math.isclose(got_gex, wanted_gex, rel_tol=1e-9)
+        ), k
+        assert (got_dex is None) == (wanted_dex is None), k
+        assert got_dex is None or (
+            wanted_dex is not None and math.isclose(got_dex, wanted_dex, rel_tol=1e-9)
+        ), k
     assert snap.net_gex_at_spot is not None
     summed = sum(v for v in gex.values() if v is not None)
     assert math.isclose(summed, snap.net_gex_at_spot, rel_tol=1e-9)
@@ -207,6 +213,7 @@ def test_a_strike_s_vanna_and_charm_are_those_of_its_contracts_with_one():
         rows = {r.strike: r.value for r in full.per_strike[key]}
         want = {r.strike: r.value for r in alone.per_strike[key]}
         for k in (232.5, 235.0, 240.0, 245.0):
-            assert rows[k] is not None and want[k] is not None, (key, k)
-            assert math.isclose(rows[k], want[k], rel_tol=1e-12), (key, k)
+            got, wanted = rows[k], want[k]
+            assert got is not None and wanted is not None, (key, k)
+            assert math.isclose(got, wanted, rel_tol=1e-12), (key, k)
         assert (rows[237.5], rows[242.5]) == (None, None), key

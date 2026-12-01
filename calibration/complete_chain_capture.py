@@ -26,6 +26,8 @@ from time_et import ET
 CAPTURE_BASIS = (
     "every_expiry_strike_range_ALL"  # the only basis read: rows of any other are partial
 )
+#: each basis as the screen says it
+BASIS_TEXT = {CAPTURE_BASIS: "every listed expiry, every strike"}
 
 
 class CaptureExpiry(TypedDict):

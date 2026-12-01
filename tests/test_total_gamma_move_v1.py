@@ -123,10 +123,11 @@ def test_the_first_levels_announce_nothing_and_the_next_days_announce_the_move(p
     assert second.total_gamma == TotalGammaRecord(
         now, TotalGammaMove((TotalGammaChange("0DTE", 760.0, 756.0),), second.levels_ts_utc)
     )
+    # the announcement served whole: the ticker, the move and the levels' time (the page joins none)
     assert second_panel["total_gamma_change"] == {
         "id": f"{second.levels_ts_utc!r} Gamma Total · 0DTE 760.00 → 756.00",
-        "text": "Gamma Total · 0DTE 760.00 → 756.00",
-        "time_ct": time_et.ct_label(second.levels_ts_utc),
+        "said": f"{TK} · Gamma Total · 0DTE 760.00 → 756.00 · "
+        + time_et.ct_label(second.levels_ts_utc),
     }
 
 
@@ -148,4 +149,4 @@ def test_the_same_levels_again_move_nothing_and_the_last_move_stands(published):
     assert total_gamma_record(record, higher, at) == TotalGammaRecord(
         (761.0, 756.0), TotalGammaMove((TotalGammaChange("Regular", 760.0, 761.0),), at)
     )
-    assert total_gamma_text(None) is None
+    assert total_gamma_text(TK, None) is None
