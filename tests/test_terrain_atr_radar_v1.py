@@ -83,4 +83,5 @@ def test_terrain_strikes_endpoint_shape_and_scopes():
     if rows:
         ks = [x["strike"] for x in rows]
         assert ks == sorted(ks), "strikes must be ascending"
-        assert {r["strike"] for r in body["migration"]["rows"]} <= set(ks)
+        # each row carries its own change since the prior capture, so no reader joins by strike
+        assert all({"prior", "change", "change_text"} <= set(r) for r in rows)

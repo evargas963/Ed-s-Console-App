@@ -676,7 +676,7 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintTrust' has a complexity of 29\\.",
+      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintTrust' has a complexity of 22\\.",
       "reason": "one job: the Desk's one strip of four trust pills (price, book, levels, gamma), each a few lines choosing its served state, the push's down among them (AGENTS.md, Fix what you find)"
     },
     {
@@ -688,8 +688,8 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintAgreement' has a complexity of 22\\.",
-      "reason": "one job: the agreement strip, five served labels in a row, each shown or '-' (AGENTS.md, Fix what you find)"
+      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintAgreement' has a complexity of 26\\.",
+      "reason": "one job: the agreement strip, five served labels in a row, each shown or '-', a stopped book's lean with its served word (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",

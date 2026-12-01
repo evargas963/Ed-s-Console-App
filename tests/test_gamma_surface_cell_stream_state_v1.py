@@ -57,7 +57,7 @@ def _clean():
 
 
 def _published_surface(tk: str) -> GammaSurface:
-    """The heatmap's surface `tk`'s levels were published with."""
+    """Return the heatmap's surface `tk`'s levels were published with."""
     published = level_store.published_levels(tk)
     assert published is not None and published.gamma_surface is not None, tk
     return published.gamma_surface

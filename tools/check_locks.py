@@ -58,8 +58,12 @@ PATCH = re.compile(
     re.I,
 )
 FORMAT_OFF = re.compile(r"#\s*(?:ruff:\s*)?(?:fmt|yapf|isort):\s*(?:off|skip|disable)")
-#: a comment that hides a type error from pyright or lowers its mode for a file
-TYPES_OFF = re.compile(r"#\s*(?:type:\s*ignore|pyright:\s*(?:ignore|basic|standard|off))")
+#: a comment that hides a type error from pyright, or lowers its mode for a file, or sets one of its
+#: rules to anything but `error` (false, none, warning, information), which the count does not read
+TYPES_OFF = re.compile(
+    r"#\s*(?:type:\s*ignore|pyright:\s*(?:ignore|basic|standard|off"
+    r"|[^#]*\breport\w+\s*=\s*(?!error\b)\w))"
+)
 
 
 def _run(*args: str, cwd: Path) -> str:
@@ -130,7 +134,7 @@ def _pyright(tree: Path, names: list[str], types: dict) -> list[dict]:
     (tree / COUNTED_TYPES).write_text(json.dumps({**types, "include": names}), encoding="utf-8")
     try:
         done = subprocess.run(
-            [sys.executable, "-m", "pyright", "-p", COUNTED_TYPES, "--outputjson"]
+            [sys.executable, "-P", "-m", "pyright", "-p", COUNTED_TYPES, "--outputjson"]
             + ["--pythonpath", sys.executable],
             cwd=tree,
             capture_output=True,
