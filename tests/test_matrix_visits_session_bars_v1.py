@@ -55,13 +55,14 @@ def test_the_visits_read_only_the_sessions_bars_and_count_them_as_before():
                 reads[0] += 1
             return super().__getattribute__(name)
 
-    counted = [Counted(**c.__dict__) for c in held]
+    counted: list[Candle] = [Counted(**c.__dict__) for c in held]
     hours = regular_open(sessions(), NOON)
     assert not isinstance(hours, str), hours
     session = [b for b in bars_from_candles(held) if hours[0] <= b["_dt"] < hours[1]]
     assert 0 < len(session) < len(held) // 10, "one session among many held"
     strikes = sorted({round(b["close"]) for b in session})
     got = visits(counted, strikes, NOON, sessions())
+    assert not isinstance(got, str), got
     assert reads[0] == len(session)
     assert got == {s: touch_outcomes(session, s, hours[0], HOLD_MINUTES[0]) for s in strikes}
     assert any(touches for touches, _holds in got.values()), "not vacuous: the price visited"
@@ -90,7 +91,9 @@ def test_a_matrix_build_reads_the_sessions_bars_not_every_bar_held():
     _rq_put_chain()
     for c in held:
         bar_store.keep_bar(_RQ_TK, Counted(**c.__dict__))
-    expiry = next(iter({c.expiry for c in level_store.published_levels(_RQ_TK).chain}))
+    published = level_store.published_levels(_RQ_TK)
+    assert published is not None, "the chain published"
+    expiry = next(iter({c.expiry for c in published.chain}))
     first = push_confluence.confluence_payload(_RQ_TK, expiry, NOON)
     assert "rows" in first, first
     reads[0] = 0

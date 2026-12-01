@@ -83,7 +83,7 @@ def test_a_contract_is_overlaid_once_per_new_value_never_once_per_build():
     lmp.record_feed_heartbeat(daemon_status(_OPEN.timestamp(), schwab_socket_open=True, held=held))
     for c in LIVE:
         _stream(c, c["bid"] + 0.07)
-    built: dict[str, dict] = {}
+    built: dict[str, push_chain.ChainPanel | push_chain.NoChain] = {}
 
     def build(name: str):
         def run():
@@ -133,6 +133,7 @@ def test_the_chain_panel_finds_its_expiry_without_walking_the_whole_chain_each_b
     """
     _hold("TSLA", _TSLA_CONTRACTS, _AT.timestamp(), 330.0)
     held = level_store.published_levels("TSLA")
+    assert held is not None, "the chain published"
     walked = _Walked(held.priced_chain)
     level_store.publish("TSLA", replace(held, priced_chain=walked))
     asked = {"expiry": _TSLA_EXPIRY}
@@ -153,6 +154,7 @@ def test_the_matrix_finds_its_expiry_without_walking_either_whole_chain_each_bui
     _rq_daemon(_RQ_BEGUN)
     _rq_put_chain()
     held = level_store.published_levels(_RQ_TK)
+    assert held is not None, "the chain published"
     sent, priced = _Walked(held.chain), _Walked(held.priced_chain)
     level_store.publish(_RQ_TK, replace(held, chain=sent, priced_chain=priced))
     expiry = next(iter({c.expiry for c in held.chain}))

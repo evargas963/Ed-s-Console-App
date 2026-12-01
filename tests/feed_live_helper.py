@@ -30,6 +30,7 @@ from state.level_store import PublishedLevels
 from stream_spine import (
     CAPTURE_STORED,
     LOG,
+    BusMessage,
     CaptureWriter,
     HealthRegistry,
     MessageBus,
@@ -95,7 +96,7 @@ BUS = MessageBus()
 bind_bus(BUS.current)
 
 
-def pushed(topic: str, msg: dict) -> None:
+def pushed(topic: str, msg: BusMessage) -> None:
     """Publish a bus message as the daemon does, and apply its topic's record as the console does.
 
     The message goes on BUS, the test's bus, which merges it into its topic's current record;
