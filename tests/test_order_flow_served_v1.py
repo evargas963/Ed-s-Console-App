@@ -122,6 +122,7 @@ def test_a_book_at_one_price_is_served_its_one_price_with_no_width_of_ours():
     price = rows[0][2]["BIDS"][0]["BID_PRICE"]
     rows = [r for r in rows if r[2]["BIDS"][0]["BID_PRICE"] == price]
     d = book_heatmap_for_ticker("TSLA", "NASDAQ_BOOK", minutes=240, books=_books(rows))
+    assert "cells" in d, d
     assert {c["price"] for c in d["cells"]} == {price}
     assert (d["display_lo"], d["display_hi"]) == (price, price)
 
