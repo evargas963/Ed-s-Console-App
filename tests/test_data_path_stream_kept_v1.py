@@ -357,7 +357,9 @@ def test_every_message_arriving_during_the_keep_is_written_while_old_rows_are_st
     """
     db = tmp_path / "stream_capture.db"
     shutil.copy(_old_file, db)
-    writer = CaptureWriter(db, batch_rows=1, batch_sec=0.01)
+    # the program's own writer (capture.run): a round's messages commit together, as they do
+    # live, never the mix's 7,584 one at a time, each waiting on the disk's sync
+    writer = CaptureWriter(db)
     bus = MessageBus()
 
     async def go():
