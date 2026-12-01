@@ -38,7 +38,7 @@ from feed import chain_sweep as cch
 from feed import schwab_client as sc
 from push import verdict as push_verdict
 from stream_spine import HealthRegistry, MessageBus
-from tests.feed_live_helper import daemon_status, mark_feed_down
+from tests.feed_live_helper import beat_with_no_page, daemon_status, mark_feed_down
 from tests.schwab_rest_standin import EXPIRATIONS, TOKEN, LocalSchwab
 from tests.shared_helpers import until
 from time_et import ET
@@ -577,7 +577,7 @@ def _verdict(daemon, computed: float | None, at: datetime) -> tuple:
     levels_stale_reason).
     """
     now = at.timestamp()
-    lmp.record_feed_heartbeat(daemon.status(now))
+    lmp.record_feed_heartbeat(beat_with_no_page(daemon.status(now)))
     try:
         verdict = push_verdict.terrain_staleness(computed, "SPY", now=now)
     finally:
