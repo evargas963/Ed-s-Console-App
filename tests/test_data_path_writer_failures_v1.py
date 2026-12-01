@@ -133,14 +133,14 @@ def _beat(daemon: capture.Daemon) -> lmp.Beat:
 
 
 def _writer(status: lmp.DaemonStatus) -> WriterStatus:
-    """The writer's state the daemon's status carries: the daemon runs a writer."""
+    """Return the writer's state the daemon's status carries: the daemon runs a writer."""
     writer = status.get("writer")
     assert writer is not None
     return writer
 
 
 def _spill(status: WriterStatus) -> SpillStatus:
-    """The spill file a writer's status names: the writer is spilling to disk."""
+    """Return the spill file a writer's status names: the writer is spilling to disk."""
     spill = status["spill"]
     assert spill is not None, status
     return spill

@@ -144,7 +144,7 @@ async def _daemon_then_console(
 
 
 def _methods(route: APIRoute) -> set[str]:
-    """The HTTP methods a route answers: every route the app serves declares them."""
+    """Return the HTTP methods a route answers: every route the app serves declares them."""
     assert route.methods is not None, route.path
     return route.methods
 

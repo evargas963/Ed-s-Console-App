@@ -122,7 +122,7 @@ def _rotate(sweep, client) -> set[str]:
 
 
 def _symbol(contract: OptionContract) -> str:
-    """A contract's symbol as Schwab sent it: every contract of MRVL's chain carries one."""
+    """Return a contract's symbol as Schwab sent it: every contract of MRVL's chain carries one."""
     assert contract.symbol is not None, contract
     return contract.symbol
 

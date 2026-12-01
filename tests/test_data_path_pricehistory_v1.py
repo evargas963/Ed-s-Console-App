@@ -203,7 +203,7 @@ _SENT = ("weekly", "monthly")
 
 
 def _taken() -> dict[str, Any]:
-    """The bar writer's next message: the answer the intake queued, never its stop."""
+    """Return the bar writer's next message: the answer the intake queued, never its stop."""
     msg = ofs.streamed_bars.get_nowait()
     assert msg is not None, "no stop is queued"
     return msg
