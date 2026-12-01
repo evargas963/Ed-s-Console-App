@@ -56,6 +56,8 @@ def test_a_quiet_books_newest_stands_however_many_the_other_service_sends():
     state.push_book("SPY", nyse, "NYSE_BOOK")
     for c in nasdaq:
         state.push_book("SPY", c, "NASDAQ_BOOK")
-    assert state.newest_book("SPY", "NYSE_BOOK").book_time_ms == nyse["BOOK_TIME"]
-    assert state.newest_book("SPY", "NASDAQ_BOOK").book_time_ms == nasdaq[-1]["BOOK_TIME"]
+    nyse_book, nasdaq_book = (state.newest_book("SPY", v) for v in ("NYSE_BOOK", "NASDAQ_BOOK"))
+    assert nyse_book is not None and nasdaq_book is not None, "both venues' books held"
+    assert nyse_book.book_time_ms == nyse["BOOK_TIME"]
+    assert nasdaq_book.book_time_ms == nasdaq[-1]["BOOK_TIME"]
     assert [b.service for b in state._book["SPY"].values()] == ["NYSE_BOOK", "NASDAQ_BOOK"]
