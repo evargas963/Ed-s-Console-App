@@ -196,6 +196,36 @@ def test_the_terrain_endpoint_serves_a_published_ticker_as_json_without_internal
     assert not [k for k in body if k.startswith("_")]
 
 
+def test_the_terrain_panel_serves_the_put_call_ratios_of_the_expiry_asked_and_only_it():
+    """CRWD's real chain: the ratios of the expiry a reader asks, every expiry's with none.
+
+    An expiry the chain lists no ratio for has none, never another expiry's; an ask that names no
+    expiry, or names one in no form, is answered with why (push.strike_rows.expiry_unreadable).
+    """
+    _daemon()
+    snap = _put_chain()
+    first = sorted(snap.pcr_by_expiry)[0]
+    every = push_terrain.terrain(TK, _T)
+    one = push_terrain.terrain(TK, _T, first)
+    assert (every["pcr_expiry"], every["pcr_text"]) == (None, f"{snap.pcr_all:.2f}")
+    assert (one["pcr_expiry"], one["pcr_text"]) == (first, f"{snap.pcr_by_expiry[first]:.2f}")
+    assert one["pcr_volume_text"] == f"{snap.pcr_volume_by_expiry[first]:.2f}"
+    unlisted = push_terrain.terrain(TK, _T, "2099-01-16")
+    assert (unlisted["pcr_text"], unlisted["pcr_volume_text"]) == (None, None)
+    # the panel as the page asks it: that answer, or why the ask names no expiry
+    assert push_terrain.terrain_asked(TK, _T, {"expiry": first}) == one
+    assert push_terrain.terrain_asked(TK, _T, {}) == {
+        "ticker": TK,
+        "available": False,
+        "reason": "the request names no expiry",
+    }
+    assert push_terrain.terrain_asked(TK, _T, {"expiry": 20261113}) == {
+        "ticker": TK,
+        "available": False,
+        "reason": "expiry 20261113 is not an expiry date or null",
+    }
+
+
 # ── a streamed contract's Greeks are the stream's as one set; its volume is the stream's ────────
 
 #: one LEVELONE_OPTIONS message carrying all six of a contract's Greeks and its volume

@@ -4910,14 +4910,6 @@
       "call_charm_wall": "270.00",
       "put_charm_wall": "265.00"
     },
-    "pcr_all_text": "1.05",
-    "pcr_volume_all_text": "1.02",
-    "pcr_by_expiry_text": {
-      "2026-10-16": "1.05"
-    },
-    "pcr_volume_by_expiry_text": {
-      "2026-10-16": "1.02"
-    },
     "levels_ts_utc": 1791383920.598783,
     "chain_basis": "every_expiry_strike_range_ALL",
     "levels_state": "LIVE",
@@ -4938,6 +4930,9 @@
     "atr_monthly_text": null,
     "regime_text": "Positive gamma",
     "total_gamma_change": null,
+    "pcr_expiry": null,
+    "pcr_text": "1.05",
+    "pcr_volume_text": "1.02",
     "pcr_none_said": null,
     "atm_iv_none_said": null
   },

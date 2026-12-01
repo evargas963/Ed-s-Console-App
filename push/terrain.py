@@ -9,7 +9,7 @@ the panel carries none of them.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TypedDict
+from typing import Any, TypedDict
 
 from calc.terrain_atr import Atr, compute_atrs
 from calc.terrain_engine import (
@@ -23,8 +23,10 @@ from calc.terrain_engine import (
 from calc.terrain_read import REGIME_TEXT
 from instrument_identity import ticker_storage_key
 from numeric_contract import price_text
+from push.answers import NotAvailable, not_available
 from push.bars import daily_candles
 from push.spot import resolve_spot
+from push.strike_rows import expiry_unreadable
 from push.verdict import LevelsVerdict, terrain_cache_get
 from state import bar_store, level_store
 from state.level_store import ServedLevels
@@ -58,12 +60,17 @@ class BesideTheLevels(LevelsVerdict, RelationFields, AtrFields):
 
     The levels' verdict, the live price's relations to them, the ATRs, the regime as the screen
     says it (terrain_read), the newest move of the largest total gamma strike (None: none since
-    the program started), and what the screen says of each by-expiry series with no expiry in it
-    (None while it has one; AGENTS.md rule 4).
+    the program started), the put/call open interest and volume ratios of the expiry the reader
+    asked (`pcr_expiry`; of every expiry with None; TerrainSnapshot.put_call_texts), and what the
+    screen says of each by-expiry series with no expiry in it (None while it has one; AGENTS.md
+    rule 4).
     """
 
     regime_text: str
     total_gamma_change: TotalGammaMoveText | None
+    pcr_expiry: str | None
+    pcr_text: str | None
+    pcr_volume_text: str | None
     pcr_none_said: str | None
     atm_iv_none_said: str | None
 
@@ -126,18 +133,33 @@ def _atr_fields(tk: str, now: datetime) -> AtrFields:
     }
 
 
-def terrain(tk: str, now: float) -> TerrainPanel | TerrainNotReady:
-    """Return `tk`'s published levels at `now`, at the live price (the `terrain` panel).
+def terrain_asked(
+    tk: str, now: float, params: dict[str, Any]
+) -> TerrainPanel | TerrainNotReady | NotAvailable:
+    """Return the `terrain` panel a reader asks: `params` its `expiry` (expiry_unreadable).
 
-    `tk` is the levels' own key ($SPX). The page's socket sends
-    them to Key Levels, the Gamma chart, the Trade Desk's Right Now and its map (live_ui,
+    The expiry whose put/call ratios it shows, or None for every expiry's. The page's socket
+    sends it to Key Levels, the Gamma chart, the Trade Desk's Right Now and its map (live_ui,
     PAGE_PANELS), at once and each time the levels change (server._levels_changed).
+    """
+    unreadable = expiry_unreadable(params)
+    if unreadable is not None:
+        return not_available(tk, unreadable)
+    return terrain(tk, now, params["expiry"])
+
+
+def terrain(tk: str, now: float, expiry: str | None = None) -> TerrainPanel | TerrainNotReady:
+    """Return `tk`'s published levels at `now`, at the live price (the `terrain` panel's body).
+
+    `tk` is the levels' own key ($SPX); the put/call ratios are `expiry`'s, or every expiry's
+    with None (TerrainSnapshot.put_call_texts).
     """
     at = datetime.fromtimestamp(now, ET)
     cached, staleness = terrain_cache_get(tk, now)
     spot = resolve_spot(tk, now=now)[0]  # the live price every relation is at
     if cached is not None:
         served = cached.served()
+        pcr, pcr_volume = cached.snap.put_call_texts(expiry)
         # the levels as the producer published them, and every relation of the live price to them
         # (price_relations); the price itself, its time and whether it is live are the price
         # row's, which the page draws beside them. Internal fields (the kept chain, the heatmap
@@ -149,17 +171,25 @@ def terrain(tk: str, now: float) -> TerrainPanel | TerrainNotReady:
             **_atr_fields(tk, at),  # live: today's candle from the bars held now
             "regime_text": REGIME_TEXT[cached.snap.regime],
             "total_gamma_change": total_gamma_text(tk, cached.total_gamma.move),
+            "pcr_expiry": expiry,
+            "pcr_text": pcr,
+            "pcr_volume_text": pcr_volume,
             "pcr_none_said": None if served["pcr_by_expiry"] else NO_PCR,
             "atm_iv_none_said": None if served["atm_iv_pct_by_expiry"] else NO_ATM_IV,
         }
     _why = level_store.chain_failure(tk)
-    empty = compute_terrain(tk, None, spot, now=at, sessions=sessions()).to_dict()
+    none_yet = compute_terrain(tk, None, spot, now=at, sessions=sessions())
+    empty = none_yet.to_dict()
+    pcr, pcr_volume = none_yet.put_call_texts(expiry)
     return {
         **empty,
         **price_relations(empty, spot).to_dict(),
         **_atr_fields(tk, at),  # from the candles and bars, which do not wait for a chain
         "regime_text": REGIME_TEXT[empty["regime"]],
         "total_gamma_change": None,
+        "pcr_expiry": expiry,
+        "pcr_text": pcr,
+        "pcr_volume_text": pcr_volume,
         "pcr_none_said": None if empty["pcr_by_expiry"] else NO_PCR,
         "atm_iv_none_said": None if empty["atm_iv_pct_by_expiry"] else NO_ATM_IV,
         # not ready, with the producer's reason when it has one, and the levels' verdict

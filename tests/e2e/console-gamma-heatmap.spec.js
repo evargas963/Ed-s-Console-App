@@ -44,6 +44,12 @@ const EXPIRIES = SURFACE.expirations.map((e) => e.expiry);
 const E1 = EXPIRIES[0],
   E2 = EXPIRIES[1]; // 2026-11-13 (the front one), 2026-11-16
 const MISSING = REAL.surface_missing_expiry.view.missing_expiry; // 2026-11-14: no AMZN expiry
+// the terrain panel as the server answers the expiry asked: every expiry's with none, and for the
+// chain's first two expiries the keys that read differently (their put/call ratios, terrain_expiry)
+function terrainAt(key, params) {
+  if (params.expiry === null) return TERRAIN;
+  return Object.assign({}, TERRAIN, REAL.terrain_expiry[params.expiry]);
+}
 const CELL_K = SURFACE.cells.find((c) => c.strike === K);
 // a served cell cut to its first `n` columns
 function cut(cell, n) {
@@ -236,7 +242,7 @@ async function intercept(page) {
   );
   await routeWatchlist(page, ["SPY"]);
   panels = {
-    terrain: TERRAIN,
+    terrain: terrainAt,
     strikes: STRIKES,
     surface: SURFACE,
     chain: chainAt(CHAIN),
@@ -1199,8 +1205,8 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     panels.terrain = Object.assign({}, TERRAIN, {
       pcr_by_expiry: {},
       pcr_all: null,
-      pcr_by_expiry_text: {},
-      pcr_all_text: null,
+      pcr_text: null,
+      pcr_volume_text: null,
     });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#klFlip")).toHaveText("243.91");
