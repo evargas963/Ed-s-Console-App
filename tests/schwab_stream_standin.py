@@ -158,6 +158,8 @@ class LocalStreamer:
         self.loop = asyncio.new_event_loop()
         ready = threading.Event()
         self.stop = None
+        #: where it serves, set once the server has its port (ready)
+        self.url: str
 
         async def main():
             self.stop = asyncio.Event()
