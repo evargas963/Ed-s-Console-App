@@ -17,6 +17,7 @@ import pytest
 import server
 import time_et
 from calc.math_exposure_core import (
+    Bucket,
     bucket_metric,
     compute_exposures_by_strike,
     put_call_volume_ratio,
@@ -38,6 +39,13 @@ def _book():
         sessions=time_et.sessions(),
     )
     return per
+
+
+def _vanna(bucket: Bucket) -> tuple[float, float, float]:
+    """A bucket's call, put and net vanna: built at a spot, each is known."""
+    call, put, net = bucket["call_vanna"], bucket["put_vanna"], bucket["net_vanna"]
+    assert call is not None and put is not None and net is not None, bucket
+    return call, put, net
 
 
 def test_dex_is_the_signed_sum_of_schwabs_deltas_in_every_bucket():
@@ -64,7 +72,9 @@ def test_dex_is_the_signed_sum_of_schwabs_deltas_in_every_bucket():
     assert set(got) == set(want)
     for k, value in got.items():
         assert value == pytest.approx(want[k], rel=1e-9, abs=1e-6), k
-        assert value == pytest.approx(per[k]["call_dex_dollars"] + per[k]["put_dex_dollars"])
+        calls, puts = per[k]["call_dex_dollars"], per[k]["put_dex_dollars"]
+        assert calls is not None and puts is not None, k
+        assert value == pytest.approx(calls + puts)
     total = sum(got.values())
     assert total == pytest.approx(sum(want.values()), rel=1e-9)
     assert total < 0  # the book is net short delta on this chain: the old sum could never be
@@ -73,8 +83,9 @@ def test_dex_is_the_signed_sum_of_schwabs_deltas_in_every_bucket():
 
 def test_vanna_is_per_vol_point_in_every_bucket_and_in_the_aggregate():
     per = _book()
-    shares = sum(b["call_vanna"] - b["put_vanna"] for b in per.values())
-    nets = sum(b["net_vanna"] for b in per.values())
+    vannas = [_vanna(b) for b in per.values()]
+    shares = sum(call - put for call, put, _net in vannas)
+    nets = sum(net for _call, _put, net in vannas)
     assert nets == shares  # each bucket's net is its call less its put, summed in the same order
 
 

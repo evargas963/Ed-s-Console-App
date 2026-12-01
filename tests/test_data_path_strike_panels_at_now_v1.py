@@ -47,6 +47,7 @@ def test_every_per_strike_panel_answers_at_the_time_asked_around_the_price():
         publish_capture(tk, CRWD.chain, at, CRWD.spot, CRWD.now.date().isoformat(), CRWD.now)
         last = _QUOTE["native"]["LAST_PRICE"]
         strikes = push_strikes.terrain_strikes_payload(tk, "auto", None, 0, None, at)
+        assert "today" in strikes, strikes
         listed = [r["strike"] for r in strikes["today"]]
         spot = {"kind": "spot", "label": "SPOT"}
         marked = [r["strike"] for r in strikes["today"] if spot in r["marks"]]
@@ -54,6 +55,7 @@ def test_every_per_strike_panel_answers_at_the_time_asked_around_the_price():
         assert strikes["view"]["centre"] is not None and strikes["view"]["note"] is None
         for key in push_strike_bars.STRIKE_BAR_METHODS:
             bars = push_strike_bars.strike_bar_payload(tk, key, "auto", None, 0, None, at)
+            assert "rows" in bars, bars
             own = [r["strike"] for r in bars["rows"]]
             at_price = [r["strike"] for r in bars["rows"] if spot in r["marks"]]
             assert bars["available"] and bars["view"]["note"] is None, key
