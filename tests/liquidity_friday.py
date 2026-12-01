@@ -61,7 +61,7 @@ def published():
             del price_level_store._MATERIALIZED_SNAPSHOTS[key]
 
     forget()
-    keep_candles(TK, friday_bars())
+    keep_candles(TK, list(friday_bars()))
     srv._publish_price_levels(TK, FRIDAY)
     yield
     forget()
