@@ -40,7 +40,7 @@ import app.options.order_flow.streaming as ofs
 import live_market_plane as lmp
 import server
 import time_et
-from calc.terrain_engine import compute_terrain
+from calc.terrain_engine import PerStrikeView, compute_terrain
 from option_contract import quote_values, read_chain
 from state import level_store
 from stream_spine import MessageBus, verbatim_msg
@@ -118,7 +118,9 @@ def _answered(answer: dict, received: float) -> None:
 
 
 def _cached() -> level_store.PublishedLevels:
-    return level_store.published_levels(TK)
+    published = level_store.published_levels(TK)
+    assert published is not None, TK
+    return published
 
 
 def _repriced(answer: dict, received: float) -> level_store.PublishedLevels:
@@ -163,7 +165,7 @@ def _quoted_chain(answer: dict) -> list:
     ]
 
 
-def _levels_of(chain: list, at: float) -> list:
+def _levels_of(chain: list, at: float) -> PerStrikeView:
     """Each strike's row of `chain` priced at the capture's spot as of `at`."""
     now = datetime.fromtimestamp(at, ET)
     return compute_terrain(TK, chain, _SPOT, now=now, sessions=time_et.sessions()).per_strike

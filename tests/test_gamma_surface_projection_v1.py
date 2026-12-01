@@ -27,6 +27,7 @@ from push import strikes as push_strikes
 from push import surface as push_surface
 from server import project_gamma_surface, ticker_storage_key
 from state import level_store
+from state.level_store import ProjectedSurface
 from tests.real_chains import MRVL
 from time_et import sessions
 
@@ -72,7 +73,13 @@ def _slice(chain: list[OptionContract], exp: str) -> list[OptionContract]:
     return [ct for ct in chain if ct.expiry == exp]
 
 
-def _surface(chain: list[OptionContract], spot: float) -> dict:
+def _known(value: float | None) -> float:
+    """A value these sums read as known, said so (the chain's contracts here are all priced)."""
+    assert value is not None
+    return value
+
+
+def _surface(chain: list[OptionContract], spot: float) -> ProjectedSurface:
     """Return the grid as _publish_levels builds it: shaped from the chain's exposure_books."""
     return project_gamma_surface(
         chain, exposure_books(chain, spot=spot, now=NOW, sessions=sessions())
@@ -154,16 +161,14 @@ def test_per_expiry_sum_reconciles_to_full_book():
     for k, bucket in full.items():
         # exact math additivity on the unrounded faucet output (the real proof)
         per_sum = sum(
-            float(per[exp][float(k)]["net_gex_1pct"]) for exp in (E1, E2) if float(k) in per[exp]
+            _known(per[exp][float(k)]["net_gex_1pct"]) for exp in (E1, E2) if float(k) in per[exp]
         )
-        assert abs(per_sum - float(bucket["net_gex_1pct"])) < 1e-6
+        assert abs(per_sum - _known(bucket["net_gex_1pct"])) < 1e-6
         # the unrounded cells reconcile to the full book's known net
         cells = [_cell(surface, float(k), E1), _cell(surface, float(k), E2)]
-        if bucket_metric(bucket, "net_gex_1pct") is not None:
-            assert (
-                abs(sum(v for v in cells if v is not None) - bucket_metric(bucket, "net_gex_1pct"))
-                < 1e-6
-            )
+        net = bucket_metric(bucket, "net_gex_1pct")
+        if net is not None:
+            assert abs(sum(v for v in cells if v is not None) - net) < 1e-6
 
 
 # C. EXPIRY ISOLATION — changing the E2 slice must not alter any E1 cell (shared spot is the
@@ -241,6 +246,7 @@ def test_malformed_expiry_excluded_not_reassigned():
         finally:
             with level_store._lock:
                 level_store._levels.pop(tk, None)
+        assert "left_out_said" in body, body
         said[name] = body["left_out_said"]
     assert said == {
         "malformed": (
@@ -344,9 +350,9 @@ def test_vanna_cell_equals_call_vanna_minus_put_vanna_the_same_dealer_convention
         if bucket_metric(bucket, "net_vanna") is None:  # a leg's vanna input not sent
             assert row["vanna"][col] is None
             continue
-        expected = bucket["call_vanna"] - bucket["put_vanna"]
+        expected = _known(bucket["call_vanna"]) - _known(bucket["put_vanna"])
         assert row["vanna"][col] == bucket_metric(bucket, "net_vanna")  # same instant: exact
-        assert abs(row["vanna"][col] - expected) < 1e-9
+        assert abs(_known(row["vanna"][col]) - expected) < 1e-9
         checked += 1
         nonzero += expected != 0
     assert checked > 20
@@ -434,10 +440,13 @@ def test_the_chart_draws_the_heatmaps_own_dex_and_oi_per_strike():
     snap = server._publish_levels(
         "MRVL", chain, NOW.timestamp(), chain_spot=(SPOT, NOW.timestamp()), now=NOW
     )
+    assert snap is not None, "the levels priced"
     surface = project_gamma_surface(chain, snap.books)
     try:
         window = {"scope": "all", "centre": None, "shift": 0, "expiry": None}
-        measures = push_strikes.strikes("MRVL", NOW.timestamp(), window)["measures"]
+        answer = push_strikes.strikes("MRVL", NOW.timestamp(), window)
+        assert "measures" in answer, answer
+        measures = answer["measures"]
     finally:
         with level_store._lock:
             level_store._levels.pop("MRVL", None)
@@ -445,7 +454,7 @@ def test_the_chart_draws_the_heatmaps_own_dex_and_oi_per_strike():
     cols = len(surface["expirations"])
     for m, cell_value in (("dex", lambda c: c), ("oi", lambda c: c["total"])):
         for served in measures[m]["rows"]:
-            strike, value = served["strike"], served["value"]
+            strike, value = served["strike"], _known(served["value"])
             row = [r for r in surface["cells"] if r["strike"] == strike][0]
             cells = [cell_value(c) for c in row[m] if c is not None and cell_value(c) is not None]
             assert cells and abs(sum(cells) - value) <= 0.5 * cols + 0.1, (m, strike, value, cells)
