@@ -112,8 +112,10 @@ def _run(
     """
     prod = _production(temp, at_main)
     session = (time_et.RTH if market_hours else time_et.CLOSED) if listening else None
-    fields = {"market_hours": market_hours} if keyed else {}
-    with serving_health(session, **fields) as console:
+    program = (
+        serving_health(session, market_hours=market_hours) if keyed else serving_health(session)
+    )
+    with program as console:
         port = str(console)
         return subprocess.run(
             [sys.executable, str(prod / "tools" / "keep_going.py")],
