@@ -11,6 +11,7 @@ local Schwab (tests/schwab_rest_standin.py).
 from __future__ import annotations
 
 import asyncio
+import logging
 
 from app.market_data.schwab.streaming import capture
 from stream_spine import HealthRegistry, MessageBus, held_key
@@ -19,7 +20,7 @@ from tests.schwab_stream_standin import FIELD_REPLIES, LocalStreamer
 from tests.shared_helpers import until
 
 
-def _connection_ended(tmp_path, *, silent_on_logout: bool):
+def _connection_ended(tmp_path, *, silent_on_logout: bool, refuses_logout: int | None = None):
     """Run one daemon connection to the local streamer and end it.
 
     Return whether its socket was closed once the connection had ended, read on the running
@@ -28,6 +29,7 @@ def _connection_ended(tmp_path, *, silent_on_logout: bool):
     """
     streamer = LocalStreamer({}, data={}, beat=0.05)
     streamer.silent_on_logout = silent_on_logout
+    streamer.refuses_logout = refuses_logout
     rest = LocalSchwab(streamer.url)
     client = rest.client(tmp_path)
     conn = capture.Daemon(MessageBus(), HealthRegistry(), []).connection
@@ -37,6 +39,7 @@ def _connection_ended(tmp_path, *, silent_on_logout: bool):
         run = asyncio.create_task(conn.run_connection(client, stop))
         await until(lambda: conn.stream is not None and conn.stream.schwab_ts is not None, 30)
         stream = conn.stream
+        assert stream is not None and stream._socket is not None, "the stream is connected"
         stopped = asyncio.get_running_loop().time()
         stop.set()
         done, _pending = await asyncio.wait([run], timeout=30)
@@ -78,6 +81,7 @@ def test_what_schwab_sends_while_the_logout_waits_is_published(tmp_path):
         run = asyncio.create_task(conn.run_connection(client, stop))
         await until(lambda: conn.stream is not None and conn.stream.schwab_ts is not None, 30)
         stream = conn.stream
+        assert stream is not None, "the stream is connected"
         stop.set()
         await asyncio.wait_for(run, 30)
         return stream
@@ -93,8 +97,27 @@ def test_what_schwab_sends_while_the_logout_waits_is_published(tmp_path):
     }
     assert all(held.values()), f"not published: {[k for k, v in held.items() if not v]}"
     (frame_read,) = [t for m, t in stream.read_in_logout if "data" in m]
-    for key, (topic, msg) in held.items():
+    for key, published in held.items():
+        assert published is not None, key  # each published, as checked above
+        topic, msg = published
         assert (topic, msg["ts_recv"]) == (f"quote.{key}", frame_read), key
+
+
+def test_a_logout_schwab_refuses_is_said_and_the_connection_still_ends(tmp_path, caplog):
+    """INDUCED: the streamer answers the LOGOUT with code 3, not 0, then closes the socket.
+
+    The refusal is said in the log with Schwab's answer, and the session is dropped as after any
+    logout: its socket closed, the daemon going on to its next connection.
+    """
+    with caplog.at_level(logging.INFO, logger="capture"):
+        closed, _took = _connection_ended(tmp_path, silent_on_logout=False, refuses_logout=3)
+    assert closed, "the websocket stayed open after a refused logout"
+    said = [
+        r.getMessage()
+        for r in caplog.records
+        if "logout of the old session failed" in r.getMessage()
+    ]
+    assert said and "ConnectionError: Schwab refused the logout:" in said[0], said
 
 
 def test_a_silent_connection_is_dropped_when_its_logout_gets_no_answer(tmp_path):

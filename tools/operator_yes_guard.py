@@ -2,9 +2,9 @@
 
 PreToolUse for shell commands. Each command gets one answer, the strictest of its statements':
 
-  * A start or a clean stop of the capture daemon or the console passes at any hour (operator
-    2026-11-03: restarts in regular hours need no yes): the agent posts a notice, stops cleanly
-    with `python launch.py stop`, and confirms both are back after a start.
+  * A start or a clean stop of the capture daemon or the console passes at any hour, regular
+    hours included: the agent posts a notice, stops cleanly with `python launch.py stop`, and
+    confirms both are back after a start.
   * Killing the daemon, the console or launch.py from outside is refused: on Windows every such
     stop (Stop-Process with or without -Force, taskkill /F, kill, .Kill(), WMI/CIM) ends the
     process without its shutdown, so what the daemon holds in memory is lost. The clean stop is

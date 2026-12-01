@@ -8,12 +8,26 @@ tools.
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import json
+import os
 import re
+import socket
+import subprocess
+import sys
+import threading
+from collections.abc import Iterator
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
 
+import server
+import time_et
+from tests.shared_helpers import until
+from tests.test_live_push_channel_v1 import listener, program_web
+from tools import operator_law_guard
 from tools.operator_law_guard import bash_violations, group_named
 
 pytestmark = pytest.mark.rail
@@ -364,3 +378,161 @@ def test_one_judgment_of_the_group_serves_the_guard_and_locks():
     assert not group_named(template), "the template's own guidance is not a group"
     assert not group_named(_PR_1058 + "\n## Group\n<!-- what it\nfinishes whole -->\n")
     assert group_named(_PR_1058 + "\n## Group\nThe census's doc contradictions, closed whole.\n")
+
+
+#: test runs in parallel or whole: pytest with workers or no file named, the browser suite, npm's
+SUITES = (
+    "python -m pytest -n 4 tests/test_x.py",
+    "python -B -m pytest -q tests/",
+    "pytest",
+    "pytest --numprocesses=2 tests/test_x.py",
+    "pytest -n8 tests/test_x.py",
+    "pytest --dist loadfile tests/test_x.py",
+    "npx playwright test",
+    "npm test",
+    "npm run test:e2e",
+    "npm run test:all",
+    "node scripts/run-playwright-e2e.mjs",
+    "node scripts/run-pytest-full.mjs",
+    "npx -y playwright test",
+    "npx playwright@1.49.0 test",
+    "node node_modules/@playwright/test/cli.js test",
+    "uv run pytest -n 4 tests/test_x.py",
+    "uvx pytest",
+    "uv run --frozen python -m pytest",
+    "npm t",
+)
+#: one test file or several in one process, and commands that run no test suite
+ONE_PROCESS = (
+    "python -m pytest -q tests/test_x.py",
+    "pytest tests/test_x.py::test_one -k thing",
+    "pytest tests/test_a.py tests/test_b.py",
+    "npx playwright --version",
+    "npm install",
+    "uv run pytest tests/test_x.py",
+    "npx -y playwright install chromium",
+    "git grep pytest",
+)
+IN_SESSION = "does not say the market is Closed"
+
+
+@contextlib.contextmanager
+def serving_health(session: str | None, status: int = 200) -> Iterator[int]:
+    """Yield a port whose /api/health serves `session`, or one nothing listens on (None).
+
+    With another `status` than 200 it answers a plain-text error page instead, as a server that is
+    up and failing does. INDUCED: the program is a stand-in of the test's own.
+    """
+    if session is None:
+        with socket.socket() as bound:  # bound, never listening: a connection is refused
+            bound.bind(("127.0.0.1", 0))
+            yield bound.getsockname()[1]
+        return
+    body = (
+        json.dumps({"status": "ok", "session": session}).encode()
+        if status == 200
+        else b"Internal Server Error"
+    )
+
+    class Health(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_args):
+            pass
+
+    stand_in = ThreadingHTTPServer(("127.0.0.1", 0), Health)
+    threading.Thread(target=stand_in.serve_forever, daemon=True).start()
+    try:
+        yield stand_in.server_address[1]
+    finally:
+        stand_in.shutdown()
+        stand_in.server_close()
+
+
+#: the guard in a process of its own: whether each command (argv) is refused for a session
+_PROBE = (
+    "import json, sys\n"
+    "from tools.operator_law_guard import bash_violations\n"
+    f"print(json.dumps([any({IN_SESSION!r} in m for m in bash_violations(c)) "
+    "for c in sys.argv[1:]]))\n"
+)
+
+
+def refused_in_session(port: int, commands: tuple[str, ...]) -> dict[str, bool]:
+    """Return whether the guard refuses each command for a session, the program on `port`.
+
+    The guard runs in a process of its own whose ED_CONSOLE_PORT is `port`, as the hooks read
+    the program's port (tools/keep_going.CONSOLE_PORT).
+    """
+    ran = subprocess.run(
+        [sys.executable, "-c", _PROBE, *commands],
+        cwd=str(REPO),
+        env={**os.environ, "ED_CONSOLE_PORT": str(port)},
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=True,
+    )
+    return dict(zip(commands, json.loads(ran.stdout), strict=True))
+
+
+@pytest.mark.parametrize(
+    "session", [time_et.PRE_MARKET, time_et.RTH, time_et.AFTER_HOURS, time_et.UNKNOWN]
+)
+def test_a_parallel_or_whole_test_run_is_refused_while_the_market_is_not_closed(session):
+    """The program says a session is open, or does not know today's: each suite run is refused.
+
+    One test process at a time still runs.
+    """
+    with serving_health(session) as port:
+        said = refused_in_session(port, SUITES + ONE_PROCESS)
+    assert said == {**dict.fromkeys(SUITES, True), **dict.fromkeys(ONE_PROCESS, False)}, session
+
+
+@pytest.mark.parametrize("program", ["Closed", "not answering", "none running"])
+def test_a_suite_runs_when_the_market_is_closed_or_no_program_answers(program):
+    """The market closed, a program that does not answer, or none running: every suite runs.
+
+    None running is the tests' own port setting, 0 (tests/conftest.py), where nothing listens.
+    """
+    if program == "none running":
+        said = refused_in_session(0, SUITES)
+    else:
+        with serving_health(time_et.CLOSED if program == "Closed" else None) as port:
+            said = refused_in_session(port, SUITES)
+    assert said == dict.fromkeys(SUITES, False), program
+
+
+def test_the_guards_closed_word_is_the_programs():
+    """The guard's word for no session is the one time_et serves (operator_law_guard.CLOSED)."""
+    assert operator_law_guard.CLOSED == time_et.CLOSED
+
+
+def test_the_guard_reads_the_session_the_programs_own_web_server_serves():
+    """The program's web server (capture._PagesServer, its startup off) answers the guard.
+
+    The guard reads its /api/health whole and refuses a suite exactly when the session it serves
+    is not Closed (today's in this test's process: no /markets answer held, so Unknown, unless
+    another test held one).
+    """
+    sock, _url = listener()
+    web = program_web()
+
+    async def go() -> tuple[str, dict[str, bool]]:
+        serving = asyncio.create_task(web.serve(sockets=[sock]))
+        try:
+            assert await until(lambda: web.started, 10)
+            port = sock.getsockname()[1]
+            said = await asyncio.to_thread(refused_in_session, port, ("npx playwright test",))
+            return server.health()["session"], said
+        finally:
+            web.should_exit = True
+            await serving
+
+    session, said = asyncio.run(go())
+    assert said == {"npx playwright test": session != time_et.CLOSED}, session

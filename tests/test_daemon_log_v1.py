@@ -45,6 +45,19 @@ def _run_in_runtime(tmp_path: Path, script: str) -> subprocess.CompletedProcess:
     )
 
 
+def test_a_log_closed_before_its_first_line_closes_nothing_it_did_not_open(tmp_path):
+    """The daemon stopping before it logged a line: its log has opened no day's file.
+
+    Its close closes no stream it did not open (logging's own default, the error stream the
+    program still writes to) and leaves no file.
+    """
+    handler = capture.DailyLog(tmp_path)
+    born_with = handler.stream
+    handler.close()
+    assert not born_with.closed, "the stream it was born with is not its own to close"
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_the_day_changes_while_another_process_holds_the_log_open(tmp_path):
     before = datetime(2026, 10, 8, 23, 59, 59)
     handler = capture.DailyLog(tmp_path)
@@ -62,7 +75,7 @@ def test_the_day_changes_while_another_process_holds_the_log_open(tmp_path):
         text=True,
     )
     try:
-        assert holder.stdout.readline().strip() == "open"
+        assert holder.stdout is not None and holder.stdout.readline().strip() == "open"
         _line(handler, before + timedelta(seconds=2), "after midnight")
         handler.close()
     finally:

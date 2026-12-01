@@ -18,6 +18,7 @@ import sqlite3
 import stat
 import sys
 import threading
+from collections.abc import Callable
 from contextlib import closing
 from dataclasses import replace
 from datetime import date, datetime, timedelta
@@ -49,6 +50,7 @@ from stream_spine import (
     store_capture_message,
     writer_connection,
 )
+from tests.feed_live_helper import run_to_its_stop
 from tests.shared_helpers import until
 from tests.test_data_path_writer_failures_v1 import _TSLA, _count, _Defect, _failures
 from time_et import ET, ct_label
@@ -291,7 +293,7 @@ def test_a_chain_whose_history_cannot_be_read_goes_to_the_console_and_the_failur
     ]
 
 
-def _capture(started: float = _BEGUN) -> dict:
+def _capture(started: float = _BEGUN) -> cch.CaptureMessage:
     """MRVL's chain as the sweep hands it to the Recorder: every expiry, at no spot."""
     return cch.capture_message(
         "MRVL",
@@ -308,7 +310,7 @@ def _symbols(db) -> list[str]:
     return sorted(c.symbol for c in _stored(db))
 
 
-async def _running(writer: CaptureWriter, body) -> object:
+async def _running[T](writer: CaptureWriter, body: Callable[[CaptureWriter], T]) -> T:
     """Run `body(writer)` on a thread of its own while the writer runs; stop it after."""
     stop = asyncio.Event()
     task = asyncio.create_task(writer.run(MessageBus().subscribe("", policy=LOG), stop=stop))
@@ -319,6 +321,20 @@ async def _running(writer: CaptureWriter, body) -> object:
     finally:
         stop.set()
         await task
+
+
+def test_a_capture_no_one_waits_on_is_stored_whole(tmp_path):
+    """MRVL's capture handed to the writer with no waiter, as a spill file's at the next start.
+
+    No waiter outlives a restart, so a capture written back from a spill has none: it is stored
+    whole, every expiry, and there is no one to tell.
+    """
+    db = tmp_path / "ed.db"
+    writer = CaptureWriter(db)
+    writer._hand(("capture.MRVL", _capture()))
+    run_to_its_stop(writer)
+    assert writer.status()["state"] == "stopped"
+    assert _symbols(db) == sorted(c["symbol"] for c in _MRVL), "every expiry, committed together"
 
 
 def test_the_running_writer_commits_a_capture_whole_before_it_answers(tmp_path):

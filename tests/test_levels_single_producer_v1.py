@@ -119,8 +119,9 @@ def test_api_levels_b1_contract_single_session_prior_day():
         assert lv["price"] not in (110, 90), "multi-session union value served — RC-213 reopened"
         assert set(lv["staleness"]) == {"as_of_time_ct"}, "a level's time is served as its label"
         if lv["family"] == "prior_day":
-            assert lv["provenance"]["session_scope"] == "RTH"
-            assert "2026-10-02" in lv["provenance"]["window"], (
+            provenance = lv["provenance"]
+            assert "session_scope" in provenance and provenance["session_scope"] == "RTH"
+            assert "window" in provenance and "2026-10-02" in provenance["window"], (
                 "provenance.window must name the literal session used (RC-153)"
             )
 
@@ -168,10 +169,10 @@ def test_strikes_payload_serves_each_strikes_volume_at_the_live_spot():
         with level_store._lock:
             level_store._levels.pop(C.ticker, None)
         lmp._by_ticker.pop(C.ticker, None)
-        lmp._fields_by_ticker.pop(C.ticker, None)
     book = compute_exposures_by_strike(
         read_chain(C.chain), spot=C.spot, now=C.now, sessions=time_et.sessions()
     )[0]
+    assert "today" in body, body
     drawn = body["today"]
     assert drawn, "the panel draws strikes of the real chain"
     assert all(r["volume"] == strike_total_volume(book[r["strike"]]) for r in drawn)
@@ -265,10 +266,9 @@ def test_the_bar_writer_publishes_the_levels_and_the_route_only_serves_them():
         served = push_levels.levels_payload(tk, "1", now)
         assert served["levels"]
         assert served["snapshot_time_ct"] == ct_label(pushed[tk]["bar_start_ms"] / 1000.0)
-        assert (
-            price_level_store.canonical_price_level_snapshot(other, now).as_of_ts_utc
-            == pushed[other]["bar_start_ms"] / 1000.0
-        )
+        others = price_level_store.canonical_price_level_snapshot(other, now)
+        assert others is not None, other
+        assert others.as_of_ts_utc == pushed[other]["bar_start_ms"] / 1000.0
         # the route reads no bar: with the ticker's bars gone from memory it serves the same levels
         kept = bar_store._bars.pop(tk)
         again = push_levels.levels_payload(tk, "15", now)

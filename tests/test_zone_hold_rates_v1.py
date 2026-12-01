@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import gzip
 import json
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -28,6 +29,7 @@ from calc.liquidity_value_engine import (
     bars_from_candles,
     hold_counts,
     hold_window,
+    levels_start,
     touch_outcomes,
     wilson_interval,
 )
@@ -195,16 +197,24 @@ def test_a_session_still_open_is_not_counted():
 def test_a_session_closing_at_now_is_counted_and_its_bars_are_read_to_its_close():
     """At 16:00 ET on 2026-10-06, that session's regular close: it is closed, so it is counted.
 
-    The bars read are each one before that close: the bar of 16:00 itself is not.
+    The bars read are each one before that close: the bar of 16:00 itself is not. They begin at
+    the oldest counted session's level start: no bar older is read.
     """
-    bars, daily = bars_from_candles(_candles("SPY", "1m")), _candles("SPY", "1d")
+    candles, daily = _candles("SPY", "1m"), _candles("SPY", "1d")
+    bars = bars_from_candles(candles)
     held = sessions()
-    close = session("2026-10-06").regular[-1][1]
+    monday = session("2026-10-06")
+    assert monday is not None, "Schwab's /markets answer for 2026-10-06 is held"
+    close = monday.regular[-1][1]
     assert any(b["_dt"] == close for b in bars), "no bar at the close: the check would be vacuous"
-    assert hold_window(bars, close, held) == [b for b in bars if b["_dt"] < close]
+    oldest = sorted(_closed_days("SPY", close))[-HOLD_WINDOW_SESSIONS:][0]
+    start = levels_start(daily, oldest, held).timestamp()
+    assert hold_window(candles, daily, close, held) == [
+        c for c in candles if start <= c.ts < close.timestamp()
+    ]
     # before the first regular close Schwab's /markets answers hold, no session is closed: no bar
     first = min(s.regular[-1][1] for s in held.values() if s.regular)
-    assert hold_window(bars, first - timedelta(minutes=1), held) == []
+    assert hold_window(candles, daily, first - timedelta(minutes=1), held) == []
     assert hold_counts(bars, daily, close, sessions=held) == hold_counts(
         bars, daily, EVENING, sessions=held
     )
@@ -216,31 +226,88 @@ def test_the_counts_are_counted_once_per_input_and_a_bar_of_the_open_session_is_
     A bar of the session still open returns the very counts already counted (no recount); a
     changed bar of a closed session is a new input and is counted again.
     """
-    bars, daily = bars_from_candles(_candles("SPY", "1m")), _candles("SPY", "1d")
+    candles, daily = _candles("SPY", "1m"), _candles("SPY", "1d")
+    bars = bars_from_candles(candles)
     held = sessions()
     newest = max(b["_dt"] for b in bars).date()  # the capture's last day, open at its noon
     noon = datetime(newest.year, newest.month, newest.day, 12, 0, tzinfo=ET)
-    before = [b for b in bars if b["_dt"] < noon]
-    assert len(before) + 1 == len([b for b in bars if b["_dt"] <= noon]), "its noon bar"
+    cut = noon.timestamp()
+    before = [c for c in candles if c.ts < cut]
+    to_noon = [c for c in candles if c.ts <= cut]
+    assert len(before) + 1 == len(to_noon), "its noon bar"
     tk = "ZZHOLDONCE"
     try:
         first = price_level_store.materialize_hold_counts(tk, before, daily=daily, now=noon)
         assert first == hold_counts(bars, daily, noon, sessions=held)
         later = noon + timedelta(minutes=1)
-        again = price_level_store.materialize_hold_counts(
-            tk, [b for b in bars if b["_dt"] <= noon], daily=daily, now=later
-        )
+        again = price_level_store.materialize_hold_counts(tk, to_noon, daily=daily, now=later)
         assert again is first, "a bar of the open session recounts nothing"
         closed = datetime(newest.year, newest.month, newest.day, 20, 0, tzinfo=ET)
-        at_close = price_level_store.materialize_hold_counts(tk, bars, daily=daily, now=closed)
+        at_close = price_level_store.materialize_hold_counts(tk, candles, daily=daily, now=closed)
         assert at_close is not first, "once the session closes its bars are counted"
         assert at_close == hold_counts(bars, daily, closed, sessions=held)
-        edited = [dict(b) for b in before]
-        closed_day = next(b for b in edited if b["_dt"].date() < newest)
-        closed_day["high"] += 50.0  # a bar of a closed session: a new input
+        edited = list(before)
+        at = next(
+            i for i, c in enumerate(edited) if datetime.fromtimestamp(c.ts, ET).date() < newest
+        )
+        edited[at] = replace(edited[at], high=edited[at].high + 50.0)  # a closed session's bar
         recounted = price_level_store.materialize_hold_counts(tk, edited, daily=daily, now=later)
         assert recounted is not first
-        assert recounted == hold_counts(edited, daily, later, sessions=held)
+        assert recounted == hold_counts(bars_from_candles(edited), daily, later, sessions=held)
+    finally:
+        price_level_store._HOLD_COUNTS.pop(tk, None)
+
+
+def test_an_ask_that_finds_the_counts_unchanged_reads_no_bar_through():
+    """INDUCED: Schwab's captured SPY bars, each counting the reads of its fields.
+
+    The first ask counts, converting every bar it reads. An ask with the same bars finds the
+    counts unchanged: it reads only the bars its window's bisects touch, fewer reads than there
+    are bars, so no bar is converted or packed to answer it.
+    """
+    reads = [0]
+
+    class Counted(Candle):
+        def __getattribute__(self, name: str) -> object:
+            if name in ("ts", "open", "high", "low", "close", "volume"):
+                reads[0] += 1
+            return super().__getattribute__(name)
+
+    candles = [Counted(**c.__dict__) for c in _candles("SPY", "1m")]
+    daily = _candles("SPY", "1d")
+    tk = "ZZHOLDREADS"
+    try:
+        first = price_level_store.materialize_hold_counts(tk, candles, daily=daily, now=EVENING)
+        assert reads[0] > 6 * len(candles) // 2, "the first ask converts the bars it counts"
+        reads[0] = 0
+        again = price_level_store.materialize_hold_counts(
+            tk, list(candles), daily=daily, now=EVENING
+        )
+        assert again is first
+        assert reads[0] < len(candles), f"{reads[0]} reads of {len(candles)} bars: a pass over them"
+    finally:
+        price_level_store._HOLD_COUNTS.pop(tk, None)
+
+
+def test_a_bar_older_than_the_counted_sessions_read_is_no_input():
+    """INDUCED: the bar store holds one more bar, a minute before every bar the counts read.
+
+    The oldest counted session's level start (levels_start) is the oldest bar its levels read, so
+    a bar before it, outside every regular session, is read by no count: the store holding it,
+    or letting it go once full (BARS_KEPT), returns the very counts already counted.
+    """
+    candles, daily = _candles("SPY", "1m"), _candles("SPY", "1d")
+    held = sessions()
+    oldest = sorted(_closed_days("SPY", EVENING))[-HOLD_WINDOW_SESSIONS:][0]
+    start = levels_start(daily, oldest, held).timestamp()
+    older = replace(candles[0], ts=start - 60)
+    with_older = sorted([older, *candles], key=lambda c: c.ts)
+    tk = "ZZHOLDOLDER"
+    try:
+        first = price_level_store.materialize_hold_counts(tk, candles, daily=daily, now=EVENING)
+        again = price_level_store.materialize_hold_counts(tk, with_older, daily=daily, now=EVENING)
+        assert again is first, "a bar no count reads recounts nothing"
+        assert first == hold_counts(bars_from_candles(candles), daily, EVENING, sessions=held)
     finally:
         price_level_store._HOLD_COUNTS.pop(tk, None)
 
@@ -276,6 +343,7 @@ def test_the_liquidity_panel_serves_each_level_types_rate_with_its_note():
             {"symbol": "SPY", "series": series, "answer": _answer("SPY", series)}
         )
     held = push_liquidity.held_counts("SPY", EVENING)
+    assert held is not None, "SPY's bars are held"
     rows = push_liquidity.hold_rates(held)
     names = [r["level"] for r in rows]
     assert names[0] == "Prior day high" and "Opening range (15 min) high" in names
@@ -334,6 +402,7 @@ def test_a_level_hit_often_enough_shows_how_often_it_held_against_random_levels(
 
     assert orb[15].touches >= HOLD_MIN_TOUCHES and orb[30].touches >= HOLD_MIN_TOUCHES
     held = push_liquidity.held_counts(tk, now)
+    assert held is not None, tk
     (row,) = [r for r in push_liquidity.hold_rates(held) if r["level"].endswith(") high")]
     assert row["text"] == f"{said(orb[15])} [30 min: {said(orb[30])}]"
     assert counted.sessions == held.sessions == len(days) == 34 < HOLD_WINDOW_SESSIONS

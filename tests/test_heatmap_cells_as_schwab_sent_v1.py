@@ -29,6 +29,7 @@ import server
 import time_et
 from calc.math_exposure_core import exposure_books
 from option_contract import read_chain
+from state.level_store import ProjectedSurface
 from tests.gamma_render_helper import drawn as render
 
 _FX = Path(__file__).resolve().parent / "fixtures"
@@ -47,7 +48,7 @@ _COLUMNS = {
 _CONTRACTS = [c for cs in _COLUMNS.values() for c in cs]
 
 
-def _surface() -> dict:
+def _surface() -> ProjectedSurface:
     records = read_chain(_CONTRACTS)
     books = exposure_books(records, spot=_SPOT, now=_AT, sessions=time_et.sessions())
     return server.project_gamma_surface(records, books)

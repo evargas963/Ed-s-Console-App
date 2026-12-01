@@ -131,7 +131,6 @@ test.describe("ticker / expiry / measure controls", () => {
       let html = await served.text();
       for (const [from, to] of [
         word("all_expiries", "All Expirations", "SERVED ALL"),
-        word("all_expiries_short", "All", "SERVED SHORT"),
         word("default_expiry", "Default Expiry", "SERVED DEFAULT"),
       ])
         html = html.replace(from, to);
@@ -139,7 +138,6 @@ test.describe("ticker / expiry / measure controls", () => {
     });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#expSel option").first()).toHaveText("SERVED ALL");
-    await expect(page.locator("#aiCtxExp")).toHaveText("SERVED SHORT");
     await page.locator("#subnav .tab", { hasText: "Chain" }).click();
     await expect(page.locator("#expSel option").first()).toHaveText("SERVED DEFAULT");
   });

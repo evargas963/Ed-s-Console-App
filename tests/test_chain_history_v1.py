@@ -30,7 +30,7 @@ from db import last_capture_per_day
 from feed import chain_sweep as cs
 from feed import schwab_client as sc
 from json_blob_codec import decode_json_blob, decode_text_blob
-from option_contract import read_chain
+from option_contract import OptionContract, read_chain
 from state import level_store
 from stream_spine import LATEST, STREAM_SCHEMA_SQL, CaptureWriter, HealthRegistry, MessageBus
 from tests.capture_store import store_capture
@@ -86,10 +86,11 @@ def test_the_close_a_fetch_is_the_capture_of(ticker, now, slot):
 def test_a_full_day_has_one_capture_its_option_close(ticker, close):
     """Operator 2026-11-18: "only keep what is absolutely needed": the close, once a day."""
     slots = {
-        cs.capture_slot(et_ts(f"2026-10-05 {h:02d}:{m:02d}"), ticker)
+        slot
         for h in range(0, 24)
         for m in range(0, 60)
-    } - {None}
+        if (slot := cs.capture_slot(et_ts(f"2026-10-05 {h:02d}:{m:02d}"), ticker)) is not None
+    }
     assert [_et(s)[11:] for s in slots] == [close]
 
 
@@ -120,6 +121,12 @@ def _rotate(sweep, client) -> set[str]:
     return sweep.rotation(client, ["SPY"], threading.Event())
 
 
+def _symbol(contract: OptionContract) -> str:
+    """Return a contract's symbol as Schwab sent it: every contract of MRVL's chain carries one."""
+    assert contract.symbol is not None, contract
+    return contract.symbol
+
+
 def _assembled(published):
     """Return what the console's intake settles from the sweep's chain messages."""
     ofs._chain_parts.clear()
@@ -142,7 +149,8 @@ def test_a_chain_reaches_the_console_whole_in_parts():
     ((tk, contracts, ts, reason, spot, capture),) = _assembled(published)
     assert (tk, ts, reason, spot) == ("MRVL", et_ts("2026-09-30 15:31:57"), None, (None, None))
     assert capture is False  # as published (_parts): not a capture
-    assert sorted(c.symbol for c in contracts) == sorted(c["symbol"] for c in _MRVL)
+    assert contracts is not None, "the chain whole"
+    assert sorted(_symbol(c) for c in contracts) == sorted(c["symbol"] for c in _MRVL)
     assert contracts == read_chain(_MRVL), "each contract as read once, in order"
 
 
@@ -151,7 +159,8 @@ def test_a_chain_missing_a_part_is_never_priced_and_says_why():
     del published[2]  # one part lost on the way
     published += _parts(et_ts("2026-09-30 15:35:57"))  # the next chain begins
     first, second = _assembled(published)
-    assert first[1] is None and "arrived with 4 of its 5 parts" in first[3]
+    reason = first[3]
+    assert first[1] is None and reason is not None and "arrived with 4 of its 5 parts" in reason
     assert second[1] is not None and second[3] is None
 
 
@@ -165,7 +174,8 @@ def test_a_chain_missing_a_part_is_reported_even_when_the_next_chain_is_one_part
         "MRVL", _MRVL[: cs.CHAIN_PART_CONTRACTS], et_ts("2026-09-30 15:35:57"), None, None, False
     )
     first, second = _assembled(early + one_part)
-    assert first[1] is None and "arrived with 2 of its 5 parts" in first[3]
+    reason = first[3]
+    assert first[1] is None and reason is not None and "arrived with 2 of its 5 parts" in reason
     assert second[1] is not None and len(second[1]) == cs.CHAIN_PART_CONTRACTS
 
 
@@ -207,8 +217,8 @@ def test_every_chains_and_quotes_answer_is_recorded_as_received(tmp_path, schwab
     assert _rotate(sweep, client) == {"SPY"}
     answers = [(t, m) for t, m in published if t in ("chainanswer.SPY", "quotesanswer")]
     writer = CaptureWriter(tmp_path / "stream_capture.db")
-    for topic, msg in answers:
-        writer.insert(topic, msg)
+    for item in answers:
+        writer._write_alone(item)
     with closing(sqlite3.connect(tmp_path / "stream_capture.db")) as c, c:
         chains = c.execute("SELECT symbol, expiry, status, body FROM rest_chains_raw").fetchall()
         quotes = c.execute("SELECT status, body FROM rest_quotes_raw").fetchall()
@@ -394,11 +404,11 @@ def test_the_next_quotes_request_is_sent_as_an_answer_is_taken(tmp_path, schwab)
     """Operator 2026-11-22: no request Schwab would take is left unasked.
 
     MRVL's quotes requests (more than REQUESTS_AT_ONCE + 1). INDUCED: Schwab's host answers the
-    second only once a fifth has arrived, and 503 after 5 seconds without one. The fifth is sent
-    as the first's answer is taken, while the second is still with Schwab, so every request is
-    answered and the chain is delivered. Sent four at a time with the next four only after all
-    four answers, the second would never be answered. The session holds no more than
-    REQUESTS_AT_ONCE (tests/test_instant_ui_blockers_a_v1.py).
+    second only once request REQUESTS_AT_ONCE + 1 has arrived, and 503 after 5 seconds without
+    it. That one is sent as the first's answer is taken, while the second is still with Schwab,
+    so every request is answered and the chain is delivered. Sent REQUESTS_AT_ONCE at a time with
+    the next ones only after all their answers, the second would never be answered. The session
+    holds no more than REQUESTS_AT_ONCE (tests/test_instant_ui_blockers_a_v1.py).
     """
     sweep, published, client, queued = _mrvl_queued(tmp_path, schwab)
     sizes = _batches(queued)
@@ -412,7 +422,7 @@ def test_the_next_quotes_request_is_sent_as_an_answer_is_taken(tmp_path, schwab)
     assert [m["parts"] for _t, m in published if "contracts" in m and m["part"] == 0] == [5]
     held = next(r for r in quotes if r[1]["symbols"].startswith(queued[sizes[0]]))
     assert sum(1 for r in quotes if r[2] < held[3]) >= sc.REQUESTS_AT_ONCE + 1, (
-        "a fifth request was sent while the second was still with Schwab"
+        "request REQUESTS_AT_ONCE + 1 was sent while the second was still with Schwab"
     )
 
 
@@ -564,13 +574,16 @@ def test_a_stop_asked_inside_a_ticker_asks_schwab_for_nothing_more(tmp_path, sch
 def test_the_daemon_task_stops_when_told(tmp_path):
     daemon = capture.Daemon(MessageBus(), HealthRegistry())
 
+    def no_client() -> sc.FeedClient:
+        raise AssertionError("a task told to stop asks for no Schwab client")
+
     async def go():
         stop = asyncio.Event()
         task = asyncio.create_task(
             capture.run_chains(
                 daemon,
                 "unused.db",
-                lambda: None,
+                no_client,
                 stop,
                 failures=CaptureWriter(tmp_path / "stream_capture.db"),
             )
@@ -612,7 +625,8 @@ def test_the_daemons_chain_is_the_current_record_whole_once_all_parts_are_in():
         [(late_topic, m) for m in late_record]
     )
     assert tk == "MRVL" and reason is None
-    assert sorted(c.symbol for c in contracts) == sorted(c["symbol"] for c in _MRVL)
+    assert contracts is not None, "the late chain whole"
+    assert sorted(_symbol(c) for c in contracts) == sorted(c["symbol"] for c in _MRVL)
 
 
 def test_the_reader_gives_the_last_full_capture_of_each_day(tmp_path):

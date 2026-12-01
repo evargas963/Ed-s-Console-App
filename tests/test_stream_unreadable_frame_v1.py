@@ -58,6 +58,21 @@ def test_a_frame_that_cannot_be_parsed_is_skipped_and_the_connection_carries_on(
         assert held_key("LEVELONE_EQUITIES", sym) in bus.current, sym
 
 
+def test_a_frame_whose_data_names_no_service_is_skipped_and_the_next_one_taken(caplog):
+    """INDUCED: a frame from Schwab whose one data entry names no service, then a heartbeat.
+
+    No publisher can be chosen for it: the connection logs the frame skipped with its error and
+    takes the next frame, never ending on one frame it cannot hand on.
+    """
+    conn = capture.Daemon(MessageBus(), HealthRegistry(), []).connection
+    with caplog.at_level(logging.WARNING, logger="capture"):
+        conn.take({"data": [{"timestamp": 1, "content": []}]}, 1.0)
+        conn.take({"notify": [{"heartbeat": "1"}]}, 2.0)
+    said = [r.getMessage() for r in caplog.records]
+    assert said == ["schwab: skipped a frame (KeyError: 'service')"], said
+    assert caplog.records[0].exc_info is not None, "with its traceback"
+
+
 def test_a_dropped_connection_is_made_again_on_its_waits_and_streams_again(tmp_path, caplog):
     """The streamer closes each of the first three connections once it is logged in (INDUCED).
 
@@ -136,7 +151,7 @@ def test_the_event_loop_runs_on_while_the_stream_signs_in(tmp_path):
     """
     streamer = LocalStreamer({}, data={}, beat=0.05)
     rest = LocalSchwab(streamer.url)
-    rest.preferences_hold = threading.Event()
+    hold = rest.preferences_hold = threading.Event()
     client = rest.client(tmp_path)
     conn = capture.Daemon(MessageBus(), HealthRegistry(), []).connection
     ticks = [0]
@@ -147,7 +162,7 @@ def test_the_event_loop_runs_on_while_the_stream_signs_in(tmp_path):
         seen["arrived"] = ticks[0]
         threading.Event().wait(0.5)  # the interval measured
         seen["released"] = ticks[0]
-        rest.preferences_hold.set()
+        hold.set()
 
     async def go() -> bool:
         async def tick() -> None:

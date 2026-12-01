@@ -39,11 +39,15 @@ DESK_LOOKBACK: dict[str, tuple[int | Literal["session"], str]] = {
 #: lists every cross)
 DESK_MARKERS = 6
 
+#: the mark of a queue event that is not a numbered cross
+UNNUMBERED = "•"
+
 
 class QueueItem(TypedDict):
-    """One event of the desk's queue as the page draws it: its time, domain and words.
+    """One event of the desk's queue as the page draws it: its time, domain, mark and words.
 
-    `time_ct` is the event's own time as the screen shows it; None for an event with no time.
+    `badge` is its mark, UNNUMBERED; `time_ct` is the event's own time as the screen shows it;
+    None for an event with no time.
     """
 
     key: str
@@ -54,15 +58,16 @@ class QueueItem(TypedDict):
     title: str
     detail: str | None
     src: str
+    badge: str
     time_ct: str | None
 
 
 class CrossItem(TypedDict):
-    """A level cross in the queue, numbered oldest first.
+    """A level cross in the queue, numbered oldest first: its number is its `badge`.
 
     It carries its level's price, whether the chart marks it (the newest cross at each level, for
-    the newest DESK_MARKERS levels) and the marker's words. Its keys are a QueueItem's, `time_ct`
-    last.
+    the newest DESK_MARKERS levels, its marker reading the same number) and the marker's words. Its
+    keys are a QueueItem's, `time_ct` last.
     """
 
     key: str
@@ -73,7 +78,7 @@ class CrossItem(TypedDict):
     title: str
     detail: str
     src: str
-    n: int
+    badge: str | None
     price: float
     marker: bool
     marker_said: str
@@ -95,6 +100,8 @@ class DeskQueue(TypedDict):
     window_start_ts_utc: float
     window_label: str
     items: list[CrossItem | QueueItem]
+    #: how many items, as the queue's heading says it (numeric_contract.count_text; none is 0)
+    count_text: str | None
     cross_counts: CrossCounts
     markers_off_chart: int
     markers_off_chart_text: str
@@ -148,6 +155,7 @@ def desk_events_payload(tk: str, tf: str, now: datetime, limit: object) -> DeskQ
         "window_start_ts_utc": start,
         "window_label": DESK_LOOKBACK[tf][1],
         "items": items,
+        "count_text": count_text(len(items)),
         "cross_counts": {
             "up": sum(1 for c in in_window if c.cross.direction == "up"),
             "down": sum(1 for c in in_window if c.cross.direction == "down"),
@@ -184,7 +192,7 @@ def _item(
     *,
     warn: bool = False,
 ) -> QueueItem:
-    """Return one item of the desk's queue as the page draws it: its time, domain and words."""
+    """Return one item of the desk's queue as the page draws it: its time, domain, mark, words."""
     return {
         "key": key,
         "ts": ts,
@@ -194,6 +202,7 @@ def _item(
         "title": title,
         "detail": detail,
         "src": src,
+        "badge": UNNUMBERED,
         "time_ct": None if ts is None else ct_label(ts),
     }
 
@@ -217,7 +226,7 @@ def _cross_items(in_window: list[MergedCross]) -> list[CrossItem]:
                 "detail": f"{price_text(c.level_value)} · spot "
                 f"{price_text(c.spot_at_cross)} at the cross",
                 "src": "level_crosses",
-                "n": i + 1,
+                "badge": count_text(i + 1),
                 "price": c.level_value,
                 "marker": False,
                 "marker_said": f"Crossed {_CROSS_WORD[c.direction]}",

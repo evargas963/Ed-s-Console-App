@@ -133,7 +133,7 @@ def test_every_strike_row_of_both_tickers_carries_its_numbers_as_the_formats_mak
     assert first["text"] == "-$177.45M"
     # every contract shows: two decimals in thousands showed this as 65.58K
     assert (first["volume"], first["volume_text"]) == (65582.0, "65,582")
-    for r in spy["migration"]["rows"]:
+    for r in spy["today"]:
         change = r["change"]
         want = (
             None

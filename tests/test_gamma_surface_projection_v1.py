@@ -206,8 +206,11 @@ def test_input_projection_coverage():
     assert {e["expiry"]: e["dte"] for e in surface["expirations"]} == native_dte
     assert surface["no_expiry"] == 0
     # every contract is given a column: its symbol is on a cell of it
-    placed = {s for row in surface["cells"] for legs in row["contracts"] for s in legs.values()}
-    assert placed - {None} == {ct.symbol for ct in chain}
+    placed = [s for row in surface["cells"] for legs in row["contracts"] for s in legs["call"]]
+    placed += [s for row in surface["cells"] for legs in row["contracts"] for s in legs["put"]]
+    symbols = [ct.symbol for ct in chain if ct.symbol is not None]
+    assert len(symbols) == len(chain), "every contract Schwab sent names its symbol"
+    assert sorted(placed) == sorted(symbols), "each once, on its own cell"
 
 
 # G. MALFORMED / MISSING EXPIRY — excluded and counted, never reassigned to a column. The malformed
@@ -268,12 +271,12 @@ def test_cell_carries_the_real_vendor_symbols_for_its_strike_and_expiry():
     col1 = [i for i, e in enumerate(surface["expirations"]) if e["expiry"] == E1][0]
     row = [r for r in surface["cells"] if r["strike"] == 280.0][0]
     assert row["contracts"][col1] == {
-        "call": "MRVL  261009C00280000",
-        "put": "MRVL  261009P00280000",
+        "call": ["MRVL  261009C00280000"],
+        "put": ["MRVL  261009P00280000"],
     }
 
 
-def test_a_side_with_no_real_contract_reports_null_not_a_fabricated_symbol():
+def test_a_side_with_no_real_contract_names_none_not_a_fabricated_symbol():
     """The ABSENT-side case, from ONE real row re-struck at a strike no other row uses.
 
     No other row in the chain uses the strike, so only ITS OWN presence/absence is under test.
@@ -288,15 +291,15 @@ def test_a_side_with_no_real_contract_reports_null_not_a_fabricated_symbol():
     probe["putCall"] = "CALL"
     surface = _surface(read_chain([probe]), SPOT)
     row = [r for r in surface["cells"] if r["strike"] == lonely_strike][0]
-    assert row["contracts"][0]["call"] == probe["symbol"]
-    assert row["contracts"][0]["put"] is None
+    assert row["contracts"][0]["call"] == [probe["symbol"]]
+    assert row["contracts"][0]["put"] == []
 
 
-def test_negative_control_a_missing_symbol_field_reports_null_not_a_stale_or_wrong_value():
-    """A contract missing its own `symbol` field must report None.
+def test_negative_control_a_missing_symbol_field_names_none_not_a_stale_or_wrong_value():
+    """A contract missing its own `symbol` field is named by no symbol.
 
-    It must never silently borrow a strike-mate's symbol or fall back to a stale cached value
-    -- it must report None.
+    It must never silently borrow a strike-mate's symbol or fall back to a stale cached value:
+    its side names none.
     """
     probe = _heaviest(_raw_slice(E1))
     no_symbol = dict(probe)
@@ -305,7 +308,7 @@ def test_negative_control_a_missing_symbol_field_reports_null_not_a_stale_or_wro
     k = float(probe["strikePrice"])
     row = [r for r in surface["cells"] if r["strike"] == k][0]
     side = "call" if probe["putCall"] == "CALL" else "put"
-    assert row["contracts"][0][side] is None
+    assert row["contracts"][0][side] == []
 
 
 # K. DEX/VANNA/OI/VOLUME — each cell field equals the SAME canonical faucet bucket test_A
@@ -408,9 +411,9 @@ def test_per_expiry_exposures_additively_merge_to_the_full_recompute():
     by_expiry = exposure_books(chain, spot=SPOT, now=NOW, sessions=held)
     assert {exp for exp, _dte in by_expiry} == {E1, E2}
     merged, merged_diag = merge_exposure_books(by_expiry.values())
-    assert (merged_diag.contracts_total, merged_diag.contracts_used) == (
-        _diag.contracts_total,
+    assert (merged_diag.contracts_used, merged_diag.gex_not_known) == (
         _diag.contracts_used,
+        _diag.gex_not_known,
     )
     assert set(merged.keys()) == set(full.keys())
     for strike, bucket in full.items():

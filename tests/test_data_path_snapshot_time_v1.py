@@ -8,7 +8,7 @@ import server
 from push import levels as push_levels
 from state import bar_store, price_level_store
 from tests.feed_live_helper import daemon_bars, newest_bars, stream_daemon_bars
-from time_et import ET, ct_label
+from time_et import ET, age_text, ct_label
 
 _BARS = daemon_bars("real_daemon_bars_spy_tsla_2026_10_01_02.json")
 
@@ -34,5 +34,11 @@ def test_the_levels_pill_carries_the_snapshots_time():
         body = push_levels.levels_payload("SPY", "1", closed)
         as_of = newest_bars(_BARS, "SPY")[-1]["bar_start_ms"] / 1000
         assert body["snapshot_time_ct"] == ct_label(as_of)
+        # the pill's words, whole: the time and its age, as served together
+        assert (
+            body["snapshot_said"] == f"{ct_label(as_of)} · {age_text(closed.timestamp() - as_of)}"
+        )
+        # and its state, named: a degraded input says so
+        assert body["snapshot_state"] == ("degraded" if body["degraded"] else "whole")
     finally:
         _forget("SPY", "TSLA")

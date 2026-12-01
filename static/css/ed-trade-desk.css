@@ -749,8 +749,8 @@
   align-items: stretch;
 }
 
-/* a card, as the reference sets it: title and Open tab; source and age; Current state beside
-   Change (1h); the chart and its caption; one line of facts, the most useful first */
+/* a card, as the reference sets it: title and Open tab; source and age; Current state; the chart
+   and its caption; one line of facts, the most useful first */
 .tdm-card {
   padding: 9px 14px;
   display: flex;
@@ -815,8 +815,6 @@
 
 .tdm-cs {
   display: flex;
-  justify-content: space-between;
-  gap: 10px;
 }
 
 .tdm-cs small {
@@ -847,19 +845,8 @@
   color: var(--ed-ink-3);
 }
 
-.tdm-chg {
-  font-size: 13px;
-  color: var(--ed-ink-3);
-}
-
 .tdm-cs > :first-child {
   min-width: 0;
-}
-
-.tdm-cs > :last-child {
-  text-align: right;
-  flex: none;
-  white-space: nowrap;
 }
 
 .tdm-rows {
@@ -1342,6 +1329,11 @@
   color: var(--ed-ink);
   font-weight: 600;
   text-transform: capitalize;
+}
+
+/* a lean whose book stopped: the not-live colour every stopped value takes */
+.tdm-ag b.stale {
+  color: var(--ed-stale);
 }
 
 .tdm-ag-note {

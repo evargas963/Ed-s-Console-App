@@ -76,10 +76,12 @@ def test_terrain_strikes_endpoint_shape_and_scopes():
     )
     assert json.loads(json.dumps(body)) == body  # the socket's frame, as it is
     assert body["ticker"] == "SPY"
+    assert "today" in body, body
     assert (body["expiry"], body["expiry_text"]) == (None, "All Expirations")
     assert isinstance(body["today"], list) and set(body["view"]) >= {"centre", "max_abs"}
     rows = body["today"]
     if rows:
         ks = [x["strike"] for x in rows]
         assert ks == sorted(ks), "strikes must be ascending"
-        assert {r["strike"] for r in body["migration"]["rows"]} <= set(ks)
+        # each row carries its own change since the prior capture, so no reader joins by strike
+        assert all({"prior", "change", "change_text"} <= set(r) for r in rows)

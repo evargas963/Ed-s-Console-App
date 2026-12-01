@@ -28,6 +28,7 @@ import threading
 from datetime import datetime
 from functools import partial
 from pathlib import Path
+from typing import Any
 
 import live_market_plane as lmp
 import server
@@ -39,6 +40,7 @@ from push import bars as push_bars
 from push import terrain as push_terrain
 from state import bar_store
 from stream_spine import LATEST, LOG, CaptureWriter, HealthRegistry, MessageBus
+from tests.feed_live_helper import quote_on_the_bus
 from tests.page_on_socket import pages
 from tests.schwab_rest_standin import HISTORY, PRICEHISTORY, LocalSchwab
 from tests.shared_helpers import et_ts
@@ -200,6 +202,13 @@ def _wilder_atr(candles: list[dict]) -> float:
 _SENT = ("weekly", "monthly")
 
 
+def _taken() -> dict[str, Any]:
+    """Return the bar writer's next message: the answer the intake queued, never its stop."""
+    msg = ofs.streamed_bars.get_nowait()
+    assert msg is not None, "no stop is queued"
+    return msg
+
+
 def _held(tk: str, series: str, now: datetime, candles: list | None = None) -> None:
     """Publish Schwab's captured `series` answer for `tk`, pushed and taken by the console.
 
@@ -210,7 +219,7 @@ def _held(tk: str, series: str, now: datetime, candles: list | None = None) -> N
     topic, msg = price_history_message(tk, series, body, a["answered_utc"])
     assert live_push.is_forwarded(topic, msg)
     ofs._ingest_pushed(topic, msg)  # the bus message, as the console's _bus_loop hands it over
-    server._write_streamed_bars([ofs.streamed_bars.get_nowait()], now)
+    server._write_streamed_bars([_taken()], now)
 
 
 def _told(tk: str, takes) -> list:
@@ -271,7 +280,7 @@ def test_an_earlier_day_s_pushed_candle_is_never_today_s():
     """
     tk = "SPY"
     for q in _DAY["quotes"]:
-        lmp.record_from_level_one_equity(tk, q["native"], received_ts=q["ts_recv"])
+        quote_on_the_bus(q["native"], q["ts_recv"])
     assert push_bars.todays_candles(tk, datetime(2026, 11, 10, 16, 30, tzinfo=ET))
     assert push_bars.todays_candles(tk, datetime(2026, 11, 11, 10, 0, tzinfo=ET)) == []
 
@@ -293,14 +302,14 @@ def test_today_s_candle_is_the_one_schwab_pushes():
     def pushed(until: datetime) -> None:
         for q in _DAY["quotes"]:
             if q["ts_recv"] <= until.timestamp():
-                lmp.record_from_level_one_equity(tk, q["native"], received_ts=q["ts_recv"])
+                quote_on_the_bus(q["native"], q["ts_recv"])
 
     def series(candles: list) -> None:
         topic, msg = price_history_message(
             tk, "1d", dict(_DAY["daily"], candles=candles), _DAY["daily_ts_recv"]
         )
         ofs._ingest_pushed(topic, msg)
-        server._write_streamed_bars([ofs.streamed_bars.get_nowait()], after)
+        server._write_streamed_bars([_taken()], after)
 
     bar_store._series.pop((tk, "1d"), None)
     try:
@@ -338,7 +347,6 @@ def test_today_s_candle_is_the_one_schwab_pushes():
     finally:
         bar_store._series.pop((tk, "1d"), None)
         lmp._by_ticker.pop(tk, None)
-        lmp._fields_by_ticker.pop(tk, None)
 
 
 def test_the_atr_and_the_daily_chart_read_one_candle_for_today():
@@ -364,12 +372,12 @@ def test_the_atr_and_the_daily_chart_read_one_candle_for_today():
             tk, "1d", dict(day["daily"], candles=candles), day["daily_ts_recv"]
         )
         ofs._ingest_pushed(topic, msg)
-        server._write_streamed_bars([ofs.streamed_bars.get_nowait()], after)
+        server._write_streamed_bars([_taken()], after)
 
     bar_store._series.pop((tk, "1d"), None)
     try:
         for q in day["quotes"]:
-            lmp.record_from_level_one_equity(tk, q["native"], received_ts=q["ts_recv"])
+            quote_on_the_bus(q["native"], q["ts_recv"])
         series(sent[:-1])
         pushed = dict(sent[-1], low=495)
         assert push_bars.chart_bars(tk, "D", [], after)[-1].low == 495 != sent[-1]["low"]
@@ -380,7 +388,6 @@ def test_the_atr_and_the_daily_chart_read_one_candle_for_today():
     finally:
         bar_store._series.pop((tk, "1d"), None)
         lmp._by_ticker.pop(tk, None)
-        lmp._fields_by_ticker.pop(tk, None)
 
 
 def test_the_console_takes_schwabs_bars_and_candles_from_the_push_and_computes_the_atr_from_them():

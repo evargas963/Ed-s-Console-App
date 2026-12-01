@@ -79,15 +79,7 @@ def _spy_trade(last: float, ts: float) -> dict:
         "QUOTE_TIME_MILLIS": int(ts * 1000),
         "TRADE_TIME_MILLIS": int(ts * 1000),
     }
-    return quote_msg(
-        symbol="SPY",
-        bid=last - 0.01,
-        ask=last + 0.01,
-        last=last,
-        src="schwab_l1",
-        ts_recv=ts,
-        native=native,
-    )
+    return quote_msg(symbol="SPY", src="schwab_l1", ts_recv=ts, native=native)
 
 
 def listener() -> tuple[socket.socket, str]:
@@ -327,12 +319,9 @@ def test_a_non_schwab_message_on_the_same_topic_is_never_forwarded():
             "quote.SPY",
             quote_msg(
                 symbol="SPY",
-                bid=1.0,
-                ask=1.1,
-                last=1.05,
                 src="not_schwab",
                 ts_recv=time_et.now(),
-                native={"LAST_PRICE": 1.05, "CLOSE_PRICE": 1.0},
+                native={"BID_PRICE": 1.0, "ASK_PRICE": 1.1, "LAST_PRICE": 1.05, "CLOSE_PRICE": 1.0},
             ),
         )
         ts = time_et.now()

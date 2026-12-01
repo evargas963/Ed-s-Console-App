@@ -84,8 +84,11 @@ TOKEN_LOCK_WAIT_SEC = 10
 #: how long the sign-in waits for the browser to return to the local callback (schwab-py's
 #: callback_timeout)
 OAUTH_CALLBACK_TIMEOUT_SEC = 900.0
-#: a chain round's requests sent together, its /chains and its /quotes (the operator's setting)
-REQUESTS_AT_ONCE = 4
+#: how many of a chain round's requests, its /chains and its /quotes, are in flight at once (the
+#: operator's setting), and so the sweep's asking threads and the session's connections; more at
+#: once gives the answers' work more of Python's one lock, and the stream's reader, which shares
+#: it, falls behind until the stream's keepalive ping times out and its connection ends
+REQUESTS_AT_ONCE = 2
 #: the session's connections, as many as the requests sent together, each kept through a pause
 #: (httpx closes an idle one after 5 s): only Schwab or the network ends one, and then the next
 #: request opens another (docs/DATA_FLOW.md §1)
@@ -790,21 +793,17 @@ def safe_get_chain(
     client: Client,
     ticker: str,
     *,
-    strike_count: int | None = 20,
-    strike_range: str | None = None,
+    strike_range: str,
     from_date: date | None = None,
     to_date: date | None = None,
 ) -> httpx.Response:
-    # `strike_range` (e.g. "ALL", every strike) and `strike_count` (N strikes around the price)
-    # are different selections; a count can leave strikes out, so a given range is sent alone.
-    # The stock's quote is not asked for: the stream pushes it (AGENTS.md rule 3). schwab-py
-    # sends no parameter given as None.
+    # the strikes by `strike_range` ("ALL": every strike), never by a count of strikes round the
+    # price, which leaves strikes out
+    # (tests/fixtures/real_spy_strike_count_vs_strike_range_all_evidence.json). The stock's quote
+    # is not asked for: the stream pushes it (AGENTS.md rule 3). schwab-py sends no parameter
+    # given as None.
     return client.get_option_chain(
-        ticker,
-        strike_range=strike_range,
-        strike_count=strike_count if strike_range is None else None,
-        from_date=from_date,
-        to_date=to_date,
+        ticker, strike_range=strike_range, from_date=from_date, to_date=to_date
     )
 
 

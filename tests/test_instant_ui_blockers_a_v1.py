@@ -20,6 +20,7 @@ import live_market_plane as lmp
 import live_price_rows
 import server as srv
 import time_et
+from calc.micro_structure import Candle
 from feed import schwab_client as sc
 from push import bars as push_bars
 from tests.feed_live_helper import RTH_INSTANT, mark_feed_live, spy_minutes
@@ -68,11 +69,10 @@ def test_every_token_refresh_writes_atomically(tmp_path):
 
 
 def test_the_client_never_sends_more_requests_at_once_than_its_setting(tmp_path):
-    """Operator 2026-11-15: "Yes, 4 at a time" (2026-11-12: "lets go up in step", two).
+    """The client the daemon builds sends REQUESTS_AT_ONCE requests at a time, never more.
 
-    The client the daemon builds, asked for 20 requests at once from 20 threads, sends them
-    REQUESTS_AT_ONCE at a time (the server never holds more) over as many connections (client
-    ports).
+    Asked for 20 requests at once from 20 threads, it sends them REQUESTS_AT_ONCE at a time (the
+    server never holds more) over as many connections (client ports).
     """
     n = 20
     lock = threading.Lock()
@@ -110,11 +110,17 @@ def test_the_client_never_sends_more_requests_at_once_than_its_setting(tmp_path)
         httpd.shutdown()
         httpd.server_close()  # shutdown ends serving; this closes the listening socket
     assert codes == [200] * n
-    assert seen["most"] == sc.REQUESTS_AT_ONCE == 4, f"{seen['most']} requests at once"
+    assert seen["most"] == sc.REQUESTS_AT_ONCE == 2, f"{seen['most']} requests at once"
     assert len(seen["ports"]) == sc.REQUESTS_AT_ONCE, f"{len(seen['ports'])} connections"
 
 
 # ── PR C: server-side bar roll-up; quote_tick carries the screen's numbers; heatmap demand ──
+
+
+def _volume(minute: Candle) -> float:
+    """Return a recorded minute's volume as sent: every minute of the capture carries one."""
+    assert minute.volume is not None, minute.ts
+    return minute.volume
 
 
 def test_bars_roll_up_server_side_and_unknown_volume_stays_unknown():
@@ -130,7 +136,7 @@ def test_bars_roll_up_server_side_and_unknown_volume_stays_unknown():
         max(b.high for b in head),
         min(b.low for b in head),
         head[-1].close,
-        sum(b.volume for b in head),
+        sum(_volume(b) for b in head),
     )
     assert (second.open, second.high, second.low, second.close) == (
         tail[0].open,
@@ -149,7 +155,7 @@ def test_daily_roll_up_is_keyed_on_the_et_trading_date():
     thursday, friday = m[:390], m[390:]
     out = push_bars.aggregate_bars(m, "D")
     assert len(out) == 2 and out[0].high == max(b.high for b in thursday)
-    assert out[0].volume == sum(b.volume for b in thursday)
+    assert out[0].volume == sum(_volume(b) for b in thursday)
     assert [b.ts for b in out] == [thursday[0].ts, friday[0].ts]
     assert (out[1].open, out[1].close, out[1].volume) == (friday[0].open, friday[-1].close, None)
 

@@ -30,7 +30,7 @@ from feed.chain_sweep import ChainSweep
 from option_contract import read_chain
 from push import verdict as push_verdict
 from stream_spine import LOG, CaptureWriter, HealthRegistry, MessageBus
-from tests.feed_live_helper import daemon_status, mark_feed_live
+from tests.feed_live_helper import daemon_status, mark_feed_live, quote_on_the_bus
 from tests.schwab_rest_standin import CHAINS, MARKETS, MARKETS_ANSWERS, LocalSchwab
 from time_et import ET
 
@@ -42,6 +42,13 @@ def _et(s: str) -> datetime:
 
 
 # ── question 1: we get what we asked Schwab for, exactly as sent ─────────────────────────────
+
+
+def _session(day: str) -> time_et.Session:
+    """`day`'s sessions as Schwab's /markets answered them: an answer is held for it."""
+    held = time_et.session(day)
+    assert held is not None, day
+    return held
 
 
 def test_the_daemon_asks_each_date_once_and_records_every_answer_as_sent(tmp_path):
@@ -95,6 +102,7 @@ def test_the_daemon_asks_each_date_once_and_records_every_answer_as_sent(tmp_pat
 
     try:
         sweep = asyncio.run(go())
+        assert sweep is not None, "the daemon ran its chain sweep"
         # the sweep's next pass asks for the same dates (ChainSweep.step): none is asked again
         sweep.fetch_markets(lambda: client, sorted(wanted))
     finally:
@@ -156,9 +164,7 @@ def test_the_sweep_holds_each_200_answer_never_a_400_and_the_console_writes_none
 
 
 def test_the_sessions_are_the_windows_schwab_sent_on_a_normal_day_a_holiday_and_an_early_close():
-    normal, holiday, early = (
-        time_et.session(d) for d in ("2026-10-07", "2026-11-26", "2026-11-27")
-    )
+    normal, holiday, early = (_session(d) for d in ("2026-10-07", "2026-11-26", "2026-11-27"))
     assert (normal.pre, normal.post) == (
         ((_et("2026-10-07 07:00"), _et("2026-10-07 09:30")),),
         ((_et("2026-10-07 16:00"), _et("2026-10-07 20:00")),),
@@ -213,7 +219,7 @@ def test_the_pre_market_begins_with_the_first_trade_schwab_streams_that_day():
 
     def take(messages) -> None:
         for m in messages:
-            lmp.record_from_level_one_equity(m["ticker"], m["item"], received_ts=m["ts_recv"])
+            quote_on_the_bus(m["item"], m["ts_recv"])
 
     try:
         time_et.record_markets(fx["markets"])
@@ -242,7 +248,6 @@ def test_the_pre_market_begins_with_the_first_trade_schwab_streams_that_day():
         time_et.HELD.first_trade = {}
         for tk in tickers:
             lmp._by_ticker.pop(tk, None)
-            lmp._fields_by_ticker.pop(tk, None)
 
 
 def test_every_beat_to_the_page_carries_the_session_at_that_beat():
@@ -252,7 +257,7 @@ def test_every_beat_to_the_page_carries_the_session_at_that_beat():
     """
     clock = iter(_et(t).timestamp() for t in ("2026-10-07 06:59", "2026-10-07 07:00"))
     daemon = capture.Daemon(MessageBus(), HealthRegistry(), [])
-    recorded: list[dict] = []
+    recorded: list[lmp.Beat] = []
     ui = LiveUiServer(
         daemon.status,
         panels=server.PAGE_PANELS,
@@ -305,7 +310,7 @@ def test_the_stock_options_day_runs_through_schwabs_post_market_and_so_does_thei
     fx = json.loads((FX / "real_schwab_markets_2026_11_11.json").read_text(encoding="utf-8"))
     time_et.record_markets(fx["body"])
     day = ((_et("2026-11-11 09:30"), _et("2026-11-11 16:15")),)
-    s = time_et.session("2026-11-11")
+    s = _session("2026-11-11")
     assert (
         s.option_windows(time_et.EQUITY_OPTIONS) == s.option_windows(time_et.INDEX_OPTIONS) == day
     )
@@ -333,7 +338,7 @@ def test_the_stock_options_day_runs_through_schwabs_post_market_and_so_does_thei
         "16:15": 0.0,
         "16:20": 0.0,
     }
-    assert time_et.session("2026-11-27").option_windows(time_et.EQUITY_OPTIONS) == (
+    assert _session("2026-11-27").option_windows(time_et.EQUITY_OPTIONS) == (
         (_et("2026-11-27 09:30"), _et("2026-11-27 13:00")),
     )
 
@@ -351,7 +356,9 @@ def test_after_schwabs_break_the_levels_are_not_live_and_say_why():
     time_et.record_markets(fx["body"])
     before_break = _et("2026-11-02 09:23").timestamp()
 
-    def verdict(clock: str, chain: float, round_sec: float = 137.0) -> tuple[str, str, str]:
+    def verdict(
+        clock: str, chain: float, round_sec: float = 137.0
+    ) -> tuple[str, str | None, str | None]:
         now = _et(f"2026-11-02 {clock}").timestamp()
         lmp.record_feed_heartbeat(
             daemon_status(now, schwab_socket_open=True, chain_round_sec=round_sec)
@@ -493,4 +500,3 @@ def test_a_stock_quote_before_schwabs_pre_market_is_shown():
         assert server.resolve_spot(tk, now=at)[0] == native["LAST_PRICE"]
     finally:
         lmp._by_ticker.pop(tk, None)
-        lmp._fields_by_ticker.pop(tk, None)

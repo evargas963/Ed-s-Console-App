@@ -17,6 +17,7 @@ import math
 from dataclasses import replace
 from datetime import date, datetime
 from pathlib import Path
+from typing import Any
 
 import live_market_plane as lmp
 import server
@@ -27,16 +28,18 @@ from open_gap import (
     FLAT_OPEN,
     NO_PRE_MARKET,
     OPEN_BAR_NOT_CLOSED,
+    OpenGapRecord,
     open_gap_record,
     today_open,
 )
 from push import experimental as push_experimental
+from push.experimental import ExperimentalTab, TodayCard
 from state import bar_store
 from tests.conftest import MARKETS_ANSWERS
-from tests.feed_live_helper import daemon_status
+from tests.feed_live_helper import daemon_status, quote_on_the_bus
 from tests.page_on_socket import pages
 from tests.shared_helpers import et_ts
-from time_et import ET, record_markets, session
+from time_et import ET, Session, record_markets, session
 
 #: TSLA's two answers as Schwab sent them
 SENT = json.loads(
@@ -68,17 +71,33 @@ LAST_10 = [
 ]
 
 
+def _record(regular: list[Candle], extended: list[Candle]) -> OpenGapRecord:
+    """Return the record over `regular` and `extended`, which count at least one open."""
+    record = open_gap_record(regular, extended)
+    assert record is not None
+    return record
+
+
+def _session(day: str) -> Session:
+    """`day`'s sessions as Schwab's /markets answered them (tests/conftest.py holds the answer)."""
+    held = session(day)
+    assert held is not None, day
+    return held
+
+
 def test_the_record_splits_the_opens_by_the_gaps_direction():
-    record = open_gap_record(TSLA["regular"], TSLA["extended"])
+    record = _record(TSLA["regular"], TSLA["extended"])
+    up, down = record.up, record.down
+    assert up is not None and down is not None
     assert (len(record.opens), sum(o.called for o in record.opens)) == (139, 85)
     assert (record.opens[0].day, record.opens[-1].day) == (date(2026, 4, 29), date(2026, 11, 13))
-    assert (record.up.opens, record.up.matched) == (74, 43)
-    assert (record.down.opens, record.down.matched) == (65, 42)
+    assert (up.opens, up.matched) == (74, 43)
+    assert (down.opens, down.matched) == (65, 42)
     p, n, z = 43 / 74, 74, 1.959963984540054  # the two-sided 95% normal quantile
     centre = (p + z * z / (2 * n)) / (1 + z * z / n)
     half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
-    assert (record.up.low, record.up.high) == (centre - half, centre + half)
-    assert wilson_interval(42, 65) == (record.down.low, record.down.high)
+    assert (up.low, up.high) == (centre - half, centre + half)
+    assert wilson_interval(42, 65) == (down.low, down.high)
 
 
 def test_a_direction_with_no_open_counted_is_none_never_a_rate_of_nothing():
@@ -92,7 +111,8 @@ def test_a_direction_with_no_open_counted_is_none_never_a_rate_of_nothing():
     record = open_gap_record(cut["regular"], cut["extended"])
     assert record is not None
     assert [o.day for o in record.opens] == [date(2026, 11, 4), date(2026, 11, 5)]
-    assert record.up is None and (record.down.opens, record.down.matched) == (2, 2)
+    down = record.down
+    assert record.up is None and down is not None and (down.opens, down.matched) == (2, 2)
 
 
 def test_no_counted_open_is_no_record():
@@ -128,11 +148,9 @@ def test_today_s_open_is_the_record_s_own_once_its_bar_has_closed_else_why_there
     pre-market bar, or with an open bar that did not move, the reason there is none.
     """
     candles = TSLA["extended"]
-    today, prior = session("2026-10-07"), session("2026-10-06")
+    today, prior = _session("2026-10-07"), _session("2026-10-06")
     (recorded,) = [
-        o
-        for o in open_gap_record(TSLA["regular"], TSLA["extended"]).opens
-        if o.day == date(2026, 10, 7)
+        o for o in _record(TSLA["regular"], TSLA["extended"]).opens if o.day == date(2026, 10, 7)
     ]
     assert today_open(candles, today, prior, et_ts("2026-10-07 09:40")) == recorded
     at = et_ts("2026-10-07 09:33")
@@ -201,7 +219,7 @@ def test_a_candle_schwab_sent_without_a_price_is_not_read_as_one():
 E2E_EXPERIMENTAL = Path(__file__).parent / "e2e" / "fixtures" / "experimental_tsla.json"
 
 
-def experimental_after_the_open() -> dict:
+def experimental_after_the_open() -> ExperimentalTab:
     """TSLA's Experimental panel at 2026-10-07 09:40 ET: its record and its open's bar closed."""
     _forget_tsla()
     try:
@@ -284,26 +302,33 @@ def test_a_page_showing_the_tab_is_told_again_with_each_price_row_of_its_ticker(
         assert on_socket.told(other) == set(), "a page showing another ticker is not"
 
 
-def _pre_open_card(socket_open: bool, change: float | None = None) -> tuple[list[dict], dict]:
+def _pre_open_card(
+    socket_open: bool, change: float | None = None, *, untimed: bool = False
+) -> tuple[list[dict[str, Any]], TodayCard]:
     """TSLA's Schwab trades of 2026-11-11 taken in, and its card at 08:00 ET, before the open.
 
     tests/fixtures/real_premarket_first_prints_2026_11_11.json, with /markets for that date as
     sent: the evening's last trade, then the day's first, 04:00:01 ET. The daemon's beat at 08:00
     holds TSLA on LEVELONE_EQUITIES, Schwab's socket open or not (`socket_open`). INDUCED when
-    given: the newest message's NET_CHANGE_PERCENT set to `change`. Returns the messages taken
-    and the card.
+    given: the newest message's NET_CHANGE_PERCENT set to `change`; with `untimed`, every
+    message without its TRADE_TIME_MILLIS. Returns the messages taken and the card.
     """
     sent = Path(__file__).parent / "fixtures" / "real_premarket_first_prints_2026_11_11.json"
     fx = json.loads(sent.read_text(encoding="utf-8"))
     taken = [m for m in fx["messages"] if m["ticker"] == "TSLA"]
     if change is not None:
         taken[-1] = {**taken[-1], "item": {**taken[-1]["item"], "NET_CHANGE_PERCENT": change}}
+    if untimed:
+        taken = [
+            {**m, "item": {k: v for k, v in m["item"].items() if k != "TRADE_TIME_MILLIS"}}
+            for m in taken
+        ]
     held = time_et.HELD.sessions
     at = et_ts("2026-11-11 08:00")
     try:
         record_markets(fx["markets"])
         for m in taken:
-            lmp.record_from_level_one_equity("TSLA", m["item"], received_ts=m["ts_recv"])
+            quote_on_the_bus(m["item"], m["ts_recv"])
         lmp.record_feed_heartbeat(
             daemon_status(at, schwab_socket_open=socket_open, held={"LEVELONE_EQUITIES": ["TSLA"]})
         )
@@ -312,7 +337,6 @@ def _pre_open_card(socket_open: bool, change: float | None = None) -> tuple[list
         time_et.HELD.sessions = held
         time_et.HELD.first_trade = {}
         lmp._by_ticker.pop("TSLA", None)
-        lmp._fields_by_ticker.pop("TSLA", None)
 
 
 def test_today_s_card_before_the_open_is_schwabs_live_change_with_its_trade_time():
@@ -341,6 +365,17 @@ def test_today_s_card_before_the_open_says_the_price_rows_own_state():
     _taken, card = _pre_open_card(socket_open=False)
     assert card["gap_text"] == "▲ +1.71%"
     assert card["when_text"] == "vs. prior close · Schwab, offline · Wed 11/11 03:00 AM CT"
+
+
+def test_today_s_card_before_the_open_without_schwabs_trade_time_says_no_time():
+    """INDUCED: the same messages without their TRADE_TIME_MILLIS.
+
+    The change stands with the price row's state, and the card says no trade time: one Schwab
+    did not send is left out, never a time of ours put in its place.
+    """
+    _taken, card = _pre_open_card(socket_open=True, untimed=True)
+    assert card["gap_text"] == "▲ +1.71%"
+    assert card["when_text"] == "vs. prior close · Schwab, live"
 
 
 def test_a_pre_open_change_of_0_is_unchanged_and_points_neither_way():
@@ -381,7 +416,7 @@ def test_today_s_card_with_an_open_bar_that_did_not_move_says_so_never_that_it_w
     The bar has closed, so the card says it did not move (no direction to count), never that it
     still waits for the bar to close.
     """
-    opened = session("2026-10-07").regular[0][0].timestamp()
+    opened = _session("2026-10-07").regular[0][0].timestamp()
     flat = [replace(c, close=c.open) if c.ts == opened else c for c in TSLA["extended"]]
     try:
         bar_store.put_series("TSLA", "5m", flat)

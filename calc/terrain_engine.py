@@ -73,6 +73,7 @@ from time_et import (
     SETTLEMENT_AM,
     Session,
     option_close_product,
+    settles_at,
     time_to_expiry_years,
 )
 
@@ -263,9 +264,8 @@ class TerrainSnapshot:
     #: the headline's sources, shown on hover
     headline_source: str = ""
 
-    # levels — chain scope for every level in this dataclass: FULL_BOOK (the wide
-    # multi-expiry capture chain). The analytics summary_rows carry the SELECTED_EXPIRY
-    # scope; the two scopes never share a payload field.
+    # levels: every level in this dataclass is the whole book's (the multi-expiry chain); one
+    # expiry's rows are per_strike's by_expiry
     gamma_flip: float | None = None
     call_wall: float | None = None
     put_wall: float | None = None
@@ -304,7 +304,8 @@ class TerrainSnapshot:
     #: below spot where the positive-gamma cushion has decayed to half its at-spot value
     #: (support ends BEFORE the flip's zero-crossing); GRC = the upside mirror, often
     #: at/beyond the call wall (resistance strengthens before it exhausts). None when not
-    #: found, a negative regime included (no fabricated price).
+    #: found, and when the curve at the price is not above 0.5% of its largest size
+    #: (calc.math_levels.GSF_EPS_FRAC), whatever the regime (no fabricated price).
     gsf: float | None = None
     grc: float | None = None
 
@@ -318,9 +319,7 @@ class TerrainSnapshot:
     #: hover); None when it priced every one, or they are absent
     same_day_left_out: str | None = None
 
-    #: Delta walls owned by THIS producer — same wide chain,
-    #: one book. Concepts terrain does not compute (OI/vanna walls, inflections) do not
-    #: get fields here and render BLANK with a withheld reason, never an analytics book.
+    #: Delta walls owned by THIS producer — same wide chain, one book.
     call_delta_wall: float | None = None
     put_delta_wall: float | None = None
 
@@ -331,11 +330,6 @@ class TerrainSnapshot:
     #: the note shown beside the gamma flip (flip_note), None for none
     flip_note: str | None = None
     error: str = ""
-
-    #: (price, net GEX) samples; kept OUT of to_dict() (~240 pairs).
-    profile: list[tuple[float, float]] = field(
-        default_factory=list[tuple[float, float]], repr=False
-    )
 
     #: The LIVE per-strike map the walls were picked from; the per-strike panel reads it, at
     #: no additional vendor cost — the chain is already in hand. Kept OUT of to_dict() for the
@@ -958,6 +952,18 @@ def _strike_rows(exposures: dict[float, Bucket], charm: dict[float, CharmBucket]
     }
 
 
+def expiry_book(books: dict[ExpiryKey, Book], expiry: str) -> dict[float, Bucket]:
+    """Return one expiry's exposure book: each strike's bucket over that expiry's contracts.
+
+    The one producer of an expiry's book, which the strike rows' `by_expiry`, the gamma heatmap's
+    column and the Confluence matrix read: its books in `books` (exposure_books, one per
+    daysToExpiration Schwab sent its contracts under, an AM- and a PM-settled series of one date
+    apart) merged (merge_exposure_books); an expiry with no book has no strike.
+    """
+    dated = [book for (e, _dte), book in books.items() if e == expiry]
+    return dated[0][0] if len(dated) == 1 else merge_exposure_books(dated)[0]
+
+
 def per_strike_view(
     books: dict[ExpiryKey, Book],
     exposures: dict[float, Bucket],
@@ -967,20 +973,16 @@ def per_strike_view(
     """Return the per-strike rows of the whole book and of each listed expiry, from one pricing.
 
     The whole book is `exposures`, the merge of the chain's exposure_books `books`, with its charm
-    map `charm_by_strike` (the merge of `charm_by_expiry`); an expiry's rows are the merge of its
-    own books alone (its contracts under whatever daysToExpiration Schwab sent them) and its own
-    charm map. A contract with no expiry date is in the whole book only: it belongs to no expiry
-    a page can choose.
+    map `charm_by_strike` (the merge of `charm_by_expiry`); an expiry's rows are its own book
+    (expiry_book) and its own charm map. A contract with no expiry date is in the whole book only:
+    it belongs to no expiry a page can choose.
     """
-    by_date: dict[str, list[Book]] = {}
-    for (expiry, _dte), book in books.items():
-        if expiry is not None:
-            by_date.setdefault(expiry, []).append(book)
+    listed = sorted({expiry for expiry, _dte in books if expiry is not None})
     return {
         **_strike_rows(exposures, charm_by_strike),
         "by_expiry": {
-            expiry: _strike_rows(merge_exposure_books(dated)[0], charm_by_expiry[expiry])
-            for expiry, dated in sorted(by_date.items())
+            expiry: _strike_rows(expiry_book(books, expiry), charm_by_expiry[expiry])
+            for expiry in listed
         },
     }
 
@@ -1499,13 +1501,12 @@ def _walls(exposures: dict[float, Bucket]) -> _Walls:
 
 
 class _Flip(TypedDict):
-    """The gamma flip, its note, the support and resistance levels, and the profile."""
+    """The gamma flip, its note, and the support and resistance levels."""
 
     gamma_flip: float | None
     gsf: float | None
     grc: float | None
     flip_note: str | None
-    profile: list[tuple[float, float]]
 
 
 def _flip_fields(
@@ -1540,7 +1541,6 @@ def _flip_fields(
         "gsf": gsl["gsf"],
         "grc": gsl["grc"],
         "flip_note": " ".join(notes) if notes else None,
-        "profile": profile,
     }
 
 
@@ -1561,6 +1561,32 @@ def _front_max_pain(books: dict[ExpiryKey, Book]) -> _MaxPain:
         )
         max_pain = compute_max_pain(front)
     return {"max_pain": max_pain, "max_pain_dte": front_dte}
+
+
+def front_expiry(
+    contracts: Iterable[OptionContract],
+    at: datetime,
+    *,
+    sessions: Mapping[str, Session],
+    product: str,
+) -> str | None:
+    """Return the front expiry at `at`: the nearest one with a contract not settled then.
+
+    The industry's front contract. A contract settles at time_et.settles_at (Schwab's /markets
+    close of its option market `product` for its date, or its open for an AM-settled one), the
+    instant its time to expiry runs out; one whose settlement is not known has not settled. An
+    expiry is judged once per expiration and settlement type it lists. None when every expiry
+    listed has settled, or none is listed.
+    """
+
+    def trading(expiration: str, settlement: str | None) -> bool:
+        ends = settles_at(
+            expiration, at, sessions=sessions, settlement_type=settlement, product=product
+        )
+        return ends is None or ends > at
+
+    listed = {(c.expiry, c.expiration, c.settlement) for c in contracts if c.expiry is not None}
+    return min((e for e, x, s in listed if trading(x, s)), default=None)
 
 
 def _expiry_rows(contracts: list[OptionContract]) -> dict[str | None, list[OptionContract]]:

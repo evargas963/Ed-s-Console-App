@@ -85,7 +85,7 @@ def _read(data: dict) -> ofe.FlowInput:
     )
 
 
-def _micro(data: dict, **kw) -> dict:
+def _micro(data: dict, **kw) -> ofe.BookMicrostructure:
     """engine.compute_book_microstructure of `data` as the live state holds it (_read)."""
     return ofe.compute_book_microstructure(_read(data), **kw)
 
@@ -121,7 +121,8 @@ def test_derived_scalars():
     # the mark is Schwab's MARK as the top holds it (none here: "-"), never computed from bid/ask
     assert "mid" not in m and m["mark"] is None and m["classification"]["mark"] == "NATIVE"
     # microprice weights each price by the OPPOSITE size: (712.47*500 + 712.49*300)/800.
-    assert abs(m["microprice"] - 712.4775) < 1e-6
+    micro = m["microprice"]
+    assert micro is not None and abs(micro - 712.4775) < 1e-6
     assert m["spread_pts"] == 712.49 - 712.47  # exact, unrounded
     assert m["classification"]["microprice"] == "DERIVED"
 
@@ -153,7 +154,7 @@ def test_microprice_is_computed_from_every_quote_schwab_sent():
     or no size to weight.
     """
     ok = ofe.compute_microprice(712.47, 712.49, 300, 500)
-    assert abs(ok - 712.4775) < 1e-9
+    assert ok is not None and abs(ok - 712.4775) < 1e-9
     assert (
         ofe.compute_microprice(712.50, 712.49, 300, 500) == (712.50 * 500 + 712.49 * 300) / 800
     )  # crossed
@@ -442,7 +443,8 @@ def test_changed_ladder_under_same_book_time_is_not_served_stale():
     assert m1["depth"]["5"]["bid_total"] == 1360.0
     assert m2["depth"]["5"]["bid_total"] == 220.0  # not the stale 1360
     assert m1["depth"]["1"]["imbalance"] != m2["depth"]["1"]["imbalance"]
-    assert m2["depth"]["1"]["imbalance"] < 0  # ask-heavy now
+    lean = m2["depth"]["1"]["imbalance"]
+    assert lean is not None and lean < 0  # ask-heavy now
 
     # and an unchanged re-read of v2 gives v2's values again
     m2b = _micro(v2, now_ts=3.0)
@@ -667,4 +669,3 @@ def test_the_equity_book_reads_the_daemons_price_row_for_its_top_of_book():
         assert body["mark"] == 10.01 and "mid" not in body
     finally:
         lmp._by_ticker.pop("ZZTB", None)
-        lmp._fields_by_ticker.pop("ZZTB", None)

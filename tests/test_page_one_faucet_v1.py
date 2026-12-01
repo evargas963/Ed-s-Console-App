@@ -69,6 +69,12 @@ _SPY_NOW = SPY_PRINT_A_STRIKE_AWAY["ts_recv"]
 AUTO = {"scope": "auto", "centre": None, "shift": 0, "expiry": None}
 
 
+def _methods(route: APIRoute) -> set[str]:
+    """Return the HTTP methods a route answers: every route the app serves declares them."""
+    assert route.methods is not None, route.path
+    return route.methods
+
+
 def _daemon(at: float, held_options=()):
     """Record the daemon's heartbeat at `at`, holding TK and `held_options`, and its price row.
 
@@ -93,7 +99,6 @@ def _forget():
     with level_store._lock:
         level_store._levels.pop(TK, None)
     lmp._by_ticker.pop(TK, None)
-    lmp._fields_by_ticker.pop(TK, None)
     lmp.record_feed_heartbeat(daemon_status(_NOW, schwab_socket_open=True))
     mark_feed_down()
 
@@ -149,7 +154,7 @@ def test_every_panel_that_serves_a_price_serves_the_live_spot_and_no_other(held)
     for kind in ("surface", "chain", "vanna", "charm"):
         assert not {"spot_source", "spot_strike"} & set(drawn[kind]), kind
     assert instant == set()
-    routes = [r for r in server.app.routes if isinstance(r, APIRoute) and "GET" in r.methods]
+    routes = [r for r in server.app.routes if isinstance(r, APIRoute) and "GET" in _methods(r)]
     assert [r.path for r in routes if "ticker" in inspect.signature(r.endpoint).parameters] == []
     # the price the terrain's relations are at is the live price: the side of the flip, worked
     # out here from the live price and the served flip
@@ -170,7 +175,7 @@ def test_the_page_reads_no_route_only_its_socket():
         (method, r.path)
         for r in server.app.routes
         if isinstance(r, APIRoute)
-        for method in r.methods
+        for method in _methods(r)
     }
     assert routes == {
         ("GET", "/"),
@@ -329,7 +334,6 @@ def test_the_spot_row_is_served(route):
         with level_store._lock:
             level_store._levels.pop("SPY", None)
         lmp._by_ticker.pop("SPY", None)
-        lmp._fields_by_ticker.pop("SPY", None)
         lmp.record_feed_heartbeat(daemon_status(_SPY_NOW, schwab_socket_open=True))
         mark_feed_down()
     assert marked == live
@@ -370,6 +374,7 @@ def test_heatmap_column_state_cell_age_and_front_expiry_are_served():
         )
     finally:
         _forget()
+    assert "cells" in body, body
     assert body["stream_by_expiry"][EXPIRY] == "partial"
     received = [
         c["stream"][0]["call"]["ts_recv"]
@@ -384,6 +389,7 @@ def test_heatmap_column_state_cell_age_and_front_expiry_are_served():
 def test_chain_flags_are_served():
     """ADJUSTED DELIVERABLE and duplicate contracts: served flags, not page rules."""
     body = push_chain.chain(TK, _NOW, {"expiry": EXPIRY})
+    assert "duplicates_said" in body, body
     plain = [c["symbol"] for c in _CONTRACTS if len(c["optionDeliverablesList"]) == 1]
     on_plain = [
         r["series"]["nonStandard"]
@@ -438,7 +444,6 @@ def _spx_chain(contracts):
         with level_store._lock:
             level_store._levels.pop("$SPX", None)
         lmp._by_ticker.pop("$SPX", None)
-        lmp._fields_by_ticker.pop("$SPX", None)
         mark_feed_down()
 
 
@@ -499,6 +504,7 @@ def test_a_field_a_rows_call_and_put_differ_on_is_unknown_not_one_legs():
 def test_the_largest_gex_strike_is_served(held):
     rows = held.snap.per_strike["gex"]
     body = push_strikes.strikes(TK, _NOW, AUTO)
+    assert "today" in body, body
     top = max(rows, key=lambda r: abs(r.value))
     # the row by name, with its net GEX and volume as the screen shows them, and its marks
     assert body["max_abs_row"] == {
@@ -538,6 +544,7 @@ def test_every_strike_row_serves_its_marks_and_the_page_compares_none(held):
     listed = [r.strike for r in snap.per_strike["gex"]]
     at = _QUOTE["ts_recv"]  # the marks are of the levels and the price, at any instant
     body = push_strikes.strikes(TK, at, {**AUTO, "scope": "all"})
+    assert "today" in body, body
     rows = _strike_lists(body)
     for r in rows:
         assert r["marks"] == _marks_at(r["strike"], snap, listed), r["strike"]
@@ -546,6 +553,7 @@ def test_every_strike_row_serves_its_marks_and_the_page_compares_none(held):
     assert "spot_strike" not in body  # its one reading is the row's mark
     for key in push_strike_bars.STRIKE_BAR_METHODS:
         bars = push_strike_bars.strike_bars(key, TK, at, {**AUTO, "scope": "all"})
+        assert "rows" in bars, bars
         own = [r["strike"] for r in bars["rows"]]
         spot = min(own, key=lambda k: abs(k - LIVE))
         assert [r["strike"] for r in bars["rows"] if r["marks"]] == [spot], key
@@ -570,7 +578,6 @@ def test_at_any_hour_the_price_is_schwabs_last_trade_with_schwabs_trade_time():
         spot = server.resolve_spot("SPY", now=sunday)
     finally:
         lmp._by_ticker.pop("SPY", None)
-        lmp._fields_by_ticker.pop("SPY", None)
     assert (row["spot"], row["spot_disp"], row["trade_time_ct"]) == (
         772.04,
         "772.04",

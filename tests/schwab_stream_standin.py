@@ -124,7 +124,7 @@ class LocalStreamer:
     def __init__(
         self,
         limits: dict[str, int],
-        data: dict[str, dict],
+        data: dict[str, dict | str],
         lag: float = 0.0,
         beat: float = HEARTBEAT_SEC,
         keeps_what_fits: bool = True,
@@ -139,6 +139,9 @@ class LocalStreamer:
         #: induced condition: a LOGOUT gets no answer and the socket stays open, as on a
         #: connection that has gone silent
         self.silent_on_logout = False
+        #: induced condition: the LOGOUT answered with this code, not 0 (Schwab refusing it), its
+        #: socket closed after, as after any LOGOUT; None: answered 0
+        self.refuses_logout: int | None = None
         #: induced condition: per service, a data entry sent after a LOGOUT arrives and before its
         #: answer, as a stream still delivering sends it
         self.data_on_logout: dict[str, dict] = {}
@@ -154,7 +157,9 @@ class LocalStreamer:
         self.held: dict[str, list[str]] = defaultdict(list)
         self.loop = asyncio.new_event_loop()
         ready = threading.Event()
-        self.stop = None
+        #: its stop and where it serves, each set once the server has its port (ready)
+        self.stop: asyncio.Event
+        self.url: str
 
         async def main():
             self.stop = asyncio.Event()
@@ -238,6 +243,8 @@ class LocalStreamer:
                 ]
             }
 
+        if service == "ADMIN" and command == "LOGOUT" and self.refuses_logout is not None:
+            return [response(self.refuses_logout, f"{command} command failed")]
         if service == "ADMIN":
             return [response(0, f"{command} command succeeded")]
         keys = req["parameters"]["keys"].split(",")

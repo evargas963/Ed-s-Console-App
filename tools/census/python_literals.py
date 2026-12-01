@@ -1,11 +1,10 @@
 """Whether a Python literal that check_end_to_end found puts a value where one is missing.
 
 check_end_to_end counts every `if x is None: <literal>`, None-check ternary, `or <literal>` and
-`.get(key, <literal>)` alike. The census reports apart the ones that invent nothing (operator
-2026-11-11, on the 24 he read one at a time: "Yes, stop counting"): text for a person (a reason,
-a state word, a label), '' and an empty list, tuple, set or dict (nothing to show), and a
-setting of the program's own read from the environment. A number, a boolean, a string that
-reads as a number, and a container holding one stand in for a value: those are fallbacks.
+`.get(key, <literal>)` alike. The census reports apart the ones that invent nothing: text for a
+person (a reason, a state word, a label), '' and an empty list, tuple, set or dict (nothing to
+show), and a setting of the program's own read from the environment. A number, a boolean, a
+string that reads as a number, and a container holding one stand in for a value: fallbacks.
 """
 
 from __future__ import annotations
@@ -42,8 +41,11 @@ def _environment(call: ast.Call) -> bool:
     )
 
 
-def _stand_ins(node: ast.AST) -> list[ast.AST] | None:
-    """Return the values `node` puts where one is missing; None when it is not such a node."""
+def _stand_ins(node: ast.AST) -> list[ast.expr | None] | None:
+    """Return the values `node` puts where one is missing; None when it is not such a node.
+
+    A value is None where the statement puts none (a bare `return`).
+    """
     if isinstance(node, ast.If) and e2e._none_check(node.test):
         stmt = node.body[0]
         return [stmt.value] if isinstance(stmt, (ast.Return, ast.Assign, ast.AnnAssign)) else None

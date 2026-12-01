@@ -75,7 +75,7 @@ test.describe("the Gamma presentation scope", () => {
     await expect(ctl.locator(".scbtn", { hasText: "All available" })).toBeVisible();
     await expect(ctl).not.toContainText("Full"); // never mislabel as a full book
     // hidden outside options/gamma
-    await page.locator('.navitem[data-ws="system"]').click();
+    await page.locator('.navitem[data-ws="portfolio"]').click();
     await expect(ctl).toBeHidden();
     await page.locator('.navitem[data-ws="options"]').click();
     await expect(ctl).toBeVisible();
@@ -96,6 +96,9 @@ test.describe("the Gamma presentation scope", () => {
             text: null,
             volume_text: null,
             marks: r.marks,
+            prior: r.prior,
+            change: null,
+            change_text: null,
           }
         : r,
     );

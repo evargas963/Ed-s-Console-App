@@ -18,6 +18,7 @@ from pathlib import Path
 
 from feed import connection
 from stream_spine import LOG, CaptureWriter, KeptFailure, MessageBus, RowWritten, quote_msg
+from tests.feed_live_helper import run_to_its_stop
 from tests.shared_helpers import TimerCountingLoop, until
 
 #: production's stream of 2026-10-05 14:00:00-14:00:03 CT (RTH): every LEVELONE_EQUITIES and
@@ -82,7 +83,12 @@ def test_the_writer_takes_each_message_with_no_timer_and_writes_all_delivered_be
 
 
 def _quote(i: int) -> dict:
-    return quote_msg(symbol="SPY", bid=1.0, ask=1.1, last=1.05, ts_recv=1000.0 + i, src="schwab_l1")
+    return quote_msg(
+        symbol="SPY",
+        ts_recv=1000.0 + i,
+        src="schwab_l1",
+        native={"key": "SPY", "BID_PRICE": 1.0, "ASK_PRICE": 1.1, "LAST_PRICE": 1.05},
+    )
 
 
 def _hold_the_database(path, release: threading.Event) -> threading.Thread:
@@ -164,16 +170,9 @@ def test_a_writer_that_is_behind_commits_a_batch_at_a_time(tmp_path):
     burst = [item for item in _BURST if writer.saves(*item)]
     for item in burst:
         writer._hand(item)
-    sub = MessageBus().subscribe("", policy=LOG)
-
-    async def go():
-        stop = asyncio.Event()
-        stop.set()
-        await writer.run(sub, stop=stop)
-
     threading.setprofile_all_threads(profile)
     try:
-        asyncio.run(go())
+        run_to_its_stop(writer)
     finally:
         threading.setprofile_all_threads(None)
     assert len(burst) > 50, "a burst many batches long"
@@ -202,7 +201,7 @@ def test_a_rounds_rows_of_one_table_go_to_sqlite_in_one_statement(tmp_path):
         stored = many.stored_all(conn, burst)
         conn.commit()
     for item in burst:
-        one.insert(*item)
+        one._write_alone(item)
     inserts = [s.split("(", 1)[0] for s in statements if s.startswith("INSERT")]
     assert inserts == ["INSERT INTO stream_quotes_raw", "INSERT INTO stream_options_quotes_raw"]
     assert [item for item, _out in stored] == [i for i in burst if i[0] == "quote"] + [
