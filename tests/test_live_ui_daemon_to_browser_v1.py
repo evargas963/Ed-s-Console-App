@@ -688,15 +688,16 @@ def test_a_page_that_stops_reading_while_little_is_sent_is_dropped_at_the_keepal
             t0 = time_et.elapsed()
             stop.set()
             await asyncio.wait_for(served, 5)
-            return time_et.elapsed() - t0
+            return time_et.elapsed() - t0, page.getsockname()
         finally:
             page.close()
 
-    took = asyncio.run(asyncio.wait_for(go(), 30))
+    took, address = asyncio.run(asyncio.wait_for(go(), 30))
     assert took < 2, f"the stop took {took:.1f} s"
     dropped = [r.getMessage() for r in caplog.records if "stopped reading" in r.getMessage()]
     assert dropped == [
-        "live ui: a page stopped reading (the keepalive ping unanswered); dropping it"
+        "live ui: a page stopped reading (the keepalive ping unanswered); dropping it: "
+        f"{tuple(address)}"
     ], dropped
 
 
