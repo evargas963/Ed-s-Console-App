@@ -38,7 +38,14 @@ from push import desk as push_desk
 from push import surface as push_surface
 from state import level_store
 from stream_spine import MessageBus
-from tests.feed_live_helper import daemon_status, on_the_bus, quote_on_the_bus, repriced
+from tests.feed_live_helper import (
+    daemon_status,
+    levels_of,
+    on_the_bus,
+    quote_on_the_bus,
+    repriced,
+    surface_of,
+)
 from tests.page_on_socket import pages
 from tests.real_chains import CRWD, TSLA
 from time_et import ET
@@ -269,10 +276,10 @@ def test_the_levels_keep_every_contract_their_heatmap_names_read_once_as_publish
     second for every ticker walks no grid.
     """
     _priced_when_the_status_was_sent(-0.5)
-    levels = level_store.published_levels(TK)
+    levels = levels_of(TK)
     named = {
         s
-        for cell in levels.gamma_surface["cells"]
+        for cell in surface_of(levels)["cells"]
         for pair in cell["contracts"]
         for s in pair["call"] + pair["put"]
     }
@@ -285,7 +292,7 @@ def test_a_closed_socket_keeps_the_last_option_value_and_names_its_time():
     The cell is stale, and its tooltip carries Schwab's time and the age.
     """
     at = _priced_when_the_status_was_sent(-0.5)
-    gex = [cell["gex"] for cell in level_store.published_levels(TK).gamma_surface["cells"]]
+    gex = [cell["gex"] for cell in surface_of(levels_of(TK))["cells"]]
     kept = ofls.streamed_values([SYM])
     _beat(_AT, socket_open=False, options=[])
     server.restamp_open_surfaces(_AT)
@@ -296,7 +303,7 @@ def test_a_closed_socket_keeps_the_last_option_value_and_names_its_time():
         for col, pair in zip(cell["stream"], cell["contracts"])
         if col and SYM in pair["call"] + pair["put"]
     ]
-    after = [cell["gex"] for cell in level_store.published_levels(TK).gamma_surface["cells"]]
+    after = [cell["gex"] for cell in surface_of(levels_of(TK))["cells"]]
     assert kept and ofls.streamed_values([SYM]) == kept
     assert after == gex
     assert cells and all(col["state"] == "stale" for col in cells)
@@ -373,7 +380,7 @@ def test_a_feed_down_in_a_trading_session_reads_offline():
     _beat(at, socket_open=False)
     row = live_price_rows.price_row(TK, at)
     assert (row["feed_live"], row["feed_label"]) == (False, "OFFLINE")
-    assert row["outage"] == "Schwab LEVELONE_EQUITIES feed down during RTH"
+    assert row["outage"] == "Schwab LEVELONE_EQUITIES feed down during REGULAR"
 
 
 def test_a_symbol_the_daemon_does_not_hold_reads_not_live_not_offline():
@@ -420,7 +427,7 @@ def test_a_symbol_schwab_marks_closed_is_not_live_in_an_open_session():
         at = _et("2026-10-19", 17)
         _all_held(at, "$SPX", "NVDA")
         assert lmp.feed_live_for("$SPX", "LEVELONE_EQUITIES", at) is False
-        assert lmp.outage("$SPX", "LEVELONE_EQUITIES", at) == "Schwab marks $SPX Closed"
+        assert lmp.outage("$SPX", "LEVELONE_EQUITIES", at) == "Schwab marks SPX Closed"
         assert live_price_rows.price_row("$SPX", at)["feed_label"] == "NOT LIVE"
         lmp.record_from_level_one_equity(
             "NVDA", nvda_closed["item"], received_ts=nvda_closed["ts_recv"]
@@ -451,7 +458,7 @@ def test_the_console_serves_the_daemons_verdict_on_a_price_schwab_marks_closed()
 
     The console in the same program reads the daemon's one price row. At 17:00 ET on
     2026-10-19 (After-Hours, the feed up and holding $SPX) the row says NOT LIVE, "Schwab marks
-    $SPX Closed"; the price's state, the equity book's top and its book and the spot's reason
+    SPX Closed"; the price's state, the equity book's top and its book and the spot's reason
     (a row with no price: Schwab's -999 for LAST_PRICE) say the same. The page draws the
     price's mark from that row, which each beat carries: a page open on $SPX with no levels
     published is not told to read its levels again for it (the not-live refresh is the levels').
@@ -464,12 +471,12 @@ def test_the_console_serves_the_daemons_verdict_on_a_price_schwab_marks_closed()
         quote_on_the_bus(spx_close["item"], spx_close["ts_recv"])
         _all_held(at, "$SPX")
         row = live_price_rows.price_row("$SPX", at)
-        assert (row["feed_label"], row["outage"]) == ("NOT LIVE", "Schwab marks $SPX Closed")
-        assert ofs.price_state("$SPX", at) == ("NOT LIVE", "Schwab marks $SPX Closed")
+        assert (row["feed_label"], row["outage"]) == ("NOT LIVE", "Schwab marks SPX Closed")
+        assert ofs.price_state("$SPX", at) == ("NOT LIVE", "Schwab marks SPX Closed")
         book = push_book.order_flow_microstructure("$SPX", "NYSE_BOOK", at)
         assert (book["top_feed_label"], book["top_outage"]) == (
             "NOT LIVE",
-            "Schwab marks $SPX Closed",
+            "Schwab marks SPX Closed",
         )
         assert book["book_feed_label"] == "NOT LIVE"
 
@@ -479,7 +486,7 @@ def test_the_console_serves_the_daemons_verdict_on_a_price_schwab_marks_closed()
             assert served.told(page, 0.3) == set()
         quote_on_the_bus({"key": "$SPX", "LAST_PRICE": -999.0}, spx_close["ts_recv"])
         assert live_price_rows.price_row("$SPX", at)["spot"] is None
-        assert server.resolve_spot("$SPX", now=at) == (None, "Schwab marks $SPX Closed", None)
+        assert server.resolve_spot("$SPX", now=at) == (None, "Schwab marks SPX Closed", None)
     finally:
         lmp._by_ticker.pop("$SPX", None)
 
@@ -540,9 +547,9 @@ def test_a_change_to_one_tickers_held_contracts_restamps_that_surface_alone():
 
     try:
         beat(crwd[:1])
-        before = {tk: level_store.published_levels(tk) for tk in names}
+        before = {tk: levels_of(tk) for tk in names}
         beat(crwd[:2])
-        after = {tk: level_store.published_levels(tk) for tk in names}
+        after = {tk: levels_of(tk) for tk in names}
     finally:
         with level_store._lock:
             for tk in names:
@@ -550,12 +557,12 @@ def test_a_change_to_one_tickers_held_contracts_restamps_that_surface_alone():
     assert after[TSLA.ticker] is before[TSLA.ticker], "the other surface is not restamped"
     old, new = before[CRWD.ticker], after[CRWD.ticker]
     assert new.gamma_surface is not old.gamma_surface, "the changed surface is restamped"
-    assert new.gamma_surface["surface_seq"] > old.gamma_surface["surface_seq"]
+    assert surface_of(new)["surface_seq"] > surface_of(old)["surface_seq"]
     assert (new.snap, new.chain, new.priced_chain) == (old.snap, old.chain, old.priced_chain)
     assert new.snap is old.snap and new.chain is old.chain, "nothing repriced or rebuilt"
     states = {
         s: leg["state"]
-        for cell in new.gamma_surface["cells"]
+        for cell in surface_of(new)["cells"]
         for col in cell["stream"]
         for side, leg in col.items()
         if side in ("call", "put")
@@ -580,7 +587,7 @@ def test_a_cell_says_one_stream_state_whichever_job_stamped_it_last():
     )
 
     def states() -> dict[str, str]:
-        surface = level_store.published_levels(CRWD.ticker).gamma_surface
+        surface = surface_of(levels_of(CRWD.ticker))
         return {
             s: leg["state"]
             for cell in surface["cells"]
@@ -608,7 +615,7 @@ def test_a_cell_says_one_stream_state_whichever_job_stamped_it_last():
 
 def _sym_states() -> list[str]:
     """Return the states of SYM's legs on SPY's published heatmap."""
-    return _leg_states(level_store.published_levels(TK).gamma_surface)
+    return _leg_states(surface_of(levels_of(TK)))
 
 
 def _publish_chain(at: float) -> None:
@@ -659,7 +666,7 @@ def test_the_reprice_a_push_queues_keeps_the_held_contracts_legs_live():
     assert job[0] == server.REPRICE
     states = _sym_states()
     assert states and set(states) == {"live"}
-    assert repriced(level_store.published_levels(TK)) == [SYM]
+    assert repriced(levels_of(TK)) == [SYM]
 
 
 def test_a_reprice_that_fails_is_logged_and_the_next_one_prices(caplog):
@@ -671,7 +678,7 @@ def test_a_reprice_that_fails_is_logged_and_the_next_one_prices(caplog):
     """
     _beat(_AT - 0.5)
     _publish_chain(_AT)
-    good = level_store.published_levels(TK)
+    good = levels_of(TK)
     bad = replace(good, chain=[*good.chain, "no contract"])
     level_store.publish(TK, bad)
     job = (server.REPRICE, None, None, (None, None))
@@ -681,7 +688,7 @@ def test_a_reprice_that_fails_is_logged_and_the_next_one_prices(caplog):
     assert level_store.published_levels(TK) is bad, "nothing published over it"
     level_store.publish(TK, good)
     server._price_chain(TK, *job, datetime.fromtimestamp(_AT + 1, ET))
-    repriced_levels = level_store.published_levels(TK)
+    repriced_levels = levels_of(TK)
     assert repriced_levels is not good and repriced_levels.chain == good.chain
 
 
@@ -696,10 +703,10 @@ def test_levels_with_no_surface_are_passed_over_by_the_beats_restamp():
         _CAPTURE["capture_ts_utc"],
         now=datetime.fromtimestamp(_AT, ET),
     )
-    levels = level_store.published_levels(TK)
-    assert levels is not None and levels.gamma_surface is None
+    levels = levels_of(TK)
+    assert levels.gamma_surface is None
     server.restamp_open_surfaces(_AT)
-    assert level_store.published_levels(TK) is levels
+    assert levels_of(TK) is levels
     assert TK not in server._last_feed_stamp
 
 

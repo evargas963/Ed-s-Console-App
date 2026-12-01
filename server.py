@@ -59,8 +59,10 @@ from calc.terrain_engine import (
     ExpiryKey,
     TerrainSnapshot,
     compute_terrain,
+    dex_left_out,
     expiry_book,
     expiry_days,
+    gex_left_out,
     total_gamma_record,
 )
 from calc.terrain_read import crossed
@@ -134,6 +136,7 @@ from time_et import (
     ct_label,
     et_date_str_from_ts_utc,
     et_stamp,
+    market_hours,
     market_session_date,
     option_close_product,
     option_market_open,
@@ -1020,6 +1023,8 @@ def _published_surface(
         "strikes": projected["strikes"],
         "cells": cells,
         "no_expiry": projected["no_expiry"],
+        "gex_left_out": projected["gex_left_out"],
+        "dex_left_out": projected["dex_left_out"],
         "stream_by_expiry": by_expiry,
         "surface_seq": _next_gamma_surface_seq(tk, now.timestamp()),
     }
@@ -1955,11 +1960,15 @@ def project_gamma_surface(
                 "contracts": contracts_row,
             }
         )
+    # every column's buckets: what the cells' GEX and DEX sums leave out, counted and said
+    buckets = [b for book in per_expiry.values() for b in book.values()]
     return {
         "expirations": expirations,
         "strikes": strikes,
         "cells": cells,
         "no_expiry": no_expiry,
+        "gex_left_out": gex_left_out(buckets),
+        "dex_left_out": dex_left_out(buckets),
     }
 
 
@@ -2052,19 +2061,21 @@ class SchwabCapability(TypedDict):
 
 
 class HealthAnswer(TypedDict):
-    """/api/health: the app alive, the market's session and Schwab's state (health)."""
+    """/api/health: the app alive, the market's session and hours and Schwab's state (health)."""
 
     status: str
     session: str
+    market_hours: bool | None
     capabilities: SchwabCapability
 
 
 @app.get("/api/health")
 def health():
-    """Answer whether the app is alive, the market's session and Schwab's state.
+    """Answer whether the app is alive, the market's session and hours, and Schwab's state.
 
-    The session is Schwab's /markets answer as time_et.session_label reads it; the command guard
-    reads it (tools/operator_law_guard.py). Schwab's state is as the daemon's heartbeat says it.
+    The session and the market hours are Schwab's /markets answer as time_et.session_label and
+    time_et.market_hours read it; the command guards and the Stop hook read them
+    (tools/keep_going.program_health). Schwab's state is as the daemon's heartbeat says it.
     """
     # docs/ARCHITECTURE.md "Failure domains": application availability and capability
     # availability are separate, so `status` answers "is the app alive" and never folds a
@@ -2078,8 +2089,13 @@ def health():
     }
     if capability["schwab"] == "UNAVAILABLE":
         capability["schwab_reason"] = NO_DAEMON_HEARTBEAT if st is None else st["schwab_down"]
-    session = session_label(datetime.fromtimestamp(now, ET))
-    answer: HealthAnswer = {"status": "ok", "session": session, "capabilities": capability}
+    at = datetime.fromtimestamp(now, ET)
+    answer: HealthAnswer = {
+        "status": "ok",
+        "session": session_label(at),
+        "market_hours": market_hours(at),
+        "capabilities": capability,
+    }
     return answer
 
 

@@ -360,11 +360,11 @@ def test_the_one_connection_stands_through_a_pause(tmp_path):
     client = sc.client_from_token_file_atomic(schwab.token_file(tmp_path), "k", "s")
     url = f"http://127.0.0.1:{schwab.server.server_address[1]}{EXPIRATIONS}?symbol=SPY"
     try:
-        client.session.get(url)
+        client.feed_session.get(url)
         time.sleep(6)  # INDUCED: the pause, past httpx's own idle limit (5 s)
-        client.session.get(url)
+        client.feed_session.get(url)
     finally:
-        client.session.close()
+        client.feed_session.close()
         schwab.close()
     assert len(schwab.requests) == 2
     assert len({r[4] for r in schwab.requests}) == 1
@@ -487,6 +487,33 @@ def test_a_contract_no_quote_came_back_for_keeps_the_volume_chains_sent(tmp_path
         schwab.close()
     got = delivered(published, "SPY")[left_out["symbol"]]
     assert got.volume == 0 and got.bid is None and got.gamma is None
+
+
+def test_a_contract_schwab_sent_with_no_symbol_stays_in_the_chain_unasked(tmp_path, caplog):
+    """INDUCED: one SPY contract served again in SPY's chain with no `symbol` (Schwab sent none).
+
+    It can be neither streamed nor asked for on /quotes: it is delivered with /chains' values and
+    no Greeks ("-"), said in the log, and SPY's other contracts and the next ticker are delivered
+    as ever. Before, the sweep read its symbol by key outside fetch_chain's handler: KeyError, and
+    the rotation ended.
+    """
+    _expiry, chain, _spot = CHAINS["SPY"]
+    named = next(c for c in chain if c["symbol"] != HELD and c["openInterest"])
+    schwab = LocalSchwab()
+    schwab.unnamed = [{k: v for k, v in named.items() if k != "symbol"}]
+    _daemon, sweep, client, published = _setup(tmp_path, schwab, et_ts("2026-10-01 10:15"))
+    try:
+        with caplog.at_level(logging.WARNING, logger="chain_history"):
+            assert sweep.rotation(client, ["SPY", "TSLA"], threading.Event()) == {"SPY", "TSLA"}
+    finally:
+        schwab.close()
+    got = delivered(published, "SPY")
+    assert got[None].open_interest == named["openInterest"] and got[None].gamma is None
+    assert got[named["symbol"]].gamma is not None, "the named contract is quoted as ever"
+    asked = [s for q in schwab.asked(QUOTES) for s in q["symbols"].split(",")]
+    assert asked and "" not in asked and "None" not in asked
+    said = [r.getMessage() for r in caplog.records if "came with no symbol" in r.getMessage()]
+    assert said and said[0].startswith("chain SPY: 1 of "), said
 
 
 def test_a_429_on_one_expiry_does_not_cost_the_ticker_its_round(tmp_path):

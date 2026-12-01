@@ -1,7 +1,8 @@
 """tools/operator_yes_guard.py (CLAUDE.md rule 5).
 
-A start or a clean stop of the daemon or the console passes at any hour (operator 2026-11-03:
-restarts in regular hours need no yes); killing the daemon, the console or launch.py is refused,
+A start or a clean stop of the daemon or the console passes outside market hours and when no
+program answers, and in market hours only for a live fault named on the command line (docs/
+decisions.md 2026-12-01); killing the daemon, the console or launch.py is refused,
 whatever its flags; a stop of any other process passes; a stop of the machine asks; a merge, and
 every other action, a change to a test included, passes. Judged on real payloads and through the
 hook chain the settings run.
@@ -24,6 +25,8 @@ import psutil
 import pytest
 
 import runtime_layout
+import time_et
+from tests.shared_helpers import end_tree, serving_health
 from tools import operator_yes_guard as guard
 
 pytestmark = pytest.mark.rail
@@ -73,7 +76,9 @@ def _named_job(folder: Path) -> subprocess.Popen:
     """Start a copy of the system's own wait (ping on Windows, sleep elsewhere) named JOB."""
     windows = sys.platform == "win32"
     image = folder / (JOB + (".exe" if windows else ""))
-    shutil.copy(shutil.which("ping" if windows else "sleep"), image)
+    system_wait = shutil.which("ping" if windows else "sleep")
+    assert system_wait is not None, "the system's own wait is on PATH"
+    shutil.copy(system_wait, image)
     wait = ["-n", "600", "127.0.0.1"] if windows else ["600"]
     return subprocess.Popen([str(image), *wait], stdout=subprocess.DEVNULL, cwd=folder)
 
@@ -85,26 +90,26 @@ def procs(tmp_path_factory):
     A process of no production, a test console in another checkout (as Playwright's in a
     worktree), and JOB, which a stop by name reaches alone.
     """
-    running = {
-        "daemon": _stand_in("-m", "app.market_data.schwab.streaming.capture_main"),
-        "console": _stand_in("-m", "uvicorn", "server:app"),
-        "launch": _stand_in("launch.py"),
-        "other": _stand_in("some_research_job"),
-        "worktree_console": _stand_in(
+    running: dict[str, subprocess.Popen] = {}
+    try:
+        running["daemon"] = _stand_in("-m", "app.market_data.schwab.streaming.capture_main")
+        running["console"] = _stand_in("-m", "uvicorn", "server:app")
+        running["launch"] = _stand_in("launch.py")
+        running["other"] = _stand_in("some_research_job")
+        running["worktree_console"] = _stand_in(
             "-m", "uvicorn", "server:app", cwd=tmp_path_factory.mktemp("worktree")
-        ),
-        "job": _named_job(tmp_path_factory.mktemp("job")),
-    }
-    assert psutil.Process(running["job"].pid).name().removesuffix(".exe") == JOB
-    pythonw = Path(sys.executable).with_name("pythonw.exe")
-    if pythonw.exists():
-        running["daemon_w"] = _stand_in(
-            "-m", "app.market_data.schwab.streaming.capture_main", exe=str(pythonw)
         )
-    yield {name: p.pid for name, p in running.items()}
-    for p in running.values():
-        p.kill()
-        p.wait()
+        running["job"] = _named_job(tmp_path_factory.mktemp("job"))
+        assert psutil.Process(running["job"].pid).name().removesuffix(".exe") == JOB
+        pythonw = Path(sys.executable).with_name("pythonw.exe")
+        if pythonw.exists():
+            running["daemon_w"] = _stand_in(
+                "-m", "app.market_data.schwab.streaming.capture_main", exe=str(pythonw)
+            )
+        yield {name: p.pid for name, p in running.items()}
+    finally:
+        for p in running.values():
+            end_tree(p)
 
 
 def _decide(cmd: str, tool: str = "Bash") -> str:
@@ -139,8 +144,78 @@ STARTS_AND_CLEAN_STOPS = [
 
 @pytest.mark.parametrize("cmd", STARTS_AND_CLEAN_STOPS)
 def test_a_start_or_clean_stop_passes_at_any_hour(cmd):
-    """Operator 2026-11-03: restarts in regular hours need no yes; the guard reads no clock."""
+    """With no program answering (the tests' port), a start or clean stop passes; no clock read."""
     assert guard.decide(_shell(cmd)) == (guard.PASS, []), cmd
+
+
+#: the guard in a process of its own: its answer to each command (argv) by one shell tool
+_PROBE = (
+    "import json, sys\n"
+    "from tools.operator_yes_guard import decide\n"
+    "tool = sys.argv[1]\n"
+    "print(json.dumps([decide({'tool_name': tool, 'tool_input': {'command': c}})[0] "
+    "for c in sys.argv[2:]]))\n"
+)
+#: a named task, whose contents the guard cannot read, is not judged a start
+IN_HOURS = [c for c in STARTS_AND_CLEAN_STOPS if not c.startswith("schtasks")]
+#: commands that only name a launcher, or name a production module in a test's filter
+ONLY_NAMED = [
+    "git diff launch.py",
+    "Get-Content .\\start_ed_console.cmd",
+    "python -m pytest tests/test_launch_v1.py -k uvicorn",
+]
+LIVE_FAULT = "  # live fault: the Desk shows no prices since 10:02"
+
+
+def _answers(port: int, commands: list[str], tool: str) -> list[str]:
+    """Return the guard's answer to each command, run against the program on `port`."""
+    run = subprocess.run(
+        [sys.executable, "-c", _PROBE, tool, *commands],
+        cwd=REPO,
+        env={**os.environ, "ED_CONSOLE_PORT": str(port)},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return json.loads(run.stdout)
+
+
+@pytest.mark.parametrize("tool", ["PowerShell", "Bash"])
+@pytest.mark.parametrize(
+    ("market_hours", "status"),
+    [(True, 200), (None, 200), (True, 500)],
+    ids=["in", "unknown", "500"],
+)
+def test_in_market_hours_production_is_not_started_or_stopped_but_for_a_live_fault(
+    market_hours, status, tool
+):
+    """docs/decisions.md 2026-12-01: no restart in market hours, but for a fault on his screen.
+
+    While the running program's /api/health says market hours, cannot say (no /markets answer
+    held), or answers an error page, every start and clean stop is refused, and passes once the
+    command names the live fault. A command that only names a launcher passes. INDUCED: a
+    stand-in program.
+    """
+    with serving_health(time_et.RTH, status, market_hours=market_hours) as port:
+        assert _answers(port, IN_HOURS, tool) == [guard.DENY] * len(IN_HOURS)
+        faults = [c + LIVE_FAULT for c in IN_HOURS]
+        assert _answers(port, faults, tool) == [guard.PASS] * len(IN_HOURS)
+        assert _answers(port, ONLY_NAMED, tool) == [guard.PASS] * len(ONLY_NAMED)
+
+
+@pytest.mark.parametrize(
+    ("session", "fields"),
+    [(time_et.CLOSED, {"market_hours": False}), (None, {}), (time_et.RTH, {})],
+    ids=["outside hours", "not running", "from before the key"],
+)
+def test_outside_market_hours_or_with_no_program_production_starts_and_stops(session, fields):
+    """After the close, before the open, with nothing answering (a program that is down).
+
+    And a program from before `market_hours`, which says nothing of the hours, never that it cannot
+    say: the deploy that brings the key stops and starts it.
+    """
+    with serving_health(session, **fields) as port:
+        assert _answers(port, IN_HOURS, "PowerShell") == [guard.PASS] * len(IN_HOURS)
 
 
 KILLS = [

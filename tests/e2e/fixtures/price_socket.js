@@ -118,6 +118,18 @@ function chainAt(body) {
       params.expiry ? { expiry: params.expiry, expiry_text: expiryLabel(params.expiry) } : {},
     );
 }
+// INDUCED: a strikes panel's row (push.strikes) with its GEX, volume and change not known, each
+// with no text, as the producer serves a value it does not have; its strike and marks as served
+function strikeNotKnown(row) {
+  return Object.assign({}, row, {
+    value: null,
+    text: null,
+    volume: null,
+    volume_text: null,
+    change: null,
+    change_text: null,
+  });
+}
 module.exports = {
   mockPriceSocket,
   priceRow,
@@ -126,4 +138,5 @@ module.exports = {
   panelFrame,
   chainAt,
   expiryLabel,
+  strikeNotKnown,
 };

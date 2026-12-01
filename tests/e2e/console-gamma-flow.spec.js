@@ -105,6 +105,13 @@ async function selectCallAndOpenFlow(page) {
   await page.locator("#subnav .tab", { hasText: "Flow" }).click();
   await expect(page.locator("#flowBody")).toBeVisible();
 }
+// the page set up as `ctx` says, then the selected call picked and the Flow subview open; the
+// page's socket, as setup returns it
+async function openFlow(page, ctx) {
+  const sock = await setup(page, ctx);
+  await selectCallAndOpenFlow(page);
+  return sock;
+}
 
 test.describe("D — Gamma Flow subview", () => {
   test("no contract selected -> fail closed (Select a Call or Put contract), nothing named, nothing read", async ({
@@ -174,8 +181,7 @@ test.describe("D — Gamma Flow subview", () => {
     page,
   }) => {
     const ctx = makeContext();
-    await setup(page, ctx); // the fixture's plane: SUBSCRIBED, NOT LIVE
-    await selectCallAndOpenFlow(page);
+    await openFlow(page, ctx); // the fixture's plane: SUBSCRIBED, NOT LIVE
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("NOT LIVE"); // 2026-08-31: no /markets answer held
     await expect(page.locator("#flowBody .fl-sym")).toHaveText(SELECTED);
     await expect(rowV(page, "top_of_book.bid")).toHaveText(fmt(FIXTURE.top_of_book.bid, 2)); // Schwab's bid as sent
@@ -217,8 +223,7 @@ test.describe("D — Gamma Flow subview", () => {
     expect(FIXTURE.ages.book_age_sec).not.toBeNull();
     const ctx = makeContext();
     await holdClock(page); // the push's silence comes only when the test moves the page's time
-    await setup(page, ctx);
-    await selectCallAndOpenFlow(page);
+    await openFlow(page, ctx);
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("NOT LIVE"); // 2026-08-31: no /markets answer held
     // each pressure with the share of its size left unsigned, served beside it
     await expect(rowV(page, "flow.tape_pressure_30s")).toHaveText(
@@ -285,8 +290,7 @@ test.describe("D — Gamma Flow subview", () => {
       d.streaming_plane.book_age_sec = 1; // an age at the old (wrong) location
     };
     await holdClock(page); // the push's silence comes only when the test moves the page's time
-    await setup(page, ctx);
-    await selectCallAndOpenFlow(page);
+    await openFlow(page, ctx);
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("NOT LIVE"); // 2026-08-31: no /markets answer held
     await expect(rowV(page, "flow.tape_pressure_30s")).toHaveText(
       fmt(FIXTURE.flow.tape_pressure_30s, 3) +
@@ -317,8 +321,7 @@ test.describe("D — Gamma Flow subview", () => {
     page,
   }) => {
     const ctx = makeContext();
-    await setup(page, ctx);
-    await selectCallAndOpenFlow(page);
+    await openFlow(page, ctx);
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("NOT LIVE"); // 2026-08-31: no /markets answer held
     // flow.classification -> rows data-k="flow.<key>"
     const fc = FIXTURE.flow.classification;
@@ -366,8 +369,7 @@ test.describe("D — Gamma Flow subview", () => {
       delete d.flow.classification.cum_delta_slope; // served value, no classification
       delete d.flow.estimate_note; // absent => no note is made up
     };
-    await setup(page, ctx);
-    await selectCallAndOpenFlow(page);
+    await openFlow(page, ctx);
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("NOT LIVE"); // 2026-08-31: no /markets answer held
     await expect(rowTag(page, "flow.tape_pressure_30s")).toHaveText("NATIVE");
     await expect(rowTag(page, "flow.top_book_pressure")).toHaveText("PROXY");
@@ -403,8 +405,7 @@ test.describe("D — Gamma Flow subview", () => {
     const ctx = makeContext();
     // INDUCED on the fixture's plane: the held contract with its feed down
     ctx.plane = heldPlane("OFFLINE");
-    await setup(page, ctx);
-    await selectCallAndOpenFlow(page);
+    await openFlow(page, ctx);
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("OFFLINE");
     await expect(rowV(page, "top_of_book.bid")).toHaveText(fmt(FIXTURE.top_of_book.bid, 2));
   });
@@ -415,8 +416,7 @@ test.describe("D — Gamma Flow subview", () => {
     const ctx = makeContext();
     // the fixture's own state, staged again: held, its market not trading
     ctx.plane = heldPlane("NOT LIVE");
-    await setup(page, ctx);
-    await selectCallAndOpenFlow(page);
+    await openFlow(page, ctx);
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("NOT LIVE");
     await expect(rowV(page, "top_of_book.bid")).toHaveText(fmt(FIXTURE.top_of_book.bid, 2));
   });
@@ -433,8 +433,7 @@ test.describe("D — Gamma Flow subview", () => {
       d.top_feed_label = "OFFLINE";
     };
     await holdClock(page); // the push's silence comes only when the test moves the page's time
-    await setup(page, ctx);
-    await selectCallAndOpenFlow(page);
+    await openFlow(page, ctx);
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("OFFLINE");
     await expect(rowV(page, "top_of_book.bid")).toHaveText(fmt(FIXTURE.top_of_book.bid, 2));
     await expect(rowV(page, "ages.quote_age_sec")).toHaveText("Fri 09/25 06:59 PM CT · 4s");
@@ -446,8 +445,7 @@ test.describe("D — Gamma Flow subview", () => {
   }) => {
     const ctx = makeContext();
     await holdClock(page); // the silence watch fires only when the test moves the page's time
-    await setup(page, ctx);
-    await selectCallAndOpenFlow(page);
+    await openFlow(page, ctx);
     await expect(rowV(page, "ages.book_age_sec")).toHaveText(FIXTURE.book_when_age_text);
     await expect(rowV(page, "ages.quote_age_sec")).toHaveText(FIXTURE.quote_when_age_text);
     await page.clock.runFor(3500); // past the push's 3 s silence (PRICE_SILENCE_MS): no rows came
@@ -467,8 +465,7 @@ test.describe("D — Gamma Flow subview", () => {
       subscription_active: false,
       subscription_text: "NOT STREAMED",
     };
-    await setup(page, ctx);
-    await selectCallAndOpenFlow(page);
+    await openFlow(page, ctx);
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("NOT STREAMED");
     await expect(page.locator("#flowBody .fl-badge")).toHaveClass(/\bstale\b/);
     await expect(page.locator("#flowBody .fl-sec.fl-dim").first()).toBeVisible();
@@ -486,8 +483,7 @@ test.describe("D — Gamma Flow subview", () => {
       d.put_call = "A_SIDE_ONLY_THE_SERVER_KNOWS";
       d.put_call_text = "A side only the server knows";
     };
-    await setup(page, ctx);
-    await selectCallAndOpenFlow(page);
+    await openFlow(page, ctx);
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("A BADGE ONLY THE SERVER KNOWS");
     await expect(page.locator("#flowBody .fl-badge")).toHaveClass(/\blive\b/);
     await expect(page.locator("#flowBody .fl-sec.fl-dim")).toHaveCount(0);
@@ -498,8 +494,7 @@ test.describe("D — Gamma Flow subview", () => {
     page,
   }) => {
     const ctx = makeContext();
-    await setup(page, ctx);
-    await selectCallAndOpenFlow(page);
+    await openFlow(page, ctx);
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("NOT LIVE"); // 2026-08-31: no /markets answer held
     await page.locator("#subnav .tab", { hasText: "Gamma" }).click();
     await page.locator("#subnav .tab", { hasText: "Flow" }).click();

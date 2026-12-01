@@ -19,6 +19,7 @@ from contextlib import closing
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import override
 
 import pytest
 from fastapi.routing import APIRoute
@@ -415,13 +416,13 @@ def test_d5_a_feed_down_in_an_open_session_keeps_the_last_price_and_the_book():
     s = _served_at(_RTH, feed_live=False)
     assert s["row"]["spot"] == 767.39 and s["row"]["bid"] == 767.38
     assert s["row"]["feed_live"] is False
-    assert s["row"]["outage"] == "Schwab LEVELONE_EQUITIES feed down during RTH"
+    assert s["row"]["outage"] == "Schwab LEVELONE_EQUITIES feed down during REGULAR"
     assert s["spot"][0] == 767.39 and s["spot"][1] == server.SPOT_SOURCE_PLANE
     assert s["equity_book"]["top_of_book"]["bid"] == 767.38
     assert s["equity_book"]["top_of_book"]["ask"] == 767.40
-    assert s["equity_book"]["top_outage"] == "Schwab LEVELONE_EQUITIES feed down during RTH"
+    assert s["equity_book"]["top_outage"] == "Schwab LEVELONE_EQUITIES feed down during REGULAR"
     assert s["option_book"]["top_of_book"]["ask"] == _EVENTS[0]["content"]["ASK_PRICE"]
-    assert s["option_book"]["top_outage"] == "Schwab LEVELONE_OPTIONS feed down during RTH"
+    assert s["option_book"]["top_outage"] == "Schwab LEVELONE_OPTIONS feed down during REGULAR"
     assert s["equity_book"]["top_feed_label"] == s["option_book"]["top_feed_label"] == "OFFLINE"
     assert s["equity_book"]["book_feed_label"] == "OFFLINE"
 
@@ -433,12 +434,12 @@ def test_d5_while_closed_a_feed_down_keeps_the_last_values_and_says_so():
     """
     s = _served_at(_CLOSED, feed_live=False)
     assert s["row"]["spot"] == 767.39
-    assert s["row"]["outage"] == "Schwab LEVELONE_EQUITIES feed down during Closed"
+    assert s["row"]["outage"] == "Schwab LEVELONE_EQUITIES feed down during CLOSED"
     assert s["spot"][0] == 767.39
     assert s["equity_book"]["top_of_book"]["bid"] == 767.38
-    assert s["equity_book"]["top_outage"] == "Schwab LEVELONE_EQUITIES feed down during Closed"
+    assert s["equity_book"]["top_outage"] == "Schwab LEVELONE_EQUITIES feed down during CLOSED"
     assert s["option_book"]["top_of_book"]["ask"] == _EVENTS[0]["content"]["ASK_PRICE"]
-    assert s["option_book"]["top_outage"] == "Schwab LEVELONE_OPTIONS feed down during Closed"
+    assert s["option_book"]["top_outage"] == "Schwab LEVELONE_OPTIONS feed down during CLOSED"
 
 
 def test_d5_a_live_feed_in_an_open_session_serves_the_newest_values():
@@ -1483,7 +1484,8 @@ def test_every_schwab_error_is_logged_as_sent_without_tokens(tmp_path, caplog):
             self.end_headers()
             self.wfile.write(body)
 
-        def log_message(self, *a):
+        @override
+        def log_message(self, format: str, *args: object) -> None:
             pass
 
     srv = ThreadingHTTPServer(("127.0.0.1", 0), Schwab)
@@ -1508,10 +1510,10 @@ def test_every_schwab_error_is_logged_as_sent_without_tokens(tmp_path, caplog):
         client = sc.client_from_token_file_atomic(str(tok), "k", "s")
         with caplog.at_level("WARNING", logger="feed.schwab_client"):
             for _ in range(3):
-                client.session.get(f"{base}/marketdata/v1/chains?symbol=SPY")
-            client.session.get(f"{base}/trader/v1/accounts/HASH123/orders")
-            client.session.get(f"{base}/v1/oauth/token")
-        client.session.close()
+                client.feed_session.get(f"{base}/marketdata/v1/chains?symbol=SPY")
+            client.feed_session.get(f"{base}/trader/v1/accounts/HASH123/orders")
+            client.feed_session.get(f"{base}/v1/oauth/token")
+        client.feed_session.close()
     finally:
         srv.shutdown()
         srv.server_close()  # shutdown ends serving; this closes the listening socket

@@ -9,7 +9,7 @@
  */
 const { test, expect } = require("./fixtures/test");
 const { routeWatchlist } = require("./fixtures/watchlist");
-const { mockPriceSocket, priceRow } = require("./fixtures/price_socket");
+const { mockPriceSocket, priceRow, strikeNotKnown } = require("./fixtures/price_socket");
 const { watchRequests } = require("./fixtures/settled");
 
 // the strikes panel per scope, the levels and the heatmap as the server sends them on CRWD's real
@@ -87,21 +87,7 @@ test.describe("the Gamma presentation scope", () => {
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     // induced: the real rows with the GEX and volume of the strike at the price not known
-    const rows = WINDOW.auto.map((r) =>
-      r.strike === SPOT
-        ? {
-            strike: r.strike,
-            value: null,
-            volume: null,
-            text: null,
-            volume_text: null,
-            marks: r.marks,
-            prior: r.prior,
-            change: null,
-            change_text: null,
-          }
-        : r,
-    );
+    const rows = WINDOW.auto.map((r) => (r.strike === SPOT ? strikeNotKnown(r) : r));
     panels.strikes = Object.assign({}, strikesFor("auto"), { today: rows });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const row = page.locator('#gbsBody .gbs-row[data-strike="' + SPOT + '"]');

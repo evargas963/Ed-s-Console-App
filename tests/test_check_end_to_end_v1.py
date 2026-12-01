@@ -15,6 +15,8 @@ import pytest
 
 from tools import check_end_to_end as cee
 
+pytestmark = pytest.mark.rail
+
 TEST = "tests/test_data_path_x.py"
 REAL_TEST = {TEST: "def test_x():\n    assert spot({'last': 1.0}) == 1.0\n"}
 
@@ -556,7 +558,7 @@ OLD_STYLE = (
 )
 
 
-def _tool_fixed(root: Path, text: str, config: str = RUFF_UP) -> str | None:
+def _tool_fixed(root: Path, text: str, config: str = RUFF_UP) -> str:
     """Ruff's safe fix and format of `text` with `config` in the repository.
 
     As a PR's author runs them.

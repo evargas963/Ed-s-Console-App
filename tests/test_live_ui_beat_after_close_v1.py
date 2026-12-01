@@ -20,10 +20,12 @@ import json
 import logging
 
 import pytest
+from starlette.types import Message
 from starlette.websockets import WebSocket
 from uvicorn.protocols.utils import ClientDisconnected
 
 from app.market_data.schwab.streaming import live_ui
+from tests.feed_live_helper import daemon_status
 from tests.shared_helpers import until
 
 #: a page's connection ending: no Schwab value reaches it
@@ -46,10 +48,10 @@ class _Connection:
         self.frames: list[dict] = []
         self.ws: WebSocket | None = None
 
-    async def receive(self) -> dict:
+    async def receive(self) -> Message:
         return await self.inbox.get()
 
-    async def send(self, message: dict) -> None:
+    async def send(self, message: Message) -> None:
         if self.lost:
             raise ClientDisconnected
         if message["type"] == "websocket.send" and json.loads(message["text"])["type"] == "feed":
@@ -80,7 +82,7 @@ def test_a_page_that_asks_for_one_symbol_twice_is_told_both_and_served_it_once()
     once: one row a beat, never two of one price.
     """
     srv = live_ui.LiveUiServer(
-        lambda _now: {"apply_failures": 0, "tick_failures": 0},
+        daemon_status,
         record_heartbeat=lambda _hb: None,
         panels={},
         on_select=lambda _tk: None,
@@ -114,7 +116,7 @@ def test_a_page_that_asks_for_one_symbol_twice_is_told_both_and_served_it_once()
 def test_a_page_whose_connection_ends_while_the_beat_waits_is_not_sent_the_beat(caplog):
     caplog.set_level(logging.INFO, logger=live_ui.__name__)
     srv = live_ui.LiveUiServer(
-        lambda _now: {"apply_failures": 0, "tick_failures": 0},
+        daemon_status,
         record_heartbeat=lambda _hb: None,
         panels={},
         on_select=lambda _tk: None,
@@ -164,7 +166,7 @@ class _Failing(_Connection):
     error reaches the sender as raised, as its own refusal after a failed send does.
     """
 
-    async def send(self, message: dict) -> None:
+    async def send(self, message: Message) -> None:
         if message["type"] == "websocket.send" and json.loads(message["text"])["type"] == "feed":
             raise RuntimeError("the server refused the frame")
         await super().send(message)
@@ -179,7 +181,7 @@ def test_a_beat_one_browser_fails_to_take_is_counted_and_logged_and_the_others_g
     """
     caplog.set_level(logging.INFO, logger=live_ui.__name__)
     srv = live_ui.LiveUiServer(
-        lambda _now: {"apply_failures": 0, "tick_failures": 0},
+        daemon_status,
         record_heartbeat=lambda _hb: None,
         panels={},
         on_select=lambda _tk: None,

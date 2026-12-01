@@ -5,10 +5,11 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any, TypedDict, overload
 
-from calc.math_exposure_core import strike_of_largest
+from calc.math_exposure_core import contracts_text, strike_of_largest
 from calc.terrain_engine import (
     OPTION_LEVELS,
     SCOPES,
+    LeftOut,
     PerStrikeView,
     StrikeRow,
     StrikeRows,
@@ -190,6 +191,31 @@ def served(row: BarRow, measure: str, marks: Mapping[str, float | None]) -> Serv
         "text": text,
         "marks": on_row,
     }
+
+
+def left_out_said(term: str, settled: int, left: LeftOut) -> str | None:
+    """Return the sentences saying which contracts a per-strike sum of `term` leaves out, or None.
+
+    A settled contract has no time left, so it holds no vanna or charm (`settled`, 0 for a sum
+    that keeps it); one with open interest that cannot be priced from what Schwab sent, with
+    their open interest; and one whose open interest Schwab did not send. Each left out of every
+    sum, counted and said (AGENTS.md rule 7: nothing left out is silent).
+    """
+    said: list[str] = []
+    if settled:
+        said.append(
+            f"Leaves out {count_text(settled)} settled contracts: no time left, so no {term}."
+        )
+    if left.contracts:
+        said.append(
+            f"Leaves out {contracts_text(left.contracts)} with open interest whose {term} cannot"
+            f" be priced from what Schwab sent (open interest {count_text(left.open_interest)})."
+        )
+    if left.not_known:
+        said.append(
+            f"Leaves out {contracts_text(left.not_known)} whose open interest Schwab did not send."
+        )
+    return " ".join(said) if said else None
 
 
 def expiry_unreadable(params: dict[str, Any]) -> str | None:

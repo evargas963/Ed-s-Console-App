@@ -32,8 +32,9 @@ from push import chain as push_chain
 from state import level_store
 from stream_spine import book_msg, verbatim_msg
 from tests.call_count import calls
-from tests.feed_live_helper import daemon_status, pushed, repriced
+from tests.feed_live_helper import daemon_status, levels_of, pushed, repriced
 from tests.page_on_socket import Pages
+from tests.shared_helpers import served_paths
 from time_et import ET
 
 _FIXTURES = Path(__file__).parent / "fixtures"
@@ -180,7 +181,7 @@ def test_levels_priced_from_contracts_with_no_expiration_date_list_no_expiry_and
     """
     undated = [{k: v for k, v in c.items() if k != "expirationDate"} for c in _TSLA_CONTRACTS]
     _hold("TSLA", undated, _AT.timestamp(), 330.0)
-    assert level_store.published_levels("TSLA").snap.error == ""
+    assert levels_of("TSLA").snap.error == ""
     assert (
         _get(ticker="TSLA")["none_said"] == "chain unavailable — no listed expiry for this ticker"
     )
@@ -214,7 +215,7 @@ def test_a_contract_with_no_side_is_logged_and_left_off_the_ladder_with_no_count
     with caplog.at_level("WARNING", logger="ed_server"):
         body = _get(ticker="tsla")
     assert body["status"] == "ok" and "contracts_not_on_ladder" not in body
-    on_ladder = {r[s]["symbol"] for r in body["ladder"] for s in ("call", "put") if r[s]}
+    on_ladder = set(_served(body))
     assert odd["symbol"] not in on_ladder and len(on_ladder) == len(_TSLA_CONTRACTS) - 1
     said = [r.getMessage() for r in caplog.records if "not on the chain ladder" in r.getMessage()]
     assert len(said) == 1 and said[0].startswith(f"TSLA {_TSLA_EXPIRY}: 1 contract(s)"), said
@@ -223,9 +224,7 @@ def test_a_contract_with_no_side_is_logged_and_left_off_the_ladder_with_no_count
     caplog.clear()
     with caplog.at_level("WARNING", logger="ed_server"):
         whole = _get(ticker="tsla")
-    assert len({r[s]["symbol"] for r in whole["ladder"] for s in ("call", "put") if r[s]}) == len(
-        _TSLA_CONTRACTS
-    )
+    assert len(_served(whole)) == len(_TSLA_CONTRACTS)
     assert not [r for r in caplog.records if "not on the chain ladder" in r.getMessage()]
 
 
@@ -239,7 +238,9 @@ def test_only_the_requested_expiry_is_served():
         assert _served(body) == _by_symbol(
             _as_shown([c for c in _MRVL_CONTRACTS if c["expirationDate"].startswith(expiry)])
         )
-    assert missing["status"] == "unavailable" and "2031-01-17" in missing["scope"]["reason"]
+    assert missing["status"] == "unavailable"
+    reason = missing["scope"]["reason"]
+    assert reason is not None and "2031-01-17" in reason
     assert missing["none_said"] == "chain unavailable — the chain lists no contracts for 2031-01-17"
 
 
@@ -256,7 +257,7 @@ def test_a_streamed_volume_newer_than_the_chain_is_overlaid():
     )
     body = _get(ticker="TSLA")
     overlaid = _served(body)[target["symbol"]]
-    assert repriced(level_store.published_levels("TSLA")) == [target["symbol"]]
+    assert repriced(levels_of("TSLA")) == [target["symbol"]]
     assert overlaid["volume_text"] == f"{streamed:,.0f}"  # the streamed volume, as shown
     assert all(overlaid[k] == v for k, v in _as_shown([target])[0].items() if k != "volume_text")
     others = {s: c for s, c in _served(body).items() if s != target["symbol"]}
@@ -309,10 +310,10 @@ def test_a_later_streamed_gamma_is_the_streams():
     )
     body = _get(ticker="TSLA")
     overlaid = _served(body)[target["symbol"]]
-    assert overlaid["volume_text"] == f"{volume:,.0f}" and overlaid["gamma"] == gamma
-    assert overlaid["gamma"] != target["gamma"]
+    assert overlaid["volume_text"] == f"{volume:,.0f}" and overlaid.get("gamma") == gamma
+    assert "gamma" in overlaid and overlaid["gamma"] != target["gamma"]
     assert overlaid["oi_text"] == f"{target['openInterest']:,.0f}"  # the chain's
-    assert repriced(level_store.published_levels("TSLA")) == [target["symbol"]]
+    assert repriced(levels_of("TSLA")) == [target["symbol"]]
 
 
 #: inside a window Schwab sent for the option markets (tests/conftest.MARKETS_ANSWERS: 2026-10-07)
@@ -468,7 +469,7 @@ def test_the_panel_is_plain_json_as_the_socket_sends_it_and_no_route_serves_it()
     _hold("TSLA", _TSLA_CONTRACTS, _AT.timestamp(), 330.0)
     body = _get(ticker="TSLA")
     assert json.loads(json.dumps(body)) == body and body["expiry"] == _TSLA_EXPIRY
-    assert "/api/chain" not in {r.path for r in srv.app.routes}
+    assert "/api/chain" not in served_paths(srv.app.routes)
     asked = Asked("TSLA", _AT.timestamp(), {"expiry": None})
     assert srv.PAGE_PANELS["chain"](asked) == push_chain.chain("TSLA", asked.now, asked.params)
 

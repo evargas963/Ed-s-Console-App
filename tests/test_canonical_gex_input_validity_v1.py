@@ -11,10 +11,12 @@ from __future__ import annotations
 from datetime import datetime
 
 from calc.math_exposure_core import (
+    BucketField,
     bucket_metric,
     compute_exposures_by_strike,
     exposure_books,
 )
+from calc.terrain_engine import gex_left_out
 from numeric_contract import SCHWAB_NO_VALUE
 from option_contract import read_chain, read_contract
 from server import project_gamma_surface
@@ -77,12 +79,16 @@ def test_a_no_value_contract_adds_nothing_and_leaves_only_its_own_leg_unknown():
     )
     assert bucket_metric(exp[100.0], "call_gamma") == 0.04 * 500 * 100
     assert bucket_metric(exp[100.0], "put_gamma") is None
-    for leg, net in (("call_gex_1pct", "net_gex_1pct"), ("call_dex_dollars", "net_dex_dollars")):
+    legs_and_nets: tuple[tuple[BucketField, BucketField], ...] = (
+        ("call_gex_1pct", "net_gex_1pct"),
+        ("call_dex_dollars", "net_dex_dollars"),
+    )
+    for leg, net in legs_and_nets:
         assert bucket_metric(exp[100.0], leg) is not None, leg
         assert bucket_metric(exp[100.0], net) == bucket_metric(exp[100.0], leg), net
     # neither contract can be priced for vanna (no rate or dividend yield sent): not known
     assert bucket_metric(exp[100.0], "net_vanna") is None
-    assert diag.gex_left_out == 1
+    assert gex_left_out(exp.values()) == (1, 700.0, 0) and diag.gex_priced == 1
     no_oi = _ct(100.0, "PUT", 0, gamma=SCHWAB_NO_VALUE, iv=SCHWAB_NO_VALUE)
     exp, _ = compute_exposures_by_strike(
         read_chain([no_oi, call]), spot=SPOT, now=NOW, sessions=sessions()
@@ -99,7 +105,7 @@ def test_real_spy_capture_is_used_as_schwab_sent_it():
     exp, diag = compute_exposures_by_strike(
         read_chain(SPY_0DTE.chain), spot=SPY_0DTE.spot, now=SPY_0DTE.now, sessions=sessions()
     )
-    assert diag.gex_left_out == 0
+    assert gex_left_out(exp.values()) == (0, 0.0, 0) and diag.gex_priced == len(SPY_0DTE.chain)
     assert bucket_metric(exp[767.0], "call_delta") == 1 * 1091 * 100.0
     assert bucket_metric(exp[767.0], "call_gamma") == 0.0
     assert bucket_metric(exp[777.0], "call_gamma") == 0.18283389 * 2898 * 100.0
