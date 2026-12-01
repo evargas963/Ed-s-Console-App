@@ -204,6 +204,7 @@ def test_the_terrain_panel_serves_the_put_call_ratios_of_the_expiry_asked_and_on
     """
     _daemon()
     snap = _put_chain()
+    assert snap is not None, "CRWD's chain prices"
     first = sorted(snap.pcr_by_expiry)[0]
     every = push_terrain.terrain(TK, _T)
     one = push_terrain.terrain(TK, _T, first)
