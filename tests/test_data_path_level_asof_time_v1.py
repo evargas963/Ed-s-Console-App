@@ -33,8 +33,10 @@ def test_the_levels_page_carries_each_levels_time():
         server._publish_price_levels("SPY", closed)
         body = push_levels.levels_payload("SPY", "1", closed)
         vwap = next(r for r in body["levels"] if r["id"] == "VWAP")
-        held = price_level_store.canonical_price_level_snapshot("SPY", closed).levels["VWAP"]
-        assert vwap["price"] is not None
+        snap = price_level_store.canonical_price_level_snapshot("SPY", closed)
+        assert snap is not None, "SPY's price levels are built"
+        held = snap.levels["VWAP"]
+        assert vwap["price"] is not None and held.as_of_ts_utc is not None
         # the level's time is served once, as the text the page shows: no second, raw copy
         assert vwap["staleness"] == {"as_of_time_ct": ct_label(held.as_of_ts_utc)}
     finally:
@@ -65,6 +67,7 @@ def test_the_overnight_levels_name_the_sessions_they_span(now, window):
         extended = [r for r in body["levels"] if r["family"] == "extended_hours"]
         assert {r["id"] for r in extended} == {"OVERNIGHT_HIGH", "OVERNIGHT_LOW"}
         for row in extended:
-            assert row["provenance"]["window"] == window
+            provenance = row["provenance"]
+            assert "window" in provenance and provenance["window"] == window
     finally:
         forget_bars("SPY", "TSLA")
