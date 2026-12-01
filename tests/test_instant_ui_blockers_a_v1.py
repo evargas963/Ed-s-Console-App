@@ -15,6 +15,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import override
 
 import live_market_plane as lmp
 import live_price_rows
@@ -60,9 +61,12 @@ def test_every_token_refresh_writes_atomically(tmp_path):
     """
     tok = _token_file(tmp_path)
     client = sc.client_from_token_file_atomic(str(tok), "k", "s")
-    assert client.session.token["access_token"] == "a"
+    held = client.feed_session.token
+    assert held is not None and held["access_token"] == "a"
     before = os.stat(tok).st_ino
-    client.session.update_token({"access_token": "b", "refresh_token": "r"})  # a refresh
+    write = client.feed_session.update_token
+    assert write is not None, "the session writes each refresh"
+    write({"access_token": "b", "refresh_token": "r"})  # a refresh
     assert json.loads(tok.read_text())["token"]["access_token"] == "b"
     assert os.stat(tok).st_ino != before, "the refresh must land via os.replace"
 
@@ -93,7 +97,8 @@ def test_the_client_never_sends_more_requests_at_once_than_its_setting(tmp_path)
             self.end_headers()
             self.wfile.write(b"{}")
 
-        def log_message(self, *a):
+        @override
+        def log_message(self, format: str, *args: object) -> None:
             pass
 
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), Held)
@@ -103,8 +108,8 @@ def test_the_client_never_sends_more_requests_at_once_than_its_setting(tmp_path)
         client = sc.client_from_token_file_atomic(str(_token_file(tmp_path)), "k", "s")
         url = f"http://127.0.0.1:{httpd.server_address[1]}/"
         with ThreadPoolExecutor(max_workers=n) as pool:
-            codes = list(pool.map(lambda _: client.session.get(url).status_code, range(n)))
-        client.session.close()
+            codes = list(pool.map(lambda _: client.feed_session.get(url).status_code, range(n)))
+        client.feed_session.close()
     finally:
         httpd.shutdown()
         httpd.server_close()  # shutdown ends serving; this closes the listening socket

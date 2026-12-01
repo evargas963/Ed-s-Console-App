@@ -359,11 +359,11 @@ def test_the_one_connection_stands_through_a_pause(tmp_path):
     client = sc.client_from_token_file_atomic(schwab.token_file(tmp_path), "k", "s")
     url = f"http://127.0.0.1:{schwab.server.server_address[1]}{EXPIRATIONS}?symbol=SPY"
     try:
-        client.session.get(url)
+        client.feed_session.get(url)
         time.sleep(6)  # INDUCED: the pause, past httpx's own idle limit (5 s)
-        client.session.get(url)
+        client.feed_session.get(url)
     finally:
-        client.session.close()
+        client.feed_session.close()
         schwab.close()
     assert len(schwab.requests) == 2
     assert len({r[4] for r in schwab.requests}) == 1
