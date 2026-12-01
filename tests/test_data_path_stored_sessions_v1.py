@@ -216,7 +216,9 @@ def test_a_start_reads_every_recorded_bar_from_the_archive_and_the_live_table(tm
     try:
         queued = server._load_stored_bars(path)
         while not ofs.streamed_bars.empty():
-            server._write_streamed_bar(ofs.streamed_bars.get_nowait())  # as the bar writer does
+            bar = ofs.streamed_bars.get_nowait()
+            assert bar is not None, "no stop is queued"
+            server._write_streamed_bar(bar)  # as the bar writer does
         held = bar_store.bars_1m(BARS_TK, bar_store.BARS_KEPT)
     finally:
         bar_store._bars.pop(BARS_TK, None)
@@ -268,7 +270,9 @@ def test_a_start_reads_back_each_series_newest_recorded_answer(tmp_path):
     try:
         queued = server._load_stored_price_history(path)
         while not ofs.streamed_bars.empty():
-            server._write_price_history(ofs.streamed_bars.get_nowait())  # as the bar writer does
+            queued_answer = ofs.streamed_bars.get_nowait()
+            assert queued_answer is not None, "no stop is queued"
+            server._write_price_history(queued_answer)  # as the bar writer does
         held = bar_store.series(BARS_TK, "1d")
     finally:
         bar_store._series.pop((BARS_TK, "1d"), None)
