@@ -37,7 +37,7 @@ from numeric_contract import dollars_text
 from option_contract import read_chain
 from stream_spine import LATEST, MessageBus
 from tests.feed_live_helper import apply_record, on_the_bus, replay_options
-from tests.real_chains import quoted
+from tests.real_chains import quoted, strike_of, symbol_of
 from tests.shared_helpers import fixture_json
 from time_et import ET, sessions
 
@@ -241,8 +241,8 @@ def test_a_strike_is_its_calls_and_its_puts_or_nothing():
     for strike in (721.0, 722.0):
         legs = [c for c in chain if c.strike == strike]
         got = strike_look_back(legs, looks)
-        call = next(c.symbol for c in legs if c.side == "CALL")
-        put = next(c.symbol for c in legs if c.side == "PUT")
+        call = next(symbol_of(c) for c in legs if c.side == "CALL")
+        put = next(symbol_of(c) for c in legs if c.side == "PUT")
         assert got.volume == (
             expected[call]["now"][0] - expected[call]["start"][0],
             expected[put]["now"][0] - expected[put]["start"][0],
@@ -357,9 +357,10 @@ def test_the_expirys_flow_and_its_at_the_money_iv_change_at_the_levels_pair():
     assert expiry_flow(build_matrix(book, {}, {}, spot, {}, None, {}, unsent)) is None
     no_strike = [replace(chain[0], strike=None), *chain[1:]]
     assert set(iv_by_strike(no_strike)) == {721.0, 722.0}
+    first = strike_of(chain[0])
     assert (
-        iv_by_strike(no_strike)[chain[0].strike]
-        == iv_by_strike([c for c in chain[1:] if c.strike == chain[0].strike])[chain[0].strike]
+        iv_by_strike(no_strike)[first]
+        == iv_by_strike([c for c in chain[1:] if c.strike == first])[first]
     )
 
 
