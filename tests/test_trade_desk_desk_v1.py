@@ -37,6 +37,12 @@ def _thin_bars(series: str) -> list[Candle]:
     ]
 
 
+def _volume(minute: Candle) -> float:
+    """A recorded minute's volume as Schwab sent it: every minute of the capture carries one."""
+    assert minute.volume is not None, minute.ts
+    return minute.volume
+
+
 def test_thirty_minute_rollup_is_first_open_max_high_min_low_last_close():
     hour = spy_minutes()[:60]
     out = push_bars.aggregate_bars(hour, "30")
@@ -48,7 +54,7 @@ def test_thirty_minute_rollup_is_first_open_max_high_min_low_last_close():
         max(m.high for m in opening),
         min(m.low for m in opening),
         opening[-1].close,
-        sum(m.volume for m in opening),
+        sum(_volume(m) for m in opening),
     )
     assert (second.open, second.close) == (next_half[0].open, next_half[-1].close)
     assert second.ts - first.ts == 1800
