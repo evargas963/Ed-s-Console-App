@@ -30,6 +30,7 @@ from itertools import zip_longest
 from pathlib import Path
 
 import pytest
+from fastapi.responses import JSONResponse
 
 import live_market_plane as lmp
 import live_price_rows
@@ -157,7 +158,7 @@ def _rule(
     order = list(
         dict.fromkeys(
             [
-                *([flow] if flow else []),
+                *([flow] if flow else ()),
                 *_dealt(recorded),
                 *_dealt(on_page),
                 *_dealt(list(ranked.values())),
@@ -1163,6 +1164,7 @@ def test_a_contract_no_chain_the_console_holds_lists_is_not_taken():
         answer = asyncio.run(server.post_flow_contract(selected))
     finally:
         ofs.bind_daemon(None)
+    assert isinstance(answer, JSONResponse), answer  # refused: the route's answer in words
     assert answer.status_code == 409 and daemon.flow_contract is None
 
 
