@@ -1,7 +1,7 @@
 /* Ed Console — Options/Gamma "Levels" view (D). PRESENTATION ONLY.
    One glance table: the level, the regular price, and the same-day price. The page
-   joins rows the server already paired (zero_dte carries both prices) and draws the
-   other served levels under them. It computes no level. The levels panel is the authority. */
+   draws the rows the server paired (zero_dte carries both prices), then the levels it
+   serves beside them (beside_zero_dte). It computes and selects nothing. */
 (function () {
   "use strict";
 
@@ -80,15 +80,13 @@
   // not known, then the rest of its levels; the producer always serves the same-day rows, so a
   // served panel always has a row to list
   function render(host, d) {
-    var shown = {};
     var body = "";
+    // the 0DTE rows, each with both prices, then the levels served beside them (beside_zero_dte)
     d.zero_dte.forEach(function (r) {
-      shown[r.id] = true;
       var when = r.staleness.as_of_time_ct;
       body += pairRow(r.label, r.carried_text, when, r.price_text, when, true, r.note);
     });
-    d.levels.forEach(function (r) {
-      if (shown[r.id]) return;
+    d.beside_zero_dte.forEach(function (r) {
       body += pairRow(r.label, r.price_text, r.staleness.as_of_time_ct, null, null, false, r.note);
     });
     // the price the levels' distances are from: the header's own row, painted by the shell (its

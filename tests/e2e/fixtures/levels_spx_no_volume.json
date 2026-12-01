@@ -205,6 +205,8 @@
     }
   ],
   "by_distance": [],
+  "frame": [],
+  "frame_left_out_said": null,
   "none_said": "No priced levels",
   "walls_said": null,
   "zero_dte": [
@@ -363,6 +365,200 @@
       "staleness": {
         "as_of_time_ct": null
       }
+    }
+  ],
+  "beside_zero_dte": [
+    {
+      "id": "ORB_HIGH",
+      "price": 7737.16,
+      "family": "opening_range",
+      "label": "Opening range (15 min) high",
+      "short": "ORH",
+      "side": null,
+      "evidence_tier": "price_fact",
+      "semantic_scope": "session_rth",
+      "provenance": {
+        "producer": "calc.liquidity_value_engine.compute_opening_range",
+        "session_scope": "RTH",
+        "semantic_scope": "session_rth",
+        "window": "2026-10-02 first 15m RTH",
+        "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+      },
+      "staleness": {
+        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+      },
+      "distance": null,
+      "from_spot_text": null,
+      "price_text": "7737.16",
+      "reference_line": false
+    },
+    {
+      "id": "ORB_MID",
+      "price": 7731.04,
+      "family": "opening_range",
+      "label": "Opening range (15 min) midpoint",
+      "short": "ORM",
+      "side": null,
+      "evidence_tier": "price_fact",
+      "semantic_scope": "session_rth",
+      "provenance": {
+        "producer": "calc.liquidity_value_engine.compute_opening_range",
+        "session_scope": "RTH",
+        "semantic_scope": "session_rth",
+        "window": "2026-10-02 first 15m RTH",
+        "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+      },
+      "staleness": {
+        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+      },
+      "distance": null,
+      "from_spot_text": null,
+      "price_text": "7731.04",
+      "reference_line": false
+    },
+    {
+      "id": "ORB_LOW",
+      "price": 7724.92,
+      "family": "opening_range",
+      "label": "Opening range (15 min) low",
+      "short": "ORL",
+      "side": null,
+      "evidence_tier": "price_fact",
+      "semantic_scope": "session_rth",
+      "provenance": {
+        "producer": "calc.liquidity_value_engine.compute_opening_range",
+        "session_scope": "RTH",
+        "semantic_scope": "session_rth",
+        "window": "2026-10-02 first 15m RTH",
+        "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+      },
+      "staleness": {
+        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+      },
+      "distance": null,
+      "from_spot_text": null,
+      "price_text": "7724.92",
+      "reference_line": false
+    },
+    {
+      "id": "PDH",
+      "price": 7684.75,
+      "family": "prior_day",
+      "label": "Prior day high",
+      "short": "PDH",
+      "side": null,
+      "evidence_tier": "price_fact",
+      "semantic_scope": "prior_rth_session",
+      "provenance": {
+        "producer": "calc.liquidity_value_engine.get_previous_day_levels",
+        "session_scope": "RTH",
+        "semantic_scope": "prior_rth_session",
+        "window": "2026-10-01 RTH (most recent prior RTH session)",
+        "vendor_basis": "Schwab's daily candle (/pricehistory, frequencyType daily), as sent"
+      },
+      "staleness": {
+        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+      },
+      "distance": null,
+      "from_spot_text": null,
+      "price_text": "7684.75",
+      "reference_line": true
+    },
+    {
+      "id": "OVERNIGHT_HIGH",
+      "price": 7667.96,
+      "family": "extended_hours",
+      "label": "Extended-hours high",
+      "short": "Ext high",
+      "side": null,
+      "evidence_tier": "price_fact",
+      "semantic_scope": "overnight_window",
+      "provenance": {
+        "producer": "calc.liquidity_value_engine.get_overnight_levels",
+        "session_scope": "extended",
+        "semantic_scope": "overnight_window",
+        "window": "2026-10-01 RTH close -> 2026-10-02 RTH open",
+        "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+      },
+      "staleness": {
+        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+      },
+      "distance": null,
+      "from_spot_text": null,
+      "price_text": "7667.96",
+      "reference_line": true
+    },
+    {
+      "id": "PDC",
+      "price": 7666.45,
+      "family": "prior_day",
+      "label": "Prior day close",
+      "short": "PDC",
+      "side": null,
+      "evidence_tier": "price_fact",
+      "semantic_scope": "prior_rth_session",
+      "provenance": {
+        "producer": "calc.liquidity_value_engine.get_previous_day_levels",
+        "session_scope": "RTH",
+        "semantic_scope": "prior_rth_session",
+        "window": "2026-10-01 RTH (most recent prior RTH session)",
+        "vendor_basis": "Schwab's daily candle (/pricehistory, frequencyType daily), as sent"
+      },
+      "staleness": {
+        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+      },
+      "distance": null,
+      "from_spot_text": null,
+      "price_text": "7666.45",
+      "reference_line": true
+    },
+    {
+      "id": "OVERNIGHT_LOW",
+      "price": 7666.42,
+      "family": "extended_hours",
+      "label": "Extended-hours low",
+      "short": "Ext low",
+      "side": null,
+      "evidence_tier": "price_fact",
+      "semantic_scope": "overnight_window",
+      "provenance": {
+        "producer": "calc.liquidity_value_engine.get_overnight_levels",
+        "session_scope": "extended",
+        "semantic_scope": "overnight_window",
+        "window": "2026-10-01 RTH close -> 2026-10-02 RTH open",
+        "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+      },
+      "staleness": {
+        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+      },
+      "distance": null,
+      "from_spot_text": null,
+      "price_text": "7666.42",
+      "reference_line": true
+    },
+    {
+      "id": "PDL",
+      "price": 7616.78,
+      "family": "prior_day",
+      "label": "Prior day low",
+      "short": "PDL",
+      "side": null,
+      "evidence_tier": "price_fact",
+      "semantic_scope": "prior_rth_session",
+      "provenance": {
+        "producer": "calc.liquidity_value_engine.get_previous_day_levels",
+        "session_scope": "RTH",
+        "semantic_scope": "prior_rth_session",
+        "window": "2026-10-01 RTH (most recent prior RTH session)",
+        "vendor_basis": "Schwab's daily candle (/pricehistory, frequencyType daily), as sent"
+      },
+      "staleness": {
+        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+      },
+      "distance": null,
+      "from_spot_text": null,
+      "price_text": "7616.78",
+      "reference_line": true
     }
   ],
   "vwap_series": [],
