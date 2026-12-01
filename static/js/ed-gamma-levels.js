@@ -51,7 +51,7 @@
   });
 
   function timeHtml(when) {
-    if (when == null || when === "") return "";
+    if (when == null) return "";
     return '<div class="lv-age">' + esc(when) + "</div>";
   }
   function pairRow(name, nowPrice, nowWhen, sameDay, sameWhen, paired, note) {
@@ -80,28 +80,17 @@
   // not known, then the rest of its levels; the producer always serves the same-day rows, so a
   // served panel always has a row to list
   function render(host, d) {
-    var levels = d && d.levels != null ? d.levels : null;
-    var zd = d && d.zero_dte != null ? d.zero_dte : null;
     var shown = {};
     var body = "";
-    if (zd != null) {
-      zd.forEach(function (r) {
-        if (!r) return;
-        if (r.id != null) shown[r.id] = true;
-        var st = r.staleness != null ? r.staleness : null;
-        var when = st != null && st.as_of_time_ct != null ? st.as_of_time_ct : null;
-        body += pairRow(r.label, r.carried_text, when, r.price_text, when, true, r.note);
-      });
-    }
-    if (levels != null) {
-      levels.forEach(function (r) {
-        if (!r) return;
-        if (r.id != null && shown[r.id]) return;
-        var st = r.staleness != null ? r.staleness : null;
-        var when = st != null && st.as_of_time_ct != null ? st.as_of_time_ct : null;
-        body += pairRow(r.label, r.price_text, when, null, null, false, r.note);
-      });
-    }
+    d.zero_dte.forEach(function (r) {
+      shown[r.id] = true;
+      var when = r.staleness.as_of_time_ct;
+      body += pairRow(r.label, r.carried_text, when, r.price_text, when, true, r.note);
+    });
+    d.levels.forEach(function (r) {
+      if (shown[r.id]) return;
+      body += pairRow(r.label, r.price_text, r.staleness.as_of_time_ct, null, null, false, r.note);
+    });
     // the price the levels' distances are from: the header's own row, painted by the shell (its
     // price, and its trade time, or why it is not live)
     var head =
@@ -120,10 +109,9 @@
     // the program says it, whole: its name and why
     var foot = '<div class="lv-foot">';
     foot += "<span>VWAP curve: " + esc(d.vwap_said) + "</span>";
-    if (d.families_absent != null)
-      d.families_absent.forEach(function (f) {
-        foot += '<span class="lv-absent">' + esc(f.said) + "</span>";
-      });
+    d.families_absent.forEach(function (f) {
+      foot += '<span class="lv-absent">' + esc(f.said) + "</span>";
+    });
     if (d.degraded != null)
       d.degraded.forEach(function (said) {
         foot += '<span class="lv-absent">' + esc(said) + "</span>";

@@ -35,7 +35,7 @@ const METAS = {
   "ed-scopes": '[{"key": "all"}]',
   "ed-market-context": "[]",
   "ed-level-names": "{}",
-  "ed-stream-words": '{"cell": {}, "column": {}}',
+  "ed-stream-words": "{}",
   "ed-page-words": "{}",
 };
 const ctx = {

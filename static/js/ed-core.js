@@ -262,8 +262,7 @@
     Array.prototype.slice.call(bar.querySelectorAll(".vtab")).forEach(function (n) {
       n.remove();
     });
-    if (ctrls) ctrls.insertAdjacentHTML("beforebegin", tabHtml);
-    else bar.insertAdjacentHTML("afterbegin", tabHtml);
+    ctrls.insertAdjacentHTML("beforebegin", tabHtml); // the bar's markup holds its controls
     bar.querySelectorAll(".vtab").forEach(function (b) {
       b.addEventListener("click", function () {
         setView(b.getAttribute("data-view"));
@@ -589,13 +588,6 @@
       );
   }
 
-  // the as-of badges print only served fields (asOfBadge): never a computed freshness, never one
-  // global "LIVE"
-  function _escBadge(s) {
-    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
-    });
-  }
   // a panel's placeholder: one line of words, drawn as text
   function placeholder(host, words) {
     host.innerHTML = '<div class="placeholder"><div class="sm"></div></div>';
@@ -699,16 +691,16 @@
       "asof" +
       (o.state === "LIVE" ? " live" : o.state === "STALE" ? " stale" : o.state ? " ref" : "");
     var parts = [];
-    if (o.label) parts.push(_escBadge(o.label));
-    if (o.state) parts.push(_escBadge(o.state));
-    if (o.when != null) parts.push(_escBadge(o.when));
+    if (o.label) parts.push(esc(o.label));
+    if (o.state) parts.push(esc(o.state));
+    if (o.when != null) parts.push(esc(o.when));
     // the detailed reason is DISCLOSED in the tooltip — never as a paragraph inside an analytical panel
     var title = o.reason || o.title || o.label;
     return (
       '<span class="' +
       cls +
       '" title="' +
-      _escBadge(title) +
+      esc(title) +
       '">' +
       parts.join(" · ") +
       ageHtml(o.age) +
@@ -718,7 +710,7 @@
   // a served age after its time, as every badge and line draws it; hidden while the push is down
   // (AGENTS.md rule 5: the last age served is not the age now; the stylesheet's `.push-down`)
   function ageHtml(age) {
-    return age ? '<span class="asof-age"> · ' + _escBadge(age) + "</span>" : "";
+    return age ? '<span class="asof-age"> · ' + esc(age) + "</span>" : "";
   }
   // The levels verdict a panel is served with (levels_state, the levels' time and age, why on
   // hover; `title` when there is no why), as its badge under `label`; '' with no panel to read it
@@ -986,37 +978,43 @@
   // operator's pick waits for a known list, which keeps it while it lists it, else All ----
   var _expiryPick = null;
   function paintExpiries(d) {
-    var exps = d.expiries,
-      labels = d.labels,
-      dteText = d.dte_text;
+    var exps = d.expiries;
     if (exps === null) {
       if (state.expiryFilter !== null) _expiryPick = state.expiryFilter;
       state.expiryFilter = null;
     }
     var sel = document.getElementById("expSel");
     if (!sel) return;
+    sel.innerHTML = expiryOptions(d);
+    if (exps !== null) settleExpiry(exps, sel);
+    relabelExpiryDefault();
+  }
+  // the list's options: All, each listed expiry's date then Schwab's days to expiration ('-' when
+  // Schwab sent none), and the served reason when none is listed
+  function expiryOptions(d) {
+    var exps = d.expiries;
     var opts = '<option value="">' + esc(PAGE_WORDS.all_expiries) + "</option>";
-    // the date, then Schwab's days to expiration ('-' when Schwab sent none)
     if (exps !== null)
       exps.forEach(function (e) {
         opts +=
           '<option value="' +
           e +
           '">' +
-          _escBadge(labels[e] + " · " + (dteText[e] !== null ? dteText[e] : "-")) +
+          esc(d.labels[e] + " · " + (d.dte_text[e] !== null ? d.dte_text[e] : "-")) +
           "</option>";
       });
     if (exps === null || !exps.length)
-      opts += '<option value="" disabled>' + _escBadge(d.reason) + "</option>";
-    sel.innerHTML = opts;
-    if (exps !== null) {
-      var pick = _expiryPick !== null ? _expiryPick : state.expiryFilter;
-      _expiryPick = null;
-      var keep = pick !== null && exps.indexOf(pick) !== -1;
-      sel.value = keep ? pick : "";
-      setExpiry(keep ? pick : "");
-    }
-    relabelExpiryDefault();
+      opts += '<option value="" disabled>' + esc(d.reason) + "</option>";
+    return opts;
+  }
+  // the expiry in force against a known list: the operator's pick (the one held while the list
+  // was unknown, else the one in force) while the list holds it, else All
+  function settleExpiry(exps, sel) {
+    var pick = _expiryPick !== null ? _expiryPick : state.expiryFilter;
+    _expiryPick = null;
+    var keep = pick !== null && exps.indexOf(pick) !== -1;
+    sel.value = keep ? pick : "";
+    setExpiry(keep ? pick : "");
   }
   function setExpiry(v) {
     // v: an expiry, or '' -- the select's "All Expirations", no filter
@@ -1207,8 +1205,10 @@
   // while the push is silent, as served: the feed's word, and why.
   var PUSH_OFFLINE = PAGE_WORDS.offline,
     PUSH_DOWN = PAGE_WORDS.push_down;
-  // a page script that did not load (a refused connection): its view is missing until a reload,
-  // and row 2's line says so (AGENTS.md Standard of care 7); every script loads after this one
+  // a view's script that did not load (a refused connection): its view is missing until a reload,
+  // and row 2's line says so (AGENTS.md Standard of care 7). Every view's script loads after this
+  // one, so this listener hears each; this file and the drawing module it starts with
+  // (ed-draw.js, loaded first) are the page itself: one of them not loading leaves no page to say it
   var _notLoaded = false;
   window.addEventListener(
     "error",
@@ -1493,13 +1493,9 @@
     else paintExpiries(msg);
   }
   function openPriceSocket() {
-    var ws;
-    try {
-      ws = new WebSocket(priceSocketUrl());
-    } catch {
-      schedulePriceReconnect();
-      return;
-    }
+    // the page's own host and port: a URL the constructor always takes (it throws only on a
+    // malformed address or a port the browser blocks, and the page was loaded from this one)
+    var ws = new WebSocket(priceSocketUrl());
     _priceWs = ws;
     // the program has PRICE_SILENCE_MS from this attempt to be heard; an outage stands (OFFLINE)
     // until rows come
@@ -1508,42 +1504,16 @@
       _priceRetry = 0;
       subscribePrices();
     };
+    // each frame by its type (live_ui): the subscribe's identities, the beat with its rows, the
+    // price rows, else a panel
     ws.onmessage = function (ev) {
       var msg = JSON.parse(ev.data);
-      if (msg && msg.type === "symbols" && Array.isArray(msg.symbols)) {
-        ingestIdentity(msg.symbols);
-        return;
-      }
-      if (msg && msg.type === "feed") {
-        paintRecord(msg.feed && msg.feed.writer);
-        paintSignIn(msg.feed && msg.feed.sign_in);
-        paintLeftOut(msg.feed && msg.feed.left_out);
-        if (msg.feed) paintSession(msg.feed.session, msg.feed.session_word, "");
-        else paintSession(null, null, PAGE_WORDS.session_no_status);
-        ingestWatchlist(msg.feed);
-        if (msg.feed) tickClock(msg.feed);
-        // row 2's line: the header's news as the beat carries it when it changed (push.news), on
-        // every page, a ticker chosen or not; and what the beat says is wrong, which takes its
-        // place and colours the feed word
-        if (msg.news) _news = msg.news;
-        _beatAlerts = msg.feed ? alertsOf(msg.feed) : [];
-        _beatFeedDown = !!msg.feed && msg.feed.schwab_down != null;
-        paintFeedState();
-        paintLine();
-      }
-      if (msg && msg.type !== "feed" && msg.type !== "quotes") {
-        takePanel(msg);
-        return;
-      }
-      if (!msg || !Array.isArray(msg.rows)) return;
-      heard();
-      if (_pushDown) {
-        // the push is back: the page's own alert goes, and the beat's stand
-        _pushDown = false;
-        paintFeedState();
-        paintLine();
-      }
-      msg.rows.forEach(ingestPriceRow);
+      if (msg.type === "symbols") ingestIdentity(msg.symbols);
+      else if (msg.type === "feed") {
+        takeBeat(msg);
+        takeRows(msg.rows);
+      } else if (msg.type === "quotes") takeRows(msg.rows);
+      else takePanel(msg);
     };
     ws.onclose = function () {
       if (_priceWs !== ws) return;
@@ -1558,6 +1528,37 @@
     ws.onerror = function () {
       ws.close();
     };
+  }
+  // the beat (a `feed` frame): the program's record, sign-in, session, watchlist and clock, then
+  // row 2's line
+  function takeBeat(msg) {
+    paintRecord(msg.feed && msg.feed.writer);
+    paintSignIn(msg.feed && msg.feed.sign_in);
+    paintLeftOut(msg.feed && msg.feed.left_out);
+    if (msg.feed) paintSession(msg.feed.session, msg.feed.session_word, "");
+    else paintSession(null, null, PAGE_WORDS.session_no_status);
+    ingestWatchlist(msg.feed);
+    if (msg.feed) tickClock(msg.feed);
+    // row 2's line: the header's news as the beat carries it when it changed (push.news), on
+    // every page, a ticker chosen or not; and what the beat says is wrong, which takes its place
+    // and colours the feed word
+    if (msg.news) _news = msg.news;
+    _beatAlerts = msg.feed ? alertsOf(msg.feed) : [];
+    _beatFeedDown = !!msg.feed && msg.feed.schwab_down != null;
+    paintFeedState();
+    paintLine();
+  }
+  // price rows (a `quotes` frame's, or the beat's own): the push is heard, and each row taken
+  function takeRows(rows) {
+    if (!Array.isArray(rows)) return;
+    heard();
+    if (_pushDown) {
+      // the push is back: the page's own alert goes, and the beat's stand
+      _pushDown = false;
+      paintFeedState();
+      paintLine();
+    }
+    rows.forEach(ingestPriceRow);
   }
   function schedulePriceReconnect() {
     // 0.25 s, 0.5 s, 1 s, then every 2 s: the daemon restarting is seen and recovered at once
@@ -1717,7 +1718,7 @@
   // ================= wire up =================
   function init() {
     // rail collapse/expand (persisted)
-    if (localStorage.getItem(RAIL_KEY) === "0") app.classList.remove("rail-open");
+    if (_ls(RAIL_KEY, "1") === "0") app.classList.remove("rail-open");
     document.getElementById("railToggle").addEventListener("click", function () {
       app.classList.toggle("rail-open");
       _lsSet(RAIL_KEY, app.classList.contains("rail-open") ? "1" : "0");
@@ -1800,7 +1801,7 @@
       }
     });
     // the viewer's last choice, and the button's title in the served words for it
-    applyMaximize(localStorage.getItem(MAX_KEY) === "1");
+    applyMaximize(_ls(MAX_KEY, "0") === "1");
     window.addEventListener("resize", function () {
       emit("ed:resize", {});
     }); // a view event too
@@ -1933,7 +1934,6 @@
     levelNames: LEVEL_NAMES,
     say: say,
     request: request,
-    classTag: classTag,
     rowsHtml: rowsHtml,
     classOf: classOf,
     served: served,
@@ -1957,7 +1957,6 @@
     getScope: function () {
       return state.scope;
     },
-    windowParams: windowParams,
     windowAtExpiry: windowAtExpiry,
     showPanel: showPanel,
     newPan: newPan,

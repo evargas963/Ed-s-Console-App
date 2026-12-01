@@ -1,0 +1,402 @@
+{
+  "ticker": "ZZDESKSPX",
+  "schema_version": 1,
+  "snapshot_time_ct": "Fri 10/02 03:59 PM CT",
+  "snapshot_age_text": "-3240s",
+  "levels_state": "NOT LIVE",
+  "levels_stale_reason": "no terrain snapshot has been computed yet",
+  "levels_age_text": null,
+  "levels_time_ct": null,
+  "bar_source": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
+  "levels": [
+    {
+      "id": "ORB_HIGH",
+      "price": 7737.16,
+      "family": "opening_range",
+      "label": "Opening range (15 min) high",
+      "short": "ORH",
+      "side": null,
+      "evidence_tier": "price_fact",
+      "semantic_scope": "session_rth",
+      "provenance": {
+        "producer": "calc.liquidity_value_engine.compute_opening_range",
+        "session_scope": "RTH",
+        "semantic_scope": "session_rth",
+        "window": "2026-10-02 first 15m RTH",
+        "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+      },
+      "staleness": {
+        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+      },
+      "distance": null,
+      "from_spot_text": null,
+      "price_text": "7737.16",
+      "reference_line": false
+    },
+    {
+      "id": "ORB_MID",
+      "price": 7731.04,
+      "family": "opening_range",
+      "label": "Opening range (15 min) midpoint",
+      "short": "ORM",
+      "side": null,
+      "evidence_tier": "price_fact",
+      "semantic_scope": "session_rth",
+      "provenance": {
+        "producer": "calc.liquidity_value_engine.compute_opening_range",
+        "session_scope": "RTH",
+        "semantic_scope": "session_rth",
+        "window": "2026-10-02 first 15m RTH",
+        "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+      },
+      "staleness": {
+        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+      },
+      "distance": null,
+      "from_spot_text": null,
+      "price_text": "7731.04",
+      "reference_line": false
+    },
+    {
+      "id": "ORB_LOW",
+      "price": 7724.92,
+      "family": "opening_range",
+      "label": "Opening range (15 min) low",
+      "short": "ORL",
+      "side": null,
+      "evidence_tier": "price_fact",
+      "semantic_scope": "session_rth",
+      "provenance": {
+        "producer": "calc.liquidity_value_engine.compute_opening_range",
+        "session_scope": "RTH",
+        "semantic_scope": "session_rth",
+        "window": "2026-10-02 first 15m RTH",
+        "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+      },
+      "staleness": {
+        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+      },
+      "distance": null,
+      "from_spot_text": null,
+      "price_text": "7724.92",
+      "reference_line": false
+    },
+    {
+      "id": "PDH",
+      "price": 7684.75,
+      "family": "prior_day",
+      "label": "Prior day high",
+      "short": "PDH",
+      "side": null,
+      "evidence_tier": "price_fact",
+      "semantic_scope": "prior_rth_session",
+      "provenance": {
+        "producer": "calc.liquidity_value_engine.get_previous_day_levels",
+        "session_scope": "RTH",
+        "semantic_scope": "prior_rth_session",
+        "window": "2026-10-01 RTH (most recent prior RTH session)",
+        "vendor_basis": "Schwab's daily candle (/pricehistory, frequencyType daily), as sent"
+      },
+      "staleness": {
+        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+      },
+      "distance": null,
+      "from_spot_text": null,
+      "price_text": "7684.75",
+      "reference_line": true
+    },
+    {
+      "id": "OVERNIGHT_HIGH",
+      "price": 7667.96,
+      "family": "extended_hours",
+      "label": "Extended-hours high",
+      "short": "Ext high",
+      "side": null,
+      "evidence_tier": "price_fact",
+      "semantic_scope": "overnight_window",
+      "provenance": {
+        "producer": "calc.liquidity_value_engine.get_overnight_levels",
+        "session_scope": "extended",
+        "semantic_scope": "overnight_window",
+        "window": "2026-10-01 RTH close -> 2026-10-02 RTH open",
+        "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+      },
+      "staleness": {
+        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+      },
+      "distance": null,
+      "from_spot_text": null,
+      "price_text": "7667.96",
+      "reference_line": true
+    },
+    {
+      "id": "PDC",
+      "price": 7666.45,
+      "family": "prior_day",
+      "label": "Prior day close",
+      "short": "PDC",
+      "side": null,
+      "evidence_tier": "price_fact",
+      "semantic_scope": "prior_rth_session",
+      "provenance": {
+        "producer": "calc.liquidity_value_engine.get_previous_day_levels",
+        "session_scope": "RTH",
+        "semantic_scope": "prior_rth_session",
+        "window": "2026-10-01 RTH (most recent prior RTH session)",
+        "vendor_basis": "Schwab's daily candle (/pricehistory, frequencyType daily), as sent"
+      },
+      "staleness": {
+        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+      },
+      "distance": null,
+      "from_spot_text": null,
+      "price_text": "7666.45",
+      "reference_line": true
+    },
+    {
+      "id": "OVERNIGHT_LOW",
+      "price": 7666.42,
+      "family": "extended_hours",
+      "label": "Extended-hours low",
+      "short": "Ext low",
+      "side": null,
+      "evidence_tier": "price_fact",
+      "semantic_scope": "overnight_window",
+      "provenance": {
+        "producer": "calc.liquidity_value_engine.get_overnight_levels",
+        "session_scope": "extended",
+        "semantic_scope": "overnight_window",
+        "window": "2026-10-01 RTH close -> 2026-10-02 RTH open",
+        "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+      },
+      "staleness": {
+        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+      },
+      "distance": null,
+      "from_spot_text": null,
+      "price_text": "7666.42",
+      "reference_line": true
+    },
+    {
+      "id": "PDL",
+      "price": 7616.78,
+      "family": "prior_day",
+      "label": "Prior day low",
+      "short": "PDL",
+      "side": null,
+      "evidence_tier": "price_fact",
+      "semantic_scope": "prior_rth_session",
+      "provenance": {
+        "producer": "calc.liquidity_value_engine.get_previous_day_levels",
+        "session_scope": "RTH",
+        "semantic_scope": "prior_rth_session",
+        "window": "2026-10-01 RTH (most recent prior RTH session)",
+        "vendor_basis": "Schwab's daily candle (/pricehistory, frequencyType daily), as sent"
+      },
+      "staleness": {
+        "as_of_time_ct": "Fri 10/02 03:59 PM CT"
+      },
+      "distance": null,
+      "from_spot_text": null,
+      "price_text": "7616.78",
+      "reference_line": true
+    }
+  ],
+  "by_distance": [],
+  "none_said": "No priced levels",
+  "walls_said": null,
+  "zero_dte": [
+    {
+      "id": "call_wall",
+      "label": "Gamma Call",
+      "price": null,
+      "note": null,
+      "carried": null,
+      "price_text": null,
+      "carried_text": null,
+      "staleness": {
+        "as_of_time_ct": null
+      }
+    },
+    {
+      "id": "put_wall",
+      "label": "Gamma Put",
+      "price": null,
+      "note": null,
+      "carried": null,
+      "price_text": null,
+      "carried_text": null,
+      "staleness": {
+        "as_of_time_ct": null
+      }
+    },
+    {
+      "id": "gamma_flip",
+      "label": "Gamma Flip",
+      "price": null,
+      "note": null,
+      "carried": null,
+      "price_text": null,
+      "carried_text": null,
+      "staleness": {
+        "as_of_time_ct": null
+      }
+    },
+    {
+      "id": "absolute_gamma_strike",
+      "label": "Gamma Total",
+      "price": null,
+      "note": null,
+      "carried": null,
+      "price_text": null,
+      "carried_text": null,
+      "staleness": {
+        "as_of_time_ct": null
+      }
+    },
+    {
+      "id": "gsf",
+      "label": "GSF",
+      "price": null,
+      "note": null,
+      "carried": null,
+      "price_text": null,
+      "carried_text": null,
+      "staleness": {
+        "as_of_time_ct": null
+      }
+    },
+    {
+      "id": "grc",
+      "label": "GRC",
+      "price": null,
+      "note": null,
+      "carried": null,
+      "price_text": null,
+      "carried_text": null,
+      "staleness": {
+        "as_of_time_ct": null
+      }
+    },
+    {
+      "id": "hvp",
+      "label": "Gamma Net Negative",
+      "price": null,
+      "note": null,
+      "carried": null,
+      "price_text": null,
+      "carried_text": null,
+      "staleness": {
+        "as_of_time_ct": null
+      }
+    },
+    {
+      "id": "lvp",
+      "label": "Gamma Net Positive",
+      "price": null,
+      "note": null,
+      "carried": null,
+      "price_text": null,
+      "carried_text": null,
+      "staleness": {
+        "as_of_time_ct": null
+      }
+    },
+    {
+      "id": "key_delta_strike",
+      "label": "Delta Total",
+      "price": null,
+      "note": null,
+      "carried": null,
+      "price_text": null,
+      "carried_text": null,
+      "staleness": {
+        "as_of_time_ct": null
+      }
+    },
+    {
+      "id": "call_delta_wall",
+      "label": "Delta Call",
+      "price": null,
+      "note": null,
+      "carried": null,
+      "price_text": null,
+      "carried_text": null,
+      "staleness": {
+        "as_of_time_ct": null
+      }
+    },
+    {
+      "id": "put_delta_wall",
+      "label": "Delta Put",
+      "price": null,
+      "note": null,
+      "carried": null,
+      "price_text": null,
+      "carried_text": null,
+      "staleness": {
+        "as_of_time_ct": null
+      }
+    },
+    {
+      "id": "call_charm_wall",
+      "label": "Charm Call",
+      "price": null,
+      "note": null,
+      "carried": null,
+      "price_text": null,
+      "carried_text": null,
+      "staleness": {
+        "as_of_time_ct": null
+      }
+    },
+    {
+      "id": "put_charm_wall",
+      "label": "Charm Put",
+      "price": null,
+      "note": null,
+      "carried": null,
+      "price_text": null,
+      "carried_text": null,
+      "staleness": {
+        "as_of_time_ct": null
+      }
+    }
+  ],
+  "vwap_series": [],
+  "vwap_text": null,
+  "vwap_said": "not available",
+  "volume_profile": null,
+  "profile_note": "Volume profile (RTH) not drawn: no RTH volume for the volume profile in available bars",
+  "prior_value_area": null,
+  "tf": "1",
+  "families_absent": [
+    {
+      "family": "prior_value_area",
+      "reason": "no RTH volume in the prior session 2026-10-01's bars for its volume profile",
+      "said": "Prior day POC and value area not shown: no RTH volume in the prior session 2026-10-01's bars for its volume profile"
+    },
+    {
+      "family": "vwap",
+      "reason": "no RTH volume for session VWAP in available bars",
+      "said": "VWAP not shown: no RTH volume for session VWAP in available bars"
+    },
+    {
+      "family": "value_area",
+      "reason": "no RTH volume for the volume profile in available bars",
+      "said": "Point of control and value area not shown: no RTH volume for the volume profile in available bars"
+    }
+  ],
+  "families_said": {
+    "volume_profile": null,
+    "value_area": null,
+    "vwap": null,
+    "gamma": null,
+    "prior_day": null,
+    "opening_range": "7724.92 \u2013 7737.16",
+    "extended_hours": "7666.42 \u2013 7667.96"
+  },
+  "degraded": [
+    "VWAP, point of control and value area estimated from a partial tape: the session 2026-10-02 holds only 291 RTH bars of the 390 minutes from its open to its newest bar (Schwab's /markets)"
+  ]
+}

@@ -182,9 +182,9 @@
         null,
       );
     var levelsD = sent;
-    var levels = levelsD.levels; // always served (levels_payload)
-    if (!levels.length)
-      // served: why no level is shown (push.levels none_said)
+    // served: every level's id, nearest the live price first (by_distance); none when there is no
+    // level or no price to order them by, and why (push.levels none_said)
+    if (!levelsD.by_distance.length)
       return stage(
         2,
         "td-accent-green",
@@ -195,27 +195,13 @@
         [],
         null,
       );
-    // served: levels ordered by distance to the live price (by_distance), each with its distance and side
     var byId = {};
-    levels.forEach(function (r) {
+    levelsD.levels.forEach(function (r) {
       byId[r.id] = r;
     });
-    var sorted = levelsD.by_distance
-      .map(function (id) {
-        return byId[id];
-      })
-      .filter(Boolean);
-    if (!sorted.length)
-      return stage(
-        2,
-        "td-accent-green",
-        "Frame — reference levels",
-        levelsD.none_said,
-        "",
-        null,
-        [],
-        null,
-      );
+    var sorted = levelsD.by_distance.map(function (id) {
+      return byId[id];
+    });
     var nearest = sorted[0];
     var rows = sorted.slice(1, 6).map(function (r) {
       return [r.label, r.price_text, r.evidence_tier];
