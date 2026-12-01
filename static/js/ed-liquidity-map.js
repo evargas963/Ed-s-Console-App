@@ -94,6 +94,7 @@
       barsD ? barsD.tf : _tf,
       window.EdShell.getState().display || tk,
       barsD && barsD.last_bar && barsD.last_bar.label,
+      barsD && barsD.forming, // the bars forming at the same instant (push.bars.bars)
     );
     c.setZones(
       zones.map(function (z) {

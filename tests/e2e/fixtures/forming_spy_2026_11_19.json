@@ -44,7 +44,31 @@
       "label": "Thu 11/19 09:03 AM CT"
     },
     "none_said": null,
-    "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY"
+    "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
+    "forming": {
+      "tf": "5",
+      "bars": [
+        {
+          "t": 1795100400.0,
+          "o": 736.23,
+          "h": 736.9301,
+          "l": 735.55,
+          "c": 736.74,
+          "v": null,
+          "chg": 0.5099999999999909,
+          "chg_pct": 0.06927183081373903,
+          "chg_text": "+0.51 (+0.07%)",
+          "time_ct": "Thu 11/19 09:00 AM CT",
+          "ticks": ["2026", "Nov", "Nov 19", "09:00"],
+          "v_text": null,
+          "o_text": "736.23",
+          "h_text": "736.93",
+          "l_text": "735.55",
+          "c_text": "736.74"
+        }
+      ],
+      "trade_time_ct": "Thu 11/19 09:04 AM CT"
+    }
   },
   "forming_early": {
     "tf": "5",
@@ -139,7 +163,31 @@
       "label": "Thu 11/19 09:04 AM CT"
     },
     "none_said": null,
-    "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY"
+    "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
+    "forming": {
+      "tf": "5",
+      "bars": [
+        {
+          "t": 1795100700.0,
+          "o": 737.32,
+          "h": 737.32,
+          "l": 737.13,
+          "c": 737.29,
+          "v": null,
+          "chg": -0.030000000000086402,
+          "chg_pct": -0.004068789670711007,
+          "chg_text": "-0.03 (-0.00%)",
+          "time_ct": "Thu 11/19 09:05 AM CT",
+          "ticks": ["2026", "Nov", "Nov 19", "09:05"],
+          "v_text": null,
+          "o_text": "737.32",
+          "h_text": "737.32",
+          "l_text": "737.13",
+          "c_text": "737.29"
+        }
+      ],
+      "trade_time_ct": "Thu 11/19 09:05 AM CT"
+    }
   },
   "forming_after": {
     "tf": "5",
