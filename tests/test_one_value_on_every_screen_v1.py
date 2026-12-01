@@ -40,15 +40,18 @@ def test_a_strikes_net_gex_in_an_expiry_reads_the_same_on_every_screen():
             tk, read_chain(SPY.chain), at, chain_spot=(SPY.spot, at), now=SPY.now
         )
         surface = push_surface.gamma_surface(tk, at, EVERY, requested=True)
+        assert "cells" in surface, surface
         columns = [c["expiry"] for c in surface["expirations"]]
         for expiry in columns[:2]:
             j = columns.index(expiry)
             heat = {cell["strike"]: cell["text"]["gex"][j] for cell in surface["cells"]}
             ladder = push_chain.chain(tk, at, {"expiry": expiry})["ladder"]
             detail = {row["strike"]: row["net_gex_text"] for row in ladder}
-            rows = push_strikes.strikes(tk, at, {**EVERY, "expiry": expiry})["today"]
-            panel = {row["strike"]: row["text"] for row in rows}
+            strikes = push_strikes.strikes(tk, at, {**EVERY, "expiry": expiry})
+            assert "today" in strikes, strikes
+            panel = {row["strike"]: row["text"] for row in strikes["today"]}
             matrix = push_confluence.confluence_payload(tk, expiry, SPY.now)
+            assert "rows" in matrix, matrix
             shown += [
                 (
                     expiry,
@@ -88,6 +91,7 @@ def test_each_option_level_is_at_one_price_on_every_screen_that_marks_it():
         levels = push_terrain.terrain(tk, at)
         matrix = push_confluence.confluence_payload(tk, None, SPY.now)
         panel = push_strikes.strikes(tk, at, EVERY)
+        assert "rows" in matrix and "today" in panel, (matrix, panel)
     finally:
         with level_store._lock:
             level_store._levels.pop(tk, None)

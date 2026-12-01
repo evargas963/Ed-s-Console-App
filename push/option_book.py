@@ -36,7 +36,7 @@ from push.answers import NotAvailable, not_available
 from push.chain import expiry_asked
 from push.spot import resolve_spot
 from push.strike_rows import MARK_LABELS, Mark, WindowView, window, window_asked
-from push.verdict import LevelsVerdict
+from push.verdict import LevelsVerdict, state_said
 from time_et import age_text, ct_label, when_age
 
 #: Schwab's service for an option contract's book
@@ -152,7 +152,11 @@ class OptionBookPanel(LevelsVerdict):
     books_held_text: str
     book_state: str
     book_outage: str | None
+    #: the oldest book's time, and its age apart
     book_oldest_text: str | None
+    books_age_text: str | None
+    #: the books' state and their oldest book's time as their mark says them (verdict.state_said)
+    books_said: str
 
 
 class NoOptionBook(LevelsVerdict):
@@ -261,15 +265,16 @@ def _left_out_text(s: BookSummary) -> str | None:
 
 def _book_state(
     books: dict[str, Book], live: set[str], now: float
-) -> tuple[str, str | None, str | None]:
-    """Return the shown books' state (LIVE while every one is), why not, and the oldest's time.
+) -> tuple[str, str | None, str | None, str | None]:
+    """Return the shown books' state (LIVE while every one is), why not, the oldest's time, its age.
 
     The state of the first book that is not live by the one live rule, with its reason; the
-    oldest BOOK_TIME of them with its age. With no book held, the word every screen says for
-    that (calc.order_flow.STATE_WORDS), and no reason or time.
+    oldest BOOK_TIME of them, and its age apart, as every as-of mark draws an age (the page drops
+    it while its push is down). With no book held, the word every screen says for that
+    (calc.order_flow.STATE_WORDS), and no reason, time or age.
     """
     if not books:
-        return STATE_WORDS["no_book"], None, None
+        return STATE_WORDS["no_book"], None, None, None
     stopped = next((s for s in books if s not in live), None)
     label, outage = (
         (lmp.LIVE, None) if stopped is None else lmp.live_state(stopped, OPTIONS_BOOK, now)
@@ -277,12 +282,9 @@ def _book_state(
     times = [b.book_time_ms for b in books.values() if b.book_time_ms is not None]
     oldest = min(times, default=None)
     age = book_age_sec(oldest, now)  # the one book age (calc.order_flow)
-    when = (
-        None
-        if oldest is None or age is None
-        else f"oldest book {ct_label(oldest / 1000.0)} · {age_text(age)}"
-    )
-    return label, outage, when
+    if oldest is None or age is None:
+        return label, outage, None, None
+    return label, outage, f"oldest book {ct_label(oldest / 1000.0)}", age_text(age)
 
 
 def option_book(
@@ -332,7 +334,7 @@ def option_book(
     rows = book_rows(listed)
     held = summary(rows)
     scale = scales(rows)
-    state, outage, oldest = _book_state(books, live, now)
+    state, outage, oldest, age = _book_state(books, live, now)
     return {
         "ticker": ticker,
         "available": True,
@@ -358,4 +360,6 @@ def option_book(
         "book_state": state,
         "book_outage": outage,
         "book_oldest_text": oldest,
+        "books_age_text": age,
+        "books_said": state_said(state, oldest),
     }

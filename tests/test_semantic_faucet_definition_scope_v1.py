@@ -162,7 +162,7 @@ def test_every_level_shaped_payload_name_is_declared():
     """
     chain, spot = spy_0dte_book()
     published = compute_terrain("SPY", chain, spot, now=NOW, sessions=sessions()).to_dict()
-    payload = published | price_relations(published, spot).to_dict()  # as the terrain panel sends
+    payload = {**published, **price_relations(published, spot).to_dict()}  # as the panel sends
     declared_terrain = {n for (s, n) in DECLARED if s == "terrain"}
     same = payload.get("same_day")
     assert isinstance(same, dict)
