@@ -34,7 +34,7 @@ from app.options.order_flow import streaming as ofs
 from push import book as push_book
 from stream_spine import book_msg
 from tests.conftest import MARKETS_ANSWERS
-from tests.feed_live_helper import daemon_status, mark_feed_down
+from tests.feed_live_helper import daemon_status, mark_feed_down, quote_on_the_bus
 from time_et import record_markets
 
 _FX = Path(__file__).resolve().parent / "fixtures"
@@ -82,7 +82,7 @@ def build_book_closed_payload(
             quotes, key=lambda m: m["ts_recv"]
         ):  # each change as Schwab sent it, in order
             item = {k: v for k, v in m["item"].items() if k not in quote_without}
-            lmp.record_from_level_one_equity("SPY", item, received_ts=m["ts_recv"])
+            quote_on_the_bus(item, m["ts_recv"])
         if with_book:
             ofs._ingest_pushed(
                 "book.SPY",
@@ -98,8 +98,7 @@ def build_book_closed_payload(
             mark_feed_down()
         return json.loads(json.dumps(push_book.order_flow_microstructure("SPY", "NYSE_BOOK", when)))
     finally:
-        for kept in (lmp._by_ticker, lmp._fields_by_ticker):
-            kept.pop("SPY", None)
+        lmp._by_ticker.pop("SPY", None)
         mark_feed_down()
         ofls.clear_all_live_state()
 
@@ -123,11 +122,10 @@ def _row_after(ticker: str, messages: list, at: float) -> dict:
             daemon_status(at, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [ticker]})
         )
         for m in sorted(messages, key=lambda m: m["ts_recv"]):
-            lmp.record_from_level_one_equity(ticker, m["item"], received_ts=m["ts_recv"])
+            quote_on_the_bus(m["item"], m["ts_recv"])
         return json.loads(json.dumps(live_price_rows.price_row(ticker, at)))
     finally:
-        for kept in (lmp._by_ticker, lmp._fields_by_ticker):
-            kept.pop(ticker, None)
+        lmp._by_ticker.pop(ticker, None)
         mark_feed_down()
 
 

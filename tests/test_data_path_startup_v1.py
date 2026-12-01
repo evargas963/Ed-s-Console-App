@@ -259,7 +259,6 @@ def test_a_contract_with_no_side_is_left_out_of_the_option_rule_on_a_price():
         assert len(daemon._ranked["SPY"]) == len(contracts) - 1
     finally:
         lmp._by_ticker.pop("SPY", None)  # the plane row its price wrote
-        lmp._fields_by_ticker.pop("SPY", None)
 
 
 def test_a_plane_row_listener_that_fails_ends_the_market_follower():
@@ -297,7 +296,6 @@ def test_a_plane_row_listener_that_fails_ends_the_market_follower():
     finally:
         lmp.remove_row_listener(failing)
         lmp._by_ticker.pop("SPY", None)  # the plane row its price wrote
-        lmp._fields_by_ticker.pop("SPY", None)
 
 
 def test_why_schwab_is_not_connected_reaches_the_log_and_api_health(tmp_path, caplog):

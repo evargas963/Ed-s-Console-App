@@ -127,7 +127,6 @@ async def _held_when_settled(daemon, stop: asyncio.Event, tasks: list) -> dict:
 def _forget_price(ticker: str) -> None:
     """Drop the plane row `ticker`'s price wrote."""
     lmp._by_ticker.pop(ticker, None)
-    lmp._fields_by_ticker.pop(ticker, None)
 
 
 async def _one_connection(daemon, schwab: _Schwab) -> None:
@@ -495,7 +494,6 @@ def test_the_status_line_counts_a_price_live_only_as_the_price_row_says_it():
         line = server._status_line(RTH_INSTANT)
     finally:
         lmp._by_ticker.pop("AMZN", None)
-        lmp._fields_by_ticker.pop("AMZN", None)
     assert "chains: NOT REPORTED (no current daemon heartbeat)" in before
     assert row["spot"] is not None and not row["feed_live"]
     assert "live prices: 0 of 1 watchlist tickers" in line

@@ -127,6 +127,22 @@ def on_the_bus(
     return bus.current[held_key(service, item["key"].upper())]
 
 
+def quote_on_the_bus(item: dict, ts_recv: float) -> bool:
+    """Put one Schwab LEVELONE_EQUITIES `item` on BUS, then publish its symbol's price row.
+
+    The bus merges the item into the symbol's record (on_the_bus), and the row is built from that
+    record whole, each field at its own receive time, as the daemon builds it
+    (capture.Daemon._took_quote). Returns whether a row was published.
+    """
+    _topic, rec = on_the_bus(BUS, "LEVELONE_EQUITIES", item, ts_recv)
+    return lmp.record_from_level_one_equity(
+        item["key"],
+        rec["native"],
+        received_ts=rec["ts_recv"],
+        field_received={f: stamp[1] for f, stamp in rec["field_ts"].items()},
+    )
+
+
 def apply_record(state: OrderFlowState, service: str, record: tuple[str, dict]) -> None:
     """Apply a symbol's record on the bus (on_the_bus) to `state`, as the console applies it.
 
