@@ -40,6 +40,7 @@ from app.market_data.schwab.streaming.program_lock import (
     Ports,
     StopRequest,
     ask_to_stop,
+    program_pid,
     program_ports,
 )
 from numeric_contract import fixed_text
@@ -198,29 +199,38 @@ def _run_once(start: list[str]) -> tuple[int, bool]:
 
 
 def stop() -> int:
-    """Stop the program cleanly: set its stop request (program_lock.ask_to_stop).
+    """Stop the program cleanly: set its stop request (program_lock.ask_to_stop), then wait.
 
     It writes what it holds and exits, and its window does not run it again; the Schwab
     connection, the recording and the console's pages end together. Its window holds the request
-    too, so a stop between two runs is asked as well. Waits up to STOP_WAIT_SEC for the program
-    and its window; 0 when they ended. One it could not ask (no request to set) is reported at
-    once, still running, exit 1: no wait can stop a program that was not asked.
+    too, so a stop between two runs is asked as well. The program is known by the pid in its lock
+    (program_lock.program_pid), and the request is set before anything else is looked for, the
+    program's stop begun at once: finding its window (running) reads every process's command
+    line, seconds on a busy machine. Waits up to STOP_WAIT_SEC for the program and its window; 0
+    when they ended. A program that could not be asked (no request to set) is reported still
+    running, exit 1: no wait can stop a program that was not asked.
     """
-    program = running(DAEMON_START) + running(WINDOW_START)
+    held = program_pid()
+    try:
+        ask_to_stop()
+    except OSError as e:
+        not_asked: OSError | None = e
+    else:
+        not_asked = None
+    program = [p for p in psutil.process_iter() if p.pid == held] + running(WINDOW_START)
     left = program
-    if program:
-        try:
-            ask_to_stop()
-        except OSError as e:
-            log.warning("Ed Console: not asked to stop: %s: %s", type(e).__name__, e)
-        else:
-            _gone, left = psutil.wait_procs(program, timeout=STOP_WAIT_SEC)
+    if program and not_asked is not None:
+        log.warning("Ed Console: not asked to stop: %s: %s", type(not_asked).__name__, not_asked)
+    elif program:
+        _gone, left = psutil.wait_procs(program, timeout=STOP_WAIT_SEC)
     answer = (
         f"still running ({[p.pid for p in left]})"
         if left
         else "stopped"
-        if program
+        if program or (held is not None and not_asked is None)
         else "not running"
+        if not_asked is not None
+        else "asked to stop; none of its processes found in this checkout to wait on"
     )
     print("Ed Console: " + answer)
     return 1 if left else 0
