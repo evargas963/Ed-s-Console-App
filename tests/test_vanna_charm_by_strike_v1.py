@@ -27,8 +27,10 @@ import server
 import time_et
 from calc.math_exposure_core import bucket_metric, compute_exposures_by_strike
 from calc.math_levels import compute_charm_by_strike
+from calc.terrain_engine import front_expiry
 from option_contract import read_chain
 from push import chain as push_chain
+from push import confluence as push_confluence
 from push import strike_bars as push_strike_bars
 from push import strikes as push_strikes
 from push import surface as push_surface
@@ -318,6 +320,8 @@ def test_vanna_and_charm_rows_are_sorted_by_strike_ascending():
 #: has settled and Schwab still lists it
 SPY_BOOK = quoted("spy")
 SETTLED_DAY = "2026-11-12"
+#: $SPX's 2026-10-16 contracts of both roots at three strikes, captured 2026-09-28
+_SPX = "real_spx_chain_contracts_2026_09_28.json"
 AFTER_CLOSE = datetime(2026, 11, 12, 18, 0, tzinfo=time_et.ET)
 
 
@@ -405,6 +409,64 @@ def test_the_panels_say_how_many_settled_contracts_they_leave_out():
         with level_store._lock:
             level_store._levels.pop(tk, None)
         server._gamma_surface_seq.pop(tk, None)
+
+
+def test_after_its_close_a_settled_expiry_is_no_panels_front():
+    """The front expiry is the nearest with a contract not settled (front_expiry), on every panel.
+
+    SPY's chain of 2026-11-12 read at 18:00 ET: the 11-12 expiry settled at its close (16:15 ET,
+    Schwab's /markets), so the heatmap's front column is 11-13 and the 11-12 column EXPIRED, and
+    the chain and the matrix open on 11-13, the matrix's gamma at each strike and its Composite
+    read from it; the 11-12 expiry picked is read as picked. At 15:00 ET the same day the 11-12
+    expiry is the front. Before, the heatmap's EXPIRED waited for midnight and each panel chose
+    its front its own way: the matrix opened on the settled 11-12 expiry, every row "-".
+    """
+    tk = server.ticker_storage_key("SPY")
+    chain = read_chain(SPY_BOOK.chain)
+    at = AFTER_CLOSE.timestamp()
+    heatmap = {**ALL, "cols": None}
+    try:
+        server._publish_levels(tk, chain, at, chain_spot=(SPY_BOOK.spot, at), now=AFTER_CLOSE)
+        surface = push_surface.gamma_surface(tk, at, heatmap, requested=True)
+        opened = push_chain.chain(tk, at, {"expiry": None})
+        matrix = push_confluence.confluence_payload(tk, None, AFTER_CLOSE)
+        picked = push_confluence.confluence_payload(tk, SETTLED_DAY, AFTER_CLOSE)
+    finally:
+        with level_store._lock:
+            level_store._levels.pop(tk, None)
+        server._gamma_surface_seq.pop(tk, None)
+    assert "expirations" in surface, surface
+    columns = {c["expiry"]: c for c in surface["expirations"]}
+    assert (columns[SETTLED_DAY]["expired"], columns[SETTLED_DAY]["dte_text"]) == (True, "EXPIRED")
+    assert [e for e, c in columns.items() if c["front"]] == ["2026-11-13"]
+    assert not columns["2026-11-13"]["expired"]
+    assert opened["expiry"] == "2026-11-13"
+    assert "rows" in matrix, matrix
+    assert matrix["expiry"] == "2026-11-13"
+    assert any(r["gamma_here_text"] is not None for r in matrix["rows"])
+    assert any(r["composite_text"] is not None for r in matrix["rows"])
+    assert picked.get("expiry") == SETTLED_DAY, "the operator's pick is read as picked"
+    held, product = time_et.sessions(), time_et.option_close_product(tk)
+    before = AFTER_CLOSE.replace(hour=15)
+    assert front_expiry(chain, before, sessions=held, product=product) == SETTLED_DAY
+
+
+def test_an_expiry_is_the_front_until_its_last_contract_settles():
+    """$SPX's 2026-10-16 expiry lists SPX's AM-settled monthly and SPXW's PM contracts.
+
+    Real contracts (tests/fixtures/real_spx_chain_contracts_2026_09_28.json). The monthly
+    settles at the index options' open that day and SPXW at their close (time_et.settles_at,
+    Schwab's /markets for 2026-10-16): at 10:00 ET the expiry is still the front, by SPXW's
+    contracts; the monthly's alone have settled and leave no front.
+    """
+    fx = json.loads((Path(__file__).parent / "fixtures" / _SPX).read_text(encoding="utf-8"))
+    contracts = read_chain(fx["contracts"])
+    held, product = time_et.sessions(), time_et.option_close_product(fx["ticker"])
+    at = datetime(2026, 10, 16, 10, 0, tzinfo=time_et.ET)
+    monthly = [c for c in contracts if c.settlement == time_et.SETTLEMENT_AM]
+    assert monthly and len(monthly) < len(contracts)
+    assert front_expiry(contracts, at, sessions=held, product=product) == "2026-10-16"
+    assert front_expiry(monthly, at, sessions=held, product=product) is None
 
 
 def test_the_panels_say_the_contracts_with_open_interest_they_cannot_price():

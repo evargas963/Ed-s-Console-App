@@ -111,7 +111,7 @@ def _leg_states(body: dict) -> list[str]:
         for cell in body["cells"]
         for col, pair in zip(cell["stream"], cell["contracts"])
         for side in ("call", "put")
-        if col and pair.get(side) == SYM
+        if col and SYM in pair[side]
     ]
 
 
@@ -274,8 +274,7 @@ def test_the_levels_keep_every_contract_their_heatmap_names_read_once_as_publish
         s
         for cell in levels.gamma_surface["cells"]
         for pair in cell["contracts"]
-        for s in (pair["call"], pair["put"])
-        if s
+        for s in pair["call"] + pair["put"]
     }
     assert named and levels.surface_symbols == named
 
@@ -295,7 +294,7 @@ def test_a_closed_socket_keeps_the_last_option_value_and_names_its_time():
         col
         for cell in body["cells"]
         for col, pair in zip(cell["stream"], cell["contracts"])
-        if col and (pair.get("call") == SYM or pair.get("put") == SYM)
+        if col and SYM in pair["call"] + pair["put"]
     ]
     after = [cell["gex"] for cell in level_store.published_levels(TK).gamma_surface["cells"]]
     assert kept and ofls.streamed_values([SYM]) == kept
@@ -555,11 +554,12 @@ def test_a_change_to_one_tickers_held_contracts_restamps_that_surface_alone():
     assert (new.snap, new.chain, new.priced_chain) == (old.snap, old.chain, old.priced_chain)
     assert new.snap is old.snap and new.chain is old.chain, "nothing repriced or rebuilt"
     states = {
-        leg["symbol"]: leg["state"]
+        s: leg["state"]
         for cell in new.gamma_surface["cells"]
         for col in cell["stream"]
         for side, leg in col.items()
         if side in ("call", "put")
+        for s in leg["symbols"]
     }
     assert [states[s] for s in crwd[:2]] == ["pending", "pending"], "held, no tick yet"
 
@@ -582,12 +582,13 @@ def test_a_cell_says_one_stream_state_whichever_job_stamped_it_last():
     def states() -> dict[str, str]:
         surface = level_store.published_levels(CRWD.ticker).gamma_surface
         return {
-            leg["symbol"]: leg["state"]
+            s: leg["state"]
             for cell in surface["cells"]
             for col in cell["stream"]
             if col
             for side, leg in col.items()
             if side in ("call", "put")
+            for s in leg["symbols"]
         }
 
     try:

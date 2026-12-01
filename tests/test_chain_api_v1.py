@@ -159,8 +159,8 @@ def test_no_held_chain_is_unavailable_with_its_reason():
 def test_a_chain_the_levels_could_not_price_says_the_levels_own_reason():
     """TSLA's captured chain published with no price held, then a chain of no contracts.
 
-    The panel's front expiry is the levels' first listed, and levels that could not be priced
-    list none: the panel says their reason (no spot price; no option chain), never that the
+    The panel's front expiry is one the levels list, and levels that could not be priced list
+    none: the panel says their reason (no spot price; no option chain), never that the
     chain lists no expiry. INDUCED: no price held, and the empty chain.
     """
     lmp.record_feed_heartbeat(daemon_status(_AT.timestamp(), schwab_socket_open=True))
@@ -340,7 +340,9 @@ def _stream_after_pricing(contract, fields, socket_open=True):
             ts_recv=_OPEN.timestamp(),
         ),
     )
-    body = push_chain.chain("TSLA", _OPEN.timestamp(), {"expiry": None})
+    # its own expiry, asked for: at _OPEN it has long settled, so it is no panel's front
+    expiry = str(contract["expirationDate"])[:10]
+    body = push_chain.chain("TSLA", _OPEN.timestamp(), {"expiry": expiry})
     return _served(body)[sym]
 
 
