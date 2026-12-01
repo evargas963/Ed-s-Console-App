@@ -259,7 +259,6 @@ def test_a_contract_with_no_side_is_left_out_of_the_option_rule_on_a_price():
         assert len(daemon._ranked["SPY"]) == len(contracts) - 1
     finally:
         lmp._by_ticker.pop("SPY", None)  # the plane row its price wrote
-        lmp._fields_by_ticker.pop("SPY", None)
 
 
 def test_a_plane_row_listener_that_fails_ends_the_market_follower():
@@ -297,7 +296,6 @@ def test_a_plane_row_listener_that_fails_ends_the_market_follower():
     finally:
         lmp.remove_row_listener(failing)
         lmp._by_ticker.pop("SPY", None)  # the plane row its price wrote
-        lmp._fields_by_ticker.pop("SPY", None)
 
 
 def test_why_schwab_is_not_connected_reaches_the_log_and_api_health(tmp_path, caplog):
@@ -440,7 +438,7 @@ def test_a_page_whose_buffers_drain_within_a_beat_is_kept(caplog):
             page = next(iter(held.connections))
             page.pause_writing()  # its buffers full: a drop is due in HEARTBEAT_SEC
             page.resume_writing()  # it read: the drop is called off
-            await asyncio.sleep(live_ui.HEARTBEAT_SEC * 1.5)
+            await asyncio.sleep(live_ui.HEARTBEAT_SEC * 1.5)  # INDUCED: past the drop's time
             return page.transport.is_closing()
         finally:
             writer.close()
@@ -899,7 +897,17 @@ def test_a_database_path_under_backups_is_refused_as_any_other_non_canonical_pat
         db.EdDB(tmp_path / "backups" / "db" / "ed_console.db", allow_noncanonical=False)
 
 
-def test_the_levels_loop_says_once_what_it_waits_for_then_that_the_wait_is_over(caplog):
+@pytest.fixture
+def said(caplog):
+    """Return each message the test logged that begins with a prefix, as a function of it."""
+
+    def logged(prefix: str) -> list[str]:
+        return [r.getMessage() for r in caplog.records if r.getMessage().startswith(prefix)]
+
+    return logged
+
+
+def test_the_levels_loop_says_once_what_it_waits_for_then_that_the_wait_is_over(caplog, said):
     """The console started before the daemon's first heartbeat: its levels loop waits for it.
 
     It says what it waits for at once, and again only every WAITING_LOG_EVERY_SEC, never at each
@@ -910,10 +918,6 @@ def test_the_levels_loop_says_once_what_it_waits_for_then_that_the_wait_is_over(
     assert lmp.watchlist() is None, "no heartbeat yet"
     stop = threading.Event()
     loop = threading.Thread(target=server._terrain_loop, args=(stop, 60.0), name="terrain-loop")
-
-    def said(prefix: str) -> list[str]:
-        return [r.getMessage() for r in caplog.records if r.getMessage().startswith(prefix)]
-
     waited = "waiting for the capture daemon's heartbeat"
     with caplog.at_level("INFO", logger="ed_server"):
         loop.start()
@@ -973,7 +977,7 @@ def test_the_levels_loop_logs_its_status_each_time_one_is_due(caplog):
     assert all(" | last watchlist: 1 tickers (daemon not reporting) | " in s for s in statuses())
 
 
-def test_the_levels_loop_logs_a_failed_status_and_goes_on(caplog):
+def test_the_levels_loop_logs_a_failed_status_and_goes_on(caplog, said):
     """INDUCED: once the loop runs, the daemon's heartbeat names a watchlist entry not a ticker.
 
     Each status it runs then fails (a None has no storage key): the loop logs the failure with its
@@ -987,9 +991,6 @@ def test_the_levels_loop_logs_a_failed_status_and_goes_on(caplog):
         lmp.record_feed_heartbeat(
             daemon_status(MRVL.now.timestamp(), schwab_socket_open=True, watchlist=watchlist)
         )
-
-    def said(prefix: str) -> list[str]:
-        return [r.getMessage() for r in caplog.records if r.getMessage().startswith(prefix)]
 
     def every() -> list[str]:  # what was logged, for a wait that ends empty
         return said("")

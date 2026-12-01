@@ -86,7 +86,6 @@ def published():
         for tk in (_ON, _OFF):
             level_store._levels.pop(tk, None)
             lmp._by_ticker.pop(tk, None)
-            lmp._fields_by_ticker.pop(tk, None)
 
 
 @pytest.mark.usefixtures("published")

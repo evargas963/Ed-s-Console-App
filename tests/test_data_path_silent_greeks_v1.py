@@ -56,6 +56,5 @@ def test_a_missing_heartbeat_keeps_the_last_streamed_volume_on_the_levels():
         with lmp._lock:
             lmp._beats.clear()
         lmp._by_ticker.pop(TK, None)
-        lmp._fields_by_ticker.pop(TK, None)
         with level_store._lock:
             level_store._levels.pop(TK, None)
