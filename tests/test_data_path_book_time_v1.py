@@ -51,7 +51,6 @@ def test_a_down_feed_keeps_schwabs_quote_time_and_book_time_on_the_book():
         body = push_book.order_flow_microstructure(_TK, "NASDAQ_BOOK", now)
     finally:
         lmp._by_ticker.pop(_TK, None)
-        lmp._fields_by_ticker.pop(_TK, None)
         of_state._LIVE_STATE._book.pop(_TK, None)
     assert body["top_of_book"]["bid"] == 772.00
     assert body["top_outage"] is not None

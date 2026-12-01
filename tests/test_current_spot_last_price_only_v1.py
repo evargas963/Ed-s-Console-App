@@ -17,7 +17,7 @@ import pytest
 
 import live_market_plane as lmp
 import server
-from tests.feed_live_helper import RTH_INSTANT, mark_feed_down, mark_feed_live
+from tests.feed_live_helper import RTH_INSTANT, mark_feed_down, mark_feed_live, quote_on_the_bus
 
 _FX = Path(__file__).resolve().parent / "fixtures"
 _AMZN_MARK_ONLY = next(
@@ -67,12 +67,9 @@ def test_plane_mark_only_tick_never_creates_current_spot() -> None:
 def test_plane_mark_cannot_replace_prior_last_price() -> None:
     lmp._by_ticker.pop("SPY", None)
     try:
-        assert lmp.record_from_level_one_equity(
-            "SPY", _SPY_LAST["item"], received_ts=_SPY_LAST["ts_recv"]
-        )
-        assert lmp.record_from_level_one_equity(
-            "SPY", _SPY_MARK_ONLY["item"], received_ts=_SPY_MARK_ONLY["ts_recv"]
-        )
+        # consecutive messages: the bus merges the second into the record the first made
+        assert quote_on_the_bus(_SPY_LAST["item"], _SPY_LAST["ts_recv"])
+        assert quote_on_the_bus(_SPY_MARK_ONLY["item"], _SPY_MARK_ONLY["ts_recv"])
         row = lmp.get_quote("SPY")
     finally:
         lmp._by_ticker.pop("SPY", None)

@@ -64,6 +64,52 @@ class _Connection:
         self.lost = True
         self.inbox.put_nowait({"type": "websocket.disconnect", "code": 1006})
 
+    async def serve(self, srv: live_ui.LiveUiServer) -> None:
+        """Be accepted as a page's socket and served by `srv`, as uvicorn hands it over."""
+        self.ws = WebSocket(
+            {"type": "websocket", "path": "/ws", "headers": []}, self.receive, self.send
+        )
+        await self.ws.accept()
+        await srv.serve_client(self.ws)
+
+
+def test_a_page_that_asks_for_one_symbol_twice_is_told_both_and_served_it_once():
+    """A page's subscribe naming SPY twice, as typed and in lower case.
+
+    The page is told what each name it asked for is (both, each the one key SPY), and holds SPY
+    once: one row a beat, never two of one price.
+    """
+    srv = live_ui.LiveUiServer(
+        lambda _now: {"apply_failures": 0, "tick_failures": 0},
+        record_heartbeat=lambda _hb: None,
+        panels={},
+        on_select=lambda _tk: None,
+    )
+    conn = _Connection()
+    conn.release.set()
+    asked = {"op": "subscribe", "symbols": ["SPY", "spy"]}
+    conn.inbox.put_nowait({"type": "websocket.receive", "text": json.dumps(asked)})
+
+    async def go() -> frozenset[str]:
+        conn.ws = WebSocket(
+            {"type": "websocket", "path": "/ws", "headers": []}, conn.receive, conn.send
+        )
+        await conn.ws.accept()
+        page = asyncio.create_task(srv.serve_client(conn.ws))
+        await until(lambda: any(f["type"] == "symbols" for f in conn.frames), 5)
+        held = next(iter(srv.clients)).symbols
+        conn.lose()
+        await asyncio.gather(page, return_exceptions=True)
+        return held
+
+    held = asyncio.run(asyncio.wait_for(go(), 15))
+    told = next(f for f in conn.frames if f["type"] == "symbols")["symbols"]
+    assert told == [
+        {"requested": "SPY", "key": "SPY", "display": "SPY"},
+        {"requested": "spy", "key": "SPY", "display": "SPY"},
+    ]
+    assert held == frozenset({"SPY"})
+
 
 def test_a_page_whose_connection_ends_while_the_beat_waits_is_not_sent_the_beat(caplog):
     caplog.set_level(logging.INFO, logger=live_ui.__name__)
@@ -75,16 +121,9 @@ def test_a_page_whose_connection_ends_while_the_beat_waits_is_not_sent_the_beat(
     )
     stats = srv.stats  # the page socket's own counts
 
-    async def serve(conn: _Connection) -> None:
-        conn.ws = WebSocket(
-            {"type": "websocket", "path": "/ws", "headers": []}, conn.receive, conn.send
-        )
-        await conn.ws.accept()
-        await srv.serve_client(conn.ws)
-
     async def go() -> None:
         conns = [_Connection(), _Connection()]
-        pages = [asyncio.create_task(serve(c)) for c in conns]
+        pages = [asyncio.create_task(c.serve(srv)) for c in conns]
         while len(srv.clients) < 2:
             await asyncio.sleep(0)
         beats = asyncio.create_task(srv.beat_loop())
@@ -116,3 +155,55 @@ def test_a_page_whose_connection_ends_while_the_beat_waits_is_not_sent_the_beat(
     refused = [r for r in caplog.records if "Cannot call" in r.getMessage()]
     assert refused == [], [r.getMessage() for r in refused]
     assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
+
+
+class _Failing(_Connection):
+    """A page's connection whose server refuses each beat's send: a RuntimeError, no disconnect.
+
+    Starlette turns a send's OSError into a disconnect (WebSocketDisconnect, 1006); any other
+    error reaches the sender as raised, as its own refusal after a failed send does.
+    """
+
+    async def send(self, message: dict) -> None:
+        if message["type"] == "websocket.send" and json.loads(message["text"])["type"] == "feed":
+            raise RuntimeError("the server refused the frame")
+        await super().send(message)
+
+
+def test_a_beat_one_browser_fails_to_take_is_counted_and_logged_and_the_others_get_theirs(caplog):
+    """INDUCED: one page's connection refuses its beat with an error that is no disconnect.
+
+    The beat counts it (beat_send_failures) and logs it with its error, and the other page takes
+    each beat. A failure the beat let out would end it, and every page would stop hearing the
+    feed.
+    """
+    caplog.set_level(logging.INFO, logger=live_ui.__name__)
+    srv = live_ui.LiveUiServer(
+        lambda _now: {"apply_failures": 0, "tick_failures": 0},
+        record_heartbeat=lambda _hb: None,
+        panels={},
+        on_select=lambda _tk: None,
+    )
+
+    async def go() -> None:
+        taking, failing = _Connection(), _Failing()
+        taking.release.set()  # it takes each beat as it comes
+        pages = [asyncio.create_task(c.serve(srv)) for c in (taking, failing)]
+        while len(srv.clients) < 2:
+            await asyncio.sleep(0)
+        beats = asyncio.create_task(srv.beat_loop())
+
+        def taken() -> int:
+            return sum(f["type"] == "feed" for f in taking.frames)
+
+        await until(lambda: taken() >= 2 and srv.stats["beat_send_failures"] >= 2, 5)
+        beats.cancel()
+        taking.lose()
+        failing.lose()
+        await asyncio.gather(beats, *pages, return_exceptions=True)
+
+    asyncio.run(asyncio.wait_for(go(), 15))
+    failed = [r for r in caplog.records if r.getMessage().startswith("live ui beat to one browser")]
+    said = "RuntimeError: the server refused the frame"
+    assert failed and all(said in r.getMessage() for r in failed)
+    assert all(r.exc_info for r in failed), "each with its traceback"

@@ -240,12 +240,14 @@ def test_the_desk_event_feed_numbers_orders_and_counts_the_real_crosses():
             events.setdefault((r["ts_utc"], r["level_value"], r["direction"]), r)
     crosses = [it for it in body["items"] if it["dom"] == "LEVELS"]
     assert len(crosses) == len(events) > 0
-    assert sorted(it["n"] for it in crosses) == list(range(1, len(events) + 1))
-    # each item's mark in the queue, served: a cross its number, every other event the one bullet
-    assert [it["mark"] for it in crosses] == [str(it["n"]) for it in crosses]
-    assert {it["mark"] for it in body["items"] if it["dom"] != "LEVELS"} <= {"•"}
+    # each cross's mark is its number, oldest first, as a count is written (thousands separators)
+    assert sorted(it["badge"] for it in crosses) == sorted(
+        f"{k:,}" for k in range(1, len(events) + 1)
+    )
+    # every other event's mark is the one bullet
+    assert {it["badge"] for it in body["items"] if it["dom"] != "LEVELS"} <= {"•"}
     oldest = min(events)[0]
-    assert next(it for it in crosses if it["n"] == 1)["ts"] == oldest
+    assert next(it for it in crosses if it["badge"] == "1")["ts"] == oldest
     ts = [it["ts"] for it in body["items"] if it["ts"] is not None]
     assert ts == sorted(ts, reverse=True)  # newest first
     up = sum(1 for k in events if k[2] == "up")
@@ -355,6 +357,7 @@ def test_a_breached_wall_on_the_desk_carries_no_copy_of_the_price_and_follows_ea
         "Gamma Call 765.00",
     )
     assert breached["ts"] == levels_ts and breached["ts"] != msg["ts_recv"]
+    assert breached["badge"] == "•"  # no numbered cross: its mark is served, not the page's own
     assert "desk" in server.PRICED_PANELS
 
 
@@ -401,7 +404,6 @@ def _spy_bars() -> list:
 def _forget(tk):
     bar_store._bars.pop(tk, None)
     lmp._by_ticker.pop(tk, None)
-    lmp._fields_by_ticker.pop(tk, None)
     with level_store._lock:
         level_store._levels.pop(tk, None)
     for key in [k for k in price_level_store._MATERIALIZED_SNAPSHOTS if k[0] == tk]:
@@ -489,7 +491,6 @@ def test_the_largest_gamma_strikes_are_said_from_the_price_in_one_sentence(spy_l
         f"Gamma Put {_from_spot(put, spot)}, Gamma Call {_from_spot(call, spot)}"
     )
     lmp._by_ticker.pop(DESK, None)  # INDUCED: no price message taken in
-    lmp._fields_by_ticker.pop(DESK, None)
     body = push_levels.levels_payload(DESK, "1", FRIDAY_CLOSE)
     assert {r["id"] for r in body["levels"]} >= {"put_wall", "call_wall"}
     assert body["walls_said"] is None
@@ -757,12 +758,56 @@ def test_the_chart_reads_the_prior_value_area_and_the_poc_label_as_served(spy_le
     assert "prior_value_area" not in {f["family"] for f in body["families_absent"]}
 
 
+#: the browser tests' levels panel of a ticker whose bars carry no volume (written by
+#: write_spx_levels, held to the producer by
+#: test_no_prior_value_area_band_when_the_prior_session_has_none)
+SPX_LEVELS = Path(__file__).parent / "e2e" / "fixtures" / "levels_spx_no_volume.json"
+
+
+def _spx_levels(tk: str) -> dict:
+    """$SPX's levels panel after Friday 2026-10-02's close, as push.levels serves it.
+
+    From the bars kept under `tk` (the daemon's record of 2026-10-01 and 02, which carry no
+    volume) and Schwab's $SPX daily candles (real_schwab_daily_spx_2026_10.json), through the
+    one producer of the price levels.
+    """
+    hold_schwab_daily("$SPX", under=tk)
+    try:
+        server._publish_price_levels(tk, FRIDAY_CLOSE)
+        return dict(push_levels.levels_payload(tk, "1", FRIDAY_CLOSE))
+    finally:
+        bar_store._series.pop((tk, "1d"), None)
+        _forget(tk)
+
+
+def write_spx_levels() -> None:
+    """Regeneration utility (never called by a test), then Prettier, which sets a JSON's layout.
+
+    python -c "import tests.conftest, tests.test_trade_desk_served_v1 as t; t.write_spx_levels()"
+    npx prettier --write tests/e2e/fixtures/levels_spx_no_volume.json
+    """
+    # the /markets answers every test holds (conftest._markets_answers_held)
+    markets = Path(__file__).parent / "fixtures" / "real_schwab_markets_2026_10_07.json"
+    for a in json.loads(markets.read_text(encoding="utf-8"))["answers"].values():
+        if a["status"] == 200:
+            time_et.record_markets(json.loads(a["body"]))
+    tk = "ZZDESKSPX"
+    for r in newest_bars(daemon_bars("real_daemon_bars_spx_2026_10_01_02.json", "$SPX"), "$SPX"):
+        bar = server._schwab_bar(
+            r["bar_start_ms"], r["open"], r["high"], r["low"], r["close"], r["volume"]
+        )
+        assert bar is not None
+        bar_store.keep_bar(tk, bar)
+    SPX_LEVELS.write_text(json.dumps(_spx_levels(tk), indent=2) + "\n", encoding="utf-8")
+
+
 def test_no_prior_value_area_band_when_the_prior_session_has_none():
     """Schwab's $SPX 1-minute bars carry no volume: no profile, so no value area for either day.
 
     The daemon's record of 2026-10-01 and 02 (real_daemon_bars_spx_2026_10_01_02.json) and
     Schwab's $SPX daily candles (real_schwab_daily_spx_2026_10.json): the prior session's value
-    area is declared absent with why, and the panel serves no band, no POC label and no VWAP.
+    area is declared absent with why, and the panel serves no band, no POC label and no VWAP; the
+    browser tests draw this panel as the socket carries it.
     """
     tk = "ZZDESKSPX"
     _forget(tk)
@@ -772,13 +817,10 @@ def test_no_prior_value_area_band_when_the_prior_session_has_none():
         )
         assert bar is not None
         bar_store.keep_bar(tk, bar)
-    hold_schwab_daily("$SPX", under=tk)
-    try:
-        server._publish_price_levels(tk, FRIDAY_CLOSE)
-        body = push_levels.levels_payload(tk, "1", FRIDAY_CLOSE)
-    finally:
-        bar_store._series.pop((tk, "1d"), None)
-        _forget(tk)
+    body = _spx_levels(tk)
+    assert json.loads(SPX_LEVELS.read_text(encoding="utf-8")) == json.loads(json.dumps(body)), (
+        "the browser tests' file drifted from the producer; regenerate with write_spx_levels()"
+    )
     absent = {f["family"]: f["reason"] for f in body["families_absent"]}
     assert absent["prior_value_area"] == (
         "no RTH volume in the prior session 2026-10-01's bars for its volume profile"

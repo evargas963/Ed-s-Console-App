@@ -68,11 +68,10 @@ def test_every_token_refresh_writes_atomically(tmp_path):
 
 
 def test_the_client_never_sends_more_requests_at_once_than_its_setting(tmp_path):
-    """Operator 2026-11-15: "Yes, 4 at a time" (2026-11-12: "lets go up in step", two).
+    """The client the daemon builds sends REQUESTS_AT_ONCE requests at a time, never more.
 
-    The client the daemon builds, asked for 20 requests at once from 20 threads, sends them
-    REQUESTS_AT_ONCE at a time (the server never holds more) over as many connections (client
-    ports).
+    Asked for 20 requests at once from 20 threads, it sends them REQUESTS_AT_ONCE at a time (the
+    server never holds more) over as many connections (client ports).
     """
     n = 20
     lock = threading.Lock()
@@ -110,7 +109,7 @@ def test_the_client_never_sends_more_requests_at_once_than_its_setting(tmp_path)
         httpd.shutdown()
         httpd.server_close()  # shutdown ends serving; this closes the listening socket
     assert codes == [200] * n
-    assert seen["most"] == sc.REQUESTS_AT_ONCE == 4, f"{seen['most']} requests at once"
+    assert seen["most"] == sc.REQUESTS_AT_ONCE == 2, f"{seen['most']} requests at once"
     assert len(seen["ports"]) == sc.REQUESTS_AT_ONCE, f"{len(seen['ports'])} connections"
 
 

@@ -3,7 +3,8 @@
     python -m app.market_data.schwab.streaming.capture_main  (its window: launch.window)
 
 It is the only part of Ed Console that talks to Schwab. Beside the loop below, its chain sweep
-(run_chains) fetches full option chains on its own thread, one request at a time, without end:
+(run_chains) fetches full option chains on its own threads, up to feed.schwab_client
+REQUESTS_AT_ONCE requests at a time, without end:
 every watchlist ticker, each in its turn in one rotation, a ticker on a page before each other.
 
   0. WATCHLIST The one list of tickers Schwab is asked for (Watchlist): the daemon holds it,
@@ -360,9 +361,6 @@ def sign_in_line(waiting: str | None, cause: str = SIGN_IN_REFUSED) -> lmp.SignI
     answers and price history stop where they are). REFUSED only when Schwab refused it.
     """
     match waiting:
-        case str(why):
-            word, line = _SIGN_IN_WAITS[cause]
-            return {"word": word, "line": line, "why": why, "cls": "neg"}
         case None:
             return {
                 "word": "accepted",
@@ -370,6 +368,9 @@ def sign_in_line(waiting: str | None, cause: str = SIGN_IN_REFUSED) -> lmp.SignI
                 "why": "Schwab accepts the daemon's sign-in",
                 "cls": "",
             }
+        case why:
+            word, line = _SIGN_IN_WAITS[cause]
+            return {"word": word, "line": line, "why": why, "cls": "neg"}
 
 
 def _sign_in(wait: tuple[str, str] | None) -> lmp.SignInLine:
@@ -644,7 +645,8 @@ class Daemon:
         """Act on a request from the console in this program.
 
         It is a watchlist request ({"op": "watchlist"}, answered on the bus) or the contract
-        selected on the Flow panel ({"op": "flow_contract", "contract": symbol or null}).
+        selected on the Flow panel ({"op": "flow_contract", "contract": symbol or null}). Any
+        other is said in the log and acted on in no way: nothing the console asks goes unsaid.
         """
         if req["op"] == "watchlist":
             task = asyncio.ensure_future(self.watchlist_request(req))
@@ -654,6 +656,8 @@ class Daemon:
             log.info("flow contract: %s", self.flow_contract)
             self.pick_options()
             self._keep_options()
+        else:
+            log.error("console: a request the daemon has no act for, not acted on: %.200r", req)
 
     async def watchlist_request(self, req: dict[str, Any]) -> None:
         """Act on one add or removal from the console.
@@ -1123,7 +1127,10 @@ def _last_option_close(now: datetime) -> datetime | None:
 
 
 async def keep_sessions(
-    writer: CaptureWriter, clock: Callable[[], float], stop: asyncio.Event
+    writer: CaptureWriter,
+    clock: Callable[[], float],
+    stop: asyncio.Event,
+    every: float = KEEP_EVERY_SEC,
 ) -> None:
     """Keep the newest SESSIONS_KEPT sessions, once after each close of the last option market.
 
@@ -1131,33 +1138,30 @@ async def keep_sessions(
     removes every row received before the newest SESSIONS_KEPT sessions began
     (time_et.sessions_since, from Schwab's /markets answers; CaptureWriter.prune). While today's
     market is unknown or open, or fewer sessions are held, nothing is removed: never on a
-    guess.
+    guess, and the log says so once for that close. It looks every `every` seconds until `stop`.
     """
     kept_for = warned_for = None
-    stopped = asyncio.ensure_future(stop.wait())
-    try:
-        while not stopped.done():
-            now = datetime.fromtimestamp(clock(), ET)
-            closed = _last_option_close(now)
-            if closed is not None and closed != kept_for:
-                since = sessions_since(now, SESSIONS_KEPT)
-                if since is not None:
-                    writer.prune(since.timestamp())
-                    log.info(
-                        "keep: removing rows received before %s (the newest %d sessions stay)",
-                        ct_label(since.timestamp()),
-                        SESSIONS_KEPT,
-                    )
-                    kept_for = closed
-                elif closed != warned_for:
-                    log.warning(
-                        "keep: fewer than %d sessions held from Schwab's /markets; nothing removed",
-                        SESSIONS_KEPT,
-                    )
-                    warned_for = closed
-            await asyncio.wait({stopped}, timeout=KEEP_EVERY_SEC)
-    finally:
-        stopped.cancel()
+    while True:
+        now = datetime.fromtimestamp(clock(), ET)
+        closed = _last_option_close(now)
+        if closed is not None and closed != kept_for:
+            since = sessions_since(now, SESSIONS_KEPT)
+            if since is not None:
+                writer.prune(since.timestamp())
+                log.info(
+                    "keep: removing rows received before %s (the newest %d sessions stay)",
+                    ct_label(since.timestamp()),
+                    SESSIONS_KEPT,
+                )
+                kept_for = closed
+            elif closed != warned_for:
+                log.warning(
+                    "keep: fewer than %d sessions held from Schwab's /markets; nothing removed",
+                    SESSIONS_KEPT,
+                )
+                warned_for = closed
+        if await time_et.set_within(stop, every):
+            return
 
 
 def collect_garbage(clock: Callable[[], float]) -> None:
@@ -1354,6 +1358,7 @@ async def run(lock_fd: int, request: StopRequest) -> int:
         stop.set()
         schwab_client.end_waits()  # no request waits on Schwab's server errors past the stop
         await asyncio.gather(*tasks, return_exceptions=True)
+        server.stop_pricing()  # the Recorder has ended: the pricing still queued is let go
     if ended is not None:
         raise RuntimeError(
             f"the capture daemon's {ended.get_name()} ended before the stop"

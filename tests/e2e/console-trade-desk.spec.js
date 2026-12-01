@@ -695,6 +695,8 @@ test("Desk: while the push is down each pill keeps its served time with no age, 
   await expect(pill("BOOK")).toHaveClass(/bad/);
   await expect(pill("LEVELS")).toHaveText("LEVELS " + LEVELS.snapshot_time_ct);
   await expect(pill("GAMMA")).toHaveText("GAMMA " + TERRAIN.levels_time_ct);
+  const chain = "Schwab option chain · " + TERRAIN.levels_time_ct + " · " + TERRAIN.levels_state;
+  await expect(page.locator("#tdmCardOpt .tdm-src")).toHaveText(chain); // the card's line too
   sock.quotes([ROWS.SPY]); // the price's own row ends it
   await expect(pill("BOOK")).toHaveText(aged);
 });
@@ -922,6 +924,9 @@ test.describe("Trade Desk renders served values", () => {
     // carries open interest and no bars for the symbol
     const errs = watchErrors(page);
     const words = "the program could not produce this panel: RuntimeError: chain lock timed out";
+    // no price row is sent: the push's silence comes only when the test moves the page's time, so
+    // the GAMMA pill is the terrain's own state, never the push's down (paintTrust)
+    await holdClock(page);
     await intercept(page); // every panel sent in its real shape, then the two that fail
     deskPanels().terrain = { failed: words };
     deskPanels().bars = (key, params, name) =>
@@ -1002,6 +1007,48 @@ test.describe("Trade Desk renders served values", () => {
     expect((await chart()).volumeProfileMark).toBe(LEVELS.volume_profile.poc_label);
     await expect(page.locator('#tdmFamilies [data-famv="prior_day"]')).toHaveText(pva.text);
     await expect(page.locator('#tdmFamilies [data-famv="vwap"]')).toHaveText(LEVELS.vwap_text);
+    expect(errs).toEqual([]);
+  });
+
+  test("Desk: a level family's switch takes its lines off the chart and puts them back, the choice kept", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    await intercept(page);
+    await openView(page, "trade-desk", "desk");
+    const lines = () =>
+      page.evaluate(() => (window.EdTradeDeskMap.state().chart || { levels: [] }).levels);
+    await expect.poll(async () => (await lines()).length).toBeGreaterThan(0);
+    const before = await lines();
+    // the family of the level nearest the price, the first the chart draws (by_distance)
+    const fam = LEVELS.levels.find((l) => l.id === LEVELS.by_distance[0]).family;
+    const chip = page.locator(`#tdmFamilies [data-fam="${fam}"]`);
+    await expect(chip).toHaveClass(/\bon\b/);
+    await chip.click();
+    await expect(chip).not.toHaveClass(/\bon\b/);
+    await expect.poll(lines).not.toEqual(before);
+    const kept = await page.evaluate(() => localStorage.getItem("ed.desk.fam"));
+    expect(JSON.parse(kept)[fam]).toBe(0);
+    await chip.click();
+    await expect(chip).toHaveClass(/\bon\b/);
+    await expect.poll(lines).toEqual(before);
+    expect(errs).toEqual([]);
+  });
+
+  test("Desk: the nearest-levels choice is kept for the next time the page opens", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    await intercept(page);
+    await openView(page, "trade-desk", "desk");
+    const nearest = page.locator("#tdmNearest");
+    await expect(nearest).toHaveValue("6"); // the Desk's first choice
+    await nearest.selectOption("3");
+    expect(await page.evaluate(() => localStorage.getItem("ed.desk.nearest"))).toBe("3");
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(page.locator("#tdmNearest")).toHaveValue("3");
+    await page.locator("#tdmNearest").selectOption("12");
+    expect(await page.evaluate(() => localStorage.getItem("ed.desk.nearest"))).toBe("12");
     expect(errs).toEqual([]);
   });
 
@@ -1162,6 +1209,9 @@ test.describe("Trade Desk renders served values", () => {
       await expect(page.locator("#tdmQueue .tdm-q .tdm-q-m").nth(i)).toContainText(
         it.time_ct == null ? "-" : it.time_ct,
       );
+    // each entry's mark is the one served (push.desk): a cross's number, else its bullet
+    for (const [i, it] of EVENTS.items.entries())
+      await expect(page.locator("#tdmQueue .tdm-q .tdm-q-n").nth(i)).toHaveText(it.badge);
     await expect(page.locator("#tdmCardLiq .liq-word")).toHaveText(COMP.views["5"].side_word);
     // Schwab sends no trade side: the Order Flow card claims none (operator 2026-09-29)
     await expect(page.locator("#tdmCardFlow")).not.toContainText(
@@ -1517,6 +1567,21 @@ test.describe("Trade Desk renders served values", () => {
     expect(errs).toEqual([]);
   });
 
+  test("Price chart: a bar whose change is 0 is drawn neither up nor down", async ({ page }) => {
+    const errs = watchErrors(page);
+    await intercept(page);
+    // SPY's real 5-minute bars up to the first whose served change is 0 (unchanged: no direction)
+    const flat = BARS.bars.findIndex((b) => b.chg === 0);
+    expect(flat).toBeGreaterThan(0);
+    deskPanels().bars = tfAt(Object.assign({}, BARS, { bars: BARS.bars.slice(0, flat + 1) }));
+    await openView(page, "trade-desk", "desk");
+    const close = page
+      .locator("#tdmChart .tvc-legend b")
+      .filter({ hasText: BARS.bars[flat].c_text });
+    await expect(close.first()).toHaveAttribute("class", "");
+    expect(errs).toEqual([]);
+  });
+
   test("Desk: the venue switch asks for one Schwab book at a time", async ({ page }) => {
     const errs = watchErrors(page);
     const sock = await intercept(page);
@@ -1623,6 +1688,50 @@ test.describe("Trade Desk renders served values", () => {
     // the regime's stage names the failure in the served word, with the program's reason
     const regime = page.locator("#tdBody .td-stage.td-accent-amber");
     await expect(regime.locator(".td-hero")).toHaveText("FAILED" + regimeWords);
+    expect(errs).toEqual([]);
+  });
+
+  test("Right Now: the GHOST chip hides the prior day's bars and changes and shows them again", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    await intercept(page);
+    await openView(page, "trade-desk", "right-now");
+    const chip = page.locator("#tdMigration [data-mig-ghost]");
+    const rows = page.locator("#tdMigration .mig-row");
+    await expect(rows.first()).toBeVisible();
+    const n = await rows.count();
+    // on at first: each row its change beside the value
+    await expect(chip).toHaveClass(/\bon\b/);
+    await expect(page.locator("#tdMigration .mig-delta")).toHaveCount(n);
+    const ghosts = await page.locator("#tdMigration .mig-ghost").count();
+    expect(ghosts).toBeGreaterThan(0); // SPY's prior day is compared: its bars are drawn
+    await chip.click();
+    await expect(page.locator("#tdMigration [data-mig-ghost]")).not.toHaveClass(/\bon\b/);
+    await expect(page.locator("#tdMigration .mig-ghost")).toHaveCount(0);
+    await expect(page.locator("#tdMigration .mig-delta")).toHaveCount(0);
+    await page.locator("#tdMigration [data-mig-ghost]").click();
+    await expect(page.locator("#tdMigration .mig-ghost")).toHaveCount(ghosts);
+    await expect(page.locator("#tdMigration .mig-delta")).toHaveCount(n);
+    expect(errs).toEqual([]);
+  });
+
+  test("Right Now: with no book held Detect says the program's state word and why, nothing more", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    // the program's book panel when Schwab has sent no book (held to the producer by
+    // tests/test_order_flow_book_payload_v1.py), for the venue it names
+    const NONE = require(path.join(__dirname, "fixtures", "order_flow_book_none_payload.json"));
+    expect(NONE.status).toBe("no_book");
+    await intercept(page);
+    await page.addInitScript((v) => localStorage.setItem("ed_book_venue", v), NONE.venue);
+    deskPanels().book = NONE;
+    await openView(page, "trade-desk", "right-now");
+    const detect = page.locator("#tdBody .td-stage.td-accent-blue");
+    // the hero: the state word, then why, as the program words them; the badge the word
+    await expect(detect.locator(".td-hero")).toHaveText(NONE.state_word + NONE.no_book_text);
+    await expect(detect.locator(".fl-badge")).toHaveText(NONE.state_word);
     expect(errs).toEqual([]);
   });
 
@@ -2141,7 +2250,7 @@ test.describe("Trade Desk renders served values", () => {
     ];
     for (const [ws, sub, view, name] of panels) {
       await openView(page, ws, sub, view);
-      if (sub === "flow") await page.evaluate((c) => window.EdFlow.select(c), CONTRACT);
+      if (sub === "flow") await page.evaluate((c) => window.EdShell.setContract(c), CONTRACT);
       await expect
         .poll(() => page.evaluate(() => window.__landed), sub + " " + view)
         .toContain(name); // the panel has landed
@@ -2461,4 +2570,31 @@ test.describe("Trade Desk renders served values", () => {
     expect(plain.canvases.length).toBeGreaterThan(0);
     expect(withRanges).toEqual(plain);
   });
+});
+
+test("a view's file that fails to load leaves the Desk drawing: no view reads another view's file", async ({
+  page,
+}) => {
+  const errs = watchErrors(page);
+  // INDUCED: Level II's and the gamma panels' files fail to load, as Windows refused one a port
+  // on CI (net::ERR_ADDRESS_IN_USE); the Desk's lean gauge and regime word are drawn without them
+  await page.route(/ed-gamma-(book|panels)\.js$/, (r) => r.abort("addressunreachable"));
+  await intercept(page);
+  await openView(page, "trade-desk", "desk");
+  await expect(page.locator("#tdmCardOpt .tdm-lean .olg")).toBeVisible();
+  await expect(page.locator("#tdmCardOpt .tdm-state")).toHaveText("Negative gamma");
+  expect(errs).toEqual([]);
+});
+
+test("Desk: a kept timeframe or level count the chart does not offer is not taken", async ({
+  page,
+}) => {
+  await intercept(page);
+  await page.addInitScript(() => {
+    localStorage.setItem("ed.desk.tf", "7"); // INDUCED: settings kept from no offered choice
+    localStorage.setItem("ed.desk.nearest", "5");
+  });
+  await openView(page, "trade-desk", "desk");
+  await expect(page.locator('#tdmToolbar [data-tf="5"]')).toHaveClass(/on/);
+  await expect(page.locator("#tdmNearest")).toHaveValue("6");
 });

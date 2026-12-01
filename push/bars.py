@@ -7,8 +7,8 @@ Read from State: the bars and candles the bar writer holds (state.bar_store) and
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import replace
 from datetime import date, datetime
+from itertools import groupby
 from typing import Any, TypedDict
 
 import live_market_plane as lmp
@@ -275,17 +275,20 @@ def aggregate_bars(bars: list[Candle], tf: str) -> list[Candle]:
     if tf == "1":
         return list(bars)
     out: list[Candle] = []
-    cur_key = None
-    for b in bars:
-        k = _tf_bucket_key(float(b.ts), tf)
-        if not out or k != cur_key:
-            # the bucket's own bar: a copy, so the minute it is rolled from stands as it was
-            out.append(replace(b, ts=k) if isinstance(k, float) else replace(b))
-            cur_key = k
-            continue
-        cur = out[-1]
-        cur.high = max(cur.high, b.high)
-        cur.low = min(cur.low, b.low)
-        cur.close = b.close
-        cur.volume = None if (cur.volume is None or b.volume is None) else cur.volume + b.volume
+    for k, group in groupby(bars, key=lambda b: _tf_bucket_key(float(b.ts), tf)):
+        first, *rest = group
+        high, low, close, volume = first.high, first.low, first.close, first.volume
+        for b in rest:
+            high, low, close = max(high, b.high), min(low, b.low), b.close
+            volume = None if (volume is None or b.volume is None) else volume + b.volume
+        out.append(
+            Candle(
+                ts=k if isinstance(k, float) else first.ts,
+                open=first.open,
+                high=high,
+                low=low,
+                close=close,
+                volume=volume,
+            )
+        )
     return out

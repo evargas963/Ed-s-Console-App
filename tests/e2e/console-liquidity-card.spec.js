@@ -491,7 +491,19 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     page,
   }) => {
     const errs = watchErrors(page);
+    // no price row is sent: the push's silence comes only when the test moves the page's time, so
+    // the BOOK pill is the book's own state, not the push's down (paintTrust); once the book is
+    // taken the card's held second is run out (holdLiq), as the first test does
+    await holdClock(page);
+    await page.addInitScript(() => {
+      window.__books = 0;
+      document.addEventListener("ed:panel", (e) => {
+        if (e.detail.type === "book:deskmap") window.__books++;
+      });
+    });
     await openDesk(page, READOUT_NO_BOOK);
+    await expect.poll(() => page.evaluate(() => window.__books)).toBeGreaterThan(0);
+    await page.clock.runFor(1000);
     await expect(card(page).locator(".liq-body")).toContainText("NO BOOK");
     await expect(card(page).locator(".liq-body")).toContainText(
       "No book for this symbol right now",

@@ -155,17 +155,32 @@ test.describe("D — Gamma Chain subview", () => {
       .locator('#chainBody tr[data-csym="' + call + '"] td.chn-call')
       .first()
       .click();
-    expect(await page.evaluate(() => window.EdFlow.selected())).toBe(call);
+    expect(await page.evaluate(() => window.EdShell.contract())).toBe(call);
     // click the PUT side of the strike under it
     await page
       .locator('#chainBody tr[data-psym="' + put + '"] td.chn-put')
       .first()
       .click();
-    expect(await page.evaluate(() => window.EdFlow.selected())).toBe(put);
+    expect(await page.evaluate(() => window.EdShell.contract())).toBe(put);
     await expect.poll(() => flowPosts).toEqual([call, put]);
     // shared strike/expiry context follows the selection
     const s = await page.evaluate(() => window.EdShell.getState());
     expect(s.selStrike).toBe(UNDER_SPOT.strike);
+  });
+
+  test("the Chain draws and selects with the Flow view's file not loaded", async ({ page }) => {
+    // INDUCED: the Flow view's file fails to load (as Windows refused a script a port on CI)
+    const errs = [];
+    page.on("pageerror", (e) => errs.push(e.message));
+    await page.route(/ed-gamma-flow\.js$/, (r) => r.abort("addressunreachable"));
+    await toChain(page);
+    const call = AT_SPOT.call.symbol;
+    await page
+      .locator('#chainBody tr[data-csym="' + call + '"] td.chn-call')
+      .first()
+      .click();
+    expect(await page.evaluate(() => window.EdShell.contract())).toBe(call);
+    expect(errs).toEqual([]);
   });
 
   test("the centre Strike selects ONLY the shared strike (no contract)", async ({ page }) => {
@@ -173,7 +188,7 @@ test.describe("D — Gamma Chain subview", () => {
     await toChain(page);
     await page.locator('#chainBody tr[data-strike="' + TOP.strike + '"] td.k').click();
     expect(await page.evaluate(() => window.EdShell.getState().selStrike)).toBe(TOP.strike);
-    expect(await page.evaluate(() => window.EdFlow.selected())).toBeNull(); // no contract chosen
+    expect(await page.evaluate(() => window.EdShell.contract())).toBeNull(); // no contract chosen
     expect(flowPosts).toEqual([]);
   });
 

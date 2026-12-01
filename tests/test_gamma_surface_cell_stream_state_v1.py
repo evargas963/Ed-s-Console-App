@@ -17,7 +17,9 @@ status holding them.
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 
@@ -27,6 +29,7 @@ import server
 from option_contract import read_chain
 from push import surface as push_surface
 from state import level_store
+from state.level_store import GammaSurface
 from stream_spine import verbatim_msg
 from tests.feed_live_helper import daemon_status, forget_streamed, pushed, repriced
 from tests.real_chains import CRWD, MRVL
@@ -37,6 +40,8 @@ _CONTRACTS = read_chain(CRWD.chain)
 TK = server.ticker_storage_key("CRWD")
 _AT = CRWD.now  # RTH, at the capture
 _CLOSED = datetime(2026, 10, 7, 22, 0, tzinfo=ET)  # after Schwab's 20:00 post-market end
+#: $SPX's 2026-10-16 contracts of both roots at three strikes, captured 2026-09-28
+_SPX_FIXTURE = "real_spx_chain_contracts_2026_09_28.json"
 CALLS = [c.symbol for c in _CONTRACTS if c.side == "CALL"]
 PUTS = [c.symbol for c in _CONTRACTS if c.side == "PUT"]
 
@@ -47,9 +52,15 @@ def _clean():
     yield
     ofls.clear_all_live_state()
     lmp._by_ticker.pop(TK, None)
-    lmp._fields_by_ticker.pop(TK, None)
     with level_store._lock:
         level_store._levels.pop(TK, None)
+
+
+def _published_surface(tk: str) -> GammaSurface:
+    """The heatmap's surface `tk`'s levels were published with."""
+    published = level_store.published_levels(tk)
+    assert published is not None and published.gamma_surface is not None, tk
+    return published.gamma_surface
 
 
 def _publish(held, ticked, *, at=_AT, socket_open=True):
@@ -85,8 +96,8 @@ def _publish(held, ticked, *, at=_AT, socket_open=True):
         TK, _CONTRACTS, at.timestamp() - 10.0, chain_spot=(_SPOT, at.timestamp()), now=at
     )
     body = push_surface.gamma_surface_payload(TK, "all", None, 0, None, None, at, requested=False)
-    surface = level_store.published_levels(TK).gamma_surface
-    return body["view"]["coverage"], surface
+    assert "view" in body, body
+    return body["view"]["coverage"], _published_surface(TK)
 
 
 def _legs(surface, sym):
@@ -95,7 +106,7 @@ def _legs(surface, sym):
         for cell in surface["cells"]
         for col, pair in zip(cell["stream"], cell["contracts"])
         for side in ("call", "put")
-        if col and pair.get(side) == sym
+        if col and sym in pair[side]
     ]
 
 
@@ -147,7 +158,9 @@ def test_a_contract_that_streamed_reads_stale_while_schwabs_socket_is_closed():
     sym = CALLS[0]
     cov, surface = _publish([sym], [sym], at=_CLOSED, socket_open=False)
     assert [leg["state"] for leg in _legs(surface, sym)] == ["stale"]
-    assert repriced(level_store.published_levels(TK)) == []
+    published = level_store.published_levels(TK)
+    assert published is not None, TK
+    assert repriced(published) == []
     assert cov["stale"] == 1 and cov["live"] == 0
 
 
@@ -173,7 +186,7 @@ def test_a_strike_an_expiry_does_not_list_has_no_stream_state():
             chain_spot=(MRVL.spot, MRVL.now.timestamp()),
             now=MRVL.now,
         )
-        surface = level_store.published_levels(tk).gamma_surface
+        surface = _published_surface(tk)
     finally:
         with level_store._lock:
             level_store._levels.pop(tk, None)
@@ -186,3 +199,63 @@ def test_a_strike_an_expiry_does_not_list_has_no_stream_state():
     assert len(unlisted) > 100 and all(col is None for col in unlisted)
     assert all(col["state"] == "unavailable" for listed, col in stamped if listed)
     assert set(surface["stream_by_expiry"].values()) == {"unavailable"}
+
+
+def test_a_cell_whose_side_two_contracts_share_names_both_and_is_live_only_with_both():
+    """$SPX's AM-settled monthly and SPXW's PM contract share each 2026-10-16 strike.
+
+    Real contracts (tests/fixtures/real_spx_chain_contracts_2026_09_28.json), read at the CRWD
+    capture's instant, a regular session the /markets answers held cover (INDUCED: the chain was
+    captured on 2026-09-28 after its close). Each side of the 7685 cell names both contracts.
+    With SPXW's call streamed and SPX's not, the call side reads partial, never live: the cell
+    kept one contract per side, the last met, and could read live while the other was not
+    streamed.
+    """
+    fx = json.loads((Path(__file__).parent / "fixtures" / _SPX_FIXTURE).read_text(encoding="utf-8"))
+    contracts = read_chain(fx["contracts"])
+    tk = server.ticker_storage_key(fx["ticker"])
+    spxw = next(
+        c.symbol
+        for c in contracts
+        if c.symbol is not None and c.symbol.startswith("SPXW") and c.side == "CALL"
+    )
+    lmp.record_feed_heartbeat(
+        daemon_status(
+            _AT.timestamp(),
+            schwab_socket_open=True,
+            held={"LEVELONE_EQUITIES": [tk], "LEVELONE_OPTIONS": [spxw]},
+        )
+    )
+    pushed(
+        f"optquote.{spxw}",
+        verbatim_msg(
+            symbol=spxw,
+            content={"key": spxw, "GAMMA": 0.05},
+            src="schwab_options_l1",
+            ts_recv=_AT.timestamp() - 1,
+        ),
+    )
+    try:
+        server._publish_levels(
+            tk, contracts, _AT.timestamp() - 10.0, chain_spot=(fx["spot"], _AT.timestamp()), now=_AT
+        )
+        surface = _published_surface(tk)
+    finally:
+        with level_store._lock:
+            level_store._levels.pop(tk, None)
+        server._gamma_surface_seq.pop(tk, None)
+    j = [e["expiry"] for e in surface["expirations"]].index("2026-10-16")
+    cell = next(r for r in surface["cells"] if r["strike"] == 7685.0)
+    calls = sorted(
+        c.symbol
+        for c in contracts
+        if c.symbol is not None and c.strike == 7685.0 and c.side == "CALL"
+    )
+    assert calls == ["SPX   261016C07685000", "SPXW  261016C07685000"]
+    assert sorted(cell["contracts"][j]["call"]) == calls
+    stream = cell["stream"][j]
+    assert stream is not None and "call" in stream, cell
+    call = stream["call"]
+    assert (sorted(call["symbols"]), call["state"]) == (calls, "partial")
+    assert call["ts_recv"] == _AT.timestamp() - 1
+    assert stream["state"] == "partial"

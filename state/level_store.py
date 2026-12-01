@@ -7,10 +7,13 @@ every live reader reads them here, never a database (docs/DATA_FLOW.md §2 D6).
 from __future__ import annotations
 
 import threading
+from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import cached_property
 from typing import TypedDict
 
+from calc.math_exposure_core import OverlaySource
 from calc.terrain_engine import TerrainFields, TerrainSnapshot, TotalGammaRecord
 from instrument_identity import ticker_storage_key
 from option_contract import OptionContract
@@ -32,16 +35,24 @@ class CallPutTotal(TypedDict):
 
 
 class CellContracts(TypedDict):
-    """The contracts behind one cell: its call's and its put's symbol, None where none is listed."""
+    """The contracts behind one cell: every call's and every put's symbol, none where none listed.
 
-    call: str | None
-    put: str | None
+    Two contracts can share a side, as $SPX's AM-settled monthly and SPXW's PM contract do on a
+    third Friday.
+    """
+
+    call: list[str]
+    put: list[str]
 
 
 class StreamLeg(TypedDict):
-    """One contract of a cell on the stream: its state and when it was last received."""
+    """One side of a cell on the stream: its contracts, their state and the oldest receipt.
 
-    symbol: str
+    The state over its contracts (server._stream_state_of); when the oldest of them was last
+    received, None when none has been.
+    """
+
+    symbols: list[str]
     state: str
     ts_recv: float | None
 
@@ -126,6 +137,14 @@ class ServedLevels(TerrainFields):
     chain_basis: str
 
 
+def _by_expiry(contracts: list[OptionContract]) -> dict[str | None, list[OptionContract]]:
+    """Return `contracts` by expiry, each in their order: one walk of them for a publication."""
+    out: dict[str | None, list[OptionContract]] = defaultdict(list)
+    for c in contracts:
+        out[c.expiry].append(c)
+    return dict(out)
+
+
 @dataclass(frozen=True)
 class PublishedLevels:
     """A ticker's levels as server._publish_levels published them, with their inputs."""
@@ -150,6 +169,10 @@ class PublishedLevels:
     #: the chain as Schwab sent it, and as priced with the values pushed since
     chain: list[OptionContract]
     priced_chain: list[OptionContract]
+    #: what each priced contract took its newest values from (calc.math_exposure_core
+    #: .overlay_sources): a reprice keeps a contract whose source is still that record as priced,
+    #: and the chain screens overlay only a contract whose source is newer
+    overlaid_from: Mapping[str, OverlaySource]
     #: the contracts Schwab listed in the newest chain, each record by its symbol
     contracts: Mapping[str, OptionContract]
     #: the prior market day's levels, read from the stored captures, recomputed only when
@@ -160,6 +183,19 @@ class PublishedLevels:
     #: moved it since the program started (calc.terrain_engine.total_gamma_record); the terrain
     #: panel announces the move (push.terrain)
     total_gamma: TotalGammaRecord = TotalGammaRecord()
+
+    @cached_property
+    def chain_by_expiry(self) -> dict[str | None, list[OptionContract]]:
+        """Return the chain's contracts as sent by expiry (_by_expiry), grouped at the first ask."""
+        return _by_expiry(self.chain)
+
+    @cached_property
+    def priced_by_expiry(self) -> dict[str | None, list[OptionContract]]:
+        """Return the priced chain's contracts by expiry (_by_expiry), grouped at the first ask.
+
+        The chain screens and the matrix ask for one expiry's contracts on every build.
+        """
+        return _by_expiry(self.priced_chain)
 
     def served(self) -> ServedLevels:
         """Return the levels as the terrain panel sends them, before the live price's relations."""

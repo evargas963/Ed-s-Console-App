@@ -118,8 +118,8 @@ def configure_sqlite_connection(conn: sqlite3.Connection, *, busy_timeout_ms: in
     per-connection cache. mmap_size maps the hot working set (shared via the OS page cache, not
     per-connection memory), and a 128 MB page cache holds hot index and data pages across a
     query. Measured: a wide-row read 8.55 -> 6.59 ms. The database's journal mode and its
-    synchronous setting are the writer's (stream_spine: WAL as it prepares the database, NORMAL
-    on each connection it opens, CaptureWriter._open); a read-only connection changes neither.
+    synchronous setting are the writer's (stream_spine: WAL as it prepares the database, FULL on
+    each connection it opens, writer_connection); a read-only connection changes neither.
     A pragma SQLite refuses raises.
     """
     for pragma in (
@@ -138,15 +138,15 @@ def configure_sqlite_connection(conn: sqlite3.Connection, *, busy_timeout_ms: in
 
 @dataclass
 class LevelCrossEvent:
-    """Logged every time price crosses a key level.
+    """A cross of a watched option level by the live price, stored as it happened.
 
-    Used for breach log + pattern detection.
+    The levels watched are server.CROSS_LEVELS; the desk lists the crosses and marks them.
     """
 
     ticker: str
     ts_utc: float
     ts_et: str
-    level_name: str  # 'Call Gamma Wall', 'VWAP', etc.
+    level_name: str  # its name in the one list (Gamma Call, Gamma Put, Gamma Flip, Gamma Total)
     level_value: float
     direction: str  # 'up', 'down'
     spot_at_cross: float

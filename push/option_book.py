@@ -16,6 +16,8 @@ from typing import Any, Literal, TypedDict
 import live_market_plane as lmp
 from app.options.order_flow.state import newest_book
 from calc.option_book import (
+    NEEDLE_SWING_DEG,
+    ZONE_EDGES,
     ZONES,
     BookRow,
     BookSummary,
@@ -39,6 +41,8 @@ from time_et import age_text, ct_label, when_age
 
 #: Schwab's service for an option contract's book
 OPTIONS_BOOK = "OPTIONS_BOOK"
+#: the lean's dial at the needle's angles: a lean of -1, each edge between two zones, and +1
+ZONE_BOUNDS_DEG = [b * NEEDLE_SWING_DEG for b in (-1.0, *ZONE_EDGES, 1.0)]
 
 
 class ServedLeg(TypedDict):
@@ -143,6 +147,8 @@ class OptionBookPanel(LevelsVerdict):
     summary: ServedSummary
     lean: ServedLean
     zones: list[str]
+    #: the dial's bounds at the needle's angles (ZONE_BOUNDS_DEG): its two ends and each zone's edge
+    zone_bounds_deg: list[float]
     books_held_text: str
     book_state: str
     book_outage: str | None
@@ -344,7 +350,11 @@ def option_book(
         },
         "lean": _served_lean(held.lean),
         "zones": list(ZONES),
-        "books_held_text": f"{len(books)} of {len(listed)} contracts shown have a Schwab book",
+        "zone_bounds_deg": ZONE_BOUNDS_DEG,
+        "books_held_text": (
+            f"{count_text(len(books))} of {count_text(len(listed))} contracts shown have a "
+            "Schwab book"
+        ),
         "book_state": state,
         "book_outage": outage,
         "book_oldest_text": oldest,

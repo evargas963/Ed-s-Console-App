@@ -91,3 +91,27 @@ test("the last opens' calls are drawn with their served marks", async ({ page })
     await expect(body.locator("tr", { hasText: o.day_text }).first()).toContainText(o.called_mark);
   expect(errs).toEqual([]);
 });
+
+test("an Experimental panel the program could not produce is said in the served words with why", async ({
+  page,
+}) => {
+  const errs = [];
+  page.on("pageerror", (e) => errs.push(e.message));
+  // INDUCED: the program could not produce the panel, in live_ui's words for that
+  const why = "the program could not produce this panel: OSError: bars read failed";
+  await routeWatchlist(page, ["TSLA"]);
+  await mockPriceSocket(page, [], undefined, { experimental: { failed: why } });
+  await page.addInitScript(() => {
+    localStorage.setItem("ed_ticker", "TSLA");
+    localStorage.setItem("ed_ws", "trade-desk");
+    localStorage.setItem("ed_sub", "experimental");
+  });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const said = await page.evaluate(
+    (w) => window.EdShell.say("not_produced_why", { what: "Experimental panel", why: w }),
+    why,
+  );
+  await expect(page.locator("#xpBody")).toHaveText(said);
+  await expect(page.locator("#xpBody .xp-big")).toHaveCount(0);
+  expect(errs).toEqual([]);
+});

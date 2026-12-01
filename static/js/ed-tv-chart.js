@@ -23,9 +23,9 @@
 
   var esc = window.EdShell.esc,
     orDash = window.EdShell.orDash;
-  function tok(name, fallback) {
-    var v = getComputedStyle(document.documentElement).getPropertyValue(name);
-    return (v && v.trim()) || fallback;
+  // a theme token's value (static/css/ed-tokens.css, in the page's head)
+  function tok(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   }
   function alpha(hex, a) {
     var m = /^#([0-9a-f]{6})$/i.exec(String(hex).trim());
@@ -35,19 +35,19 @@
   }
   function palette() {
     return {
-      bg: tok("--ed-panel", "#0f1622"),
-      text: tok("--ed-ink-2", "#d3ddeb"),
-      ink: tok("--ed-ink", "#f6f9fd"),
-      grid: tok("--ed-edge-soft", "#212d3d"),
-      edge: tok("--ed-edge", "#324055"),
-      up: tok("--ed-pos", "#23c06b"),
-      down: tok("--ed-neg", "#e5484d"),
-      accent: tok("--ed-accent", "#3d8bfd"),
-      accent2: tok("--ed-accent-2", "#61a5ff"),
-      warn: tok("--ed-warn", "#e9b949"),
-      stale: tok("--ed-stale", "#d9822b"),
-      ink3: tok("--ed-ink-3", "#a7b6c9"),
-      research: tok("--ed-research", "#b18cff"),
+      bg: tok("--ed-panel"),
+      text: tok("--ed-ink-2"),
+      ink: tok("--ed-ink"),
+      grid: tok("--ed-edge-soft"),
+      edge: tok("--ed-edge"),
+      up: tok("--ed-pos"),
+      down: tok("--ed-neg"),
+      accent: tok("--ed-accent"),
+      accent2: tok("--ed-accent-2"),
+      warn: tok("--ed-warn"),
+      stale: tok("--ed-stale"),
+      ink3: tok("--ed-ink-3"),
+      research: tok("--ed-research"),
     };
   }
   var pref = window.EdShell.pref,
@@ -189,7 +189,7 @@
             var x0 = side === "left" ? 0 : W - band;
             c.fillStyle = mk.color;
             c.fillRect(x0, my * vr - hr, band, 2 * vr);
-            c.font = "600 " + Math.round(11 * vr) + "px " + tok("--ed-sans", "sans-serif");
+            c.font = "600 " + Math.round(11 * vr) + "px " + tok("--ed-sans");
             c.textBaseline = "bottom";
             c.textAlign = side === "left" ? "left" : "right";
             c.fillText(mk.label, side === "left" ? x0 + 4 * hr : W - 4 * hr, my * vr - 3 * vr);
@@ -265,7 +265,7 @@
             // the label sits inside its band, below the legend line (28px) when the band's top is above it
             if (z.label) {
               c.fillStyle = z.color;
-              c.font = Math.round(11 * vr) + "px " + tok("--ed-sans", "sans-serif");
+              c.font = Math.round(11 * vr) + "px " + tok("--ed-sans");
               c.fillText(
                 z.label,
                 6 * hr,
@@ -291,6 +291,67 @@
   // and down it, and a dot at its price. list: [{id, time,
   // price, num, text, color}]; sel: the selected id, drawn heavier. hitAt(x, y) -> id; centers:
   // each number's {id, x, y} in pane px.
+  // Where a callout with a label `w` px wide sits, its bar at `x` on a pane `W` wide, among the
+  // callouts already in `rows` (each row's [x0, x1] spans): at its bar in the first row it fits,
+  // else beside a row's callouts, else at its bar in the first row. {pick: {cx, left, x0, x1}, row}
+  function placeCallout(rows, x, w, W) {
+    var R = CALLOUT_R;
+    // the callout's extent with its number at cx: label to the right, or left near the edge
+    var ext = function (cx) {
+      var left = w && cx + R + 6 + w > W - LEVEL_TITLE_W;
+      return {
+        cx: cx,
+        left: left,
+        x0: left ? cx - R - 6 - w : cx - R,
+        x1: left ? cx + R : cx + R + (w ? 6 + w : 0),
+      };
+    };
+    var clashes = function (row, e) {
+      return row.filter(function (b) {
+        return e.x0 < b[1] + 6 && e.x1 > b[0] - 6;
+      });
+    };
+    var pick = null,
+      row = 0;
+    rows.forEach(function (rw, i) {
+      if (!pick && !clashes(rw, ext(x)).length) {
+        pick = ext(x);
+        row = i;
+      }
+    });
+    rows.forEach(function (rw, i) {
+      if (pick) return;
+      var cl = clashes(rw, ext(x));
+      var right = ext(
+        Math.max.apply(
+          null,
+          cl.map(function (b) {
+            return b[1];
+          }),
+        ) +
+          6 +
+          R,
+      );
+      var leftOf = ext(
+        Math.min.apply(
+          null,
+          cl.map(function (b) {
+            return b[0];
+          }),
+        ) -
+          6 -
+          R -
+          (w ? 6 + w : 0),
+      );
+      [right, leftOf].forEach(function (e) {
+        if (!pick && e.x0 >= 0 && e.x1 <= W && !clashes(rw, e).length) {
+          pick = e;
+          row = i;
+        }
+      });
+    });
+    return { pick: pick || ext(x), row: row };
+  }
   function CalloutPrimitive(chartRef, P) {
     var self = this;
     this._series = null;
@@ -312,68 +373,15 @@
             rows = [],
             R = CALLOUT_R;
           for (var k = 0; k < CALLOUT_ROWS; k++) rows.push([]);
-          c.font = "600 12px " + tok("--ed-sans", "sans-serif");
+          c.font = "600 12px " + tok("--ed-sans");
           self.list.forEach(function (m) {
             var x = ts.timeToCoordinate(m.time),
               y = self._series.priceToCoordinate(m.price);
             if (x == null || y == null) return;
             var w = m.text ? c.measureText(m.text).width + 14 : 0;
-            // the callout's extent with its number at cx: label to the right, or left near the edge
-            var ext = function (cx) {
-              var left = w && cx + R + 6 + w > W - LEVEL_TITLE_W;
-              return {
-                cx: cx,
-                left: left,
-                x0: left ? cx - R - 6 - w : cx - R,
-                x1: left ? cx + R : cx + R + (w ? 6 + w : 0),
-              };
-            };
-            var clashes = function (row, e) {
-              return row.filter(function (b) {
-                return e.x0 < b[1] + 6 && e.x1 > b[0] - 6;
-              });
-            };
-            // at its own bar in the first free row; else beside the callouts already in a row
-            var pick = null,
-              row = 0;
-            rows.forEach(function (rw, i) {
-              if (!pick && !clashes(rw, ext(x)).length) {
-                pick = ext(x);
-                row = i;
-              }
-            });
-            rows.forEach(function (rw, i) {
-              if (pick) return;
-              var cl = clashes(rw, ext(x));
-              var right = ext(
-                Math.max.apply(
-                  null,
-                  cl.map(function (b) {
-                    return b[1];
-                  }),
-                ) +
-                  6 +
-                  R,
-              );
-              var leftOf = ext(
-                Math.min.apply(
-                  null,
-                  cl.map(function (b) {
-                    return b[0];
-                  }),
-                ) -
-                  6 -
-                  R -
-                  (w ? 6 + w : 0),
-              );
-              [right, leftOf].forEach(function (e) {
-                if (!pick && e.x0 >= 0 && e.x1 <= W && !clashes(rw, e).length) {
-                  pick = e;
-                  row = i;
-                }
-              });
-            });
-            pick = pick || ext(x);
+            var placed = placeCallout(rows, x, w, W),
+              pick = placed.pick,
+              row = placed.row;
             rows[row].push([pick.x0, pick.x1]);
             var on = m.id === self.sel,
               cy = CALLOUT_TOP + row * CALLOUT_ROW,
@@ -447,8 +455,8 @@
     this._req = null;
     this.h = null;
     this.step = 0.01;
-    this.up = "#22c55e";
-    this.down = "#ef4444";
+    this.up = null; // the theme's, from set()
+    this.down = null;
     var renderer = {
       draw: function (target) {
         var h = self.h;
@@ -539,7 +547,7 @@
     this._req = null;
     this.lines = [];
     this.preview = null;
-    this.color = "#61a5ff";
+    this.color = null; // the theme's accent, set by the chart that makes it
     function xy(p) {
       var lg = ctx.logicalOf(p.time);
       var x = lg == null ? null : ctx.chart.timeScale().logicalToCoordinate(lg);
@@ -636,7 +644,7 @@
         background: { type: "solid", color: P.bg },
         textColor: P.text,
         fontSize: 11,
-        fontFamily: tok("--ed-sans", "system-ui"),
+        fontFamily: tok("--ed-sans"),
         attributionLogo: true,
       },
       grid: { vertLines: { color: P.grid }, horzLines: { color: P.grid } },
@@ -804,7 +812,7 @@
       var b = S.bars;
       if (!b.length) return null;
       var i = barIndexAt(t),
-        step = TF_SECONDS[S.tf] || 60;
+        step = TF_SECONDS[S.tf]; // S.tf is always one of TFS (setBars), each with its seconds
       if (i < 0) return (t - b[0].t) / step;
       var next = i + 1 < b.length ? b[i + 1].t : b[i].t + step;
       return i + Math.min(1, (t - b[i].t) / Math.max(1, next - b[i].t));
@@ -930,7 +938,7 @@
     }
     function ohlcHtml(b) {
       if (!b) return "";
-      var cls = b.chg == null ? "" : b.chg >= 0 ? "up" : "dn"; // the served bar change
+      var cls = window.EdDraw.bySign(b.chg, "up", "dn", ""); // the served bar change
       return (
         '<span>O <b class="' +
         cls +
@@ -1015,7 +1023,7 @@
         "</b><span>Close</span><b>" +
         b.c_text +
         '</b><span>Bar change</span><b class="' +
-        (chg == null ? "" : chg >= 0 ? "up" : "dn") +
+        window.EdDraw.bySign(chg, "up", "dn", "") +
         '">' +
         esc(orDash(b.chg_text)) + // served: "+1.25 (+0.18%)"
         "</b><span>Volume</span><b>" +
@@ -1123,7 +1131,7 @@
       var lg = chart.timeScale().coordinateToLogical(x);
       if (lg == null || !S.bars.length) return null;
       var i = Math.max(0, Math.min(S.bars.length - 1, Math.floor(lg))),
-        step = TF_SECONDS[S.tf] || 60;
+        step = TF_SECONDS[S.tf];
       return S.bars[i].t + (lg - i) * step;
     }
     (function installDrawPointer() {
@@ -1456,7 +1464,11 @@
       _volPoint: function (b) {
         return b.v == null
           ? { time: b.t }
-          : { time: b.t, value: b.v, color: alpha(b.chg >= 0 ? P.up : P.down, 0.7) };
+          : {
+              time: b.t,
+              value: b.v,
+              color: alpha(window.EdDraw.bySign(b.chg, P.up, P.down, P.ink3), 0.7),
+            };
       },
       setVolume: function (bars) {
         volume.setData(bars.map(api._volPoint));
@@ -1558,7 +1570,7 @@
         var c = chart.takeScreenshot(),
           a = document.createElement("a");
         a.href = c.toDataURL("image/png");
-        a.download = (S.symbol || "chart") + "_" + (S.tf === "D" ? "1D" : S.tf + "m") + ".png";
+        a.download = S.symbol + "_" + (S.tf === "D" ? "1D" : S.tf + "m") + ".png"; // as drawn
         a.click();
       },
       fullscreen: function () {

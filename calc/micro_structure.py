@@ -3,9 +3,9 @@
 from dataclasses import dataclass
 
 
-@dataclass
+@dataclass(frozen=True)
 class Candle:
-    """Single OHLCV bar."""
+    """Single OHLCV bar, as received: never changed in place, so a held one is the one sent."""
 
     ts: float  # epoch seconds
     open: float

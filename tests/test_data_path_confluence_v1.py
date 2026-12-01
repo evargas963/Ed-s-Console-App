@@ -119,7 +119,6 @@ def _forget(tk: str) -> None:
     with level_store._lock:
         level_store._levels.pop(tk, None)
     lmp._by_ticker.pop(tk, None)
-    lmp._fields_by_ticker.pop(tk, None)
     lmp.record_feed_heartbeat(daemon_status(0.0, schwab_socket_open=True))
     mark_feed_down()
 
@@ -489,6 +488,10 @@ def test_the_oi_change_says_which_days_open_interest_is_missing():
     assert reason(rows, None) == (None, "no prior day's chain is held")
     assert reason(unsent, book(rows)) == (None, "today's open interest is missing")
     assert reason(rows, book(unsent)) == (None, "the prior day's open interest is missing")
+    # INDUCED: the prior day held, listing no contract at the strike: the strike is new, which
+    # is no change and nothing missing
+    unlisted = [r for r in rows if r["strikePrice"] != strike]
+    assert reason(rows, book(unlisted)) == ("new", None)
 
 
 def test_a_negative_gamma_is_taken_as_sent_in_both_legs():

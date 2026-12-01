@@ -29,6 +29,7 @@ import pytest
 import uvicorn
 from fastapi.testclient import TestClient
 from starlette.testclient import WebSocketDenialResponse
+from uvicorn.server import ServerState
 from websockets.asyncio.client import connect
 from websockets.exceptions import InvalidStatus
 
@@ -240,7 +241,6 @@ def test_a_contract_with_no_side_is_left_out_of_the_option_rule_on_a_price():
             "quote.SPY",
             quote_msg(
                 symbol="SPY",
-                last=fixture["spot"],
                 src="schwab_l1",
                 ts_recv=now,
                 native={"key": "SPY", "LAST_PRICE": fixture["spot"]},
@@ -259,7 +259,6 @@ def test_a_contract_with_no_side_is_left_out_of_the_option_rule_on_a_price():
         assert len(daemon._ranked["SPY"]) == len(contracts) - 1
     finally:
         lmp._by_ticker.pop("SPY", None)  # the plane row its price wrote
-        lmp._fields_by_ticker.pop("SPY", None)
 
 
 def test_a_plane_row_listener_that_fails_ends_the_market_follower():
@@ -283,7 +282,6 @@ def test_a_plane_row_listener_that_fails_ends_the_market_follower():
             "quote.SPY",
             quote_msg(
                 symbol="SPY",
-                last=fixture["spot"],
                 src="schwab_l1",
                 ts_recv=fixture["ts_utc"],
                 native={"key": "SPY", "LAST_PRICE": fixture["spot"]},
@@ -298,7 +296,6 @@ def test_a_plane_row_listener_that_fails_ends_the_market_follower():
     finally:
         lmp.remove_row_listener(failing)
         lmp._by_ticker.pop("SPY", None)  # the plane row its price wrote
-        lmp._fields_by_ticker.pop("SPY", None)
 
 
 def test_why_schwab_is_not_connected_reaches_the_log_and_api_health(tmp_path, caplog):
@@ -415,6 +412,43 @@ def test_a_browser_that_stopped_reading_is_dropped_others_keep_beats_and_the_sto
     assert missed == 0, f"the reading browser missed {missed} beats"
     dropped = [r.getMessage() for r in caplog.records if "stopped reading" in r.getMessage()]
     assert dropped == ["live ui: a page stopped reading (a beat unread); dropping it"], dropped
+
+
+def test_a_page_whose_buffers_drain_within_a_beat_is_kept(caplog):
+    """A page's socket whose writing pauses, then resumes within HEARTBEAT_SEC: the page stays.
+
+    live_ui.PageSocket on a real loopback connection, its flow control called as asyncio calls it
+    (INDUCED: the order, a pause and then a resume, where a page reads a burst late): the drop the
+    pause set is cancelled, so after more than a beat the connection is open and nothing was said.
+    A page that reads a frame late is reading; dropping it would blank its screen.
+    """
+    config = uvicorn.Config(server.app, ws=live_ui.PageSocket)
+    config.load()
+    held = ServerState()
+
+    async def go() -> bool:
+        loop = asyncio.get_running_loop()
+        srv = await loop.create_server(
+            lambda: live_ui.PageSocket(config, held, {}), live_ui.CONSOLE_HOST, 0
+        )
+        port = srv.sockets[0].getsockname()[1]
+        _reader, writer = await asyncio.open_connection(live_ui.CONSOLE_HOST, port)
+        try:
+            await until(lambda: held.connections, 5)
+            page = next(iter(held.connections))
+            page.pause_writing()  # its buffers full: a drop is due in HEARTBEAT_SEC
+            page.resume_writing()  # it read: the drop is called off
+            await asyncio.sleep(live_ui.HEARTBEAT_SEC * 1.5)  # INDUCED: past the drop's time
+            return page.transport.is_closing()
+        finally:
+            writer.close()
+            srv.close()
+            await srv.wait_closed()
+
+    with caplog.at_level("WARNING", logger=live_ui.__name__):
+        closed = asyncio.run(asyncio.wait_for(go(), 15))
+    assert closed is False, "the page was dropped"
+    assert not [r for r in caplog.records if "stopped reading" in r.getMessage()]
 
 
 def _end(process: subprocess.Popen) -> None:
@@ -863,6 +897,45 @@ def test_a_database_path_under_backups_is_refused_as_any_other_non_canonical_pat
         db.EdDB(tmp_path / "backups" / "db" / "ed_console.db", allow_noncanonical=False)
 
 
+@pytest.fixture
+def said(caplog):
+    """Return each message the test logged that begins with a prefix, as a function of it."""
+
+    def logged(prefix: str) -> list[str]:
+        return [r.getMessage() for r in caplog.records if r.getMessage().startswith(prefix)]
+
+    return logged
+
+
+def test_the_levels_loop_says_once_what_it_waits_for_then_that_the_wait_is_over(caplog, said):
+    """The console started before the daemon's first heartbeat: its levels loop waits for it.
+
+    It says what it waits for at once, and again only every WAITING_LOG_EVERY_SEC, never at each
+    half-second look: over a wait of more than a second it says so once. Once the heartbeat
+    names the watchlist (INDUCED: one ticker the database holds nothing of, at MRVL's captured
+    chain's instant) it says the wait is over, with how long it took.
+    """
+    assert lmp.watchlist() is None, "no heartbeat yet"
+    stop = threading.Event()
+    loop = threading.Thread(target=server._terrain_loop, args=(stop, 60.0), name="terrain-loop")
+    waited = "waiting for the capture daemon's heartbeat"
+    with caplog.at_level("INFO", logger="ed_server"):
+        loop.start()
+        try:
+            threading.Event().wait(1.2)  # at least two more half-second looks
+            before = said(waited)
+            lmp.record_feed_heartbeat(
+                daemon_status(MRVL.now.timestamp(), schwab_socket_open=True, watchlist=["ZZZZ"])
+            )
+            asyncio.run(until(lambda: said("done waiting for the capture daemon's"), 30))
+        finally:
+            stop.set()
+            loop.join(10)
+    assert not loop.is_alive(), "the stop did not end the loop"
+    assert len(before) == 1 and before[0].endswith("(0 s so far)"), before
+    assert len(said("done waiting for the capture daemon's heartbeat")) == 1
+
+
 def test_a_stop_before_the_daemon_says_the_watchlist_ends_the_levels_loop_quietly():
     """The console stopped before the daemon's first heartbeat: no watchlist was ever said.
 
@@ -902,6 +975,43 @@ def test_the_levels_loop_logs_its_status_each_time_one_is_due(caplog):
             loop.join(10)
     assert not loop.is_alive(), "the stop did not end the loop's wait"
     assert all(" | last watchlist: 1 tickers (daemon not reporting) | " in s for s in statuses())
+
+
+def test_the_levels_loop_logs_a_failed_status_and_goes_on(caplog, said):
+    """INDUCED: once the loop runs, the daemon's heartbeat names a watchlist entry not a ticker.
+
+    Each status it runs then fails (a None has no storage key): the loop logs the failure with its
+    kind and keeps its time, and once the heartbeat names a ticker again its status is logged
+    again. A failure it let out would end the loop, and with it the status line and the price
+    levels of each new session. The status every 0.05 s and the heartbeat at MRVL's captured
+    chain's instant, as in the test above.
+    """
+
+    def beat(watchlist: list[str | None]) -> None:
+        lmp.record_feed_heartbeat(
+            daemon_status(MRVL.now.timestamp(), schwab_socket_open=True, watchlist=watchlist)
+        )
+
+    def every() -> list[str]:  # what was logged, for a wait that ends empty
+        return said("")
+
+    beat(["ZZZZ"])
+    stop = threading.Event()
+    loop = threading.Thread(target=server._terrain_loop, args=(stop, 0.05), name="terrain-loop")
+    with caplog.at_level("INFO", logger="ed_server"):
+        loop.start()
+        try:
+            asyncio.run(until(lambda: said("alive | "), 30, state=every))
+            beat([None])
+            asyncio.run(until(lambda: said("levels loop: "), 30, state=every))
+            beat(["ZZZZ"])
+            logged = len(said("alive | "))
+            asyncio.run(until(lambda: len(said("alive | ")) > logged, 30, state=every))
+        finally:
+            stop.set()
+            loop.join(10)
+    assert not loop.is_alive(), "the stop did not end the loop's wait"
+    assert said("levels loop: AttributeError: "), said("levels loop: ")
 
 
 #: the levels loop in a program whose database cannot be read: the child's lines, as JSON
@@ -1125,3 +1235,49 @@ def test_a_request_naming_another_host_reaches_no_route():
     for own in ("127.0.0.1", "localhost", "127.0.0.1:8000", "localhost:8000"):
         client = TestClient(server.app, base_url=f"http://{own}")
         assert client.get("/api/build").status_code == 200, own
+
+
+#: a program of its own whose levels pricing has one job running and three queued when its stop
+#: comes (server.stop_pricing, as capture.run calls it once the Recorder has ended); each job
+#: says when it runs, and the running one ends only after the stop
+_QUEUED_AT_THE_STOP = """
+import threading
+
+import server
+
+started, release = threading.Event(), threading.Event()
+
+
+def job(n):
+    if n == 0:
+        started.set()
+        release.wait(60)
+    print(f"ran {n}", flush=True)
+
+
+futures = [server.chain_pricing.submit(job, n) for n in range(4)]
+started.wait(60)
+server.stop_pricing()
+print("cancelled", [f.cancelled() for f in futures[1:]], flush=True)
+release.set()
+"""
+
+
+def test_the_stop_lets_go_of_the_levels_pricing_still_queued():
+    """The program's stop cancels the pricing still queued; the one running ends.
+
+    INDUCED: one pricing running and three queued as the stop comes, in a program of its own
+    (the interpreter's exit is the program's). A pool never shut down runs every queued job
+    before the interpreter exits, after the Recorder has ended: each records nothing, no page
+    shows it, and the stop waits out them all.
+    """
+    ran = subprocess.run(
+        [sys.executable, "-c", _QUEUED_AT_THE_STOP],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+    assert ran.returncode == 0, ran.stderr
+    assert ran.stdout.splitlines() == ["cancelled [True, True, True]", "ran 0"]

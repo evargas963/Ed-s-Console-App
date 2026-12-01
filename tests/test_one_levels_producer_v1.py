@@ -77,7 +77,6 @@ def _clean():
     served.stop()
     ofls.clear_all_live_state()
     lmp._by_ticker.pop(TK, None)
-    lmp._fields_by_ticker.pop(TK, None)
     with level_store._lock:
         level_store._levels.pop(TK, None)
 
@@ -97,7 +96,6 @@ def _daemon(held=(), *, socket_open=True, price: float | None = _SPOT, at: float
     )
     if price is None:
         lmp._by_ticker.pop(TK, None)
-        lmp._fields_by_ticker.pop(TK, None)
     else:
         lmp.record_from_level_one_equity(
             TK, {"LAST_PRICE": price, "TRADE_TIME_MILLIS": int(_T * 1000)}, received_ts=_T
@@ -330,7 +328,7 @@ def test_a_new_chain_does_not_turn_a_live_contracts_leg_stale():
         for cell in surface["cells"]
         for col, pair in zip(cell["stream"], cell["contracts"])
         for side in ("call", "put")
-        if pair.get(side) == _A and col
+        if _A in pair[side] and col
     ]
     assert legs and all(leg["state"] == "live" for leg in legs)
 

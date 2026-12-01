@@ -207,7 +207,6 @@ class _Market:
             f"quote.{tk}",
             quote_msg(
                 symbol=tk,
-                last=last,
                 src="schwab_l1",
                 ts_recv=self.daemon.clock(),
                 native={"key": tk, "LAST_PRICE": last},
@@ -255,7 +254,6 @@ class _Market:
             self.rest.close()
             for tk in [*CHAINS, _MARK]:  # the plane rows these prices wrote
                 lmp._by_ticker.pop(tk, None)
-                lmp._fields_by_ticker.pop(tk, None)
 
 
 def _answers(streamer, service: str) -> list[int]:
@@ -883,6 +881,40 @@ def test_a_stop_while_a_chain_waits_to_be_ordered_ends_the_follower(tmp_path):
     assert (daemon._ladders, daemon._ranked, daemon.option_order) == ({}, {}, ())
 
 
+def test_a_ticker_removed_while_its_chain_is_laid_out_keeps_none_of_it(tmp_path):
+    """MRVL is removed from the watchlist while its chain waits its turn on the ordering thread.
+
+    INDUCED: the ordering thread held by the test's own job, as while another ticker's chain is
+    laid out, from before MRVL's chain arrives until after its removal. Released, the layout
+    finds MRVL gone: none of its chain is kept to order, so no contract of a ticker off the list
+    is asked of Schwab.
+    """
+    at = [CAPTURED]
+    reads, clock = _read_clock(at)
+    market = _Market(tmp_path, ["MRVL", "SPY"], clock)
+    gate = threading.Event()
+    seen: dict = {}
+
+    async def steps(m):
+        capture.chain_ordering.submit(gate.wait, 60)
+        at[0] = CAPTURED + 1
+        m.chain("MRVL", CAPTURED + 1)
+        await until(lambda: CAPTURED + 1 in reads)  # the chain is taken: its layout is asked
+        m.daemon.console_frame({"op": "watchlist", "action": "remove", "ticker": "MRVL", "id": 1})
+        await until(lambda: "MRVL" not in m.daemon.watchlist)
+        gate.set()
+        await asyncio.to_thread(capture.chain_ordering.submit(lambda: None).result, 60)
+        await m.taken()
+        seen["kept"] = ("MRVL" in m.daemon._chains, "MRVL" in m.daemon._ladders)
+
+    try:
+        market.run(steps)
+    finally:
+        gate.set()
+        capture.chain_ordering.submit(lambda: None).result(timeout=60)
+    assert seen["kept"] == (False, False)
+
+
 def test_a_watchlist_change_splits_schwabs_limits_again(tmp_path):
     """SPY removed from the watchlist: its contracts are released.
 
@@ -1151,6 +1183,29 @@ def test_every_contract_the_heatmap_shows_is_in_the_tickers_share_of_schwabs_lim
     ranked = capture.shown_first(listed, real.spot, now, product, time_et.sessions())
     share = set(ranked[: SCHWAB_LIMITS[L1] // 8])
     assert len(shown) > len(rows) and shown <= share
+
+
+def test_an_expiration_whose_settlement_is_not_yet_known_has_no_end():
+    """$SPX's 2026-10-16 contracts of both roots, laid out before Schwab's /markets has answered.
+
+    tests/fixtures/real_spx_chain_contracts_2026_09_28.json, at its capture, with no /markets
+    answer held (as at a start, before the first). The AM-settled monthly settles at that day's
+    open, not known until /markets answers for it (time_et.settles_at): its expiration alone has
+    no end. With SPXW's PM contracts beside it, the expiration ends when theirs do, at Schwab's
+    expirationDate as sent; every contract is laid out either way.
+    """
+    fx = json.loads((_FX / "real_spx_chain_contracts_2026_09_28.json").read_text(encoding="utf-8"))
+    chain = read_chain(fx["contracts"])
+    monthly = [c for c in chain if c.settlement == time_et.SETTLEMENT_AM]
+    product = time_et.option_close_product(fx["ticker"])
+    assert monthly and len(monthly) < len(chain)
+    ((_expires, alone, _strikes),) = capture.strike_ladders(monthly, fx["ts_utc"], product, {})
+    ((_expires, both, strikes),) = capture.strike_ladders(chain, fx["ts_utc"], product, {})
+    assert alone is None
+    assert both == datetime.fromisoformat("2026-10-16T20:00:00+00:00").timestamp()
+    assert sorted(s for symbols in strikes.values() for s in symbols) == sorted(
+        c.symbol for c in chain
+    )
 
 
 @pytest.mark.parametrize(
