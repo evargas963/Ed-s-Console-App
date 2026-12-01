@@ -218,10 +218,11 @@ def stop() -> int:
         holder, refusal = [], f"pid {held} holds this runtime's lock from another checkout"
     else:
         refusal = _ask()
+    asked = refusal is None
     found = (*holder, *running(DAEMON_START), *running(WINDOW_START))
     program = list({p.pid: p for p in found}.values())
     left = program
-    if program and refusal is not None:
+    if program and not asked:
         log.warning("Ed Console: not asked to stop: %s", refusal)
     elif program:
         _gone, left = psutil.wait_procs(program, timeout=STOP_WAIT_SEC)
@@ -231,7 +232,7 @@ def stop() -> int:
         else "stopped"
         if program
         else "asked to stop; none of its processes found in this checkout to wait on"
-        if refusal is None
+        if asked
         else "not running"
     )
     print("Ed Console: " + answer)
