@@ -165,5 +165,7 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
 - The production checkout stays `main == origin/main`, moved only by fast-forward; the Stop hook
   `tools/keep_going.py` refuses a stop whose message does not begin `WAITING ON OPERATOR:`.
 - The program's `.venv` holds exactly the pins: a deploy whose `requirements*.txt` changed rebuilds
-  it (the `deploy` skill, New pins), and the census's `--machine` row reports any drift.
+  it (the `deploy` skill, New pins), a start never fast-forwards onto pins the `.venv` does not hold
+  and names them (`launch.bring_to_origin_main`, `tests/test_launch_v1.py`), and the census's
+  `--machine` row reports any drift.
 - No credential or home path committed (gitleaks, `.gitleaks.toml`); text is LF (`.gitattributes`).

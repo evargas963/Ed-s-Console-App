@@ -45,7 +45,9 @@ both stopped, Ed runs `icacls <file> /remove:d evarg`, moves it with its `-wal` 
 The program's `.venv` holds exactly the pins. When a `requirements*.txt` differs between the running
 commit and the one deployed, the `.venv` is built again from them, with the market closed unless the
 change cannot wait; between such deploys, the census's `--machine` row reports any package off its
-pin. Tell the sessions running tests that their runs pause, as for a new Python.
+pin. A start without this step stays at the running commit and names the changed pins ("Commit
+check: refused: origin/main changes the pins the .venv holds"). Tell the sessions running tests that
+their runs pause, as for a new Python.
 
 1. Steps 1 to 3 above, then `git -C <production> merge --ff-only origin/main`.
 2. Step 3 of A new Python: the `.venv` built again from the pins, in one command.
