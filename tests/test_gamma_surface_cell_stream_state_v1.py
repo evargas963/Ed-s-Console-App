@@ -197,7 +197,9 @@ def test_a_strike_an_expiry_does_not_list_has_no_stream_state():
     ]
     unlisted = [col for listed, col in stamped if not listed]
     assert len(unlisted) > 100 and all(col is None for col in unlisted)
-    assert all(col["state"] == "unavailable" for listed, col in stamped if listed)
+    assert all(
+        col is not None and col["state"] == "unavailable" for listed, col in stamped if listed
+    )
     assert set(surface["stream_by_expiry"].values()) == {"unavailable"}
 
 

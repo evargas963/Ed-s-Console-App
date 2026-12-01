@@ -25,6 +25,7 @@ from push import surface as push_surface
 from push import terrain as push_terrain
 from server import ticker_storage_key
 from state import level_store
+from state.level_store import PublishedLevels
 from tests.feed_live_helper import daemon_status
 from tests.page_on_socket import pages
 from time_et import ET
@@ -44,6 +45,13 @@ def _call(tk):
     return push_surface.gamma_surface(
         ticker_storage_key(tk), _AT.timestamp(), window, requested=False
     )
+
+
+def _published(tk: str) -> PublishedLevels:
+    """The levels published for `tk`, which the test has published."""
+    published = level_store.published_levels(tk)
+    assert published is not None, tk
+    return published
 
 
 def _daemon(price: float, at: float, *tickers) -> None:
@@ -92,12 +100,14 @@ def published():
 def test_the_live_surface_is_served_with_the_live_price():
     _daemon(206.0, _AT.timestamp(), _ON)  # the price has moved since
     d = push_surface.gamma_surface_payload(_ON, "all", None, 0, None, None, _AT, requested=False)
-    surface = level_store.published_levels(_ON).gamma_surface
+    published = _published(_ON)
+    surface = published.gamma_surface
+    assert "cells" in d and surface is not None, d
     # 2026-09-02 has no /markets answer held: the levels, and so the surface, are not live
     assert d["source"] == "terrain_live_cache" and d["levels_state"] == "NOT LIVE"
     assert [c["gex"] for c in d["cells"]] == [c["gex"] for c in surface["cells"]]  # served verbatim
     # computed at the chain's price (the levels' own, snap.spot); the row marked is the live price's
-    assert level_store.published_levels(_ON).snap.spot == _CRWD["spot"] and "spot" not in d
+    assert published.snap.spot == _CRWD["spot"] and "spot" not in d
     assert [c["strike"] for c in d["cells"] if c["spot"]] == [
         min(surface["strikes"], key=lambda k: abs(k - 206.0))
     ]
@@ -120,7 +130,7 @@ def test_levels_priced_with_no_price_held_say_why_there_is_no_surface():
         _ON, read_chain(_CRWD["chain"]), _AT.timestamp(), chain_spot=(None, None), now=_AT
     )
     try:
-        assert level_store.published_levels(_ON).gamma_surface is None
+        assert _published(_ON).gamma_surface is None
         d = _call(_ON)
         window = {"scope": "auto", "centre": None, "shift": 0, "cols": None, "expiry": None}
         late = push_surface.gamma_surface(_ON, _AT.timestamp() + 3600, window, requested=False)
@@ -141,6 +151,7 @@ def test_levels_priced_with_no_price_held_say_why_there_is_no_surface():
 def test_freshness_is_the_one_terrain_authority_not_a_second_policy():
     _levels, live = server.terrain_cache_get(_ON, _AT.timestamp())  # the one authority
     d = _call(_ON)
+    assert "levels_state" in d, d
     assert (d["levels_state"], d["levels_stale_reason"]) == (
         live["levels_state"],
         live["levels_stale_reason"],
@@ -175,9 +186,10 @@ def test_every_ticker_is_published_with_the_same_fields_and_atr_absent_without_a
     The chain basis, and ATR (from the bars, none here) absent, with no sentence in its place.
     """
     t = push_terrain.terrain(ticker_storage_key(tk), _AT.timestamp())
+    assert "chain_basis" in t, t
     assert t["chain_basis"] == CAPTURE_BASIS
-    for horizon in ("daily", "weekly", "monthly"):
-        assert t[f"atr_{horizon}"] is None and f"atr_{horizon}_reason" not in t, horizon
+    assert (t["atr_daily"], t["atr_weekly"], t["atr_monthly"]) == (None, None, None)
+    assert not {"atr_daily_reason", "atr_weekly_reason", "atr_monthly_reason"} & set(t), t
     assert _call(tk)["available"] is True
 
 
@@ -195,4 +207,5 @@ def test_fallback_is_labelled_not_live_never_intraday():
     with level_store._lock:
         level_store._levels.pop(tk, None)
     d = _call(tk)
+    assert "source" in d, d
     assert (d["available"], d["source"]) == (False, "unavailable")
