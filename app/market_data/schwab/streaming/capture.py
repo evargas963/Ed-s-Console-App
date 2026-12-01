@@ -1358,6 +1358,7 @@ async def run(lock_fd: int, request: StopRequest) -> int:
         stop.set()
         schwab_client.end_waits()  # no request waits on Schwab's server errors past the stop
         await asyncio.gather(*tasks, return_exceptions=True)
+        server.stop_pricing()  # the Recorder has ended: the pricing still queued is let go
     if ended is not None:
         raise RuntimeError(
             f"the capture daemon's {ended.get_name()} ended before the stop"
