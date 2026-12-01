@@ -30,6 +30,7 @@ from calc.math_levels import compute_charm_by_strike
 from calc.terrain_engine import front_expiry
 from option_contract import read_chain
 from push import chain as push_chain
+from push import confluence as push_confluence
 from push import strike_bars as push_strike_bars
 from push import strikes as push_strikes
 from push import surface as push_surface
@@ -415,8 +416,10 @@ def test_after_its_close_a_settled_expiry_is_no_panels_front():
 
     SPY's chain of 2026-11-12 read at 18:00 ET: the 11-12 expiry settled at its close (16:15 ET,
     Schwab's /markets), so the heatmap's front column is 11-13 and the 11-12 column EXPIRED, and
-    the chain opens on 11-13. At 15:00 ET the same day the 11-12 expiry is the front. Before, the
-    heatmap's EXPIRED waited for midnight and each panel chose its front its own way.
+    the chain and the matrix open on 11-13, the matrix's gamma at each strike and its Composite
+    read from it; the 11-12 expiry picked is read as picked. At 15:00 ET the same day the 11-12
+    expiry is the front. Before, the heatmap's EXPIRED waited for midnight and each panel chose
+    its front its own way: the matrix opened on the settled 11-12 expiry, every row "-".
     """
     tk = server.ticker_storage_key("SPY")
     chain = read_chain(SPY_BOOK.chain)
@@ -426,6 +429,8 @@ def test_after_its_close_a_settled_expiry_is_no_panels_front():
         server._publish_levels(tk, chain, at, chain_spot=(SPY_BOOK.spot, at), now=AFTER_CLOSE)
         surface = push_surface.gamma_surface(tk, at, heatmap, requested=True)
         opened = push_chain.chain(tk, at, {"expiry": None})
+        matrix = push_confluence.confluence_payload(tk, None, AFTER_CLOSE)
+        picked = push_confluence.confluence_payload(tk, SETTLED_DAY, AFTER_CLOSE)
     finally:
         with level_store._lock:
             level_store._levels.pop(tk, None)
@@ -436,6 +441,11 @@ def test_after_its_close_a_settled_expiry_is_no_panels_front():
     assert [e for e, c in columns.items() if c["front"]] == ["2026-11-13"]
     assert not columns["2026-11-13"]["expired"]
     assert opened["expiry"] == "2026-11-13"
+    assert "rows" in matrix, matrix
+    assert matrix["expiry"] == "2026-11-13"
+    assert any(r["gamma_here_text"] is not None for r in matrix["rows"])
+    assert any(r["composite_text"] is not None for r in matrix["rows"])
+    assert picked.get("expiry") == SETTLED_DAY, "the operator's pick is read as picked"
     held, product = time_et.sessions(), time_et.option_close_product(tk)
     before = AFTER_CLOSE.replace(hour=15)
     assert front_expiry(chain, before, sessions=held, product=product) == SETTLED_DAY
