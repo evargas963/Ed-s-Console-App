@@ -651,8 +651,11 @@ class LocalSchwab:
             LocalSchwab.open_now.remove(self)
 
 
-def delivered(published: list, ticker: str) -> dict[str, OptionContract]:
-    """Return the ticker's contracts in the chain the sweep published (read), by symbol."""
+def delivered(published: list, ticker: str) -> dict[str | None, OptionContract]:
+    """Return the ticker's contracts in the chain the sweep published (read), by symbol.
+
+    None is the one Schwab sent with no symbol.
+    """
     return {
         ct.symbol: ct
         for topic, msg in published
