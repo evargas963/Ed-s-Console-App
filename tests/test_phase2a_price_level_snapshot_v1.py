@@ -248,7 +248,7 @@ def test_api_levels_serializes_the_snapshot_and_does_not_compute():
     assert len(ids) == len(set(ids)), "level ids must be UNIQUE per payload"
     assert by_id["PDH"]["price"] == 105 and by_id["PDL"]["price"] == 95
     for lv in payload["levels"]:
-        assert lv["semantic_scope"] == PHASE2A_LEVEL_IDS[lv["id"]][1]
+        assert "semantic_scope" in lv and lv["semantic_scope"] == PHASE2A_LEVEL_IDS[lv["id"]][1]
     assert payload["vwap_series"], "the carried VWAP curve is missing"
     assert by_id["VWAP"]["price"] == payload["vwap_series"][-1][1]
 

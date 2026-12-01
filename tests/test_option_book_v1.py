@@ -25,6 +25,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -38,6 +39,7 @@ from feed.schwab_client import flatten_chain_contracts
 from option_contract import read_chain
 from push import option_book as push_option_book
 from push import strike_rows
+from push.option_book import OptionBookPanel
 from state import level_store
 from stream_spine import book_msg, verbatim_msg
 from tests.feed_live_helper import ROUND_SEC, daemon_status, mark_feed_down, pushed
@@ -271,6 +273,13 @@ def test_the_summary_and_the_lean_are_the_books_worked_out_from_the_raw_messages
     assert bounds[zone] <= got["needle_deg"] < bounds[zone + 1]
 
 
+def _book(now: float, params: dict[str, Any]) -> OptionBookPanel:
+    """Return the `option_book` panel at `now` in `params`'s window, with its rows."""
+    panel = push_option_book.option_book(TK, now, params)
+    assert "rows" in panel, panel
+    return panel
+
+
 def test_a_strike_listed_on_one_side_and_a_summary_of_one_strike():
     """INDUCED on the captures: the 737 put left out of the chain, and 736's books alone taken in.
 
@@ -283,9 +292,10 @@ def test_a_strike_listed_on_one_side_and_a_summary_of_one_strike():
         listed=[c for c in LISTED if c is not put],
         books=[b for b in REAL["books"] if b["symbol"] in at_736],
     ):
-        panel = push_option_book.option_book(TK, AT, AUTO)
+        panel = _book(AT, AUTO)
     row = next(r for r in panel["rows"] if r["strike"] == 737.0)
-    assert row["put"] is None and row["call"]["symbol"] in QUOTES
+    call = row["call"]
+    assert row["put"] is None and call is not None and call["symbol"] in QUOTES
     assert panel["summary"]["summed_text"] == (
         "1 strike 736: those whose call and put both have a Schwab book"
     )
@@ -294,16 +304,19 @@ def test_a_strike_listed_on_one_side_and_a_summary_of_one_strike():
 def test_books_that_stopped_stand_marked_not_live():
     """The daemon holds no contract on OPTIONS_BOOK: the last books stand, NOT LIVE, with why."""
     with held(books_held=False):
-        panel = push_option_book.option_book(TK, AT, AUTO)
+        panel = _book(AT, AUTO)
     legs = [x for r in panel["rows"] for x in (r["call"], r["put"])]
-    assert all(x["bid"] is not None and x["book_live"] is False for x in legs)
+    shown = [x for x in legs if x is not None]
+    assert shown == legs, "every row shows its call and its put"
+    assert all(x["bid"] is not None and x["book_live"] is False for x in shown)
     assert panel["book_state"] == lmp.NOT_LIVE
     assert panel["book_outage"] in {
-        f"{x['symbol']} is not streamed on Schwab OPTIONS_BOOK" for x in legs
+        f"{x['symbol']} is not streamed on Schwab OPTIONS_BOOK" for x in shown
     }
-    assert panel["book_oldest_text"].startswith("oldest book ")
+    oldest = panel["book_oldest_text"]
+    assert oldest is not None and oldest.startswith("oldest book ")
     # the books' mark (operator 2026-12-01): their state word, then the oldest book's time
-    assert panel["books_said"] == f"NOT LIVE · {panel['book_oldest_text']}"
+    assert panel["books_said"] == f"NOT LIVE · {oldest}"
 
 
 def test_with_no_book_taken_in_the_books_say_no_book_as_every_screen_does():

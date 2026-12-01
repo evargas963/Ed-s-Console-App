@@ -6,7 +6,7 @@ This is the seam that used to be a second `schwab.streaming.StreamClient`. Since
 the daemon publishes each message on its bus, which the console in the same program reads
 (order_flow_streaming._bus_loop); these tests drive the REAL message constructors the daemon
 publishes with (stream_spine.quote_msg / book_msg) through the REAL ingest
-(order_flow_streaming._ingest_pushed), a quote by way of its record on the bus
+(order_flow_streaming._ingest_pushed), each by way of its record on the bus
 (feed_live_helper.pushed). The bus end to end is tests/test_live_push_channel_v1.py.
 """
 
@@ -44,7 +44,7 @@ def _push_l1(symbol, native, ts_recv):
 
 
 def _push_book(symbol, content, ts_recv):
-    ofs._ingest_pushed(
+    pushed(
         f"book.{symbol}",
         book_msg(
             symbol=symbol,
@@ -67,7 +67,7 @@ def _push_real_spy_books() -> dict:
         )
     )["books"]
     for svc in ("NASDAQ_BOOK", "NYSE_BOOK"):
-        ofs._ingest_pushed(
+        pushed(
             "book.SPY",
             book_msg(
                 symbol="SPY",
