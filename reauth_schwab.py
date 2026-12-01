@@ -17,8 +17,10 @@ Then run: python reauth_schwab.py to get a new token with account scope.
 
 from __future__ import annotations
 
+import io
 import os
 import sys
+from typing import cast
 
 from config import build_config, load_dotenv_file, schwab_credentials
 from feed.schwab_client import (
@@ -82,6 +84,11 @@ def _redirect_flow(
 
 
 def reauth() -> None:
+    # what it prints and logs, schwab-py's sign-in banner among it, is UTF-8 wherever it goes:
+    # Windows writes a pipe or a file in the locale's code page, which has no box-drawing
+    # characters (PEP 686: UTF-8 is Python's default from 3.15)
+    for stream in (sys.stdout, sys.stderr):
+        cast(io.TextIOWrapper, stream).reconfigure(encoding="utf-8")
     redirect_url = _redirect_url_arg()
     manual = "--manual" in sys.argv or "-m" in sys.argv
     load_dotenv_file()

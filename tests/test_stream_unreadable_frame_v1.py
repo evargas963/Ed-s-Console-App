@@ -151,7 +151,7 @@ def test_the_event_loop_runs_on_while_the_stream_signs_in(tmp_path):
     """
     streamer = LocalStreamer({}, data={}, beat=0.05)
     rest = LocalSchwab(streamer.url)
-    rest.preferences_hold = threading.Event()
+    hold = rest.preferences_hold = threading.Event()
     client = rest.client(tmp_path)
     conn = capture.Daemon(MessageBus(), HealthRegistry(), []).connection
     ticks = [0]
@@ -162,7 +162,7 @@ def test_the_event_loop_runs_on_while_the_stream_signs_in(tmp_path):
         seen["arrived"] = ticks[0]
         threading.Event().wait(0.5)  # the interval measured
         seen["released"] = ticks[0]
-        rest.preferences_hold.set()
+        hold.set()
 
     async def go() -> bool:
         async def tick() -> None:

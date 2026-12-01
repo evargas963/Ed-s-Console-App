@@ -1596,6 +1596,8 @@
     "schema_version": 1,
     "snapshot_time_ct": null,
     "snapshot_age_text": null,
+    "snapshot_said": null,
+    "snapshot_state": "none",
     "levels_state": "NOT LIVE",
     "levels_stale_reason": "no terrain snapshot has been computed yet",
     "levels_age_text": null,
@@ -2002,7 +2004,8 @@
     "pcr_text": "1.83",
     "pcr_volume_text": "1.12",
     "pcr_none_said": null,
-    "atm_iv_none_said": null
+    "atm_iv_none_said": null,
+    "chain_said": "every listed expiry, every strike \u00b7 491 strikes \u00b7 12,996 contracts"
   },
   "terrain_expiry": {
     "2026-11-12": {
@@ -38048,6 +38051,7 @@
     "levels_time_ct": "Thu 11/12 09:30 AM CT",
     "snapshot_time_ct": "Thu 11/12 09:29 AM CT",
     "snapshot_age_text": "2m",
+    "snapshot_said": "Thu 11/12 09:29 AM CT \u00b7 2m",
     "zones": [
       {
         "zone_label": "Price inside zone",
@@ -38340,6 +38344,8 @@
       "schema_version": 1,
       "snapshot_time_ct": "Thu 11/12 09:29 AM CT",
       "snapshot_age_text": "2m",
+      "snapshot_said": "Thu 11/12 09:29 AM CT \u00b7 2m",
+      "snapshot_state": "whole",
       "levels_state": "LIVE",
       "levels_stale_reason": "",
       "levels_age_text": "0s",
@@ -40199,6 +40205,8 @@
       "schema_version": 1,
       "snapshot_time_ct": "Thu 11/12 09:29 AM CT",
       "snapshot_age_text": "2m",
+      "snapshot_said": "Thu 11/12 09:29 AM CT \u00b7 2m",
+      "snapshot_state": "whole",
       "levels_state": "LIVE",
       "levels_stale_reason": "",
       "levels_age_text": "0s",
@@ -42010,6 +42018,8 @@
       "schema_version": 1,
       "snapshot_time_ct": "Thu 11/12 09:29 AM CT",
       "snapshot_age_text": "2m",
+      "snapshot_said": "Thu 11/12 09:29 AM CT \u00b7 2m",
+      "snapshot_state": "whole",
       "levels_state": "LIVE",
       "levels_stale_reason": "",
       "levels_age_text": "0s",
@@ -43819,10 +43829,12 @@
       "levels_state": "STALE",
       "levels_stale_reason": "levels are 600s old; the daemon's chain sweep has not delivered this ticker in two of its rounds (245s each)",
       "levels_age_text": "10m",
-      "snapshot_age_text": "12m"
+      "snapshot_age_text": "12m",
+      "snapshot_said": "Thu 11/12 09:29 AM CT \u00b7 12m"
     },
     "levels": {
       "snapshot_age_text": "12m",
+      "snapshot_said": "Thu 11/12 09:29 AM CT \u00b7 12m",
       "levels_state": "STALE",
       "levels_stale_reason": "levels are 600s old; the daemon's chain sweep has not delivered this ticker in two of its rounds (245s each)",
       "levels_age_text": "10m"
@@ -44253,6 +44265,7 @@
           "time_ct": "Thu 11/12 08:36 AM CT"
         }
       ],
+      "count_text": "28",
       "cross_counts": {
         "up": 14,
         "down": 13
@@ -45240,6 +45253,7 @@
           "time_ct": "Thu 11/12 05:55 AM CT"
         }
       ],
+      "count_text": "65",
       "cross_counts": {
         "up": 32,
         "down": 32
@@ -86457,6 +86471,7 @@
         "time_ct": "Thu 11/12 05:55 AM CT"
       }
     ],
+    "count_text": "65",
     "cross_counts": {
       "up": 32,
       "down": 32

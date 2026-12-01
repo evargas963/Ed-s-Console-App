@@ -621,8 +621,7 @@
   "use strict";
 
   var esc = window.EdShell.esc,
-    orDash = window.EdShell.orDash,
-    ticker = window.EdShell.ticker;
+    orDash = window.EdShell.orDash;
   function isExperimental() {
     var s = window.EdShell.getState();
     return s.workspace === "trade-desk" && s.subview === "experimental";
@@ -750,15 +749,18 @@
       d.records.map(lastTable).join("") +
       "</div>";
   }
+  // the selected ticker's only: the shell sends no panel of another (ed-core.js, by its served key)
   document.addEventListener("ed:panel", function (e) {
-    // the selected ticker's only: one asked before a switch is not drawn
-    if (e.detail.type === "experimental" && isExperimental() && e.detail.ticker === ticker()) {
-      draw(e.detail);
-    }
+    if (e.detail.type === "experimental" && isExperimental()) draw(e.detail);
   });
   function ask() {
     window.EdShell.showPanel("experimental", isExperimental() ? {} : null);
   }
   document.addEventListener("ed:view", ask);
-  document.addEventListener("ed:ticker", ask);
+  // a new ticker: nothing of the last one's, the served words for a panel on its way, as at start
+  document.addEventListener("ed:ticker", function () {
+    var h = document.getElementById("xpBody");
+    if (h) window.EdShell.placeholder(h, window.EdShell.pageWords.loading_text);
+    ask();
+  });
 })();

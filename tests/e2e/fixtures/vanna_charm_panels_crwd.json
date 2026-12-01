@@ -4934,7 +4934,8 @@
     "pcr_text": "1.05",
     "pcr_volume_text": "1.02",
     "pcr_none_said": null,
-    "atm_iv_none_said": null
+    "atm_iv_none_said": null,
+    "chain_said": "every listed expiry, every strike \u00b7 122 strikes \u00b7 244 contracts"
   },
   "surface": {
     "ticker": "CRWD",

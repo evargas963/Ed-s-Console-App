@@ -13,7 +13,7 @@ from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from html import escape as html_escape
 from pathlib import Path
-from typing import Annotated, Any, Literal, NamedTuple, TypedDict
+from typing import Annotated, Any, Literal, NamedTuple, NotRequired, TypedDict
 
 from fastapi import Body, FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse, Response
@@ -2044,6 +2044,21 @@ async def post_flow_contract(selected: FlowContract):
 NO_DAEMON_HEARTBEAT = "the capture daemon's heartbeat is not current"
 
 
+class SchwabCapability(TypedDict):
+    """/api/health's Schwab state: AVAILABLE or UNAVAILABLE, and while UNAVAILABLE, why."""
+
+    schwab: str
+    schwab_reason: NotRequired[str | None]
+
+
+class HealthAnswer(TypedDict):
+    """/api/health: the app alive, the market's session and Schwab's state (health)."""
+
+    status: str
+    session: str
+    capabilities: SchwabCapability
+
+
 @app.get("/api/health")
 def health():
     """Answer whether the app is alive, the market's session and Schwab's state.
@@ -2058,13 +2073,14 @@ def health():
     # UNAVAILABLE (unmeasurable is not ok).
     now = time_et.now()
     st = lmp.daemon_status(now)
-    capability: dict[str, object] = {
+    capability: SchwabCapability = {
         "schwab": "AVAILABLE" if st is not None and st["schwab_socket_open"] else "UNAVAILABLE"
     }
     if capability["schwab"] == "UNAVAILABLE":
         capability["schwab_reason"] = NO_DAEMON_HEARTBEAT if st is None else st["schwab_down"]
     session = session_label(datetime.fromtimestamp(now, ET))
-    return {"status": "ok", "session": session, "capabilities": capability}
+    answer: HealthAnswer = {"status": "ok", "session": session, "capabilities": capability}
+    return answer
 
 
 def checkout_head(checkout: str | Path) -> str | None:

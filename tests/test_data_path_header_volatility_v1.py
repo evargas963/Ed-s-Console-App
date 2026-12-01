@@ -38,7 +38,7 @@ import live_price_rows
 from app.market_data.schwab.streaming.capture import sign_in_line
 from app.market_data.schwab.streaming.live_push import MARKET_CONTEXT
 from feed.connection import SCHWAB_CONNECTING
-from stream_spine import LOG, CaptureWriter, MessageBus, verbatim_msg
+from stream_spine import LOG, CaptureWriter, MessageBus, WriterStatus, verbatim_msg
 from tests.conftest import MARKETS_ANSWERS
 from tests.feed_live_helper import daemon_status, mark_feed_down, quote_on_the_bus
 from tests.test_data_path_sign_in_v1 import REFUSED_2026_11_19
@@ -94,10 +94,10 @@ def _rows_after(messages: list[dict], socket_open: bool = True) -> list[dict]:
         mark_feed_down()
 
 
-def _recording(folder: Path) -> dict:
+def _recording(folder: Path) -> WriterStatus:
     """Return the status of a writer that has written Schwab's five headlines of the open."""
 
-    async def go() -> dict:
+    async def go() -> WriterStatus:
         bus, stop = MessageBus(), asyncio.Event()
         writer = CaptureWriter(folder / "ed.db", batch_rows=1, batch_sec=0.01)
         task = asyncio.create_task(writer.run(bus.subscribe("", policy=LOG), stop=stop))

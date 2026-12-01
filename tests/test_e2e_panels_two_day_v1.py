@@ -475,6 +475,7 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
     assert later["liquidity"] == {
         **stale,
         "snapshot_age_text": later["levels"]["snapshot_age_text"],
+        "snapshot_said": later["levels"]["snapshot_said"],  # the time with its new age
     }
     assert later["liquidity"]["snapshot_age_text"] != liquidity["snapshot_age_text"]
     copies = {"spot", "spot_text", "spot_time_ct", "spot_not_live_text", "spot_source"}

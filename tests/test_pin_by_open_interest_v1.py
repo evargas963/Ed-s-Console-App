@@ -130,6 +130,7 @@ def test_a_strike_whose_open_interest_is_not_known_is_not_ranked():
     )
     today = SPY_0DTE.now.date().isoformat()
     t = time_to_expiry_years(today, SPY_0DTE.now, sessions=held, product=product)
+    assert t is not None, "today's expiry has its time"
     rest = [c for c in SPY_0DTE.chain if c["strikePrice"] != 775.0]
     assert pin is not None and pin.strike != 775.0
     assert pin.strike == _expected(rest, SPY_0DTE.spot, today, t)[0]
