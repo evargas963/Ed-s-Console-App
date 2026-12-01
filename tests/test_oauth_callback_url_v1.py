@@ -133,7 +133,7 @@ def _reauth(
         cwd=REPO,
         env=_env(tmp_path, key, schwab),
         capture_output=True,
-        text=True,
+        encoding="utf-8",  # as it writes (reauth_schwab.reauth)
         timeout=120,
     )
 
@@ -153,7 +153,7 @@ def _reauth_pasting(tmp_path, schwab: LocalSchwab) -> tuple[int, str]:
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
-        text=True,
+        encoding="utf-8",  # as it writes (reauth_schwab.reauth)
     ) as signing_in:
         assert signing_in.stdout is not None, "its output is piped"
         printed = []
