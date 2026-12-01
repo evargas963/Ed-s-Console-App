@@ -42,8 +42,10 @@ from calc.liquidity_value_engine import (
 )
 from calc.math_exposure_core import (
     Bucket,
+    OverlaySource,
     bucket_metric,
-    overlay_streamed_contract_fields,
+    overlay_newest,
+    overlay_sources,
     strike_oi_legs,
     strike_total_oi,
     strike_total_volume,
@@ -532,14 +534,6 @@ def _next_gamma_surface_seq(tk: str, now: float) -> int:
     return n
 
 
-def _overlaid_symbols(pre: list[OptionContract], post: list[OptionContract]) -> list[str]:
-    """Return the contracts `post` holds as new records of `pre`'s.
-
-    overlay_streamed_contract_fields passes an unchanged contract through as the same record.
-    """
-    return [new.symbol for orig, new in zip(pre, post) if new is not orig and new.symbol]
-
-
 _STREAM_STATE_ORDER = ("stale", "pending")
 #: a cell's two legs, by their key in its contracts and in its stream state
 _SIDES: tuple[Literal["call"], Literal["put"]] = ("call", "put")
@@ -922,6 +916,8 @@ class _Priced(NamedTuple):
     """A chain priced with each contract's newest values, and what the pricing read."""
 
     priced: list[OptionContract]
+    #: what each contract took its newest values from (PublishedLevels.overlaid_from)
+    sources: dict[str, OverlaySource]
     #: when each value newer than the chain's was received
     received: list[float]
     #: one read of the heartbeat, the streamed values, which of them are live, which are held
@@ -937,31 +933,37 @@ def _price_chain_values(
     listed: Collection[str],
     fetched_ts: float,
     window_open: bool,
+    kept: PublishedLevels | None,
     now: datetime,
 ) -> _Priced:
     """Return `chain` priced: inside the window each contract's newest values; else as sent.
 
     The newest values are the stream's, or its /quotes answer's when that was received since this
-    chain began; the close values are the chain as sent. The cell stamp says whether that stream
-    is live.
+    chain began; the close values are the chain as sent. A reprice (`kept`: the levels it
+    reprices, of this same chain) keeps each contract whose source is the one it was priced from
+    as it was priced. The cell stamp says whether that stream is live.
     """
     # one read of the heartbeat: pricing and the cell stamp share it
     feed = lmp.feed_now(now.timestamp())
     streamed, feed_live, held = _stream_of(feed, tk, listed, now.timestamp())
     quoted = rest_quotes(listed, fetched_ts)
-    priced = (
-        overlay_streamed_contract_fields(chain, streamed, held, quoted) if window_open else chain
+    sources: dict[str, OverlaySource] = (
+        overlay_sources(listed, streamed, held, quoted) if window_open else {}
     )
-    # the contracts given newer values than the chain's
-    live_syms = _overlaid_symbols(chain, priced)
-    pushed_ts = [
+    priced = (
+        overlay_newest(chain, sources, chain, {})
+        if kept is None
+        else overlay_newest(chain, sources, kept.priced_chain, kept.overlaid_from)
+    )
+    # when each value laid over the chain was received, from the source it was laid from: a
+    # streamed contract's newest pushed gamma, delta or volume, a quoted one's answer
+    received = [
         ts
-        for s in live_syms
-        if s in streamed and (ts := streamed[s].greeks.newest_ts()) is not None
+        for source in sources.values()
+        if (ts := source.greeks.newest_ts() if isinstance(source, Streamed) else source[0])
+        is not None
     ]
-    # a contract the stream does not hold was given its /quotes answer: that answer's receive time
-    quoted_ts = [quoted[s][0] for s in live_syms if s not in held]
-    return _Priced(priced, pushed_ts + quoted_ts, feed, streamed, feed_live, held)
+    return _Priced(priced, sources, received, feed, streamed, feed_live, held)
 
 
 def _prior(
@@ -1067,7 +1069,7 @@ def _publish_levels(
     spot, spot_source, spot_ts = priced_at
     # the ticker's contracts are the ones Schwab listed in its newest chain
     listed = {c.symbol: c for c in chain if c.symbol} if kept is None else kept.contracts
-    p = _price_chain_values(tk, chain, listed, fetched_ts, closed is None, now)
+    p = _price_chain_values(tk, chain, listed, fetched_ts, closed is None, kept, now)
     snap = compute_terrain(tk, p.priced, spot, now=valued_at, sessions=sessions())
     captures_key, prior = _prior(tk, previous, kept, captures, fetched_ts)
     surface, surface_symbols = None, frozenset[str]()
@@ -1087,6 +1089,7 @@ def _publish_levels(
         # every ticker keeps its chain and its heatmap, so a ticker put on screen shows at once
         chain=chain,
         priced_chain=p.priced,
+        overlaid_from=p.sources,
         contracts=listed,
         prior_day=prior,
         captures_key=captures_key,
