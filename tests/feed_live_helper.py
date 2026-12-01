@@ -7,6 +7,7 @@ exactly the symbols the daemon would hold -- through the production entry point.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from dataclasses import asdict
 from datetime import datetime
@@ -28,6 +29,7 @@ from state import bar_store, level_store, news_store, price_level_store
 from state.level_store import PublishedLevels
 from stream_spine import (
     CAPTURE_STORED,
+    LOG,
     CaptureWriter,
     HealthRegistry,
     MessageBus,
@@ -50,6 +52,20 @@ def recorder(db_path: Path | str) -> CaptureWriter:
     daemon.writer = CaptureWriter(db_path)
     ofs.bind_daemon(daemon)
     return daemon.writer
+
+
+def run_to_its_stop(writer: CaptureWriter) -> None:
+    """Run the Recorder with its stop already asked, as the program's stop runs it.
+
+    It writes what it holds and ends (CaptureWriter.run).
+    """
+
+    async def go() -> None:
+        stop = asyncio.Event()
+        stop.set()
+        await writer.run(MessageBus().subscribe("", policy=LOG), stop=stop)
+
+    asyncio.run(go())
 
 
 def stored_crosses(writer: CaptureWriter, events: list[LevelCrossEvent]) -> list[StoredCross]:
