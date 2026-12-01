@@ -24,7 +24,7 @@ import gzip
 import json
 import tempfile
 from collections.abc import Mapping
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -160,7 +160,8 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
     and at each of its timeframes the bars, the price levels and the attention queue
     (the day's level crosses held as a start loads them). INDUCED: what the levels (terrain), the
     liquidity zones and the 1-minute price levels read differently LATER on with no chain, bar,
-    trade or heartbeat since (`later`: the keys that changed, each with its new value).
+    trade or heartbeat since (`later`: the keys that changed, each with its new value); and the
+    strikes of the newer day's chain alone with every volume 0 (`strikes_first_day`).
     Regenerate the browser tests' files with write_e2e_panels.
     """
     tk = real.ticker
@@ -239,7 +240,7 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
         liquidity = push_liquidity.liquidity_snapshot(tk, now)
         # the levels at each chart's timeframe (Right Now and the maps ask 1 minute)
         levels = {tf: push_levels.levels_payload(tk, tf, now) for tf in CHART_TFS}
-        return json.loads(
+        panels = json.loads(
             json.dumps(
                 {
                     "strikes": push_strikes.strikes(tk, at, AUTO),
@@ -333,6 +334,15 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
                 }
             )
         )
+        # INDUCED: the newer day's chain alone with every volume a reported 0, a ticker's first
+        # day before its first option trade: no prior day to compare, and a session volume of 0
+        with level_store._lock:
+            level_store._levels.pop(tk, None)
+        first = captures[0]
+        no_trade = [replace(c, volume=0.0) for c in first.contracts]
+        server._publish_levels(tk, captures=[replace(first, contracts=no_trade)], now=now)
+        panels["strikes_first_day"] = json.loads(json.dumps(push_strikes.strikes(tk, at, AUTO)))
+        return panels
     finally:
         _clear(tk)
         time_et.HELD.sessions = held
@@ -373,6 +383,15 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
     assert (panels["strikes_none"]["today"], panels["levels_none"]["levels"]) == ([], [])
     assert panels["strikes_none"]["none_said"]
     assert panels["levels_none"]["none_said"] == push_levels.NO_LEVELS
+    # the first day before the first option trade: rows, nothing compared and why, the 0 said
+    first = panels["strikes_first_day"]
+    assert first["today"] and first["levels_state"] == "LIVE"
+    assert (first["migration"]["compared"], first["migration"]["note"]) == (
+        False,
+        push_strikes.NO_PRIOR_DAY,
+    )
+    assert first["migration"]["volume_total"] == 0
+    assert first["migration"]["volume_zero_text"] == push_strikes.ZERO_VOLUME
     none = panels["chain_missing_expiry"]
     assert (none["ladder"], none["none_said"]) == (
         [],

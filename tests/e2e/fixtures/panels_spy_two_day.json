@@ -94421,5 +94421,3816 @@
     "available": false,
     "rows": [],
     "reason": "the daemon streams no option contract of this ticker"
+  },
+  "strikes_first_day": {
+    "ticker": "SPY",
+    "expiry": null,
+    "expiry_text": "All Expirations",
+    "today": [
+      {
+        "strike": 752.0,
+        "value": -177450296.7887278,
+        "volume": 0.0,
+        "strike_text": "752",
+        "text": "-$177.45M",
+        "marks": [],
+        "volume_text": "0"
+      },
+      {
+        "strike": 753.0,
+        "value": -362586865.49272823,
+        "volume": 0.0,
+        "strike_text": "753",
+        "text": "-$362.59M",
+        "marks": [],
+        "volume_text": "0"
+      },
+      {
+        "strike": 754.0,
+        "value": 5509052.014012337,
+        "volume": 0.0,
+        "strike_text": "754",
+        "text": "$5.51M",
+        "marks": [],
+        "volume_text": "0"
+      },
+      {
+        "strike": 755.0,
+        "value": -1003351581.6109934,
+        "volume": 0.0,
+        "strike_text": "755",
+        "text": "-$1.00B",
+        "marks": [],
+        "volume_text": "0"
+      },
+      {
+        "strike": 756.0,
+        "value": -827021373.7748513,
+        "volume": 0.0,
+        "strike_text": "756",
+        "text": "-$827.02M",
+        "marks": [],
+        "volume_text": "0"
+      },
+      {
+        "strike": 757.0,
+        "value": -550596326.2939118,
+        "volume": 0.0,
+        "strike_text": "757",
+        "text": "-$550.60M",
+        "marks": [
+          {
+            "kind": "spot",
+            "label": "SPOT"
+          }
+        ],
+        "volume_text": "0"
+      },
+      {
+        "strike": 758.0,
+        "value": -139202617.711199,
+        "volume": 0.0,
+        "strike_text": "758",
+        "text": "-$139.20M",
+        "marks": [],
+        "volume_text": "0"
+      },
+      {
+        "strike": 759.0,
+        "value": 56919593.135600686,
+        "volume": 0.0,
+        "strike_text": "759",
+        "text": "$56.92M",
+        "marks": [],
+        "volume_text": "0"
+      },
+      {
+        "strike": 760.0,
+        "value": -768884566.8236277,
+        "volume": 0.0,
+        "strike_text": "760",
+        "text": "-$768.88M",
+        "marks": [
+          {
+            "kind": "put",
+            "label": "Gamma Put"
+          }
+        ],
+        "volume_text": "0"
+      },
+      {
+        "strike": 761.0,
+        "value": 245327730.05607867,
+        "volume": 0.0,
+        "strike_text": "761",
+        "text": "$245.33M",
+        "marks": [],
+        "volume_text": "0"
+      },
+      {
+        "strike": 762.0,
+        "value": 111186029.74572825,
+        "volume": 0.0,
+        "strike_text": "762",
+        "text": "$111.19M",
+        "marks": [],
+        "volume_text": "0"
+      }
+    ],
+    "measures": {
+      "dex": {
+        "rows": [
+          {
+            "strike": 752.0,
+            "value": 26090820.229875088,
+            "strike_text": "752",
+            "text": "$26.09M",
+            "marks": []
+          },
+          {
+            "strike": 753.0,
+            "value": -136877924.03543544,
+            "strike_text": "753",
+            "text": "-$136.88M",
+            "marks": []
+          },
+          {
+            "strike": 754.0,
+            "value": 324594290.34198743,
+            "strike_text": "754",
+            "text": "$324.59M",
+            "marks": []
+          },
+          {
+            "strike": 755.0,
+            "value": -1037908853.2846894,
+            "strike_text": "755",
+            "text": "-$1.04B",
+            "marks": []
+          },
+          {
+            "strike": 756.0,
+            "value": -414796954.0438391,
+            "strike_text": "756",
+            "text": "-$414.80M",
+            "marks": []
+          },
+          {
+            "strike": 757.0,
+            "value": -922506822.9966993,
+            "strike_text": "757",
+            "text": "-$922.51M",
+            "marks": [
+              {
+                "kind": "spot",
+                "label": "SPOT"
+              }
+            ]
+          },
+          {
+            "strike": 758.0,
+            "value": -262977770.18953693,
+            "strike_text": "758",
+            "text": "-$262.98M",
+            "marks": []
+          },
+          {
+            "strike": 759.0,
+            "value": -219282320.55201733,
+            "strike_text": "759",
+            "text": "-$219.28M",
+            "marks": []
+          },
+          {
+            "strike": 760.0,
+            "value": -2605404234.5498767,
+            "strike_text": "760",
+            "text": "-$2.61B",
+            "marks": [
+              {
+                "kind": "put",
+                "label": "Gamma Put"
+              }
+            ]
+          },
+          {
+            "strike": 761.0,
+            "value": -50475956.3624326,
+            "strike_text": "761",
+            "text": "-$50.48M",
+            "marks": []
+          },
+          {
+            "strike": 762.0,
+            "value": -582400388.5549662,
+            "strike_text": "762",
+            "text": "-$582.40M",
+            "marks": []
+          }
+        ],
+        "view": {
+          "centre": 757.0,
+          "centre_text": "757",
+          "note": null,
+          "max_abs": 2605404234.5498767
+        },
+        "max_abs_row": {
+          "strike": 775.0,
+          "value": 2966153808.589516,
+          "strike_text": "775",
+          "text": "$2.97B",
+          "marks": [
+            {
+              "kind": "call",
+              "label": "Gamma Call"
+            }
+          ]
+        }
+      },
+      "oi": {
+        "rows": [
+          {
+            "strike": 752.0,
+            "value": 33541.0,
+            "strike_text": "752",
+            "text": "33,541",
+            "marks": []
+          },
+          {
+            "strike": 753.0,
+            "value": 33184.0,
+            "strike_text": "753",
+            "text": "33,184",
+            "marks": []
+          },
+          {
+            "strike": 754.0,
+            "value": 32640.0,
+            "strike_text": "754",
+            "text": "32,640",
+            "marks": []
+          },
+          {
+            "strike": 755.0,
+            "value": 186548.0,
+            "strike_text": "755",
+            "text": "186,548",
+            "marks": []
+          },
+          {
+            "strike": 756.0,
+            "value": 55250.0,
+            "strike_text": "756",
+            "text": "55,250",
+            "marks": []
+          },
+          {
+            "strike": 757.0,
+            "value": 54067.0,
+            "strike_text": "757",
+            "text": "54,067",
+            "marks": [
+              {
+                "kind": "spot",
+                "label": "SPOT"
+              }
+            ]
+          },
+          {
+            "strike": 758.0,
+            "value": 40915.0,
+            "strike_text": "758",
+            "text": "40,915",
+            "marks": []
+          },
+          {
+            "strike": 759.0,
+            "value": 40792.0,
+            "strike_text": "759",
+            "text": "40,792",
+            "marks": []
+          },
+          {
+            "strike": 760.0,
+            "value": 271665.0,
+            "strike_text": "760",
+            "text": "271,665",
+            "marks": [
+              {
+                "kind": "put",
+                "label": "Gamma Put"
+              }
+            ]
+          },
+          {
+            "strike": 761.0,
+            "value": 55623.0,
+            "strike_text": "761",
+            "text": "55,623",
+            "marks": []
+          },
+          {
+            "strike": 762.0,
+            "value": 51276.0,
+            "strike_text": "762",
+            "text": "51,276",
+            "marks": []
+          }
+        ],
+        "view": {
+          "centre": 757.0,
+          "centre_text": "757",
+          "note": null,
+          "max_abs": 271665.0
+        },
+        "max_abs_row": {
+          "strike": 500.0,
+          "value": 540732.0,
+          "strike_text": "500",
+          "text": "540,732",
+          "marks": []
+        }
+      }
+    },
+    "view": {
+      "centre": 757.0,
+      "centre_text": "757",
+      "note": null,
+      "max_abs": 1003351581.6109934,
+      "max_abs_with_prior": 1003351581.6109934
+    },
+    "max_abs_row": {
+      "strike": 775.0,
+      "value": 1503567229.88173,
+      "volume": 0.0,
+      "strike_text": "775",
+      "text": "$1.50B",
+      "marks": [
+        {
+          "kind": "call",
+          "label": "Gamma Call"
+        }
+      ],
+      "volume_text": "0"
+    },
+    "migration": {
+      "rows": [
+        {
+          "strike": 50.0,
+          "value": -16750.14129839973,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 55.0,
+          "value": -1451.4443073908526,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 60.0,
+          "value": -11748.439328015966,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 65.0,
+          "value": -4462.463936792111,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 70.0,
+          "value": -9469.82259119619,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 75.0,
+          "value": -3500.758809314142,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 80.0,
+          "value": -5295.344683259783,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 85.0,
+          "value": -1374.81517102236,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 90.0,
+          "value": -4719.917640743035,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 95.0,
+          "value": -5045.716250103696,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 100.0,
+          "value": -81079.65586701909,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 105.0,
+          "value": -2295.9252720016043,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 110.0,
+          "value": -13910.864562337338,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 115.0,
+          "value": -707.9001568302078,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 120.0,
+          "value": -7573.9958420918465,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 125.0,
+          "value": -3808.8472933495405,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 130.0,
+          "value": -20970.991393898206,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 135.0,
+          "value": -7933.918139639961,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 140.0,
+          "value": -51521.56570219406,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 145.0,
+          "value": -15495.837592418666,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 150.0,
+          "value": -50683.74539696221,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 155.0,
+          "value": -9502.827563984089,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 160.0,
+          "value": -39154.327596170915,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 165.0,
+          "value": -27155.13538259727,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 170.0,
+          "value": -9596.644758491386,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 175.0,
+          "value": -7241.352989286731,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 180.0,
+          "value": -78836.79786397074,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 185.0,
+          "value": -6189.582666641511,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 190.0,
+          "value": -19420.57806416005,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 195.0,
+          "value": -6645.628433520618,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 200.0,
+          "value": -293019.6801904966,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 205.0,
+          "value": -42563.47795676663,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 210.0,
+          "value": -17634.9361764088,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 215.0,
+          "value": -27088.62058084116,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 220.0,
+          "value": -49493.03635869431,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 225.0,
+          "value": -57353.38892105994,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 230.0,
+          "value": -82057.33280820146,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 235.0,
+          "value": -53184.67096318074,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 240.0,
+          "value": -88475.98249265544,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 245.0,
+          "value": -49796.09349193273,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 250.0,
+          "value": -783692.993199012,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 255.0,
+          "value": -36900.99382738109,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 260.0,
+          "value": -170834.53659343967,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 265.0,
+          "value": -121145.03659957735,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 270.0,
+          "value": -311733.00064205594,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 275.0,
+          "value": -73953.002759698,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 280.0,
+          "value": -105061.98242543126,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 285.0,
+          "value": -112466.08842584607,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 290.0,
+          "value": -200058.86519006,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 295.0,
+          "value": -77145.59276694806,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 300.0,
+          "value": -1084289.669683672,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 305.0,
+          "value": -108325.6883100807,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 310.0,
+          "value": -281045.306247787,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 315.0,
+          "value": -144785.54110190598,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 320.0,
+          "value": -308840.742692071,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 325.0,
+          "value": -280054.7497370045,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 330.0,
+          "value": -427037.45935764065,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 335.0,
+          "value": -249607.946321771,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 340.0,
+          "value": -1203166.0432449845,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 345.0,
+          "value": -626236.3880995698,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 350.0,
+          "value": -2832175.1421800232,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 355.0,
+          "value": -209248.11969604986,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 360.0,
+          "value": -768336.7598144538,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 365.0,
+          "value": -270752.545134674,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 370.0,
+          "value": -897025.1910871936,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 375.0,
+          "value": -1106710.0802232379,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 380.0,
+          "value": -1238949.1133790936,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 385.0,
+          "value": -976247.3892748121,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 390.0,
+          "value": -685483.6187670252,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 395.0,
+          "value": -370220.8645072996,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 400.0,
+          "value": -6339144.135735165,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 405.0,
+          "value": -771368.0826941064,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 410.0,
+          "value": -1997794.8982757966,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 415.0,
+          "value": -657222.8139275324,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 420.0,
+          "value": -1009621.9110496953,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 425.0,
+          "value": -1207637.0667888338,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 430.0,
+          "value": -3096267.0853058286,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 435.0,
+          "value": -1826421.9899360747,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 440.0,
+          "value": -1435262.1694543185,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 445.0,
+          "value": -1092132.6735518414,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 450.0,
+          "value": -7280587.984868712,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 455.0,
+          "value": -3087132.079891213,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 460.0,
+          "value": -4136269.692296146,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 465.0,
+          "value": -1243780.2657525647,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 470.0,
+          "value": -1436795.492254953,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 475.0,
+          "value": -2626524.8456309545,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 480.0,
+          "value": -20446647.960084226,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 485.0,
+          "value": -1724656.0299278346,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 490.0,
+          "value": -2591466.1293755528,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 495.0,
+          "value": -2240639.7108880794,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 500.0,
+          "value": -43065501.664427005,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 505.0,
+          "value": -2534633.275861404,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 510.0,
+          "value": -5837910.8779541105,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 515.0,
+          "value": -5171439.90198355,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 520.0,
+          "value": -7341424.801115895,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 525.0,
+          "value": -5035238.287090436,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 530.0,
+          "value": -8895660.33962517,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 535.0,
+          "value": -11931397.475186413,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 540.0,
+          "value": -11331210.943128686,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 545.0,
+          "value": -8517526.887151847,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 550.0,
+          "value": -36361625.42615487,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 555.0,
+          "value": -8260164.958022701,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 560.0,
+          "value": -12176659.166284896,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 565.0,
+          "value": -6848568.403928682,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 570.0,
+          "value": -16467306.730215903,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 575.0,
+          "value": -12747121.757185567,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 576.0,
+          "value": -227103.08137504192,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 577.0,
+          "value": -25997.884540279134,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 578.0,
+          "value": -10696.152675186335,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 579.0,
+          "value": -12091.162093421175,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 580.0,
+          "value": -19589278.952321447,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 581.0,
+          "value": -43038.82873554062,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 582.0,
+          "value": -41801.71308769835,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 583.0,
+          "value": -40899.73015155048,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 584.0,
+          "value": -3804386.8086784547,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 585.0,
+          "value": -12593392.052042205,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 586.0,
+          "value": -22462.910250744753,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 587.0,
+          "value": -35738.78047829057,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 588.0,
+          "value": -169293.6122650906,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 589.0,
+          "value": -117006.59280151072,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 590.0,
+          "value": -21820515.88896128,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 591.0,
+          "value": -93303.05585766971,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 592.0,
+          "value": -199215.4799928406,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 593.0,
+          "value": -765253.8383383724,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 594.0,
+          "value": -322288.8836171442,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 595.0,
+          "value": -10674269.374252599,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 596.0,
+          "value": -118854.762274594,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 597.0,
+          "value": -133243.19209849625,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 598.0,
+          "value": -206048.62233833282,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 599.0,
+          "value": -259734.01884035027,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 600.0,
+          "value": -63022054.61278326,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 601.0,
+          "value": -254689.29509160103,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 602.0,
+          "value": -219746.1736904842,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 603.0,
+          "value": -112142.53298428653,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 604.0,
+          "value": -943567.1709619027,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 605.0,
+          "value": -29367503.858776134,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 606.0,
+          "value": -62281.28436008334,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 607.0,
+          "value": -107847.33134223305,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 608.0,
+          "value": -754293.4680338193,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 609.0,
+          "value": -68746.11691103174,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 610.0,
+          "value": -89004632.64801157,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 611.0,
+          "value": -346350.90287101903,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 612.0,
+          "value": -4872216.6064194,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 613.0,
+          "value": -159180.12099200475,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 614.0,
+          "value": -348850.1073366229,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 615.0,
+          "value": -24358594.762357295,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 616.0,
+          "value": -436493.6737799766,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 617.0,
+          "value": -527022.3498687622,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 618.0,
+          "value": -89617.84669547818,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 619.0,
+          "value": -248878.29719017303,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 620.0,
+          "value": -58630978.527446695,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 621.0,
+          "value": -364438.7696221944,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 622.0,
+          "value": -418937.6041707354,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 623.0,
+          "value": -157449.6346419526,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 624.0,
+          "value": -465753.9791164462,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 625.0,
+          "value": -36674269.9790525,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 626.0,
+          "value": -344601.8917413507,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 627.0,
+          "value": -1395397.245310354,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 628.0,
+          "value": -718082.3314918245,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 629.0,
+          "value": -233709.94488571744,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 630.0,
+          "value": -70725202.65965648,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 631.0,
+          "value": -319403.2289565177,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 632.0,
+          "value": -729368.9249438895,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 633.0,
+          "value": -275048.92859914957,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 634.0,
+          "value": -544241.9557818336,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 635.0,
+          "value": -25046295.11855704,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 636.0,
+          "value": -433613.92249445844,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 637.0,
+          "value": -978527.7156382423,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 638.0,
+          "value": -634948.7428362325,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 639.0,
+          "value": -866753.2629684177,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 640.0,
+          "value": -61937021.03178089,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 641.0,
+          "value": -869754.3977432887,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 642.0,
+          "value": -529641.8477933294,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 643.0,
+          "value": -732189.1892551617,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 644.0,
+          "value": -277346.592182772,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 645.0,
+          "value": -29670061.052445002,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 646.0,
+          "value": -150683.52342840092,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 647.0,
+          "value": -440429.1940785681,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 648.0,
+          "value": -857180.6677225156,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 649.0,
+          "value": -944444.4331562215,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 650.0,
+          "value": -150728767.79020423,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 651.0,
+          "value": -466501.75717451907,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 652.0,
+          "value": -890253.8477277731,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 653.0,
+          "value": -897875.2082587816,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 654.0,
+          "value": -671576.9479531858,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 655.0,
+          "value": -149850908.38544616,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 656.0,
+          "value": -386728.2675120039,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 657.0,
+          "value": -859805.4953219864,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 658.0,
+          "value": -912285.7599625847,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 659.0,
+          "value": -504398.72897961887,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 660.0,
+          "value": -78507799.09176011,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 661.0,
+          "value": -1882036.5050100868,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 662.0,
+          "value": -1733433.5799557823,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 663.0,
+          "value": -1684894.1366036688,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 664.0,
+          "value": -583105.4632701367,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 665.0,
+          "value": -57837190.34974815,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 666.0,
+          "value": 213092.44461007055,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 667.0,
+          "value": -1584393.816617459,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 668.0,
+          "value": -821897.0781977989,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 669.0,
+          "value": -793146.8611875101,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 670.0,
+          "value": -122507955.03550577,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 671.0,
+          "value": -704668.7502670944,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 672.0,
+          "value": -10110597.20224316,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 673.0,
+          "value": -610438.3309762119,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 674.0,
+          "value": -2020699.9764854638,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 675.0,
+          "value": -145114691.57192478,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 676.0,
+          "value": -803093.8703981359,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 677.0,
+          "value": -1261011.207981685,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 678.0,
+          "value": -1416762.5236440743,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 679.0,
+          "value": -1682488.2100543794,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 680.0,
+          "value": -140187587.75312912,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 681.0,
+          "value": -910595.375256855,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 682.0,
+          "value": -1890153.0089769384,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 683.0,
+          "value": -1041686.4056176955,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 684.0,
+          "value": -20886491.429201607,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 685.0,
+          "value": -138816571.15442938,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 686.0,
+          "value": -1816160.1168419933,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 687.0,
+          "value": -1927984.2003165437,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 688.0,
+          "value": -1654097.0146323172,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 689.0,
+          "value": -2090760.641360993,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 690.0,
+          "value": -313142087.9175089,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 691.0,
+          "value": -1221455.6574102151,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 692.0,
+          "value": -2161842.4352312246,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 693.0,
+          "value": -3099537.07320772,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 694.0,
+          "value": -989486.9385423856,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 695.0,
+          "value": -147450813.59053183,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 696.0,
+          "value": -1446421.2752468502,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 697.0,
+          "value": -5313727.477812294,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 698.0,
+          "value": -1233438.453271933,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 699.0,
+          "value": -885315.9813791886,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 700.0,
+          "value": -801711997.1426547,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 701.0,
+          "value": -10545398.70137277,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 702.0,
+          "value": -16692677.374660198,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 703.0,
+          "value": -8118143.7511990955,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 704.0,
+          "value": -18292691.00548435,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 705.0,
+          "value": -138251626.7161606,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 706.0,
+          "value": -30720438.012191564,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 707.0,
+          "value": -12325411.000964385,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 708.0,
+          "value": -40167670.5382236,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 709.0,
+          "value": -13779138.77859579,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 710.0,
+          "value": -319133305.052485,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 711.0,
+          "value": -12937513.481335955,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 712.0,
+          "value": -55440715.85555486,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 713.0,
+          "value": -12003012.305391021,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 714.0,
+          "value": -42143700.0711168,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 715.0,
+          "value": -245049134.55870876,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 716.0,
+          "value": -162773488.2898125,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 717.0,
+          "value": -21089278.422450032,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 718.0,
+          "value": -139910961.94640976,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 719.0,
+          "value": -35223920.41786663,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 720.0,
+          "value": -550857596.8482741,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 721.0,
+          "value": -14682767.00661329,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 722.0,
+          "value": -137199055.5768734,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 723.0,
+          "value": -127814629.40857695,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 724.0,
+          "value": -173524122.68607026,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 725.0,
+          "value": -501503929.01565915,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 726.0,
+          "value": -128182840.47505248,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 727.0,
+          "value": -142660964.55104342,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 728.0,
+          "value": -219455922.67027155,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 729.0,
+          "value": -93634389.02175106,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 730.0,
+          "value": -857003760.9593697,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 731.0,
+          "value": -38978784.403671764,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 732.0,
+          "value": -104205309.92987622,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 733.0,
+          "value": -164059927.70950502,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 734.0,
+          "value": -118508940.53558101,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 735.0,
+          "value": -700218538.9029481,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 736.0,
+          "value": -205711203.87880805,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 737.0,
+          "value": -124781569.78350504,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 738.0,
+          "value": -69272119.37683523,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 739.0,
+          "value": -160823036.77896473,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 740.0,
+          "value": -809413352.4796534,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 741.0,
+          "value": -47522937.14187117,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 742.0,
+          "value": -125638390.21339479,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 743.0,
+          "value": -94130346.41770783,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 744.0,
+          "value": -107753653.97567672,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 745.0,
+          "value": -705515498.265435,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 746.0,
+          "value": -75214191.77458419,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 747.0,
+          "value": -119428126.45180996,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 748.0,
+          "value": -160916128.4090858,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 749.0,
+          "value": -78942362.97000182,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 750.0,
+          "value": -1030946068.0959808,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 751.0,
+          "value": -139816758.45660648,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 752.0,
+          "value": -177450296.7887278,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 753.0,
+          "value": -362586865.49272823,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 754.0,
+          "value": 5509052.014012337,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 755.0,
+          "value": -1003351581.6109934,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 756.0,
+          "value": -827021373.7748513,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 757.0,
+          "value": -550596326.2939118,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 758.0,
+          "value": -139202617.711199,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 759.0,
+          "value": 56919593.135600686,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 760.0,
+          "value": -768884566.8236277,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 761.0,
+          "value": 245327730.05607867,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 762.0,
+          "value": 111186029.74572825,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 763.0,
+          "value": -348013332.6918063,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 764.0,
+          "value": 235649727.63233793,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 765.0,
+          "value": 382472511.4421925,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 766.0,
+          "value": 219401108.7308855,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 767.0,
+          "value": 160119972.46737558,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 768.0,
+          "value": 87945945.2219958,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 769.0,
+          "value": 111506496.03542766,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 770.0,
+          "value": 619621931.919111,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 771.0,
+          "value": 78613909.95879616,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 772.0,
+          "value": 130375913.25622778,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 773.0,
+          "value": 108457420.73727062,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 774.0,
+          "value": 112511584.80841234,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 775.0,
+          "value": 1503567229.88173,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 776.0,
+          "value": 138902502.23723516,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 777.0,
+          "value": 100374660.22158486,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 778.0,
+          "value": 83971460.56515715,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 779.0,
+          "value": 61729710.02230068,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 780.0,
+          "value": 437722445.5263019,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 781.0,
+          "value": 61055357.2373801,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 782.0,
+          "value": 58915055.81059237,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 783.0,
+          "value": 112981721.77103916,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 784.0,
+          "value": 33904314.96479071,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 785.0,
+          "value": 364443555.0563986,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 786.0,
+          "value": 48120344.06775115,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 787.0,
+          "value": 32025440.993634146,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 788.0,
+          "value": 66079667.60838656,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 789.0,
+          "value": 36943374.8686727,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 790.0,
+          "value": 359337948.94534296,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 791.0,
+          "value": 19743917.53054042,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 792.0,
+          "value": 20407467.626657773,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 793.0,
+          "value": 27452510.290682252,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 794.0,
+          "value": 93819219.60591325,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 795.0,
+          "value": 201501897.72719952,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 796.0,
+          "value": 17822232.197042543,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 797.0,
+          "value": 18478558.822406005,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 798.0,
+          "value": 20081082.14493551,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 799.0,
+          "value": 13843801.624457462,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 800.0,
+          "value": 859807244.6314403,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 801.0,
+          "value": 12579405.975383004,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 802.0,
+          "value": 70776977.77216424,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 803.0,
+          "value": 9103222.27410099,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 804.0,
+          "value": 10585942.880822334,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 805.0,
+          "value": 145361553.06620365,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 806.0,
+          "value": 26102060.85580225,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 807.0,
+          "value": 7268015.230138286,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 808.0,
+          "value": 9850458.782128377,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 809.0,
+          "value": 8388872.556619288,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 810.0,
+          "value": 237917283.3488892,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 811.0,
+          "value": 6508702.504907814,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 812.0,
+          "value": 10866895.138633888,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 813.0,
+          "value": 4463755.909653545,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 814.0,
+          "value": 4727113.103452931,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 815.0,
+          "value": 91552942.8334918,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 816.0,
+          "value": 3576202.428631222,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 817.0,
+          "value": 4010191.367475619,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 818.0,
+          "value": 8543780.326448401,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 819.0,
+          "value": 4367423.269227845,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 820.0,
+          "value": 127833732.56979181,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 821.0,
+          "value": 3715073.8721678774,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 822.0,
+          "value": 2457603.1173126837,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 823.0,
+          "value": 2381797.837386435,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 824.0,
+          "value": 4330656.699095474,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 825.0,
+          "value": 73470265.10314077,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 826.0,
+          "value": 1278889.7487390984,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 827.0,
+          "value": 132725.8694127318,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 828.0,
+          "value": 266839.03771294456,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 829.0,
+          "value": 626503.7094470451,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 830.0,
+          "value": 89828808.96254241,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 831.0,
+          "value": 438707.5599226775,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 832.0,
+          "value": 273889.0846319053,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 833.0,
+          "value": 592804.8462613216,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 834.0,
+          "value": 206965.02809763188,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 835.0,
+          "value": 51130592.380174935,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 836.0,
+          "value": 185922.8749303179,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 837.0,
+          "value": 91816.59862677382,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 838.0,
+          "value": 34975.60430671825,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 839.0,
+          "value": 150660.581157207,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 840.0,
+          "value": 51774376.524967775,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 841.0,
+          "value": 464294.8300153036,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 842.0,
+          "value": 537833.3745359757,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 843.0,
+          "value": 305339.6798216483,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 844.0,
+          "value": 275948.278251357,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 845.0,
+          "value": 15117277.823323082,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 846.0,
+          "value": 278794.0320627327,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 847.0,
+          "value": 31852.12222615044,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 848.0,
+          "value": 138363.06483708532,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 849.0,
+          "value": 138133.86013122366,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 850.0,
+          "value": 57902558.53132671,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 851.0,
+          "value": 75500.41563736454,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 852.0,
+          "value": 132845.61785650055,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 853.0,
+          "value": 9691.058601211778,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 854.0,
+          "value": 92094.56785005196,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 855.0,
+          "value": 21326913.61840067,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 856.0,
+          "value": 27808.774974048032,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 857.0,
+          "value": 86856.49565824737,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 858.0,
+          "value": 31426.19572002859,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 859.0,
+          "value": 7373.057345325623,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 860.0,
+          "value": 34677027.141009875,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 861.0,
+          "value": 24630.957747074146,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 862.0,
+          "value": 3715.2538419221546,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 863.0,
+          "value": 55816.01579697916,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 864.0,
+          "value": 26387.524508441067,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 865.0,
+          "value": 36285709.20982002,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 866.0,
+          "value": 57744.577879775105,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 867.0,
+          "value": 27741.870056152595,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 868.0,
+          "value": 23679.590697288477,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 869.0,
+          "value": 17131.898625746337,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 870.0,
+          "value": 35942749.810291275,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 875.0,
+          "value": 30941477.730682053,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 880.0,
+          "value": 37622700.917244524,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 885.0,
+          "value": 24343081.174480535,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 890.0,
+          "value": 25856712.44991779,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 895.0,
+          "value": 24970475.22648657,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 900.0,
+          "value": 51542344.95724249,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 905.0,
+          "value": 12096650.316113323,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 910.0,
+          "value": 10396450.362899102,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 915.0,
+          "value": 11242596.612831615,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 920.0,
+          "value": 8307874.062120256,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 925.0,
+          "value": 8782448.303244904,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 930.0,
+          "value": 14284204.101317488,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 935.0,
+          "value": 6366564.309138422,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 940.0,
+          "value": 5745054.65997503,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 945.0,
+          "value": 4599920.308614366,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 950.0,
+          "value": 13146044.739677975,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 955.0,
+          "value": 4343512.746987077,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 960.0,
+          "value": 3422390.862205625,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 965.0,
+          "value": 5205323.255681164,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 970.0,
+          "value": 5370901.499364291,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 975.0,
+          "value": 4356816.705576655,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 980.0,
+          "value": 5098226.972488171,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 985.0,
+          "value": 4033484.9095680285,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 990.0,
+          "value": 4294261.703111811,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 995.0,
+          "value": 3293400.538411062,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1000.0,
+          "value": 30348341.400442332,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1005.0,
+          "value": 3113209.353065847,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1010.0,
+          "value": 5381319.510706139,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1015.0,
+          "value": 4024983.0454365434,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1020.0,
+          "value": 4749967.856680625,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1025.0,
+          "value": 3649959.3808198995,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1030.0,
+          "value": 3929348.288362095,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1035.0,
+          "value": 2167388.882757167,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1040.0,
+          "value": 1786527.5776015783,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1045.0,
+          "value": 1866583.0122297916,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1050.0,
+          "value": 10692043.667945782,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1055.0,
+          "value": 2465618.127976286,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1060.0,
+          "value": 2301595.7420378416,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1065.0,
+          "value": 1506369.4011916346,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1070.0,
+          "value": 1366040.3403333833,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1075.0,
+          "value": 1423417.669763994,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1080.0,
+          "value": 1839533.4548959022,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1085.0,
+          "value": 1875686.1944940405,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1090.0,
+          "value": 2631233.5761177014,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1095.0,
+          "value": 2526680.8444161513,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1100.0,
+          "value": 8008904.996064906,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1105.0,
+          "value": 1725612.5029094443,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1110.0,
+          "value": 3254935.4944000724,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1115.0,
+          "value": 2276055.0162428394,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1120.0,
+          "value": 1956372.0453294101,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1125.0,
+          "value": 530794.7671991006,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1130.0,
+          "value": 1849652.2987918998,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1135.0,
+          "value": 241612.20624805105,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1140.0,
+          "value": 1021272.5402297778,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1145.0,
+          "value": 106313.52089642468,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1150.0,
+          "value": 1991508.6987576478,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1155.0,
+          "value": 2613.3708063789204,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1160.0,
+          "value": 1168459.3609093134,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1170.0,
+          "value": 186294.56381906845,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1180.0,
+          "value": 441244.30732968997,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1190.0,
+          "value": 536563.7817195341,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1200.0,
+          "value": 1946695.621820425,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1210.0,
+          "value": 275861.7699974601,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1220.0,
+          "value": 472646.5281181558,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1230.0,
+          "value": 338351.1124738525,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1240.0,
+          "value": 349977.4454502575,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1250.0,
+          "value": 901308.5286090097,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1260.0,
+          "value": 312366.0616071569,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1270.0,
+          "value": 138658.3999655658,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1280.0,
+          "value": 351338.3770763213,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1290.0,
+          "value": 250394.52946170326,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1300.0,
+          "value": 901817.6473818442,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1310.0,
+          "value": 217204.5727797383,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1320.0,
+          "value": 159263.90990693044,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1330.0,
+          "value": 244658.80676416017,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1340.0,
+          "value": 539586.9695302811,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1350.0,
+          "value": 807466.2289807464,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1360.0,
+          "value": 353455.50867946586,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1370.0,
+          "value": 337233.5387377052,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1380.0,
+          "value": 245227.73952035746,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1390.0,
+          "value": 807259.8288580294,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1400.0,
+          "value": 1113556.1136123342,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1410.0,
+          "value": 5450.6510657282615,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1420.0,
+          "value": 3357.0182229764473,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1430.0,
+          "value": 12019.937212982837,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1440.0,
+          "value": 36460.24864496667,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1450.0,
+          "value": 12711.251696889387,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1460.0,
+          "value": 50113.56197431825,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1470.0,
+          "value": 349539.4769768348,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        },
+        {
+          "strike": 1480.0,
+          "value": 1244375.1469690297,
+          "prior": null,
+          "change": null,
+          "change_text": null
+        }
+      ],
+      "compared": false,
+      "grew": [],
+      "shrank": [],
+      "busiest": [],
+      "busiest_vs_walls": null,
+      "volume_total": 0.0,
+      "warming_said": "Migration view warming up",
+      "moved_said": null,
+      "busiest_said": null,
+      "busiest_where_said": null,
+      "note": "The first day-over-day comparison lands after the next wide morning capture.",
+      "volume_zero_text": "no option volume yet this session \u2014 the counter resets at the new session and fills from the open"
+    },
+    "level_moves_said": null,
+    "none_said": null,
+    "levels_state": "LIVE",
+    "levels_stale_reason": "",
+    "levels_age_text": "0s",
+    "levels_time_ct": "Thu 11/12 09:30 AM CT"
   }
 }
