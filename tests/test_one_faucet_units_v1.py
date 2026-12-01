@@ -42,7 +42,7 @@ def _book():
 
 
 def _vanna(bucket: Bucket) -> tuple[float, float, float]:
-    """A bucket's call, put and net vanna: built at a spot, each is known."""
+    """Return a bucket's call, put and net vanna: built at a spot, each is known."""
     call, put, net = bucket["call_vanna"], bucket["put_vanna"], bucket["net_vanna"]
     assert call is not None and put is not None and net is not None, bucket
     return call, put, net

@@ -63,7 +63,7 @@ def _on_ladder(body):
 
 
 def _symbol(leg: ChainLeg) -> str:
-    """A served leg's symbol: every contract on the ladder is listed with one."""
+    """Return a served leg's symbol: every contract on the ladder is listed with one."""
     assert "symbol" in leg, leg
     symbol = leg["symbol"]
     assert symbol is not None, leg
@@ -71,13 +71,13 @@ def _symbol(leg: ChainLeg) -> str:
 
 
 def _gamma(leg: ChainLeg) -> float | None:
-    """A served leg's gamma as the record holds it: a leg Schwab sent a gamma for carries it."""
+    """Return a served leg's gamma as the record holds it: a leg sent a gamma carries it."""
     assert "gamma" in leg, leg
     return leg["gamma"]
 
 
 def _delta(leg: ChainLeg) -> float | None:
-    """A served leg's delta as the record holds it: a leg Schwab sent a delta for carries it."""
+    """Return a served leg's delta as the record holds it: a leg sent a delta carries it."""
     assert "delta" in leg, leg
     return leg["delta"]
 

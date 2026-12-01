@@ -274,7 +274,7 @@ def test_the_summary_and_the_lean_are_the_books_worked_out_from_the_raw_messages
 
 
 def _book(now: float, params: dict[str, Any]) -> OptionBookPanel:
-    """The `option_book` panel at `now` in `params`'s window, with rows: a contract is listed."""
+    """Return the `option_book` panel at `now` in `params`'s window, with its rows."""
     panel = push_option_book.option_book(TK, now, params)
     assert "rows" in panel, panel
     return panel

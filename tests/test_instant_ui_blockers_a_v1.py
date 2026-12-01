@@ -118,7 +118,7 @@ def test_the_client_never_sends_more_requests_at_once_than_its_setting(tmp_path)
 
 
 def _volume(minute: Candle) -> float:
-    """A recorded minute's volume as Schwab sent it: every minute of the capture carries one."""
+    """Return a recorded minute's volume as sent: every minute of the capture carries one."""
     assert minute.volume is not None, minute.ts
     return minute.volume
 

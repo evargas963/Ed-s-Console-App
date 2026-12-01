@@ -72,7 +72,7 @@ LAST_10 = [
 
 
 def _record(regular: list[Candle], extended: list[Candle]) -> OpenGapRecord:
-    """The record over `regular` and `extended`, which count at least one open."""
+    """Return the record over `regular` and `extended`, which count at least one open."""
     record = open_gap_record(regular, extended)
     assert record is not None
     return record

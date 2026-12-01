@@ -38,7 +38,7 @@ def _thin_bars(series: str) -> list[Candle]:
 
 
 def _volume(minute: Candle) -> float:
-    """A recorded minute's volume as Schwab sent it: every minute of the capture carries one."""
+    """Return a recorded minute's volume as sent: every minute of the capture carries one."""
     assert minute.volume is not None, minute.ts
     return minute.volume
 

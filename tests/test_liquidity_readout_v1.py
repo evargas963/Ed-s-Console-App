@@ -616,7 +616,7 @@ def test_a_thin_side_is_read_over_the_levels_it_has():
 
 
 def _shown(view: e.CardView | e.NoView) -> e.CardView:
-    """A venue's view read at its end second, so with its values (CardView)."""
+    """Return a venue's view read at its end second, so with its values (CardView)."""
     assert "bid_total" in view, view
     return view
 
