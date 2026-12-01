@@ -7,6 +7,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "0s",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
+    "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT",
     "rows": [
       {
         "strike": 257.5,
@@ -110,6 +111,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "0s",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
+    "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT",
     "rows": [
       {
         "strike": 257.5,
@@ -213,6 +215,7 @@
     "levels_stale_reason": "levels are 600s old; the daemon's chain sweep has not delivered this ticker in two of its rounds (245s each)",
     "levels_age_text": "10m",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
+    "levels_said": "STALE \u00b7 Wed 10/07 09:38 AM CT",
     "rows": [
       {
         "strike": 257.5,
@@ -316,6 +319,7 @@
     "levels_stale_reason": "levels are 600s old; the daemon's chain sweep has not delivered this ticker in two of its rounds (245s each)",
     "levels_age_text": "10m",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
+    "levels_said": "STALE \u00b7 Wed 10/07 09:38 AM CT",
     "rows": [
       {
         "strike": 257.5,
@@ -807,7 +811,8 @@
     "levels_state": "LIVE",
     "levels_stale_reason": "",
     "levels_age_text": "0s",
-    "levels_time_ct": "Wed 10/07 09:38 AM CT"
+    "levels_time_ct": "Wed 10/07 09:38 AM CT",
+    "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT"
   },
   "strikes_wider": {
     "ticker": "CRWD",
@@ -1532,7 +1537,8 @@
     "levels_state": "LIVE",
     "levels_stale_reason": "",
     "levels_age_text": "0s",
-    "levels_time_ct": "Wed 10/07 09:38 AM CT"
+    "levels_time_ct": "Wed 10/07 09:38 AM CT",
+    "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT"
   },
   "strikes_all": {
     "ticker": "CRWD",
@@ -4831,7 +4837,8 @@
     "levels_state": "LIVE",
     "levels_stale_reason": "",
     "levels_age_text": "0s",
-    "levels_time_ct": "Wed 10/07 09:38 AM CT"
+    "levels_time_ct": "Wed 10/07 09:38 AM CT",
+    "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT"
   },
   "terrain": {
     "ticker": "CRWD",
@@ -4933,6 +4940,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "0s",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
+    "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT",
     "call_wall_state": "breached",
     "put_wall_state": "contains",
     "call_wall_lean": "BREACHED \u2014 spot above",
@@ -4961,6 +4969,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "0s",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
+    "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT",
     "chain_basis": "every_expiry_strike_range_ALL",
     "expirations": [
       {
