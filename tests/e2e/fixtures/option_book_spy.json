@@ -384,8 +384,9 @@
     "books_held_text": "22 of 22 contracts shown have a Schwab book",
     "book_state": "LIVE",
     "book_outage": null,
-    "book_oldest_text": "oldest book Thu 11/19 09:01 AM CT \u00b7 2s",
-    "books_said": "LIVE \u00b7 oldest book Thu 11/19 09:01 AM CT \u00b7 2s"
+    "book_oldest_text": "oldest book Thu 11/19 09:01 AM CT",
+    "books_age_text": "2s",
+    "books_said": "LIVE \u00b7 oldest book Thu 11/19 09:01 AM CT"
   },
   "wider": {
     "ticker": "SPY",
@@ -1108,8 +1109,9 @@
     "books_held_text": "24 of 46 contracts shown have a Schwab book",
     "book_state": "LIVE",
     "book_outage": null,
-    "book_oldest_text": "oldest book Thu 11/19 09:01 AM CT \u00b7 22s",
-    "books_said": "LIVE \u00b7 oldest book Thu 11/19 09:01 AM CT \u00b7 22s"
+    "book_oldest_text": "oldest book Thu 11/19 09:01 AM CT",
+    "books_age_text": "22s",
+    "books_said": "LIVE \u00b7 oldest book Thu 11/19 09:01 AM CT"
   },
   "stale": {
     "ticker": "SPY",
@@ -1496,8 +1498,9 @@
     "books_held_text": "22 of 22 contracts shown have a Schwab book",
     "book_state": "OFFLINE",
     "book_outage": "Schwab OPTIONS_BOOK feed down during RTH",
-    "book_oldest_text": "oldest book Thu 11/19 09:01 AM CT \u00b7 10m",
-    "books_said": "OFFLINE \u00b7 oldest book Thu 11/19 09:01 AM CT \u00b7 10m"
+    "book_oldest_text": "oldest book Thu 11/19 09:01 AM CT",
+    "books_age_text": "10m",
+    "books_said": "OFFLINE \u00b7 oldest book Thu 11/19 09:01 AM CT"
   },
   "no_price": {
     "ticker": "SPY",
@@ -1879,8 +1882,9 @@
     "books_held_text": "16 of 22 contracts shown have a Schwab book",
     "book_state": "LIVE",
     "book_outage": null,
-    "book_oldest_text": "oldest book Thu 11/19 09:01 AM CT \u00b7 2s",
-    "books_said": "LIVE \u00b7 oldest book Thu 11/19 09:01 AM CT \u00b7 2s"
+    "book_oldest_text": "oldest book Thu 11/19 09:01 AM CT",
+    "books_age_text": "2s",
+    "books_said": "LIVE \u00b7 oldest book Thu 11/19 09:01 AM CT"
   },
   "no_book": {
     "ticker": "SPY",
@@ -2268,6 +2272,7 @@
     "book_state": "NO BOOK",
     "book_outage": null,
     "book_oldest_text": null,
+    "books_age_text": null,
     "books_said": "NO BOOK"
   }
 }

@@ -13,7 +13,8 @@
  * Offline. Each test saves its screen as an attachment (option-book.png, options-card.png).
  */
 const { test, expect } = require("./fixtures/test");
-const { mockPriceSocket } = require("./fixtures/price_socket");
+const { mockPriceSocket, priceRow } = require("./fixtures/price_socket");
+const { holdClock } = require("./fixtures/settled");
 const { routeWatchlist } = require("./fixtures/watchlist");
 const { intercept, deskPanels, OPTION_BOOK, watchErrors } = require("./fixtures/trade_desk");
 const BOOK = require("./fixtures/option_book_spy.json");
@@ -99,7 +100,7 @@ test.describe("Options Level II: the panel on the page's socket", () => {
     await expect(page.locator("#opbCtx")).toHaveText(panel.expiry + " · " + panel.books_held_text);
     // the books' own badge, then the chain's: each its served state, time and age
     await expect(page.locator("#opbSrc .asof")).toHaveText([
-      "books · LIVE · " + panel.book_oldest_text,
+      "books · LIVE · " + panel.book_oldest_text + " · " + panel.books_age_text,
       "chain · LIVE · " + panel.levels_time_ct + " · " + panel.levels_age_text,
     ]);
     // the rows are around the price: no note says otherwise
@@ -183,7 +184,7 @@ test.describe("Options Level II: the panel on the page's socket", () => {
     await expect.poll(() => drawn(page)).toEqual(expected(panel));
     const badges = page.locator("#opbSrc .asof");
     await expect(badges).toHaveText([
-      "books · " + panel.book_state + " · " + panel.book_oldest_text,
+      "books · " + panel.book_state + " · " + panel.book_oldest_text + " · " + panel.books_age_text,
       "chain · STALE · " + panel.levels_time_ct + " · " + panel.levels_age_text,
     ]);
     await expect(badges.nth(1)).toHaveClass("asof stale");
@@ -192,6 +193,28 @@ test.describe("Options Level II: the panel on the page's socket", () => {
       path: testInfo.outputPath("option-book-stale.png"),
     });
     expect(errs).toEqual([]);
+  });
+
+  test("while the push is down the books' and the chain's ages are hidden and their times stand, until the price's row", async ({
+    page,
+  }) => {
+    await holdClock(page);
+    const sock = await openBook(page);
+    const panel = BOOK.auto;
+    const badges = page.locator("#opbSrc .asof");
+    const ages = page.locator("#opbSrc .asof .asof-age");
+    await expect(ages).toHaveText([" · " + panel.books_age_text, " · " + panel.levels_age_text]);
+    await page.clock.runFor(3500); // past the push's 3 s silence
+    await expect(ages.first()).toBeHidden();
+    await expect(ages.nth(1)).toBeHidden();
+    // what the screen shows: each badge's state word and time, no age
+    await expect(badges).toHaveText(
+      ["books · LIVE · " + panel.book_oldest_text, "chain · LIVE · " + panel.levels_time_ct],
+      { useInnerText: true },
+    );
+    sock.quotes([priceRow("SPY", 737)]); // the price's own row ends it
+    await expect(ages.first()).toBeVisible();
+    await expect(ages.nth(1)).toBeVisible();
   });
 
   // AGENTS.md rule 4: a state is said in its producer's word, one word on every screen

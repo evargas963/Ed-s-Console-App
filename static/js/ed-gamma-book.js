@@ -89,6 +89,7 @@
           label: "books",
           state: d.book_state,
           said: d.books_said,
+          age: d.books_age_text,
           reason: d.book_outage,
         }),
         window.EdShell.verdictBadge(d, "chain"),
