@@ -2235,4 +2235,66 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await requests.settled(); // and every read a timer would have made
     expect(reads.slice(settled)).toEqual([]);
   });
+
+  test("the measure the select names is the one every cell draws: open interest and volume as their served totals and texts", async ({
+    page,
+  }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const cell = page.locator(CELL);
+    await expect(cell).toHaveText(CELL_K.text.gex[0]); // E1, the front expiry, is column 0
+    for (const m of ["oi", "volume"]) {
+      await page.locator("#measureSel").selectOption(m);
+      await expect(cell).toHaveText(CELL_K.text[m][0]);
+      await expect(cell).toHaveAttribute("data-gex", String(CELL_K[m][0].total));
+    }
+    await page.locator("#measureSel").selectOption("gex");
+    await expect(cell).toHaveText(CELL_K.text.gex[0]);
+  });
+
+  test("Ctrl and the wheel over the heatmap step the scope, a plain wheel leaves it, and an axis label never drags", async ({
+    page,
+  }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const wrap = page.locator("#heatBody .heat-wrap");
+    await expect(wrap).toBeVisible();
+    // the scopes in their served order (meta ed-scopes, calc.terrain_engine.SCOPES)
+    const order = await page.evaluate(() =>
+      JSON.parse(document.querySelector('meta[name="ed-scopes"]').content).map((s) => s.key),
+    );
+    const scope = () => page.evaluate(() => window.EdShell.getState().scope);
+    expect(await scope()).toBe(order[0]);
+    await wrap.hover();
+    await page.mouse.wheel(0, 100);
+    expect(await scope()).toBe(order[0]);
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, 100);
+    await expect.poll(scope).toBe(order[1]);
+    await page.mouse.wheel(0, -100);
+    await expect.poll(scope).toBe(order[0]);
+    await page.keyboard.up("Control");
+    // a strike label is dragged by the page's own pan, never by the browser's drag
+    const label = page.locator("#heatBody .hstrike").first();
+    await expect(label).toHaveAttribute("draggable", "false");
+    const prevented = await label.evaluate((el) => {
+      const e = new Event("dragstart", { bubbles: true, cancelable: true });
+      el.dispatchEvent(e);
+      return e.defaultPrevented;
+    });
+    expect(prevented).toBe(true);
+  });
+
+  test("Strike Detail and Specifications say the chain's own words for an expiry it does not list", async ({
+    page,
+  }) => {
+    // the program's chain panel for 2026-11-14, an expiry AMZN does not list
+    const none = REAL.chain_missing_expiry;
+    panels.chain = none;
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.evaluate(([k, e]) => window.EdShell.setStrike(k, e), [K, MISSING]);
+    await expect(page.locator("#sdBody")).toContainText(none.none_said);
+    await expect(page.locator("#sdBody tr")).toHaveCount(0);
+    await page.evaluate(() => window.EdShell.setSubview("structures"));
+    await expect(page.locator("#stBody")).toContainText(none.none_said);
+    await expect(page.locator("#stBody tbody tr")).toHaveCount(0);
+  });
 });

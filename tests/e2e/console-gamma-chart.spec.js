@@ -229,6 +229,32 @@ test.describe("Options/Gamma Chart subview", () => {
     expect(errors).toEqual([]);
   });
 
+  test("a timeframe chosen on the chart is the one its bars are asked at, marked chosen and kept", async ({
+    page,
+  }) => {
+    await routeWatchlist(page, ["SPY"]);
+    const sock = await pushExpiries(page, ["2026-09-11", "2026-09-18"], undefined, {
+      terrain: TERRAIN,
+      strikes: STRIKES,
+      bars: BARS,
+    });
+    await page.addInitScript(() => {
+      localStorage.setItem("ed_ws", "options");
+      localStorage.setItem("ed_sub", "gamma");
+      localStorage.setItem("ed_view", "chart");
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const asked = () => (sock.subscribes.at(-1) || { panels: {} }).panels["bars:chart"];
+    await expect.poll(asked).toBeTruthy();
+    const five = page.locator('.gchart-tb [data-tf="5"]');
+    await five.click();
+    // the bars at five minutes, as many as the chart holds of them (EdTvChart.BARS_LIMIT)
+    await expect.poll(asked).toEqual({ tf: "5", limit: 3000 });
+    await expect(five).toHaveClass(/\bon\b/);
+    await expect(page.locator(".gchart-tb [data-tf].on")).toHaveCount(1);
+    expect(await page.evaluate(() => localStorage.getItem("ed.gchart.tf"))).toBe("5");
+  });
+
   test("the Delta Exposure and Open Interest Chart views draw the served profile of their measure", async ({
     page,
   }) => {
