@@ -58,6 +58,13 @@ from tests.test_one_levels_producer_v1 import _drain
 REPO = Path(__file__).resolve().parent.parent
 
 
+def _down(status: lmp.DaemonStatus) -> str:
+    """Why Schwab is not connected, as the daemon's status says it: the daemon says why."""
+    down = status["schwab_down"]
+    assert down is not None, status
+    return down
+
+
 def _spy_0dte() -> tuple[dict, list[dict]]:
     """Return SPY's 2026-09-22 same-day chain capture and a copy of each of its contracts."""
     fixture = json.loads(
@@ -126,6 +133,7 @@ def test_the_stop_takes_only_this_checkouts_processes(tmp_path):
             return found if ours.pid in found else None
 
         found = asyncio.run(until(found_ours, seconds=10))
+        assert isinstance(found, set), found
         theirs_tree = {theirs.pid} | {
             c.pid for c in psutil.Process(theirs.pid).children(recursive=True)
         }
@@ -319,7 +327,7 @@ def test_why_schwab_is_not_connected_reaches_the_log_and_api_health(tmp_path, ca
         ui = asyncio.create_task(serve_page_socket(stop, sock, {"heartbeat_fn": daemon.status}))
         run = asyncio.create_task(daemon.run(schwab_client, stop))
         # run() logs why before it sets the status that says so
-        await until(lambda: daemon.status(time_et.now())["schwab_down"].startswith("NOT CONNECTED"))
+        await until(lambda: _down(daemon.status(time_et.now())).startswith("NOT CONNECTED"))
         async with connect(f"{url}/ws", max_size=None) as ws:
             await ws.send(json.dumps({"op": "subscribe", "symbols": ["SPY"]}))
             while (msg := json.loads(await asyncio.wait_for(ws.recv(), 5)))["type"] != "feed":
@@ -521,7 +529,9 @@ def test_the_stop_ends_the_real_daemon_and_says_when_it_could_not_ask(tmp_path):
             assert p.returncode == 1, (out, err)
             assert "Ed Console: not asked to stop: " in err
             assert "Ed Console: still running (" in out
-        console = program_ports(tmp_path / "data" / "stream_capture.db").console
+        ports = program_ports(tmp_path / "data" / "stream_capture.db")
+        assert ports is not None, "the program wrote its ports"
+        console = ports.console
 
         async def page_through_the_stop():
             # unread frames queue without bound, so the page still reads the program's close
@@ -629,11 +639,13 @@ def test_a_daemon_that_ends_without_being_asked_is_not_reported_stopped(tmp_path
                 text=True,
             )
             said: list[str] = []
+            told, warned = stopping.stdout, stopping.stderr
+            assert told is not None and warned is not None, "both pipes asked for"
 
             def take_the_answer():
                 # the stop found the daemon and could not ask it (no stop request yet): the
                 # daemon's load goes on
-                for line in stopping.stderr:
+                for line in warned:
                     said.append(line)
                     if "Ed Console: not asked to stop: " in line:
                         asked.write_text("", encoding="utf-8")
@@ -641,11 +653,11 @@ def test_a_daemon_that_ends_without_being_asked_is_not_reported_stopped(tmp_path
             reader = threading.Thread(target=take_the_answer, daemon=True)
             reader.start()
             assert daemon.wait(60) == 1  # reaped: the stop sees it gone on Linux too
-            out = stopping.stdout.read()
+            out = told.read()
             stopping.wait(60)
             reader.join(60)
-            stopping.stdout.close()  # both read to their end: the pipes are closed
-            stopping.stderr.close()
+            told.close()  # both read to their end: the pipes are closed
+            warned.close()
             err = "".join(said)
         finally:
             _end(daemon)
