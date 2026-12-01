@@ -45,22 +45,10 @@
 
   var esc = window.EdShell.esc,
     orDash = window.EdShell.orDash;
-  // Schwab's book time stands beside the age words. A book that is not live keeps that
-  // time and says so. The words are unchanged when no book time was sent.
-  function bookAgeLabel(m, word) {
-    var when = m && m.book_time_ct != null ? m.book_time_ct : null;
-    if (when != null) return when + " · " + word;
-    return word;
-  }
-  // The chain's time stands beside its age. The age words are unchanged when no chain time was sent.
-  // the gamma levels' served time, word (LIVE, CLOSE, STALE, NOT LIVE) and age, each when sent;
-  // while the push is down, no age (the cards repaint at the push's down)
-  function chainAgeLabel(t) {
-    return [t.levels_time_ct, t.levels_state, window.EdShell.priceDown() ? null : t.levels_age_text]
-      .filter(function (w) {
-        return w != null;
-      })
-      .join(" · ");
+  // the gamma levels' mark as every as-of mark reads: their state word and time as served
+  // (levels_said), then their age, which the stylesheet hides while the push is down
+  function chainMark(t) {
+    return esc(t.levels_said) + window.EdShell.ageHtml(t.levels_age_text);
   }
   function onDesk() {
     var s = window.EdShell.getState();
@@ -293,7 +281,7 @@
     var on = onDesk(),
       venue = window.EdShell.getState().bookVenue;
     window.EdShell.showPanel("levels:map", on ? { tf: S.tf } : null);
-    window.EdShell.showPanel("terrain:map", on ? {} : null);
+    window.EdShell.showPanel("terrain:map", on ? { expiry: null } : null);
     window.EdShell.showPanel("option_book:desk", on ? window.EdShell.windowAtExpiry(null) : null);
     window.EdShell.showPanel("bars:deskmap", on ? { tf: S.tf, limit: FULL_LIMIT[S.tf] } : null);
     window.EdShell.showPanel("forming:deskmap", on ? { tf: S.tf } : null);
@@ -544,6 +532,7 @@
       window.EdShell.asOfBadge({
         label: "books",
         state: b.book_state,
+        said: b.book_state, // the compact card's mark: the books' served word alone
         reason: b.book_outage,
         title: b.book_oldest_text,
       }) +
@@ -668,7 +657,7 @@
           "</span> <small>net GEX at spot, $ per 1% move</small>" +
           // served: which contracts net GEX at spot leaves out
           (t.net_gex_left_out != null ? " <small>" + esc(t.net_gex_left_out) + "</small>" : "");
-        src(c, "Schwab option chain · " + esc(chainAgeLabel(t)));
+        src(c, "Schwab option chain · " + chainMark(t));
         // each level by its name in the served list; max pain's served name carries the day
         // count of the one expiry it is on
         var names = window.EdShell.levelNames;
@@ -677,7 +666,7 @@
           row(names.put_wall, orDash(t.put_wall_text), "dn") +
           row(names.gamma_flip, orDash(t.gamma_flip_text)) +
           (t.flip_note != null ? row(names.gamma_flip + " note", esc(t.flip_note)) : "") +
-          row("Put/call OI", orDash(t.pcr_all_text)) +
+          row("Put/call OI", orDash(t.pcr_text)) + // every expiry's, as asked
           row(t.max_pain_label, orDash(t.max_pain_text)) +
           row("Option series", orDash(t.contracts_used_text));
       }
@@ -698,7 +687,7 @@
             : "",
         t === undefined || (t && !why(t)) ? "" : "warn",
       );
-      src(c, "Schwab option chain · " + (!t || why(t) ? "-" : esc(chainAgeLabel(t))));
+      src(c, "Schwab option chain · " + (!t || why(t) ? "-" : chainMark(t)));
       c.querySelector(".tdm-rows").innerHTML =
         row("ATR(14) daily", orDash(t && t.atr_daily_text)) +
         row("ATR(14) weekly", orDash(t && t.atr_weekly_text)) +
@@ -1165,7 +1154,9 @@
   // the reference levels snapshot's served state (push.levels SNAPSHOT_*), as its pill is toned:
   // published whole, or not (an input degraded, or none published yet)
   var SNAPSHOT_TONE = { whole: "ok", degraded: "warn", none: "warn" };
-  function pill(lbl, val, cls, title) {
+  // a trust pill: its label, the served value or phrase, and its served age when it has one,
+  // drawn as every as-of mark draws an age (EdShell.ageHtml)
+  function pill(lbl, val, cls, title, age) {
     return (
       '<span class="tdm-pill ' +
       cls + // every caller's own: a tone, or "" for none
@@ -1175,6 +1166,7 @@
       esc(lbl) +
       " <b>" +
       esc(val) +
+      window.EdShell.ageHtml(age) +
       "</b></span>"
     );
   }
@@ -1213,15 +1205,10 @@
             ? pill("BOOK", m.state_word, "warn", m.no_book_text)
             : pill(
                 "BOOK",
-                bookAgeLabel(
-                  m,
-                  m.ages.book_stale === false
-                    ? m.book_age_text
-                    : m.ages.book_stale
-                      ? m.book_feed_label
-                      : "-", // its age not known (AGENTS.md rule 5)
-                ),
+                m.book_said, // served: the venue's state word, then the book's time
                 m.ages.book_stale === false ? "ok" : "bad",
+                null,
+                m.book_age_text,
               );
     // the reference levels snapshot's served words (its time and age) and its served state
     h +=
@@ -1235,14 +1222,19 @@
               SNAPSHOT_TONE[L.snapshot_state],
               "reference levels snapshot age",
             );
-    var gammaWhen = t ? chainAgeLabel(t) : null;
     var gammaWhy = t && t.levels_stale_reason ? t.levels_stale_reason : null;
     h +=
       t === undefined
         ? pill("GAMMA", window.EdShell.pageWords.loading_text, "")
         : why(t)
           ? pill("GAMMA", window.EdShell.pageWords.unavailable, "bad", why(t))
-          : pill("GAMMA", gammaWhen, t.levels_state === "LIVE" ? "ok" : "warn", gammaWhy);
+          : pill(
+              "GAMMA",
+              t.levels_said,
+              t.levels_state === "LIVE" ? "ok" : "warn",
+              gammaWhy,
+              t.levels_age_text,
+            );
     host.innerHTML = h;
   }
   function paintFooter() {

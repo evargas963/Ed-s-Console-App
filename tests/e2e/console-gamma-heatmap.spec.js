@@ -44,6 +44,12 @@ const EXPIRIES = SURFACE.expirations.map((e) => e.expiry);
 const E1 = EXPIRIES[0],
   E2 = EXPIRIES[1]; // 2026-11-13 (the front one), 2026-11-16
 const MISSING = REAL.surface_missing_expiry.view.missing_expiry; // 2026-11-14: no AMZN expiry
+// the terrain panel as the server answers the expiry asked: every expiry's with none, and for the
+// chain's first two expiries the keys that read differently (their put/call ratios, terrain_expiry)
+function terrainAt(key, params) {
+  if (params.expiry === null) return TERRAIN;
+  return Object.assign({}, TERRAIN, REAL.terrain_expiry[params.expiry]);
+}
 const CELL_K = SURFACE.cells.find((c) => c.strike === K);
 // a served cell cut to its first `n` columns
 function cut(cell, n) {
@@ -236,7 +242,7 @@ async function intercept(page) {
   );
   await routeWatchlist(page, ["SPY"]);
   panels = {
-    terrain: TERRAIN,
+    terrain: terrainAt,
     strikes: STRIKES,
     surface: SURFACE,
     chain: chainAt(CHAIN),
@@ -548,6 +554,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     const words = "the program could not produce this panel: RuntimeError: chain lock timed out";
     panels.terrain = Object.assign({}, TERRAIN, {
       levels_state: "STALE",
+      levels_said: "STALE · " + TERRAIN.levels_time_ct,
       levels_stale_reason: "chain 12m old",
     });
     await socketWith(page, [priceRow("SPY", 601.23)]); // the pushed price
@@ -1142,8 +1149,9 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await socketWith(page, [STOPPED_ROW]);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#klCall")).toHaveText("270.00");
+    // every as-of mark's order (operator 2026-12-01): the state word, its time, its age
     await expect(page.locator("#klSrc")).toHaveText(
-      TERRAIN.levels_time_ct + " · LIVE · " + TERRAIN.levels_age_text + STOPPED_MARK,
+      "LIVE · " + TERRAIN.levels_time_ct + " · " + TERRAIN.levels_age_text + STOPPED_MARK,
     );
     await expect(page.locator("#klSrc")).toHaveAttribute("title", "");
     await expect(page.locator("#hFeed")).toHaveText("OFFLINE");
@@ -1155,11 +1163,14 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     panels.terrain = Object.assign({}, TERRAIN, {
       levels_age_text: "4s",
       levels_time_ct: CHAIN_TIME,
+      levels_said: "LIVE · " + CHAIN_TIME,
     });
     await socketWith(page, [STOPPED_ROW]);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#klCall")).toHaveText("270.00");
-    await expect(page.locator("#klSrc")).toHaveText(CHAIN_TIME + " · LIVE · 4s" + STOPPED_MARK);
+    await expect(page.locator("#klSrc")).toHaveText(
+      "LIVE · " + CHAIN_TIME + " · 4s" + STOPPED_MARK,
+    );
     await expect(page.locator("#klSrc")).toHaveAttribute("title", "");
   });
 
@@ -1174,7 +1185,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await socketWith(page, [priceRow("SPY", 773.13)]); // the price row live: no mark beside them
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#klSrc")).toHaveText(
-      CLOSED.levels_time_ct + " · CLOSE · " + CLOSED.levels_age_text,
+      "CLOSE · " + CLOSED.levels_time_ct + " · " + CLOSED.levels_age_text,
     );
     await expect(page.locator("#klSrc")).not.toContainText("live");
   });
@@ -1199,8 +1210,8 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     panels.terrain = Object.assign({}, TERRAIN, {
       pcr_by_expiry: {},
       pcr_all: null,
-      pcr_by_expiry_text: {},
-      pcr_all_text: null,
+      pcr_text: null,
+      pcr_volume_text: null,
     });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#klFlip")).toHaveText("243.91");
@@ -1758,6 +1769,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     const live = (age, stale) =>
       Object.assign(oneCell(958600, "$958.60K", 1), {
         levels_state: stale ? "STALE" : "LIVE",
+        levels_said: (stale ? "STALE" : "LIVE") + " · " + SURFACE.levels_time_ct,
         levels_age_text: age + "s",
         levels_stale_reason: stale ? "chain overdue" : "",
         view: view({ coverage: served.cov }),

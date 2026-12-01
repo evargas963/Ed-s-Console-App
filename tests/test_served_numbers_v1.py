@@ -34,6 +34,7 @@ from numeric_contract import (
     signed_text,
     strike_text,
 )
+from tests.shared_helpers import signed
 
 FX = Path(__file__).parent / "fixtures"
 E2E = Path(__file__).parent / "e2e" / "fixtures"
@@ -286,10 +287,11 @@ def test_every_option_level_and_ratio_of_the_terrain_is_served():
         for level, _label in OPTION_LEVELS:
             assert t[f"{level}_text"] == price(t[level]), (name, level)
         assert t["same_day_text"] == {k: price(v) for k, v in t["same_day"].items()}
-        assert t["pcr_all_text"] == price(t["pcr_all"])
-        assert t["pcr_by_expiry_text"] == {k: price(v) for k, v in t["pcr_by_expiry"].items()}
+        assert t["pcr_text"] == price(t["pcr_all"])
+        for expiry, changed in _panels(name)["terrain_expiry"].items():
+            assert changed["pcr_text"] == price(t["pcr_by_expiry"][expiry]), (name, expiry)
     spy = _panels("spy")["terrain"]
-    assert (spy["call_wall_text"], spy["gamma_flip_text"], spy["pcr_all_text"]) == (
+    assert (spy["call_wall_text"], spy["gamma_flip_text"], spy["pcr_text"]) == (
         "775.00",
         "761.22",
         "1.83",
@@ -415,8 +417,11 @@ def test_a_share_is_a_whole_percent_and_a_lean_is_signed_with_two_decimals():
             assert share_text(share) == f"{round(share * 100)}%"
     lean = book["lean"]
     for key in ("value", "calls", "puts", "volume"):
-        sign = "-" if lean[key] < 0 else "+"
-        assert lean[f"{key}_text"] == signed_text(lean[key], 2) == f"{sign}{abs(lean[key]):.2f}"
+        assert lean[f"{key}_text"] == signed_text(lean[key], 2)
+    # every lean the book serves, and INDUCED: one of exactly 0 and one that rounds to zero, which
+    # no captured book holds
+    for value in [*(lean[key] for key in ("value", "calls", "puts", "volume")), 0.0, -0.004]:
+        assert signed_text(value, 2) == signed(value, 2), value
     assert (share_text(None), signed_text(None, 2)) == (None, None)
 
 
