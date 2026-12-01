@@ -432,12 +432,28 @@ test.describe("D — Gamma Flow subview", () => {
       d.top_outage = "Schwab LEVELONE_OPTIONS feed down during RTH";
       d.top_feed_label = "OFFLINE";
     };
+    await holdClock(page); // the push's silence comes only when the test moves the page's time
     await setup(page, ctx);
     await selectCallAndOpenFlow(page);
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("OFFLINE");
     await expect(rowV(page, "top_of_book.bid")).toHaveText(fmt(FIXTURE.top_of_book.bid, 2));
     await expect(rowV(page, "ages.quote_age_sec")).toHaveText("Fri 09/25 06:59 PM CT · 4s");
     await expect(rowV(page, "ages.book_age_sec")).toHaveText("Fri 09/25 06:59 PM CT · 4s");
+  });
+
+  test("the push silent past 3 s: the book and quote times stand, without the ages served", async ({
+    page,
+  }) => {
+    const ctx = makeContext();
+    await holdClock(page); // the silence watch fires only when the test moves the page's time
+    await setup(page, ctx);
+    await selectCallAndOpenFlow(page);
+    await expect(rowV(page, "ages.book_age_sec")).toHaveText(FIXTURE.book_when_age_text);
+    await expect(rowV(page, "ages.quote_age_sec")).toHaveText(FIXTURE.quote_when_age_text);
+    await page.clock.runFor(3500); // past the push's 3 s silence (PRICE_SILENCE_MS): no rows came
+    // an age served is the age when it was served, not the age now: each time alone
+    await expect(rowV(page, "ages.book_age_sec")).toHaveText(FIXTURE.book_time_ct);
+    await expect(rowV(page, "ages.quote_age_sec")).toHaveText(FIXTURE.quote_time_ct);
   });
 
   test("a contract the daemon does not stream reads NOT STREAMED and its data recedes", async ({
