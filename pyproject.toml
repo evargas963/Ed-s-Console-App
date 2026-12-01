@@ -76,10 +76,13 @@ source = [
 # strict mode
 [tool.pyright]
 pythonVersion = "3.13"
-# every product module; schwab-py ships no types, so Feed's calls into it read typings/schwab
+# every Python file the repository tracks: strict over every product module (AGENTS.md rule 12),
+# standard over the tests and the tools; schwab-py ships no types, so Feed's calls into it read
+# typings/schwab
 include = ["."]
-exclude = ["tests", "tools", "**/node_modules", "**/__pycache__", "**/.*"]
-typeCheckingMode = "strict"
+exclude = ["**/node_modules", "**/__pycache__", "**/.*"]
+typeCheckingMode = "standard"
+strict = ["*.py", "app", "calc", "calibration", "feed", "push", "state", "typings"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

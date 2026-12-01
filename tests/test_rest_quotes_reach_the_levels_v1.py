@@ -249,6 +249,38 @@ def test_a_contract_the_stream_holds_takes_the_streams_values_and_time_not_the_a
     assert c.levels_ts_utc == _PUSHED
 
 
+def test_a_contract_the_stream_let_go_takes_the_answers_values_and_time_not_its_pushes():
+    """A contract the stream let go takes its /quotes answer's values and time, not its pushes'.
+
+    An answer for it, then pushes while the stream held it, then the stream lets it go (the option
+    rule's rotation). STAND-IN times: the answer received 10 s after the chain began, the pushes
+    20 s after, the contract no longer held 30 s after. It takes the answer's values, the stream
+    holding it no more, so the levels' time is the answer's: the newest of Schwab's values in
+    them, never the time of pushes whose values they do not hold.
+    """
+    answered, pushed_at, let_go = _BEGUN + 10.0, _BEGUN + 20.0, _BEGUN + 30.0
+    _daemon(_BEGUN)
+    _put_chain()
+    _answered({HELD: _FIRST[HELD]}, answered)
+    _daemon(pushed_at, held=[HELD])
+    for content in _L1:
+        pushed(
+            f"optquote.{HELD}",
+            verbatim_msg(
+                symbol=HELD,
+                content={**content, "key": HELD},
+                src="schwab_options_l1",
+                ts_recv=pushed_at,
+            ),
+        )
+    _daemon(let_go)
+    server._publish_levels(TK, now=datetime.fromtimestamp(let_go, ET))
+    c = _cached()
+    got = next(ct for ct in c.priced_chain if ct.symbol == HELD)
+    assert got == next(ct for ct in _quoted_chain({HELD: _FIRST[HELD]}) if ct.symbol == HELD)
+    assert c.levels_ts_utc == answered
+
+
 #: Schwab's /quotes answers for the same 68 QQQ contracts from two passes of the chain sweep on
 #: 2026-11-20, 10:35:55 and 10:40:06 ET (fixtures/real_qqq_quotes_two_passes_2026_11_20.json):
 #: each contract's `quote` as sent and the answer's own receive time, the older first
