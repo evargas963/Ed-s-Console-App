@@ -20,6 +20,7 @@ import tempfile
 import tokenize
 import tomllib
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 RULES = "locks.ruff.toml"
@@ -204,9 +205,9 @@ def judge(root: Path, base_ref: str) -> list[str]:
     with tempfile.TemporaryDirectory() as scratch:
         tree = Path(scratch).resolve() / "base"
         _run("git", "worktree", "add", "--detach", "--quiet", str(tree), base_ref, cwd=root)
-        try:
-            base = counts(tree, rules, types)
-            head = counts(root, rules, types)
+        try:  # each tree counted in a thread of its own: two pyright runs at once, not in turn
+            with ThreadPoolExecutor() as pool:
+                base, head = pool.map(counts, (tree, root), (rules, rules), (types, types))
         finally:
             _run("git", "worktree", "remove", "--force", str(tree), cwd=root)
     for name in sorted(head | base):
