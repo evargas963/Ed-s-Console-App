@@ -108,9 +108,9 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   day's `garbage collection after the close` line); then the reprice publishes only what changed, in
   records the collector does not track.
 - HTTPX2 (QUEUED, on upgrade): authlib 1.9.1 warns that its httpx fallback is deprecated ("please
-  use httpx2"); schwab-py 1.6.0 is still built on httpx. Left as is (operator 2026-11-19): authlib,
-  httpx and schwab-py stay pinned in `requirements.txt`, and are upgraded together, with the sign-in
-  refresh tested before a deploy, when schwab-py moves to httpx2 or authlib drops the fallback.
+  use httpx2"); schwab-py 1.6.0 is still built on httpx. Each of authlib, httpx and schwab-py moves
+  when a measured improvement is shown (docs/decisions.md 2026-12-01), the sign-in refresh tested
+  before a deploy.
 - STANDARD-CHECKS (QUEUED; also ENF-01, REPO-WIDE-SHAPES): each hand-built check goes once a
   standard tool refuses what it refuses: `tools/check_end_to_end.py` first, then
   `tools/check_integrity.py`, `tools/check_locks.py`, `tools/check_one_reader.py` and the command
