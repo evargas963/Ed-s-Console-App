@@ -108,7 +108,7 @@
       "strikes:chart",
       isChart() ? window.EdShell.windowAtExpiry(null) : null,
     );
-    window.EdShell.showPanel("terrain:chart", isChart() ? {} : null);
+    window.EdShell.showPanel("terrain:chart", isChart() ? { expiry: null } : null);
   }
   function load() {
     askPanels();

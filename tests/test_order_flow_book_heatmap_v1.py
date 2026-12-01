@@ -35,6 +35,7 @@ from app.options.order_flow.state import read_book
 from calc.order_flow import Book
 from push import book_heatmap as push_book_heatmap
 from stream_spine import book_msg
+from tests.feed_live_helper import pushed
 
 _FX = Path(__file__).resolve().parent / "fixtures"
 SYM = "SPY"
@@ -177,7 +178,7 @@ def test_the_consoles_stop_drops_every_book_and_readout_it_kept():
     try:
         for venue in VENUES:
             ts_recv, service, content = _sent(venue)[0]
-            ofs._ingest_pushed(
+            pushed(
                 f"book.{SYM}",
                 book_msg(
                     symbol=SYM, service=service, content=content, src="schwab_book", ts_recv=ts_recv
@@ -339,7 +340,7 @@ def test_an_options_book_never_leaks_into_the_underlyings_heatmap():
         if c["symbol"] == "TSLA  260831C00367500"
     )
     sent = next(e for e in contract["events"] if e["kind"] == "book")
-    ofs._ingest_pushed(
+    pushed(
         f"book.{contract['symbol']}",
         book_msg(
             symbol=contract["symbol"],

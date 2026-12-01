@@ -2259,7 +2259,7 @@ PAGE_PANELS: dict[str, Callable[[live_ui.Asked], Mapping[str, Any]]] = {
     "expiries": lambda a: push_expiries.expiries(a.ticker, a.now),
     "vanna": lambda a: push_strike_bars.strike_bars("vanna", a.ticker, a.now, a.params),
     "charm": lambda a: push_strike_bars.strike_bars("charm", a.ticker, a.now, a.params),
-    "terrain": lambda a: push_terrain.terrain(a.ticker, a.now),
+    "terrain": lambda a: push_terrain.terrain_asked(a.ticker, a.now, a.params),
     "strikes": lambda a: push_strikes.strikes(a.ticker, a.now, a.params),
     "surface": lambda a: push_surface.gamma_surface(
         a.ticker, a.now, a.params, requested=_gamma_surface_wanted(a.ticker)

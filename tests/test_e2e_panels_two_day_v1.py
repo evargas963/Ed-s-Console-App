@@ -34,7 +34,6 @@ import app.options.order_flow.state as ofls
 import live_market_plane as lmp
 import server
 import time_et
-from app.options.order_flow import streaming as ofs
 from db import StoredCross, last_capture_per_day
 from live_price_rows import price_row
 from push import bars as push_bars
@@ -52,7 +51,7 @@ from push.verdict import LevelsVerdict
 from state import bar_store, cross_store, level_store, price_level_store
 from stream_spine import book_msg
 from tests.capture_store import store_capture
-from tests.feed_live_helper import ROUND_SEC, daemon_status, mark_feed_down
+from tests.feed_live_helper import ROUND_SEC, daemon_status, mark_feed_down, pushed
 from tests.test_order_flow_book_payload_v1 import _same
 
 _FX = Path(__file__).resolve().parent / "fixtures"
@@ -202,7 +201,7 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
             )
         )
         for row in real.desk["book"]:
-            ofs._ingest_pushed(
+            pushed(
                 f"book.{tk}",
                 book_msg(
                     symbol=tk,
@@ -257,6 +256,12 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
                     "strikes_none": push_strikes.strikes(HELD_NONE, at, AUTO),
                     "levels_none": push_levels.levels_payload(HELD_NONE, "1", now),
                     "terrain": terrain,
+                    # Key Levels' terrain for each of the chain's first two expiries: the keys
+                    # that read differently from every expiry's (its put/call ratios, their expiry)
+                    "terrain_expiry": {
+                        e: _changed(terrain, push_terrain.terrain(tk, at, e))
+                        for e in (row["expiry"] for row in real.captures[1]["rows"][:2])
+                    },
                     # the price row the page's socket carries at that instant: the one producer of
                     # the price on every screen, which the browser tests push
                     "price_row": price_row(tk, at),
@@ -374,6 +379,12 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
     # what the set is for: a live screen, several expiries, a prior day compared
     gamma = ("strikes", "strikes_wider", "terrain", "surface", "surface_missing_expiry", "chain")
     assert {panels[name]["levels_state"] for name in gamma} == {"LIVE"}
+    # the put/call ratios as Key Levels asks them: every expiry's, and each expiry's own
+    terrain = panels["terrain"]
+    assert (terrain["pcr_expiry"], terrain["pcr_text"]) == (None, f"{terrain['pcr_all']:.2f}")
+    for expiry, changed in panels["terrain_expiry"].items():
+        assert changed["pcr_expiry"] == expiry
+        assert changed["pcr_text"] == f"{terrain['pcr_by_expiry'][expiry]:.2f}"
     # two expiries, each its own contracts
     second = panels["chain_second_expiry"]
     assert second["status"] == "ok" and second["expiry"] != panels["chain"]["expiry"]

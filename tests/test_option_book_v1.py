@@ -43,6 +43,7 @@ from push.option_book import OptionBookPanel
 from state import level_store
 from stream_spine import book_msg, verbatim_msg
 from tests.feed_live_helper import ROUND_SEC, daemon_status, mark_feed_down, pushed
+from tests.shared_helpers import signed
 from tests.test_order_flow_book_payload_v1 import _same
 
 _FX = Path(__file__).resolve().parent / "fixtures" / "real_spy_option_book_2026_11_19.json.gz"
@@ -261,7 +262,7 @@ def test_the_summary_and_the_lean_are_the_books_worked_out_from_the_raw_messages
     assert (got["calls"], got["puts"], got["volume"]) == pytest.approx((c, p, v))
     value = (c + p + v) / 3
     assert got["value"] == pytest.approx(value)
-    assert got["value_text"] == f"{value:+.2f}"
+    assert got["value_text"] == signed(value, 2)
     zone = next(i for i, top in enumerate((-0.6, -0.2, 0.2, 0.6, 1.0)) if value < top or i == 4)
     assert (got["zone_index"], got["zone"]) == (zone, ZONES[zone])
     assert got["needle_deg"] == pytest.approx(value * 90)
@@ -315,6 +316,8 @@ def test_books_that_stopped_stand_marked_not_live():
     }
     oldest = panel["book_oldest_text"]
     assert oldest is not None and oldest.startswith("oldest book ")
+    # the books' mark (operator 2026-12-01): their state word, then the oldest book's time
+    assert panel["books_said"] == f"NOT LIVE · {oldest}"
 
 
 def test_with_no_book_taken_in_the_books_say_no_book_as_every_screen_does():
@@ -326,6 +329,8 @@ def test_with_no_book_taken_in_the_books_say_no_book_as_every_screen_does():
     panel = build_option_book_panels()["no_book"]
     assert panel["book_state"] == STATE_WORDS["no_book"] == "NO BOOK"
     assert (panel["book_outage"], panel["book_oldest_text"]) == (None, None)
+    assert panel["books_said"] == "NO BOOK"  # no book's time: the word alone
+    assert panel["books_age_text"] is None
     legs = [x for r in panel["rows"] for x in (r["call"], r["put"]) if x is not None]
     assert legs and all(x["book_live"] is None and x["bid"] is None for x in legs)
     assert panel["books_held_text"] == f"0 of {len(legs)} contracts shown have a Schwab book"
@@ -357,6 +362,11 @@ def test_a_chain_no_longer_delivered_stands_marked_stale_with_its_time_and_age()
     assert stands(stale) == stands(live) and len(stands(live)) == 22
     assert stale["book_state"] == lmp.OFFLINE and live["book_state"] == lmp.LIVE
     assert all(x["book_live"] is False for r in stale["rows"] for x in (r["call"], r["put"]))
+    # the oldest book's time stands and its age grows, the age served apart from the time, as
+    # every as-of mark's, so the page drops it while its push is down (AGENTS.md rule 5)
+    assert stale["book_oldest_text"] == live["book_oldest_text"]
+    assert (live["books_age_text"], stale["books_age_text"]) == ("2s", "10m")
+    assert stale["books_said"] == f"OFFLINE · {live['book_oldest_text']}"
 
 
 def test_with_no_live_price_the_window_is_the_chains_middle_and_says_so():

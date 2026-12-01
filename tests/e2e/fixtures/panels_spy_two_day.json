@@ -402,7 +402,8 @@
     "levels_state": "LIVE",
     "levels_stale_reason": "",
     "levels_age_text": "0s",
-    "levels_time_ct": "Thu 11/12 09:30 AM CT"
+    "levels_time_ct": "Thu 11/12 09:30 AM CT",
+    "levels_said": "LIVE \u00b7 Thu 11/12 09:30 AM CT"
   },
   "strikes_wider": {
     "ticker": "SPY",
@@ -1119,7 +1120,8 @@
     "levels_state": "LIVE",
     "levels_stale_reason": "",
     "levels_age_text": "0s",
-    "levels_time_ct": "Thu 11/12 09:30 AM CT"
+    "levels_time_ct": "Thu 11/12 09:30 AM CT",
+    "levels_said": "LIVE \u00b7 Thu 11/12 09:30 AM CT"
   },
   "strikes_second_expiry": {
     "ticker": "SPY",
@@ -1524,7 +1526,8 @@
     "levels_state": "LIVE",
     "levels_stale_reason": "",
     "levels_age_text": "0s",
-    "levels_time_ct": "Thu 11/12 09:30 AM CT"
+    "levels_time_ct": "Thu 11/12 09:30 AM CT",
+    "levels_said": "LIVE \u00b7 Thu 11/12 09:30 AM CT"
   },
   "strikes_missing_expiry": {
     "ticker": "SPY",
@@ -1533,6 +1536,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "0s",
     "levels_time_ct": "Thu 11/12 09:30 AM CT",
+    "levels_said": "LIVE \u00b7 Thu 11/12 09:30 AM CT",
     "reason": "the chain lists no contracts for 2026-11-14"
   },
   "strikes_none": {
@@ -1589,7 +1593,8 @@
     "levels_state": "NOT LIVE",
     "levels_stale_reason": "no terrain snapshot has been computed yet",
     "levels_age_text": null,
-    "levels_time_ct": null
+    "levels_time_ct": null,
+    "levels_said": "NOT LIVE"
   },
   "levels_none": {
     "ticker": "ZZNONE",
@@ -1602,6 +1607,7 @@
     "levels_stale_reason": "no terrain snapshot has been computed yet",
     "levels_age_text": null,
     "levels_time_ct": null,
+    "levels_said": "NOT LIVE",
     "bar_source": null,
     "levels": [],
     "by_distance": [],
@@ -1980,86 +1986,13 @@
       "call_charm_wall": "765.00",
       "put_charm_wall": "756.00"
     },
-    "pcr_all_text": "1.83",
-    "pcr_volume_all_text": "1.12",
-    "pcr_by_expiry_text": {
-      "2026-11-12": "1.42",
-      "2026-11-13": "1.51",
-      "2026-11-16": "1.23",
-      "2026-11-17": "1.08",
-      "2026-11-18": "1.77",
-      "2026-11-19": "1.03",
-      "2026-11-20": "3.59",
-      "2026-11-23": "1.05",
-      "2026-11-24": "0.89",
-      "2026-11-25": "1.12",
-      "2026-11-27": "0.83",
-      "2026-11-30": "2.42",
-      "2026-12-04": "0.96",
-      "2026-12-11": "1.18",
-      "2026-12-18": "1.97",
-      "2026-12-24": "0.80",
-      "2026-12-31": "2.34",
-      "2027-01-15": "1.88",
-      "2027-01-29": "1.36",
-      "2027-02-19": "2.62",
-      "2027-02-26": "0.82",
-      "2027-03-19": "2.10",
-      "2027-03-31": "1.20",
-      "2027-04-16": "1.29",
-      "2027-04-30": "1.01",
-      "2027-06-17": "1.41",
-      "2027-06-30": "0.91",
-      "2027-09-17": "1.13",
-      "2027-09-30": "1.06",
-      "2027-12-17": "0.91",
-      "2028-01-21": "0.99",
-      "2028-06-16": "1.15",
-      "2028-12-15": "0.79",
-      "2029-01-19": "0.79"
-    },
-    "pcr_volume_by_expiry_text": {
-      "2026-11-12": "1.01",
-      "2026-11-13": "1.08",
-      "2026-11-16": "1.28",
-      "2026-11-17": "1.20",
-      "2026-11-18": "0.66",
-      "2026-11-19": "1.75",
-      "2026-11-20": "1.74",
-      "2026-11-23": "1.93",
-      "2026-11-24": "2.24",
-      "2026-11-25": "6.57",
-      "2026-11-27": "1.85",
-      "2026-11-30": "3.45",
-      "2026-12-04": "0.80",
-      "2026-12-11": "1.54",
-      "2026-12-18": "6.57",
-      "2026-12-24": "0.24",
-      "2026-12-31": "1.69",
-      "2027-01-15": "2.35",
-      "2027-01-29": "2.22",
-      "2027-02-19": "0.46",
-      "2027-02-26": "0.50",
-      "2027-03-19": "2.24",
-      "2027-03-31": "2.08",
-      "2027-04-16": "25.88",
-      "2027-04-30": "0.52",
-      "2027-06-17": "0.68",
-      "2027-06-30": "1.08",
-      "2027-09-17": "1.17",
-      "2027-09-30": "0.44",
-      "2027-12-17": "0.30",
-      "2028-01-21": "0.40",
-      "2028-06-16": "0.33",
-      "2028-12-15": "0.03",
-      "2029-01-19": "0.26"
-    },
     "levels_ts_utc": 1794497441.9345267,
     "chain_basis": "every_expiry_strike_range_ALL",
     "levels_state": "LIVE",
     "levels_stale_reason": "",
     "levels_age_text": "0s",
     "levels_time_ct": "Thu 11/12 09:30 AM CT",
+    "levels_said": "LIVE \u00b7 Thu 11/12 09:30 AM CT",
     "call_wall_state": "contains",
     "put_wall_state": "breached",
     "call_wall_lean": null,
@@ -2074,9 +2007,24 @@
     "atr_monthly_text": "37.93",
     "regime_text": "Negative gamma",
     "total_gamma_change": null,
+    "pcr_expiry": null,
+    "pcr_text": "1.83",
+    "pcr_volume_text": "1.12",
     "pcr_none_said": null,
     "atm_iv_none_said": null,
     "chain_said": "every listed expiry, every strike \u00b7 491 strikes \u00b7 12,996 contracts"
+  },
+  "terrain_expiry": {
+    "2026-11-12": {
+      "pcr_expiry": "2026-11-12",
+      "pcr_text": "1.42",
+      "pcr_volume_text": "1.01"
+    },
+    "2026-11-13": {
+      "pcr_expiry": "2026-11-13",
+      "pcr_text": "1.51",
+      "pcr_volume_text": "1.08"
+    }
   },
   "price_row": {
     "ticker": "SPY",
@@ -2123,6 +2071,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "0s",
     "levels_time_ct": "Thu 11/12 09:30 AM CT",
+    "levels_said": "LIVE \u00b7 Thu 11/12 09:30 AM CT",
     "chain_basis": "every_expiry_strike_range_ALL",
     "expirations": [
       {
@@ -13501,6 +13450,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "0s",
     "levels_time_ct": "Thu 11/12 09:30 AM CT",
+    "levels_said": "LIVE \u00b7 Thu 11/12 09:30 AM CT",
     "chain_basis": "every_expiry_strike_range_ALL",
     "expirations": [],
     "strikes": [752.0, 753.0, 754.0, 755.0, 756.0, 757.0, 758.0, 759.0, 760.0, 761.0, 762.0],
@@ -13779,6 +13729,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "0s",
     "levels_time_ct": "Thu 11/12 09:30 AM CT",
+    "levels_said": "LIVE \u00b7 Thu 11/12 09:30 AM CT",
     "chain_basis": "every_expiry_strike_range_ALL",
     "expirations": [
       {
@@ -16471,6 +16422,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "0s",
     "levels_time_ct": "Thu 11/12 09:30 AM CT",
+    "levels_said": "LIVE \u00b7 Thu 11/12 09:30 AM CT",
     "status": "ok",
     "ladder": [
       {
@@ -23843,6 +23795,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "0s",
     "levels_time_ct": "Thu 11/12 09:30 AM CT",
+    "levels_said": "LIVE \u00b7 Thu 11/12 09:30 AM CT",
     "status": "ok",
     "ladder": [
       {
@@ -33609,6 +33562,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "0s",
     "levels_time_ct": "Thu 11/12 09:30 AM CT",
+    "levels_said": "LIVE \u00b7 Thu 11/12 09:30 AM CT",
     "scope": {
       "kind": "unavailable",
       "reason": "the chain lists no contracts for 2026-11-14",
@@ -33781,6 +33735,7 @@
       "top_outage": null,
       "top_feed_label": "LIVE",
       "book_feed_label": "LIVE",
+      "book_said": "LIVE \u00b7 Thu 11/12 09:30 AM CT",
       "ticker": "SPY",
       "venue": "NASDAQ_BOOK",
       "no_book_text": null,
@@ -36023,6 +35978,7 @@
       "top_outage": null,
       "top_feed_label": "LIVE",
       "book_feed_label": "LIVE",
+      "book_said": "LIVE \u00b7 Thu 11/12 09:30 AM CT",
       "ticker": "SPY",
       "venue": "NYSE_BOOK",
       "no_book_text": null,
@@ -38108,6 +38064,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "0s",
     "levels_time_ct": "Thu 11/12 09:30 AM CT",
+    "levels_said": "LIVE \u00b7 Thu 11/12 09:30 AM CT",
     "snapshot_time_ct": "Thu 11/12 09:29 AM CT",
     "snapshot_age_text": "2m",
     "snapshot_said": "Thu 11/12 09:29 AM CT \u00b7 2m",
@@ -38409,6 +38366,7 @@
       "levels_stale_reason": "",
       "levels_age_text": "0s",
       "levels_time_ct": "Thu 11/12 09:30 AM CT",
+      "levels_said": "LIVE \u00b7 Thu 11/12 09:30 AM CT",
       "bar_source": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
       "levels": [
         {
@@ -40270,6 +40228,7 @@
       "levels_stale_reason": "",
       "levels_age_text": "0s",
       "levels_time_ct": "Thu 11/12 09:30 AM CT",
+      "levels_said": "LIVE \u00b7 Thu 11/12 09:30 AM CT",
       "bar_source": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
       "levels": [
         {
@@ -42083,6 +42042,7 @@
       "levels_stale_reason": "",
       "levels_age_text": "0s",
       "levels_time_ct": "Thu 11/12 09:30 AM CT",
+      "levels_said": "LIVE \u00b7 Thu 11/12 09:30 AM CT",
       "bar_source": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
       "levels": [
         {
@@ -43882,12 +43842,14 @@
     "terrain": {
       "levels_state": "STALE",
       "levels_stale_reason": "levels are 600s old; the daemon's chain sweep has not delivered this ticker in two of its rounds (245s each)",
-      "levels_age_text": "10m"
+      "levels_age_text": "10m",
+      "levels_said": "STALE \u00b7 Thu 11/12 09:30 AM CT"
     },
     "liquidity": {
       "levels_state": "STALE",
       "levels_stale_reason": "levels are 600s old; the daemon's chain sweep has not delivered this ticker in two of its rounds (245s each)",
       "levels_age_text": "10m",
+      "levels_said": "STALE \u00b7 Thu 11/12 09:30 AM CT",
       "snapshot_age_text": "12m",
       "snapshot_said": "Thu 11/12 09:29 AM CT \u00b7 12m"
     },
@@ -43896,7 +43858,8 @@
       "snapshot_said": "Thu 11/12 09:29 AM CT \u00b7 12m",
       "levels_state": "STALE",
       "levels_stale_reason": "levels are 600s old; the daemon's chain sweep has not delivered this ticker in two of its rounds (245s each)",
-      "levels_age_text": "10m"
+      "levels_age_text": "10m",
+      "levels_said": "STALE \u00b7 Thu 11/12 09:30 AM CT"
     }
   },
   "desk": {
@@ -88122,6 +88085,7 @@
     "levels_state": "LIVE",
     "levels_stale_reason": "",
     "levels_age_text": "0s",
-    "levels_time_ct": "Thu 11/12 09:30 AM CT"
+    "levels_time_ct": "Thu 11/12 09:30 AM CT",
+    "levels_said": "LIVE \u00b7 Thu 11/12 09:30 AM CT"
   }
 }

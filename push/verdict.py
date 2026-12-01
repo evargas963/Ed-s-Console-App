@@ -35,6 +35,8 @@ class LevelsVerdict(TypedDict):
     levels_stale_reason: str | None
     levels_age_text: str | None
     levels_time_ct: str | None
+    #: the state and its time as every as-of mark says them (state_said)
+    levels_said: str
 
 
 def terrain_cache_get(ticker: str, now: float) -> tuple[PublishedLevels | None, LevelsVerdict]:
@@ -75,12 +77,23 @@ def terrain_staleness(
     """
     state, reason = _levels_state(computed_ts_utc, ticker, now, chain_failure(ticker))
     age = None if levels_ts_utc is None else now - float(levels_ts_utc)
+    when = None if levels_ts_utc is None else ct_label(levels_ts_utc)
     return {
         "levels_state": state,
         "levels_stale_reason": reason,
         "levels_age_text": None if age is None else age_text(age),
-        "levels_time_ct": None if levels_ts_utc is None else ct_label(levels_ts_utc),
+        "levels_time_ct": when,
+        "levels_said": state_said(state, when),
     }
+
+
+def state_said(state: str, when: str | None) -> str:
+    """Return a value's state as every as-of mark says it: its word, then its time when known.
+
+    "LIVE · Thu 11/12 09:30 AM CT". The mark's label comes before it and its age after it, which
+    the page leaves out while its push is down (operator 2026-12-01: label · STATE · time · age).
+    """
+    return state if when is None else f"{state} · {when}"
 
 
 def _in_first_round(
