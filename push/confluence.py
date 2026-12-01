@@ -35,10 +35,14 @@ from calc.terrain_engine import (
     OPTION_LEVELS,
     SAME_DAY_LEVELS,
     TerrainSnapshot,
+    charm_left_out,
+    dex_left_out,
     expiry_book,
     flip_sentence,
     front_expiry,
+    gex_left_out,
     nearest_strike,
+    vanna_left_out,
 )
 from calc.terrain_read import (
     REGIME_NEGATIVE_GAMMA,
@@ -52,7 +56,7 @@ from push.answers import NotAvailable, not_available
 from push.levels import pin_note
 from push.liquidity import held_counts, level_hold_text
 from push.spot import resolve_spot
-from push.strike_rows import WindowView, centre_asked, expiry_unreadable, window
+from push.strike_rows import WindowView, centre_asked, expiry_unreadable, left_out_said, window
 from push.verdict import LevelsVerdict, terrain_staleness
 from state import bar_store
 from state.level_store import PublishedLevels, published_levels
@@ -310,7 +314,7 @@ def _matrix(
     chosen: str,
     now: datetime,
     start: int | None,
-) -> tuple[Matrix, str | None]:
+) -> tuple[Matrix, list[str]]:
     """Return the readings of one expiry of a priced chain: the one the matrix request shows.
 
     `priced`: the price and the instant the snapshot was priced at; `chosen` is an expiry of the
@@ -318,7 +322,9 @@ def _matrix(
     at that same instant (calc.math_levels.expiry_gamma, for this expiry alone); its book on the
     prior day (None, no prior day held; an expiry that day does not list: every strike new); the
     regular session's visits at each strike so far; each strike over the look-back from minute
-    `start` (_looks). With which contracts the gamma could not price (unpriced_note; None: none).
+    `start` (_looks). With which contracts the gamma could not price (unpriced_note) and which
+    the book's GEX, DEX, vanna and charm sums leave out (push.strike_rows.left_out_said), a note
+    each; none when none is left out.
     """
     snap, prior_day = published.snap, published.prior_day
     exposures = expiry_book(snap.books, chosen)
@@ -330,9 +336,10 @@ def _matrix(
         sessions=sessions(),
         product=option_close_product(tk),
     )
+    charms = snap.charm_by_expiry[chosen]
     matrix = build_matrix(
         exposures,
-        snap.charm_by_expiry[chosen],
+        charms,
         snap.iv_by_expiry[chosen],
         priced[0],
         gamma,
@@ -340,7 +347,16 @@ def _matrix(
         visits(bar_store.bars_1m(tk, bar_store.BARS_KEPT), sorted(exposures), now, sessions()),
         _looks(contracts, now, start),
     )
-    return matrix, unpriced_note(unpriced)
+    book = exposures.values()
+    left_out = (
+        unpriced_note(unpriced),
+        left_out_said("GEX", 0, gex_left_out(book)),
+        left_out_said("DEX", 0, dex_left_out(book)),
+        # the settled contracts are the gamma curve's note's own, counted there once
+        left_out_said("vanna", 0, vanna_left_out(book)),
+        left_out_said("charm", 0, charm_left_out(charms.values())),
+    )
+    return matrix, [note for note in left_out if note is not None]
 
 
 def _sigma_root_t(published: PublishedLevels, tk: str, expiry: str, now: datetime) -> float | None:
@@ -711,7 +727,7 @@ def confluence_payload(
     lo, hi, view = _held_window(strikes, live_spot, centre)
     rows = at_price(window_rows(stored, strikes[lo : hi + 1]), strikes, live_spot, sigma_root_t)
     return {
-        "notes": [note for note in (view["note"], left_out) if note is not None],
+        "notes": [note for note in (view["note"], *left_out) if note is not None],
         "peaks": stored.peaks,
         # the strike the rows are centred on: the page asks with it again, so they hold
         "view": {"centre": view["centre"]},

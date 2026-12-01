@@ -9,6 +9,7 @@ from contextlib import contextmanager
 
 import server
 from app.market_data.schwab.streaming.live_ui import LiveUiServer, _Client
+from tests.feed_live_helper import daemon_status
 
 
 async def _marked(page: _Client) -> None:
@@ -27,7 +28,7 @@ class Pages:
     def __init__(self) -> None:
         self.loop = asyncio.new_event_loop()
         self.server = LiveUiServer(
-            lambda _now: {"apply_failures": 0, "tick_failures": 0},
+            daemon_status,
             panels=server.PAGE_PANELS,
             priced=server.PRICED_PANELS,
             on_select=server.ticker_selected,

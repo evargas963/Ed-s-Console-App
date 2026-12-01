@@ -30,16 +30,16 @@ import live_market_plane as lmp
 import server
 import time_et
 from calc.math_exposure_core import bucket_metric, merge_exposure_books
-from calc.terrain_engine import compute_terrain
+from calc.terrain_engine import TerrainSnapshot, compute_terrain
 from calc.terrain_read import build_terrain_read
 from calibration.complete_chain_capture import CAPTURE_BASIS, StoredCapture
-from option_contract import read_chain
+from option_contract import OptionContract, read_chain
 from push import strike_bars as push_strike_bars
 from push import terrain as push_terrain
 from state import level_store
 from stream_spine import verbatim_msg
 from tests.capture_store import store_capture
-from tests.feed_live_helper import daemon_status, pushed, repriced
+from tests.feed_live_helper import daemon_status, levels_of, pushed, repriced, surface_of
 from tests.page_on_socket import Pages
 from tests.real_chains import CRWD
 from time_et import ET
@@ -117,13 +117,16 @@ def _publish(chain=None, fetched_ts=None, chain_spot=(_SPOT, _T), **kw):
     return server._publish_levels(TK, chain, fetched_ts, chain_spot=chain_spot, now=_AT, **kw)
 
 
-def _put_chain(fetched_ts=_T):
-    """TK's chain as the console holds it after the daemon delivered it."""
-    return _publish(_RECORDS, fetched_ts)
+def _put_chain(fetched_ts=_T) -> TerrainSnapshot:
+    """TK's chain as the console holds it after the daemon delivered it, priced."""
+    snap = _publish(_RECORDS, fetched_ts)
+    assert snap is not None, "the chain priced"
+    return snap
 
 
 def _cached() -> level_store.PublishedLevels:
-    return level_store.published_levels(TK)
+    """Return TK's levels as published (levels_of): the tests that import this module publish TK."""
+    return levels_of(TK)
 
 
 def _drain():
@@ -148,12 +151,12 @@ def _busy():
 def test_heatmap_per_strike_rows_and_levels_are_one_computation():
     _daemon()
     snap = _put_chain()
-    c = _cached()
+    c = levels_of(TK)
     assert c.snap.per_strike is snap.per_strike  # vanna and charm rows are its rows too
     assert c.snap.gamma_flip == snap.gamma_flip and c.snap.call_wall == snap.call_wall
     full, _ = merge_exposure_books(snap.books.values())
     checked = 0
-    for row in c.gamma_surface["cells"]:  # every strike's cells sum to the levels' book
+    for row in surface_of(c)["cells"]:  # every strike's cells sum to the levels' book
         total = bucket_metric(full[row["strike"]], "net_gex_1pct")
         if total is not None:
             valued = [g for g in row["gex"] if g is not None]
@@ -166,7 +169,7 @@ def test_published_levels_equal_compute_terrain_on_the_same_inputs():
     _daemon()
     _put_chain()
     expected = compute_terrain(TK, _RECORDS, _SPOT, now=_AT, sessions=time_et.sessions()).to_dict()
-    got = _cached().served()
+    got = levels_of(TK).served()
     assert expected["gamma_flip"] is not None, "the chain must price (valued at its capture)"
     for k in (
         "gamma_flip",
@@ -249,13 +252,17 @@ def _as_pushed(record):
     )
 
 
-def _price_job(job: tuple) -> tuple:
-    """Price `job` at its own instant, as _price_waiting_chain passes.
+def _price_job(
+    job: tuple[str, list[OptionContract] | None, float | None, tuple[float | None, float | None]],
+) -> tuple[level_store.PublishedLevels, TerrainSnapshot]:
+    """Price `job` (a ticker's entry in server._chains_waiting) at its own instant.
 
-    Return the levels published and the terrain of the chain with _PUSHED_SET's values.
+    As _price_waiting_chain passes it. Return the levels published and the terrain of the chain
+    with _PUSHED_SET's values.
     """
-    server._price_chain(TK, *job, _AT)
-    return _cached(), compute_terrain(
+    what, contracts, fetched_ts, spot = job
+    server._price_chain(TK, what, contracts, fetched_ts, spot, _AT)
+    return levels_of(TK), compute_terrain(
         TK, [_as_pushed(_RECORDS[0]), *_RECORDS[1:]], _SPOT, now=_AT, sessions=time_et.sessions()
     )
 
@@ -270,7 +277,7 @@ def test_a_pushed_greek_set_prices_the_levels_and_their_time_is_the_push():
     _put_chain(fetched_ts=_T - 30.0)
     _streamed(_A, _PUSHED_SET, _T)
     _publish()
-    c = _cached()
+    c = levels_of(TK)
     pushed = compute_terrain(
         TK, [_as_pushed(_RECORDS[0]), *_RECORDS[1:]], _SPOT, now=_AT, sessions=time_et.sessions()
     )
@@ -330,7 +337,7 @@ def test_a_streamed_gamma_alone_replaces_the_chains():
     _daemon(held=[_A])
     _streamed(_A, {"GAMMA": 0.9, "TOTAL_VOLUME": 0}, _T)
     _put_chain(fetched_ts=_T - 5.0)
-    c = _cached()
+    c = levels_of(TK)
     assert repriced(c) == [_A]
     assert c.snap.per_strike == _per_strike_streamed({_A: 0.9})
     assert (
@@ -352,8 +359,8 @@ def test_a_new_chain_does_not_turn_a_live_contracts_leg_stale():
     _daemon(held=[_A])
     _streamed(_A, {"GAMMA": 0.9, "TOTAL_VOLUME": 0}, _T - 60.0)  # a minute ago
     _publish(chain, _T)
-    surface = _cached().gamma_surface
-    assert repriced(_cached()) == [_A]  # the stream's volume, the chain newer
+    surface = surface_of(levels_of(TK))
+    assert repriced(levels_of(TK)) == [_A]  # the stream's volume, the chain newer
     legs = [
         col[side]
         for cell in surface["cells"]
@@ -370,9 +377,9 @@ def test_a_streamed_gamma_alone_applies_before_and_after_the_chain():
     _streamed(_A, {"GAMMA": 0.9, "TOTAL_VOLUME": 0}, _T - 60.0)
     priced = _per_strike_streamed({_A: 0.9})
     _put_chain(fetched_ts=_T - 120.0)
-    assert _cached().snap.per_strike == priced
+    assert levels_of(TK).snap.per_strike == priced
     _put_chain(fetched_ts=_T - 30.0)
-    assert _cached().snap.per_strike == priced
+    assert levels_of(TK).snap.per_strike == priced
 
 
 def test_a_streamed_gamma_alone_on_two_contracts_replaces_each():
@@ -380,7 +387,7 @@ def test_a_streamed_gamma_alone_on_two_contracts_replaces_each():
     _streamed(_A, {"GAMMA": 0.9, "TOTAL_VOLUME": 0}, _T)
     _streamed(_B, {"GAMMA": 0.8, "TOTAL_VOLUME": 0}, _T)
     _put_chain(fetched_ts=_T - 5.0)
-    assert _cached().snap.per_strike == _per_strike_streamed({_A: 0.9, _B: 0.8})
+    assert levels_of(TK).snap.per_strike == _per_strike_streamed({_A: 0.9, _B: 0.8})
 
 
 def test_repeated_reprices_start_from_the_raw_chain_never_a_prior_overlay():
@@ -389,7 +396,7 @@ def test_repeated_reprices_start_from_the_raw_chain_never_a_prior_overlay():
     _put_chain(fetched_ts=_T - 5.0)
     _daemon(held=[])  # the daemon no longer streams A
     _publish()
-    c = _cached()
+    c = levels_of(TK)
     assert c.chain is _RECORDS and _RECORDS[0].gamma != 0.9
     assert repriced(c) == []
     assert (
@@ -403,8 +410,9 @@ def test_a_volume_only_tick_reaches_the_per_strike_volume_column():
     _streamed(_A, {"TOTAL_VOLUME": 999999}, _T)
     _put_chain(fetched_ts=_T - 5.0)
     strike = round(_CONTRACTS[0]["strikePrice"], 2)
-    row = next(r for r in _cached().snap.per_strike["gex"] if r[0] == strike)
-    assert row[2] >= 999999
+    row = next(r for r in levels_of(TK).snap.per_strike["gex"] if r[0] == strike)
+    volume = row[2]
+    assert volume is not None and volume >= 999999
 
 
 def test_a_streamed_contracts_volume_is_the_streams_and_its_open_interest_the_chains():
@@ -420,7 +428,7 @@ def test_a_streamed_contracts_volume_is_the_streams_and_its_open_interest_the_ch
     _streamed(_A, {"OPEN_INTEREST": 99999}, _T)
     _publish()
     a = replace(_RECORDS[0], volume=777)
-    assert _cached().snap.per_strike == (
+    assert levels_of(TK).snap.per_strike == (
         compute_terrain(
             TK, [a, *_RECORDS[1:]], _SPOT, now=_AT, sessions=time_et.sessions()
         ).per_strike
@@ -432,8 +440,8 @@ def test_a_foreign_tickers_contract_never_overlays_this_chain():
     _daemon(held=[foreign])
     _streamed(foreign, {"GAMMA": 0.99}, _T)
     _put_chain(fetched_ts=_T - 5.0)
-    assert lmp.held_option_symbols(_cached().contracts, _T) == []
-    assert repriced(_cached()) == []
+    assert lmp.held_option_symbols(levels_of(TK).contracts, _T) == []
+    assert repriced(levels_of(TK)) == []
 
 
 # ── spot ─────────────────────────────────────────────────────────────────────────────────────
@@ -448,25 +456,25 @@ def test_a_reprice_is_at_the_live_price_and_a_new_chain_at_its_own_spot():
     """
     _daemon()
     _put_chain()
-    before = _cached().gamma_surface
+    before = surface_of(levels_of(TK))
     _daemon(price=_SPOT * 1.02)  # the live price moves
     _publish()
-    moved = _cached()
+    moved = levels_of(TK)
     assert (moved.snap.spot, moved.spot_source, moved.spot_as_of_ts_utc) == (
         _SPOT * 1.02,
         server.SPOT_SOURCE_PLANE,
         int(_T * 1000) / 1000,  # Schwab's TRADE_TIME_MILLIS
     )
-    assert "spot" not in moved.gamma_surface  # the price it is computed at is the levels' own
-    assert moved.gamma_surface["cells"] != before["cells"]  # GEX scales with spot
+    assert "spot" not in surface_of(moved)  # the price it is computed at is the levels' own
+    assert surface_of(moved)["cells"] != before["cells"]  # GEX scales with spot
     _publish(
         _RECORDS, _T + 60.0, chain_spot=(_SPOT * 1.01, _T + 55.0)
     )  # the next chain, at its spot
-    after = _cached()
+    after = levels_of(TK)
     assert after.snap.spot == _SPOT * 1.01
     assert after.spot_as_of_ts_utc == _T + 55.0
     assert (
-        after.gamma_surface["surface_seq"] == before["surface_seq"] + 2
+        surface_of(after)["surface_seq"] == before["surface_seq"] + 2
     )  # the reprice, then the chain
 
 
@@ -481,8 +489,8 @@ def test_every_ticker_keeps_its_chain_and_heatmap_so_a_switch_shows_at_once():
     """
     _daemon()
     _put_chain()  # published while not viewed
-    c = _cached()
-    assert c.chain and c.gamma_surface["cells"]
+    c = levels_of(TK)
+    assert c.chain and surface_of(c)["cells"]
     assert _publish() is not None  # repriced from its kept chain
 
 
@@ -494,7 +502,7 @@ def test_a_stored_capture_and_a_live_chain_publish_the_same_fields():
     """
     _daemon()
     _put_chain()
-    live = _cached().served()
+    live = levels_of(TK).served()
     _publish(
         captures=[
             StoredCapture(
@@ -507,7 +515,7 @@ def test_a_stored_capture_and_a_live_chain_publish_the_same_fields():
             )
         ]
     )
-    stored = _cached().served()
+    stored = levels_of(TK).served()
     assert {k for k in live if not k.startswith("_")} == {
         k for k in stored if not k.startswith("_")
     }
@@ -522,16 +530,19 @@ def test_vanna_and_charm_by_strike_read_the_published_snapshot():
     valued = datetime(2026, 10, 7, 12, 0, tzinfo=ET)
     _daemon(at=valued.timestamp())  # live when the chain is published and the routes read it
     snap = server._publish_levels(TK, _RECORDS, _T, chain_spot=(_SPOT, _T), now=valued)
+    assert snap is not None and snap.spot is not None, "the chain priced at its spot"
+    spot = snap.spot
     every = {"scope": "all", "centre": None, "shift": 0, "expiry": None}
     charm = push_strike_bars.strike_bars("charm", TK, valued.timestamp(), every)
+    assert "rows" in charm, charm
     own = [r["strike"] for r in charm["rows"]]
     at_price = [r["strike"] for r in charm["rows"] if r["marks"]]
-    assert charm["available"] and at_price == [min(own, key=lambda k: abs(k - snap.spot))]
+    assert charm["available"] and at_price == [min(own, key=lambda k: abs(k - spot))]
     assert len(charm["rows"]) == sum(
         1 for b in snap.charm_by_strike.values() if b.get("net_charm") is not None
     )
     vanna = push_strike_bars.strike_bars("vanna", TK, valued.timestamp(), every)
-    assert vanna["available"] and vanna["rows"]
+    assert "rows" in vanna and vanna["available"] and vanna["rows"], vanna
 
 
 def test_a_reprice_on_a_kept_chain_keeps_the_chains_time():
@@ -543,7 +554,7 @@ def test_a_reprice_on_a_kept_chain_keeps_the_chains_time():
     _daemon()
     _put_chain(fetched_ts=_T - 600.0)
     _publish()
-    assert _cached().computed_ts_utc == _T - 600.0
+    assert levels_of(TK).computed_ts_utc == _T - 600.0
 
 
 def test_the_route_serves_the_publication_and_a_chain_without_a_spot_publishes_no_levels():
@@ -555,7 +566,7 @@ def test_the_route_serves_the_publication_and_a_chain_without_a_spot_publishes_n
     """
     _daemon()
     _put_chain()
-    published = _cached().served()
+    published = levels_of(TK).served()
     _daemon(price=None)  # the price is no longer live
     out = push_terrain.terrain(TK, _T)
     for k in ("regime", "net_gex_at_spot", "call_wall", "headline"):
@@ -563,8 +574,8 @@ def test_the_route_serves_the_publication_and_a_chain_without_a_spot_publishes_n
     for k in ("call_wall_state", "call_wall_lean", "flip_relation", "pin_candidate"):
         assert out[k] is None, k
     # the price the levels were computed at stays with the publication; no panel carries it
-    assert _cached().snap.spot is not None and _cached().spot_as_of_ts_utc == _T
-    assert _cached().spot_source == server.SPOT_SOURCE_PLANE
+    assert levels_of(TK).snap.spot is not None and levels_of(TK).spot_as_of_ts_utc == _T
+    assert levels_of(TK).spot_source == server.SPOT_SOURCE_PLANE
     assert not {"spot", "spot_source", "spot_as_of_ts_utc"} & (published.keys() | out.keys())
     assert "spot_state" not in out
     _publish(_RECORDS, _T, chain_spot=(None, None))  # the next chain: no spot
@@ -659,7 +670,7 @@ def test_chains_waiting_to_be_priced_keep_only_the_newest_of_each_ticker():
         gate.set()
         _drain()
     assert waiting[0] == server.DELIVERED and waiting[2] == _T + 2
-    assert _cached().computed_ts_utc == _T + 2
+    assert levels_of(TK).computed_ts_utc == _T + 2
 
 
 # ── the stored captures: the last session's levels stand, saved and labeled ─────────────────────
@@ -711,6 +722,7 @@ def test_startup_prices_the_newest_capture_with_its_own_price_and_time():
         assert server._load_stored_levels([tk]) == 1
         _drain()
         published = level_store.published_levels(tk)
+        assert published is not None, tk
         loaded = published.served()
     finally:
         _forget(tk)
@@ -753,7 +765,7 @@ def test_a_stored_capture_never_replaces_a_delivered_chain(delivered_first):
         with server._chains_waiting_lock:
             server._chains_delivered.discard(tk)
     assert queued == (0 if delivered_first else 1)
-    assert held.computed_ts_utc == _T
+    assert held is not None and held.computed_ts_utc == _T
 
 
 def test_a_delivered_chain_is_priced_before_the_stored_ones_waiting():
@@ -828,5 +840,5 @@ def test_a_delivered_chain_is_priced_at_the_pricing_jobs_own_instant():
     """
     server._gamma_surface_seq.pop(TK, None)
     server._price_chain(TK, server.DELIVERED, _RECORDS, _T, (_SPOT, _T), _AT)
-    surface = level_store.published_levels(TK).gamma_surface
+    surface = surface_of(levels_of(TK))
     assert surface["surface_seq"] == int(_T * 1000) + 1

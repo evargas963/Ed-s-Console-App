@@ -61,9 +61,11 @@ def test_charm_by_strike_on_real_chain_uses_dealer_convention() -> None:
     cbs = compute_charm_by_strike(chain, spot, now=NOW, sessions=sessions())
     assert cbs, "real chain must produce per-strike charm"
     for b in cbs.values():
-        assert math.isfinite(b["call_charm"])
-        assert math.isfinite(b["put_charm"])
-        assert abs(b["net_charm"] - (b["call_charm"] - b["put_charm"])) < 1e-6
+        call, put, net = b["call_charm"], b["put_charm"], b["net_charm"]
+        assert call is not None and put is not None and net is not None, b
+        assert math.isfinite(call)
+        assert math.isfinite(put)
+        assert abs(net - (call - put)) < 1e-6
 
 
 def test_charm_walls_are_real_strikes_from_the_chain() -> None:
@@ -86,7 +88,7 @@ def test_two_strikes_with_the_same_charm_give_the_lower_strike_whatever_their_or
     call_wall, put_wall = pick_charm_wall_strikes(cbs)
     assert call_wall is not None
     higher = max(k for k in cbs if k > call_wall)
-    tied = {k: dict(b) for k, b in cbs.items()}
+    tied = {k: b.copy() for k, b in cbs.items()}
     tied[higher]["call_charm"] = cbs[call_wall]["call_charm"]
     for order in (sorted(tied), sorted(tied, reverse=True)):
         assert pick_charm_wall_strikes({k: tied[k] for k in order}) == (call_wall, put_wall)
@@ -103,5 +105,9 @@ def test_charm_by_strike_fails_closed() -> None:
     chain, _ = spy_0dte_book()
     at_zero = compute_charm_by_strike(chain, 0.0, now=NOW, sessions=held)
     assert set(at_zero) == {c.strike for c in chain}
-    assert all(at_zero[c.strike]["net_charm"] is None for c in chain if c.open_interest)
+    assert all(
+        at_zero[c.strike]["net_charm"] is None
+        for c in chain
+        if c.open_interest and c.strike is not None
+    )
     assert pick_charm_wall_strikes({}) == (None, None)

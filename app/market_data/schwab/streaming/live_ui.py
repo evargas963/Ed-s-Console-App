@@ -122,7 +122,12 @@ class PageSocket(WebSocketsSansIOProtocol):
         super().connection_lost(exc)
 
     def _drop(self, why: str) -> None:
-        log.warning("live ui: a page stopped reading (%s); dropping it", why)
+        """Abort the page's connection, naming the page by its address (uvicorn's `client`).
+
+        The same address uvicorn's line for the page's accepted /ws carries, so the log says
+        which page stopped reading and how long it was served.
+        """
+        log.warning("live ui: a page stopped reading (%s); dropping it: %s", why, self.client)
         self.transport.abort()
 
 

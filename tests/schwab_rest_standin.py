@@ -41,6 +41,7 @@ import threading
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import override
 from urllib.parse import parse_qs, urlparse
 
 from cryptography import x509
@@ -223,10 +224,16 @@ class _Handler(BaseHTTPRequestHandler):
     """One request to the stand-in, answered as its server's LocalSchwab says (_Server)."""
 
     protocol_version = "HTTP/1.1"
-    server: _Server
+
+    @property
+    def _schwab(self) -> LocalSchwab:
+        """Return the LocalSchwab this request's server answers for (_Server)."""
+        server = self.server
+        assert isinstance(server, _Server), server
+        return server.schwab
 
     def do_GET(self):
-        outer = self.server.schwab
+        outer = self._schwab
         started = time_et.elapsed()
         url = urlparse(self.path)
         query = {k: v[0] for k, v in parse_qs(url.query).items()}
@@ -260,7 +267,7 @@ class _Handler(BaseHTTPRequestHandler):
         )
 
     def do_POST(self):
-        outer = self.server.schwab
+        outer = self._schwab
         started = time_et.elapsed()
         sent = self.rfile.read(int(self.headers["Content-Length"])).decode()
         form = {k: v[0] for k, v in parse_qs(sent).items()}  # recorded as the request's query
@@ -286,10 +293,11 @@ class _Handler(BaseHTTPRequestHandler):
         Inside, the stand-in speaks TLS as Schwab's host (tunnel_env's certificate), so each
         request the client sends Schwab's host is answered here as any other.
         """
-        outer = self.server.schwab
+        outer = self._schwab
         outer.tunnels.append(self.path)
         self.send_response(200, "Connection established")
         self.end_headers()
+        assert outer.tls is not None, "a tunnel is asked for once tunnel_env made Schwab's TLS"
         self.connection = outer.tls.wrap_socket(self.connection, server_side=True)
         self.rfile = self.connection.makefile("rb")
         self.wfile = self.connection.makefile("wb")
@@ -299,9 +307,7 @@ class _Handler(BaseHTTPRequestHandler):
         # shutdown_request). "reset": the socket is closed here with nothing left to linger
         # (SO_LINGER 0), so its last reference, closed before the server's own shutdown, sends a
         # reset and never a close
-        self.server.schwab.requests.append(
-            (path, query, started, None, self.client_address[1], None)
-        )
+        self._schwab.requests.append((path, query, started, None, self.client_address[1], None))
         if how == "reset":
             self.connection.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
             self.connection.close()
@@ -329,7 +335,7 @@ class _Handler(BaseHTTPRequestHandler):
         headers: tuple = (),
     ):
         # recorded before the answer leaves, so a client holding the answer finds its request
-        outer = self.server.schwab
+        outer = self._schwab
         with outer.arrived:
             outer.requests.append(
                 (
@@ -350,7 +356,8 @@ class _Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def log_message(self, *a):
+    @override
+    def log_message(self, format: str, *args: object) -> None:
         pass
 
 
@@ -407,7 +414,7 @@ class LocalSchwab:
 
     def __init__(self, stream_url: str | None = None):
         self.stream_url = stream_url
-        self.clients: list = []  # each client handed out, closed with the stand-in
+        self.clients: list[sc.FeedClient] = []  # each client handed out, closed with the stand-in
         self.requests: list = []
         self.arrived = threading.Condition()  # notified as each request is recorded
         self.tunnels: list[str] = []
@@ -571,6 +578,7 @@ class LocalSchwab:
         A request that reached Schwab's own host would fail its TLS check, so none can. The local
         addresses are reached directly (NO_PROXY): the sign-in's own callback server.
         """
+        assert SCHWAB_HOST is not None, "schwab-py's token endpoint names Schwab's host"
         authority_key, host_key = (ec.generate_private_key(ec.SECP256R1()) for _ in range(2))
         authority = _certified(_AUTHORITY, authority_key, _AUTHORITY, authority_key, True)
         host = _certified(SCHWAB_HOST, host_key, _AUTHORITY, authority_key, False)
@@ -592,13 +600,13 @@ class LocalSchwab:
             "NO_PROXY": "127.0.0.1",
         }
 
-    def client(self, tmp_path, expires_in_sec: float = 3600):
+    def client(self, tmp_path, expires_in_sec: float = 3600) -> sc.FeedClient:
         """Return the daemon's client, its requests delivered here, from token_file's file."""
         return self.delivering_here(
             sc.client_from_token_file_atomic(self.token_file(tmp_path, expires_in_sec), "k", "s")
         )
 
-    def delivering_here(self, client):
+    def delivering_here(self, client: sc.FeedClient) -> sc.FeedClient:
         """`client`, every request it sends delivered here instead of Schwab's host.
 
         The token refresh included (schwab-py and the token endpoint name that host themselves).
@@ -608,7 +616,7 @@ class LocalSchwab:
         def deliver(request) -> None:
             request.url = request.url.copy_with(scheme="http", host="127.0.0.1", port=port)
 
-        client.session.event_hooks["request"].append(deliver)
+        client.feed_session.event_hooks["request"].append(deliver)
         self.clients.append(client)  # closed with the stand-in
         return client
 
@@ -643,7 +651,7 @@ class LocalSchwab:
         self.server.shutdown()
         self.server.server_close()
         for client in self.clients:
-            client.session.close()
+            client.feed_session.close()
         if self in LocalSchwab.open_now:
             LocalSchwab.open_now.remove(self)
 
