@@ -66,6 +66,8 @@ _MARKETS = [
 AUTO = {"scope": "auto", "centre": None, "shift": 0, "expiry": None}
 #: a date Schwab lists no expiry on in those chains (a Saturday)
 MISSING_EXPIRY = "2026-11-14"
+#: a ticker the program holds nothing for
+HELD_NONE = "ZZNONE"
 #: the timeframes the browser tests' charts draw (the Gamma chart opens at 1 minute, the desk and
 #: the liquidity map at 5; the tests switch to 15), each with the bars a chart asks for at it
 #: (static/js/ed-tv-chart.js BARS_LIMIT), and the flow card's ask (ed-trade-desk-map.js FLOW_BARS)
@@ -249,6 +251,10 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
                     "strikes_missing_expiry": push_strikes.strikes(
                         tk, at, {**AUTO, "expiry": MISSING_EXPIRY}
                     ),
+                    # a ticker the program holds nothing for: its rows' and its levels' words for
+                    # none (push.strikes none_said, push.levels NO_LEVELS)
+                    "strikes_none": push_strikes.strikes(HELD_NONE, at, AUTO),
+                    "levels_none": push_levels.levels_payload(HELD_NONE, "1", now),
                     "terrain": terrain,
                     # the price row the page's socket carries at that instant: the one producer of
                     # the price on every screen, which the browser tests push
@@ -361,6 +367,10 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
     assert second["status"] == "ok" and second["expiry"] != panels["chain"]["expiry"]
     assert second["ladder"][0]["call"]["symbol"] != panels["chain"]["ladder"][0]["call"]["symbol"]
     assert panels["surface_missing_expiry"]["view"]["missing_expiry"] == MISSING_EXPIRY
+    # a ticker held nothing for: no row and no level, each with the program's words for why
+    assert (panels["strikes_none"]["today"], panels["levels_none"]["levels"]) == ([], [])
+    assert panels["strikes_none"]["none_said"]
+    assert panels["levels_none"]["none_said"] == push_levels.NO_LEVELS
     assert len(panels["surface"]["expirations"]) == len(real.captures[1]["rows"])
     assert panels["strikes"]["migration"]["compared"] is True
     # the strikes follow the expiry chosen; one not listed is said, never another's rows

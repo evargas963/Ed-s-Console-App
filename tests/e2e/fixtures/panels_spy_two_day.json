@@ -9477,6 +9477,260 @@
     "levels_time_ct": "Thu 11/12 09:30 AM CT",
     "reason": "the chain lists no contracts for 2026-11-14"
   },
+  "strikes_none": {
+    "ticker": "ZZNONE",
+    "expiry": null,
+    "expiry_text": "All Expirations",
+    "today": [],
+    "measures": {
+      "dex": {
+        "rows": [],
+        "view": {
+          "centre": null,
+          "centre_text": null,
+          "note": null,
+          "max_abs": null
+        },
+        "max_abs_row": null
+      },
+      "oi": {
+        "rows": [],
+        "view": {
+          "centre": null,
+          "centre_text": null,
+          "note": null,
+          "max_abs": null
+        },
+        "max_abs_row": null
+      }
+    },
+    "view": {
+      "centre": null,
+      "centre_text": null,
+      "note": null,
+      "max_abs": null,
+      "max_abs_with_prior": null
+    },
+    "max_abs_row": null,
+    "migration": {
+      "rows": [],
+      "compared": false,
+      "grew": [],
+      "shrank": [],
+      "busiest": [],
+      "busiest_vs_walls": null,
+      "volume_total": null,
+      "warming_said": "Migration view warming up",
+      "moved_said": null,
+      "busiest_said": null,
+      "busiest_where_said": null,
+      "note": "The first day-over-day comparison lands after the next wide morning capture.",
+      "volume_zero_text": null
+    },
+    "level_moves_said": null,
+    "none_said": "no per-strike rows \u2014 no terrain snapshot has been computed yet",
+    "levels_state": "NOT LIVE",
+    "levels_stale_reason": "no terrain snapshot has been computed yet",
+    "levels_age_text": null,
+    "levels_time_ct": null
+  },
+  "levels_none": {
+    "ticker": "ZZNONE",
+    "schema_version": 1,
+    "snapshot_time_ct": null,
+    "snapshot_age_text": null,
+    "levels_state": "NOT LIVE",
+    "levels_stale_reason": "no terrain snapshot has been computed yet",
+    "levels_age_text": null,
+    "levels_time_ct": null,
+    "bar_source": null,
+    "levels": [],
+    "by_distance": [],
+    "none_said": "No levels",
+    "walls_said": null,
+    "zero_dte": [
+      {
+        "id": "call_wall",
+        "label": "Gamma Call",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "put_wall",
+        "label": "Gamma Put",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "gamma_flip",
+        "label": "Gamma Flip",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "absolute_gamma_strike",
+        "label": "Gamma Total",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "gsf",
+        "label": "GSF",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "grc",
+        "label": "GRC",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "hvp",
+        "label": "Gamma Net Negative",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "lvp",
+        "label": "Gamma Net Positive",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "key_delta_strike",
+        "label": "Delta Total",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "call_delta_wall",
+        "label": "Delta Call",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "put_delta_wall",
+        "label": "Delta Put",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "call_charm_wall",
+        "label": "Charm Call",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "put_charm_wall",
+        "label": "Charm Put",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      }
+    ],
+    "vwap_series": null,
+    "vwap_text": null,
+    "vwap_said": "not available",
+    "volume_profile": null,
+    "profile_note": "",
+    "prior_value_area": null,
+    "tf": "1",
+    "families_absent": [
+      {
+        "family": "price_levels",
+        "reason": "no reference levels published for this ticker for the market's session yet (they are built from its 1-minute bars on each new bar and at the console's start)",
+        "said": "Reference levels not shown: no reference levels published for this ticker for the market's session yet (they are built from its 1-minute bars on each new bar and at the console's start)"
+      }
+    ],
+    "families_said": {
+      "volume_profile": null,
+      "value_area": null,
+      "vwap": null,
+      "gamma": null,
+      "prior_day": null,
+      "opening_range": null,
+      "extended_hours": null
+    },
+    "degraded": null
+  },
   "terrain": {
     "ticker": "SPY",
     "schema_version": 7,
