@@ -23,6 +23,7 @@ from app.market_data.schwab.streaming.capture import shown_first
 from option_contract import read_chain
 from push import chain as push_chain
 from push import surface as push_surface
+from push.chain import ChainLeg
 from state import level_store
 from tests.feed_live_helper import publish_capture
 from tests.real_chains import NFLX
@@ -61,10 +62,30 @@ def _on_ladder(body):
     return [c for r in body["ladder"] for c in (r["call"], r["put"]) if c]
 
 
+def _symbol(leg: ChainLeg) -> str:
+    """A served leg's symbol: every contract on the ladder is listed with one."""
+    assert "symbol" in leg, leg
+    symbol = leg["symbol"]
+    assert symbol is not None, leg
+    return symbol
+
+
+def _gamma(leg: ChainLeg) -> float | None:
+    """A served leg's gamma as the record holds it: a leg Schwab sent a gamma for carries it."""
+    assert "gamma" in leg, leg
+    return leg["gamma"]
+
+
+def _delta(leg: ChainLeg) -> float | None:
+    """A served leg's delta as the record holds it: a leg Schwab sent a delta for carries it."""
+    assert "delta" in leg, leg
+    return leg["delta"]
+
+
 @pytest.mark.usefixtures("published")
 def test_the_chain_serves_every_gamma_as_schwab_sent_it():
     body = push_chain.chain("NVDA", NVDA["ts_utc"], {"expiry": NVDA["expiry"]})
-    served = {c["symbol"]: c["gamma"] for c in _on_ladder(body)}
+    served = {_symbol(c): _gamma(c) for c in _on_ladder(body)}
     sent = {k["symbol"]: k["gamma"] for k in NVDA["contracts"]}
     assert served[LARGE] == sent[LARGE] > 16
     assert served == sent
@@ -83,7 +104,7 @@ def test_the_chain_serves_each_last_trading_day_as_its_date_in_et():
         datetime.fromtimestamp(ms / 1000, tz=UTC).date().isoformat() for ms in sent.values()
     } == {"2026-12-19"}
     assert NVDA["expiry"] == "2026-12-18"
-    on_ladder = {c["symbol"] for c in _on_ladder(body)}
+    on_ladder = {_symbol(c) for c in _on_ladder(body)}
     assert on_ladder == set(sent)
     assert {r["series"]["last_trading_day_et"] for r in body["ladder"]} == {"2026-12-18"}
 
@@ -145,10 +166,10 @@ def test_the_chain_shows_greeks_on_a_no_value_volatility_as_sent():
         for c in NFLX.chain
         if c["expirationDate"].startswith(expiry) and c["volatility"] == -999
     }
-    served = {c["symbol"]: c for c in _on_ladder(body)}
+    served = {_symbol(c): c for c in _on_ladder(body)}
     assert any(c["gamma"] != -999 for c in no_value.values())
     for s, sent in no_value.items():
-        assert (served[s]["iv_text"], served[s]["gamma"], served[s]["delta"]) == (
+        assert (served[s]["iv_text"], _gamma(served[s]), _delta(served[s])) == (
             None,
             None if sent["gamma"] == -999 else sent["gamma"],
             None if sent["delta"] == -999 else sent["delta"],
