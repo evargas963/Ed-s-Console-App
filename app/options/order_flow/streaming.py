@@ -49,6 +49,7 @@ from stream_spine import LATEST, MessageBus
 
 if TYPE_CHECKING:
     from app.market_data.schwab.streaming.capture import Daemon
+    from option_contract import OptionContract
 
 log = logging.getLogger(__name__)
 
@@ -163,10 +164,11 @@ streamed_bars: queue.SimpleQueue[dict[str, Any] | None] = queue.SimpleQueue()
 #: ticker -> the chain being received: {"ts", "parts", "got": {part: contracts}}
 _chain_parts: dict[str, dict[str, Any]] = {}
 
-#: what one chain message settles: (ticker, contracts, time, reason, (spot, spot_ts), capture)
+#: what one chain message settles: (ticker, contracts, time, reason, (spot, spot_ts), capture);
+#: the contracts as the sweep read them once (feed.chain_sweep.chain_messages, read_chain)
 type ChainSettled = tuple[
     str,
-    list[dict[str, Any]] | None,
+    list[OptionContract] | None,
     float,
     str | None,
     tuple[float | None, float | None] | None,

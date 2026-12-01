@@ -810,11 +810,39 @@ test("Desk: the levels pill keeps the snapshot time", async ({ page }) => {
     Object.assign({}, LEVELS, {
       snapshot_time_ct: SNAP_TIME,
       snapshot_age_text: "2d",
+      snapshot_said: SNAP_TIME + " · 2d", // push.levels: the two as one phrase
     }),
   );
   await holdClock(page); // the silence watch fires only when the test moves the page's time
   await openView(page, "trade-desk", "desk");
   await expect(page.locator("#tdmTrust")).toContainText("LEVELS " + SNAP_TIME + " · 2d"); // the served age, not the page's clock
+  expect(errs).toEqual([]);
+});
+
+// AGENTS.md rule 4: the pill's tone is its served state; with no snapshot published the pill reads
+// "-" and is never toned as a published one (push.levels NO_SNAPSHOT)
+test("Desk: the levels pill takes the snapshot's served state: whole, degraded, none published", async ({
+  page,
+}) => {
+  const errs = watchErrors(page);
+  const sock = await intercept(page);
+  const pill = page.locator("#tdmTrust .tdm-pill", { hasText: "LEVELS" });
+  await openView(page, "trade-desk", "desk");
+  expect(LEVELS.snapshot_state).toBe("whole");
+  await expect(pill).toHaveText("LEVELS " + LEVELS.snapshot_said);
+  await expect(pill).toHaveClass(/\bok\b/);
+  // INDUCED: an input degraded, then none published, each as push.levels serves it
+  for (const [state, said] of [
+    ["degraded", LEVELS.snapshot_said],
+    ["none", null],
+  ]) {
+    deskPanels().levels = levelsAt(
+      Object.assign({}, LEVELS, { snapshot_state: state, snapshot_said: said }),
+    );
+    sock.changed("levels");
+    await expect(pill).toHaveText("LEVELS " + (said == null ? "-" : said));
+    await expect(pill).toHaveClass(/\bwarn\b/);
+  }
   expect(errs).toEqual([]);
 });
 
@@ -844,6 +872,7 @@ test.describe("Trade Desk renders served values", () => {
     deskPanels().desk = tfAt(
       Object.assign({}, EVENTS, {
         items: [],
+        count_text: "0", // push.desk's count of no item
         cross_counts: { up: 0, down: 0 },
         none_said: NOTHING,
       }),
@@ -866,6 +895,7 @@ test.describe("Trade Desk renders served values", () => {
     await expect(page.locator("#tdmProfNote")).toHaveText(LEVELS.profile_note);
     // the empty queue says the desk panel's own sentence for it
     await expect(page.locator("#tdmQueue .tdm-empty")).toHaveText(NOTHING);
+    await expect(page.locator("#tdmQueueCount")).toHaveText("0"); // none is a count, never blank
     expect(errs).toEqual([]);
   });
 
@@ -973,6 +1003,7 @@ test.describe("Trade Desk renders served values", () => {
     await openView(page, "trade-desk", "desk");
     const pva = LEVELS.prior_value_area;
     const chart = () => page.evaluate(() => window.EdTradeDeskMap.state().chart);
+    await expect.poll(chart).not.toBeNull(); // made as the Desk first draws: none before it
     await expect.poll(async () => (await chart()).valueArea).toEqual([pva.low, pva.high]);
     expect((await chart()).volumeProfileMark).toBe(LEVELS.volume_profile.poc_label);
     await expect(page.locator('#tdmFamilies [data-famv="prior_day"]')).toHaveText(pva.text);
@@ -1171,7 +1202,8 @@ test.describe("Trade Desk renders served values", () => {
     await openView(page, "trade-desk", "desk");
     // the queue as served: the day's recorded crosses in the window, the put wall
     await expect(page.locator("#tdmQueue .tdm-q")).toHaveCount(EVENTS.items.length);
-    await expect(page.locator("#tdmQueueCount")).toHaveText(String(EVENTS.items.length));
+    await expect(page.locator("#tdmQueueCount")).toHaveText(EVENTS.count_text); // served
+    expect(EVENTS.count_text).toBe(String(EVENTS.items.length));
     // each entry's time is the one the server labels it with (time_et.ct_label), drawn as sent;
     // none sent: "-" (AGENTS.md rule 5)
     for (const [i, it] of EVENTS.items.entries())
@@ -1326,6 +1358,40 @@ test.describe("Trade Desk renders served values", () => {
     await page.evaluate(() => window.EdShell.setTicker("MU"));
     await expect(page.locator("#tdmChartEmpty")).toHaveText(NO_BARS);
     await expect(bars).toHaveText("-");
+  });
+
+  // INDUCED: the desk panel the program could not produce (push.desk.desk_window_start raises
+  // while Schwab's /markets has sent no regular session that has begun), as the socket sends it
+  test("Desk: a queue the program could not produce says so in the served words, and the Desk draws on", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    await intercept(page);
+    deskPanels().desk = (key, params) => ({
+      tf: params.tf,
+      failed:
+        "the program could not produce this panel: ValueError: Schwab's /markets has sent no " +
+        "regular session that began by 2026-11-30T08:00:00-05:00",
+    });
+    await openView(page, "trade-desk", "desk");
+    const said = await page.evaluate(() => window.EdShell.say("not_produced", { what: "events" }));
+    await expect(page.locator("#tdmQueue .tdm-empty")).toHaveText(said);
+    await expect(page.locator("#tdmQueueCount")).toHaveText("-"); // no count was served
+    // the rest of the Desk's paint ran: its footer names the chain, as served
+    await expect(page.locator("#tdmFoot")).toContainText("Options: " + TERRAIN.chain_said);
+    expect(errs).toEqual([]);
+  });
+
+  test("Desk: the footer names the chain the levels came from in the served words, never a code", async ({
+    page,
+  }) => {
+    await intercept(page);
+    await openView(page, "trade-desk", "desk");
+    const chain = page.locator("#tdmFoot span", { hasText: "Options:" }).locator("b");
+    // served whole: the basis in words, the strikes and the contracts used (push.terrain chain_said)
+    expect(TERRAIN.chain_said).toMatch(/^every listed expiry, every strike · [\d,]+ strikes · /);
+    await expect(chain).toHaveText(TERRAIN.chain_said);
+    await expect(chain).not.toContainText(TERRAIN.chain_basis); // the code is not a word
   });
 
   test("Desk: selecting a ticker asks for its book on the socket", async ({ page }) => {

@@ -148,8 +148,10 @@ def test_the_header_line_names_each_count_left_out_and_nothing_when_none():
     shows nothing.
     """
     assert live_ui.left_out_line(0, 0, 0) is None
-    assert live_ui.left_out_line(3, 0, 1)["line"] == "3 records not applied · 1 page frames refused"
-    assert live_ui.left_out_line(0, 2, 0)["line"] == "2 reprices failed"
+    applied, repriced = live_ui.left_out_line(3, 0, 1), live_ui.left_out_line(0, 2, 0)
+    assert applied is not None and repriced is not None, "a count above 0 has its line"
+    assert applied["line"] == "3 records not applied · 1 page frames refused"
+    assert repriced["line"] == "2 reprices failed"
 
 
 def test_a_page_selecting_a_ticker_queues_its_reprice_and_its_ticks_end_with_the_page():

@@ -25,7 +25,7 @@ from push.spot import resolve_spot
 from push.verdict import LevelsVerdict, terrain_cache_get
 from state.level_store import PublishedLevels
 from state.price_level_store import canonical_price_level_snapshot
-from time_et import age_text, ct_label
+from time_et import age_text, ct_label, when_age
 
 #: why a route serves no reference levels for a ticker
 NO_PRICE_LEVELS_REASON = (
@@ -159,15 +159,25 @@ class PriorValueArea(TypedDict):
 
 
 class SnapshotStamp(TypedDict):
-    """The price-level snapshot's time and its age, each as the screen shows it (snapshot_stamp)."""
+    """The price-level snapshot's time and its age, each as the screen shows it (snapshot_stamp).
+
+    `snapshot_said` is the two as one phrase (time_et.when_age), as a screen says them together.
+    """
 
     snapshot_time_ct: str | None
     snapshot_age_text: str | None
+    snapshot_said: str | None
+
+
+#: the price-level snapshot's state, as the Desk's LEVELS pill marks it: published from every
+#: input, published with an input degraded (`degraded` names it), or none published yet
+SNAPSHOT_WHOLE, SNAPSHOT_DEGRADED, SNAPSHOT_NONE = "whole", "degraded", "none"
 
 
 class SessionFields(SnapshotStamp):
     """The price-level snapshot's own fields in the panel, each None when none is published."""
 
+    snapshot_state: str
     bar_source: str | None
     vwap_series: list[list[float]] | None
     vwap_text: str | None
@@ -231,6 +241,8 @@ def _frame_left_out_said(by_distance: list[str]) -> str | None:
 NO_SNAPSHOT: SessionFields = {
     "snapshot_time_ct": None,
     "snapshot_age_text": None,
+    "snapshot_said": None,
+    "snapshot_state": SNAPSHOT_NONE,
     "bar_source": None,
     "vwap_series": None,
     "vwap_text": None,
@@ -340,9 +352,11 @@ def snapshot_stamp(snap: PriceLevelSnapshot, served_ts: float) -> SnapshotStamp:
     Served with every panel that serves the snapshot's levels (the `levels` panel, the liquidity
     zones), so a snapshot no new bar has renewed stands with its time and age (AGENTS rule 5).
     """
+    as_of = snap.as_of_ts_utc
     return {
-        "snapshot_time_ct": _ct(snap.as_of_ts_utc),
-        "snapshot_age_text": _age(snap.as_of_ts_utc, served_ts),
+        "snapshot_time_ct": _ct(as_of),
+        "snapshot_age_text": _age(as_of, served_ts),
+        "snapshot_said": when_age(_ct(as_of), None if as_of is None else served_ts - as_of),
     }
 
 
@@ -350,6 +364,7 @@ def _snapshot(snap: PriceLevelSnapshot, tf: str, served_ts: float) -> SessionFie
     """Return the price-level snapshot's own fields at `tf`."""
     return {
         **snapshot_stamp(snap, served_ts),
+        "snapshot_state": SNAPSHOT_DEGRADED if snap.degraded else SNAPSHOT_WHOLE,
         "bar_source": snap.bar_source,
         # one point per chart bar of `tf`
         "vwap_series": aggregate_vwap(snap.vwap_series, tf),
@@ -509,6 +524,8 @@ def levels_payload(tk: str, tf: str, now: datetime) -> LevelsPanel:
         "schema_version": 1,
         "snapshot_time_ct": session["snapshot_time_ct"],
         "snapshot_age_text": session["snapshot_age_text"],
+        "snapshot_said": session["snapshot_said"],
+        "snapshot_state": session["snapshot_state"],
         # the gamma levels' verdict (terrain_staleness: LIVE, CLOSE, STALE, NOT LIVE)
         **verdict,
         "bar_source": session["bar_source"],

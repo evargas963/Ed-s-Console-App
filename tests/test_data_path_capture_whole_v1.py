@@ -18,6 +18,7 @@ import sqlite3
 import stat
 import sys
 import threading
+from collections.abc import Callable
 from contextlib import closing
 from dataclasses import replace
 from datetime import date, datetime, timedelta
@@ -292,7 +293,7 @@ def test_a_chain_whose_history_cannot_be_read_goes_to_the_console_and_the_failur
     ]
 
 
-def _capture(started: float = _BEGUN) -> dict:
+def _capture(started: float = _BEGUN) -> cch.CaptureMessage:
     """MRVL's chain as the sweep hands it to the Recorder: every expiry, at no spot."""
     return cch.capture_message(
         "MRVL",
@@ -309,7 +310,7 @@ def _symbols(db) -> list[str]:
     return sorted(c.symbol for c in _stored(db))
 
 
-async def _running(writer: CaptureWriter, body) -> object:
+async def _running[T](writer: CaptureWriter, body: Callable[[CaptureWriter], T]) -> T:
     """Run `body(writer)` on a thread of its own while the writer runs; stop it after."""
     stop = asyncio.Event()
     task = asyncio.create_task(writer.run(MessageBus().subscribe("", policy=LOG), stop=stop))
