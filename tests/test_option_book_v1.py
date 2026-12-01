@@ -43,6 +43,7 @@ from push.option_book import OptionBookPanel
 from state import level_store
 from stream_spine import book_msg, verbatim_msg
 from tests.feed_live_helper import ROUND_SEC, daemon_status, mark_feed_down, pushed
+from tests.shared_helpers import signed
 from tests.test_order_flow_book_payload_v1 import _same
 
 _FX = Path(__file__).resolve().parent / "fixtures" / "real_spy_option_book_2026_11_19.json.gz"
@@ -261,7 +262,7 @@ def test_the_summary_and_the_lean_are_the_books_worked_out_from_the_raw_messages
     assert (got["calls"], got["puts"], got["volume"]) == pytest.approx((c, p, v))
     value = (c + p + v) / 3
     assert got["value"] == pytest.approx(value)
-    assert got["value_text"] == f"{value:+.2f}"
+    assert got["value_text"] == signed(value, 2)
     zone = next(i for i, top in enumerate((-0.6, -0.2, 0.2, 0.6, 1.0)) if value < top or i == 4)
     assert (got["zone_index"], got["zone"]) == (zone, ZONES[zone])
     assert got["needle_deg"] == pytest.approx(value * 90)
