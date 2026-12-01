@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import threading
+from collections.abc import Set as AbstractSet
 from datetime import datetime
 
 import pytest
@@ -44,7 +45,7 @@ _SWEEP_AT = datetime(
 def fetched(tmp_path):
     """SPY's chain as the sweep delivers it, read; `withheld` symbols get no quote back."""
 
-    def run(withheld: set[str] = frozenset()) -> list[OptionContract]:
+    def run(withheld: AbstractSet[str] = frozenset()) -> list[OptionContract]:
         schwab = LocalSchwab()
         schwab.withheld = set(withheld)
         published: list = []

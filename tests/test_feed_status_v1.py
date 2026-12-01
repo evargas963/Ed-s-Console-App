@@ -16,6 +16,7 @@ import time_et
 from app.market_data.schwab.streaming import capture
 from feed import connection
 from stream_spine import LOG, CaptureWriter, HealthRegistry, MessageBus
+from tests.feed_live_helper import daemon_status
 from tests.schwab_rest_standin import LocalSchwab
 from tests.schwab_stream_standin import LocalStreamer
 from tests.shared_helpers import fixture_json, until
@@ -158,9 +159,10 @@ def test_the_console_reports_the_recorders_own_line(tmp_path):
         )
     )
     status = writer.status()
-    assert server._record_state({"writer": status}) == f"record: {status['line']}"
+    beat = daemon_status(time_et.now())
+    assert server._record_state({**beat, "writer": status}) == f"record: {status['line']}"
     assert "1 rows" in status["line"] and "held in memory: 0 messages" in status["line"]
-    assert server._record_state(None) == server._record_state({"writer": None})
+    assert server._record_state(None) == server._record_state({**beat, "writer": None})
     assert server._record_state(None) == "record: NOT REPORTED"
 
 

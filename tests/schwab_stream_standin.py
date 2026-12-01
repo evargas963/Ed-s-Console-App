@@ -124,7 +124,7 @@ class LocalStreamer:
     def __init__(
         self,
         limits: dict[str, int],
-        data: dict[str, dict],
+        data: dict[str, dict | str],
         lag: float = 0.0,
         beat: float = HEARTBEAT_SEC,
         keeps_what_fits: bool = True,
