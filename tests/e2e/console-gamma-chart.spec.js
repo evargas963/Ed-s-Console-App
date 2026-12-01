@@ -313,6 +313,41 @@ test.describe("Options/Gamma Chart subview", () => {
     }
   });
 
+  test("each profile says the contracts its sums leave out, as served, and says nothing when none are", async ({
+    page,
+  }) => {
+    // INDUCED: SPY's strikes panel with the sentences push.strike_rows.left_out_said serves when
+    // contracts with open interest cannot be priced (every captured chain prices them all)
+    const said = {
+      gex: "Leaves out 1 contract with open interest whose GEX cannot be priced from what Schwab sent (open interest 1,234).",
+      dex: "Leaves out 2 contracts with open interest whose DEX cannot be priced from what Schwab sent (open interest 56).",
+    };
+    const measures = Object.assign({}, STRIKES.measures, {
+      dex: Object.assign({}, STRIKES.measures.dex, { left_out: said.dex }),
+    });
+    await intercept(page, TERRAIN, Object.assign({}, STRIKES, { left_out: said.gex, measures }));
+    const note = page.locator("#chartBody .gchart-head .gbs-allexp");
+    for (const [sub, expected] of [
+      ["gamma", said.gex],
+      ["dex", said.dex],
+      ["oi", null], // served null: the open interest profile leaves nothing out
+    ]) {
+      await page.addInitScript((s) => {
+        localStorage.setItem("ed_ws", "options");
+        localStorage.setItem("ed_sub", s);
+        localStorage.setItem("ed_view", "chart");
+      }, sub);
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      await expect
+        .poll(() =>
+          page.evaluate(() => (window.EdGammaChart.state() || { profile: {} }).profile.rows),
+        )
+        .toBeGreaterThan(0);
+      if (expected === null) await expect(note).toHaveCount(0);
+      else await expect(note).toHaveText(expected);
+    }
+  });
+
   test("a ticker switch leaves nothing of the last ticker's chart: bars, profile, walls", async ({
     page,
   }) => {

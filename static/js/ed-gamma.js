@@ -153,7 +153,12 @@
           // the served centre strike panned to, in the page's served words for a pan
           escapeHtml(window.EdShell.say("panned_to", { strike: view.centre_text })) +
           "</div>"
-        : "") + (view.note ? '<div class="heat-pan">' + escapeHtml(view.note) + "</div>" : ""); // why not around the price
+        : "") +
+      (view.note ? '<div class="heat-pan">' + escapeHtml(view.note) + "</div>" : "") + // why not around the price
+      // served: the contracts the surface leaves out, no expiry, GEX or DEX unpriced (null: none)
+      (surface.left_out_said != null
+        ? '<div class="heat-pan">' + escapeHtml(surface.left_out_said) + "</div>"
+        : "");
     host.innerHTML =
       buildBanner(surface) +
       note +

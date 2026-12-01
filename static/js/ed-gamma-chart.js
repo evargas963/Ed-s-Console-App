@@ -21,7 +21,8 @@
     );
   }
   // the served profile for the selected measure: {rows (the window, each {strike, value, text}),
-  // its scale (the window's largest |value|), max_abs_row, name}
+  // its scale (the window's largest |value|), max_abs_row, name, left_out (the served sentence
+  // saying which contracts its sums leave out, push.strike_rows.left_out_said; null: none)}
   function served(sd) {
     if (sd === undefined || sd.failed != null || sd.available === false)
       return { rows: [], name: "GEX", signed: true }; // not sent, not produced, or no window: no rows
@@ -34,6 +35,7 @@
         max_abs_row: x.max_abs_row,
         name: m === "oi" ? "OI" : "DEX",
         signed: m !== "oi",
+        left_out: x.left_out,
       };
     return {
       rows: sd.today,
@@ -41,6 +43,7 @@
       max_abs_row: sd.max_abs_row,
       name: "GEX",
       signed: true,
+      left_out: sd.left_out,
     };
   }
   var ticker = window.EdShell.ticker;
@@ -248,7 +251,9 @@
       (top
         ? "<span>largest |" + n + "| " + esc(top.strike_text) + " · " + esc(shown) + "</span>"
         : "") +
-      "</div>";
+      "</div>" +
+      // the contracts the profile's sums leave out, in the served sentence
+      (prof.left_out != null ? '<div class="gbs-allexp">' + esc(prof.left_out) + "</div>" : "");
     window.EdShell.paintLivePrice(el);
   }
 
