@@ -23,7 +23,9 @@ connection breaks:
   HEALTH     Any frame from Schwab -- data or Schwab's own heartbeat -- proves the connection is
              alive. None for DEAD_SEC, or a request unanswered while Schwab's stream, by the time
              Schwab put on the frames read, moved on REQUEST_TIMEOUT_SEC past it: reconnect with
-             backoff and subscribe once again. There is nothing else to recover.
+             backoff and subscribe once again. There is nothing else to recover. These are the one
+             judge of a live connection: the websockets library pings and never times out a pong,
+             so a reader behind its socket is late, never cut off (connect).
 """
 
 from __future__ import annotations
@@ -454,9 +456,12 @@ class Connection:
         """
         stream = TimedStream(client, self.clock)
         # every message Schwab sends, whatever its size: the websockets library caps a received
-        # message at 1 MiB by default, and nothing of ours does
+        # message at 1 MiB by default, and nothing of ours does. Its keepalive ping goes on every
+        # 20 s with no wait on the pong (ping_timeout None, websockets: topics/keepalive): whether
+        # Schwab's stream is alive is watch's, by the frames Schwab sends, and the pong's wait would
+        # end a live connection whose reader runs behind its socket
         try:
-            await stream.login(websocket_connect_args={"max_size": None})
+            await stream.login(websocket_connect_args={"max_size": None, "ping_timeout": None})
         except BaseException:  # a login that failed leaves no socket open, opened or not
             await stream.close(logged_out=False)
             raise
