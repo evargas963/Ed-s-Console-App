@@ -88,15 +88,18 @@ The rules for the data itself, at every hop from Schwab to the screen.
   books before the regular open plus 30 minutes and in the session's last 30 minutes
   (`stream_spine._book_kept`). After five sessions (`capture.SESSIONS_KEPT`,
   `capture.keep_sessions`) those rows move into `stream_archive` as compressed blocks
-  (`stream_spine.ARCHIVED`, read back by `stream_spine.archived_rows`); the tables of
+  (`stream_spine.ARCHIVED`, a block read by `stream_spine.unarchived`); the tables of
   `stream_spine.KEPT_BY_TIME` (price history, chain and quote answers, operational tables) drop rows
-  older than five sessions. A row the database refuses, or a statement of the writer's own (a keep
-  part, a spill's progress row) that fails for its own reason, is kept as sent with its error in
-  `stream_write_failures` and the writer goes on: an error is every write's when its SQLite code is
-  in `stream_spine.REFUSAL_CODES` (busy, locked, full, I/O, read-only and the like), else that row's
-  or statement's alone (`stream_spine._its_own`). While the database refuses every write, the writer
-  holds messages in memory up to `stream_spine.HOLD_CAP_BYTES`, then in spill files beside the
-  database (`<stem>.<ms>.<n>.spill`), and writes them back in order, recording progress in
+  older than five sessions. Every commit is durable: each connection the writer writes on is
+  synchronous FULL (`stream_spine.writer_connection`, `docs/SOURCES.md` sqlite-synchronous; the
+  operator's decision), so a committed batch outlasts a power loss or a crash of the machine. A row
+  the database refuses, or a statement of the writer's own (a keep part, a spill's progress row)
+  that fails for its own reason, is kept as sent with its error in `stream_write_failures` and the
+  writer goes on: an error is every write's when its SQLite code is in `stream_spine.REFUSAL_CODES`
+  (busy, locked, full, I/O, read-only and the like), else that row's or statement's alone
+  (`stream_spine._its_own`). While the database refuses every write, the writer holds messages in
+  memory up to `stream_spine.HOLD_CAP_BYTES`, then in spill files beside the database
+  (`<stem>.<ms>.<n>.spill`), and writes them back in order, recording progress in
   `stream_spill_progress`; files a stop or crash left are written back at the next start. A message
   stored first (a close capture, a price's crosses) is committed with the batch that holds it, whose
   transaction begins before its first row (`CaptureWriter.stored_all`: a savepoint outside a
@@ -244,7 +247,9 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   together at the console's stop (`order_flow.state.clear_all_live_state`); the published levels
   (`state/level_store.py`); the price-level snapshots (`state/price_level_store.py`); the 1-minute
   bars and other price-history series (`state/bar_store.py`); the two newest days' chain captures
-  (`state/capture_store.py`); the level crosses (`state/cross_store.py`).
+  (`state/capture_store.py`); the level crosses (`state/cross_store.py`); each ticker's contracts
+  that its chain screens' last build gave values newer than the levels' pricing, each overlaid again
+  only when its streamed record or /quotes answer is new (`state/overlay_store.py`).
 - **`ed.db`** (`db_authority.canonical_db_path`): the stream's tables (D4), written by
   `stream_spine.CaptureWriter`; the chain captures (`complete_chain_captures`), written by the same
   writer (`CaptureWriter.store_capture`); the level crosses (`level_crosses`), written by the same
@@ -383,7 +388,8 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   the bar as it was, with its last trade's time; the program started within a minute builds none for
   it. Enforced by: `tests/test_forming_bar_v1.py`, `tests/e2e/console-forming-bar.spec.js`.
 - **Reference levels** (prior day, extended hours, opening range, VWAP, value area). Producer
-  `server._publish_price_levels`, from the bar store's bars after each bar, for the market's session
+  `server._publish_price_levels`, from the bar store's bars once a ticker for each batch the bar
+  writer takes (`server._write_streamed_bars`), for the market's session
   (`time_et.market_session_date`), reading every bar from the prior session's regular open as
   Schwab's /markets sent it (`calc.liquidity_value_engine.levels_start`; a prior session whose bars
   do not cover that window is disclosed as partial) → `state/price_level_store.py` → the `levels`
@@ -457,15 +463,17 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   contracts tick, and at startup from the newest stored captures (`state.capture_store`) →
   `state/level_store.py` → the panels of `server.LEVELS_PANELS`, marked changed by
   `server._levels_changed`. Streamed values are laid over the chain
-  (`calc.math_exposure_core.overlay_streamed_contract_fields`). After the ticker's option close the
-  chain is valued at that close (`time_et.valuation_instant`) and the close values stand until the
-  next open. The verdict (`push.verdict.terrain_staleness`): LIVE, CLOSE, STALE past two of the
-  sweep's rounds, or NOT LIVE, with the levels' time and age. Each panel that serves the levels'
-  values serves that verdict with them and its screen shows it as its badge: Key Levels, the
-  heatmap, GEX by strike, Vanna and Charm by strike, the Chain, Strike Detail, Contract
-  Specifications, Options Level II, the Levels view in its two homes, the zones chart (its zones
-  hold the option levels) and Right Now's Frame, Confirm and migration
-  (`tests/test_vanna_charm_by_strike_v1.py`, `tests/test_option_book_v1.py`,
+  (`calc.math_exposure_core.overlay_contract`), each contract from its streamed record or /quotes
+  answer (`overlay_sources`); the levels keep what each was laid from
+  (`PublishedLevels.overlaid_from`), so a reprice lays again only a contract whose record or answer
+  is new since (`overlay_newest`). After the ticker's option close the chain is valued at that close
+  (`time_et.valuation_instant`) and the close values stand until the next open. The verdict
+  (`push.verdict.terrain_staleness`): LIVE, CLOSE, STALE past two of the sweep's rounds, or NOT
+  LIVE, with the levels' time and age. Each panel that serves the levels' values serves that verdict
+  with them and its screen shows it as its badge: Key Levels, the heatmap, GEX by strike, Vanna and
+  Charm by strike, the Chain, Strike Detail, Contract Specifications, Options Level II, the Levels
+  view in its two homes, the zones chart (its zones hold the option levels) and Right Now's Frame,
+  Confirm and migration (`tests/test_vanna_charm_by_strike_v1.py`, `tests/test_option_book_v1.py`,
   `tests/test_e2e_panels_two_day_v1.py`, `tests/e2e/console-options-vanna-charm.spec.js`,
   `tests/e2e/console-options-book.spec.js`, `tests/e2e/console-gamma-heatmap.spec.js`,
   `tests/e2e/console-gamma-levels.spec.js`, `tests/e2e/console-trade-desk.spec.js`). Enforced by:
@@ -534,8 +542,8 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   `EdShell.windowAtExpiry`), shown on the Options and the Trade Desk bars: the heatmap, GEX by
   Strike, the Chart's GEX, DEX and OI profiles, Vanna and Charm by strike, Right Now's migration,
   and Options Level II and the Desk map's options lean (an expiry each, so none chosen is the front
-  one, as on the chain screens: `push.chain.expiry_asked`), and the Confluence matrix (one expiry
-  ranked by its days to expiration, so none chosen is the front one still open:
+  one, as on the chain screens: `push.chain.expiry_asked`), and the Confluence matrix (one expiry,
+  so none chosen is the front one, `calc.terrain_engine.front_expiry`, as on the chain screens:
   `push.confluence.confluence_payload`). A listed expiry's rows are its contracts alone, by Schwab's
   expirationDate (`calc.terrain_engine.per_strike_view`'s `by_expiry`, one pricing pass with the
   whole book, its charm the expiry's own charm map); All Expirations (null) is the whole book; an

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import functools
 import math
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import TYPE_CHECKING, Literal, TypedDict, get_args
@@ -370,7 +370,7 @@ def book_net_gex(exposures: dict[float, Bucket], diag: ExposureDiagnostics) -> f
     Each contract's gamma x open interest x multiplier x spot^2 x 0.01, +call / -put
     (docs/SOURCES.md flashalpha-gex-formula), added by strike: each strike's net_gex_1pct as its
     legs sum it, a contract whose term is not known adding nothing. The one gamma at spot
-    (regime, headline, pin gate). None when no contract has a gamma, or the book was built
+    (the regime and its headline). None when no contract has a gamma, or the book was built
     without spot; the contracts it leaves out are said by net_gex_left_out.
     """
     nets = [b["net_gex_1pct"] for b in exposures.values()]
@@ -486,10 +486,7 @@ class ExposureDiagnostics:
     Schwab did not send (book_net_gex, net_gex_left_out).
     """
 
-    contracts_total: int
     contracts_used: int
-    greeks_missing: int
-    note: str
     gex_priced: int
     gex_left_out: int
     gex_left_out_oi: float
@@ -609,10 +606,10 @@ def compute_exposures_by_strike(
     """Produce per-strike aggregates over every listed contract with a strike and a side.
 
     Call/put OI, delta exposure (delta * OI * multiplier) and gamma exposure (gamma * OI *
-    multiplier); net delta and net gamma, call minus put (_finish_bucket): the dealer's position
-    under the one assumption every net field makes (dealers long calls, short puts), a put keeping
-    Schwab's signed delta, so a short put adds positive delta. The dollar fields (DEX$, GEX$ per
-    1%) are computed when `spot` is provided.
+    multiplier); their nets (_finish_bucket): net delta and DEX$ the call's plus the put's, each
+    with Schwab's signed delta (a put's negative); net gamma, GEX$ and vanna the call's less the
+    put's, on the one assumption those nets make (dealers long calls, short puts). The dollar
+    fields (DEX$, GEX$ per 1%) are computed when `spot` is provided.
 
     Every contract's terms are computed at once as arrays (numpy, IEEE double as Python's floats)
     and added to its strike's leg in the chain's order, as one contract at a time adds them. A
@@ -624,7 +621,7 @@ def compute_exposures_by_strike(
     rows = [(c, k) for c in contracts if (k := c.strike) is not None and c.side is not None]
     at = {k: i for i, k in enumerate(dict.fromkeys(k for _c, k in rows))}
     if not rows:
-        return {}, _diagnostics(len(contracts), 0, 0, _NO_GEX_COUNTS)
+        return {}, _diagnostics(0, _NO_GEX_COUNTS)
     # each contract's slot: its strike's call leg (2i) or put leg (2i + 1)
     slot = np.array([2 * at[k] + (c.side != "CALL") for c, k in rows])
     # Schwab's values as read (option_contract), one row per contract; not sent: NaN
@@ -673,7 +670,6 @@ def compute_exposures_by_strike(
     exposures = _strike_buckets(
         list(at), slot, known, years == 0.0, terms, volume, oi, priced=spot is not None
     )
-    missing = int((~known).sum() + (known & (np.isnan(delta) | np.isnan(gamma))).sum())
     no_gamma = known & (oi > 0) & np.isnan(gamma)  # open interest above 0 and no gamma
     gex: GexCounts = (
         int((known & ~np.isnan(terms["gamma"])).sum()),
@@ -681,7 +677,7 @@ def compute_exposures_by_strike(
         float(oi[no_gamma].sum()),
         int((~known).sum()),
     )
-    return exposures, _diagnostics(len(contracts), int(known.sum()), missing, gex)
+    return exposures, _diagnostics(int(known.sum()), gex)
 
 
 def _strike_buckets(
@@ -827,18 +823,10 @@ def _net(call: float | None, put: float | None, dollarized: bool, put_sign: floa
     return call + put_sign * put if dollarized and call is not None and put is not None else None
 
 
-def _diagnostics(total: int, used: int, missing: int, gex: GexCounts) -> ExposureDiagnostics:
-    note = "OK"
-    if used == 0:
-        note = "No usable contracts (OI filtered or chain empty)."
-    elif missing == used:
-        note = "All greeks missing (Schwab sent -999, or no quote came back)."
+def _diagnostics(used: int, gex: GexCounts) -> ExposureDiagnostics:
     priced, left_out, left_out_oi, not_known = gex
     return ExposureDiagnostics(
-        contracts_total=total,
         contracts_used=used,
-        greeks_missing=missing,
-        note=note,
         gex_priced=priced,
         gex_left_out=left_out,
         gex_left_out_oi=left_out_oi,
@@ -881,12 +869,10 @@ def merge_exposure_books(
     order.
     """
     merged: dict[float, Bucket] = {}
-    total = used = missing = priced = left_out = not_known = 0
+    used = priced = left_out = not_known = 0
     left_out_oi = 0.0
     for exposures, diag in books:
-        total += diag.contracts_total
         used += diag.contracts_used
-        missing += diag.greeks_missing
         priced += diag.gex_priced
         left_out += diag.gex_left_out
         left_out_oi += diag.gex_left_out_oi
@@ -907,7 +893,7 @@ def merge_exposure_books(
     for b in merged.values():
         _finish_bucket(b)
     gex: GexCounts = (priced, left_out, left_out_oi, not_known)
-    return merged, _diagnostics(total, used, missing, gex)
+    return merged, _diagnostics(used, gex)
 
 
 #: The per-strike bucket fields summed when books merge (the flag is OR-ed; the net fields
@@ -960,55 +946,87 @@ _BUCKET_KNOWN_SUMS: tuple[_KnownSumField, ...] = get_args(_KnownSumField.__value
 _BUCKET_SUMS: tuple[_SumField, ...] = get_args(_SumField.__value__)
 
 
-def overlay_streamed_contract_fields(
-    contracts: list[OptionContract],
-    streamed_by_symbol: dict[str, Streamed],
-    held: set[str],
-    quoted: dict[str, tuple[float, QuoteValues]],
-) -> list[OptionContract]:
-    """Give each contract its newest values: the stream's when it is held, else /quotes'.
+#: what a contract's newest values are read from: its streamed record while Schwab streams it,
+#: else its newest /quotes answer (receive time, values)
+type OverlaySource = Streamed | tuple[float, QuoteValues]
 
-    A contract Schwab does not stream (not in `held`) takes the values of its newest /quotes
+
+def overlay_sources(
+    symbols: Iterable[str],
+    streamed_by_symbol: Mapping[str, Streamed],
+    held: Collection[str],
+    quoted: Mapping[str, tuple[float, QuoteValues]],
+) -> dict[str, OverlaySource]:
+    """Return what each of `symbols` takes its newest values from; one with none is left out.
+
+    A contract Schwab streams (in `held`) takes its newest streamed record (`streamed_by_symbol`):
+    the pushed field is its one producer (AGENTS.md rule 3). Every other takes its newest /quotes
     answer received since its chain began (`quoted`: symbol -> (receive time, values),
-    app.options.order_flow.state.rest_quotes), the moment that answer arrives; with no such
-    answer it keeps the chain's.
-
-    A contract Schwab streams takes its newest streamed record (`streamed_by_symbol`); the pushed
-    field is its one producer (AGENTS.md rule 3). Its volume, bid, ask and money intrinsic value
-    are the stream's (`total_volume`, `bid`, `ask`, `money_intrinsic`) once the stream sends
-    each; until then the chain's stand, a value Schwab sent never replaced by none (the chain
-    sweep keeps /chains' volume the same way). Each of its Greeks and
-    its volatility is the stream's newest once the stream has sent it a value
-    (option_contract.streamed_greek_set); until then it is the chain's, which the sweep asked
-    /quotes for because the stream had not sent it. Open interest is the chain's for every
-    contract (the stream does not send it for every contract it streams).
-
-    Pure: a contract given values is a new record, every other the same one.
+    app.options.order_flow.state.rest_quotes), the moment that answer arrives.
     """
-    out: list[OptionContract] = []
-    for c in contracts:
-        if c.symbol not in held:
-            out.append(replace(c, **quoted[c.symbol][1]) if c.symbol in quoted else c)
-        elif c.symbol in streamed_by_symbol:
-            sent = streamed_by_symbol[c.symbol]
-            quote = streamed_quote(sent)
-            out.append(
-                replace(
-                    c,
-                    volume=c.volume if quote["volume"] is None else quote["volume"],
-                    bid=c.bid if quote["bid"] is None else quote["bid"],
-                    ask=c.ask if quote["ask"] is None else quote["ask"],
-                    money_intrinsic=(
-                        c.money_intrinsic
-                        if quote["money_intrinsic"] is None
-                        else quote["money_intrinsic"]
-                    ),
-                    **streamed_greek_set(sent.greeks),
-                )
-            )
-        else:
-            out.append(c)
+    out: dict[str, OverlaySource] = {}
+    for s in symbols:
+        source = streamed_by_symbol.get(s) if s in held else quoted.get(s)
+        if source is not None:
+            out[s] = source
     return out
+
+
+def source_of(c: OptionContract, sources: Mapping[str, OverlaySource]) -> OverlaySource | None:
+    """Return what `c` takes its newest values from in `sources` (overlay_sources); None: none."""
+    return None if c.symbol is None else sources.get(c.symbol)
+
+
+def overlay_contract(c: OptionContract, source: OverlaySource | None) -> OptionContract:
+    """Give a contract its newest values, from `source` (overlay_sources); with none, the chain's.
+
+    From its streamed record: its volume, bid, ask and money intrinsic value are the stream's
+    (`total_volume`, `bid`, `ask`, `money_intrinsic`) once the stream sends each; until then the
+    chain's stand, a value Schwab sent never replaced by none (the chain sweep keeps /chains'
+    volume the same way). Each of its Greeks and its volatility is the stream's newest once the
+    stream has sent it a value (option_contract.streamed_greek_set); until then it is the chain's,
+    which the sweep asked /quotes for because the stream had not sent it. From a /quotes answer:
+    the answer's values. Open interest is the chain's for every contract (the stream does not send
+    it for every contract it streams).
+
+    Pure: a contract given values is a new record; one with no source is the same one.
+    """
+    if source is None:
+        return c
+    if not isinstance(source, Streamed):
+        return replace(c, **source[1])
+    quote = streamed_quote(source)
+    return replace(
+        c,
+        volume=c.volume if quote["volume"] is None else quote["volume"],
+        bid=c.bid if quote["bid"] is None else quote["bid"],
+        ask=c.ask if quote["ask"] is None else quote["ask"],
+        money_intrinsic=(
+            c.money_intrinsic if quote["money_intrinsic"] is None else quote["money_intrinsic"]
+        ),
+        **streamed_greek_set(source.greeks),
+    )
+
+
+def overlay_newest(
+    contracts: Sequence[OptionContract],
+    sources: Mapping[str, OverlaySource],
+    made: Sequence[OptionContract],
+    made_from: Mapping[str, OverlaySource],
+) -> list[OptionContract]:
+    """Return each of `contracts` with its newest values (overlay_contract, from `sources`).
+
+    `made` is `contracts` as last overlaid, each from what `made_from` held for it: a contract
+    whose source is that same record comes back as made, so only one whose stream or /quotes
+    answer is new since is overlaid again (overlay_contract gives the same record from the same
+    source).
+    """
+    return [
+        before
+        if (source := source_of(c, sources)) is source_of(c, made_from)
+        else overlay_contract(c, source)
+        for c, before in zip(contracts, made, strict=True)
+    ]
 
 
 def strike_total_oi(bucket: Bucket) -> float | None:

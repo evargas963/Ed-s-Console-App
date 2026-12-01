@@ -1,5 +1,5 @@
 /* Ed Console shell core — navigation, watchlist foundation, ticker store,
-   header live-data, CT clock, AI drawer. NO trading semantics are computed here: this
+   header live-data, CT clock. NO trading semantics are computed here: this
    file holds the page's one socket to the program and draws what it pushes (ONE FAUCET).
    View-specific rendering (heatmap, levels, order flow) is wired in per-view modules. */
 (function () {
@@ -26,23 +26,15 @@
         { id: "desk", label: "Desk" },
         { id: "confluence", label: "Confluence Matrix" },
         { id: "right-now", label: "Right Now" },
-        { id: "plan", label: "Plan" },
         { id: "experimental", label: "Experimental" },
-        { id: "expression", label: "Expression", state: "na" },
       ],
       views: Object.create(null),
     },
-    // Level II (the book panel) and Heatmap are wired; the rest stay `na`
-    // (a labelled placeholder) until they have their own real wiring.
     "order-flow": {
       title: "ORDER FLOW",
       subs: [
         { id: "book", label: "Level II" },
         { id: "heatmap", label: "Heatmap" },
-        { id: "overview", label: "Overview", state: "na" },
-        { id: "tape", label: "Time & Sales", state: "na" },
-        { id: "options-book", label: "Options Level II", state: "na" },
-        { id: "history", label: "History", state: "na" },
       ],
       views: Object.create(null),
     },
@@ -61,32 +53,23 @@
       ],
       views: (function () {
         // dex/oi present the SAME strike x expiry grid + view family gamma does (heatmap/
-        // chart/levels/small multiples), just a different `measure` (see MEASURE_BY_SUBVIEW) --
-        // one shared view list, not three copies to keep in sync by hand.
+        // chart/levels), just a different `measure` (see MEASURE_BY_SUBVIEW) -- one shared view
+        // list, not three copies to keep in sync by hand.
         var gammaViews = [
           { id: "heatmap", label: "Heatmap" },
           { id: "chart", label: "Chart" },
           { id: "levels", label: "Levels" },
-          { id: "multimap", label: "Small Multiples" },
-          { id: "term", label: "Term Structure", state: "na" },
-          { id: "analytics", label: "Analytics", state: "na" },
         ];
         return { gamma: gammaViews, dex: gammaViews, oi: gammaViews };
       })(),
     },
-    // Zones and Levels are wired: Zones is a chart, not a table -- the liquidity panel's own
-    // support and resistance zones on a price axis; Levels reuses
-    // ed-gamma-levels.js's levels renderer verbatim. The rest stay `na` until they have
-    // their own real wiring.
+    // Zones is a chart, not a table -- the liquidity panel's own support and resistance zones on
+    // a price axis; Levels reuses ed-gamma-levels.js's levels renderer verbatim.
     liquidity: {
       title: "LIQUIDITY",
       subs: [
         { id: "map", label: "Zones" },
         { id: "levels", label: "Levels" },
-        { id: "profile", label: "Profile", state: "na" },
-        { id: "vwap", label: "VWAP / Value", state: "na" },
-        { id: "session", label: "Session", state: "na" },
-        { id: "history", label: "History", state: "na" },
       ],
       views: Object.create(null),
     },
@@ -100,18 +83,23 @@
       ],
       views: Object.create(null),
     },
-    system: {
-      title: "SYSTEM",
-      subs: [
-        { id: "data-health", label: "Data Health" },
-        { id: "feeds", label: "Feeds" },
-        { id: "provenance", label: "Provenance" },
-        { id: "runtime", label: "Runtime" },
-      ],
-      views: Object.create(null),
-    },
   };
 
+  // a subview's view by its id, as NAV lists it (undefined: not one of its views); and its first
+  // view, none ("") for a subview NAV lists no views for (every one but the gamma pane's three)
+  function viewOf(ws, sub, id) {
+    var views = NAV[ws].views[sub];
+    return (
+      views &&
+      views.filter(function (v) {
+        return v.id === id;
+      })[0]
+    );
+  }
+  function firstView(ws, sub) {
+    var views = NAV[ws].views[sub];
+    return views ? views[0].id : "";
+  }
   function _ls(k, d) {
     var v = localStorage.getItem(k);
     return v == null || v === "" ? d : v;
@@ -163,9 +151,9 @@
     // the key every price row and route uses ("$SPX") and its display name ("SPX"); null until served
     key: null,
     display: null,
-    workspace: _ls("ed_ws", app.getAttribute("data-workspace") || "options"),
-    subview: _ls("ed_sub", app.getAttribute("data-subview") || "gamma"),
-    view: _ls("ed_view", app.getAttribute("data-view") || "heatmap"),
+    workspace: _ls("ed_ws", "options"),
+    subview: _ls("ed_sub", "gamma"),
+    view: _ls("ed_view", "heatmap"),
     scope: _lsScope(),
     // the one Schwab book every book panel shows; the two are never combined
     bookVenue: _ls("ed_book_venue", "NYSE_BOOK") === "NASDAQ_BOOK" ? "NASDAQ_BOOK" : "NYSE_BOOK",
@@ -195,12 +183,8 @@
     // that is `na` would otherwise restore onto a selected-but-disabled tab with no matching
     // .sub-pane and no fallback outside Options, rendering that workspace blank.
     if (enabledIds.indexOf(state.subview) === -1) state.subview = enabledIds[0] || subDefs[0].id;
-    var v0 = NAV[state.workspace].views && NAV[state.workspace].views[state.subview];
-    var v = Array.isArray(v0) ? v0 : [];
-    var vids = v.map(function (x) {
-      return x.id;
-    });
-    state.view = vids.indexOf(state.view) !== -1 ? state.view : vids[0] || "";
+    if (!viewOf(state.workspace, state.subview, state.view))
+      state.view = firstView(state.workspace, state.subview);
     // A page reload restores `subview` from localStorage (ed_sub) but `measure` is not
     // persisted, so it would default to 'gex' (GEX dollars under an "Open Interest Heatmap"
     // title on the 'oi' tab). It is re-derived from the restored subview here, the same rule
@@ -265,16 +249,12 @@
     // rebuild only the tab region, preserve the controls block
     var tabHtml = "";
     views.forEach(function (v) {
-      var na = v.state === "na";
       tabHtml +=
         '<button class="vtab' +
         (v.id === state.view ? " on" : "") +
-        (na ? " na" : "") +
         '" data-view="' +
         v.id +
-        '"' +
-        (na ? ' title="not yet implemented"' : "") +
-        ">" +
+        '">' +
         v.label +
         "</button>";
     });
@@ -282,10 +262,8 @@
     Array.prototype.slice.call(bar.querySelectorAll(".vtab")).forEach(function (n) {
       n.remove();
     });
-    if (ctrls) ctrls.insertAdjacentHTML("beforebegin", tabHtml);
-    else bar.insertAdjacentHTML("afterbegin", tabHtml);
+    ctrls.insertAdjacentHTML("beforebegin", tabHtml); // the bar's markup holds its controls
     bar.querySelectorAll(".vtab").forEach(function (b) {
-      if (b.classList.contains("na")) return; // unavailable shell tab — part of the IA, not clickable
       b.addEventListener("click", function () {
         setView(b.getAttribute("data-view"));
       });
@@ -310,7 +288,7 @@
   // Subview panes (Gamma grid / Chain ladder / Flow, and Liquidity / Order Flow / Trade
   // Desk's own sub-panes) swap in the one workspace canvas; scoped to the CURRENT workspace's
   // own <section data-ws-pane="..."> so two different workspaces reusing the same sub id (e.g.
-  // both Liquidity and Order Flow have a "history" sub) never resolve to the wrong pane. Within
+  // both Options and Order Flow have a "book" sub) never resolve to the wrong pane. Within
   // Options specifically, a subview with no dedicated pane still falls back to the Gamma grid
   // so that workspace is never blank -- no other workspace has (or needs) that fallback.
   function showSubPane() {
@@ -338,7 +316,6 @@
     oi: "Open Interest Heatmap",
     volume: "Volume Heatmap",
   };
-  var MV_TITLE = { levels: "Levels", multimap: "Small Multiples" };
   // the Chart view draws the selected measure's per-strike profile (ed-gamma-chart.js); volume has none
   var CHART_TITLE = {
     gex: "Price + GEX Profile",
@@ -356,7 +333,7 @@
       )
     )
       return;
-    ["heatmap", "chart", "levels", "multimap"].forEach(function (v) {
+    ["heatmap", "chart", "levels"].forEach(function (v) {
       var el = document.getElementById("view-" + v);
       if (el) el.classList.toggle("on", v === state.view);
     });
@@ -367,7 +344,7 @@
           ? MEASURE_TITLE[state.measure] || MEASURE_TITLE.gex
           : state.view === "chart"
             ? CHART_TITLE[state.measure] || CHART_TITLE.gex
-            : MV_TITLE[state.view] || "";
+            : viewOf(state.workspace, state.subview, state.view).label; // its NAV label
     var cm = document.getElementById("chartModes");
     if (cm) cm.hidden = state.view !== "chart";
     var sc = document.getElementById("heatScope");
@@ -441,11 +418,6 @@
     document.querySelectorAll(".navitem[data-ws]").forEach(function (n) {
       n.classList.toggle("active", n.getAttribute("data-ws") === state.workspace);
     });
-    var aiWs = document.getElementById("aiCtxWs");
-    if (aiWs)
-      aiWs.textContent =
-        NAV[state.workspace].title.replace(/\s*\/\s*/g, " / ") +
-        (state.subview ? " · " + state.subview : "");
     showSubPane();
     showMainView();
     reflectScopeVisibility();
@@ -472,13 +444,9 @@
     var firstEnabled =
       NAV[ws].subs.filter(function (s) {
         return s.state !== "na";
-      })[0] ||
-      NAV[ws].subs[0] ||
-      {};
-    state.subview = firstEnabled.id || "";
-    var v0 = NAV[ws].views && NAV[ws].views[state.subview];
-    var v = Array.isArray(v0) ? v0 : [];
-    state.view = (v[0] || {}).id || "";
+      })[0] || NAV[ws].subs[0];
+    state.subview = firstEnabled.id;
+    state.view = firstView(ws, state.subview);
     renderSubnav();
     renderViewbar();
     showPane();
@@ -492,9 +460,7 @@
   var MEASURE_BY_SUBVIEW = { gamma: "gex", dex: "dex", oi: "oi" };
   function setSubview(sv) {
     state.subview = sv;
-    var v0 = NAV[state.workspace].views && NAV[state.workspace].views[sv];
-    var v = Array.isArray(v0) ? v0 : [];
-    state.view = (v[0] || {}).id || "";
+    state.view = firstView(state.workspace, sv);
     if (MEASURE_BY_SUBVIEW[sv]) setMeasure(MEASURE_BY_SUBVIEW[sv], /*fromSubview*/ true);
     renderSubnav();
     renderViewbar();
@@ -622,13 +588,6 @@
       );
   }
 
-  // the as-of badges print only served fields (asOfBadge): never a computed freshness, never one
-  // global "LIVE"
-  function _escBadge(s) {
-    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
-    });
-  }
   // a panel's placeholder: one line of words, drawn as text
   function placeholder(host, words) {
     host.innerHTML = '<div class="placeholder"><div class="sm"></div></div>';
@@ -674,6 +633,57 @@
       return Object.assign({}, _toasts);
     },
   };
+  // each gamma regime's colour on Key Levels and its tone on the Desk map, by the regime as served;
+  // its words are served with it (regime_text)
+  var REGIMES = {
+    POSITIVE_GAMMA: { c: "var(--ed-pos-ink)", tone: "up" },
+    NEGATIVE_GAMMA: { c: "var(--ed-warn-ink)", tone: "dn" },
+    UNAVAILABLE: { c: "var(--ed-ink-3)", tone: "" },
+  };
+  // the options lean's gauge (Options Level II's and the Desk card's, `compact`), its value and
+  // zone and the three readings beneath it; every number and word served, the needle at the served
+  // angle
+  function optionLean(d, compact) {
+    var x = d.lean,
+      z = x.zone_index == null ? "" : " z" + x.zone_index;
+    return (
+      '<div class="olg' +
+      (compact ? " compact" : "") +
+      '"><svg class="olg-dial" viewBox="0 0 200 112" role="img" aria-label="Options lean ' +
+      esc(orDash(x.value_text)) +
+      '">' +
+      window.EdDraw.gauge(x.needle_deg, d.zone_bounds_deg) +
+      "</svg>" +
+      '<div class="olg-ends"><span>' +
+      esc(d.zones[0]) +
+      "</span><span>" +
+      esc(d.zones[d.zones.length - 1]) +
+      "</span></div>" +
+      '<div class="olg-read"><b class="olg-v' +
+      z +
+      '">' +
+      esc(orDash(x.value_text)) +
+      '</b><span class="olg-z' +
+      z +
+      '">' +
+      esc(orDash(x.zone)) +
+      "</span></div>" +
+      '<div class="olg-parts"><span>Calls resting <b>' +
+      esc(orDash(x.calls_text)) +
+      "</b></span><span>Puts resting <b>" +
+      esc(orDash(x.puts_text)) +
+      "</b></span><span>Volume <b>" +
+      esc(orDash(x.volume_text)) +
+      "</b></span></div></div>"
+    );
+  }
+  // the option contract the Chain selected (its click), cleared by a ticker or an expiry change:
+  // the Chain marks it and the Flow view streams it, one state, the shell's
+  var _contract = null;
+  function setContract(symbol) {
+    _contract = symbol;
+    emit("ed:contract", { contract: symbol });
+  }
   // A panel's as-of badge: its label, the served state word (o.state: LIVE, CLOSE, STALE, NOT LIVE,
   // the levels verdict), the served time and the served age text. The word's style follows the word.
   function asOfBadge(o) {
@@ -681,15 +691,26 @@
       "asof" +
       (o.state === "LIVE" ? " live" : o.state === "STALE" ? " stale" : o.state ? " ref" : "");
     var parts = [];
-    if (o.label) parts.push(_escBadge(o.label));
-    if (o.state) parts.push(_escBadge(o.state));
-    if (o.when != null) parts.push(_escBadge(o.when));
-    if (o.age) parts.push(_escBadge(o.age));
+    if (o.label) parts.push(esc(o.label));
+    if (o.state) parts.push(esc(o.state));
+    if (o.when != null) parts.push(esc(o.when));
     // the detailed reason is DISCLOSED in the tooltip — never as a paragraph inside an analytical panel
     var title = o.reason || o.title || o.label;
     return (
-      '<span class="' + cls + '" title="' + _escBadge(title) + '">' + parts.join(" · ") + "</span>"
+      '<span class="' +
+      cls +
+      '" title="' +
+      esc(title) +
+      '">' +
+      parts.join(" · ") +
+      ageHtml(o.age) +
+      "</span>"
     );
+  }
+  // a served age after its time, as every badge and line draws it; hidden while the push is down
+  // (AGENTS.md rule 5: the last age served is not the age now; the stylesheet's `.push-down`)
+  function ageHtml(age) {
+    return age ? '<span class="asof-age"> · ' + esc(age) + "</span>" : "";
   }
   // The levels verdict a panel is served with (levels_state, the levels' time and age, why on
   // hover; `title` when there is no why), as its badge under `label`; '' with no panel to read it
@@ -887,10 +908,8 @@
   // display name (ingestIdentity).
   // Every panel header ticker label shares .hticker, so a panel added later is never missed.
   function paintIdentity(name) {
-    ["hSym", "aiCtxSym"].forEach(function (id) {
-      var el = document.getElementById(id);
-      if (el) el.textContent = name;
-    });
+    var sym = document.getElementById("hSym");
+    if (sym) sym.textContent = name;
     document.querySelectorAll(".hticker").forEach(function (el) {
       el.textContent = name;
     });
@@ -959,39 +978,43 @@
   // operator's pick waits for a known list, which keeps it while it lists it, else All ----
   var _expiryPick = null;
   function paintExpiries(d) {
-    var exps = d.expiries,
-      labels = d.labels,
-      dteText = d.dte_text;
+    var exps = d.expiries;
     if (exps === null) {
       if (state.expiryFilter !== null) _expiryPick = state.expiryFilter;
       state.expiryFilter = null;
-      var ctx = document.getElementById("aiCtxExp");
-      if (ctx) ctx.textContent = PAGE_WORDS.all_expiries_short;
     }
     var sel = document.getElementById("expSel");
     if (!sel) return;
+    sel.innerHTML = expiryOptions(d);
+    if (exps !== null) settleExpiry(exps, sel);
+    relabelExpiryDefault();
+  }
+  // the list's options: All, each listed expiry's date then Schwab's days to expiration ('-' when
+  // Schwab sent none), and the served reason when none is listed
+  function expiryOptions(d) {
+    var exps = d.expiries;
     var opts = '<option value="">' + esc(PAGE_WORDS.all_expiries) + "</option>";
-    // the date, then Schwab's days to expiration ('-' when Schwab sent none)
     if (exps !== null)
       exps.forEach(function (e) {
         opts +=
           '<option value="' +
           e +
           '">' +
-          _escBadge(labels[e] + " · " + (dteText[e] !== null ? dteText[e] : "-")) +
+          esc(d.labels[e] + " · " + (d.dte_text[e] !== null ? d.dte_text[e] : "-")) +
           "</option>";
       });
     if (exps === null || !exps.length)
-      opts += '<option value="" disabled>' + _escBadge(d.reason) + "</option>";
-    sel.innerHTML = opts;
-    if (exps !== null) {
-      var pick = _expiryPick !== null ? _expiryPick : state.expiryFilter;
-      _expiryPick = null;
-      var keep = pick !== null && exps.indexOf(pick) !== -1;
-      sel.value = keep ? pick : "";
-      setExpiry(keep ? pick : "");
-    }
-    relabelExpiryDefault();
+      opts += '<option value="" disabled>' + esc(d.reason) + "</option>";
+    return opts;
+  }
+  // the expiry in force against a known list: the operator's pick (the one held while the list
+  // was unknown, else the one in force) while the list holds it, else All
+  function settleExpiry(exps, sel) {
+    var pick = _expiryPick !== null ? _expiryPick : state.expiryFilter;
+    _expiryPick = null;
+    var keep = pick !== null && exps.indexOf(pick) !== -1;
+    sel.value = keep ? pick : "";
+    setExpiry(keep ? pick : "");
   }
   function setExpiry(v) {
     // v: an expiry, or '' -- the select's "All Expirations", no filter
@@ -1000,12 +1023,6 @@
     state.expiryFilter = nv;
     var sel = document.getElementById("expSel");
     if (sel) sel.value = v;
-    var ctx = document.getElementById("aiCtxExp"); // the selected option's served label
-    if (ctx)
-      ctx.textContent =
-        sel && nv && sel.selectedIndex >= 0
-          ? sel.options[sel.selectedIndex].text
-          : PAGE_WORDS.all_expiries_short;
     emit("ed:expiry", { expiry: nv });
   }
   // B: the chain panel is a COMPLETE SINGLE-EXPIRY surface, so the null option must NOT read
@@ -1046,8 +1063,6 @@
     }
     if (said == null) said = age;
     var shown = said != null ? said : a ? a.textContent : "";
-    var fresh = document.getElementById("aiCtxFresh");
-    if (fresh) fresh.textContent = label + (shown && shown !== "-" ? " · " + shown : "");
     // every other surface of this price: not live, it says so with the reason, the trade time
     // and age
     _live.stale = !!cls;
@@ -1190,6 +1205,18 @@
   // while the push is silent, as served: the feed's word, and why.
   var PUSH_OFFLINE = PAGE_WORDS.offline,
     PUSH_DOWN = PAGE_WORDS.push_down;
+  // a view's script that did not load (a refused connection): its view is missing until a reload,
+  // and row 2's line says so (AGENTS.md Standard of care 7). Every view's script loads after this
+  // one, so this listener hears each; this file and the drawing module it starts with
+  // (ed-draw.js, loaded first) are the page itself: one of them not loading leaves no page to say it
+  var _notLoaded = false;
+  window.addEventListener(
+    "error",
+    function (e) {
+      if (e.target && e.target.tagName === "SCRIPT") _notLoaded = true;
+    },
+    true,
+  );
   var _beatAlerts = [],
     _beatFeedDown = false,
     _pushDown = false,
@@ -1221,7 +1248,9 @@
   var _news = null,
     _lineOf = null;
   function paintLine() {
-    var alerts = _pushDown ? [["Feed", PUSH_DOWN]] : _beatAlerts,
+    var alerts = (_pushDown ? [["Feed", PUSH_DOWN]] : _beatAlerts).concat(
+        _notLoaded ? [["Page", PAGE_WORDS.not_loaded]] : [],
+      ),
       tape = document.getElementById("hTape"),
       label = document.getElementById("hLineLabel");
     // a served sentence is always readable: what was left out joins the alerts where its cell
@@ -1464,13 +1493,9 @@
     else paintExpiries(msg);
   }
   function openPriceSocket() {
-    var ws;
-    try {
-      ws = new WebSocket(priceSocketUrl());
-    } catch {
-      schedulePriceReconnect();
-      return;
-    }
+    // the page's own host and port: a URL the constructor always takes (it throws only on a
+    // malformed address or a port the browser blocks, and the page was loaded from this one)
+    var ws = new WebSocket(priceSocketUrl());
     _priceWs = ws;
     // the program has PRICE_SILENCE_MS from this attempt to be heard; an outage stands (OFFLINE)
     // until rows come
@@ -1479,42 +1504,16 @@
       _priceRetry = 0;
       subscribePrices();
     };
+    // each frame by its type (live_ui): the subscribe's identities, the beat with its rows, the
+    // price rows, else a panel
     ws.onmessage = function (ev) {
       var msg = JSON.parse(ev.data);
-      if (msg && msg.type === "symbols" && Array.isArray(msg.symbols)) {
-        ingestIdentity(msg.symbols);
-        return;
-      }
-      if (msg && msg.type === "feed") {
-        paintRecord(msg.feed && msg.feed.writer);
-        paintSignIn(msg.feed && msg.feed.sign_in);
-        paintLeftOut(msg.feed && msg.feed.left_out);
-        if (msg.feed) paintSession(msg.feed.session, msg.feed.session_word, "");
-        else paintSession(null, null, PAGE_WORDS.session_no_status);
-        ingestWatchlist(msg.feed);
-        if (msg.feed) tickClock(msg.feed);
-        // row 2's line: the header's news as the beat carries it when it changed (push.news), on
-        // every page, a ticker chosen or not; and what the beat says is wrong, which takes its
-        // place and colours the feed word
-        if (msg.news) _news = msg.news;
-        _beatAlerts = msg.feed ? alertsOf(msg.feed) : [];
-        _beatFeedDown = !!msg.feed && msg.feed.schwab_down != null;
-        paintFeedState();
-        paintLine();
-      }
-      if (msg && msg.type !== "feed" && msg.type !== "quotes") {
-        takePanel(msg);
-        return;
-      }
-      if (!msg || !Array.isArray(msg.rows)) return;
-      heard();
-      if (_pushDown) {
-        // the push is back: the page's own alert goes, and the beat's stand
-        _pushDown = false;
-        paintFeedState();
-        paintLine();
-      }
-      msg.rows.forEach(ingestPriceRow);
+      if (msg.type === "symbols") ingestIdentity(msg.symbols);
+      else if (msg.type === "feed") {
+        takeBeat(msg);
+        takeRows(msg.rows);
+      } else if (msg.type === "quotes") takeRows(msg.rows);
+      else takePanel(msg);
     };
     ws.onclose = function () {
       if (_priceWs !== ws) return;
@@ -1529,6 +1528,37 @@
     ws.onerror = function () {
       ws.close();
     };
+  }
+  // the beat (a `feed` frame): the program's record, sign-in, session, watchlist and clock, then
+  // row 2's line
+  function takeBeat(msg) {
+    paintRecord(msg.feed && msg.feed.writer);
+    paintSignIn(msg.feed && msg.feed.sign_in);
+    paintLeftOut(msg.feed && msg.feed.left_out);
+    if (msg.feed) paintSession(msg.feed.session, msg.feed.session_word, "");
+    else paintSession(null, null, PAGE_WORDS.session_no_status);
+    ingestWatchlist(msg.feed);
+    if (msg.feed) tickClock(msg.feed);
+    // row 2's line: the header's news as the beat carries it when it changed (push.news), on
+    // every page, a ticker chosen or not; and what the beat says is wrong, which takes its place
+    // and colours the feed word
+    if (msg.news) _news = msg.news;
+    _beatAlerts = msg.feed ? alertsOf(msg.feed) : [];
+    _beatFeedDown = !!msg.feed && msg.feed.schwab_down != null;
+    paintFeedState();
+    paintLine();
+  }
+  // price rows (a `quotes` frame's, or the beat's own): the push is heard, and each row taken
+  function takeRows(rows) {
+    if (!Array.isArray(rows)) return;
+    heard();
+    if (_pushDown) {
+      // the push is back: the page's own alert goes, and the beat's stand
+      _pushDown = false;
+      paintFeedState();
+      paintLine();
+    }
+    rows.forEach(ingestPriceRow);
   }
   function schedulePriceReconnect() {
     // 0.25 s, 0.5 s, 1 s, then every 2 s: the daemon restarting is seen and recovered at once
@@ -1568,6 +1598,7 @@
       // trade time, or absent with the served outage reason; the feed state is stated beside it.
       _quoteShown = true;
       _priceDown = null; // the price's own row ends its push-down
+      document.body.classList.remove("push-down");
       _tradeCell = tradeWhen(q, false);
       _tradeShown = _tradeCell != null ? q.trade_said : null;
       var trade = tradeWhen(q, true);
@@ -1666,6 +1697,7 @@
       });
     // every surface of this price says so, once the words above are its own
     _priceDown = _pushDown ? label : null;
+    document.body.classList.toggle("push-down", _pushDown); // every served age hidden (ageHtml)
     emit("ed:price_push_down", { label: label });
   }
   // the header's word (OFFLINE) from the push's silence to the selected price's own next row:
@@ -1686,7 +1718,7 @@
   // ================= wire up =================
   function init() {
     // rail collapse/expand (persisted)
-    if (localStorage.getItem(RAIL_KEY) === "0") app.classList.remove("rail-open");
+    if (_ls(RAIL_KEY, "1") === "0") app.classList.remove("rail-open");
     document.getElementById("railToggle").addEventListener("click", function () {
       app.classList.toggle("rail-open");
       _lsSet(RAIL_KEY, app.classList.contains("rail-open") ? "1" : "0");
@@ -1759,8 +1791,6 @@
       expSel.addEventListener("change", function () {
         setExpiry(expSel.value);
       });
-    var ctxExp = document.getElementById("aiCtxExp"); // no expiry chosen yet: all of them
-    if (ctxExp) ctxExp.textContent = PAGE_WORDS.all_expiries_short;
     // #8: maximize / restore the Gamma main panel
     var maxBtn = document.getElementById("maxBtn");
     if (maxBtn) maxBtn.addEventListener("click", toggleMaximize);
@@ -1771,7 +1801,7 @@
       }
     });
     // the viewer's last choice, and the button's title in the served words for it
-    applyMaximize(localStorage.getItem(MAX_KEY) === "1");
+    applyMaximize(_ls(MAX_KEY, "0") === "1");
     window.addEventListener("resize", function () {
       emit("ed:resize", {});
     }); // a view event too
@@ -1806,17 +1836,6 @@
           }
         }
       });
-    // AI drawer
-    document.getElementById("aiOpen").addEventListener("click", function () {
-      var d = document.getElementById("aidrawer");
-      d.classList.add("open");
-      d.inert = false; // open: its buttons take focus
-    });
-    document.getElementById("aiClose").addEventListener("click", function () {
-      var d = document.getElementById("aidrawer");
-      d.classList.remove("open");
-      d.inert = true; // closed: out of the tab order and the accessibility tree
-    });
     // initial ticker + header
     buildMarket();
     // a line that stood may no longer fit, and one that ran may: it is drawn again
@@ -1915,7 +1934,6 @@
     levelNames: LEVEL_NAMES,
     say: say,
     request: request,
-    classTag: classTag,
     rowsHtml: rowsHtml,
     classOf: classOf,
     served: served,
@@ -1939,13 +1957,19 @@
     getScope: function () {
       return state.scope;
     },
-    windowParams: windowParams,
     windowAtExpiry: windowAtExpiry,
     showPanel: showPanel,
     newPan: newPan,
     panServed: panServed,
     wireStrikeAxis: wireStrikeAxis,
     asOfBadge: asOfBadge,
+    ageHtml: ageHtml,
+    regimes: REGIMES,
+    optionLean: optionLean,
+    contract: function () {
+      return _contract;
+    },
+    setContract: setContract,
     toast: toast,
     verdictBadge: verdictBadge,
     snapshotBadge: snapshotBadge,

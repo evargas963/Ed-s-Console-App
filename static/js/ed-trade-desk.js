@@ -67,7 +67,7 @@
       "</span>" +
       (badgeText
         ? '<span class="fl-badge ' +
-          (badgeCls || "") +
+          badgeCls + // every call with a badge gives its class
           '" style="margin-left:auto;">' +
           esc(badgeText) +
           "</span>"

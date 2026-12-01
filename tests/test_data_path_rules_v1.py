@@ -399,7 +399,6 @@ def _served_at(now: float, feed_live: bool) -> dict:
         }
     finally:
         lmp._by_ticker.pop("SPY", None)
-        lmp._fields_by_ticker.pop("SPY", None)
         forget_listing(listed)
         mark_feed_down()
 
@@ -663,17 +662,17 @@ def test_d5_the_quotes_of_the_ticker_a_page_shows_are_asked_two_requests_togethe
     )
 
 
-def test_d5_a_tickers_expiries_are_asked_four_together_and_taken_in_expiry_order(tmp_path):
-    """Operator 2026-11-15: "Yes, 4 at a time": a ticker's /chains requests, four at once.
+def test_d5_a_tickers_expiries_are_asked_together_and_taken_in_expiry_order(tmp_path):
+    """Operator 2026-11-30: a ticker's /chains requests, REQUESTS_AT_ONCE (two) at once.
 
-    TSLA lists four expiries (its captured 2026-10-09 and three more, STAND-IN: each answered
-    with the captured contracts). INDUCED: Schwab's host answers a chain request only once four
-    are waiting together, and 503 to one left alone. All four are answered, each was sent before
-    any was answered, and the chain is delivered, not failed. The session never holds more than
-    four (tests/test_instant_ui_blockers_a_v1.py).
+    TSLA lists two expiries (its captured 2026-10-09 and one more, STAND-IN: answered with the
+    captured contracts). INDUCED: Schwab's host answers a chain request only once two are waiting
+    together, and 503 to one left alone. Both are answered, each was sent before either was
+    answered, and the chain is delivered, not failed. The session never holds more than two
+    (tests/test_instant_ui_blockers_a_v1.py).
     """
     swept = _Swept(tmp_path, "2026-10-01 10:00", ["TSLA"])
-    swept.schwab.more_expiries = ["2026-10-16", "2026-10-23", "2026-10-30"]
+    swept.schwab.more_expiries = ["2026-10-16"]
     swept.schwab.chains_together = threading.Barrier(sc.REQUESTS_AT_ONCE)
     failed: list = []
     publish = swept.sweep.publish
@@ -687,12 +686,7 @@ def test_d5_a_tickers_expiries_are_asked_four_together_and_taken_in_expiry_order
     finally:
         swept.close()
     assert set(chains) == {"TSLA"} and failed == []  # one delivery, its messages one per expiry
-    assert sorted(q["fromDate"] for _p, q, *_ in asked) == [
-        "2026-10-09",
-        "2026-10-16",
-        "2026-10-23",
-        "2026-10-30",
-    ]
+    assert sorted(q["fromDate"] for _p, q, *_ in asked) == ["2026-10-09", "2026-10-16"]
     assert max(started for _p, _q, started, *_ in asked) < min(a for _p, _q, _s, a, *_ in asked), (
         "every expiry was sent before any was answered"
     )
@@ -1118,7 +1112,6 @@ def test_d5_the_levels_spot_is_judged_at_the_time_they_are_served_for():
             row = live_price_rows.price_row("SPY", at)
         finally:
             lmp._by_ticker.pop("SPY", None)
-            lmp._fields_by_ticker.pop("SPY", None)
             mark_feed_down()
         served[live] = (row["spot"], row["spot_source"], row["trade_time_ct"])
         priced = [r for r in body["levels"] if r["price"] is not None]
@@ -1380,24 +1373,28 @@ def test_d6_no_live_route_opens_a_database():
     ]
     writer = CaptureWriter()  # the canonical stream database
     for service, b in books.items():
-        writer.insert(
-            "book.SPY",
-            book_msg(
-                symbol="SPY",
-                service=service,
-                content=b["content"],
-                src="schwab_book",
+        writer._write_alone(
+            (
+                "book.SPY",
+                book_msg(
+                    symbol="SPY",
+                    service=service,
+                    content=b["content"],
+                    src="schwab_book",
+                    ts_recv=time_et.now(),
+                ),
+            )
+        )
+    writer._write_alone(
+        (
+            f"optquote.{_CONTRACT}",
+            verbatim_msg(
+                symbol=_CONTRACT,
+                content=_EVENTS[0]["content"],
+                src="schwab_options_l1",
                 ts_recv=time_et.now(),
             ),
         )
-    writer.insert(
-        f"optquote.{_CONTRACT}",
-        verbatim_msg(
-            symbol=_CONTRACT,
-            content=_EVENTS[0]["content"],
-            src="schwab_options_l1",
-            ts_recv=time_et.now(),
-        ),
     )
     get_db()  # the console database
     client = TestClient(server.app, base_url="http://127.0.0.1", raise_server_exceptions=False)

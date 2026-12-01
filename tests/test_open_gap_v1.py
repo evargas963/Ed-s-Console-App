@@ -33,7 +33,7 @@ from open_gap import (
 from push import experimental as push_experimental
 from state import bar_store
 from tests.conftest import MARKETS_ANSWERS
-from tests.feed_live_helper import daemon_status
+from tests.feed_live_helper import daemon_status, quote_on_the_bus
 from tests.page_on_socket import pages
 from tests.shared_helpers import et_ts
 from time_et import ET, record_markets, session
@@ -284,26 +284,33 @@ def test_a_page_showing_the_tab_is_told_again_with_each_price_row_of_its_ticker(
         assert on_socket.told(other) == set(), "a page showing another ticker is not"
 
 
-def _pre_open_card(socket_open: bool, change: float | None = None) -> tuple[list[dict], dict]:
+def _pre_open_card(
+    socket_open: bool, change: float | None = None, *, untimed: bool = False
+) -> tuple[list[dict], dict]:
     """TSLA's Schwab trades of 2026-11-11 taken in, and its card at 08:00 ET, before the open.
 
     tests/fixtures/real_premarket_first_prints_2026_11_11.json, with /markets for that date as
     sent: the evening's last trade, then the day's first, 04:00:01 ET. The daemon's beat at 08:00
     holds TSLA on LEVELONE_EQUITIES, Schwab's socket open or not (`socket_open`). INDUCED when
-    given: the newest message's NET_CHANGE_PERCENT set to `change`. Returns the messages taken
-    and the card.
+    given: the newest message's NET_CHANGE_PERCENT set to `change`; with `untimed`, every
+    message without its TRADE_TIME_MILLIS. Returns the messages taken and the card.
     """
     sent = Path(__file__).parent / "fixtures" / "real_premarket_first_prints_2026_11_11.json"
     fx = json.loads(sent.read_text(encoding="utf-8"))
     taken = [m for m in fx["messages"] if m["ticker"] == "TSLA"]
     if change is not None:
         taken[-1] = {**taken[-1], "item": {**taken[-1]["item"], "NET_CHANGE_PERCENT": change}}
+    if untimed:
+        taken = [
+            {**m, "item": {k: v for k, v in m["item"].items() if k != "TRADE_TIME_MILLIS"}}
+            for m in taken
+        ]
     held = time_et.HELD.sessions
     at = et_ts("2026-11-11 08:00")
     try:
         record_markets(fx["markets"])
         for m in taken:
-            lmp.record_from_level_one_equity("TSLA", m["item"], received_ts=m["ts_recv"])
+            quote_on_the_bus(m["item"], m["ts_recv"])
         lmp.record_feed_heartbeat(
             daemon_status(at, schwab_socket_open=socket_open, held={"LEVELONE_EQUITIES": ["TSLA"]})
         )
@@ -312,7 +319,6 @@ def _pre_open_card(socket_open: bool, change: float | None = None) -> tuple[list
         time_et.HELD.sessions = held
         time_et.HELD.first_trade = {}
         lmp._by_ticker.pop("TSLA", None)
-        lmp._fields_by_ticker.pop("TSLA", None)
 
 
 def test_today_s_card_before_the_open_is_schwabs_live_change_with_its_trade_time():
@@ -341,6 +347,17 @@ def test_today_s_card_before_the_open_says_the_price_rows_own_state():
     _taken, card = _pre_open_card(socket_open=False)
     assert card["gap_text"] == "▲ +1.71%"
     assert card["when_text"] == "vs. prior close · Schwab, offline · Wed 11/11 03:00 AM CT"
+
+
+def test_today_s_card_before_the_open_without_schwabs_trade_time_says_no_time():
+    """INDUCED: the same messages without their TRADE_TIME_MILLIS.
+
+    The change stands with the price row's state, and the card says no trade time: one Schwab
+    did not send is left out, never a time of ours put in its place.
+    """
+    _taken, card = _pre_open_card(socket_open=True, untimed=True)
+    assert card["gap_text"] == "▲ +1.71%"
+    assert card["when_text"] == "vs. prior close · Schwab, live"
 
 
 def test_a_pre_open_change_of_0_is_unchanged_and_points_neither_way():

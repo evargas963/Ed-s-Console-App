@@ -93,7 +93,6 @@ def _forget():
     with level_store._lock:
         level_store._levels.pop(TK, None)
     lmp._by_ticker.pop(TK, None)
-    lmp._fields_by_ticker.pop(TK, None)
     lmp.record_feed_heartbeat(daemon_status(_NOW, schwab_socket_open=True))
     mark_feed_down()
 
@@ -329,7 +328,6 @@ def test_the_spot_row_is_served(route):
         with level_store._lock:
             level_store._levels.pop("SPY", None)
         lmp._by_ticker.pop("SPY", None)
-        lmp._fields_by_ticker.pop("SPY", None)
         lmp.record_feed_heartbeat(daemon_status(_SPY_NOW, schwab_socket_open=True))
         mark_feed_down()
     assert marked == live
@@ -438,7 +436,6 @@ def _spx_chain(contracts):
         with level_store._lock:
             level_store._levels.pop("$SPX", None)
         lmp._by_ticker.pop("$SPX", None)
-        lmp._fields_by_ticker.pop("$SPX", None)
         mark_feed_down()
 
 
@@ -570,7 +567,6 @@ def test_at_any_hour_the_price_is_schwabs_last_trade_with_schwabs_trade_time():
         spot = server.resolve_spot("SPY", now=sunday)
     finally:
         lmp._by_ticker.pop("SPY", None)
-        lmp._fields_by_ticker.pop("SPY", None)
     assert (row["spot"], row["spot_disp"], row["trade_time_ct"]) == (
         772.04,
         "772.04",

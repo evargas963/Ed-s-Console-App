@@ -14,13 +14,7 @@
   var centre = null;
   // the look-back the operator picked (a served choice's key); null until one is picked: the
   // program's own (5 minutes). Kept in this browser only, a convenience, never a value.
-  var lookback = (function () {
-    try {
-      return localStorage.getItem("ed_cm_lookback");
-    } catch {
-      return null;
-    }
-  })();
+  var lookback = window.EdShell.pref("ed_cm_lookback", null);
 
   // the groups, read left to right by importance (decision 62), each with its columns and class,
   // and each column: its head, unit, what it is (hover), the served row keys of its text, shading
@@ -465,11 +459,7 @@
       var pickLb = e.target.closest("[data-lookback]");
       if (pickLb && box.contains(pickLb)) {
         lookback = pickLb.getAttribute("data-lookback");
-        try {
-          localStorage.setItem("ed_cm_lookback", lookback);
-        } catch {
-          // a browser that keeps nothing still shows the choice for this page
-        }
+        window.EdShell.setPref("ed_cm_lookback", lookback);
         load();
         return;
       }
@@ -555,16 +545,9 @@
       .join("");
   }
 
-  function draw(body) {
-    var box = document.getElementById("cmBody");
-    if (!box) return;
-    bind();
-    // the expiry the program read, as served (the one chosen, else the front one still open)
-    var pick = body.expiry ? '<span class="cm-exp">Expiry ' + esc(body.expiry) + "</span>" : "";
-    var rows = Array.isArray(body.rows) ? body.rows : [];
-    var peaks = body.peaks,
-      heat = window.EdShell.heatColors();
-    lastRows = rows;
+  // the row that stays selected across redraws: the one chosen while it is drawn, else the row at
+  // the price, else the first; none with no row
+  function keptRow(rows) {
     var kept = null;
     rows.forEach(function (r) {
       if (r.strike === selectedStrike) kept = r;
@@ -576,6 +559,20 @@
       if (kept == null && rows.length) kept = rows[0];
       selectedStrike = kept == null ? null : kept.strike;
     }
+    return kept;
+  }
+
+  function draw(body) {
+    var box = document.getElementById("cmBody");
+    if (!box) return;
+    bind();
+    // the expiry the program read, as served (the one chosen, else the front one still open)
+    var pick = body.expiry ? '<span class="cm-exp">Expiry ' + esc(body.expiry) + "</span>" : "";
+    var rows = Array.isArray(body.rows) ? body.rows : [];
+    var peaks = body.peaks,
+      heat = window.EdShell.heatColors();
+    lastRows = rows;
+    var kept = keptRow(rows);
     var status = body.available ? orDash(body.status_text) : orDash(body.reason);
     var heads =
       "<tr>" +

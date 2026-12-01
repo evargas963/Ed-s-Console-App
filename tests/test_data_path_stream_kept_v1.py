@@ -44,9 +44,9 @@ from stream_spine import (
     CaptureWriter,
     HealthRegistry,
     MessageBus,
-    archived_rows,
     book_msg,
     quote_msg,
+    unarchived,
     verbatim_msg,
 )
 from tests.real_chains import MRVL, SPY_0DTE
@@ -101,7 +101,6 @@ def test_only_the_option_contracts_traded_are_recorded_and_every_equity_message(
                 f"quote.{rc.ticker}",
                 quote_msg(
                     symbol=rc.ticker,
-                    last=rc.spot,
                     src="schwab_l1",
                     ts_recv=rc.now.timestamp(),
                     native={"key": rc.ticker, "LAST_PRICE": rc.spot},
@@ -134,7 +133,6 @@ def test_only_the_option_contracts_traded_are_recorded_and_every_equity_message(
             "quote.SPY",
             quote_msg(
                 symbol="SPY",
-                last=776.62,
                 src="schwab_l1",
                 ts_recv=daemon.clock(),
                 native={"key": "SPY", "LAST_PRICE": 776.62},
@@ -151,8 +149,6 @@ def test_only_the_option_contracts_traded_are_recorded_and_every_equity_message(
     finally:
         for tk in ("SPY", "MRVL"):  # the plane rows these prices wrote
             lmp._by_ticker.pop(tk, None)
-            lmp._fields_by_ticker.pop(tk, None)
-
     assert (len(spy_kept), len(mrvl_kept)) == (40, 162)  # every contract of the expiration
     options = {s for (s,) in _rows(db, "SELECT symbol FROM stream_options_quotes_raw")}
     assert options == spy_kept | mrvl_kept | {flow}, (
@@ -171,9 +167,7 @@ def _recorded(bus) -> None:
     for when in ("2026-09-30 15:00", "2026-10-01 09:31"):
         bus.publish(
             "quote.SPY",
-            quote_msg(
-                symbol="SPY", last=1.0, src="schwab_l1", ts_recv=et_ts(when), native={"key": "SPY"}
-            ),
+            quote_msg(symbol="SPY", src="schwab_l1", ts_recv=et_ts(when), native={"key": "SPY"}),
         )
         bus.publish(
             "feedstatus.LEVELONE_EQUITIES",
@@ -200,7 +194,8 @@ def _recorded(bus) -> None:
 def _kept_at(tmp_path, clock: str, wait: float) -> str:
     """Return a summary per table of the rows left after the daemon's keep runs at `clock` (ET).
 
-    The keep runs for `wait` seconds or until the old rows are gone.
+    The keep runs for `wait` seconds or until the old rows are gone, and looks many times after
+    the one close.
     """
     db = tmp_path / "stream_capture.db"
     writer = CaptureWriter(db, batch_rows=1, batch_sec=0.01)
@@ -214,7 +209,7 @@ def _kept_at(tmp_path, clock: str, wait: float) -> str:
         await asyncio.sleep(0)
         _recorded(bus)
         await until(lambda: writer.status()["rows_written"] == 8)
-        keep = asyncio.create_task(capture.keep_sessions(writer, daemon.clock, stop))
+        keep = asyncio.create_task(capture.keep_sessions(writer, daemon.clock, stop, 0.05))
         # the keep runs until its every part is done (removed and archived) or `wait` is out; a
         # keep that removes nothing runs out the wait, and the caller reads what is left
         deadline = asyncio.get_running_loop().time() + wait
@@ -362,7 +357,9 @@ def test_every_message_arriving_during_the_keep_is_written_while_old_rows_are_st
     """
     db = tmp_path / "stream_capture.db"
     shutil.copy(_old_file, db)
-    writer = CaptureWriter(db, batch_rows=1, batch_sec=0.01)
+    # the program's own writer (capture.run): a round's messages commit together, as they do
+    # live, never the mix's 7,584 one at a time, each waiting on the disk's sync
+    writer = CaptureWriter(db)
     bus = MessageBus()
 
     async def go():
@@ -1031,7 +1028,8 @@ def test_rows_older_than_the_sessions_move_into_the_archive_exactly_books_in_the
 
     asyncio.run(go())
     with closing(sqlite3.connect(db)) as read, read:
-        archived = {t: archived_rows(read, t) for t in ARCHIVED}
+        blocks = "SELECT body FROM stream_archive WHERE source = ? ORDER BY first_ts, rowid"
+        archived = {t: unarchived(body for (body,) in read.execute(blocks, (t,))) for t in ARCHIVED}
     unknown_day_ends, close = et_ts("2026-09-30 00:00"), et_ts("2026-09-30 15:30")
     assert archived["stream_book_raw"] == [
         r for r in before["stream_book_raw"] if r[0] < unknown_day_ends or r[0] >= close

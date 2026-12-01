@@ -87,15 +87,7 @@ def _trade(sym: str, last: float, ts: float, **extra) -> dict:
         "QUOTE_TIME_MILLIS": int(ts * 1000),
         **extra,
     }
-    return quote_msg(
-        symbol=sym,
-        bid=last - 0.01,
-        ask=last + 0.01,
-        last=last,
-        src="schwab_l1",
-        ts_recv=ts,
-        native=native,
-    )
+    return quote_msg(symbol=sym, src="schwab_l1", ts_recv=ts, native=native)
 
 
 class _Feed:
@@ -712,6 +704,10 @@ def test_a_page_that_stops_reading_while_little_is_sent_is_dropped_at_the_keepal
 # -- the selected ticker's panels: the expiry list -------------------------------------------
 
 A, B = ticker_storage_key(CRWD.ticker), ticker_storage_key(MRVL.ticker)
+#: both chains' capture, 2026-10-07 at 10:31 and 10:38 ET: a chain panel opens on the front
+#: expiry at the instant it is read (calc.terrain_engine.front_expiry), so a test of the front
+#: reads both at the newer one, while every expiry they list still trades
+CAPTURED = max(CRWD.now, MRVL.now).timestamp()
 
 
 def _expected(chain) -> tuple[list[str], dict]:
@@ -758,12 +754,18 @@ def no_levels():
     _forget_levels()
 
 
-async def _serve_panels(body) -> None:
-    """Serve /ws with the daemon's own heartbeat (capture.Daemon.status); run `body` on its URL."""
+async def _serve_panels(body, **prices) -> None:
+    """Serve /ws with the daemon's own heartbeat (capture.Daemon.status); run `body` on its URL.
+
+    `prices`: the page socket's other settings, as live_ui.serve_live_ui takes them (a test of a
+    chain's front gives its `clock`, from CAPTURED).
+    """
     daemon = capture.Daemon(MessageBus(), HealthRegistry(), [])
     sock, url = listener()
     stop = asyncio.Event()
-    served = asyncio.create_task(serve_page_socket(stop, sock, {"heartbeat_fn": daemon.status}))
+    served = asyncio.create_task(
+        serve_page_socket(stop, sock, {"heartbeat_fn": daemon.status, **prices})
+    )
     await page_socket_stats()  # serving
     try:
         await asyncio.wait_for(body(f"{url}/ws"), 30)
@@ -1599,7 +1601,7 @@ def test_each_chain_reader_gets_its_own_expiry_at_once_with_no_get():
             await _select(ws, B, {"chain:ladder": {}})  # a reader that names no expiry
             assert (await _next(ws, "chain:ladder"))["status"] == "unavailable"
 
-    asyncio.run(_serve_panels(body))
+    asyncio.run(_serve_panels(body, clock=clock_from(CAPTURED)))
     assert "/api/chain" not in {r.path for r in server.app.routes}
 
 
@@ -1632,7 +1634,7 @@ def test_new_levels_reach_only_the_pages_showing_the_chain_on_that_ticker():
             assert _kind(await _select(on_b, B, {}), "chain:ladder") == []
             assert _kind(await _select(list_only, A), "chain:ladder") == []
 
-    asyncio.run(_serve_panels(body))
+    asyncio.run(_serve_panels(body, clock=clock_from(CAPTURED)))
 
 
 @pytest.mark.usefixtures("no_levels")
@@ -1652,7 +1654,7 @@ def test_a_chain_producer_that_raises_fails_its_panel_alone_in_words():
             )
             assert _terrain_of(seen["terrain:levels"]) == _published_terrain(A)
 
-    asyncio.run(_serve_panels(body))
+    asyncio.run(_serve_panels(body, clock=clock_from(CAPTURED)))
 
 
 def _levels_of(frame) -> dict:

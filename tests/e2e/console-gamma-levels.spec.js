@@ -35,80 +35,15 @@ const HOMES = [
   ["Liquidity · Levels", "liquidity", "levels", "#lvlBody"],
 ];
 
-// each price with its text as the server serves it (two decimals, numeric_contract.price_text),
-// served in ladder order (price, highest first) with distance (push.levels)
-const LADDER = [
-  {
-    id: "PDH",
-    price: 101.5,
-    price_text: "101.50",
-    family: "session",
-    label: "Prior Day High",
-    evidence_tier: "MEASURED",
-    distance: 1.5,
-    provenance: { producer: "session_levels" },
-    staleness: { as_of_time_ct: null },
-  },
-  {
-    id: "VWAP",
-    price: 100.02,
-    price_text: "100.02",
-    family: "vwap",
-    label: "VWAP",
-    evidence_tier: "MEASURED",
-    distance: 0.02,
-    provenance: { producer: "liquidity_value_engine" },
-    staleness: { as_of_time_ct: null },
-  },
-  {
-    id: "POC",
-    price: 99.4,
-    price_text: "99.40",
-    family: "value",
-    label: "Point of Control",
-    evidence_tier: "DERIVED",
-    distance: -0.6,
-    provenance: { producer: "value_area" },
-    staleness: { as_of_time_ct: null },
-  },
-];
-const LEVELS = {
-  ticker: "SPY",
-  schema_version: 1,
-  bar_source: "price_bars_1m",
-  levels: LADDER,
-  // none a same-day level, so the Levels view lists each under the 0DTE rows; and no 0DTE row
-  // (INDUCED: the producer serves every same-day level, each "-" while none is published)
-  beside_zero_dte: LADDER,
-  zero_dte: [],
-  by_distance: ["VWAP", "POC", "PDH"],
-  vwap_series: [[1757000000, 100.0]],
-  // an absent and an estimated family as the program serves them ($SPX's bars carry no volume;
-  // tests/test_trade_desk_served_v1.py), each with the phrase the screen shows
-  families_absent: [
-    {
-      family: "vwap",
-      reason: "no RTH volume for session VWAP in available bars",
-      said: "VWAP not shown: no RTH volume for session VWAP in available bars",
-    },
-  ],
-  degraded: [
-    "Prior day POC and value area estimated from a partial tape: the prior session 2026-10-02 " +
-      "holds only 291 RTH bars of its 390 regular-session minutes (Schwab's /markets)",
-  ],
-};
-
-// a 0DTE pair as served: the whole book's largest call gamma strike and the same-day one, each
-// with its text
-const ZERO_DTE_CALL_WALL = {
-  id: "call_wall",
-  label: "Gamma Call",
-  carried: 600,
-  price: 580,
-  carried_text: "600.00",
-  price_text: "580.00",
-  staleness: { as_of_time_ct: "12:32:07 CT" },
-};
+// $SPX's levels panel after 2026-10-02's close, whose bars carry no volume: its absent and
+// estimated families as the program serves them, each with the phrase the screen shows (held to
+// the producer by tests/test_trade_desk_served_v1.py)
+const SPX = require("./fixtures/levels_spx_no_volume.json");
+// SPY's served rows the tests read: the prior day's high, the VWAP, and the same-day Gamma Call
+// beside the whole book's (zero_dte, drawn first)
+const PDH = SERVED.levels.find((r) => r.id === "PDH");
+const VWAP = SERVED.levels.find((r) => r.id === "VWAP");
+const CALL_WALL = SERVED.zero_dte.find((r) => r.id === "call_wall");
 
 // the panels the page's socket sends this test (a test sets its own levels before the page
 // opens), and the program's side of that socket
@@ -116,7 +51,7 @@ let panels, sock;
 async function intercept(page) {
   await routeWatchlist(page, ["SPY"]);
   panels = {
-    levels: LEVELS,
+    levels: SERVED,
     bars: { available: false },
     tape: REAL.tape,
     terrain: REAL.terrain,
@@ -147,17 +82,18 @@ test.describe("D — Gamma Levels view", () => {
 
   test("a level keeps its price with the time the server sent", async ({ page }) => {
     const LEVEL_TIME = "Fri 09/25 06:59 PM CT";
-    const ladder = JSON.parse(JSON.stringify(LADDER));
-    ladder.forEach(function (r) {
+    // every level's time, in the whole list and in the rows served beside the 0DTE ones
+    const levels = JSON.parse(JSON.stringify(SERVED));
+    levels.levels.concat(levels.beside_zero_dte).forEach(function (r) {
       r.staleness.as_of_time_ct = LEVEL_TIME;
     });
-    panels.levels = Object.assign({}, LEVELS, { levels: ladder, beside_zero_dte: ladder });
+    panels.levels = levels;
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const cell = page
-      .locator("#levelsBody .lv-row", { hasText: "Prior Day High" })
+      .locator("#levelsBody .lv-row", { hasText: PDH.label })
       .locator(".lv-px")
       .nth(0);
-    await expect(cell).toContainText("101.50");
+    await expect(cell).toContainText(PDH.price_text);
     await expect(cell.locator(".lv-age")).toHaveText(LEVEL_TIME);
     await expect(cell).not.toContainText("12s");
     await expect(page.locator("#levelsBody th", { hasText: "As-of" })).toHaveCount(0);
@@ -167,34 +103,54 @@ test.describe("D — Gamma Levels view", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const lv = page.locator("#levelsBody");
     await expect(lv.locator("table.lv")).toBeVisible();
-    await expect(lv.locator(".lv-row")).toHaveCount(3);
-    // the served ladder order: PDH (101.5) first
+    // every same-day row first, then each served level not among them, in the served order
+    const zd = new Set(SERVED.zero_dte.map((r) => r.id));
+    await expect(lv.locator(".lv-row")).toHaveCount(
+      SERVED.zero_dte.length + SERVED.levels.filter((r) => !zd.has(r.id)).length,
+    );
     await expect(lv.locator("th").nth(0)).toHaveText("Level");
     await expect(lv.locator("th").nth(1)).toHaveText("Regular");
     await expect(lv.locator("th").nth(2)).toHaveText("0DTE");
     await expect(lv.locator("th", { hasText: "Family" })).toHaveCount(0);
     await expect(lv.locator("th", { hasText: "Evidence" })).toHaveCount(0);
     await expect(lv.locator("th", { hasText: "Source" })).toHaveCount(0);
-    await expect(lv.locator(".lv-row").first()).toContainText("Prior Day High");
-    await expect(lv.locator(".lv-row").first().locator(".lv-px").nth(0)).toHaveText("101.50");
-    await expect(lv.locator(".lv-row", { hasText: "VWAP" }).locator(".lv-px").nth(0)).toHaveText(
-      "100.02",
+    await expect(lv.locator(".lv-row").first()).toContainText(SERVED.zero_dte[0].label);
+    await expect(lv.locator(".lv-row").first().locator(".lv-px").nth(0)).toContainText(
+      SERVED.zero_dte[0].carried_text,
+    );
+    await expect(lv.locator(".lv-row", { hasText: "VWAP" }).locator(".lv-px").nth(0)).toContainText(
+      VWAP.price_text,
     );
     await expect(lv.locator(".lv-row", { hasText: "VWAP" }).locator(".lv-px").nth(1)).toHaveText(
       "-",
     );
-    // no proximity marking (operator 2026-09-29); absence disclosed honestly
+    // no proximity marking (operator 2026-09-29); the carried VWAP curve as served
     await expect(lv.locator(".lv-row.near-spot")).toHaveCount(0);
-    await expect(lv.locator(".lv-foot")).toContainText("VWAP curve");
+    await expect(lv.locator(".lv-foot")).toContainText("VWAP curve: " + SERVED.vwap_said);
     // the VWAP's standard deviation bands are removed (operator 2026-11-20): none is named
     await expect(lv).not.toContainText("σ");
-    // each absent or estimated family as the program says it, whole, never by its id
-    await expect(lv.locator(".lv-foot .lv-absent")).toHaveText([
-      LEVELS.families_absent[0].said,
-      LEVELS.degraded[0],
-    ]);
+    // SPY's session had every family: none is said absent
+    await expect(lv.locator(".lv-foot .lv-absent")).toHaveCount(0);
     await page.setViewportSize({ width: 1672, height: 941 });
     await page.screenshot({ path: "test-results/gamma-levels-1672x941.png", fullPage: false });
+  });
+
+  test("each absent or estimated family is said as the program says it, whole", async ({
+    page,
+  }) => {
+    // $SPX's bars carry no volume: no VWAP, no value area, and the session's estimate said
+    expect(SPX.families_absent.length).toBeGreaterThan(0);
+    expect(SPX.degraded.length).toBeGreaterThan(0);
+    panels.levels = SPX;
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const lv = page.locator("#levelsBody");
+    await expect(lv.locator(".lv-foot")).toContainText("VWAP curve: " + SPX.vwap_said);
+    // each family by its name and why, never by its id
+    await expect(lv.locator(".lv-foot .lv-absent")).toHaveText([
+      ...SPX.families_absent.map((f) => f.said),
+      ...SPX.degraded,
+    ]);
+    await expect(lv.locator(".lv-row", { hasText: "VWAP" })).toHaveCount(0);
   });
 
   test("a level click highlights locally but NEVER writes selStrike (a level price is not a strike)", async ({
@@ -202,22 +158,23 @@ test.describe("D — Gamma Levels view", () => {
   }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const before = await page.evaluate(() => window.EdShell.getState().selStrike);
-    await page.locator("#levelsBody .lv-row", { hasText: "Prior Day High" }).click(); // price 101.5
+    await page.locator("#levelsBody .lv-row", { hasText: PDH.label }).click();
     await expect(page.locator("#levelsBody .lv-row.lv-sel")).toHaveCount(1); // local highlight only
     const after = await page.evaluate(() => window.EdShell.getState().selStrike);
     expect(after).toBe(before); // selStrike unchanged
-    expect(after).not.toBe(101.5); // never the level price
+    expect(after).not.toBe(PDH.price); // never the level price
   });
 
   test("the 0DTE table shows the served same-day price beside the level it reprices", async ({
     page,
   }) => {
-    panels.levels = Object.assign({}, LEVELS, { zero_dte: [ZERO_DTE_CALL_WALL] });
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    const row = page.locator("#levelsBody .zd-row", { hasText: "Gamma Call" });
-    await expect(row.locator(".lv-px").nth(0)).toContainText("600.00");
-    await expect(row.locator(".lv-px").nth(1)).toContainText("580.00");
-    await expect(row.locator(".lv-px").nth(1).locator(".lv-age")).toHaveText("12:32:07 CT");
+    const row = page.locator("#levelsBody .zd-row", { hasText: CALL_WALL.label });
+    await expect(row.locator(".lv-px").nth(0)).toContainText(CALL_WALL.carried_text);
+    await expect(row.locator(".lv-px").nth(1)).toContainText(CALL_WALL.price_text);
+    await expect(row.locator(".lv-px").nth(1).locator(".lv-age")).toHaveText(
+      CALL_WALL.staleness.as_of_time_ct,
+    );
   });
 
   test("the largest open interest strike's row shows the served note on hover", async ({
@@ -235,17 +192,15 @@ test.describe("D — Gamma Levels view", () => {
   });
 
   test("the 0DTE table still shows when the canonical list is empty", async ({ page }) => {
-    panels.levels = Object.assign({}, LEVELS, {
-      levels: [],
-      beside_zero_dte: [],
-      zero_dte: [ZERO_DTE_CALL_WALL],
-    });
+    // INDUCED: SPY's served panel with its whole-book list empty, and so none beside the 0DTE rows
+    panels.levels = Object.assign({}, SERVED, { levels: [], beside_zero_dte: [] });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#levelsBody .placeholder")).toHaveCount(0);
     await expect(page.locator("#levelsBody th", { hasText: "Regular" })).toBeVisible();
-    await expect(page.locator("#levelsBody .zd-row .lv-px").nth(1)).toContainText("580.00");
+    const first = SERVED.zero_dte[0];
+    await expect(page.locator("#levelsBody .zd-row .lv-px").nth(1)).toContainText(first.price_text);
     await expect(page.locator("#levelsBody .zd-row .lv-px").nth(1).locator(".lv-age")).toHaveText(
-      "12:32:07 CT",
+      first.staleness.as_of_time_ct,
     );
   });
 
@@ -285,18 +240,23 @@ test.describe("D — Gamma Levels view", () => {
   }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const pdh = page
-      .locator("#levelsBody .lv-row", { hasText: "Prior Day High" })
+      .locator("#levelsBody .lv-row", { hasText: PDH.label })
       .locator(".lv-px")
       .nth(0);
-    await expect(pdh).toContainText("101.50");
+    await expect(pdh).toContainText(PDH.price_text);
     expect(sock.subscribes[sock.subscribes.length - 1].panels["levels:view"]).toEqual({ tf: "1" });
     const asked = sock.subscribes.length;
-    const moved = LADDER.map((r) =>
-      r.id === "PDH" ? Object.assign({}, r, { price: 101.75, price_text: "101.75" }) : r,
-    );
-    panels.levels = Object.assign({}, LEVELS, { levels: moved, beside_zero_dte: moved });
+    // INDUCED: the prior day's high served again a quarter higher
+    const moved = (rows) =>
+      rows.map((r) =>
+        r.id === "PDH" ? Object.assign({}, r, { price: 762.76, price_text: "762.76" }) : r,
+      );
+    panels.levels = Object.assign({}, SERVED, {
+      levels: moved(SERVED.levels),
+      beside_zero_dte: moved(SERVED.beside_zero_dte),
+    });
     sock.changed("levels");
-    await expect(pdh).toContainText("101.75");
+    await expect(pdh).toContainText("762.76");
     const words =
       "the program could not produce this panel: ValueError: tf '2' is not one of 1, 3, 5, 15, 30, 60, D";
     panels.levels = { failed: words };

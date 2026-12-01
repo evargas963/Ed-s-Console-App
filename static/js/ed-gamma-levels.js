@@ -51,7 +51,7 @@
   });
 
   function timeHtml(when) {
-    if (when == null || when === "") return "";
+    if (when == null) return "";
     return '<div class="lv-age">' + esc(when) + "</div>";
   }
   function pairRow(name, nowPrice, nowWhen, sameDay, sameWhen, paired, note) {
@@ -107,10 +107,9 @@
     // the program says it, whole: its name and why
     var foot = '<div class="lv-foot">';
     foot += "<span>VWAP curve: " + esc(d.vwap_said) + "</span>";
-    if (d.families_absent != null)
-      d.families_absent.forEach(function (f) {
-        foot += '<span class="lv-absent">' + esc(f.said) + "</span>";
-      });
+    d.families_absent.forEach(function (f) {
+      foot += '<span class="lv-absent">' + esc(f.said) + "</span>";
+    });
     if (d.degraded != null)
       d.degraded.forEach(function (said) {
         foot += '<span class="lv-absent">' + esc(said) + "</span>";

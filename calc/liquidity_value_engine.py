@@ -5,21 +5,21 @@ The price levels (prior day, overnight, opening range, VWAP, value area) are com
 bar input into the materialized PriceLevelSnapshot (build_price_level_snapshot); the zones
 (build_zone_snapshot, before the open and after it) are built from that snapshot.
 
-Data source agnostic: consumes normalized OHLCV bars (list of dicts).
-All calculations derived from bars; no Schwab-specific logic.
+It reads Schwab's bars (normalized, bars_from_candles), Schwab's daily candle for the prior
+session's high, low and close, and Schwab's /markets sessions for every window.
 """
 
 from __future__ import annotations
 
 import hashlib
-import logging
 import math
 import struct
+from bisect import bisect_left
 from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from itertools import pairwise
+from itertools import islice, pairwise
 from typing import Any, NamedTuple, TypedDict
 
 from calc.liquidity_models import (
@@ -36,8 +36,6 @@ from calc.micro_structure import Candle
 from calc.terrain_read import LEVEL_ABOVE, LEVEL_BELOW, level_side
 from numeric_contract import float_positive_or_none
 from time_et import ET, Session
-
-log = logging.getLogger(__name__)
 
 #: one normalized bar (bars_from_candles): timestamp (ms), _dt (its ET time), open, high, low,
 #: close, volume
@@ -609,8 +607,6 @@ PHASE2A_LEVEL_IDS: dict[str, tuple[str, str, str]] = {
     "TODAY_VAL": ("value_area", "session_rth", "derived_certified"),
 }
 
-#: The engine helpers that ARE the level computation. `build_price_level_snapshot`
-#: is the only production call site.
 #: This module's own name, read rather than spelled: the provenance stamp of each level.
 _PRODUCER_NS: str = __name__
 
@@ -900,14 +896,14 @@ def snapshot_from_posted(posted: PostedSnapshot) -> PriceLevelSnapshot:
 
 # A reported volume and a missing one are different inputs (a reported 0 is 0). They are
 # packed with different layouts so the digest cannot treat an absent volume as zero.
-_BAR_PRESENT = struct.Struct("<qdddddB")
-_BAR_ABSENT = struct.Struct("<qddddB")
+_BAR_PRESENT = struct.Struct("<ddddddB")
+_BAR_ABSENT = struct.Struct("<dddddB")
 
 
 def snapshot_input_fingerprint(
     ticker: str,
     session_date: date,
-    bars_norm: list[Bar],
+    candles: list[Candle],
     bar_source: str,
     prior: Candle | None,
     sessions: Mapping[str, Session],
@@ -921,33 +917,25 @@ def snapshot_input_fingerprint(
     Every bar enters a stable digest, so no interior edit can survive it, and the digest
     is fixed-width so the key stays cheap to compare.
 
-    The bars are packed and hashed in one update: once a hash object has taken an update of
-    2 KiB or more, CPython releases the GIL on every later update, and a bar at a time then
-    waits out another thread's switch interval per bar.
+    It reads the bar store's Candles as held. The bars are packed and hashed in one update:
+    once a hash object has taken an update of 2 KiB or more, CPython releases the GIL on every
+    later update, and a bar at a time then waits out another thread's switch interval per bar.
     """
     present, absent = _BAR_PRESENT.pack, _BAR_ABSENT.pack
     packed = bytearray()
-    for b in bars_norm:
-        ts, o, hi, lo, c = (
-            int(b["timestamp"]),
-            float(b["open"]),
-            float(b["high"]),
-            float(b["low"]),
-            float(b["close"]),
-        )
-        vol = b["volume"]
-        if vol is None:
-            packed += absent(ts, o, hi, lo, c, 0)
+    for c in candles:
+        if c.volume is None:
+            packed += absent(c.ts, c.open, c.high, c.low, c.close, 0)
         else:
-            packed += present(ts, o, hi, lo, c, float(vol), 1)
+            packed += present(c.ts, c.open, c.high, c.low, c.close, c.volume, 1)
     h = hashlib.blake2b(digest_size=16)
-    h.update(f"{ticker}\x1f{session_date.isoformat()}\x1f{bar_source}\x1f{len(bars_norm)}".encode())
+    h.update(f"{ticker}\x1f{session_date.isoformat()}\x1f{bar_source}\x1f{len(candles)}".encode())
     h.update(repr(prior).encode())  # the prior session's Schwab daily candle (a dataclass), or None
     # the regular hours Schwab's /markets sent, every held day's (the build reads this session's
     # and the prior one's): an answer that arrives later is a new input
     h.update(repr(sorted((day, s.regular) for day, s in sessions.items())).encode())
     h.update(packed)
-    return (ticker, session_date.isoformat(), bar_source, len(bars_norm), h.hexdigest())
+    return (ticker, session_date.isoformat(), bar_source, len(candles), h.hexdigest())
 
 
 class _Family(NamedTuple):
@@ -1432,36 +1420,56 @@ def regular_open(sessions: Mapping[str, Session], now: datetime) -> tuple[dateti
 
 
 def visits(
-    bars_norm: list[Bar], strikes: list[float], now: datetime, sessions: Mapping[str, Session]
+    candles: list[Candle], strikes: list[float], now: datetime, sessions: Mapping[str, Session]
 ) -> dict[float, tuple[int, int]] | str:
     """Return each strike's (touches, holds) in the regular session of `now`'s ET date so far.
 
     By the hold rates' own rule (touch_outcomes, at HOLD_MINUTES' first horizon, 15) over that
     session's regular-hours bars from its open; a touch counts once its 15 minutes have passed.
-    Before that session has begun, why (regular_open).
+    Before that session has begun, why (regular_open). `candles` are oldest first, as the bar
+    store holds them: the session's are found by their time and only they are read as bars.
     """
     hours = regular_open(sessions, now)
     if isinstance(hours, str):
         return hours
-    rth = sorted((b for b in bars_norm if hours[0] <= b["_dt"] < hours[1]), key=lambda b: b["_dt"])
+    lo, hi = (bisect_left(candles, t.timestamp(), key=lambda c: c.ts) for t in hours)
+    rth = bars_from_candles(candles[lo:hi])
     return {s: touch_outcomes(rth, s, hours[0], HOLD_MINUTES[0]) for s in strikes}
 
 
-def hold_window(bars_norm: list[Bar], now: datetime, sessions: Mapping[str, Session]) -> list[Bar]:
-    """Return the bars hold_counts reads at `now`: each before a regular close at or before `now`.
+def hold_window(
+    candles: list[Candle], daily: list[Candle], now: datetime, sessions: Mapping[str, Session]
+) -> list[Candle]:
+    """Return the Candles the hold counts read at `now`: their whole input and nothing else.
 
-    Every closed session's bars and everything before them: each bar before the newest such
-    close; no bar of a session still open, and none with no session closed.
+    The newest HOLD_WINDOW_SESSIONS sessions closed at `now` with a regular-hours bar held (the
+    sessions _closed_sessions counts), from the oldest one's level start (levels_start: the
+    oldest bar its levels read) to the newest one's close. A bar before that, or of a session
+    still open, is read by no count. `candles` are oldest first, as the bar store holds them.
     """
-    closes = [
-        r[1]
-        for day in sessions
-        if (r := _regular(sessions, date.fromisoformat(day))) is not None and r[1] <= now
-    ]
-    if not closes:
+
+    def first_at(t: datetime) -> int:
+        return bisect_left(candles, t.timestamp(), key=lambda c: c.ts)
+
+    def bar_held(hours: tuple[datetime, datetime]) -> bool:
+        i = first_at(hours[0])
+        return i < len(candles) and candles[i].ts < hours[1].timestamp()
+
+    newest_first = (date.fromisoformat(day) for day in sorted(sessions, reverse=True))
+    counted = list(
+        islice(
+            (
+                (d, r)
+                for d in newest_first
+                if (r := _regular(sessions, d)) is not None and r[1] <= now and bar_held(r)
+            ),
+            HOLD_WINDOW_SESSIONS,
+        )
+    )
+    if not counted:
         return []
-    newest = max(closes)
-    return [b for b in bars_norm if b["_dt"] < newest]
+    oldest, (_hours, newest_close) = counted[-1][0], counted[0][1]
+    return candles[first_at(levels_start(daily, oldest, sessions)) : first_at(newest_close)]
 
 
 def _closed_sessions(

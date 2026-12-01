@@ -63,7 +63,8 @@ def test_every_service_is_published_verbatim_and_only_delivered_data_counts_as_a
 
     handler("LEVELONE_EQUITIES")({"content": [item]})
     topic, q = sub.queue.get_nowait()
-    assert topic == "quote.SPY" and q["bid"] == 1.0 and q["last"] == 2.0 and q["native"] == item
+    assert topic == "quote.SPY" and q["native"] == item
+    assert set(q) == {"ts_recv", "schwab_ts", "symbol", "src", "native"}, "no copy beside Schwab's"
     assert q["ts_recv"] == RTH_INSTANT, "each message carries the time its frame was received"
     book = {"key": "SPY", "BOOK_TIME": 1, "BIDS": [], "ASKS": []}
     handler("NYSE_BOOK")({"content": [book, {"BIDS": []}]})
@@ -84,22 +85,26 @@ def test_every_service_is_published_verbatim_and_only_delivered_data_counts_as_a
 
 def test_news_and_every_subscription_answer_are_written(tmp_path):
     w = ss.CaptureWriter(tmp_path / "s.db")
-    w.insert(
-        "news.SPY",
-        ss.verbatim_msg(
-            symbol="SPY", content={"4": "headline"}, src="schwab_news", ts_recv=RTH_INSTANT
-        ),
+    w._write_alone(
+        (
+            "news.SPY",
+            ss.verbatim_msg(
+                symbol="SPY", content={"4": "headline"}, src="schwab_news", ts_recv=RTH_INSTANT
+            ),
+        )
     )
-    w.insert(
-        "sub.NYSE_BOOK",
-        ss.subscription_msg(
-            service="NYSE_BOOK",
-            command="ADD",
-            symbols=["SPY"],
-            code=19,
-            reason="limit",
-            ts=RTH_INSTANT,
-        ),
+    w._write_alone(
+        (
+            "sub.NYSE_BOOK",
+            ss.subscription_msg(
+                service="NYSE_BOOK",
+                command="ADD",
+                symbols=["SPY"],
+                code=19,
+                reason="limit",
+                ts=RTH_INSTANT,
+            ),
+        )
     )
     con = sqlite3.connect(tmp_path / "s.db")
     assert json.loads(con.execute("SELECT native_json FROM stream_news_raw").fetchone()[0]) == {

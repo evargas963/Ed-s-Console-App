@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from contextlib import closing
+from datetime import datetime
 from pathlib import Path
 
 import calibration.complete_chain_capture as cch
@@ -32,6 +33,7 @@ from tests.capture_store import store_capture
 from tests.feed_live_helper import daemon_status
 from tests.real_chains import CRWD
 from tests.test_one_levels_producer_v1 import _drain
+from time_et import ET
 
 _QUOTE = json.loads(
     (Path(__file__).resolve().parent / "fixtures" / "real_crwd_quote_2026_10_07.json").read_text(
@@ -50,7 +52,6 @@ def _forget():
         server._chains_delivered.discard(TK)
     ofs._chain_parts.pop(TK, None)
     lmp._by_ticker.pop(TK, None)
-    lmp._fields_by_ticker.pop(TK, None)
 
 
 def test_the_chain_carries_its_spot_from_the_daemon_to_the_levels_and_the_capture(tmp_path):
@@ -177,3 +178,28 @@ def test_a_stored_trade_time_without_its_price_is_no_chain_spot(tmp_path):
     )
     (read,) = last_capture_per_day(db, TK, 1)
     assert (read.spot, read.spot_ts) == (None, None)
+
+
+def test_a_chain_after_its_window_keeps_the_close_price_never_a_later_print():
+    """CRWD's chain priced at 15:50 ET, then delivered again at 18:00 ET with a later price.
+
+    INDUCED: CRWD's real chain of 2026-10-07 at both times, the second with a price $5 off the
+    first (an after-hours print). Once its option market has closed (16:00 ET, Schwab's
+    /markets), the levels priced while it was open stand as they were: their spot is the
+    15:50 price with its time, and the later print reprices nothing (server._publish_levels).
+    """
+    inside = datetime(2026, 10, 7, 15, 50, tzinfo=ET)
+    after = datetime(2026, 10, 7, 18, 0, tzinfo=ET)
+    chain = read_chain(CRWD.chain)
+    try:
+        at = inside.timestamp()
+        server._publish_levels(TK, chain, at, chain_spot=(CRWD.spot, at), now=inside)
+        closed = level_store.published_levels(TK)
+        late = (CRWD.spot + 5.0, after.timestamp())
+        server._publish_levels(TK, chain, after.timestamp(), chain_spot=late, now=after)
+        held = level_store.published_levels(TK)
+    finally:
+        with level_store._lock:
+            level_store._levels.pop(TK, None)
+    assert held is closed, "nothing published after the close"
+    assert (held.snap.spot, held.spot_as_of_ts_utc) == (CRWD.spot, inside.timestamp())
