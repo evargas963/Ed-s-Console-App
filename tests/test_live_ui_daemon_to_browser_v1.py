@@ -70,9 +70,10 @@ from numeric_contract import compact_text, count_text, dollars_text, strike_text
 from push import chain as push_chain
 from push import verdict as push_verdict
 from state import level_store
-from stream_spine import HealthRegistry, MessageBus, quote_msg
+from stream_spine import HealthRegistry, MessageBus, QuoteMessage, quote_msg
 from tests.feed_live_helper import (
     clock_from,
+    daemon_status,
     forget_news,
     levels_of,
     news_on_the_bus,
@@ -84,7 +85,7 @@ from tests.shared_helpers import served_paths, until
 from tests.test_live_push_channel_v1 import listener, page_socket_stats, serve_page_socket
 
 
-def _trade(sym: str, last: float, ts: float, **extra) -> dict:
+def _trade(sym: str, last: float, ts: float, **extra) -> QuoteMessage:
     native = {
         "key": sym,
         "BID_PRICE": last - 0.01,
@@ -103,15 +104,10 @@ class _Feed:
         self.held = list(held)
         self.clock = clock
 
-    def __call__(self, now: float) -> dict:
-        return {
-            "ts": now,
-            "schwab_socket_open": self.open,
-            "held": {"LEVELONE_EQUITIES": self.held},
-            "health": {},
-            "apply_failures": 0,
-            "tick_failures": 0,
-        }
+    def __call__(self, now: float) -> lmp.Beat:
+        return daemon_status(
+            now, schwab_socket_open=self.open, held={"LEVELONE_EQUITIES": self.held}
+        )
 
 
 async def _run(body, feed=None):
@@ -371,7 +367,7 @@ def test_a_missing_heartbeat_keeps_the_last_watchlist():
     daemon = capture.Daemon(MessageBus(), HealthRegistry(), ["SPY", "TSLA"])
     failing = False
 
-    def status(now: float) -> dict:
+    def status(now: float) -> lmp.DaemonStatus:
         if failing:
             raise RuntimeError("induced: the daemon's status failed")
         return daemon.status(now)
@@ -434,11 +430,8 @@ def test_every_page_is_sent_the_news_line_on_its_first_beat_then_only_when_it_ch
     midnight = datetime.fromordinal(next_day).replace(tzinfo=central).timestamp()
     at = [midnight - 10.0]
 
-    def status(now: float) -> dict:
-        return {"ts": now, "schwab_socket_open": True, "held": {}, "health": {}} | {
-            "apply_failures": 0,
-            "tick_failures": 0,
-        }
+    def status(now: float) -> lmp.Beat:
+        return daemon_status(now, schwab_socket_open=True)
 
     async def beat(ws) -> dict:
         while (msg := json.loads(await asyncio.wait_for(ws.recv(), 5)))["type"] != "feed":
@@ -638,11 +631,10 @@ def _held_by_this_program(server_port: int, page: socket.socket) -> bool:
     Once it lets go, the system closes it (FIN_WAIT_1, its unsent bytes still offered to the page,
     which reads them and the end when it thaws, then reconnects), never ESTABLISHED.
     """
-    page_port = page.getsockname()[1]
+    page_address = page.getsockname()
     return any(
-        c.laddr.port == server_port
-        and c.raddr
-        and c.raddr.port == page_port
+        c.laddr == ("127.0.0.1", server_port)
+        and c.raddr == page_address
         and c.status == psutil.CONN_ESTABLISHED
         for c in psutil.net_connections("tcp")
     )
