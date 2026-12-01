@@ -168,12 +168,17 @@ test.describe("the chart's own tools", () => {
     await expect.poll(async () => (await chart(page)).pinned).toBeTruthy();
     await page.keyboard.press("Escape");
     await expect.poll(async () => (await chart(page)).pinned).toBeFalsy();
+    // the line style: its button on, and the choice kept for the Desk chart; candles again
     const style = page.locator('#tdmToolbar [data-act="style"]');
-    const before = await style.textContent();
+    const on = /(^|\s)on(\s|$)/;
+    const kept = () => page.evaluate(() => localStorage.getItem("ed.desk.style"));
+    await expect(style).not.toHaveClass(on);
     await style.click();
-    await expect(style).not.toHaveText(before);
+    await expect(style).toHaveClass(on);
+    expect(await kept()).toBe("line");
     await style.click();
-    await expect(style).toHaveText(before);
+    await expect(style).not.toHaveClass(on);
+    expect(await kept()).toBe("candles");
     expect(errs).toEqual([]);
   });
 });

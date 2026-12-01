@@ -2407,12 +2407,14 @@ test.describe("Trade Desk renders served values", () => {
         .pop();
     await openView(page, "trade-desk", "right-now");
     const migration = page.locator("#tdMigration");
-    const label = migration.locator(".gbs-k").first();
+    // the strike label of the row at the price, the one in view (the panel scrolls to it)
+    const label = migration.locator(".gbs-row.mark-spot .gbs-k");
     await expect(label).toBeVisible();
     await expect(migration.locator(".gbs-allexp")).toHaveCount(0);
     // three rows down from the window on screen, centred on the served centre strike
+    await label.scrollIntoViewIfNeeded();
     const box = await label.boundingBox();
-    const row = (await migration.locator(".gbs-row").first().boundingBox()).height;
+    const row = (await migration.locator(".gbs-row.mark-spot").boundingBox()).height;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 3 * row, { steps: 6 });
@@ -2425,7 +2427,7 @@ test.describe("Trade Desk renders served values", () => {
     );
     await expect(migration.locator(".gbs-allexp")).toHaveText(said);
     // a double-click follows the price again: no centre asked, no pan said
-    await migration.locator(".gbs-k").first().dblclick();
+    await label.dblclick();
     await expect.poll(() => asked().centre).toBe(null);
     await expect(migration.locator(".gbs-allexp")).toHaveCount(0);
     expect(errs).toEqual([]);
