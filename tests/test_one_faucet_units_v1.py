@@ -18,6 +18,7 @@ import server
 import time_et
 from calc.math_exposure_core import (
     Bucket,
+    BucketField,
     bucket_metric,
     compute_exposures_by_strike,
     put_call_volume_ratio,
@@ -148,21 +149,30 @@ def test_stored_captures_are_priced_at_their_own_capture_times(tmp_path):
 def test_the_put_call_volume_ratio_is_todays_trading_and_says_so_when_volume_is_missing():
     """Both ratios are served (operator 2026-09-27).
 
-    OI (positions held) and volume (today's trading, Cboe's convention). A strike with no call
-    listed adds 0 calls: the sum of none.
+    OI (positions held) and volume (today's trading, Cboe's convention), on SPY's captured 0DTE
+    chain (tests/real_chains.py) through the producer: its puts' volume over its calls', worked
+    out from each contract's totalVolume as Schwab sent it. INDUCED: one contract sent without its
+    volume, and one strike's call left out, a strike listing its put alone, which adds 0 calls:
+    the sum of none.
     """
-    book = {
-        100.0: {"call_volume": 400.0, "put_volume": 300.0, "volume_unreported": 0},
-        105.0: {"call_volume": 100.0, "put_volume": 200.0, "volume_unreported": 0},
-    }
-    assert put_call_volume_ratio(book.values()) == pytest.approx(500.0 / 500.0)
-    book[105.0]["volume_unreported"] = 1
-    assert put_call_volume_ratio(book.values()) is None, (
-        "a contract with no volume is not zero volume"
-    )
-    book[105.0]["volume_unreported"] = 0
-    book[110.0] = {"call_volume": 0.0, "put_volume": 50.0, "volume_unreported": 0}
-    assert put_call_volume_ratio(book.values()) == pytest.approx(550.0 / 500.0)
+
+    def ratio(chain: list[dict]) -> float | None:
+        book, _ = compute_exposures_by_strike(
+            read_chain(chain), spot=SPY_0DTE.spot, now=SPY_0DTE.now, sessions=time_et.sessions()
+        )
+        return put_call_volume_ratio(book.values())
+
+    def traded(chain: list[dict], side: str) -> float:
+        return sum(c["totalVolume"] for c in chain if c["putCall"] == side)
+
+    chain = [dict(c) for c in SPY_0DTE.chain]
+    assert ratio(chain) == pytest.approx(traded(chain, "PUT") / traded(chain, "CALL"))
+    unsent = [dict(c) for c in chain]
+    del unsent[0]["totalVolume"]
+    assert ratio(unsent) is None, "a contract with no volume is not zero volume"
+    call = next(c for c in chain if c["putCall"] == "CALL" and c["totalVolume"] > 0)
+    put_alone = [c for c in chain if c is not call]
+    assert ratio(put_alone) == pytest.approx(traded(put_alone, "PUT") / traded(put_alone, "CALL"))
 
 
 def test_a_book_that_priced_no_vanna_serves_absent_not_zero():
@@ -177,6 +187,7 @@ def test_a_book_that_priced_no_vanna_serves_absent_not_zero():
         read_chain(SPY_0DTE.chain), spot=SPY_0DTE.spot, now=next_day, sessions=time_et.sessions()
     )
     assert [bucket_metric(b, "net_vanna") for b in per.values()] == [None] * len(per)
-    assert [bucket_metric(b, f"{s}_vanna") for b in per.values() for s in ("call", "put")] == [
-        None
-    ] * (2 * len(per)), "no leg has a vanna: none is 0"
+    legs: tuple[BucketField, BucketField] = ("call_vanna", "put_vanna")
+    assert [bucket_metric(b, leg) for b in per.values() for leg in legs] == [None] * (
+        2 * len(per)
+    ), "no leg has a vanna: none is 0"
