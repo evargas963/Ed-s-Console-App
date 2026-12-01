@@ -28,7 +28,7 @@ from db import LevelCrossEvent, StoredCross
 from feed import connection
 from option_contract import read_chain
 from state import bar_store, level_store, news_store, price_level_store
-from state.level_store import PublishedLevels
+from state.level_store import GammaSurface, PublishedLevels
 from stream_spine import (
     CAPTURE_STORED,
     LOG,
@@ -134,6 +134,22 @@ def pushed(topic: str, msg: BusMessage) -> None:
 def forget_streamed() -> None:
     """Empty BUS, the test's bus: the console holds no record of anything streamed."""
     BUS.current.clear()
+
+
+def levels_of(tk: str) -> PublishedLevels:
+    """Return the levels published for `tk` (level_store.published_levels), said to be there.
+
+    A test that has published them reads them so: none published fails here, saying whose.
+    """
+    levels = level_store.published_levels(tk)
+    assert levels is not None, f"no levels published for {tk}"
+    return levels
+
+
+def surface_of(levels: PublishedLevels) -> GammaSurface:
+    """Return the heatmap's surface `levels` were published with, said to be there."""
+    assert levels.gamma_surface is not None, "the levels were published with no surface"
+    return levels.gamma_surface
 
 
 def on_the_bus(

@@ -7,11 +7,12 @@ import json
 import logging
 import math
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import datetime
 from pathlib import Path
 
 import psutil
+from starlette.routing import BaseRoute, Mount, Route, WebSocketRoute
 
 import time_et
 from time_et import ET
@@ -112,6 +113,15 @@ def rail_levels(body: dict) -> list[dict]:
     """Every level a Confluence answer serves: each row's tags, then the levels past the rows."""
     tags = [tag for row in body["rows"] for tag in row["tags"]]
     return [*tags, *body["levels_above"], *body["levels_below"]]
+
+
+def served_paths(routes: Iterable[BaseRoute]) -> set[str]:
+    """Return the path of each of `routes`: every kind of route the app serves has one."""
+    paths: set[str] = set()
+    for route in routes:
+        assert isinstance(route, Route | WebSocketRoute | Mount), route
+        paths.add(route.path)
+    return paths
 
 
 def signed(x: float, places: int) -> str:

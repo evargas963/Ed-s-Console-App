@@ -70,14 +70,22 @@ from numeric_contract import compact_text, count_text, dollars_text, strike_text
 from push import chain as push_chain
 from push import verdict as push_verdict
 from state import level_store
-from stream_spine import HealthRegistry, MessageBus, quote_msg
-from tests.feed_live_helper import clock_from, forget_news, news_on_the_bus, publish_capture
+from stream_spine import HealthRegistry, MessageBus, QuoteMessage, quote_msg
+from tests.feed_live_helper import (
+    clock_from,
+    daemon_status,
+    forget_news,
+    levels_of,
+    news_on_the_bus,
+    publish_capture,
+    surface_of,
+)
 from tests.real_chains import CRWD, MRVL
-from tests.shared_helpers import until
+from tests.shared_helpers import served_paths, until
 from tests.test_live_push_channel_v1 import listener, page_socket_stats, serve_page_socket
 
 
-def _trade(sym: str, last: float, ts: float, **extra) -> dict:
+def _trade(sym: str, last: float, ts: float, **extra) -> QuoteMessage:
     native = {
         "key": sym,
         "BID_PRICE": last - 0.01,
@@ -96,15 +104,10 @@ class _Feed:
         self.held = list(held)
         self.clock = clock
 
-    def __call__(self, now: float) -> dict:
-        return {
-            "ts": now,
-            "schwab_socket_open": self.open,
-            "held": {"LEVELONE_EQUITIES": self.held},
-            "health": {},
-            "apply_failures": 0,
-            "tick_failures": 0,
-        }
+    def __call__(self, now: float) -> lmp.Beat:
+        return daemon_status(
+            now, schwab_socket_open=self.open, held={"LEVELONE_EQUITIES": self.held}
+        )
 
 
 async def _run(body, feed=None):
@@ -364,7 +367,7 @@ def test_a_missing_heartbeat_keeps_the_last_watchlist():
     daemon = capture.Daemon(MessageBus(), HealthRegistry(), ["SPY", "TSLA"])
     failing = False
 
-    def status(now: float) -> dict:
+    def status(now: float) -> lmp.DaemonStatus:
         if failing:
             raise RuntimeError("induced: the daemon's status failed")
         return daemon.status(now)
@@ -427,11 +430,8 @@ def test_every_page_is_sent_the_news_line_on_its_first_beat_then_only_when_it_ch
     midnight = datetime.fromordinal(next_day).replace(tzinfo=central).timestamp()
     at = [midnight - 10.0]
 
-    def status(now: float) -> dict:
-        return {"ts": now, "schwab_socket_open": True, "held": {}, "health": {}} | {
-            "apply_failures": 0,
-            "tick_failures": 0,
-        }
+    def status(now: float) -> lmp.Beat:
+        return daemon_status(now, schwab_socket_open=True)
 
     async def beat(ws) -> dict:
         while (msg := json.loads(await asyncio.wait_for(ws.recv(), 5)))["type"] != "feed":
@@ -631,11 +631,10 @@ def _held_by_this_program(server_port: int, page: socket.socket) -> bool:
     Once it lets go, the system closes it (FIN_WAIT_1, its unsent bytes still offered to the page,
     which reads them and the end when it thaws, then reconnects), never ESTABLISHED.
     """
-    page_port = page.getsockname()[1]
+    page_address = page.getsockname()
     return any(
-        c.laddr.port == server_port
-        and c.raddr
-        and c.raddr.port == page_port
+        c.laddr == ("127.0.0.1", server_port)
+        and c.raddr == page_address
         and c.status == psutil.CONN_ESTABLISHED
         for c in psutil.net_connections("tcp")
     )
@@ -827,7 +826,7 @@ def test_a_page_gets_its_tickers_expiry_list_at_once_with_no_get():
             _assert_list(await _next_list(ws), A, CRWD)
 
     asyncio.run(_serve_panels(body))
-    assert "/api/expiries" not in {r.path for r in server.app.routes}
+    assert "/api/expiries" not in served_paths(server.app.routes)
 
 
 @pytest.mark.usefixtures("no_levels")
@@ -933,7 +932,7 @@ def _published_rows(tk, key) -> list:
     As the panel serves them: each by name, with its strike as listed and its value as the screen
     shows it (compact_text: delta-shares), and its mark (_marks: the price's strike of these rows).
     """
-    rows = level_store.published_levels(tk).snap.per_strike[key]
+    rows = levels_of(tk).snap.per_strike[key]
     marks = _marks(tk, [r.strike for r in rows])
     return [
         {
@@ -985,7 +984,7 @@ def test_a_page_on_the_vanna_and_charm_tabs_gets_each_panel_at_once():
                 assert frame["rows"] == _published_rows(A, key) and frame["rows"]
 
     asyncio.run(_serve_panels(body))
-    paths = {r.path for r in server.app.routes}
+    paths = served_paths(server.app.routes)
     assert not paths & {"/api/options/vanna-by-strike", "/api/options/charm-by-strike"}
 
 
@@ -1131,7 +1130,7 @@ def test_a_producer_that_raises_fails_its_panel_alone_in_words():
     raises reading them, as a defect in a producer would.
     """
     _publish(CRWD)
-    held = level_store.published_levels(A)
+    held = levels_of(A)
     broken = replace(held.snap, per_strike={**held.snap.per_strike, "vanna": None})
     level_store.publish(A, replace(held, snap=broken))
 
@@ -1179,7 +1178,7 @@ TERRAIN_READERS = {"terrain:levels": EVERY_EXPIRY, "terrain:chart": EVERY_EXPIRY
 
 def _published_terrain(tk) -> dict:
     """Return the levels the producer published for `tk`: what every terrain panel carries."""
-    snap = level_store.published_levels(tk).snap
+    snap = levels_of(tk).snap
     return {"call_wall": snap.call_wall, "put_wall": snap.put_wall, "gamma_flip": snap.gamma_flip}
 
 
@@ -1204,7 +1203,7 @@ def test_each_terrain_reader_gets_the_published_levels_at_once_with_no_get():
                 assert seen[name]["call_wall"] is not None
 
     asyncio.run(_serve_panels(body))
-    assert "/api/terrain" not in {r.path for r in server.app.routes}
+    assert "/api/terrain" not in served_paths(server.app.routes)
 
 
 @pytest.mark.usefixtures("no_levels")
@@ -1280,7 +1279,7 @@ def test_a_terrain_producer_that_raises_fails_its_panel_alone_in_words():
     the terrain raises wording it, as a defect in its producer would.
     """
     _publish(CRWD)
-    held = level_store.published_levels(A)
+    held = levels_of(A)
     level_store.publish(A, replace(held, snap=replace(held.snap, regime="NO SUCH REGIME")))
 
     async def body(url):
@@ -1317,7 +1316,7 @@ def _per_strike(tk) -> list:
     published (_publish), so no prior day is held and no row is compared: its prior, change and
     change text are not known.
     """
-    published = level_store.published_levels(tk)
+    published = levels_of(tk)
     assert published.prior_day is None
     snap = published.snap
     rows = snap.per_strike["gex"]
@@ -1360,7 +1359,7 @@ def test_each_strikes_reader_gets_its_own_window_at_once_with_no_get():
             assert seen["strikes:gbs"]["view"]["max_abs"] == drawn
 
     asyncio.run(_serve_panels(body))
-    assert "/api/terrain/strikes" not in {r.path for r in server.app.routes}
+    assert "/api/terrain/strikes" not in served_paths(server.app.routes)
 
 
 @pytest.mark.usefixtures("no_levels")
@@ -1438,7 +1437,7 @@ def test_a_page_that_drops_and_returns_gets_its_strikes_again():
 def test_a_strikes_producer_that_raises_fails_its_panel_alone_in_words():
     """Induced condition: CRWD's publication holds a prior day with no rows: the strikes raise."""
     _publish(CRWD)
-    level_store.publish(A, replace(level_store.published_levels(A), prior_day=object()))
+    level_store.publish(A, replace(levels_of(A), prior_day=object()))
 
     async def body(url):
         async with connect(url) as ws:
@@ -1465,7 +1464,7 @@ HEATMAP = {**ALL, "cols": None, "expiry": None}
 
 def _surface_expiries(tk) -> list:
     """Return the expiries of the surface the producer published for `tk`, in column order."""
-    return [e["expiry"] for e in level_store.published_levels(tk).gamma_surface["expirations"]]
+    return [e["expiry"] for e in surface_of(levels_of(tk))["expirations"]]
 
 
 @pytest.mark.usefixtures("no_levels")
@@ -1492,7 +1491,7 @@ def test_the_heatmap_gets_the_published_surface_in_its_window_at_once_with_no_ge
             }
 
     asyncio.run(_serve_panels(body))
-    assert "/api/options/gamma-surface" not in {r.path for r in server.app.routes}
+    assert "/api/options/gamma-surface" not in served_paths(server.app.routes)
 
 
 @pytest.mark.usefixtures("no_levels")
@@ -1551,8 +1550,8 @@ def test_a_switch_and_a_reconnect_send_the_surface_of_the_ticker_on_screen_only(
 def test_a_surface_producer_that_raises_fails_its_panel_alone_in_words():
     """Induced condition: CRWD's published surface holds no strikes (None), so the window raises."""
     _publish(CRWD)
-    held = level_store.published_levels(A)
-    surface = {**held.gamma_surface, "strikes": None}
+    held = levels_of(A)
+    surface = {**surface_of(held), "strikes": None}
     level_store.publish(A, replace(held, gamma_surface=surface))
 
     async def body(url):
@@ -1583,7 +1582,7 @@ async def _frames_of(ws, kinds) -> dict:
 @pytest.mark.usefixtures("no_levels")
 def test_each_chain_reader_gets_its_own_expiry_at_once_with_no_get():
     _publish(MRVL)
-    exps = level_store.published_levels(B).snap.expiries
+    exps = levels_of(B).snap.expiries
     assert len(exps) > 1
 
     async def body(url):
@@ -1605,7 +1604,7 @@ def test_each_chain_reader_gets_its_own_expiry_at_once_with_no_get():
             assert (await _next(ws, "chain:ladder"))["status"] == "unavailable"
 
     asyncio.run(_serve_panels(body, clock=clock_from(CAPTURED)))
-    assert "/api/chain" not in {r.path for r in server.app.routes}
+    assert "/api/chain" not in served_paths(server.app.routes)
 
 
 @pytest.mark.usefixtures("no_levels")
@@ -1633,7 +1632,7 @@ def test_new_levels_reach_only_the_pages_showing_the_chain_on_that_ticker():
             await asyncio.to_thread(_publish, CRWD)
             frame = await _next(on_a, "chain:ladder")
             assert frame["ticker"] == A and frame["status"] == "ok"
-            assert frame["expiry"] == level_store.published_levels(A).snap.expiries[0]
+            assert frame["expiry"] == levels_of(A).snap.expiries[0]
             assert _kind(await _select(on_b, B, {}), "chain:ladder") == []
             assert _kind(await _select(list_only, A), "chain:ladder") == []
 
@@ -1644,7 +1643,7 @@ def test_new_levels_reach_only_the_pages_showing_the_chain_on_that_ticker():
 def test_a_chain_producer_that_raises_fails_its_panel_alone_in_words():
     """Induced condition: CRWD's priced chain holds a contract that is None, so the chain raises."""
     _publish(CRWD)
-    held = level_store.published_levels(A)
+    held = levels_of(A)
     level_store.publish(A, replace(held, priced_chain=[None, *held.priced_chain]))
 
     async def body(url):
@@ -1685,7 +1684,7 @@ def test_each_levels_reader_gets_its_own_timeframe_at_once_with_no_get():
             )
 
     asyncio.run(_serve_panels(body))
-    assert "/api/levels" not in {r.path for r in server.app.routes}
+    assert "/api/levels" not in served_paths(server.app.routes)
 
 
 @pytest.mark.usefixtures("no_levels")

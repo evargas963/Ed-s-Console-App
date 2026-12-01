@@ -175,6 +175,7 @@ def test_a_delivered_chain_is_read_once_for_the_levels_and_the_option_rule():
         levels = level_store.published_levels(tk)
         with level_store._lock:
             level_store._levels.pop(tk, None)
+    assert levels is not None, f"no levels published for {tk}"
     assert len(reads) == len(MRVL.chain) == len(read), "each contract read once"
     assert all(a is b for a, b in zip(levels.chain, read, strict=True)), "the levels: that read"
     ranked = capture.shown_first(
@@ -323,8 +324,8 @@ def test_the_reader_keeps_up_while_spys_whole_chain_is_read_and_priced(tmp_path)
             await until(
                 lambda: (
                     conn.held["LEVELONE_OPTIONS"]
-                    and level_store.published_levels("SPY") is not None
-                    and level_store.published_levels("SPY").gamma_surface is not None
+                    and (spy := level_store.published_levels("SPY")) is not None
+                    and spy.gamma_surface is not None
                 ),
                 180,
                 lambda: {

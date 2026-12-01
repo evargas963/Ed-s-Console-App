@@ -38,7 +38,14 @@ from push import desk as push_desk
 from push import surface as push_surface
 from state import level_store
 from stream_spine import MessageBus
-from tests.feed_live_helper import daemon_status, on_the_bus, quote_on_the_bus, repriced
+from tests.feed_live_helper import (
+    daemon_status,
+    levels_of,
+    on_the_bus,
+    quote_on_the_bus,
+    repriced,
+    surface_of,
+)
 from tests.page_on_socket import pages
 from tests.real_chains import CRWD, TSLA
 from time_et import ET
@@ -269,10 +276,10 @@ def test_the_levels_keep_every_contract_their_heatmap_names_read_once_as_publish
     second for every ticker walks no grid.
     """
     _priced_when_the_status_was_sent(-0.5)
-    levels = level_store.published_levels(TK)
+    levels = levels_of(TK)
     named = {
         s
-        for cell in levels.gamma_surface["cells"]
+        for cell in surface_of(levels)["cells"]
         for pair in cell["contracts"]
         for s in pair["call"] + pair["put"]
     }
@@ -285,7 +292,7 @@ def test_a_closed_socket_keeps_the_last_option_value_and_names_its_time():
     The cell is stale, and its tooltip carries Schwab's time and the age.
     """
     at = _priced_when_the_status_was_sent(-0.5)
-    gex = [cell["gex"] for cell in level_store.published_levels(TK).gamma_surface["cells"]]
+    gex = [cell["gex"] for cell in surface_of(levels_of(TK))["cells"]]
     kept = ofls.streamed_values([SYM])
     _beat(_AT, socket_open=False, options=[])
     server.restamp_open_surfaces(_AT)
@@ -296,7 +303,7 @@ def test_a_closed_socket_keeps_the_last_option_value_and_names_its_time():
         for col, pair in zip(cell["stream"], cell["contracts"])
         if col and SYM in pair["call"] + pair["put"]
     ]
-    after = [cell["gex"] for cell in level_store.published_levels(TK).gamma_surface["cells"]]
+    after = [cell["gex"] for cell in surface_of(levels_of(TK))["cells"]]
     assert kept and ofls.streamed_values([SYM]) == kept
     assert after == gex
     assert cells and all(col["state"] == "stale" for col in cells)
@@ -540,9 +547,9 @@ def test_a_change_to_one_tickers_held_contracts_restamps_that_surface_alone():
 
     try:
         beat(crwd[:1])
-        before = {tk: level_store.published_levels(tk) for tk in names}
+        before = {tk: levels_of(tk) for tk in names}
         beat(crwd[:2])
-        after = {tk: level_store.published_levels(tk) for tk in names}
+        after = {tk: levels_of(tk) for tk in names}
     finally:
         with level_store._lock:
             for tk in names:
@@ -550,12 +557,12 @@ def test_a_change_to_one_tickers_held_contracts_restamps_that_surface_alone():
     assert after[TSLA.ticker] is before[TSLA.ticker], "the other surface is not restamped"
     old, new = before[CRWD.ticker], after[CRWD.ticker]
     assert new.gamma_surface is not old.gamma_surface, "the changed surface is restamped"
-    assert new.gamma_surface["surface_seq"] > old.gamma_surface["surface_seq"]
+    assert surface_of(new)["surface_seq"] > surface_of(old)["surface_seq"]
     assert (new.snap, new.chain, new.priced_chain) == (old.snap, old.chain, old.priced_chain)
     assert new.snap is old.snap and new.chain is old.chain, "nothing repriced or rebuilt"
     states = {
         s: leg["state"]
-        for cell in new.gamma_surface["cells"]
+        for cell in surface_of(new)["cells"]
         for col in cell["stream"]
         for side, leg in col.items()
         if side in ("call", "put")
@@ -580,7 +587,7 @@ def test_a_cell_says_one_stream_state_whichever_job_stamped_it_last():
     )
 
     def states() -> dict[str, str]:
-        surface = level_store.published_levels(CRWD.ticker).gamma_surface
+        surface = surface_of(levels_of(CRWD.ticker))
         return {
             s: leg["state"]
             for cell in surface["cells"]
@@ -608,7 +615,7 @@ def test_a_cell_says_one_stream_state_whichever_job_stamped_it_last():
 
 def _sym_states() -> list[str]:
     """Return the states of SYM's legs on SPY's published heatmap."""
-    return _leg_states(level_store.published_levels(TK).gamma_surface)
+    return _leg_states(surface_of(levels_of(TK)))
 
 
 def _publish_chain(at: float) -> None:
@@ -659,7 +666,7 @@ def test_the_reprice_a_push_queues_keeps_the_held_contracts_legs_live():
     assert job[0] == server.REPRICE
     states = _sym_states()
     assert states and set(states) == {"live"}
-    assert repriced(level_store.published_levels(TK)) == [SYM]
+    assert repriced(levels_of(TK)) == [SYM]
 
 
 def test_a_reprice_that_fails_is_logged_and_the_next_one_prices(caplog):
@@ -671,7 +678,7 @@ def test_a_reprice_that_fails_is_logged_and_the_next_one_prices(caplog):
     """
     _beat(_AT - 0.5)
     _publish_chain(_AT)
-    good = level_store.published_levels(TK)
+    good = levels_of(TK)
     bad = replace(good, chain=[*good.chain, "no contract"])
     level_store.publish(TK, bad)
     job = (server.REPRICE, None, None, (None, None))
@@ -681,7 +688,7 @@ def test_a_reprice_that_fails_is_logged_and_the_next_one_prices(caplog):
     assert level_store.published_levels(TK) is bad, "nothing published over it"
     level_store.publish(TK, good)
     server._price_chain(TK, *job, datetime.fromtimestamp(_AT + 1, ET))
-    repriced_levels = level_store.published_levels(TK)
+    repriced_levels = levels_of(TK)
     assert repriced_levels is not good and repriced_levels.chain == good.chain
 
 
@@ -696,10 +703,10 @@ def test_levels_with_no_surface_are_passed_over_by_the_beats_restamp():
         _CAPTURE["capture_ts_utc"],
         now=datetime.fromtimestamp(_AT, ET),
     )
-    levels = level_store.published_levels(TK)
-    assert levels is not None and levels.gamma_surface is None
+    levels = levels_of(TK)
+    assert levels.gamma_surface is None
     server.restamp_open_surfaces(_AT)
-    assert level_store.published_levels(TK) is levels
+    assert levels_of(TK) is levels
     assert TK not in server._last_feed_stamp
 
 
