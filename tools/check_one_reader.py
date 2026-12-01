@@ -1,25 +1,25 @@
 """ENF-23 (AGENTS.md rule 3): no module becomes a raw reader of a Schwab field another module reads.
 
-The fields judged are the names in `docs/schwab_fields.csv` that are Schwab's own: each canonical
-field's last name in Schwab's spelling, an uppercase streamer field (`LAST_PRICE`, `DELTA`) or a
-camelCase REST field (`openInterest`). A plain lowercase word (`status`, `symbol`, `gamma`) is also
-the name of our own records' keys, so a read of it says nothing about Schwab; it is not judged. The
-list is read from the base and from the pull request, so removing a row does not take a field out.
+The fields judged are every name in `docs/schwab_fields.csv`: each canonical field's last name as
+Schwab spells it, an uppercase streamer field (`LAST_PRICE`, `DELTA`), a camelCase REST field
+(`openInterest`) or a plain lowercase word (`symbol`, `bid`, `gamma`). The list is read from the
+base and from the pull request, so removing a row does not take a field out.
 
 A module reads a field raw when its code takes it out of a mapping by that name: `x["NAME"]`,
 `x.get("NAME")`, `x.pop("NAME")` or `"NAME" in x` / `not in x`, the name written as text or as a
-module-level constant holding it (`K = "LAST_PRICE"` ... `x.get(K)`). A write (`x["NAME"] = v`) is
-not a read. For each field, the Python modules of every folder but `tests/` that read it
-are found at the merge base and on the pull request, and the pull request is refused when a module
-that did not read the field at the merge base reads it and the field is then read by more than one
-module. Moving a field's one reader and bringing readers into one parser pass; renaming one of
-several readers is refused like a new one. Reads through a helper, a constant imported from another
-module, a loop over a table of names, `getattr`, `itemgetter` or a `match` pattern are not seen. A
-field is keyed by its last name, so two Schwab fields that share one (a quote's BID_PRICE and a book
-level's) count together, and a module reading our own record kept in Schwab's spelling counts as a
-reader (a record crossing modules is a typed record, ENF-10). `--list` names each field read by name
-in more than one module: the candidates to check, each one either a second reader to remove or one
-of those two cases.
+module-level constant holding it (`K = "LAST_PRICE"` ... `x.get(K)`). A write (`x["NAME"] = v`) and
+a type (`Literal["NAME"]`) are not reads. For each field, the Python modules of every folder but
+`tests/` that read it are found at the merge base and on the pull request, and the pull request is
+refused when a module that did not read the field at the merge base reads it and the field is then
+read by more than one module. Moving a field's one reader and bringing readers into one parser
+pass; renaming one of several readers is refused like a new one. Reads through a helper, a constant
+imported from another module, a loop over a table of names, `getattr`, `itemgetter` or a `match`
+pattern are not seen. A field is keyed by its last name, so two Schwab fields that share one (a
+quote's BID_PRICE and a book level's) count together, and a module reading a key of the same name
+counts as a reader: our own record kept in Schwab's name (a record crossing modules is a typed
+record, rule 12) or another program's answer (Claude Code's hook `command`). `--list` names each
+field read by name in more than one module: the candidates to check, each one either a second
+reader to remove or one of those cases.
 
     python -m tools.check_one_reader --base origin/main      (or --list)
 Exit 0: no module began reading a field that has another reader. Exit 1: refused, each field and
@@ -34,19 +34,15 @@ import argparse
 import ast
 import csv
 import io
-import re
 import subprocess
 import sys
 from pathlib import Path
 
 FIELDS_CSV = "docs/schwab_fields.csv"
-#: Schwab's own spelling: an uppercase streamer field (one word or UPPER_SNAKE) or a camelCase
-#: REST field
-SCHWAB_SPELLING = re.compile(r"[A-Z][A-Z0-9]+(?:_[A-Z0-9]+)*|[a-z]+(?:[A-Z][a-z0-9]*)+")
 
 
 class ToolError(Exception):
-    pass
+    """The check itself failed (exit 2)."""
 
 
 def _git(root: Path, *args: str) -> str:
@@ -59,13 +55,13 @@ def _git(root: Path, *args: str) -> str:
 
 
 def schwab_fields(text: str) -> set[str]:
-    """Each field's own name in Schwab's spelling, from the field list's canonical names."""
+    """Each field's own name, the last of the field list's canonical names (a `*` is no name)."""
     out = set()
     for row in csv.DictReader(io.StringIO(text)):
         if "canonical_field" not in row:
             raise ToolError(f"{FIELDS_CSV} has no canonical_field column")
         name = row["canonical_field"].rsplit(".", 1)[-1]
-        if SCHWAB_SPELLING.fullmatch(name):
+        if name.strip("*"):
             out.add(name)
     return out
 
@@ -104,9 +100,15 @@ def keys_read(src: str) -> set[str]:
             return named.get(node.id)
         return None
 
+    def literal(node: ast.AST) -> bool:
+        """Whether `node` is `Literal` (`Literal["NAME"]` is a type's value, no mapping)."""
+        return (isinstance(node, ast.Name) and node.id == "Literal") or (
+            isinstance(node, ast.Attribute) and node.attr == "Literal"
+        )
+
     found = set()
     for n in ast.walk(tree):
-        if isinstance(n, ast.Subscript) and isinstance(n.ctx, ast.Load):
+        if isinstance(n, ast.Subscript) and isinstance(n.ctx, ast.Load) and not literal(n.value):
             k = key(n.slice)
         elif (
             isinstance(n, ast.Call)
@@ -157,6 +159,7 @@ def second_readers(found: dict[str, set[str]]) -> int:
 
 
 def violations(root: Path, base: str) -> list[str]:
+    """Each field a module began reading since the merge base with `base`, beside another reader."""
     fork = _git(root, "merge-base", base, "HEAD").strip()
     fields = _field_list(root, fork) | _field_list(root, "HEAD")
     before, after = readers(root, fork, fields), readers(root, "HEAD", fields)
@@ -179,6 +182,7 @@ def violations(root: Path, base: str) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the check on the checkout in the working folder; return its exit code."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--base")
     ap.add_argument("--list", action="store_true")

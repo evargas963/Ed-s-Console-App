@@ -287,10 +287,11 @@ def test_every_option_level_and_ratio_of_the_terrain_is_served():
         for level, _label in OPTION_LEVELS:
             assert t[f"{level}_text"] == price(t[level]), (name, level)
         assert t["same_day_text"] == {k: price(v) for k, v in t["same_day"].items()}
-        assert t["pcr_all_text"] == price(t["pcr_all"])
-        assert t["pcr_by_expiry_text"] == {k: price(v) for k, v in t["pcr_by_expiry"].items()}
+        assert t["pcr_text"] == price(t["pcr_all"])
+        for expiry, changed in _panels(name)["terrain_expiry"].items():
+            assert changed["pcr_text"] == price(t["pcr_by_expiry"][expiry]), (name, expiry)
     spy = _panels("spy")["terrain"]
-    assert (spy["call_wall_text"], spy["gamma_flip_text"], spy["pcr_all_text"]) == (
+    assert (spy["call_wall_text"], spy["gamma_flip_text"], spy["pcr_text"]) == (
         "775.00",
         "761.22",
         "1.83",
