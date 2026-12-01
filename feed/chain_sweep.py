@@ -50,6 +50,7 @@ from live_price_rows import price_row
 from numeric_contract import schwab_number
 from option_contract import (
     GREEK_FIELDS,
+    contract_symbol,
     read_chain,
     streamed_greek_set,
     streamed_quote,
@@ -342,6 +343,8 @@ class _Chain:
     named_invalid: set[str] = field(default_factory=set[str])
     pushed: int = 0  # contracts whose Greeks the stream pushed (LEVELONE_OPTIONS)
     requested: int = 0  # contracts asked for on /quotes for their Greeks
+    # contracts Schwab sent with no symbol: no stream record or quote can be had for one
+    unnamed: int = 0
     # expiry -> Schwab's /chains answer body, the text exactly as received
     bodies: dict[str, str] = field(default_factory=dict[str, str])
 
@@ -359,8 +362,8 @@ class _Capture:
     stored: StoredFirst  # the Recorder's answer, told once it is committed
 
 
-#: a contract of a chain whose quote is not in, with its chain
-type _Queued = tuple[_Chain, dict[str, Any]]
+#: a contract of a chain whose quote is not in, with its chain and its symbol (contract_symbol)
+type _Queued = tuple[_Chain, dict[str, Any], str]
 #: the daemon's Schwab client, built on each ask (capture.OneSchwabClient), on Feed's session
 type _SchwabClient = Callable[[], FeedClient]
 
@@ -781,10 +784,14 @@ class ChainSweep:
         contract's quote as it carries a quoted one's. A contract with any Greek the stream has
         given no value is queued for its quote, which gives those Greeks alone
         (option_contract.read_contract); the chain is delivered at once when none is queued.
-        /chains' own volume stays until the stream's or the quote's replaces it.
+        /chains' own volume stays until the stream's or the quote's replaces it. A contract Schwab
+        sent with no symbol can be neither streamed nor asked for: it stays in the chain with
+        /chains' values, its Greeks absent, counted (`unnamed`) and said when the chain is
+        delivered.
         """
         for ct in chain.contracts():
-            entry = self.streamed(ct["symbol"])
+            symbol = contract_symbol(ct)
+            entry = None if symbol is None else self.streamed(symbol)
             sent = streamed_record(entry)
             greeks = streamed_greek_set(sent.greeks)
             ct.update(dict.fromkeys(GREEK_FIELDS))  # the chain's own, rounded, are never kept
@@ -798,10 +805,12 @@ class ChainSweep:
                 ct["streamed"] = streamed_quote(sent)
             if len(greeks) == len(GREEK_FIELDS):
                 chain.pushed += 1
+            elif symbol is None:
+                chain.unnamed += 1
             else:
-                chain.unquoted.add(ct["symbol"])
+                chain.unquoted.add(symbol)
                 chain.requested += 1
-                self._queue.append((chain, ct))
+                self._queue.append((chain, ct, symbol))
         if not chain.unquoted:
             self.deliver(chain)
 
@@ -821,14 +830,14 @@ class ChainSweep:
         asked: deque[tuple[list[_Queued], Future[Answer]]] = deque()
         while True:
             self._queue = [
-                (chain, ct) for chain, ct in self._queue if chain.ticker in self.watchlist
+                queued for queued in self._queue if queued[0].ticker in self.watchlist
             ]  # removed: not asked
             while len(asked) < REQUESTS_AT_ONCE and self._queue and not stop.is_set():
-                fits = quotes_batch(ct["symbol"] for _chain, ct in self._queue)
+                fits = quotes_batch(symbol for _chain, _ct, symbol in self._queue)
                 if fits == len(self._queue) and not part_full:
                     break  # not a full request: asked with the next chain's
                 batch, self._queue = self._queue[:fits], self._queue[fits:]
-                symbols: list[str] = [ct["symbol"] for _chain, ct in batch]
+                symbols = [symbol for _chain, _ct, symbol in batch]
                 ask = self._asking.submit(self.ask_quotes, schwab_client, symbols, stop)
                 asked.append((batch, ask))
             if not asked:
@@ -845,7 +854,7 @@ class ChainSweep:
         contracts get no Greeks, logged once with their count, and the rest of the request is
         delivered.
         """
-        chains = list({id(chain): chain for chain, _ct in batch}.values())
+        chains = list({id(chain): chain for chain, _ct, _symbol in batch}.values())
         try:
             resp = ask.result()
             self.publish(*quotes_answer_message(resp, self.clock()))
@@ -879,14 +888,14 @@ class ChainSweep:
                 len(named),
                 json.dumps(errors),
             )
-        for chain, ct in batch:
-            quote = quoted.get(ct["symbol"])
+        for chain, ct, symbol in batch:
+            quote = quoted.get(symbol)
             if quote is not None:
                 # Schwab's /quotes answer for the contract, as sent: its values are read from it
                 ct["quote"] = quote
-            elif ct["symbol"] in named:
-                chain.named_invalid.add(ct["symbol"])
-            chain.unquoted.discard(ct["symbol"])
+            elif symbol in named:
+                chain.named_invalid.add(symbol)
+            chain.unquoted.discard(symbol)
         for chain in chains:
             if not chain.unquoted:
                 self.deliver(chain)
@@ -897,7 +906,7 @@ class ChainSweep:
         The log has the cause already: Schwab's answer (schwab_client.log_request) or the error.
         """
         now = self.clock()
-        self._queue = [(chain, ct) for chain, ct in self._queue if chain not in chains]
+        self._queue = [queued for queued in self._queue if queued[0] not in chains]
         for chain in chains:
             self.publish(*chain_failure_message(chain.ticker, reason, now))
 
@@ -960,13 +969,22 @@ class ChainSweep:
             for ct in contracts
             if "quote" not in ct
             and ct["greeksTime"] is None
-            and ct["symbol"] not in chain.named_invalid
+            and contract_symbol(ct) is not None
+            and contract_symbol(ct) not in chain.named_invalid
         )
         if missing:
             log.warning(
                 "quotes for %s: no quote came back for %d of %d contracts; their Greeks are absent",
                 chain.ticker,
                 missing,
+                len(contracts),
+            )
+        if chain.unnamed:
+            log.warning(
+                "chain %s: %d of %d contracts came with no symbol, so neither the stream nor "
+                "/quotes can give their Greeks; they are absent",
+                chain.ticker,
+                chain.unnamed,
                 len(contracts),
             )
 

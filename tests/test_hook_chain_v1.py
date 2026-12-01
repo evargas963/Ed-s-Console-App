@@ -24,7 +24,7 @@ from pathlib import Path
 import pytest
 
 import time_et
-from tests.test_operator_law_guard_action_bans_v1 import serving_health
+from tests.shared_helpers import serving_health
 from tools import process_lock_guard as plg
 from tools.hook_chain import BASH_TOOLS, argv_members, run_chain
 

@@ -45,7 +45,7 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
 
 1. **Maintainability.** Anyone new can read a file, see what it does and why, and change it safely:
    small functions with one job, plain names, no hidden side effect. Passes when a change to one
-   feature touches only its files. Held by ruff (`hardening`) and pyright strict (`locks`).
+   feature touches only its files. Held by ruff and pyright strict (`locks`).
 2. **Correctness.** Every value served is true, never made up or put in another's place: a reported
    0 is 0, a missing value "-", a failure shown where it happens. Passes when every number on screen
    traces to its source. Held by `tools/check_one_reader.py` and rules 2, 3, 5 and 15.
@@ -72,7 +72,7 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
    asked again. Enforced by: `tools/check_one_reader.py`,
    `tests/test_data_path_rest_one_connection_v1.py`, `tests/test_page_one_faucet_v1.py`.
 4. **The page draws; it computes nothing.** Everything it shows, a state's words too, is served by
-   the one push; text meets WCAG 2.2 contrast in both themes. Enforced by: ESLint in `hardening`,
+   the one push; text meets WCAG 2.2 contrast in both themes. Enforced by: ESLint in `locks`,
    `tests/e2e/console-contrast.spec.js`.
 5. **The numbers.** Every digit kept, rounded only on screen; each value shows its time, one that
    stops is marked not live with its age, and one never received shows "-". Enforced by:
@@ -113,13 +113,13 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
     `tests/test_level_names_one_list_v1.py`, `tests/test_source_register_v1.py`.
 18. **Security.** A secret is read from the token file and environment alone, sent to Schwab alone;
     the program listens on 127.0.0.1; packages pinned with hashes; in SQL a name may be written in,
-    a value is always bound. Enforced by: gitleaks, pip-audit, ruff `S608` (locks),
+    a value is always bound. Enforced by: gitleaks and ruff `S608` (locks), pip-audit (hardening),
     `tests/test_data_path_startup_v1.py`, `tests/test_one_python_one_node_v1.py`.
 19. **Reliability.** A dropped stream reconnects on `feed.connection.RECONNECT_BACKOFF_SEC`'s waits;
     a 429 is sent again on `feed.chain_sweep.REFUSED_WAITS_SEC`; a 5xx waits 1 s, doubled to 30 s.
     Enforced by: `tests/test_stream_unreadable_frame_v1.py`, `tests/test_data_path_rules_v1.py`.
 20. **The page's guidelines.** Its JavaScript, HTML and CSS follow Google's style guides. Enforced
-    by: ESLint (`tools/census/eslint.config.mjs`), html-validate, Stylelint and Prettier.
+    by: ESLint (`tools/census/eslint.config.mjs`), html-validate, Stylelint and Prettier (locks).
 21. **The Confluence matrix is protected.** A change may improve it, never remove or weaken a
     column, a reading, its words or its record (operator 2026-11-30). One that touches
     `static/js/ed-confluence.js`, `calc/confluence_composite.py`, `push/confluence.py` or their
@@ -135,6 +135,13 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
 - **Everything is repo wide.** Every check covers every file, old and new, with no exception list or
   skipped path (`tests/test_every_checker_covers_every_file_v1.py`); at 0 findings a rule fails its
   job, and above 0 a finding may not rise.
+- **A change never judges itself.** Every checker whose settings, ignore files or inline disables a
+  change could edit runs in `locks` from the base, with the base's settings named outright: ruff and
+  `ruff format` (`locks.ruff.toml` selects every rule `pyproject.toml` does), pyright, ESLint,
+  Stylelint, html-validate, Prettier, gitleaks and `tools/check_one_reader.py`; `hardening` judges
+  the change's own packages. Enforced by: `tests/test_check_locks_v1.py` (INDUCED: a change's own
+  settings lift neither a rule nor the layout; each other checker runs in `locks` with the base's
+  settings, none in `hardening`).
 - A change that fixes no defect (a wrong number, a refusal of what is allowed, a failure) deletes
   more lines than it adds, its added and deleted lines in its description; a defect fix carries the
   fewest lines and tests that prove it; an order of the operator's that names the work is the
@@ -162,8 +169,17 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
   proved copy, and it is no record of Schwab's or the operator's work (the `housekeeping` skill).
 - Never `git reset`, `git checkout --`, `git stash`, a force push, `--no-verify`, `git add -A`, or a
   delete or move in `data/` (`tools/process_lock_guard.py`, `tools/operator_law_guard.py`).
-- The production checkout stays `main == origin/main`, moved only by fast-forward; the Stop hook
-  `tools/keep_going.py` refuses a stop whose message does not begin `WAITING ON OPERATOR:`.
+- The production checkout stays `main == origin/main` outside market hours, moved only by
+  fast-forward; the Stop hook `tools/keep_going.py` refuses a stop whose message does not begin
+  `WAITING ON OPERATOR:`, and one while production is behind main only outside market hours.
+- No restart in market hours (`time_et.market_hours`, on /api/health): production is not stopped or
+  started and its checkout does not move for product changes; the day's product merges deploy after
+  the close in one restart. A fix for something broken on the operator's screen deploys at once,
+  with a notice and `# live fault: <what is broken>` ending the stop and the start commands.
+  Enforced by: `tools/operator_yes_guard.py` (`tests/test_operator_yes_guard_v1.py`); the checkout
+  not moved for product changes — no machine check, ENF-12.
 - The program's `.venv` holds exactly the pins: a deploy whose `requirements*.txt` changed rebuilds
-  it (the `deploy` skill, New pins), and the census's `--machine` row reports any drift.
+  it (the `deploy` skill, New pins), a start never fast-forwards onto pins the `.venv` does not hold
+  and names them (`launch.bring_to_origin_main`, `tests/test_launch_v1.py`), and the census's
+  `--machine` row reports any drift.
 - No credential or home path committed (gitleaks, `.gitleaks.toml`); text is LF (`.gitattributes`).

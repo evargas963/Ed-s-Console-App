@@ -1,6 +1,7 @@
 """One option contract of a Schwab chain, read once (AGENTS.md rules 2, 3 and 12).
 
-`read_contract` is the one reader of a chain contract's fields (Schwab's /chains contract, with
+`read_contract` is the one reader of a chain contract's fields, its symbol by `contract_symbol`,
+which the sweep reads it by too (Schwab's /chains contract, with
 the sweep's Greeks: the stream's or the quote's, schwab_client.flatten_chain_contracts and
 feed.chain_sweep.ChainSweep). Every calculator, the console's carry rules, the
 gamma surface and the chain panel take the record; none reads the contract's fields again.
@@ -385,8 +386,18 @@ def _greeks(raw: Mapping[str, Any]) -> dict[str, float | None]:
     }
 
 
+def contract_symbol(raw: Mapping[str, Any]) -> str | None:
+    """Return a chain contract's symbol as Schwab sent it; None when it sent none as text (rule 2).
+
+    The one read of it: the sweep streams and quotes a contract by it, and the record carries it.
+    """
+    symbol = raw.get("symbol")
+    return symbol if isinstance(symbol, str) else None
+
+
 def read_contract(raw: Mapping[str, Any]) -> OptionContract:
     """Return the record of one contract as the chain sweep delivers it."""
+    symbol = contract_symbol(raw)
     put_call = raw.get("putCall")
     side = put_call.strip().upper() if isinstance(put_call, str) else None
     expiration = raw.get("expirationDate")
@@ -398,12 +409,12 @@ def read_contract(raw: Mapping[str, Any]) -> OptionContract:
         if name in raw:
             listing[name] = _shown(raw[name])
     return OptionContract(
-        symbol=raw.get("symbol"),
+        symbol=symbol,
         side=side if side in ("CALL", "PUT") else None,
         strike=schwab_count(raw.get("strikePrice")),
         expiration=expiration,
         expiry=expiration[:10] if isinstance(expiration, str) and len(expiration) >= 10 else None,
-        expires_at=_expires_at(expiration, raw.get("symbol")),
+        expires_at=_expires_at(expiration, symbol),
         days_to_expiry=schwab_number(raw.get("daysToExpiration")),
         settlement=raw.get("settlementType"),
         open_interest=schwab_count(raw.get("openInterest")),

@@ -3,13 +3,18 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 import math
+import socket
 import subprocess
-from collections.abc import Callable, Iterable
+import threading
+from collections.abc import Callable, Iterable, Iterator
 from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import override
 
 import psutil
 from starlette.routing import BaseRoute, Mount, Route, WebSocketRoute
@@ -36,6 +41,44 @@ async def until[T](
         assert time_et.elapsed() < end, f"not reached in {seconds} s: {state()}"
         await asyncio.sleep(0.02)
     return seen
+
+
+@contextlib.contextmanager
+def serving_health(session: str | None, status: int = 200, **fields: object) -> Iterator[int]:
+    """Yield a port whose /api/health serves `session` and `fields`, or one nothing answers.
+
+    A field not given is not served, as a program from before it serves none. None for `session`
+    gives a port bound and never listening, so a connection is refused. With another `status`
+    than 200 it answers a plain-text error page instead, as a server that is up and failing does.
+    INDUCED: the program is a stand-in of the test's own.
+    """
+    if session is None:
+        with socket.socket() as bound:
+            bound.bind(("127.0.0.1", 0))
+            yield bound.getsockname()[1]
+        return
+    answer = {"status": "ok", "session": session, **fields}
+    body = json.dumps(answer).encode() if status == 200 else b"Internal Server Error"
+
+    class Health(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        @override
+        def log_message(self, format: str, *args: object) -> None:
+            pass
+
+    stand_in = ThreadingHTTPServer(("127.0.0.1", 0), Health)
+    threading.Thread(target=stand_in.serve_forever, daemon=True).start()
+    try:
+        yield stand_in.server_address[1]
+    finally:
+        stand_in.shutdown()
+        stand_in.server_close()
 
 
 def end_processes(found: list[psutil.Process]) -> None:

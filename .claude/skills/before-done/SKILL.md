@@ -19,7 +19,8 @@ was tried, and take a different approach (CLAUDE.md item 6).
 2. `.venv/Scripts/python.exe -P -m ruff check .` and
    `.venv/Scripts/python.exe -P -m ruff format --check .` — no findings; then
    `.venv/Scripts/python.exe -m compileall -q -x '([\\/](\.venv|venv|node_modules|__pycache__)[\\/])' .`
-   — exit 0 (both as the `hardening` job runs them).
+   — exit 0 (`locks` counts ruff's rules and `ruff format` under the base's settings, `hardening`
+   runs compileall).
 3. The full suite on the final commit: the required CI jobs `pytest-full` (Playwright and the full
    pytest, side by side), `pytest-windows` (the same two on Windows as production runs), `hardening`
    and `locks` green, shown by `gh pr checks <pr>` on the final commit: CI proves it. The suites run

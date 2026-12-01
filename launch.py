@@ -5,9 +5,11 @@ pages. Its start stops nothing.
 
 0. With it not running, the checkout brought to origin/main (bring_to_origin_main), so it starts
    from the newest merged commit: moved, it runs the new launch.py as its child and ends with it.
-   With local changes, not on main, split from origin/main or origin out of reach, it starts from
-   the commit the checkout is at, the check not passed and why said: whether the app starts is
-   never the repository's to decide. Running, the check is not run.
+   With local changes, not on main, split from origin/main, origin out of reach, or origin/main
+   changing the pins the .venv holds (requirements*.txt: the deploy skill's New pins builds it
+   again), it starts from the commit the checkout is at, the check not passed and why said, the
+   changed pins named: whether the app starts is never the repository's to decide. Running, the
+   check is not run.
 1. The program, in its own window (start_capture_daemon.cmd, which runs `launch.py window`: it
    runs the program again after it ends on an error, window). It reads its own .env (the Schwab
    credentials); its log, and /api/health from its heartbeat, say whether Schwab took them.
@@ -23,11 +25,13 @@ it exits, and its window does not run it again.
 from __future__ import annotations
 
 import logging
+import re
 import subprocess
 import sys
 import time
 import urllib.request
 import webbrowser
+from collections.abc import Callable
 from pathlib import Path
 
 import psutil
@@ -61,6 +65,10 @@ NOT_RUN_AGAIN = {
 }
 #: how long a clean stop waits for the program to end
 STOP_WAIT_SEC = 30.0
+#: the requirement files whose pins the program's .venv holds (git's pathspec: the root's alone)
+PINS = "requirements*.txt"
+#: a pin's line in a requirement file: `name==version`, any marker after it
+PINNED = re.compile(r"[A-Za-z0-9][^=\s]*==\S+")
 #: what the commit check before a start found (bring_to_origin_main)
 COMMIT_CURRENT, COMMIT_MOVED, COMMIT_UNKNOWN, COMMIT_REFUSED = (
     "current",
@@ -76,8 +84,8 @@ def bring_to_origin_main(root: Path) -> tuple[str, str | None, str]:
     Return (what the check found, the commit it is at, None when git could not say, why). It
     fetches origin and fast-forwards main. COMMIT_CURRENT: at origin/main. COMMIT_MOVED:
     fast-forwarded. COMMIT_UNKNOWN: origin out of reach, or git itself not answering (absent,
-    hung); COMMIT_REFUSED: not on main, local changes, or a history split from origin/main;
-    nothing is moved.
+    hung); COMMIT_REFUSED: not on main, local changes, origin/main changing the pins the .venv
+    holds (each changed pin named), or a history split from origin/main; nothing is moved.
     """
     try:
         return _bring(root)
@@ -99,6 +107,14 @@ def _bring(root: Path) -> tuple[str, str | None, str]:
     changed = git("status", "--porcelain", "--untracked-files=no").stdout.strip()
     if changed:
         return COMMIT_REFUSED, head, f"local changes: {changed}"
+    moved = _moved_pins(git)
+    if moved:
+        return (
+            COMMIT_REFUSED,
+            head,
+            f"origin/main changes the pins the .venv holds ({', '.join(moved)}): the deploy "
+            "skill's New pins builds the .venv again with them",
+        )
     merged = git("merge", "--ff-only", "--quiet", "origin/main")
     if merged.returncode != 0:
         return (
@@ -112,6 +128,34 @@ def _bring(root: Path) -> tuple[str, str | None, str]:
         if now == head
         else (COMMIT_MOVED, now, f"fast-forwarded from {head}")
     )
+
+
+def _pins(text: str) -> dict[str, list[str]]:
+    """Return each pin of requirement file `text`: its line, no continuation, and its hashes."""
+    pins: dict[str, list[str]] = {}
+    hashes: list[str] = []
+    for line in text.splitlines():
+        if PINNED.match(line):
+            hashes = []
+            pins[line.rstrip(" \\")] = hashes
+        elif "--hash=" in line:
+            hashes.append(line.strip(" \\"))
+    return pins
+
+
+def _moved_pins(git: Callable[..., subprocess.CompletedProcess[str]]) -> list[str]:
+    """Return each pin origin/main changes against the checkout's commit, by the files PINS names.
+
+    One removed (`-name==version`), one added (`+name==version`), and one whose hashes changed;
+    a comment is no pin.
+    """
+    moved: list[str] = []
+    for name in git("diff", "--name-only", "HEAD", "origin/main", "--", PINS).stdout.split():
+        old, new = (_pins(git("show", f"{rev}:{name}").stdout) for rev in ("HEAD", "origin/main"))
+        moved += [f"-{pin}" for pin in old if pin not in new]
+        moved += [f"+{pin}" for pin in new if pin not in old]
+        moved += [f"{pin} (its hashes)" for pin in new if pin in old and new[pin] != old[pin]]
+    return moved
 
 
 def running(start: list[str], root: Path = ROOT) -> list[psutil.Process]:
@@ -284,6 +328,7 @@ START_WAIT_SEC = 180.0
 
 
 def main() -> int:
+    """Start Ed Console (the module's steps 0 to 2); return 0 once its pages answer healthy."""
     if running(DAEMON_START) or running(WINDOW_START):  # between two runs only its window does
         print("Commit check: not run; Ed Console already runs from this checkout.")
     else:

@@ -392,7 +392,9 @@ class LocalSchwab:
     captured contracts); `invalid`:
     SPY contracts (their /chains entries) served in SPY's
     chain answer, which the quotes answer names in Schwab's errors entry
-    (`{"errors": {"invalidSymbols": [...]}}`) instead of quoting them; `stream_url`: the streamer
+    (`{"errors": {"invalidSymbols": [...]}}`) instead of quoting them; `unnamed`: SPY contracts
+    served in SPY's chain answer with no symbol (INDUCED: Schwab has sent none); `stream_url`: the
+    streamer
     the user preferences name (tests/schwab_stream_standin.LocalStreamer.url); `token`: the token
     endpoint's answer ("refreshes": REFRESHED; "refuses": REFUSED, 400; "edge": EDGE_403;
     "drops": the connection ended with no answer, INDUCED);
@@ -442,6 +444,7 @@ class LocalSchwab:
         self.chains_together: threading.Barrier | None = None
         self.more_expiries: list[str] = []
         self.invalid: list[dict] = []
+        self.unnamed: list[dict] = []
         #: INDUCED: while set, the user preferences are answered once it is set, or after 5 s, as
         #: a slow answer is; `preferences_asked` is set as their request arrives
         self.preferences_hold: threading.Event | None = None
@@ -478,7 +481,7 @@ class LocalSchwab:
             except threading.BrokenBarrierError:
                 return 503, {}
         payload = chain_payload(query["symbol"])
-        for ct in self.invalid if query["symbol"] == "SPY" else ():
+        for ct in (*self.invalid, *self.unnamed) if query["symbol"] == "SPY" else ():
             side = "callExpDateMap" if ct["putCall"] == "CALL" else "putExpDateMap"
             payload[side].setdefault(
                 f"{ct['expirationDate'][:10]}:{ct['daysToExpiration']}", {}
@@ -656,8 +659,11 @@ class LocalSchwab:
             LocalSchwab.open_now.remove(self)
 
 
-def delivered(published: list, ticker: str) -> dict[str, OptionContract]:
-    """Return the ticker's contracts in the chain the sweep published (read), by symbol."""
+def delivered(published: list, ticker: str) -> dict[str | None, OptionContract]:
+    """Return the ticker's contracts in the chain the sweep published (read), by symbol.
+
+    None is the one Schwab sent with no symbol.
+    """
     return {
         ct.symbol: ct
         for topic, msg in published

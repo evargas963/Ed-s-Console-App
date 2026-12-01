@@ -1,13 +1,15 @@
 # The locks' rules, counted by tools/check_locks.py on every tracked Python file with every `noqa`
 # ignored. It stands alone: no other file changes what it counts. A count may only fall, but for
 # `check_locks.FREE`; at 0 a rule is absolute. A count asks for no fix; the rules the operator ruled
-# out stay out.
+# out stay out. Every rule pyproject.toml selects is here, so a change's own settings never lift
+# one; the line length and Python version are also the settings `ruff format` is counted under.
 line-length = 100
 target-version = "py313"
 
 [lint]
 select = [
   "ARG",     # an argument nothing reads
+  "ASYNC",   # a blocking call in an async function, which stalls the loop reading Schwab's stream
   "B",       # likely bugs
   "BLE",     # a catch-all except
   "E",
@@ -40,6 +42,11 @@ select = [
   "TRY",     # an except that hides what failed
 ]
 ignore = [
+  # pyproject.toml's: the one fix of each but ASYNC110 is unsafe; ASYNC110, a test's poll with a
+  # time-out, where no event can be waited on
+  "ASYNC105",
+  "ASYNC110",
+  "ASYNC116",
   "B004",
   "B006",
   "B007",

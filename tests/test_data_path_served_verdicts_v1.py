@@ -252,6 +252,7 @@ def test_live_levels_priced_with_no_price_say_why_the_strikes_have_no_row():
     body = push_strikes.terrain_strikes_payload(
         "TSLA", "auto", None, 0, None, delivered.timestamp() + 1
     )
+    assert "today" in body, body  # Auto: answered with its rows, here none
     assert (body["levels_state"], body["today"], body["none_said"]) == (
         "LIVE",
         [],

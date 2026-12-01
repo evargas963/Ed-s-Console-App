@@ -204,10 +204,14 @@ def test_the_reader_takes_each_frame_with_no_timer_of_its_own(tmp_path):
         stop = asyncio.Event()
         run = asyncio.create_task(conn.run_connection(client, stop))
         await until(lambda: conn.stream is not None and conn.stream.schwab_ts is not None, 30)
+        stream = conn.stream
+        assert stream is not None, "the stream is connected"
         before, started = loop.timers, time_et.now()
         await time_et.set_within(stop, 2.0)  # this wait's own timer: one
         scheduled = loop.timers - before - 1
-        behind = time_et.now() - conn.stream.schwab_ts
+        schwab_ts = stream.schwab_ts
+        assert schwab_ts is not None, "Schwab's time, read once the stream had one"
+        behind = time_et.now() - schwab_ts
         assert time_et.now() - started >= 2.0
         stop.set()
         await asyncio.wait_for(run, 30)
@@ -236,7 +240,7 @@ def test_the_status_says_why_schwab_is_down_only_while_it_is(tmp_path):
     conn = daemon.connection
     before = daemon.status(time_et.now())
 
-    async def go() -> dict:
+    async def go() -> lmp.DaemonStatus:
         stop = asyncio.Event()
         run = asyncio.create_task(conn.run_connection(client, stop))
         await until(lambda: conn.stream is not None and conn.stream.schwab_ts is not None, 30)
