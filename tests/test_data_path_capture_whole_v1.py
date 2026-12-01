@@ -49,6 +49,7 @@ from stream_spine import (
     store_capture_message,
     writer_connection,
 )
+from tests.feed_live_helper import run_to_its_stop
 from tests.shared_helpers import until
 from tests.test_data_path_writer_failures_v1 import _TSLA, _count, _Defect, _failures
 from time_et import ET, ct_label
@@ -330,13 +331,7 @@ def test_a_capture_no_one_waits_on_is_stored_whole(tmp_path):
     db = tmp_path / "ed.db"
     writer = CaptureWriter(db)
     writer._hand(("capture.MRVL", _capture()))
-
-    async def go() -> None:
-        stop = asyncio.Event()
-        stop.set()
-        await writer.run(MessageBus().subscribe("", policy=LOG), stop=stop)
-
-    asyncio.run(go())
+    run_to_its_stop(writer)
     assert writer.status()["state"] == "stopped"
     assert _symbols(db) == sorted(c["symbol"] for c in _MRVL), "every expiry, committed together"
 

@@ -64,6 +64,14 @@ class _Connection:
         self.lost = True
         self.inbox.put_nowait({"type": "websocket.disconnect", "code": 1006})
 
+    async def serve(self, srv: live_ui.LiveUiServer) -> None:
+        """Be accepted as a page's socket and served by `srv`, as uvicorn hands it over."""
+        self.ws = WebSocket(
+            {"type": "websocket", "path": "/ws", "headers": []}, self.receive, self.send
+        )
+        await self.ws.accept()
+        await srv.serve_client(self.ws)
+
 
 def test_a_page_that_asks_for_one_symbol_twice_is_told_both_and_served_it_once():
     """A page's subscribe naming SPY twice, as typed and in lower case.
@@ -113,16 +121,9 @@ def test_a_page_whose_connection_ends_while_the_beat_waits_is_not_sent_the_beat(
     )
     stats = srv.stats  # the page socket's own counts
 
-    async def serve(conn: _Connection) -> None:
-        conn.ws = WebSocket(
-            {"type": "websocket", "path": "/ws", "headers": []}, conn.receive, conn.send
-        )
-        await conn.ws.accept()
-        await srv.serve_client(conn.ws)
-
     async def go() -> None:
         conns = [_Connection(), _Connection()]
-        pages = [asyncio.create_task(serve(c)) for c in conns]
+        pages = [asyncio.create_task(c.serve(srv)) for c in conns]
         while len(srv.clients) < 2:
             await asyncio.sleep(0)
         beats = asyncio.create_task(srv.beat_loop())
@@ -184,17 +185,10 @@ def test_a_beat_one_browser_fails_to_take_is_counted_and_logged_and_the_others_g
         on_select=lambda _tk: None,
     )
 
-    async def serve(conn: _Connection) -> None:
-        conn.ws = WebSocket(
-            {"type": "websocket", "path": "/ws", "headers": []}, conn.receive, conn.send
-        )
-        await conn.ws.accept()
-        await srv.serve_client(conn.ws)
-
     async def go() -> None:
         taking, failing = _Connection(), _Failing()
         taking.release.set()  # it takes each beat as it comes
-        pages = [asyncio.create_task(serve(c)) for c in (taking, failing)]
+        pages = [asyncio.create_task(c.serve(srv)) for c in (taking, failing)]
         while len(srv.clients) < 2:
             await asyncio.sleep(0)
         beats = asyncio.create_task(srv.beat_loop())
