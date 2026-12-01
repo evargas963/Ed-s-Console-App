@@ -242,11 +242,24 @@ def test_no_setting_or_comment_of_the_change_hides_a_type_error(tmp_path):
     write(
         repo,
         "tests/test_z.py",
-        "Z: int = 'x'  # type: ignore\n# pyright: basic\nT = '# type: ignore'\n",
+        "Z: int = 'x'  # type: ignore\n# pyright: basic\nT = '# type: ignore'\n"
+        "# pyright: reportAssignmentType=false\n",
     )
     refused = _refused(repo)
     assert "pyright errors in tests: 0 -> 1" in refused
-    assert "type-check suppressions: 0 -> 2" in refused
+    assert "type-check suppressions: 0 -> 3" in refused
+
+
+def test_no_module_of_the_change_runs_inside_the_judge(tmp_path):
+    """A head's own `pyright.py` is data to the judge: the installed pyright reads it, never runs.
+
+    INDUCED: `python -m pyright` in the head's folder put that folder first on the module path, so
+    the head's file ran in place of pyright, free to rewrite the base's tools before they judge.
+    """
+    repo = _repo(tmp_path)
+    write(repo, "pyright.py", "open('ran', 'w', encoding='utf-8').write('the head ran')\n")
+    assert _refused(repo) == ""
+    assert not (repo / "ran").exists()
 
 
 def test_a_patch_in_a_test_is_refused(tmp_path):
