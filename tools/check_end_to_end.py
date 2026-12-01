@@ -7,18 +7,18 @@ tree from Babel, tools/js_code_tree.js), or whose change is exactly the standard
 change of product code. An .html page or a batch file (.bat, .cmd) is always one, and so
 is removing code nothing calls, a deleted file included.
 
-The whole repository is judged (operator 2026-11-04: everything is repo wide): the shapes of every
-.py, .js, .mjs and .html file are counted on the base and the head and printed, and in every such
-file whose code the PR changes (tests and tools as much as product code), a shape is refused when
-a line the PR adds touches it, or when it sits on a line the PR leaves as it was that did not hold
-it at its own place in the old file (an old except whose log line the PR removes), so a shape
-pushed down the file is not new and one fixed elsewhere does not pay for one brought in.
+The whole repository is judged, as every rule is repo wide: the shapes of every .py, .js, .mjs and
+.html file are counted on the base and the head and printed, and in every such file whose code the
+PR changes (tests and tools as much as product code), a shape is refused when a line the PR adds
+touches it, or when it sits on a line the PR leaves as it was that did not hold it at its own
+place in the old file (an old except whose log line the PR removes), so a shape pushed down the
+file is not new and one fixed elsewhere does not pay for one brought in.
 
 The shapes:
    - an except that catches everything (bare, `Exception`, `BaseException`, or a tuple holding
      one), or one whose only statement swallows the error: `pass`, `continue`, a return or an
      assignment of None or a literal, or a call with no re-raise. An except that logs the error
-     and carries on is not a patch (the operator's ruling), nor one that raises it on: one whose
+     and carries on is not a patch, nor one that raises it on: one whose
      body, at any depth outside a def or class, has a log call as a statement of its own
      (`.debug`, `.info`, `.warning`, `.error`, `.exception`, `.critical`, `.log`) or a raise that
      is bare or carries a cause (`from e`, not `from None`) is never refused, even when that line
@@ -38,13 +38,11 @@ The shapes:
    total is allowed, exactly `d[k] = d.get(k, 0) + x` (the same `d` and `k` on both sides, the
    default the number 0, `x` not a literal 0): the sum of nothing is 0, a real value, not a
    missing one filled in. A base plus a change has the same shape (`price[t] = price.get(t, 0)
-   + move`, whose 0 is an unknown base); no check of shapes can tell it from a sum
-   (the operator's spec v2 of 2026-11-03, an open amendment for this construct only; any other
-   default, key, mapping or use of that `.get` is still refused). One port setting is allowed,
-   exactly `os.environ.get("<name>", "<digits>")` where the name is one of PORT_SETTINGS: the
-   program's own port, with its written default, which a test points elsewhere (the operator,
-   2026-11-05: "okay, got it. that is fine"; "it needs to be extremely narrow"); any other name,
-   mapping or default is still refused.
+   + move`, whose 0 is an unknown base); no check of shapes can tell it from a sum, so it is
+   allowed for this construct only, and any other default, key, mapping or use of that `.get` is
+   still refused. One port setting is allowed, exactly `os.environ.get("<name>", "<digits>")`
+   where the name is one of PORT_SETTINGS: the program's own port, with its written default, which
+   a test points elsewhere; any other name, mapping or default is still refused.
 
 Run from the base on every pull request (.github/workflows/locks.yml), so a change cannot edit it:
     python tools/check_end_to_end.py --base origin/main
@@ -605,7 +603,7 @@ def _running_totals(tree: ast.AST) -> set[int]:
     return out
 
 
-#: the program's port settings, each read with its written default (the operator, 2026-11-05)
+#: the program's port settings, each read with its written default
 PORT_SETTINGS = frozenset({"ED_CONSOLE_PORT"})
 
 
