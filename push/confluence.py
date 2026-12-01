@@ -28,14 +28,14 @@ from calc.confluence_composite import (
     implied_move,
     window_rows,
 )
-from calc.liquidity_value_engine import bars_from_candles, regular_open, visits
-from calc.math_exposure_core import Bucket, merge_exposure_books
+from calc.liquidity_value_engine import regular_open, visits
 from calc.math_levels import expiry_gamma, unpriced_note
 from calc.option_window import strike_look_back
 from calc.terrain_engine import (
     OPTION_LEVELS,
     SAME_DAY_LEVELS,
     TerrainSnapshot,
+    expiry_book,
     flip_sentence,
     nearest_strike,
 )
@@ -302,12 +302,6 @@ def _tags(levels: list[Level], rows: list[ShownRow]) -> Tags:
     }
 
 
-def _book(snap: TerrainSnapshot, chosen: str) -> dict[float, Bucket]:
-    """Return the exposure book of one expiry of `snap`: its books merged (none: no strike)."""
-    selected = [book for key, book in snap.books.items() if str(key[0])[:10] == chosen]
-    return selected[0][0] if len(selected) == 1 else merge_exposure_books(selected)[0]
-
-
 def _matrix(
     tk: str,
     published: PublishedLevels,
@@ -326,12 +320,11 @@ def _matrix(
     `start` (_looks). With which contracts the gamma could not price (unpriced_note; None: none).
     """
     snap, prior_day = published.snap, published.prior_day
-    exposures = _book(snap, chosen)
-    prior = None if prior_day is None else _book(prior_day, chosen)
-    bars = bars_from_candles(bar_store.bars_1m(tk, bar_store.BARS_KEPT))
-    contracts = [c for c in published.chain if c.expiry == chosen]
+    exposures = expiry_book(snap.books, chosen)
+    prior = None if prior_day is None else expiry_book(prior_day.books, chosen)
+    contracts = published.chain_by_expiry[chosen]
     gamma, unpriced = expiry_gamma(
-        [c for c in published.priced_chain if c.expiry == chosen],
+        published.priced_by_expiry[chosen],
         priced[1],
         sessions=sessions(),
         product=option_close_product(tk),
@@ -343,7 +336,7 @@ def _matrix(
         priced[0],
         gamma,
         prior,
-        visits(bars, sorted(exposures), now, sessions()),
+        visits(bar_store.bars_1m(tk, bar_store.BARS_KEPT), sorted(exposures), now, sessions()),
         _looks(contracts, now, start),
     )
     return matrix, unpriced_note(unpriced)
@@ -363,8 +356,8 @@ def _sigma_root_t(published: PublishedLevels, tk: str, expiry: str, now: datetim
         time_to_expiry_years(
             c.expiration, now, sessions=held, settlement_type=c.settlement, product=product
         )
-        for c in published.chain
-        if c.expiry == expiry and c.expiration is not None
+        for c in published.chain_by_expiry[expiry]
+        if c.expiration is not None
     }
     t = times.pop() if len(times) == 1 else None
     return implied_move(published.snap.atm_iv_pct_by_expiry[expiry], t)

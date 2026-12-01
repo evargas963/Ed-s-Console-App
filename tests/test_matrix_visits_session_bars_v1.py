@@ -1,0 +1,102 @@
+"""The matrix's visits read the session's 1-minute bars alone, never every bar the store holds.
+
+Real data: Schwab's SPY 1-minute bars of 2026-09-24 to 10-06 (10,567,
+tests/fixtures/real_pricehistory_spy_tsla_2026_10_07.json), held oldest first as the bar store
+holds them, and Schwab's /markets sessions (tests/conftest.py). Each strike's touches and holds
+are worked out from that session's bars by the hold rates' rule (touch_outcomes).
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from calc.liquidity_value_engine import (
+    HOLD_MINUTES,
+    bars_from_candles,
+    regular_open,
+    touch_outcomes,
+    visits,
+)
+from calc.micro_structure import Candle
+from push import confluence as push_confluence
+from state import bar_store, level_store
+from tests.feed_live_helper import price_history
+from tests.test_rest_quotes_reach_the_levels_v1 import _BEGUN as _RQ_BEGUN
+from tests.test_rest_quotes_reach_the_levels_v1 import TK as _RQ_TK
+from tests.test_rest_quotes_reach_the_levels_v1 import _daemon as _rq_daemon
+from tests.test_rest_quotes_reach_the_levels_v1 import _put_chain as _rq_put_chain
+from time_et import ET, sessions
+
+#: 13:00 ET on Tuesday 2026-10-06, inside its regular session
+NOON = datetime(2026, 10, 6, 13, 0, tzinfo=ET)
+
+
+def _candles() -> list[Candle]:
+    """SPY's captured 1-minute bars as the bar store holds them, oldest first."""
+    sent = price_history("SPY", "1m")["body"]["candles"]
+    return [
+        Candle(c["datetime"] / 1000, c["open"], c["high"], c["low"], c["close"], c["volume"])
+        for c in sorted(sent, key=lambda c: c["datetime"])
+    ]
+
+
+def test_the_visits_read_only_the_sessions_bars_and_count_them_as_before():
+    """Each strike's touches and holds in the session so far; only its bars are read as bars.
+
+    Before, the matrix read every held bar (10,567 here, up to the store's 50,000) into the
+    bars' form on each build, to keep the one session's.
+    """
+    held = _candles()
+    reads = [0]
+
+    class Counted(Candle):
+        def __getattribute__(self, name: str) -> object:
+            if name == "high":  # read once for each bar put in the bars' form, and by nothing else
+                reads[0] += 1
+            return super().__getattribute__(name)
+
+    counted: list[Candle] = [Counted(**c.__dict__) for c in held]
+    hours = regular_open(sessions(), NOON)
+    assert not isinstance(hours, str), hours
+    session = [b for b in bars_from_candles(held) if hours[0] <= b["_dt"] < hours[1]]
+    assert 0 < len(session) < len(held) // 10, "one session among many held"
+    strikes = sorted({round(b["close"]) for b in session})
+    got = visits(counted, strikes, NOON, sessions())
+    assert not isinstance(got, str), got
+    assert reads[0] == len(session)
+    assert got == {s: touch_outcomes(session, s, hours[0], HOLD_MINUTES[0]) for s in strikes}
+    assert any(touches for touches, _holds in got.values()), "not vacuous: the price visited"
+
+
+def test_a_matrix_build_reads_the_sessions_bars_not_every_bar_held():
+    """A build of the matrix puts only the session's bars in the bars' form, never all held.
+
+    SPY's 2026-11-20 chain published as tests/test_rest_quotes_reach_the_levels_v1 publishes it,
+    and SPY's captured bars held in the bar store; the matrix built twice at 13:00 ET on 10-06.
+    The second build is counted, the hold counts it shows answered then from their store.
+    """
+    reads = [0]
+
+    class Counted(Candle):
+        def __getattribute__(self, name: str) -> object:
+            if name == "high":
+                reads[0] += 1
+            return super().__getattribute__(name)
+
+    held = _candles()
+    hours = regular_open(sessions(), NOON)
+    assert not isinstance(hours, str), hours
+    session = [c for c in held if hours[0].timestamp() <= c.ts < hours[1].timestamp()]
+    _rq_daemon(_RQ_BEGUN)
+    _rq_put_chain()
+    for c in held:
+        bar_store.keep_bar(_RQ_TK, Counted(**c.__dict__))
+    published = level_store.published_levels(_RQ_TK)
+    assert published is not None, "the chain published"
+    expiry = next(iter({c.expiry for c in published.chain}))
+    first = push_confluence.confluence_payload(_RQ_TK, expiry, NOON)
+    assert "rows" in first, first
+    reads[0] = 0
+    again = push_confluence.confluence_payload(_RQ_TK, expiry, NOON)
+    assert reads[0] == len(session), f"{reads[0]} bars read as bars, of {len(held)} held"
+    assert again == first

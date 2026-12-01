@@ -42,9 +42,10 @@ from calc.liquidity_value_engine import (
 )
 from calc.math_exposure_core import (
     Bucket,
+    OverlaySource,
     bucket_metric,
-    merge_exposure_books,
-    overlay_streamed_contract_fields,
+    overlay_newest,
+    overlay_sources,
     strike_oi_legs,
     strike_total_oi,
     strike_total_volume,
@@ -58,6 +59,7 @@ from calc.terrain_engine import (
     ExpiryKey,
     TerrainSnapshot,
     compute_terrain,
+    expiry_book,
     expiry_days,
     total_gamma_record,
 )
@@ -532,14 +534,6 @@ def _next_gamma_surface_seq(tk: str, now: float) -> int:
     return n
 
 
-def _overlaid_symbols(pre: list[OptionContract], post: list[OptionContract]) -> list[str]:
-    """Return the contracts `post` holds as new records of `pre`'s.
-
-    overlay_streamed_contract_fields passes an unchanged contract through as the same record.
-    """
-    return [new.symbol for orig, new in zip(pre, post) if new is not orig and new.symbol]
-
-
 _STREAM_STATE_ORDER = ("stale", "pending")
 #: a cell's two legs, by their key in its contracts and in its stream state
 _SIDES: tuple[Literal["call"], Literal["put"]] = ("call", "put")
@@ -695,7 +689,6 @@ PAGE_WORDS = {
     "no_contract": "NONE",
     "choose_contract": "Select a Call or Put contract in Chain.",
     "all_expiries": "All Expirations",
-    "all_expiries_short": "All",
     "default_expiry": "Default Expiry",
     "scope_all_expiries": "all exp",
     "scope_expiry": "exp {expiry}",
@@ -923,6 +916,8 @@ class _Priced(NamedTuple):
     """A chain priced with each contract's newest values, and what the pricing read."""
 
     priced: list[OptionContract]
+    #: what each contract took its newest values from (PublishedLevels.overlaid_from)
+    sources: dict[str, OverlaySource]
     #: when each value newer than the chain's was received
     received: list[float]
     #: one read of the heartbeat, the streamed values, which of them are live, which are held
@@ -938,31 +933,37 @@ def _price_chain_values(
     listed: Collection[str],
     fetched_ts: float,
     window_open: bool,
+    kept: PublishedLevels | None,
     now: datetime,
 ) -> _Priced:
     """Return `chain` priced: inside the window each contract's newest values; else as sent.
 
     The newest values are the stream's, or its /quotes answer's when that was received since this
-    chain began; the close values are the chain as sent. The cell stamp says whether that stream
-    is live.
+    chain began; the close values are the chain as sent. A reprice (`kept`: the levels it
+    reprices, of this same chain) keeps each contract whose source is the one it was priced from
+    as it was priced. The cell stamp says whether that stream is live.
     """
     # one read of the heartbeat: pricing and the cell stamp share it
     feed = lmp.feed_now(now.timestamp())
     streamed, feed_live, held = _stream_of(feed, tk, listed, now.timestamp())
     quoted = rest_quotes(listed, fetched_ts)
-    priced = (
-        overlay_streamed_contract_fields(chain, streamed, held, quoted) if window_open else chain
+    sources: dict[str, OverlaySource] = (
+        overlay_sources(listed, streamed, held, quoted) if window_open else {}
     )
-    # the contracts given newer values than the chain's
-    live_syms = _overlaid_symbols(chain, priced)
-    pushed_ts = [
+    priced = (
+        overlay_newest(chain, sources, chain, {})
+        if kept is None
+        else overlay_newest(chain, sources, kept.priced_chain, kept.overlaid_from)
+    )
+    # when each value laid over the chain was received, from the source it was laid from: a
+    # streamed contract's newest pushed gamma, delta or volume, a quoted one's answer
+    received = [
         ts
-        for s in live_syms
-        if s in streamed and (ts := streamed[s].greeks.newest_ts()) is not None
+        for source in sources.values()
+        if (ts := source.greeks.newest_ts() if isinstance(source, Streamed) else source[0])
+        is not None
     ]
-    # a contract the stream does not hold was given its /quotes answer: that answer's receive time
-    quoted_ts = [quoted[s][0] for s in live_syms if s not in held]
-    return _Priced(priced, pushed_ts + quoted_ts, feed, streamed, feed_live, held)
+    return _Priced(priced, sources, received, feed, streamed, feed_live, held)
 
 
 def _prior(
@@ -1068,7 +1069,7 @@ def _publish_levels(
     spot, spot_source, spot_ts = priced_at
     # the ticker's contracts are the ones Schwab listed in its newest chain
     listed = {c.symbol: c for c in chain if c.symbol} if kept is None else kept.contracts
-    p = _price_chain_values(tk, chain, listed, fetched_ts, closed is None, now)
+    p = _price_chain_values(tk, chain, listed, fetched_ts, closed is None, kept, now)
     snap = compute_terrain(tk, p.priced, spot, now=valued_at, sessions=sessions())
     captures_key, prior = _prior(tk, previous, kept, captures, fetched_ts)
     surface, surface_symbols = None, frozenset[str]()
@@ -1088,6 +1089,7 @@ def _publish_levels(
         # every ticker keeps its chain and its heatmap, so a ticker put on screen shows at once
         chain=chain,
         priced_chain=p.priced,
+        overlaid_from=p.sources,
         contracts=listed,
         prior_day=prior,
         captures_key=captures_key,
@@ -1344,6 +1346,18 @@ def ticker_selected(tk: str) -> None:
 
 #: prices every ticker's levels, off the event loop, one at a time
 chain_pricing = ThreadPoolExecutor(max_workers=1, thread_name_prefix="chain-pricing")
+
+
+def stop_pricing() -> None:
+    """End the levels' pricing at the program's stop, once its Recorder has ended.
+
+    The pricing running ends; each still queued is cancelled. A pool never shut down runs every
+    job queued before the interpreter exits (concurrent.futures.thread), and after the Recorder
+    has ended one records nothing and no page shows it, so a backlog only held the stop.
+    """
+    chain_pricing.shutdown(wait=False, cancel_futures=True)
+
+
 #: what waits to be priced for a ticker: a chain the daemon DELIVERED, the ticker's STORED
 #: captures (startup, for a ticker the daemon has not delivered yet), or a REPRICE of its held
 #: chain (a page selecting the ticker, or a streamed tick of it or of one of its contracts while
@@ -1873,14 +1887,7 @@ def project_gamma_surface(
     number the levels and per-strike rows were computed from. No exposure math here. A contract
     with a missing or malformed expiry is counted, never given a column.
     """
-    by_expiry: dict[str, list[Book]] = {}
-    for (exp, _dte), book in books.items():
-        if exp is not None:
-            by_expiry.setdefault(exp, []).append(book)
-    per_expiry = {
-        e: (bs[0][0] if len(bs) == 1 else merge_exposure_books(bs)[0])
-        for e, bs in by_expiry.items()
-    }
+    per_expiry = {e: expiry_book(books, e) for e in {exp for exp, _dte in books if exp is not None}}
     # the vendor OSI symbol behind each (expiry, strike, side) leg, so the browser can ask the
     # stream for exactly the contracts it is showing
     leg_symbol: dict[tuple[str, float, str], str] = {}
@@ -2027,7 +2034,11 @@ NO_DAEMON_HEARTBEAT = "the capture daemon's heartbeat is not current"
 
 @app.get("/api/health")
 def health():
-    """Answer whether the app is alive, and Schwab's state as the daemon's heartbeat says it."""
+    """Answer whether the app is alive, the market's session and Schwab's state.
+
+    The session is Schwab's /markets answer as time_et.session_label reads it; the command guard
+    reads it (tools/operator_law_guard.py). Schwab's state is as the daemon's heartbeat says it.
+    """
     # docs/ARCHITECTURE.md "Failure domains": application availability and capability
     # availability are separate, so `status` answers "is the app alive" and never folds a
     # vendor outage into it. Schwab is the capture daemon's: its heartbeat says whether its
@@ -2040,7 +2051,8 @@ def health():
     }
     if capability["schwab"] == "UNAVAILABLE":
         capability["schwab_reason"] = NO_DAEMON_HEARTBEAT if st is None else st["schwab_down"]
-    return {"status": "ok", "capabilities": capability}
+    session = session_label(datetime.fromtimestamp(now, ET))
+    return {"status": "ok", "session": session, "capabilities": capability}
 
 
 def checkout_head(checkout: str | Path) -> str | None:

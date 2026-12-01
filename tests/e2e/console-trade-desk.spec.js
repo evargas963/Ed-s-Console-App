@@ -1136,6 +1136,9 @@ test.describe("Trade Desk renders served values", () => {
       await expect(page.locator("#tdmQueue .tdm-q .tdm-q-m").nth(i)).toContainText(
         it.time_ct == null ? "-" : it.time_ct,
       );
+    // each entry's mark is the one served (push.desk): a cross's number, else its bullet
+    for (const [i, it] of EVENTS.items.entries())
+      await expect(page.locator("#tdmQueue .tdm-q .tdm-q-n").nth(i)).toHaveText(it.badge);
     await expect(page.locator("#tdmCardLiq .liq-word")).toHaveText(COMP.views["5"].side_word);
     // Schwab sends no trade side: the Order Flow card claims none (operator 2026-09-29)
     await expect(page.locator("#tdmCardFlow")).not.toContainText(

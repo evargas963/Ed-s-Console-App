@@ -38,7 +38,7 @@ from push import desk as push_desk
 from push import surface as push_surface
 from state import level_store
 from stream_spine import MessageBus
-from tests.feed_live_helper import daemon_status, on_the_bus, repriced
+from tests.feed_live_helper import daemon_status, on_the_bus, quote_on_the_bus, repriced
 from tests.page_on_socket import pages
 from tests.real_chains import CRWD, TSLA
 from time_et import ET
@@ -75,8 +75,7 @@ def _clean():
     ofls.clear_all_live_state()
     yield
     ofls.clear_all_live_state()
-    for kept in (lmp._by_ticker, lmp._fields_by_ticker):
-        kept.pop(TK, None)
+    lmp._by_ticker.pop(TK, None)
     with level_store._lock:
         level_store._levels.pop(TK, None)
 
@@ -444,9 +443,8 @@ def test_a_symbol_schwab_marks_closed_is_not_live_in_an_open_session():
         _all_held(at, "$SPX", "NVDA")
         assert lmp.outage("NVDA", "LEVELONE_EQUITIES", at) == "outside Schwab's market hours"
     finally:
-        for kept in (lmp._by_ticker, lmp._fields_by_ticker):
-            kept.pop("$SPX", None)
-            kept.pop("NVDA", None)
+        lmp._by_ticker.pop("$SPX", None)
+        lmp._by_ticker.pop("NVDA", None)
 
 
 def test_the_console_serves_the_daemons_verdict_on_a_price_schwab_marks_closed():
@@ -464,9 +462,7 @@ def test_the_console_serves_the_daemons_verdict_on_a_price_schwab_marks_closed()
     )
     at = _et("2026-10-19", 17)
     try:
-        lmp.record_from_level_one_equity(
-            "$SPX", spx_close["item"], received_ts=spx_close["ts_recv"]
-        )
+        quote_on_the_bus(spx_close["item"], spx_close["ts_recv"])
         _all_held(at, "$SPX")
         row = live_price_rows.price_row("$SPX", at)
         assert (row["feed_label"], row["outage"]) == ("NOT LIVE", "Schwab marks $SPX Closed")
@@ -482,14 +478,11 @@ def test_the_console_serves_the_daemons_verdict_on_a_price_schwab_marks_closed()
             page = served.open("$SPX", "levels")
             server.refresh_not_live_pages(at)
             assert served.told(page, 0.3) == set()
-        lmp.record_from_level_one_equity(
-            "$SPX", {"key": "$SPX", "LAST_PRICE": -999.0}, received_ts=spx_close["ts_recv"]
-        )
+        quote_on_the_bus({"key": "$SPX", "LAST_PRICE": -999.0}, spx_close["ts_recv"])
         assert live_price_rows.price_row("$SPX", at)["spot"] is None
         assert server.resolve_spot("$SPX", now=at) == (None, "Schwab marks $SPX Closed", None)
     finally:
-        for kept in (lmp._by_ticker, lmp._fields_by_ticker):
-            kept.pop("$SPX", None)
+        lmp._by_ticker.pop("$SPX", None)
 
 
 def test_a_row_the_daemon_no_longer_holds_is_not_live_and_no_row_is_not_live():
@@ -515,8 +508,7 @@ def test_a_row_the_daemon_no_longer_holds_is_not_live_and_no_row_is_not_live():
         f"{TK} is not streamed on Schwab LEVELONE_EQUITIES",
     )
     _all_held(at, TK)
-    for kept in (lmp._by_ticker, lmp._fields_by_ticker):  # held, no quote from Schwab yet
-        kept.pop(TK, None)
+    lmp._by_ticker.pop(TK, None)  # held, no quote from Schwab yet
     assert ofs.price_state(TK, at) == ("LIVE", None)
     assert live_price_rows.price_row(TK, at)["spot"] is None
     assert live_price_rows.price_row(TK, at)["feed_label"] == "LIVE"

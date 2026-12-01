@@ -123,6 +123,12 @@
     },
     {
       "verdict": "ok",
+      "category": "copied blocks (8+ lines): Python tests",
+      "pattern": "^tests/test_data_path_writer_failures_v1\\.py:\\d+ = tests/test_data_path_stream_kept_v1\\.py:\\d+$",
+      "reason": "the common end of two tests that hold the database's write lock while the Recorder runs (its status read, its stop asked and awaited, the lock's holder closed); their setup and checks differ, and the pattern appears twice: no abstraction before the third (AGENTS.md, Simplicity, the rule of three)"
+    },
+    {
+      "verdict": "ok",
       "category": "a product function more than one route calls",
       "pattern": "^_watchlist_change: DELETE /api/watchlist/\\{ticker\\}, POST /api/watchlist$",
       "reason": "the one handler of a watchlist change: POST asks for an add, DELETE for a removal, each the daemon's one answer; one producer"
@@ -508,7 +514,7 @@
     {
       "verdict": "ok",
       "category": "keys read in Schwab's spelling",
-      "pattern": "^(config|db_authority|app/market_data/schwab/streaming/capture)\\.py: (ED_[A-Z_]+|SCHWAB_[A-Z_]+)$",
+      "pattern": "^(config|db_authority|runtime_layout|app/market_data/schwab/streaming/capture)\\.py: (ED_[A-Z_]+|SCHWAB_[A-Z_]+)$",
       "reason": "a setting of the process environment read by its name, not a field of Schwab's"
     },
     {
@@ -594,6 +600,12 @@
       "category": "ruff PLR2004: a bare number compared",
       "pattern": "^time_et\\.py:\\d+: Magic value used in comparison, consider replacing `(90|5400|172800)` ",
       "reason": "age_text's unit boundaries, 90 s, 90 min and 48 h, written beside the unit each switches to and shown in its docstring"
+    },
+    {
+      "verdict": "ok",
+      "category": "ruff PLR2004: a bare number compared",
+      "pattern": "^numeric_contract\\.py:\\d+: Magic value used in comparison, consider replacing `1000\\.0` ",
+      "reason": "the step between compact_text's units (thousand, million, billion, each a thousand of the one before): a value whose rounded figure reaches it is written in the next unit"
     },
     {
       "verdict": "ok",
@@ -712,14 +724,8 @@
     {
       "verdict": "issue",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'paintExpiries' has a complexity of 13\\.",
+      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'paintExpiries' has a complexity of 12\\.",
       "reason": "two jobs: it draws the expiry list's options and also settles which expiry is in force against the new list, which every panel follows; split the settling from the drawing (AGENTS.md, Fix what you find)"
-    },
-    {
-      "verdict": "issue",
-      "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'init' has a complexity of 11\\.",
-      "reason": "more than one job: the page's start binds each control itself (the symbol input, the scope control, maximize, search, the AI drawer); each control's binding a function of its own, init keeping the start-up order and the socket (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "issue",
@@ -768,12 +774,6 @@
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-core\\.js:\\d+: Function 'showMainView' has a complexity of 13\\.",
       "reason": "one job: show the selected Gamma view (its pane, title, chart-mode buttons and scope chip) (AGENTS.md, Fix what you find)"
-    },
-    {
-      "verdict": "ok",
-      "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'setFeed' has a complexity of 12\\.",
-      "reason": "one job: put the selected price's served feed state on every surface that shows it (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
@@ -840,6 +840,36 @@
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-core\\.js:\\d+: Function 'renderViewbar' has a complexity of 11\\.",
       "reason": "one job: the view bar for the current workspace, its tabs and its controls (AGENTS.md, Fix what you find)"
+    },
+    {
+      "verdict": "ok",
+      "category": "values a module holds at its top level, outside state/",
+      "pattern": "^app/options/order_flow/streaming\\.py:\\d+ (FEED = Feed\\(\\)|_watchlist_answers: |_chain_parts: )",
+      "reason": "running bookkeeping, no value a screen shows: the console's one bus reader and its counts (FEED), the futures awaiting the daemon's answer to a watchlist request, a chain received in parts until it is whole"
+    },
+    {
+      "verdict": "ok",
+      "category": "values a module holds at its top level, outside state/",
+      "pattern": "^(live_market_plane\\.py:\\d+ _row_listeners: |server\\.py:\\d+ (SERVICES = Services\\(\\)|_gamma_surface_seq: |_last_feed_stamp: |_crosses_unanswered: |_repriced_at: |_reprice_timers: |_chains_waiting: |_chains_delivered: ))",
+      "reason": "running bookkeeping, no value a screen shows: callbacks told of a new price row, the console's threads, the heatmap push's sequence numbers, what the feed's state last pushed (to send only a change), crosses awaiting the Recorder's answer, the reprice throttle and its timers, the pricing thread's queue"
+    },
+    {
+      "verdict": "ok",
+      "category": "values a module holds at its top level, outside state/",
+      "pattern": "^(app/options/order_flow/history\\.py:\\d+ (BOOKS = RecentBooks|LEAN = RecentLean)\\(\\)|app/options/order_flow/state\\.py:\\d+ (_REST_QUOTES: |_LIVE_STATE = OrderFlowState\\(\\))|live_market_plane\\.py:\\d+ (_beats: |_built: |_by_ticker: )|time_et\\.py:\\d+ HELD = Held\\()",
+      "reason": "the only holder of its value, part of the one in-memory store as docs/ARCHITECTURE.md lists it: the books' window (BOOKS), the order-imbalance series (LEAN), each option contract's newest /quotes answer (_REST_QUOTES), each symbol's tape, each option contract's look-back record and each symbol's newest book of each service as read once from the bus record that brought it (_LIVE_STATE), the daemon's statuses as received (_beats), each ticker's forming minute (_built) and price row as read once from each version of its bus record (_by_ticker), Schwab's /markets sessions (HELD)"
+    },
+    {
+      "verdict": "ok",
+      "category": "routes nothing but tests names",
+      "pattern": "^server\\.py:\\d+ GET /api/build$",
+      "reason": "read by the deploy skill (.claude/skills/deploy/SKILL.md), which confirms with it that the running program's commit is origin/main's (AGENTS.md rule 19, a deploy confirmed); the census's search of the code reads no skill"
+    },
+    {
+      "verdict": "ok",
+      "category": "public functions returning a plain dict, not a typed record",
+      "pattern": "^calc/terrain_engine\\.py:\\d+ expiry_days -> dict\\[str, float \\| None\\]$",
+      "reason": "rule 12 types a record of named fields; this is a map keyed by data, each expiry date (as the census's own note says of a map keyed by strike or expiry), typed by its key and value, dict[str, float | None], which pyright strict checks"
     }
   ]
 }

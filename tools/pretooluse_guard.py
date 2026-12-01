@@ -86,5 +86,9 @@ def live_file(
     rail and the shell rail, place a target with this.
     """
     resolved = production_path(target, base, primary, follow)
-    ours = own.resolve() != primary.resolve() and resolved is not None
-    return None if ours and resolved.is_relative_to(own.resolve()) else resolved
+    ours = (
+        resolved is not None
+        and own.resolve() != primary.resolve()
+        and resolved.is_relative_to(own.resolve())
+    )
+    return None if ours else resolved

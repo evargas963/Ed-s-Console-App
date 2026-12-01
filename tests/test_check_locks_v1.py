@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import gzip
+import json
 import shutil
 import subprocess
 import sys
+import tomllib
 from collections import Counter
 from pathlib import Path
 
@@ -17,6 +19,8 @@ from tools import check_locks
 pytestmark = pytest.mark.rail
 
 ROOT = Path(__file__).resolve().parent.parent
+#: the repository's pyright settings, the one table of its pyproject.toml the locks read
+PYRIGHT = tomllib.loads((ROOT / check_locks.TYPES).read_text(encoding="utf-8"))["tool"]["pyright"]
 
 
 def _git(repo: Path, *args: str) -> None:
@@ -26,10 +30,14 @@ def _git(repo: Path, *args: str) -> None:
 
 
 def _repo(tmp_path: Path) -> Path:
-    """Make a repository on main with the locks' rules, one module and one work row."""
+    """Make a repository on main with the locks' rules, pyright's, one module and one work row."""
     repo = tmp_path / "repo"
     repo.mkdir()
     shutil.copy(ROOT / check_locks.RULES, repo)
+    # pyright's table alone: coverage's (`relative_files`, `source`) would steer the measure of
+    # every Python process a test starts in the repository, and name its files from there
+    table = "".join(f"{key} = {json.dumps(value)}\n" for key, value in PYRIGHT.items())
+    (repo / check_locks.TYPES).write_text(f"[tool.pyright]\n{table}", encoding="utf-8")
     (repo / "ACTIVE_PROGRAM.md").write_text("- ONE (NEXT): an item\n", encoding="utf-8")
     (repo / "product.py").write_text("VALUE = 1\n", encoding="utf-8")
     _git(repo, "init", "-q", "-b", "main")
@@ -48,6 +56,18 @@ def _refused(repo: Path) -> str:
     return "\n".join(check_locks.judge(repo, "main"))
 
 
+def _types(repo: Path) -> dict:
+    return tomllib.loads((repo / check_locks.TYPES).read_text(encoding="utf-8"))["tool"]["pyright"]
+
+
+def _merged(repo: Path) -> None:
+    """Make what the change holds the base, as a merge to main does."""
+    _commit(repo)
+    _git(repo, "checkout", "-q", "main")
+    _git(repo, "merge", "-q", "--no-verify", "change")
+    _git(repo, "checkout", "-q", "change")
+
+
 def test_a_finding_at_zero_is_refused_and_a_line_or_a_work_item_more_is_not(tmp_path):
     repo = _repo(tmp_path)
     write(repo, "product.py", "VALUE = 1\nOTHER = print('x')\n")
@@ -62,11 +82,11 @@ def test_compressed_data_adds_no_lines(tmp_path):
     """A gzip file is data: its bytes split at a newline byte are no lines of code."""
     repo = _repo(tmp_path)
     rules = (repo / check_locks.RULES).read_text(encoding="utf-8")
-    before = check_locks.counts(repo, rules)
+    before = check_locks.counts(repo, rules, _types(repo))
     (repo / "tests").mkdir()
     (repo / "tests" / "capture.json.gz").write_bytes(gzip.compress(b'{"a": 1}\n' * 5000))
     _commit(repo)
-    after = check_locks.counts(repo, rules)
+    after = check_locks.counts(repo, rules, _types(repo))
     assert (after["lines of tests"], after["bytes of tests"]) == (
         before["lines of tests"],
         before["bytes of tests"],
@@ -83,7 +103,7 @@ def test_every_item_of_the_work_list_is_counted_and_a_detail_under_one_is_not(tm
     )
     _commit(repo)
     rules = (repo / check_locks.RULES).read_text(encoding="utf-8")
-    assert check_locks.counts(repo, rules)["open work items"] == 3
+    assert check_locks.counts(repo, rules, _types(repo))["open work items"] == 3
 
 
 def test_only_size_may_rise_above_zero():
@@ -99,7 +119,9 @@ def test_only_size_may_rise_above_zero():
         "banned in server.py: `sqlite3` is banned",
         "banned in tests: `websockets` is banned: Only Feed talks to Schwab.",
         "format suppressions",
+        "type-check suppressions",
         "patching lines in tests",
+        "pyright errors in tests",
         "ruff BLE001",
     ):
         assert check_locks.rises(Counter({name: 5}), Counter({name: 6})) == [f"{name}: 5 -> 6"]
@@ -188,15 +210,43 @@ def test_a_new_kind_of_file_and_a_foreign_name_are_counted(tmp_path, capsys):
 def test_a_banned_name_in_a_new_module_is_not_bought_by_removing_it_elsewhere(tmp_path):
     repo = _repo(tmp_path)
     write(repo, "product.py", "import sqlite3\n\nVALUE = sqlite3\n")
-    _commit(repo)
-    _git(repo, "checkout", "-q", "main")
-    _git(repo, "merge", "-q", "--no-verify", "change")
-    _git(repo, "checkout", "-q", "change")
+    _merged(repo)
     (repo / "product.py").unlink()
     write(repo, "other.py", "import sqlite3\n\nVALUE = sqlite3\n")
     refused = _refused(repo)
     assert "banned in other.py" in refused
     assert "Only the Recorder uses a database" in refused
+
+
+def test_pyright_errors_may_not_rise_and_none_starts_in_the_product(tmp_path):
+    """INDUCED: hardening's pyright read no test (`':!:tests/'`); every tracked file is counted."""
+    repo = _repo(tmp_path)
+    write(repo, "tests/test_x.py", "X: int = 'x'\n")
+    _merged(repo)
+    write(repo, "tests/test_y.py", "Y: str = 1\n")
+    write(repo, "product.py", "VALUE: int = 'x'\n")
+    refused = _refused(repo)
+    assert "pyright errors in tests: 1 -> 2" in refused
+    assert "pyright errors in product code: 0 -> 1" in refused
+    write(repo, "tests/test_x.py", "X: int = 1\n")
+    (repo / "tests" / "test_y.py").unlink()
+    write(repo, "product.py", "VALUE = 1\n")
+    assert _refused(repo) == ""
+
+
+def test_no_setting_or_comment_of_the_change_hides_a_type_error(tmp_path):
+    """The base's pyright settings judge the head, and each comment that hides an error counts."""
+    repo = _repo(tmp_path)
+    write(repo, "pyrightconfig.json", '{"typeCheckingMode": "off", "exclude": ["tests"]}\n')
+    write(repo, "tests/test_x.py", "X: int = 'x'\n")
+    write(
+        repo,
+        "tests/test_z.py",
+        "Z: int = 'x'  # type: ignore\n# pyright: basic\nT = '# type: ignore'\n",
+    )
+    refused = _refused(repo)
+    assert "pyright errors in tests: 0 -> 1" in refused
+    assert "type-check suppressions: 0 -> 2" in refused
 
 
 def test_a_patch_in_a_test_is_refused(tmp_path):
