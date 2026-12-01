@@ -29,6 +29,7 @@ import server
 from option_contract import read_chain
 from push import surface as push_surface
 from state import level_store
+from state.level_store import GammaSurface
 from stream_spine import verbatim_msg
 from tests.feed_live_helper import daemon_status, forget_streamed, pushed, repriced
 from tests.real_chains import CRWD, MRVL
@@ -53,6 +54,13 @@ def _clean():
     lmp._by_ticker.pop(TK, None)
     with level_store._lock:
         level_store._levels.pop(TK, None)
+
+
+def _published_surface(tk: str) -> GammaSurface:
+    """The heatmap's surface `tk`'s levels were published with."""
+    published = level_store.published_levels(tk)
+    assert published is not None and published.gamma_surface is not None, tk
+    return published.gamma_surface
 
 
 def _publish(held, ticked, *, at=_AT, socket_open=True):
@@ -88,8 +96,8 @@ def _publish(held, ticked, *, at=_AT, socket_open=True):
         TK, _CONTRACTS, at.timestamp() - 10.0, chain_spot=(_SPOT, at.timestamp()), now=at
     )
     body = push_surface.gamma_surface_payload(TK, "all", None, 0, None, None, at, requested=False)
-    surface = level_store.published_levels(TK).gamma_surface
-    return body["view"]["coverage"], surface
+    assert "view" in body, body
+    return body["view"]["coverage"], _published_surface(TK)
 
 
 def _legs(surface, sym):
@@ -150,7 +158,9 @@ def test_a_contract_that_streamed_reads_stale_while_schwabs_socket_is_closed():
     sym = CALLS[0]
     cov, surface = _publish([sym], [sym], at=_CLOSED, socket_open=False)
     assert [leg["state"] for leg in _legs(surface, sym)] == ["stale"]
-    assert repriced(level_store.published_levels(TK)) == []
+    published = level_store.published_levels(TK)
+    assert published is not None, TK
+    assert repriced(published) == []
     assert cov["stale"] == 1 and cov["live"] == 0
 
 
@@ -176,7 +186,7 @@ def test_a_strike_an_expiry_does_not_list_has_no_stream_state():
             chain_spot=(MRVL.spot, MRVL.now.timestamp()),
             now=MRVL.now,
         )
-        surface = level_store.published_levels(tk).gamma_surface
+        surface = _published_surface(tk)
     finally:
         with level_store._lock:
             level_store._levels.pop(tk, None)
@@ -204,7 +214,11 @@ def test_a_cell_whose_side_two_contracts_share_names_both_and_is_live_only_with_
     fx = json.loads((Path(__file__).parent / "fixtures" / _SPX_FIXTURE).read_text(encoding="utf-8"))
     contracts = read_chain(fx["contracts"])
     tk = server.ticker_storage_key(fx["ticker"])
-    spxw = next(c.symbol for c in contracts if c.symbol.startswith("SPXW") and c.side == "CALL")
+    spxw = next(
+        c.symbol
+        for c in contracts
+        if c.symbol is not None and c.symbol.startswith("SPXW") and c.side == "CALL"
+    )
     lmp.record_feed_heartbeat(
         daemon_status(
             _AT.timestamp(),
@@ -225,17 +239,23 @@ def test_a_cell_whose_side_two_contracts_share_names_both_and_is_live_only_with_
         server._publish_levels(
             tk, contracts, _AT.timestamp() - 10.0, chain_spot=(fx["spot"], _AT.timestamp()), now=_AT
         )
-        surface = level_store.published_levels(tk).gamma_surface
+        surface = _published_surface(tk)
     finally:
         with level_store._lock:
             level_store._levels.pop(tk, None)
         server._gamma_surface_seq.pop(tk, None)
     j = [e["expiry"] for e in surface["expirations"]].index("2026-10-16")
     cell = next(r for r in surface["cells"] if r["strike"] == 7685.0)
-    calls = sorted(c.symbol for c in contracts if c.strike == 7685.0 and c.side == "CALL")
+    calls = sorted(
+        c.symbol
+        for c in contracts
+        if c.symbol is not None and c.strike == 7685.0 and c.side == "CALL"
+    )
     assert calls == ["SPX   261016C07685000", "SPXW  261016C07685000"]
     assert sorted(cell["contracts"][j]["call"]) == calls
-    call = cell["stream"][j]["call"]
+    stream = cell["stream"][j]
+    assert stream is not None and "call" in stream, cell
+    call = stream["call"]
     assert (sorted(call["symbols"]), call["state"]) == (calls, "partial")
     assert call["ts_recv"] == _AT.timestamp() - 1
-    assert cell["stream"][j]["state"] == "partial"
+    assert stream["state"] == "partial"

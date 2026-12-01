@@ -430,6 +430,7 @@ def test_after_its_close_a_settled_expiry_is_no_panels_front():
         with level_store._lock:
             level_store._levels.pop(tk, None)
         server._gamma_surface_seq.pop(tk, None)
+    assert "expirations" in surface, surface
     columns = {c["expiry"]: c for c in surface["expirations"]}
     assert (columns[SETTLED_DAY]["expired"], columns[SETTLED_DAY]["dte_text"]) == (True, "EXPIRED")
     assert [e for e, c in columns.items() if c["front"]] == ["2026-11-13"]

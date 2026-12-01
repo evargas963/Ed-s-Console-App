@@ -208,7 +208,9 @@ def test_input_projection_coverage():
     # every contract is given a column: its symbol is on a cell of it
     placed = [s for row in surface["cells"] for legs in row["contracts"] for s in legs["call"]]
     placed += [s for row in surface["cells"] for legs in row["contracts"] for s in legs["put"]]
-    assert sorted(placed) == sorted(ct.symbol for ct in chain), "each once, on its own cell"
+    symbols = [ct.symbol for ct in chain if ct.symbol is not None]
+    assert len(symbols) == len(chain), "every contract Schwab sent names its symbol"
+    assert sorted(placed) == sorted(symbols), "each once, on its own cell"
 
 
 # G. MALFORMED / MISSING EXPIRY — excluded and counted, never reassigned to a column. The malformed
