@@ -35,6 +35,7 @@ from calc.terrain_engine import (
     OPTION_LEVELS,
     SAME_DAY_LEVELS,
     TerrainSnapshot,
+    charm_left_out,
     dex_left_out,
     expiry_book,
     flip_sentence,
@@ -322,8 +323,8 @@ def _matrix(
     prior day (None, no prior day held; an expiry that day does not list: every strike new); the
     regular session's visits at each strike so far; each strike over the look-back from minute
     `start` (_looks). With which contracts the gamma could not price (unpriced_note) and which
-    the book's GEX, DEX and vanna sums leave out (push.strike_rows.left_out_said), a note each;
-    none when none is left out.
+    the book's GEX, DEX, vanna and charm sums leave out (push.strike_rows.left_out_said), a note
+    each; none when none is left out.
     """
     snap, prior_day = published.snap, published.prior_day
     exposures = expiry_book(snap.books, chosen)
@@ -335,9 +336,10 @@ def _matrix(
         sessions=sessions(),
         product=option_close_product(tk),
     )
+    charms = snap.charm_by_expiry[chosen]
     matrix = build_matrix(
         exposures,
-        snap.charm_by_expiry[chosen],
+        charms,
         snap.iv_by_expiry[chosen],
         priced[0],
         gamma,
@@ -352,6 +354,7 @@ def _matrix(
         left_out_said("DEX", 0, dex_left_out(book)),
         # the settled contracts are the gamma curve's note's own, counted there once
         left_out_said("vanna", 0, vanna_left_out(book)),
+        left_out_said("charm", 0, charm_left_out(charms.values())),
     )
     return matrix, [note for note in left_out if note is not None]
 

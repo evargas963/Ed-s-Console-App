@@ -948,11 +948,7 @@ def _strike_rows(exposures: dict[float, Bucket], charm: dict[float, CharmBucket]
         "gex_left_out": gex_left_out(buckets),
         "dex_left_out": dex_left_out(buckets),
         "vanna_left_out": vanna_left_out(buckets),
-        "charm_left_out": LeftOut(
-            sum(c["left_out"] for c in charms),
-            sum(c["left_out_oi"] for c in charms),
-            sum(c["not_known"] for c in charms),
-        ),
+        "charm_left_out": charm_left_out(charms),
     }
 
 
@@ -1011,6 +1007,20 @@ def vanna_left_out(buckets: Collection[Bucket]) -> LeftOut:
         sum(b["vanna_left_out"] for b in buckets),
         sum(b["vanna_left_out_oi"] for b in buckets),
         sum(b["vanna_not_known"] for b in buckets),
+    )
+
+
+def charm_left_out(charms: Collection[CharmBucket]) -> LeftOut:
+    """Return the contracts with time left the charm sums of `charms` leave out.
+
+    Those with open interest that cannot be priced from what Schwab sent, with their open
+    interest, and those whose open interest Schwab did not send (each strike's own counts,
+    calc.math_levels.CharmBucket; the strike rows, the matrix).
+    """
+    return LeftOut(
+        sum(c["left_out"] for c in charms),
+        sum(c["left_out_oi"] for c in charms),
+        sum(c["not_known"] for c in charms),
     )
 
 
