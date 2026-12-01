@@ -27,6 +27,7 @@ import traceback
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
+from typing import override
 
 import pytest
 
@@ -112,7 +113,8 @@ class _Turns(threading.Event):
         super().__init__()
         self.left = n
 
-    def wait(self, _timeout=None):
+    @override
+    def wait(self, timeout: float | None = None) -> bool:
         self.left -= 1
         if self.left <= 0:
             self.set()
@@ -212,7 +214,8 @@ def test_once_schwab_refuses_the_sign_in_no_request_of_any_kind_reaches_schwab(t
             with pytest.raises(sc.SignInRefusedError, match="Refresh token is invalid") as r:
                 request()
             raised.append(r.value)
-        refusal = client.session.refusal()
+        refusal = client.feed_session.refusal()
+        assert refusal is not None, "the session holds Schwab's refusal"
         assert "Refresh token is invalid" in refusal and refusal.endswith("python reauth_schwab.py")
     finally:
         schwab.close()
@@ -238,8 +241,10 @@ def test_a_new_sign_in_saved_after_the_refusal_is_taken_without_a_restart(tmp_pa
     finally:
         schwab.close()
     assert resp.status_code == 200 and _asked(schwab) == [(EXPIRATIONS, "Bearer fresh")]
-    assert client.token_metadata.token["access_token"] == "fresh"
-    assert client.token_metadata.creation_timestamp == created
+    metadata = client.token_metadata
+    assert metadata is not None, "the client holds the sign-in the streamer's login reads"
+    assert metadata.token["access_token"] == "fresh"
+    assert metadata.creation_timestamp == created
 
 
 def test_a_new_sign_in_saved_while_signed_in_is_taken_when_the_refresh_is_due(tmp_path):
@@ -255,9 +260,9 @@ def test_a_new_sign_in_saved_while_signed_in_is_taken_when_the_refresh_is_due(tm
         token = tmp_path / "schwab_token.json"
         created = _new_sign_in(token, "fresh")
         client.get_option_expiration_chain("SPY")
-        client.session.token["expires_at"] = (
-            int(time_et.now()) + 100
-        )  # the old token now in its refresh window
+        old = client.feed_session.token
+        assert old is not None, "the session holds the old sign-in's token"
+        old["expires_at"] = int(time_et.now()) + 100  # the old token now in its refresh window
         resp = client.get_option_expiration_chain("SPY")
     finally:
         schwab.close()
@@ -316,7 +321,7 @@ def _saving(token) -> subprocess.Popen:
         stdout=subprocess.PIPE,
         text=True,
     )
-    assert saver.stdout.readline().strip() == "held"
+    assert saver.stdout is not None and saver.stdout.readline().strip() == "held"
     return saver
 
 
@@ -353,7 +358,9 @@ def test_a_client_built_while_a_sign_in_is_being_saved_holds_that_sign_in(tmp_pa
         schwab.client(tmp_path)  # the old sign-in, saved before
         with _saving(token) as saver:  # leaving it closes the saver's pipe
             client = schwab.delivering_here(sc.client_from_token_file_atomic(str(token), "k", "s"))
-            held = client.token_metadata.token["access_token"]
+            metadata = client.token_metadata
+            assert metadata is not None, "the client holds the sign-in it was built from"
+            held = metadata.token["access_token"]
             assert saver.wait(30) == 0
         client.get_option_expiration_chain("SPY")
     finally:
@@ -376,11 +383,11 @@ def test_a_sign_in_in_progress_removes_the_token_file_and_nothing_breaks(tmp_pat
         with pytest.raises(sc.SignInRefusedError):
             client.get_option_expiration_chain("SPY")
         token.unlink()
-        assert client.session.refusal() is not None
+        assert client.feed_session.refusal() is not None
         with pytest.raises(sc.SignInRefusedError):
             client.get_option_expiration_chain("SPY")
         _new_sign_in(token, "fresh")
-        assert client.session.refusal() is None
+        assert client.feed_session.refusal() is None
     finally:
         schwab.close()
     assert _posts(schwab) == 1
@@ -400,7 +407,7 @@ def test_schwabs_edge_page_at_the_token_endpoint_is_not_a_refusal(tmp_path):
             with pytest.raises(Exception) as raised:
                 client.get_option_expiration_chain("SPY")
             assert not isinstance(raised.value, sc.SignInRefusedError)
-        assert client.session.refusal() is None
+        assert client.feed_session.refusal() is None
     finally:
         schwab.close()
     assert _posts(schwab) == 2
@@ -419,7 +426,7 @@ def test_a_token_endpoint_that_cannot_be_reached_is_not_a_refusal(tmp_path):
         with pytest.raises(Exception) as raised:
             client.get_option_expiration_chain("SPY")
         assert not isinstance(raised.value, sc.SignInRefusedError)
-    assert client.session.refusal() is None
+    assert client.feed_session.refusal() is None
 
 
 def test_a_refresh_whose_connection_ends_with_no_answer_is_sent_once_and_is_not_a_refusal(
@@ -443,7 +450,7 @@ def test_a_refresh_whose_connection_ends_with_no_answer_is_sent_once_and_is_not_
         ):
             client.get_option_expiration_chain("SPY")
         assert raised.value.request.url.path == TOKEN
-        assert (_posts(schwab), _asked(schwab), client.session.refusal()) == (1, [], None)
+        assert (_posts(schwab), _asked(schwab), client.feed_session.refusal()) == (1, [], None)
         assert [r.getMessage() for r in caplog.records if "no answer" in r.getMessage()] == []
         schwab.token = "refreshes"
         assert client.get_option_expiration_chain("SPY").status_code == 200
@@ -462,7 +469,7 @@ def test_the_builder_builds_on_a_usable_sign_in_and_names_one_that_cannot_be_ref
     _new_sign_in(token, "a")
     built = sc.build_client_from_token(str(token), "LiveLookingKey", "LiveLookingSecret")
     assert built.client is not None
-    built.client.session.close()
+    built.client.feed_session.close()
     assert (built.ok, built.message) == (True, "Client loaded from token file.")
     assert isinstance(built.client.session, sc.OneRefreshSession)
     sent = {k: v for k, v in _FRESH["token"].items() if k != "refresh_token"}
@@ -541,6 +548,7 @@ def test_the_header_says_schwab_refused_the_sign_in_and_what_to_run(tmp_path):
         accepted = daemon.status(2.0)["sign_in"]
     finally:
         schwab.close()
+    assert refused is not None, "the daemon's status says the sign-in"
     assert refused["line"] == "REFUSED: run python reauth_schwab.py" and refused["cls"] == "neg"
     assert refused["word"] == "REFUSED"
     assert "Refresh token is invalid" in refused["why"]
@@ -621,6 +629,7 @@ def test_a_refused_sign_in_is_why_the_screen_says_the_levels_are_stale_or_not_li
     finally:
         schwab.close()
     why = f" — no chain is fetched: {refused}"
+    assert refused is not None, "the sweep says why it asks for nothing"
     assert "Refresh token is invalid" in refused and refused.endswith("python reauth_schwab.py")
     assert past_due == ("STALE", "levels are 3600s old" + why)
     assert closed == (
@@ -664,7 +673,7 @@ def test_a_build_that_fails_is_logged_once_by_the_sweep_with_its_cause(tmp_path,
         text=True,
     ) as holder:
         try:
-            assert holder.stdout.readline().strip() == "held"
+            assert holder.stdout is not None and holder.stdout.readline().strip() == "held"
             sweep = _sweep(tmp_path)
             with caplog.at_level(logging.WARNING, logger=cch.log.name):
                 sweep.waits(schwab_client)
@@ -721,10 +730,12 @@ def test_the_chain_sweep_waits_for_a_client_it_cannot_build_and_goes_on_once_bui
             "chain sweep waits for the daemon's Schwab client: no Schwab client ("
         )
         assert schwab.requests == []
-        assert sweep.waiting.startswith(
+        waiting = sweep.waiting
+        assert waiting is not None, "the sweep says why it waits"
+        assert waiting.startswith(
             "the daemon holds no Schwab sign-in to ask with (no Schwab client ("
         )
-        assert sweep.waiting.endswith("python reauth_schwab.py")
+        assert waiting.endswith("python reauth_schwab.py")
         # no sign-in could be built, which Schwab never refused: NO SIGN-IN, and a new one is made
         assert sweep.wait is not None and sweep.wait[1] == cch.SIGN_IN_NOT_BUILT
         line = capture.sign_in_line(*sweep.wait)
@@ -770,7 +781,7 @@ def test_a_sign_in_saved_while_another_process_reads_the_old_one_lands_whole(tmp
         stdout=subprocess.PIPE,
         text=True,
     ) as reader:
-        assert reader.stdout.readline().strip() == "held"
+        assert reader.stdout is not None and reader.stdout.readline().strip() == "held"
         with caplog.at_level(logging.WARNING, logger=sc.log.name):
             saving.start()
             asyncio.run(until(lambda: blocked() or not saving.is_alive(), 10))
@@ -793,7 +804,7 @@ def _held_by(script: str, token: Path):
         stdout=subprocess.PIPE,
         text=True,
     ) as holder:
-        assert holder.stdout.readline().strip() == "held"
+        assert holder.stdout is not None and holder.stdout.readline().strip() == "held"
         try:
             yield
         finally:
@@ -941,7 +952,8 @@ def test_a_sign_in_a_client_cannot_use_is_not_taken(tmp_path, caplog):
         with pytest.raises(sc.SignInRefusedError):
             client.get_option_expiration_chain("SPY")
         token = _saved_whole(tmp_path, held)
-        assert "expires_at" in sc.sign_in_problem(sc.inspect_token_file(str(token)), str(token))
+        problem = sc.sign_in_problem(sc.inspect_token_file(str(token)), str(token))
+        assert problem is not None and "expires_at" in problem
         sweep = _sweep(tmp_path)
         with caplog.at_level(logging.WARNING, logger=sc.log.name):
             assert _work(sweep, lambda: client, 20), "the sweep's thread ended"
