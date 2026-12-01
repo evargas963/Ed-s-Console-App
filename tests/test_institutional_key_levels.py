@@ -1,6 +1,7 @@
 """Institutional consistency: dollar GEX pickers and aggregates."""
 
 from calc.math_exposure_core import (
+    Bucket,
     bucket_metric_abs,
     compute_exposures_by_strike,
     exposures_have_dollar_gex,
@@ -35,6 +36,11 @@ def _dollarized_exposures():
     return exposures, SPY_0DTE.spot
 
 
+def _book_with_no_price() -> dict[float, Bucket]:
+    """Return SPY's captured 0DTE book priced with no price: its gammas and deltas, no dollars."""
+    return compute_exposures_by_strike(_SPY, spot=None, now=SPY_0DTE.now, sessions=sessions())[0]
+
+
 def test_exposures_are_dollarized():
     exposures, _ = _dollarized_exposures()
     assert exposures_have_dollar_gex(exposures)
@@ -42,8 +48,8 @@ def test_exposures_are_dollarized():
 
 def test_pin_fails_closed_without_dollarized_gex():
     """No dollarized book -> None; a raw-gamma fallback would silently change basis."""
-    # the refusal path needs an un-dollarized bucket on purpose.
-    raw_only = {700.0: {"net_gamma": 5.0, "call_gamma": 3.0, "put_gamma": 2.0}}
+    raw_only = _book_with_no_price()
+    assert raw_only and not exposures_have_dollar_gex(raw_only)
     assert pick_absolute_gamma_strike(raw_only) is None
 
 
@@ -87,8 +93,9 @@ def test_key_delta_strike_is_the_total_dex_argmax_on_real_chain():
 
 
 def test_key_delta_strike_fails_closed_without_dollarization():
-    # OI-only buckets (no DEX$ fields) must return None, never a raw-unit rank.
-    exposures = {100.0: {"call_oi": 500, "put_oi": 400}}
+    # A book with no DEX$ (priced with no price) must return None, never a raw-unit rank.
+    exposures = _book_with_no_price()
+    assert exposures and all(b["call_dex_dollars"] is None for b in exposures.values())
     assert pick_key_delta_strike(exposures) is None
 
 
@@ -101,11 +108,11 @@ def test_volatility_points_are_signed_extremes_on_real_chain():
     negatives = {s: v for s, v in signed.items() if v < 0}
     positives = {s: v for s, v in signed.items() if v > 0}
     if negatives:
-        assert hvp == round(min(negatives, key=negatives.get), 2)
+        assert hvp == round(min(negatives, key=negatives.__getitem__), 2)
     else:
         assert hvp is None
     if positives:
-        assert lvp == round(max(positives, key=positives.get), 2)
+        assert lvp == round(max(positives, key=positives.__getitem__), 2)
     else:
         assert lvp is None
     # The real SPY chain has positive pockets — LVP must exist there.
@@ -120,9 +127,10 @@ def test_terrain_snapshot_v2_carries_net_gex_and_new_levels():
     """
     held = sessions()
     snap = compute_terrain("SPY", _SPY, SPY_0DTE.spot, now=SPY_0DTE.now, sessions=held)
-    d = (
-        snap.to_dict() | price_relations(snap.to_dict(), SPY_0DTE.spot).to_dict()
-    )  # as the terrain panel sends it
+    d = {
+        **snap.to_dict(),
+        **price_relations(snap.to_dict(), SPY_0DTE.spot).to_dict(),
+    }  # as the terrain panel sends it
     # v3 (RC-292): gamma_pin* renamed absolute_gamma_*; + pin_candidate(+blockers). v4: the five
     # values no code read deleted (rr_25d, zero_dte_gamma_share_pct, vanna_agg, the wall ranges).
     # The v2 fields this test locks are all still carried.
@@ -176,28 +184,13 @@ def test_the_net_gamma_peaks_are_served_under_names_that_say_what_they_are():
 
 
 def test_volatility_points_one_sided_chain_returns_none_side():
-    # every gamma reported, as each bucket the producer builds counts the contracts with open
-    # interest that carry their gamma and those that do not
-    reported = {
-        "call_gamma_priced": 1,
-        "put_gamma_priced": 0,
-        "call_gamma_unreported": 0,
-        "put_gamma_unreported": 0,
-    }
-    exposures = {
-        100.0: {
-            "net_gex_1pct": 5_000_000.0,
-            "call_gex_1pct": 5_000_000.0,
-            "dollarized": True,
-            **reported,
-        },
-        105.0: {
-            "net_gex_1pct": 9_000_000.0,
-            "call_gex_1pct": 9_000_000.0,
-            "dollarized": True,
-            **reported,
-        },
-    }
-    hvp, lvp = pick_volatility_point_strikes(exposures)
+    """A book with no strike net negative has no negative pocket; its positive is the largest.
+
+    INDUCED: SPY's captured 0DTE book kept to its strikes whose net GEX$ is above 0.
+    """
+    exposures, _ = _dollarized_exposures()
+    net = {s: net_gex_dollars_at_strike(b) for s, b in exposures.items()}
+    positive = {s: v for s, v in net.items() if v is not None and v > 0}
+    hvp, lvp = pick_volatility_point_strikes({s: exposures[s] for s in positive})
     assert hvp is None  # no negative pocket anywhere
-    assert lvp == 105.0  # most positive, signed — not magnitude
+    assert lvp == round(max(positive, key=positive.__getitem__), 2)  # most positive, signed

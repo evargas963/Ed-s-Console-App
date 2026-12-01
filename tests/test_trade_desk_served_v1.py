@@ -45,6 +45,7 @@ from tests.feed_live_helper import (
     daemon_status,
     hold_schwab_daily,
     keep_candles,
+    levels_of,
     newest_bars,
     price_history,
     publish_capture,
@@ -346,7 +347,7 @@ def test_a_breached_wall_on_the_desk_carries_no_copy_of_the_price_and_follows_ea
             now=SPY_CLOSE.now,
         )
         lmp.record_from_level_one_equity("SPY", msg["native"], received_ts=msg["ts_recv"])
-        levels_ts = level_store.published_levels("SPY").levels_ts_utc
+        levels_ts = levels_of("SPY").levels_ts_utc
         when = datetime.fromtimestamp(msg["ts_recv"], ET)
         items = {it["key"]: it for it in push_desk._terrain_items("SPY", when)}
     finally:
@@ -415,7 +416,7 @@ def _priced(tk, chain, spot, ts_utc):
     """Price the chain as the console prices a stored capture (at its own time and spot)."""
     at = datetime.fromtimestamp(ts_utc, time_et.ET)
     publish_capture(tk, chain, ts_utc, spot, at.date().isoformat(), at)
-    return level_store.published_levels(tk).served()
+    return levels_of(tk).served()
 
 
 def _live_price(tk, last):

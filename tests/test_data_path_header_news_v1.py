@@ -30,7 +30,7 @@ from app.market_data.schwab.streaming import capture
 from feed import connection
 from push import news as push_news
 from state import news_store
-from stream_spine import HealthRegistry, MessageBus, held_key
+from stream_spine import HealthRegistry, MessageBus, NewsMessage, held_key
 from tests.feed_live_helper import forget_news, news_on_the_bus
 from tests.shared_helpers import until
 
@@ -57,12 +57,13 @@ def _no_news_before_or_after():
     forget_news()
 
 
-def _published(m: dict) -> dict:
+def _published(m: dict) -> NewsMessage:
     """Return the bus message Feed makes of one captured item (feed.connection.bus_message)."""
     kind, msg = connection.bus_message(
         "NEWS_HEADLINE", m["symbol"], m["item"], m["schwab_ts"], m["ts_recv"]
     )
     assert kind == "news"
+    assert "headline" in msg, "a news message carries Feed's read of the headline"
     return msg
 
 

@@ -19,6 +19,7 @@ from contextlib import closing
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import override
 
 import pytest
 from fastapi.routing import APIRoute
@@ -1483,7 +1484,8 @@ def test_every_schwab_error_is_logged_as_sent_without_tokens(tmp_path, caplog):
             self.end_headers()
             self.wfile.write(body)
 
-        def log_message(self, *a):
+        @override
+        def log_message(self, format: str, *args: object) -> None:
             pass
 
     srv = ThreadingHTTPServer(("127.0.0.1", 0), Schwab)
@@ -1508,10 +1510,10 @@ def test_every_schwab_error_is_logged_as_sent_without_tokens(tmp_path, caplog):
         client = sc.client_from_token_file_atomic(str(tok), "k", "s")
         with caplog.at_level("WARNING", logger="feed.schwab_client"):
             for _ in range(3):
-                client.session.get(f"{base}/marketdata/v1/chains?symbol=SPY")
-            client.session.get(f"{base}/trader/v1/accounts/HASH123/orders")
-            client.session.get(f"{base}/v1/oauth/token")
-        client.session.close()
+                client.feed_session.get(f"{base}/marketdata/v1/chains?symbol=SPY")
+            client.feed_session.get(f"{base}/trader/v1/accounts/HASH123/orders")
+            client.feed_session.get(f"{base}/v1/oauth/token")
+        client.feed_session.close()
     finally:
         srv.shutdown()
         srv.server_close()  # shutdown ends serving; this closes the listening socket

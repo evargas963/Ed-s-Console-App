@@ -110,6 +110,7 @@ def test_a_book_message_lands_as_the_one_reader_reads_it(tmp_path):
     _push_book("SPY", content, ts_recv=RTH_INSTANT)
 
     held = read_book(content, "NASDAQ_BOOK")
+    assert held is not None, "Schwab's real book is read as a book"
     assert ofls.newest_book("SPY", "NASDAQ_BOOK") == held
     assert [p for p, _v in held.pairs("BIDS")] == [lv["BID_PRICE"] for lv in content["BIDS"]]
 
@@ -140,12 +141,14 @@ def test_a_book_in_a_shape_schwab_does_not_send_is_read_for_what_it_holds_alone(
     fx = Path(__file__).resolve().parent / "fixtures" / "real_spy_nyse_nasdaq_books.json"
     content = json.loads(fx.read_text(encoding="utf-8"))["books"]["NASDAQ_BOOK"]["content"]
     whole = read_book(content, "NASDAQ_BOOK")
+    assert whole is not None, "Schwab's real book is read as a book"
     first, *rest = content["BIDS"]
     assert read_book({"key": "SPY", "BOOK_TIME": content["BOOK_TIME"]}, "NASDAQ_BOOK") is None
     assert read_book({**content, "BIDS": ["no level", *content["BIDS"]]}, "NASDAQ_BOOK") == whole
     nameless = [{k: v for k, v in row.items() if k != "EXCHANGE"} for row in first["BIDS"]]
     for rows in (nameless, ["NSDQ"]):
         held = read_book({**content, "BIDS": [{**first, "BIDS": rows}, *rest]}, "NASDAQ_BOOK")
+        assert held is not None, rows
         assert held.bids[0] == (first["BID_PRICE"], first["TOTAL_VOLUME"], None)
         assert held.bids[1:] == whole.bids[1:] and held.asks == whole.asks
 

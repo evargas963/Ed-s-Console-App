@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import sys
 import types
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -286,12 +287,18 @@ def test_a_monitor_watching_a_socket_runs_no_command_and_passes_every_guard():
     assert shell.returncode == 2, "a shell tool with no command is still refused"
 
 
+class _Member(types.ModuleType):
+    """A member of the chain as import finds it: a module whose main() is its guard."""
+
+    main: Callable[[], object]
+
+
 def test_a_member_that_returns_no_exit_code_or_exits_blocks():
     """A member's main() returns its exit code: one that returns none, or exits, is broken.
 
     INDUCED: two members of the test's own, where import finds them (sys.modules).
     """
-    silent, exiting = types.ModuleType("zz_returns_none"), types.ModuleType("zz_exits_0")
+    silent, exiting = _Member("zz_returns_none"), _Member("zz_exits_0")
     silent.main = lambda: None
     exiting.main = lambda: sys.exit(0)
     members = {m.__name__: m for m in (silent, exiting)}

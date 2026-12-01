@@ -117,6 +117,12 @@ def _signed(walked: list[dict], quote: str) -> list[tuple[float, float | None]]:
     return out
 
 
+def _opposite(signed: float | None, other: float | None) -> bool:
+    """Return whether one print's two signed sizes differ in sign; each print here is signed."""
+    assert signed is not None and other is not None, (signed, other)
+    return signed * other < 0
+
+
 def _expected() -> list[tuple[float, float | None]]:
     """(size, signed size or None) of each new print, signed against the quote in force."""
     return _signed(_walked(), "in_force")
@@ -194,7 +200,7 @@ def test_each_print_is_signed_against_the_quote_its_record_held():
     # both sides occur in two minutes of SPY: the method is not one-sided
     assert {s > 0 for _sz, s in want if s} == {True, False}
     later = _signed(walked, "same")
-    assert sum(a[1] * b[1] < 0 for a, b in zip(want, later, strict=True)) == 54
+    assert sum(_opposite(a[1], b[1]) for a, b in zip(want, later, strict=True)) == 54
 
 
 def test_the_cumulative_delta_and_its_unsigned_share_are_served():

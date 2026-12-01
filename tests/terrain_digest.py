@@ -26,7 +26,7 @@ _SPY = json.loads(
 
 def canonical(v):
     """Return `v` written out exactly: dicts as [["d", key, value], ...], floats as ["f", repr]."""
-    if is_dataclass(v):
+    if is_dataclass(v) and not isinstance(v, type):  # an instance, as Python's documents test it
         return canonical(asdict(v))
     if isinstance(v, dict):
         return [["d", canonical(k), canonical(x)] for k, x in v.items()]

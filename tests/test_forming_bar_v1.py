@@ -131,7 +131,7 @@ def _ohlcv(b: dict[str, Any]) -> tuple:
     return (b["t"], b["o"], b["h"], b["l"], b["c"], b["v"])
 
 
-def _forming(now: float, tf: str = "1") -> dict[str, Any]:
+def _forming(now: float, tf: str = "1") -> push_bars.FormingPanel:
     return push_bars.forming(TK, now, {"tf": tf})
 
 
@@ -204,7 +204,7 @@ def test_schwabs_bar_is_the_bar_once_it_arrives():
     assert _ohlcv(built[M3]) == _ohlcv(_expected(arrived)[M3])
     assert built[M3]["v"] is None and built[M3]["v_text"] is None
     _replay(arrived, arrived - 1e-6)
-    assert M3 not in {b["t"] for b in _forming(arrived)["bars"]}
+    assert M3 not in [b["t"] for b in _forming(arrived)["bars"]]
     bars = push_bars.bars(TK, arrived, {"tf": "1", "limit": 390})["bars"]
     assert _ohlcv(bars[-1]) == _ohlcv(_schwab(M3))
 

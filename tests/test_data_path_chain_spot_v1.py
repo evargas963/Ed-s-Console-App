@@ -30,7 +30,7 @@ from option_contract import read_chain
 from state import level_store
 from stream_spine import CaptureWriter
 from tests.capture_store import store_capture
-from tests.feed_live_helper import daemon_status
+from tests.feed_live_helper import daemon_status, levels_of
 from tests.real_chains import CRWD
 from tests.test_one_levels_producer_v1 import _drain
 from time_et import ET
@@ -88,7 +88,7 @@ def test_the_chain_carries_its_spot_from_the_daemon_to_the_levels_and_the_captur
             for done in ofs.assemble_chain_part(msg):
                 server._on_chain(*done)
         _drain()
-        held = level_store.published_levels(TK)
+        held = levels_of(TK)
     finally:
         _forget()
     # the price the levels were computed at, kept with the publication (no panel carries it)
@@ -194,10 +194,10 @@ def test_a_chain_after_its_window_keeps_the_close_price_never_a_later_print():
     try:
         at = inside.timestamp()
         server._publish_levels(TK, chain, at, chain_spot=(CRWD.spot, at), now=inside)
-        closed = level_store.published_levels(TK)
+        closed = levels_of(TK)
         late = (CRWD.spot + 5.0, after.timestamp())
         server._publish_levels(TK, chain, after.timestamp(), chain_spot=late, now=after)
-        held = level_store.published_levels(TK)
+        held = levels_of(TK)
     finally:
         with level_store._lock:
             level_store._levels.pop(TK, None)
