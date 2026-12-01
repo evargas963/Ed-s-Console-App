@@ -26,7 +26,7 @@ from app.market_data.schwab.streaming import capture, capture_main
 from app.market_data.schwab.streaming.program_lock import Ports, ask_to_stop, program_ports
 from db import stored_rows
 from feed.connection import SERVICES
-from tests.shared_helpers import until
+from tests.shared_helpers import end_tree, until
 
 pytestmark = pytest.mark.rail
 
@@ -103,8 +103,7 @@ def run_until(env: dict, done) -> str:
         asyncio.run(until(lambda: done(window()) or program.poll() is not None, 120, state=window))
         assert done(window()), window()
     finally:
-        program.kill()
-        program.wait(30)
+        end_tree(program)
     return "".join(lines)
 
 
@@ -126,9 +125,7 @@ def test_an_interrupt_in_the_window_is_the_programs_clean_stop(tmp_path):
         os.kill(program.pid, signal.CTRL_BREAK_EVENT if WINDOWS else signal.SIGINT)
         code = program.wait(90)
     finally:
-        if program.poll() is None:
-            program.kill()
-            program.wait(30)
+        end_tree(program)
     text = "".join(lines)
     assert "Ctrl+C: stopping cleanly" in text, text
     assert code == capture.EXIT_STOPPED, (code, text)
@@ -169,9 +166,7 @@ def test_a_stop_with_a_page_open_ends_its_stream_and_does_not_wait_it_out(tmp_pa
         took = time_et.elapsed() - asked
     finally:
         page.close()
-        if program.poll() is None:
-            program.kill()
-            program.wait(30)
+        end_tree(program)
     text = "".join(lines)
     assert code == capture.EXIT_STOPPED, (code, text)
     assert "timeout graceful shutdown exceeded" not in text, text
@@ -204,9 +199,7 @@ def test_the_waits_own_requests_leave_the_stop_nothing_to_wait_on(tmp_path):
         code = program.wait(90)
         took = time_et.elapsed() - asked
     finally:
-        if program.poll() is None:
-            program.kill()
-            program.wait(30)
+        end_tree(program)
     text = "".join(lines)
     assert code == capture.EXIT_STOPPED, (code, text)
     assert "timeout graceful shutdown exceeded" not in text, text
@@ -240,9 +233,7 @@ def test_a_clean_stop_ends_the_process_once_everything_is_written(tmp_path):
         ask_to_stop(tmp_path / "data" / "stream_capture.db")
         code = program.wait(90)
     finally:
-        if program.poll() is None:
-            program.kill()
-            program.wait(30)
+        end_tree(program)
     window = "".join(lines)
     (path,) = (tmp_path / "logs").glob("stream_capture.*.log")
     logged = path.read_text(encoding="utf-8").splitlines()
