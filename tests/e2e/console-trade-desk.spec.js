@@ -894,6 +894,9 @@ test.describe("Trade Desk renders served values", () => {
     // carries open interest and no bars for the symbol
     const errs = watchErrors(page);
     const words = "the program could not produce this panel: RuntimeError: chain lock timed out";
+    // no price row is sent: the push's silence comes only when the test moves the page's time, so
+    // the GAMMA pill is the terrain's own state, never the push's down (paintTrust)
+    await holdClock(page);
     await intercept(page); // every panel sent in its real shape, then the two that fail
     deskPanels().terrain = { failed: words };
     deskPanels().bars = (key, params, name) =>
