@@ -97,7 +97,9 @@ def test_what_schwab_sends_while_the_logout_waits_is_published(tmp_path):
     }
     assert all(held.values()), f"not published: {[k for k, v in held.items() if not v]}"
     (frame_read,) = [t for m, t in stream.read_in_logout if "data" in m]
-    for key, (topic, msg) in held.items():
+    for key, published in held.items():
+        assert published is not None, key  # each published, as checked above
+        topic, msg = published
         assert (topic, msg["ts_recv"]) == (f"quote.{key}", frame_read), key
 
 
