@@ -26,6 +26,7 @@ test("the desk chart's newest candle redraws from each forming bar, and Schwab's
   deskPanels().liquidity = () => undefined;
   await openView(page, "trade-desk", "desk", "");
   const chart = () => page.evaluate(() => window.EdTradeDeskMap.state().chart);
+  await expect.poll(chart).not.toBeNull(); // made as the Desk first draws: none before it
   // 10:04:30: the 10:00 bar is Schwab's 10:00-10:03 and the built 10:04, drawn over the served one
   await expect
     .poll(async () => (await chart()).lastCandle)
