@@ -31,7 +31,7 @@ from push import terrain as push_terrain
 from state import capture_store, level_store
 from tests.capture_store import store_capture
 from tests.conftest import MARKETS_ANSWERS
-from tests.feed_live_helper import ROUND_SEC, daemon_status, mark_feed_down
+from tests.feed_live_helper import ROUND_SEC, daemon_status, levels_of, mark_feed_down
 from tests.page_on_socket import pages
 from tests.real_chains import SPY_0DTE, TSLA
 from time_et import ET, age_text, record_markets
@@ -275,18 +275,18 @@ def test_in_schwabs_option_pre_market_the_levels_are_live_and_stand_through_the_
         published("SPY", SPY_0DTE, _et(16, 16, "2026-10-30"))
         before = push_terrain.terrain("SPY", _et(7, 29, day).timestamp())["levels_state"]
         published("SPY", SPY_0DTE, _et(8, 0, day))
-        in_pre_market = level_store.published_levels("SPY").computed_ts_utc
+        in_pre_market = levels_of("SPY").computed_ts_utc
         live = push_terrain.terrain("SPY", _et(8, 1, day).timestamp())["levels_state"]
         published("SPY", SPY_0DTE, _et(9, 27, day))
-        in_gap = level_store.published_levels("SPY").computed_ts_utc
+        in_gap = levels_of("SPY").computed_ts_utc
         gap = push_terrain.terrain("SPY", _et(9, 28, day).timestamp())["levels_state"]
         published("SPY", SPY_0DTE, _et(9, 31, day))
-        at_open = level_store.published_levels("SPY").computed_ts_utc
+        at_open = levels_of("SPY").computed_ts_utc
         published("TSLA", TSLA, _et(16, 10, day))
         post_market = push_terrain.terrain("TSLA", _et(16, 11, day).timestamp())["levels_state"]
         published("TSLA", TSLA, _et(16, 16, day))
         published("TSLA", TSLA, _et(16, 20, day))
-        after_close = level_store.published_levels("TSLA").computed_ts_utc
+        after_close = levels_of("TSLA").computed_ts_utc
         closed = push_terrain.terrain("TSLA", _et(16, 21, day).timestamp())["levels_state"]
     finally:
         record_markets(json.loads(held["body"]))
@@ -408,7 +408,7 @@ def test_on_a_closed_day_a_delivered_chain_keeps_the_close_counts_schwab_blanks(
             chain_spot=(friday["spot"], friday["ts_utc"]),
             now=at,
         )
-        return level_store.published_levels("SPY")
+        return levels_of("SPY")
 
     _forget()
     try:

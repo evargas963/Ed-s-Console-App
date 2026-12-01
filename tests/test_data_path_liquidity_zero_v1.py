@@ -24,7 +24,7 @@ from calc.micro_structure import Candle
 from calc.terrain_engine import OPTION_LEVELS
 from push import liquidity as push_liquidity
 from state import bar_store, level_store
-from tests.feed_live_helper import daemon_status, price_history, publish_capture
+from tests.feed_live_helper import daemon_status, levels_of, price_history, publish_capture
 from tests.liquidity_friday import FRIDAY, TK, friday_bars
 from tests.page_on_socket import pages
 from tests.real_chains import SPY_CLOSE
@@ -109,7 +109,7 @@ def test_every_option_level_the_program_sends_makes_its_zone_an_option_zone():
         SPY_CLOSE.now,
     )
     try:
-        snap = level_store.published_levels(TK).snap
+        snap = levels_of(TK).snap
         body = push_liquidity.liquidity_snapshot(TK, FRIDAY)
     finally:
         with level_store._lock:

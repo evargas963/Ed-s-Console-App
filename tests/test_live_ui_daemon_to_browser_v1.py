@@ -71,7 +71,14 @@ from push import chain as push_chain
 from push import verdict as push_verdict
 from state import level_store
 from stream_spine import HealthRegistry, MessageBus, quote_msg
-from tests.feed_live_helper import clock_from, forget_news, news_on_the_bus, publish_capture
+from tests.feed_live_helper import (
+    clock_from,
+    forget_news,
+    levels_of,
+    news_on_the_bus,
+    publish_capture,
+    surface_of,
+)
 from tests.real_chains import CRWD, MRVL
 from tests.shared_helpers import until
 from tests.test_live_push_channel_v1 import listener, page_socket_stats, serve_page_socket
@@ -933,7 +940,7 @@ def _published_rows(tk, key) -> list:
     As the panel serves them: each by name, with its strike as listed and its value as the screen
     shows it (compact_text: delta-shares), and its mark (_marks: the price's strike of these rows).
     """
-    rows = level_store.published_levels(tk).snap.per_strike[key]
+    rows = levels_of(tk).snap.per_strike[key]
     marks = _marks(tk, [r.strike for r in rows])
     return [
         {
@@ -1131,7 +1138,7 @@ def test_a_producer_that_raises_fails_its_panel_alone_in_words():
     raises reading them, as a defect in a producer would.
     """
     _publish(CRWD)
-    held = level_store.published_levels(A)
+    held = levels_of(A)
     broken = replace(held.snap, per_strike={**held.snap.per_strike, "vanna": None})
     level_store.publish(A, replace(held, snap=broken))
 
@@ -1176,7 +1183,7 @@ TERRAIN_READERS = {"terrain:levels": {}, "terrain:chart": {}}
 
 def _published_terrain(tk) -> dict:
     """Return the levels the producer published for `tk`: what every terrain panel carries."""
-    snap = level_store.published_levels(tk).snap
+    snap = levels_of(tk).snap
     return {"call_wall": snap.call_wall, "put_wall": snap.put_wall, "gamma_flip": snap.gamma_flip}
 
 
@@ -1277,7 +1284,7 @@ def test_a_terrain_producer_that_raises_fails_its_panel_alone_in_words():
     the terrain raises wording it, as a defect in its producer would.
     """
     _publish(CRWD)
-    held = level_store.published_levels(A)
+    held = levels_of(A)
     level_store.publish(A, replace(held, snap=replace(held.snap, regime="NO SUCH REGIME")))
 
     async def body(url):
@@ -1312,7 +1319,7 @@ def _per_strike(tk) -> list:
     As the panel serves them: each by name, with its strike and its two numbers as the screen
     shows them, and its marks (_marks: the price's strike, the published walls).
     """
-    snap = level_store.published_levels(tk).snap
+    snap = levels_of(tk).snap
     rows = snap.per_strike["gex"]
     marks = _marks(tk, [r.strike for r in rows], call=snap.call_wall, put=snap.put_wall)
     return [
@@ -1428,7 +1435,7 @@ def test_a_page_that_drops_and_returns_gets_its_strikes_again():
 def test_a_strikes_producer_that_raises_fails_its_panel_alone_in_words():
     """Induced condition: CRWD's publication holds a prior day with no rows: the strikes raise."""
     _publish(CRWD)
-    level_store.publish(A, replace(level_store.published_levels(A), prior_day=object()))
+    level_store.publish(A, replace(levels_of(A), prior_day=object()))
 
     async def body(url):
         async with connect(url) as ws:
@@ -1455,7 +1462,7 @@ HEATMAP = {**ALL, "cols": None, "expiry": None}
 
 def _surface_expiries(tk) -> list:
     """Return the expiries of the surface the producer published for `tk`, in column order."""
-    return [e["expiry"] for e in level_store.published_levels(tk).gamma_surface["expirations"]]
+    return [e["expiry"] for e in surface_of(levels_of(tk))["expirations"]]
 
 
 @pytest.mark.usefixtures("no_levels")
@@ -1541,8 +1548,8 @@ def test_a_switch_and_a_reconnect_send_the_surface_of_the_ticker_on_screen_only(
 def test_a_surface_producer_that_raises_fails_its_panel_alone_in_words():
     """Induced condition: CRWD's published surface holds no strikes (None), so the window raises."""
     _publish(CRWD)
-    held = level_store.published_levels(A)
-    surface = {**held.gamma_surface, "strikes": None}
+    held = levels_of(A)
+    surface = {**surface_of(held), "strikes": None}
     level_store.publish(A, replace(held, gamma_surface=surface))
 
     async def body(url):
@@ -1573,7 +1580,7 @@ async def _frames_of(ws, kinds) -> dict:
 @pytest.mark.usefixtures("no_levels")
 def test_each_chain_reader_gets_its_own_expiry_at_once_with_no_get():
     _publish(MRVL)
-    exps = level_store.published_levels(B).snap.expiries
+    exps = levels_of(B).snap.expiries
     assert len(exps) > 1
 
     async def body(url):
@@ -1623,7 +1630,7 @@ def test_new_levels_reach_only_the_pages_showing_the_chain_on_that_ticker():
             await asyncio.to_thread(_publish, CRWD)
             frame = await _next(on_a, "chain:ladder")
             assert frame["ticker"] == A and frame["status"] == "ok"
-            assert frame["expiry"] == level_store.published_levels(A).snap.expiries[0]
+            assert frame["expiry"] == levels_of(A).snap.expiries[0]
             assert _kind(await _select(on_b, B, {}), "chain:ladder") == []
             assert _kind(await _select(list_only, A), "chain:ladder") == []
 
@@ -1634,7 +1641,7 @@ def test_new_levels_reach_only_the_pages_showing_the_chain_on_that_ticker():
 def test_a_chain_producer_that_raises_fails_its_panel_alone_in_words():
     """Induced condition: CRWD's priced chain holds a contract that is None, so the chain raises."""
     _publish(CRWD)
-    held = level_store.published_levels(A)
+    held = levels_of(A)
     level_store.publish(A, replace(held, priced_chain=[None, *held.priced_chain]))
 
     async def body(url):

@@ -22,6 +22,7 @@ from option_contract import read_chain
 from push import strikes as push_strikes
 from state import level_store
 from tests.capture_store import store_capture
+from tests.feed_live_helper import levels_of
 
 #: the strikes panel's window as the page asks it: Auto, following the price
 _AUTO = {"scope": "auto", "centre": None, "shift": 0, "expiry": None}
@@ -237,7 +238,9 @@ def test_on_a_closed_market_the_prior_day_is_the_day_before_the_chains_own(two_d
             chain_spot=(newest.spot, monday.timestamp()),
             now=monday,
         )
-        monday_prior = level_store.published_levels("PCG").prior_day.per_strike
+        prior = levels_of("PCG").prior_day
+        assert prior is not None, "Monday's levels carry the prior day"
+        monday_prior = prior.per_strike
         monday_migration = push_strikes.strikes("PCG", monday.timestamp(), _AUTO)["migration"]
     finally:
         with level_store._lock:

@@ -40,6 +40,7 @@ from state import level_store
 from stream_spine import verbatim_msg
 from tests.feed_live_helper import (
     daemon_status,
+    levels_of,
     mark_feed_down,
     mark_feed_live,
     publish_capture,
@@ -105,8 +106,10 @@ def held():
     """
     _publish(_AT.timestamp())
     _daemon(_NOW)  # live when the routes read it
-    yield level_store.published_levels(TK)
-    _forget()
+    try:
+        yield levels_of(TK)
+    finally:
+        _forget()
 
 
 #: a reader's parameters for every page panel (server.PAGE_PANELS)

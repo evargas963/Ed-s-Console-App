@@ -34,6 +34,7 @@ from push.strike_bars import BarKey
 from push.strike_rows import ServedRow
 from push.strikes import NotListed, StrikesPanel
 from state import level_store
+from tests.feed_live_helper import levels_of
 from tests.real_chains import number, quoted
 
 TK = "PCG"
@@ -76,7 +77,7 @@ def published():
     assert levels is not None, TK
     level_store.publish(TK, replace(levels, prior_day=_snap(THURSDAY["contracts"], THURSDAY)))
     try:
-        yield level_store.published_levels(TK)
+        yield levels_of(TK)
     finally:
         with level_store._lock:
             level_store._levels.pop(TK, None)
