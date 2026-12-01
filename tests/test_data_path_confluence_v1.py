@@ -289,6 +289,7 @@ def test_the_matrix_says_which_contracts_its_gamma_could_not_price():
     finally:
         _forget("NFLX")
     assert sent_none
+    assert "notes" in body, body
     assert (
         f"The gamma curve leaves out {len(sent_none)} contracts it cannot price: "
         f"{len(sent_none)} with no volatility."
