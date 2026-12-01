@@ -895,7 +895,7 @@ async def stop_on_request(stop: asyncio.Event, request: StopRequest) -> None:
 INTERRUPTS = (signal.SIGINT, signal.SIGBREAK) if sys.platform == "win32" else (signal.SIGINT,)
 
 
-def _start_log() -> None:
+def _start_log() -> logging.handlers.QueueListener:
     """Send every line, with its time to the millisecond, to the day's log file and the window.
 
     The file is runtime_layout.daemon_log_path under <runtime>/logs, written as the line is
@@ -904,7 +904,8 @@ def _start_log() -> None:
     writes (a selection the operator makes to read it, a slow console) never stops the daemon: no
     line waits on it. From here an error reaches both (main logs one that ends the daemon).
     WINDOW_ONLY's lines go to the window alone: what Schwab streamed is recorded in
-    the database, not a second time in the file.
+    the database, not a second time in the file. Returns the window's writer, which the program
+    stops as it ends (main), and an interpreter's exit otherwise.
     """
     folder = runtime_layout.logs_dir()
     folder.mkdir(parents=True, exist_ok=True)
@@ -922,6 +923,7 @@ def _start_log() -> None:
     # at exit the writer prints every line still queued, then ends: none is lost with the process
     atexit.register(writer.stop)
     logging.getLogger("httpx").setLevel(logging.WARNING)  # each request's line is log_request's
+    return writer
 
 
 #: the count of middle-generation collections gc.set_threshold takes before the oldest generation
@@ -1375,7 +1377,7 @@ def main() -> int:
     if binding is not None:
         print(f"CAPTURE DAEMON REFUSED: {binding}", file=sys.stderr, flush=True)
         return EXIT_REFUSED
-    _start_log()
+    window = _start_log()
     set_collector()  # before the program holds anything large
     request = StopRequest()  # before the lock: a program the lock names can always be asked
     try:
@@ -1392,3 +1394,21 @@ def main() -> int:
             release_owner_lock(fd, lock)
     finally:
         request.close()
+        window.stop()  # every line still queued is printed in the window
+
+
+def end(code: int) -> NoReturn:
+    """End the program's process with `code` once main has returned: nothing is left to write.
+
+    main returns once every task has ended, the Recorder has written and committed everything
+    delivered before the stop and its thread is joined, the lock is released and the window has
+    printed every line. The log file and the error output are flushed (os._exit flushes no
+    buffer), then the process ends at once: the interpreter's own end would first collect, then
+    free object by object, everything the session held (Py_FinalizeEx), seconds of work over a
+    heap that is mostly paged out, with nothing left to write (docs/SOURCES.md python-os-exit).
+    An error that ends main is raised there instead, and the interpreter ends with its traceback.
+    """
+    logging.shutdown()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(code)
