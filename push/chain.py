@@ -10,12 +10,13 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Final, Literal, TypedDict
 
 import live_market_plane as lmp
 from app.options.order_flow.state import rest_quotes, streamed_values
 from calc.math_exposure_core import overlay_sources
-from calc.terrain_engine import LadderRow, chain_ladder
+from calc.terrain_engine import LadderRow, chain_ladder, front_expiry
 from numeric_contract import (
     count_text,
     dollars_text,
@@ -31,7 +32,7 @@ from push.strike_rows import expiry_unreadable
 from push.verdict import LevelsVerdict, terrain_cache_get
 from state import level_store, overlay_store
 from state.level_store import GammaSurface, PublishedLevels
-from time_et import et_date_str_from_ts_utc, expiry_text
+from time_et import ET, et_date_str_from_ts_utc, expiry_text, option_close_product, sessions
 
 # the program's one log (capture._start_log: the day's file and the window)
 log = logging.getLogger("ed_server")
@@ -303,18 +304,29 @@ class ExpiryAsked:
 def expiry_asked(t: str, now: float, params: dict[str, Any]) -> ExpiryAsked:
     """Return the expiry `params` ask for of ticker `t`'s chain at `now`, with its contracts.
 
-    `params["expiry"]`: the selected expiry, or None for the chain's front one, the levels' first
-    listed. Each contract as the levels priced it, with the newest values Schwab sent since: the
-    screen shows Schwab's value when it arrives, not at the next pricing.
+    `params["expiry"]`: the selected expiry, or None for the front one at `now`
+    (calc.terrain_engine.front_expiry). Each contract as the levels priced it, with the newest
+    values Schwab sent since: the screen shows Schwab's value when it arrives, not at the next
+    pricing.
     """
     unreadable = expiry_unreadable(params)
     # the expiry the page chose: a date, or None for the front one (and where it names none)
     expiry: str | None = None if unreadable is not None else params["expiry"]
     # the chain's state is its levels' (terrain_staleness), the one verdict the screen shows
     held, verdict = terrain_cache_get(t, now)
-    listed = held.snap.expiries if held is not None else None
+    # levels that could not be priced list no expiry, and so no front: the panel says why
+    front = (
+        None
+        if held is None or not held.snap.expiries
+        else front_expiry(
+            held.chain,
+            datetime.fromtimestamp(now, ET),
+            sessions=sessions(),
+            product=option_close_product(t),
+        )
+    )
     requested = expiry.strip()[:10] if expiry is not None and expiry.strip() else None
-    resolved = requested or (listed[0] if listed else None)
+    resolved = requested or front
 
     def why(reason: str) -> ExpiryAsked:
         return ExpiryAsked(held, verdict, resolved, [], reason)
@@ -339,8 +351,8 @@ def chain(ticker: str, now: float, params: dict[str, Any]) -> ChainPanel | NoCha
     """Return one expiry of the ticker's full chain at `now`, from the chain the daemon delivered.
 
     The `chain` panel: the Chain ladder, Strike Detail and Structures, each its own reader with
-    its own `expiry` (the selected expiry, or None for the chain's front one, the levels' first
-    listed). Every contract Schwab listed, as the chain screens show it (option_contract.chain_row:
+    its own `expiry` (the selected expiry, or None for the front one, expiry_asked). Every
+    contract Schwab listed, as the chain screens show it (option_contract.chain_row:
     a value Schwab did not send is null), once: in its `ladder` row -- from the chain the daemon
     delivered
     (strike_range=ALL), with each live streamed contract's streamed fields as its values (the
