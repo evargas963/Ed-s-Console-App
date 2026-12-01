@@ -233,9 +233,7 @@ def wait_for_pages(seconds: float, db_path: Path | None = None) -> Ports:
     urllib raises on any answer but a success (HTTPError, its HTTPErrorProcessor), and the
     program's health answers 200. The ports are the ones it wrote in its lock (program_ports;
     `db_path` is for tests). Raises TimeoutError when `seconds` pass first, with the last
-    answer: no ports written yet, an error status, a refused connection or a timeout. Each try
-    waits its 2 s for the program's answer, a try begun near the limit too, so a timeout is the
-    program's and never the wait's own limit cutting the try short.
+    answer: no ports written yet, an error status, a refused connection or none in a try's full 2 s.
     """
     deadline = time_et.elapsed() + seconds
     why = "it has not opened its ports"
