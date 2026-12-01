@@ -556,7 +556,7 @@ OLD_STYLE = (
 )
 
 
-def _tool_fixed(root: Path, text: str, config: str = RUFF_UP) -> str | None:
+def _tool_fixed(root: Path, text: str, config: str = RUFF_UP) -> str:
     """Ruff's safe fix and format of `text` with `config` in the repository.
 
     As a PR's author runs them.

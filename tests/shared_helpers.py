@@ -21,7 +21,9 @@ _FX = Path(__file__).resolve().parent / "fixtures"
 log = logging.getLogger(__name__)
 
 
-async def until(ok: Callable[[], object], seconds: float = 30.0, state=lambda: None):
+async def until[T](
+    ok: Callable[[], T], seconds: float = 30.0, state: Callable[[], object] = lambda: None
+) -> T:
     """Return `ok()`'s first true value, looked at every 0.02 s; fail after `seconds`.
 
     The wait on state that announces no event (a thread's count, a row in a file): a poll with a
