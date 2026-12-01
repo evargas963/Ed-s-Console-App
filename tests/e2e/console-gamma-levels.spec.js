@@ -82,8 +82,9 @@ test.describe("D — Gamma Levels view", () => {
 
   test("a level keeps its price with the time the server sent", async ({ page }) => {
     const LEVEL_TIME = "Fri 09/25 06:59 PM CT";
+    // every level's time, in the whole list and in the rows served beside the 0DTE ones
     const levels = JSON.parse(JSON.stringify(SERVED));
-    levels.levels.forEach(function (r) {
+    levels.levels.concat(levels.beside_zero_dte).forEach(function (r) {
       r.staleness.as_of_time_ct = LEVEL_TIME;
     });
     panels.levels = levels;
@@ -191,8 +192,8 @@ test.describe("D — Gamma Levels view", () => {
   });
 
   test("the 0DTE table still shows when the canonical list is empty", async ({ page }) => {
-    // INDUCED: SPY's served panel with its whole-book list empty
-    panels.levels = Object.assign({}, SERVED, { levels: [] });
+    // INDUCED: SPY's served panel with its whole-book list empty, and so none beside the 0DTE rows
+    panels.levels = Object.assign({}, SERVED, { levels: [], beside_zero_dte: [] });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#levelsBody .placeholder")).toHaveCount(0);
     await expect(page.locator("#levelsBody th", { hasText: "Regular" })).toBeVisible();
@@ -221,7 +222,11 @@ test.describe("D — Gamma Levels view", () => {
         staleness: { as_of_time_ct: null },
       }),
     );
-    panels.levels = Object.assign({}, SERVED, { levels: [], zero_dte: unknown });
+    panels.levels = Object.assign({}, SERVED, {
+      levels: [],
+      beside_zero_dte: [],
+      zero_dte: unknown,
+    });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const rows = page.locator("#levelsBody .zd-row");
     await expect(rows).toHaveCount(unknown.length);
@@ -242,10 +247,13 @@ test.describe("D — Gamma Levels view", () => {
     expect(sock.subscribes[sock.subscribes.length - 1].panels["levels:view"]).toEqual({ tf: "1" });
     const asked = sock.subscribes.length;
     // INDUCED: the prior day's high served again a quarter higher
-    panels.levels = Object.assign({}, SERVED, {
-      levels: SERVED.levels.map((r) =>
+    const moved = (rows) =>
+      rows.map((r) =>
         r.id === "PDH" ? Object.assign({}, r, { price: 762.76, price_text: "762.76" }) : r,
-      ),
+      );
+    panels.levels = Object.assign({}, SERVED, {
+      levels: moved(SERVED.levels),
+      beside_zero_dte: moved(SERVED.beside_zero_dte),
     });
     sock.changed("levels");
     await expect(pdh).toContainText("762.76");

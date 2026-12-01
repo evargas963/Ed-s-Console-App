@@ -15,6 +15,7 @@ import live_market_plane as lmp
 import live_price_rows
 import server
 from calc.confluence_composite import (
+    COMPOSITE_PEAK,
     NOT_HELD,
     Shades,
     at_price,
@@ -960,7 +961,11 @@ def test_the_mrvl_answers_the_browser_draws_are_the_routes_own():
         "drifted from the route; regenerate with write_mrvl_e2e_fixture()"
     )
     front = served["by_expiry"]["2026-10-09"]
-    assert set(front["peaks"]) == Shades.__required_keys__
+    # every shaded column's peak, the Composite's too (its share of 100: the page holds none)
+    assert set(front["peaks"]) == Shades.__required_keys__ | {"composite"}
+    assert front["peaks"]["composite"] == COMPOSITE_PEAK == 1.0
+    # the kind of move with the word that says it is an estimate, served beside it
+    assert front["headline"]["text"] is not None and front["headline"]["estimate_said"] == "est."
     # the regime on its card, as the screen says it: served, the page picks no words
     regime = next(c for c in front["cards"] if c["label"] == "GAMMA REGIME")
     assert (regime["value"], regime["tone"]) == ("Positive gamma", "pos")

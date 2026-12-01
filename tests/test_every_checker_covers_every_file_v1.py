@@ -62,12 +62,12 @@ def _coverage_omits(pattern: str, path: str) -> bool:
 
 
 def _searched(pattern: str, path: str) -> bool:
-    """gitleaks' and pre-commit's match: a regular expression found in the path."""
+    """Return whether gitleaks' and pre-commit's match holds: a regular expression in the path."""
     return re.search(pattern, path) is not None
 
 
 def _eslint_ignores(text: str) -> list[str]:
-    """The paths ESLint's flat config leaves out everywhere: an object holding `ignores` alone."""
+    """Return the paths ESLint's flat config leaves out everywhere: an object of `ignores` alone."""
     return [
         word
         for block in re.findall(r"\{\s*ignores:\s*\[([^\]]*)\]\s*\}", text)

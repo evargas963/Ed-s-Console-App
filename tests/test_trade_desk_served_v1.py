@@ -610,6 +610,11 @@ def test_every_level_is_served_with_its_name_and_short_tag(spy_levels):
             assert (r["label"], r["short"]) == LEVEL_NAMES[r["id"]]
     # the 0DTE rows too: a page draws `label`, never an id in its place
     assert [r["label"] for r in body["zero_dte"]] == [label for _id, label in SAME_DAY_LEVELS]
+    # the Levels view lists the 0DTE rows, then every other level once: none twice, none left out
+    zero = {r["id"] for r in body["zero_dte"]}
+    beside = [r["id"] for r in body["beside_zero_dte"]]
+    assert not zero & set(beside) and len(beside) == len(set(beside))
+    assert set(beside) | zero >= {r["id"] for r in body["levels"]}
 
 
 def test_vwap_is_served_per_chart_bar(spy_levels):
@@ -642,6 +647,12 @@ def test_levels_are_served_in_ladder_order_with_distance(spy_levels):
     assert body["by_distance"] == [
         r["id"] for r in sorted(priced, key=lambda r: abs(r["price"] - spot))
     ]
+    # Right Now's Frame: the nearest six, and the farther ones counted, never dropped in silence
+    left = len(priced) - 6
+    assert left > 1 and body["frame"] == body["by_distance"][:6]
+    assert body["frame_left_out_said"] == (
+        f"{left} farther levels left out here: the Levels view lists every level"
+    )
 
 
 def test_the_volume_profile_the_value_area_is_read_from_is_served(spy_levels):

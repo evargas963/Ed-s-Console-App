@@ -1317,9 +1317,13 @@ def _per_strike(tk) -> list:
     """Today's rows (strike, net GEX $ per 1%, volume) the producer published for `tk`.
 
     As the panel serves them: each by name, with its strike and its two numbers as the screen
-    shows them, and its marks (_marks: the price's strike, the published walls).
+    shows them, and its marks (_marks: the price's strike, the published walls). One capture is
+    published (_publish), so no prior day is held and no row is compared: its prior, change and
+    change text are not known.
     """
-    snap = levels_of(tk).snap
+    published = levels_of(tk)
+    assert published.prior_day is None
+    snap = published.snap
     rows = snap.per_strike["gex"]
     marks = _marks(tk, [r.strike for r in rows], call=snap.call_wall, put=snap.put_wall)
     return [
@@ -1331,6 +1335,9 @@ def _per_strike(tk) -> list:
             "text": dollars_text(r.value),
             "volume_text": count_text(r.volume),
             "marks": marks(r.strike),
+            "prior": None,
+            "change": None,
+            "change_text": None,
         }
         for r in rows
     ]

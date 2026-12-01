@@ -185,9 +185,8 @@ def test_where_the_busiest_strikes_sit_is_served_in_the_screens_words(two_days):
 
 
 def _prior_gex(body: dict) -> dict:
-    """Return the prior day's net GEX the migration compared, by strike."""
-    rows = body["migration"]["rows"]
-    return {r["strike"]: r["prior"] for r in rows if r["prior"] is not None}
+    """Return the prior day's net GEX each drawn GEX row was compared with, by strike."""
+    return {r["strike"]: r["prior"] for r in body["today"] if r["prior"] is not None}
 
 
 def _gex(per_strike: dict) -> dict:
@@ -241,36 +240,32 @@ def test_on_a_closed_market_the_prior_day_is_the_day_before_the_chains_own(two_d
         prior = levels_of("PCG").prior_day
         assert prior is not None, "Monday's levels carry the prior day"
         monday_prior = prior.per_strike
-        monday_migration = push_strikes.strikes("PCG", monday.timestamp(), _AUTO)["migration"]
+        monday_body = push_strikes.strikes("PCG", monday.timestamp(), _AUTO)
     finally:
         with level_store._lock:
             level_store._levels.pop("PCG", None)
     (thursday, _), (friday, _) = two_days  # the captures of 2026-09-24 and 2026-09-25
-    assert _prior_gex(body) == pytest.approx(_gex(thursday))
+    # each drawn row compared with Thursday's net GEX at its strike
+    today_rows = body["today"]
+    drawn = {r["strike"] for r in today_rows}
+    thursday_drawn = {k: v for k, v in _gex(thursday).items() if k in drawn}
+    assert _prior_gex(body) == pytest.approx(thursday_drawn)
     m = body["migration"]
     assert (
-        m["compared"] and sum(1 for r in m["rows"] if r["change"]) > 10
+        m["compared"] and sum(1 for r in today_rows if r["change"]) > 10
     )  # real changes, not self vs self
     # each change as the screen shows it, its direction and size in dollars, and a change of 0
     # said unchanged, as it has no direction
-    for r in m["rows"]:
+    for r in today_rows:
         c = r["change"]
         sized = "unchanged" if c == 0 else ("▲" if c > 0 else "▼") + dollars_text(abs(c))
         want = None if c is None else sized
         assert r["change_text"] == want
     # the migration panel's one scale: the largest |GEX| today or the prior day among the strikes
     # drawn (every today bar too, whether or not the prior day lists its strike)
-    today_rows = body["today"]
-    drawn = {r["strike"] for r in today_rows}
-    both = [
-        abs(v)
-        for r in m["rows"]
-        if r["strike"] in drawn
-        for v in (r["value"], r["prior"])
-        if v is not None
-    ]
-    both += [abs(r["value"]) for r in today_rows if r["value"] is not None]
+    both = [abs(v) for r in today_rows for v in (r["value"], r["prior"]) if v is not None]
     assert body["view"]["max_abs_with_prior"] == max(both)
     assert _gex(monday_prior) == pytest.approx(_gex(friday))
     # Monday's own rows are priced (the chain came with its spot) and compared with Friday's
-    assert monday_migration["compared"] and len(monday_migration["rows"]) > 10
+    monday_compared = [r for r in monday_body["today"] if r["change"] is not None]
+    assert monday_body["migration"]["compared"] and len(monday_compared) > 10

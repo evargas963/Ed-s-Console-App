@@ -47,11 +47,10 @@ from push.verdict import LEVELS_STALE, LevelsVerdict, terrain_cache_get
 from time_et import expiry_text
 
 
-class ShownMigrationRow(TypedDict):
-    """A migration row as the page draws it (_served_migration): its fields, its change's text."""
+class GexRow(ServedRow):
+    """A GEX row as the page draws it (_with_change): its fields, and its strike's net GEX the
+    prior session, the change since and the change's text (positioning_migration's row)."""
 
-    strike: float
-    value: float | None
     prior: float | None
     change: float | None
     change_text: str | None
@@ -60,15 +59,15 @@ class ShownMigrationRow(TypedDict):
 class ShownMigration(TypedDict):
     """The day-over-day migration as the screen shows it (_shown_migration).
 
-    positioning_migration's answer with each row as the page draws it, then each sentence the
-    screen says of it, whole (AGENTS.md rule 4): that it is warming up while it compares nothing
+    positioning_migration's answer, then each sentence the screen says of it, whole (AGENTS.md
+    rule 4), each strike's change on its own GEX row (GexRow): that it is warming up while it
+    compares nothing
     (`warming_said`, with why, `note`), where gamma grew and shrank most (`moved_said`), where the
     option trading was heaviest (`busiest_said`) and where those strikes sit against the walls
     (`busiest_where_said`, BUSIEST_VS_WALLS_TEXT); a sentence whose fact is not known is None.
     Then what a session volume of 0 means (None unless 0).
     """
 
-    rows: list[ShownMigrationRow]
     compared: bool
     grew: list[float]
     shrank: list[float]
@@ -112,7 +111,7 @@ class StrikesPanel(LevelsVerdict):
     ticker: str
     expiry: str | None
     expiry_text: str
-    today: list[ServedRow]
+    today: list[GexRow]
     measures: dict[str, MeasureWindow]
     view: GexView
     max_abs_row: ServedRow | None
@@ -147,14 +146,13 @@ BUSIEST_VS_WALLS_TEXT = {
 }
 
 
-def _served_migration(row: MigrationRow) -> ShownMigrationRow:
-    """Return a migration row as the page draws it: its fields by name, its change's text."""
+def _with_change(row: ServedRow, moved: MigrationRow) -> GexRow:
+    """Return a GEX row with its strike's migration: the prior session's net GEX, the change."""
     return {
-        "strike": row.strike,
-        "value": row.value,
-        "prior": row.prior,
-        "change": row.change,
-        "change_text": migration_change_text(row.change),
+        **row,
+        "prior": moved.prior,
+        "change": moved.change,
+        "change_text": migration_change_text(moved.change),
     }
 
 
@@ -248,9 +246,8 @@ def _shown_migration(
 ) -> ShownMigration:
     """Return the migration as the screen shows it, with `note`: why it compares nothing.
 
-    `note` is None when it compares. Each row with its change's text (_served_migration), the
-    strikes that grew, shrank and traded most, each list as the screen shows it, and what a
-    session volume of 0 means (None unless 0).
+    `note` is None when it compares. The strikes that grew, shrank and traded most, each list as
+    the screen shows it, and what a session volume of 0 means (None unless 0).
     """
     zero = None
     if m["volume_total"] == 0:
@@ -261,7 +258,6 @@ def _shown_migration(
     moved += f"; shrank most at {shrank}." if m["shrank"] else "."
     busiest = "–".join(map(strike_text, m["busiest"]))
     return {
-        "rows": [_served_migration(r) for r in m["rows"]],
         "compared": m["compared"],
         "grew": m["grew"],
         "shrank": m["shrank"],
@@ -348,6 +344,7 @@ def terrain_strikes_payload(
     walls = (None, None) if snap is None else (snap.call_wall, snap.put_wall)
     live_spot, _live_src, _live_ts = resolve_spot(tk, now=now)  # the one spot on every screen
     migration = positioning_migration(today["gex"], prior_book["gex"], *walls)
+    moved = {r.strike: r for r in migration["rows"]}
     # the GEX window is around the strike at the price of this expiry's GEX strikes; each of the
     # Chart view's profiles around the one of its own strikes
     spot_strike = nearest_strike([r.strike for r in today["gex"]], live_spot)
@@ -367,7 +364,8 @@ def terrain_strikes_payload(
         "expiry": expiry,
         "expiry_text": ALL_EXPIRATIONS if expiry is None else expiry_text(expiry),
         # each strike's net GEX $ and volume, by name, with their texts and marks (served)
-        "today": [served(r, "gex", marks) for r in gex[0]],
+        # with each strike's change since the prior session (a row of every one of them)
+        "today": [_with_change(served(r, "gex", marks), moved[r.strike]) for r in gex[0]],
         # the Chart view's DEX and OI profiles: each measure's window (terrain_engine
         # _per_strike_measure_rows) and its largest-magnitude row, on screen or not (the label)
         "measures": {
