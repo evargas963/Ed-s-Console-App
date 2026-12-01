@@ -15,4 +15,4 @@ grimp==3.18
 # mutation testing, run by .github/workflows/mutation.yml (Linux: it needs fork)
 mutmut==3.8.1
 # the installer, which pip-audit pulls in (pip-api): held at production's version
-pip==26.2.1
+pip==26.3
