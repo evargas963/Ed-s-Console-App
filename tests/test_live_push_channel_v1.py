@@ -25,6 +25,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 import uvicorn
@@ -42,12 +43,13 @@ from stream_spine import (
     LATEST,
     HealthRegistry,
     MessageBus,
+    QuoteMessage,
     book_msg,
     current_key,
     quote_msg,
     verbatim_msg,
 )
-from tests.feed_live_helper import RTH_INSTANT, clock_from
+from tests.feed_live_helper import RTH_INSTANT, clock_from, daemon_status
 from tests.real_chains import MRVL
 from tests.shared_helpers import until
 
@@ -69,7 +71,7 @@ SPY_SENT = next(
 SPY_LAST = SPY_SENT["LAST_PRICE"]
 
 
-def _spy_trade(last: float, ts: float) -> dict:
+def _spy_trade(last: float, ts: float) -> QuoteMessage:
     """SPY's real message with a trade at `last` and `ts` (INDUCED: a cent's spread round it)."""
     native = {
         **SPY_SENT,
@@ -134,18 +136,14 @@ async def page_socket_stats() -> dict[str, int]:
 
 
 def _daemon_heartbeat(socket_open=True, held=("SPY",), clock=time_et.now):
-    """Return what capture.py's heartbeat reports for a session holding `held`.
+    """Return the daemon's status as capture.Daemon.status builds it, for a session holding `held`.
 
-    Held on LEVELONE_EQUITIES, each beat stamped by `clock`.
+    Held on LEVELONE_EQUITIES, its socket open or not, each beat stamped by `clock`
+    (daemon_status).
     """
-    return lambda _now: {
-        "ts": clock(),
-        "schwab_socket_open": socket_open,
-        "held": {"LEVELONE_EQUITIES": list(held)},
-        "health": {},
-        "apply_failures": 0,
-        "tick_failures": 0,
-    }
+    return lambda _now: daemon_status(
+        clock(), schwab_socket_open=socket_open, held={"LEVELONE_EQUITIES": list(held)}
+    )
 
 
 async def _run(body, heartbeat_fn=None, on_tick=None, on_chain=None):
@@ -508,7 +506,7 @@ def test_a_message_missing_its_receive_time_is_dropped_whole(caplog):
 
     async def body(bus, _web):
         for sym in bad:
-            msg = _spy_trade(SPY_LAST, clock())
+            msg: dict[str, Any] = dict(_spy_trade(SPY_LAST, clock()))  # INDUCED: another shape
             msg["symbol"] = sym
             del msg["ts_recv"]
             bus.publish(f"quote.{sym}", msg)
@@ -563,6 +561,7 @@ def test_the_console_takes_its_records_many_to_a_turn_of_its_loop():
     """
     newest: dict[str, float] = {}
     for _kind, msg in _OPTION_BURST:
+        assert "content" in msg, "an option record carries what Schwab sent"
         if "BID_PRICE" in msg["content"]:
             newest[msg["symbol"]] = msg["content"]["BID_PRICE"]
 

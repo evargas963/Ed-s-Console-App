@@ -91,9 +91,11 @@ def test_a_contract_is_overlaid_once_per_new_value_never_once_per_build():
 
         return run
 
-    def bids(name: str) -> list[str]:
-        legs = [leg for row in built[name]["ladder"] for leg in (row["call"], row["put"]) if leg]
-        return [next(g["bid_text"] for g in legs if g["symbol"] == c["symbol"]) for c in LIVE]
+    def bids(name: str) -> list[str | None]:
+        panel = built[name]
+        assert "ladder" in panel, "the chain panel answered with its ladder"
+        legs = [leg for row in panel["ladder"] for leg in (row["call"], row["put"]) if leg]
+        return [next(g["bid_text"] for g in legs if g.get("symbol") == c["symbol"]) for c in LIVE]
 
     def reprice() -> None:
         srv._publish_levels("TSLA", now=_OPEN)

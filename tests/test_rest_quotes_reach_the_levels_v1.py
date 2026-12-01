@@ -40,11 +40,11 @@ import app.options.order_flow.streaming as ofs
 import live_market_plane as lmp
 import server
 import time_et
-from calc.terrain_engine import compute_terrain
+from calc.terrain_engine import PerStrikeView, compute_terrain
 from option_contract import quote_values, read_chain
 from state import level_store
 from stream_spine import MessageBus, verbatim_msg
-from tests.feed_live_helper import daemon_status, pushed
+from tests.feed_live_helper import daemon_status, levels_of, pushed
 from tests.page_on_socket import pages
 from tests.schwab_rest_standin import FX, SPY
 from tests.shared_helpers import until
@@ -117,10 +117,6 @@ def _answered(answer: dict, received: float) -> None:
     pushed("optquotes", {"src": "schwab_quotes", "ts_recv": received, "answer": answer})
 
 
-def _cached() -> level_store.PublishedLevels:
-    return level_store.published_levels(TK)
-
-
 def _repriced(answer: dict, received: float) -> level_store.PublishedLevels:
     """Return the levels once the reprice the ticks of `answer` queued has run, at `received`.
 
@@ -143,7 +139,7 @@ def _repriced(answer: dict, received: float) -> level_store.PublishedLevels:
         gate.set()
     assert job[0] == server.REPRICE
     server._price_chain(TK, *job, datetime.fromtimestamp(received, ET))
-    return _cached()
+    return levels_of(TK)
 
 
 def _quoted_chain(answer: dict) -> list:
@@ -163,7 +159,7 @@ def _quoted_chain(answer: dict) -> list:
     ]
 
 
-def _levels_of(chain: list, at: float) -> list:
+def _levels_of(chain: list, at: float) -> PerStrikeView:
     """Each strike's row of `chain` priced at the capture's spot as of `at`."""
     now = datetime.fromtimestamp(at, ET)
     return compute_terrain(TK, chain, _SPOT, now=now, sessions=time_et.sessions()).per_strike
@@ -178,7 +174,7 @@ def test_an_answer_received_after_the_chain_began_prices_the_levels_at_its_recei
     """
     _daemon(_BEGUN)
     _put_chain()
-    before = _cached()
+    before = levels_of(TK)
     _daemon(_RECEIVED)
     c = _repriced(_FIRST, _RECEIVED)
     for got, want in zip(c.priced_chain, _quoted_chain(_FIRST), strict=True):
@@ -214,7 +210,7 @@ def test_an_answer_received_before_the_chain_began_is_not_laid_over_it():
     _answered(_FIRST, _BEGUN - 60.0)
     _daemon(_BEGUN)
     _put_chain()
-    c = _cached()
+    c = levels_of(TK)
     for got, ct in zip(c.priced_chain, _CHAIN, strict=True):
         assert got == ct, ct.symbol
     assert c.snap.per_strike == _levels_of(_CHAIN, _BEGUN)
@@ -275,7 +271,7 @@ def test_a_contract_the_stream_let_go_takes_the_answers_values_and_time_not_its_
         )
     _daemon(let_go)
     server._publish_levels(TK, now=datetime.fromtimestamp(let_go, ET))
-    c = _cached()
+    c = levels_of(TK)
     got = next(ct for ct in c.priced_chain if ct.symbol == HELD)
     assert got == next(ct for ct in _quoted_chain({HELD: _FIRST[HELD]}) if ct.symbol == HELD)
     assert c.levels_ts_utc == answered

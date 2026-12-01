@@ -146,10 +146,13 @@ def _live_feed_starts_down(_markets_answers_held):
     (live_market_plane), and everything every State store holds (state/: the bars and series, the
     published levels and their failures, the level crosses, the price-level snapshots and hold
     counts, the chain screens' contracts newer than the pricing): every test starts with none
-    held, as the program does.
+    held, as the program does. And so are the console feed's counts of the records it could not
+    apply and the reprices that failed (ofs.FEED, which the daemon's beat carries): every test
+    starts with none counted, as the program does.
     """
     time_et.HELD.sessions = _markets_answers_held
     time_et.HELD.first_trade = {}
+    ofs.FEED.apply_failures = ofs.FEED.tick_failures = 0
     capture_store.clear()
     # every State store, each under its own lock: one test's published levels, crosses, price
     # levels or bars are never another's

@@ -9,6 +9,7 @@ import time_et
 from app.market_data.schwab.streaming import capture
 from app.market_data.schwab.streaming.capture import stored_watchlist
 from stream_spine import CaptureWriter, HealthRegistry, MessageBus
+from tests.feed_live_helper import beat_with_no_page
 
 #: the operator's watchlist: no Schwab value reaches it
 pytestmark = pytest.mark.no_schwab_value
@@ -34,8 +35,7 @@ def test_the_console_and_the_daemon_hold_one_watchlist(tmp_path):
         )
     )
     d = capture.Daemon(MessageBus(), HealthRegistry(), capture.stored_watchlist(db))
-    status = d.status(now)
-    lmp.record_feed_heartbeat(status)
+    lmp.record_feed_heartbeat(beat_with_no_page(d.status(now)))
     assert d.watchlist == lmp.watchlist() == ["SPY", "TSLA", "$SPX"]
 
 

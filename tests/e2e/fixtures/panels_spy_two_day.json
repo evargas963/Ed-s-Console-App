@@ -147,6 +147,7 @@
         "change_text": "\u25bc$421.25M"
       }
     ],
+    "left_out": null,
     "measures": {
       "dex": {
         "rows": [
@@ -255,7 +256,8 @@
               "label": "Gamma Call"
             }
           ]
-        }
+        },
+        "left_out": null
       },
       "oi": {
         "rows": [
@@ -359,7 +361,8 @@
           "strike_text": "500",
           "text": "540,732",
           "marks": []
-        }
+        },
+        "left_out": null
       }
     },
     "view": {
@@ -697,6 +700,7 @@
         "change_text": "\u25b2$12.79M"
       }
     ],
+    "left_out": null,
     "measures": {
       "dex": {
         "rows": [
@@ -889,7 +893,8 @@
               "label": "Gamma Call"
             }
           ]
-        }
+        },
+        "left_out": null
       },
       "oi": {
         "rows": [
@@ -1077,7 +1082,8 @@
           "strike_text": "500",
           "text": "540,732",
           "marks": []
-        }
+        },
+        "left_out": null
       }
     },
     "view": {
@@ -1271,6 +1277,7 @@
         "change_text": "\u25bc$37.70M"
       }
     ],
+    "left_out": null,
     "measures": {
       "dex": {
         "rows": [
@@ -1379,7 +1386,8 @@
               "label": "Gamma Put"
             }
           ]
-        }
+        },
+        "left_out": null
       },
       "oi": {
         "rows": [
@@ -1483,7 +1491,8 @@
           "strike_text": "580",
           "text": "51,784",
           "marks": []
-        }
+        },
+        "left_out": null
       }
     },
     "view": {
@@ -1544,6 +1553,7 @@
     "expiry": null,
     "expiry_text": "All Expirations",
     "today": [],
+    "left_out": null,
     "measures": {
       "dex": {
         "rows": [],
@@ -1553,7 +1563,8 @@
           "note": null,
           "max_abs": null
         },
-        "max_abs_row": null
+        "max_abs_row": null,
+        "left_out": null
       },
       "oi": {
         "rows": [],
@@ -1563,7 +1574,8 @@
           "note": null,
           "max_abs": null
         },
-        "max_abs_row": null
+        "max_abs_row": null,
+        "left_out": null
       }
     },
     "view": {
@@ -87830,6 +87842,7 @@
         "change_text": null
       }
     ],
+    "left_out": null,
     "measures": {
       "dex": {
         "rows": [
@@ -87938,7 +87951,8 @@
               "label": "Gamma Call"
             }
           ]
-        }
+        },
+        "left_out": null
       },
       "oi": {
         "rows": [
@@ -88042,7 +88056,8 @@
           "strike_text": "500",
           "text": "540,732",
           "marks": []
-        }
+        },
+        "left_out": null
       }
     },
     "view": {

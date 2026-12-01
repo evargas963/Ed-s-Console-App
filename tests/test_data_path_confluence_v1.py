@@ -49,6 +49,7 @@ from tests.feed_live_helper import (
     ROUND_SEC,
     daemon_status,
     forget_bars,
+    levels_of,
     mark_feed_down,
     publish_capture,
     pushed,
@@ -174,7 +175,7 @@ def _published_0dte() -> level_store.PublishedLevels:
     publish_capture(
         "SPY", held.chain, held.now.timestamp(), held.spot, held.now.date().isoformat(), held.now
     )
-    return level_store.published_levels("SPY")
+    return levels_of("SPY")
 
 
 def _hold_with(levels: level_store.PublishedLevels, **snap_fields) -> None:
@@ -194,7 +195,7 @@ def _published_matrix(tk: str, fx_chain: list, ts_utc: float, spot: float, expir
     at = datetime.fromtimestamp(ts_utc, ET)
     try:
         publish_capture(tk, fx_chain, ts_utc, spot, at.date().isoformat(), at)
-        published = level_store.published_levels(tk)
+        published = levels_of(tk)
     finally:
         _forget(tk)
     live = published.snap
@@ -271,7 +272,8 @@ def test_the_matrix_says_which_contracts_its_gamma_could_not_price():
 
     Schwab sent -999 for the volatility of some of its contracts with open interest: the gamma
     if the price were at each strike cannot price them, and the matrix's notes say how many it
-    left out and why (AGENTS.md rule 7), counted on the raw chain.
+    left out and why (AGENTS.md rule 7), counted on the raw chain. Nor can the vanna and charm
+    the matrix shows by strike: a note each says those, with their open interest.
     """
     expiry = "2027-12-17"
     sent_none = [
@@ -288,10 +290,17 @@ def test_the_matrix_says_which_contracts_its_gamma_could_not_price():
     finally:
         _forget("NFLX")
     assert sent_none
+    assert "notes" in body, body
     assert (
         f"The gamma curve leaves out {len(sent_none)} contracts it cannot price: "
         f"{len(sent_none)} with no volatility."
     ) in body["notes"], body["notes"]
+    oi = sum(ct["openInterest"] for ct in sent_none)
+    for term in ("vanna", "charm"):
+        assert (
+            f"Leaves out {len(sent_none)} contracts with open interest whose {term} cannot be"
+            f" priced from what Schwab sent (open interest {oi:,})."
+        ) in body["notes"], (term, body["notes"])
 
 
 def test_an_am_settled_expiry_past_the_year_has_its_readings():
@@ -540,7 +549,7 @@ def _publish_close(tk: str = "SPY") -> level_store.PublishedLevels:
     publish_capture(
         tk, held.chain, held.now.timestamp(), held.spot, held.now.date().isoformat(), held.now
     )
-    return level_store.published_levels(tk)
+    return levels_of(tk)
 
 
 def test_the_matrix_reads_the_priced_book_and_the_open_interest_as_sent():
@@ -1683,7 +1692,7 @@ def test_a_streamed_zero_before_the_next_open_does_not_replace_the_capture():
                 ),
             )
         publish_capture(tk, held["chain"], held["ts_utc"], held["spot"], "2026-10-16", after)
-        book = level_store.published_levels(tk)
+        book = levels_of(tk)
         overlaid = repriced(book)
         kept = {ct.symbol: ct.volume for ct in book.priced_chain if ct.symbol in traded}
         panel = push_chain.chain(
@@ -1794,11 +1803,7 @@ def test_a_newer_capture_is_the_count_the_next_chain_keeps():
         server._publish_levels(
             tk, read_chain(_zero_counts(fresh)), after.timestamp(), chain_spot=spot, now=after
         )
-        kept = next(
-            ct
-            for ct in level_store.published_levels(tk).priced_chain
-            if ct.symbol == target["symbol"]
-        )
+        kept = next(ct for ct in levels_of(tk).priced_chain if ct.symbol == target["symbol"])
     finally:
         _forget(tk)
     assert kept.volume == 0.0 != later[target["symbol"]]
@@ -1822,7 +1827,7 @@ def test_the_close_values_stand_until_the_next_open():
         server._publish_levels(
             tk, read_chain(older["chain"]), after.timestamp(), chain_spot=spot, now=after
         )
-        balance = level_store.published_levels(tk)
+        balance = levels_of(tk)
         server._publish_levels(tk, now=before)
         server._publish_levels(
             tk, read_chain(newer["chain"]), before.timestamp(), chain_spot=spot, now=before

@@ -9,6 +9,7 @@ taken out of one real contract, as Schwab leaves a field out.
 from __future__ import annotations
 
 from calc.math_exposure_core import (
+    Bucket,
     bucket_metric,
     compute_exposures_by_strike,
     net_gex_dollars_at_strike,
@@ -18,7 +19,7 @@ from tests.real_chains import CRWD
 from time_et import sessions
 
 
-def _bucket(chain: list[dict], strike: float) -> dict:
+def _bucket(chain: list[dict], strike: float) -> Bucket:
     exposures = compute_exposures_by_strike(
         read_chain(chain), spot=CRWD.spot, now=CRWD.now, sessions=sessions()
     )[0]

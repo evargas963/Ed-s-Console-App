@@ -20,6 +20,7 @@ import threading
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import override
 
 import pytest
 
@@ -442,7 +443,8 @@ def serving_health(session: str | None, status: int = 200) -> Iterator[int]:
             self.end_headers()
             self.wfile.write(body)
 
-        def log_message(self, *_args):
+        @override
+        def log_message(self, format: str, *args: object) -> None:
             pass
 
     stand_in = ThreadingHTTPServer(("127.0.0.1", 0), Health)

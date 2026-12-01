@@ -54,6 +54,7 @@ from tests.feed_live_helper import (
     RTH_INSTANT,
     clock_from,
     daemon_status,
+    levels_of,
     mark_feed_down,
     mark_feed_live,
     publish_capture,
@@ -116,7 +117,7 @@ def _publish_close(tk: str = "SPY", now: float | None = None) -> dict:
         tk, held.chain, held.now.timestamp(), held.spot, held.now.date().isoformat(), held.now
     )
     mark_feed_live(tk, now=now)
-    published = level_store.published_levels(tk).served()
+    published = levels_of(tk).served()
     return {name: published[k] for k, name in server.CROSS_LEVELS}
 
 
@@ -213,7 +214,7 @@ def test_only_the_four_watched_levels_are_crossed_each_under_its_listed_name():
             chain_spot=(SPY_FULL.spot, SPY_FULL.now.timestamp()),
             now=SPY_FULL.now,
         )
-        snap = level_store.published_levels("SPY").snap
+        snap = levels_of("SPY").snap
     finally:
         _forget()
     named = dict(server.OPTION_LEVELS)
@@ -307,9 +308,7 @@ def test_crosses_the_recorder_answers_after_the_wait_reach_the_screen_or_are_log
     daemon.writer = CaptureWriter(db, timeout_sec=0.05, retry_sec=0.05)
     _forget(tk)
     levels = _publish_close(tk)
-    found = server._level_crosses_at(
-        level_store.published_levels(tk).snap, ON_A_STRIKE, STRIKE_AWAY
-    )
+    found = server._level_crosses_at(levels_of(tk).snap, ON_A_STRIKE, STRIKE_AWAY)
     cross_store.load([tk])  # as the console's start loads the watchlist's
     ofs.bind_daemon(daemon)  # as capture.run binds it
 

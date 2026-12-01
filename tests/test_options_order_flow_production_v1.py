@@ -79,7 +79,7 @@ def _flow_events() -> list[dict]:
     return sorted(events, key=lambda e: e["ts_recv"])
 
 
-def build_flow_e2e_fixture_response() -> dict:
+def build_flow_e2e_fixture_response() -> push_contract.ContractPanel:
     """Build the route's payload for FLOW_CONTRACT after its real messages, at the newest's time."""
     events = _flow_events()
     ofls.clear_all_live_state()
@@ -170,7 +170,7 @@ def build_side_e2e_fixture_response() -> dict:
         ofls.clear_all_live_state()
 
 
-def build_tsla_chain_panel() -> dict:
+def build_tsla_chain_panel() -> push_chain.ChainPanel | push_chain.NoChain:
     """Build the chain panel of TSLA's complete 2026-08-31 chain, published as captured.
 
     INDUCED: the capture carries no TSLA price, and the levels publish none without one; the
