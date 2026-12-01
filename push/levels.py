@@ -187,7 +187,12 @@ class LevelsPanel(LevelsVerdict, SessionFields):
     schema_version: int
     levels: list[SessionLevelRow | CarriedLevelRow]
     by_distance: list[str]
+    #: the levels Right Now's Frame lists, nearest first (FRAME_LEVELS), and how many it leaves out
+    frame: list[str]
+    frame_left_out_said: str | None
     zero_dte: list[SameDayRow]
+    #: the levels the Levels view lists under the 0DTE rows: every one not among them
+    beside_zero_dte: list[SessionLevelRow | CarriedLevelRow]
     tf: str
     families_absent: list[AbsentFamily]
     #: each level family as the Desk chart's switch says what it holds (_families_said)
@@ -203,6 +208,25 @@ class LevelsPanel(LevelsVerdict, SessionFields):
 NO_LEVELS, NO_PRICED_LEVELS = "No levels", "No priced levels"
 #: Gamma Put and Gamma Call, in the order the context summary says them
 WALLS = ("put_wall", "call_wall")
+#: the levels a 0DTE row names (_same_day_rows serves every one, published or not)
+SAME_DAY_IDS = frozenset(gid for gid, _label in SAME_DAY_LEVELS)
+#: how many levels Right Now's Frame lists: the nearest the live price, then the next five
+FRAME_LEVELS = 6
+
+
+def _frame_left_out_said(by_distance: list[str]) -> str | None:
+    """Return how many levels Right Now's Frame leaves out, farther away; None when none is.
+
+    Nothing disappears silently (AGENTS.md, Standard of care 7): the rest are counted, and the
+    Levels view lists every one.
+    """
+    left = len(by_distance) - FRAME_LEVELS
+    if left <= 0:
+        return None
+    noun = "level" if left == 1 else "levels"
+    return f"{count_text(left)} farther {noun} left out here: the Levels view lists every level"
+
+
 #: the price-level snapshot's own fields with none published: each unknown
 NO_SNAPSHOT: SessionFields = {
     "snapshot_time_ct": None,
@@ -490,9 +514,12 @@ def levels_payload(tk: str, tf: str, now: datetime) -> LevelsPanel:
         "bar_source": session["bar_source"],
         "levels": levels,
         "by_distance": by_distance,
+        "frame": by_distance[:FRAME_LEVELS],
+        "frame_left_out_said": _frame_left_out_said(by_distance),
         "none_said": NO_LEVELS if not levels else NO_PRICED_LEVELS if not by_distance else None,
         "walls_said": _walls_said(levels),
         "zero_dte": _same_day_rows(published),
+        "beside_zero_dte": [r for r in levels if r["id"] not in SAME_DAY_IDS],
         # The VWAP curve, CARRIED: the one VWAP of the session, which no page accumulates for
         # itself. [epoch_sec, vwap]
         "vwap_series": session["vwap_series"],

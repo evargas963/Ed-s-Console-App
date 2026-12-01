@@ -207,7 +207,7 @@
       was = _announced[d.ticker];
     _announced[d.ticker] = id;
     if (first || id === null || id === was) return;
-    window.EdShell.toast(d.ticker + " · " + move.text + " · " + move.time_ct);
+    window.EdShell.toast(move.said); // served whole: the ticker, the move and its time
   }
 
   // ---------- Put/Call OI and volume <- the terrain panel's ratio texts (the selected expiry's, else the whole book's) ----------
@@ -368,14 +368,8 @@
       window.EdShell.placeholder(host, d.none_said);
       return;
     }
-    // yesterday's change per strike, of the same expiry, as served (migration.rows' change_text)
-    var chg = new Map(
-      d.migration.rows.map(function (m) {
-        return [m.strike, m.change_text];
-      }),
-    );
-    // rows: each strike's net GEX $ (value) and session volume with their texts; the volume is a
-    // count, never coloured
+    // rows: each strike's net GEX $ (value), session volume and change since the prior session of
+    // the same expiry, with their texts; the volume is a count, never coloured
     drawStrikeBars(host, rows, d.view, _gbsPan, loadGbs, {
       top: "",
       // a click selects the strike in the expiry these rows are (null: every expiry's)
@@ -389,7 +383,7 @@
           esc(orDash(r.volume_text)) +
           "</span>" +
           '<span class="gbs-chg" title="net GEX change vs the previous session">' +
-          esc(orDash(chg.get(r.strike))) +
+          esc(orDash(r.change_text)) +
           "</span>"
         );
       },
