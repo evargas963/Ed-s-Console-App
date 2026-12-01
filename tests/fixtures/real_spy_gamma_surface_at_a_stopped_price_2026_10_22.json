@@ -4,8 +4,12 @@
   {
    "contracts": [
     {
-     "call": "SPY   261022C00768000",
-     "put": "SPY   261022P00768000"
+     "call": [
+      "SPY   261022C00768000"
+     ],
+     "put": [
+      "SPY   261022P00768000"
+     ]
     }
    ],
    "dex": [
@@ -26,12 +30,16 @@
     {
      "call": {
       "state": "unavailable",
-      "symbol": "SPY   261022C00768000",
+      "symbols": [
+       "SPY   261022C00768000"
+      ],
       "ts_recv": null
      },
      "put": {
       "state": "unavailable",
-      "symbol": "SPY   261022P00768000",
+      "symbols": [
+       "SPY   261022P00768000"
+      ],
       "ts_recv": null
      },
      "state": "unavailable",
@@ -68,8 +76,12 @@
   {
    "contracts": [
     {
-     "call": "SPY   261022C00769000",
-     "put": "SPY   261022P00769000"
+     "call": [
+      "SPY   261022C00769000"
+     ],
+     "put": [
+      "SPY   261022P00769000"
+     ]
     }
    ],
    "dex": [
@@ -90,12 +102,16 @@
     {
      "call": {
       "state": "unavailable",
-      "symbol": "SPY   261022C00769000",
+      "symbols": [
+       "SPY   261022C00769000"
+      ],
       "ts_recv": null
      },
      "put": {
       "state": "unavailable",
-      "symbol": "SPY   261022P00769000",
+      "symbols": [
+       "SPY   261022P00769000"
+      ],
       "ts_recv": null
      },
      "state": "unavailable",
@@ -132,8 +148,12 @@
   {
    "contracts": [
     {
-     "call": "SPY   261022C00770000",
-     "put": "SPY   261022P00770000"
+     "call": [
+      "SPY   261022C00770000"
+     ],
+     "put": [
+      "SPY   261022P00770000"
+     ]
     }
    ],
    "dex": [
@@ -154,12 +174,16 @@
     {
      "call": {
       "state": "unavailable",
-      "symbol": "SPY   261022C00770000",
+      "symbols": [
+       "SPY   261022C00770000"
+      ],
       "ts_recv": null
      },
      "put": {
       "state": "unavailable",
-      "symbol": "SPY   261022P00770000",
+      "symbols": [
+       "SPY   261022P00770000"
+      ],
       "ts_recv": null
      },
      "state": "unavailable",
@@ -196,8 +220,12 @@
   {
    "contracts": [
     {
-     "call": "SPY   261022C00771000",
-     "put": "SPY   261022P00771000"
+     "call": [
+      "SPY   261022C00771000"
+     ],
+     "put": [
+      "SPY   261022P00771000"
+     ]
     }
    ],
    "dex": [
@@ -218,12 +246,16 @@
     {
      "call": {
       "state": "unavailable",
-      "symbol": "SPY   261022C00771000",
+      "symbols": [
+       "SPY   261022C00771000"
+      ],
       "ts_recv": null
      },
      "put": {
       "state": "unavailable",
-      "symbol": "SPY   261022P00771000",
+      "symbols": [
+       "SPY   261022P00771000"
+      ],
       "ts_recv": null
      },
      "state": "unavailable",
@@ -260,8 +292,12 @@
   {
    "contracts": [
     {
-     "call": "SPY   261022C00772000",
-     "put": "SPY   261022P00772000"
+     "call": [
+      "SPY   261022C00772000"
+     ],
+     "put": [
+      "SPY   261022P00772000"
+     ]
     }
    ],
    "dex": [
@@ -282,12 +318,16 @@
     {
      "call": {
       "state": "unavailable",
-      "symbol": "SPY   261022C00772000",
+      "symbols": [
+       "SPY   261022C00772000"
+      ],
       "ts_recv": null
      },
      "put": {
       "state": "unavailable",
-      "symbol": "SPY   261022P00772000",
+      "symbols": [
+       "SPY   261022P00772000"
+      ],
       "ts_recv": null
      },
      "state": "unavailable",
@@ -324,8 +364,12 @@
   {
    "contracts": [
     {
-     "call": "SPY   261022C00773000",
-     "put": "SPY   261022P00773000"
+     "call": [
+      "SPY   261022C00773000"
+     ],
+     "put": [
+      "SPY   261022P00773000"
+     ]
     }
    ],
    "dex": [
@@ -346,12 +390,16 @@
     {
      "call": {
       "state": "unavailable",
-      "symbol": "SPY   261022C00773000",
+      "symbols": [
+       "SPY   261022C00773000"
+      ],
       "ts_recv": null
      },
      "put": {
       "state": "unavailable",
-      "symbol": "SPY   261022P00773000",
+      "symbols": [
+       "SPY   261022P00773000"
+      ],
       "ts_recv": null
      },
      "state": "unavailable",
@@ -388,8 +436,12 @@
   {
    "contracts": [
     {
-     "call": "SPY   261022C00774000",
-     "put": "SPY   261022P00774000"
+     "call": [
+      "SPY   261022C00774000"
+     ],
+     "put": [
+      "SPY   261022P00774000"
+     ]
     }
    ],
    "dex": [
@@ -410,12 +462,16 @@
     {
      "call": {
       "state": "unavailable",
-      "symbol": "SPY   261022C00774000",
+      "symbols": [
+       "SPY   261022C00774000"
+      ],
       "ts_recv": null
      },
      "put": {
       "state": "unavailable",
-      "symbol": "SPY   261022P00774000",
+      "symbols": [
+       "SPY   261022P00774000"
+      ],
       "ts_recv": null
      },
      "state": "unavailable",
@@ -452,8 +508,12 @@
   {
    "contracts": [
     {
-     "call": "SPY   261022C00775000",
-     "put": "SPY   261022P00775000"
+     "call": [
+      "SPY   261022C00775000"
+     ],
+     "put": [
+      "SPY   261022P00775000"
+     ]
     }
    ],
    "dex": [
@@ -474,12 +534,16 @@
     {
      "call": {
       "state": "unavailable",
-      "symbol": "SPY   261022C00775000",
+      "symbols": [
+       "SPY   261022C00775000"
+      ],
       "ts_recv": null
      },
      "put": {
       "state": "unavailable",
-      "symbol": "SPY   261022P00775000",
+      "symbols": [
+       "SPY   261022P00775000"
+      ],
       "ts_recv": null
      },
      "state": "unavailable",
@@ -516,8 +580,12 @@
   {
    "contracts": [
     {
-     "call": "SPY   261022C00776000",
-     "put": "SPY   261022P00776000"
+     "call": [
+      "SPY   261022C00776000"
+     ],
+     "put": [
+      "SPY   261022P00776000"
+     ]
     }
    ],
    "dex": [
@@ -538,12 +606,16 @@
     {
      "call": {
       "state": "unavailable",
-      "symbol": "SPY   261022C00776000",
+      "symbols": [
+       "SPY   261022C00776000"
+      ],
       "ts_recv": null
      },
      "put": {
       "state": "unavailable",
-      "symbol": "SPY   261022P00776000",
+      "symbols": [
+       "SPY   261022P00776000"
+      ],
       "ts_recv": null
      },
      "state": "unavailable",
@@ -580,8 +652,12 @@
   {
    "contracts": [
     {
-     "call": "SPY   261022C00777000",
-     "put": "SPY   261022P00777000"
+     "call": [
+      "SPY   261022C00777000"
+     ],
+     "put": [
+      "SPY   261022P00777000"
+     ]
     }
    ],
    "dex": [
@@ -602,12 +678,16 @@
     {
      "call": {
       "state": "unavailable",
-      "symbol": "SPY   261022C00777000",
+      "symbols": [
+       "SPY   261022C00777000"
+      ],
       "ts_recv": null
      },
      "put": {
       "state": "unavailable",
-      "symbol": "SPY   261022P00777000",
+      "symbols": [
+       "SPY   261022P00777000"
+      ],
       "ts_recv": null
      },
      "state": "unavailable",
@@ -644,8 +724,12 @@
   {
    "contracts": [
     {
-     "call": "SPY   261022C00778000",
-     "put": "SPY   261022P00778000"
+     "call": [
+      "SPY   261022C00778000"
+     ],
+     "put": [
+      "SPY   261022P00778000"
+     ]
     }
    ],
    "dex": [
@@ -666,12 +750,16 @@
     {
      "call": {
       "state": "unavailable",
-      "symbol": "SPY   261022C00778000",
+      "symbols": [
+       "SPY   261022C00778000"
+      ],
       "ts_recv": null
      },
      "put": {
       "state": "unavailable",
-      "symbol": "SPY   261022P00778000",
+      "symbols": [
+       "SPY   261022P00778000"
+      ],
       "ts_recv": null
      },
      "state": "unavailable",
@@ -710,12 +798,12 @@
  "expirations": [
   {
    "dte": 0,
-   "dte_text": "0DTE",
-   "expired": false,
-   "expired_said": null,
+   "dte_text": "EXPIRED",
+   "expired": true,
+   "expired_said": "expired: its contracts have settled, not current structure",
    "expiry": "2026-10-22",
    "expiry_text": "10/22/2026",
-   "front": true
+   "front": false
   }
  ],
  "left_out_said": null,
@@ -749,15 +837,15 @@
   "centre": 773.0,
   "centre_text": "773",
   "coverage": {
-   "cells": 11,
-   "label": "0% STREAMING",
+   "cells": 0,
+   "label": "EXPIRED",
    "live": 0,
    "partial": 0,
    "pending": 0,
    "stale": 0,
-   "state": "partial",
-   "title": "0 of 11 cells streaming \u00b7 11 unavailable",
-   "unavailable": 11
+   "state": "expired",
+   "title": "every column on screen has expired: none streams",
+   "unavailable": 0
   },
   "max_abs": {
    "dex": 630074459.6675255,
