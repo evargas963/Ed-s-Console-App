@@ -27,6 +27,7 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
+from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 
 import live_market_plane as lmp
@@ -80,6 +81,11 @@ class _Schwab:
     def close(self) -> None:
         self.streamer.close()
         self.rest.close()
+
+
+def _answer(response: JSONResponse) -> dict:
+    """Return a route's JSON answer as the page reads it (Starlette keeps it as its bytes)."""
+    return json.loads(bytes(response.body))
 
 
 def _answers(log) -> list[tuple[str, str, int, str]]:
@@ -358,7 +364,9 @@ def test_a_dropped_connection_subscribes_once_again_with_one_session_at_a_time(t
         stop = asyncio.Event()
         run = asyncio.create_task(daemon.run(lambda: schwab.client, stop))
         await until(lambda: len(subs()) == 1 and daemon.connection.held["NYSE_BOOK"])
-        await daemon.connection.stream._socket.close()  # the socket is gone
+        stream = daemon.connection.stream
+        assert stream is not None and stream._socket is not None, "the stream is connected"
+        await stream._socket.close()  # the socket is gone
         await until(lambda: len(subs()) == 2 and daemon.connection.held["NYSE_BOOK"])
         stop.set()
         await asyncio.wait_for(run, 10)
@@ -709,7 +717,7 @@ def test_an_added_ticker_is_checked_once_asked_for_everywhere_and_a_removed_one_
     db = tmp_path / "stream_capture.db"
     bus = MessageBus()
     daemon = capture.Daemon(bus, HealthRegistry(), ["SPY"])
-    daemon.chains = ChainSweep(
+    sweep = daemon.chains = ChainSweep(
         tmp_path / "ed_console.db",
         daemon.watchlist,
         lambda _t, _m: None,
@@ -734,15 +742,15 @@ def test_an_added_ticker_is_checked_once_asked_for_everywhere_and_a_removed_one_
         early = served.server.beat_early  # the pages' beat sent now, not a beat later
         try:
             beats = [daemon.status(time_et.now())]  # a beat built before the add
-            added = json.loads((await server.post_watchlist("tsla")).body)
+            added = _answer(await server.post_watchlist("tsla"))
             beat_now = [early.is_set()]
             early.clear()
             await until(lambda: daemon.connection.held["NASDAQ_BOOK"] == {"SPY", "TSLA"})
-            swept_after_add = list(daemon.chains.watchlist)
+            swept_after_add = list(sweep.watchlist)
             beats.append(daemon.status(time_et.now()))
-            invalid = json.loads((await server.post_watchlist("ZQZQZ")).body)
+            invalid = _answer(await server.post_watchlist("ZQZQZ"))
             beat_now.append(early.is_set())
-            removed = json.loads((await server.delete_watchlist("TSLA")).body)
+            removed = _answer(await server.delete_watchlist("TSLA"))
             beat_now.append(early.is_set())
             beats.append(daemon.status(time_et.now()))
             await until(lambda: daemon.connection.held["NASDAQ_BOOK"] == {"SPY"})
@@ -840,10 +848,15 @@ def test_with_the_watchlist_empty_the_sweep_asks_for_nothing_and_waits(tmp_path,
 _HEATMAP = {"scope": "auto", "centre": None, "shift": 0, "cols": None, "expiry": None}
 
 
-def _surface(tk) -> dict:
-    # the panel as the page's socket asks it: requested while a page has the ticker selected
+def _surface(tk) -> push_surface.NoSurface:
+    """Return the heatmap's answer for `tk`, which has no live surface here: why, and its words.
+
+    The panel as the page's socket asks it: requested while a page has the ticker selected.
+    """
     requested = tk in live_ui.selected(server.app.state)
-    return push_surface.gamma_surface(tk, time_et.now(), _HEATMAP, requested=requested)
+    panel = push_surface.gamma_surface(tk, time_et.now(), _HEATMAP, requested=requested)
+    assert "warming" in panel, panel
+    return panel
 
 
 def test_a_viewed_ticker_warms_only_on_the_watchlist_and_a_silent_daemon_says_so_first():

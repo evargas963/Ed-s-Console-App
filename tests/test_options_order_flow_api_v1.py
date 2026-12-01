@@ -101,7 +101,7 @@ def test_the_flow_panel_says_whether_the_daemon_streams_the_contract():
             daemon_status(at, schwab_socket_open=True, held={svc: [contract] for svc in services})
         )
 
-    def served() -> dict:
+    def served() -> push_contract.ContractPanel:
         return push_contract.options_microstructure(contract, at)
 
     with level_store._lock:
