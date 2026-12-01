@@ -123,6 +123,28 @@ def _ruff(tree: Path, names: list[str]) -> list[dict]:
     return found
 
 
+def _unformatted(tree: Path, names: list[str]) -> list[str]:
+    """Return the files of `names` `ruff format` would change under the counted rules' settings.
+
+    A file ruff cannot parse is no file it would change: `ruff check` counts it.
+    """
+    found: list[str] = []
+    for start in range(0, len(names), 200):
+        done = subprocess.run(
+            [sys.executable, "-P", "-m", "ruff", "format", "--check", "--config", COUNTED_RULES]
+            + ["--output-format", "json", "--no-cache", "--", *names[start : start + 200]],
+            cwd=tree,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+        # 1: a file it would change; 2: also one it cannot parse, each named in the report
+        found += [
+            item["filename"] for item in json.loads(done.stdout) if item["code"] == "unformatted"
+        ]
+    return found
+
+
 def _comments(source: str) -> list[str]:
     """Return the comments of Python `source`, by Python's own tokenizer: a string is none."""
     tokens = tokenize.generate_tokens(io.StringIO(source).readline)
@@ -154,7 +176,8 @@ def counts(tree: Path, rules: str, types: dict) -> Counter:
 
     The counts are the lines and bytes of everything that is not data, the open work items, the
     patching lines in tests, the format and type-check suppressions, the files Python can load that
-    the import contracts may not read, each rule's findings, and pyright's errors in each part. A
+    the import contracts may not read, each rule's findings, the files `ruff format` would change
+    under the rules' settings, and pyright's errors in each part. A
     banned name counts per product file, so removing it from one module buys no use in another.
     """
     found: Counter = Counter()
@@ -181,13 +204,15 @@ def counts(tree: Path, rules: str, types: dict) -> Counter:
         found[f"pyright errors in {_part(name)}"] += 1
     (tree / COUNTED_RULES).write_text(rules, encoding="utf-8")
     try:
-        for item in _ruff(tree, [n for n in names if n.endswith(PYTHON)]):
+        python = [n for n in names if n.endswith(PYTHON)]
+        for item in _ruff(tree, python):
             name = Path(item["filename"]).resolve().relative_to(tree.resolve()).as_posix()
             if item["code"] == "TID251":
                 where = name if _part(name) == "product code" else _part(name)
                 found[f"banned in {where}: {item['message']}"] += 1
             else:
                 found[f"ruff {item['code']}"] += 1
+        found["files ruff format would change"] = len(_unformatted(tree, python))
     finally:
         (tree / COUNTED_RULES).unlink()
     return found
@@ -220,6 +245,7 @@ def judge(root: Path, base_ref: str) -> list[str]:
 
 
 def main() -> int:
+    """Judge the checkout in the working folder against `--base`; return its exit code."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", required=True)
     refused = judge(Path.cwd(), parser.parse_args().base)

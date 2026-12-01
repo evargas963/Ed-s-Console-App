@@ -12,6 +12,7 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
+import yaml
 
 from tests.shared_helpers import write
 from tools import check_locks
@@ -258,7 +259,7 @@ def test_no_module_of_the_change_runs_inside_the_judge(tmp_path):
     the head's file ran in place of pyright, free to rewrite the base's tools before they judge.
     """
     repo = _repo(tmp_path)
-    write(repo, "pyright.py", "open('ran', 'w', encoding='utf-8').write('the head ran')\n")
+    write(repo, "pyright.py", 'open("ran", "w", encoding="utf-8").write("the head ran")\n')
     assert _refused(repo) == ""
     assert not (repo / "ran").exists()
 
@@ -291,6 +292,60 @@ def test_a_format_suppression_is_refused(tmp_path):
         repo, "product.py", "VALUE = [1, 2]  # fmt: skip\n# isort: skip_file\n# ruff: isort: off\n"
     )
     assert "format suppressions: 0 -> 3" in _refused(repo)
+
+
+def test_a_change_s_own_settings_lift_no_rule_and_no_layout(tmp_path):
+    """INDUCED: the change deselects ASYNC and quotes in its own style in its own pyproject.toml.
+
+    hardening ran ruff and `ruff format` under the change's own settings, so both passed there,
+    and no rule the locks counted saw either.
+    """
+    repo = _repo(tmp_path)
+    settings = (repo / check_locks.TYPES).read_text(encoding="utf-8")
+    loosened = (
+        '[tool.ruff.format]\nquote-style = "single"\n\n[tool.ruff.lint]\nignore = ["ASYNC"]\n'
+    )
+    write(repo, check_locks.TYPES, f"{settings}\n{loosened}")
+    write(
+        repo,
+        "product.py",
+        "import time\n\nVALUE = 'x'\n\n\nasync def wait():\n    time.sleep(1)\n",
+    )
+    refused = _refused(repo)
+    assert "ruff ASYNC251: 0 -> 1" in refused
+    assert "files ruff format would change: 0 -> 1" in refused
+    write(repo, check_locks.TYPES, settings)
+    write(repo, "product.py", "VALUE = 1\n")
+    assert _refused(repo) == ""
+
+
+def test_every_other_checker_a_change_could_loosen_runs_from_the_base():
+    """hardening ran these under the change's own settings, ignore files and inline disables.
+
+    Each runs in locks, the base's checker with the base's settings named outright.
+    """
+    workflows = ROOT / ".github" / "workflows"
+    hardening = (workflows / "hardening.yml").read_text(encoding="utf-8").lower()
+    for checker in ("ruff", "pyright", "one_reader", "eslint", "stylelint", "html-validate"):
+        assert checker not in hardening, checker
+    assert "prettier" not in hardening and "gitleaks" not in hardening
+    job = yaml.safe_load((workflows / "locks.yml").read_text(encoding="utf-8"))["jobs"]["locks"]
+    runs = " ".join(" ".join(step["run"].split()) for step in job["steps"] if "run" in step)
+    for settings in (
+        "../judge/tools/check_locks.py --base",  # ruff, `ruff format` and pyright
+        "../judge/tools/check_one_reader.py --base",
+        "eslint.js --config ../judge/tools/census/eslint.config.mjs --no-inline-config",
+        "--config ../judge/tools/census/stylelint.config.json --config-basedir"
+        " ../judge/tools/census --ignore-path ../judge/.stylelintignore --ignore-disables",
+        '--config "$GITHUB_WORKSPACE/judge/tools/census/htmlvalidate.config.json"',
+        "--check --config ../judge/.prettierrc.json --no-editorconfig --ignore-path"
+        " ../judge/.prettierignore",
+        "--config ../judge/.gitleaks.toml --gitleaks-ignore-path ../judge",
+        "--ignore-gitleaks-allow",
+    ):
+        assert settings in runs, settings
+    html = json.loads((ROOT / "tools/census/htmlvalidate.config.json").read_text(encoding="utf-8"))
+    assert html["root"] is True, "no .htmlvalidate.json of the change is read beside it"
 
 
 def test_loading_code_from_a_data_file_is_refused(tmp_path):

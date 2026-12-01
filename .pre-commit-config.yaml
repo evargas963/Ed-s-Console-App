@@ -35,7 +35,7 @@ repos:
         always_run: true
         stages: [pre-push]
       - id: one-reader
-        name: one module reads each Schwab field (check_one_reader, as hardening runs it)
+        name: one module reads each Schwab field (check_one_reader, as locks runs it)
         entry: .venv\\Scripts\\python.exe -m tools.check_one_reader --base origin/main
         language: system
         pass_filenames: false

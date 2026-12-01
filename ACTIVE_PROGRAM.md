@@ -53,7 +53,7 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   on a canvas and of panels holding data (every page's empty state is held by
   `tests/e2e/console-contrast.spec.js`, AGENTS.md rule 4); the census's own npm checkers updated
   past their 11 known vulnerabilities; each finding fixed; each checker made a failing check at 0
-  (ESLint, Stylelint, html-validate and Prettier are, in `hardening`; markdownlint, taplo, yamllint,
+  (ESLint, Stylelint, html-validate and Prettier are, in `locks`; markdownlint, taplo, yamllint,
   actionlint, Blinter and `json.tool` left); one shared git reader for the check tools (`_git` in
   `tools/check_end_to_end.py`, `tools/check_integrity.py`, `tools/check_one_reader.py`,
   `tools/hook_chain.py`). Untracked files nothing uses go to an archive beside the checkout; their
