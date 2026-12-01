@@ -12,10 +12,12 @@ conflicts with, or nothing>` or `MESSAGE n READ: NOT AN ORDER - <why>`, put to h
 order is answered with `ORDER n DONE: <evidence>` or `ORDER n PUSHBACK: <reason>`. A reading and
 an answer are kept, so each is given once. The ledger is the session's, outside the repository.
 
-Production runs what main holds, and runs: a stop is refused while the production checkout (this
-file's own, where the hooks run) is not at its `origin/main` or nothing listens on the console's
-port, unless the final message begins `WAITING ON OPERATOR:` (he may stop it himself).
-`origin/main` is as last fetched. Wired by `.claude/settings.json` (Stop).
+Production runs, and runs what main holds outside market hours: a stop is refused while nothing
+answers on the console's port, or while the production checkout (this file's own, where the hooks
+run) is not at its `origin/main` and the program's /api/health says it is outside market hours (the
+day's product merges deploy after the close), unless the final message begins
+`WAITING ON OPERATOR:` (he may stop it himself). `origin/main` is as last fetched. Wired by
+`.claude/settings.json` (Stop).
 
     python tools/keep_going.py < payload.json
 Prints Claude Code's `{"decision": "block", "reason": ...}` to refuse the stop; prints nothing to
@@ -190,12 +192,49 @@ def open_messages(payload: dict, last: str, orders: Path = ORDERS) -> list[tuple
 CONSOLE_PORT = int(os.environ.get("ED_CONSOLE_PORT", "8000"))
 
 
+def program_health(port: int = CONSOLE_PORT) -> dict | str | None:
+    """Return the running program's /api/health answer, the one read of it the hooks make.
+
+    The answer's JSON object; its status line when the answer is not one (an error page, a
+    program starting), logged; None when nothing answers on 127.0.0.1 `port`, logged with why.
+    """
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=2.0) as conn:
+            conn.sendall(b"GET /api/health HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n")
+            answer = b""
+            while chunk := conn.recv(65536):
+                answer += chunk
+    except OSError as e:
+        log.info("the program's /api/health did not answer: %s", e)
+        return None
+    status = answer.partition(b"\r\n")[0].decode("latin-1")
+    try:
+        health = json.loads(answer.partition(b"\r\n\r\n")[2])
+    except ValueError as e:
+        log.warning("the program's /api/health answer is not JSON (%s): %s", status, e)
+        return status
+    if not isinstance(health, dict):
+        log.warning("the program's /api/health answer is not an object (%s)", status)
+        return status
+    return health
+
+
 def production_wrong(repo: Path = REPO, port: int = CONSOLE_PORT) -> str | None:
     """Return why production is not running main, or None when it is.
 
-    The reasons are the checkout at `repo` beside its `origin/main`, or nothing listening on
-    127.0.0.1 `port`.
+    The reasons are nothing answering on 127.0.0.1 `port`, or, outside market hours, the checkout
+    at `repo` beside its `origin/main`. In market hours (the program's /api/health
+    `market_hours`), production is not restarted for a change and the day's merges deploy after
+    the close, so a checkout behind main is no reason; while the program cannot say, neither.
     """
+    health = program_health(port)
+    if health is None:
+        return (
+            f"nothing listens on 127.0.0.1:{port}: Ed Console is not running. Find why "
+            "(its log, the machine's boot time), then start it (the deploy skill)."
+        )
+    if not isinstance(health, dict) or health.get("market_hours") is not False:
+        return None
     head, main = (
         subprocess.run(
             ["git", "-C", str(repo), "rev-parse", "--short", ref],
@@ -207,13 +246,6 @@ def production_wrong(repo: Path = REPO, port: int = CONSOLE_PORT) -> str | None:
     )
     if head != main:
         return f"production's checkout is at {head}, main at {main}: deploy it (the deploy skill)."
-    with socket.socket() as probe:
-        probe.settimeout(2.0)
-        if probe.connect_ex(("127.0.0.1", port)) != 0:
-            return (
-                f"nothing listens on 127.0.0.1:{port}: Ed Console is not running. Find why "
-                "(its log, the machine's boot time), then start it (the deploy skill)."
-            )
     return None
 
 

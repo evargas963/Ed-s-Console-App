@@ -1,7 +1,8 @@
 """tools/operator_yes_guard.py (CLAUDE.md rule 5).
 
-A start or a clean stop of the daemon or the console passes at any hour (operator 2026-11-03:
-restarts in regular hours need no yes); killing the daemon, the console or launch.py is refused,
+A start or a clean stop of the daemon or the console passes outside market hours and when no
+program answers, and in market hours only for a live fault named on the command line (docs/
+decisions.md 2026-12-01); killing the daemon, the console or launch.py is refused,
 whatever its flags; a stop of any other process passes; a stop of the machine asks; a merge, and
 every other action, a change to a test included, passes. Judged on real payloads and through the
 hook chain the settings run.
@@ -24,6 +25,8 @@ import psutil
 import pytest
 
 import runtime_layout
+import time_et
+from tests.shared_helpers import serving_health
 from tools import operator_yes_guard as guard
 
 pytestmark = pytest.mark.rail
@@ -139,8 +142,71 @@ STARTS_AND_CLEAN_STOPS = [
 
 @pytest.mark.parametrize("cmd", STARTS_AND_CLEAN_STOPS)
 def test_a_start_or_clean_stop_passes_at_any_hour(cmd):
-    """Operator 2026-11-03: restarts in regular hours need no yes; the guard reads no clock."""
+    """With no program answering (the tests' port), a start or clean stop passes; no clock read."""
     assert guard.decide(_shell(cmd)) == (guard.PASS, []), cmd
+
+
+#: the guard in a process of its own: its answer to each command (argv) by one shell tool
+_PROBE = (
+    "import json, sys\n"
+    "from tools.operator_yes_guard import decide\n"
+    "tool = sys.argv[1]\n"
+    "print(json.dumps([decide({'tool_name': tool, 'tool_input': {'command': c}})[0] "
+    "for c in sys.argv[2:]]))\n"
+)
+#: a named task, whose contents the guard cannot read, is not judged a start
+IN_HOURS = [c for c in STARTS_AND_CLEAN_STOPS if not c.startswith("schtasks")]
+#: commands that only name a launcher, or name a production module in a test's filter
+ONLY_NAMED = [
+    "git diff launch.py",
+    "Get-Content .\\start_ed_console.cmd",
+    "python -m pytest tests/test_launch_v1.py -k uvicorn",
+]
+LIVE_FAULT = "  # live fault: the Desk shows no prices since 10:02"
+
+
+def _answers(port: int, commands: list[str], tool: str) -> list[str]:
+    """Return the guard's answer to each command, run against the program on `port`."""
+    run = subprocess.run(
+        [sys.executable, "-c", _PROBE, tool, *commands],
+        cwd=REPO,
+        env={**os.environ, "ED_CONSOLE_PORT": str(port)},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return json.loads(run.stdout)
+
+
+@pytest.mark.parametrize("tool", ["PowerShell", "Bash"])
+@pytest.mark.parametrize(
+    ("market_hours", "status"),
+    [(True, 200), (None, 200), (True, 500)],
+    ids=["in", "unknown", "500"],
+)
+def test_in_market_hours_production_is_not_started_or_stopped_but_for_a_live_fault(
+    market_hours, status, tool
+):
+    """docs/decisions.md 2026-12-01: no restart in market hours, but for a fault on his screen.
+
+    While the running program's /api/health says market hours, cannot say (no /markets answer
+    held), or answers an error page, every start and clean stop is refused, and passes once the
+    command names the live fault. A command that only names a launcher passes. INDUCED: a
+    stand-in program.
+    """
+    with serving_health(time_et.RTH, status, market_hours=market_hours) as port:
+        assert _answers(port, IN_HOURS, tool) == [guard.DENY] * len(IN_HOURS)
+        faults = [c + LIVE_FAULT for c in IN_HOURS]
+        assert _answers(port, faults, tool) == [guard.PASS] * len(IN_HOURS)
+        assert _answers(port, ONLY_NAMED, tool) == [guard.PASS] * len(ONLY_NAMED)
+
+
+@pytest.mark.parametrize("program", ["outside hours", "not running"])
+def test_outside_market_hours_or_with_no_program_production_starts_and_stops(program):
+    """After the close, before the open, and with nothing answering (a program that is down)."""
+    session = time_et.CLOSED if program == "outside hours" else None
+    with serving_health(session, market_hours=False) as port:
+        assert _answers(port, IN_HOURS, "PowerShell") == [guard.PASS] * len(IN_HOURS)
 
 
 KILLS = [

@@ -41,9 +41,7 @@ from __future__ import annotations
 
 import ast
 import json
-import logging
 import re
-import socket
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -53,7 +51,7 @@ from tools.hook_chain import (  # the ONE shell-tool rosters
     POWERSHELL_TOOLS,
     runs_no_command,
 )
-from tools.keep_going import CONSOLE_PORT  # the program's port, as the Stop hook probes it
+from tools.keep_going import program_health  # the program's /api/health, as the hooks read it
 from tools.shell_parse import (  # the ONE shell reader
     PYTHON,
     Statement,
@@ -455,7 +453,6 @@ _BANS: tuple[tuple[Callable[[Statement], bool], str], ...] = (
 )
 
 
-log = logging.getLogger("operator_law_guard")
 #: the session word for a market with no session now, as /api/health serves it (time_et.CLOSED,
 #: whose import would slow every hook; tests/test_operator_law_guard_action_bans_v1.py holds them
 #: equal)
@@ -501,29 +498,12 @@ def _runs_a_suite(st: Statement) -> bool:
 def _market_session() -> str | None:
     """Return what the running program says the market's session is, on its /api/health.
 
-    The program listens on CONSOLE_PORT. None when nothing answers there, or the answer carries
-    no session. An answer that is not a JSON object (an error page, a program starting) is logged
-    and its status line returned: the program has not said the session is Closed.
+    None when nothing answers, or the answer carries no session. An answer that is not a JSON
+    object (an error page, a program starting) gives its status line: the program has not said the
+    session is Closed.
     """
-    try:
-        with socket.create_connection(("127.0.0.1", CONSOLE_PORT), timeout=2.0) as conn:
-            conn.sendall(b"GET /api/health HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n")
-            answer = b""
-            while chunk := conn.recv(65536):
-                answer += chunk
-    except OSError as e:
-        log.info("the program's /api/health did not answer: %s", e)
-        return None
-    status = answer.partition(b"\r\n")[0].decode("latin-1")
-    try:
-        health = json.loads(answer.partition(b"\r\n\r\n")[2])
-    except ValueError as e:
-        log.warning("the program's /api/health answer is not JSON (%s): %s", status, e)
-        return status
-    if not isinstance(health, dict):
-        log.warning("the program's /api/health answer is not an object (%s)", status)
-        return status
-    return health.get("session")
+    health = program_health()
+    return health.get("session") if isinstance(health, dict) else health
 
 
 def bash_violations(cmd: str, powershell: bool = False) -> list[str]:

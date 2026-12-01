@@ -11,13 +11,14 @@ import json
 import logging
 import os
 import shutil
-import socket
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
+import time_et
+from tests.shared_helpers import serving_health
 from tools import keep_going
 
 pytestmark = pytest.mark.rail
@@ -94,20 +95,24 @@ def _production(temp: Path, at_main: bool) -> Path:
 
 
 def _run(
-    payload, temp: Path, *, at_main: bool = True, listening: bool = True
+    payload,
+    temp: Path,
+    *,
+    at_main: bool = True,
+    listening: bool = True,
+    market_hours: bool | None = False,
 ) -> subprocess.CompletedProcess:
     """Run the script the settings wire for Stop, on `payload` as Claude Code sends it.
 
-    Run from a production checkout in `temp` with the console's port pointed at a free port of
-    the test's own (listening unless told not to), and `temp` as its temp folder, so the counts
-    and orders it keeps stay in the test's own folder.
+    Run from a production checkout in `temp` with the console's port pointed at a stand-in
+    program of the test's own, whose /api/health serves `market_hours` (none answers when not
+    `listening`), and `temp` as its temp folder, so the counts and orders it keeps stay in the
+    test's own folder.
     """
     prod = _production(temp, at_main)
-    with socket.socket() as console:
-        console.bind(("127.0.0.1", 0))
-        if listening:
-            console.listen()
-        port = str(console.getsockname()[1])
+    session = (time_et.RTH if market_hours else time_et.CLOSED) if listening else None
+    with serving_health(session, market_hours=market_hours) as console:
+        port = str(console)
         return subprocess.run(
             [sys.executable, str(prod / "tools" / "keep_going.py")],
             input=payload if isinstance(payload, str) else json.dumps(payload),
@@ -142,6 +147,23 @@ def test_a_stop_is_refused_while_production_does_not_run_main(at_main, listening
     assert run.returncode == 0 and why in json.loads(run.stdout)["reason"], run.stderr
     waiting = {**said, "last_assistant_message": "WAITING ON OPERATOR: he stopped it."}
     assert _run(waiting, tmp_path, at_main=at_main, listening=listening).stdout == ""
+
+
+@pytest.mark.parametrize("market_hours", [True, None])
+def test_in_market_hours_a_checkout_behind_main_waits_for_the_close_and_a_down_program_does_not(
+    market_hours, tmp_path
+):
+    """docs/decisions.md 2026-12-01: no restart in market hours, the day's merges after the close.
+
+    While the program's /api/health says market hours, or cannot say, a checkout behind main is no
+    reason to keep working; a program that does not answer still is, at any hour.
+    """
+    said = {"session_id": "p", "last_assistant_message": "Merged #1128."}
+    run = _run(said, tmp_path, at_main=False, market_hours=market_hours)
+    assert run.returncode == 0, run.stderr
+    assert "production's checkout is at" not in json.loads(run.stdout)["reason"]
+    down = _run(said, tmp_path, at_main=False, listening=False, market_hours=market_hours)
+    assert "Ed Console is not running" in json.loads(down.stdout)["reason"]
 
 
 def test_the_settings_run_it_on_stop_and_it_answers_by_this_repositorys_shape_row(tmp_path):

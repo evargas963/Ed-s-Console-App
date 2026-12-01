@@ -2,9 +2,13 @@
 
 PreToolUse for shell commands. Each command gets one answer, the strictest of its statements':
 
-  * A start or a clean stop of the capture daemon or the console passes at any hour, regular
-    hours included: the agent posts a notice, stops cleanly with `python launch.py stop`, and
-    confirms both are back after a start.
+  * A start or a clean stop of the capture daemon or the console (`launch.py`, or a launcher's
+    `.cmd`) passes outside market hours: the agent posts a notice, stops cleanly with
+    `python launch.py stop`, and confirms both are back after a start. In market hours, as the
+    running program's /api/health says them (`market_hours`), it is refused: the day's product
+    merges deploy after the close in one restart. A fix for something broken on the operator's
+    screen is the one exception, deployed at once with a notice and named on the command line
+    (`# live fault: <what is broken>`). A program that does not answer is started at any hour.
   * Killing the daemon, the console or launch.py from outside is refused: on Windows every such
     stop (Stop-Process with or without -Force, taskkill /F, kill, .Kill(), WMI/CIM) ends the
     process without its shutdown, so what the daemon holds in memory is lost. The clean stop is
@@ -27,13 +31,14 @@ import json
 import re
 import sys
 from fnmatch import fnmatch
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import psutil
 
 import runtime_layout
 from tools.hook_chain import BASH_TOOLS, POWERSHELL_TOOLS, runs_no_command
-from tools.shell_parse import Statement, program_name, read
+from tools.keep_going import program_health
+from tools.shell_parse import PYTHON, Statement, program_name, read
 
 REPO = Path(__file__).resolve().parent.parent
 PASS, ASK, DENY = "pass", "ask", "deny"
@@ -48,6 +53,10 @@ STOPPERS = ("stop-process", "spps", "taskkill", "kill", "tskill", "pskill")
 MACHINE_STOPPERS = ("stop-computer", "restart-computer", "shutdown")
 #: process objects removed through WMI/CIM
 WMI_STOPS = ("remove-ciminstance", "remove-wmiobject")
+#: programs that open or run a file or command line they are handed: `explorer.exe x.cmd`
+OPENERS = ("explorer", "cmd", "start", "start-process", "saps", "invoke-item", "ii", "wmic")
+#: what names a fix for something broken on the operator's screen, on the command line
+LIVE_FAULT = re.compile(r"#\s*live fault:\s*\S", re.I)
 #: process ids and image names a stop names (Stop-Process -Id, taskkill /PID, ProcessId=N;
 #: -Name, /IM, Get-Process <name>, Name='x.exe')
 _PIDS = re.compile(r"(?:-id|/pid|processid\s*=)\s*['\"]?(\d[\d,\s]*)", re.I)
@@ -177,6 +186,46 @@ def _production(proc: dict) -> bool | None:
     )
 
 
+def _starts_production(word: str) -> bool:
+    """Whether a word names what starts production: a launcher (its `.cmd` or `.bat`), launch.py."""
+    name = program_name(word)
+    return PureWindowsPath(name).stem in LAUNCHERS or name == "launch.py"
+
+
+def _starts_or_stops(st: Statement) -> bool:
+    """Whether the statement runs production's start or clean stop.
+
+    `launch.py` run by a python (its stop, its start), the daemon's or the console's module run by
+    one, a launcher run, or either handed to a program that opens or runs it
+    (`explorer.exe start_ed_console.cmd`). A read, a diff or a search that only names one does not
+    run it.
+    """
+    name, args = st.program, st.words[1:]
+    if PYTHON.fullmatch(name):
+        if "-m" in args:
+            module = args[args.index("-m") + 1 :][:1]
+            return any(mark in m for m in module for mark in PROCESS_NAMES)
+        script = next((a for a in args if not a.startswith("-")), "")
+        return program_name(script) == "launch.py"
+    if name in OPENERS:
+        return any(_starts_production(a) for a in args)
+    return PureWindowsPath(name).stem in LAUNCHERS
+
+
+def _in_market_hours() -> str | None:
+    """Return why the running program does not say it is outside market hours, or None when it does.
+
+    None too when nothing answers: a program that is down is started at any hour.
+    """
+    health = program_health()
+    if health is None:
+        return None
+    if not isinstance(health, dict):
+        return f"its /api/health answered {health}"
+    hours = health.get("market_hours")
+    return None if hours is False else f"its /api/health says market_hours {hours}"
+
+
 def decide(payload: dict) -> tuple[str, list[str]]:
     """Return the answer to the action in `payload` (PASS, ASK or DENY), with its reasons."""
     if payload.get("tool_name") not in BASH_TOOLS or runs_no_command(payload):
@@ -197,6 +246,15 @@ def decide(payload: dict) -> tuple[str, list[str]]:
         and st.env[-1].endswith("=")
         and not any(s.upstream is st for s in statements)
     }
+    if any(_starts_or_stops(st) for st in statements) and not LIVE_FAULT.search(cmd):
+        hours = _in_market_hours()
+        if hours is not None:
+            denies.append(
+                f"starts or stops production in market hours ({hours}): production is not "
+                "restarted then, and the day's product merges deploy after the close in one "
+                "restart (docs/decisions.md). For a fix to something broken on the operator's "
+                "screen, post a notice and end the command with `# live fault: <what is broken>`"
+            )
     for st in statements:  # every check on every statement; the strictest answer wins
         if st.program in MACHINE_STOPPERS:
             asks.append(
