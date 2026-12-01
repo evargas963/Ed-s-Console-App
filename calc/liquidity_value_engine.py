@@ -1420,18 +1420,20 @@ def regular_open(sessions: Mapping[str, Session], now: datetime) -> tuple[dateti
 
 
 def visits(
-    bars_norm: list[Bar], strikes: list[float], now: datetime, sessions: Mapping[str, Session]
+    candles: list[Candle], strikes: list[float], now: datetime, sessions: Mapping[str, Session]
 ) -> dict[float, tuple[int, int]] | str:
     """Return each strike's (touches, holds) in the regular session of `now`'s ET date so far.
 
     By the hold rates' own rule (touch_outcomes, at HOLD_MINUTES' first horizon, 15) over that
     session's regular-hours bars from its open; a touch counts once its 15 minutes have passed.
-    Before that session has begun, why (regular_open).
+    Before that session has begun, why (regular_open). `candles` are oldest first, as the bar
+    store holds them: the session's are found by their time and only they are read as bars.
     """
     hours = regular_open(sessions, now)
     if isinstance(hours, str):
         return hours
-    rth = sorted((b for b in bars_norm if hours[0] <= b["_dt"] < hours[1]), key=lambda b: b["_dt"])
+    lo, hi = (bisect_left(candles, t.timestamp(), key=lambda c: c.ts) for t in hours)
+    rth = bars_from_candles(candles[lo:hi])
     return {s: touch_outcomes(rth, s, hours[0], HOLD_MINUTES[0]) for s in strikes}
 
 
