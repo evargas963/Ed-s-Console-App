@@ -42,8 +42,10 @@ from calc.liquidity_value_engine import (
 )
 from calc.math_exposure_core import (
     Bucket,
+    OverlaySource,
     bucket_metric,
-    overlay_streamed_contract_fields,
+    overlay_newest,
+    overlay_sources,
     strike_oi_legs,
     strike_total_oi,
     strike_total_volume,
@@ -77,7 +79,7 @@ from numeric_contract import (
 from open_gap import (
     open_gap_record,
 )
-from option_contract import NO_GREEKS, OptionContract, Streamed
+from option_contract import OptionContract, Streamed
 from push import bars as push_bars
 from push import book as push_book
 from push import book_heatmap as push_book_heatmap
@@ -532,14 +534,6 @@ def _next_gamma_surface_seq(tk: str, now: float) -> int:
     return n
 
 
-def _overlaid_symbols(pre: list[OptionContract], post: list[OptionContract]) -> list[str]:
-    """Return the contracts `post` holds as new records of `pre`'s.
-
-    overlay_streamed_contract_fields passes an unchanged contract through as the same record.
-    """
-    return [new.symbol for orig, new in zip(pre, post) if new is not orig and new.symbol]
-
-
 _STREAM_STATE_ORDER = ("stale", "pending")
 #: a cell's two legs, by their key in its contracts and in its stream state
 _SIDES: tuple[Literal["call"], Literal["put"]] = ("call", "put")
@@ -558,6 +552,20 @@ def _stream_state_of(states: list[str]) -> str:
     if any(s in ("live", "partial") for s in states):
         return "partial"
     return next((o for o in _STREAM_STATE_ORDER if o in states), "unavailable")
+
+
+def _leg_state(
+    symbol: str,
+    streamed: dict[str, Streamed],
+    overlay_symbols: Collection[str],
+    held_symbols: Collection[str],
+) -> str:
+    """One contract's stream state (_stamp_gamma_surface_cell_stream_state's four)."""
+    if symbol in overlay_symbols:
+        return "live"
+    if symbol in streamed:
+        return "stale"
+    return "pending" if symbol in held_symbols else "unavailable"
 
 
 def _stream_cell_title(state: str, ts_recv: float | None) -> str | None:
@@ -611,23 +619,20 @@ def _stamp_gamma_surface_cell_stream_state(
             leg_states: list[str] = []
             received: list[float] = []
             for side in _SIDES:
-                sym = pair[side]
-                if not sym:
+                syms = pair[side]
+                if not syms:
                     continue
-                greeks = streamed[sym].greeks if sym in streamed else NO_GREEKS
-                if sym in overlay_symbols:
-                    leg_state = "live"
-                elif sym in streamed:
-                    leg_state = "stale"
-                elif sym in held_symbols:
-                    leg_state = "pending"
-                else:
-                    leg_state = "unavailable"
+                states = [_leg_state(s, streamed, overlay_symbols, held_symbols) for s in syms]
+                sent = (streamed[s].greeks.newest_ts() for s in syms if s in streamed)
+                times = [t for t in sent if t is not None]
+                leg_state = _stream_state_of(states)
                 leg_states.append(leg_state)
-                ts_recv = greeks.newest_ts()
-                if ts_recv is not None:
-                    received.append(ts_recv)
-                legs[side] = {"symbol": sym, "state": leg_state, "ts_recv": ts_recv}
+                received.extend(times)
+                legs[side] = {
+                    "symbols": syms,
+                    "state": leg_state,
+                    "ts_recv": min(times) if times else None,
+                }
             if not leg_states:  # the expiry lists no contract at this strike: nothing streams
                 state_row.append(None)
                 continue
@@ -801,8 +806,7 @@ def _surface_symbols(surface: GammaSurface) -> list[str]:
         s
         for cell in surface["cells"]
         for pair in cell["contracts"]
-        for s in (pair["call"], pair["put"])
-        if s
+        for s in pair["call"] + pair["put"]
     ]
 
 
@@ -922,6 +926,8 @@ class _Priced(NamedTuple):
     """A chain priced with each contract's newest values, and what the pricing read."""
 
     priced: list[OptionContract]
+    #: what each contract took its newest values from (PublishedLevels.overlaid_from)
+    sources: dict[str, OverlaySource]
     #: when each value newer than the chain's was received
     received: list[float]
     #: one read of the heartbeat, the streamed values, which of them are live, which are held
@@ -937,31 +943,37 @@ def _price_chain_values(
     listed: Collection[str],
     fetched_ts: float,
     window_open: bool,
+    kept: PublishedLevels | None,
     now: datetime,
 ) -> _Priced:
     """Return `chain` priced: inside the window each contract's newest values; else as sent.
 
     The newest values are the stream's, or its /quotes answer's when that was received since this
-    chain began; the close values are the chain as sent. The cell stamp says whether that stream
-    is live.
+    chain began; the close values are the chain as sent. A reprice (`kept`: the levels it
+    reprices, of this same chain) keeps each contract whose source is the one it was priced from
+    as it was priced. The cell stamp says whether that stream is live.
     """
     # one read of the heartbeat: pricing and the cell stamp share it
     feed = lmp.feed_now(now.timestamp())
     streamed, feed_live, held = _stream_of(feed, tk, listed, now.timestamp())
     quoted = rest_quotes(listed, fetched_ts)
-    priced = (
-        overlay_streamed_contract_fields(chain, streamed, held, quoted) if window_open else chain
+    sources: dict[str, OverlaySource] = (
+        overlay_sources(listed, streamed, held, quoted) if window_open else {}
     )
-    # the contracts given newer values than the chain's
-    live_syms = _overlaid_symbols(chain, priced)
-    pushed_ts = [
+    priced = (
+        overlay_newest(chain, sources, chain, {})
+        if kept is None
+        else overlay_newest(chain, sources, kept.priced_chain, kept.overlaid_from)
+    )
+    # when each value laid over the chain was received, from the source it was laid from: a
+    # streamed contract's newest pushed gamma, delta or volume, a quoted one's answer
+    received = [
         ts
-        for s in live_syms
-        if s in streamed and (ts := streamed[s].greeks.newest_ts()) is not None
+        for source in sources.values()
+        if (ts := source.greeks.newest_ts() if isinstance(source, Streamed) else source[0])
+        is not None
     ]
-    # a contract the stream does not hold was given its /quotes answer: that answer's receive time
-    quoted_ts = [quoted[s][0] for s in live_syms if s not in held]
-    return _Priced(priced, pushed_ts + quoted_ts, feed, streamed, feed_live, held)
+    return _Priced(priced, sources, received, feed, streamed, feed_live, held)
 
 
 def _prior(
@@ -1067,7 +1079,7 @@ def _publish_levels(
     spot, spot_source, spot_ts = priced_at
     # the ticker's contracts are the ones Schwab listed in its newest chain
     listed = {c.symbol: c for c in chain if c.symbol} if kept is None else kept.contracts
-    p = _price_chain_values(tk, chain, listed, fetched_ts, closed is None, now)
+    p = _price_chain_values(tk, chain, listed, fetched_ts, closed is None, kept, now)
     snap = compute_terrain(tk, p.priced, spot, now=valued_at, sessions=sessions())
     captures_key, prior = _prior(tk, previous, kept, captures, fetched_ts)
     surface, surface_symbols = None, frozenset[str]()
@@ -1087,6 +1099,7 @@ def _publish_levels(
         # every ticker keeps its chain and its heatmap, so a ticker put on screen shows at once
         chain=chain,
         priced_chain=p.priced,
+        overlaid_from=p.sources,
         contracts=listed,
         prior_day=prior,
         captures_key=captures_key,
@@ -1343,6 +1356,18 @@ def ticker_selected(tk: str) -> None:
 
 #: prices every ticker's levels, off the event loop, one at a time
 chain_pricing = ThreadPoolExecutor(max_workers=1, thread_name_prefix="chain-pricing")
+
+
+def stop_pricing() -> None:
+    """End the levels' pricing at the program's stop, once its Recorder has ended.
+
+    The pricing running ends; each still queued is cancelled. A pool never shut down runs every
+    job queued before the interpreter exits (concurrent.futures.thread), and after the Recorder
+    has ended one records nothing and no page shows it, so a backlog only held the stop.
+    """
+    chain_pricing.shutdown(wait=False, cancel_futures=True)
+
+
 #: what waits to be priced for a ticker: a chain the daemon DELIVERED, the ticker's STORED
 #: captures (startup, for a ticker the daemon has not delivered yet), or a REPRICE of its held
 #: chain (a page selecting the ticker, or a streamed tick of it or of one of its contracts while
@@ -1873,20 +1898,23 @@ def project_gamma_surface(
     with a missing or malformed expiry is counted, never given a column.
     """
     per_expiry = {e: expiry_book(books, e) for e in {exp for exp, _dte in books if exp is not None}}
-    # the vendor OSI symbol behind each (expiry, strike, side) leg, so the browser can ask the
-    # stream for exactly the contracts it is showing
-    leg_symbol: dict[tuple[str, float, str], str] = {}
-    no_expiry = 0
-    for c in chain:
-        e = c.expiry
-        if e not in per_expiry:
-            no_expiry += 1
-            continue
-        if c.symbol and c.side is not None and c.strike is not None:
-            leg_symbol[(e, c.strike, c.side.lower())] = str(c.symbol)
     strike_set = {float(k) for ex in per_expiry.values() for k in ex}
     expiries = sorted(per_expiry)
     strikes = sorted(strike_set)
+    # every vendor OSI symbol behind each cell's call and put, so the browser can ask the stream
+    # for exactly the contracts it is showing: two can share a side ($SPX's AM-settled monthly
+    # and SPXW's PM contract on a third Friday), and a side no contract is listed on names none
+    legs_at: dict[tuple[str, float], CellContracts] = {
+        (e, k): {"call": [], "put": []} for e in expiries for k in strikes
+    }
+    no_expiry = 0
+    for c in chain:
+        if c.expiry not in per_expiry:
+            no_expiry += 1
+            continue
+        cell = None if c.strike is None else legs_at.get((c.expiry, c.strike))
+        if c.symbol and c.side is not None and cell is not None:
+            (cell["call"] if c.side.lower() == "call" else cell["put"]).append(str(c.symbol))
     # each column's DTE as the levels read it (expiry_days): None where its contracts disagree
     days = expiry_days(books)
     expirations: list[SurfaceColumn] = [
@@ -1906,11 +1934,9 @@ def project_gamma_surface(
         row, dex_row, vanna_row, oi_row, vol_row, contracts_row = [], [], [], [], [], []
         for e in expiries:
             bucket = per_expiry[e].get(k)  # every column is one of per_expiry's
-            legs: CellContracts = {
-                "call": leg_symbol.get((e, k, "call")),
-                "put": leg_symbol.get((e, k, "put")),
-            }
-            gex, dex, vanna, oi, volume, contracts = _gamma_surface_cell_fields(bucket, legs)
+            gex, dex, vanna, oi, volume, contracts = _gamma_surface_cell_fields(
+                bucket, legs_at[(e, k)]
+            )
             row.append(gex)
             dex_row.append(dex)
             vanna_row.append(vanna)

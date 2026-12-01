@@ -299,6 +299,8 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
                     "chain_second_expiry": push_chain.chain(
                         tk, at, {"expiry": real.captures[1]["rows"][1]["expiry"]}
                     ),
+                    # an expiry the ticker does not list: the chain screens' words for none
+                    "chain_missing_expiry": push_chain.chain(tk, at, {"expiry": MISSING_EXPIRY}),
                     "book": {
                         venue: push_book.book(tk, at, {"venue": venue}) for venue in real.venues
                     },
@@ -371,6 +373,11 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
     assert (panels["strikes_none"]["today"], panels["levels_none"]["levels"]) == ([], [])
     assert panels["strikes_none"]["none_said"]
     assert panels["levels_none"]["none_said"] == push_levels.NO_LEVELS
+    none = panels["chain_missing_expiry"]
+    assert (none["ladder"], none["none_said"]) == (
+        [],
+        f"chain unavailable — the chain lists no contracts for {MISSING_EXPIRY}",
+    )
     assert len(panels["surface"]["expirations"]) == len(real.captures[1]["rows"])
     assert panels["strikes"]["migration"]["compared"] is True
     # the strikes follow the expiry chosen; one not listed is said, never another's rows
