@@ -68,12 +68,10 @@ def test_every_token_refresh_writes_atomically(tmp_path):
 
 
 def test_the_client_never_sends_more_requests_at_once_than_its_setting(tmp_path):
-    """Operator 2026-11-30: two at a time, dialed back from four (2026-10-01: "we can dial back
-    if we need to"; 2026-11-15: "Yes, 4 at a time").
+    """The client the daemon builds sends REQUESTS_AT_ONCE requests at a time, never more.
 
-    The client the daemon builds, asked for 20 requests at once from 20 threads, sends them
-    REQUESTS_AT_ONCE at a time (the server never holds more) over as many connections (client
-    ports).
+    Asked for 20 requests at once from 20 threads, it sends them REQUESTS_AT_ONCE at a time (the
+    server never holds more) over as many connections (client ports).
     """
     n = 20
     lock = threading.Lock()

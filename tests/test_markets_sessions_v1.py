@@ -30,7 +30,7 @@ from feed.chain_sweep import ChainSweep
 from option_contract import read_chain
 from push import verdict as push_verdict
 from stream_spine import LOG, CaptureWriter, HealthRegistry, MessageBus
-from tests.feed_live_helper import daemon_status, mark_feed_live
+from tests.feed_live_helper import daemon_status, mark_feed_live, quote_on_the_bus
 from tests.schwab_rest_standin import CHAINS, MARKETS, MARKETS_ANSWERS, LocalSchwab
 from time_et import ET
 
@@ -213,7 +213,7 @@ def test_the_pre_market_begins_with_the_first_trade_schwab_streams_that_day():
 
     def take(messages) -> None:
         for m in messages:
-            lmp.record_from_level_one_equity(m["ticker"], m["item"], received_ts=m["ts_recv"])
+            quote_on_the_bus(m["item"], m["ts_recv"])
 
     try:
         time_et.record_markets(fx["markets"])
@@ -242,7 +242,6 @@ def test_the_pre_market_begins_with_the_first_trade_schwab_streams_that_day():
         time_et.HELD.first_trade = {}
         for tk in tickers:
             lmp._by_ticker.pop(tk, None)
-            lmp._fields_by_ticker.pop(tk, None)
 
 
 def test_every_beat_to_the_page_carries_the_session_at_that_beat():
@@ -493,4 +492,3 @@ def test_a_stock_quote_before_schwabs_pre_market_is_shown():
         assert server.resolve_spot(tk, now=at)[0] == native["LAST_PRICE"]
     finally:
         lmp._by_ticker.pop(tk, None)
-        lmp._fields_by_ticker.pop(tk, None)

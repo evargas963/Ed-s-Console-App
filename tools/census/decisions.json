@@ -123,6 +123,12 @@
     },
     {
       "verdict": "ok",
+      "category": "copied blocks (8+ lines): Python tests",
+      "pattern": "^tests/test_data_path_writer_failures_v1\\.py:\\d+ = tests/test_data_path_stream_kept_v1\\.py:\\d+$",
+      "reason": "the common end of two tests that hold the database's write lock while the Recorder runs (its status read, its stop asked and awaited, the lock's holder closed); their setup and checks differ, and the pattern appears twice: no abstraction before the third (AGENTS.md, Simplicity, the rule of three)"
+    },
+    {
+      "verdict": "ok",
       "category": "a product function more than one route calls",
       "pattern": "^_watchlist_change: DELETE /api/watchlist/\\{ticker\\}, POST /api/watchlist$",
       "reason": "the one handler of a watchlist change: POST asks for an add, DELETE for a removal, each the daemon's one answer; one producer"
@@ -508,7 +514,7 @@
     {
       "verdict": "ok",
       "category": "keys read in Schwab's spelling",
-      "pattern": "^(config|db_authority|app/market_data/schwab/streaming/capture)\\.py: (ED_[A-Z_]+|SCHWAB_[A-Z_]+)$",
+      "pattern": "^(config|db_authority|runtime_layout|app/market_data/schwab/streaming/capture)\\.py: (ED_[A-Z_]+|SCHWAB_[A-Z_]+)$",
       "reason": "a setting of the process environment read by its name, not a field of Schwab's"
     },
     {
@@ -594,6 +600,12 @@
       "category": "ruff PLR2004: a bare number compared",
       "pattern": "^time_et\\.py:\\d+: Magic value used in comparison, consider replacing `(90|5400|172800)` ",
       "reason": "age_text's unit boundaries, 90 s, 90 min and 48 h, written beside the unit each switches to and shown in its docstring"
+    },
+    {
+      "verdict": "ok",
+      "category": "ruff PLR2004: a bare number compared",
+      "pattern": "^numeric_contract\\.py:\\d+: Magic value used in comparison, consider replacing `1000\\.0` ",
+      "reason": "the step between compact_text's units (thousand, million, billion, each a thousand of the one before): a value whose rounded figure reaches it is written in the next unit"
     },
     {
       "verdict": "ok",
@@ -844,20 +856,20 @@
     {
       "verdict": "ok",
       "category": "values a module holds at its top level, outside state/",
-      "pattern": "^(app/options/order_flow/history\\.py:\\d+ (BOOKS = RecentBooks|LEAN = RecentLean)\\(\\)|app/options/order_flow/state\\.py:\\d+ _REST_QUOTES: |live_market_plane\\.py:\\d+ (_beats: |_built: )|time_et\\.py:\\d+ HELD = Held\\()",
-      "reason": "the only holder of its value, part of the one in-memory store as docs/ARCHITECTURE.md lists it: the books' window (BOOKS), the order-imbalance series (LEAN), each option contract's newest /quotes answer (_REST_QUOTES), the daemon's statuses as received (_beats), each ticker's forming minute (_built), Schwab's /markets sessions (HELD)"
+      "pattern": "^(app/options/order_flow/history\\.py:\\d+ (BOOKS = RecentBooks|LEAN = RecentLean)\\(\\)|app/options/order_flow/state\\.py:\\d+ (_REST_QUOTES: |_LIVE_STATE = OrderFlowState\\(\\))|live_market_plane\\.py:\\d+ (_beats: |_built: |_by_ticker: )|time_et\\.py:\\d+ HELD = Held\\()",
+      "reason": "the only holder of its value, part of the one in-memory store as docs/ARCHITECTURE.md lists it: the books' window (BOOKS), the order-imbalance series (LEAN), each option contract's newest /quotes answer (_REST_QUOTES), each symbol's tape, each option contract's look-back record and each symbol's newest book of each service as read once from the bus record that brought it (_LIVE_STATE), the daemon's statuses as received (_beats), each ticker's forming minute (_built) and price row as read once from each version of its bus record (_by_ticker), Schwab's /markets sessions (HELD)"
     },
     {
-      "verdict": "issue",
-      "category": "values a module holds at its top level, outside state/",
-      "pattern": "^live_market_plane\\.py:\\d+ (_fields_by_ticker|_by_ticker): ",
-      "reason": "a second copy (rule 3): each LEVELONE_EQUITIES field with its receive time, filled from the messages whose fields the bus's current record already merges with theirs (stream_spine.MessageBus._newest, field_ts), and the price row built from it; the fix reads the row from the bus record once per version, as streamed_record reads an option's"
+      "verdict": "ok",
+      "category": "routes nothing but tests names",
+      "pattern": "^server\\.py:\\d+ GET /api/build$",
+      "reason": "read by the deploy skill (.claude/skills/deploy/SKILL.md), which confirms with it that the running program's commit is origin/main's (AGENTS.md rule 19, a deploy confirmed); the census's search of the code reads no skill"
     },
     {
-      "verdict": "issue",
-      "category": "values a module holds at its top level, outside state/",
-      "pattern": "^app/options/order_flow/state\\.py:\\d+ _LIVE_STATE = OrderFlowState\\(\\)",
-      "reason": "a second copy (rule 3): its newest book of each symbol and venue (OrderFlowState._book) is the same book the books' window holds as its newest (order_flow.streaming records it in BOOKS from push_book's answer); the fix keeps the window the one holder and reads its newest"
+      "verdict": "ok",
+      "category": "public functions returning a plain dict, not a typed record",
+      "pattern": "^calc/terrain_engine\\.py:\\d+ expiry_days -> dict\\[str, float \\| None\\]$",
+      "reason": "rule 12 types a record of named fields; this is a map keyed by data, each expiry date (as the census's own note says of a map keyed by strike or expiry), typed by its key and value, dict[str, float | None], which pyright strict checks"
     }
   ]
 }

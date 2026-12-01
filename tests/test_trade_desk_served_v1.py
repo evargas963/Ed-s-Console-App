@@ -240,9 +240,12 @@ def test_the_desk_event_feed_numbers_orders_and_counts_the_real_crosses():
             events.setdefault((r["ts_utc"], r["level_value"], r["direction"]), r)
     crosses = [it for it in body["items"] if it["dom"] == "LEVELS"]
     assert len(crosses) == len(events) > 0
-    assert sorted(it["n"] for it in crosses) == list(range(1, len(events) + 1))
+    # each cross's mark is its number, oldest first, as a count is written (thousands separators)
+    assert sorted(it["badge"] for it in crosses) == sorted(
+        f"{k:,}" for k in range(1, len(events) + 1)
+    )
     oldest = min(events)[0]
-    assert next(it for it in crosses if it["n"] == 1)["ts"] == oldest
+    assert next(it for it in crosses if it["badge"] == "1")["ts"] == oldest
     ts = [it["ts"] for it in body["items"] if it["ts"] is not None]
     assert ts == sorted(ts, reverse=True)  # newest first
     up = sum(1 for k in events if k[2] == "up")
@@ -350,6 +353,7 @@ def test_a_breached_wall_on_the_desk_carries_no_copy_of_the_price_and_follows_ea
         "Gamma Call 765.00",
     )
     assert breached["ts"] == levels_ts and breached["ts"] != msg["ts_recv"]
+    assert breached["badge"] == "•"  # no numbered cross: its mark is served, not the page's own
     assert "desk" in server.PRICED_PANELS
 
 
@@ -396,7 +400,6 @@ def _spy_bars() -> list:
 def _forget(tk):
     bar_store._bars.pop(tk, None)
     lmp._by_ticker.pop(tk, None)
-    lmp._fields_by_ticker.pop(tk, None)
     with level_store._lock:
         level_store._levels.pop(tk, None)
     for key in [k for k in price_level_store._MATERIALIZED_SNAPSHOTS if k[0] == tk]:
@@ -484,7 +487,6 @@ def test_the_largest_gamma_strikes_are_said_from_the_price_in_one_sentence(spy_l
         f"Gamma Put {_from_spot(put, spot)}, Gamma Call {_from_spot(call, spot)}"
     )
     lmp._by_ticker.pop(DESK, None)  # INDUCED: no price message taken in
-    lmp._fields_by_ticker.pop(DESK, None)
     body = push_levels.levels_payload(DESK, "1", FRIDAY_CLOSE)
     assert {r["id"] for r in body["levels"]} >= {"put_wall", "call_wall"}
     assert body["walls_said"] is None

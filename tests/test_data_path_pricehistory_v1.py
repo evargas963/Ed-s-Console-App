@@ -39,6 +39,7 @@ from push import bars as push_bars
 from push import terrain as push_terrain
 from state import bar_store
 from stream_spine import LATEST, LOG, CaptureWriter, HealthRegistry, MessageBus
+from tests.feed_live_helper import quote_on_the_bus
 from tests.page_on_socket import pages
 from tests.schwab_rest_standin import HISTORY, PRICEHISTORY, LocalSchwab
 from tests.shared_helpers import et_ts
@@ -271,7 +272,7 @@ def test_an_earlier_day_s_pushed_candle_is_never_today_s():
     """
     tk = "SPY"
     for q in _DAY["quotes"]:
-        lmp.record_from_level_one_equity(tk, q["native"], received_ts=q["ts_recv"])
+        quote_on_the_bus(q["native"], q["ts_recv"])
     assert push_bars.todays_candles(tk, datetime(2026, 11, 10, 16, 30, tzinfo=ET))
     assert push_bars.todays_candles(tk, datetime(2026, 11, 11, 10, 0, tzinfo=ET)) == []
 
@@ -293,7 +294,7 @@ def test_today_s_candle_is_the_one_schwab_pushes():
     def pushed(until: datetime) -> None:
         for q in _DAY["quotes"]:
             if q["ts_recv"] <= until.timestamp():
-                lmp.record_from_level_one_equity(tk, q["native"], received_ts=q["ts_recv"])
+                quote_on_the_bus(q["native"], q["ts_recv"])
 
     def series(candles: list) -> None:
         topic, msg = price_history_message(
@@ -338,7 +339,6 @@ def test_today_s_candle_is_the_one_schwab_pushes():
     finally:
         bar_store._series.pop((tk, "1d"), None)
         lmp._by_ticker.pop(tk, None)
-        lmp._fields_by_ticker.pop(tk, None)
 
 
 def test_the_atr_and_the_daily_chart_read_one_candle_for_today():
@@ -369,7 +369,7 @@ def test_the_atr_and_the_daily_chart_read_one_candle_for_today():
     bar_store._series.pop((tk, "1d"), None)
     try:
         for q in day["quotes"]:
-            lmp.record_from_level_one_equity(tk, q["native"], received_ts=q["ts_recv"])
+            quote_on_the_bus(q["native"], q["ts_recv"])
         series(sent[:-1])
         pushed = dict(sent[-1], low=495)
         assert push_bars.chart_bars(tk, "D", [], after)[-1].low == 495 != sent[-1]["low"]
@@ -380,7 +380,6 @@ def test_the_atr_and_the_daily_chart_read_one_candle_for_today():
     finally:
         bar_store._series.pop((tk, "1d"), None)
         lmp._by_ticker.pop(tk, None)
-        lmp._fields_by_ticker.pop(tk, None)
 
 
 def test_the_console_takes_schwabs_bars_and_candles_from_the_push_and_computes_the_atr_from_them():
