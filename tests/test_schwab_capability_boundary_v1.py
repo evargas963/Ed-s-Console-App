@@ -30,6 +30,7 @@ from app.market_data.schwab.streaming import capture
 from config import load_dotenv_file, schwab_credentials
 from feed import schwab_client
 from stream_spine import HealthRegistry, MessageBus
+from tests.feed_live_helper import beat_with_no_page
 
 pytestmark = pytest.mark.rail
 
@@ -135,7 +136,9 @@ def test_health_reports_the_daemons_schwab_socket_and_the_app_stays_ok():
     }
 
     lmp.record_feed_heartbeat(
-        capture.Daemon(MessageBus(), HealthRegistry(), ["SPY", "$SPX"]).status(time_et.now())
+        beat_with_no_page(
+            capture.Daemon(MessageBus(), HealthRegistry(), ["SPY", "$SPX"]).status(time_et.now())
+        )
     )
     payload = server.health()
     assert payload["capabilities"] == {
@@ -146,10 +149,12 @@ def test_health_reports_the_daemons_schwab_socket_and_the_app_stays_ok():
 
     now = time_et.now()
     lmp.record_feed_heartbeat(
-        {
-            **capture.Daemon(MessageBus(), HealthRegistry(), ["SPY", "$SPX"]).status(now),
-            "schwab_socket_open": True,
-        }
+        beat_with_no_page(
+            {
+                **capture.Daemon(MessageBus(), HealthRegistry(), ["SPY", "$SPX"]).status(now),
+                "schwab_socket_open": True,
+            }
+        )
     )
     payload = server.health()
     assert payload["status"] == "ok"

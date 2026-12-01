@@ -9,7 +9,7 @@ from __future__ import annotations
 import bisect
 import math
 import statistics
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import NamedTuple, TypedDict
@@ -20,11 +20,11 @@ from calc.math_exposure_core import (
     ExposureDiagnostics,
     book_net_gex,
     bucket_metric,
+    contracts_text,
     exposure_books,
     exposures_have_dollar_gex,
     merge_exposure_books,
     net_gex_dollars_at_strike,
-    net_gex_left_out,
     pick_absolute_gamma_strike,
     pick_delta_wall_strikes,
     pick_gamma_wall_strikes,
@@ -122,10 +122,11 @@ class MeasureRows(TypedDict):
 
 
 class LeftOut(NamedTuple):
-    """The contracts with time left a book's vanna or charm sums leave out (_strike_rows).
+    """The contracts a book's GEX, DEX, vanna or charm sums leave out (_strike_rows).
 
     `contracts`: those with open interest above 0 that cannot be priced from what Schwab sent,
-    holding `open_interest`; `not_known`: those whose open interest Schwab did not send.
+    holding `open_interest`; `not_known`: those whose open interest Schwab did not send. Vanna's
+    and charm's are of the contracts with time left.
     """
 
     contracts: int
@@ -137,13 +138,15 @@ class StrikeRows(MeasureRows):
     """One book's per-strike rows: its GEX rows beside its DEX, OI, net vanna and net charm rows.
 
     `settled`: the book's settled contracts, which vanna's and charm's sums leave out; with
-    those, each sum leaves out the contracts it cannot price (`vanna_left_out`,
-    `charm_left_out`).
+    those, each sum leaves out the contracts it cannot price (`gex_left_out`, `dex_left_out`,
+    `vanna_left_out`, `charm_left_out`).
     """
 
     gex: list[StrikeRow]
     charm: list[StrikeValue]
     settled: int
+    gex_left_out: LeftOut
+    dex_left_out: LeftOut
     vanna_left_out: LeftOut
     charm_left_out: LeftOut
 
@@ -239,10 +242,6 @@ class TerrainFields(TypedDict):
     call_charm_wall_text: str | None
     put_charm_wall_text: str | None
     same_day_text: dict[str, str | None]
-    pcr_all_text: str | None
-    pcr_volume_all_text: str | None
-    pcr_by_expiry_text: dict[str, str | None]
-    pcr_volume_by_expiry_text: dict[str, str | None]
 
 
 def _no_same_day_levels() -> dict[str, float | None]:
@@ -388,17 +387,30 @@ class TerrainSnapshot:
         price: float | None = getattr(self, name)
         return price
 
+    def put_call_texts(self, expiry: str | None) -> tuple[str | None, str | None]:
+        """Return the put/call open interest and volume ratios as the screen shows them.
+
+        Of `expiry`, or of every expiry with None; an expiry the snapshot holds no ratio for has
+        none.
+        """
+        if expiry is None:
+            return fixed_text(self.pcr_all, 2), fixed_text(self.pcr_volume_all, 2)
+        return (
+            fixed_text(self.pcr_by_expiry.get(expiry), 2),
+            fixed_text(self.pcr_volume_by_expiry.get(expiry), 2),
+        )
+
     def to_dict(self) -> TerrainFields:
         """Return the per-poll payload.
 
-        The snapshot's fields, then the net gamma at spot, the contracts used, each option
-        level's price (and each on the 0DTE basis) and the put/call ratios as the screen shows
-        them. Not the heavy maps (profile, per_strike, books, charm_by_strike, charm_by_expiry,
-        iv_by_expiry), which the server reads off the snapshot, nor the fields no reader of the
-        payload takes: the pin's distances and the expiry the same-day levels were re-priced from
-        (the notes say them), each expiry's days, and the volume ratios as numbers (their text
-        is served). Nor the price they were computed at (`spot`): the price on every screen is
-        the price row's alone (one producer).
+        The snapshot's fields, then the net gamma at spot, the contracts used and each option
+        level's price (and each on the 0DTE basis) as the screen shows them. Not the heavy maps
+        (profile, per_strike, books, charm_by_strike, charm_by_expiry, iv_by_expiry), which the
+        server reads off the snapshot, nor the fields no reader of the payload takes: the pin's
+        distances and the expiry the same-day levels were re-priced from (the notes say them),
+        each expiry's days, and the volume ratios as numbers (the terrain panel serves the asked
+        expiry's ratios as text: put_call_texts). Nor the price they were computed at (`spot`):
+        the price on every screen is the price row's alone (one producer).
         """
         return {
             "ticker": self.ticker,
@@ -454,12 +466,6 @@ class TerrainSnapshot:
             "call_charm_wall_text": price_text(self.call_charm_wall),
             "put_charm_wall_text": price_text(self.put_charm_wall),
             "same_day_text": {name: price_text(v) for name, v in self.same_day.items()},
-            "pcr_all_text": fixed_text(self.pcr_all, 2),
-            "pcr_volume_all_text": fixed_text(self.pcr_volume_all, 2),
-            "pcr_by_expiry_text": {ex: fixed_text(v, 2) for ex, v in self.pcr_by_expiry.items()},
-            "pcr_volume_by_expiry_text": {
-                ex: fixed_text(v, 2) for ex, v in self.pcr_volume_by_expiry.items()
-            },
         }
 
 
@@ -927,8 +933,8 @@ def _strike_rows(exposures: dict[float, Bucket], charm: dict[float, CharmBucket]
     strike); a strike whose net charm is not known keeps its row with None, a strike whose every
     contract has settled (no time left) as vanna's does, and so does one the map does not hold (a
     book priced with no price has no charm map). The book's settled contracts are counted from its
-    buckets, the same contracts charm's map was priced from; the contracts vanna's and charm's
-    sums cannot price, from the strikes' own counts.
+    buckets, the same contracts charm's map was priced from; the contracts the GEX, DEX, vanna
+    and charm sums cannot price, from the strikes' own counts.
     """
     buckets, charms = exposures.values(), charm.values()
     return {
@@ -939,17 +945,83 @@ def _strike_rows(exposures: dict[float, Bucket], charm: dict[float, CharmBucket]
             for k in sorted(exposures)
         ],
         "settled": sum(b["settled"] for b in buckets),
-        "vanna_left_out": LeftOut(
-            sum(b["vanna_left_out"] for b in buckets),
-            sum(b["vanna_left_out_oi"] for b in buckets),
-            sum(b["vanna_not_known"] for b in buckets),
-        ),
-        "charm_left_out": LeftOut(
-            sum(c["left_out"] for c in charms),
-            sum(c["left_out_oi"] for c in charms),
-            sum(c["not_known"] for c in charms),
-        ),
+        "gex_left_out": gex_left_out(buckets),
+        "dex_left_out": dex_left_out(buckets),
+        "vanna_left_out": vanna_left_out(buckets),
+        "charm_left_out": charm_left_out(charms),
     }
+
+
+def gex_left_out(buckets: Collection[Bucket]) -> LeftOut:
+    """Return the contracts the GEX sums of `buckets` leave out.
+
+    Those with open interest above 0 and no gamma term from what Schwab sent, with their open
+    interest, and those whose open interest Schwab did not send: the one count net GEX at spot
+    (net_gex_left_out), the strike rows, the heatmap and the matrix say.
+    """
+    return LeftOut(
+        sum(b["gamma_left_out"] for b in buckets),
+        sum(b["gamma_left_out_oi"] for b in buckets),
+        sum(b["oi_unreported"] for b in buckets),
+    )
+
+
+def net_gex_left_out(left: LeftOut) -> str | None:
+    """Return the sentence saying which contracts net GEX at spot leaves out; None when none.
+
+    The book's GEX left out (gex_left_out): those with open interest whose gamma cannot be
+    priced from what Schwab sent, with their open interest, and those whose open interest Schwab
+    did not send (the shared rules' Standard of care 7: anything left out is counted and shown).
+    """
+    parts: list[str] = []
+    if left.contracts:
+        parts.append(
+            f"{contracts_text(left.contracts)} with open interest whose gamma cannot be priced"
+            f" from what Schwab sent (open interest {count_text(left.open_interest)})"
+        )
+    if left.not_known:
+        parts.append(f"{contracts_text(left.not_known)} whose open interest Schwab did not send")
+    return f"Net GEX at spot leaves out {' and '.join(parts)}." if parts else None
+
+
+def dex_left_out(buckets: Collection[Bucket]) -> LeftOut:
+    """Return the contracts the DEX sums of `buckets` leave out (the strike rows, the heatmap).
+
+    Those with open interest above 0 and no delta term from what Schwab sent, with their open
+    interest, and those whose open interest Schwab did not send.
+    """
+    return LeftOut(
+        sum(b["delta_left_out"] for b in buckets),
+        sum(b["delta_left_out_oi"] for b in buckets),
+        sum(b["oi_unreported"] for b in buckets),
+    )
+
+
+def vanna_left_out(buckets: Collection[Bucket]) -> LeftOut:
+    """Return the contracts with time left the vanna sums of `buckets` leave out.
+
+    Those with open interest above 0 and no vanna priced from what Schwab sent, with their open
+    interest, and those whose open interest Schwab did not send (the strike rows, the matrix).
+    """
+    return LeftOut(
+        sum(b["vanna_left_out"] for b in buckets),
+        sum(b["vanna_left_out_oi"] for b in buckets),
+        sum(b["vanna_not_known"] for b in buckets),
+    )
+
+
+def charm_left_out(charms: Collection[CharmBucket]) -> LeftOut:
+    """Return the contracts with time left the charm sums of `charms` leave out.
+
+    Those with open interest that cannot be priced from what Schwab sent, with their open
+    interest, and those whose open interest Schwab did not send (each strike's own counts,
+    calc.math_levels.CharmBucket; the strike rows, the matrix).
+    """
+    return LeftOut(
+        sum(c["left_out"] for c in charms),
+        sum(c["left_out_oi"] for c in charms),
+        sum(c["not_known"] for c in charms),
+    )
 
 
 def expiry_book(books: dict[ExpiryKey, Book], expiry: str) -> dict[float, Bucket]:
@@ -1394,7 +1466,7 @@ def compute_terrain(
         headline_source=read.headline_source,
         **flip,
         net_gex_at_spot=gamma_at_spot,
-        net_gex_left_out=net_gex_left_out(diag),
+        net_gex_left_out=net_gex_left_out(gex_left_out(exposures.values())),
         **_walls(exposures),
         pcr_all=put_call_oi_ratio(exposures.values()),
         pcr_volume_all=put_call_volume_ratio(exposures.values()),

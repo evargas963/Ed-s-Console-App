@@ -28,7 +28,7 @@ from db import LevelCrossEvent, StoredCross
 from feed import connection
 from option_contract import read_chain
 from state import bar_store, level_store, news_store, price_level_store
-from state.level_store import PublishedLevels
+from state.level_store import GammaSurface, PublishedLevels
 from stream_spine import (
     CAPTURE_STORED,
     LOG,
@@ -101,14 +101,19 @@ def daemon_status(now: float, **staged: Unpack[Staged]) -> lmp.Beat:
     """Return a capture daemon's beat at `now` as the program builds it, with no page open.
 
     The daemon builds its status in capture.Daemon.status: every key it sends, with the `staged`
-    keys set: the socket, the symbols held, the watchlist, the chains' round. The page server adds
-    its own counts (live_ui.LiveUiServer.beat), none here, and the header's line of what was left
-    out (live_ui.left_out_line), none.
+    keys set: the socket, the symbols held, the watchlist, the chains' round (beat_with_no_page).
     """
-    status: lmp.DaemonStatus = {
-        **capture.Daemon(MessageBus(), HealthRegistry(), []).status(now),
-        **staged,
-    }
+    return beat_with_no_page(
+        {**capture.Daemon(MessageBus(), HealthRegistry(), []).status(now), **staged}
+    )
+
+
+def beat_with_no_page(status: lmp.DaemonStatus) -> lmp.Beat:
+    """Return a daemon's `status` as the page server sends it as a beat, with no page open.
+
+    The page server adds its own counts (live_ui.LiveUiServer.beat), none here, and the header's
+    line of what was left out (live_ui.left_out_line), none.
+    """
     return {
         **status,
         "page_socket": {"clients": 0, "rows_sent": 0, "beat_send_failures": 0, "page_refused": 0},
@@ -134,6 +139,22 @@ def pushed(topic: str, msg: BusMessage) -> None:
 def forget_streamed() -> None:
     """Empty BUS, the test's bus: the console holds no record of anything streamed."""
     BUS.current.clear()
+
+
+def levels_of(tk: str) -> PublishedLevels:
+    """Return the levels published for `tk` (level_store.published_levels), said to be there.
+
+    A test that has published them reads them so: none published fails here, saying whose.
+    """
+    levels = level_store.published_levels(tk)
+    assert levels is not None, f"no levels published for {tk}"
+    return levels
+
+
+def surface_of(levels: PublishedLevels) -> GammaSurface:
+    """Return the heatmap's surface `levels` were published with, said to be there."""
+    assert levels.gamma_surface is not None, "the levels were published with no surface"
+    return levels.gamma_surface
 
 
 def on_the_bus(

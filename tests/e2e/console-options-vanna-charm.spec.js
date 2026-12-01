@@ -295,7 +295,7 @@ test.describe("Vanna and Charm by strike: the panels on the page's socket", () =
       .poll(() => s.last().panels)
       .toEqual({
         expiries: {},
-        "terrain:levels": {},
+        "terrain:levels": { expiry: null }, // Key Levels' put/call ratios: no expiry chosen
         "levels:kl": { tf: "1" },
         "strikes:gbs": AUTO,
         tape: {},

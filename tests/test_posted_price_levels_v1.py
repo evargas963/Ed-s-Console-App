@@ -35,7 +35,7 @@ from push import levels as push_levels
 from push import liquidity as push_liquidity
 from state import bar_store, price_level_store
 from state.price_level_store import canonical_price_level_snapshot
-from stream_spine import CaptureWriter, writer_connection
+from stream_spine import CaptureWriter, Item, RowWritten, writer_connection
 from tests.feed_live_helper import (
     daemon_bars,
     forget_bars,
@@ -175,13 +175,14 @@ def test_each_new_snapshot_replaces_the_tickers_one_row(tmp_path):
 
     batch = tmp_path / "batch.db"
     writer = CaptureWriter(batch)
-    items = [
+    items: list[Item] = [
         (f"postedlevels.{TK}", {"ticker": TK, "posted_ts": t, "snapshot": posted_snapshot(s)})
         for s, t in ((first, FRIDAY.timestamp()), (newer, later.timestamp()))
     ]
     with closing(writer_connection(batch)) as conn, conn:
         out = writer.stored_all(conn, items)
-    assert [o.table for _i, o in out] == ["posted_price_levels", "posted_price_levels"]
+    tables = [o.table if isinstance(o, RowWritten) else o for _i, o in out]
+    assert tables == ["posted_price_levels", "posted_price_levels"]
     (row,) = _rows(batch)
     assert row[2] == later.timestamp()
     assert decode_json_blob(row[3]) == json.loads(json.dumps(posted_snapshot(newer)))
@@ -217,8 +218,10 @@ def test_a_restart_shows_the_posted_levels_until_the_build_from_the_bars_replace
         ofs.bind_daemon(None)
         forget_bars(TK)
     assert held == 1 and was_posted
+    assert held_snap is not None, "the posted levels held after the restart"
     assert levels_posted == levels_before
     assert zones_posted["zones"] == zones_before["zones"]
+    assert "hold_rates" in zones_posted and "hold_rates" in zones_before, "both zone panels"
     assert zones_posted["snapshot_time_ct"] == zones_before["snapshot_time_ct"]
     assert all(r["text"] == "-" for r in zones_posted["hold_rates"])
     assert [r["level"] for r in zones_posted["hold_rates"]] == [

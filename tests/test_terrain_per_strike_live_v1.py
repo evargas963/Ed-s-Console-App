@@ -18,7 +18,7 @@ import time_et
 from calc.math_exposure_core import compute_exposures_by_strike
 from calc.terrain_engine import TerrainSnapshot, compute_terrain, per_strike_view
 from option_contract import read_chain
-from tests.real_chains import SPY_FULL
+from tests.real_chains import SPY_FULL, expiry_of
 
 
 def test_an_unknown_dte_keeps_its_contract_in_its_own_expiry():
@@ -43,7 +43,7 @@ def test_an_unknown_dte_keeps_its_contract_in_its_own_expiry():
     # every expiry Schwab listed is a choice, the three's own included
     assert set(view["by_expiry"]) == {r["expirationDate"][:10] for r in rows}
     for c in contracts[:3]:
-        assert c.strike in {r.strike for r in view["by_expiry"][c.expiry]["gex"]}
+        assert c.strike in {r.strike for r in view["by_expiry"][expiry_of(c)]["gex"]}
 
 
 def test_a_book_priced_with_no_price_has_no_dollar_rows_and_keeps_its_counts():
@@ -100,9 +100,9 @@ def test_per_strike_is_excluded_from_to_dict_but_timestamp_is_not():
 def test_snapshot_defaults_are_absent_not_fabricated():
     snap = TerrainSnapshot(ticker=SPY_FULL.ticker, spot=SPY_FULL.spot)
     assert snap.per_strike == per_strike_view({}, {}, {}, {}), "no book priced: the producer's view"
-    counts = ("settled", "vanna_left_out", "charm_left_out")
+    counts = ("settled", "gex_left_out", "dex_left_out", "vanna_left_out", "charm_left_out")
     assert set(snap.per_strike) == {"gex", "dex", "oi", "vanna", "charm", "by_expiry", *counts}
     assert all(not v for k, v in snap.per_strike.items() if k not in counts), "no row fabricated"
     # no contract, so none settled and none left out: counts of nothing, each 0
-    assert [snap.per_strike[k] for k in counts] == [0, (0, 0, 0), (0, 0, 0)]
+    assert [snap.per_strike[k] for k in counts] == [0, *[(0, 0, 0)] * 4]
     assert snap.computed_ts_utc is None, "absence must read as absence, never a fake timestamp"

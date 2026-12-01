@@ -91,16 +91,31 @@ def test_each_frame_is_named_as_the_daemon_stored_schwabs_items():
             for i in items
         ]
         entry = {"service": svc, "timestamp": 0, "command": "SUBS", "content": numbered}
-        assert stream.label(entry) is entry, "named in place, never copied"
+        assert stream.label(svc, entry) is entry, "named in place, never copied"
         assert json.dumps(entry["content"]) == json.dumps(items), svc
     assert any(level["BIDS"] for i in stored["NYSE_BOOK"] for level in i["BIDS"]), "with venues"
     assert all(len(items) > 1 for items in stored.values())
     raw = copy.deepcopy(FIELD_REPLIES["level_one_equities_data"])  # Schwab's own numbers, sent
     named = {f.value for f in stream.FIELD_NAMES["LEVELONE_EQUITIES"]}
-    left = {k for i in stream.label(raw)["content"] for k in i if k.isdigit()}
+    left = {k for i in stream.label(raw["service"], raw)["content"] for k in i if k.isdigit()}
     assert left and not {int(k) for k in left} & named, (
         "each field with a name named, the rest as sent"
     )
+
+
+def test_the_time_on_a_frame_is_its_newest_entry_s_or_heartbeat_s():
+    """Schwab's LEVELONE_EQUITIES entry of 2026-10-12, its `timestamp` read once (sent_at).
+
+    INDUCED: the same entry with no timestamp, which Schwab has not sent; its time is unknown and
+    the frame's is its other entry's or heartbeat's.
+    """
+    sent = FIELD_REPLIES["level_one_equities_data"]
+    none = {k: v for k, v in sent.items() if k != "timestamp"}
+    assert stream.sent_at(sent) == sent["timestamp"] and stream.sent_at(none) is None
+    assert stream.schwab_time({"data": [none, sent]}) == sent["timestamp"] / 1000
+    beat = {"notify": [{"heartbeat": str(sent["timestamp"] + 5)}]}
+    assert stream.schwab_time({"data": [none], **beat}) == (sent["timestamp"] + 5) / 1000
+    assert stream.schwab_time({"data": [none]}) is None
 
 
 def test_a_delivered_chain_is_read_once_for_the_levels_and_the_option_rule():
@@ -160,6 +175,7 @@ def test_a_delivered_chain_is_read_once_for_the_levels_and_the_option_rule():
         levels = level_store.published_levels(tk)
         with level_store._lock:
             level_store._levels.pop(tk, None)
+    assert levels is not None, f"no levels published for {tk}"
     assert len(reads) == len(MRVL.chain) == len(read), "each contract read once"
     assert all(a is b for a, b in zip(levels.chain, read, strict=True)), "the levels: that read"
     ranked = capture.shown_first(
@@ -308,8 +324,8 @@ def test_the_reader_keeps_up_while_spys_whole_chain_is_read_and_priced(tmp_path)
             await until(
                 lambda: (
                     conn.held["LEVELONE_OPTIONS"]
-                    and level_store.published_levels("SPY") is not None
-                    and level_store.published_levels("SPY").gamma_surface is not None
+                    and (spy := level_store.published_levels("SPY")) is not None
+                    and spy.gamma_surface is not None
                 ),
                 180,
                 lambda: {

@@ -94,6 +94,7 @@ from app.market_data.schwab.streaming.live_ui import Asked
 from app.options.order_flow import streaming as ofs
 from feed.chain_sweep import chain_messages
 from fastapi.testclient import TestClient
+from starlette.routing import Route
 from state import level_store
 fx =json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 with TestClient(server.app, base_url="http://127.0.0.1") as client:
@@ -102,8 +103,10 @@ with TestClient(server.app, base_url="http://127.0.0.1") as client:
     """fx["spot"], fx["capture_ts_utc"], False):
         ofs._ingest_pushed(topic, msg)
     server.chain_pricing.submit(lambda: None).result(timeout=120)   # the chain is priced
-    for route in server.app.routes:
-        if "GET" in (getattr(route, "methods", None) or ()) and "{" not in route.path:
+    for route in server.app.routes:  # each HTTP route a GET reaches with no parameter
+        if not isinstance(route, Route) or route.methods is None:  # a mount, a socket, an app
+            continue
+        if "GET" in route.methods and "{" not in route.path:
             client.get(route.path)
     asked = {"scope": "auto", "centre": None, "shift": 0, "cols": None, "expiry": None}
     asked.update(tf="1", limit=1500, minutes=60, venue="NYSE_BOOK")

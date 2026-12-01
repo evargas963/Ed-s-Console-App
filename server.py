@@ -59,8 +59,10 @@ from calc.terrain_engine import (
     ExpiryKey,
     TerrainSnapshot,
     compute_terrain,
+    dex_left_out,
     expiry_book,
     expiry_days,
+    gex_left_out,
     total_gamma_record,
 )
 from calc.terrain_read import crossed
@@ -1020,6 +1022,8 @@ def _published_surface(
         "strikes": projected["strikes"],
         "cells": cells,
         "no_expiry": projected["no_expiry"],
+        "gex_left_out": projected["gex_left_out"],
+        "dex_left_out": projected["dex_left_out"],
         "stream_by_expiry": by_expiry,
         "surface_seq": _next_gamma_surface_seq(tk, now.timestamp()),
     }
@@ -1955,11 +1959,15 @@ def project_gamma_surface(
                 "contracts": contracts_row,
             }
         )
+    # every column's buckets: what the cells' GEX and DEX sums leave out, counted and said
+    buckets = [b for book in per_expiry.values() for b in book.values()]
     return {
         "expirations": expirations,
         "strikes": strikes,
         "cells": cells,
         "no_expiry": no_expiry,
+        "gex_left_out": gex_left_out(buckets),
+        "dex_left_out": dex_left_out(buckets),
     }
 
 
@@ -2251,7 +2259,7 @@ PAGE_PANELS: dict[str, Callable[[live_ui.Asked], Mapping[str, Any]]] = {
     "expiries": lambda a: push_expiries.expiries(a.ticker, a.now),
     "vanna": lambda a: push_strike_bars.strike_bars("vanna", a.ticker, a.now, a.params),
     "charm": lambda a: push_strike_bars.strike_bars("charm", a.ticker, a.now, a.params),
-    "terrain": lambda a: push_terrain.terrain(a.ticker, a.now),
+    "terrain": lambda a: push_terrain.terrain_asked(a.ticker, a.now, a.params),
     "strikes": lambda a: push_strikes.strikes(a.ticker, a.now, a.params),
     "surface": lambda a: push_surface.gamma_surface(
         a.ticker, a.now, a.params, requested=_gamma_surface_wanted(a.ticker)

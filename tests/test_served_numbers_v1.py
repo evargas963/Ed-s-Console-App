@@ -19,6 +19,7 @@ import gzip
 import json
 import re
 from pathlib import Path
+from typing import overload
 
 import numpy as np
 
@@ -76,6 +77,7 @@ def test_every_date_time_and_number_the_program_writes_is_written_by_its_one_for
                 and re.search(r"\.\d+[fe%]|,", ast.unparse(node.format_spec)) is not None
             )
             if dated or numbered:
+                assert isinstance(node, ast.expr), "a call or a formatted value"
                 found.append(f"{f}:{node.lineno}: {ast.unparse(node)}")
     assert found == []
 
@@ -218,6 +220,10 @@ def price(value: float | None) -> str | None:
     return None if value is None else f"{value:.2f}"
 
 
+@overload
+def listed(value: float) -> str: ...
+@overload
+def listed(value: None) -> None: ...
 def listed(value: float | None) -> str | None:
     """Return a strike as listed, to the cent with no trailing zeros, worked apart from the code."""
     return None if value is None else f"{value:.2f}".rstrip("0").rstrip(".")
@@ -287,10 +293,11 @@ def test_every_option_level_and_ratio_of_the_terrain_is_served():
         for level, _label in OPTION_LEVELS:
             assert t[f"{level}_text"] == price(t[level]), (name, level)
         assert t["same_day_text"] == {k: price(v) for k, v in t["same_day"].items()}
-        assert t["pcr_all_text"] == price(t["pcr_all"])
-        assert t["pcr_by_expiry_text"] == {k: price(v) for k, v in t["pcr_by_expiry"].items()}
+        assert t["pcr_text"] == price(t["pcr_all"])
+        for expiry, changed in _panels(name)["terrain_expiry"].items():
+            assert changed["pcr_text"] == price(t["pcr_by_expiry"][expiry]), (name, expiry)
     spy = _panels("spy")["terrain"]
-    assert (spy["call_wall_text"], spy["gamma_flip_text"], spy["pcr_all_text"]) == (
+    assert (spy["call_wall_text"], spy["gamma_flip_text"], spy["pcr_text"]) == (
         "775.00",
         "761.22",
         "1.83",

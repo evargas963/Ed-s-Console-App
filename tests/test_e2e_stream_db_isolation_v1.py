@@ -14,7 +14,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from tests.shared_helpers import node_json
+
+pytestmark = pytest.mark.rail
 
 ROOT = Path(__file__).resolve().parents[1]
 PLACEHOLDER_KEY = "ci-placeholder-api-key"

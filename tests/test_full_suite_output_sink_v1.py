@@ -19,8 +19,11 @@ import sys
 from pathlib import Path
 
 import psutil
+import pytest
 
-from tests.shared_helpers import end_processes, until
+from tests.shared_helpers import end_processes, end_tree, until
+
+pytestmark = pytest.mark.rail
 
 ROOT = Path(__file__).resolve().parent.parent
 log = logging.getLogger(__name__)
@@ -101,22 +104,6 @@ def _spawn_with_non_draining_reader(cmd: list[str], env: dict[str, str]) -> subp
     )
 
 
-def _stop_tree(proc: subprocess.Popen) -> None:
-    """Stop `proc` and every process it started (the runner's pytest), then reap it.
-
-    A process that has already ended is stopped already, so it is passed over, said, rather than
-    raised (psutil's own recipe for a process tree).
-    """
-    try:
-        children = psutil.Process(proc.pid).children(recursive=True)
-    except psutil.NoSuchProcess as e:
-        log.info("the runner had ended: %s", e)
-        children = []
-    end_processes(children)
-    proc.kill()
-    proc.wait(timeout=30)
-
-
 def test_stopping_the_runner_stops_what_it_started_and_one_already_ended_raises_nothing():
     """The timeout path's cleanup: a parent whose child sleeps leaves nothing running once stopped.
 
@@ -127,14 +114,68 @@ def test_stopping_the_runner_stops_what_it_started_and_one_already_ended_raises_
         "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)']); time.sleep(60)"
     )
     proc = subprocess.Popen([sys.executable, "-c", sleeper])
-    started = asyncio.run(until(lambda: psutil.Process(proc.pid).children(recursive=True)))
-    assert started, "the parent started no child"
-    _stop_tree(proc)
+    try:
+        started = asyncio.run(until(lambda: psutil.Process(proc.pid).children(recursive=True)))
+        assert started, "the parent started no child"
+    finally:
+        end_tree(proc)
     psutil.wait_procs(started, timeout=10)
     assert [p.pid for p in started if p.is_running() and p.status() != psutil.STATUS_ZOMBIE] == []
     ended = subprocess.Popen([sys.executable, "-c", "pass"])
     ended.wait(timeout=30)
-    _stop_tree(ended)
+    end_tree(ended)
+
+
+#: the interpreter itself, never a virtual environment's launcher, which runs its interpreter in a
+#: job that ends every process under the launcher when it is killed (measured on this machine)
+_BASE_PYTHON = str(
+    Path(sys.base_prefix) / ("python.exe" if sys.platform == "win32" else "bin/python3")
+)
+#: a parent with a child of its own, which outlives the parent's kill (a killed process's children
+#: run on, on Windows and POSIX alike); it says so once the child is made, as a kill while the
+#: child is still being made ends that child too
+_LEAVER = (
+    "import subprocess, sys, time\n"
+    "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+    "print('started', flush=True)\n"
+    "time.sleep(60)\n"
+)
+
+
+def _leaver() -> subprocess.Popen[str]:
+    return subprocess.Popen([_BASE_PYTHON, "-c", _LEAVER], stdout=subprocess.PIPE, text=True)
+
+
+def _tree_of(proc: subprocess.Popen[str]) -> list[psutil.Process]:
+    """Return the processes under `proc` once it says its child is made."""
+    assert proc.stdout is not None and proc.stdout.readline() == "started\n", "no child made"
+    return psutil.Process(proc.pid).children(recursive=True)
+
+
+def test_a_process_under_the_one_a_test_started_is_ended_though_it_outlives_that_ones_kill():
+    """INDUCED: a child that outlives its parent's kill, as the yes-guard's stand-ins did theirs.
+
+    The first process's kill alone leaves the processes under it running; end_tree, which every
+    test's teardown runs, ends them all.
+    """
+    left: list[psutil.Process] = []
+    with _leaver() as alone:
+        try:
+            left = _tree_of(alone)
+            alone.kill()
+            alone.wait(timeout=30)
+            assert [p for p in left if p.is_running()], "the induced child did not outlive the kill"
+        finally:
+            end_tree(alone)
+            end_processes(left)  # the induced survivors, which its kill alone left running
+            psutil.wait_procs(left, timeout=30)
+    with _leaver() as whole:
+        try:
+            tree = _tree_of(whole)
+        finally:
+            end_tree(whole)
+    assert tree, "the parent made no child"
+    assert [p.pid for p in tree if p.is_running() and p.status() != psutil.STATUS_ZOMBIE] == []
 
 
 def test_runner_completes_when_the_terminal_reader_never_drains(tmp_path):
@@ -144,7 +185,7 @@ def test_runner_completes_when_the_terminal_reader_never_drains(tmp_path):
     try:
         rc = proc.wait(timeout=180)  # completes without the reader ever recovering
     except subprocess.TimeoutExpired:
-        _stop_tree(proc)
+        end_tree(proc)
         raise AssertionError(
             "the canonical runner froze behind a non-draining terminal reader"
         ) from None
@@ -276,6 +317,7 @@ def test_forwarded_selection_arguments_reach_the_native_playwright_cli(tmp_path)
         "  process.exit(code);\n"
         "});\n"
     )
+    assert NODE, "node is required (the canonical runner is a Node script)"
     r = subprocess.run(
         [NODE, "-e", script],
         cwd=str(ROOT),
@@ -334,6 +376,7 @@ def test_a_failed_browser_run_echoes_why_each_test_failed(tmp_path):
         + json.dumps(str(log))
         + "));"
     )
+    assert NODE, "node is required (the canonical runner is a Node script)"
     out = subprocess.run(
         [NODE, "--input-type=module", "-e", script],
         capture_output=True,

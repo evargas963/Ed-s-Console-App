@@ -7,11 +7,12 @@ import json
 import logging
 import math
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import datetime
 from pathlib import Path
 
 import psutil
+from starlette.routing import BaseRoute, Mount, Route, WebSocketRoute
 
 import time_et
 from time_et import ET
@@ -20,7 +21,9 @@ _FX = Path(__file__).resolve().parent / "fixtures"
 log = logging.getLogger(__name__)
 
 
-async def until(ok: Callable[[], object], seconds: float = 30.0, state=lambda: None):
+async def until[T](
+    ok: Callable[[], T], seconds: float = 30.0, state: Callable[[], object] = lambda: None
+) -> T:
     """Return `ok()`'s first true value, looked at every 0.02 s; fail after `seconds`.
 
     The wait on state that announces no event (a thread's count, a row in a file): a poll with a
@@ -46,6 +49,29 @@ def end_processes(found: list[psutil.Process]) -> None:
             p.kill()
         except psutil.NoSuchProcess as e:
             log.info("it had ended before the kill: %s", e)
+
+
+def end_tree(proc: subprocess.Popen) -> None:
+    """End a process a test started and every process under it, and wait for each to end.
+
+    The tree is read first and each of it killed, never the first process alone: a process under
+    it can outlive that kill (a venv's python.exe runs the interpreter as a child of its own, and a
+    child that leaves its parent's job outlives both). One that has already ended is passed over,
+    said (psutil's own recipe for a process tree). Every test that starts a process ends it here,
+    in a fixture's teardown or a `finally`, so a failure ends it too. The tree is read only while
+    the process runs: Popen holds it until it is reaped, so its pid is still its own, where an
+    ended one's may already be another program's.
+    """
+    tree: list[psutil.Process] = []
+    if proc.poll() is None:
+        try:
+            tree = psutil.Process(proc.pid).children(recursive=True)
+        except psutil.NoSuchProcess as e:
+            log.info("it had ended before its tree was read: %s", e)
+    proc.kill()
+    end_processes(tree)
+    proc.wait(timeout=30)
+    psutil.wait_procs(tree, timeout=30)
 
 
 class TimerCountingLoop(asyncio.SelectorEventLoop):
@@ -112,6 +138,15 @@ def rail_levels(body: dict) -> list[dict]:
     """Every level a Confluence answer serves: each row's tags, then the levels past the rows."""
     tags = [tag for row in body["rows"] for tag in row["tags"]]
     return [*tags, *body["levels_above"], *body["levels_below"]]
+
+
+def served_paths(routes: Iterable[BaseRoute]) -> set[str]:
+    """Return the path of each of `routes`: every kind of route the app serves has one."""
+    paths: set[str] = set()
+    for route in routes:
+        assert isinstance(route, Route | WebSocketRoute | Mount), route
+        paths.add(route.path)
+    return paths
 
 
 def signed(x: float, places: int) -> str:
