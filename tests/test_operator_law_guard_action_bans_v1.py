@@ -394,6 +394,13 @@ SUITES = (
     "npm run test:all",
     "node scripts/run-playwright-e2e.mjs",
     "node scripts/run-pytest-full.mjs",
+    "npx -y playwright test",
+    "npx playwright@1.49.0 test",
+    "node node_modules/@playwright/test/cli.js test",
+    "uv run pytest -n 4 tests/test_x.py",
+    "uvx pytest",
+    "uv run --frozen python -m pytest",
+    "npm t",
 )
 #: one test file or several in one process, and commands that run no test suite
 ONE_PROCESS = (
@@ -402,6 +409,9 @@ ONE_PROCESS = (
     "pytest tests/test_a.py tests/test_b.py",
     "npx playwright --version",
     "npm install",
+    "uv run pytest tests/test_x.py",
+    "npx -y playwright install chromium",
+    "git grep pytest",
 )
 IN_SESSION = "does not say the market is Closed"
 
