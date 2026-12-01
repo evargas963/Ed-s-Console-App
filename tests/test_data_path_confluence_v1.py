@@ -41,6 +41,7 @@ from push import confluence as push_confluence
 from push import strike_rows
 from push import terrain as push_terrain
 from push import verdict as push_verdict
+from push.confluence import MatrixAnswer, MatrixUnavailable
 from state import capture_store, level_store
 from stream_spine import verbatim_msg
 from tests.capture_store import store_capture
@@ -125,9 +126,15 @@ def _forget(tk: str) -> None:
     mark_feed_down()
 
 
+def _matrix_answer(body: MatrixAnswer | MatrixUnavailable) -> MatrixAnswer:
+    """Return the matrix's answer, said to be the matrix (an unavailable answer has no rows)."""
+    assert "rows" in body, body
+    return body
+
+
 def _spy_0dte_twice(
     second: list, first_at: datetime, second_ts: datetime, now: datetime
-) -> tuple[dict, dict]:
+) -> tuple[MatrixAnswer, MatrixAnswer]:
     """SPY's captured 0DTE chain delivered at `first_at`, then `second` taken at `second_ts`.
 
     Each with SPY's quote at the capture as its chain spot. Return the matrix of the chain's
@@ -139,11 +146,11 @@ def _spy_0dte_twice(
         server._publish_levels(
             tk, read_chain(SPY_0DTE.chain), first_at.timestamp(), chain_spot=spot, now=first_at
         )
-        first = push_confluence.confluence_payload(tk, expiry, first_at)
+        first = _matrix_answer(push_confluence.confluence_payload(tk, expiry, first_at))
         server._publish_levels(
             tk, read_chain(second), second_ts.timestamp(), chain_spot=spot, now=now
         )
-        return first, push_confluence.confluence_payload(tk, expiry, now)
+        return first, _matrix_answer(push_confluence.confluence_payload(tk, expiry, now))
     finally:
         _forget(tk)
 
@@ -200,6 +207,7 @@ def _published_matrix(tk: str, fx_chain: list, ts_utc: float, spot: float, expir
         _forget(tk)
     live = published.snap
     book = next(b for (e, _d), (b, _x) in live.books.items() if e == expiry)
+    assert live.valued_at is not None, tk
     gamma, _unpriced = expiry_gamma(
         [c for c in published.priced_chain if c.expiry == expiry],
         live.valued_at,
@@ -255,16 +263,20 @@ def test_a_gamma_schwab_did_not_send_leaves_the_strike_with_no_composite():
     assert induced != NFLX.chain
     m = _published_matrix("NFLX", induced, at, NFLX.spot, expiry)
     blank = [s for s, r in m.readings.items() if r.net_gex is None]
-    known = [s for s, r in m.readings.items() if r.net_gex is not None and r.gamma_here is not None]
+    known = {
+        s: r.net_gex
+        for s, r in m.readings.items()
+        if r.net_gex is not None and r.gamma_here is not None
+    }
     assert blank == [3.0] and len(known) > 10
     assert all(m.composites[s] is None for s in blank)
     rows = {r["strike"]: r for r in window_rows(m, blank)}
     assert all(r["composite_text"] is None and r["composite_reason"] for r in rows.values())
-    peak = max(abs(m.readings[s].net_gex) for s in known)
-    for s in known:
+    peak = max(abs(net) for net in known.values())
+    for s, net in known.items():
         c = m.composites[s]
         assert c is not None and c.measured == ("positioning",)
-        assert c.strength == pytest.approx(100.0 * abs(m.readings[s].net_gex) / peak, rel=1e-12)
+        assert c.strength == pytest.approx(100.0 * abs(net) / peak, rel=1e-12)
 
 
 def test_the_matrix_says_which_contracts_its_gamma_could_not_price():
@@ -342,7 +354,7 @@ def test_each_strike_is_the_expirys_gamma_if_the_price_were_there():
     assert {str(c["expirationDate"])[:10] for c in held.chain} == {expiry}
     try:
         live = _published_0dte()
-        body = push_confluence.confluence_payload("SPY", expiry, held.now)
+        body = _matrix_answer(push_confluence.confluence_payload("SPY", expiry, held.now))
     finally:
         _forget("SPY")
     expected = gamma_here_worked_out(held)
@@ -357,6 +369,7 @@ def test_each_strike_is_the_expirys_gamma_if_the_price_were_there():
         g = expected[row["strike"]]
         assert row["gamma_here"] == pytest.approx(g, rel=1e-9)
         assert row["gamma_here_text"] == _GAMMA_WORDS[_sign(g)]
+        assert row["gamma_here_hover"] is not None, row["strike"]
         assert "dealers long calls, short puts" in row["gamma_here_hover"]
         assert row["gamma_here_reason"] is None
 
@@ -374,7 +387,7 @@ def test_the_composite_is_the_sign_there_and_the_families_equal_vote():
     expiry = str(held.chain[0]["expirationDate"])[:10]
     try:
         live = _published_0dte()
-        body = push_confluence.confluence_payload("SPY", expiry, held.now)
+        body = _matrix_answer(push_confluence.confluence_payload("SPY", expiry, held.now))
     finally:
         _forget("SPY")
     book = next(b for (e, _d), (b, _x) in live.snap.books.items() if e == expiry)
@@ -382,10 +395,13 @@ def test_the_composite_is_the_sign_there_and_the_families_equal_vote():
     peak = max(abs(v) for v in nets.values() if v is not None)
     gamma = gamma_here_worked_out(held)
     for row in body["rows"]:
-        strength = 100.0 * abs(nets[row["strike"]]) / peak
+        net = nets[row["strike"]]
+        assert net is not None, row["strike"]
+        strength = 100.0 * abs(net) / peak
         sign = _sign(gamma[row["strike"]])
         assert row["composite"] == pytest.approx(sign * strength / 100.0, rel=1e-9)
         assert row["composite_text"] == f"{_GAMMA_SHORT[sign]} {strength:.0f}"
+        assert row["composite_hover"] is not None, row["strike"]
         assert "1 of 4 families measured here (positioning)" in row["composite_hover"]
         assert row["composite_reason"] is None
 
@@ -579,6 +595,7 @@ def test_the_matrix_reads_the_priced_book_and_the_open_interest_as_sent():
         net = bucket_metric(bucket, "net_gex_1pct")
         if net is not None and abs(net) >= 5_000:
             assert row["net_gex_text"] == screen_text(net, "dollars")
+            assert body["peaks"]["net_gex"] is not None, row["strike"]
             assert row["net_gex"] == net and abs(net) <= body["peaks"]["net_gex"]
             checked += 1
         calls, puts = sent[(row["strike"], "CALL")], sent[(row["strike"], "PUT")]
@@ -598,7 +615,9 @@ def test_each_key_level_is_a_tag_on_the_row_of_its_nearest_strike():
     """
     try:
         live = _publish_close()
-        body = push_confluence.confluence_payload("SPY", "2026-10-22", SPY_CLOSE.now)
+        body = _matrix_answer(
+            push_confluence.confluence_payload("SPY", "2026-10-22", SPY_CLOSE.now)
+        )
     finally:
         level_store._levels.pop("SPY", None)
     top, bottom = body["rows"][0]["strike"], body["rows"][-1]["strike"]
@@ -610,6 +629,7 @@ def test_each_key_level_is_a_tag_on_the_row_of_its_nearest_strike():
     # this close's key levels all sit inside its strikes; one past them is
     # tests/test_matrix_key_levels_v1.py's (SPY's and AMZN's 2026-11-12)
     call = live.snap.call_wall
+    assert call is not None
     assert bottom <= call <= top
     nearest = min(strikes, key=lambda s: (abs(s - call), s))
     assert f"Gamma Call {price_text(call)}" in tagged[nearest]
@@ -643,7 +663,9 @@ def test_the_prior_close_has_no_hold_rate_while_a_start_holds_the_posted_levels(
         forget_bars("SPY")  # the restart: nothing held
         held = server._load_posted_price_levels(tmp_path / "ed.db")
         _publish_close()
-        body = push_confluence.confluence_payload("SPY", "2026-10-22", SPY_CLOSE.now)
+        body = _matrix_answer(
+            push_confluence.confluence_payload("SPY", "2026-10-22", SPY_CLOSE.now)
+        )
     finally:
         ofs.bind_daemon(None)
         forget_bars("SPY")
@@ -694,7 +716,9 @@ def test_a_zero_book_is_zero_charm_and_the_wall_is_drawn_at_its_own_price():
     try:
         live = _publish_close()
         bucket = live.snap.books[("2026-10-22", 0.0)][0][strike]
-        body = push_confluence.confluence_payload("SPY", "2026-10-22", SPY_CLOSE.now)
+        body = _matrix_answer(
+            push_confluence.confluence_payload("SPY", "2026-10-22", SPY_CLOSE.now)
+        )
     finally:
         level_store._levels.pop("SPY", None)
 
@@ -738,7 +762,7 @@ def test_a_served_strike_with_no_open_interest_shows_zero_charm_and_zero_counts(
             at.date().isoformat(),
             at,
         )
-        body = push_confluence.confluence_payload("SPY", fx["expiry"], at)
+        body = _matrix_answer(push_confluence.confluence_payload("SPY", fx["expiry"], at))
     finally:
         level_store._levels.pop("SPY", None)
     shown = [r for r in body["rows"] if r["strike"] in zero]
@@ -764,7 +788,7 @@ def _around(listed: list[float], price: float) -> list[float]:
     return listed[first : first + 11]
 
 
-def _close_then_print(quote: dict) -> dict:
+def _close_then_print(quote: dict) -> MatrixAnswer:
     """SPY's 2026-10-22 close capture, then `quote`, a print of SPY's after it.
 
     The print is taken in by the plane and made the price row by the daemon's own function.
@@ -774,7 +798,7 @@ def _close_then_print(quote: dict) -> dict:
     try:
         _publish_close(tk)
         _chain_spot(tk, quote)
-        return push_confluence.confluence_payload(tk, "2026-10-22", at)
+        return _matrix_answer(push_confluence.confluence_payload(tk, "2026-10-22", at))
     finally:
         _forget(tk)
 
@@ -802,7 +826,7 @@ def test_with_no_live_price_the_window_is_the_chains_middle_and_says_so():
     listed = sorted({float(c["strikePrice"]) for c in fx["chain"]})
     try:
         publish_capture(tk, fx["chain"], fx["ts_utc"], fx["spot"], at.date().isoformat(), at)
-        body = push_confluence.confluence_payload(tk, "2026-10-23", at)
+        body = _matrix_answer(push_confluence.confluence_payload(tk, "2026-10-23", at))
     finally:
         _forget(tk)
     on, middle = listed.index(fx["spot"]), len(listed) // 2
@@ -999,9 +1023,9 @@ def test_a_passed_expiry_is_not_the_one_the_matrix_opens_on():
     finally:
         level_store._levels.pop(tk, None)
     assert listed[:2] == ["2026-10-09", "2026-10-16"]
-    assert (opened["available"], opened["expiry"]) == (True, "2026-10-16")
+    assert (opened["available"], opened.get("expiry")) == (True, "2026-10-16")
     assert "expiries" not in opened  # the page's one dropdown lists them, not the matrix
-    assert (asked["available"], asked["expiry"]) == (False, "2026-10-09")
+    assert (asked["available"], asked.get("expiry")) == (False, "2026-10-09")
     assert asked["reason"] == "the chain lists no open contracts for 2026-10-09"
     assert "rows" not in asked
     assert unread["reason"] == "the request names no expiry"
@@ -1037,12 +1061,14 @@ def test_the_matrix_reads_the_expiry_charm_map_and_does_not_rebuild_it():
     try:
         levels = _published_0dte()
         _hold_with(levels, charm_by_expiry=levels.snap.charm_by_expiry | {expiry: earlier})
-        body = push_confluence.confluence_payload("SPY", expiry, held.now)
+        body = _matrix_answer(push_confluence.confluence_payload("SPY", expiry, held.now))
     finally:
         level_store._levels.pop("SPY", None)
     row = next(r for r in body["rows"] if r["strike"] == strike)
     assert earlier[strike]["net_charm"] != at_capture[strike]["net_charm"]
-    assert row["charm_text"] == screen_text(earlier[strike]["net_charm"], "compact")
+    net_charm = earlier[strike]["net_charm"]
+    assert net_charm is not None, strike
+    assert row["charm_text"] == screen_text(net_charm, "compact")
 
 
 def test_the_matrix_reads_the_expiry_volatility_blend_and_does_not_rebuild_it():
@@ -1060,7 +1086,7 @@ def test_the_matrix_reads_the_expiry_volatility_blend_and_does_not_rebuild_it():
     try:
         levels = _published_0dte()
         _hold_with(levels, iv_by_expiry=levels.snap.iv_by_expiry | {expiry: puts})
-        body = push_confluence.confluence_payload("SPY", expiry, held.now)
+        body = _matrix_answer(push_confluence.confluence_payload("SPY", expiry, held.now))
     finally:
         level_store._levels.pop("SPY", None)
     differ = [
@@ -1110,7 +1136,7 @@ def test_a_strike_where_every_weight_is_0_shows_the_mean_of_its_volatilities():
     the call and 37.13971241 on the put.
     """
     legs = [c for c in read_chain(NFLX.chain) if c.expiry == "2027-12-17" and c.strike == 45.0]
-    assert sorted(c.side for c in legs) == ["CALL", "PUT"]
+    assert sorted((c.side for c in legs), key=str) == ["CALL", "PUT"]
     assert all(c.open_interest == 0 and c.volume == 0 for c in legs)
     call = next(c for c in legs if c.side == "CALL")
     put = next(c for c in legs if c.side == "PUT")
@@ -1240,15 +1266,16 @@ def test_an_expiry_settled_at_the_close_keeps_its_last_known_values_with_their_t
         alive = server._publish_levels(
             tk, read_chain(held.chain), before.timestamp(), chain_spot=spot, now=before
         )
-        live_rows = push_confluence.confluence_payload(tk, expiry, before)["rows"]
+        live_rows = _matrix_answer(push_confluence.confluence_payload(tk, expiry, before))["rows"]
         settled = server._publish_levels(
             tk, read_chain(held.chain), after.timestamp(), chain_spot=spot, now=after
         )
-        body = push_confluence.confluence_payload(tk, expiry, after)
+        body = _matrix_answer(push_confluence.confluence_payload(tk, expiry, after))
     finally:
         _forget(tk)
     assert _window_has(live_rows, "vanna_text") and _window_has(body["rows"], "vanna_text")
     assert settled is alive
+    assert settled is not None and alive is not None
     assert settled.same_day == alive.same_day
     by_strike = {r["strike"]: (r["vanna_text"], r["charm_text"], r["composite"]) for r in live_rows}
     assert _window_has(live_rows, "composite")
@@ -1278,7 +1305,7 @@ def test_the_matrix_says_the_levels_word_and_the_chains_time_and_age():
         server._publish_levels(
             tk, read_chain(SPY_0DTE.chain), at.timestamp(), chain_spot=spot, now=at
         )
-        body = push_confluence.confluence_payload(tk, expiry, later)
+        body = _matrix_answer(push_confluence.confluence_payload(tk, expiry, later))
         verdict = push_verdict.terrain_staleness(at.timestamp(), tk, now=later.timestamp())
     finally:
         _forget(tk)
@@ -1302,11 +1329,15 @@ def test_the_look_back_since_the_open_starts_at_schwabs_open_and_before_it_says_
     try:
         spot = _chain_spot(tk, _AT_CAPTURE[TSLA.ticker])
         server._publish_levels(tk, read_chain(TSLA.chain), at.timestamp(), chain_spot=spot, now=at)
-        before = push_confluence.confluence_payload(
-            tk, expiry, datetime(2026, 10, 8, 9, 0, tzinfo=ET), "open"
+        before = _matrix_answer(
+            push_confluence.confluence_payload(
+                tk, expiry, datetime(2026, 10, 8, 9, 0, tzinfo=ET), "open"
+            )
         )
-        after = push_confluence.confluence_payload(
-            tk, expiry, datetime(2026, 10, 8, 10, 0, tzinfo=ET), "open"
+        after = _matrix_answer(
+            push_confluence.confluence_payload(
+                tk, expiry, datetime(2026, 10, 8, 10, 0, tzinfo=ET), "open"
+            )
         )
     finally:
         _forget(tk)
@@ -1339,7 +1370,7 @@ def test_a_day_with_no_regular_session_says_so_never_that_it_has_not_opened():
     try:
         publish_capture("NFLX", NFLX.chain, at.timestamp(), NFLX.spot, at.date().isoformat(), at)
         said = {
-            when: push_confluence.confluence_payload("NFLX", expiry, when, "open")
+            when: _matrix_answer(push_confluence.confluence_payload("NFLX", expiry, when, "open"))
             for when in (saturday, thursday)
         }
     finally:
@@ -1378,8 +1409,8 @@ def test_an_expiry_sent_without_its_days_or_its_strikes_says_why():
             tk, read_chain(sent), at.timestamp(), chain_spot=(MRVL.spot, at.timestamp()), now=at
         )
         listed = push_confluence.confluence_payload(tk, None, at)
-        days = push_confluence.confluence_payload(tk, undated, at)
-        rows = push_confluence.confluence_payload(tk, unstruck, at, "1")
+        days = _matrix_answer(push_confluence.confluence_payload(tk, undated, at))
+        rows = _matrix_answer(push_confluence.confluence_payload(tk, unstruck, at, "1"))
     finally:
         _forget(tk)
     assert listed["available"] is True and listed["expiry"] == expiries[0]
@@ -1405,7 +1436,7 @@ def test_a_later_expiry_keeps_its_columns_at_that_expirys_close():
             tk, read_chain(held.chain), at.timestamp(), chain_spot=spot, now=at
         )
         body = push_confluence.confluence_payload(tk, expiry, at)
-        again = push_confluence.confluence_payload(tk, expiry, at)
+        again = _matrix_answer(push_confluence.confluence_payload(tk, expiry, at))
     finally:
         _forget(tk)
     assert snap is not None
@@ -1508,7 +1539,7 @@ def _first_chain_keeps_the_capture(now, capture_at):
     try:
         spot = _chain_spot(tk, _AT_CAPTURE[held.ticker])
         server._publish_levels(tk, read_chain(fresh), now.timestamp(), chain_spot=spot, now=now)
-        first = push_confluence.confluence_payload(tk, expiry, now)
+        first = _matrix_answer(push_confluence.confluence_payload(tk, expiry, now))
         shown = next(row for row in first["rows"] if row["pc_vol_text"] is not None)
         kept = (shown["oi_text"], shown["volume_hover"], shown["pc_vol_text"])
         with level_store._lock:  # a restart: no levels and no captures held
@@ -1518,7 +1549,7 @@ def _first_chain_keeps_the_capture(now, capture_at):
         server._publish_levels(
             tk, read_chain(_zero_counts(fresh)), now.timestamp(), chain_spot=spot, now=now
         )
-        second = push_confluence.confluence_payload(tk, expiry, now)
+        second = _matrix_answer(push_confluence.confluence_payload(tk, expiry, now))
         again = next(row for row in second["rows"] if row["strike"] == shown["strike"])
         assert (again["oi_text"], again["volume_hover"], again["pc_vol_text"]) == kept
     finally:
@@ -1613,7 +1644,7 @@ def test_a_close_capture_of_zeros_is_the_balance_not_the_capture_before_it():
         server._publish_levels(
             tk, read_chain(_zero_counts(fresh)), after.timestamp(), chain_spot=spot, now=after
         )
-        served = push_confluence.confluence_payload(tk, expiry, after)
+        served = _matrix_answer(push_confluence.confluence_payload(tk, expiry, after))
         assert served["rows"] and all(row["pc_vol_text"] is None for row in served["rows"])
     finally:
         _forget(tk)
@@ -1635,7 +1666,7 @@ def test_a_closed_day_zero_book_keeps_the_last_count_through_the_next_open():
         server._publish_levels(
             tk, read_chain(fresh), before.timestamp(), chain_spot=spot, now=before
         )
-        first = push_confluence.confluence_payload(tk, expiry, before)
+        first = _matrix_answer(push_confluence.confluence_payload(tk, expiry, before))
         shown = next(row for row in first["rows"] if row["pc_vol_text"] is not None)
         kept = shown["pc_vol_text"]
         with level_store._lock:  # a restart: no levels and no captures held
@@ -1646,7 +1677,7 @@ def test_a_closed_day_zero_book_keeps_the_last_count_through_the_next_open():
         server._publish_levels(
             tk, read_chain(_zero_counts(fresh)), closed.timestamp(), chain_spot=spot, now=closed
         )
-        held_closed = push_confluence.confluence_payload(tk, expiry, closed)
+        held_closed = _matrix_answer(push_confluence.confluence_payload(tk, expiry, closed))
         assert (
             next(row for row in held_closed["rows"] if row["strike"] == shown["strike"])[
                 "pc_vol_text"
@@ -1656,7 +1687,7 @@ def test_a_closed_day_zero_book_keeps_the_last_count_through_the_next_open():
         server._publish_levels(
             tk, read_chain(_zero_counts(fresh)), before.timestamp(), chain_spot=spot, now=before
         )
-        second = push_confluence.confluence_payload(tk, expiry, before)
+        second = _matrix_answer(push_confluence.confluence_payload(tk, expiry, before))
         again = next(row for row in second["rows"] if row["strike"] == shown["strike"])
         assert again["pc_vol_text"] == kept
     finally:
@@ -1699,7 +1730,7 @@ def test_a_streamed_zero_before_the_next_open_does_not_replace_the_capture():
             tk, after.timestamp(), {"expiry": str(held["chain"][0]["expirationDate"])[:10]}
         )
         shown = {
-            c["symbol"]: c["volume_text"]
+            c.get("symbol"): c["volume_text"]
             for r in panel["ladder"]
             for c in (r["call"], r["put"])
             if c
@@ -1707,6 +1738,7 @@ def test_a_streamed_zero_before_the_next_open_does_not_replace_the_capture():
     finally:
         ofls.clear_all_live_state()
         _forget(tk)
+    assert None not in shown, "every contract the panel shows has its symbol"
     assert overlaid == []
     assert all(m["native"]["TOTAL_VOLUME"] == 0 for m in messages)
     assert all(traded[s] > 0 and kept[s] == traded[s] for s in symbols)
@@ -1750,7 +1782,7 @@ def test_a_date_with_no_session_keeps_a_reported_zero():
         server._publish_levels(
             tk, read_chain(_zero_counts(fresh)), unknown.timestamp(), chain_spot=spot, now=unknown
         )
-        body = push_confluence.confluence_payload(tk, expiry, unknown)
+        body = _matrix_answer(push_confluence.confluence_payload(tk, expiry, unknown))
         assert body["rows"]
         assert all(row["pc_vol_text"] is None for row in body["rows"])
     finally:
@@ -1869,7 +1901,7 @@ def test_an_after_hours_print_keeps_the_close_book():
     expiry = str(held.chain[0]["expirationDate"])[:10]
     try:
         _publish_close(tk)
-        first = push_confluence.confluence_payload(tk, expiry, held.now)
+        first = _matrix_answer(push_confluence.confluence_payload(tk, expiry, held.now))
         near = min(first["rows"], key=lambda row: abs(row["strike"] - held.spot))
         close_texts = (near["net_gex_text"], near["vanna_text"], near["charm_text"])
         assert close_texts[0] is not None and close_texts[1:] == (None, None)
@@ -1878,17 +1910,22 @@ def test_an_after_hours_print_keeps_the_close_book():
             daemon_status(at.timestamp(), schwab_socket_open=True, held={"LEVELONE_EQUITIES": [tk]})
         )
         second_snap = server._publish_levels(tk, now=at)
-        second = push_confluence.confluence_payload(tk, expiry, at)
+        second = _matrix_answer(push_confluence.confluence_payload(tk, expiry, at))
         again = min(second["rows"], key=lambda row: abs(row["strike"] - held.spot))
     finally:
         _forget(tk)
     assert print_["native"]["LAST_PRICE"] != held.spot
     assert (again["net_gex_text"], again["vanna_text"], again["charm_text"]) == close_texts
+    assert second_snap is not None
     assert second_snap.spot == held.spot and "priced_at_spot" not in second
     # the distances are from the print, the live price
     live = print_["native"]["LAST_PRICE"]
     rows = second["rows"]
-    assert all(abs(float(r["distance_text"]) - (r["strike"] - live)) <= 0.005 for r in rows)
+    assert all(
+        r["distance_text"] is not None
+        and abs(float(r["distance_text"]) - (r["strike"] - live)) <= 0.005
+        for r in rows
+    )
 
 
 def test_a_chain_whose_every_expiry_has_passed_says_so():
@@ -1925,7 +1962,9 @@ def test_the_matrix_shows_the_live_price():
     )
     try:
         publish_capture(tk, CRWD.chain, at.timestamp(), CRWD.spot, at.date().isoformat(), at)
-        body = push_confluence.confluence_payload(tk, str(CRWD.chain[0]["expirationDate"])[:10], at)
+        body = _matrix_answer(
+            push_confluence.confluence_payload(tk, str(CRWD.chain[0]["expirationDate"])[:10], at)
+        )
     finally:
         _forget(tk)
     listed = sorted({float(c["strikePrice"]) for c in CRWD.chain})
@@ -1937,7 +1976,11 @@ def test_the_matrix_shows_the_live_price():
     # the SPOT card is the price row's place: no value of the matrix's own
     (spot,) = [c for c in body["cards"] if c.get("live_price")]
     assert (spot["label"], spot["value"], spot["sub"]) == ("SPOT", None, None)
-    assert all(abs(float(r["distance_text"]) - (r["strike"] - live)) <= 0.005 for r in body["rows"])
+    assert all(
+        r["distance_text"] is not None
+        and abs(float(r["distance_text"]) - (r["strike"] - live)) <= 0.005
+        for r in body["rows"]
+    )
     assert [r["strike"] for r in body["rows"] if r["spot_line"]] == [
         min(r["strike"] for r in body["rows"] if r["strike"] >= live)
     ]
@@ -1957,11 +2000,11 @@ def test_the_rows_hold_while_the_price_moves_among_them_and_follow_it_out():
     expiry = str(CRWD.chain[0]["expirationDate"])[:10]
     listed = sorted({float(c["strikePrice"]) for c in CRWD.chain})
 
-    def asked(last: float, n: int, centre: float | None) -> dict:
+    def asked(last: float, n: int, centre: float | None) -> MatrixAnswer:
         native = {**_QUOTE["native"], "LAST_PRICE": last}
         lmp.record_from_level_one_equity(tk, native, received_ts=_QUOTE["ts_recv"] + n)
         params = {"expiry": expiry, "lookback": "5", "centre": centre}
-        return push_confluence.confluence(tk, at, params)
+        return _matrix_answer(push_confluence.confluence(tk, at, params))
 
     live = _QUOTE["native"]["LAST_PRICE"]
     lmp.record_feed_heartbeat(
@@ -1972,6 +2015,7 @@ def test_the_rows_hold_while_the_price_moves_among_them_and_follow_it_out():
         first = asked(live, 0, None)
         held = first["view"]["centre"]
         strikes = sorted(r["strike"] for r in first["rows"])
+        assert held is not None, first["view"]
         moved = listed[listed.index(held) + 2]  # two strikes up, still among the rows
         among = asked(moved, 1, held)
         out = max(strikes) + 1.0  # past the top row
@@ -1983,7 +2027,11 @@ def test_the_rows_hold_while_the_price_moves_among_them_and_follow_it_out():
     assert sorted(r["strike"] for r in among["rows"]) == strikes != _around(listed, moved)
     assert among["view"]["centre"] == held
     rows = among["rows"]
-    assert all(abs(float(r["distance_text"]) - (r["strike"] - moved)) <= 0.005 for r in rows)
+    assert all(
+        r["distance_text"] is not None
+        and abs(float(r["distance_text"]) - (r["strike"] - moved)) <= 0.005
+        for r in rows
+    )
     assert sorted(r["strike"] for r in left["rows"]) == _around(listed, out) != strikes
     assert left["view"]["centre"] == min(listed, key=lambda s: abs(s - out))
 
@@ -2021,9 +2069,12 @@ def test_the_headline_says_the_live_prices_side_of_the_flip_as_the_terrain_panel
             )
             panel = push_terrain.terrain(tk, ts)
             expiry = next(e for e in snap.expiries if e >= at.date().isoformat())
-            body = push_confluence.confluence_payload(tk, expiry, datetime.fromtimestamp(ts, ET))
+            body = _matrix_answer(
+                push_confluence.confluence_payload(tk, expiry, datetime.fromtimestamp(ts, ET))
+            )
         finally:
             _forget(tk)
+        assert panel["flip_relation_text"] is not None, tk
         side = said[panel["flip_relation_text"]]
         assert side == ("above" if negative else "below"), tk
         flip = price_text(snap.gamma_flip)
