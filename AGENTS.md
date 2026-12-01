@@ -172,5 +172,7 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
   Enforced by: `tools/operator_yes_guard.py` (`tests/test_operator_yes_guard_v1.py`); the checkout
   not moved for product changes — no machine check, ENF-12.
 - The program's `.venv` holds exactly the pins: a deploy whose `requirements*.txt` changed rebuilds
-  it (the `deploy` skill, New pins), and the census's `--machine` row reports any drift.
+  it (the `deploy` skill, New pins), a start never fast-forwards onto pins the `.venv` does not hold
+  and names them (`launch.bring_to_origin_main`, `tests/test_launch_v1.py`), and the census's
+  `--machine` row reports any drift.
 - No credential or home path committed (gitleaks, `.gitleaks.toml`); text is LF (`.gitattributes`).
