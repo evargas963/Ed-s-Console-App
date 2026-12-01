@@ -262,8 +262,7 @@
     Array.prototype.slice.call(bar.querySelectorAll(".vtab")).forEach(function (n) {
       n.remove();
     });
-    if (ctrls) ctrls.insertAdjacentHTML("beforebegin", tabHtml);
-    else bar.insertAdjacentHTML("afterbegin", tabHtml);
+    ctrls.insertAdjacentHTML("beforebegin", tabHtml); // the bar's markup holds its controls
     bar.querySelectorAll(".vtab").forEach(function (b) {
       b.addEventListener("click", function () {
         setView(b.getAttribute("data-view"));
@@ -1493,13 +1492,9 @@
     else paintExpiries(msg);
   }
   function openPriceSocket() {
-    var ws;
-    try {
-      ws = new WebSocket(priceSocketUrl());
-    } catch {
-      schedulePriceReconnect();
-      return;
-    }
+    // the page's own host and port: a URL the constructor always takes (it throws only on a
+    // malformed address or a port the browser blocks, and the page was loaded from this one)
+    var ws = new WebSocket(priceSocketUrl());
     _priceWs = ws;
     // the program has PRICE_SILENCE_MS from this attempt to be heard; an outage stands (OFFLINE)
     // until rows come
@@ -1717,7 +1712,7 @@
   // ================= wire up =================
   function init() {
     // rail collapse/expand (persisted)
-    if (localStorage.getItem(RAIL_KEY) === "0") app.classList.remove("rail-open");
+    if (_ls(RAIL_KEY, "1") === "0") app.classList.remove("rail-open");
     document.getElementById("railToggle").addEventListener("click", function () {
       app.classList.toggle("rail-open");
       _lsSet(RAIL_KEY, app.classList.contains("rail-open") ? "1" : "0");
@@ -1800,7 +1795,7 @@
       }
     });
     // the viewer's last choice, and the button's title in the served words for it
-    applyMaximize(localStorage.getItem(MAX_KEY) === "1");
+    applyMaximize(_ls(MAX_KEY, "0") === "1");
     window.addEventListener("resize", function () {
       emit("ed:resize", {});
     }); // a view event too

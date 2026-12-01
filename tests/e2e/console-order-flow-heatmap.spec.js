@@ -241,3 +241,29 @@ test("a ticker switch leaves nothing of the last ticker's book grid", async ({ p
   await expect.poll(cells).toBe(0);
   await expect(page.locator("#ofhBody .ofh-foot")).toHaveText("");
 });
+
+test("a window button asks for the book of that many minutes and is the one marked chosen", async ({
+  page,
+}) => {
+  const errs = [];
+  page.on("pageerror", (e) => errs.push(e.message));
+  await routeWatchlist(page, ["TSLA"]);
+  const sock = await mockPriceSocket(page, [], undefined, { book_heatmap: HEAT });
+  await page.addInitScript(() => {
+    localStorage.setItem("ed_ticker", "TSLA");
+    localStorage.setItem("ed_ws", "order-flow");
+    localStorage.setItem("ed_sub", "heatmap");
+    localStorage.setItem("ed_book_venue", "NASDAQ_BOOK");
+  });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#ofhBody .ofh-foot")).toHaveText(HEAT.window_said);
+  const asked = () => sock.subscribes[sock.subscribes.length - 1].panels.book_heatmap;
+  expect(asked()).toEqual({ venue: "NASDAQ_BOOK", minutes: 60 });
+  for (const m of [15, 240]) {
+    await page.locator('[data-ofh-minutes="' + m + '"]').click();
+    await expect.poll(asked).toEqual({ venue: "NASDAQ_BOOK", minutes: m });
+    await expect(page.locator("[data-ofh-minutes].on")).toHaveCount(1);
+    await expect(page.locator('[data-ofh-minutes="' + m + '"]')).toHaveClass(/\bon\b/);
+  }
+  expect(errs).toEqual([]);
+});

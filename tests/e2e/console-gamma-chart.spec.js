@@ -26,83 +26,24 @@ const { test, expect } = require("./fixtures/test");
 const { pushExpiries } = require("./fixtures/expiries");
 const { routeWatchlist } = require("./fixtures/watchlist");
 
-// the strikes panel as the server sends it on CRWD's real chain (held to the server by
-// tests/test_vanna_charm_by_strike_v1.py): eleven strikes around 270, with the DEX and OI measures
-const STRIKES = require("./fixtures/vanna_charm_panels_crwd.json").strikes;
+// the Gamma page's panels as the server serves them on AMZN's real chain of 2026-11-12 10:39 ET,
+// 24 expiries (held to the server by tests/test_e2e_panels_two_day_v1.py): the profile, the flip
+// and the walls, the 1-minute bars, and the chain of the front expiry and of the second
+const REAL = require("./fixtures/panels_amzn_two_day.json");
+const STRIKES = REAL.strikes,
+  TERRAIN = REAL.terrain,
+  BARS = REAL.bars["1"],
+  CHAIN = REAL.chain,
+  SECOND = REAL.chain_second_expiry;
+const EXPIRIES = REAL.surface.expirations.map((e) => e.expiry);
 const SPOT = STRIKES.today.find((r) => r.marks.some((m) => m.kind === "spot")).strike; // 270
-const K = STRIKES.today[6].strike; // 272.5, the strike a test clicks
-// each level with its text as the server serves it (two decimals, numeric_contract.price_text)
-const PUT_WALL = STRIKES.today[4].strike;
-const TERRAIN = {
-  spot: SPOT,
-  gamma_flip: SPOT - 0.5,
-  call_wall: K,
-  put_wall: PUT_WALL,
-  gamma_flip_text: (SPOT - 0.5).toFixed(2),
-  call_wall_text: K.toFixed(2),
-  put_wall_text: PUT_WALL.toFixed(2),
-  same_day_text: {},
-  // the regime, and as the screen says it (calc.terrain_read.REGIME_TEXT)
-  regime: "POSITIVE_GAMMA",
-  regime_text: "Positive gamma",
-  levels_state: "LIVE",
-};
-const BARS = {
-  bars: [
-    {
-      t: 1757000000,
-      o: SPOT - 1,
-      h: SPOT + 1,
-      l: SPOT - 2,
-      c: SPOT,
-      v: 1,
-      o_text: (SPOT - 1).toFixed(2),
-      h_text: (SPOT + 1).toFixed(2),
-      l_text: (SPOT - 2).toFixed(2),
-      c_text: SPOT.toFixed(2),
-      v_text: "1",
-    },
-  ],
-};
-const CALL_SYM = "CRWD  260918C00272500";
-const PUT_SYM = "CRWD  260918P00272500";
-const CHAIN = {
-  expiry: "2026-09-18",
-  expiry_text: "09/18/2026", // time_et.expiry_text, as push.chain serves it
-  status: "ok",
-  scope: { kind: "complete_single_expiry", kind_text: "complete (ALL)" }, // push.chain.SCOPE_TEXT
-  // push.chain's ladder: the strike's call and put rows, no surface value (net_gex unknown)
-  ladder: [
-    {
-      strike: K,
-      strike_text: String(K),
-      net_gex: null,
-      call: {
-        symbol: CALL_SYM,
-        gamma: 0.021,
-        delta: 0.5,
-        gamma_text: "0.021",
-        delta_text: "0.5",
-        oi_text: "1,200",
-        volume_text: "540",
-        iv_text: "12.00",
-      },
-      put: {
-        symbol: PUT_SYM,
-        gamma: 0.019,
-        delta: -0.5,
-        gamma_text: "0.019",
-        delta_text: "-0.5",
-        oi_text: "980",
-        volume_text: "410",
-        iv_text: "12.00",
-      },
-    },
-  ],
-};
+const K = 272.5; // the strike a test clicks: a profile row, its call and put in both chains
+// the strike's call and put rows in a chain, as served
+const atK = (chain) => chain.ladder.find((r) => r.strike === K);
 
 // the page's socket sends `terrain` (the flip and the walls), `strikes` (the profile) and `bars`
-// as the panels' bodies; returns those `panels`, read at each send
+// as the panels' bodies, and each chain asked for the expiry asked (the front one when none);
+// returns those `panels`, read at each send
 async function intercept(page, terrain = TERRAIN, strikes = STRIKES) {
   const chainRequests = []; // the expiry Strike Detail's chain panel asks, each time it is sent
   const panels = {
@@ -111,11 +52,11 @@ async function intercept(page, terrain = TERRAIN, strikes = STRIKES) {
     bars: BARS,
     chain: (key, params, name) => {
       if (name === "chain:detail") chainRequests.push(params.expiry);
-      return Object.assign({}, CHAIN, params.expiry ? { expiry: params.expiry } : {});
+      return params.expiry === SECOND.expiry ? SECOND : CHAIN;
     },
   };
   await routeWatchlist(page, ["SPY"]);
-  await pushExpiries(page, ["2026-09-11", "2026-09-18"], undefined, panels);
+  await pushExpiries(page, EXPIRIES, undefined, panels);
   return { chainRequests, panels };
 }
 
@@ -150,7 +91,7 @@ test.describe("Options/Gamma Chart subview", () => {
     const { chainRequests } = await intercept(page);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.locator('.vtab[data-view="chart"]').click();
-    await page.locator("#expSel").selectOption("2026-09-18");
+    await page.locator("#expSel").selectOption(SECOND.expiry);
     await expect
       .poll(() =>
         page.evaluate(() => (window.EdGammaChart.state() || { profile: {} }).profile.rows),
@@ -164,17 +105,17 @@ test.describe("Options/Gamma Chart subview", () => {
     // the page applies a click on its own schedule: wait for the selection, never read it at once
     await expect.poll(() => page.evaluate(() => window.EdShell.getState().selStrike)).toBe(K);
     const state = await page.evaluate(() => window.EdShell.getState());
-    expect(state.selExpiry).toBe("2026-09-18"); // NOT null -- the workspace filter, carried through
+    expect(state.selExpiry).toBe(SECOND.expiry); // NOT null -- the workspace filter, carried through
     await expect.poll(() => chainRequests.length).toBeGreaterThan(0);
-    expect(chainRequests.every((e) => e === "2026-09-18")).toBeTruthy();
+    expect(chainRequests.every((e) => e === SECOND.expiry)).toBeTruthy();
 
     // Strike Detail shows strike K's call AND put at this expiry, each its own contract's open
     // interest as served -- the complete workflow, not just the numeric strike+expiry handoff.
     await expect(page.locator("#sdBody table.sd tbody tr").nth(0).locator("td").nth(1)).toHaveText(
-      "1,200",
+      atK(SECOND).call.oi_text,
     );
     await expect(page.locator("#sdBody table.sd tbody tr").nth(1).locator("td").nth(1)).toHaveText(
-      "980",
+      atK(SECOND).put.oi_text,
     );
   });
 
@@ -201,7 +142,7 @@ test.describe("Options/Gamma Chart subview", () => {
   }) => {
     const { panels } = await intercept(page);
     // INDUCED: a second contract listed at the strike and side, its own ladder row (chain_ladder)
-    const row = CHAIN.ladder[0];
+    const row = atK(CHAIN);
     const second = Object.assign({}, row, {
       first: false,
       call: Object.assign({}, row.call, { oi_text: "7,777" }),
@@ -215,7 +156,12 @@ test.describe("Options/Gamma Chart subview", () => {
     await page.locator('.vtab[data-view="chart"]').click();
     await clickStrike(page, K);
     await expect(page.locator("#sdCtx")).toHaveText(row.strike_text + " · " + CHAIN.expiry_text);
-    await expect(page.locator("#sdBody td")).toContainText(["1,200", "980", "7,777", "8,888"]);
+    await expect(page.locator("#sdBody td")).toContainText([
+      row.call.oi_text,
+      row.put.oi_text,
+      "7,777",
+      "8,888",
+    ]);
     await expect(page.locator("#sdBody .sd-src")).toContainText("duplicate contracts retained");
   });
 
@@ -281,6 +227,32 @@ test.describe("Options/Gamma Chart subview", () => {
     await page.locator('.vtab[data-view="chart"]').click();
     await expect(page.locator("#chartBody .gchart-empty")).toHaveText(barsWords + " · " + words);
     expect(errors).toEqual([]);
+  });
+
+  test("a timeframe chosen on the chart is the one its bars are asked at, marked chosen and kept", async ({
+    page,
+  }) => {
+    await routeWatchlist(page, ["SPY"]);
+    const sock = await pushExpiries(page, ["2026-09-11", "2026-09-18"], undefined, {
+      terrain: TERRAIN,
+      strikes: STRIKES,
+      bars: BARS,
+    });
+    await page.addInitScript(() => {
+      localStorage.setItem("ed_ws", "options");
+      localStorage.setItem("ed_sub", "gamma");
+      localStorage.setItem("ed_view", "chart");
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const asked = () => (sock.subscribes.at(-1) || { panels: {} }).panels["bars:chart"];
+    await expect.poll(asked).toBeTruthy();
+    const five = page.locator('.gchart-tb [data-tf="5"]');
+    await five.click();
+    // the bars at five minutes, as many as the chart holds of them (EdTvChart.BARS_LIMIT)
+    await expect.poll(asked).toEqual({ tf: "5", limit: 3000 });
+    await expect(five).toHaveClass(/\bon\b/);
+    await expect(page.locator(".gchart-tb [data-tf].on")).toHaveCount(1);
+    expect(await page.evaluate(() => localStorage.getItem("ed.gchart.tf"))).toBe("5");
   });
 
   test("the Delta Exposure and Open Interest Chart views draw the served profile of their measure", async ({
