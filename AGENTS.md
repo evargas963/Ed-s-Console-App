@@ -145,6 +145,8 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
 - A claim about how things are now is CONFIRMED by command output in that reply, else NOT VERIFIED.
 - Done: a test that failed before passes after, `pytest-full`, `pytest-windows`, `hardening` and
   `locks` green on the final commit, and the live screen checked for app code.
+- While the market's session is not Closed, one test process at a time and no browser suite on this
+  machine: `tools/operator_law_guard.py` refuses the rest, from the program's /api/health.
 - A pull request names its group in `## Group` (`tools/operator_law_guard.py` refuses `gh pr create`
   without it) and merges on green CI; `locks` refuses an empty `## Failure modes` or `## Proof`.
 - What is the operator's (what the screen shows, request rates, limits, settings, money) comes to
