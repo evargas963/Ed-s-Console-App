@@ -11,11 +11,13 @@ this refuses cannot merge: `locks` is a required check, and nothing approves pas
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import re
 import subprocess
 import sys
 import tempfile
+import tokenize
 import tomllib
 from collections import Counter
 from pathlib import Path
@@ -43,6 +45,8 @@ DATA = (
     ".gz",
 )
 PYTHON = (".py", ".pyi", ".pyw", ".ipynb")
+#: what pyright reads
+TYPED = (".py", ".pyi")
 #: what Python can load, by any case of its suffix on Windows; not a `.pyi`, which type checkers
 #: alone read (importlib.machinery.all_suffixes)
 LOADABLE = (".py", ".pyw", ".ipynb", ".pyc", ".pyd", ".so")
@@ -114,6 +118,12 @@ def _ruff(tree: Path, names: list[str]) -> list[dict]:
     return found
 
 
+def _comments(source: str) -> list[str]:
+    """Return the comments of Python `source`, by Python's own tokenizer: a string is none."""
+    tokens = tokenize.generate_tokens(io.StringIO(source).readline)
+    return [token.string for token in tokens if token.type == tokenize.COMMENT]
+
+
 def _pyright(tree: Path, names: list[str], types: dict) -> list[dict]:
     """Return pyright's errors on exactly `names` under `types`: no setting of the tree's counts."""
     (tree / COUNTED_TYPES).write_text(json.dumps({**types, "include": names}), encoding="utf-8")
@@ -153,18 +163,20 @@ def counts(tree: Path, rules: str, types: dict) -> Counter:
             found[f"lines of {_part(name)}"] += len(lines)
             found[f"bytes of {_part(name)}"] += len(text.encode("utf-8"))
             found["format suppressions"] += sum(1 for ln in lines if FORMAT_OFF.search(ln))
-            found["type-check suppressions"] += sum(1 for ln in lines if TYPES_OFF.search(ln))
+            if name.endswith(TYPED):
+                found["type-check suppressions"] += sum(
+                    1 for c in _comments(text) if TYPES_OFF.search(c)
+                )
             if _part(name) == "tests":
                 found["patching lines in tests"] += sum(1 for ln in lines if PATCH.search(ln))
     work_list = (tree / "ACTIVE_PROGRAM.md").read_text(encoding="utf-8")
     found["open work items"] = len(ITEM.findall(work_list))
-    python = [n for n in names if n.endswith(PYTHON)]
-    for item in _pyright(tree, python, types):
+    for item in _pyright(tree, [n for n in names if n.endswith(TYPED)], types):
         name = Path(item["file"]).resolve().relative_to(tree.resolve()).as_posix()
         found[f"pyright errors in {_part(name)}"] += 1
     (tree / COUNTED_RULES).write_text(rules, encoding="utf-8")
     try:
-        for item in _ruff(tree, python):
+        for item in _ruff(tree, [n for n in names if n.endswith(PYTHON)]):
             name = Path(item["filename"]).resolve().relative_to(tree.resolve()).as_posix()
             if item["code"] == "TID251":
                 where = name if _part(name) == "product code" else _part(name)
