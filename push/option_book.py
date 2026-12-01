@@ -36,7 +36,7 @@ from push.answers import NotAvailable, not_available
 from push.chain import expiry_asked
 from push.spot import resolve_spot
 from push.strike_rows import MARK_LABELS, Mark, WindowView, window, window_asked
-from push.verdict import LevelsVerdict
+from push.verdict import LevelsVerdict, state_said
 from time_et import age_text, ct_label, when_age
 
 #: Schwab's service for an option contract's book
@@ -153,6 +153,9 @@ class OptionBookPanel(LevelsVerdict):
     book_state: str
     book_outage: str | None
     book_oldest_text: str | None
+    #: the books' state and their oldest book's time and age as their mark says them
+    #: (verdict.state_said)
+    books_said: str
 
 
 class NoOptionBook(LevelsVerdict):
@@ -358,4 +361,5 @@ def option_book(
         "book_state": state,
         "book_outage": outage,
         "book_oldest_text": oldest,
+        "books_said": state_said(state, oldest),
     }

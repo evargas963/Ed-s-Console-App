@@ -302,6 +302,8 @@ def test_books_that_stopped_stand_marked_not_live():
         f"{x['symbol']} is not streamed on Schwab OPTIONS_BOOK" for x in legs
     }
     assert panel["book_oldest_text"].startswith("oldest book ")
+    # the books' mark (operator 2026-12-01): their state word, then the oldest book's time
+    assert panel["books_said"] == f"NOT LIVE · {panel['book_oldest_text']}"
 
 
 def test_with_no_book_taken_in_the_books_say_no_book_as_every_screen_does():
@@ -313,6 +315,7 @@ def test_with_no_book_taken_in_the_books_say_no_book_as_every_screen_does():
     panel = build_option_book_panels()["no_book"]
     assert panel["book_state"] == STATE_WORDS["no_book"] == "NO BOOK"
     assert (panel["book_outage"], panel["book_oldest_text"]) == (None, None)
+    assert panel["books_said"] == "NO BOOK"  # no book's time: the word alone
     legs = [x for r in panel["rows"] for x in (r["call"], r["put"]) if x is not None]
     assert legs and all(x["book_live"] is None and x["bid"] is None for x in legs)
     assert panel["books_held_text"] == f"0 of {len(legs)} contracts shown have a Schwab book"
