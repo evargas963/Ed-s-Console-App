@@ -29,9 +29,12 @@ def test_a_strike_with_one_sides_delta_not_known_is_not_the_key_delta_strike(hel
     key = compute_terrain(
         held.ticker, records, held.spot, now=held.now, sessions=answers
     ).key_delta_strike
+    assert key is not None, held.ticker
     book, _ = compute_exposures_by_strike(records, spot=held.spot, now=held.now, sessions=answers)
     calls = bucket_metric_abs(book[key], "call_dex_dollars")
-    side = "CALL" if calls < bucket_metric_abs(book[key], "put_dex_dollars") else "PUT"
+    puts = bucket_metric_abs(book[key], "put_dex_dollars")
+    assert calls is not None and puts is not None, "the key strike's dex is known on both sides"
+    side = "CALL" if calls < puts else "PUT"
     chain = [
         dict(c, delta=-999.0) if c["strikePrice"] == key and c["putCall"] == side else c
         for c in held.chain

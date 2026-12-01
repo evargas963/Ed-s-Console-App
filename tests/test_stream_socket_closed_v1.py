@@ -39,6 +39,7 @@ def _connection_ended(tmp_path, *, silent_on_logout: bool, refuses_logout: int |
         run = asyncio.create_task(conn.run_connection(client, stop))
         await until(lambda: conn.stream is not None and conn.stream.schwab_ts is not None, 30)
         stream = conn.stream
+        assert stream is not None and stream._socket is not None, "the stream is connected"
         stopped = asyncio.get_running_loop().time()
         stop.set()
         done, _pending = await asyncio.wait([run], timeout=30)
@@ -80,6 +81,7 @@ def test_what_schwab_sends_while_the_logout_waits_is_published(tmp_path):
         run = asyncio.create_task(conn.run_connection(client, stop))
         await until(lambda: conn.stream is not None and conn.stream.schwab_ts is not None, 30)
         stream = conn.stream
+        assert stream is not None, "the stream is connected"
         stop.set()
         await asyncio.wait_for(run, 30)
         return stream

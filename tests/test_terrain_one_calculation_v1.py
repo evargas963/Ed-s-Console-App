@@ -282,7 +282,7 @@ def test_each_value_is_computed_once_and_nothing_unread_is_computed():
     chain = read_chain(_SPY["chain"])
     expiries = {(c.expiration, c.settlement) for c in chain}
     now = datetime.fromtimestamp(_SPY["capture_ts_utc"], ET)
-    snap = None
+    snap: terrain_engine.TerrainSnapshot | None = None
     held = time_et.sessions()
 
     def run():
@@ -297,6 +297,7 @@ def test_each_value_is_computed_once_and_nothing_unread_is_computed():
         },
         run,
     )
+    assert snap is not None, "the counted run computed the terrain"
     assert counts["time_to_expiry_years"] <= 4 * len(expiries), counts
     assert counts["atm_by_expiry"] == 1, counts
     # the full book, the front expiry's, the same-day levels' own, and once for each listed expiry
