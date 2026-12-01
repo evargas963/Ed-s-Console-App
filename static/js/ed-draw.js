@@ -114,9 +114,9 @@
   function middleY(rect, within) {
     return rect.top - within.top + rect.height / 2;
   }
-  // a card's small chart, as the reference draws it (line, area or bars), of served series in a
-  // W x H box: sets [{ys, xs (served x values; else evenly spaced), color, kind: 'line'|'area'|
-  // 'bars', colors (bars: one per y)}]; a null y is a gap. The SVG's inner markup, or null when no
+  // a card's small chart, as the reference draws it (line or bars), of served series in a W x H
+  // box: sets [{ys, xs (served x values; else evenly spaced), color, kind: 'line'|'bars', colors
+  // (bars: one per y)}]; a null y is a gap. The SVG's inner markup, or null when no
   // series has a point. No axis numbers: a number derived from the series is not printed.
   function sparkline(sets, W, H) {
     var pts = [];
@@ -191,21 +191,6 @@
             return (k ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1);
           })
           .join("");
-        if (s.kind === "area")
-          svg +=
-            '<path d="' +
-            d +
-            "L" +
-            r[r.length - 1][0].toFixed(1) +
-            " " +
-            H +
-            "L" +
-            r[0][0].toFixed(1) +
-            " " +
-            H +
-            'Z" fill="' +
-            s.color +
-            '" opacity=".18"/>';
         svg +=
           '<path d="' +
           d +

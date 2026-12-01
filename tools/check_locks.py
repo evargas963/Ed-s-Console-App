@@ -29,8 +29,8 @@ COUNTED_RULES = ".locks-counted.toml"
 TYPES = "pyproject.toml"
 COUNTED_TYPES = ".locks-counted-pyright.json"
 REFUSED = 3
-#: the counts that may rise above 0, reported and never judged: size and work items (operator
-#: 2026-11-04: "i am not going to set some arbitrary number")
+#: the counts that may rise above 0, reported and never judged: size and work items, for which no
+#: number is a limit
 FREE = ("bytes of", "lines of", "open work items")
 DATA = (
     ".json",

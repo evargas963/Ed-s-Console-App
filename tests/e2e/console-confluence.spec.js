@@ -493,3 +493,35 @@ test("a ticker switch leaves nothing of the last ticker's matrix", async ({ page
   await page.evaluate(() => window.EdShell.setTicker("QQQ"));
   await expect(page.locator("#cmBody .placeholder")).toHaveText("-");
 });
+
+test("a row is chosen by the keyboard as by a click, and a failed answer says the program's own words", async ({
+  page,
+}) => {
+  const errs = [];
+  page.on("pageerror", (e) => errs.push(e.message));
+  // INDUCED: the program could not produce the panel, in live_ui's words for that
+  const words = "the program could not produce this panel: RuntimeError: chain lock timed out";
+  let failed = false;
+  const sock = await mockPriceSocket(page, [], undefined, {
+    confluence: (key, params) => (failed ? { failed: words } : served(params.expiry)),
+  });
+  await openMatrix(page);
+  const rows = served(FRONT).rows;
+  const second = page.locator('#cmBody tbody tr[data-i="2"]');
+  const third = page.locator('#cmBody tbody tr[data-i="3"]');
+  await expect(second).toBeVisible();
+  await second.focus();
+  await page.keyboard.press("Enter");
+  await expect(second).toHaveClass(/\bselected\b/);
+  await expect(page.locator("#cmDetail h2")).toHaveText(rows[2].heading_said);
+  await third.focus();
+  await page.keyboard.press(" ");
+  await expect(third).toHaveClass(/\bselected\b/);
+  await expect(second).not.toHaveClass(/\bselected\b/);
+  await expect(page.locator("#cmDetail h2")).toHaveText(rows[3].heading_said);
+  failed = true;
+  sock.changed("confluence");
+  await expect(page.locator("#cmBody .placeholder")).toHaveText(words);
+  await expect(page.locator("#cmRows tr[data-i]")).toHaveCount(0);
+  expect(errs).toEqual([]);
+});
