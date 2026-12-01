@@ -4939,7 +4939,8 @@
     "regime_text": "Positive gamma",
     "total_gamma_change": null,
     "pcr_none_said": null,
-    "atm_iv_none_said": null
+    "atm_iv_none_said": null,
+    "chain_said": "every listed expiry, every strike \u00b7 122 strikes \u00b7 244 contracts"
   },
   "surface": {
     "ticker": "CRWD",
