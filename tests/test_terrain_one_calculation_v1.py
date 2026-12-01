@@ -149,9 +149,9 @@ PRICED = (
     ("call_oi_mult_priced", "put_oi_mult_priced"),
     ("call_vanna_priced", "put_vanna_priced"),
 )
-#: added since too: the contracts with time left vanna's and charm's sums cannot price, counted
-#: at each strike (its bucket's and its charm map's) and over each book's rows; asserted on
-#: their own against the raw chain
+#: added since too: the contracts with time left vanna's and charm's sums cannot price, and those
+#: the GEX and DEX sums cannot, counted at each strike (its bucket's and its charm map's) and over
+#: each book's rows; asserted on their own against the raw chain
 LEFT_OUT = (
     "vanna_left_out",
     "vanna_left_out_oi",
@@ -160,6 +160,12 @@ LEFT_OUT = (
     "left_out_oi",
     "not_known",
     "charm_left_out",
+    "gamma_left_out",
+    "gamma_left_out_oi",
+    "delta_left_out",
+    "delta_left_out_oi",
+    "gex_left_out",
+    "dex_left_out",
 )
 _SET_ASIDE = COUNTS + GEX_COUNTS + tuple(f for pair in PRICED for f in pair) + LEFT_OUT
 #: deleted since the record was written, read by no code: the gamma curve's samples (`profile`;
@@ -250,6 +256,11 @@ def test_every_value_is_what_it_was():
         oi = sum(c.open_interest for c in unpriced if c.open_interest is not None)
         left = (len(unpriced), oi, no_oi)
         assert snap.per_strike["vanna_left_out"] == snap.per_strike["charm_left_out"] == left, tk
+        # with open interest and no gamma, or no delta, or no multiplier to scale either by
+        for greek, key in (("gamma", "gex_left_out"), ("delta", "dex_left_out")):
+            out = [c for c in held if None in (getattr(c, greek), c.multiplier)]
+            sent_oi = sum(c.open_interest for c in out if c.open_interest is not None)
+            assert snap.per_strike[key] == (len(out), sent_oi, no_oi), (tk, key)
         was = _as_said_now(_per_strike_keys(BEFORE[tk], {"all": "gex"}, {"near", "far"}))
         was = _deleted_unread(_dex_unread(was))
         now = _dex_unread(_per_strike_keys(canonical(snap), {}, {"by_expiry", "charm"}))
