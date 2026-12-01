@@ -359,7 +359,7 @@ def _read(path: Path) -> dict[str, dict]:
 
 
 def main() -> int:
-    argparse.ArgumentParser(description=__doc__.splitlines()[0]).parse_args()
+    argparse.ArgumentParser(description=__doc__).parse_args()
     load_dotenv_file(runtime_root() / ".env")
     cfg = build_config()
     state = build_client_from_token(cfg.token_path, cfg.api_key, cfg.app_secret)

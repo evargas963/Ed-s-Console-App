@@ -7,6 +7,7 @@ exactly the symbols the daemon would hold -- through the production entry point.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from dataclasses import asdict
 from datetime import datetime
@@ -28,6 +29,7 @@ from state import bar_store, level_store, news_store, price_level_store
 from state.level_store import PublishedLevels
 from stream_spine import (
     CAPTURE_STORED,
+    LOG,
     CaptureWriter,
     HealthRegistry,
     MessageBus,
@@ -50,6 +52,20 @@ def recorder(db_path: Path | str) -> CaptureWriter:
     daemon.writer = CaptureWriter(db_path)
     ofs.bind_daemon(daemon)
     return daemon.writer
+
+
+def run_to_its_stop(writer: CaptureWriter) -> None:
+    """Run the Recorder with its stop already asked, as the program's stop runs it.
+
+    It writes what it holds and ends (CaptureWriter.run).
+    """
+
+    async def go() -> None:
+        stop = asyncio.Event()
+        stop.set()
+        await writer.run(MessageBus().subscribe("", policy=LOG), stop=stop)
+
+    asyncio.run(go())
 
 
 def stored_crosses(writer: CaptureWriter, events: list[LevelCrossEvent]) -> list[StoredCross]:
@@ -106,6 +122,22 @@ def on_the_bus(
     frame = {"timestamp": schwab_ts, "content": [item]}
     connection._publisher(service, bus, HealthRegistry())(frame, ts_recv)
     return bus.current[held_key(service, item["key"].upper())]
+
+
+def quote_on_the_bus(item: dict, ts_recv: float) -> bool:
+    """Put one Schwab LEVELONE_EQUITIES `item` on BUS, then publish its symbol's price row.
+
+    The bus merges the item into the symbol's record (on_the_bus), and the row is built from that
+    record whole, each field at its own receive time, as the daemon builds it
+    (capture.Daemon._took_quote). Returns whether a row was published.
+    """
+    _topic, rec = on_the_bus(BUS, "LEVELONE_EQUITIES", item, ts_recv)
+    return lmp.record_from_level_one_equity(
+        item["key"],
+        rec["native"],
+        received_ts=rec["ts_recv"],
+        field_received={f: stamp[1] for f, stamp in rec["field_ts"].items()},
+    )
 
 
 def apply_record(state: OrderFlowState, service: str, record: tuple[str, dict]) -> None:

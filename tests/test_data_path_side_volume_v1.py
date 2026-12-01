@@ -36,7 +36,6 @@ def _published(tk: str, chain: list, spot: float, now, read_at: float, **beat) -
         with level_store._lock:
             level_store._levels.pop(tk, None)
         lmp._by_ticker.pop(tk, None)
-        lmp._fields_by_ticker.pop(tk, None)
     return body
 
 

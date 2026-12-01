@@ -155,7 +155,6 @@ def _forget(tk: str = "SPY") -> None:
         cross_store._crosses.pop(tk, None)
     server._last_tick_spot.pop(tk, None)
     lmp._by_ticker.pop(tk, None)
-    lmp._fields_by_ticker.pop(tk, None)
     lmp.record_feed_heartbeat(daemon_status(RTH_INSTANT, schwab_socket_open=True))
     mark_feed_down()
 

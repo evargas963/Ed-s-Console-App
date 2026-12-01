@@ -26,9 +26,11 @@ from __future__ import annotations
 
 import argparse
 import ast
+import io
 import re
 import subprocess
 import sys
+import typing
 from pathlib import Path
 
 CODE_SUFFIXES = (".py", ".js", ".mjs", ".html", ".yml")
@@ -170,7 +172,11 @@ def _definitions(root: Path, rev: str, names: list[str]) -> set[str]:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                 found.add(node.name)
             elif isinstance(node, ast.Dict):  # the values a record is built with, by their keys
-                found.update(k.value for k in node.keys if isinstance(k, ast.Constant))
+                found.update(
+                    k.value
+                    for k in node.keys
+                    if isinstance(k, ast.Constant) and isinstance(k.value, str)
+                )
             elif isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Store):
                 found.add(node.attr)  # a value an object is given (`self.name = ...`)
             elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
@@ -294,7 +300,7 @@ def main(argv: list[str] | None = None) -> int:
     except (ToolError, OSError, SyntaxError) as e:  # a test file that does not parse: exit 2
         print(f"the check failed: {e}", file=sys.stderr)
         return 2
-    sys.stdout.reconfigure(encoding="utf-8")
+    typing.cast(io.TextIOWrapper, sys.stdout).reconfigure(encoding="utf-8")  # the interpreter's
     for v in found:
         print(v)
     return 1 if found else 0
