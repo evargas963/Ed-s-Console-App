@@ -15,6 +15,7 @@ multiplier x spot^2 x 1% less the puts', with Schwab's gamma as sent.
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
@@ -28,6 +29,10 @@ from calc.terrain_engine import compute_terrain
 from option_contract import read_chain
 from push import strike_bars as push_strike_bars
 from push import strikes as push_strikes
+from push.answers import NotAvailable
+from push.strike_bars import BarKey
+from push.strike_rows import ServedRow
+from push.strikes import NotListed, StrikesPanel
 from state import level_store
 from tests.real_chains import number, quoted
 
@@ -55,7 +60,7 @@ def _snap(contracts: list[dict], day: dict):
     )
 
 
-def _verdict(panel: dict) -> dict:
+def _verdict(panel: Mapping[str, object]) -> dict[str, object]:
     """Return the levels' verdict a panel is served with (its `levels_` keys)."""
     return {k: v for k, v in panel.items() if k.startswith("levels_")}
 
@@ -68,6 +73,7 @@ def published():
         TK, read_chain(FRIDAY["contracts"]), at, chain_spot=(FRIDAY["spot"], at), now=_at(FRIDAY)
     )
     levels = level_store.published_levels(TK)
+    assert levels is not None, TK
     level_store.publish(TK, replace(levels, prior_day=_snap(THURSDAY["contracts"], THURSDAY)))
     try:
         yield level_store.published_levels(TK)
@@ -76,8 +82,15 @@ def published():
             level_store._levels.pop(TK, None)
 
 
-def _strikes(expiry: str | None) -> dict:
-    return push_strikes.strikes(TK, FRIDAY["ts_utc"], {**EVERY, "expiry": expiry})
+def _rows_of(body: StrikesPanel | NotListed | NotAvailable) -> StrikesPanel:
+    """The strikes panel answered with its rows, said so."""
+    assert "today" in body, body
+    return body
+
+
+def _strikes(expiry: str | None) -> StrikesPanel:
+    """The strikes panel of Friday's chain at `expiry`, one the chain lists."""
+    return _rows_of(push_strikes.strikes(TK, FRIDAY["ts_utc"], {**EVERY, "expiry": expiry}))
 
 
 def _net_gex(contracts: list[dict], spot: float) -> dict[float, float | None]:
@@ -105,7 +118,7 @@ def _of(contracts: list[dict], expiry: str) -> list[dict]:
     return [c for c in contracts if c["expirationDate"][:10] == expiry]
 
 
-def _served(rows: list[dict]) -> dict[float, float | None]:
+def _served(rows: list[ServedRow]) -> dict[float, float | None]:
     return {r["strike"]: r["value"] for r in rows}
 
 
@@ -138,8 +151,12 @@ def test_all_expirations_is_every_expirys_contracts(published):
     for k, v in want.items():
         assert got[k] == (None if v is None else pytest.approx(v, rel=1e-9)), k
     # the largest row is of the same rows
-    top = max((r for r in body["today"] if r["value"] is not None), key=lambda r: abs(r["value"]))
-    assert body["max_abs_row"]["strike"] == top["strike"]
+    _size, top = max(
+        ((abs(v), r) for r in body["today"] if (v := r["value"]) is not None),
+        key=lambda pair: pair[0],
+    )
+    largest = body["max_abs_row"]
+    assert largest is not None and largest["strike"] == top["strike"]
 
 
 def test_an_expiry_with_no_open_interest_has_no_largest_row():
@@ -155,7 +172,7 @@ def test_an_expiry_with_no_open_interest_has_no_largest_row():
     at = real.now.timestamp()
     server._publish_levels(tk, read_chain(real.chain), at, chain_spot=(real.spot, at), now=real.now)
     try:
-        body = push_strikes.strikes(tk, at, {**EVERY, "expiry": expiry})
+        body = _rows_of(push_strikes.strikes(tk, at, {**EVERY, "expiry": expiry}))
     finally:
         with level_store._lock:
             level_store._levels.pop(tk, None)
@@ -168,11 +185,11 @@ def test_an_expiry_with_no_open_interest_has_no_largest_row():
 
 @pytest.mark.usefixtures("published")
 def test_an_expiry_the_chain_does_not_list_is_said_never_another():
-    body = _strikes(NOT_LISTED)
+    body = push_strikes.strikes(TK, FRIDAY["ts_utc"], {**EVERY, "expiry": NOT_LISTED})
+    assert "today" not in body and "migration" not in body
     assert body["available"] is False
     assert body["reason"] == f"the chain lists no contracts for {NOT_LISTED}"
-    assert "today" not in body and "migration" not in body
-    assert body["levels_state"]  # the levels' verdict stands beside the reason
+    assert "levels_state" in body and body["levels_state"]  # the verdict stands beside the reason
 
 
 def test_an_expiry_that_is_not_a_date_or_none_is_said():
@@ -182,7 +199,8 @@ def test_an_expiry_that_is_not_a_date_or_none_is_said():
         "available": False,
         "reason": "expiry 20261016 is not an expiry date or null",
     }
-    assert push_strikes.strikes(TK, FRIDAY["ts_utc"], EVERY)["available"] is False
+    no_expiry = push_strikes.strikes(TK, FRIDAY["ts_utc"], EVERY)
+    assert "today" not in no_expiry and no_expiry["available"] is False, no_expiry
 
 
 def test_the_migration_compares_the_same_expiry_on_the_prior_day(published):
@@ -259,8 +277,9 @@ def test_each_level_is_served_against_the_prior_days_own_with_its_texts(publishe
         )
 
 
-def _bars(key: str, expiry: str | None) -> dict[float, float]:
+def _bars(key: BarKey, expiry: str | None) -> dict[float, float | None]:
     body = push_strike_bars.strike_bars(key, TK, FRIDAY["ts_utc"], {**EVERY, "expiry": expiry})
+    assert "rows" in body, body
     assert body["expiry"] == expiry
     return {r["strike"]: r["value"] for r in body["rows"]}
 
@@ -320,6 +339,7 @@ def test_an_expiry_with_no_value_known_has_no_bar_and_says_so():
         }
         for key, method in push_strike_bars.STRIKE_BAR_METHODS.items():
             body = push_strike_bars.strike_bars(key, TK, at, {**EVERY, "expiry": blank})
+            assert "rows" in body, body
             assert _verdict(body) == verdict, key
             rows = body["rows"]
             assert len(rows) > 10 and all(r["value"] is None and r["text"] is None for r in rows)
@@ -336,12 +356,13 @@ def test_an_expiry_with_no_value_known_has_no_bar_and_says_so():
                 ),
             }, key
             beside = push_strike_bars.strike_bars(key, TK, at, {**EVERY, "expiry": CHOSEN})
+            assert "rows" in beside, beside
             assert beside["available"] and beside["reason"] is None, key
             assert beside["rows"] and all(
                 set(r) == {"strike", "value", "strike_text", "text", "marks"}
                 for r in beside["rows"]
             ), key
-        gex = push_strikes.strikes(TK, at, {**EVERY, "expiry": blank})
+        gex = _rows_of(push_strikes.strikes(TK, at, {**EVERY, "expiry": blank}))
         assert len(gex["today"]) > 10
         assert all(r["value"] is None and r["text"] is None for r in gex["today"])
         assert gex["max_abs_row"] is None and gex["view"]["max_abs"] is None
