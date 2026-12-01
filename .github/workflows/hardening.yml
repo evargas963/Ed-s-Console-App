@@ -60,9 +60,6 @@ jobs:
           node tools/census/node_modules/prettier/bin/prettier.cjs --check
           "**/*.{js,mjs,css,html,json,jsonc,md,mdc,yml,yaml,webmanifest}" "!static/vendor/**"
           "!tests/fixtures/**" "!**/package-lock.json"
-      # the tests' errors are a census row, reported (tools/census/census.py), not a gate
-      - name: typed records, pyright strict over the product and standard over the tools (rule 12)
-        run: git ls-files -z '*.py' '*.pyi' ':!:tests/' | xargs -0 python -m pyright
       - name: the type stubs match the installed schwab-py and authlib (stubtest; typings/)
         env:
           MYPYPATH: typings

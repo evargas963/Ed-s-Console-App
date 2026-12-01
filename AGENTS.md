@@ -45,7 +45,7 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
 
 1. **Maintainability.** Anyone new can read a file, see what it does and why, and change it safely:
    small functions with one job, plain names, no hidden side effect. Passes when a change to one
-   feature touches only its files. Held by ruff and pyright strict (`hardening`).
+   feature touches only its files. Held by ruff (`hardening`) and pyright strict (`locks`).
 2. **Correctness.** Every value served is true, never made up or put in another's place: a reported
    0 is 0, a missing value "-", a failure shown where it happens. Passes when every number on screen
    traces to its source. Held by `tools/check_one_reader.py` and rules 2, 3, 5 and 15.
@@ -92,8 +92,9 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
 11. **Calculators are pure.** They take `now` and their inputs; only `time_et.py` reads the clock.
     Enforced by: `tests/test_one_clock_v1.py` (clock readers banned), import-linter.
 12. **Typed records across boundaries.** A value crossing a module boundary is a dataclass, its
-    states named constants. Enforced by: pyright in `hardening`, strict over the product and
-    standard over the tools (the tests' errors a census row), and mypy's stubtest.
+    states named constants. Enforced by: pyright over every tracked Python file, strict over the
+    product and standard over the tools and tests, its errors per part a count in `locks` (0 in
+    the product and the tools; the tests' may not rise), and mypy's stubtest (`hardening`).
 13. **Python's guidelines.** PEP 8, 257 and 20 as ruff reads them; imports at the top (`PLC0415`).
     One formatter per format, on the server: a time by `time_et`, a number by `numeric_contract`, a
     signed change by `numeric_contract._signed`, which keeps the direction of one that rounds to

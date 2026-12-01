@@ -1,10 +1,12 @@
 """Every checker reads every file of its kind the repository tracks (AGENTS.md: repo wide).
 
-Each checker's own settings are read, and none may leave out a file the repository tracks. Left
-out by design, as each tool's own documents do: what the repository did not write (a virtual
-environment, `node_modules`, vendored code under `static/vendor`, compiled `__pycache__`) and what
-it records rather than writes (`data/`), none of which git tracks but the vendored library; and the
-tests in coverage's `omit`, since coverage.py measures the code the tests run, not the tests.
+Each checker's own settings are read, and the commands the workflows and hooks run it with, and
+none may leave out a file the repository tracks. Left out by design, as each tool's own documents
+do: what the repository did not write (a virtual environment, `node_modules`, vendored code under
+`static/vendor`, compiled `__pycache__`, npm's `package-lock.json`) and what it records rather than
+writes (`data/`, and the captured Schwab data under `tests/fixtures/`, kept byte for byte), none of
+which git tracks but the vendored library, the lockfiles and the captures; and the tests in
+coverage's `omit`, since coverage.py measures the code the tests run, not the tests.
 """
 
 from __future__ import annotations
@@ -30,6 +32,10 @@ VENDORED = "static/vendor/**"
 #: coverage leaves the tests out of the measure of the code they run
 COVERAGE_OMITS_THE_TESTS = "tests/*"
 PYTHON = (".py", ".pyi")
+#: what a command may leave out: the vendored library, the captures and npm's lockfiles
+COMMANDS_LEAVE_OUT = {VENDORED, "tests/fixtures/**", "**/package-lock.json"}
+#: a path a command leaves out, quoted: git's pathspec exclusion, or a glob's leading `!`
+LEFT_OUT = re.compile(r"""["'](?::!:?|:\^|:\(exclude\)|!)([^"']+)["']""")
 
 
 def _listed(table: dict, *keys: str) -> list[str]:
@@ -124,6 +130,13 @@ def test_each_reader_finds_what_its_settings_leave_out():
     assert "*/node_modules/*" in found["coverage"]
     assert "**/static/vendor/**" in found["ESLint"]
     assert "__pycache__" in found["gitleaks"]
+
+
+def test_no_command_a_workflow_or_hook_runs_leaves_out_a_file():
+    """INDUCED on 1691d910d: hardening ran pyright on `git ls-files ... ':!:tests/'`."""
+    files = [*(ROOT / ".github" / "workflows").glob("*.yml"), ROOT / ".pre-commit-config.yaml"]
+    found = {p for f in files for p in LEFT_OUT.findall(f.read_text(encoding="utf-8"))}
+    assert found == COMMANDS_LEAVE_OUT
 
 
 def test_coverage_leaves_out_only_the_tests_and_measures_every_other_file():

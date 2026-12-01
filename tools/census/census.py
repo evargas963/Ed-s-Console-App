@@ -776,8 +776,8 @@ if kept is None:
     raise SystemExit(1)
 add(S, "import-linter contracts kept (reported)", "10", "lint-imports", count=int(kept.group(1)))
 # the repository's own pyright settings (pyproject.toml: every tracked Python file, strict over
-# the product and standard over the tests and tools), so each part's count is the one hardening
-# gates or, for the tests, the one that falls to 0 area by area. The type stubs are named because
+# the product and standard over the tests and tools), so each part's count is the one the locks
+# hold (tools/check_locks.py), listed here area by area. The type stubs are named because
 # pyright looks for them beside the config it is given, and they are in the tree
 cfg = LINT / "pyright.json"
 cfg.write_text(
@@ -2906,7 +2906,7 @@ for f in [f for f in FILES if Path(f).name == "Makefile" or f.endswith((".mk", "
     add(S, "files no installed checker reads (checked by hand)", "LINTERS", "none", f)
 COVERED = (
     ".py",
-    ".pyi",  # the type stubs: ruff, pyright and mypy's stubtest in `hardening` read them
+    ".pyi",  # the type stubs: ruff and mypy's stubtest in `hardening`, pyright in `locks`
     ".js",
     ".mjs",
     ".css",
