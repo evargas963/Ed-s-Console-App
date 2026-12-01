@@ -6,11 +6,13 @@ money intrinsic value, positive in the money). Real CRWD chain; real SPY 2026-11
 """
 
 import json
+from collections import Counter
 from pathlib import Path
 
 from calc.math_exposure_core import overlay_contract
+from calc.terrain_engine import LadderRow
 from calc.terrain_engine import chain_ladder as _chain_ladder
-from option_contract import NO_GREEKS, Streamed, chain_row, read_chain, streamed_top
+from option_contract import NO_GREEKS, ChainRow, Streamed, chain_row, read_chain, streamed_top
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 FX = json.loads((FIXTURES / "real_crwd_complete_chain_quarter.json").read_text(encoding="utf-8"))
@@ -31,6 +33,11 @@ def chain_ladder(raw, spot):
     contracts = read_chain(raw)
     shown = [chain_row(c) for c in contracts]
     return _chain_ladder(contracts, spot, shown)
+
+
+def placed(rows: list[LadderRow[ChainRow]]) -> list[ChainRow]:
+    """Every contract the ladder placed: each row's call, then its put."""
+    return [leg for r in rows for leg in (r["call"], r["put"]) if leg is not None]
 
 
 def test_a_field_schwab_did_not_send_is_not_on_the_chain_row():
@@ -55,8 +62,8 @@ def test_every_contract_on_one_row_strikes_high_to_low():
     assert unplaced == 0
     ks = [r["strike"] for r in rows]
     assert ks == sorted(ks, reverse=True)
-    placed = [r[s]["symbol"] for r in rows for s in ("call", "put") if r[s]]
-    assert sorted(placed) == sorted(c["symbol"] for c in FX["chain"])
+    symbols = Counter(leg.get("symbol") for leg in placed(rows))
+    assert symbols == Counter(c["symbol"] for c in FX["chain"])
     assert len({r["strike"] for r in rows}) == FX["n_strikes"]
 
 
@@ -73,7 +80,10 @@ def test_in_the_money_is_schwabs_and_one_spot_row():
     rows, unplaced = chain_ladder(raw, spot)
     assert unplaced == 0
     flags = {
-        r[s]["symbol"]: r[f"{s}_itm"] for r in rows for s in ("call", "put") if r[s] is not None
+        leg.get("symbol"): itm
+        for r in rows
+        for leg, itm in ((r["call"], r["call_itm"]), (r["put"], r["put_itm"]))
+        if leg is not None
     }
     assert len(flags) == 442
     underlying = {c["symbol"]: SPY_QUOTES[c["symbol"]]["underlyingPrice"] for c in SPY["chain"]}
@@ -118,7 +128,8 @@ def test_a_streamed_contract_takes_the_streams_money_intrinsic_value():
     rows, _ = _chain_ladder([streamed], SPY["spot"], [chain_row(streamed)])
     assert rows[0]["call_itm"] is False
     # the flag is the value's one use on the screen: the row carries no copy of the number
-    assert "moneyIntrinsicValue" not in rows[0]["call"]
+    call = rows[0]["call"]
+    assert call is not None and "moneyIntrinsicValue" not in call
 
 
 def test_a_streamed_record_keeps_the_chains_values_of_the_fields_it_has_not_sent():
@@ -159,12 +170,10 @@ def test_a_number_schwab_did_not_send_is_absent_and_an_unknown_side_is_not_a_cal
     odd = dict(FX["chain"][1], putCall="X", symbol="CRWD-ODD")
     rows, unplaced = chain_ladder([first, odd] + FX["chain"][2:], FX["spot"])
     row, shown = next(
-        (r, r[s])
+        (r, leg)
         for r in rows
-        for s in ("call", "put")
-        if r[s] and r[s]["symbol"] == first["symbol"]
+        for leg in (r["call"], r["put"])
+        if leg is not None and leg.get("symbol") == first["symbol"]
     )
-    assert shown["delta"] is None and row["strike"] == first["strikePrice"]
-    assert unplaced == 1 and all(
-        r[s]["symbol"] != "CRWD-ODD" for r in rows for s in ("call", "put") if r[s]
-    )
+    assert "delta" in shown and shown["delta"] is None and row["strike"] == first["strikePrice"]
+    assert unplaced == 1 and all(leg.get("symbol") != "CRWD-ODD" for leg in placed(rows))

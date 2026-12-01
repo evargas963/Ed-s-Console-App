@@ -28,7 +28,7 @@ import sqlite3
 import sys
 import threading
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import IO, TYPE_CHECKING, Any, TypedDict, cast, override
@@ -74,7 +74,8 @@ type BusMessage = (
 #: file or handed in by a test, any JSON value. Code that reads one checks it is a dict first.
 type Payload = dict[str, Any] | list[Any] | str | float | None
 #: What the writer holds: a bus message with its topic, or a message kept as sent with its error.
-type Item = tuple[str, dict[str, Any]] | KeptFailure
+#: The writer reads a message and never writes into it.
+type Item = tuple[str, Mapping[str, Any]] | KeptFailure
 #: What became of a held message: its row, its kept failure, or nothing to write (insert).
 type Outcome = RowWritten | KeptFailure | None
 
@@ -1956,7 +1957,7 @@ class CaptureWriter:
         #: spill files, oldest first: the first is written back, new messages go to the last
         self._spills = _prepared(p)
 
-    def insert(self, topic: str, msg: dict[str, Any], *, conn: sqlite3.Connection) -> Outcome:
+    def insert(self, topic: str, msg: Mapping[str, Any], *, conn: sqlite3.Connection) -> Outcome:
         """One bus message -> one row, on `conn`; the caller commits.
 
         Its RowWritten, the KeptFailure when its row is refused, or None (a topic without a
@@ -1992,7 +1993,7 @@ class CaptureWriter:
         return self._keep(conn, KeptFailure(topic, msg, reason, self.clock()))
 
     def _own_failure(
-        self, conn: sqlite3.Connection, error: Exception, topic: str, msg: dict[str, Any]
+        self, conn: sqlite3.Connection, error: Exception, topic: str, msg: Mapping[str, Any]
     ) -> None:
         """Keep `msg`, a statement of the writer's own that failed for its own reason, as sent.
 
@@ -2333,7 +2334,9 @@ class CaptureWriter:
             self._batch += stored
             self._stored = len(self._round)
 
-    def stored_all(self, conn: sqlite3.Connection, items: list[Item]) -> list[tuple[Item, Outcome]]:
+    def stored_all(
+        self, conn: sqlite3.Connection, items: Sequence[Item]
+    ) -> list[tuple[Item, Outcome]]:
         """Store `items`, each with its outcome; each table's rows in one INSERT of many rows.
 
         SQLite gives up Python's interpreter lock for each statement, and the writer then waits
@@ -2348,7 +2351,7 @@ class CaptureWriter:
         if not conn.in_transaction:
             conn.execute("BEGIN")
         out: list[tuple[Item, Outcome]] = []
-        rows: dict[str, list[tuple[str, dict[str, Any]]]] = {}
+        rows: dict[str, list[tuple[str, Mapping[str, Any]]]] = {}
         for item in items:
             if isinstance(item, tuple):
                 kind, msg = item[0].split(".", 1)[0], item[1]
@@ -2363,7 +2366,7 @@ class CaptureWriter:
         return out
 
     def _many(
-        self, conn: sqlite3.Connection, kind: str, items: list[tuple[str, dict[str, Any]]]
+        self, conn: sqlite3.Connection, kind: str, items: list[tuple[str, Mapping[str, Any]]]
     ) -> list[tuple[Item, Outcome]]:
         """Write `kind`'s messages in one INSERT, each with its RowWritten.
 

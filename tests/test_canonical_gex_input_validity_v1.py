@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from calc.math_exposure_core import (
+    BucketField,
     bucket_metric,
     compute_exposures_by_strike,
     exposure_books,
@@ -78,7 +79,11 @@ def test_a_no_value_contract_adds_nothing_and_leaves_only_its_own_leg_unknown():
     )
     assert bucket_metric(exp[100.0], "call_gamma") == 0.04 * 500 * 100
     assert bucket_metric(exp[100.0], "put_gamma") is None
-    for leg, net in (("call_gex_1pct", "net_gex_1pct"), ("call_dex_dollars", "net_dex_dollars")):
+    legs_and_nets: tuple[tuple[BucketField, BucketField], ...] = (
+        ("call_gex_1pct", "net_gex_1pct"),
+        ("call_dex_dollars", "net_dex_dollars"),
+    )
+    for leg, net in legs_and_nets:
         assert bucket_metric(exp[100.0], leg) is not None, leg
         assert bucket_metric(exp[100.0], net) == bucket_metric(exp[100.0], leg), net
     # neither contract can be priced for vanna (no rate or dividend yield sent): not known

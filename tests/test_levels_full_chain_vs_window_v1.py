@@ -26,8 +26,8 @@ from calc.terrain_engine import compute_terrain
 from db import last_capture_per_day
 from feed.schwab_client import flatten_chain_contracts
 from option_contract import OptionContract, read_chain
-from state import level_store
 from tests.capture_store import store_capture
+from tests.feed_live_helper import levels_of
 
 _FX = json.loads(
     (
@@ -113,7 +113,7 @@ def test_the_level_producer_computes_from_the_full_chain(tmp_path):
             ts_utc=_FX["captured_utc"],
         )
     server._publish_levels(tk, captures=last_capture_per_day(db, tk, 2), now=_CAPTURED)
-    published = level_store.published_levels(tk).served()
+    published = levels_of(tk).served()
     full = _levels(
         compute_terrain(
             "MRVL", _records(_FX["full"]), _SPOT, now=_CAPTURED, sessions=time_et.sessions()

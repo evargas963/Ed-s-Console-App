@@ -14,22 +14,26 @@ from datetime import datetime, timedelta
 
 from calc.terrain_engine import compute_terrain
 from option_contract import read_chain
-from tests.real_chains import TSLA
+from tests.real_chains import TSLA, strike_of
 from time_et import sessions
 
 
 def _real_chain():
     chain = read_chain(TSLA.chain)
     expiry = datetime.fromisoformat(chain[0].expiration.replace("Z", "+00:00"))
-    strikes = sorted(c.strike for c in chain)
+    strikes = sorted(strike_of(c) for c in chain)
     return chain, expiry, strikes[len(strikes) // 2]
 
 
 def _vanna(chain, spot, now) -> float | None:
-    """Return the terrain's vanna book at `now`: every strike's net vanna, per vol point, summed."""
+    """Return the terrain's vanna book at `now`: every strike's net vanna, per vol point, summed.
+
+    None when a strike's net vanna is not known.
+    """
     books = compute_terrain("TSLA", chain, spot, now=now, sessions=sessions()).books
     nets = [b["net_vanna"] for book, _diag in books.values() for b in book.values()]
-    return None if None in nets else sum(nets)
+    known = [n for n in nets if n is not None]
+    return sum(known) if len(known) == len(nets) else None
 
 
 def test_the_same_chain_at_the_same_instant_gives_the_same_vanna():
