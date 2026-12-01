@@ -180,12 +180,14 @@ def test_vanna_is_identical_for_calls_and_puts_in_the_bucket_path():
         read_chain([call, put]), spot=98.0, now=now, sessions=sessions()
     )
     b = per[100.0]
-    assert b["call_vanna"] != 0.0, "call vanna did not compute"
-    assert abs(b["call_vanna"] - b["put_vanna"]) < 1e-9, (
-        f"call/put vanna split at equal OI: {b['call_vanna']} vs {b['put_vanna']} — "
+    call_vanna, put_vanna = b["call_vanna"], b["put_vanna"]
+    assert call_vanna != 0.0, "call vanna did not compute"
+    assert call_vanna is not None and put_vanna is not None, "built at a spot: both known"
+    assert abs(call_vanna - put_vanna) < 1e-9, (
+        f"call/put vanna split at equal OI: {call_vanna} vs {put_vanna} — "
         f"the math invented a split parity forbids"
     )
-    assert b["call_vanna"] > 0, "strike above spot (100 > 98) must have positive vanna"
+    assert call_vanna > 0, "strike above spot (100 > 98) must have positive vanna"
 
 
 def test_vanna_uses_the_single_iv_conversion_authority_f7():
@@ -226,7 +228,10 @@ def test_vanna_uses_the_single_iv_conversion_authority_f7():
     assert v_pct not in (None, 0.0), "percent-form vanna did not compute"
     assert schwab_iv_to_sigma(20.0) == 0.20 and schwab_iv_to_sigma(0.20) == 0.002
     t = time_to_expiry_years("2027-07-16", now, sessions=held)
-    v_dec = vanna(98.0, 100.0, t, 0.20) * 0.01 * 100 * 100
+    assert t is not None, "the expiry's time is known"
+    bs_vanna = vanna(98.0, 100.0, t, 0.20)
+    assert bs_vanna is not None, "a priced contract has a vanna"
+    v_dec = bs_vanna * 0.01 * 100 * 100
     # RELATIVE tolerance: these aggregates are ~1e3-1e4, where one float ULP is ~1e-12 relative but
     # ~1e-9 ABSOLUTE — an absolute 1e-9 bound is tighter than the arithmetic can hold and failed on
     # CI's platform while passing locally (got 4731.665262145597 vs 4731.665262144535). The claim
