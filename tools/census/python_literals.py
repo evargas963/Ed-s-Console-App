@@ -42,8 +42,11 @@ def _environment(call: ast.Call) -> bool:
     )
 
 
-def _stand_ins(node: ast.AST) -> list[ast.AST] | None:
-    """Return the values `node` puts where one is missing; None when it is not such a node."""
+def _stand_ins(node: ast.AST) -> list[ast.expr | None] | None:
+    """Return the values `node` puts where one is missing; None when it is not such a node.
+
+    A value is None where the statement puts none (a bare `return`).
+    """
     if isinstance(node, ast.If) and e2e._none_check(node.test):
         stmt = node.body[0]
         return [stmt.value] if isinstance(stmt, (ast.Return, ast.Assign, ast.AnnAssign)) else None

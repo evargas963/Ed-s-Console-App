@@ -30,6 +30,7 @@ from state.level_store import PublishedLevels
 from stream_spine import (
     CAPTURE_STORED,
     LOG,
+    BusMessage,
     CaptureWriter,
     HealthRegistry,
     MessageBus,
@@ -98,7 +99,7 @@ BUS = MessageBus()
 bind_bus(BUS.current)
 
 
-def pushed(topic: str, msg: dict) -> None:
+def pushed(topic: str, msg: BusMessage) -> None:
     """Publish a bus message as the daemon does, and apply its topic's record as the console does.
 
     The message goes on BUS, the test's bus, which merges it into its topic's current record;
@@ -346,7 +347,7 @@ def repriced(levels: PublishedLevels) -> list[str]:
     """Return the contracts `levels`' pricing gave newer values than the chain's, in its order.
 
     The pricing gives a contract its values in a new record and leaves every other the chain's
-    own (calc.math_exposure_core.overlay_streamed_contract_fields): outside the window every
+    own (calc.math_exposure_core.overlay_contract): outside the window every
     contract is the chain's.
     """
     return [

@@ -42,8 +42,9 @@ def run(
     says the server failed is run again; after the last, that failure stops the census too.
     """
     shown = " ".join(str(c) for c in cmd)[:200]
-    for wait in (*again, None):
-        r = subprocess.run(
+
+    def once() -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
             [str(c) for c in cmd],
             cwd=cwd,
             capture_output=True,
@@ -52,7 +53,10 @@ def run(
             errors="replace",
             timeout=3600,
         )
-        if r.returncode in ok or wait is None or not SERVER_ERROR.search(r.stdout + r.stderr):
+
+    r = once()
+    for wait in again:
+        if r.returncode in ok or not SERVER_ERROR.search(r.stdout + r.stderr):
             break
         waited = random.uniform(wait / 2, wait)
         log.warning(
@@ -62,6 +66,7 @@ def run(
             (r.stdout + r.stderr)[-3000:],
         )
         time.sleep(waited)
+        r = once()
     if r.returncode not in ok:
         log.error("census: %s exited %s:\n%s", shown, r.returncode, (r.stdout + r.stderr)[-3000:])
         raise SystemExit(1)
