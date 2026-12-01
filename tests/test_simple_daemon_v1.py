@@ -22,7 +22,7 @@ import stream_spine as ss
 from app.market_data.schwab.streaming import program_lock as pl
 from app.options.order_flow import streaming as ofs
 from feed import connection
-from tests.feed_live_helper import RTH_INSTANT, forget_listing, publish_capture
+from tests.feed_live_helper import RTH_INSTANT, daemon_status, forget_listing, publish_capture
 from tests.real_chains import TSLA
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -135,16 +135,20 @@ def test_one_live_rule_every_reader_agrees_fails_closed_at_one_limit_and_ages_at
     it holds the symbol on that service. A service quiet for 45 s on that feed is live (Schwab
     sends changes), and its age is as of the time judged: 45 s at the beat, plus the time since.
     Two of TSLA's captured 2026-10-07 contracts, judged by TSLA's own option market, its chain
-    published. STAND-IN (named): the daemon's status. Judged in regular hours (RTH_INSTANT).
+    published. The daemon's beat as the program builds it (daemon_status), STAND-IN (named): its
+    socket, the symbols it holds and its OPTIONS_BOOK's age. Judged in regular hours
+    (RTH_INSTANT).
     """
     a, b = TSLA.chain[0]["symbol"], TSLA.chain[1]["symbol"]
-    status = {
-        "schwab_socket_open": True,
-        "health": {"OPTIONS_BOOK": {"age_sec": 45.0}},
-        "held": {"LEVELONE_EQUITIES": ["MU"], "LEVELONE_OPTIONS": [b, a], "OPTIONS_BOOK": [a]},
-    }
-
     now = RTH_INSTANT
+    status: lmp.Beat = {
+        **daemon_status(
+            now,
+            schwab_socket_open=True,
+            held={"LEVELONE_EQUITIES": ["MU"], "LEVELONE_OPTIONS": [b, a], "OPTIONS_BOOK": [a]},
+        ),
+        "health": {"OPTIONS_BOOK": {"age_sec": 45.0}},
+    }
 
     def diag(sym):  # the served option-contract diagnostics for `sym`
         return ofs.get_option_contract_streaming_diagnostics(sym, now)

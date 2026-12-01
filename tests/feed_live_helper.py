@@ -101,14 +101,19 @@ def daemon_status(now: float, **staged: Unpack[Staged]) -> lmp.Beat:
     """Return a capture daemon's beat at `now` as the program builds it, with no page open.
 
     The daemon builds its status in capture.Daemon.status: every key it sends, with the `staged`
-    keys set: the socket, the symbols held, the watchlist, the chains' round. The page server adds
-    its own counts (live_ui.LiveUiServer.beat), none here, and the header's line of what was left
-    out (live_ui.left_out_line), none.
+    keys set: the socket, the symbols held, the watchlist, the chains' round (beat_with_no_page).
     """
-    status: lmp.DaemonStatus = {
-        **capture.Daemon(MessageBus(), HealthRegistry(), []).status(now),
-        **staged,
-    }
+    return beat_with_no_page(
+        {**capture.Daemon(MessageBus(), HealthRegistry(), []).status(now), **staged}
+    )
+
+
+def beat_with_no_page(status: lmp.DaemonStatus) -> lmp.Beat:
+    """Return a daemon's `status` as the page server sends it as a beat, with no page open.
+
+    The page server adds its own counts (live_ui.LiveUiServer.beat), none here, and the header's
+    line of what was left out (live_ui.left_out_line), none.
+    """
     return {
         **status,
         "page_socket": {"clients": 0, "rows_sent": 0, "beat_send_failures": 0, "page_refused": 0},
