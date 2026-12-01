@@ -1,6 +1,6 @@
 # The operator's decisions
 
-Dated decisions of his that AGENTS.md does not state, one line each.
+Dated decisions of his that AGENTS.md does not state, and those it states as a rule, one each.
 
 - 2026-10-02: An except that logs the error and carries on is not a patch (`check_end_to_end`).
 - 2026-11-03: One running total passes `check_end_to_end`; 2026-11-05: so does the port setting.
@@ -23,6 +23,15 @@ Dated decisions of his that AGENTS.md does not state, one line each.
 - 2026-11-29: A function over complexity 10 is judged, its verdict in `tools/census/decisions.json`.
 - 2026-11-29: No person's review; the `review` job (`.github/workflows/review.yml`) reads every one.
 - 2026-11-29: The production `.venv` holds only the pins; research packages live in their own venv.
+- 2026-12-01, message 506: "decision 1, no restart during market hours." From the regular session's
+  open to the option close (`time_et.market_hours`) production is not restarted and its checkout
+  does not move for product changes; the day's product merges deploy after the close in one restart.
+  A fix for something broken on his screen deploys at once, with a notice.
+- 2026-12-01, message 506: "yes upgrade ... we always upgrade to the extent to what best serves the
+  repo ... if there is no measurable improvement then we don't upgrade but we do when there is an
+  improvement." A package moves when a measured improvement (a fix, speed, security) is shown,
+  pinned with hashes, the pull request naming it; it replaces 2026-11-19's "authlib, httpx and
+  schwab-py move only together".
 
 ## Recommendations, his to decide
 

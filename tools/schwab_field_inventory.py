@@ -35,7 +35,7 @@ from db_authority import canonical_db_path
 from feed.chain_sweep import asked_again_if_refused
 from feed.schwab_client import build_client_from_token
 from feed.stream import streaming_fields
-from option_contract import listed_expiries
+from option_contract import contract_symbol, listed_expiries
 from runtime_layout import runtime_root
 
 REPO = Path(__file__).resolve().parent.parent
@@ -114,13 +114,20 @@ def chain_paths(body: dict, out: dict[str, str]) -> None:
 
 
 def _option_symbols(c) -> list[str]:
-    """One call and one put contract per chain underlying, for their quotes."""
+    """One call and one put contract per chain underlying, for their quotes.
+
+    A contract Schwab sent with no symbol cannot be asked for: it is said, and passed over.
+    """
     out = []
     for sym in CHAIN_SYMBOLS:
         body = c.get_option_chain(sym, strike_count=1).json()
         for side in ("callExpDateMap", "putExpDateMap"):
             for strikes in body[side].values():
-                out.append(next(iter(strikes.values()))[0]["symbol"])
+                symbol = contract_symbol(next(iter(strikes.values()))[0])
+                if symbol is None:
+                    log.warning("%s's %s came with no symbol: its quote is not asked", sym, side)
+                else:
+                    out.append(symbol)
                 break
     return out
 

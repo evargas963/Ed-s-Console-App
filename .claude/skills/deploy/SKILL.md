@@ -21,8 +21,11 @@ both stopped, Ed runs `icacls <file> /remove:d evarg`, moves it with its `-wal` 
 `icacls <file> /deny "evarg:(DE)"` on the moved file and its replacement and
 `icacls <new folder> /deny "evarg:(DC)"`.
 
-1. Post a notice in chat that production restarts now; no yes is needed at any hour (CLAUDE.md item
-   5).
+1. Post a notice in chat that production restarts now; no yes is needed. In market hours
+   (`time_et.market_hours`, served on `/api/health`) production is not restarted: the day's product
+   merges deploy after the close in one restart. The one exception is a fix for something broken on
+   Ed's screen, deployed at once: end the stop and the start commands with
+   `# live fault: <what is broken>`, which `tools/operator_yes_guard.py` reads (docs/decisions.md).
 2. Before: `git -C <production> log --oneline -1` and
    `git -C <production> fetch -q && git -C <production> log --oneline -1 origin/main` — what will
    deploy. Then `git -C <production> diff --quiet HEAD origin/main -- "requirements*.txt"`: a
@@ -45,7 +48,9 @@ both stopped, Ed runs `icacls <file> /remove:d evarg`, moves it with its `-wal` 
 The program's `.venv` holds exactly the pins. When a `requirements*.txt` differs between the running
 commit and the one deployed, the `.venv` is built again from them, with the market closed unless the
 change cannot wait; between such deploys, the census's `--machine` row reports any package off its
-pin. Tell the sessions running tests that their runs pause, as for a new Python.
+pin. A start without this step stays at the running commit and names the changed pins ("Commit
+check: refused: origin/main changes the pins the .venv holds"). Tell the sessions running tests that
+their runs pause, as for a new Python.
 
 1. Steps 1 to 3 above, then `git -C <production> merge --ff-only origin/main`.
 2. Step 3 of A new Python: the `.venv` built again from the pins, in one command.

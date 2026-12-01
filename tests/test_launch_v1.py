@@ -170,6 +170,54 @@ def test_the_commit_check_moves_nothing_off_main_split_from_origin_or_outside_gi
     ), why
 
 
+def test_a_start_keeps_the_commit_whose_pins_the_venv_holds(tmp_path):
+    """The repository's requirements.txt; INDUCED: origin/main changes one pin, then one hash.
+
+    A fast-forward would run the new code on the .venv's old packages: the checkout stays, the
+    changed pins named, until the deploy skill's New pins builds the .venv again. A comment, and a
+    requirement file of another folder (the census's own), is no pin of the .venv.
+    """
+    git(tmp_path, "init", "-q", "--bare", "-b", "main", "origin.git")
+    git(tmp_path, "clone", "-q", "origin.git", "work")
+    work = tmp_path / "work"
+    pins = (launch.ROOT / "requirements.txt").read_text(encoding="utf-8")
+    (work / "requirements.txt").write_text(pins, encoding="utf-8")
+    git(work, "add", "requirements.txt")
+    first = _merge(work, "first")
+    git(tmp_path, "clone", "-q", "origin.git", "prod")
+    prod = tmp_path / "prod"
+
+    name, version = pins.split("\n")[2].split(" ")[0].split("==")
+    (work / "requirements.txt").write_text(
+        pins.replace(f"{name}=={version}", f"{name}=={version}.post1"), encoding="utf-8"
+    )
+    git(work, "add", "requirements.txt")
+    _merge(work, "bumped")
+    check, at, why = launch.bring_to_origin_main(prod)
+    assert (check, at) == (launch.COMMIT_REFUSED, first), why
+    assert f"(-{name}=={version}, +{name}=={version}.post1)" in why, why
+    assert git(prod, "rev-parse", "HEAD") == first, "moved onto pins the .venv does not hold"
+
+    sha = pins.split("--hash=sha256:")[1][:64]
+    (work / "requirements.txt").write_text(pins.replace(sha, sha[::-1]), encoding="utf-8")
+    git(work, "add", "requirements.txt")
+    _merge(work, "rehashed")
+    check, at, why = launch.bring_to_origin_main(prod)
+    assert (check, at) == (launch.COMMIT_REFUSED, first), why
+    assert f"({name}=={version} (its hashes))" in why, why
+
+    (work / "requirements.txt").write_text(f"{pins}# a comment is no pin\n", encoding="utf-8")
+    (work / "tools").mkdir()
+    (work / "tools" / "requirements.txt").write_text("pyyaml==6.0.2\n", encoding="utf-8")
+    git(work, "add", "requirements.txt", "tools/requirements.txt")
+    back = _merge(work, "back")
+    assert launch.bring_to_origin_main(prod) == (
+        launch.COMMIT_MOVED,
+        back,
+        f"fast-forwarded from {first}",
+    )
+
+
 @windows_only
 def test_the_launcher_starts_the_one_program_opens_its_pages_and_the_stop_ends_it(tmp_path):
     """The real start_capture_daemon.cmd and launch.py in a folder of their own.

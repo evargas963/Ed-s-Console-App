@@ -108,9 +108,9 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   day's `garbage collection after the close` line); then the reprice publishes only what changed, in
   records the collector does not track.
 - HTTPX2 (QUEUED, on upgrade): authlib 1.9.1 warns that its httpx fallback is deprecated ("please
-  use httpx2"); schwab-py 1.6.0 is still built on httpx. Left as is (operator 2026-11-19): authlib,
-  httpx and schwab-py stay pinned in `requirements.txt`, and are upgraded together, with the sign-in
-  refresh tested before a deploy, when schwab-py moves to httpx2 or authlib drops the fallback.
+  use httpx2"); schwab-py 1.6.0 is still built on httpx. Each of authlib, httpx and schwab-py moves
+  when a measured improvement is shown (docs/decisions.md 2026-12-01), the sign-in refresh tested
+  before a deploy.
 - STANDARD-CHECKS (QUEUED; also ENF-01, REPO-WIDE-SHAPES): each hand-built check goes once a
   standard tool refuses what it refuses: `tools/check_end_to_end.py` first, then
   `tools/check_integrity.py`, `tools/check_locks.py`, `tools/check_one_reader.py` and the command
@@ -138,17 +138,15 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   its own instant, fixed in `tests/fixtures/`; the induced conditions the operator allowed (a 0
   price, a -999 delta) replaced once Schwab sends one.
 - ENF-23 (QUEUED; also ENF-02, ONE-02, ONE-21, ONE-25): one producer per value (rule 3), held by
-  `tools/check_one_reader.py` in `hardening`, every name on the field list judged. Left: a /chains
-  contract's `symbol`, read by `feed/chain_sweep.py`, `option_contract.py` and
-  `tools/schwab_field_inventory.py`; each other module `--list` names reads a key of the same name,
-  our own record crossing a module as a mapping (rule 12) or another program's answer; reads through
-  a helper or a table of names, page code, and the derived half (a served value
-  `docs/derived_register.md` does not name). Known second producers, each deleted to one with a
-  test: the strike at the price (`calc.terrain_engine.nearest_strike`,
-  `calc.confluence_composite.under_strike`); the front expiry's five definitions (max pain, same-day
-  levels, heatmap front, confluence default); equity prints kept again in the order-flow tape
-  (`app/options/order_flow/state.py`); and the second computations the 2026-10-02 review listed,
-  each re-checked against the code before it is fixed.
+  `tools/check_one_reader.py` in `hardening`, every name on the field list judged. Left: each module
+  `--list` names beside a field's one reader reads a key of the same name, our own record crossing a
+  module as a mapping (rule 12) or another program's answer; reads through a helper or a table of
+  names, page code, and the derived half (a served value `docs/derived_register.md` does not name).
+  Known second producers, each deleted to one with a test: the strike at the price
+  (`calc.terrain_engine.nearest_strike`, `calc.confluence_composite.under_strike`); the front
+  expiry's five definitions (max pain, same-day levels, heatmap front, confluence default); equity
+  prints kept again in the order-flow tape (`app/options/order_flow/state.py`); and the second
+  computations the 2026-10-02 review listed, each re-checked against the code before it is fixed.
 - SIMPLIFY (ACTIVE; also ENF-04, TEST-CLEANUP, TEST-REVIEW, P2-6, P2-7): every line earns its place,
   one pull request per slice, each run through /simplify. Left: history notes in `static/index.html`
   (a comment-only HTML change counts as a behavior change, so it needs the operator's approval of
