@@ -591,7 +591,7 @@
     );
     window.EdShell.showPanel("levels:desk", on ? { tf: "1" } : null);
     window.EdShell.showPanel("liquidity:desk", on ? {} : null);
-    window.EdShell.showPanel("terrain:desk", on ? {} : null);
+    window.EdShell.showPanel("terrain:desk", on ? { expiry: null } : null);
     window.EdShell.showPanel(
       "strikes:migration",
       on ? window.EdShell.windowAtExpiry(migPan(ticker())) : null,

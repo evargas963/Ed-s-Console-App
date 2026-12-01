@@ -1169,9 +1169,12 @@ def test_a_producer_that_raises_fails_its_panel_alone_in_words():
 
 # -- the levels themselves: the terrain panel, one per reader (Key Levels, the chart, the desk) ---
 
+#: a terrain panel's ask with no expiry chosen, as every page sends it: the put/call ratios of
+#: every expiry (push.terrain.terrain_asked)
+EVERY_EXPIRY = {"expiry": None}
 #: two readers of the terrain on one page: Key Levels and the Gamma chart (ed-gamma-panels.js,
 #: ed-gamma-chart.js), each its own panel of the one producer
-TERRAIN_READERS = {"terrain:levels": {}, "terrain:chart": {}}
+TERRAIN_READERS = {"terrain:levels": EVERY_EXPIRY, "terrain:chart": EVERY_EXPIRY}
 
 
 def _published_terrain(tk) -> dict:
@@ -1208,7 +1211,7 @@ def test_each_terrain_reader_gets_the_published_levels_at_once_with_no_get():
 def test_before_the_tickers_chain_the_terrain_says_why_with_no_level():
     async def body(url):
         async with connect(url) as ws:
-            await _select(ws, A, {"terrain:levels": {}})
+            await _select(ws, A, {"terrain:levels": EVERY_EXPIRY})
             frame = await _next(ws, "terrain:levels")
             assert frame["error"].startswith("terrain_not_ready: no chain from the daemon yet")
             assert frame["regime"] == "UNAVAILABLE"
@@ -1222,8 +1225,8 @@ def test_before_the_tickers_chain_the_terrain_says_why_with_no_level():
 def test_new_levels_reach_only_the_pages_showing_the_terrain_on_that_ticker():
     async def body(url):
         async with connect(url) as on_a, connect(url) as on_b, connect(url) as list_only:
-            await _select(on_a, A, {"terrain:desk": {}})
-            await _select(on_b, B, {"terrain:desk": {}})
+            await _select(on_a, A, {"terrain:desk": EVERY_EXPIRY})
+            await _select(on_b, B, {"terrain:desk": EVERY_EXPIRY})
             await _select(list_only, A)  # A's page, on a tab with no levels panel
             for ws in (on_a, on_b):
                 assert "error" in await _next(ws, "terrain:desk")  # no levels of either yet
@@ -1244,9 +1247,9 @@ def test_a_switch_sends_the_new_tickers_terrain_and_none_of_the_old():
 
     async def body(url):
         async with connect(url) as ws:
-            await _select(ws, A, {"terrain:map": {}})
+            await _select(ws, A, {"terrain:map": EVERY_EXPIRY})
             assert (await _next(ws, "terrain:map"))["ticker"] == A
-            await _select(ws, B, {"terrain:map": {}})
+            await _select(ws, B, {"terrain:map": EVERY_EXPIRY})
             frame = await _next(ws, "terrain:map")
             assert frame["ticker"] == B and _terrain_of(frame) == _published_terrain(B)
             await asyncio.to_thread(_publish, CRWD)  # new levels on the ticker the page left
@@ -1262,7 +1265,7 @@ def test_a_page_that_drops_and_returns_gets_its_terrain_again():
     async def body(url):
         for _ in range(2):  # the page, then its reconnect and its subscribe
             async with connect(url) as ws:
-                await _select(ws, A, {**LIST, "terrain:levels": {}})
+                await _select(ws, A, {**LIST, "terrain:levels": EVERY_EXPIRY})
                 frame = await _next(ws, "terrain:levels")
                 assert _terrain_of(frame) == _published_terrain(A)
 
@@ -1282,7 +1285,7 @@ def test_a_terrain_producer_that_raises_fails_its_panel_alone_in_words():
 
     async def body(url):
         async with connect(url) as ws:
-            await _select(ws, A, {**LIST, "terrain:levels": {}, "charm": ALL})
+            await _select(ws, A, {**LIST, "terrain:levels": EVERY_EXPIRY, "charm": ALL})
             seen = {}
             while {"expiries", "terrain:levels", "charm"} - set(seen):
                 frame = json.loads(await asyncio.wait_for(ws.recv(), 5))
@@ -1295,7 +1298,7 @@ def test_a_terrain_producer_that_raises_fails_its_panel_alone_in_words():
             assert seen["charm"]["rows"] == _published_rows(A, "charm")
             assert seen["expiries"]["expiries"] == _expected(CRWD.chain)[0]
             # the socket is open: a subscribe for another reader is answered, the failure too
-            assert _kind(await _select(ws, A, {"terrain:chart": {}}), "symbols")
+            assert _kind(await _select(ws, A, {"terrain:chart": EVERY_EXPIRY}), "symbols")
             assert "failed" in await _next(ws, "terrain:chart")
 
     asyncio.run(_serve_panels(body))
@@ -1439,7 +1442,7 @@ def test_a_strikes_producer_that_raises_fails_its_panel_alone_in_words():
 
     async def body(url):
         async with connect(url) as ws:
-            await _select(ws, A, {**LIST, "strikes:gbs": ALL, "terrain:levels": {}})
+            await _select(ws, A, {**LIST, "strikes:gbs": ALL, "terrain:levels": EVERY_EXPIRY})
             seen = {}
             while {"expiries", "strikes:gbs", "terrain:levels"} - set(seen):
                 frame = json.loads(await asyncio.wait_for(ws.recv(), 5))
@@ -1554,7 +1557,7 @@ def test_a_surface_producer_that_raises_fails_its_panel_alone_in_words():
 
     async def body(url):
         async with connect(url) as ws:
-            await _select(ws, A, {**LIST, "surface": HEATMAP, "terrain:levels": {}})
+            await _select(ws, A, {**LIST, "surface": HEATMAP, "terrain:levels": EVERY_EXPIRY})
             seen = {}
             while {"expiries", "surface", "terrain:levels"} - set(seen):
                 frame = json.loads(await asyncio.wait_for(ws.recv(), 5))
@@ -1646,7 +1649,7 @@ def test_a_chain_producer_that_raises_fails_its_panel_alone_in_words():
 
     async def body(url):
         async with connect(url) as ws:
-            await _select(ws, A, {"chain:ladder": {"expiry": None}, "terrain:levels": {}})
+            await _select(ws, A, {"chain:ladder": {"expiry": None}, "terrain:levels": EVERY_EXPIRY})
             seen = await _frames_of(ws, ("chain:ladder", "terrain:levels"))
             assert set(seen["chain:ladder"]) == {"type", "ticker", "failed"}
             assert seen["chain:ladder"]["failed"].startswith(
