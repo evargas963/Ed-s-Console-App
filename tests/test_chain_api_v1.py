@@ -31,10 +31,9 @@ from feed.schwab_client import flatten_chain_contracts
 from option_contract import LISTED, read_chain
 from push import chain as push_chain
 from state import level_store
-from state.level_store import PublishedLevels
 from stream_spine import book_msg, verbatim_msg
 from tests.call_count import calls
-from tests.feed_live_helper import daemon_status, pushed, repriced
+from tests.feed_live_helper import daemon_status, levels_of, pushed, repriced
 from tests.page_on_socket import Pages
 from time_et import ET
 
@@ -146,13 +145,6 @@ def _by_symbol(rows):
     return {c["symbol"]: c for c in rows}
 
 
-def _published(tk: str) -> PublishedLevels:
-    """The levels published for `tk`, which the test has published."""
-    published = level_store.published_levels(tk)
-    assert published is not None, tk
-    return published
-
-
 def test_no_held_chain_is_unavailable_with_its_reason():
     body = _get(ticker="ZZNOCHAIN")
     assert body["status"] == "unavailable" and "contracts" not in body  # served once: the ladder
@@ -189,7 +181,7 @@ def test_levels_priced_from_contracts_with_no_expiration_date_list_no_expiry_and
     """
     undated = [{k: v for k, v in c.items() if k != "expirationDate"} for c in _TSLA_CONTRACTS]
     _hold("TSLA", undated, _AT.timestamp(), 330.0)
-    assert _published("TSLA").snap.error == ""
+    assert levels_of("TSLA").snap.error == ""
     assert (
         _get(ticker="TSLA")["none_said"] == "chain unavailable — no listed expiry for this ticker"
     )
@@ -265,7 +257,7 @@ def test_a_streamed_volume_newer_than_the_chain_is_overlaid():
     )
     body = _get(ticker="TSLA")
     overlaid = _served(body)[target["symbol"]]
-    assert repriced(_published("TSLA")) == [target["symbol"]]
+    assert repriced(levels_of("TSLA")) == [target["symbol"]]
     assert overlaid["volume_text"] == f"{streamed:,.0f}"  # the streamed volume, as shown
     assert all(overlaid[k] == v for k, v in _as_shown([target])[0].items() if k != "volume_text")
     others = {s: c for s, c in _served(body).items() if s != target["symbol"]}
@@ -321,7 +313,7 @@ def test_a_later_streamed_gamma_is_the_streams():
     assert overlaid["volume_text"] == f"{volume:,.0f}" and overlaid.get("gamma") == gamma
     assert "gamma" in overlaid and overlaid["gamma"] != target["gamma"]
     assert overlaid["oi_text"] == f"{target['openInterest']:,.0f}"  # the chain's
-    assert repriced(_published("TSLA")) == [target["symbol"]]
+    assert repriced(levels_of("TSLA")) == [target["symbol"]]
 
 
 #: inside a window Schwab sent for the option markets (tests/conftest.MARKETS_ANSWERS: 2026-10-07)

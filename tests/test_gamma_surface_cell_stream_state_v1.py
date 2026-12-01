@@ -29,9 +29,15 @@ import server
 from option_contract import read_chain
 from push import surface as push_surface
 from state import level_store
-from state.level_store import GammaSurface
 from stream_spine import verbatim_msg
-from tests.feed_live_helper import daemon_status, forget_streamed, pushed, repriced
+from tests.feed_live_helper import (
+    daemon_status,
+    forget_streamed,
+    levels_of,
+    pushed,
+    repriced,
+    surface_of,
+)
 from tests.real_chains import CRWD, MRVL
 from time_et import ET
 
@@ -54,13 +60,6 @@ def _clean():
     lmp._by_ticker.pop(TK, None)
     with level_store._lock:
         level_store._levels.pop(TK, None)
-
-
-def _published_surface(tk: str) -> GammaSurface:
-    """The heatmap's surface `tk`'s levels were published with."""
-    published = level_store.published_levels(tk)
-    assert published is not None and published.gamma_surface is not None, tk
-    return published.gamma_surface
 
 
 def _publish(held, ticked, *, at=_AT, socket_open=True):
@@ -97,7 +96,7 @@ def _publish(held, ticked, *, at=_AT, socket_open=True):
     )
     body = push_surface.gamma_surface_payload(TK, "all", None, 0, None, None, at, requested=False)
     assert "view" in body, body
-    return body["view"]["coverage"], _published_surface(TK)
+    return body["view"]["coverage"], surface_of(levels_of(TK))
 
 
 def _legs(surface, sym):
@@ -186,7 +185,7 @@ def test_a_strike_an_expiry_does_not_list_has_no_stream_state():
             chain_spot=(MRVL.spot, MRVL.now.timestamp()),
             now=MRVL.now,
         )
-        surface = _published_surface(tk)
+        surface = surface_of(levels_of(tk))
     finally:
         with level_store._lock:
             level_store._levels.pop(tk, None)
@@ -241,7 +240,7 @@ def test_a_cell_whose_side_two_contracts_share_names_both_and_is_live_only_with_
         server._publish_levels(
             tk, contracts, _AT.timestamp() - 10.0, chain_spot=(fx["spot"], _AT.timestamp()), now=_AT
         )
-        surface = _published_surface(tk)
+        surface = surface_of(levels_of(tk))
     finally:
         with level_store._lock:
             level_store._levels.pop(tk, None)

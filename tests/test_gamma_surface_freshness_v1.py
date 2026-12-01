@@ -25,8 +25,7 @@ from push import surface as push_surface
 from push import terrain as push_terrain
 from server import ticker_storage_key
 from state import level_store
-from state.level_store import PublishedLevels
-from tests.feed_live_helper import daemon_status
+from tests.feed_live_helper import daemon_status, levels_of, surface_of
 from tests.page_on_socket import pages
 from time_et import ET
 
@@ -45,13 +44,6 @@ def _call(tk):
     return push_surface.gamma_surface(
         ticker_storage_key(tk), _AT.timestamp(), window, requested=False
     )
-
-
-def _published(tk: str) -> PublishedLevels:
-    """The levels published for `tk`, which the test has published."""
-    published = level_store.published_levels(tk)
-    assert published is not None, tk
-    return published
 
 
 def _daemon(price: float, at: float, *tickers) -> None:
@@ -100,14 +92,14 @@ def published():
 def test_the_live_surface_is_served_with_the_live_price():
     _daemon(206.0, _AT.timestamp(), _ON)  # the price has moved since
     d = push_surface.gamma_surface_payload(_ON, "all", None, 0, None, None, _AT, requested=False)
-    published = _published(_ON)
-    surface = published.gamma_surface
-    assert "cells" in d and surface is not None, d
+    levels = levels_of(_ON)
+    surface = surface_of(levels)
+    assert "cells" in d, d
     # 2026-09-02 has no /markets answer held: the levels, and so the surface, are not live
     assert d["source"] == "terrain_live_cache" and d["levels_state"] == "NOT LIVE"
     assert [c["gex"] for c in d["cells"]] == [c["gex"] for c in surface["cells"]]  # served verbatim
     # computed at the chain's price (the levels' own, snap.spot); the row marked is the live price's
-    assert published.snap.spot == _CRWD["spot"] and "spot" not in d
+    assert levels.snap.spot == _CRWD["spot"] and "spot" not in d
     assert [c["strike"] for c in d["cells"] if c["spot"]] == [
         min(surface["strikes"], key=lambda k: abs(k - 206.0))
     ]
@@ -130,7 +122,7 @@ def test_levels_priced_with_no_price_held_say_why_there_is_no_surface():
         _ON, read_chain(_CRWD["chain"]), _AT.timestamp(), chain_spot=(None, None), now=_AT
     )
     try:
-        assert _published(_ON).gamma_surface is None
+        assert levels_of(_ON).gamma_surface is None
         d = _call(_ON)
         window = {"scope": "auto", "centre": None, "shift": 0, "cols": None, "expiry": None}
         late = push_surface.gamma_surface(_ON, _AT.timestamp() + 3600, window, requested=False)
