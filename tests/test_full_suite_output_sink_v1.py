@@ -276,6 +276,7 @@ def test_forwarded_selection_arguments_reach_the_native_playwright_cli(tmp_path)
         "  process.exit(code);\n"
         "});\n"
     )
+    assert NODE, "node is required (the canonical runner is a Node script)"
     r = subprocess.run(
         [NODE, "-e", script],
         cwd=str(ROOT),
@@ -334,6 +335,7 @@ def test_a_failed_browser_run_echoes_why_each_test_failed(tmp_path):
         + json.dumps(str(log))
         + "));"
     )
+    assert NODE, "node is required (the canonical runner is a Node script)"
     out = subprocess.run(
         [NODE, "--input-type=module", "-e", script],
         capture_output=True,

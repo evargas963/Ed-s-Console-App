@@ -19,6 +19,7 @@ import gzip
 import json
 import re
 from pathlib import Path
+from typing import overload
 
 import numpy as np
 
@@ -75,6 +76,7 @@ def test_every_date_time_and_number_the_program_writes_is_written_by_its_one_for
                 and re.search(r"\.\d+[fe%]|,", ast.unparse(node.format_spec)) is not None
             )
             if dated or numbered:
+                assert isinstance(node, ast.expr), "a call or a formatted value"
                 found.append(f"{f}:{node.lineno}: {ast.unparse(node)}")
     assert found == []
 
@@ -217,6 +219,10 @@ def price(value: float | None) -> str | None:
     return None if value is None else f"{value:.2f}"
 
 
+@overload
+def listed(value: float) -> str: ...
+@overload
+def listed(value: None) -> None: ...
 def listed(value: float | None) -> str | None:
     """Return a strike as listed, to the cent with no trailing zeros, worked apart from the code."""
     return None if value is None else f"{value:.2f}".rstrip("0").rstrip(".")

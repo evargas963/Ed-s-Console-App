@@ -73,7 +73,9 @@ def _named_job(folder: Path) -> subprocess.Popen:
     """Start a copy of the system's own wait (ping on Windows, sleep elsewhere) named JOB."""
     windows = sys.platform == "win32"
     image = folder / (JOB + (".exe" if windows else ""))
-    shutil.copy(shutil.which("ping" if windows else "sleep"), image)
+    system_wait = shutil.which("ping" if windows else "sleep")
+    assert system_wait is not None, "the system's own wait is on PATH"
+    shutil.copy(system_wait, image)
     wait = ["-n", "600", "127.0.0.1"] if windows else ["600"]
     return subprocess.Popen([str(image), *wait], stdout=subprocess.DEVNULL, cwd=folder)
 
