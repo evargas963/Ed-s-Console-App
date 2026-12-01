@@ -1014,6 +1014,8 @@ test.describe("Trade Desk renders served values", () => {
     expect(await page.evaluate(() => localStorage.getItem("ed.desk.nearest"))).toBe("3");
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(page.locator("#tdmNearest")).toHaveValue("3");
+    await page.locator("#tdmNearest").selectOption("12");
+    expect(await page.evaluate(() => localStorage.getItem("ed.desk.nearest"))).toBe("12");
     expect(errs).toEqual([]);
   });
 
