@@ -60,8 +60,6 @@ jobs:
           node tools/census/node_modules/prettier/bin/prettier.cjs --check
           "**/*.{js,mjs,css,html,json,jsonc,md,mdc,yml,yaml,webmanifest}" "!static/vendor/**"
           "!tests/fixtures/**" "!**/package-lock.json"
-      - name: typed records, pyright strict (AGENTS.md rule 12; pyproject.toml's files)
-        run: python -m pyright
       - name: the type stubs match the installed schwab-py and authlib (stubtest; typings/)
         env:
           MYPYPATH: typings

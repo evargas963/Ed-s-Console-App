@@ -45,7 +45,7 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
 
 1. **Maintainability.** Anyone new can read a file, see what it does and why, and change it safely:
    small functions with one job, plain names, no hidden side effect. Passes when a change to one
-   feature touches only its files. Held by ruff and pyright strict (`hardening`).
+   feature touches only its files. Held by ruff (`hardening`) and pyright strict (`locks`).
 2. **Correctness.** Every value served is true, never made up or put in another's place: a reported
    0 is 0, a missing value "-", a failure shown where it happens. Passes when every number on screen
    traces to its source. Held by `tools/check_one_reader.py` and rules 2, 3, 5 and 15.
@@ -78,8 +78,9 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
    stops is marked not live with its age, and one never received shows "-". Enforced by:
    `tests/test_live_quote_and_order_flow_no_fallbacks_v1.py`.
 6. **One program, one path.** Schwab → memory → page; the databases are history, never read by a
-   live screen. Enforced by: `sqlite3` banned in `locks.ruff.toml`,
-   `tests/test_memory_windows_cover_the_screen_v1.py`.
+   live screen; every statement is planned by SQLite on the Recorder's schema, none sorting its rows
+   and each bound comparison an index search. Enforced by: `sqlite3` banned in `locks.ruff.toml`,
+   `tests/test_memory_windows_cover_the_screen_v1.py`, `tests/test_sql_plans_v1.py`.
 7. **All tickers.** Every watchlist ticker is treated the same, but the one a page shows is asked
    for first. Enforced by: `tests/test_option_contract_rule_v1.py`.
 8. **Clocks.** Market logic in ET, the page in Central Time, sessions from Schwab's /markets
@@ -91,7 +92,9 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
 11. **Calculators are pure.** They take `now` and their inputs; only `time_et.py` reads the clock.
     Enforced by: `tests/test_one_clock_v1.py` (clock readers banned), import-linter.
 12. **Typed records across boundaries.** A value crossing a module boundary is a dataclass, its
-    states named constants. Enforced by: pyright strict and mypy's stubtest in `hardening`.
+    states named constants. Enforced by: pyright over every tracked Python file, strict over the
+    product and standard over the tools and tests, its errors per part a count in `locks` (0 in the
+    product and the tools; the tests' may not rise), and mypy's stubtest (`hardening`).
 13. **Python's guidelines.** PEP 8, 257 and 20 as ruff reads them; imports at the top (`PLC0415`).
     One formatter per format, on the server: a time by `time_et`, a number by `numeric_contract`, a
     signed change by `numeric_contract._signed`, which keeps the direction of one that rounds to
@@ -109,7 +112,8 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
     definition, its source in `docs/SOURCES.md`. Enforced by: `tests/test_industry_names_v1.py`,
     `tests/test_level_names_one_list_v1.py`, `tests/test_source_register_v1.py`.
 18. **Security.** A secret is read from the token file and environment alone, sent to Schwab alone;
-    the program listens on 127.0.0.1; packages pinned with hashes. Enforced by: gitleaks, pip-audit,
+    the program listens on 127.0.0.1; packages pinned with hashes; in SQL a name may be written in,
+    a value is always bound. Enforced by: gitleaks, pip-audit, ruff `S608` (locks),
     `tests/test_data_path_startup_v1.py`, `tests/test_one_python_one_node_v1.py`.
 19. **Reliability.** A dropped stream reconnects on `feed.connection.RECONNECT_BACKOFF_SEC`'s waits;
     a 429 is sent again on `feed.chain_sweep.REFUSED_WAITS_SEC`; a 5xx waits 1 s, doubled to 30 s.
@@ -129,7 +133,8 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
   needs no yes, an unsafe one never (`tools/check_end_to_end.py`); source is edited by hand, never
   by sed (`tools/operator_law_guard.py`).
 - **Everything is repo wide.** Every check covers every file, old and new, with no exception list or
-  skipped path; at 0 findings a rule fails its job, and above 0 a finding may not rise.
+  skipped path (`tests/test_every_checker_covers_every_file_v1.py`); at 0 findings a rule fails its
+  job, and above 0 a finding may not rise.
 - A change that fixes no defect (a wrong number, a refusal of what is allowed, a failure) deletes
   more lines than it adds, its added and deleted lines in its description; a defect fix carries the
   fewest lines and tests that prove it; an order of the operator's that names the work is the
