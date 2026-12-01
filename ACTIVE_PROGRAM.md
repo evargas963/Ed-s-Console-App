@@ -138,7 +138,7 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   its own instant, fixed in `tests/fixtures/`; the induced conditions the operator allowed (a 0
   price, a -999 delta) replaced once Schwab sends one.
 - ENF-23 (QUEUED; also ENF-02, ONE-02, ONE-21, ONE-25): one producer per value (rule 3), held by
-  `tools/check_one_reader.py` in `locks`, every name on the field list judged. Left: each module
+  `tools/check_one_reader.py` in `hardening`, every name on the field list judged. Left: each module
   `--list` names beside a field's one reader reads a key of the same name, our own record crossing a
   module as a mapping (rule 12) or another program's answer; reads through a helper or a table of
   names, page code, and the derived half (a served value `docs/derived_register.md` does not name).
