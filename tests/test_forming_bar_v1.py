@@ -25,6 +25,7 @@ from app.market_data.schwab.streaming.live_ui import Asked
 from push import bars as push_bars
 from state import bar_store
 from stream_spine import chart_fields
+from tests.feed_live_helper import quote_on_the_bus
 from time_et import ET, ct_label
 
 TK = "SPY"
@@ -277,7 +278,7 @@ def test_the_daily_chart_s_forming_bar_is_today_s_pushed_candle():
     held: dict[str, Any] = {}
     for q in _DAY["quotes"]:
         if q["ts_recv"] <= now.timestamp():
-            lmp.record_from_level_one_equity(TK, q["native"], received_ts=q["ts_recv"])
+            quote_on_the_bus(q["native"], q["ts_recv"])
             held.update(q["native"])
     assert _forming(early.timestamp(), "D")["bars"] == []
     (bar,) = _forming(now.timestamp(), "D")["bars"]

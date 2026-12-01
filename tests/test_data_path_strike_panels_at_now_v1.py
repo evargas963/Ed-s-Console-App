@@ -34,7 +34,6 @@ def _clear(tk):
     with level_store._lock:
         level_store._levels.pop(tk, None)
     lmp._by_ticker.pop(tk, None)
-    lmp._fields_by_ticker.pop(tk, None)
 
 
 def test_every_per_strike_panel_answers_at_the_time_asked_around_the_price():

@@ -149,8 +149,6 @@ def test_only_the_option_contracts_traded_are_recorded_and_every_equity_message(
     finally:
         for tk in ("SPY", "MRVL"):  # the plane rows these prices wrote
             lmp._by_ticker.pop(tk, None)
-            lmp._fields_by_ticker.pop(tk, None)
-
     assert (len(spy_kept), len(mrvl_kept)) == (40, 162)  # every contract of the expiration
     options = {s for (s,) in _rows(db, "SELECT symbol FROM stream_options_quotes_raw")}
     assert options == spy_kept | mrvl_kept | {flow}, (
