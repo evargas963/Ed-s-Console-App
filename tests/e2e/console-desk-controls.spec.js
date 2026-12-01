@@ -142,11 +142,12 @@ test.describe("the chart's own tools", () => {
     expect((await saved).suggestedFilename()).toBe(`SPY_${tf}m.png`);
     // full screen holds the whole Desk map, the toolbar inside it, so its button closes it again
     const full = page.locator('#tdmToolbar [data-act="full"]');
-    const fullId = () => page.evaluate(() => document.fullscreenElement?.id ?? null);
+    const isFull = () => page.evaluate(() => document.fullscreenElement !== null);
     await full.click();
-    await expect.poll(fullId).toBe("tdmMap");
+    await expect.poll(isFull).toBe(true);
+    expect(await page.evaluate(() => document.fullscreenElement.id)).toBe("tdmMap");
     await full.click();
-    await expect.poll(fullId).toBe(null);
+    await expect.poll(isFull).toBe(false);
     expect(errs).toEqual([]);
   });
 
