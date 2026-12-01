@@ -30,11 +30,10 @@ import pytest
 import app.options.order_flow.state as ofls
 import live_market_plane as lmp
 import live_price_rows
-from app.options.order_flow import streaming as ofs
 from push import book as push_book
 from stream_spine import book_msg
 from tests.conftest import MARKETS_ANSWERS
-from tests.feed_live_helper import daemon_status, mark_feed_down, quote_on_the_bus
+from tests.feed_live_helper import daemon_status, mark_feed_down, pushed, quote_on_the_bus
 from time_et import record_markets
 
 _FX = Path(__file__).resolve().parent / "fixtures"
@@ -84,7 +83,7 @@ def build_book_closed_payload(
             item = {k: v for k, v in m["item"].items() if k not in quote_without}
             quote_on_the_bus(item, m["ts_recv"])
         if with_book:
-            ofs._ingest_pushed(
+            pushed(
                 "book.SPY",
                 book_msg(
                     symbol="SPY",
