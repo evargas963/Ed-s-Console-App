@@ -40,21 +40,20 @@ async def until(ok: Callable[[], object], seconds: float = 30.0, state=lambda: N
 
 
 @contextlib.contextmanager
-def serving_health(
-    session: str | None, status: int = 200, market_hours: bool | None = None
-) -> Iterator[int]:
-    """Yield a port whose /api/health serves `session` and `market_hours`, or one nothing answers.
+def serving_health(session: str | None, status: int = 200, **fields: object) -> Iterator[int]:
+    """Yield a port whose /api/health serves `session` and `fields`, or one nothing answers.
 
-    None for `session` gives a port bound and never listening, so a connection is refused. With
-    another `status` than 200 it answers a plain-text error page instead, as a server that is up
-    and failing does. INDUCED: the program is a stand-in of the test's own.
+    A field not given is not served, as a program from before it serves none. None for `session`
+    gives a port bound and never listening, so a connection is refused. With another `status`
+    than 200 it answers a plain-text error page instead, as a server that is up and failing does.
+    INDUCED: the program is a stand-in of the test's own.
     """
     if session is None:
         with socket.socket() as bound:
             bound.bind(("127.0.0.1", 0))
             yield bound.getsockname()[1]
         return
-    answer = {"status": "ok", "session": session, "market_hours": market_hours}
+    answer = {"status": "ok", "session": session, **fields}
     body = json.dumps(answer).encode() if status == 200 else b"Internal Server Error"
 
     class Health(BaseHTTPRequestHandler):

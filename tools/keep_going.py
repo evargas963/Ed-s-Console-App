@@ -219,13 +219,25 @@ def program_health(port: int = CONSOLE_PORT) -> dict | str | None:
     return health
 
 
+def restart_held(health: dict) -> str | None:
+    """Return why the program's /api/health answer `health` holds production's restarts, or None.
+
+    Held while it says market hours (`market_hours` true) or cannot say (null). A program from
+    before the key serves none: it says nothing of the hours and restarts as every program did
+    before the rule (docs/decisions.md 2026-12-01), so the deploy that brings the key is not held.
+    """
+    if "market_hours" not in health or health["market_hours"] is False:
+        return None
+    return f"its /api/health says market_hours {health['market_hours']}"
+
+
 def production_wrong(repo: Path = REPO, port: int = CONSOLE_PORT) -> str | None:
     """Return why production is not running main, or None when it is.
 
-    The reasons are nothing answering on 127.0.0.1 `port`, or, outside market hours, the checkout
-    at `repo` beside its `origin/main`. In market hours (the program's /api/health
-    `market_hours`), production is not restarted for a change and the day's merges deploy after
-    the close, so a checkout behind main is no reason; while the program cannot say, neither.
+    The reasons are nothing answering on 127.0.0.1 `port`, or, unless its restarts are held, the
+    checkout at `repo` beside its `origin/main`. While they are held (restart_held: market hours,
+    or the program cannot say), production is not restarted for a change and the day's merges
+    deploy after the close, so a checkout behind main is no reason.
     """
     health = program_health(port)
     if health is None:
@@ -233,7 +245,7 @@ def production_wrong(repo: Path = REPO, port: int = CONSOLE_PORT) -> str | None:
             f"nothing listens on 127.0.0.1:{port}: Ed Console is not running. Find why "
             "(its log, the machine's boot time), then start it (the deploy skill)."
         )
-    if not isinstance(health, dict) or health.get("market_hours") is not False:
+    if not isinstance(health, dict) or restart_held(health) is not None:
         return None
     head, main = (
         subprocess.run(

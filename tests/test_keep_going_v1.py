@@ -101,17 +101,19 @@ def _run(
     at_main: bool = True,
     listening: bool = True,
     market_hours: bool | None = False,
+    keyed: bool = True,
 ) -> subprocess.CompletedProcess:
     """Run the script the settings wire for Stop, on `payload` as Claude Code sends it.
 
     Run from a production checkout in `temp` with the console's port pointed at a stand-in
     program of the test's own, whose /api/health serves `market_hours` (none answers when not
-    `listening`), and `temp` as its temp folder, so the counts and orders it keeps stay in the
-    test's own folder.
+    `listening`; no such key when not `keyed`, as a program from before it), and `temp` as its
+    temp folder, so the counts and orders it keeps stay in the test's own folder.
     """
     prod = _production(temp, at_main)
     session = (time_et.RTH if market_hours else time_et.CLOSED) if listening else None
-    with serving_health(session, market_hours=market_hours) as console:
+    fields = {"market_hours": market_hours} if keyed else {}
+    with serving_health(session, **fields) as console:
         port = str(console)
         return subprocess.run(
             [sys.executable, str(prod / "tools" / "keep_going.py")],
@@ -164,6 +166,18 @@ def test_in_market_hours_a_checkout_behind_main_waits_for_the_close_and_a_down_p
     assert "production's checkout is at" not in json.loads(run.stdout)["reason"]
     down = _run(said, tmp_path, at_main=False, listening=False, market_hours=market_hours)
     assert "Ed Console is not running" in json.loads(down.stdout)["reason"]
+
+
+def test_a_program_from_before_the_market_hours_key_is_held_to_main_as_before(tmp_path):
+    """A program that serves no `market_hours` says nothing of the hours, never that it cannot say.
+
+    Its checkout behind main refuses the stop, as before the rule, so the deploy that brings the
+    key is asked for and goes ahead.
+    """
+    said = {"session_id": "p", "last_assistant_message": "Merged #1128."}
+    run = _run(said, tmp_path, at_main=False, keyed=False)
+    assert run.returncode == 0, run.stderr
+    assert "production's checkout is at" in json.loads(run.stdout)["reason"]
 
 
 def test_the_settings_run_it_on_stop_and_it_answers_by_this_repositorys_shape_row(tmp_path):

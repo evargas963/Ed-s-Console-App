@@ -201,11 +201,18 @@ def test_in_market_hours_production_is_not_started_or_stopped_but_for_a_live_fau
         assert _answers(port, ONLY_NAMED, tool) == [guard.PASS] * len(ONLY_NAMED)
 
 
-@pytest.mark.parametrize("program", ["outside hours", "not running"])
-def test_outside_market_hours_or_with_no_program_production_starts_and_stops(program):
-    """After the close, before the open, and with nothing answering (a program that is down)."""
-    session = time_et.CLOSED if program == "outside hours" else None
-    with serving_health(session, market_hours=False) as port:
+@pytest.mark.parametrize(
+    ("session", "fields"),
+    [(time_et.CLOSED, {"market_hours": False}), (None, {}), (time_et.RTH, {})],
+    ids=["outside hours", "not running", "from before the key"],
+)
+def test_outside_market_hours_or_with_no_program_production_starts_and_stops(session, fields):
+    """After the close, before the open, with nothing answering (a program that is down).
+
+    And a program from before `market_hours`, which says nothing of the hours, never that it cannot
+    say: the deploy that brings the key stops and starts it.
+    """
+    with serving_health(session, **fields) as port:
         assert _answers(port, IN_HOURS, "PowerShell") == [guard.PASS] * len(IN_HOURS)
 
 

@@ -8,7 +8,8 @@ PreToolUse for shell commands. Each command gets one answer, the strictest of it
     running program's /api/health says them (`market_hours`), it is refused: the day's product
     merges deploy after the close in one restart. A fix for something broken on the operator's
     screen is the one exception, deployed at once with a notice and named on the command line
-    (`# live fault: <what is broken>`). A program that does not answer is started at any hour.
+    (`# live fault: <what is broken>`). A program that does not answer is started at any hour,
+    and one from before the key, which says nothing of the hours, as every program was.
   * Killing the daemon, the console or launch.py from outside is refused: on Windows every such
     stop (Stop-Process with or without -Force, taskkill /F, kill, .Kill(), WMI/CIM) ends the
     process without its shutdown, so what the daemon holds in memory is lost. The clean stop is
@@ -37,7 +38,7 @@ import psutil
 
 import runtime_layout
 from tools.hook_chain import BASH_TOOLS, POWERSHELL_TOOLS, runs_no_command
-from tools.keep_going import program_health
+from tools.keep_going import program_health, restart_held
 from tools.shell_parse import PYTHON, Statement, program_name, read
 
 REPO = Path(__file__).resolve().parent.parent
@@ -213,7 +214,7 @@ def _starts_or_stops(st: Statement) -> bool:
 
 
 def _in_market_hours() -> str | None:
-    """Return why the running program does not say it is outside market hours, or None when it does.
+    """Return why the running program holds its restarts (keep_going.restart_held), or None.
 
     None too when nothing answers: a program that is down is started at any hour.
     """
@@ -222,8 +223,7 @@ def _in_market_hours() -> str | None:
         return None
     if not isinstance(health, dict):
         return f"its /api/health answered {health}"
-    hours = health.get("market_hours")
-    return None if hours is False else f"its /api/health says market_hours {hours}"
+    return restart_held(health)
 
 
 def decide(payload: dict) -> tuple[str, list[str]]:
