@@ -61,8 +61,12 @@ def test_a_book_priced_with_no_price_has_no_wall_and_no_pocket():
     empty, none_used = compute_exposures_by_strike(
         [], spot=SPY_0DTE.spot, now=SPY_0DTE.now, sessions=sessions()
     )
-    assert empty == {} and (none_used.contracts_used, none_used.gex_not_known) == (0, 0)
-    assert diag.contracts_used + diag.gex_not_known == len(_SPY), "every contract counted"
+    assert empty == {} and (none_used.contracts_used, none_used.gex_priced) == (0, 0)
+    # the contracts whose open interest or multiplier Schwab did not send, each strike's own
+    not_known = sum(
+        b["call_oi_mult_unreported"] + b["put_oi_mult_unreported"] for b in raw.values()
+    )
+    assert diag.contracts_used + not_known == len(_SPY), "every contract counted"
 
 
 def test_key_delta_strike_is_the_total_dex_argmax_on_real_chain():

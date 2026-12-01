@@ -507,3 +507,47 @@ def test_the_panels_say_the_contracts_with_open_interest_they_cannot_price():
         with level_store._lock:
             level_store._levels.pop(tk, None)
         server._gamma_surface_seq.pop(tk, None)
+
+
+def test_every_screen_of_the_books_says_the_contracts_their_gex_and_dex_cannot_price():
+    """INDUCED: CRWD's real chain with one contract's gamma and another's delta sent as -999.
+
+    Schwab sends -999 where it has no value (AGENTS.md rule 2), so the GEX sums leave the first
+    out and the DEX sums the second: each is counted with its open interest and said beside the
+    strikes panel's rows, every expiry's and its own expiry's, in the heatmap's sentence and in
+    the matrix's note for that expiry (AGENTS.md rule 7). Open interest leaves none out: a strike
+    missing one shows "-". With every Greek sent nothing is said (the browser fixtures).
+    """
+    chain = [dict(c) for c in CRWD.chain]
+    no_gamma = next(c for c in chain if c["openInterest"])
+    expiry = str(no_gamma["expirationDate"])[:10]
+    no_delta = next(
+        c
+        for c in chain
+        if c["openInterest"] and c is not no_gamma and str(c["expirationDate"])[:10] == expiry
+    )
+    no_gamma["gamma"], no_delta["delta"] = -999, -999
+    gex_said = (
+        "Leaves out 1 contract with open interest whose GEX cannot be priced from what Schwab"
+        f" sent (open interest {no_gamma['openInterest']:,})."
+    )
+    dex_said = (
+        "Leaves out 1 contract with open interest whose DEX cannot be priced from what Schwab"
+        f" sent (open interest {no_delta['openInterest']:,})."
+    )
+    at = CRWD.now.timestamp()
+    server._publish_levels(TK, read_chain(chain), at, chain_spot=(_SPOT, at), now=CRWD.now)
+    for asked in (None, expiry):
+        panel = push_strikes.strikes(TK, at, {**ALL, "expiry": asked})
+        assert "today" in panel, panel
+        assert panel["left_out"] == gex_said, asked
+        assert panel["measures"]["dex"]["left_out"] == dex_said, asked
+        assert panel["measures"]["oi"]["left_out"] is None, asked
+    heatmap = push_surface.gamma_surface_payload(
+        TK, "all", None, 0, None, None, CRWD.now, requested=False
+    )
+    assert heatmap["available"] is True, heatmap
+    assert heatmap["left_out_said"] == f"{gex_said} {dex_said}"
+    matrix = push_confluence.confluence_payload(TK, expiry, CRWD.now)
+    assert "rows" in matrix, matrix  # the matrix, untouched but for its note
+    assert gex_said in matrix["notes"] and dex_said in matrix["notes"]
