@@ -14,6 +14,8 @@ from tools import operator_yes_guard as yes_guard
 from tools import process_lock_guard as plg
 from tools.operator_law_guard import bash_violations
 
+pytestmark = pytest.mark.rail
+
 #: Split so this file's own text is not read as the actions it names.
 D = "d" + "ata"
 

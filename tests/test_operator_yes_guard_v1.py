@@ -24,6 +24,7 @@ import psutil
 import pytest
 
 import runtime_layout
+from tests.shared_helpers import end_tree
 from tools import operator_yes_guard as guard
 
 pytestmark = pytest.mark.rail
@@ -87,26 +88,26 @@ def procs(tmp_path_factory):
     A process of no production, a test console in another checkout (as Playwright's in a
     worktree), and JOB, which a stop by name reaches alone.
     """
-    running = {
-        "daemon": _stand_in("-m", "app.market_data.schwab.streaming.capture_main"),
-        "console": _stand_in("-m", "uvicorn", "server:app"),
-        "launch": _stand_in("launch.py"),
-        "other": _stand_in("some_research_job"),
-        "worktree_console": _stand_in(
+    running: dict[str, subprocess.Popen] = {}
+    try:
+        running["daemon"] = _stand_in("-m", "app.market_data.schwab.streaming.capture_main")
+        running["console"] = _stand_in("-m", "uvicorn", "server:app")
+        running["launch"] = _stand_in("launch.py")
+        running["other"] = _stand_in("some_research_job")
+        running["worktree_console"] = _stand_in(
             "-m", "uvicorn", "server:app", cwd=tmp_path_factory.mktemp("worktree")
-        ),
-        "job": _named_job(tmp_path_factory.mktemp("job")),
-    }
-    assert psutil.Process(running["job"].pid).name().removesuffix(".exe") == JOB
-    pythonw = Path(sys.executable).with_name("pythonw.exe")
-    if pythonw.exists():
-        running["daemon_w"] = _stand_in(
-            "-m", "app.market_data.schwab.streaming.capture_main", exe=str(pythonw)
         )
-    yield {name: p.pid for name, p in running.items()}
-    for p in running.values():
-        p.kill()
-        p.wait()
+        running["job"] = _named_job(tmp_path_factory.mktemp("job"))
+        assert psutil.Process(running["job"].pid).name().removesuffix(".exe") == JOB
+        pythonw = Path(sys.executable).with_name("pythonw.exe")
+        if pythonw.exists():
+            running["daemon_w"] = _stand_in(
+                "-m", "app.market_data.schwab.streaming.capture_main", exe=str(pythonw)
+            )
+        yield {name: p.pid for name, p in running.items()}
+    finally:
+        for p in running.values():
+            end_tree(p)
 
 
 def _decide(cmd: str, tool: str = "Bash") -> str:

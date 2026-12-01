@@ -45,13 +45,27 @@ MESSAGE = (
 )
 
 
+#: what the agent is told when the ledger cannot record the operator's message. The hook still
+#: exits 0: on UserPromptSubmit, exit 2 erases his prompt, and any other failure lets it through
+#: unrecorded with nothing said (Claude Code's hooks reference, exit code 2 behavior)
+UNRECORDED = (
+    "\nTHE ORDER LEDGER COULD NOT RECORD THIS MESSAGE ({why}). Read it as the operator's message"
+    " all the same, give its reading and answer in your reply, and fix tools/wiring_rules.py."
+)
+
+
 def main() -> int:
-    payload = json.load(sys.stdin)
     said = RULES
-    n = record_message(payload)
-    if n is not None:
-        said += MESSAGE.format(n=n)
-    out = {"hookEventName": payload["hook_event_name"], "additionalContext": said}
+    try:
+        payload = json.load(sys.stdin)
+        n = record_message(payload)
+        if n is not None:
+            said += MESSAGE.format(n=n)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        said += UNRECORDED.format(why=repr(e))
+    # the one event this hook is wired to (.claude/settings.json); a payload it could not read
+    # names none
+    out = {"hookEventName": "UserPromptSubmit", "additionalContext": said}
     print(json.dumps({"hookSpecificOutput": out}))
     return 0
 

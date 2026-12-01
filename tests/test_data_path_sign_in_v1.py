@@ -24,6 +24,7 @@ import subprocess
 import sys
 import threading
 import traceback
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
@@ -41,7 +42,7 @@ from push import verdict as push_verdict
 from stream_spine import HealthRegistry, MessageBus
 from tests.feed_live_helper import beat_with_no_page, daemon_status, mark_feed_down
 from tests.schwab_rest_standin import EXPIRATIONS, TOKEN, LocalSchwab
-from tests.shared_helpers import until
+from tests.shared_helpers import end_tree, until
 from time_et import ET
 
 _AFTER_THE_CLOSE = datetime(2026, 10, 7, 20, 0, tzinfo=ET).timestamp()
@@ -300,16 +301,18 @@ _FRESH = {
 }
 
 
-def _saving(token) -> subprocess.Popen:
-    """Start the other process, holding the token file's lock once this returns.
+@contextlib.contextmanager
+def _saving(token) -> Iterator[subprocess.Popen]:
+    """Run the other process, holding the token file's lock once the block begins, until it ends.
 
-    It is saving a sign-in newer than the one the file holds.
+    It is saving a sign-in newer than the one the file holds. Leaving the block ends it and its
+    tree, and closes its pipe, on a failure too.
     """
     newer = {
         **_FRESH,
         "creation_timestamp": json.loads(token.read_text())["creation_timestamp"] + 1,
     }
-    saver = subprocess.Popen(
+    with subprocess.Popen(
         [
             sys.executable,
             "-c",
@@ -320,9 +323,12 @@ def _saving(token) -> subprocess.Popen:
         ],
         stdout=subprocess.PIPE,
         text=True,
-    )
-    assert saver.stdout is not None and saver.stdout.readline().strip() == "held"
-    return saver
+    ) as saver:
+        try:
+            assert saver.stdout is not None and saver.stdout.readline().strip() == "held"
+            yield saver
+        finally:
+            end_tree(saver)
 
 
 def test_a_refresh_due_while_a_sign_in_is_being_saved_takes_it_and_never_writes_over_it(tmp_path):
@@ -679,7 +685,7 @@ def test_a_build_that_fails_is_logged_once_by_the_sweep_with_its_cause(tmp_path,
                 sweep.waits(schwab_client)
                 sweep.waits(schwab_client)
         finally:
-            holder.kill()
+            end_tree(holder)
     warned = [r for r in caplog.records if r.getMessage().startswith("chain sweep waits")]
     assert len(warned) == 1, [r.getMessage() for r in warned]
     error = warned[0].exc_info[1] if warned[0].exc_info else None
@@ -781,12 +787,15 @@ def test_a_sign_in_saved_while_another_process_reads_the_old_one_lands_whole(tmp
         stdout=subprocess.PIPE,
         text=True,
     ) as reader:
-        assert reader.stdout is not None and reader.stdout.readline().strip() == "held"
-        with caplog.at_level(logging.WARNING, logger=sc.log.name):
-            saving.start()
-            asyncio.run(until(lambda: blocked() or not saving.is_alive(), 10))
-            reader.communicate("\n")
-            saving.join(10)
+        try:
+            assert reader.stdout is not None and reader.stdout.readline().strip() == "held"
+            with caplog.at_level(logging.WARNING, logger=sc.log.name):
+                saving.start()
+                asyncio.run(until(lambda: blocked() or not saving.is_alive(), 10))
+                reader.communicate("\n")
+                saving.join(10)
+        finally:
+            end_tree(reader)
     assert not saving.is_alive()
     assert json.loads(token.read_text(encoding="utf-8"))["token"]["access_token"] == "new"
     assert list(tmp_path.glob("*.tmp")) == [], "no write's temp file left"
@@ -804,11 +813,12 @@ def _held_by(script: str, token: Path):
         stdout=subprocess.PIPE,
         text=True,
     ) as holder:
-        assert holder.stdout is not None and holder.stdout.readline().strip() == "held"
         try:
+            assert holder.stdout is not None and holder.stdout.readline().strip() == "held"
             yield
         finally:
             holder.communicate("\n")
+            end_tree(holder)
 
 
 def test_a_reader_holding_the_file_through_every_attempt_fails_the_save_whole(tmp_path, caplog):

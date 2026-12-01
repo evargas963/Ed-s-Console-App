@@ -68,7 +68,9 @@
 
   // ---- series primitives (drawn inside the pane, under/over the candles) ----
   // The hooks every layer here shares (lightweight-charts' series primitive): one pane view that
-  // draws `renderer` at `zOrder`, and the series and its redraw request while attached.
+  // draws `renderer` at `zOrder`, and the series and its redraw request once attached (a layer is
+  // never detached: the page detaches none and removes no series, so the library's optional
+  // `detached` hook is not given).
   function primitive(self, renderer, zOrder) {
     var view = {
       renderer: function () {
@@ -81,9 +83,6 @@
     self.attached = function (p) {
       self._series = p.series;
       self._req = p.requestUpdate;
-    };
-    self.detached = function () {
-      self._series = null;
     };
     self.updateAllViews = function () {};
     self.paneViews = function () {
@@ -1438,8 +1437,9 @@
           chart.priceScale("right").applyOptions({ autoScale: true });
           showRecent();
         }
-        paintLegend();
+        // the pin first (a pin whose bar the new bars do not hold goes), then the legend it reads
         paintPin();
+        paintLegend();
         draw.redraw();
         syncButtons();
         paintLevels(true);

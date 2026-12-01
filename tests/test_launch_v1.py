@@ -50,7 +50,7 @@ from app.market_data.schwab.streaming.program_lock import (
     record_ports,
     release_owner_lock,
 )
-from tests.shared_helpers import end_processes, git, until
+from tests.shared_helpers import end_processes, end_tree, git, until
 
 pytestmark = pytest.mark.rail
 
@@ -594,12 +594,15 @@ def test_ctrl_c_in_the_window_waits_for_the_program_to_end_and_runs_it_no_more(t
         stderr=subprocess.PIPE,
         text=True,
     ) as window:
-        assert asyncio.run(until(pressed.exists, 60)), "Ctrl+C was not pressed"
-        given, warned = window.stdin, window.stderr
-        assert given is not None and warned is not None, "both pipes asked for"
-        given.close()  # the program's input: it ends
-        told = warned.read()
-        assert window.wait(60) == 1, told
+        try:
+            assert asyncio.run(until(pressed.exists, 60)), "Ctrl+C was not pressed"
+            given, warned = window.stdin, window.stderr
+            assert given is not None and warned is not None, "both pipes asked for"
+            given.close()  # the program's input: it ends
+            told = warned.read()
+            assert window.wait(60) == 1, told
+        finally:
+            end_tree(window)
     assert "Ctrl+C: Ed Console is stopping; waiting for it to end" in told
     assert "Ed Console ended (exit 1): Ctrl+C in its window; not run again" in told
     assert runs.read_text() == "run" and (tmp_path / "ended").exists(), "not run to its end"
