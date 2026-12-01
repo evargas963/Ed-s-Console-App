@@ -28,6 +28,8 @@ as the capture daemon recorded them (real_daemon_bars_spy_tsla_2026_10_01_02.jso
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from calc import terrain_engine
@@ -106,14 +108,21 @@ def test_a_contract_whose_gamma_was_not_sent_adds_nothing_to_its_strike():
 # ------------------------------------- a NULL bar volume is not zero traded volume ----
 
 
+def _poc(bars: list[dict[str, Any]]) -> float:
+    """The point of control of `bars`' volume profile: a bar with volume makes one."""
+    profile = volume_profile(bars)
+    assert profile is not None
+    return profile.poc
+
+
 def test_a_null_volume_bar_does_not_enter_the_volume_profile():
     """One bar priced and one bar absent must give the priced bar's POC, not a blend."""
     priced, other = _BARS[0], next(b for b in _BARS if b["low"] > _BARS[0]["high"])
     absent = dict(other, volume=None)
-    assert volume_profile([absent, priced]).poc == pytest.approx(volume_profile([priced]).poc), (
+    assert _poc([absent, priced]) == pytest.approx(_poc([priced])), (
         "an unmeasured bar moved the point of control"
     )
-    assert volume_profile([other, priced]).poc != volume_profile([priced]).poc
+    assert _poc([other, priced]) != _poc([priced])
 
 
 def test_no_usable_volume_still_reads_as_absence():

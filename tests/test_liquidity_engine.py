@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from fractions import Fraction
+from typing import Any
 
 import server
 from calc.liquidity_models import (
@@ -16,6 +17,7 @@ from calc.liquidity_models import (
     ZONE_DISPLAY,
     PlaybookConfig,
     SnapshotType,
+    VolumeProfile,
     ZoneType,
     volume_profile,
 )
@@ -86,10 +88,17 @@ def _typical_price_dump(bars, tick_size=0.01):
     return round(max(vol_by_price, key=lambda p: vol_by_price[p]), 4)
 
 
+def _profile(bars: list[dict[str, Any]]) -> VolumeProfile:
+    """The volume profile of `bars` with a 70% value area: bars with volume make one."""
+    p = volume_profile(bars, value_area_pct=0.70)
+    assert p is not None
+    return p
+
+
 def test_volume_profile_flat_bar_puts_all_volume_at_one_price():
     """A bar with high == low DID trade at exactly one price — distribution must not smear it."""
     bars = [{"high": 100.0, "low": 100.0, "close": 100.0, "volume": 5000.0}]
-    p = volume_profile(bars)
+    p = _profile(bars)
     poc, vah, val = p.poc, p.vah, p.val
     assert poc == 100.0, f"flat bar POC moved off its only traded price: {poc}"
     assert vah == 100.0 and val == 100.0, f"flat bar produced a width: {val}..{vah}"
@@ -102,7 +111,7 @@ def test_volume_profile_distributes_a_wide_bar_across_its_range():
     dump puts 100% of it in one bin at the typical price.
     """
     bars = [{"high": 101.0, "low": 100.0, "close": 100.9, "volume": 10100.0}]
-    p = volume_profile(bars, value_area_pct=0.70)
+    p = _profile(bars)
     vah, val = p.vah, p.val
     assert val >= 100.0 and vah <= 101.0, f"value area escaped the bar's range: {val}..{vah}"
     assert (vah - val) > 0.5, (
@@ -110,6 +119,7 @@ def test_volume_profile_distributes_a_wide_bar_across_its_range():
         f"{vah - val:.2f} — the volume sits at one price, not across the bar"
     )
     dump_poc = _typical_price_dump(bars)
+    assert dump_poc is not None, "the witness has a price"
     assert abs(dump_poc - 100.6333) < 0.01, "witness fixture drifted"
     assert vah > dump_poc > val, (
         "the typical-price dump concentrates everything at the typical price; the distributed "
@@ -130,7 +140,7 @@ def test_volume_profile_poc_is_the_price_most_bars_traded_through():
         {"high": 100.04, "low": 100.00, "close": 100.00, "volume": 500.0},
         {"high": 100.07, "low": 100.03, "close": 100.07, "volume": 500.0},
     ]
-    p = volume_profile(bars, value_area_pct=0.70)
+    p = _profile(bars)
     poc, vah, val = p.poc, p.vah, p.val
     assert poc in (100.03, 100.04), (
         f"POC {poc} is not in the band every bar traded through (100.03-100.04)"
@@ -192,7 +202,13 @@ def test_volume_profile_wide_bar_stays_bounded_and_distributed():
 
 
 def _bar(
-    d: date, hh: int, mm: int, high: float, low: float, close: float = None, volume: float = 1000.0
+    d: date,
+    hh: int,
+    mm: int,
+    high: float,
+    low: float,
+    close: float | None = None,
+    volume: float = 1000.0,
 ) -> Candle:
     """One 1m bar at an explicit ET wall-clock time."""
     ts = datetime(d.year, d.month, d.day, hh, mm, tzinfo=ET)
