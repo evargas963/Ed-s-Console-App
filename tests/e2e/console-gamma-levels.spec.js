@@ -163,6 +163,12 @@ test.describe("D — Gamma Levels view", () => {
     const after = await page.evaluate(() => window.EdShell.getState().selStrike);
     expect(after).toBe(before); // selStrike unchanged
     expect(after).not.toBe(PDH.price); // never the level price
+    // another level's click moves the highlight to it: one row highlighted, the last clicked
+    const maxPain = SERVED.levels.find((r) => r.id === "max_pain").label;
+    await page.locator("#levelsBody .lv-row", { hasText: maxPain }).click();
+    await expect(page.locator("#levelsBody .lv-row.lv-sel")).toHaveCount(1);
+    await expect(page.locator("#levelsBody .lv-row.lv-sel")).toContainText(maxPain);
+    expect(await page.evaluate(() => window.EdShell.getState().selStrike)).toBe(before);
   });
 
   test("the 0DTE table shows the served same-day price beside the level it reprices", async ({

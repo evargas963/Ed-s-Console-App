@@ -87,3 +87,25 @@ test("the liquidity map keeps the forming candle when another panel redraws it",
   expect((await chart()).lastCandle).toEqual(candle(F.forming_late.bars[0]));
   expect(errs).toEqual([]);
 });
+
+test("a forming bar the program could not produce is said over the chart, and the next one clears it", async ({
+  page,
+}) => {
+  const errs = watchErrors(page);
+  const sock = await intercept(page);
+  // INDUCED: the program could not produce the forming panel, in live_ui's words for that
+  const words = "the program could not produce this panel: OSError: trades read failed";
+  let failed = true;
+  deskPanels().bars = (key, params, name) => (name === "bars:flow" ? REAL.bars_flow : F.bars);
+  deskPanels().forming = () => (failed ? { failed: words } : F.forming_early);
+  deskPanels().levels = () => undefined;
+  deskPanels().liquidity = () => undefined;
+  await openView(page, "trade-desk", "desk", "");
+  const empty = page.locator("#tdmChartEmpty");
+  await expect(empty).toBeVisible();
+  await expect(empty).toHaveText(words);
+  failed = false;
+  sock.changed("forming");
+  await expect(empty).toBeHidden();
+  expect(errs).toEqual([]);
+});
