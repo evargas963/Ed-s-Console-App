@@ -17,7 +17,15 @@ from contextlib import closing
 from pathlib import Path
 
 from feed import connection
-from stream_spine import LOG, CaptureWriter, KeptFailure, MessageBus, RowWritten, quote_msg
+from stream_spine import (
+    LOG,
+    CaptureWriter,
+    KeptFailure,
+    MessageBus,
+    QuoteMessage,
+    RowWritten,
+    quote_msg,
+)
 from tests.feed_live_helper import run_to_its_stop
 from tests.shared_helpers import TimerCountingLoop, until
 
@@ -82,7 +90,7 @@ def test_the_writer_takes_each_message_with_no_timer_and_writes_all_delivered_be
     assert _rows(tmp_path / "cap.db", "stream_options_quotes_raw") == 2 * (len(_BURST) - quotes)
 
 
-def _quote(i: int) -> dict:
+def _quote(i: int) -> QuoteMessage:
     return quote_msg(
         symbol="SPY",
         ts_recv=1000.0 + i,
