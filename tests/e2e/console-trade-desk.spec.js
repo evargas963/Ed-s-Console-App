@@ -1581,6 +1581,31 @@ test.describe("Trade Desk renders served values", () => {
     expect(errs).toEqual([]);
   });
 
+  test("Right Now: the GHOST chip hides the prior day's bars and changes and shows them again", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    await intercept(page);
+    await openView(page, "trade-desk", "right-now");
+    const chip = page.locator("#tdMigration [data-mig-ghost]");
+    const rows = page.locator("#tdMigration .mig-row");
+    await expect(rows.first()).toBeVisible();
+    const n = await rows.count();
+    // on at first: each row its change beside the value
+    await expect(chip).toHaveClass(/\bon\b/);
+    await expect(page.locator("#tdMigration .mig-delta")).toHaveCount(n);
+    const ghosts = await page.locator("#tdMigration .mig-ghost").count();
+    expect(ghosts).toBeGreaterThan(0); // SPY's prior day is compared: its bars are drawn
+    await chip.click();
+    await expect(page.locator("#tdMigration [data-mig-ghost]")).not.toHaveClass(/\bon\b/);
+    await expect(page.locator("#tdMigration .mig-ghost")).toHaveCount(0);
+    await expect(page.locator("#tdMigration .mig-delta")).toHaveCount(0);
+    await page.locator("#tdMigration [data-mig-ghost]").click();
+    await expect(page.locator("#tdMigration .mig-ghost")).toHaveCount(ghosts);
+    await expect(page.locator("#tdMigration .mig-delta")).toHaveCount(n);
+    expect(errs).toEqual([]);
+  });
+
   test("Right Now: with no book held Detect says the program's state word and why, nothing more", async ({
     page,
   }) => {
