@@ -53,9 +53,18 @@ def test_a_strike_with_no_resolvable_gamma_draws_no_bar():
     A strike is Schwab's strikePrice as read once (numeric_contract.schwab_number refuses NaN). An
     unknown GAMMA was drawn at 0.0 -- visually identical to a strike measured at flat gamma, on the
     surface used to read where dealers are short.
+
+    INDUCED: CRWD's captured chain with strike 270's two contracts sent without their gamma. The
+    strike keeps its row (a list by strike keeps every strike, AGENTS.md rule 5) with no value, so
+    no bar, beside its volume as sent.
     """
-    rows = terrain_engine.per_strike_rows({500.0: {}})
-    assert rows == [], f"drew a bar for a strike with no gamma: {rows}"
+    chain = [dict(ct) for ct in CRWD.chain]
+    for ct in chain:
+        if ct["strikePrice"] == 270.0:
+            del ct["gamma"]
+    rows = [r for r in terrain_engine.per_strike_rows(crwd_exposures(chain)) if r[0] == 270.0]
+    assert [r.value for r in rows] == [None], f"drew a bar for a strike with no gamma: {rows}"
+    assert rows[0].volume == sum(ct["totalVolume"] for ct in _at(270.0).values())
 
 
 def test_a_measured_gamma_still_draws_its_bar():
