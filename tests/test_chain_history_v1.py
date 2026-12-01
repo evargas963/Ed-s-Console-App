@@ -386,7 +386,7 @@ def _mrvl_queued(tmp_path, schwab):
     chain = cs._Chain("MRVL", clock)
     chain.by_expiry = {"every expiry": [dict(ct) for ct in _MRVL]}
     sweep.take_greeks(chain)
-    queued = [ct["symbol"] for _chain, ct in sweep._queue]
+    queued = [symbol for _chain, _ct, symbol in sweep._queue]
     assert len(queued) == len(_MRVL) == 2432
     return sweep, published, client, queued
 
