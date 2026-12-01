@@ -143,6 +143,12 @@ async def _daemon_then_console(
     return await _console_reads(bus, sub, read_for)
 
 
+def _methods(route: APIRoute) -> set[str]:
+    """Return the HTTP methods a route answers: every route the app serves declares them."""
+    assert route.methods is not None, route.path
+    return route.methods
+
+
 def _values(obj) -> list:
     """Return every (key, value) pair anywhere inside a received message.
 
@@ -1084,9 +1090,11 @@ def test_d5_while_closed_close_levels_stand_older_ones_are_stale_and_none_yet_is
     st = push_verdict.terrain_staleness(
         et_ts("2026-10-01 10:00"), "ZZCLOSED", now=et_ts("2026-10-01 11:00")
     )
+    reason = st["levels_stale_reason"]
     assert (
         st["levels_state"] == "STALE"
-        and "has not delivered this ticker" in st["levels_stale_reason"]
+        and reason is not None
+        and "has not delivered this ticker" in reason
     ), "in session, an hour-old chain is a gap"
 
 
@@ -1231,6 +1239,7 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
             at = datetime(2026, 10, 7, 9, 0, tzinfo=ET)  # 10-07's pre-market: its session
             server._publish_price_levels(tk, at)  # its one producer, at the history's own day
             snap = price_level_store.canonical_price_level_snapshot(tk, at)
+            assert snap is not None, tk
             assert snap.as_of_ts_utc == candles[-1]["datetime"] / 1000, tk
             assert (snap.levels["PDL"].price, snap.levels["PDH"].price) == (
                 min(c["low"] for c in monday),
@@ -1402,7 +1411,7 @@ def test_d6_no_live_route_opens_a_database():
         r.path
         for r in server.app.routes
         if isinstance(r, APIRoute)
-        and "GET" in r.methods
+        and "GET" in _methods(r)
         and r.path.startswith("/api/")
         and "{" not in r.path
     ]
@@ -1797,7 +1806,7 @@ def test_a_403_from_schwabs_edge_reaches_the_console_and_the_next_ticker_is_aske
     )
     client = schwab.client(tmp_path)
     try:
-        due = {tk: sweep.candles_due(tk, now) for tk in ("AAA", "BBB")}
+        due = {tk: sweep.candles_due(tk, datetime.fromtimestamp(now, ET)) for tk in ("AAA", "BBB")}
         sweep.candles(lambda: client, due, threading.Event())
         assert sweep.rotation(lambda: client, ["AAA", "BBB"], threading.Event()) == set()
     finally:

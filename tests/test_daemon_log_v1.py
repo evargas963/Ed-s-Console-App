@@ -75,7 +75,7 @@ def test_the_day_changes_while_another_process_holds_the_log_open(tmp_path):
         text=True,
     )
     try:
-        assert holder.stdout.readline().strip() == "open"
+        assert holder.stdout is not None and holder.stdout.readline().strip() == "open"
         _line(handler, before + timedelta(seconds=2), "after midnight")
         handler.close()
     finally:

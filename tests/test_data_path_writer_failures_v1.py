@@ -55,6 +55,8 @@ from stream_spine import (
     CaptureWriter,
     HealthRegistry,
     MessageBus,
+    SpillStatus,
+    WriterStatus,
     quote_msg,
     refuses_every_write,
     verbatim_msg,
@@ -113,7 +115,7 @@ def _count(db, table: str) -> int:
         return conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
 
 
-def _beat(daemon: capture.Daemon) -> dict:
+def _beat(daemon: capture.Daemon) -> lmp.Beat:
     """Return the heartbeat as the browser's price socket sends it and as the console records it.
 
     The socket sends live_ui's feed beat; the console records it in
@@ -123,10 +125,25 @@ def _beat(daemon: capture.Daemon) -> dict:
         daemon.status, panels=server.PAGE_PANELS, on_select=server.ticker_selected
     ).beat()
     try:
-        assert lmp.daemon_status(time_et.now())["writer"] == beat["writer"]
+        recorded = lmp.daemon_status(time_et.now())
+        assert recorded is not None and recorded["writer"] == beat["writer"]
     finally:
         mark_feed_down()
     return beat
+
+
+def _writer(status: lmp.DaemonStatus) -> WriterStatus:
+    """Return the writer's state the daemon's status carries: the daemon runs a writer."""
+    writer = status.get("writer")
+    assert writer is not None
+    return writer
+
+
+def _spill(status: WriterStatus) -> SpillStatus:
+    """Return the spill file a writer's status names: the writer is spilling to disk."""
+    spill = status["spill"]
+    assert spill is not None, status
+    return spill
 
 
 def _publish_options(bus, health, events) -> None:
@@ -206,17 +223,14 @@ def test_a_message_the_writer_cannot_store_is_kept_as_sent_and_its_error_reaches
     async def go():
         bus, health, stop = MessageBus(), HealthRegistry(), asyncio.Event()
         daemon = capture.Daemon(bus, health)
-        daemon.writer = CaptureWriter(db, batch_rows=1, batch_sec=0.01)
-        task = asyncio.create_task(daemon.writer.run(bus.subscribe("", policy=LOG), stop=stop))
+        writer = daemon.writer = CaptureWriter(db, batch_rows=1, batch_sec=0.01)
+        task = asyncio.create_task(writer.run(bus.subscribe("", policy=LOG), stop=stop))
         _publish_options(bus, health, _EVENTS)
         bus.publish(f"optquote.{_CONTRACT}", bad)
         await until(  # every message taken: the rows and the refused one
-            lambda: (
-                daemon.writer.status()["rows_written"] >= len(_EVENTS)
-                and daemon.writer.status()["failures"]
-            ),
+            lambda: writer.status()["rows_written"] >= len(_EVENTS) and writer.status()["failures"],
             10,
-            state=daemon.writer.status,
+            state=writer.status,
         )
         beat = _beat(daemon)
         stop.set()
@@ -231,14 +245,16 @@ def test_a_message_the_writer_cannot_store_is_kept_as_sent_and_its_error_reaches
     ((topic, kept, error),) = _failures(db)
     assert topic == f"optquote.{_CONTRACT}" and json.loads(kept) == bad
     assert error.startswith("IntegrityError: NOT NULL constraint failed")
-    writer = beat["writer"]
+    writer = _writer(beat)
     assert (writer["state"], writer["failures"], writer["rows_written"]) == (
         "recording",
         1,
         len(_EVENTS),
     )
     assert writer["last_failure"] == f"optquote.{_CONTRACT}: {error}"
-    assert writer["line"].startswith("RECORDING · ") and writer["last_failure_ct"].endswith(" CT")
+    failed_ct = writer["last_failure_ct"]
+    assert writer["line"].startswith("RECORDING · ") and failed_ct is not None
+    assert failed_ct.endswith(" CT")
     assert f"last {writer['last_failure_ct']}: {writer['last_failure']}" in writer["line"]
     assert writer["cls"] == "neg"
 
@@ -292,10 +308,10 @@ def test_a_database_locked_by_another_connection_holds_the_writer_and_it_goes_on
         task = asyncio.create_task(writer.run(bus.subscribe("", policy=LOG), stop=stop))
         _publish_options(bus, health, _EVENTS)
         await until(lambda: writer.status()["state"] == "blocked")
-        during = _beat(daemon)["writer"]
+        during = _writer(_beat(daemon))
         holder.execute("COMMIT")
         await until(lambda: writer.status()["rows_written"] == len(_EVENTS))
-        after = _beat(daemon)["writer"]
+        after = _writer(_beat(daemon))
         stop.set()
         await task
         return during, after
@@ -342,10 +358,10 @@ def test_a_database_read_only_at_the_writers_start_holds_every_message_until_it_
                 writer.status()["state"] == "blocked" and writer.status()["waiting"] == len(_EVENTS)
             )
         )
-        during = daemon.status(time_et.now()).get("writer")
+        during = _writer(daemon.status(time_et.now()))
         _writable(db)
         await until(lambda: _count(db, "stream_options_quotes_raw") == len(_EVENTS))
-        after = daemon.status(time_et.now()).get("writer")
+        after = _writer(daemon.status(time_et.now()))
         stop.set()
         await task
         return during, after
@@ -357,7 +373,9 @@ def test_a_database_read_only_at_the_writers_start_holds_every_message_until_it_
 
     assert _count(db, "stream_options_quotes_raw") == len(_EVENTS), "the writer never recovered"
     assert during["state"] == "blocked"
-    assert during["error"].startswith("OperationalError: attempt to write a readonly database")
+    error = during["error"]
+    assert error is not None
+    assert error.startswith("OperationalError: attempt to write a readonly database")
     assert during["waiting"] == during["held"] == len(_EVENTS) and during["queue_depth"] == 0
     assert during["held_bytes"] > 0 and during["spill"] is None
     assert (
@@ -391,10 +409,10 @@ def test_a_database_that_cannot_be_opened_holds_every_message_until_it_opens(tmp
                 writer.status()["state"] == "blocked" and writer.status()["waiting"] == len(_EVENTS)
             )
         )
-        during = _beat(daemon)["writer"]
+        during = _writer(_beat(daemon))
         away.rename(disk)
         await until(lambda: writer.status()["rows_written"] == len(_EVENTS))
-        after = _beat(daemon)["writer"]
+        after = _writer(_beat(daemon))
         stop.set()
         await task
         return during, after
@@ -674,8 +692,8 @@ def test_a_chain_whose_history_write_fails_is_kept_as_sent_and_is_never_a_chain_
     async def go():
         bus, health, stop = MessageBus(), HealthRegistry(), asyncio.Event()
         daemon = capture.Daemon(bus, health, ["SPY", "TSLA"])
-        daemon.writer = CaptureWriter(failures_db, batch_rows=1, batch_sec=0.01)
-        task = asyncio.create_task(daemon.writer.run(bus.subscribe("", policy=LOG), stop=stop))
+        writer = daemon.writer = CaptureWriter(failures_db, batch_rows=1, batch_sec=0.01)
+        task = asyncio.create_task(writer.run(bus.subscribe("", policy=LOG), stop=stop))
         sweep = ChainSweep(
             db,
             ["SPY", "TSLA"],
@@ -694,16 +712,14 @@ def test_a_chain_whose_history_write_fails_is_kept_as_sent_and_is_never_a_chain_
         worker = threading.Thread(target=sweep.work, args=(lambda: client, halt), daemon=True)
         try:
             worker.start()
-            await until(
-                lambda: chains() >= 2 and daemon.writer.status()["failures"] >= 2, seconds=4.0
-            )
+            await until(lambda: chains() >= 2 and writer.status()["failures"] >= 2, seconds=4.0)
         finally:
             halt.set()
             await asyncio.to_thread(worker.join, 10)
             schwab.close()
         stop.set()
         await task  # the writer has committed every failure queued to it
-        return chains(), _beat(daemon)["writer"]
+        return chains(), _writer(_beat(daemon))
 
     fetched, writer = asyncio.run(go())
 
@@ -734,7 +750,7 @@ def test_a_chain_whose_history_write_fails_is_kept_as_sent_and_is_never_a_chain_
 _SMALL_CAP = 4000
 
 
-async def _held_past_the_cap(writer, bus, health, daemon) -> dict:
+async def _held_past_the_cap(writer, bus, health, daemon) -> WriterStatus:
     """Publish the captured option quotes while the database is locked.
 
     Returns the writer's status, as the heartbeat carries it, once every one is held in memory
@@ -747,7 +763,7 @@ async def _held_past_the_cap(writer, bus, health, daemon) -> dict:
         return s["spill"] is not None and s["spill"]["messages"] + s["waiting"] == len(_EVENTS)
 
     await until(all_held)
-    return _beat(daemon)["writer"]
+    return _writer(_beat(daemon))
 
 
 async def _spilled(writer: CaptureWriter, stop: asyncio.Event) -> tuple:
@@ -843,7 +859,7 @@ def test_a_block_past_the_hold_cap_spills_to_disk_and_writes_back_in_arrival_ord
                 and _count(db, "stream_options_quotes_raw") == len(_EVENTS)
             )
         )
-        after = _beat(daemon)["writer"]
+        after = _writer(_beat(daemon))
         stop.set()
         await task
         return during, on_disk, after
@@ -893,11 +909,9 @@ def test_a_failure_kept_while_the_writer_spills_is_spilled_and_written_back_as_k
     async def go():
         stop = asyncio.Event()
         _bus, _health, _daemon, task, during = await _spilled(writer, stop)
-        spilled = during["spill"]["messages"]
+        spilled = _spill(during)["messages"]
         writer.keep_failure("chain.TSLA", {"native": _TSLA["native"]}, OSError("disk full"), 2.0)
-        await until(
-            lambda: writer.status()["spill"]["messages"] == spilled + 1, state=writer.status
-        )
+        await until(lambda: _spill(writer.status())["messages"] == spilled + 1, state=writer.status)
         holder.execute("COMMIT")
         await until(
             lambda: writer.status()["spill"] is None and len(_failures(db)) == 1,
@@ -943,12 +957,10 @@ def test_price_levels_posted_while_the_writer_spills_come_back_as_the_tickers_ne
     async def go():
         stop = asyncio.Event()
         _bus, _health, _daemon, task, during = await _spilled(writer, stop)
-        spilled = during["spill"]["messages"]
+        spilled = _spill(during)["messages"]
         for snap, at in ((first, FRIDAY), (newer, later)):
             writer.post({"ticker": POSTED_TK, "posted_ts": at.timestamp(), "snapshot": snap})
-        await until(
-            lambda: writer.status()["spill"]["messages"] == spilled + 2, state=writer.status
-        )
+        await until(lambda: _spill(writer.status())["messages"] == spilled + 2, state=writer.status)
         holder.execute("COMMIT")
         await until(lambda: writer.status()["spill"] is None, state=writer.status)
         stop.set()
@@ -965,7 +977,7 @@ def test_price_levels_posted_while_the_writer_spills_come_back_as_the_tickers_ne
     assert _stored_quotes(db) == [e["content"] for e in _EVENTS]
 
 
-def _run_until_no_spill(writer: CaptureWriter) -> dict:
+def _run_until_no_spill(writer: CaptureWriter) -> WriterStatus:
     """`writer` run until it holds no spill file, then stopped; its status."""
 
     async def go():
@@ -1066,7 +1078,7 @@ def test_messages_the_disk_will_not_spill_are_counted_lost_with_when_they_were_r
             return s["lost"] > 0 and s["lost"] + s["waiting"] == len(_EVENTS)
 
         await until(all_counted, state=writer.status)
-        during = _beat(daemon)["writer"]
+        during = _writer(_beat(daemon))
         release()
         holder.execute("COMMIT")
         await until(
@@ -1156,7 +1168,7 @@ def test_a_written_back_spill_the_disk_will_not_delete_is_deleted_at_the_next_st
             await until(lambda: writer.status()["spill"] is None)
             _publish_options(bus, health, _EVENTS[:1])  # arrives after the write-back
             await until(lambda: _count(db, "stream_options_quotes_raw") == len(_EVENTS) + 1)
-            after = _beat(daemon)["writer"]
+            after = _writer(_beat(daemon))
             stop.set()
             await task
         finally:
@@ -1419,7 +1431,7 @@ def test_a_damaged_length_in_a_live_write_back_keeps_the_rest_and_the_spill_fini
         await until(lambda: writer.status()["spill"] is None)
         _publish_options(bus, health, _EVENTS[:1])
         await until(lambda: _count(db, "stream_options_quotes_raw") == len(_EVENTS))
-        after = _beat(daemon)["writer"]
+        after = _writer(_beat(daemon))
         stop.set()
         await task
         return after
@@ -1747,7 +1759,7 @@ def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path):
     finally:
         holder.close()
 
-    assert during["spill"]["messages"] > 0, "the cap never engaged"
+    assert _spill(during)["messages"] > 0, "the cap never engaged"
     assert 0.95 * memory <= during["held_bytes"] <= memory, (
         "the hold stopped short of its cap, or passed it"
     )
@@ -1830,7 +1842,7 @@ def test_a_writer_that_dies_with_a_spill_file_lists_it_and_counts_its_messages(t
         holder.execute("COMMIT")
         holder.close()
 
-    spilled = held["spill"]
+    spilled = _spill(held)
     assert dead["state"] == "dead" and dead["error"] == "RuntimeError: a defect in the writer"
     assert dead["line"].startswith("DEAD · ")
     assert dead["left_on_disk"] == [
@@ -1922,7 +1934,7 @@ def test_a_damaged_spill_record_is_kept_as_sent_and_every_record_after_it_is_wri
         await asyncio.to_thread(_damage, path, during["spill"]["bytes"] - 2, b"\xff\xff")
         last = _last_record_start(path, during["spill"]["bytes"])  # the lengths are not damaged
         _publish_options(bus, health, _EVENTS[:1])  # behind the damaged record
-        await until(lambda: writer.status()["spill"]["messages"] == during["spill"]["messages"] + 1)
+        await until(lambda: _spill(writer.status())["messages"] == _spill(during)["messages"] + 1)
         holder.execute("COMMIT")
         await until(
             lambda: (
@@ -1930,7 +1942,7 @@ def test_a_damaged_spill_record_is_kept_as_sent_and_every_record_after_it_is_wri
                 and writer.status()["spill"] is None
             )
         )
-        after = _beat(daemon)["writer"]
+        after = _writer(_beat(daemon))
         stop.set()
         await task
         return during, after, last
