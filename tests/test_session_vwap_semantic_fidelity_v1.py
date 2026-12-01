@@ -23,7 +23,9 @@ FRIDAY = date(2026, 10, 2)
 def _rth_bar(
     day: date, minutes_after_open: int, close: float, volume: float | None = 1_000.0
 ) -> Candle:
-    dt = session(day.isoformat()).regular[0][0] + timedelta(minutes=minutes_after_open)
+    held = session(day.isoformat())
+    assert held is not None, day
+    dt = held.regular[0][0] + timedelta(minutes=minutes_after_open)
     return Candle(
         ts=dt.timestamp(),
         open=close - 0.05,
