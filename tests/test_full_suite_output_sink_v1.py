@@ -19,8 +19,11 @@ import sys
 from pathlib import Path
 
 import psutil
+import pytest
 
 from tests.shared_helpers import end_processes, end_tree, until
+
+pytestmark = pytest.mark.rail
 
 ROOT = Path(__file__).resolve().parent.parent
 log = logging.getLogger(__name__)
