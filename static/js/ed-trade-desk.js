@@ -413,7 +413,12 @@
           // the served centre strike panned to, in the page's served words for a pan
           esc(window.EdShell.say("panned_to", { strike: view.centre_text })) +
           "</div>"
-        : "") + (view.note ? '<div class="gbs-allexp">' + esc(view.note) + "</div>" : ""); // why not around the price
+        : "") +
+      (view.note ? '<div class="gbs-allexp">' + esc(view.note) + "</div>" : "") + // why not around the price
+      // served: the contracts the GEX sums leave out (push.strike_rows.left_out_said; null: none)
+      (strikesD.left_out != null
+        ? '<div class="gbs-allexp">' + esc(strikesD.left_out) + "</div>"
+        : "");
     var maxAbs = view.max_abs_with_prior; // served: today's and the prior day's bars, one scale
     var rows = "";
     win.forEach(function (r) {

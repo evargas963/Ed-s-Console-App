@@ -706,8 +706,8 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-gamma\\.js:\\d+: Function 'renderSurface' has a complexity of 15\\.",
-      "reason": "one job: the served surface on screen, across its states (failed, not held, an expiry not in it, unchanged, drawn); its table, its legend and the starting selection are each a function of their own (AGENTS.md, Fix what you find)"
+      "pattern": "^static/js/ed-gamma\\.js:\\d+: Function 'renderSurface' has a complexity of 16\\.",
+      "reason": "one job: the served surface on screen, across its states (failed, not held, an expiry not in it, unchanged, drawn) and its served notes above the table (a pan, why not around the price, what it leaves out); its table, its legend and the starting selection are each a function of their own (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
@@ -778,8 +778,8 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-trade-desk\\.js:\\d+: Function 'migrationSection' has a complexity of 12\\.",
-      "reason": "one job: the migration panel, its served states and each row's optional parts (AGENTS.md, Fix what you find)"
+      "pattern": "^static/js/ed-trade-desk\\.js:\\d+: Function 'migrationSection' has a complexity of 13\\.",
+      "reason": "one job: the migration panel, its served states, its served notes (a pan, why not around the price, what the GEX sums leave out) and each row's optional parts (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
