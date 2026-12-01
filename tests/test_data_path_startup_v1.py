@@ -350,7 +350,10 @@ def test_why_schwab_is_not_connected_reaches_the_log_and_api_health(tmp_path, ca
     ended = next(r for r in caplog.records if r.getMessage().startswith("schwab: connection ended"))
     assert ended.exc_info is not None and ended.exc_info[0] is ConnectionError, ended.exc_info
     lmp.record_feed_heartbeat(feed)
-    reason = server.health()["capabilities"]["schwab_reason"]
+    capabilities = server.health()["capabilities"]
+    assert "schwab_reason" in capabilities, capabilities
+    reason = capabilities["schwab_reason"]
+    assert reason is not None, "the daemon says why Schwab is not connected"
     assert re.fullmatch(
         r"NOT CONNECTED since \w{3} \d\d/\d\d \d\d:\d\d [AP]M CT: "
         r"ConnectionError: no Schwab client \(Token file not found.*",
