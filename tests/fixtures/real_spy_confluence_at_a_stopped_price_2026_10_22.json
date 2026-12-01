@@ -40,6 +40,7 @@
  ],
  "expiry": "2026-10-22",
  "headline": {
+  "estimate_said": "est.",
   "families": [
    {
     "text": "Negative gamma at the price: votes wider, continuing",
@@ -191,6 +192,7 @@
  "peaks": {
   "bought_sold": null,
   "charm": null,
+  "composite": 1.0,
   "dex": 630074459.6675255,
   "flow": null,
   "gamma_here": null,

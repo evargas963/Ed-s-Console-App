@@ -1692,6 +1692,15 @@ test.describe("Trade Desk renders served values", () => {
     const level = (id) => REAL.levels["1"].levels.find((r) => r.id === id);
     await expect(body).toContainText("Max Pain 757.00"); // nearest by the served by_distance
     await expect(body).toContainText("0.08 below spot");
+    // under it the next five the program lists (frame), then the farther ones counted
+    const served1 = REAL.levels["1"];
+    const frameRows = body.locator(".td-stage.td-accent-green .fl-row .k");
+    await expect(frameRows).toHaveText(
+      served1.frame
+        .slice(1)
+        .map((id) => level(id).label)
+        .concat([served1.frame_left_out_said]),
+    );
     await expect(body).toContainText(
       "Gamma Put " +
         level("put_wall").from_spot_text +
@@ -2257,19 +2266,13 @@ test.describe("Trade Desk renders served values", () => {
             text: null,
             volume_text: null,
             marks: r.marks,
+            prior: r.prior,
+            change: null,
+            change_text: null,
           }
         : r,
     );
-    deskPanels().strikes = Object.assign({}, STRIKES, {
-      today: today,
-      migration: Object.assign({}, STRIKES.migration, {
-        rows: STRIKES.migration.rows.map((r) =>
-          r.strike === K
-            ? { strike: K, value: null, prior: r.prior, change: null, change_text: null }
-            : r,
-        ),
-      }),
-    });
+    deskPanels().strikes = Object.assign({}, STRIKES, { today: today });
     await openView(page, "trade-desk", "right-now");
     await expect(page.locator("#tdMigration .gbs-k")).toHaveText(listed(STRIKES));
     const row = page
@@ -2334,13 +2337,7 @@ test.describe("Trade Desk renders served values", () => {
     await expect(panel.locator(".mig-exp")).toHaveText(ONE.expiry_text);
     // that expiry's own rows, and each one's change against the same expiry on the prior day
     await expect(panel.locator(".gbs-v")).toHaveText(drawn(ONE.today, "text"));
-    const change = Object.fromEntries(ONE.migration.rows.map((r) => [r.strike, r.change_text]));
-    await expect(panel.locator(".mig-delta")).toHaveText(
-      ONE.today
-        .slice()
-        .reverse()
-        .map((r) => (change[r.strike] == null ? "-" : change[r.strike])),
-    );
+    await expect(panel.locator(".mig-delta")).toHaveText(drawn(ONE.today, "change_text"));
     // an expiry the chain does not list: the program's words, never another expiry's rows
     await page.evaluate((e) => window.EdShell.setExpiry(e), MISSING_DATE);
     await expect(panel).toContainText(MISSING.reason);
