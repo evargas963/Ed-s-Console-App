@@ -93,8 +93,8 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
     Enforced by: `tests/test_one_clock_v1.py` (clock readers banned), import-linter.
 12. **Typed records across boundaries.** A value crossing a module boundary is a dataclass, its
     states named constants. Enforced by: pyright over every tracked Python file, strict over the
-    product and standard over the tools and tests, its errors per part a count in `locks` (0 in
-    the product and the tools; the tests' may not rise), and mypy's stubtest (`hardening`).
+    product and standard over the tools and tests, its errors per part a count in `locks` (0 in the
+    product and the tools; the tests' may not rise), and mypy's stubtest (`hardening`).
 13. **Python's guidelines.** PEP 8, 257 and 20 as ruff reads them; imports at the top (`PLC0415`).
     One formatter per format, on the server: a time by `time_et`, a number by `numeric_contract`, a
     signed change by `numeric_contract._signed`, which keeps the direction of one that rounds to
