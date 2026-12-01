@@ -143,6 +143,12 @@ async def _daemon_then_console(
     return await _console_reads(bus, sub, read_for)
 
 
+def _methods(route: APIRoute) -> set[str]:
+    """The HTTP methods a route answers: every route the app serves declares them."""
+    assert route.methods is not None, route.path
+    return route.methods
+
+
 def _values(obj) -> list:
     """Return every (key, value) pair anywhere inside a received message.
 
@@ -1405,8 +1411,7 @@ def test_d6_no_live_route_opens_a_database():
         r.path
         for r in server.app.routes
         if isinstance(r, APIRoute)
-        and r.methods is not None
-        and "GET" in r.methods
+        and "GET" in _methods(r)
         and r.path.startswith("/api/")
         and "{" not in r.path
     ]
