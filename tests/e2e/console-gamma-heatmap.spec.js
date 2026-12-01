@@ -107,10 +107,18 @@ function surfaceWithContracts(nExps, nStrikes) {
   });
 }
 // Always-live heatmap mandate (2026-09-15). Induced: the real cell at the price, cut to one
-// column per `perCol` entry, its value 12345 and its `stream` (the field server.py's
-// _stamp_gamma_surface_cell_stream_state stamps on every cell) set to the named states: each
-// `{call, put}` names that leg's state ('live'|'stale'|'unavailable', or omitted entirely for
-// "no contract on this leg").
+// column per `perCol` entry, its value 12345 and its `stream` set as server.py's
+// _stamp_gamma_surface_cell_stream_state stamps it: each `{call, put}` names that leg's state
+// ('live'|'stale'|'unavailable', or omitted entirely for "no contract on this leg"); a leg Schwab
+// streamed (live or stale) was last received at RECV; and the cell's title is the producer's
+// (_stream_cell_title): none when live, else its state's word and its oldest receipt's time.
+const RECV = 1763658000;
+const RECV_CT = "Thu 11/20 11:00 AM CT"; // time_et.ct_label(RECV)
+const CELL_WORDS = {
+  partial: "one side of this cell is streaming",
+  stale: "this cell has stopped streaming",
+  unavailable: "not streaming",
+};
 function surfaceWithStreamState(perCol) {
   var strike = K;
   var expirations = perCol.map(function (_, i) {
@@ -120,12 +128,7 @@ function surfaceWithStreamState(perCol) {
     return { call: legs.call ? "C" + i : null, put: legs.put ? "P" + i : null };
   });
   function leg(state, sym) {
-    return {
-      symbol: sym,
-      state: state,
-      ts_recv: state === "live" ? Date.now() / 1000 : null,
-      age_sec: state === "live" ? 1.0 : null,
-    };
+    return { symbol: sym, state: state, ts_recv: state === "unavailable" ? null : RECV };
   }
   var stream = perCol.map(function (legs, i) {
     var states = [legs.call, legs.put].filter(Boolean);
@@ -145,7 +148,14 @@ function surfaceWithStreamState(perCol) {
                 })
               ? "stale"
               : "unavailable";
-    var out = { state: cellState };
+    var received = states.some(function (s) {
+      return s !== "unavailable";
+    });
+    var out = {
+      state: cellState,
+      title:
+        cellState === "live" ? null : CELL_WORDS[cellState] + (received ? " · " + RECV_CT : ""),
+    };
     if (legs.call) out.call = leg(legs.call, "C" + i);
     if (legs.put) out.put = leg(legs.put, "P" + i);
     return out;
@@ -877,7 +887,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await expect(cell).toHaveAttribute("data-cell-state", "stale");
     await expect(cell).toHaveAttribute("data-gex", "12345");
     await expect(cell).toHaveClass(/state-stale/);
-    await expect(cell).toHaveAttribute("title", "this cell has stopped streaming");
+    await expect(cell).toHaveAttribute("title", "this cell has stopped streaming · " + RECV_CT);
     // never mislabelled as live
     const cls = await cell.getAttribute("class");
     expect(cls).not.toMatch(/state-live/);
@@ -913,6 +923,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await expect(cell).toHaveText("$12.35K"); // ONE FAUCET: the already-computed value is not re-derived
     await expect(cell).toHaveAttribute("data-cell-state", "partial");
     await expect(cell).toHaveClass(/state-partial/);
+    await expect(cell).toHaveAttribute("title", "one side of this cell is streaming · " + RECV_CT);
   });
 
   test("always-live heatmap mandate NEGATIVE CONTROL: a live cell that goes stale on the next refresh keeps its value but is relabelled from live to snapshot -- never silently kept as live", async ({
@@ -945,7 +956,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     sock.changed("surface");
     await expect(cell).toHaveAttribute("data-cell-state", "stale");
     await expect(cell).toHaveText("$12.35K"); // the same valid value -- never blanked
-    await expect(cell).toHaveAttribute("title", "this cell has stopped streaming"); // relabelled, not kept as live
+    await expect(cell).toHaveAttribute("title", "this cell has stopped streaming · " + RECV_CT); // relabelled, not kept as live
   });
 
   test("a surface that is not live is shown as absent -- never as a reference", async ({
