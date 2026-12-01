@@ -1,7 +1,7 @@
 /* Ed Console — Options/Gamma "Chain" subview (D). PRESENTATION ONLY.
    Renders the full vendor chain ladder the socket's chain panel sends (strike_range=ALL, one expiry) — calls left,
    puts right, strike centre. Every field is served AS-IS from the vendor; this computes nothing and
-   discloses the chain scope (complete / mismatch / fallback) honestly. The expiry is the workspace
+   says the chain's scope in its served words (scope.kind_text). The expiry is the workspace
    expiry dropdown (the socket's `expiries`); the ticker is the one selected-symbol state. */
 (function () {
   "use strict";
@@ -77,7 +77,7 @@
       window.EdShell.placeholder(host, d.none_said); // served: no row to draw, and why
       return;
     }
-    var desired = window.EdFlow.selected();
+    var desired = window.EdShell.contract();
     // B: the chain panel is a COMPLETE SINGLE-EXPIRY surface — say so, name the exact expiry returned, and
     // flag when the workspace filter was null (the server chose the default expiry).
     var filterNull = !window.EdShell.getExpiry();
@@ -108,7 +108,7 @@
     }
     function selAttr(c) {
       var s = sym(c);
-      return s ? ' data-sym="' + esc(s) + '"' + (s === desired ? ' data-selc="1"' : "") : "";
+      return s ? ' data-sym="' + esc(s) + '"' : "";
     }
     // No `position:sticky`: the header table is a FROZEN (non-scrolling) sibling of a separate
     // scrollable `.chn-scroll` div holding only the body table (index.html's
@@ -170,6 +170,8 @@
     var drawn = host.querySelector(".chn-bodytbl");
     if (shape === _shape && drawn) {
       host.querySelector(".chn-head").outerHTML = head;
+      // the head's price elements are new: painted at once from the one row, as on a full draw
+      window.EdShell.paintLivePrice(host.querySelector(".chn-head"));
       var trs = drawn.tBodies[0].rows;
       rows.forEach(function (r, i) {
         var tds = trs[i].cells;
@@ -226,7 +228,8 @@
     window.EdShell.paintLivePrice(host);
     // C: the CALL side selects the exact CALL vendor symbol, the PUT side the exact PUT symbol; the
     // centre Strike selects ONLY the shared strike. The symbol is the vendor's own, verbatim — never
-    // reconstructed. A contract click selects it for Flow (EdFlow); it asks Schwab for nothing.
+    // reconstructed. A contract click selects it for Flow (EdShell.setContract); it asks Schwab for
+    // nothing.
     host.querySelectorAll("tr[data-strike]").forEach(function (tr) {
       tr.addEventListener("click", function (e) {
         var k = Number(tr.getAttribute("data-strike"));
@@ -265,7 +268,7 @@
           n.classList.add("chn-selc");
         });
     }
-    window.EdFlow.select(symbol);
+    window.EdShell.setContract(symbol);
   }
 
   document.addEventListener("ed:view", load); // fires on subview change too

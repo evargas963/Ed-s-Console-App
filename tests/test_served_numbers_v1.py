@@ -34,6 +34,7 @@ from numeric_contract import (
     signed_text,
     strike_text,
 )
+from tests.shared_helpers import signed
 
 FX = Path(__file__).parent / "fixtures"
 E2E = Path(__file__).parent / "e2e" / "fixtures"
@@ -46,19 +47,27 @@ def test_every_date_time_and_number_the_program_writes_is_written_by_its_one_for
     """A date or a time is written by time_et, a set-digit number by numeric_contract (rule 13).
 
     A number to set digits, as a percent or with thousands, in every file of the program (all
-    but tests/ and tools/). A strftime call anywhere else, or an f-string whose format sets
-    digits (`.0f`), a percent (`.0%`) or thousands (`,`), is a second formatter of that format.
+    but tests/ and tools/). A strftime call anywhere else, or an f-string whose format writes a
+    date (`%b %d`, as strftime's directives), sets digits (`.0f`), a percent (`.0%`) or
+    thousands (`,`), is a second formatter of that format.
     """
     found = []
     for f in tracked_files:
         if not f.endswith(".py") or f.startswith(("tests/", "tools/")):
             continue
         for node in ast.walk(ast.parse((REPO / f).read_text(encoding="utf-8"))):
-            dated = (
-                f != "time_et.py"
-                and isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Attribute)
-                and node.func.attr == "strftime"
+            spec = (
+                ast.unparse(node.format_spec)
+                if isinstance(node, ast.FormattedValue) and node.format_spec is not None
+                else None
+            )
+            dated = f != "time_et.py" and (
+                (
+                    isinstance(node, ast.Call)
+                    and isinstance(node.func, ast.Attribute)
+                    and node.func.attr == "strftime"
+                )
+                or (spec is not None and re.search(r"%[A-Za-z]", spec) is not None)
             )
             numbered = (
                 f != "numeric_contract.py"
@@ -125,7 +134,7 @@ def test_every_strike_row_of_both_tickers_carries_its_numbers_as_the_formats_mak
     assert first["text"] == "-$177.45M"
     # every contract shows: two decimals in thousands showed this as 65.58K
     assert (first["volume"], first["volume_text"]) == (65582.0, "65,582")
-    for r in spy["migration"]["rows"]:
+    for r in spy["today"]:
         change = r["change"]
         want = (
             None
@@ -278,10 +287,11 @@ def test_every_option_level_and_ratio_of_the_terrain_is_served():
         for level, _label in OPTION_LEVELS:
             assert t[f"{level}_text"] == price(t[level]), (name, level)
         assert t["same_day_text"] == {k: price(v) for k, v in t["same_day"].items()}
-        assert t["pcr_all_text"] == price(t["pcr_all"])
-        assert t["pcr_by_expiry_text"] == {k: price(v) for k, v in t["pcr_by_expiry"].items()}
+        assert t["pcr_text"] == price(t["pcr_all"])
+        for expiry, changed in _panels(name)["terrain_expiry"].items():
+            assert changed["pcr_text"] == price(t["pcr_by_expiry"][expiry]), (name, expiry)
     spy = _panels("spy")["terrain"]
-    assert (spy["call_wall_text"], spy["gamma_flip_text"], spy["pcr_all_text"]) == (
+    assert (spy["call_wall_text"], spy["gamma_flip_text"], spy["pcr_text"]) == (
         "775.00",
         "761.22",
         "1.83",
@@ -351,14 +361,11 @@ def test_the_strikes_and_their_moves_are_served_as_listed():
             map(listed, m["busiest"])
         )
     # SPY's walls and flip, 2026-11-11 to 2026-11-12: the call wall moved up 15, the put wall
-    # stood, the flip rose 0.45
-    assert [
-        (v["prior_text"], v["today_text"], v["change_text"]) for v in strikes["level_moves"]
-    ] == [
-        ("760", "775", "+15"),
-        ("760", "760", "unchanged"),
-        ("760.77", "761.22", "+0.45"),
-    ]
+    # stood, the flip rose 0.45, each strike as the screen lists it
+    assert strikes["level_moves_said"] == (
+        "Levels since the prior close: Gamma Call 760 → 775 (+15) · Gamma Put 760 → 760 "
+        "(unchanged) · Gamma Flip 760.77 → 761.22 (+0.45)"
+    )
 
 
 def test_the_heatmaps_strikes_are_served_as_listed():
@@ -410,8 +417,11 @@ def test_a_share_is_a_whole_percent_and_a_lean_is_signed_with_two_decimals():
             assert share_text(share) == f"{round(share * 100)}%"
     lean = book["lean"]
     for key in ("value", "calls", "puts", "volume"):
-        sign = "-" if lean[key] < 0 else "+"
-        assert lean[f"{key}_text"] == signed_text(lean[key], 2) == f"{sign}{abs(lean[key]):.2f}"
+        assert lean[f"{key}_text"] == signed_text(lean[key], 2)
+    # every lean the book serves, and INDUCED: one of exactly 0 and one that rounds to zero, which
+    # no captured book holds
+    for value in [*(lean[key] for key in ("value", "calls", "puts", "volume")), 0.0, -0.004]:
+        assert signed_text(value, 2) == signed(value, 2), value
     assert (share_text(None), signed_text(None, 2)) == (None, None)
 
 
@@ -452,3 +462,11 @@ def test_a_value_not_known_has_no_text_and_zero_is_a_value():
         "0",
         "0.00",
     )
+
+
+def test_a_compact_number_takes_its_unit_after_rounding():
+    """INDUCED: values at a unit's edge: 999.6 is 1.00K, 999,999 is 1.00M, $999.996M is $1.00B."""
+    assert (compact_text(999.6), dollars_text(999.6)) == ("1.00K", "$1.00K")
+    assert (compact_text(999_999.0), dollars_text(-999_999.0)) == ("1.00M", "-$1.00M")
+    assert (compact_text(999_996_000.0), dollars_text(999_996_000.0)) == ("1.00B", "$1.00B")
+    assert (compact_text(999.4), compact_text(999_994.0)) == ("999", "999.99K")

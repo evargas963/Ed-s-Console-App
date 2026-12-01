@@ -7,18 +7,18 @@ tree from Babel, tools/js_code_tree.js), or whose change is exactly the standard
 change of product code. An .html page or a batch file (.bat, .cmd) is always one, and so
 is removing code nothing calls, a deleted file included.
 
-The whole repository is judged (operator 2026-11-04: everything is repo wide): the shapes of every
-.py, .js, .mjs and .html file are counted on the base and the head and printed, and in every such
-file whose code the PR changes (tests and tools as much as product code), a shape is refused when
-a line the PR adds touches it, or when it sits on a line the PR leaves as it was that did not hold
-it at its own place in the old file (an old except whose log line the PR removes), so a shape
-pushed down the file is not new and one fixed elsewhere does not pay for one brought in.
+The whole repository is judged, as every rule is repo wide: the shapes of every .py, .js, .mjs and
+.html file are counted on the base and the head and printed, and in every such file whose code the
+PR changes (tests and tools as much as product code), a shape is refused when a line the PR adds
+touches it, or when it sits on a line the PR leaves as it was that did not hold it at its own
+place in the old file (an old except whose log line the PR removes), so a shape pushed down the
+file is not new and one fixed elsewhere does not pay for one brought in.
 
 The shapes:
    - an except that catches everything (bare, `Exception`, `BaseException`, or a tuple holding
      one), or one whose only statement swallows the error: `pass`, `continue`, a return or an
      assignment of None or a literal, or a call with no re-raise. An except that logs the error
-     and carries on is not a patch (the operator's ruling), nor one that raises it on: one whose
+     and carries on is not a patch, nor one that raises it on: one whose
      body, at any depth outside a def or class, has a log call as a statement of its own
      (`.debug`, `.info`, `.warning`, `.error`, `.exception`, `.critical`, `.log`) or a raise that
      is bare or carries a cause (`from e`, not `from None`) is never refused, even when that line
@@ -38,13 +38,11 @@ The shapes:
    total is allowed, exactly `d[k] = d.get(k, 0) + x` (the same `d` and `k` on both sides, the
    default the number 0, `x` not a literal 0): the sum of nothing is 0, a real value, not a
    missing one filled in. A base plus a change has the same shape (`price[t] = price.get(t, 0)
-   + move`, whose 0 is an unknown base); no check of shapes can tell it from a sum
-   (the operator's spec v2 of 2026-11-03, an open amendment for this construct only; any other
-   default, key, mapping or use of that `.get` is still refused). One port setting is allowed,
-   exactly `os.environ.get("<name>", "<digits>")` where the name is one of PORT_SETTINGS: the
-   program's own port, with its written default, which a test points elsewhere (the operator,
-   2026-11-05: "okay, got it. that is fine"; "it needs to be extremely narrow"); any other name,
-   mapping or default is still refused.
+   + move`, whose 0 is an unknown base); no check of shapes can tell it from a sum, so it is
+   allowed for this construct only, and any other default, key, mapping or use of that `.get` is
+   still refused. One port setting is allowed, exactly `os.environ.get("<name>", "<digits>")`
+   where the name is one of PORT_SETTINGS: the program's own port, with its written default, which
+   a test points elsewhere; any other name, mapping or default is still refused.
 
 Run from the base on every pull request (.github/workflows/locks.yml), so a change cannot edit it:
     python tools/check_end_to_end.py --base origin/main
@@ -65,6 +63,7 @@ import subprocess
 import sys
 import tempfile
 import tokenize
+import typing
 from pathlib import Path
 
 #: the files whose patch shapes are counted and judged
@@ -427,7 +426,7 @@ def deleted_product(root: Path, base: str) -> list[str]:
     return [f for f in pr_files(root, base, "D") if is_product(f)]
 
 
-def _spans_added(node: ast.AST, added: set[int]) -> bool:
+def _spans_added(node: ast.expr, added: set[int]) -> bool:
     start = node.lineno
     return any(n in added for n in range(start, (node.end_lineno or start) + 1))
 
@@ -513,25 +512,23 @@ def _reports(handler: ast.ExceptHandler) -> bool:
 
 def _swallows(stmt: ast.stmt) -> bool:
     """Return whether the one statement of an except body turns the error into silence."""
-    value = getattr(stmt, "value", None)
+    if isinstance(stmt, (ast.Pass, ast.Continue, ast.Expr)):
+        return True
+    if isinstance(stmt, ast.Return):
+        return stmt.value is None or _is_none(stmt.value) or _literal(stmt.value)
     return (
-        isinstance(stmt, (ast.Pass, ast.Continue, ast.Expr))
-        or (isinstance(stmt, ast.Return) and (value is None or _is_none(value) or _literal(value)))
-        or (
-            isinstance(stmt, (ast.Assign, ast.AnnAssign))
-            and value is not None
-            and (_is_none(value) or _literal(value))
-        )
+        isinstance(stmt, (ast.Assign, ast.AnnAssign))
+        and stmt.value is not None
+        and (_is_none(stmt.value) or _literal(stmt.value))
     )
 
 
 def _literal_fallback(stmt: ast.stmt) -> bool:
     """Return whether the one statement of an `if x is None:` returns or assigns a literal."""
-    value = getattr(stmt, "value", None)
     return (
         isinstance(stmt, (ast.Return, ast.Assign, ast.AnnAssign))
-        and value is not None
-        and _literal(value)
+        and stmt.value is not None
+        and _literal(stmt.value)
     )
 
 
@@ -606,7 +603,7 @@ def _running_totals(tree: ast.AST) -> set[int]:
     return out
 
 
-#: the program's port settings, each read with its written default (the operator, 2026-11-05)
+#: the program's port settings, each read with its written default
 PORT_SETTINGS = frozenset({"ED_CONSOLE_PORT"})
 
 
@@ -641,7 +638,7 @@ def python_patches(source: str, added: set[int]) -> list[tuple[int, str]]:
     try:
         tree = ast.parse(source)
     except SyntaxError as e:  # the parser's own error, which names its line
-        return [(e.lineno, f"does not parse: {e.msg}")]
+        return [(typing.cast(int, e.lineno), f"does not parse: {e.msg}")]
     totals = _running_totals(tree) | _port_settings(tree)
     absences = _absence_reads(tree)
     found: list[tuple[int, str]] = []
@@ -828,7 +825,8 @@ def main(argv: list[str] | None = None) -> int:
     except (ToolError, OSError, UnicodeDecodeError, ValueError) as e:  # ValueError: a blob missing
         print(f"the check failed: {e}", file=sys.stderr)
         return 2
-    sys.stdout.reconfigure(encoding="utf-8")  # a file name may hold any character
+    # a file name may hold any character; the interpreter's stdout is a TextIOWrapper
+    typing.cast(io.TextIOWrapper, sys.stdout).reconfigure(encoding="utf-8")
     for v in found:
         print(v)
     return 1 if found else 0

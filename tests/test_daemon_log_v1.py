@@ -45,6 +45,19 @@ def _run_in_runtime(tmp_path: Path, script: str) -> subprocess.CompletedProcess:
     )
 
 
+def test_a_log_closed_before_its_first_line_closes_nothing_it_did_not_open(tmp_path):
+    """The daemon stopping before it logged a line: its log has opened no day's file.
+
+    Its close closes no stream it did not open (logging's own default, the error stream the
+    program still writes to) and leaves no file.
+    """
+    handler = capture.DailyLog(tmp_path)
+    born_with = handler.stream
+    handler.close()
+    assert not born_with.closed, "the stream it was born with is not its own to close"
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_the_day_changes_while_another_process_holds_the_log_open(tmp_path):
     before = datetime(2026, 10, 8, 23, 59, 59)
     handler = capture.DailyLog(tmp_path)
@@ -62,7 +75,7 @@ def test_the_day_changes_while_another_process_holds_the_log_open(tmp_path):
         text=True,
     )
     try:
-        assert holder.stdout.readline().strip() == "open"
+        assert holder.stdout is not None and holder.stdout.readline().strip() == "open"
         _line(handler, before + timedelta(seconds=2), "after midnight")
         handler.close()
     finally:
@@ -272,6 +285,36 @@ def test_a_frame_the_daemon_cannot_take_is_logged_and_the_stream_goes_on(caplog)
     assert lines[0].startswith("LEVELONE_EQUITIES: a frame with no list of items, not taken: ")
     assert lines[1].startswith("LEVELONE_EQUITIES: an item with no symbol, not taken: ")
     assert [topic for topic, _msg in bus.current.values()] == [f"quote.{sent['item']['key']}"]
+
+
+def test_what_is_no_object_in_a_frame_costs_none_of_its_other_items(caplog):
+    """Induced on real messages Schwab sent (2026-10-05 14:00 CT), through the reader's dispatch.
+
+    One frame of two data entries: a LEVELONE_EQUITIES item as sent beside an item that is no
+    object, then a NYSE_BOOK item as sent with a bid level that is no object put before its own.
+    Its fields named, each service's publisher takes it: the item that is no object is logged as
+    it came, and the quote and the book are both published, the book with every level it sent.
+    """
+    mix = json.loads((REPO / "tests/fixtures/real_stream_mix_2026_10_05_1400ct.json").read_text())
+    quote = next(m for m in mix["messages"] if m["service"] == "LEVELONE_EQUITIES")
+    book = next(m for m in mix["messages"] if m["service"] == "NYSE_BOOK")
+    damaged = json.loads(json.dumps(book["item"]))
+    damaged["BIDS"] = ["no level", *damaged["BIDS"]]
+    frame = {
+        "data": [
+            {"service": "LEVELONE_EQUITIES", "content": [quote["item"], "no item"]},
+            {"service": "NYSE_BOOK", "content": [damaged]},
+        ]
+    }
+    bus, health = capture.MessageBus(), capture.HealthRegistry()
+    publishers = {s: connection._publisher(s, bus, health) for s in connection.SERVICES}
+    with caplog.at_level(logging.WARNING, logger="capture"):
+        connection._dispatch(publishers, frame, quote["ts_recv"])
+    lines = [r.getMessage() for r in caplog.records]
+    assert lines == ["LEVELONE_EQUITIES: an item with no symbol, not taken: 'no item'"]
+    held = {topic: msg for topic, msg in bus.current.values()}
+    assert set(held) == {f"quote.{quote['item']['key']}", f"book.{book['item']['key']}"}
+    assert held[f"book.{book['item']['key']}"]["content"]["BIDS"][1:] == book["item"]["BIDS"]
 
 
 def test_the_window_shows_each_second_what_schwab_streamed(caplog):

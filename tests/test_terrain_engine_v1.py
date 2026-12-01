@@ -21,7 +21,7 @@ from calc.terrain_engine import (
     TERRAIN_SCHEMA_VERSION,
     WALL_BREACHED,
     WALL_CONTAINS,
-    atm_sigma_by_expiry,
+    atm_by_expiry,
     compute_terrain,
     nearest_position,
     nearest_strike,
@@ -36,6 +36,18 @@ NOW = SPY_0DTE.now
 
 
 @functools.cache
+def _known(value: float | None) -> float:
+    """Return a number Schwab sent: known (the captured chains carry it)."""
+    assert value is not None
+    return value
+
+
+def _expiry(c: OptionContract) -> str:
+    """Return the contract's expiry, as Schwab sent it: every captured contract has one."""
+    assert c.expiry is not None, c.symbol
+    return c.expiry
+
+
 def _quoted(name: str) -> tuple[list[OptionContract], float]:
     """Return a quoted real chain's contracts as the one reader reads them, and its price."""
     real = quoted(name)
@@ -100,7 +112,7 @@ def test_levels_are_real_strikes_or_absent() -> None:
     chain, spot = spy_0dte_book()
     snap = compute_terrain("SPY", chain, spot, now=NOW, sessions=sessions())
     strikes = {c.strike for c in chain if c.strike is not None}
-    served = snap.to_dict() | price_relations(snap.to_dict(), spot).to_dict()
+    served = {**snap.to_dict(), **price_relations(snap.to_dict(), spot).to_dict()}
 
     for name in (
         "call_wall",
@@ -173,7 +185,8 @@ def test_the_atm_iv_takes_one_strike_from_each_side_of_the_step_at_the_forward()
     expiry's own options imply: the call's and the put's mid prices are nearest at 285, the put
     the dearer by 1.375, so the forward is just below 285. The value is the mean of those two
     strikes', one from each side of the step: 35.9677. The strike nearest the price alone (270),
-    the value before, is on the lower side: 31.380. The terrain serves that value.
+    the value before, is on the lower side: 31.380. The terrain serves that value, and keeps the
+    two strikes it is read at.
     """
     chain, spot = _quoted("amzn")
     expiry = "2027-12-17"
@@ -183,12 +196,15 @@ def test_the_atm_iv_takes_one_strike_from_each_side_of_the_step_at_the_forward()
     assert abs(_strike_sigma(chain, expiry, 290.0) - above) < 0.005
     gaps = {k: _mid_gap(chain, expiry, k) for k in (275.0, 280.0, 285.0, 290.0)}
     assert min(gaps, key=lambda k: abs(gaps[k])) == 285.0 and gaps[285.0] < 0, gaps
-    value = atm_sigma_by_expiry(chain, spot)[expiry]
-    assert value is not None and math.isclose(value, (below + above) / 2.0, rel_tol=1e-12)
-    assert math.isclose(100.0 * value, 35.9677, abs_tol=5e-5)
-    assert _strike_sigma(chain, expiry, 270.0) < value and below < value < above
+    read = atm_by_expiry(chain, spot)[expiry]
+    assert read is not None and (read.below, read.above) == (280.0, 285.0)
+    assert math.isclose(read.sigma, (below + above) / 2.0, rel_tol=1e-12)
+    assert math.isclose(100.0 * read.sigma, 35.9677, abs_tol=5e-5)
+    assert _strike_sigma(chain, expiry, 270.0) < read.sigma and below < read.sigma < above
     snap = compute_terrain("AMZN", chain, spot, now=quoted("amzn").now, sessions=sessions())
-    assert math.isclose(snap.atm_iv_pct_by_expiry[expiry], 100.0 * value, rel_tol=1e-12)
+    atm_iv = _known(snap.atm_iv_pct_by_expiry[expiry])
+    assert math.isclose(atm_iv, 100.0 * read.sigma, rel_tol=1e-12)
+    assert snap.atm_strikes_by_expiry[expiry] == (280.0, 285.0)
 
 
 def test_a_step_beside_the_options_own_forward_is_where_the_atm_iv_is_read() -> None:
@@ -208,9 +224,10 @@ def test_a_step_beside_the_options_own_forward_is_where_the_atm_iv_is_read() -> 
     assert upper > _strike_sigma(chain, expiry, 760.0)
     gaps = {k: _mid_gap(chain, expiry, k) for k in (757.0, 758.0, 759.0, 760.0)}
     assert min(gaps, key=lambda k: abs(gaps[k])) == 759.0 and gaps[759.0] > 0, gaps
-    value = atm_sigma_by_expiry(chain, spot)[expiry]
-    assert value is not None and math.isclose(value, (lower + upper) / 2.0, rel_tol=1e-12)
-    assert math.isclose(100.0 * value, 13.2919, abs_tol=5e-5)
+    read = atm_by_expiry(chain, spot)[expiry]
+    assert read is not None and (read.below, read.above) == (758.0, 759.0)
+    assert math.isclose(read.sigma, (lower + upper) / 2.0, rel_tol=1e-12)
+    assert math.isclose(100.0 * read.sigma, 13.2919, abs_tol=5e-5)
 
 
 def test_a_step_past_the_options_own_forward_is_found_up_to_the_price_plus_interest() -> None:
@@ -230,13 +247,15 @@ def test_a_step_past_the_options_own_forward_is_found_up_to_the_price_plus_inter
     gaps = {k: _mid_gap(chain, expiry, k) for k in (805.0, 810.0, 815.0, 820.0, 825.0)}
     assert min(gaps, key=lambda k: abs(gaps[k])) == 815.0 and gaps[815.0] < 0, gaps
     terms = next(c for c in chain if c.expiry == expiry)
-    by_interest = spot * (1.0 + terms.interest_rate / 100.0 * terms.days_to_expiry / 365.0)
+    rate, days = _known(terms.interest_rate), _known(terms.days_to_expiry)
+    by_interest = spot * (1.0 + rate / 100.0 * days / 365.0)
     assert 820.0 <= by_interest < 825.0
-    value = atm_sigma_by_expiry(chain, spot)[expiry]
-    assert value is not None and math.isclose(value, (lower + upper) / 2.0, rel_tol=1e-12)
-    assert math.isclose(100.0 * value, 16.8608, abs_tol=5e-5)
+    read = atm_by_expiry(chain, spot)[expiry]
+    assert read is not None and (read.below, read.above) == (820.0, 825.0)
+    assert math.isclose(read.sigma, (lower + upper) / 2.0, rel_tol=1e-12)
+    assert math.isclose(100.0 * read.sigma, 16.8608, abs_tol=5e-5)
     own = (_strike_sigma(chain, expiry, 810.0) + _strike_sigma(chain, expiry, 815.0)) / 2.0
-    assert value - own > 0.06
+    assert read.sigma - own > 0.06
 
 
 def test_a_price_of_another_moment_than_the_quotes_reads_the_same_steps() -> None:
@@ -248,10 +267,10 @@ def test_a_price_of_another_moment_than_the_quotes_reads_the_same_steps() -> Non
     expiry's value is the one read at the captured price.
     """
     chain, spot = _quoted("spy")
-    as_captured = atm_sigma_by_expiry(chain, spot)
+    as_captured = atm_by_expiry(chain, spot)
     assert all(v is not None for v in as_captured.values())
     for moved in (spot - 1.0, spot + 1.0):
-        assert atm_sigma_by_expiry(chain, moved) == as_captured, moved
+        assert atm_by_expiry(chain, moved) == as_captured, moved
 
 
 def test_with_no_step_the_atm_iv_is_read_at_the_options_own_forward() -> None:
@@ -267,10 +286,10 @@ def test_with_no_step_the_atm_iv_is_read_at_the_options_own_forward() -> None:
     assert list(sigma.values()) == sorted(sigma.values(), reverse=True), "no rise, as captured"
     gaps = {k: _mid_gap(chain, expiry, k) for k in sigma}
     assert min(gaps, key=lambda k: abs(gaps[k])) == 758.0 and gaps[758.0] < 0, gaps
-    value = atm_sigma_by_expiry(chain, spot)[expiry]
-    assert value is not None
-    assert math.isclose(value, (sigma[757.0] + sigma[758.0]) / 2.0, rel_tol=1e-12)
-    assert math.isclose(100.0 * value, 22.4002, abs_tol=5e-5)
+    read = atm_by_expiry(chain, spot)[expiry]
+    assert read is not None and (read.below, read.above) == (757.0, 758.0)
+    assert math.isclose(read.sigma, (sigma[757.0] + sigma[758.0]) / 2.0, rel_tol=1e-12)
+    assert math.isclose(100.0 * read.sigma, 22.4002, abs_tol=5e-5)
 
 
 def test_on_the_expirys_own_day_no_step_is_looked_for() -> None:
@@ -286,20 +305,20 @@ def test_on_the_expirys_own_day_no_step_is_looked_for() -> None:
 
     def jumped(expiry: str) -> list[OptionContract]:
         return [
-            replace(c, volatility=c.volatility + 5.0)
+            replace(c, volatility=_known(c.volatility) + 5.0)
             if c.expiry == expiry and c.strike == 759.0
             else c
             for c in chain
         ]
 
     same_day, next_day = "2026-11-12", "2026-11-13"
-    as_sent = atm_sigma_by_expiry(chain, spot)[same_day]
-    assert as_sent == pytest.approx(0.224002, abs=5e-7)
-    assert atm_sigma_by_expiry(jumped(same_day), spot)[same_day] == as_sent
+    as_sent = atm_by_expiry(chain, spot)[same_day]
+    assert as_sent is not None and as_sent.sigma == pytest.approx(0.224002, abs=5e-7)
+    assert atm_by_expiry(jumped(same_day), spot)[same_day] == as_sent
     above, jump = _strike_sigma(chain, next_day, 758.0), _strike_sigma(chain, next_day, 759.0)
-    value = atm_sigma_by_expiry(jumped(next_day), spot)[next_day]
-    assert value is not None
-    assert math.isclose(value, (above + jump + 0.05) / 2.0, rel_tol=1e-9)
+    read = atm_by_expiry(jumped(next_day), spot)[next_day]
+    assert read is not None and (read.below, read.above) == (758.0, 759.0)
+    assert math.isclose(read.sigma, (above + jump + 0.05) / 2.0, rel_tol=1e-9)
 
 
 def test_the_atm_iv_is_the_same_whichever_way_the_chain_is_ordered() -> None:
@@ -308,8 +327,8 @@ def test_the_atm_iv_is_the_same_whichever_way_the_chain_is_ordered() -> None:
     Once the first contract met won, so the answer followed the chain's order.
     """
     chain, spot = _quoted("amzn")
-    forwards = atm_sigma_by_expiry(chain, spot)
-    assert forwards == atm_sigma_by_expiry(list(reversed(chain)), spot)
+    forwards = atm_by_expiry(chain, spot)
+    assert forwards == atm_by_expiry(list(reversed(chain)), spot)
     assert len(forwards) == 24 and all(v is not None for v in forwards.values())
 
 
@@ -321,7 +340,7 @@ def test_a_chain_kept_without_its_quotes_has_no_atm_iv() -> None:
     """
     chain = read_chain(NFLX.chain)
     assert all(c.bid is None and c.ask is None for c in chain)
-    assert set(atm_sigma_by_expiry(chain, NFLX.spot).values()) == {None}
+    assert set(atm_by_expiry(chain, NFLX.spot).values()) == {None}
 
 
 def test_the_atm_iv_is_unknown_without_a_rate_days_a_quote_or_a_volatility_at_the_forward() -> None:
@@ -333,7 +352,7 @@ def test_the_atm_iv_is_unknown_without_a_rate_days_a_quote_or_a_volatility_at_th
     """
     chain, spot = _quoted("spy")
     expiry = "2026-12-18"
-    as_sent = atm_sigma_by_expiry(chain, spot)
+    as_sent = atm_by_expiry(chain, spot)
     assert as_sent[expiry] is not None
     withheld = {
         "the rate": lambda c: replace(c, interest_rate=None),
@@ -345,7 +364,7 @@ def test_the_atm_iv_is_unknown_without_a_rate_days_a_quote_or_a_volatility_at_th
     }
     for name, withhold in withheld.items():
         induced = [withhold(c) if c.expiry == expiry else c for c in chain]
-        assert atm_sigma_by_expiry(induced, spot) == {**as_sent, expiry: None}, name
+        assert atm_by_expiry(induced, spot) == {**as_sent, expiry: None}, name
 
 
 def test_the_nearest_strike_is_one_rule_for_a_list_in_order_and_a_list_that_is_not() -> None:
@@ -355,7 +374,7 @@ def test_the_nearest_strike_is_one_rule_for_a_list_in_order_and_a_list_that_is_n
     nearest_strike (every panel's spot row) agree with the nearest by distance, lower on a tie.
     """
     chain, spot = spy_0dte_book()
-    strikes = sorted({c.strike for c in chain})
+    strikes = sorted({_known(c.strike) for c in chain})
     lower = max(k for k in strikes if k <= spot)
     upper = min(k for k in strikes if k > lower)
     cases = (
@@ -404,9 +423,11 @@ def test_an_atm_contract_with_no_iv_is_never_replaced_by_the_next_strikes() -> N
             for side, k, iv, mid in legs
         ]
     )
-    assert atm_sigma_by_expiry(chain, 700.0) == {"2026-10-02": None}
+    assert atm_by_expiry(chain, 700.0) == {"2026-10-02": None}
     sent = [replace(chain[0], volatility=26.0), *chain[1:]]
-    assert atm_sigma_by_expiry(sent, 700.0) == {"2026-10-02": pytest.approx((0.25 + 0.30) / 2.0)}
+    read = atm_by_expiry(sent, 700.0)["2026-10-02"]
+    assert read is not None and (read.below, read.above) == (700.0, 705.0)
+    assert read.sigma == pytest.approx((0.25 + 0.30) / 2.0)
 
 
 def test_every_expiry_carries_its_atm_iv_by_the_one_rule() -> None:
@@ -418,7 +439,7 @@ def test_every_expiry_carries_its_atm_iv_by_the_one_rule() -> None:
     chain, spot = _quoted("amzn")
     snap = compute_terrain("AMZN", chain, spot, now=quoted("amzn").now, sessions=sessions())
     by_exp = snap.atm_iv_pct_by_expiry
-    assert list(by_exp) == sorted({c.expiry for c in chain})
+    assert list(by_exp) == sorted({_expiry(c) for c in chain})
     assert list(snap.pcr_by_expiry) == list(by_exp), "both card lines run nearest expiry first"
     assert all(v is not None and 0 < v < 1000 for v in by_exp.values())
 
@@ -434,15 +455,16 @@ def test_an_expiry_whose_contracts_carry_two_dtes_is_one_expiry() -> None:
     """
     chain, spot = _quoted("amzn")
     now = quoted("amzn").now
-    expiry = sorted({c.expiry for c in chain})[2]
+    expiry = sorted({_expiry(c) for c in chain})[2]
     last = max(i for i, c in enumerate(chain) if c.expiry == expiry)
     induced = [*chain[:last], replace(chain[last], days_to_expiry=None), *chain[last + 1 :]]
     snap = compute_terrain("AMZN", induced, spot, now=now, sessions=sessions())
     as_sent = compute_terrain("AMZN", chain, spot, now=now, sessions=sessions())
     legs = [c for c in chain if c.expiry == expiry]
-    puts = sum(c.open_interest for c in legs if c.side == "PUT")
-    calls = sum(c.open_interest for c in legs if c.side == "CALL")
-    assert calls > 0 and math.isclose(snap.pcr_by_expiry[expiry], puts / calls, rel_tol=1e-12)
+    puts = sum(_known(c.open_interest) for c in legs if c.side == "PUT")
+    calls = sum(_known(c.open_interest) for c in legs if c.side == "CALL")
+    pcr = _known(snap.pcr_by_expiry[expiry])
+    assert calls > 0 and math.isclose(pcr, puts / calls, rel_tol=1e-12)
     assert snap.atm_iv_pct_by_expiry[expiry] == as_sent.atm_iv_pct_by_expiry[expiry] is not None
     assert snap.expiry_dte[expiry] is None
     assert snap.expiries == as_sent.expiries

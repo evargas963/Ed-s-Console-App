@@ -1,7 +1,7 @@
 /* Ed Console — Options/Gamma "Levels" view (D). PRESENTATION ONLY.
    One glance table: the level, the regular price, and the same-day price. The page
-   joins rows the server already paired (zero_dte carries both prices) and draws the
-   other served levels under them. It computes no level. The levels panel is the authority. */
+   draws the rows the server paired (zero_dte carries both prices), then the levels it
+   serves beside them (beside_zero_dte). It computes and selects nothing. */
 (function () {
   "use strict";
 
@@ -12,8 +12,9 @@
   // for one contract -- see this file's own docstring.
   function activeHostId() {
     var s = window.EdShell.getState();
-    if (s.workspace === "options" && s.subview === "gamma" && s.view === "levels")
-      return "levelsBody";
+    // the gamma pane's Levels view, under each of its measures' subviews (ed-core showMainView)
+    var gamma = s.subview === "gamma" || s.subview === "dex" || s.subview === "oi";
+    if (s.workspace === "options" && gamma && s.view === "levels") return "levelsBody";
     if (s.workspace === "liquidity" && s.subview === "levels") return "lvlBody";
     return null;
   }
@@ -50,7 +51,7 @@
   });
 
   function timeHtml(when) {
-    if (when == null || when === "") return "";
+    if (when == null) return "";
     return '<div class="lv-age">' + esc(when) + "</div>";
   }
   function pairRow(name, nowPrice, nowWhen, sameDay, sameWhen, paired, note) {
@@ -75,41 +76,19 @@
       "</td></tr>"
     );
   }
+  // the served panel (push.levels): its same-day rows, every one of SAME_DAY_LEVELS, each "-" when
+  // not known, then the rest of its levels; the producer always serves the same-day rows, so a
+  // served panel always has a row to list
   function render(host, d) {
-    var levels = d && d.levels != null ? d.levels : null;
-    var zd = d && d.zero_dte != null ? d.zero_dte : null;
-    var shown = {};
     var body = "";
-    if (zd != null) {
-      zd.forEach(function (r) {
-        if (!r) return;
-        if (r.id != null) shown[r.id] = true;
-        var st = r.staleness != null ? r.staleness : null;
-        var when = st != null && st.as_of_time_ct != null ? st.as_of_time_ct : null;
-        body += pairRow(r.label, r.carried_text, when, r.price_text, when, true, r.note);
-      });
-    }
-    if (levels != null) {
-      levels.forEach(function (r) {
-        if (!r) return;
-        if (r.id != null && shown[r.id]) return;
-        var st = r.staleness != null ? r.staleness : null;
-        var when = st != null && st.as_of_time_ct != null ? st.as_of_time_ct : null;
-        body += pairRow(r.label, r.price_text, when, null, null, false, r.note);
-      });
-    }
-    if (!body) {
-      // no level to list: the levels panel's own words for it (none_said, Right Now's too), with
-      // the snapshot's served degradations
-      var degraded = d.degraded != null && d.degraded.length ? d.degraded.join(", ") : null;
-      host.innerHTML =
-        '<div class="placeholder"><div class="big">' +
-        esc(d.none_said) +
-        "</div>" +
-        (degraded ? '<div class="sm">' + esc(degraded) + "</div>" : "") +
-        "</div>";
-      return;
-    }
+    // the 0DTE rows, each with both prices, then the levels served beside them (beside_zero_dte)
+    d.zero_dte.forEach(function (r) {
+      var when = r.staleness.as_of_time_ct;
+      body += pairRow(r.label, r.carried_text, when, r.price_text, when, true, r.note);
+    });
+    d.beside_zero_dte.forEach(function (r) {
+      body += pairRow(r.label, r.price_text, r.staleness.as_of_time_ct, null, null, false, r.note);
+    });
     // the price the levels' distances are from: the header's own row, painted by the shell (its
     // price, and its trade time, or why it is not live)
     var head =
@@ -128,10 +107,9 @@
     // the program says it, whole: its name and why
     var foot = '<div class="lv-foot">';
     foot += "<span>VWAP curve: " + esc(d.vwap_said) + "</span>";
-    if (d.families_absent != null)
-      d.families_absent.forEach(function (f) {
-        foot += '<span class="lv-absent">' + esc(f.said) + "</span>";
-      });
+    d.families_absent.forEach(function (f) {
+      foot += '<span class="lv-absent">' + esc(f.said) + "</span>";
+    });
     if (d.degraded != null)
       d.degraded.forEach(function (said) {
         foot += '<span class="lv-absent">' + esc(said) + "</span>";

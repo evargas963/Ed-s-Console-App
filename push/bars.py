@@ -7,8 +7,8 @@ Read from State: the bars and candles the bar writer holds (state.bar_store) and
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import replace
 from datetime import date, datetime
+from itertools import groupby
 from typing import Any, TypedDict
 
 import live_market_plane as lmp
@@ -59,6 +59,11 @@ class FormingPanel(TypedDict):
     trade_time_ct: str | None
 
 
+def _traded_since(row: lmp.QuoteRow, opened: float) -> bool:
+    """Whether the price row's last trade, by Schwab's TRADE_TIME, was at `opened` or after."""
+    return row.trade_ts is not None and row.trade_ts >= opened
+
+
 def todays_candles(tk: str, now: datetime) -> list[Candle]:
     """Today's daily candle as Schwab pushes it: one candle, or none yet.
 
@@ -67,11 +72,14 @@ def todays_candles(tk: str, now: datetime) -> list[Candle]:
     trades set the first three, and each is 0 until one does (Schwab Streamer API §3.1, fields
     17, 10 and 11); the last stands from the session's close while the extended hours trade on.
     None before today's regular session Schwab sent (/markets) opens, on a day without one, and
-    until the ticker's first regular trade. Its time is the session's open.
+    until the ticker's first regular trade; and while the row's last trade (Schwab's TRADE_TIME)
+    is before today's open, its values an earlier day's. Its time is the session's open.
     """
     s = session(now.astimezone(ET).date().isoformat())
     row = lmp.get_quote(tk)
     if s is None or not s.regular or now < s.regular[0][0]:
+        return []
+    if not _traded_since(row, s.regular[0][0].timestamp()):  # the day values are an earlier day's
         return []
     o, h, lo, c = row.open_price, row.high_price, row.low_price, row.regular_last
     if o is None or h is None or lo is None or c is None or o == 0:
@@ -267,17 +275,20 @@ def aggregate_bars(bars: list[Candle], tf: str) -> list[Candle]:
     if tf == "1":
         return list(bars)
     out: list[Candle] = []
-    cur_key = None
-    for b in bars:
-        k = _tf_bucket_key(float(b.ts), tf)
-        if not out or k != cur_key:
-            # the bucket's own bar: a copy, so the minute it is rolled from stands as it was
-            out.append(replace(b, ts=k) if isinstance(k, float) else replace(b))
-            cur_key = k
-            continue
-        cur = out[-1]
-        cur.high = max(cur.high, b.high)
-        cur.low = min(cur.low, b.low)
-        cur.close = b.close
-        cur.volume = None if (cur.volume is None or b.volume is None) else cur.volume + b.volume
+    for k, group in groupby(bars, key=lambda b: _tf_bucket_key(float(b.ts), tf)):
+        first, *rest = group
+        high, low, close, volume = first.high, first.low, first.close, first.volume
+        for b in rest:
+            high, low, close = max(high, b.high), min(low, b.low), b.close
+            volume = None if (volume is None or b.volume is None) else volume + b.volume
+        out.append(
+            Candle(
+                ts=k if isinstance(k, float) else first.ts,
+                open=first.open,
+                high=high,
+                low=low,
+                close=close,
+                volume=volume,
+            )
+        )
     return out

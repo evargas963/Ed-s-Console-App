@@ -12,10 +12,10 @@
     if (value == null || isNaN(value) || !(scale > 0)) return null;
     return Math.min(1, Math.abs(value) / scale);
   }
-  // the tone a served value is drawn in by its sign: `positive` for 0 and above, `negative` below,
-  // `unknown` when it is not known
-  function bySign(v, positive, negative, unknown) {
-    return v == null ? unknown : v >= 0 ? positive : negative;
+  // the one tone of every served value drawn by its sign: `positive` above 0, `negative` below,
+  // `none` at 0, which has no direction (unchanged), or when it is not known
+  function bySign(v, positive, negative, none) {
+    return v == null || v === 0 ? none : v > 0 ? positive : negative;
   }
   // a bar's width, in percent of its track, by strength; 0 when the value is unknown
   function barWidth(value, scale) {
@@ -69,9 +69,16 @@
   function wrappedAway(el) {
     return el.scrollHeight > el.clientHeight;
   }
-  // the text colour that reads on a heat cell's colour: light on dark, dark on light
+  // the text colour that reads on a heat cell's colour c ([r, g, b], 0..255): black or white,
+  // whichever has the higher contrast with it by WCAG 2.2's relative luminance, so never below
+  // 4.58 to 1 (docs/SOURCES.md wcag-contrast-minimum)
   function heatInk(c) {
-    return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] < 140 ? "#f4f7fb" : "#0a0e17";
+    var lin = c.map(function (v) {
+      var s = v / 255;
+      return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    var lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+    return (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? "#000" : "#fff";
   }
   // a heat cell's text weight by its strength (null: no strength): heavier on a strong cell
   function heatWeight(t) {
@@ -88,10 +95,6 @@
   // how many columns `minPx` wide fit in `width` pixels, from `lo` to `hi`
   function fitCount(width, minPx, lo, hi) {
     return Math.max(lo, Math.min(hi, Math.floor(width / minPx)));
-  }
-  // whether two drawn positions are apart (more than a tenth of a pixel)
-  function apart(a, b) {
-    return Math.abs(a - b) > 0.1;
   }
   // where `price` falls among drawn rows `points` ([{price, y}], highest price first): in
   // proportion between the two that hold it; a single row only at its own price; null outside
@@ -111,9 +114,9 @@
   function middleY(rect, within) {
     return rect.top - within.top + rect.height / 2;
   }
-  // a card's small chart, as the reference draws it (line, area or bars), of served series in a
-  // W x H box: sets [{ys, xs (served x values; else evenly spaced), color, kind: 'line'|'area'|
-  // 'bars', colors (bars: one per y)}]; a null y is a gap. The SVG's inner markup, or null when no
+  // a card's small chart, as the reference draws it (line or bars), of served series in a W x H
+  // box: sets [{ys, xs (served x values; else evenly spaced), color, kind: 'line'|'bars', colors
+  // (bars: one per y)}]; a null y is a gap. The SVG's inner markup, or null when no
   // series has a point. No axis numbers: a number derived from the series is not printed.
   function sparkline(sets, W, H) {
     var pts = [];
@@ -188,21 +191,6 @@
             return (k ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1);
           })
           .join("");
-        if (s.kind === "area")
-          svg +=
-            '<path d="' +
-            d +
-            "L" +
-            r[r.length - 1][0].toFixed(1) +
-            " " +
-            H +
-            "L" +
-            r[0][0].toFixed(1) +
-            " " +
-            H +
-            'Z" fill="' +
-            s.color +
-            '" opacity=".18"/>';
         svg +=
           '<path d="' +
           d +
@@ -222,24 +210,25 @@
     });
     return svg;
   }
-  // a half dial, as the options lean's gauge draws it, in a 200 x 112 box: `zones` equal arcs from
-  // the left end (the first zone) over the top to the right end (the last), each classed "z<i>",
-  // and the needle at the served angle `deg` from upright, positive to the right (none when null).
-  // The SVG's inner markup.
-  function gauge(deg, zones) {
+  // a half dial, as the options lean's gauge draws it, in a 200 x 112 box: one arc a zone between
+  // the served bounds `bounds` (degrees from upright, positive to the right, ascending: the dial's
+  // two ends and each zone's edge), from the left end (the first zone) over the top to the right
+  // end (the last), each classed "z<i>", and the needle at the served angle `deg` (none when
+  // null). The SVG's inner markup.
+  function gauge(deg, bounds) {
     var cx = 100,
       cy = 100,
       r = 82,
       gap = 1.2,
-      step = 180 / zones;
+      zones = bounds.length - 1;
     function at(a) {
       var t = (a * Math.PI) / 180;
       return (cx + r * Math.cos(t)).toFixed(2) + " " + (cy - r * Math.sin(t)).toFixed(2);
     }
     var svg = "";
     for (var i = 0; i < zones; i++) {
-      var a0 = 180 - step * i - (i ? gap : 0),
-        a1 = 180 - step * (i + 1) + (i < zones - 1 ? gap : 0);
+      var a0 = 90 - bounds[i] - (i ? gap : 0),
+        a1 = 90 - bounds[i + 1] + (i < zones - 1 ? gap : 0);
       svg +=
         '<path class="z' + i + '" d="M' + at(a0) + " A" + r + " " + r + " 0 0 1 " + at(a1) + '"/>';
     }
@@ -306,7 +295,6 @@
     rowsMoved: rowsMoved,
     stepWithin: stepWithin,
     fitCount: fitCount,
-    apart: apart,
     priceY: priceY,
     middleY: middleY,
     sparkline: sparkline,

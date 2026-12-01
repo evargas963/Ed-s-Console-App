@@ -6,6 +6,7 @@ import live_market_plane as lmp
 import server as srv
 from option_contract import read_chain
 from push import strikes as push_strikes
+from push.strikes import StrikesPanel
 from state import level_store
 from tests.feed_live_helper import ROUND_SEC, daemon_status
 from tests.real_chains import NFLX
@@ -15,7 +16,7 @@ CAPTURED = NFLX.now.timestamp()
 NEXT_DAY = CAPTURED + 86400.0
 
 
-def _published(tk: str, chain: list, spot: float, now, read_at: float, **beat) -> dict:
+def _published(tk: str, chain: list, spot: float, now, read_at: float, **beat) -> StrikesPanel:
     """Return the strikes route's answer at `read_at` on `chain` as the levels producer publishes.
 
     The levels producer is _publish_levels; it publishes at `spot`, with the live price at
@@ -36,7 +37,7 @@ def _published(tk: str, chain: list, spot: float, now, read_at: float, **beat) -
         with level_store._lock:
             level_store._levels.pop(tk, None)
         lmp._by_ticker.pop(tk, None)
-        lmp._fields_by_ticker.pop(tk, None)
+    assert "today" in body, body
     return body
 
 
@@ -67,7 +68,8 @@ def test_a_session_volume_of_zero_is_served_with_what_it_means():
     assert body["migration"]["volume_total"] == 0
     assert body["migration"]["volume_zero_text"] == push_strikes.ZERO_VOLUME_STALE
     sent = _published(NFLX.ticker, NFLX.chain, NFLX.spot, NFLX.now, NEXT_DAY)
-    assert sent["migration"]["volume_total"] > 0
+    total = sent["migration"]["volume_total"]
+    assert total is not None and total > 0
     assert sent["migration"]["volume_zero_text"] is None
 
 

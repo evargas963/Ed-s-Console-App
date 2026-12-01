@@ -31,7 +31,7 @@ from pathlib import Path
 
 import numpy as np
 
-from calc.math_exposure_core import compute_exposures_by_strike
+from calc.math_exposure_core import Bucket, compute_exposures_by_strike
 from option_contract import OptionContract, read_chain
 from time_et import ET, option_close_product, sessions, time_to_expiry_years
 
@@ -113,7 +113,9 @@ def _schwab_inputs(book: RealChain):
             number(c.get(f)) for f in ("openInterest", "strikePrice", "volatility", "multiplier")
         )
         r, q = number(c.get("interestRate")), number(c.get("dividendYield"))
-        if not oi or None in (k, iv, mult, r, q) or iv <= 0 or c["putCall"] not in ("CALL", "PUT"):
+        if k is None or iv is None or mult is None or r is None or q is None:
+            continue
+        if not oi or iv <= 0 or c["putCall"] not in ("CALL", "PUT"):
             continue
         t = time_to_expiry_years(
             c["expirationDate"],
@@ -265,7 +267,7 @@ def quoted(name: str) -> RealChain:
     )
 
 
-def crwd_exposures(chain: list[dict]) -> dict[float, dict]:
+def crwd_exposures(chain: list[dict]) -> dict[float, Bucket]:
     """Return the per-strike exposures of `chain` (CRWD's or a copy) at CRWD's price, capture."""
     return compute_exposures_by_strike(
         read_chain(chain), spot=CRWD.spot, now=CRWD.now, sessions=sessions()

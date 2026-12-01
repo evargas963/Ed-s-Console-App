@@ -29,7 +29,7 @@ from option_contract import read_chain
 from push import strike_bars as push_strike_bars
 from push import strikes as push_strikes
 from state import level_store
-from tests.real_chains import number
+from tests.real_chains import number, quoted
 
 TK = "PCG"
 _FX = json.loads(
@@ -142,6 +142,30 @@ def test_all_expirations_is_every_expirys_contracts(published):
     assert body["max_abs_row"]["strike"] == top["strike"]
 
 
+def test_an_expiry_with_no_open_interest_has_no_largest_row():
+    """AMZN's chain of 2026-11-12: Schwab sent open interest 0 for every 2026-12-31 contract.
+
+    Every strike's net GEX, DEX and open interest there is 0, a known value; the largest of
+    them is none, by the one ranking of a largest at a strike (strike_of_largest: above 0), so
+    no row is labelled the largest, never a 0 named so.
+    """
+    real, tk, expiry = quoted("amzn"), "AMZN", "2026-12-31"
+    sent = [c["openInterest"] for c in real.chain if c["expirationDate"][:10] == expiry]
+    assert sent and set(sent) == {0}
+    at = real.now.timestamp()
+    server._publish_levels(tk, read_chain(real.chain), at, chain_spot=(real.spot, at), now=real.now)
+    try:
+        body = push_strikes.strikes(tk, at, {**EVERY, "expiry": expiry})
+    finally:
+        with level_store._lock:
+            level_store._levels.pop(tk, None)
+    assert body["today"] and {r["value"] for r in body["today"]} == {0.0}
+    assert body["max_abs_row"] is None
+    for m, measure in body["measures"].items():
+        assert {r["value"] for r in measure["rows"]} == {0.0}, m
+        assert measure["max_abs_row"] is None, m
+
+
 @pytest.mark.usefixtures("published")
 def test_an_expiry_the_chain_does_not_list_is_said_never_another():
     body = _strikes(NOT_LISTED)
@@ -167,7 +191,8 @@ def test_the_migration_compares_the_same_expiry_on_the_prior_day(published):
     m = body["migration"]
     prior_want = _net_gex(_of(THURSDAY["contracts"], CHOSEN), spot_then)
     compared = 0
-    for r in m["rows"]:
+    # each GEX row of the whole window ("all") carries its own prior and change
+    for r in body["today"]:
         was = prior_want.get(r["strike"])
         assert r["prior"] == (None if was is None else pytest.approx(was, rel=1e-9)), r["strike"]
         if r["value"] is not None and was is not None:
@@ -178,7 +203,9 @@ def test_the_migration_compares_the_same_expiry_on_the_prior_day(published):
     assert m["compared"] and compared > 10 and m["note"] is None
     # like with like: the prior day's whole book is not what this expiry is compared with
     whole = _net_gex(THURSDAY["contracts"], spot_then)
-    assert any(r["prior"] != whole.get(r["strike"]) for r in m["rows"] if r["prior"] is not None)
+    assert any(
+        r["prior"] != whole.get(r["strike"]) for r in body["today"] if r["prior"] is not None
+    )
 
 
 def test_an_expiry_the_prior_day_did_not_list_shows_no_change(published):
@@ -187,9 +214,9 @@ def test_an_expiry_the_prior_day_did_not_list_shows_no_change(published):
     level_store.publish(TK, replace(published, prior_day=_snap(thursday, THURSDAY)))
     body = _strikes("2026-10-30")
     m = body["migration"]
-    assert body["today"] and m["rows"]
-    assert all(r["prior"] is None and r["change"] is None for r in m["rows"])
-    assert all(r["change_text"] is None for r in m["rows"])
+    assert body["today"]
+    assert all(r["prior"] is None and r["change"] is None for r in body["today"])
+    assert all(r["change_text"] is None for r in body["today"])
     assert not m["compared"] and m["grew"] == [] and m["shrank"] == []
     assert m["note"] == "The prior day's chain lists no contracts for 2026-10-30."
     # the expiry the prior day did list is still compared
@@ -211,9 +238,10 @@ def test_a_prior_day_with_no_value_known_at_any_strike_says_so(published):
     """
     thursday = [{k: v for k, v in c.items() if k != "openInterest"} for c in THURSDAY["contracts"]]
     level_store.publish(TK, replace(published, prior_day=_snap(thursday, THURSDAY)))
-    m = _strikes(CHOSEN)["migration"]
-    assert len(m["rows"]) > 10
-    assert all(r["prior"] is None and r["change"] is None for r in m["rows"])
+    body = _strikes(CHOSEN)
+    m = body["migration"]
+    assert len(body["today"]) > 10
+    assert all(r["prior"] is None and r["change"] is None for r in body["today"])
     assert not m["compared"] and (m["grew"], m["shrank"]) == ([], [])
     assert m["note"] == "No strike has a net GEX on both days."
 
@@ -221,46 +249,18 @@ def test_a_prior_day_with_no_value_known_at_any_strike_says_so(published):
 def test_each_level_is_served_against_the_prior_days_own_with_its_texts(published):
     """PCG's largest call gamma strike moved from 13 to 12 between the captures; its put stood.
 
-    Neither day has a gamma flip. Each level is served with both days' strikes and the move as
-    the screen shows them: a move down signed, none as "unchanged", an unknown level as nothing.
+    Neither day has a gamma flip. The levels' moves are served as one sentence, each level with
+    both days' strikes and the move as the screen shows them: a move down signed, none as
+    "unchanged", and a level not known on a day left out, never shown with "-" in it.
     """
     today, prior = published.snap, published.prior_day
     assert (prior.call_wall, today.call_wall) == (13.0, 12.0)
     assert (prior.put_wall, today.put_wall) == (13.0, 13.0)
     assert prior.gamma_flip is None and today.gamma_flip is None
     for expiry in (None, CHOSEN):  # the levels are the book's, whichever expiry is shown
-        assert _strikes(expiry)["level_moves"] == [
-            {
-                "level": "call_wall",
-                "prior": 13.0,
-                "today": 12.0,
-                "change": -1.0,
-                "level_text": "Gamma Call",
-                "prior_text": "13",
-                "today_text": "12",
-                "change_text": "-1",
-            },
-            {
-                "level": "put_wall",
-                "prior": 13.0,
-                "today": 13.0,
-                "change": 0.0,
-                "level_text": "Gamma Put",
-                "prior_text": "13",
-                "today_text": "13",
-                "change_text": "unchanged",
-            },
-            {
-                "level": "gamma_flip",
-                "prior": None,
-                "today": None,
-                "change": None,
-                "level_text": "Gamma Flip",
-                "prior_text": None,
-                "today_text": None,
-                "change_text": None,
-            },
-        ]
+        assert _strikes(expiry)["level_moves_said"] == (
+            "Levels since the prior close: Gamma Call 13 → 12 (-1) · Gamma Put 13 → 13 (unchanged)"
+        )
 
 
 def _bars(key: str, expiry: str | None) -> dict[float, float]:
@@ -300,13 +300,15 @@ def test_an_expiry_with_no_value_known_has_no_bar_and_says_so():
 
     No vanna, charm, DEX or open interest of that expiry is known: every strike stands with no
     value, never 0 and never left out, so it has no bar and its text says so ('-'), as the GEX
-    rows of that expiry stand; the expiry beside it is answered as before.
+    rows of that expiry stand, and the vanna and charm panels count the contracts sent without
+    their open interest; the expiry beside it is answered as before.
     """
     blank = "2026-10-30"
     chain = [
         {k: v for k, v in c.items() if k != "openInterest" or c["expirationDate"][:10] != blank}
         for c in FRIDAY["contracts"]
     ]
+    unsent = sum(c["expirationDate"][:10] == blank for c in FRIDAY["contracts"])
     at = FRIDAY["ts_utc"]
     server._publish_levels(
         TK, read_chain(chain), at, chain_spot=(FRIDAY["spot"], at), now=_at(FRIDAY)
@@ -319,6 +321,7 @@ def test_an_expiry_with_no_value_known_has_no_bar_and_says_so():
             "levels_stale_reason",
             "levels_age_text",
             "levels_time_ct",
+            "levels_said",
         }
         for key, method in push_strike_bars.STRIKE_BAR_METHODS.items():
             body = push_strike_bars.strike_bars(key, TK, at, {**EVERY, "expiry": blank})
@@ -333,7 +336,9 @@ def test_an_expiry_with_no_value_known_has_no_bar_and_says_so():
                 "scope": "all",
                 "reason": None,
                 "method": method,
-                "left_out": None,
+                "left_out": (
+                    f"Leaves out {unsent} contracts whose open interest Schwab did not send."
+                ),
             }, key
             beside = push_strike_bars.strike_bars(key, TK, at, {**EVERY, "expiry": CHOSEN})
             assert beside["available"] and beside["reason"] is None, key

@@ -49,16 +49,15 @@
   var _chart = null;
   var _liveQuote = null; // the header's price row (ed:quote_tick), the one displayed price
   var _last = { bars: undefined, forming: undefined, strikes: undefined, terrain: undefined };
-  // the chart's timeframe (the toolbar's), kept per viewer
+  // the chart's timeframe (the toolbar's), kept per viewer, one of the chart's own
+  function tfOf(id) {
+    return window.EdTvChart.TFS.filter(function (t) {
+      return t.id === id;
+    })[0];
+  }
   var _tf = window.EdShell.pref("ed.gchart.tf", "1");
   function tfLabel() {
-    return (
-      (
-        window.EdTvChart.TFS.filter(function (t) {
-          return t.id === _tf;
-        })[0] || {}
-      ).lbl || _tf
-    );
+    return tfOf(_tf).lbl;
   }
 
   function liveSpot() {
@@ -72,6 +71,8 @@
     var host = document.getElementById("chartBody");
     if (!host || !window.EdTvChart || !window.LightweightCharts) return null;
     if (_chart && host.querySelector(".gchart-plot")) return _chart;
+    // a kept timeframe the chart does not offer is not taken (ed-tv-chart.js loads after this file)
+    if (!tfOf(_tf)) _tf = window.EdTvChart.TFS[0].id;
     host.innerHTML =
       '<div class="gchart-head"></div><div class="gchart-tb"></div><div class="gchart-plot"></div><div class="gchart-empty" hidden></div>';
     _chart = window.EdTvChart.create(host.querySelector(".gchart-plot"), {
@@ -107,7 +108,7 @@
       "strikes:chart",
       isChart() ? window.EdShell.windowAtExpiry(null) : null,
     );
-    window.EdShell.showPanel("terrain:chart", isChart() ? {} : null);
+    window.EdShell.showPanel("terrain:chart", isChart() ? { expiry: null } : null);
   }
   function load() {
     askPanels();
@@ -212,8 +213,8 @@
     var empty = host.querySelector(".gchart-empty");
     empty.hidden = !words && !!(bars.length || win.length);
     // nothing to draw: the served sentences of what holds nothing, the bars' (push.bars
-    // none_said) and the per-strike rows' (push.strikes none_said)
-    var none = [barsD.none_said, sd && sd.failed == null ? sd.none_said : null]
+    // none_said) and the per-strike rows' (push.strikes none_said), each only as served
+    var none = [okBars ? barsD.none_said : null, sd && sd.failed == null ? sd.none_said : null]
       .filter(function (s) {
         return s != null;
       })
@@ -265,7 +266,7 @@
   }
 
   window.addEventListener("ed:quote_tick", function (ev) {
-    var q = (ev && ev.detail) || {};
+    var q = ev.detail; // the price row (ed-core ingestPriceRow)
     if (q.ticker !== window.EdShell.getState().key) return;
     _liveQuote = q;
     if (isChart() && _chart && _last.bars !== undefined) render();
@@ -279,6 +280,7 @@
   document.addEventListener("ed:ticker", function () {
     _last = { bars: undefined, forming: undefined, strikes: undefined, terrain: undefined };
     load();
+    if (_chart && isChart()) render(); // the last ticker's bars, profile and walls are not this one's
   });
   document.addEventListener("ed:scope", askPanels); // a new window: the profile's panel asks it
   document.addEventListener("ed:expiry", askPanels); // a new expiry: its rows are asked

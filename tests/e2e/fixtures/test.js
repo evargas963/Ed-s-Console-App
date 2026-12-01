@@ -43,16 +43,31 @@ const test = base.test.extend({
   ],
   page: async ({ page, browserName, linesRanByWorker }, use) => {
     const covering = FOLDER !== undefined && browserName === "chromium";
-    if (covering) await page.coverage.startJSCoverage({ resetOnNavigation: false });
-    await use(page);
-    if (!covering) return;
-    for (const entry of await page.coverage.stopJSCoverage()) {
-      if (!entry.url.startsWith("http")) continue; // a script with no address of its own
-      const at = new URL(entry.url).pathname.slice(1);
-      if (!at.startsWith("static/js/")) continue;
-      if (!linesRanByWorker.has(at)) linesRanByWorker.set(at, new Set());
-      for (const n of linesRun(entry)) linesRanByWorker.get(at).add(n);
+    // the lines the page's scripts ran so far, added to the worker's
+    async function takeLines() {
+      for (const entry of await page.coverage.stopJSCoverage()) {
+        if (!entry.url.startsWith("http")) continue; // a script with no address of its own
+        const at = new URL(entry.url).pathname.slice(1);
+        if (!at.startsWith("static/js/")) continue;
+        if (!linesRanByWorker.has(at)) linesRanByWorker.set(at, new Set());
+        for (const n of linesRun(entry)) linesRanByWorker.get(at).add(n);
+      }
     }
+    if (covering) {
+      await page.coverage.startJSCoverage({ resetOnNavigation: false });
+      // V8's counts end with the document whose scripts they are, so the lines are taken before
+      // each navigation a test asks (page.goto, page.reload), and once more as the test ends
+      for (const name of ["goto", "reload"]) {
+        const navigate = page[name].bind(page);
+        page[name] = async (...args) => {
+          await takeLines();
+          await page.coverage.startJSCoverage({ resetOnNavigation: false });
+          return navigate(...args);
+        };
+      }
+    }
+    await use(page);
+    if (covering) await takeLines();
   },
 });
 

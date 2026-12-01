@@ -28,6 +28,8 @@ as the capture daemon recorded them (real_daemon_bars_spy_tsla_2026_10_01_02.jso
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from calc import terrain_engine
@@ -51,9 +53,18 @@ def test_a_strike_with_no_resolvable_gamma_draws_no_bar():
     A strike is Schwab's strikePrice as read once (numeric_contract.schwab_number refuses NaN). An
     unknown GAMMA was drawn at 0.0 -- visually identical to a strike measured at flat gamma, on the
     surface used to read where dealers are short.
+
+    INDUCED: CRWD's captured chain with strike 270's two contracts sent without their gamma. The
+    strike keeps its row (a list by strike keeps every strike, AGENTS.md rule 5) with no value, so
+    no bar, beside its volume as sent.
     """
-    rows = terrain_engine.per_strike_rows({500.0: {}})
-    assert rows == [], f"drew a bar for a strike with no gamma: {rows}"
+    chain = [dict(ct) for ct in CRWD.chain]
+    for ct in chain:
+        if ct["strikePrice"] == 270.0:
+            del ct["gamma"]
+    rows = [r for r in terrain_engine.per_strike_rows(crwd_exposures(chain)) if r[0] == 270.0]
+    assert [r.value for r in rows] == [None], f"drew a bar for a strike with no gamma: {rows}"
+    assert rows[0].volume == sum(ct["totalVolume"] for ct in _at(270.0).values())
 
 
 def test_a_measured_gamma_still_draws_its_bar():
@@ -84,15 +95,21 @@ def test_a_genuine_zero_gamma_still_draws_its_bar():
     assert len(rows) == 1 and rows[0][1] == pytest.approx(0.0)
 
 
-def test_a_strike_with_a_contract_whose_gamma_term_was_not_sent_has_gex_unknown():
-    """A contract at the strike sent no open interest (or has open interest and no Greek).
+def test_a_contract_whose_gamma_was_not_sent_adds_nothing_to_its_strike():
+    """INDUCED: strike 270's call with open interest and its gamma taken out, then its put's too.
 
-    The strike's GEX is not known, whatever its accumulator holds.
+    The strike's GEX is the sum over its contracts with a gamma (AGENTS.md rule 5: every contract
+    used): the put's alone, worked out from Schwab's fields; with neither, it is not known.
     """
     chain = [dict(ct) for ct in CRWD.chain]
     call = next(c for c in chain if c["strikePrice"] == 270.0 and c["putCall"] == "CALL")
-    assert call["openInterest"] > 0
+    put = next(c for c in chain if c["strikePrice"] == 270.0 and c["putCall"] == "PUT")
+    assert call["openInterest"] > 0 and put["openInterest"] > 0
     del call["gamma"]
+    put_gex = put["gamma"] * put["openInterest"] * put["multiplier"] * CRWD.spot * CRWD.spot * 0.01
+    rows = terrain_engine.per_strike_rows(crwd_exposures(chain))
+    assert [r[:2] for r in rows if r[0] == 270.0] == [(270.0, pytest.approx(-put_gex, rel=1e-12))]
+    del put["gamma"]
     rows = terrain_engine.per_strike_rows(crwd_exposures(chain))
     assert [r[:2] for r in rows if r[0] == 270.0] == [(270.0, None)]
 
@@ -100,14 +117,21 @@ def test_a_strike_with_a_contract_whose_gamma_term_was_not_sent_has_gex_unknown(
 # ------------------------------------- a NULL bar volume is not zero traded volume ----
 
 
+def _poc(bars: list[dict[str, Any]]) -> float:
+    """Return the point of control of `bars`' volume profile: a bar with volume makes one."""
+    profile = volume_profile(bars)
+    assert profile is not None
+    return profile.poc
+
+
 def test_a_null_volume_bar_does_not_enter_the_volume_profile():
     """One bar priced and one bar absent must give the priced bar's POC, not a blend."""
     priced, other = _BARS[0], next(b for b in _BARS if b["low"] > _BARS[0]["high"])
     absent = dict(other, volume=None)
-    assert volume_profile([absent, priced]).poc == pytest.approx(volume_profile([priced]).poc), (
+    assert _poc([absent, priced]) == pytest.approx(_poc([priced])), (
         "an unmeasured bar moved the point of control"
     )
-    assert volume_profile([other, priced]).poc != volume_profile([priced]).poc
+    assert _poc([other, priced]) != _poc([priced])
 
 
 def test_no_usable_volume_still_reads_as_absence():

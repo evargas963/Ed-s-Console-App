@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import threading
 
 from app.market_data.schwab.streaming import capture
 from feed import connection
@@ -55,6 +56,21 @@ def test_a_frame_that_cannot_be_parsed_is_skipped_and_the_connection_carries_on(
     assert [r["command"] for r in streamer.requests].count("LOGIN") == 1, "no reconnect"
     for sym in symbols:  # every quote of Schwab's frame before it, published
         assert held_key("LEVELONE_EQUITIES", sym) in bus.current, sym
+
+
+def test_a_frame_whose_data_names_no_service_is_skipped_and_the_next_one_taken(caplog):
+    """INDUCED: a frame from Schwab whose one data entry names no service, then a heartbeat.
+
+    No publisher can be chosen for it: the connection logs the frame skipped with its error and
+    takes the next frame, never ending on one frame it cannot hand on.
+    """
+    conn = capture.Daemon(MessageBus(), HealthRegistry(), []).connection
+    with caplog.at_level(logging.WARNING, logger="capture"):
+        conn.take({"data": [{"timestamp": 1, "content": []}]}, 1.0)
+        conn.take({"notify": [{"heartbeat": "1"}]}, 2.0)
+    said = [r.getMessage() for r in caplog.records]
+    assert said == ["schwab: skipped a frame (KeyError: 'service')"], said
+    assert caplog.records[0].exc_info is not None, "with its traceback"
 
 
 def test_a_dropped_connection_is_made_again_on_its_waits_and_streams_again(tmp_path, caplog):
@@ -123,3 +139,53 @@ def test_a_dropped_connection_is_made_again_on_its_waits_and_streams_again(tmp_p
     assert [r["command"] for r in streamer.requests].count("LOGIN") == 4
     assert streamer.asked("LEVELONE_EQUITIES") == [("SUBS", ["SPY"])], "asked again once back"
     assert back is True
+
+
+def test_the_event_loop_runs_on_while_the_stream_signs_in(tmp_path):
+    """INDUCED: the user preferences the stream's login asks for are answered only once released.
+
+    A thread of the test's own, off the event loop, counts the loop's ticks (one each 0.01 s)
+    from the request's arrival over the next 0.5 s, then releases the answer: the loop that
+    reads Schwab's stream, the bus and the pages' beat runs on meanwhile, and the stream then
+    signs in.
+    """
+    streamer = LocalStreamer({}, data={}, beat=0.05)
+    rest = LocalSchwab(streamer.url)
+    hold = rest.preferences_hold = threading.Event()
+    client = rest.client(tmp_path)
+    conn = capture.Daemon(MessageBus(), HealthRegistry(), []).connection
+    ticks = [0]
+    seen: dict[str, int] = {}
+
+    def release() -> None:
+        assert rest.preferences_asked.wait(10), "the login never asked for the preferences"
+        seen["arrived"] = ticks[0]
+        threading.Event().wait(0.5)  # the interval measured
+        seen["released"] = ticks[0]
+        hold.set()
+
+    async def go() -> bool:
+        async def tick() -> None:
+            while True:
+                await asyncio.sleep(0.01)
+                ticks[0] += 1
+
+        ticker = asyncio.create_task(tick())
+        releaser = threading.Thread(target=release, daemon=True)
+        releaser.start()
+        try:
+            stream = await asyncio.wait_for(conn.connect(client), 30)
+            signed_in = stream is conn.stream
+            await conn.disconnect()
+        finally:
+            ticker.cancel()
+        releaser.join(10)
+        return signed_in
+
+    try:
+        signed_in = asyncio.run(go())
+    finally:
+        streamer.close()
+        rest.close()
+    assert seen["released"] - seen["arrived"] >= 10, seen
+    assert signed_in

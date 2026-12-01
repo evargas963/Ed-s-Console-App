@@ -1,23 +1,21 @@
-"""The Stop hook (AGENTS.md Authority): every order answered, production on main, no idle stop.
+"""The Stop hook (AGENTS.md, Working): every order answered, production on main, no idle stop.
 
 A turn ends only when its final message begins `WAITING ON OPERATOR:` (decide).
 
-Every message is read and every order answered (operator 2026-11-07: "once i tell you do
-something, you must do it. you do not get to choose", "you must enforce this rule"; 2026-11-08:
-"if i send you a message you must ask if it's an order and if it is an order then you must
-immediately tell me if it breaks anything"): each message he sends is recorded as message n in the
-session's ledger in ORDERS (`record_message`, run by tools/wiring_rules.py on every message), and a
-stop is refused while a message is unread or an order unanswered.
+Every message is read and every order answered: an order of the operator's is done, not chosen,
+and the agent says at once whether a message is an order and what it breaks. Each message he sends
+is recorded as message n in the session's ledger in ORDERS (`record_message`, run by
+tools/wiring_rules.py on every message), and a stop is refused while a message is unread or an
+order unanswered.
 The agent reads message n with a line `MESSAGE n READ: ORDER - <what>; BREAKS: <what it breaks or
 conflicts with, or nothing>` or `MESSAGE n READ: NOT AN ORDER - <why>`, put to him to correct; an
 order is answered with `ORDER n DONE: <evidence>` or `ORDER n PUSHBACK: <reason>`. A reading and
 an answer are kept, so each is given once. The ledger is the session's, outside the repository.
 
-Production runs what main holds (operator 2026-11-07, after Windows Update restarted the machine
-on 2026-11-06 at 20:29 and Ed Console stayed down 25 hours with no one told): a stop is refused
-while the production checkout (this file's own, where the hooks run) is not at its `origin/main` or
-nothing listens on the console's port, unless the final message begins `WAITING ON OPERATOR:` (he
-may stop it himself). `origin/main` is as last fetched. Wired by `.claude/settings.json` (Stop).
+Production runs what main holds, and runs: a stop is refused while the production checkout (this
+file's own, where the hooks run) is not at its `origin/main` or nothing listens on the console's
+port, unless the final message begins `WAITING ON OPERATOR:` (he may stop it himself).
+`origin/main` is as last fetched. Wired by `.claude/settings.json` (Stop).
 
     python tools/keep_going.py < payload.json
 Prints Claude Code's `{"decision": "block", "reason": ...}` to refuse the stop; prints nothing to
@@ -38,6 +36,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+from collections.abc import Sequence
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -158,16 +157,6 @@ def record_message(payload: dict, orders: Path = ORDERS) -> int | None:
     return n
 
 
-def standing_orders(payload: dict, orders: Path = ORDERS) -> list[tuple[int, str]]:
-    """Return the session's messages read as orders, each with its text.
-
-    They are what a new message is checked against for a conflict.
-    """
-    entries = _entries(_ledger(payload, orders))
-    given = {e["n"]: e["message"] for e in entries if "message" in e}
-    return [(e["read"], given[e["read"]]) for e in entries if e.get("order") is True]
-
-
 def open_messages(payload: dict, last: str, orders: Path = ORDERS) -> list[tuple[int, str, str]]:
     """Return the session's messages not yet read ("read") and orders not yet answered ("answer").
 
@@ -230,16 +219,15 @@ def production_wrong(repo: Path = REPO, port: int = CONSOLE_PORT) -> str | None:
 
 def decide(
     last: str,
-    open_orders: list[tuple[int, str, str]] = (),
+    open_orders: Sequence[tuple[int, str, str]] = (),
     production: str | None = None,
 ) -> str | None:
     """Return why the stop is refused, or None when it may end.
 
     An unread message or an unanswered order refuses the stop, WAITING ON OPERATOR or not. Every
     other stop is refused unless the final message begins WAITING ON OPERATOR: work stops only for
-    what the operator must decide (operator 2026-11-18: "i've alrady asked you ten times to not
-    stop but you continue. fix it so y ou won't stop"; 2026-11-07: "you only stop if something is
-    unclear or you have questions"). A report, a wait on CI or a finished order is not a stop.
+    what the operator must decide, a question for him or what only he can make clear. A report, a
+    wait on CI or a finished order is not a stop.
     """
     if open_orders:
         return (

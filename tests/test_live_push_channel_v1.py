@@ -79,15 +79,7 @@ def _spy_trade(last: float, ts: float) -> dict:
         "QUOTE_TIME_MILLIS": int(ts * 1000),
         "TRADE_TIME_MILLIS": int(ts * 1000),
     }
-    return quote_msg(
-        symbol="SPY",
-        bid=last - 0.01,
-        ask=last + 0.01,
-        last=last,
-        src="schwab_l1",
-        ts_recv=ts,
-        native=native,
-    )
+    return quote_msg(symbol="SPY", src="schwab_l1", ts_recv=ts, native=native)
 
 
 def listener() -> tuple[socket.socket, str]:
@@ -135,6 +127,12 @@ async def serve_page_socket(
         await serving
 
 
+async def page_socket_stats() -> dict[str, int]:
+    """Return the page socket's own counts once it serves (the server at `state.prices`)."""
+    assert await until(lambda: server.app.state.prices is not None, 5)  # serving
+    return server.app.state.prices.stats
+
+
 def _daemon_heartbeat(socket_open=True, held=("SPY",), clock=time_et.now):
     """Return what capture.py's heartbeat reports for a session holding `held`.
 
@@ -161,22 +159,19 @@ async def _run(body, heartbeat_fn=None, on_tick=None, on_chain=None):
     """
     bus = MessageBus()
     stop = asyncio.Event()
-    ui_stats: dict = {}
     daemon = capture.Daemon(bus, HealthRegistry(), [])
     web = program_web()
     ui = asyncio.create_task(
         serve_page_socket(
             stop,
             listener()[0],
-            {
-                "heartbeat_fn": heartbeat_fn if heartbeat_fn is not None else _daemon_heartbeat(),
-                "stats": ui_stats,
-            },
+            {"heartbeat_fn": heartbeat_fn if heartbeat_fn is not None else _daemon_heartbeat()},
             web=web,
         )
     )
     follower = asyncio.create_task(daemon.follow_market(stop))
-    assert await until(lambda: web.started and "clients" in ui_stats)  # both serving
+    await page_socket_stats()
+    assert await until(lambda: web.started)  # both serving
     ofs.bind_daemon(daemon)  # as capture.serve_console binds it
     assert ofs.start_order_flow_stream(on_tick_callback=on_tick, on_chain_callback=on_chain)
     try:
@@ -324,12 +319,9 @@ def test_a_non_schwab_message_on_the_same_topic_is_never_forwarded():
             "quote.SPY",
             quote_msg(
                 symbol="SPY",
-                bid=1.0,
-                ask=1.1,
-                last=1.05,
                 src="not_schwab",
                 ts_recv=time_et.now(),
-                native={"LAST_PRICE": 1.05, "CLOSE_PRICE": 1.0},
+                native={"BID_PRICE": 1.0, "ASK_PRICE": 1.1, "LAST_PRICE": 1.05, "CLOSE_PRICE": 1.0},
             ),
         )
         ts = time_et.now()

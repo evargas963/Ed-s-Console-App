@@ -18,6 +18,7 @@ import app.options.order_flow.streaming as ofs
 import live_market_plane as lmp
 from app.options.order_flow.live_payload import options_live_payload
 from app.options.order_flow.state import OrderFlowState, streamed_record
+from calc import l1_trade_observation
 from calc import order_flow as ofe
 from option_contract import NO_TOP, StreamedTop
 from push import book as push_book
@@ -26,6 +27,8 @@ from tests.feed_live_helper import (
     RTH_INSTANT,
     apply_record,
     daemon_status,
+    forget_listing,
+    list_contract,
     mark_feed_live,
     on_the_bus,
 )
@@ -82,7 +85,7 @@ def _read(data: dict) -> ofe.FlowInput:
     )
 
 
-def _micro(data: dict, **kw) -> dict:
+def _micro(data: dict, **kw) -> ofe.BookMicrostructure:
     """engine.compute_book_microstructure of `data` as the live state holds it (_read)."""
     return ofe.compute_book_microstructure(_read(data), **kw)
 
@@ -118,7 +121,8 @@ def test_derived_scalars():
     # the mark is Schwab's MARK as the top holds it (none here: "-"), never computed from bid/ask
     assert "mid" not in m and m["mark"] is None and m["classification"]["mark"] == "NATIVE"
     # microprice weights each price by the OPPOSITE size: (712.47*500 + 712.49*300)/800.
-    assert abs(m["microprice"] - 712.4775) < 1e-6
+    micro = m["microprice"]
+    assert micro is not None and abs(micro - 712.4775) < 1e-6
     assert m["spread_pts"] == 712.49 - 712.47  # exact, unrounded
     assert m["classification"]["microprice"] == "DERIVED"
 
@@ -150,7 +154,7 @@ def test_microprice_is_computed_from_every_quote_schwab_sent():
     or no size to weight.
     """
     ok = ofe.compute_microprice(712.47, 712.49, 300, 500)
-    assert abs(ok - 712.4775) < 1e-9
+    assert ok is not None and abs(ok - 712.4775) < 1e-9
     assert (
         ofe.compute_microprice(712.50, 712.49, 300, 500) == (712.50 * 500 + 712.49 * 300) / 800
     )  # crossed
@@ -191,6 +195,25 @@ def test_the_intake_keeps_a_book_only_with_a_side_and_a_symbol():
     assert state.push_book("SPY", {"key": "SPY", "BOOK_TIME": 1}, "NASDAQ_BOOK") is None
     assert state.push_book(" ", content, "NASDAQ_BOOK") is None
     assert state.newest_book("SPY", "NASDAQ_BOOK") is kept
+
+
+def test_the_book_footer_says_what_the_tape_estimates_and_what_nothing_computes():
+    """The book's deferred list, served with the panel, says each measure's true state.
+
+    The tape estimates each print's side (calc.l1_trade_observation.trade_sign: Lee and Ready's
+    quote and tick rules) and the cumulative volume delta of those prints
+    (compute_cum_delta_proxy); no code compares book snapshots, so absorption and replenishment
+    are not computed, never said to exist in the engine.
+    """
+    deferred = _micro(_data(), now_ts=1787233772.0)["deferred"]
+    assert callable(l1_trade_observation.trade_sign)
+    assert callable(l1_trade_observation.compute_cum_delta_proxy)
+    assert not any("exists in the engine" in d for d in deferred), deferred
+    assert deferred[:3] == [
+        "aggressor side (estimated on the tape, each print by Lee and Ready's rules)",
+        "cumulative volume delta (estimated on the tape, from those signed prints)",
+        "absorption / replenishment (not computed: no compare of book snapshots is built)",
+    ]
 
 
 def test_every_emitted_metric_is_classified():
@@ -420,7 +443,8 @@ def test_changed_ladder_under_same_book_time_is_not_served_stale():
     assert m1["depth"]["5"]["bid_total"] == 1360.0
     assert m2["depth"]["5"]["bid_total"] == 220.0  # not the stale 1360
     assert m1["depth"]["1"]["imbalance"] != m2["depth"]["1"]["imbalance"]
-    assert m2["depth"]["1"]["imbalance"] < 0  # ask-heavy now
+    lean = m2["depth"]["1"]["imbalance"]
+    assert lean is not None and lean < 0  # ask-heavy now
 
     # and an unchanged re-read of v2 gives v2's values again
     m2b = _micro(v2, now_ts=3.0)
@@ -599,11 +623,12 @@ def test_an_option_contracts_top_is_what_schwab_sent_on_a_live_feed():
     for ev in c["events"][:4]:
         if ev["kind"] == "l1":
             on_the_bus(bus, OPT, {**ev["content"], "key": sym}, ev["ts_recv"])
+    listed = list_contract(sym)  # a TSLA option: its market is its chain's
     try:
         lmp.record_feed_heartbeat(
             daemon_status(RTH_INSTANT, schwab_socket_open=True, held={"LEVELONE_OPTIONS": [sym]})
         )
-        payload = options_live_payload(sym, RTH_INSTANT)  # a TSLA option
+        payload = options_live_payload(sym, RTH_INSTANT)
         assert payload["flow"]["top_book_pressure"] is not None and payload["top_outage"] is None
         # the option's price between bid and ask is Schwab's MARK as sent (LEVELONE_OPTIONS
         # field 37, the newest one sent); nothing computes a mid beside it
@@ -611,6 +636,7 @@ def test_an_option_contracts_top_is_what_schwab_sent_on_a_live_feed():
         assert sent and payload["mark"] == sent[-1]
         assert payload["classification"]["mark"] == "NATIVE" and "mid" not in payload
     finally:
+        forget_listing(listed)
         ofls.clear_all_live_state()
 
 
@@ -643,4 +669,3 @@ def test_the_equity_book_reads_the_daemons_price_row_for_its_top_of_book():
         assert body["mark"] == 10.01 and "mid" not in body
     finally:
         lmp._by_ticker.pop("ZZTB", None)
-        lmp._fields_by_ticker.pop("ZZTB", None)

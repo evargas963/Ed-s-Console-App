@@ -9,20 +9,24 @@ description:
 
 Production is the `EdWebConsole` checkout: `start_ed_console.cmd` runs `launch.py`, which brings the
 checkout to `origin/main` and starts Ed Console, one program, in its own window: the capture daemon,
-which serves the console's pages on port 8000 itself. The Python `.python-version` pins, in the
-project `.venv`; live needs `schwab_token.json` (`python reauth_schwab.py`). Probe `127.0.0.1`,
-never `localhost` (Windows tries IPv6 first, about 2 s per probe). `ed.db` is delete-protected:
-`evarg:(DENY)(DE)` on it, `(DENY)(DC)` on its folder (a folder's Full control overrides the file's
-deny); the agent never lifts it (`tools/operator_law_guard.py` refuses it on a file; on `data/`
-itself, ENF-13). To move one aside, both stopped, Ed runs `icacls <file> /remove:d evarg`, moves it
-with its `-wal` and `-shm`, then `icacls <file> /deny "evarg:(DE)"` on the moved file and its
-replacement and `icacls <new folder> /deny "evarg:(DC)"`.
+which serves the console's pages on port 8000 itself. An error while it loads shows in that window,
+and its requests and answers can be watched there. Closing the window ends the daemon without its
+clean stop, and the rows held for the next write are lost; step 3's `launch.py stop` is the stop.
+The Python `.python-version` pins, in the project `.venv`; live needs `schwab_token.json`
+(`python reauth_schwab.py`). Probe `127.0.0.1`, never `localhost` (Windows tries IPv6 first, about 2
+s per probe). `ed.db` is delete-protected: `evarg:(DENY)(DE)` on it, `(DENY)(DC)` on its folder (a
+folder's Full control overrides the file's deny); the agent never lifts it
+(`tools/operator_law_guard.py` refuses it on a file; on `data/` itself, ENF-13). To move one aside,
+both stopped, Ed runs `icacls <file> /remove:d evarg`, moves it with its `-wal` and `-shm`, then
+`icacls <file> /deny "evarg:(DE)"` on the moved file and its replacement and
+`icacls <new folder> /deny "evarg:(DC)"`.
 
 1. Post a notice in chat that production restarts now; no yes is needed at any hour (CLAUDE.md item
-   5, operator 2026-11-03).
+   5).
 2. Before: `git -C <production> log --oneline -1` and
    `git -C <production> fetch -q && git -C <production> log --oneline -1 origin/main` — what will
-   deploy.
+   deploy. Then `git -C <production> diff --quiet HEAD origin/main -- "requirements*.txt"`: a
+   difference (exit 1) makes this a deploy of new pins (below).
 3. Stop it: `.venv/Scripts/python.exe launch.py stop` in the production checkout; show its output.
 4. Start it from outside this session, so an app restart cannot end it:
    `explorer.exe start_ed_console.cmd` in the production checkout.
@@ -35,6 +39,17 @@ replacement and `icacls <new folder> /deny "evarg:(DC)"`.
    false), and its `python_version` equals the checkout's `.python-version`. Show each output.
 6. Deployed means step 5 passed and the screen was checked during market hours. Until then report
    the change as on disk, not deployed.
+
+## New pins
+
+The program's `.venv` holds exactly the pins. When a `requirements*.txt` differs between the running
+commit and the one deployed, the `.venv` is built again from them, with the market closed unless the
+change cannot wait; between such deploys, the census's `--machine` row reports any package off its
+pin. Tell the sessions running tests that their runs pause, as for a new Python.
+
+1. Steps 1 to 3 above, then `git -C <production> merge --ff-only origin/main`.
+2. Step 3 of A new Python: the `.venv` built again from the pins, in one command.
+3. Steps 4 and 5 above.
 
 ## A new Python
 

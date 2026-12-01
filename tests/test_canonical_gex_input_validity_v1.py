@@ -1,8 +1,8 @@
 """Schwab's Greeks are used as Schwab sends them (option_contract.read_contract).
 
 Not used as a number: Schwab's -999, its code for "no value", on the Greek itself: that contract
-adds nothing and is counted in greeks_missing. A -999 on the contract's volatility voids no Greek
-beside it (operator 2026-11-29: "we don't limit because of another issue"). A strike where no
+adds nothing and is counted left out (gex_left_out). A -999 on the contract's volatility voids no
+Greek beside it (operator 2026-11-29: "we don't limit because of another issue"). A strike where no
 contract carried a reported Greek has no value, never its 0.0 initialiser.
 """
 
@@ -63,11 +63,12 @@ def test_schwabs_no_value_code_is_not_a_number():
     assert _gamma(None, 20.0) is None
 
 
-def test_a_no_value_contract_leaves_its_leg_and_the_strikes_net_unknown():
-    """A put with open interest and no value: the put leg's sums and the strike's net are unknown.
+def test_a_no_value_contract_adds_nothing_and_leaves_only_its_own_leg_unknown():
+    """A put with open interest and no value: its leg is unknown, the strike's net the call's.
 
-    The call's GEX is not the strike's net; the call leg stands. Open interest 0 adds a known 0
-    whatever its Greeks.
+    AGENTS.md rule 5: every contract with the value is used and one without adds nothing; a sum is
+    not known only when no contract on it with open interest has the value. Open interest 0 adds
+    a known 0 whatever its Greeks.
     """
     none = _ct(100.0, "PUT", 700, gamma=SCHWAB_NO_VALUE, delta=SCHWAB_NO_VALUE, iv=SCHWAB_NO_VALUE)
     call = _ct(100.0, "CALL", 500, gamma=0.04)
@@ -76,9 +77,12 @@ def test_a_no_value_contract_leaves_its_leg_and_the_strikes_net_unknown():
     )
     assert bucket_metric(exp[100.0], "call_gamma") == 0.04 * 500 * 100
     assert bucket_metric(exp[100.0], "put_gamma") is None
-    for net in ("net_gex_1pct", "net_dex_dollars", "net_vanna"):
-        assert bucket_metric(exp[100.0], net) is None, net
-    assert diag.greeks_missing == 1
+    for leg, net in (("call_gex_1pct", "net_gex_1pct"), ("call_dex_dollars", "net_dex_dollars")):
+        assert bucket_metric(exp[100.0], leg) is not None, leg
+        assert bucket_metric(exp[100.0], net) == bucket_metric(exp[100.0], leg), net
+    # neither contract can be priced for vanna (no rate or dividend yield sent): not known
+    assert bucket_metric(exp[100.0], "net_vanna") is None
+    assert diag.gex_left_out == 1
     no_oi = _ct(100.0, "PUT", 0, gamma=SCHWAB_NO_VALUE, iv=SCHWAB_NO_VALUE)
     exp, _ = compute_exposures_by_strike(
         read_chain([no_oi, call]), spot=SPOT, now=NOW, sessions=sessions()
@@ -95,7 +99,7 @@ def test_real_spy_capture_is_used_as_schwab_sent_it():
     exp, diag = compute_exposures_by_strike(
         read_chain(SPY_0DTE.chain), spot=SPY_0DTE.spot, now=SPY_0DTE.now, sessions=sessions()
     )
-    assert diag.greeks_missing == 0
+    assert diag.gex_left_out == 0
     assert bucket_metric(exp[767.0], "call_delta") == 1 * 1091 * 100.0
     assert bucket_metric(exp[767.0], "call_gamma") == 0.0
     assert bucket_metric(exp[777.0], "call_gamma") == 0.18283389 * 2898 * 100.0

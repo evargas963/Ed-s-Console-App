@@ -68,7 +68,7 @@ except ImportError:
 import server
 from fastapi.testclient import TestClient
 
-with TestClient(server.app) as client:
+with TestClient(server.app, base_url="http://127.0.0.1") as client:
     resp = client.get("/api/health")
     status = resp.status_code
 

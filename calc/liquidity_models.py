@@ -11,8 +11,6 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, TypedDict
 
-from numeric_contract import schwab_count, schwab_number
-
 #: The ONE volume-profile construction.
 #: A bar's volume did not trade at one price. It traded ACROSS [low, high], and the profile is
 #: the record of where; a bar's whole volume put in one bin at the typical price (H+L+C)/3 would
@@ -50,6 +48,10 @@ class VolumeProfile:
     val: float
     bars: int
     bars_without_volume: int
+
+    def in_value_area(self, price: float) -> bool:
+        """Return whether a bin's `price` lies in the value area, from its low to its high."""
+        return self.val <= price <= self.vah
 
 
 def _spread(vol_by_idx: dict[int, float], lo_i: int, hi_i: int, vol: float) -> None:
@@ -113,12 +115,8 @@ def volume_profile(
 
     vol_by_idx: dict[int, float] = defaultdict(float)
     no_volume = 0
-    for b in bars:
-        hi, lo, vol = (
-            schwab_number(b.get("high")),
-            schwab_number(b.get("low")),
-            schwab_count(b.get("volume")),
-        )
+    for b in bars:  # each read once as Schwab sent it, where it came in (bars_from_candles)
+        hi, lo, vol = b["high"], b["low"], b["volume"]
         no_volume += vol is None
         # high < low has no range to spread over (measured: 0 of 2,166,115 bars)
         if hi is None or lo is None or vol is None or vol == 0 or hi < lo:
@@ -152,8 +150,7 @@ class SnapshotType(str, Enum):
 
 
 class ZoneType(str, Enum):
-    """
-    Canonical zone types for structure/value mapping.
+    """Canonical zone types for structure/value mapping.
 
     The extreme is named for what it is, geometrically: the LOW extreme of the prior session /
     overnight window. No name claims a mechanism (resting stop orders pooling beyond it).
@@ -190,7 +187,6 @@ class Zone:
     zone_type: ZoneType
     zone_low: float
     zone_high: float
-    zone_mid: float
     source_levels: list[SourceLevel] = field(default_factory=list[SourceLevel])
     confluence_score: int = 0
     interpretation_notes: str = ""

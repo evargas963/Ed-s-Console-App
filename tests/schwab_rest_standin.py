@@ -50,6 +50,7 @@ from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 import time_et
 from feed import schwab_client as sc
+from option_contract import OptionContract
 
 FX = Path(__file__).resolve().parent / "fixtures"
 SPY = json.loads((FX / "real_spy_2026_11_20_chain_and_quotes.json").read_text(encoding="utf-8"))
@@ -434,6 +435,10 @@ class LocalSchwab:
         self.chains_together: threading.Barrier | None = None
         self.more_expiries: list[str] = []
         self.invalid: list[dict] = []
+        #: INDUCED: while set, the user preferences are answered once it is set, or after 5 s, as
+        #: a slow answer is; `preferences_asked` is set as their request arrives
+        self.preferences_hold: threading.Event | None = None
+        self.preferences_asked = threading.Event()
         self.server = _Server(self)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         LocalSchwab.open_now.append(self)
@@ -490,6 +495,9 @@ class LocalSchwab:
         return a["status"], a["body"].encode()
 
     def _preferences(self, _query: dict) -> tuple[int, dict]:
+        self.preferences_asked.set()
+        if self.preferences_hold is not None:
+            self.preferences_hold.wait(5)
         return 200, {
             "streamerInfo": [
                 {
@@ -508,8 +516,6 @@ class LocalSchwab:
                 self.quotes_together.wait(5)
             except threading.BrokenBarrierError:
                 return 503, {}
-        if query["symbols"] in CHECKS:
-            return CHECKS[query["symbols"]]["status"], CHECKS[query["symbols"]]["body"]
         if self.quotes_status != 200:
             return self.quotes_status, self.quotes_error
         with self._quotes_arrived:
@@ -525,6 +531,8 @@ class LocalSchwab:
                 and not self._quotes_arrived.wait_for(lambda: self._quotes_seen >= hold[1], 5)
             ):
                 return 503, {}
+        if query["symbols"] in CHECKS:
+            return CHECKS[query["symbols"]]["status"], CHECKS[query["symbols"]]["body"]
         if self.quotes_body is not None:
             return 200, self.quotes_body
         asked = query["symbols"].split(",")
@@ -640,7 +648,7 @@ class LocalSchwab:
             LocalSchwab.open_now.remove(self)
 
 
-def delivered(published: list, ticker: str) -> dict[str, dict]:
+def delivered(published: list, ticker: str) -> dict[str, OptionContract]:
     """Return the ticker's contracts in the chain the sweep published (read), by symbol."""
     return {
         ct.symbol: ct

@@ -18,6 +18,7 @@ import asyncio
 import contextlib
 import json
 import logging
+import os
 import sqlite3
 import subprocess
 import sys
@@ -167,7 +168,7 @@ def test_a_token_schwab_calls_invalid_is_refreshed_once_whatever_its_expiry_says
 
 
 def test_two_requests_refused_together_refresh_the_token_once(tmp_path):
-    """Two requests in flight when Schwab stops taking their token (a round sends four at once).
+    """Two requests in flight when Schwab stops taking their token (a round sends two at once).
 
     Each is answered 401 invalid_token. The first refreshes the token and is sent again; the
     second, answered after that refresh, is sent again with the new token and never refreshes
@@ -585,7 +586,7 @@ def _verdict(daemon, computed: float | None, at: datetime) -> tuple:
     return verdict["levels_state"], verdict["levels_stale_reason"]
 
 
-def test_a_refused_sign_in_is_why_the_screen_says_the_levels_are_not_live(tmp_path):
+def test_a_refused_sign_in_is_why_the_screen_says_the_levels_are_stale_or_not_live(tmp_path):
     """Schwab refusing the sign-in (REFUSED): the daemon's chain sweep asks for nothing.
 
     The sweep keeps why, and the daemon's status carries it. The console's verdict on SPY's
@@ -609,6 +610,7 @@ def test_a_refused_sign_in_is_why_the_screen_says_the_levels_are_not_live(tmp_pa
         past_due = _verdict(daemon, noon.timestamp() - 3600, noon)
         closed = _verdict(daemon, datetime(2026, 10, 7, 15, 0, tzinfo=ET).timestamp(), evening)
         none_yet = _verdict(daemon, None, noon)
+        signed = daemon.status(noon.timestamp())["sign_in"]
         unknown = _verdict(
             daemon,
             datetime(2026, 9, 20, 10, 0, tzinfo=ET).timestamp(),
@@ -625,8 +627,10 @@ def test_a_refused_sign_in_is_why_the_screen_says_the_levels_are_not_live(tmp_pa
         "STALE",
         "this ticker's options are closed and its levels were not current at the close" + why,
     )
-    assert none_yet == ("STALE", "no terrain snapshot has been computed yet" + why)
+    assert none_yet == ("NOT LIVE", "no terrain snapshot has been computed yet" + why)
     assert unknown == ("NOT LIVE", "the market session is unknown" + why)
+    assert signed is not None
+    assert (signed["word"], signed["why"]) == ("REFUSED", refused)
     assert sweep.waiting is None
 
 
@@ -672,6 +676,15 @@ def test_a_build_that_fails_is_logged_once_by_the_sweep_with_its_cause(tmp_path,
     error = warned[0].exc_info[1] if warned[0].exc_info else None
     assert isinstance(error, ConnectionError), warned[0].exc_info
     assert isinstance(error.__cause__, TimeoutError), error.__cause__
+    # the sign-in is usable, so the header says the sweep waits for its file, never that Schwab
+    # refused it or that a new one is needed
+    assert sweep.wait is not None and sweep.wait[1] == cch.TOKEN_FILE_HELD
+    line = capture.sign_in_line(*sweep.wait)
+    assert (line["word"], line["line"]) == (
+        "WAITING",
+        "WAITING: another program holds the token file",
+    )
+    assert "reauth" not in line["why"]
 
 
 def test_the_chain_sweep_waits_for_a_client_it_cannot_build_and_goes_on_once_built(
@@ -712,6 +725,13 @@ def test_the_chain_sweep_waits_for_a_client_it_cannot_build_and_goes_on_once_bui
             "the daemon holds no Schwab sign-in to ask with (no Schwab client ("
         )
         assert sweep.waiting.endswith("python reauth_schwab.py")
+        # no sign-in could be built, which Schwab never refused: NO SIGN-IN, and a new one is made
+        assert sweep.wait is not None and sweep.wait[1] == cch.SIGN_IN_NOT_BUILT
+        line = capture.sign_in_line(*sweep.wait)
+        assert (line["word"], line["line"]) == (
+            "NO SIGN-IN",
+            "NO SIGN-IN: run python reauth_schwab.py",
+        )
         _new_sign_in(token, "fresh")
         assert _work(sweep, schwab_client, 1)
     finally:
@@ -934,3 +954,35 @@ def test_a_sign_in_a_client_cannot_use_is_not_taken(tmp_path, caplog):
     finally:
         schwab.close()
     assert _asked(schwab) == [(EXPIRATIONS, "Bearer fresh")]
+
+
+def test_a_new_sign_in_that_fails_leaves_the_old_token_as_it_was(tmp_path):
+    """INDUCED: the sign-in is run while the old token works, and it fails before it signs in.
+
+    reauth_schwab.py, run as the operator runs it, with a callback URL that names no port: the
+    flow refuses before it opens anything. The token file (the repository's example of one) is
+    as it was, byte for byte, so the program goes on signing in with it.
+    """
+    repo = Path(__file__).resolve().parent.parent
+    token = tmp_path / "schwab_token.json"
+    token.write_bytes((repo / "schwab_token.json.example").read_bytes())
+    before = token.read_bytes()
+    # not offline, so the script takes the credentials; the URL stops it before any network
+    env = {
+        **{k: v for k, v in os.environ.items() if k != "ED_CI_OFFLINE"},
+        "SCHWAB_API_KEY": "fake-key-not-ci-placeholder",  # no flow reaches Schwab with it
+        "SCHWAB_APP_SECRET": "fake-secret-not-ci-placeholder",
+        "SCHWAB_TOKEN_PATH": str(token),
+        "SCHWAB_CALLBACK_URL": "https://127.0.0.1",
+    }
+    done = subprocess.run(
+        [sys.executable, "reauth_schwab.py"],
+        cwd=repo,
+        env=env,
+        capture_output=True,
+        encoding="utf-8",  # as it writes (reauth_schwab.reauth)
+        timeout=120,
+    )
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert "the callback URL names no host or no port" in done.stdout
+    assert token.read_bytes() == before

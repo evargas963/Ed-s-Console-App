@@ -74,7 +74,7 @@ from stream_spine import HealthRegistry, MessageBus, quote_msg
 from tests.feed_live_helper import clock_from, forget_news, news_on_the_bus, publish_capture
 from tests.real_chains import CRWD, MRVL
 from tests.shared_helpers import until
-from tests.test_live_push_channel_v1 import listener, serve_page_socket
+from tests.test_live_push_channel_v1 import listener, page_socket_stats, serve_page_socket
 
 
 def _trade(sym: str, last: float, ts: float, **extra) -> dict:
@@ -87,15 +87,7 @@ def _trade(sym: str, last: float, ts: float, **extra) -> dict:
         "QUOTE_TIME_MILLIS": int(ts * 1000),
         **extra,
     }
-    return quote_msg(
-        symbol=sym,
-        bid=last - 0.01,
-        ask=last + 0.01,
-        last=last,
-        src="schwab_l1",
-        ts_recv=ts,
-        native=native,
-    )
+    return quote_msg(symbol=sym, src="schwab_l1", ts_recv=ts, native=native)
 
 
 class _Feed:
@@ -119,14 +111,12 @@ async def _run(body, feed=None):
     sock, url = listener()
     bus = MessageBus()
     stop = asyncio.Event()
-    stats: dict = {}
     feed = feed if feed is not None else _Feed()
     server = asyncio.create_task(
-        serve_page_socket(stop, sock, {"heartbeat_fn": feed, "stats": stats, "clock": feed.clock})
+        serve_page_socket(stop, sock, {"heartbeat_fn": feed, "clock": feed.clock})
     )
     follower = asyncio.create_task(capture.Daemon(bus, HealthRegistry(), []).follow_market(stop))
-    await until(lambda: "clients" in stats, 5)
-    assert "clients" in stats  # serving
+    stats = await page_socket_stats()
     try:
         async with connect(f"{url}/ws") as ws:
             await body(bus, ws, feed, stats)
@@ -387,12 +377,10 @@ def test_a_missing_heartbeat_keeps_the_last_watchlist():
     async def go():
         nonlocal failing
         sock, url = listener()
-        stop, stats = asyncio.Event(), {}
-        served = asyncio.create_task(
-            serve_page_socket(stop, sock, {"heartbeat_fn": status, "stats": stats})
-        )
+        stop = asyncio.Event()
+        served = asyncio.create_task(serve_page_socket(stop, sock, {"heartbeat_fn": status}))
         try:
-            await until(lambda: "clients" in stats, 5)  # serving
+            await page_socket_stats()  # serving
             async with connect(f"{url}/ws") as ws:
                 live = await beat(ws)
                 failing = True
@@ -452,14 +440,14 @@ def test_every_page_is_sent_the_news_line_on_its_first_beat_then_only_when_it_ch
 
     async def go() -> list[dict]:
         sock, url = listener()
-        bus, stop, stats = MessageBus(), asyncio.Event(), {}
-        prices = {"heartbeat_fn": status, "stats": stats, "clock": lambda: at[0]}
+        bus, stop = MessageBus(), asyncio.Event()
+        prices = {"heartbeat_fn": status, "clock": lambda: at[0]}
         served = asyncio.create_task(serve_page_socket(stop, sock, prices))
         follower = asyncio.create_task(
             capture.Daemon(bus, HealthRegistry(), []).follow_market(stop)
         )
         try:
-            await until(lambda: "clients" in stats, 5)  # serving
+            await page_socket_stats()  # serving
             async with connect(f"{url}/ws") as ws:
                 await ws.send(json.dumps({"op": "subscribe", "symbols": []}))
                 got = [await beat(ws)]
@@ -671,7 +659,7 @@ def test_a_page_that_stops_reading_while_little_is_sent_is_dropped_at_the_keepal
         return {**feed(now), "pad": "x" * 15_000}
 
     async def go():
-        stop, stats = asyncio.Event(), {}
+        stop = asyncio.Event()
         sock, _ = listener()
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 0)
         port = sock.getsockname()[1]
@@ -679,14 +667,15 @@ def test_a_page_that_stops_reading_while_little_is_sent_is_dropped_at_the_keepal
             serve_page_socket(
                 stop,
                 sock,
-                {"heartbeat_fn": padded, "stats": stats, "clock": feed.clock},
+                {"heartbeat_fn": padded, "clock": feed.clock},
                 ws_ping_interval=0.5,
                 ws_ping_timeout=0.5,
             )
         )
         page = _page_that_never_reads(port)
         try:
-            await until(lambda: stats.get("clients") == 1, 5, state=lambda: stats)
+            stats = await page_socket_stats()
+            await until(lambda: stats["clients"] == 1, 5, state=lambda: stats)
             assert stats["clients"] == 1 and _held_by_this_program(port, page)
             # a ping, its timeout and a beat's margin; the handler ends on the loop's next turns
             # after the connection (connection_lost)
@@ -715,6 +704,10 @@ def test_a_page_that_stops_reading_while_little_is_sent_is_dropped_at_the_keepal
 # -- the selected ticker's panels: the expiry list -------------------------------------------
 
 A, B = ticker_storage_key(CRWD.ticker), ticker_storage_key(MRVL.ticker)
+#: both chains' capture, 2026-10-07 at 10:31 and 10:38 ET: a chain panel opens on the front
+#: expiry at the instant it is read (calc.terrain_engine.front_expiry), so a test of the front
+#: reads both at the newer one, while every expiry they list still trades
+CAPTURED = max(CRWD.now, MRVL.now).timestamp()
 
 
 def _expected(chain) -> tuple[list[str], dict]:
@@ -761,16 +754,19 @@ def no_levels():
     _forget_levels()
 
 
-async def _serve_panels(body) -> None:
-    """Serve /ws with the daemon's own heartbeat (capture.Daemon.status); run `body` on its URL."""
+async def _serve_panels(body, **prices) -> None:
+    """Serve /ws with the daemon's own heartbeat (capture.Daemon.status); run `body` on its URL.
+
+    `prices`: the page socket's other settings, as live_ui.serve_live_ui takes them (a test of a
+    chain's front gives its `clock`, from CAPTURED).
+    """
     daemon = capture.Daemon(MessageBus(), HealthRegistry(), [])
     sock, url = listener()
-    stop, stats = asyncio.Event(), {}
+    stop = asyncio.Event()
     served = asyncio.create_task(
-        serve_page_socket(stop, sock, {"heartbeat_fn": daemon.status, "stats": stats})
+        serve_page_socket(stop, sock, {"heartbeat_fn": daemon.status, **prices})
     )
-    await until(lambda: "clients" in stats, 5)
-    assert "clients" in stats  # serving
+    await page_socket_stats()  # serving
     try:
         await asyncio.wait_for(body(f"{url}/ws"), 30)
     finally:
@@ -1173,9 +1169,12 @@ def test_a_producer_that_raises_fails_its_panel_alone_in_words():
 
 # -- the levels themselves: the terrain panel, one per reader (Key Levels, the chart, the desk) ---
 
+#: a terrain panel's ask with no expiry chosen, as every page sends it: the put/call ratios of
+#: every expiry (push.terrain.terrain_asked)
+EVERY_EXPIRY = {"expiry": None}
 #: two readers of the terrain on one page: Key Levels and the Gamma chart (ed-gamma-panels.js,
 #: ed-gamma-chart.js), each its own panel of the one producer
-TERRAIN_READERS = {"terrain:levels": {}, "terrain:chart": {}}
+TERRAIN_READERS = {"terrain:levels": EVERY_EXPIRY, "terrain:chart": EVERY_EXPIRY}
 
 
 def _published_terrain(tk) -> dict:
@@ -1212,7 +1211,7 @@ def test_each_terrain_reader_gets_the_published_levels_at_once_with_no_get():
 def test_before_the_tickers_chain_the_terrain_says_why_with_no_level():
     async def body(url):
         async with connect(url) as ws:
-            await _select(ws, A, {"terrain:levels": {}})
+            await _select(ws, A, {"terrain:levels": EVERY_EXPIRY})
             frame = await _next(ws, "terrain:levels")
             assert frame["error"].startswith("terrain_not_ready: no chain from the daemon yet")
             assert frame["regime"] == "UNAVAILABLE"
@@ -1226,8 +1225,8 @@ def test_before_the_tickers_chain_the_terrain_says_why_with_no_level():
 def test_new_levels_reach_only_the_pages_showing_the_terrain_on_that_ticker():
     async def body(url):
         async with connect(url) as on_a, connect(url) as on_b, connect(url) as list_only:
-            await _select(on_a, A, {"terrain:desk": {}})
-            await _select(on_b, B, {"terrain:desk": {}})
+            await _select(on_a, A, {"terrain:desk": EVERY_EXPIRY})
+            await _select(on_b, B, {"terrain:desk": EVERY_EXPIRY})
             await _select(list_only, A)  # A's page, on a tab with no levels panel
             for ws in (on_a, on_b):
                 assert "error" in await _next(ws, "terrain:desk")  # no levels of either yet
@@ -1248,9 +1247,9 @@ def test_a_switch_sends_the_new_tickers_terrain_and_none_of_the_old():
 
     async def body(url):
         async with connect(url) as ws:
-            await _select(ws, A, {"terrain:map": {}})
+            await _select(ws, A, {"terrain:map": EVERY_EXPIRY})
             assert (await _next(ws, "terrain:map"))["ticker"] == A
-            await _select(ws, B, {"terrain:map": {}})
+            await _select(ws, B, {"terrain:map": EVERY_EXPIRY})
             frame = await _next(ws, "terrain:map")
             assert frame["ticker"] == B and _terrain_of(frame) == _published_terrain(B)
             await asyncio.to_thread(_publish, CRWD)  # new levels on the ticker the page left
@@ -1266,7 +1265,7 @@ def test_a_page_that_drops_and_returns_gets_its_terrain_again():
     async def body(url):
         for _ in range(2):  # the page, then its reconnect and its subscribe
             async with connect(url) as ws:
-                await _select(ws, A, {**LIST, "terrain:levels": {}})
+                await _select(ws, A, {**LIST, "terrain:levels": EVERY_EXPIRY})
                 frame = await _next(ws, "terrain:levels")
                 assert _terrain_of(frame) == _published_terrain(A)
 
@@ -1286,7 +1285,7 @@ def test_a_terrain_producer_that_raises_fails_its_panel_alone_in_words():
 
     async def body(url):
         async with connect(url) as ws:
-            await _select(ws, A, {**LIST, "terrain:levels": {}, "charm": ALL})
+            await _select(ws, A, {**LIST, "terrain:levels": EVERY_EXPIRY, "charm": ALL})
             seen = {}
             while {"expiries", "terrain:levels", "charm"} - set(seen):
                 frame = json.loads(await asyncio.wait_for(ws.recv(), 5))
@@ -1299,7 +1298,7 @@ def test_a_terrain_producer_that_raises_fails_its_panel_alone_in_words():
             assert seen["charm"]["rows"] == _published_rows(A, "charm")
             assert seen["expiries"]["expiries"] == _expected(CRWD.chain)[0]
             # the socket is open: a subscribe for another reader is answered, the failure too
-            assert _kind(await _select(ws, A, {"terrain:chart": {}}), "symbols")
+            assert _kind(await _select(ws, A, {"terrain:chart": EVERY_EXPIRY}), "symbols")
             assert "failed" in await _next(ws, "terrain:chart")
 
     asyncio.run(_serve_panels(body))
@@ -1314,9 +1313,13 @@ def _per_strike(tk) -> list:
     """Today's rows (strike, net GEX $ per 1%, volume) the producer published for `tk`.
 
     As the panel serves them: each by name, with its strike and its two numbers as the screen
-    shows them, and its marks (_marks: the price's strike, the published walls).
+    shows them, and its marks (_marks: the price's strike, the published walls). One capture is
+    published (_publish), so no prior day is held and no row is compared: its prior, change and
+    change text are not known.
     """
-    snap = level_store.published_levels(tk).snap
+    published = level_store.published_levels(tk)
+    assert published.prior_day is None
+    snap = published.snap
     rows = snap.per_strike["gex"]
     marks = _marks(tk, [r.strike for r in rows], call=snap.call_wall, put=snap.put_wall)
     return [
@@ -1328,6 +1331,9 @@ def _per_strike(tk) -> list:
             "text": dollars_text(r.value),
             "volume_text": count_text(r.volume),
             "marks": marks(r.strike),
+            "prior": None,
+            "change": None,
+            "change_text": None,
         }
         for r in rows
     ]
@@ -1436,7 +1442,7 @@ def test_a_strikes_producer_that_raises_fails_its_panel_alone_in_words():
 
     async def body(url):
         async with connect(url) as ws:
-            await _select(ws, A, {**LIST, "strikes:gbs": ALL, "terrain:levels": {}})
+            await _select(ws, A, {**LIST, "strikes:gbs": ALL, "terrain:levels": EVERY_EXPIRY})
             seen = {}
             while {"expiries", "strikes:gbs", "terrain:levels"} - set(seen):
                 frame = json.loads(await asyncio.wait_for(ws.recv(), 5))
@@ -1551,7 +1557,7 @@ def test_a_surface_producer_that_raises_fails_its_panel_alone_in_words():
 
     async def body(url):
         async with connect(url) as ws:
-            await _select(ws, A, {**LIST, "surface": HEATMAP, "terrain:levels": {}})
+            await _select(ws, A, {**LIST, "surface": HEATMAP, "terrain:levels": EVERY_EXPIRY})
             seen = {}
             while {"expiries", "surface", "terrain:levels"} - set(seen):
                 frame = json.loads(await asyncio.wait_for(ws.recv(), 5))
@@ -1598,7 +1604,7 @@ def test_each_chain_reader_gets_its_own_expiry_at_once_with_no_get():
             await _select(ws, B, {"chain:ladder": {}})  # a reader that names no expiry
             assert (await _next(ws, "chain:ladder"))["status"] == "unavailable"
 
-    asyncio.run(_serve_panels(body))
+    asyncio.run(_serve_panels(body, clock=clock_from(CAPTURED)))
     assert "/api/chain" not in {r.path for r in server.app.routes}
 
 
@@ -1631,7 +1637,7 @@ def test_new_levels_reach_only_the_pages_showing_the_chain_on_that_ticker():
             assert _kind(await _select(on_b, B, {}), "chain:ladder") == []
             assert _kind(await _select(list_only, A), "chain:ladder") == []
 
-    asyncio.run(_serve_panels(body))
+    asyncio.run(_serve_panels(body, clock=clock_from(CAPTURED)))
 
 
 @pytest.mark.usefixtures("no_levels")
@@ -1643,7 +1649,7 @@ def test_a_chain_producer_that_raises_fails_its_panel_alone_in_words():
 
     async def body(url):
         async with connect(url) as ws:
-            await _select(ws, A, {"chain:ladder": {"expiry": None}, "terrain:levels": {}})
+            await _select(ws, A, {"chain:ladder": {"expiry": None}, "terrain:levels": EVERY_EXPIRY})
             seen = await _frames_of(ws, ("chain:ladder", "terrain:levels"))
             assert set(seen["chain:ladder"]) == {"type", "ticker", "failed"}
             assert seen["chain:ladder"]["failed"].startswith(
@@ -1651,7 +1657,7 @@ def test_a_chain_producer_that_raises_fails_its_panel_alone_in_words():
             )
             assert _terrain_of(seen["terrain:levels"]) == _published_terrain(A)
 
-    asyncio.run(_serve_panels(body))
+    asyncio.run(_serve_panels(body, clock=clock_from(CAPTURED)))
 
 
 def _levels_of(frame) -> dict:

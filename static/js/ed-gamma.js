@@ -4,7 +4,7 @@
    strikes and expiries (push.surface._surface_view), counts the cells streaming, names the contracts to
    stream, marks the spot row and the front column, and sends each
    measure's colour scale. This module positions cells, formats each value, maps sign to colour and
-   shade to the served scale. Pure helpers are exposed on globalThis.EdGamma for node tests. */
+   shade to the served scale. */
 (function () {
   "use strict";
 
@@ -32,8 +32,8 @@
     return row[measure];
   }
 
-  // the words for each cell's and column's streaming state, served in the page (meta
-  // ed-stream-words, server.STREAM_WORDS)
+  // the words for each column's streaming state, served in the page (meta ed-stream-words,
+  // server.STREAM_WORDS' column words); a cell's are in its served title
   var WORDS = JSON.parse(
     document.querySelector('meta[name="ed-stream-words"]').getAttribute("content"),
   );
@@ -52,21 +52,17 @@
   }
   function buildBanner(surface) {
     if (surface.available !== false) {
-      // a surface is shown: its levels' served word (levels_state: CLOSE, STALE, NOT LIVE), the
-      // chain's time and age; nothing while it is LIVE
+      // a surface is shown: its levels' served word (CLOSE, STALE, NOT LIVE) and the chain's time
+      // as every as-of mark says them (levels_said), then the age; nothing while it is LIVE
       if (surface.levels_state === "LIVE") return "";
-      var words = [surface.levels_state, surface.levels_time_ct, surface.levels_age_text]
-        .filter(function (w) {
-          return w;
-        })
-        .join(" · ");
       return (
         '<div class="heat-banner ' +
         (surface.levels_state === "STALE" ? "stale" : "") +
         '" title="' +
         escapeHtml(surface.levels_stale_reason || surface.levels_state) +
         '"><span class="hb-main">' +
-        escapeHtml(words) +
+        escapeHtml(surface.levels_said) +
+        window.EdShell.ageHtml(surface.levels_age_text) +
         '</span><span class="hb-more" aria-label="details">details</span></div>'
       );
     }
@@ -150,17 +146,63 @@
       return;
     }
     _lastRevision = rev;
-    var words = WORDS;
+    // a pan is never silent: the strikes stop following the price until a double-click
+    var note =
+      (_pan.centre != null && view.centre_text != null
+        ? '<div class="heat-pan">' +
+          // the served centre strike panned to, in the page's served words for a pan
+          escapeHtml(window.EdShell.say("panned_to", { strike: view.centre_text })) +
+          "</div>"
+        : "") + (view.note ? '<div class="heat-pan">' + escapeHtml(view.note) + "</div>" : ""); // why not around the price
+    host.innerHTML =
+      buildBanner(surface) +
+      note +
+      '<div class="heat-host"><div class="heat-main"><div class="heat-wrap' +
+      (surface.levels_state !== "LIVE" ? " recede" : "") +
+      '">' +
+      surfaceTable(surface, measure) +
+      "</div></div>" +
+      measureLegend(measure) +
+      "</div>";
+
+    var srow = host.querySelector(".spotrow");
+    if (srow && srow.scrollIntoView) srow.scrollIntoView({ block: "center" });
+    host.querySelectorAll(".hcell").forEach(function (c) {
+      c.addEventListener("click", function () {
+        // the shared selection: every panel follows this strike
+        window.EdShell.setStrike(
+          Number(c.getAttribute("data-strike")),
+          c.getAttribute("data-expiry"),
+        );
+      });
+    });
+    var firstRow = host.querySelector("tbody tr");
+    var rowPx =
+      firstRow && firstRow.getBoundingClientRect ? firstRow.getBoundingClientRect().height : 0;
+    window.EdShell.wireStrikeAxis(
+      host.querySelectorAll(".hstrike, .hcorner"),
+      host.querySelector(".heat-wrap"),
+      _pan,
+      rowPx,
+      load,
+    );
+    startSelection(surface);
+    applyStrikeHighlight(host);
+    paintChip(view.coverage);
+  }
+  // the heatmap's table: a column per served expiry, a row per served strike (highest at the top),
+  // each cell the measure's served text on its shade
+  function surfaceTable(surface, measure) {
     var exps = surface.expirations,
       cells = surface.cells; // always served (push.surface._surface_view)
-    var maxAbs = view.max_abs[measure],
+    var maxAbs = surface.view.max_abs[measure],
       heat = window.EdShell.heatColors();
     var tbl = '<table class="heat"><thead><tr><th class="hcorner">Strike</th>';
     exps.forEach(function (e, j) {
       // served: an expired column's words, else its streaming state's (the served words cover
       // every state)
       var title =
-        e.expired_said != null ? e.expired_said : words.column[surface.stream_by_expiry[e.expiry]];
+        e.expired_said != null ? e.expired_said : WORDS[surface.stream_by_expiry[e.expiry]];
       tbl +=
         '<th class="hexp' +
         (e.front ? " col-front" : "") +
@@ -195,7 +237,7 @@
             st = cellStyle(v, maxAbs, heat);
           var cellState = row.stream[j],
             liveState = cellState ? cellState.state : null;
-          var stateTitle = (cellState && cellState.title) || words.cell[liveState];
+          var stateTitle = cellState && cellState.title;
           tbl +=
             '<td class="hcell' +
             (e.front ? " col-front" : "") +
@@ -223,23 +265,19 @@
         tbl += "</tr>";
       });
     tbl += "</tbody></table>";
-    // a pan is never silent: the strikes stop following the price until a double-click
-    var note =
-      (_pan.centre != null && view.centre_text != null
-        ? '<div class="heat-pan">' +
-          // the served centre strike panned to, in the page's served words for a pan
-          escapeHtml(window.EdShell.say("panned_to", { strike: view.centre_text })) +
-          "</div>"
-        : "") + (view.note ? '<div class="heat-pan">' + escapeHtml(view.note) + "</div>" : ""); // why not around the price
-    var MEASURE_LEGEND = {
-      gex: ["High<br>Call<br>GEX", "High<br>Put<br>GEX"],
-      dex: ["High<br>Call<br>DEX", "High<br>Put<br>DEX"],
-      oi: ["High<br>Open<br>Interest", "Low<br>Open<br>Interest"],
-      volume: ["High<br>Volume", "Low<br>Volume"],
-    };
+    return tbl;
+  }
+  // the colour scale's two ends, by the measure shown
+  var MEASURE_LEGEND = {
+    gex: ["High<br>Call<br>GEX", "High<br>Put<br>GEX"],
+    dex: ["High<br>Call<br>DEX", "High<br>Put<br>DEX"],
+    oi: ["High<br>Open<br>Interest", "Low<br>Open<br>Interest"],
+    volume: ["High<br>Volume", "Low<br>Volume"],
+  };
+  function measureLegend(measure) {
     var legendPair = MEASURE_LEGEND[measure] || MEASURE_LEGEND.gex;
     var unsignedCls = measure === "oi" || measure === "volume" ? " unsigned" : "";
-    var vlegend =
+    return (
       '<div class="heat-vlegend' +
       unsignedCls +
       '"><span class="bar"></span>' +
@@ -248,44 +286,15 @@
       '</span><span class="m">0</span>' +
       '<span class="b">' +
       legendPair[1] +
-      "</span></span></div>";
-    host.innerHTML =
-      buildBanner(surface) +
-      note +
-      '<div class="heat-host"><div class="heat-main"><div class="heat-wrap' +
-      (surface.levels_state !== "LIVE" ? " recede" : "") +
-      '">' +
-      tbl +
-      "</div></div>" +
-      vlegend +
-      "</div>";
-
-    var srow = host.querySelector(".spotrow");
-    if (srow && srow.scrollIntoView) srow.scrollIntoView({ block: "center" });
-    host.querySelectorAll(".hcell").forEach(function (c) {
-      c.addEventListener("click", function () {
-        // the shared selection: every panel follows this strike
-        window.EdShell.setStrike(
-          Number(c.getAttribute("data-strike")),
-          c.getAttribute("data-expiry"),
-        );
-      });
-    });
-    var firstRow = host.querySelector("tbody tr");
-    var rowPx =
-      firstRow && firstRow.getBoundingClientRect ? firstRow.getBoundingClientRect().height : 0;
-    window.EdShell.wireStrikeAxis(
-      host.querySelectorAll(".hstrike, .hcorner"),
-      host.querySelector(".heat-wrap"),
-      _pan,
-      rowPx,
-      load,
+      "</span></span></div>"
     );
-    // the shared selection starts on the spot strike and the front expiry (never over a choice made)
-    var spotRow = cells.filter(function (c) {
+  }
+  // the shared selection starts on the spot strike and the front expiry (never over a choice made)
+  function startSelection(surface) {
+    var spotRow = surface.cells.filter(function (c) {
       return c.spot;
     })[0];
-    var front = exps.filter(function (e) {
+    var front = surface.expirations.filter(function (e) {
       return e.front;
     })[0];
     if (window.EdShell.getState().selStrike == null && spotRow) {
@@ -294,8 +303,6 @@
         window.EdShell.getExpiry() || (front ? front.expiry : null),
       );
     }
-    applyStrikeHighlight(host);
-    paintChip(view.coverage);
   }
 
   function applyStrikeHighlight(host) {
@@ -317,9 +324,8 @@
     MAX_AUTO_COLS = 11,
     MIN_AUTO_COLS = 3;
   function autoColCount(host) {
-    var w = (host && host.clientWidth) || 0;
-    if (!w) return MAX_AUTO_COLS;
-    var avail = w - 70 /* strike column */ - 64; /* magnitude legend */
+    if (!host || !host.clientWidth) return MAX_AUTO_COLS; // not laid out yet
+    var avail = host.clientWidth - 70 /* strike column */ - 64; /* magnitude legend */
     return window.EdDraw.fitCount(avail, MIN_COL_PX, MIN_AUTO_COLS, MAX_AUTO_COLS);
   }
   var escapeHtml = window.EdShell.esc,

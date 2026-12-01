@@ -23,7 +23,16 @@ from calc.l1_trade_observation import (
 )
 from instrument_identity import ticker_storage_key
 from numeric_contract import schwab_count, schwab_number, schwab_time_ms
-from time_et import CLOSED, ET, UNKNOWN, options_open, record_trade, session_label
+from state.level_store import listing_ticker
+from time_et import (
+    CLOSED,
+    ET,
+    UNKNOWN,
+    option_close_product,
+    options_open,
+    record_trade,
+    session_label,
+)
 
 if TYPE_CHECKING:
     from stream_spine import ServiceAge, WriterStatus
@@ -84,8 +93,9 @@ _built: dict[str, Built] = {}
 #: symbol. Measured on 4,039 real captured messages (stream_quotes_raw): only 11%
 #: carried bid, ask and last together; 17% were ask-only, 15% bid-only, 23% none of the three.
 #: So a field absent from a message is UNCHANGED, not missing -- the current value of each
-#: field is the last one Schwab sent, and its age is the age of THAT message. This table holds
-#: exactly that, per ticker, per field: {field: (value, received_ts)}.
+#: field is the last one Schwab sent, and its age is the age of THAT message. The bus's current
+#: record of the symbol holds exactly that (stream_spine.MessageBus, `field_ts`), and the plane
+#: reads it whole (record_from_level_one_equity).
 _PRICE_FIELDS = (
     "BID_PRICE",
     "ASK_PRICE",
@@ -106,7 +116,6 @@ _SIGNED_FIELDS = ("NET_CHANGE", "NET_CHANGE_PERCENT", "REGULAR_MARKET_CHANGE_PER
 #: trading status (measured: $SPX Closed outside regular hours, stocks Closed 20:00-04:00 ET, SPY
 #: Normal on a Saturday)
 _TEXT_FIELDS = ("SECURITY_STATUS",)
-_fields_by_ticker: dict[str, dict[str, tuple[float | str, float]]] = {}
 
 
 def _read_stream_field(name: str, raw: Any) -> float | str | None:
@@ -147,20 +156,20 @@ def record_from_level_one_equity(
     field_received: dict[str, float] | None = None,
 ) -> bool:
     """
-    Ingest one Schwab streaming LEVELONE_EQUITIES content item into the plane.
+    Publish a symbol's price row from one version of its Schwab LEVELONE_EQUITIES record.
 
     Returns True when a plane row was (re)published.
 
-    Per-field state (see _fields_by_ticker): each field present in the message replaces
-    that field's value and receive time; absent fields stand (Schwab sends changes only).
-    A present field that is not a number (-999, text, NaN) CLEARS that field; a 0 is 0. The
-    row is published with every message, each field the last one Schwab sent: spot is
-    LAST_PRICE only (MARK never stands in; None until Schwab sends one), and its age is the
-    age of the last LAST_PRICE message, never of the bid/ask tick arriving now.
+    `item` is the record whole: each field Schwab has sent of the symbol, the last one sent
+    (stream_spine.MessageBus merges each message's fields into it, since Schwab sends changes
+    only), with each field's receive time in `field_received`; a test's one message has every
+    field received at `received_ts`. A field that is not a number (-999, text, NaN) is not
+    held; a 0 is 0. Spot is LAST_PRICE only (MARK never stands in; None until Schwab sends one),
+    and its age is the age of the last LAST_PRICE message, never of the bid/ask tick arriving
+    now.
 
-    `received_ts` is REQUIRED: the capture daemon's own receive time for this message --
-    what every freshness check judges. A current record merged from several messages (the
-    daemon's bus) carries each field's own receive time in `field_received`.
+    `received_ts` is REQUIRED: the capture daemon's own receive time for this version -- what
+    every freshness check judges.
     """
     t = ticker_storage_key(ticker)  # the plane's key
     if not t:
@@ -169,15 +178,12 @@ def record_from_level_one_equity(
     sent = _sent(item)
     if not sent:  # no field the plane reads, an empty message's none among them
         return False
-    with _lock:
-        fs = _fields_by_ticker.setdefault(t, {})
-        for name, v in sent.items():
-            if v is None:
-                fs.pop(name, None)  # not a number (-999, text, NaN): cleared
-            else:
-                fs[name] = (v, rts if field_received is None else float(field_received[name]))
-        snapshot = dict(fs)
-    out, trade_ts = _plane_row(t, snapshot, rts)
+    held = {
+        name: (v, rts if field_received is None else float(field_received[name]))
+        for name, v in sent.items()
+        if v is not None
+    }
+    out, trade_ts = _plane_row(t, held, rts)
     with _lock:
         _by_ticker[t] = out
         built = next_built(_built.get(t), out.spot, trade_ts)
@@ -377,8 +383,8 @@ def last_beat() -> Beat | None:
 def watchlist() -> list[str] | None:
     """Return the watchlist: the tickers the capture daemon asks Schwab for.
 
-    A current heartbeat that carries a list is that list; one that carries none is unknown. A late
-    or missing heartbeat keeps the list of the last beat.
+    The list the daemon's latest heartbeat carries (each carries one, DaemonStatus); a late or
+    missing heartbeat keeps the last beat's. None until the daemon's first heartbeat.
     """
     st = last_beat()
     return None if st is None else list(st["watchlist"])
@@ -423,12 +429,32 @@ def daemon_status(now: float) -> Beat | None:
     return feed_now(now).status
 
 
-def not_trading(symbol: str, service: str, now: float) -> str | None:
+#: why an option is not live, by whether its own market is open (time_et.options_open); None: no
+#: chain held lists it, so its market is not known
+_OPTION_HOURS_WHY: dict[bool | None, str | None] = {
+    True: None,
+    False: "outside Schwab's option market hours",
+    None: "no chain held lists this contract",
+}
+
+
+def option_market(symbol: str) -> str | None:
+    """Return contract `symbol`'s option market (EQO, IND): its chain's ticker's.
+
+    The ticker is the one whose chain Schwab listed it in (level_store.listing_ticker), its market
+    time_et.option_close_product's; None while no chain held lists it.
+    """
+    tk = listing_ticker(symbol)
+    return None if tk is None else option_close_product(tk)
+
+
+def not_trading(symbol: str, service: str, now: float, market: str | None) -> str | None:
     """Why `symbol`'s values on Schwab `service` are not live at `now`, or None in a valid session.
 
     The session is time_et.session_label's. Why: no valid session, that /markets answer not held,
-    for an option today's option markets closed (time_et.options_open), or for a stock or an index
-    Schwab's own SECURITY_STATUS for it Closed or Halted.
+    for an option its own option market (`market`, option_market) not known or closed
+    (time_et.options_open), or for a stock or an index Schwab's own SECURITY_STATUS for it Closed
+    or Halted.
     """
     at = datetime.fromtimestamp(now, ET)
     session = session_label(at)
@@ -437,7 +463,7 @@ def not_trading(symbol: str, service: str, now: float) -> str | None:
     if session == CLOSED:
         return "outside Schwab's market hours"
     if service in OPTION_SERVICES:
-        return None if options_open(at) else "outside Schwab's option market hours"
+        return _OPTION_HOURS_WHY[None if market is None else options_open(at, market)]
     t = ticker_storage_key(symbol)
     status = get_quote(t).security_status
     return f"Schwab marks {t} {status}" if status in ("Closed", "Halted") else None
@@ -456,7 +482,8 @@ def live_state(symbol: str, service: str, now: float) -> tuple[str, str | None]:
     of 4,039 messages carried bid+ask+last together), so a quiet symbol's unchanged value is its
     current value; judging by arrival age blanks quiet names on a healthy feed.
     """
-    return _judge(feed_now(now), symbol, service, now)
+    market = option_market(symbol) if service in OPTION_SERVICES else None
+    return _judge(feed_now(now), symbol, service, now, market)
 
 
 def held_option_symbols(
@@ -477,15 +504,21 @@ def held_option_symbols(
     return [sym for sym in listed if sym in opts]
 
 
-def live_symbols(feed: FeedNow, symbols: Iterable[str], service: str, now: float) -> set[str]:
-    """Return the `symbols` live on Schwab `service` at `now` by the live rule.
+def live_symbols(
+    feed: FeedNow, ticker: str, symbols: Iterable[str], service: str, now: float
+) -> set[str]:
+    """Return `ticker`'s option contracts (`symbols`) live on Schwab `service` at `now`.
 
-    They are judged on one read of the heartbeat (`feed`).
+    By the live rule, on one read of the heartbeat (`feed`), each in its chain's option market
+    (time_et.option_close_product of `ticker`).
     """
-    return {s for s in symbols if _judge(feed, s, service, now)[0] == LIVE}
+    market = option_close_product(ticker)
+    return {s for s in symbols if _judge(feed, s, service, now, market)[0] == LIVE}
 
 
-def _judge(feed: FeedNow, symbol: str, service: str, now: float) -> tuple[str, str | None]:
+def _judge(
+    feed: FeedNow, symbol: str, service: str, now: float, market: str | None
+) -> tuple[str, str | None]:
     if not feed_up(feed):
         return (
             OFFLINE,
@@ -494,7 +527,7 @@ def _judge(feed: FeedNow, symbol: str, service: str, now: float) -> tuple[str, s
     t, held = ticker_storage_key(symbol), feed.held.get(service)
     if not t or held is None or t not in held:  # the heartbeat says Schwab delivers it, or not
         return NOT_LIVE, f"{t} is not streamed on Schwab {service}"
-    why = not_trading(symbol, service, now)
+    why = not_trading(symbol, service, now, market)
     return (LIVE, None) if why is None else (NOT_LIVE, why)
 
 

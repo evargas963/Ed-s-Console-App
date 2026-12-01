@@ -2,9 +2,9 @@
 
 PreToolUse for shell commands. Each command gets one answer, the strictest of its statements':
 
-  * A start or a clean stop of the capture daemon or the console passes at any hour (operator
-    2026-11-03: restarts in regular hours need no yes): the agent posts a notice, stops cleanly
-    with `python launch.py stop`, and confirms both are back after a start.
+  * A start or a clean stop of the capture daemon or the console passes at any hour, regular
+    hours included: the agent posts a notice, stops cleanly with `python launch.py stop`, and
+    confirms both are back after a start.
   * Killing the daemon, the console or launch.py from outside is refused: on Windows every such
     stop (Stop-Process with or without -Force, taskkill /F, kill, .Kill(), WMI/CIM) ends the
     process without its shutdown, so what the daemon holds in memory is lost. The clean stop is
@@ -13,7 +13,7 @@ PreToolUse for shell commands. Each command gets one answer, the strictest of it
     production passes; a target whose command line cannot be read is put to the operator. A stop
     whose targets are chosen only when it runs (a variable, a pipe) is refused when the command
     names the daemon or the console, and put to the operator while either runs.
-  * A stop or restart of the machine is put to the operator; a merge is not (AGENTS.md Authority).
+  * A stop or restart of the machine is put to the operator; a merge is not (AGENTS.md, Working).
 
 Limits: shell commands are judged on the statements they run, as tools/shell_parse.read reads them
 (behind a keyword, a wrapper or a subshell, inside a shell's command string), never on names
@@ -32,7 +32,7 @@ from pathlib import Path
 import psutil
 
 import runtime_layout
-from tools.hook_chain import BASH_TOOLS, runs_no_command
+from tools.hook_chain import BASH_TOOLS, POWERSHELL_TOOLS, runs_no_command
 from tools.shell_parse import Statement, program_name, read
 
 REPO = Path(__file__).resolve().parent.parent
@@ -185,7 +185,7 @@ def decide(payload: dict) -> tuple[str, list[str]]:
     asks, denies = [], []
     statements = [
         st
-        for st in read(cmd, powershell=payload.get("tool_name") == "PowerShell")
+        for st in read(cmd, powershell=payload.get("tool_name") in POWERSHELL_TOOLS)
         if st.words and not _printed(st)
     ]
     # `$x = <listing>` with nothing piped after it: a kill naming $x reaches what the listing names

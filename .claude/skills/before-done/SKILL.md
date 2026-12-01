@@ -10,9 +10,9 @@ description:
 Run each step from the worktree root on the branch's final commit (`git log --oneline -1` first),
 with `ED_CI_OFFLINE=1`, `SCHWAB_API_KEY=ci-not-live-placeholder`,
 `SCHWAB_APP_SECRET=ci-not-live-placeholder`. Show each command's last lines in the reply. A step
-that fails stops the list: fix the cause (AGENTS.md First gate 4), then start again from step 1.
-After two failed fixes of the same step, go to bedrock, report what was tried, and take a different
-approach (CLAUDE.md item 6).
+that fails stops the list: fix the cause (the shared rules' First gate 4, `docs/shared-rules.md`),
+then start again from step 1. After two failed fixes of the same step, go to bedrock, report what
+was tried, and take a different approach (CLAUDE.md item 6).
 
 1. `git fetch -q origin && git merge-base --is-ancestor origin/main HEAD` — the branch is current
    with `main` (exit 0). Otherwise merge `origin/main` and start again.
@@ -22,9 +22,8 @@ approach (CLAUDE.md item 6).
    — exit 0 (both as the `hardening` job runs them).
 3. The full suite on the final commit: the required CI jobs `pytest-full` (Playwright and the full
    pytest, side by side), `pytest-windows` (the same two on Windows as production runs), `hardening`
-   and `locks` green, shown by `gh pr checks <pr>` on the final commit (operator 2026-10-30: "Yes,
-   CI proves it"). The suites run here only while a test is written or a failure is chased:
-   `npm run test:all`, one at a time.
+   and `locks` green, shown by `gh pr checks <pr>` on the final commit: CI proves it. The suites run
+   here only while a test is written or a failure is chased: `npm run test:all`, one at a time.
 4. `.venv/Scripts/python.exe -m tools.check_one_reader --base origin/main` — exit 0; then
    `gitleaks git . --config .gitleaks.toml --redact --log-opts="origin/main..HEAD"` — exit 0.
 5. `.venv/Scripts/python.exe -m tools.check_end_to_end --base origin/main` — exit 0; then
@@ -38,6 +37,6 @@ approach (CLAUDE.md item 6).
    it stops only by `python launch.py stop` (`docs/DATA_FLOW.md` §3.1), with a notice in chat
    (CLAUDE.md item 5).
 8. End the report as CLAUDE.md shows: CONFIRMED (each step's output above), NOT VERIFIED, SEEN, NOT
-   FIXED — each open item verified, fixed or brought to Ed as a decision (AGENTS.md First gate 5).
-   These steps do not check the live screen, which AGENTS.md's "Done" needs: show it, or list it as
-   NOT VERIFIED.
+   FIXED — each open item verified, fixed or brought to Ed as a decision (the shared rules' First
+   gate 5). These steps do not check the live screen, which AGENTS.md's "Done" needs: show it, or
+   list it as NOT VERIFIED.

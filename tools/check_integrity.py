@@ -6,9 +6,10 @@ Test integrity, every pull request:
    - an assertion of a test that survives is not lost. A test is its function name in Python and
      its title in a Playwright spec, across every changed test file, so a moved test is the same
      test and a rewritten one may restate its assertions. An assertion gone with its test, or
-     with a function it calls or a value it reads by its key that this change deleted from the
-     product (the function's definition, the key of the record built), is not judged: what is
-     deleted is no longer tested. Nor is a test renamed or
+     with a function it calls, a value it reads by its key or a page element it finds by its id
+     that this change deleted from the product (the function's definition, the key of the record
+     built, the id in a page's markup), is not judged: what is deleted is no longer tested. Nor is
+     a test renamed or
      disabled with its assertions kept: a test renamed and one deleted beside a new one read the
      same to a machine;
    - no test is another test again: the same code, arguments and decorators, in a file whose
@@ -25,9 +26,11 @@ from __future__ import annotations
 
 import argparse
 import ast
+import io
 import re
 import subprocess
 import sys
+import typing
 from pathlib import Path
 
 CODE_SUFFIXES = (".py", ".js", ".mjs", ".html", ".yml")
@@ -39,6 +42,10 @@ MARKERS = re.compile(
 )
 #: what an assertion names: a function it calls, a value it reads by its key or its attribute
 NAMED = re.compile(r"""(\w+)\(|['"](\w+)['"]|\.(\w+)\b(?!\s*\()""")
+#: a page element a spec's assertion finds by its id (`page.locator("#name")`)
+PAGE_ID = re.compile(r"""['"`]#([\w-]+)""")
+#: the id a page's markup gives an element
+ID_ATTR = re.compile(r"""\bid=["']([\w-]+)["']""")
 JS_TEST = re.compile(r"""\btest(?:\.\w+)?\(\s*(['"`])(.*?)(?<!\\)\1""", re.S)
 JS_EXPECT = re.compile(r"\bexpect(?:\s*\.\w+)?\s*\([^;]*;")
 TRAILING_COMMA = re.compile(r",([)\]}])")
@@ -165,7 +172,11 @@ def _definitions(root: Path, rev: str, names: list[str]) -> set[str]:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                 found.add(node.name)
             elif isinstance(node, ast.Dict):  # the values a record is built with, by their keys
-                found.update(k.value for k in node.keys if isinstance(k, ast.Constant))
+                found.update(
+                    k.value
+                    for k in node.keys
+                    if isinstance(k, ast.Constant) and isinstance(k.value, str)
+                )
             elif isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Store):
                 found.add(node.attr)  # a value an object is given (`self.name = ...`)
             elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
@@ -181,12 +192,23 @@ def _definitions(root: Path, rev: str, names: list[str]) -> set[str]:
     return found
 
 
+def _page_ids(root: Path, rev: str, names: list[str]) -> set[str]:
+    """Return the ids the markup of the pages `names` gives their elements, at `rev`."""
+    found: set[str] = set()
+    for name in names:
+        source = _at(root, rev, name)
+        if source is not None:
+            found.update(ID_ATTR.findall(source))
+    return found
+
+
 def _names(assertion: str) -> set[str]:
-    """Return what an assertion names: a function it calls, a value by its key or its attribute.
+    """Return what an assertion names: a function, a value by its key or attribute, an element.
 
     In Python also every name it reads (the parser's own reading, never a guess from the text).
     """
     named = {name for pair in NAMED.findall(assertion) for name in pair if name}
+    named.update(PAGE_ID.findall(assertion))
     try:
         tree = ast.parse(assertion, mode="eval")
     except SyntaxError:  # a Playwright expect: the pattern alone reads it
@@ -197,7 +219,10 @@ def _names(assertion: str) -> set[str]:
 def lost_assertions(root: Path, base: str, files: list[str]) -> list[str]:
     tests = [f for f in files if PYTHON_TESTS.match(f) or JS_TESTS.match(f)]
     product = [f for f in files if f.endswith(".py") and not f.startswith("tests/")]
-    deleted = _definitions(root, base, product) - _definitions(root, "HEAD", product)
+    pages = [f for f in files if f.startswith("static/") and f.endswith(".html")]
+    deleted = (_definitions(root, base, product) - _definitions(root, "HEAD", product)) | (
+        _page_ids(root, base, pages) - _page_ids(root, "HEAD", pages)
+    )
     before = _assertions(root, base, tests)
     after = _assertions(root, "HEAD", tests)
     out = []
@@ -275,7 +300,7 @@ def main(argv: list[str] | None = None) -> int:
     except (ToolError, OSError, SyntaxError) as e:  # a test file that does not parse: exit 2
         print(f"the check failed: {e}", file=sys.stderr)
         return 2
-    sys.stdout.reconfigure(encoding="utf-8")
+    typing.cast(io.TextIOWrapper, sys.stdout).reconfigure(encoding="utf-8")  # the interpreter's
     for v in found:
         print(v)
     return 1 if found else 0

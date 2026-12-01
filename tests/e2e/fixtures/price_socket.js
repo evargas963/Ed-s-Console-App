@@ -11,25 +11,25 @@ function served(s) {
   const key = u.startsWith("$") || !INDEX_ROOTS.has(u) ? u : "$" + u;
   return { requested: s, key: key, display: key.replace(/^\$/, "") };
 }
-// STAND-IN for live_price_rows.price_row: its trade_said as the producer words it, from the row's
-// trade time (tests/test_live_ui_daemon_to_browser_v1.py holds the producer's own)
+// STAND-IN for live_price_rows.price_row: its trade_said and trade_age_text as the producer makes
+// them from the row's trade time, an age only beside a trade time (_trade_age_text: none when
+// Schwab sent no trade time) (tests/test_live_ui_daemon_to_browser_v1.py holds the producer's own)
 function priceRow(ticker, spot, extra = {}) {
   const row = Object.assign(
     {
       ticker: ticker,
       spot: spot,
       spot_disp: spot.toFixed(2),
-      spot_state: "live",
       feed_live: true,
       feed_label: "LIVE",
       spot_source: "streaming_plane",
-      trade_age_text: "1s",
     },
     extra,
   );
+  const traded = row.trade_time_ct != null;
+  if (!("trade_age_text" in row)) row.trade_age_text = traded ? "1s" : null;
   if (!("trade_said" in row))
-    row.trade_said =
-      row.trade_time_ct != null ? "last trade " + row.trade_time_ct : "no trade sent";
+    row.trade_said = traded ? "last trade " + row.trade_time_ct : "no trade sent";
   return row;
 }
 // The selected ticker's expiry list as the program sends it after the subscribe's `symbols` frame
@@ -84,7 +84,9 @@ async function mockPriceSocket(page, rows = [], expiries = undefined, panels = {
       conn[1] = req;
       subscribes.push(req);
       ws.send(JSON.stringify({ type: "symbols", symbols: req.symbols.map(served) }));
-      if (expiries && req.ticker) ws.send(expiriesFrame(req.ticker, expiries));
+      // the expiry list, as every panel: not sent again for the same ticker (live_ui._read)
+      if (expiries && req.ticker && !(was && was.ticker === req.ticker))
+        ws.send(expiriesFrame(req.ticker, expiries));
       sendPanels(ws, req, undefined, was);
       rows.forEach((r) => ws.send(JSON.stringify({ type: "quotes", rows: [r] })));
     });

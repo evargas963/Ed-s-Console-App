@@ -2,12 +2,12 @@
 
 Run: python reauth_schwab.py  (or: python -m reauth_schwab)
 
-1. Deletes the existing token file (if present)
-2. Ensures the local callback server is bound before opening the browser
-3. Opens your browser to Schwab's OAuth page
-4. After you sign in and approve, saves a new token to schwab_token.json, whole (the save
-   writes it whole or fails, and the failure is printed)
-5. Prints what the saved token holds (no secret values)
+1. Ensures the local callback server is bound before opening the browser
+2. Opens your browser to Schwab's OAuth page
+3. After you sign in and approve, saves a new token to schwab_token.json, whole, over the old
+   one (the save writes it whole or fails, and the failure is printed); a sign-in that fails
+   leaves the old token as it was
+4. Prints what the saved token holds (no secret values)
 
 401 on /accounts/accountNumbers: If market data works but accounts returns 401,
 your Schwab app is likely registered for "Market Data" only. At developer.schwab.com,
@@ -17,8 +17,10 @@ Then run: python reauth_schwab.py to get a new token with account scope.
 
 from __future__ import annotations
 
+import io
 import os
 import sys
+from typing import cast
 
 from config import build_config, load_dotenv_file, schwab_credentials
 from feed.schwab_client import (
@@ -27,7 +29,6 @@ from feed.schwab_client import (
     inspect_token_file,
     run_login_flow,
     run_manual_flow,
-    token_file_lock,
 )
 
 
@@ -82,19 +83,12 @@ def _redirect_flow(
     sys.exit(1)
 
 
-def _remove_old_token(token_path: str) -> None:
-    """Delete the old token file, if any; one held or locked past its wait is left for the save."""
-    if os.path.exists(token_path):
-        try:
-            with token_file_lock(token_path):  # no writer of the token file meanwhile
-                os.remove(token_path)
-            print("Removed existing token file.")
-        except OSError as e:  # held or locked past its wait: the save replaces it
-            print(f"Could not remove old token: {e!r}")
-            print("Continuing — login flow will overwrite it.")
-
-
 def reauth() -> None:
+    # what it prints and logs, schwab-py's sign-in banner among it, is UTF-8 wherever it goes:
+    # Windows writes a pipe or a file in the locale's code page, which has no box-drawing
+    # characters (PEP 686: UTF-8 is Python's default from 3.15)
+    for stream in (sys.stdout, sys.stderr):
+        cast(io.TextIOWrapper, stream).reconfigure(encoding="utf-8")
     redirect_url = _redirect_url_arg()
     manual = "--manual" in sys.argv or "-m" in sys.argv
     load_dotenv_file()
@@ -125,7 +119,6 @@ def reauth() -> None:
         print("  for the token to be saved. If the token isn't created, run:")
         print("    python reauth_schwab.py --manual")
     print()
-    _remove_old_token(token_path)
 
     flow_fn = run_manual_flow if manual else run_login_flow
     print(

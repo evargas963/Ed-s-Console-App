@@ -85,9 +85,10 @@ def test_a_promised_wait_lasts_its_time_though_the_timer_wakes_early():
 def test_dst_offset_differs_summer_vs_winter():
     winter = datetime(2026, 1, 15, 12, 0, tzinfo=ET)
     summer = datetime(2026, 7, 15, 12, 0, tzinfo=ET)
-    assert winter.utcoffset() != summer.utcoffset()
-    assert winter.utcoffset().total_seconds() == -5 * 3600
-    assert summer.utcoffset().total_seconds() == -4 * 3600
+    winter_offset, summer_offset = winter.utcoffset(), summer.utcoffset()
+    assert winter_offset != summer_offset
+    assert winter_offset is not None and winter_offset.total_seconds() == -5 * 3600
+    assert summer_offset is not None and summer_offset.total_seconds() == -4 * 3600
 
 
 def test_time_to_expiry_years_uses_timestamp_elapsed_not_civil_timedelta():

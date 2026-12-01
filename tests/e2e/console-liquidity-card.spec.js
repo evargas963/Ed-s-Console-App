@@ -16,6 +16,7 @@ const {
   deskPanels,
 } = require("./fixtures/trade_desk");
 const MARKET = require("./fixtures/header_volatility.json");
+const { holdClock } = require("./fixtures/settled");
 
 test.describe("Desk: the Liquidity card draws the served order-imbalance readout", () => {
   // the desk opened with `body` as the book panel, the socket pushing `rows` when given; returns
@@ -50,6 +51,19 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     page,
   }) => {
     const errs = watchErrors(page);
+    await holdClock(page); // the push's silence comes only when the test moves the page's time
+    await page.addInitScript(() => {
+      window.__books = 0; // the books the page takes
+      document.addEventListener("ed:panel", (e) => {
+        if (e.detail.type === "book:deskmap") window.__books++;
+      });
+    });
+    // the desk opened, its book taken, then the card's held second (holdLiq) run out
+    const open = async (body, rows) => {
+      await openDesk(page, body, false, rows);
+      await expect.poll(() => page.evaluate(() => window.__books)).toBeGreaterThan(0);
+      await page.clock.runFor(1000);
+    };
     // the operator's window (Edge maximized on 1920×1080), then a smaller laptop window, where the Desk may scroll
     for (const [width, height] of [
       [1920, 950],
@@ -70,7 +84,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
         // served word, its trade time and its age, on the strip and on the Volatility card
         [READOUT_LIVE, MARKET.market_closed],
       ]) {
-        await openDesk(page, body, false, rows);
+        await open(body, rows);
         await expect(card(page).locator(".liq-body > *").first()).toBeVisible();
         // the served readout drawn, not the served "loading…" said before it arrives
         await expect(card(page).locator(".liq-body")).not.toContainText("loading…");
@@ -161,7 +175,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     }
     // the crossed and not-live pills, the auction line, the dedup note and the book's time, at once, show on it
     await page.setViewportSize({ width: 1920, height: 950 });
-    await openDesk(page, READOUT_EVERY_LINE);
+    await open(READOUT_EVERY_LINE);
     const all = READOUT_EVERY_LINE.readout,
       every = all.venues.COMPOSITE;
     for (const t of [
@@ -173,7 +187,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     ]) {
       await expect(card(page).locator(".liq-body")).toContainText(t);
     }
-    await openDesk(page, READOUT_LIVE);
+    await open(READOUT_LIVE);
     await expect(card(page).locator(".liq-sent")).toHaveText(LIVE_COMP.views["5"].sentence); // the readout is drawn
     // found and read in one task of the page: a repaint replaces the card's body, and a node it
     // took out has no computed style
@@ -251,11 +265,10 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
       at = i;
     }
     await expect(card(page).locator(".liq-live")).toHaveCount(0);
-    // the served words: NYSE and Nasdaq lean opposite ways at this depth
-    expect(READOUT_LIVE.readout.disagree_said["5"]).toBe("VENUES DISAGREE");
-    await expect(card(page).locator(".liq-body")).toContainText(
-      READOUT_LIVE.readout.disagree_said["5"],
-    );
+    // NYSE and Nasdaq both read NEUTRAL at this depth (their percents of opposite sign, inside
+    // the 10% line): two neutral headlines do not disagree, so nothing is said
+    expect(READOUT_LIVE.readout.disagree_said["5"]).toBeNull();
+    await expect(card(page).locator(".liq-body")).not.toContainText("VENUES DISAGREE");
     // no predicted price move, no balance scale, no demo or not-live control, no weighting
     await expect(card(page)).not.toContainText(/ticks|price goes|weight/i);
     await expect(card(page).locator("button")).toHaveCount(7);
@@ -447,7 +460,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     expect([...new Set(bookVenues(sock))]).toEqual(["NYSE_BOOK"]);
   });
 
-  test("a book that stopped keeps its last numbers greyed, with its time, its age and not live on the source line", async ({
+  test("a book that stopped keeps its last numbers readable and marked stale, with its time, its age and not live on the source line", async ({
     page,
   }) => {
     const errs = watchErrors(page);
@@ -466,6 +479,11 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
         " old · not live",
     );
     await expect(card(page).locator(".liq-pct")).toHaveText(c.views["5"].pct_text);
+    // the agreement strip keeps its last lean, marked with the book's served word, as the card is
+    expect(c.live).toBe(false);
+    const cell = page.locator("#tdmAgree .tdm-ag").first();
+    await expect(cell).toHaveText("LIQUIDITY" + c.views["5"].tilt_text + " · " + c.feed_label);
+    await expect(cell.locator("b")).toHaveClass(/stale/);
     expect(errs).toEqual([]);
   });
 
@@ -473,7 +491,19 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     page,
   }) => {
     const errs = watchErrors(page);
+    // no price row is sent: the push's silence comes only when the test moves the page's time, so
+    // the BOOK pill is the book's own state, not the push's down (paintTrust); once the book is
+    // taken the card's held second is run out (holdLiq), as the first test does
+    await holdClock(page);
+    await page.addInitScript(() => {
+      window.__books = 0;
+      document.addEventListener("ed:panel", (e) => {
+        if (e.detail.type === "book:deskmap") window.__books++;
+      });
+    });
     await openDesk(page, READOUT_NO_BOOK);
+    await expect.poll(() => page.evaluate(() => window.__books)).toBeGreaterThan(0);
+    await page.clock.runFor(1000);
     await expect(card(page).locator(".liq-body")).toContainText("NO BOOK");
     await expect(card(page).locator(".liq-body")).toContainText(
       "No book for this symbol right now",

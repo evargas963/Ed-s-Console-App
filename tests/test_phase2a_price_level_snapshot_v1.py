@@ -89,7 +89,7 @@ def _daily(tk: str) -> list:
 
 
 def _prior(tk: str, session):
-    return prior_session(_daily(tk), session)
+    return prior_session(_daily(tk), session, sessions())
 
 
 def _daemon_bars(name: str, tk: str) -> list:
@@ -140,12 +140,12 @@ def test_snapshot_carries_value_scope_provenance_and_as_of():
 
 def test_one_materialization_per_input_returns_the_same_object():
     """A new input may invoke the producer once; re-asking is a READ."""
-    tape, daily = bars_from_candles(_tape()), _daily("SPY")
+    tape, daily = _tape(), _daily("SPY")
     a = materialize_price_level_snapshot("SPY", SESSION, tape, daily=daily, bar_source="unit_tape")
     b = materialize_price_level_snapshot("SPY", SESSION, tape, daily=daily, bar_source="unit_tape")
     assert a is b, "the same input re-materialized — that is a second result"
 
-    moved = bars_from_candles(_tape() + [_bar(2026, 8, 4, 11, 1, 107, 112, 106, 111)])
+    moved = _tape() + [_bar(2026, 8, 4, 11, 1, 107, 112, 106, 111)]
     c = materialize_price_level_snapshot("SPY", SESSION, moved, daily=daily, bar_source="unit_tape")
     assert c is not a, "a new bar input must be built again"
     assert c.bars_used == a.bars_used + 1
@@ -170,7 +170,7 @@ def test_an_index_has_no_volume_levels_and_says_so_an_etf_has_them():
         snap = build_price_level_snapshot(
             friday,
             bars_from_candles(_daemon_bars(name, tk)),
-            prior=prior_session(schwab_daily(tk), friday),
+            prior=prior_session(schwab_daily(tk), friday, sessions()),
             bar_source=name,
             sessions=sessions(),
         )
@@ -248,7 +248,7 @@ def test_api_levels_serializes_the_snapshot_and_does_not_compute():
     assert len(ids) == len(set(ids)), "level ids must be UNIQUE per payload"
     assert by_id["PDH"]["price"] == 105 and by_id["PDL"]["price"] == 95
     for lv in payload["levels"]:
-        assert lv["semantic_scope"] == PHASE2A_LEVEL_IDS[lv["id"]][1]
+        assert "semantic_scope" in lv and lv["semantic_scope"] == PHASE2A_LEVEL_IDS[lv["id"]][1]
     assert payload["vwap_series"], "the carried VWAP curve is missing"
     assert by_id["VWAP"]["price"] == payload["vwap_series"][-1][1]
 

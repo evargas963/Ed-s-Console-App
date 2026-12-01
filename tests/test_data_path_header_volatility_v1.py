@@ -38,9 +38,9 @@ import live_price_rows
 from app.market_data.schwab.streaming.capture import sign_in_line
 from app.market_data.schwab.streaming.live_push import MARKET_CONTEXT
 from feed.connection import SCHWAB_CONNECTING
-from stream_spine import LOG, CaptureWriter, MessageBus, verbatim_msg
+from stream_spine import LOG, CaptureWriter, MessageBus, WriterStatus, verbatim_msg
 from tests.conftest import MARKETS_ANSWERS
-from tests.feed_live_helper import daemon_status, mark_feed_down
+from tests.feed_live_helper import daemon_status, mark_feed_down, quote_on_the_bus
 from tests.test_data_path_sign_in_v1 import REFUSED_2026_11_19
 from time_et import record_markets
 
@@ -86,19 +86,18 @@ def _rows_after(messages: list[dict], socket_open: bool = True) -> list[dict]:
             )
         )
         for m in messages:
-            lmp.record_from_level_one_equity(m["symbol"], m["item"], received_ts=m["ts_recv"])
+            quote_on_the_bus(m["item"], m["ts_recv"])
         return json.loads(json.dumps([live_price_rows.price_row(k, at) for k in MARKET_CONTEXT]))
     finally:
-        for kept in (lmp._by_ticker, lmp._fields_by_ticker):
-            for key in MARKET_CONTEXT:
-                kept.pop(key, None)
+        for key in MARKET_CONTEXT:
+            lmp._by_ticker.pop(key, None)
         mark_feed_down()
 
 
-def _recording(folder: Path) -> dict:
+def _recording(folder: Path) -> WriterStatus:
     """Return the status of a writer that has written Schwab's five headlines of the open."""
 
-    async def go() -> dict:
+    async def go() -> WriterStatus:
         bus, stop = MessageBus(), asyncio.Event()
         writer = CaptureWriter(folder / "ed.db", batch_rows=1, batch_sec=0.01)
         task = asyncio.create_task(writer.run(bus.subscribe("", policy=LOG), stop=stop))
@@ -272,7 +271,7 @@ def test_the_market_context_rows_are_schwabs_three_indexes_as_sent():
     )
 
 
-def test_the_beats_carry_the_recorders_word_the_sign_in_and_schwabs_connection():
+def test_the_beats_carry_the_recorders_word_and_line_the_sign_in_and_schwabs_connection():
     """What row 1's status cells and row 2's alert read, each the daemon's own.
 
     A writer that has written Schwab's five headlines says RECORDING with its whole line; one
@@ -284,8 +283,8 @@ def test_the_beats_carry_the_recorders_word_the_sign_in_and_schwabs_connection()
     writer = served["beat"]["writer"]
     assert (writer["word"], writer["cls"], writer["state"]) == ("RECORDING", "", "recording")
     assert writer["line"] == (
-        "RECORDING · 5 rows · 0 failed, kept as sent · held in memory: 0 messages, 0.0 MB "
-        "(0 waiting for the database) · 0 not recorded"
+        "RECORDING · 5 rows · 0 failed, kept as sent · held in memory: 0 messages "
+        "(0 waiting for the database, 0.0 MB) · 0 not recorded"
     )
     idle = served["beat_not_recording"]["writer"]
     assert (idle["word"], idle["cls"]) == ("NOT STARTED", "neg")

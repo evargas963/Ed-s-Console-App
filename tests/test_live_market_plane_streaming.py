@@ -10,13 +10,24 @@ import pytest
 import live_market_plane as lmp
 import live_price_rows
 import server
-from tests.feed_live_helper import RTH_INSTANT, daemon_status, mark_feed_down, mark_feed_live
+from tests.feed_live_helper import (
+    RTH_INSTANT,
+    daemon_status,
+    mark_feed_down,
+    mark_feed_live,
+    quote_on_the_bus,
+)
 from tests.real_chains import SPY_FULL
 
 
 def _rec(ticker, item, received_ts):
-    """One streamed message, received at `received_ts`."""
-    return lmp.record_from_level_one_equity(ticker, item, received_ts=received_ts)
+    """One streamed message of `ticker`, received at `received_ts`, taken as the daemon takes it.
+
+    The bus merges it into the symbol's record, and the price row is built from that record
+    (quote_on_the_bus).
+    """
+    assert item["key"] == ticker
+    return quote_on_the_bus(item, received_ts)
 
 
 def test_record_from_level_one_equity_updates_plane():
@@ -30,7 +41,7 @@ def test_record_from_level_one_equity_updates_plane():
     row = lmp.get_quote("ZZZ")
     assert row is not lmp.NO_QUOTE
     assert row.exchange_quote_ts is None  # no QUOTE_TIME_MILLIS sent: none filled in
-    assert abs(row.spot - 101.0) < 1e-6
+    assert row.spot is not None and abs(row.spot - 101.0) < 1e-6
     assert row.mark is None  # no MARK sent: the bid/ask midpoint never stands in
     assert row.bid == 100.9 and row.ask == 101.1
 
@@ -126,7 +137,6 @@ def test_a_carried_last_price_is_the_current_price_on_a_live_feed():
         )
     finally:
         lmp._by_ticker.pop("CARRY", None)
-        lmp._fields_by_ticker.pop("CARRY", None)
         mark_feed_down()
 
 
@@ -204,6 +214,25 @@ def test_unchanged_bid_ask_stand_with_their_own_age():
     assert _rec("NOCARRY", {"key": "NOCARRY", "LAST_PRICE": 11.0}, t0 + 5.0) is True
     row = lmp.get_quote("NOCARRY")
     assert row.spot == 11.0 and row.bid == 9.9 and row.ask == 10.1
+
+
+def test_the_price_row_is_the_record_it_is_handed_with_nothing_kept_beside_it():
+    """The plane builds each row from the record it is handed alone; it keeps no copy of fields.
+
+    The bus's record of a symbol holds every field Schwab has sent (stream_spine.MessageBus), and
+    the daemon hands the plane that record whole. INDUCED: two records handed directly, the second
+    without the bid and ask the first held; the row then has none, since the record says none.
+    """
+    lmp.record_from_level_one_equity(
+        "ONEHOLDER",
+        {"key": "ONEHOLDER", "LAST_PRICE": 10.0, "BID_PRICE": 9.9, "ASK_PRICE": 10.1},
+        received_ts=100.0,
+    )
+    lmp.record_from_level_one_equity(
+        "ONEHOLDER", {"key": "ONEHOLDER", "LAST_PRICE": 11.0}, received_ts=105.0
+    )
+    row = lmp.get_quote("ONEHOLDER")
+    assert (row.spot, row.bid, row.ask) == (11.0, None, None)
 
 
 def test_a_zero_price_is_taken_as_sent():

@@ -1,17 +1,43 @@
-"""overlay_streamed_contract_fields (math_exposure_core.py).
+"""A chain's contracts given their newest values, as the pricing gives a chain it has not priced.
 
-A contract Schwab streams takes its volume from the stream alone, never the chain's (AGENTS.md
-rule 3: the pushed field is its one producer); one the stream has not sent is None. Its Greeks and
+math_exposure_core.py: overlay_sources, overlay_contract and overlay_newest.
+
+A contract Schwab streams takes its volume from the stream once the stream sends it (AGENTS.md
+rule 3: the pushed field is its one producer); until then the chain's stands, a value Schwab sent
+never replaced by none (operator's order, message 452). Its Greeks and
 volatility are the stream's once the stream holds all six (one set, as the chain sweep takes
 them), else the chain's. Open interest is the chain's for every contract (the stream does not send
 it for every contract it streams). A contract the stream does not hold keeps the chain's. Pure
-function: no network, no cache, no clock.
+functions: no network, no cache, no clock.
 """
 
 from __future__ import annotations
 
-from calc.math_exposure_core import overlay_streamed_contract_fields
-from option_contract import NO_TOP, Received, Streamed, StreamedGreeks, read_contract
+from calc.math_exposure_core import overlay_newest, overlay_sources
+from option_contract import (
+    NO_TOP,
+    OptionContract,
+    QuoteValues,
+    Received,
+    Streamed,
+    StreamedGreeks,
+    read_contract,
+)
+
+
+def _overlaid(
+    contracts: list[OptionContract],
+    streamed: dict[str, Streamed],
+    held: set[str],
+    quoted: dict[str, tuple[float, QuoteValues]],
+) -> list[OptionContract]:
+    """Return `contracts` with their newest values, as the pricing gives a chain it has not priced.
+
+    server._price_chain_values: each listed contract's source, then every contract overlaid from
+    it, none made before.
+    """
+    sources = overlay_sources([c.symbol for c in contracts if c.symbol], streamed, held, quoted)
+    return overlay_newest(contracts, sources, contracts, {})
 
 
 def _streamed(**sent: float | None) -> Streamed:
@@ -20,7 +46,7 @@ def _streamed(**sent: float | None) -> Streamed:
 
 
 def _contract(symbol, **fields):
-    # overlay_streamed_contract_fields is pure dict-merge
+    # the overlay is pure dict-merge
     # mechanics (which fields land where, mutation, which source a field comes from) with no
     # exposure math of its own -- compute_exposures_by_strike's own correctness is proven on real
     # chains elsewhere (test_gamma_surface_projection_v1.py). A synthetic contract with
@@ -39,27 +65,31 @@ def _contract(symbol, **fields):
 
 
 def test_empty_contracts_returns_empty():
-    out = overlay_streamed_contract_fields([], {"X": _streamed(total_volume=1)}, {"X"}, {})
+    """No contract makes no record, whatever the stream holds."""
+    out = _overlaid([], {"X": _streamed(total_volume=1)}, {"X"}, {})
     assert out == []
 
 
 def test_no_streamed_contract_passes_contracts_through_unchanged_object_identity():
+    """With nothing streamed or quoted, each contract comes back as the same record."""
     contracts = [_contract("A"), _contract("B")]
-    out = overlay_streamed_contract_fields(contracts, {}, set(), {})
+    out = _overlaid(contracts, {}, set(), {})
     assert out == contracts
     assert out[0] is contracts[0], "no overlay applies -- must be the SAME object, not a copy"
     assert out[1] is contracts[1]
 
 
 def test_a_contract_the_stream_does_not_hold_is_untouched():
+    """A contract the stream does not hold keeps the chain's record; another's adds none."""
     contracts = [_contract("A"), _contract("B")]
-    out = overlay_streamed_contract_fields(contracts, {"C": _streamed(total_volume=9)}, {"C"}, {})
+    out = _overlaid(contracts, {"C": _streamed(total_volume=9)}, {"C"}, {})
     assert out[0] is contracts[0]
     assert out[1] is contracts[1]
     assert len(out) == 2  # the contract the chain does not list adds no record
 
 
 def test_a_full_set_of_streamed_greeks_is_the_contracts_and_open_interest_stays_the_chains():
+    """Every Greek, the volatility and the volume the stream sent are the contract's; OI is not."""
     contracts = [_contract("A", gamma=0.01, delta=0.40, volatility=30.0, openInterest=100)]
     # the stream's open interest is never kept (state.push_level_one): the record has none
     streamed = {
@@ -73,7 +103,7 @@ def test_a_full_set_of_streamed_greeks_is_the_contracts_and_open_interest_stays_
             total_volume=900,
         )
     }
-    out = overlay_streamed_contract_fields(contracts, streamed, {"A"}, {})
+    out = _overlaid(contracts, streamed, {"A"}, {})
     assert out[0] is not contracts[0]
     assert (out[0].gamma, out[0].delta, out[0].theta, out[0].vega, out[0].rho) == (
         0.05,
@@ -98,14 +128,15 @@ def test_a_streamed_greek_sent_as_no_value_leaves_that_greek_the_chains():
             gamma=None, delta=0.55, theta=-0.2, vega=0.3, rho=0.02, volatility=41.5, total_volume=5
         )
     }
-    out = overlay_streamed_contract_fields(contracts, streamed, {"A"}, {})
+    out = _overlaid(contracts, streamed, {"A"}, {})
     assert (out[0].gamma, out[0].delta, out[0].volatility, out[0].volume) == (0.01, 0.55, 41.5, 5)
 
 
 def test_volume_and_each_greek_are_the_streams_and_open_interest_is_not():
+    """The streamed volume and Greeks replace the chain's; open interest and the strike stay."""
     contracts = [_contract("A", gamma=0.01, delta=0.40, openInterest=100, totalVolume=7)]
     streamed = {"A": _streamed(gamma=0.05, delta=0.55, total_volume=900)}
-    out = overlay_streamed_contract_fields(contracts, streamed, {"A"}, {})
+    out = _overlaid(contracts, streamed, {"A"}, {})
     assert out[0] is not contracts[0]
     assert out[0].volume == 900
     assert out[0].open_interest == 100, "open interest is the chain's"
@@ -115,9 +146,10 @@ def test_volume_and_each_greek_are_the_streams_and_open_interest_is_not():
 
 
 def test_the_input_contract_is_never_mutated():
+    """The overlay makes a new record; the caller's list and record are left as they were."""
     original = _contract("A", totalVolume=7)
     contracts = [original]
-    out = overlay_streamed_contract_fields(contracts, {"A": _streamed(total_volume=900)}, {"A"}, {})
+    out = _overlaid(contracts, {"A": _streamed(total_volume=900)}, {"A"}, {})
     assert contracts[0] is original, "the caller's list must still hold its own record"
     assert original.volume == 7, "the caller's original record must be untouched"
     assert out[0].volume == 900
@@ -125,39 +157,61 @@ def test_the_input_contract_is_never_mutated():
 
 
 def test_only_the_streamed_symbol_is_copied_others_stay_the_original_object():
+    """Only the streamed contract gets a new record; every other stays the chain's own."""
     contracts = [_contract("A"), _contract("B")]
-    out = overlay_streamed_contract_fields(contracts, {"A": _streamed(total_volume=250)}, {"A"}, {})
+    out = _overlaid(contracts, {"A": _streamed(total_volume=250)}, {"A"}, {})
     assert out[0].volume == 250
     assert out[0] is not contracts[0]
     assert out[1] is contracts[1], "an unmatched contract must never be copied either"
 
 
-def test_a_streamed_contract_never_shows_the_chains_volume():
-    """The chain's volume is never the screen's for a contract Schwab streams.
+def test_a_streamed_contract_keeps_the_chains_volume_until_the_stream_sends_one():
+    """The chain's volume stands for a contract Schwab streams until the stream sends its own.
 
-    One the stream has not sent is unknown (None), and one it sent before the chain is still the
-    stream's (the cell stamp says whether it is live).
+    Before the stream has sent any record of it, and while its record holds no volume, the
+    chain's is the screen's, never none; once the stream sends one, the stream's is (the cell
+    stamp says whether it is live).
     """
     contracts = [_contract("A", openInterest=100, totalVolume=7)]
-    out = overlay_streamed_contract_fields(contracts, {}, {"A"}, {})
-    assert out[0] is not contracts[0]
-    assert (out[0].open_interest, out[0].volume) == (100, None)
+    out = _overlaid(contracts, {}, {"A"}, {})
+    assert out[0] is contracts[0]
+    assert (out[0].open_interest, out[0].volume) == (100, 7)
+    quiet = {"A": _streamed(gamma=0.05)}
+    assert _overlaid(contracts, quiet, {"A"}, {})[0].volume == 7
     older = {"A": _streamed(total_volume=4)}
-    out = overlay_streamed_contract_fields(contracts, older, {"A"}, {})
+    out = _overlaid(contracts, older, {"A"}, {})
     assert (out[0].open_interest, out[0].volume) == (100, 4)
 
 
+def test_a_contract_made_from_the_same_record_comes_back_as_made():
+    """A reprice keeps a contract whose source is the record it was priced from, as priced.
+
+    One whose record is new since is overlaid again from it (server._price_chain_values).
+    """
+    contracts = [_contract("A"), _contract("B")]
+    first = {"A": _streamed(total_volume=900), "B": _streamed(total_volume=40)}
+    sources = overlay_sources(["A", "B"], first, {"A", "B"}, {})
+    made = overlay_newest(contracts, sources, contracts, {})
+    newer = overlay_sources(["A", "B"], {**first, "B": _streamed(total_volume=41)}, {"A", "B"}, {})
+    again = overlay_newest(contracts, newer, made, sources)
+    assert again[0] is made[0], "the same record: kept as made"
+    assert again[1] is not made[1]
+    assert (again[0].volume, again[1].volume) == (900, 41)
+
+
 def test_a_zero_volume_the_stream_sent_is_zero():
+    """A volume of 0 the stream sent is 0, never the chain's (rule 2: a reported 0 is 0)."""
     contracts = [_contract("A", totalVolume=7)]
-    out = overlay_streamed_contract_fields(contracts, {"A": _streamed(total_volume=0)}, {"A"}, {})
+    out = _overlaid(contracts, {"A": _streamed(total_volume=0)}, {"A"}, {})
     assert out[0].volume == 0
 
 
 def test_a_contract_with_no_symbol_field_is_untouched_never_raises():
+    """A contract with no symbol has no source: it comes back as the same record."""
     # exercising the missing-'symbol'-key edge case needs a
     # contract that specifically lacks it -- a real captured chain's own contracts always
     # carry one, so this fail-closed shape cannot be sourced from tests/fixtures/.
     contracts = [read_contract({"strikePrice": 580.0, "putCall": "CALL"})]
-    out = overlay_streamed_contract_fields(contracts, {"A": _streamed(total_volume=5)}, {"A"}, {})
+    out = _overlaid(contracts, {"A": _streamed(total_volume=5)}, {"A"}, {})
     assert len(out) == 1
     assert out[0] is contracts[0]

@@ -15,6 +15,7 @@ import live_market_plane as lmp
 import live_price_rows
 import server
 from calc.confluence_composite import (
+    COMPOSITE_PEAK,
     NOT_HELD,
     Shades,
     at_price,
@@ -31,12 +32,14 @@ from calc.math_levels import (
     expiry_gamma,
     gamma_at_strikes,
 )
+from calc.terrain_engine import compute_terrain
 from calibration.complete_chain_capture import CAPTURE_BASIS
 from numeric_contract import price_text
 from option_contract import read_chain
 from push import chain as push_chain
 from push import confluence as push_confluence
 from push import strike_rows
+from push import terrain as push_terrain
 from push import verdict as push_verdict
 from state import capture_store, level_store
 from stream_spine import verbatim_msg
@@ -63,7 +66,7 @@ from tests.real_chains import (
     TSLA,
     gamma_here_worked_out,
 )
-from tests.shared_helpers import fixture_json, rail_levels
+from tests.shared_helpers import fixture_json, rail_levels, signed
 from tests.test_order_flow_book_payload_v1 import _same
 from tests.test_served_numbers_v1 import screen_text
 from time_et import (
@@ -117,7 +120,6 @@ def _forget(tk: str) -> None:
     with level_store._lock:
         level_store._levels.pop(tk, None)
     lmp._by_ticker.pop(tk, None)
-    lmp._fields_by_ticker.pop(tk, None)
     lmp.record_feed_heartbeat(daemon_status(0.0, schwab_socket_open=True))
     mark_feed_down()
 
@@ -213,6 +215,24 @@ def _published_matrix(tk: str, fx_chain: list, ts_utc: float, spot: float, expir
         {},
         {},
     )
+
+
+def test_an_expiry_sent_two_day_counts_has_no_count_in_the_matrix_list():
+    """INDUCED: one of NFLX's contracts of its first expiry sent one more daysToExpiration.
+
+    The terrain says that expiry's count is not known (expiry_dte: None), and the matrix's list
+    of expiries says the same, never one of the two counts picked.
+    """
+    chain = [dict(c) for c in NFLX.chain]
+    chain[0]["daysToExpiration"] = NFLX.chain[0]["daysToExpiration"] + 1
+    snap = compute_terrain(
+        NFLX.ticker, read_chain(chain), NFLX.spot, now=NFLX.now, sessions=sessions()
+    )
+    expiry = str(NFLX.chain[0]["expirationDate"])[:10]
+    assert snap.expiry_dte[expiry] is None
+    listed = {e["expiry"]: e["dte"] for e in push_confluence._confluence_expiries(snap)}
+    assert listed[expiry] is None
+    assert listed == snap.expiry_dte
 
 
 def test_a_gamma_schwab_did_not_send_leaves_the_strike_with_no_composite():
@@ -443,6 +463,38 @@ def test_each_missing_column_says_why_and_an_unreported_count_is_not_called_zero
     }
 
 
+def test_the_oi_change_says_which_days_open_interest_is_missing():
+    """INDUCED on SPY's 2026-10-22 close capture: the book held as its own prior day.
+
+    The change since the prior day is "-" with why: no prior day held; else today's open
+    interest at the strike not reported; else the prior day's (register audit, task 3 row 18).
+    The prior day is never said to be missing while it is held.
+    """
+    rows = _expiry(SPY_CLOSE, "2026-10-22")
+    strike = rows[0]["strikePrice"]
+    unsent = [{k: v for k, v in r.items() if k != "openInterest"} for r in rows[:1]] + rows[1:]
+    at, spot = SPY_CLOSE.now, SPY_CLOSE.spot
+
+    def book(contracts: list) -> dict:
+        return compute_exposures_by_strike(
+            read_chain(contracts), spot=spot, now=at, sessions=sessions()
+        )[0]
+
+    def reason(today: list, prior: dict | None) -> tuple:
+        matrix = build_matrix(book(today), {}, {}, spot, {}, prior, {}, {})
+        (row,) = window_rows(matrix, [strike])
+        return row["oi_change_text"], row["oi_change_reason"]
+
+    assert reason(rows, book(rows)) == ("0", None)
+    assert reason(rows, None) == (None, "no prior day's chain is held")
+    assert reason(unsent, book(rows)) == (None, "today's open interest is missing")
+    assert reason(rows, book(unsent)) == (None, "the prior day's open interest is missing")
+    # INDUCED: the prior day held, listing no contract at the strike: the strike is new, which
+    # is no change and nothing missing
+    unlisted = [r for r in rows if r["strikePrice"] != strike]
+    assert reason(rows, book(unlisted)) == ("new", None)
+
+
 def test_a_negative_gamma_is_taken_as_sent_in_both_legs():
     """SPY's captured 0DTE chain (SPY_0DTE), the call at the strike nearest the price INDUCED.
 
@@ -620,7 +672,16 @@ def test_a_zero_book_is_zero_charm_and_the_wall_is_drawn_at_its_own_price():
     inside = datetime(2026, 10, 22, 15, 0, tzinfo=ET)  # before the close: charm has time
     legs = read_chain([c for c in SPY_CLOSE.chain if c["strikePrice"] == strike])
     charm = compute_charm_by_strike(legs, SPY_CLOSE.spot, now=inside, sessions=sessions())
-    assert charm == {strike: {"call_charm": 0.0, "put_charm": 0.0, "net_charm": 0.0}}
+    assert charm == {
+        strike: {
+            "call_charm": 0.0,
+            "put_charm": 0.0,
+            "net_charm": 0.0,
+            "left_out": 0,
+            "left_out_oi": 0.0,
+            "not_known": 0,
+        }
+    }
     try:
         live = _publish_close()
         bucket = live.snap.books[("2026-10-22", 0.0)][0][strike]
@@ -763,14 +824,16 @@ def test_the_window_follows_the_live_price_off_the_chains_price():
     )
 
 
-def test_a_price_on_a_listed_strike_puts_the_spot_line_on_that_strike():
+def test_a_price_on_a_strike_has_its_spot_line_there_and_a_rounded_distance_keeps_its_sign():
     """SPY's 2026-10-22 close capture, and SPY's first print after it on one of its strikes.
 
     The print (LAST_PRICE 764.00, received 16:33:27 ET) is taken in by the plane and made the
     price row by the daemon's own function: the window is that strike and the five listed
     strikes each side of it, and the spot line is that strike's row, not the one above it. Each
-    row's distance is its strike less the price, signed, and that strike's 0.00 unsigned, also
-    for a price a rounding above it (INDUCED), whose spot line is the strike above.
+    row's distance is its strike less the price, signed, and that strike's 0.00 unsigned (no
+    direction). For a price a rounding above it (INDUCED), whose spot line is the strike above,
+    that strike is 0.004 below the price: "-0.00", its true direction kept (operator, message
+    461: "a bank never shows a debit as +0.00").
     """
     quote = _SPY_PRINT_ON_A_STRIKE
     on = quote["native"]["LAST_PRICE"]
@@ -793,7 +856,7 @@ def test_a_price_on_a_listed_strike_puts_the_spot_line_on_that_strike():
     above = on + 0.004  # INDUCED: a LAST_PRICE a rounding above the strike (four decimals sent)
     nudged = at_price(body["rows"], listed, above, None)
     assert [r["distance_text"] for r in nudged] == [
-        "0.00" if r["strike"] == on else f"{r['strike'] - above:+.2f}" for r in nudged
+        "-0.00" if r["strike"] == on else f"{r['strike'] - above:+.2f}" for r in nudged
     ]
     assert [r["strike"] for r in nudged if r["spot_line"]] == [listed[k + 1]]
 
@@ -815,7 +878,7 @@ def test_a_price_above_every_listed_strike_has_no_spot_line():
     assert price > max(matrix.strikes)
     assert under_strike(price, matrix.strikes) is None
     shown = at_price(rows, matrix.strikes, price, None)
-    assert [r["distance_text"] for r in shown] == [f"{r['strike'] - price:+.2f}" for r in rows]
+    assert [r["distance_text"] for r in shown] == [signed(r["strike"] - price, 2) for r in rows]
     assert shown and not any(r["spot_line"] for r in shown)
     assert all("spot_line" not in r for r in rows), "the rows given are not changed"
 
@@ -897,7 +960,11 @@ def test_the_mrvl_answers_the_browser_draws_are_the_routes_own():
         "drifted from the route; regenerate with write_mrvl_e2e_fixture()"
     )
     front = served["by_expiry"]["2026-10-09"]
-    assert set(front["peaks"]) == Shades.__required_keys__
+    # every shaded column's peak, the Composite's too (its share of 100: the page holds none)
+    assert set(front["peaks"]) == Shades.__required_keys__ | {"composite"}
+    assert front["peaks"]["composite"] == COMPOSITE_PEAK == 1.0
+    # the kind of move with the word that says it is an estimate, served beside it
+    assert front["headline"]["text"] is not None and front["headline"]["estimate_said"] == "est."
     # the regime on its card, as the screen says it: served, the page picks no words
     regime = next(c for c in front["cards"] if c["label"] == "GAMMA REGIME")
     assert (regime["value"], regime["tone"]) == ("Positive gamma", "pos")
@@ -1247,12 +1314,43 @@ def test_the_look_back_since_the_open_starts_at_schwabs_open_and_before_it_says_
     assert "the look-back's hedging flow is not known" in json.dumps(before["headline"])
 
 
+def test_a_day_with_no_regular_session_says_so_never_that_it_has_not_opened():
+    """NFLX's captured chain (2026-10-07) read on Saturday 2026-10-10, then before Thursday's open.
+
+    Schwab's /markets answer for that Saturday holds no regular session: the look-back "since
+    the open" and each strike's visits say so, never that the session has not opened (register
+    audit, task 3 row 35). Before Thursday's 09:30 ET open they say it has not opened.
+    """
+    expiry, at = "2027-12-17", NFLX.now
+    saturday, thursday = (
+        datetime(2026, 10, 10, 12, 0, tzinfo=ET),
+        datetime(2026, 10, 8, 9, 0, tzinfo=ET),
+    )
+    assert not sessions()["2026-10-10"].regular, "as Schwab sent it: no regular session"
+    try:
+        publish_capture("NFLX", NFLX.chain, at.timestamp(), NFLX.spot, at.date().isoformat(), at)
+        said = {
+            when: push_confluence.confluence_payload("NFLX", expiry, when, "open")
+            for when in (saturday, thursday)
+        }
+    finally:
+        _forget("NFLX")
+    for when, why in (
+        (saturday, "no regular session today"),
+        (thursday, "the regular session has not opened"),
+    ):
+        body = said[when]
+        assert body["lookback"]["reason"] == why, when
+        assert body["rows"] and {r["visits_reason"] for r in body["rows"]} == {why}, when
+
+
 def test_an_expiry_sent_without_its_days_or_its_strikes_says_why():
     """INDUCED: an expiry sent without daysToExpiration, another whose contracts lack strikePrice.
 
     On MRVL's captured chain of 20 expiries. The expiry with no days to expiration is listed last
-    and, chosen, says why. The one with no strike has a matrix of no rows: nothing inside it,
-    above or below, and a contract with no strike is read at none.
+    and, chosen, has its matrix: the matrix reads no day count, so none is withheld for want of
+    one (operator's order, message 452). The one with no strike has a matrix of no rows: nothing
+    inside it, above or below, and a contract with no strike is read at none.
     """
     tk = "MRVL"
     expiries = sorted({str(c["expirationDate"])[:10] for c in MRVL.chain})
@@ -1276,11 +1374,8 @@ def test_an_expiry_sent_without_its_days_or_its_strikes_says_why():
     finally:
         _forget(tk)
     assert listed["available"] is True and listed["expiry"] == expiries[0]
-    assert (days["available"], days["reason"], days["expiry"]) == (
-        False,
-        "that expiry did not carry days to expiration",
-        undated,
-    )
+    assert (days["available"], days["reason"], days["expiry"]) == (True, None, undated)
+    assert days["rows"], "the undated expiry's strikes are read"
     assert (rows["rows"], rows["levels_above"], rows["levels_below"]) == ([], [], [])
 
 
@@ -1886,3 +1981,46 @@ def test_the_rows_hold_while_the_price_moves_among_them_and_follow_it_out():
     assert all(abs(float(r["distance_text"]) - (r["strike"] - moved)) <= 0.005 for r in rows)
     assert sorted(r["strike"] for r in left["rows"]) == _around(listed, out) != strikes
     assert left["view"]["centre"] == min(listed, key=lambda s: abs(s - out))
+
+
+def test_the_headline_says_the_live_prices_side_of_the_flip_as_the_terrain_panel_does():
+    """SPY's captured 0DTE chain and CRWD's (tests/real_chains.py, 2026-10-07), each published.
+
+    INDUCED: a live price one point past each flip, on the side the regime's sign does not say
+    (SPY's gamma is negative at its chain's price, CRWD's positive). The price's side of the flip
+    has one producer, calc.terrain_engine.price_relations at the live price, so the Confluence
+    headline says the side the terrain panel says, never one read from the regime.
+    """
+    said = {"Above Gamma Flip": "above", "Below Gamma Flip": "below"}
+    for held in (SPY_0DTE, CRWD):
+        tk, at = held.ticker, held.now
+        try:
+            publish_capture(tk, held.chain, at.timestamp(), held.spot, at.date().isoformat(), at)
+            published = level_store.published_levels(tk)
+            assert published is not None, tk
+            snap = published.snap
+            assert snap.gamma_flip is not None, tk
+            negative = snap.regime == "NEGATIVE_GAMMA"
+            other = snap.gamma_flip + (1.0 if negative else -1.0)
+            ts = at.timestamp() + 1
+            lmp.record_from_level_one_equity(
+                tk, {"LAST_PRICE": other, "TRADE_TIME_MILLIS": int(ts * 1000)}, received_ts=ts
+            )
+            lmp.record_feed_heartbeat(
+                daemon_status(
+                    ts,
+                    schwab_socket_open=True,
+                    held={"LEVELONE_EQUITIES": [tk]},
+                    chain_round_sec=ROUND_SEC,
+                )
+            )
+            panel = push_terrain.terrain(tk, ts)
+            expiry = next(e for e in snap.expiries if e >= at.date().isoformat())
+            body = push_confluence.confluence_payload(tk, expiry, datetime.fromtimestamp(ts, ET))
+        finally:
+            _forget(tk)
+        side = said[panel["flip_relation_text"]]
+        assert side == ("above" if negative else "below"), tk
+        flip = price_text(snap.gamma_flip)
+        note = body["headline"]["note"]
+        assert note.endswith(f" The price is {side} the Gamma Flip ({flip})."), (tk, note)

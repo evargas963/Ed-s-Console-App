@@ -29,6 +29,7 @@ import time
 from contextlib import closing
 from dataclasses import replace
 from datetime import datetime
+from typing import Any
 from urllib.parse import urlencode
 
 import app.options.order_flow.state as ofls
@@ -227,7 +228,7 @@ def test_a_rotation_asks_schwab_as_documented_one_request_at_a_time_with_exact_g
         f"| Greeks: {pushed} pushed by LEVELONE_OPTIONS, {requested} requested on /quotes, "
         in lines[0]
     ), lines
-    record = daemon.option_record(HELD)[1]
+    record = _held_record(daemon)
     content = record["content"]
     assert {f: getattr(spy[HELD], f) for f in GREEKS} == {f: content[f.upper()] for f in GREEKS}
     assert spy[HELD].greeks_time == {f: record["field_ts"][f.upper()][0] for f in GREEKS}
@@ -397,6 +398,27 @@ def test_every_answer_read_is_freed_with_no_full_collection(tmp_path):
     assert "Response" not in found, found
 
 
+def _held_record(daemon: capture.Daemon) -> dict[str, Any]:
+    """HELD's LEVELONE_OPTIONS record on the bus: the daemon holds HELD and its Greeks came."""
+    held = daemon.option_record(HELD)
+    assert held is not None
+    return held[1]
+
+
+def _stream_again(daemon, record: dict, content: dict) -> None:
+    """Publish HELD's stream `record` again with `content`, a second after it was received."""
+    daemon.bus.publish(
+        f"optquote.{HELD}",
+        verbatim_msg(
+            symbol=HELD,
+            content=content,
+            src="schwab_options_l1",
+            ts_recv=record["ts_recv"] + 1,
+            schwab_ts=int((record["ts_recv"] + 1) * 1000),
+        ),
+    )
+
+
 def test_a_streamed_no_value_code_does_not_block_the_quote(tmp_path):
     """The stream record holds every greek field as Schwab's -999.
 
@@ -405,17 +427,8 @@ def test_a_streamed_no_value_code_does_not_block_the_quote(tmp_path):
     """
     schwab = LocalSchwab()
     daemon, sweep, client, published = _setup(tmp_path, schwab, et_ts("2026-10-01 10:15"))
-    record = daemon.option_record(HELD)[1]
-    daemon.bus.publish(
-        f"optquote.{HELD}",
-        verbatim_msg(
-            symbol=HELD,
-            content={**record["content"], **{f.upper(): -999 for f in GREEKS}},
-            src="schwab_options_l1",
-            ts_recv=record["ts_recv"] + 1,
-            schwab_ts=int((record["ts_recv"] + 1) * 1000),
-        ),
-    )
+    record = _held_record(daemon)
+    _stream_again(daemon, record, {**record["content"], **{f.upper(): -999 for f in GREEKS}})
     try:
         assert sweep.rotation(client, ["SPY"], threading.Event()) == {"SPY"}
     finally:
@@ -437,18 +450,9 @@ def test_a_streamed_no_value_volatility_keeps_the_streams_greeks(tmp_path):
     """
     schwab = LocalSchwab()
     daemon, sweep, client, published = _setup(tmp_path, schwab, et_ts("2026-10-01 10:15"))
-    record = daemon.option_record(HELD)[1]
+    record = _held_record(daemon)
     content = {**record["content"], "VOLATILITY": -999}
-    daemon.bus.publish(
-        f"optquote.{HELD}",
-        verbatim_msg(
-            symbol=HELD,
-            content=content,
-            src="schwab_options_l1",
-            ts_recv=record["ts_recv"] + 1,
-            schwab_ts=int((record["ts_recv"] + 1) * 1000),
-        ),
-    )
+    _stream_again(daemon, record, content)
     try:
         assert sweep.rotation(client, ["SPY"], threading.Event()) == {"SPY"}
     finally:
@@ -459,6 +463,7 @@ def test_a_streamed_no_value_volatility_keeps_the_streams_greeks(tmp_path):
     assert all(isinstance(content[f.upper()], float) for f in streamed)
     assert {f: getattr(got, f) for f in streamed} == {f: content[f.upper()] for f in streamed}
     assert got.volatility == SPY_QUOTES[HELD]["quote"]["volatility"] != -999
+    assert isinstance(got.greeks_time, dict), "the stream's Greeks carry their times by field"
     assert set(got.greeks_time) == set(streamed)
 
 
@@ -682,7 +687,7 @@ def test_a_ticker_check_answered_with_what_is_not_json_is_not_a_ticker_schwab_qu
     schwab = LocalSchwab()
     schwab.quotes_body = b"<html>not json</html>"
     try:
-        checked = sc.check_ticker(schwab.client(tmp_path), "AAPL")
+        checked = sc.check_ticker(sc.safe_get_quotes(schwab.client(tmp_path), ["AAPL"]), "AAPL")
     finally:
         schwab.close()
     assert checked == (False, 200, "<html>not json</html>")

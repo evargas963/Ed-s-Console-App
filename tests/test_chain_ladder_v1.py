@@ -8,7 +8,7 @@ money intrinsic value, positive in the money). Real CRWD chain; real SPY 2026-11
 import json
 from pathlib import Path
 
-from calc.math_exposure_core import overlay_streamed_contract_fields
+from calc.math_exposure_core import overlay_contract
 from calc.terrain_engine import chain_ladder as _chain_ladder
 from option_contract import NO_GREEKS, Streamed, chain_row, read_chain, streamed_top
 
@@ -113,15 +113,29 @@ def test_a_streamed_contract_takes_the_streams_money_intrinsic_value():
     raw = dict(SPY["chain"][0], quote=SPY_QUOTES[SPY["chain"][0]["symbol"]])
     (contract,) = read_chain([raw])
     assert contract.money_intrinsic == 462.63
-    sym = contract.symbol
-    (streamed,) = overlay_streamed_contract_fields(
-        [contract], {sym: Streamed(streamed_top(content), NO_GREEKS)}, {sym}, {}
-    )
+    streamed = overlay_contract(contract, Streamed(streamed_top(content), NO_GREEKS))
     assert streamed.money_intrinsic == -1.645
     rows, _ = _chain_ladder([streamed], SPY["spot"], [chain_row(streamed)])
     assert rows[0]["call_itm"] is False
     # the flag is the value's one use on the screen: the row carries no copy of the number
     assert "moneyIntrinsicValue" not in rows[0]["call"]
+
+
+def test_a_streamed_record_keeps_the_chains_values_of_the_fields_it_has_not_sent():
+    """The real TSLA 367.5 call record carries ASK_PRICE but no BID_PRICE or TOTAL_VOLUME.
+
+    Stand-in: it is laid over a SPY contract of the capture. Its ask is the stream's; its bid and
+    its volume stay the chain's, values Schwab sent never replaced by none (operator's order,
+    message 452), until the stream sends its own.
+    """
+    content = STREAM["contracts"][0]["events"][0]["content"]
+    assert "ASK_PRICE" in content and not {"BID_PRICE", "TOTAL_VOLUME"} & set(content)
+    raw = dict(SPY["chain"][0], quote=SPY_QUOTES[SPY["chain"][0]["symbol"]])
+    (contract,) = read_chain([raw])
+    assert contract.bid is not None and contract.volume is not None, "not vacuous"
+    streamed = overlay_contract(contract, Streamed(streamed_top(content), NO_GREEKS))
+    assert streamed.ask == content["ASK_PRICE"]
+    assert (streamed.bid, streamed.volume) == (contract.bid, contract.volume)
 
 
 def test_a_second_contract_at_one_strike_and_side_gets_its_own_row():

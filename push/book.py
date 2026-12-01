@@ -30,9 +30,19 @@ from calc.order_flow import (
 )
 from instrument_identity import ticker_storage_key
 from live_price_rows import price_row
-from option_contract import NO_TOP, StreamedTop
+from option_contract import StreamedTop
 from push.asked import venue_asked
-from time_et import CLOSE_AUCTION, ET, NO_AUCTION, OPEN_AUCTION, age_text, auction, ct_label
+from push.verdict import state_said
+from time_et import (
+    CLOSE_AUCTION,
+    ET,
+    NO_AUCTION,
+    OPEN_AUCTION,
+    age_text,
+    auction,
+    ct_label,
+    when_age,
+)
 
 
 class BookTimes(TypedDict):
@@ -87,6 +97,8 @@ class BookPanel(BookMicrostructure, BookTimes):
     top_outage: str | None
     top_feed_label: str
     book_feed_label: str
+    #: the book's state and its time as every as-of mark says them (verdict.state_said)
+    book_said: str
     ticker: str
     venue: str
     no_book_text: str | None
@@ -103,15 +115,6 @@ NO_ASKS, NO_BIDS = "no displayed asks", "no displayed bids"
 def book(ticker: str, now: float, params: dict[str, Any]) -> BookPanel:
     """Return the `book` panel at `now`: the ticker's quote and Schwab book `venue`."""
     return order_flow_microstructure(ticker, venue_asked(params), now)
-
-
-def when_age(when: str | None, sec: float | None) -> str | None:
-    """Return a clock's time and its age as the screen shows them ("Fri 09/25 06:59 PM CT · 4s").
-
-    Either alone when the other is missing; None when both are.
-    """
-    shown = [x for x in (when, None if sec is None else age_text(sec)) if x is not None]
-    return " · ".join(shown) or None
 
 
 def book_times(provenance: BookProvenance, ages: BookAges) -> BookTimes:
@@ -168,26 +171,26 @@ def order_flow_microstructure(ticker: str, venue: str, now: float) -> BookPanel:
     book_label, book_outage = price_state(t, now, venue)
     data = FlowInput(
         book=newest_book(t, venue),
-        top=(
-            StreamedTop(
-                bid=_row["bid"],
-                ask=_row["ask"],
-                bid_size=_row["bid_size"],
-                ask_size=_row["ask_size"],
-                mark=_row["mark"],
-            )
-            if _row["bid"] is not None or _row["ask"] is not None
-            else NO_TOP
+        # each field as the price row holds it, None where Schwab sent none: none is dropped
+        # because another has no value
+        top=StreamedTop(
+            bid=_row["bid"],
+            ask=_row["ask"],
+            bid_size=_row["bid_size"],
+            ask_size=_row["ask_size"],
+            mark=_row["mark"],
         ),
         book_live=book_label == lmp.LIVE,
         exchange_quote_ts=_row["quote_ts"],
     )
     micro = compute_book_microstructure(data, now_ts=now)
+    times = book_times(micro["provenance"], micro["ages"])
     return {
         **micro,
         "top_outage": top_outage,
         "top_feed_label": top_label,
         "book_feed_label": book_label,
+        "book_said": state_said(book_label, times["book_time_ct"]),
         "ticker": t,
         "venue": venue,
         "no_book_text": (
@@ -198,7 +201,7 @@ def order_flow_microstructure(ticker: str, venue: str, now: float) -> BookPanel:
         "state_word": None if micro["status"] == "ok" else STATE_WORDS[micro["status"]],
         "asks_none_said": None if micro["depth_pressure"]["ask"] else NO_ASKS,
         "bids_none_said": None if micro["depth_pressure"]["bid"] else NO_BIDS,
-        **book_times(micro["provenance"], micro["ages"]),
+        **times,
         "readout": liquidity_readout(t, now),
     }
 

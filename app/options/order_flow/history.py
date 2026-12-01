@@ -9,6 +9,7 @@ The database keeps the whole history.
 
 from __future__ import annotations
 
+import itertools
 import logging
 import threading
 from collections import defaultdict, deque
@@ -21,7 +22,7 @@ from instrument_identity import ticker_storage_key
 from numeric_contract import (
     count_text,
     dollars_text,
-    fixed_text,
+    greek_text,
     iv_text,
     price_text,
     strike_text,
@@ -153,11 +154,12 @@ def quoted(
     when it traded (`top`: calc.l1_trade_observation.quote_in_force, never the quote that
     followed the trade); the record's streamed volume, volatility and delta (`streamed`); and
     `landed`: only where the trade landed against that bid and ask (no aggressor side); NO_QUOTE
-    when no quote in force is known.
+    when no quote in force is known, or it is crossed (its bid above its ask: no one place
+    lies between them, and a price can be under the bid and over the ask at once).
     """
     bid, ask = top.bid, top.ask
     landed = NO_QUOTE
-    if bid is not None and ask is not None:
+    if bid is not None and ask is not None and bid <= ask:
         if trade.price <= bid:
             landed = AT_BID if trade.price == bid else BELOW_BID
         elif trade.price >= ask:
@@ -217,7 +219,7 @@ def tape_row(symbol: str, kept: KeptPrint, contract: OptionContract) -> TapeRow:
         "bid_text": price_text(kept.bid),
         "ask_text": price_text(kept.ask),
         "trade_text": price_text(kept.price),
-        "delta_text": fixed_text(kept.delta, 3),
+        "delta_text": greek_text(kept.delta),
         "premium_text": dollars_text(premium),
         "bid_size_text": count_text(kept.bid_size),
         "ask_size_text": count_text(kept.ask_size),
@@ -238,9 +240,10 @@ DISPLAY_TAIL_SHARE = 0.01
 def _display_window(cells: list[Cell]) -> tuple[float, float]:
     """Return (lo, hi), the price window of displayed size, trimmed at each end.
 
-    It holds all but DISPLAY_TAIL_SHARE of displayed size at each end. When every size is at one
-    price, lo equals hi; the chart's library pads a one-price range (Lightweight Charts widens it
-    by five of its price steps each side).
+    It holds all but DISPLAY_TAIL_SHARE of displayed size at each end, by one rule at both
+    (_window_edge), so a wall at the top price is kept as one at the bottom is. When every size
+    is at one price, lo equals hi; the chart's library pads a one-price range (Lightweight Charts
+    widens it by five of its price steps each side).
     """
     totals: dict[float, float] = {}
     for c in cells:
@@ -251,17 +254,17 @@ def _display_window(cells: list[Cell]) -> tuple[float, float]:
     whole = sum(totals.values())
     if not whole:
         return prices[0], prices[-1]
-    lo = hi = None
-    cum = 0.0
-    for px in prices:
-        cum += totals[px]
-        if lo is None and cum / whole >= DISPLAY_TAIL_SHARE:
-            lo = px
-        if cum / whole <= 1 - DISPLAY_TAIL_SHARE:
-            hi = px
-    lo = prices[0] if lo is None else lo
-    hi = prices[-1] if hi is None or hi <= lo else hi
-    return lo, hi
+    return _window_edge(prices, totals, whole), _window_edge(prices[::-1], totals, whole)
+
+
+def _window_edge(prices: list[float], totals: dict[float, float], whole: float) -> float:
+    """Return the first of `prices`, in their order, whose running size reaches the tail share.
+
+    DISPLAY_TAIL_SHARE of `whole`, the sum of every price's: one end of the window, from the
+    bottom or from the top. The running size over every price is `whole`, so one price reaches it.
+    """
+    running = itertools.accumulate(totals[px] for px in prices)
+    return next(px for px, cum in zip(prices, running) if cum / whole >= DISPLAY_TAIL_SHARE)
 
 
 class RecentBooks:

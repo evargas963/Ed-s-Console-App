@@ -81,6 +81,34 @@ test.describe("ticker / expiry / measure controls", () => {
     await expect(page.locator("#measureSel")).toHaveValue("gex");
   });
 
+  test("a click on the ticker already shown keeps the expiry chosen", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.locator("#expSel").selectOption(PICK);
+    await page.locator(".wl-row.sel .wl-sym").click();
+    await expect(page.locator("#expSel")).toHaveValue(PICK);
+  });
+
+  test("a frame produced for the expiry left is not drawn under the one chosen", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.__gbs = []; // the expiry of each GEX by Strike frame the page draws
+      document.addEventListener("ed:panel", (e) => {
+        if (e.detail.type === "strikes:gbs") window.__gbs.push(e.detail.expiry);
+      });
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect.poll(() => page.evaluate(() => window.__gbs.length)).toBeGreaterThan(0);
+    await page.locator("#expSel").selectOption(PICK);
+    const chosen = await page.evaluate(() => window.__gbs.length);
+    // INDUCED: a frame produced for All Expirations lands after the choice, then the chosen one's
+    const at = (expiry) => Object.assign({}, SETS.SPY.strikes, { expiry: expiry });
+    sock.frame("strikes:gbs", "SPY", at(null));
+    sock.frame("strikes:gbs", "SPY", at(PICK));
+    await expect.poll(() => page.evaluate(() => window.__gbs.at(-1))).toBe(PICK);
+    expect(await page.evaluate((n) => window.__gbs.slice(n), chosen)).not.toContain(null);
+  });
+
   test("expiry options come from the page's socket; All Expirations is the default", async ({
     page,
   }) => {
@@ -103,7 +131,6 @@ test.describe("ticker / expiry / measure controls", () => {
       let html = await served.text();
       for (const [from, to] of [
         word("all_expiries", "All Expirations", "SERVED ALL"),
-        word("all_expiries_short", "All", "SERVED SHORT"),
         word("default_expiry", "Default Expiry", "SERVED DEFAULT"),
       ])
         html = html.replace(from, to);
@@ -111,7 +138,6 @@ test.describe("ticker / expiry / measure controls", () => {
     });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#expSel option").first()).toHaveText("SERVED ALL");
-    await expect(page.locator("#aiCtxExp")).toHaveText("SERVED SHORT");
     await page.locator("#subnav .tab", { hasText: "Chain" }).click();
     await expect(page.locator("#expSel option").first()).toHaveText("SERVED DEFAULT");
   });

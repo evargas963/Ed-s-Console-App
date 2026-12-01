@@ -26,11 +26,11 @@ import time_et
 from app.market_data.schwab.streaming import capture
 from app.market_data.schwab.streaming.live_ui import LiveUiServer
 from app.options.order_flow import streaming as ofs
-from feed.chain_sweep import markets_message
+from feed.chain_sweep import ChainSweep
 from option_contract import read_chain
 from push import verdict as push_verdict
 from stream_spine import LOG, CaptureWriter, HealthRegistry, MessageBus
-from tests.feed_live_helper import daemon_status, mark_feed_live
+from tests.feed_live_helper import daemon_status, mark_feed_live, quote_on_the_bus
 from tests.schwab_rest_standin import CHAINS, MARKETS, MARKETS_ANSWERS, LocalSchwab
 from time_et import ET
 
@@ -42,6 +42,13 @@ def _et(s: str) -> datetime:
 
 
 # ── question 1: we get what we asked Schwab for, exactly as sent ─────────────────────────────
+
+
+def _session(day: str) -> time_et.Session:
+    """`day`'s sessions as Schwab's /markets answered them: an answer is held for it."""
+    held = time_et.session(day)
+    assert held is not None, day
+    return held
 
 
 def test_the_daemon_asks_each_date_once_and_records_every_answer_as_sent(tmp_path):
@@ -95,6 +102,7 @@ def test_the_daemon_asks_each_date_once_and_records_every_answer_as_sent(tmp_pat
 
     try:
         sweep = asyncio.run(go())
+        assert sweep is not None, "the daemon ran its chain sweep"
         # the sweep's next pass asks for the same dates (ChainSweep.step): none is asked again
         sweep.fetch_markets(lambda: client, sorted(wanted))
     finally:
@@ -111,29 +119,52 @@ def test_the_daemon_asks_each_date_once_and_records_every_answer_as_sent(tmp_pat
             assert (status, json.loads(native)) == (sent["status"], json.loads(sent["body"])), day
 
 
-def test_the_console_holds_each_200_answer_and_never_a_400():
-    """The console's intake (streaming._ingest_pushed) takes a 200 as that date's sessions.
+def test_the_sweep_holds_each_200_answer_never_a_400_and_the_console_writes_none_again(tmp_path):
+    """The chain sweep (ChainSweep.fetch_markets) takes a 200 as that date's sessions.
 
-    As the daemon publishes it; Schwab's 400 (more than 7 days back) is no session: the date stays
-    unknown.
+    It is their one writer. Schwab's 400 (more than 7 days back) is no session: the date stays
+    unknown. The console's intake of the answer the sweep publishes (streaming._ingest_pushed)
+    writes none again: the sweep and the console are one program, one store (launch.py).
+    2026-10-07's sessions are taken out first, so each writer's own write is seen.
     """
-    for day in ("2026-09-29", "2026-10-07"):
-        a = MARKETS_ANSWERS[day]
-        topic, msg = markets_message(day, a["status"], json.loads(a["body"]), time_et.now())
-        assert topic == f"markets.{day}"
-        ofs._ingest_pushed(topic, msg)  # the bus message, as the console's _bus_loop hands it
-    assert time_et.session("2026-09-29") is None
-    s = time_et.session("2026-10-07")
-    assert s.is_open and s.regular == ((_et("2026-10-07 09:30"), _et("2026-10-07 16:00")),)
+    held = time_et.HELD.sessions
+    published: list[tuple[str, dict]] = []
+    schwab = LocalSchwab()
+    sweep = ChainSweep(
+        tmp_path / "ed_console.db",
+        [],
+        lambda topic, msg: published.append((topic, msg)),
+        clock=lambda: _et("2026-10-07 10:00").timestamp(),
+        failures=CaptureWriter(tmp_path / "ed_console.db"),
+        streamed=lambda _symbol: None,
+    )
+    try:
+        client = schwab.client(tmp_path, 100)
+        time_et.HELD.sessions = {d: s for d, s in held.items() if d != "2026-10-07"}
+        sweep.fetch_markets(lambda: client, ["2026-09-29", "2026-10-07"])
+        recorded, before = time_et.session("2026-10-07"), time_et.session("2026-09-29")
+        time_et.HELD.sessions = {d: s for d, s in held.items() if d != "2026-10-07"}
+        for topic, msg in published:
+            ofs._ingest_pushed(topic, msg)  # the bus message, as the console's _bus_loop hands it
+        again = time_et.session("2026-10-07")
+    finally:
+        schwab.close()
+        time_et.HELD.sessions = held
+    assert [(topic, msg["status"]) for topic, msg in published] == [
+        ("markets.2026-09-29", MARKETS_ANSWERS["2026-09-29"]["status"]),
+        ("markets.2026-10-07", 200),
+    ]
+    assert before is None
+    assert recorded is not None and recorded.is_open
+    assert recorded.regular == ((_et("2026-10-07 09:30"), _et("2026-10-07 16:00")),)
+    assert again is None, "the console writes no session again"
 
 
 # ── question 3: each session reading is correct against Schwab's answer ──────────────────────
 
 
 def test_the_sessions_are_the_windows_schwab_sent_on_a_normal_day_a_holiday_and_an_early_close():
-    normal, holiday, early = (
-        time_et.session(d) for d in ("2026-10-07", "2026-11-26", "2026-11-27")
-    )
+    normal, holiday, early = (_session(d) for d in ("2026-10-07", "2026-11-26", "2026-11-27"))
     assert (normal.pre, normal.post) == (
         ((_et("2026-10-07 07:00"), _et("2026-10-07 09:30")),),
         ((_et("2026-10-07 16:00"), _et("2026-10-07 20:00")),),
@@ -188,7 +219,7 @@ def test_the_pre_market_begins_with_the_first_trade_schwab_streams_that_day():
 
     def take(messages) -> None:
         for m in messages:
-            lmp.record_from_level_one_equity(m["ticker"], m["item"], received_ts=m["ts_recv"])
+            quote_on_the_bus(m["item"], m["ts_recv"])
 
     try:
         time_et.record_markets(fx["markets"])
@@ -217,7 +248,6 @@ def test_the_pre_market_begins_with_the_first_trade_schwab_streams_that_day():
         time_et.HELD.first_trade = {}
         for tk in tickers:
             lmp._by_ticker.pop(tk, None)
-            lmp._fields_by_ticker.pop(tk, None)
 
 
 def test_every_beat_to_the_page_carries_the_session_at_that_beat():
@@ -227,10 +257,9 @@ def test_every_beat_to_the_page_carries_the_session_at_that_beat():
     """
     clock = iter(_et(t).timestamp() for t in ("2026-10-07 06:59", "2026-10-07 07:00"))
     daemon = capture.Daemon(MessageBus(), HealthRegistry(), [])
-    recorded: list[dict] = []
+    recorded: list[lmp.Beat] = []
     ui = LiveUiServer(
         daemon.status,
-        {},
         panels=server.PAGE_PANELS,
         on_select=server.ticker_selected,
         record_heartbeat=recorded.append,
@@ -281,7 +310,7 @@ def test_the_stock_options_day_runs_through_schwabs_post_market_and_so_does_thei
     fx = json.loads((FX / "real_schwab_markets_2026_11_11.json").read_text(encoding="utf-8"))
     time_et.record_markets(fx["body"])
     day = ((_et("2026-11-11 09:30"), _et("2026-11-11 16:15")),)
-    s = time_et.session("2026-11-11")
+    s = _session("2026-11-11")
     assert (
         s.option_windows(time_et.EQUITY_OPTIONS) == s.option_windows(time_et.INDEX_OPTIONS) == day
     )
@@ -309,7 +338,7 @@ def test_the_stock_options_day_runs_through_schwabs_post_market_and_so_does_thei
         "16:15": 0.0,
         "16:20": 0.0,
     }
-    assert time_et.session("2026-11-27").option_windows(time_et.EQUITY_OPTIONS) == (
+    assert _session("2026-11-27").option_windows(time_et.EQUITY_OPTIONS) == (
         (_et("2026-11-27 09:30"), _et("2026-11-27 13:00")),
     )
 
@@ -327,7 +356,9 @@ def test_after_schwabs_break_the_levels_are_not_live_and_say_why():
     time_et.record_markets(fx["body"])
     before_break = _et("2026-11-02 09:23").timestamp()
 
-    def verdict(clock: str, chain: float, round_sec: float = 137.0) -> tuple[str, str, str]:
+    def verdict(
+        clock: str, chain: float, round_sec: float = 137.0
+    ) -> tuple[str, str | None, str | None]:
         now = _et(f"2026-11-02 {clock}").timestamp()
         lmp.record_feed_heartbeat(
             daemon_status(now, schwab_socket_open=True, chain_round_sec=round_sec)
@@ -469,4 +500,3 @@ def test_a_stock_quote_before_schwabs_pre_market_is_shown():
         assert server.resolve_spot(tk, now=at)[0] == native["LAST_PRICE"]
     finally:
         lmp._by_ticker.pop(tk, None)
-        lmp._fields_by_ticker.pop(tk, None)

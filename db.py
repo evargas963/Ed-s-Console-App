@@ -10,7 +10,7 @@ from __future__ import annotations
 import functools
 import sqlite3
 from contextlib import closing
-from dataclasses import dataclass, fields
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -31,13 +31,15 @@ def stored_rows(db_path: str | Path, table: str, query: str, *args: object) -> l
     """Return the rows `query` reads of the record's `table`, read once at startup.
 
     The database is opened read-only. One that does not exist yet, or holds no such table (a
-    first start), has no rows.
+    first start), has no rows; an index or view of that name is not the table.
     """
     if not Path(db_path).is_file():
         return []
     conn = sqlite3.connect(f"file:{Path(db_path).resolve().as_posix()}?mode=ro", uri=True)
     try:
-        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name=?", (table,)).fetchone():
+        if not conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)
+        ).fetchone():
             return []
         return conn.execute(query, args).fetchall()
     finally:
@@ -116,8 +118,8 @@ def configure_sqlite_connection(conn: sqlite3.Connection, *, busy_timeout_ms: in
     per-connection cache. mmap_size maps the hot working set (shared via the OS page cache, not
     per-connection memory), and a 128 MB page cache holds hot index and data pages across a
     query. Measured: a wide-row read 8.55 -> 6.59 ms. The database's journal mode and its
-    synchronous setting are the writer's (stream_spine: WAL as it prepares the database, NORMAL
-    on each connection it opens, CaptureWriter._open); a read-only connection changes neither.
+    synchronous setting are the writer's (stream_spine: WAL as it prepares the database, FULL on
+    each connection it opens, writer_connection); a read-only connection changes neither.
     A pragma SQLite refuses raises.
     """
     for pragma in (
@@ -136,15 +138,15 @@ def configure_sqlite_connection(conn: sqlite3.Connection, *, busy_timeout_ms: in
 
 @dataclass
 class LevelCrossEvent:
-    """Logged every time price crosses a key level.
+    """A cross of a watched option level by the live price, stored as it happened.
 
-    Used for breach log + pattern detection.
+    The levels watched are server.CROSS_LEVELS; the desk lists the crosses and marks them.
     """
 
     ticker: str
     ts_utc: float
     ts_et: str
-    level_name: str  # 'Call Gamma Wall', 'VWAP', etc.
+    level_name: str  # its name in the one list (Gamma Call, Gamma Put, Gamma Flip, Gamma Total)
     level_value: float
     direction: str  # 'up', 'down'
     spot_at_cross: float
@@ -255,19 +257,17 @@ class EdDB:
         """
         if not self.db_path.is_file():
             return []
-        cols = ", ".join(["cross_id", *(f.name for f in fields(LevelCrossEvent))])
         with closing(self._connect()) as conn:
             if not conn.execute(
                 "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'level_crosses'"
             ).fetchone():
                 return []
             rows = conn.execute(
-                f"""
-                SELECT {cols} FROM level_crosses
-                WHERE ticker = ?
-                  AND ts_utc >= (SELECT MAX(ts_utc) FROM level_crosses WHERE ticker = ?) - ?
-                ORDER BY ts_utc DESC
-            """,
+                "SELECT cross_id, ticker, ts_utc, ts_et, level_name, level_value, direction, "
+                "spot_at_cross, zone_before, zone_after, timeframe FROM level_crosses "
+                "WHERE ticker = ? "
+                "AND ts_utc >= (SELECT MAX(ts_utc) FROM level_crosses WHERE ticker = ?) - ? "
+                "ORDER BY ts_utc DESC",
                 (ticker, ticker, within_sec),
             ).fetchall()
         return [StoredCross(**dict(r)) for r in rows]

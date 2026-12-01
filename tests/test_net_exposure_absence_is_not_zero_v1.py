@@ -28,7 +28,7 @@ SPOT = 500.0
 NOW = datetime(2026, 10, 7, 12, 0, tzinfo=ET)
 
 
-def _c(strike, typ, *, delta, gamma, oi=1000):
+def _c(strike, typ, *, delta, gamma, oi: int | None = 1000):
     # these tests MUST feed invalid greeks (NaN / None delta and
     # gamma) to prove absence stays None; a captured chain cannot be made invalid on demand.
     return {
@@ -42,7 +42,7 @@ def _c(strike, typ, *, delta, gamma, oi=1000):
     }
 
 
-def _book(contracts, spot=SPOT):
+def _book(contracts, spot: float | None = SPOT):
     ex, _ = compute_exposures_by_strike(
         read_chain(contracts), spot=spot, now=NOW, sessions=sessions()
     )

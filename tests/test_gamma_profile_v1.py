@@ -45,6 +45,19 @@ def _profile(contracts: list[OptionContract], spot: float) -> list[tuple[float, 
     return compute_gamma_profile(priced, spot)
 
 
+def _gamma_at(prof: list[tuple[float, float]], price: float) -> float:
+    """Return the profile's net GEX at `price`, one inside its strikes."""
+    gamma = gamma_at_price(prof, price)
+    assert gamma is not None, price
+    return gamma
+
+
+def _strike(c: OptionContract) -> float:
+    """Return the contract's strike, as Schwab sent it: every captured contract has one."""
+    assert c.strike is not None, c.symbol
+    return c.strike
+
+
 def _one(symbol: str) -> list[tuple[float, float]]:
     """One contract of the real chain alone, its curve at 241 prices within 15% of the price.
 
@@ -143,13 +156,16 @@ def test_the_curve_reaches_as_far_as_the_chain_does() -> None:
     2026-10-07 (tests/real_chains.py), price 269.04: the curve falls to half its value at the
     price at 337.68, 25.5% above it, and the flip stays where the old range also found it.
     """
-    snap = compute_terrain(
-        CRWD.ticker, read_chain(CRWD.chain), CRWD.spot, now=CRWD.now, sessions=time_et.sessions()
+    chain, held = read_chain(CRWD.chain), time_et.sessions()
+    snap = compute_terrain(CRWD.ticker, chain, CRWD.spot, now=CRWD.now, sessions=held)
+    priced, _unpriced = contract_inputs(
+        chain, CRWD.now, sessions=held, product=time_et.option_close_product(CRWD.ticker)
     )
-    assert snap.profile[0][0] == 45.0 and snap.profile[-1][0] == 350.0  # the chain's strikes
+    curve = compute_gamma_profile(priced, CRWD.spot)  # the curve the levels are read from
+    assert curve[0][0] == 45.0 and curve[-1][0] == 350.0  # the chain's strikes
     assert snap.grc is not None and snap.grc > CRWD.spot * 1.15
     assert round(snap.grc, 2) == 337.68
-    assert round(snap.gamma_flip, 1) == 238.1
+    assert snap.gamma_flip is not None and round(snap.gamma_flip, 1) == 238.1
     # the flip worked out from the raw chain outside the program (Black-Scholes-Merton gamma); the
     # program's curve is computed again between the two strikes it changes sign between, so its
     # crossing is the true one's (measured within 1e-10 of the price)
@@ -211,7 +227,7 @@ def test_regime_is_defined_even_when_the_profile_never_crosses_zero() -> None:
     calls = _profile([c for c in chain if c.side == "CALL"], spot)
     (p0, v0), (p1, v1) = calls[len(calls) // 2 : len(calls) // 2 + 2]
     assert gamma_flip_from_profile(calls, spot) is None
-    assert math.isclose(gamma_at_price(calls, (p0 + p1) / 2), (v0 + v1) / 2, rel_tol=1e-9)
+    assert math.isclose(_gamma_at(calls, (p0 + p1) / 2), (v0 + v1) / 2, rel_tol=1e-9)
 
 
 def test_gamma_at_price_is_unknown_outside_the_profile() -> None:
@@ -237,7 +253,7 @@ def test_flip_detects_positive_to_negative_crossing():
     below and short gamma above, a boundary the other way.
     """
     chain, spot = spy_0dte_book()
-    half = [c for c in chain if (c.strike < 777) == (c.side == "CALL") and c.strike != 777]
+    half = [c for c in chain if (_strike(c) < 777) == (c.side == "CALL") and c.strike != 777]
     prof = _profile(half, spot)
     ((below, above),) = _crossings(prof, 1)
     flip = gamma_flip_from_profile(prof, spot)
@@ -266,7 +282,7 @@ def test_flip_picks_the_crossing_nearest_spot():
     down below 774 and up again below 779.
     """
     chain, spot = spy_0dte_book()
-    band = [c for c in chain if (774 <= c.strike <= 779) == (c.side == "PUT")]
+    band = [c for c in chain if (774 <= _strike(c) <= 779) == (c.side == "PUT")]
     prof = _profile(band, spot)
     ((down_lo, down_hi),) = _crossings(prof, 1)
     ((up_lo, up_hi),) = _crossings(prof, -1)
@@ -304,7 +320,8 @@ def test_flip_zero_touching_profile_start_is_the_boundary():
     zeros = [(p, v) for p, v in call if p <= last_zero_before]
     assert len(zeros) > 1 and gamma_flip_from_profile(zeros, call[0][0]) is None
     # segment ENDING at zero still interpolates to the zero point
-    assert math.isclose(gamma_flip_from_profile(call, call[-1][0]), first_zero_after, rel_tol=1e-12)
+    ending = gamma_flip_from_profile(call, call[-1][0])
+    assert ending is not None and math.isclose(ending, first_zero_after, rel_tol=1e-12)
 
 
 def test_gsf_sits_between_flip_and_spot_and_grc_mirrors_above():
@@ -319,7 +336,7 @@ def test_gsf_sits_between_flip_and_spot_and_grc_mirrors_above():
     flip = gamma_flip_from_profile(prof, spot)
     assert flip is not None and out["gsf"] > flip  # above the flip
     assert flip < out["gsf"] < spot  # between flip and spot
-    half = 0.5 * gamma_at_price(prof, spot)
+    half = 0.5 * _gamma_at(prof, spot)
     under = max((p, v) for p, v in prof if p < out["gsf"])
     over = min((p, v) for p, v in prof if p > out["gsf"])
     assert under[1] <= half < over[1]
@@ -336,7 +353,7 @@ def test_grc_found_when_cushion_decays_above_spot():
     out = compute_gamma_support_levels(prof, spot)
     peak = max(prof, key=lambda point: point[1])[0]
     assert out["grc"] is not None and out["grc"] > peak > spot  # beyond the peak/wall
-    half = 0.5 * gamma_at_price(prof, spot)
+    half = 0.5 * _gamma_at(prof, spot)
     under = max((p, v) for p, v in prof if p < out["grc"])
     over = min((p, v) for p, v in prof if p > out["grc"])
     assert over[1] <= half < under[1]
@@ -346,7 +363,7 @@ def test_below_support_state_never_fabricates_a_price():
     """The whole real SPY chain is negative at spot: both levels None."""
     chain, spot = spy_0dte_book()
     prof = _profile(chain, spot)
-    assert gamma_at_price(prof, spot) < 0
+    assert _gamma_at(prof, spot) < 0
     out = compute_gamma_support_levels(prof, spot)
     assert out["gsf"] is None and out["grc"] is None
 

@@ -24,7 +24,7 @@ import gzip
 import json
 import tempfile
 from collections.abc import Mapping
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -34,7 +34,6 @@ import app.options.order_flow.state as ofls
 import live_market_plane as lmp
 import server
 import time_et
-from app.options.order_flow import streaming as ofs
 from db import StoredCross, last_capture_per_day
 from live_price_rows import price_row
 from push import bars as push_bars
@@ -52,7 +51,7 @@ from push.verdict import LevelsVerdict
 from state import bar_store, cross_store, level_store, price_level_store
 from stream_spine import book_msg
 from tests.capture_store import store_capture
-from tests.feed_live_helper import ROUND_SEC, daemon_status, mark_feed_down
+from tests.feed_live_helper import ROUND_SEC, daemon_status, mark_feed_down, pushed
 from tests.test_order_flow_book_payload_v1 import _same
 
 _FX = Path(__file__).resolve().parent / "fixtures"
@@ -66,6 +65,8 @@ _MARKETS = [
 AUTO = {"scope": "auto", "centre": None, "shift": 0, "expiry": None}
 #: a date Schwab lists no expiry on in those chains (a Saturday)
 MISSING_EXPIRY = "2026-11-14"
+#: a ticker the program holds nothing for
+HELD_NONE = "ZZNONE"
 #: the timeframes the browser tests' charts draw (the Gamma chart opens at 1 minute, the desk and
 #: the liquidity map at 5; the tests switch to 15), each with the bars a chart asks for at it
 #: (static/js/ed-tv-chart.js BARS_LIMIT), and the flow card's ask (ed-trade-desk-map.js FLOW_BARS)
@@ -133,7 +134,6 @@ def _clear(tk: str) -> None:
     for key in [k for k in price_level_store._MATERIALIZED_SNAPSHOTS if k[0] == tk]:
         del price_level_store._MATERIALIZED_SNAPSHOTS[key]
     lmp._by_ticker.pop(tk, None)
-    lmp._fields_by_ticker.pop(tk, None)
     mark_feed_down()
     ofls.clear_all_live_state()
     with cross_store._lock:
@@ -159,7 +159,8 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
     and at each of its timeframes the bars, the price levels and the attention queue
     (the day's level crosses held as a start loads them). INDUCED: what the levels (terrain), the
     liquidity zones and the 1-minute price levels read differently LATER on with no chain, bar,
-    trade or heartbeat since (`later`: the keys that changed, each with its new value).
+    trade or heartbeat since (`later`: the keys that changed, each with its new value); and the
+    strikes of the newer day's chain alone with every volume 0 (`strikes_first_day`).
     Regenerate the browser tests' files with write_e2e_panels.
     """
     tk = real.ticker
@@ -200,7 +201,7 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
             )
         )
         for row in real.desk["book"]:
-            ofs._ingest_pushed(
+            pushed(
                 f"book.{tk}",
                 book_msg(
                     symbol=tk,
@@ -238,7 +239,7 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
         liquidity = push_liquidity.liquidity_snapshot(tk, now)
         # the levels at each chart's timeframe (Right Now and the maps ask 1 minute)
         levels = {tf: push_levels.levels_payload(tk, tf, now) for tf in CHART_TFS}
-        return json.loads(
+        panels = json.loads(
             json.dumps(
                 {
                     "strikes": push_strikes.strikes(tk, at, AUTO),
@@ -250,7 +251,17 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
                     "strikes_missing_expiry": push_strikes.strikes(
                         tk, at, {**AUTO, "expiry": MISSING_EXPIRY}
                     ),
+                    # a ticker the program holds nothing for: its rows' and its levels' words for
+                    # none (push.strikes none_said, push.levels NO_LEVELS)
+                    "strikes_none": push_strikes.strikes(HELD_NONE, at, AUTO),
+                    "levels_none": push_levels.levels_payload(HELD_NONE, "1", now),
                     "terrain": terrain,
+                    # Key Levels' terrain for each of the chain's first two expiries: the keys
+                    # that read differently from every expiry's (its put/call ratios, their expiry)
+                    "terrain_expiry": {
+                        e: _changed(terrain, push_terrain.terrain(tk, at, e))
+                        for e in (row["expiry"] for row in real.captures[1]["rows"][:2])
+                    },
                     # the price row the page's socket carries at that instant: the one producer of
                     # the price on every screen, which the browser tests push
                     "price_row": price_row(tk, at),
@@ -294,6 +305,8 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
                     "chain_second_expiry": push_chain.chain(
                         tk, at, {"expiry": real.captures[1]["rows"][1]["expiry"]}
                     ),
+                    # an expiry the ticker does not list: the chain screens' words for none
+                    "chain_missing_expiry": push_chain.chain(tk, at, {"expiry": MISSING_EXPIRY}),
                     "book": {
                         venue: push_book.book(tk, at, {"venue": venue}) for venue in real.venues
                     },
@@ -326,6 +339,15 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
                 }
             )
         )
+        # INDUCED: the newer day's chain alone with every volume a reported 0, a ticker's first
+        # day before its first option trade: no prior day to compare, and a session volume of 0
+        with level_store._lock:
+            level_store._levels.pop(tk, None)
+        first = captures[0]
+        no_trade = [replace(c, volume=0.0) for c in first.contracts]
+        server._publish_levels(tk, captures=[replace(first, contracts=no_trade)], now=now)
+        panels["strikes_first_day"] = json.loads(json.dumps(push_strikes.strikes(tk, at, AUTO)))
+        return panels
     finally:
         _clear(tk)
         time_et.HELD.sessions = held
@@ -357,11 +379,35 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
     # what the set is for: a live screen, several expiries, a prior day compared
     gamma = ("strikes", "strikes_wider", "terrain", "surface", "surface_missing_expiry", "chain")
     assert {panels[name]["levels_state"] for name in gamma} == {"LIVE"}
+    # the put/call ratios as Key Levels asks them: every expiry's, and each expiry's own
+    terrain = panels["terrain"]
+    assert (terrain["pcr_expiry"], terrain["pcr_text"]) == (None, f"{terrain['pcr_all']:.2f}")
+    for expiry, changed in panels["terrain_expiry"].items():
+        assert changed["pcr_expiry"] == expiry
+        assert changed["pcr_text"] == f"{terrain['pcr_by_expiry'][expiry]:.2f}"
     # two expiries, each its own contracts
     second = panels["chain_second_expiry"]
     assert second["status"] == "ok" and second["expiry"] != panels["chain"]["expiry"]
     assert second["ladder"][0]["call"]["symbol"] != panels["chain"]["ladder"][0]["call"]["symbol"]
     assert panels["surface_missing_expiry"]["view"]["missing_expiry"] == MISSING_EXPIRY
+    # a ticker held nothing for: no row and no level, each with the program's words for why
+    assert (panels["strikes_none"]["today"], panels["levels_none"]["levels"]) == ([], [])
+    assert panels["strikes_none"]["none_said"]
+    assert panels["levels_none"]["none_said"] == push_levels.NO_LEVELS
+    # the first day before the first option trade: rows, nothing compared and why, the 0 said
+    first = panels["strikes_first_day"]
+    assert first["today"] and first["levels_state"] == "LIVE"
+    assert (first["migration"]["compared"], first["migration"]["note"]) == (
+        False,
+        push_strikes.NO_PRIOR_DAY,
+    )
+    assert first["migration"]["volume_total"] == 0
+    assert first["migration"]["volume_zero_text"] == push_strikes.ZERO_VOLUME
+    none = panels["chain_missing_expiry"]
+    assert (none["ladder"], none["none_said"]) == (
+        [],
+        f"chain unavailable — the chain lists no contracts for {MISSING_EXPIRY}",
+    )
     assert len(panels["surface"]["expirations"]) == len(real.captures[1]["rows"])
     assert panels["strikes"]["migration"]["compared"] is True
     # the strikes follow the expiry chosen; one not listed is said, never another's rows
@@ -428,6 +474,7 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
     assert later["liquidity"] == {
         **stale,
         "snapshot_age_text": later["levels"]["snapshot_age_text"],
+        "snapshot_said": later["levels"]["snapshot_said"],  # the time with its new age
     }
     assert later["liquidity"]["snapshot_age_text"] != liquidity["snapshot_age_text"]
     copies = {"spot", "spot_text", "spot_time_ct", "spot_not_live_text", "spot_source"}

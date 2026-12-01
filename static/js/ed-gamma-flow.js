@@ -1,6 +1,6 @@
 /* Ed Console — Options/Gamma "Flow" subview (D). PRESENTATION ONLY.
    Observes ONE explicitly-selected option contract's live microstructure: the `contract` panel
-   on the page's socket. The selection is this tab's own (window.EdFlow, set by a Chain click);
+   on the page's socket. The selection is this tab's own (EdShell.contract, set by a Chain click);
    which contracts stream is the daemon's option rule, never the page's — this view never POSTs,
    never constructs a symbol, never recomputes book/flow semantics.
    ONE canonical payload contract (app/options/order_flow/live_payload.py over engine.py):
@@ -11,7 +11,7 @@
        estimated flow is, on hover;
      d.streaming_plane — producer binding / feed health (no classification concept).
    Every NATIVE/DERIVED/PROXY tag is the backend's own string, verbatim; a served value the backend
-   did not classify is tagged UNKNOWN. Nothing is classified, inferred, or defaulted here. */
+   did not classify carries no tag. Nothing is classified, inferred, or defaulted here. */
 (function () {
   "use strict";
 
@@ -27,45 +27,51 @@
     return document.getElementById("flowBody");
   }
 
-  // the selected contract (a Chain click), cleared by a ticker or expiry change; the daemon streams
-  // it on both option services on top of its rule (POST /api/flow-contract)
-  var _selected = null;
-  function setSelected(symbol) {
-    _selected = symbol;
+  // the selected contract is the shell's (EdShell.contract: a Chain click, cleared by a ticker or
+  // an expiry change); the daemon streams it on both option services on top of its rule (POST
+  // /api/flow-contract)
+  var selected = window.EdShell.contract;
+  function stream() {
     window.EdShell.request("/api/flow-contract", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ contract: symbol }),
+      body: JSON.stringify({ contract: selected() }),
     }).then(load, load);
-    document.dispatchEvent(new CustomEvent("ed:contract", { detail: { contract: symbol } }));
+    load();
   }
-  window.EdFlow = {
-    selected: function () {
-      return _selected;
-    },
-    select: setSelected,
-  };
 
   // The selected contract's `contract` panel (server.contract) on the page's socket while Flow is
   // on screen, at once and with each streamed quote and each new levels. A frame of a contract
   // no longer selected (sent before the page asked another) is not drawn.
   function load() {
     var h = host();
-    window.EdShell.showPanel("contract", isFlow() && _selected ? { contract: _selected } : null);
+    window.EdShell.showPanel("contract", isFlow() && selected() ? { contract: selected() } : null);
     // no contract chosen: the page's own state, in the served words (server.PAGE_WORDS)
     var W = window.EdShell.pageWords;
-    if (h && isFlow() && !_selected) shell(h, null, W.no_contract, W.choose_contract, "warn");
+    if (h && isFlow() && !selected()) shell(h, null, W.no_contract, W.choose_contract, "warn");
   }
   document.addEventListener("ed:panel", function (e) {
     var d = e.detail,
       h = host();
-    if (d.type !== "contract" || !h || !isFlow() || !_selected) return;
+    if (d.type !== "contract" || !h || !isFlow() || !selected()) return;
     // not produced: FAILED, as every screen says it, with the program's words
-    if (d.failed != null) shell(h, _selected, window.EdShell.pageWords.failed, d.failed, "stale");
-    else if (d.contract === _selected) render(h, _selected, d);
+    if (d.failed != null) shell(h, selected(), window.EdShell.pageWords.failed, d.failed, "stale");
+    else if (d.contract === selected()) render(h, selected(), (_shown = d));
   });
+  // the panel drawn, and the push's word it was drawn with (EdShell.priceDown): the push down,
+  // and the price's own row that ends it, draw it again in that state
+  var _shown = null,
+    _drawnDown = null;
+  function redraw() {
+    var h = host();
+    if (_shown && h && isFlow() && _shown.contract === selected())
+      if (_drawnDown !== window.EdShell.priceDown()) render(h, selected(), _shown);
+  }
+  document.addEventListener("ed:price_push_down", redraw);
+  window.addEventListener("ed:quote_tick", redraw);
 
   function render(h, desired, d) {
+    var down = (_drawnDown = window.EdShell.priceDown()); // the header's word while it is down
     // each always served: streaming_plane (push.contract.options_microstructure), the book
     // (engine.compute_book_microstructure) and the ONE flow block (live_payload.flow_block).
     // The queried contract's subscription is served as the badge says it
@@ -172,15 +178,16 @@
     // Book/quote ages are served as text from the engine's `ages` block (classified); feed health
     // is the streaming plane — a binding/health fact with no classification (key undefined = no tag).
     var fresh = [
+      // Schwab's book and quote times with their served ages, the times alone while the push is down
       [
         "Book age",
-        d.book_when_age_text == null ? "-" : d.book_when_age_text,
+        orDash(down ? d.book_time_ct : d.book_when_age_text),
         "ages.book_age_sec",
         bk("ages.book_age_sec"),
       ],
       [
         "Quote age",
-        d.quote_when_age_text == null ? "-" : d.quote_when_age_text,
+        orDash(down ? d.quote_time_ct : d.quote_when_age_text),
         "ages.quote_age_sec",
         bk("ages.quote_age_sec"),
       ],
@@ -273,11 +280,11 @@
   }
 
   document.addEventListener("ed:view", load); // fires on subview change too
-  document.addEventListener("ed:contract", load); // an explicit Chain selection
+  document.addEventListener("ed:contract", stream); // an explicit Chain selection
   // a ticker or expiry change clears the selection; a fresh Chain click observes again
   // a page that selected nothing releases nothing (another tab's selection stands)
   function clearSelected() {
-    if (_selected) setSelected(null);
+    if (selected()) window.EdShell.setContract(null);
     else load();
   }
   document.addEventListener("ed:ticker", clearSelected);

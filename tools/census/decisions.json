@@ -123,21 +123,15 @@
     },
     {
       "verdict": "ok",
-      "category": "a product function more than one route calls",
-      "pattern": "^ticker_storage_key:",
-      "reason": "reads the route's own input, the ticker asked for; produces no served value"
+      "category": "copied blocks (8+ lines): Python tests",
+      "pattern": "^tests/test_data_path_writer_failures_v1\\.py:\\d+ = tests/test_data_path_stream_kept_v1\\.py:\\d+$",
+      "reason": "the common end of two tests that hold the database's write lock while the Recorder runs (its status read, its stop asked and awaited, the lock's holder closed); their setup and checks differ, and the pattern appears twice: no abstraction before the third (AGENTS.md, Simplicity, the rule of three)"
     },
     {
       "verdict": "ok",
       "category": "a product function more than one route calls",
       "pattern": "^_watchlist_change: DELETE /api/watchlist/\\{ticker\\}, POST /api/watchlist$",
       "reason": "the one handler of a watchlist change: POST asks for an add, DELETE for a removal, each the daemon's one answer; one producer"
-    },
-    {
-      "verdict": "ok",
-      "category": "a product function more than one route calls",
-      "pattern": "^ct_label:",
-      "reason": "the one Central Time formatter (AGENTS.md rule 13), not a producer of a value"
     },
     {
       "verdict": "ok",
@@ -160,8 +154,14 @@
     {
       "verdict": "ok",
       "category": "clock taken",
-      "pattern": "in (_reprice_from_tick|_reprice_due|_price_waiting_chain|_on_beat)\\b",
-      "reason": "an entry point (rule 11): the stream handler's own once-a-second gate (called by _on_stream_tick alone), a timer's callback, a job the pricing thread runs, the feed's callback"
+      "pattern": "in (_reprice_from_tick|_reprice_due|_price_waiting_chain|_on_beat|_levels_ready)\\b",
+      "reason": "an entry point (rule 11): the stream handler's own once-a-second gate (called by _on_stream_tick alone), a timer's callback, a job the pricing thread runs, the feed's callback, the levels loop's start (called by _terrain_loop alone), which reads the time after its wait for the record read back"
+    },
+    {
+      "verdict": "ok",
+      "category": "clock taken",
+      "pattern": "threading\\.Timer\\(wait, lambda: _reprice_due\\(tk, time_et\\.elapsed\\(\\)\\)\\) in _arm_reprice$",
+      "reason": "the timer's handler, the lambda threading.Timer calls as it wakes, reads the clock then and hands _reprice_due the time: an entry point (rule 11)"
     },
     {
       "verdict": "ok",
@@ -184,26 +184,8 @@
     {
       "verdict": "issue",
       "category": "clock taken",
-      "pattern": "in _now\\b",
-      "reason": "a missing receipt time replaced by the clock (rule 5 substitute, rule 11)"
-    },
-    {
-      "verdict": "issue",
-      "category": "clock taken",
-      "pattern": "in (read|_unframed)\\b",
-      "reason": "the spill reader is not an entry point; take now from its loop"
-    },
-    {
-      "verdict": "issue",
-      "category": "clock taken",
       "pattern": "in <module>",
       "reason": "a clock read when the module loads"
-    },
-    {
-      "verdict": "issue",
-      "category": "clock taken",
-      "pattern": "in (watchlist_message|record_feed_status|inspect_token_file)\\b",
-      "reason": "a helper reads the clock; take now from its caller"
     },
     {
       "verdict": "ok",
@@ -230,10 +212,28 @@
       "reason": "sqlite3's Connection reads row_factory"
     },
     {
-      "verdict": "issue",
+      "verdict": "ok",
       "category": "vulture: attribute set",
-      "pattern": "'seconds_to_expiry'|'is_expiring_soon'",
-      "reason": "set on the token report, read by nothing"
+      "pattern": "'close_connection'",
+      "reason": "http.server's BaseHTTPRequestHandler reads close_connection to end the connection after the answer"
+    },
+    {
+      "verdict": "ok",
+      "category": "vulture: attribute set",
+      "pattern": "'daemon_threads'",
+      "reason": "socketserver's ThreadingMixIn reads daemon_threads to start each request's thread as a daemon"
+    },
+    {
+      "verdict": "ok",
+      "category": "vulture: attribute set",
+      "pattern": "^tests/test_live_ui_beat_after_close_v1\\.py:\\d+: unused attribute 'pending'",
+      "reason": "live_ui's pump reads a page's pending symbols and sends their rows; the test gives the page a row it is owed (INDUCED) so the pump's next send meets the closed connection"
+    },
+    {
+      "verdict": "ok",
+      "category": "vulture: attribute set",
+      "pattern": "^tests/test_chain_api_v1\\.py:\\d+: unused attribute 'on_flow'",
+      "reason": "the order-flow feed's output port, which start_order_flow_stream sets from its caller (server passes flow_changed): a test sets it as the start does, to server.flow_changed for the whole path (the page told) or to its own list to read what the feed sends, and back to None at its end; the feed reads it on every quote"
     },
     {
       "verdict": "ok",
@@ -270,12 +270,6 @@
       "category": "workarounds: Python",
       "pattern": "^stream_spine\\.py:\\d+: a type guessed at run time \\(`hasattr`\\): return not hasattr\\(error, \"sqlite_errorcode\"\\) ",
       "reason": "an error Python's sqlite3 raises itself carries no sqlite_errorcode (a closed connection's ProgrammingError: none; SQLite's own refusal: its code), so the attribute says whether SQLite refused"
-    },
-    {
-      "verdict": "issue",
-      "category": "workarounds: Python",
-      "pattern": "^(server\\.py:\\d+: timing worked around \\(`time\\.sleep`\\): time\\.sleep\\((0\\.5|1\\.0)\\)|stream_spine\\.py:\\d+: timing worked around \\(`time\\.sleep`\\): time\\.sleep\\(self\\.retry_sec\\))$",
-      "reason": "a wait inside the program that sleeps past the stop: one the stop sets would end it at once"
     },
     {
       "verdict": "ok",
@@ -358,12 +352,6 @@
     {
       "verdict": "ok",
       "category": "workarounds: Python",
-      "pattern": "^tools/schwab_field_inventory\\.py:\\d+: timing worked around \\(`time\\.sleep`\\): time\\.sleep\\(0\\.55\\)$",
-      "reason": "paces the tool's requests under Schwab's 120 a minute (schwab-support-2026-10-06)"
-    },
-    {
-      "verdict": "ok",
-      "category": "workarounds: Python",
       "pattern": "^tools/shell_parse\\.py:\\d+: a platform special case: _WINDOWS = os\\.name == \"nt\"$",
       "reason": "the Bash tool here is Git Bash, whose /c/ drive spellings are read where Windows runs"
     },
@@ -436,14 +424,14 @@
     {
       "verdict": "ok",
       "category": "dict reads with .get by a field's name",
-      "pattern": "^(config|db_authority|app/market_data/schwab/streaming/capture)\\.py:\\d+: os\\.environ\\.get\\('[A-Z_]+'(, '[^']*')?\\)$",
+      "pattern": "^(config|db_authority|runtime_layout|app/market_data/schwab/streaming/capture)\\.py:\\d+: os\\.environ\\.get\\('[A-Z_]+'(, '[^']*')?\\)$",
       "reason": "the process environment, a setting read by its name: one not set is its written default or none"
     },
     {
       "verdict": "ok",
       "category": "dict reads with .get by a field's name",
-      "pattern": "^(app/market_data/schwab/streaming/live_ui\\.py:\\d+: req|push/[a-z_]+\\.py:\\d+: params|server\\.py:\\d+: a\\.params)\\.get\\('[a-z_]+'\\)$",
-      "reason": "the page's request over its socket, read by name and checked where it is read: a page may send any JSON"
+      "pattern": "^(app/market_data/schwab/streaming/live_ui\\.py:\\d+: (req|ws\\.headers)|push/[a-z_]+\\.py:\\d+: params|server\\.py:\\d+: a\\.params)\\.get\\('[a-z_]+'\\)$",
+      "reason": "the page's request, a header its socket opens with or a message over it, read by name and checked where it is read: a page may send any JSON, and a client that is no browser sends no Origin (RFC 6455 §10.2)"
     },
     {
       "verdict": "ok",
@@ -454,8 +442,8 @@
     {
       "verdict": "ok",
       "category": "dict reads with .get by a field's name",
-      "pattern": "^stream_spine\\.py:\\d+: (content|content_item|lv|row)\\.get\\('(TOTAL_VOLUME|BIDS|ASKS|BOOK_TIME|EXCHANGE|SEQUENCE)'\\)$",
-      "reason": "Schwab's LEVELONE or book message as received, each field read by its one reader and checked there (rule 2): a field Schwab did not send is none"
+      "pattern": "^stream_spine\\.py:\\d+: (content|content_item|lv|row|item)\\.get\\('(TOTAL_VOLUME|BIDS|ASKS|BOOK_TIME|EXCHANGE|SEQUENCE|CHART_TIME_MILLIS|OPEN_PRICE|HIGH_PRICE|LOW_PRICE|CLOSE_PRICE|VOLUME)'\\)$",
+      "reason": "Schwab's LEVELONE, book or CHART_EQUITY message as received, each field read by its one reader (chart_fields for a bar) and checked there (rule 2): a field Schwab did not send is none"
     },
     {
       "verdict": "ok",
@@ -466,7 +454,7 @@
     {
       "verdict": "ok",
       "category": "dict reads with .get by a field's name",
-      "pattern": "^(stream_spine\\.py:\\d+: (msg|held\\[1\\]|rec|m)|app/market_data/schwab/streaming/live_push\\.py:\\d+: msg)\\.get\\('(schwab_ts|ts_recv|ts|src|service|content|schwab_last_frame_ts|last_data_ts)'\\)$",
+      "pattern": "^(stream_spine\\.py:\\d+: (msg|held\\[1\\]|rec|m)|app/market_data/schwab/streaming/live_push\\.py:\\d+: (msg|first))\\.get\\('(schwab_ts|ts_recv|ts|src|service|content|schwab_last_frame_ts|last_data_ts)'\\)$",
       "reason": "a bus message as any JSON value (stream_spine.Payload: one of the stream's kinds, or read back from a spill file), a field some kinds do not carry, checked where it is read"
     },
     {
@@ -497,7 +485,13 @@
       "verdict": "ok",
       "category": "ruff S10",
       "pattern": "^tests/[\\w/]+\\.py:\\d+: Possible hardcoded password",
-      "reason": "a test's stand-in token or secret, made for the test and accepted by no service; gitleaks scans every commit for a real one (AGENTS.md, Authority)"
+      "reason": "a test's stand-in token or secret, made for the test and accepted by no service; gitleaks scans every commit for a real one (AGENTS.md, Working)"
+    },
+    {
+      "verdict": "ok",
+      "category": "ruff S10",
+      "pattern": "^tools/review_verdict\\.py:\\d+: Possible hardcoded password assigned to: \"PASS\"$",
+      "reason": "the reviewer's verdict word, REVIEW: PASS, which the job reads at the end of its answer; a word of the review, no password (AGENTS.md rule 18)"
     },
     {
       "verdict": "ok",
@@ -520,7 +514,7 @@
     {
       "verdict": "ok",
       "category": "keys read in Schwab's spelling",
-      "pattern": "^(config|db_authority|app/market_data/schwab/streaming/capture)\\.py: (ED_[A-Z_]+|SCHWAB_[A-Z_]+)$",
+      "pattern": "^(config|db_authority|runtime_layout|app/market_data/schwab/streaming/capture)\\.py: (ED_[A-Z_]+|SCHWAB_[A-Z_]+)$",
       "reason": "a setting of the process environment read by its name, not a field of Schwab's"
     },
     {
@@ -562,7 +556,7 @@
     {
       "verdict": "ok",
       "category": "ruff S608 (bandit",
-      "pattern": "^(db\\.py:(198|265)|stream_spine\\.py:(2623|2677)|tools/schwab_field_inventory\\.py:342|tests/test_capture_writer_off_event_loop_v1\\.py:(39|186)|tests/test_data_path_stream_kept_v1\\.py:(231|385|1018|1026)|tests/test_data_path_tables_stand_v1\\.py:91|tests/test_data_path_writer_failures_v1\\.py:(109|177)): Possible SQL injection",
+      "pattern": "^(db\\.py:200|stream_spine\\.py:(1367|1415|1418)|tools/schwab_field_inventory\\.py:342|tests/test_capture_writer_off_event_loop_v1\\.py:(39|191)|tests/test_data_path_stream_kept_v1\\.py:(227|381|1015|1023)|tests/test_data_path_tables_stand_v1\\.py:91|tests/test_data_path_writer_failures_v1\\.py:(113|181)): Possible SQL injection",
       "reason": "each line read: only a table's or a column's name is written in the text, the code's own or SQLite's catalog's (quoted where read from it), and every value is bound: SQLite's parameter is 'a placeholder in the expression for a value' (sqlite.org lang_expr, Parameters), not a name. Judged by file and line, so a new or moved one is read again"
     },
     {
@@ -610,6 +604,12 @@
     {
       "verdict": "ok",
       "category": "ruff PLR2004: a bare number compared",
+      "pattern": "^numeric_contract\\.py:\\d+: Magic value used in comparison, consider replacing `1000\\.0` ",
+      "reason": "the step between compact_text's units (thousand, million, billion, each a thousand of the one before): a value whose rounded figure reaches it is written in the next unit"
+    },
+    {
+      "verdict": "ok",
+      "category": "ruff PLR2004: a bare number compared",
       "pattern": "^(tools/check_end_to_end\\.py:\\d+: Magic value used in comparison, consider replacing `[23]` |tools/census/census\\.py:\\d+: Magic value used in comparison, consider replacing `2` |tools/operator_law_guard\\.py:\\d+: Magic value used in comparison, consider replacing `2` )",
       "reason": "a call's arguments counted against its own signature, written beside the call it matches: `.get(key, default)` and `.setdefault(key, default)` two, `getattr(obj, name, default)` three, `os.environ.get(name, default)` two, `time(hour, minute)` and `round(x, ndigits)` two, `gh <group>` two words; a name would only say the signature again"
     },
@@ -623,241 +623,217 @@
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^tools/census/census_js\\.mjs:\\d+: Function 'isString' has a complexity of 15\\.",
-      "reason": "one job: whether one expression is text, one branch for each kind of expression it can be (AGENTS.md, Size is not a rule)"
+      "reason": "one job: whether one expression is text, one branch for each kind of expression it can be (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^tools/census/census_js\\.mjs:\\d+: Arrow function has a complexity of 20\\.",
-      "reason": "one job: the walk's step that names what kind of computation one node of a page script is (value or layout arithmetic, a comparison, a Math call), one branch for each kind (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the walk's step that names what kind of computation one node of a page script is (value or layout arithmetic, a comparison, a Math call), one branch for each kind (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^scripts/run-pytest-full\\.mjs:\\d+: Function 'runWithFileSink' has a complexity of 11\\.",
-      "reason": "one job: run one command with its output in a file and return its exit code; the branches are a shell or not, and the two ways a run can end without a code of its own (AGENTS.md, Size is not a rule)"
+      "reason": "one job: run one command with its output in a file and return its exit code; the branches are a shell or not, and the two ways a run can end without a code of its own (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^tests/e2e/console-liquidity-card\\.spec\\.js:\\d+: Async arrow function has a complexity of 11\\.",
-      "reason": "one test of one thing, that every Desk card shows whole, at each window and each served state; its branches are the test's own loops and checks (AGENTS.md, Size is not a rule)"
+      "reason": "one test of one thing, that every Desk card shows whole, at each window and each served state; its branches are the test's own loops and checks (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^tests/e2e/console-header\\.spec\\.js:\\d+: Async arrow function has a complexity of 11\\.",
-      "reason": "one test of one thing, that the header holds its height with nothing wrapped or outside it, at each width, face and state; its branches are the test's own loops and checks (AGENTS.md, Size is not a rule)"
+      "reason": "one test of one thing, that the header holds its height with nothing wrapped or outside it, at each width, face and state; its branches are the test's own loops and checks (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintFlowCard' has a complexity of 23\\.",
-      "reason": "one job: the Order Flow card from the served quote, book and crosses; its branches are each served value shown or '-' and the feed's state (split from paintCards, which painted three cards) (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the Order Flow card from the served quote, book and crosses; its branches are each served value shown or '-' and the feed's state (split from paintCards, which painted three cards) (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintOptionsCard' has a complexity of 11\\.",
-      "reason": "one job: the Options Positioning card from the served terrain, or its served reason when there is none (split from paintCards) (AGENTS.md, Size is not a rule)"
+      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintOptionsCard' has a complexity of 12\\.",
+      "reason": "one job: the Options Positioning card from the served terrain, its served words for what net GEX leaves out among them, or its served reason when there is none (split from paintCards) (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintVolCard' has a complexity of 13\\.",
-      "reason": "one job: the Volatility card from the served terrain, each value shown or '-' (split from paintCards) (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the Volatility card from the served terrain, each value shown or '-' (split from paintCards) (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintLiq' has a complexity of 13\\.",
-      "reason": "one job: the Liquidity card's frame and which of its three states it shows (no answer yet, no number, the readout); its repaint hold (holdLiq) and each section (liqDepth, liqNow, liqChart, liqGauges, liqFacts) split out, where it held a timer and built every section itself (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the Liquidity card's frame and which of its three states it shows (no answer yet, no number, the readout); its repaint hold (holdLiq) and each section (liqDepth, liqNow, liqChart, liqGauges, liqFacts) split out, where it held a timer and built every section itself (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintTrust' has a complexity of 26\\.",
-      "reason": "one job: the Desk's one strip of four trust pills (price, book, levels, gamma), each a few lines choosing its served state (AGENTS.md, Size is not a rule)"
+      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintTrust' has a complexity of 19\\.",
+      "reason": "one job: the Desk's one strip of four trust pills (price, book, levels, gamma), each a few lines choosing its served state, the push's down among them (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'takePanel' has a complexity of 23\\.",
-      "reason": "one job: take one served answer into its place and paint what it changes, one branch for each kind of answer (AGENTS.md, Size is not a rule)"
+      "reason": "one job: take one served answer into its place and paint what it changes, one branch for each kind of answer (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintAgreement' has a complexity of 22\\.",
-      "reason": "one job: the agreement strip, five served labels in a row, each shown or '-' (AGENTS.md, Size is not a rule)"
+      "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintAgreement' has a complexity of 26\\.",
+      "reason": "one job: the agreement strip, five served labels in a row, each shown or '-', a stopped book's lean with its served word (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintChartLevels' has a complexity of 15\\.",
-      "reason": "one job: hand the chart its served level overlays (the lines, the value-area band, the volume profile, the VWAP), one call each (AGENTS.md, Size is not a rule)"
+      "reason": "one job: hand the chart its served level overlays (the lines, the value-area band, the volume profile, the VWAP), one call each (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-trade-desk-map\\.js:\\d+: Function 'paintCardCharts' has a complexity of 11\\.",
-      "reason": "one job: each Desk card's small chart, one sparkline call per card from its served series (AGENTS.md, Size is not a rule)"
-    },
-    {
-      "verdict": "issue",
-      "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function has a complexity of 26\\.",
-      "reason": "more than one job: the page socket's message handler parses a frame and also handles the beat, routes a panel to its ticker and venue, and takes the price rows with their silence timer; split so it keeps the parse and the dispatch by type, each of the three a function of its own (AGENTS.md, Size is not a rule)"
-    },
-    {
-      "verdict": "issue",
-      "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-gamma\\.js:\\d+: Function 'renderSurface' has a complexity of 22\\.",
-      "reason": "two jobs: it draws the heatmap and also sets the starting shared selection (the spot strike and the front expiry), which every panel follows; split the selection from the drawing (AGENTS.md, Size is not a rule)"
-    },
-    {
-      "verdict": "issue",
-      "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Function has a complexity of 13\\.",
-      "reason": "two jobs: each chart callout's placement (the first free row at its bar) and its painting (the leader, the dot, the number, the label and its hit boxes); split placement from painting (AGENTS.md, Size is not a rule)"
-    },
-    {
-      "verdict": "issue",
-      "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'paintExpiries' has a complexity of 13\\.",
-      "reason": "two jobs: it draws the expiry list's options and also settles which expiry is in force against the new list, which every panel follows; split the settling from the drawing (AGENTS.md, Size is not a rule)"
-    },
-    {
-      "verdict": "issue",
-      "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'init' has a complexity of 11\\.",
-      "reason": "more than one job: the page's start binds each control itself (the symbol input, the scope control, maximize, search, the AI drawer); each control's binding a function of its own, init keeping the start-up order and the socket (AGENTS.md, Size is not a rule)"
-    },
-    {
-      "verdict": "issue",
-      "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-confluence\\.js:\\d+: Function 'draw' has a complexity of 12\\.",
-      "reason": "two jobs: it builds the Confluence page and also chooses which row stays selected across redraws; split the choice from the drawing (AGENTS.md, Size is not a rule)"
+      "reason": "one job: each Desk card's small chart, one sparkline call per card from its served series (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-gamma-chart\\.js:\\d+: Function 'render' has a complexity of 27\\.",
-      "reason": "one job: the Price + profile chart, each held panel one layer of it; the branches are each layer's missing or failed answer (AGENTS.md, Size is not a rule)"
+      "pattern": "^static/js/ed-gamma\\.js:\\d+: Function 'renderSurface' has a complexity of 15\\.",
+      "reason": "one job: the served surface on screen, across its states (failed, not held, an expiry not in it, unchanged, drawn); its table, its legend and the starting selection are each a function of their own (AGENTS.md, Fix what you find)"
+    },
+    {
+      "verdict": "ok",
+      "category": "JavaScript: ESLint complexity",
+      "pattern": "^static/js/ed-gamma-chart\\.js:\\d+: Function 'render' has a complexity of 28\\.",
+      "reason": "one job: the Price + profile chart, each held panel one layer of it; the branches are each layer's missing, not yet sent or failed answer (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Function has a complexity of 18\\.",
-      "reason": "one job: the chart's keyboard shortcuts, one branch for each key (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the chart's keyboard shortcuts, one branch for each key (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-gamma-panels\\.js:\\d+: Function 'renderLevels' has a complexity of 18\\.",
-      "reason": "one job: the Key Levels rail across the terrain panel's states (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the Key Levels rail across the terrain panel's states (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-gamma-levels\\.js:\\d+: Function 'render' has a complexity of 13\\.",
-      "reason": "one job: the Levels table, its head and foot, from one served panel (AGENTS.md, Size is not a rule)"
+      "pattern": "^static/js/ed-trade-desk\\.js:\\d+: Function 'detectStage' has a complexity of 18\\.",
+      "reason": "one job: the Detect card in each of the book panel's served states, the push's down among them, one stage call per state (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-trade-desk\\.js:\\d+: Function 'detectStage' has a complexity of 16\\.",
-      "reason": "one job: the Detect card in each of the book panel's served states, one stage call per state (AGENTS.md, Size is not a rule)"
+      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'paintLine' has a complexity of 17\\.",
+      "reason": "one job: the header's second-row line across its states (alerts, a page script not loaded among them, news, none), scrolled when longer than its room (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'paintLine' has a complexity of 16\\.",
-      "reason": "one job: the header's second-row line across its states (alerts, news, none), scrolled when longer than its room (AGENTS.md, Size is not a rule)"
+      "pattern": "^static/js/ed-liquidity-map\\.js:\\d+: Function 'render' has a complexity of 16\\.",
+      "reason": "one job: the zones map and its list, each served panel one layer or one helper call (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-liquidity-map\\.js:\\d+: Function 'render' has a complexity of 15\\.",
-      "reason": "one job: the zones map and its list, each served panel one layer or one helper call (AGENTS.md, Size is not a rule)"
-    },
-    {
-      "verdict": "ok",
-      "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'showMainView' has a complexity of 14\\.",
-      "reason": "one job: show the selected Gamma view (its pane, title, chart-mode buttons and scope chip) (AGENTS.md, Size is not a rule)"
-    },
-    {
-      "verdict": "ok",
-      "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'setFeed' has a complexity of 12\\.",
-      "reason": "one job: put the selected price's served feed state on every surface that shows it (AGENTS.md, Size is not a rule)"
+      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'showMainView' has a complexity of 13\\.",
+      "reason": "one job: show the selected Gamma view (its pane, title, chart-mode buttons and scope chip) (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-confluence\\.js:\\d+: Function 'showDetail' has a complexity of 14\\.",
-      "reason": "one job: the selected strike's readings, each with its served hover or reason (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the selected strike's readings, each with its served hover or reason (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Function 'paintPin' has a complexity of 14\\.",
-      "reason": "one job: the pin's readout box, for a heatmap cell (its own served price and sizes) or a bar, hidden when there is neither (AGENTS.md, Size is not a rule)"
+      "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Function 'paintPin' has a complexity of 12\\.",
+      "reason": "one job: the pin's readout box, for a heatmap cell (its own served price and sizes) or a bar, hidden when there is neither (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-core\\.js:\\d+: Function 'paintMarket' has a complexity of 13\\.",
-      "reason": "one job: a header market cell from its price row, in its live, stopped and push-down states (AGENTS.md, Size is not a rule)"
+      "reason": "one job: a header market cell from its price row, in its live, stopped and push-down states (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Function has a complexity of 12\\.",
-      "reason": "one job: route a toolbar click to its action, one branch for each button (AGENTS.md, Size is not a rule)"
+      "reason": "one job each, two functions with no name: route a toolbar click to its action, one branch for each button; and paint one chart callout (its leader, dot, number, label and hit boxes) where placeCallout puts it (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-trade-desk\\.js:\\d+: Function 'migrationSection' has a complexity of 12\\.",
-      "reason": "one job: the migration panel, its served states and each row's optional parts (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the migration panel, its served states and each row's optional parts (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-gamma-book\\.js:\\d+: Function 'renderBook' has a complexity of 12\\.",
-      "reason": "one job: the Level II panel, its sections already in helpers of their own (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the Level II panel, its sections already in helpers of their own (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-confluence\\.js:\\d+: Function 'cell' has a complexity of 12\\.",
-      "reason": "one job: one matrix cell in its states (tags, missing, a shaded value) (AGENTS.md, Size is not a rule)"
+      "reason": "one job: one matrix cell in its states (tags, missing, a shaded value) (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Method 'state' has a complexity of 12\\.",
-      "reason": "one job: a read-only snapshot of what the chart holds, each field shown or null (AGENTS.md, Size is not a rule)"
-    },
-    {
-      "verdict": "ok",
-      "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-gamma\\.js:\\d+: Function has a complexity of 11\\.",
-      "reason": "one job: one heatmap cell in its states (AGENTS.md, Size is not a rule)"
+      "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Method 'state' has a complexity of 13\\.",
+      "reason": "one job: a read-only snapshot of what the chart holds, each field shown or null (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-gamma-chain\\.js:\\d+: Function 'render' has a complexity of 11\\.",
-      "reason": "one job: the chain ladder, its texts updated in place when the rows are the same or the table rebuilt when not (AGENTS.md, Size is not a rule)"
+      "reason": "one job: the chain ladder, its texts updated in place when the rows are the same or the table rebuilt when not (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",
-      "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'renderViewbar' has a complexity of 11\\.",
-      "reason": "one job: the view bar for the current workspace, its tabs and its controls (AGENTS.md, Size is not a rule)"
+      "category": "values a module holds at its top level, outside state/",
+      "pattern": "^app/options/order_flow/streaming\\.py:\\d+ (FEED = Feed\\(\\)|_watchlist_answers: |_chain_parts: )",
+      "reason": "running bookkeeping, no value a screen shows: the console's one bus reader and its counts (FEED), the futures awaiting the daemon's answer to a watchlist request, a chain received in parts until it is whole"
+    },
+    {
+      "verdict": "ok",
+      "category": "values a module holds at its top level, outside state/",
+      "pattern": "^(live_market_plane\\.py:\\d+ _row_listeners: |server\\.py:\\d+ (SERVICES = Services\\(\\)|_gamma_surface_seq: |_last_feed_stamp: |_crosses_unanswered: |_repriced_at: |_reprice_timers: |_chains_waiting: |_chains_delivered: ))",
+      "reason": "running bookkeeping, no value a screen shows: callbacks told of a new price row, the console's threads, the heatmap push's sequence numbers, what the feed's state last pushed (to send only a change), crosses awaiting the Recorder's answer, the reprice throttle and its timers, the pricing thread's queue"
+    },
+    {
+      "verdict": "ok",
+      "category": "values a module holds at its top level, outside state/",
+      "pattern": "^(app/options/order_flow/history\\.py:\\d+ (BOOKS = RecentBooks|LEAN = RecentLean)\\(\\)|app/options/order_flow/state\\.py:\\d+ (_REST_QUOTES: |_LIVE_STATE = OrderFlowState\\(\\))|live_market_plane\\.py:\\d+ (_beats: |_built: |_by_ticker: )|time_et\\.py:\\d+ HELD = Held\\()",
+      "reason": "the only holder of its value, part of the one in-memory store as docs/ARCHITECTURE.md lists it: the books' window (BOOKS), the order-imbalance series (LEAN), each option contract's newest /quotes answer (_REST_QUOTES), each symbol's tape, each option contract's look-back record and each symbol's newest book of each service as read once from the bus record that brought it (_LIVE_STATE), the daemon's statuses as received (_beats), each ticker's forming minute (_built) and price row as read once from each version of its bus record (_by_ticker), Schwab's /markets sessions (HELD)"
+    },
+    {
+      "verdict": "ok",
+      "category": "routes nothing but tests names",
+      "pattern": "^server\\.py:\\d+ GET /api/build$",
+      "reason": "read by the deploy skill (.claude/skills/deploy/SKILL.md), which confirms with it that the running program's commit is origin/main's (AGENTS.md rule 19, a deploy confirmed); the census's search of the code reads no skill"
+    },
+    {
+      "verdict": "ok",
+      "category": "public functions returning a plain dict, not a typed record",
+      "pattern": "^calc/terrain_engine\\.py:\\d+ expiry_days -> dict\\[str, float \\| None\\]$",
+      "reason": "rule 12 types a record of named fields; this is a map keyed by data, each expiry date (as the census's own note says of a map keyed by strike or expiry), typed by its key and value, dict[str, float | None], which pyright strict checks"
     }
   ]
 }

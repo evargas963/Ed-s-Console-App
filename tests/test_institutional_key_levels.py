@@ -61,8 +61,8 @@ def test_a_book_priced_with_no_price_has_no_wall_and_no_pocket():
     empty, none_used = compute_exposures_by_strike(
         [], spot=SPY_0DTE.spot, now=SPY_0DTE.now, sessions=sessions()
     )
-    assert empty == {} and (none_used.contracts_total, none_used.contracts_used) == (0, 0)
-    assert diag.contracts_total == len(_SPY)
+    assert empty == {} and (none_used.contracts_used, none_used.gex_not_known) == (0, 0)
+    assert diag.contracts_used + diag.gex_not_known == len(_SPY), "every contract counted"
 
 
 def test_key_delta_strike_is_the_total_dex_argmax_on_real_chain():
@@ -172,8 +172,14 @@ def test_the_net_gamma_peaks_are_served_under_names_that_say_what_they_are():
 
 
 def test_volatility_points_one_sided_chain_returns_none_side():
-    # every gamma reported, as each bucket the producer builds counts its unreported ones
-    reported = {"call_gamma_unreported": 0, "put_gamma_unreported": 0}
+    # every gamma reported, as each bucket the producer builds counts the contracts with open
+    # interest that carry their gamma and those that do not
+    reported = {
+        "call_gamma_priced": 1,
+        "put_gamma_priced": 0,
+        "call_gamma_unreported": 0,
+        "put_gamma_unreported": 0,
+    }
     exposures = {
         100.0: {
             "net_gex_1pct": 5_000_000.0,

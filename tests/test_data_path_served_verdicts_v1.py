@@ -61,7 +61,6 @@ def _forget() -> None:
     for tk in ("TSLA", "SPY"):
         level_store.chain_priced(tk)
         lmp._by_ticker.pop(tk, None)
-        lmp._fields_by_ticker.pop(tk, None)
     mark_feed_down()
 
 
@@ -149,6 +148,8 @@ def test_the_levels_are_judged_by_the_tickers_own_option_market(
     assert body["levels_state"] == state
     assert body["levels_age_text"] == age_text(at.timestamp() - delivered.timestamp())
     assert body["levels_time_ct"] is not None
+    # every as-of mark's phrase (operator 2026-12-01): the state word, then the time
+    assert body["levels_said"] == f"{state} · {body['levels_time_ct']}"
 
 
 @pytest.mark.parametrize(
@@ -343,7 +344,9 @@ def test_a_late_heartbeat_does_not_shorten_the_round_a_chain_is_judged_by(
     "tk, at, state, why",
     [
         ("TSLA", _et(15, 59), "LIVE", None),
-        ("TSLA", _et(16, 5), "LIVE", None),  # Schwab's stock option post-market runs to 16:15
+        # Schwab's answer for 2026-10-07 sends the stock options no post-market (a day it sends
+        # one: tests/test_option_live_by_its_market_v1.py)
+        ("TSLA", _et(16, 5), "NOT LIVE", "outside Schwab's option market hours"),
         ("SPY", _et(16, 5), "LIVE", None),
         ("SPY", _et(16, 20), "NOT LIVE", "outside Schwab's option market hours"),
     ],

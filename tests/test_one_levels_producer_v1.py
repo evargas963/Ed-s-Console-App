@@ -77,7 +77,6 @@ def _clean():
     served.stop()
     ofls.clear_all_live_state()
     lmp._by_ticker.pop(TK, None)
-    lmp._fields_by_ticker.pop(TK, None)
     with level_store._lock:
         level_store._levels.pop(TK, None)
 
@@ -97,7 +96,6 @@ def _daemon(held=(), *, socket_open=True, price: float | None = _SPOT, at: float
     )
     if price is None:
         lmp._by_ticker.pop(TK, None)
-        lmp._fields_by_ticker.pop(TK, None)
     else:
         lmp.record_from_level_one_equity(
             TK, {"LAST_PRICE": price, "TRADE_TIME_MILLIS": int(_T * 1000)}, received_ts=_T
@@ -198,6 +196,37 @@ def test_the_terrain_endpoint_serves_a_published_ticker_as_json_without_internal
     assert not [k for k in body if k.startswith("_")]
 
 
+def test_the_terrain_panel_serves_the_put_call_ratios_of_the_expiry_asked_and_only_it():
+    """CRWD's real chain: the ratios of the expiry a reader asks, every expiry's with none.
+
+    An expiry the chain lists no ratio for has none, never another expiry's; an ask that names no
+    expiry, or names one in no form, is answered with why (push.strike_rows.expiry_unreadable).
+    """
+    _daemon()
+    snap = _put_chain()
+    assert snap is not None, "CRWD's chain prices"
+    first = sorted(snap.pcr_by_expiry)[0]
+    every = push_terrain.terrain(TK, _T)
+    one = push_terrain.terrain(TK, _T, first)
+    assert (every["pcr_expiry"], every["pcr_text"]) == (None, f"{snap.pcr_all:.2f}")
+    assert (one["pcr_expiry"], one["pcr_text"]) == (first, f"{snap.pcr_by_expiry[first]:.2f}")
+    assert one["pcr_volume_text"] == f"{snap.pcr_volume_by_expiry[first]:.2f}"
+    unlisted = push_terrain.terrain(TK, _T, "2099-01-16")
+    assert (unlisted["pcr_text"], unlisted["pcr_volume_text"]) == (None, None)
+    # the panel as the page asks it: that answer, or why the ask names no expiry
+    assert push_terrain.terrain_asked(TK, _T, {"expiry": first}) == one
+    assert push_terrain.terrain_asked(TK, _T, {}) == {
+        "ticker": TK,
+        "available": False,
+        "reason": "the request names no expiry",
+    }
+    assert push_terrain.terrain_asked(TK, _T, {"expiry": 20261113}) == {
+        "ticker": TK,
+        "available": False,
+        "reason": "expiry 20261113 is not an expiry date or null",
+    }
+
+
 # ── a streamed contract's Greeks are the stream's as one set; its volume is the stream's ────────
 
 #: one LEVELONE_OPTIONS message carrying all six of a contract's Greeks and its volume
@@ -280,7 +309,7 @@ def test_a_push_reprices_the_ticker_a_page_shows_through_the_feed(_clean):
 
 
 def _per_strike_streamed(gammas: dict[str, float]):
-    """The levels' per-strike values with each contract of `gammas` taking that streamed gamma.
+    """Return the per-strike levels with each contract of `gammas` taking that streamed gamma.
 
     Worked apart from the overlay: each named contract's record with the stream's gamma and the
     stream's volume of 0, every other contract the chain's.
@@ -330,7 +359,7 @@ def test_a_new_chain_does_not_turn_a_live_contracts_leg_stale():
         for cell in surface["cells"]
         for col, pair in zip(cell["stream"], cell["contracts"])
         for side in ("call", "put")
-        if pair.get(side) == _A and col
+        if _A in pair[side] and col
     ]
     assert legs and all(leg["state"] == "live" for leg in legs)
 

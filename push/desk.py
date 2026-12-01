@@ -1,8 +1,8 @@
 """The `desk` panel: the Trade Desk's alerts, one item per event, newest first.
 
 Read from State: the recorded level crosses (state.cross_store), the terrain panel at the live
-price (push.terrain), the live price itself (push.spot.resolve_spot, the price row's) and the
-chart's bars (push.bars).
+price (push.terrain) and the chart's bars (push.bars). It carries no copy of the live price or
+its time: those are the price row's (AGENTS.md rule 3).
 """
 
 from __future__ import annotations
@@ -14,7 +14,6 @@ from calc.micro_structure import Candle
 from calc.terrain_engine import OPTION_LEVELS, WALL_BREACHED
 from numeric_contract import count_text, price_text
 from push.bars import chart_bars, held_minutes
-from push.spot import resolve_spot
 from push.terrain import terrain
 from push.verdict import LEVELS_STALE
 from state import cross_store
@@ -40,11 +39,15 @@ DESK_LOOKBACK: dict[str, tuple[int | Literal["session"], str]] = {
 #: lists every cross)
 DESK_MARKERS = 6
 
+#: the mark of a queue event that is not a numbered cross
+UNNUMBERED = "•"
+
 
 class QueueItem(TypedDict):
-    """One event of the desk's queue as the page draws it: its time, domain and words.
+    """One event of the desk's queue as the page draws it: its time, domain, mark and words.
 
-    `time_ct` is the event's own time as the screen shows it; None for an event with no time.
+    `badge` is its mark, UNNUMBERED; `time_ct` is the event's own time as the screen shows it;
+    None for an event with no time.
     """
 
     key: str
@@ -55,15 +58,16 @@ class QueueItem(TypedDict):
     title: str
     detail: str | None
     src: str
+    badge: str
     time_ct: str | None
 
 
 class CrossItem(TypedDict):
-    """A level cross in the queue, numbered oldest first.
+    """A level cross in the queue, numbered oldest first: its number is its `badge`.
 
     It carries its level's price, whether the chart marks it (the newest cross at each level, for
-    the newest DESK_MARKERS levels) and the marker's words. Its keys are a QueueItem's, `time_ct`
-    last.
+    the newest DESK_MARKERS levels, its marker reading the same number) and the marker's words. Its
+    keys are a QueueItem's, `time_ct` last.
     """
 
     key: str
@@ -74,7 +78,7 @@ class CrossItem(TypedDict):
     title: str
     detail: str
     src: str
-    n: int
+    badge: str | None
     price: float
     marker: bool
     marker_said: str
@@ -96,6 +100,8 @@ class DeskQueue(TypedDict):
     window_start_ts_utc: float
     window_label: str
     items: list[CrossItem | QueueItem]
+    #: how many items, as the queue's heading says it (numeric_contract.count_text; none is 0)
+    count_text: str | None
     cross_counts: CrossCounts
     markers_off_chart: int
     markers_off_chart_text: str
@@ -149,6 +155,7 @@ def desk_events_payload(tk: str, tf: str, now: datetime, limit: object) -> DeskQ
         "window_start_ts_utc": start,
         "window_label": DESK_LOOKBACK[tf][1],
         "items": items,
+        "count_text": count_text(len(items)),
         "cross_counts": {
             "up": sum(1 for c in in_window if c.cross.direction == "up"),
             "down": sum(1 for c in in_window if c.cross.direction == "down"),
@@ -185,7 +192,7 @@ def _item(
     *,
     warn: bool = False,
 ) -> QueueItem:
-    """Return one item of the desk's queue as the page draws it: its time, domain and words."""
+    """Return one item of the desk's queue as the page draws it: its time, domain, mark, words."""
     return {
         "key": key,
         "ts": ts,
@@ -195,6 +202,7 @@ def _item(
         "title": title,
         "detail": detail,
         "src": src,
+        "badge": UNNUMBERED,
         "time_ct": None if ts is None else ct_label(ts),
     }
 
@@ -218,7 +226,7 @@ def _cross_items(in_window: list[MergedCross]) -> list[CrossItem]:
                 "detail": f"{price_text(c.level_value)} · spot "
                 f"{price_text(c.spot_at_cross)} at the cross",
                 "src": "level_crosses",
-                "n": i + 1,
+                "badge": count_text(i + 1),
                 "price": c.level_value,
                 "marker": False,
                 "marker_said": f"Crossed {_CROSS_WORD[c.direction]}",
@@ -235,11 +243,13 @@ def _cross_items(in_window: list[MergedCross]) -> list[CrossItem]:
 def _terrain_items(tk: str, now: datetime) -> list[QueueItem]:
     """Return Gamma Call or Gamma Put when the live price is through it, and stale levels.
 
-    In the terrain panel's words, each level by its name in the one list (OPTION_LEVELS).
+    In the terrain panel's words, each level by its name in the one list (OPTION_LEVELS). A
+    breach is the levels' state at the live price, as of the levels' time: it carries no copy of
+    the price or its time (AGENTS.md rule 3: those are the price row's), and the Desk is sent
+    again with each price row (server.PRICED_PANELS), so it never stands past the price's move.
     """
     items: list[QueueItem] = []
     t = terrain(tk, now.timestamp())  # the levels the page's terrain panel is sent
-    spot, _src, spot_ts = resolve_spot(tk, now=now.timestamp())  # the price they are through
     names = dict(OPTION_LEVELS)
     walls = (
         ("call_wall", "cw", "up", t["call_wall_state"], t["call_wall"]),
@@ -250,11 +260,11 @@ def _terrain_items(tk: str, now: datetime) -> list[QueueItem]:
             items.append(
                 _item(
                     key,
-                    spot_ts,
+                    t.get("levels_ts_utc"),
                     "OPTIONS",
                     way,
                     f"Spot through {names[level]}",
-                    f"{names[level]} {price_text(wall)} · spot {price_text(spot)}",
+                    f"{names[level]} {price_text(wall)}",
                     "gamma levels",
                 )
             )

@@ -7,16 +7,19 @@ exactly the symbols the daemon would hold -- through the production entry point.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from dataclasses import asdict
 from datetime import datetime
 from itertools import groupby
 from pathlib import Path
+from typing import TypedDict, Unpack
 
 import live_market_plane as lmp
 import server
 import time_et
 from app.market_data.schwab.streaming import capture
+from app.market_data.schwab.streaming.live_ui import left_out_line
 from app.options.order_flow import streaming as ofs
 from app.options.order_flow.state import OrderFlowState, bind_bus
 from calc.micro_structure import Candle
@@ -24,17 +27,21 @@ from calibration.complete_chain_capture import StoredCapture
 from db import LevelCrossEvent, StoredCross
 from feed import connection
 from option_contract import read_chain
-from state import bar_store, news_store, price_level_store
+from state import bar_store, level_store, news_store, price_level_store
 from state.level_store import PublishedLevels
 from stream_spine import (
     CAPTURE_STORED,
+    LOG,
+    BusMessage,
     CaptureWriter,
     HealthRegistry,
     MessageBus,
+    Subscription,
     cross_ids,
     current_key,
     held_key,
 )
+from tests.real_chains import TSLA
 
 _FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -51,6 +58,22 @@ def recorder(db_path: Path | str) -> CaptureWriter:
     return daemon.writer
 
 
+def run_to_its_stop(writer: CaptureWriter, sub: Subscription | None = None) -> None:
+    """Run the Recorder with its stop already asked, as the program's stop runs it.
+
+    It writes what it holds and what `sub` (a subscription the test published to; None: one of
+    its own, empty) delivers, then ends (CaptureWriter.run).
+    """
+
+    async def go() -> None:
+        stop = asyncio.Event()
+        stop.set()
+        taken = MessageBus().subscribe("", policy=LOG) if sub is None else sub
+        await writer.run(taken, stop=stop)
+
+    asyncio.run(go())
+
+
 def stored_crosses(writer: CaptureWriter, events: list[LevelCrossEvent]) -> list[StoredCross]:
     """Store `events` through the Recorder, as server._log_level_crosses stores a price's.
 
@@ -64,13 +87,33 @@ def stored_crosses(writer: CaptureWriter, events: list[LevelCrossEvent]) -> list
     ]
 
 
-def daemon_status(now: float, **staged) -> dict:
-    """Return a capture daemon's status at `now` as the daemon builds it.
+class Staged(TypedDict, total=False):
+    """The keys of a daemon's status a test sets (daemon_status)."""
 
-    The daemon builds it in capture.Daemon.status: every key it sends, with the `staged` keys
-    set: the socket, the symbols held, the watchlist.
+    schwab_socket_open: bool
+    held: dict[str, list[str]]
+    watchlist: list[str]
+    chain_round_sec: float | None
+    chains_began: float | None
+
+
+def daemon_status(now: float, **staged: Unpack[Staged]) -> lmp.Beat:
+    """Return a capture daemon's beat at `now` as the program builds it, with no page open.
+
+    The daemon builds its status in capture.Daemon.status: every key it sends, with the `staged`
+    keys set: the socket, the symbols held, the watchlist, the chains' round. The page server adds
+    its own counts (live_ui.LiveUiServer.beat), none here, and the header's line of what was left
+    out (live_ui.left_out_line), none.
     """
-    return {**capture.Daemon(MessageBus(), HealthRegistry(), []).status(now), **staged}
+    status: lmp.DaemonStatus = {
+        **capture.Daemon(MessageBus(), HealthRegistry(), []).status(now),
+        **staged,
+    }
+    return {
+        **status,
+        "page_socket": {"clients": 0, "rows_sent": 0, "beat_send_failures": 0, "page_refused": 0},
+        "left_out": left_out_line(status["apply_failures"], status["tick_failures"], 0),
+    }
 
 
 #: the bus the console reads in this test: tests/conftest.py binds a new one for every test
@@ -78,7 +121,7 @@ BUS = MessageBus()
 bind_bus(BUS.current)
 
 
-def pushed(topic: str, msg: dict) -> None:
+def pushed(topic: str, msg: BusMessage) -> None:
     """Publish a bus message as the daemon does, and apply its topic's record as the console does.
 
     The message goes on BUS, the test's bus, which merges it into its topic's current record;
@@ -105,6 +148,22 @@ def on_the_bus(
     frame = {"timestamp": schwab_ts, "content": [item]}
     connection._publisher(service, bus, HealthRegistry())(frame, ts_recv)
     return bus.current[held_key(service, item["key"].upper())]
+
+
+def quote_on_the_bus(item: dict, ts_recv: float) -> bool:
+    """Put one Schwab LEVELONE_EQUITIES `item` on BUS, then publish its symbol's price row.
+
+    The bus merges the item into the symbol's record (on_the_bus), and the row is built from that
+    record whole, each field at its own receive time, as the daemon builds it
+    (capture.Daemon._took_quote). Returns whether a row was published.
+    """
+    _topic, rec = on_the_bus(BUS, "LEVELONE_EQUITIES", item, ts_recv)
+    return lmp.record_from_level_one_equity(
+        item["key"],
+        rec["native"],
+        received_ts=rec["ts_recv"],
+        field_received={f: stamp[1] for f, stamp in rec["field_ts"].items()},
+    )
 
 
 def apply_record(state: OrderFlowState, service: str, record: tuple[str, dict]) -> None:
@@ -306,11 +365,11 @@ def mark_feed_down() -> None:
         lmp.record_feed_heartbeat({**last, "ts": 0.0})
 
 
-def repriced(levels: PublishedLevels) -> list[str]:
+def repriced(levels: PublishedLevels) -> list[str | None]:
     """Return the contracts `levels`' pricing gave newer values than the chain's, in its order.
 
     The pricing gives a contract its values in a new record and leaves every other the chain's
-    own (calc.math_exposure_core.overlay_streamed_contract_fields): outside the window every
+    own (calc.math_exposure_core.overlay_contract): outside the window every
     contract is the chain's.
     """
     return [
@@ -318,6 +377,26 @@ def repriced(levels: PublishedLevels) -> list[str]:
         for sent, priced in zip(levels.chain, levels.priced_chain, strict=True)
         if priced is not sent
     ]
+
+
+def list_contract(symbol: str) -> str:
+    """Publish TSLA's captured chain (tests/real_chains.py TSLA) listing contract `symbol`.
+
+    INDUCED: TSLA's first contract of 2026-10-07 named `symbol`, for a TSLA contract Schwab
+    streamed (tests/fixtures) whose own chain was not captured. An option's market is its chain's
+    (live_market_plane.option_market): the console must hold a chain that lists it. Returns the
+    ticker, for forget_listing.
+    """
+    chain = [{**TSLA.chain[0], "symbol": symbol}, *TSLA.chain[1:]]
+    at = TSLA.now
+    publish_capture(TSLA.ticker, chain, at.timestamp(), TSLA.spot, at.date().isoformat(), at)
+    return TSLA.ticker
+
+
+def forget_listing(tk: str) -> None:
+    """Forget the levels published for `tk` (list_contract, publish_capture)."""
+    with level_store._lock:
+        level_store._levels.pop(tk, None)
 
 
 def publish_capture(

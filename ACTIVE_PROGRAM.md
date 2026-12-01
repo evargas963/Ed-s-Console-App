@@ -47,10 +47,10 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   session, each watchlist ticker's minutes with no quote received, Schwab's quote time to its
   receipt and the stream's longest silences (on the machine), and the lines of the page's scripts no
   browser test runs (V8 coverage, `tests/e2e/fixtures/test.js`). Left: a verdict on each function
-  over complexity 10 (AGENTS.md, Size is not a rule: 36 in JavaScript when first counted,
-  2026-11-29; none in Python); rows still to build: the page's lag behind the program (SPEED's
-  numbers, each session), each streamed option contract's minutes with no record, and the contrast
-  of text drawn on a canvas and of panels holding data (every page's empty state is held by
+  over complexity 10 (AGENTS.md, Fix what you find: 36 in JavaScript when first counted, 2026-11-29;
+  none in Python); rows still to build: the page's lag behind the program (SPEED's numbers, each
+  session), each streamed option contract's minutes with no record, and the contrast of text drawn
+  on a canvas and of panels holding data (every page's empty state is held by
   `tests/e2e/console-contrast.spec.js`, AGENTS.md rule 4); the census's own npm checkers updated
   past their 11 known vulnerabilities; each finding fixed; each checker made a failing check at 0
   (ESLint, Stylelint, html-validate and Prettier are, in `hardening`; markdownlint, taplo, yamllint,
@@ -68,15 +68,20 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   reach with the kept 1-minute bars. An auction-imbalance source (Nasdaq NOII, NYSE) is by
   subscription only and is the operator's call.
 - STORE-ENOUGH (IN PROGRESS): keep enough to make informed decisions. The keep table is built in
-  `stream_spine.py`. Left: the order books (about 77% of a day's bytes): measure the open
-  (04:00-10:00 ET) and close (15:30-16:00) windows and their lossless compression, then the operator
-  decides their long-term keep; until then they are kept whole.
+  `stream_spine.py`. The order books (about 77% of a day's bytes) are held whole for the newest five
+  sessions; before those, only the books from the pre-market to 30 minutes after the regular open
+  and in the regular session's last 30 minutes are kept (`stream_spine.BOOK_OPEN_WINDOW`,
+  `BOOK_CLOSE_WINDOW`, by the day's session as Schwab's /markets answered it; a day whose session is
+  not held keeps every book), archived gzip-compressed, which is lossless (the operator, 2026-11-15:
+  windows and compression).
 
 ## Next
 
 - STREAM-ONE (NEXT): what Schwab streams comes only from the stream (AGENTS.md rule 3). Left: a
   streamed contract's open interest, volume and quote fields, which `/chains` still sends, read from
-  the stream alone (open interest stays the chain's, rule 3's exception).
+  the stream alone (open interest stays the chain's, rule 3's exception). Until the stream sends a
+  field, the chain's value of it stands, never replaced by none (operator, message 452;
+  `calc.math_exposure_core.overlay_contract`, the chain sweep likewise).
 - SPEED (NEXT; also LIVE-MEASURE): one regular session's numbers across the watchlist, from the
   daemon log and py-spy: the chain rotation time, the program's memory and CPU, the levels' age, and
   how far the push runs behind Schwab, a streamed contract's chain ladder cell among them (a median
@@ -103,21 +108,22 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   day's `garbage collection after the close` line); then the reprice publishes only what changed, in
   records the collector does not track.
 - HTTPX2 (QUEUED, on upgrade): authlib 1.9.1 warns that its httpx fallback is deprecated ("please
-  use httpx2"); schwab-py 1.5.1 is built on httpx. Left as is (operator 2026-11-19): authlib, httpx
-  and schwab-py stay pinned in `requirements.txt`, and are upgraded together, with the sign-in
+  use httpx2"); schwab-py 1.6.0 is still built on httpx. Left as is (operator 2026-11-19): authlib,
+  httpx and schwab-py stay pinned in `requirements.txt`, and are upgraded together, with the sign-in
   refresh tested before a deploy, when schwab-py moves to httpx2 or authlib drops the fallback.
 - STANDARD-CHECKS (QUEUED; also ENF-01, REPO-WIDE-SHAPES): each hand-built check goes once a
   standard tool refuses what it refuses: `tools/check_end_to_end.py` first, then
   `tools/check_integrity.py`, `tools/check_locks.py`, `tools/check_one_reader.py` and the command
-  guards. Before `check_end_to_end` can go, every old patch shape it counts is fixed at its source,
-  file by file, to 0 (`python tools/check_end_to_end.py --base origin/main` prints them), and the
-  fallbacks below with them. Left to the builder's audit meanwhile: a design-level patch, a clamp
-  (`max(0, x)`), a bare `if x is None: return`. Sorted: the page's shapes are navigation defaults,
-  CSS class names, a title attribute, environment flags and an argument default, none a value (the
-  two that were values are fixed); a test's `contextlib.suppress(psutil.NoSuchProcess)` while it
-  stops processes that may have ended already is the form ruff's own SIM105 asks for, so that shape
-  is settled by the standard tool when `check_end_to_end` goes, not rewritten. Ruff's flake8-async
-  rules (`ASYNC`) are in force: no blocking call in an async function.
+  guards. Every old patch shape `check_end_to_end` counts is fixed at its source, 0 but the vendored
+  chart's line (`python tools/check_end_to_end.py --base origin/main` prints them). It stays until a
+  ruff or ESLint rule holds each shape it holds: no ruff rule holds Python's missing value replaced
+  by a literal (`x or <literal>`, `.get(k, <literal>)`, a None-check ternary), and moving only its
+  page shapes to ESLint would hold them twice. Left to the builder's audit meanwhile: a design-level
+  patch, a clamp (`max(0, x)`), a bare `if x is None: return`. A test's
+  `contextlib.suppress(psutil.NoSuchProcess)` while it stops processes that may have ended already
+  is the form ruff's own SIM105 asks for, so that shape is settled by the standard tool when
+  `check_end_to_end` goes, not rewritten. Ruff's flake8-async rules (`ASYNC`) are in force: no
+  blocking call in an async function.
 - NUMBERS (QUEUED; also ENF-22, DASH): code and tests to AGENTS.md rule 5: a value that stops stands
   marked not live with its time and age, everything computed from it marked too, OFFLINE in the
   header during an outage, no rounding or dropped contract in a calculation, each with a behavior
@@ -184,8 +190,11 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
 - ENF-05 (QUEUED): every measurement and report covers every watchlist ticker; a check of the report
   scripts.
 - ENF-06 (QUEUED): a browser test that every shown time is Central Time.
-- ENF-08 (QUEUED): the "Before writing code" practices (trace each value, name its lifecycle owner,
-  list failure modes): a PR template whose sections a check requires.
+- ENF-08 (QUEUED): each value a change touches traced to its producer and lifecycle owner, and the
+  test practices that name this row (`.claude/rules/tests.md`). `locks` requires the `## Group`,
+  `## Failure modes`, `## Proof` and `## Census before and after` sections. Left:
+  `## Values touched` (trace each value, name its lifecycle owner) required when product files
+  change.
 - ENF-09 (QUEUED): no function below an entry point takes the time; a check for a chain through
   another root module and a global.
 - ENF-10 (QUEUED): typed records across module boundaries (pyright strict already covers every
@@ -214,7 +223,9 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
 - TU-05 (QUEUED, after the rest): Options → Small Multiples and Key Levels: vanna and charm exposure
   in dollars per strike and expiry.
 - TU-08 (QUEUED, after the rest): Key Levels: the regime's dead zone around the gamma flip.
-- TU-11 (QUEUED, after the rest): Options → Small Multiples: skew and term fields.
+- TU-11 (QUEUED, after the rest): Options → Small Multiples: skew and term fields. Its tab is off
+  the screen until it is built (operator 2026-11-30: no tab for a feature not built, Portfolio
+  excepted).
 - TU-06 (QUEUED, after the rest; also TU-07, TU-09, TU-10, TU-12): call-put IV spread, ΔOI flow,
   GEX/ADV normalization, an external GEX benchmark, intraday DDOI; each meaning confirmed from its
   source before it is built. No implied one-day move or band of standard deviations is built: the
@@ -242,11 +253,6 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   start reads the recorded bars (operator 2026-11-28: "build it"), so from about 2026-12-28, when
   Schwab's 48 days no longer reach 11-09, the count keeps growing a session a day, to 60 about early
   February.
-- SIGNED-ZERO (OPERATOR): two formatters write a signed number (rule 13's one formatter per format):
-  `numeric_contract.signed_text` and `change_percent_text` write a zero "+0.00" and a rounded
-  negative zero "-0.00" (the watchlist's flat $VIX reads "+0.00%"), while the matrix's
-  `calc.confluence_composite._signed` writes both "0.00". Merging them into the one formatter
-  changes how one screen shows a zero; which form every screen shows is his.
 - ONE-30 (OPERATOR): an option contract's own SECURITY_STATUS is not read; inside its option window
   a Halted contract reads LIVE (`live_market_plane.not_trading`). Re-subscription snapshots resend
   old statuses, so taking the field needs a rule for which message is current.
@@ -289,9 +295,15 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   program asking nothing, 368 live contracts a request, answers of 322 KB): four at once ran 644 a
   minute, every answer 200 and whole, median 0.34 s; at six at once Schwab answered 429 once 808 to
   822 requests had gone in the 60 s before (901 to 911 in a run whose contracts had expired, its
-  answers about 100 bytes). Next: a regular session measured at the full four (429s, a round's time,
-  the stream's lag), then `schwab_client.REQUESTS_AT_ONCE` up one step at a time until Schwab
-  refuses a few.
+  answers about 100 bytes). Measured at the full four in the first regular session of live chains
+  (2026-11-30, 08:30-09:14 CT): 223 requests a minute, four 429s, and the program's own limit
+  reached first: Python's one lock held 88-96% of the time (py-spy `--gil`), the chain work 47-60%
+  of it, the stream's reader starved: Schwab's connection ended 16 times that day on "keepalive ping
+  timeout" (1 to 5 a day on 11-20, 11-24 and 11-25), and 84 pages were dropped for a beat unread (22
+  to 57). Every drop fell while full browser suites ran on the same four cores (07:43 to 09:11),
+  none after; one test process at a time in regular hours. `schwab_client.REQUESTS_AT_ONCE` dialed
+  back to two (the operator's 2026-10-01 "we can dial back if we need to"); it goes up again once
+  the chain work runs in its own process.
 - AS-SENT (OPERATOR): what still stands between Schwab and the screen, each his to keep or delete:
   model gates on derived reads (GSF/GRC under `GSF_EPS_FRAC`; the 25Δ risk reversal's 0.10 delta
   tolerance; depth to 5 levels); a book side with no levels has no depth total.
@@ -312,7 +324,10 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   only once recorded data supports it (operator 2026-11-21). The matrix revamp (decisions 61 to 64
   of the operator's matrix plan) is built as one change and deployed when ready (operator
   2026-11-23); what it leaves for later, each needing sessions of the record: each reading's running
-  record session by session, pace's 20-session baseline, and the stock book and tape's vote.
+  record session by session, pace's 20-session baseline, and the stock book and tape's vote. The
+  matrix is protected (operator 2026-11-30): a change may improve it, never remove or weaken a
+  column, a reading, its words or its record; a change to its files says so in its pull request and
+  shows the matrix whole after (every column, in order: `tests/e2e/console-confluence.spec.js`).
 - Review decisions (OPERATOR, from REVIEW): the zone-width cap
   (`calc.liquidity_models.PlaybookConfig.max_zone_width`); compileall at push;
   `tools/bootstrap_worktree_venv.py`; an estimate of who holds the contracts from where streamed
@@ -322,7 +337,7 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
 
 - RESEARCH (DESIGNING): quant formulas that decide stock, calls, puts or spreads, run on the stored
   chain history; where it lives is undecided.
-- PLAN (DESIGNING): Trade Desk → Plan.
+- PLAN (DESIGNING): Trade Desk → Plan; its tab is off the screen until it is built.
 - QUANT (DESIGNING): studies on the recorded data, after the census, each making a screen message
   rest on measured evidence: event studies at levels, look-forward returns by served value, implied
   against realized volatility, regime detection, order-flow decay, the same study over every ticker,
@@ -335,6 +350,6 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   same-day expiries).
 - DESK-GAPS (DESIGNING): Trade Desk elements with no canonical value yet, each keeping its place and
   saying why: high- and low-volume nodes; absorption, liquidity pull and replenishment (need
-  per-trade prints the stream does not carry); R1/R2/S1/S2; severity and each card's 1-hour change.
-  The tick-rule trade-side estimate (`calc/order_flow.py`, labelled PROXY in Options → Flow) is
-  still to be deleted.
+  per-trade prints the stream does not carry); R1/R2/S1/S2; severity. The cards' "Change (1h)" cell,
+  which nothing filled, is removed (operator 2026-11-30). The tick-rule trade-side estimate
+  (`calc/order_flow.py`, labelled PROXY in Options → Flow) is still to be deleted.

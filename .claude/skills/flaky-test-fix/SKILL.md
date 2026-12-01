@@ -25,8 +25,9 @@ description:
    approval (CLAUDE.md item 4). For each test, report four things, each with its command and output:
    1. The failure forced on demand before the fix: a command anyone can re-run that makes the timing
       happen every time (a pytest plugin passed with `-p`, a held port, Playwright's `page.clock`).
-   2. The cause, as a sequence of events, down to the line of code or data (AGENTS.md First gate 4).
+   2. The cause, as a sequence of events, down to the line of code or data (the shared rules' First
+      gate 4, `docs/shared-rules.md`).
    3. The same forced command passing after the fix, and the test passing in many runs under load.
    4. What changed, judged by the flaky-test rule in `.claude/rules/tests.md`.
-3. The fixes are one pull request, the group of one search's findings (AGENTS.md, Authority: a pull
-   request is opened for a group); run the `before-done` skill on it.
+3. The fixes are one pull request, the group of one search's findings (AGENTS.md, Working: a pull
+   request names its group); run the `before-done` skill on it.

@@ -8,6 +8,7 @@
   "bids_none_said": null,
   "book_age_text": "3h",
   "book_feed_label": "LIVE",
+  "book_said": "LIVE \u00b7 Mon 11/02 11:49 AM CT",
   "book_time_ct": "Mon 11/02 11:49 AM CT",
   "book_when_age_text": "Mon 11/02 11:49 AM CT \u00b7 3h",
   "classification": {
@@ -32,9 +33,9 @@
   },
   "crossed": false,
   "deferred": [
-    "aggressor_side (PROXY: needs trade-vs-quote classification history)",
-    "cumulative volume delta (estimated: exists in the engine, from the trades)",
-    "absorption / replenishment (PROXY: exists in the engine, 2-snapshot compare)",
+    "aggressor side (estimated on the tape, each print by Lee and Ready's rules)",
+    "cumulative volume delta (estimated on the tape, from those signed prints)",
+    "absorption / replenishment (not computed: no compare of book snapshots is built)",
     "iceberg / add-pull / institutional_flow (PROXY: no evidence base in this slice)"
   ],
   "depth": {

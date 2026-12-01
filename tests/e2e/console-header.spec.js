@@ -142,13 +142,13 @@ test('row 2 draws the market context from its served rows, the volatility index 
   const vol = context.filter((c) => c.volatility)[0];
   expect(vol.key).toBe(FX.live.ticker);
   // one cell for each symbol the server names, under its served display name; no row has
-  // arrived: "-", no change, no time
+  // arrived: "-" for its value and its change, and no time
   await expect(page.locator("#hMarket .hmk")).toHaveCount(context.length);
   for (const c of context) {
     const cell = page.locator("#hMk" + c.display);
     await expect(cell.locator(".k")).toHaveText(c.display);
     await expect(cell.locator(".mp")).toHaveText("-");
-    await expect(cell.locator(".mc")).toHaveText("");
+    await expect(cell.locator(".mc")).toHaveText("-"); // not sent: "-", as the price beside it
     await expect(cell.locator(".mt")).toHaveText("");
     await expect(cell).not.toHaveAttribute("title", /./);
   }
@@ -189,6 +189,12 @@ test('row 2 draws the market context from its served rows, the volatility index 
       " · " +
       FX.closed.trade_age_text,
   );
+  // INDUCED: the index's next row carries no change: "-" in its place on all three, never blank
+  const noChange = Object.assign({}, FX.live, { chg_pct: null, chg_pct_text: null });
+  sock.send({ type: "quotes", rows: [noChange] });
+  await expect(cellOf(page, context, noChange).locator(".mc")).toHaveText("-");
+  await expect(page.locator("#tdmIdx" + vol.display + " em")).toHaveText("-");
+  await expect(page.locator("#tdmCardVol")).toContainText(noChange.spot_disp + " (-)");
   expect(errs).toEqual([]);
 });
 
@@ -264,8 +270,10 @@ test("a stopped index stands marked with its time and age; the push silent, the 
   await expect(page.locator("#hLineLabel")).toHaveText("Alert");
   await expect(page.locator("#hLine")).toHaveClass(/alert/);
   expect(await lineItems(page)).toEqual([alert("Feed", "live push down")]);
+  for (const id of ["#hRecord", "#hSignIn"]) await expect(page.locator(id)).toHaveText("-"); // the last beat's word is not the state now
   // the next beat ends it: the rows are live, and the news it held is back
   sock.send(beat(FX.beat, [...FX.market_live, SPY]));
+  await expect(page.locator("#hRecord")).toHaveText(FX.beat.writer.word);
   await expect(page.locator("#hFeed")).toHaveText(SPY.feed_label);
   await expect(page.locator("#hFeed")).toHaveClass("hword");
   await expect(page.locator("#hAge")).toHaveText(SPY.trade_time_ct + " · " + SPY.trade_age_text);
@@ -847,5 +855,87 @@ test("in both themes every text in the header reads against its background at 4.
       expect(faint).toEqual([]);
     }
   }
+  expect(errs).toEqual([]);
+});
+
+test("a page script that does not load is said on row 2's line, in the served words", async ({
+  page,
+}) => {
+  // INDUCED: Level II's file refused, as Windows refused it a port on CI (net::ERR_ADDRESS_IN_USE)
+  await page.route(/ed-gamma-book\.js$/, (r) => r.abort("addressunreachable"));
+  const sock = await program(page);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect.poll(sock.asked).toBeGreaterThan(0);
+  sock.send(beat(FX.beat, [SPY, ...FX.market_live]));
+  const said = await page.evaluate(() => window.EdShell.pageWords.not_loaded);
+  await expect.poll(() => lineItems(page)).toEqual([alert("Page", said)]);
+});
+
+test("the shell's own controls: the theme takes its three choices in turn, the rail folds and keeps the choice, Escape puts the ticker back", async ({
+  page,
+}) => {
+  const errs = pageErrors(page);
+  await holdClock(page);
+  const sock = await program(page);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect.poll(sock.asked).toBeGreaterThan(0);
+  // the rail folds and opens again, and the page keeps the choice for the next time it opens
+  const app = page.locator("#app");
+  await expect(app).toHaveClass(/rail-open/);
+  await page.locator("#railToggle").click();
+  await expect(app).not.toHaveClass(/rail-open/);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator("#app")).not.toHaveClass(/rail-open/);
+  await page.locator("#railToggle").click();
+  await expect(page.locator("#app")).toHaveClass(/rail-open/);
+  // the theme: system, then light, then dark, then system again, each the owner's (EdTheme) and
+  // its icon and words on the control
+  const pref = () => page.evaluate(() => window.EdTheme.getPref());
+  const turn = ["system", "light", "dark"];
+  const from = turn.indexOf(await pref());
+  for (let i = 1; i <= 3; i++) {
+    await page.locator("#themeBtn").click();
+    const now = turn[(from + i) % 3];
+    await expect.poll(pref).toBe(now);
+    await expect(page.locator("#themeIcon")).toHaveText(
+      { system: "◐", light: "☀", dark: "☾" }[now],
+    );
+  }
+  // a symbol typed and given up with Escape: the box shows the ticker on screen again
+  const ticker = await page.evaluate(() => window.EdShell.getState().ticker);
+  const box = page.locator("#symInput");
+  await box.fill("ZZZZ");
+  await box.press("Escape");
+  await expect(box).toHaveValue(ticker);
+  expect(errs).toEqual([]);
+});
+
+test("the rail opens a section of the workspace, a symbol box given what is not a symbol rings and clears, and a watchlist entry that is not one is said so", async ({
+  page,
+}) => {
+  const errs = pageErrors(page);
+  await holdClock(page);
+  const sock = await program(page);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect.poll(sock.asked).toBeGreaterThan(0);
+  // a section of the open workspace, chosen from the rail
+  const child = page.locator(".rail-child:not(.na):not(.on)").first();
+  const label = await child.textContent();
+  await child.click();
+  await expect(page.locator(".rail-child.on")).toHaveText(label);
+  // the symbol box: what is not a symbol puts the ticker back with a ring, gone after 0.9 s
+  const ticker = await page.evaluate(() => window.EdShell.getState().ticker);
+  const box = page.locator("#symInput");
+  await box.fill("!!");
+  await box.press("Enter");
+  await expect(box).toHaveValue(ticker);
+  await expect(box).toHaveClass(/\binvalid\b/);
+  await page.clock.runFor(900);
+  await expect(box).not.toHaveClass(/\binvalid\b/);
+  // the watchlist's add: what is not a symbol is said in the served words, nothing asked
+  page.once("dialog", (d) => d.accept("!!"));
+  await page.locator("#wlAdd").click();
+  const said = await page.evaluate(() => window.EdShell.say("not_a_symbol", { typed: "!!" }));
+  await expect(page.locator("#wlMsg")).toHaveText(said);
   expect(errs).toEqual([]);
 });

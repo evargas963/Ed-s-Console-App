@@ -79,11 +79,12 @@ def test_every_ticker_gets_same_day_levels_from_its_nearest_expiry():
     assert mrvl["same_day"]["absolute_gamma_strike"] != mrvl["absolute_gamma_strike"]
 
 
-def test_a_same_day_expiry_reads_the_charm_map_already_priced():
+def test_a_same_day_expiry_reads_the_charm_every_contract_was_priced_with_once():
     """SPY expires 2026-10-07, the day this chain was captured.
 
-    The rail charm is that expiry's map. Charm is calculated once for the expiry, not again for
-    the rail: Python's own profiler counts the real calls.
+    The rail charm is that expiry's map. Every contract's charm is priced once (charm_terms), for
+    the expiries' maps and the whole book's alike, and not again for the rail: Python's own
+    profiler counts the real calls.
     """
     held = SPY_0DTE
     profile = cProfile.Profile()
@@ -95,12 +96,12 @@ def test_a_same_day_expiry_reads_the_charm_map_already_priced():
         now=held.now,
         sessions=sessions(),
     )
-    charm_calls = sum(
-        counts[1]
+    calls = {
+        name: counts[1]
         for (_file, _line, name), counts in pstats.Stats(profile).stats.items()
-        if name == "compute_charm_by_strike"
-    )
-    assert charm_calls == len(snap.charm_by_expiry)
+        if name in ("charm_terms", "bs_charm_array", "compute_charm_by_strike")
+    }
+    assert calls == {"charm_terms": 1, "bs_charm_array": 1}, calls
     # worked out from the raw chain outside the program: BSM delta's time derivative per contract
     assert (snap.same_day["call_charm_wall"], snap.same_day["put_charm_wall"]) == charm_walls(held)
     assert snap.same_day["call_charm_wall"] == 780.0
@@ -155,6 +156,7 @@ def _at_todays_close(contract: dict, book) -> tuple[float, float]:
     t = time_to_expiry_years(
         day, book.now, sessions=sessions(), product=option_close_product(book.ticker)
     )
+    assert t is not None, day
     sigma, r, q = (contract[f] / 100.0 for f in ("volatility", "interestRate", "dividendYield"))
     vt = sigma * math.sqrt(t)
     d1 = (math.log(book.spot / contract["strikePrice"]) + (r - q + sigma**2 / 2.0) * t) / vt
@@ -248,7 +250,7 @@ def test_the_hover_says_modeled_exactly_when_the_levels_are_repriced(book, model
     today = book.now.date().isoformat()
     front = min(c["expirationDate"][:10] for c in book.chain if c["expirationDate"][:10] > today)
     assert snap.same_day_repriced_from == front
-    assert note.startswith(f"Modeled: the {front} expiry re-priced"), note
+    assert note is not None and note.startswith(f"Modeled: the {front} expiry re-priced"), note
 
 
 def test_the_hover_says_which_contracts_the_same_day_curve_could_not_price():
@@ -294,23 +296,26 @@ def _same_day(name: str, book) -> float:
     snap = compute_terrain(
         book.ticker, read_chain(book.chain), book.spot, now=book.now, sessions=sessions()
     )
-    return snap.same_day[name]
+    level = snap.same_day[name]
+    assert level is not None, name
+    return level
 
 
-def test_a_contract_with_no_rebuilt_gamma_leaves_its_side_and_the_strike_total_unknown():
+def test_a_contract_with_no_rebuilt_gamma_adds_nothing_and_no_level_moves():
     """TSLA's front expiry is later than today, so its gamma is rebuilt.
 
-    A call that cannot be rebuilt is put at each level's strike in turn. No level stays on, or
-    moves to, that strike.
+    A call that cannot be rebuilt is put at each level's strike in turn. It adds nothing to its
+    strike (AGENTS.md rule 5: the strike is the sum over its contracts with a value), so every
+    level stays where it was.
     """
     names = ("call_wall", "absolute_gamma_strike", "hvp", "lvp", "key_delta_strike")
     same = compute_terrain(
         TSLA.ticker, read_chain(TSLA.chain), TSLA.spot, now=TSLA.now, sessions=sessions()
     ).same_day
     for strike in {same[name] for name in names}:
+        assert strike is not None, "each level is at a strike"
         after = _with_a_call_at(strike, TSLA)
-        for name in names:
-            assert after[name] != strike, (strike, name)
+        assert {name: after[name] for name in names} == {name: same[name] for name in names}
 
 
 def test_a_contract_with_no_rebuilt_gamma_leaves_the_other_side_known():
@@ -319,9 +324,12 @@ def test_a_contract_with_no_rebuilt_gamma_leaves_the_other_side_known():
 
 
 @pytest.mark.parametrize("book", [SPY_0DTE, TSLA])
-def test_a_contract_with_no_rebuilt_gamma_leaves_only_its_sides_charm_unknown(book):
-    """SPY's front expiry settles today (the held map), TSLA's does not (the rebuilt map)."""
+def test_a_contract_with_no_rebuilt_gamma_adds_nothing_to_its_sides_charm(book):
+    """SPY's front expiry settles today (the held map), TSLA's does not (the rebuilt map).
+
+    A call that cannot be priced adds nothing to its side, so neither charm wall moves.
+    """
     strike = _same_day("call_charm_wall", book)
-    assert _with_a_call_at(strike, book)["call_charm_wall"] != strike
+    assert _with_a_call_at(strike, book)["call_charm_wall"] == strike
     strike = _same_day("put_charm_wall", book)
     assert _with_a_call_at(strike, book)["put_charm_wall"] == strike

@@ -12,7 +12,7 @@
                      price row (Schwab LEVELONE)
      DATA STATUS  <- the same panels' own state/age fields
    Every panel arrives on the page's one socket. The browser computes nothing: it picks which
-   served values to show, formats them, and places a served event on the bar that contains it.
+   served values to show, as served, and places a served event on the bar that contains it.
    A value with no producer yet says so. */
 (function () {
   "use strict";
@@ -45,21 +45,10 @@
 
   var esc = window.EdShell.esc,
     orDash = window.EdShell.orDash;
-  // Schwab's book time stands beside the age words. A book that is not live keeps that
-  // time and says so. The words are unchanged when no book time was sent.
-  function bookAgeLabel(m, word) {
-    var when = m && m.book_time_ct != null ? m.book_time_ct : null;
-    if (when != null) return when + " · " + word;
-    return word;
-  }
-  // The chain's time stands beside its age. The age words are unchanged when no chain time was sent.
-  // the gamma levels' served time, word (LIVE, CLOSE, STALE, NOT LIVE) and age, each when sent
-  function chainAgeLabel(t) {
-    return [t.levels_time_ct, t.levels_state, t.levels_age_text]
-      .filter(function (w) {
-        return w != null;
-      })
-      .join(" · ");
+  // the gamma levels' mark as every as-of mark reads: their state word and time as served
+  // (levels_said), then their age, which the stylesheet hides while the push is down
+  function chainMark(t) {
+    return esc(t.levels_said) + window.EdShell.ageHtml(t.levels_age_text);
   }
   function onDesk() {
     var s = window.EdShell.getState();
@@ -76,9 +65,17 @@
   var sget = window.EdShell.pref,
     sset = window.EdShell.setPref; // the viewer's own settings
 
+  // the counts of key levels the chart may draw, nearest the price first (99: every one)
+  var NEAREST = [3, 4, 6, 8, 12, 99];
+  // a timeframe by its id, one of the chart's (undefined: none)
+  function tfOf(id) {
+    return TFS.filter(function (x) {
+      return x.id === id;
+    })[0];
+  }
   var S = {
     tf: sget("ed.desk.tf", "5"),
-    nearest: Number(sget("ed.desk.nearest", "6")) || 6,
+    nearest: Number(sget("ed.desk.nearest", "6")),
     fam: JSON.parse(
       sget(
         "ed.desk.fam",
@@ -103,8 +100,10 @@
     liqHold: null,
     liqPending: false,
     liqDetail: false,
-    pushDown: null, // the header's word while the daemon's price push is down (ed:price_push_down)
   };
+  // a kept setting the chart does not offer is not taken, as liqView is not
+  if (!tfOf(S.tf)) S.tf = "5";
+  if (NEAREST.indexOf(S.nearest) < 0) S.nearest = 6;
 
   // ------------------------------------------------------------------ layout wiring
   function buildToolbar() {
@@ -139,10 +138,11 @@
     document.querySelectorAll("#tdmFamilies [data-fam]").forEach(function (b) {
       b.classList.toggle("on", S.fam[b.getAttribute("data-fam")] !== 0);
     });
-    var pva = S.levels && S.levels.prior_value_area;
-    var v = { vwap: S.levels && S.levels.vwap_text, prior_day: pva && pva.text };
+    // served: what each family holds, as its switch says it (push.levels families_said); a
+    // family the panel holds none of, or a panel not received, is "-" (rule 5)
+    var said = S.levels ? S.levels.families_said : {};
     document.querySelectorAll("#tdmFamilies [data-famv]").forEach(function (b) {
-      b.textContent = orDash(v[b.getAttribute("data-famv")]); // not received: "-" (rule 5)
+      b.textContent = orDash(said[b.getAttribute("data-famv")]);
     });
     // the profile's basis, or why there is none: the levels panel's sentence
     var pn = $("tdmProfNote");
@@ -169,22 +169,20 @@
       '<span class="tvc-sep"></span>' +
       '<label class="tvc-nsel" title="How many key levels to draw (nearest to price, inside the visible range)">Levels ' +
       '<select id="tdmNearest">' +
-      [3, 4, 6, 8, 12, 99]
-        .map(function (n) {
-          return (
-            '<option value="' +
-            n +
-            '"' +
-            (n === S.nearest ? " selected" : "") +
-            ">" +
-            (n === 99 ? "All" : n) +
-            "</option>"
-          );
-        })
-        .join("") +
+      NEAREST.map(function (n) {
+        return (
+          '<option value="' +
+          n +
+          '"' +
+          (n === S.nearest ? " selected" : "") +
+          ">" +
+          (n === 99 ? "All" : n) +
+          "</option>"
+        );
+      }).join("") +
       "</select></label>";
     $("tdmNearest").addEventListener("change", function (e) {
-      S.nearest = Number(e.target.value) || 6;
+      S.nearest = Number(e.target.value); // one of NEAREST, the select's own
       sset("ed.desk.nearest", String(S.nearest));
       S.chart.setNearestN(S.nearest);
     });
@@ -225,11 +223,7 @@
     $("tdmChartEmpty").hidden = false;
     $("tdmChartEmpty").textContent = window.EdShell.say("loading_chart", {
       name: shown(),
-      tf: (
-        TFS.filter(function (x) {
-          return x.id === S.tf;
-        })[0] || {}
-      ).lbl,
+      tf: tfOf(S.tf).lbl,
     });
   }
 
@@ -287,7 +281,7 @@
     var on = onDesk(),
       venue = window.EdShell.getState().bookVenue;
     window.EdShell.showPanel("levels:map", on ? { tf: S.tf } : null);
-    window.EdShell.showPanel("terrain:map", on ? {} : null);
+    window.EdShell.showPanel("terrain:map", on ? { expiry: null } : null);
     window.EdShell.showPanel("option_book:desk", on ? window.EdShell.windowAtExpiry(null) : null);
     window.EdShell.showPanel("bars:deskmap", on ? { tf: S.tf, limit: FULL_LIMIT[S.tf] } : null);
     window.EdShell.showPanel("forming:deskmap", on ? { tf: S.tf } : null);
@@ -430,7 +424,7 @@
             id: q.key,
             time: q.ts,
             price: q.price,
-            num: q.n,
+            num: q.badge, // served: the cross's number (push.desk)
             text: q.marker_said, // served: the marker's words (push.desk)
             color: q.dir === "up" ? P.up : P.down,
             meta: q.key,
@@ -451,13 +445,22 @@
     if (!host) return;
     var items = queueItems();
     S.queue = items;
-    $("tdmQueueCount").textContent = items.length ? String(items.length) : "";
+    // the served count (none is 0); not sent yet, "-"
+    $("tdmQueueCount").textContent = S.events ? orDash(S.events.count_text) : "-";
     // the chart's markers with no bar to stand on, counted and worded by the desk panel
     $("tdmQueueOff").textContent = S.events ? S.events.markers_off_chart_text : "";
     if (S.events === undefined) {
       host.innerHTML =
         '<div class="tdm-empty">' +
         esc(window.EdShell.say("loading_events", { name: shown() })) +
+        "</div>";
+      return;
+    }
+    if (S.events === null) {
+      // the program could not produce the queue: said in the served words, as each card says it
+      host.innerHTML =
+        '<div class="tdm-empty">' +
+        esc(window.EdShell.say("not_produced", { what: "events" })) +
         "</div>";
       return;
     }
@@ -475,7 +478,7 @@
           esc(q.key) +
           '">' +
           '<span class="tdm-q-n">' +
-          (q.n || "•") +
+          esc(q.badge) +
           "</span>" +
           '<span class="tdm-q-b"><span class="tdm-dom">' +
           esc(q.dom) +
@@ -509,7 +512,7 @@
   // ------------------------------------------------------------------ cards
   // the options lean of Options Level II at the expiry chosen, else the front one (the
   // `option_book:desk` panel, its expiry served), its gauge drawn as the Level II view draws it
-  // (EdOptionLean); with nothing to draw, why
+  // (EdShell.optionLean); with nothing to draw, why
   function paintLean(card) {
     var host = card.querySelector(".tdm-lean"),
       b = S.optBook;
@@ -529,20 +532,29 @@
       window.EdShell.asOfBadge({
         label: "books",
         state: b.book_state,
+        said: b.book_state, // the compact card's mark: the books' served word alone
         reason: b.book_outage,
         title: b.book_oldest_text,
       }) +
       "</span></div>" +
-      window.EdOptionLean.html(b, true);
+      window.EdShell.optionLean(b, true);
   }
   // a card's facts: one compact line of served values
   function row(k, v, cls) {
-    return '<span class="tdm-r">' + esc(k) + ' <b class="' + (cls || "") + '">' + v + "</b></span>";
+    return (
+      '<span class="tdm-r">' +
+      esc(k) +
+      " <b" +
+      (cls ? ' class="' + cls + '"' : "") +
+      ">" +
+      v +
+      "</b></span>"
+    );
   }
   function state(el, txt, cls) {
     var s = el.querySelector(".tdm-state");
     s.textContent = txt;
-    s.className = "tdm-state " + (cls || "");
+    s.className = "tdm-state " + cls; // every caller's own: a tone, or "" for none
   }
   function src(el, html) {
     el.querySelector(".tdm-src").innerHTML = html;
@@ -575,19 +587,20 @@
     if (c) {
       var m = S.micro,
         q = S.quotes[window.EdShell.getState().key],
-        tob = m && m.top_of_book;
+        tob = m && m.top_of_book,
+        down = window.EdShell.priceDown(); // the header's word while the price's push is down
       var cc = S.events ? S.events.cross_counts : null; // served for the window
       // Schwab's values with Schwab's trade time; the outage stays beside that time, and the feed state beside them
       state(
         c,
-        S.pushDown
-          ? S.pushDown
+        down
+          ? down
           : !q
             ? window.EdShell.pageWords.waiting
             : q.feed_live
               ? "SESSION VOLUME"
               : q.feed_label,
-        q && q.feed_live && !S.pushDown ? "" : "warn",
+        q && q.feed_live && !down ? "" : "warn",
       );
       c.querySelector(".tdm-hero").innerHTML =
         q && q.total_volume_text != null
@@ -632,9 +645,8 @@
         src(c, "Schwab option chain · " + (t === undefined ? W.loading_text : esc(why(t))));
         c.querySelector(".tdm-rows").innerHTML = "";
       } else {
-        // the regime in words as served, and its tone from the one regime table
-        // (ed-gamma-panels.js)
-        var rm = t.regime ? window.EdGammaRegime[t.regime] : null;
+        // the regime in words as served, and its tone from the one regime table (the shell's)
+        var rm = t.regime ? window.EdShell.regimes[t.regime] : null;
         state(c, orDash(t.regime_text), t.levels_state !== "LIVE" ? "warn" : rm ? rm.tone : "");
         var ng = t.net_gex_at_spot; // absent is uncoloured, never read as 0
         c.querySelector(".tdm-hero").innerHTML =
@@ -642,8 +654,10 @@
           window.EdDraw.bySign(ng, "up", "dn", "") +
           '">' +
           orDash(t.net_gex_at_spot_text) +
-          "</span> <small>net GEX at spot, $ per 1% move</small>";
-        src(c, "Schwab option chain · " + esc(chainAgeLabel(t)));
+          "</span> <small>net GEX at spot, $ per 1% move</small>" +
+          // served: which contracts net GEX at spot leaves out
+          (t.net_gex_left_out != null ? " <small>" + esc(t.net_gex_left_out) + "</small>" : "");
+        src(c, "Schwab option chain · " + chainMark(t));
         // each level by its name in the served list; max pain's served name carries the day
         // count of the one expiry it is on
         var names = window.EdShell.levelNames;
@@ -652,7 +666,7 @@
           row(names.put_wall, orDash(t.put_wall_text), "dn") +
           row(names.gamma_flip, orDash(t.gamma_flip_text)) +
           (t.flip_note != null ? row(names.gamma_flip + " note", esc(t.flip_note)) : "") +
-          row("Put/call OI", orDash(t.pcr_all_text)) +
+          row("Put/call OI", orDash(t.pcr_text)) + // every expiry's, as asked
           row(t.max_pain_label, orDash(t.max_pain_text)) +
           row("Option series", orDash(t.contracts_used_text));
       }
@@ -673,7 +687,7 @@
             : "",
         t === undefined || (t && !why(t)) ? "" : "warn",
       );
-      src(c, "Schwab option chain · " + (!t || why(t) ? "-" : esc(chainAgeLabel(t))));
+      src(c, "Schwab option chain · " + (!t || why(t) ? "-" : chainMark(t)));
       c.querySelector(".tdm-rows").innerHTML =
         row("ATR(14) daily", orDash(t && t.atr_daily_text)) +
         row("ATR(14) weekly", orDash(t && t.atr_weekly_text)) +
@@ -716,18 +730,22 @@
   }
   function liqSpark(w) {
     var d = window.EdDraw.centredPath(w.values, w.step, w.seconds, 96, 14);
-    // each served lean's colour; null (no value known in the window) is the neutral one
-    var col = { BID_HEAVY: "#3fb950", OFFER_HEAVY: "#f85149", MIXED: "#c9a227", null: "#8fa1c4" }[
-      w.lean
-    ];
+    // each served lean's colour, the theme's; null (no value known in the window) is the neutral one
+    var col = {
+      BID_HEAVY: "--ed-pos",
+      OFFER_HEAVY: "--ed-neg",
+      MIXED: "--ed-warn",
+      null: "--ed-quiet",
+    }[w.lean];
     return (
-      '<svg viewBox="0 0 96 28" preserveAspectRatio="none"><line x1="0" y1="14" x2="96" y2="14" stroke="#2c3d63"/>' +
+      '<svg viewBox="0 0 96 28" preserveAspectRatio="none"><line x1="0" y1="14" x2="96" y2="14"' +
+      ' style="stroke:var(--ed-edge)"/>' +
       (d
         ? '<path d="' +
           d +
-          '" fill="none" stroke="' +
+          '" fill="none" style="stroke:var(' +
           col +
-          '" stroke-width="1.5" vector-effect="non-scaling-stroke"/>'
+          ')" stroke-width="1.5" vector-effect="non-scaling-stroke"/>'
         : "") +
       "</svg>"
     );
@@ -776,7 +794,7 @@
         return t == null ? "" : "<p>" + esc(t) + "</p>";
       };
     return (
-      '<div class="liq-detail liq-keep"><div class="liq-lbl"><span>DETAIL</span><button type="button" class="scbtn" data-liqclose>Close</button></div>' +
+      '<div class="liq-detail"><div class="liq-lbl"><span>DETAIL</span><button type="button" class="scbtn" data-liqclose>Close</button></div>' +
       p(d.tilt) +
       (key === "COMPOSITE" ? p(d.construction) : "") +
       p(d.spans) +
@@ -846,7 +864,7 @@
       depth +
       liqNow(r, v, view, one) +
       liqChart(r, v, one) +
-      (rd.auction_text ? '<div class="liq-flag liq-keep">' + esc(rd.auction_text) + "</div>" : "") +
+      (rd.auction_text ? '<div class="liq-flag">' + esc(rd.auction_text) + "</div>" : "") +
       liqGauges(rd, r, v, view, key) +
       liqFacts(rd, r, view, one) +
       (S.liqDetail ? liqDetail(rd, key) : "");
@@ -879,7 +897,7 @@
   function liqNow(r, v, view, one) {
     var tone = one || !v.tilt ? "" : TILT_TONE[v.tilt];
     return (
-      '<div class="liq-now liq-keep"><div class="liq-lbl liq-keep"><span>' +
+      '<div class="liq-now"><div class="liq-lbl"><span>' +
       "ORDER BOOK IMBALANCE · TOP " +
       view +
       "</span>" +
@@ -977,7 +995,7 @@
   // the facts under the gauges
   function liqFacts(rd, r, view, one) {
     return (
-      '<div class="tdm-rows liq-facts liq-keep">' +
+      '<div class="tdm-rows liq-facts">' +
       (r.levels_text ? '<span class="tdm-r">' + esc(r.levels_text) + "</span>" : "") +
       (r.dedup_partial_text && !one
         ? '<span class="tdm-r">' + esc(r.dedup_partial_text) + "</span>"
@@ -1085,9 +1103,15 @@
     // the page changes no case and adds no word
     var lv = m && m.readout && m.readout.venues[liqKey()],
       lw = lv && lv.views[S.liqView],
-      lt = lw && lw.tilt;
+      lt = lw && lw.tilt,
+      // a book that stopped keeps its last lean, marked with its served word, as the card is
+      lvStopped = lv && !lv.live && lv.status !== "no_book";
     var cells = [
-      ["LIQUIDITY", orDash(lw && lw.tilt_text), lt ? TILT_ARROW[lt] : ""],
+      [
+        "LIQUIDITY",
+        orDash(lw && lw.tilt_text) + (lvStopped ? " · " + lv.feed_label : ""),
+        (lt ? TILT_ARROW[lt] : "") + (lvStopped ? " stale" : ""),
+      ],
       [
         "VALUE",
         l && l.summary ? orDash(l.summary.value_state_text) : "-", // served, in words
@@ -1127,16 +1151,22 @@
   }
 
   // ------------------------------------------------------------------ header trust + footer
-  function pill(lbl, val, cls, title) {
+  // the reference levels snapshot's served state (push.levels SNAPSHOT_*), as its pill is toned:
+  // published whole, or not (an input degraded, or none published yet)
+  var SNAPSHOT_TONE = { whole: "ok", degraded: "warn", none: "warn" };
+  // a trust pill: its label, the served value or phrase, and its served age when it has one,
+  // drawn as every as-of mark draws an age (EdShell.ageHtml)
+  function pill(lbl, val, cls, title, age) {
     return (
       '<span class="tdm-pill ' +
-      (cls || "") +
-      '" title="' +
-      esc(title || "") +
-      '"><i></i>' +
+      cls + // every caller's own: a tone, or "" for none
+      '"' +
+      (title ? ' title="' + esc(title) + '"' : "") +
+      "><i></i>" +
       esc(lbl) +
       " <b>" +
       esc(val) +
+      window.EdShell.ageHtml(age) +
       "</b></span>"
     );
   }
@@ -1146,18 +1176,26 @@
     var q = S.quotes[window.EdShell.getState().key],
       t = S.terrain,
       m = S.micro,
-      L = S.levels;
+      L = S.levels,
+      down = window.EdShell.priceDown(); // the header's word while the price's push is down
+    if (down) {
+      // each value the push carried stands with its time and no age, not live (AGENTS.md rule 5)
+      host.innerHTML =
+        pill("PRICE", down, "bad", "daemon price socket") +
+        pill("BOOK", orDash(m && m.book_time_ct), "bad") +
+        pill("LEVELS", orDash(L && L.snapshot_time_ct), "bad", "reference levels snapshot time") +
+        pill("GAMMA", orDash(t && t.levels_time_ct), "bad");
+      return;
+    }
     var h = "";
-    h += S.pushDown
-      ? pill("PRICE", S.pushDown, "bad", "daemon price socket")
-      : q
-        ? pill("PRICE", q.feed_label, q.feed_live ? "ok" : "bad", "daemon price socket")
-        : pill(
-            "PRICE",
-            window.EdShell.pageWords.waiting,
-            "warn",
-            window.EdShell.pageWords.no_row_yet_symbol,
-          );
+    h += q
+      ? pill("PRICE", q.feed_label, q.feed_live ? "ok" : "bad", "daemon price socket")
+      : pill(
+          "PRICE",
+          window.EdShell.pageWords.waiting,
+          "warn",
+          window.EdShell.pageWords.no_row_yet_symbol,
+        );
     h +=
       m === undefined
         ? pill("BOOK", window.EdShell.pageWords.loading_text, "")
@@ -1167,20 +1205,12 @@
             ? pill("BOOK", m.state_word, "warn", m.no_book_text)
             : pill(
                 "BOOK",
-                bookAgeLabel(
-                  m,
-                  m.ages.book_stale === false
-                    ? m.book_age_text
-                    : m.ages.book_stale
-                      ? m.book_feed_label
-                      : "-", // its age not known (AGENTS.md rule 5)
-                ),
+                m.book_said, // served: the venue's state word, then the book's time
                 m.ages.book_stale === false ? "ok" : "bad",
+                null,
+                m.book_age_text,
               );
-    // the reference levels snapshot's served time and age
-    var levelWord = L && L.snapshot_age_text != null ? L.snapshot_age_text : "-";
-    var levelWhen = L && L.snapshot_time_ct != null ? L.snapshot_time_ct : null;
-    var levelShown = levelWhen != null ? levelWhen + " · " + levelWord : levelWord;
+    // the reference levels snapshot's served words (its time and age) and its served state
     h +=
       L === undefined
         ? pill("LEVELS", window.EdShell.pageWords.loading_text, "")
@@ -1188,18 +1218,23 @@
           ? pill("LEVELS", window.EdShell.pageWords.failed, "bad")
           : pill(
               "LEVELS",
-              levelShown,
-              L.degraded && L.degraded.length ? "warn" : "ok",
+              orDash(L.snapshot_said),
+              SNAPSHOT_TONE[L.snapshot_state],
               "reference levels snapshot age",
             );
-    var gammaWhen = t ? chainAgeLabel(t) : null;
     var gammaWhy = t && t.levels_stale_reason ? t.levels_stale_reason : null;
     h +=
       t === undefined
         ? pill("GAMMA", window.EdShell.pageWords.loading_text, "")
         : why(t)
           ? pill("GAMMA", window.EdShell.pageWords.unavailable, "bad", why(t))
-          : pill("GAMMA", gammaWhen, t.levels_state === "LIVE" ? "ok" : "warn", gammaWhy);
+          : pill(
+              "GAMMA",
+              t.levels_said,
+              t.levels_state === "LIVE" ? "ok" : "warn",
+              gammaWhy,
+              t.levels_age_text,
+            );
     host.innerHTML = h;
   }
   function paintFooter() {
@@ -1212,18 +1247,8 @@
       "Bars: <b>" + esc(orDash(S.barsSource)) + "</b>", // served: where the bars come from
       "Book: <b>" + esc(orDash(m && m.provenance && m.provenance.book_source)) + "</b>",
       "Levels: <b>" + esc(orDash(L && L.bar_source)) + "</b>",
-      "Options: <b>" +
-        esc(
-          t && !why(t)
-            ? (t.chain_basis == null ? "-" : t.chain_basis) +
-                " chain · " +
-                (t.strikes_used == null ? "-" : t.strikes_used) +
-                " strikes · " +
-                orDash(t.contracts_used_text) +
-                " contracts"
-            : "-",
-        ) +
-        "</b>",
+      // served whole: the chain's basis in words, the strikes and contracts used
+      "Options: <b>" + esc(orDash(t && !why(t) ? t.chain_said : null)) + "</b>",
       "Clock: <b>Central</b>",
     ]
       .map(function (x) {
@@ -1253,7 +1278,9 @@
     if (!m) return "-";
     return (
       esc(orDash(m.row.spot_disp)) +
-      (m.row.chg_pct_text != null ? " (" + esc(m.row.chg_pct_text) + ")" : "") + // served
+      " (" +
+      esc(m.row.chg_pct != null ? orDash(m.row.chg_pct_text) : "-") + // served; not sent: "-"
+      ")" +
       esc(idxTail(m))
     );
   }
@@ -1272,11 +1299,12 @@
         "</span><b>" +
         esc(orDash(r && r.spot_disp)) + // served: "7425.50"
         "</b>" +
-        (r && r.chg_pct != null
+        // the change, served ("+0.57%"); a row without one: "-"
+        (r
           ? '<em class="' +
             window.EdDraw.bySign(r.chg_pct, "up", "dn", "") +
             '">' +
-            esc(orDash(r.chg_pct_text)) + // served: "+0.57%"
+            esc(r.chg_pct != null ? orDash(r.chg_pct_text) : "-") +
             "</em>"
           : "") +
         (tail
@@ -1325,8 +1353,7 @@
     });
     // the header's word while the daemon's push is down (WAITING, OFFLINE): the last row's
     // verdict is not the state now; the next row ends it
-    document.addEventListener("ed:price_push_down", function (e) {
-      S.pushDown = e.detail.label;
+    document.addEventListener("ed:price_push_down", function () {
       if (onDesk()) {
         var q = S.quotes[window.EdShell.getState().key];
         if (S.chart && q) S.chart.setLivePrice(q.spot, window.EdShell.livePriceSaid());
@@ -1346,7 +1373,6 @@
     window.addEventListener("ed:quote_tick", function (e) {
       var q = e.detail;
       if (!q || !q.ticker) return;
-      if (q.ticker === window.EdShell.getState().key) S.pushDown = null; // the selected price's own row ends it, as in the header
       S.quotes[q.ticker] = q;
       if (!onDesk()) return;
       if (q.ticker === window.EdShell.getState().key) {
@@ -1389,7 +1415,7 @@
         tf: S.tf,
         bars: S.bars.length,
         queue: S.queue.map(function (q) {
-          return { key: q.key, n: q.n, marker: !!q.marker, ts: q.ts };
+          return { key: q.key, badge: q.badge, marker: !!q.marker, ts: q.ts };
         }),
         sel: S.sel,
         chart: S.chart ? S.chart.state() : null,

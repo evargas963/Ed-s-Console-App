@@ -79,14 +79,56 @@ def test_the_migration_matches_the_two_days_rows(two_days):
     }
 
 
+def test_a_level_that_did_not_move_is_said_unchanged(two_days):
+    """INDUCED: PCG's second day held as its own prior: every known level is where it was.
+
+    The sentence says each "unchanged", never "+0" (push.strikes.level_change_text).
+    """
+    (_prior, _), (_today, snap) = two_days
+    said = push_strikes.level_moves_said(level_moves(snap, snap))
+    known = [n for n in ("call_wall", "put_wall", "gamma_flip") if getattr(snap, n) is not None]
+    assert known and said is not None and said.count("(unchanged)") == len(known), said
+    assert "+0" not in said
+
+
 def test_busiest_strikes_and_volume_total_come_from_schwabs_volume(two_days):
     (_prior, _), (today, snap) = two_days
     m = positioning_migration(today["gex"], [], snap.call_wall, snap.put_wall)
     vols = {r.strike: r.volume for r in today["gex"] if r.volume}
     assert m["busiest"] == sorted(sorted(vols, key=lambda k: -vols[k])[:2])
     assert m["volume_total"] == sum(r.volume for r in today["gex"] if r.volume is not None)
-    # no prior day: nothing is compared, and no level's move is known
+    # no prior day: nothing is compared, and no level's move is known, so no sentence of them
     assert not m["compared"] and [v.change for v in level_moves(snap, None)] == [None] * 3
+    assert push_strikes.level_moves_said(level_moves(snap, None)) is None
+
+
+def test_the_busiest_strikes_are_left_out_while_a_strikes_volume_is_not_known(two_days):
+    """INDUCED: PCG's rows with one quiet strike's volume not known (a contract there sent none).
+
+    That strike may have traded the most, so which strikes are busiest is not known: the fact is
+    left out (AGENTS.md rule 5), never the busiest of the rest served as if it were.
+    """
+    (_prior, _), (today, snap) = two_days
+    rows = today["gex"]
+    quiet = next(r for r in rows if r.volume == 0)
+    unknown = [r._replace(volume=None) if r is quiet else r for r in rows]
+    assert positioning_migration(rows, [], snap.call_wall, snap.put_wall)["busiest"]
+    m = positioning_migration(unknown, [], snap.call_wall, snap.put_wall)
+    assert (m["busiest"], m["busiest_vs_walls"]) == ([], None)
+
+
+def test_a_strike_whose_gex_did_not_move_is_said_unchanged_never_grown(two_days):
+    """PCG's two real days: strikes whose net GEX is the same on both, a change of 0.
+
+    A change of 0 has no direction, so it is "unchanged", never drawn as grown ("▲$0").
+    """
+    (prior, _), (today, snap) = two_days
+    m = positioning_migration(today["gex"], prior["gex"], snap.call_wall, snap.put_wall)
+    flat = [r for r in m["rows"] if r.change == 0]
+    assert flat, "PCG's two days hold strikes whose net GEX did not move"
+    assert {push_strikes.migration_change_text(r.change) for r in flat} == {"unchanged"}
+    grew = next(r for r in m["rows"] if r.change is not None and r.change > 0)
+    assert push_strikes.migration_change_text(grew.change).startswith("▲$")
 
 
 def test_where_the_busiest_strikes_sit_is_said_only_when_it_is_known(two_days):
@@ -142,9 +184,8 @@ def test_where_the_busiest_strikes_sit_is_served_in_the_screens_words(two_days):
 
 
 def _prior_gex(body: dict) -> dict:
-    """Return the prior day's net GEX the migration compared, by strike."""
-    rows = body["migration"]["rows"]
-    return {r["strike"]: r["prior"] for r in rows if r["prior"] is not None}
+    """Return the prior day's net GEX each drawn GEX row was compared with, by strike."""
+    return {r["strike"]: r["prior"] for r in body["today"] if r["prior"] is not None}
 
 
 def _gex(per_strike: dict) -> dict:
@@ -196,34 +237,32 @@ def test_on_a_closed_market_the_prior_day_is_the_day_before_the_chains_own(two_d
             now=monday,
         )
         monday_prior = level_store.published_levels("PCG").prior_day.per_strike
-        monday_migration = push_strikes.strikes("PCG", monday.timestamp(), _AUTO)["migration"]
+        monday_body = push_strikes.strikes("PCG", monday.timestamp(), _AUTO)
     finally:
         with level_store._lock:
             level_store._levels.pop("PCG", None)
     (thursday, _), (friday, _) = two_days  # the captures of 2026-09-24 and 2026-09-25
-    assert _prior_gex(body) == pytest.approx(_gex(thursday))
+    # each drawn row compared with Thursday's net GEX at its strike
+    today_rows = body["today"]
+    drawn = {r["strike"] for r in today_rows}
+    thursday_drawn = {k: v for k, v in _gex(thursday).items() if k in drawn}
+    assert _prior_gex(body) == pytest.approx(thursday_drawn)
     m = body["migration"]
     assert (
-        m["compared"] and sum(1 for r in m["rows"] if r["change"]) > 10
+        m["compared"] and sum(1 for r in today_rows if r["change"]) > 10
     )  # real changes, not self vs self
-    # each change as the screen shows it, its direction and size in dollars
-    for r in m["rows"]:
+    # each change as the screen shows it, its direction and size in dollars, and a change of 0
+    # said unchanged, as it has no direction
+    for r in today_rows:
         c = r["change"]
-        want = None if c is None else ("▲" if c >= 0 else "▼") + dollars_text(abs(c))
+        sized = "unchanged" if c == 0 else ("▲" if c > 0 else "▼") + dollars_text(abs(c))
+        want = None if c is None else sized
         assert r["change_text"] == want
     # the migration panel's one scale: the largest |GEX| today or the prior day among the strikes
     # drawn (every today bar too, whether or not the prior day lists its strike)
-    today_rows = body["today"]
-    drawn = {r["strike"] for r in today_rows}
-    both = [
-        abs(v)
-        for r in m["rows"]
-        if r["strike"] in drawn
-        for v in (r["value"], r["prior"])
-        if v is not None
-    ]
-    both += [abs(r["value"]) for r in today_rows if r["value"] is not None]
+    both = [abs(v) for r in today_rows for v in (r["value"], r["prior"]) if v is not None]
     assert body["view"]["max_abs_with_prior"] == max(both)
     assert _gex(monday_prior) == pytest.approx(_gex(friday))
     # Monday's own rows are priced (the chain came with its spot) and compared with Friday's
-    assert monday_migration["compared"] and len(monday_migration["rows"]) > 10
+    monday_compared = [r for r in monday_body["today"] if r["change"] is not None]
+    assert monday_body["migration"]["compared"] and len(monday_compared) > 10

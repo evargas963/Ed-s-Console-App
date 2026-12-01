@@ -63,11 +63,14 @@ from tests.feed_live_helper import (
     daemon_bars,
     daemon_status,
     forget_bars,
+    forget_listing,
     hold_schwab_daily,
+    list_contract,
     mark_feed_down,
     newest_bars,
     on_the_bus,
     price_history,
+    pushed,
     stream_daemon_bars,
 )
 from tests.schwab_rest_standin import SERVER_ERROR_BODY, SPY_QUOTES, TOKEN, LocalSchwab
@@ -139,6 +142,12 @@ async def _daemon_then_console(
     if connected:
         publish(handler_for)
     return await _console_reads(bus, sub, read_for)
+
+
+def _methods(route: APIRoute) -> set[str]:
+    """Return the HTTP methods a route answers: every route the app serves declares them."""
+    assert route.methods is not None, route.path
+    return route.methods
 
 
 def _values(obj) -> list:
@@ -386,6 +395,7 @@ def _served_at(now: float, feed_live: bool) -> dict:
         )
     else:
         mark_feed_down()
+    listed = list_contract(_CONTRACT)  # a TSLA option: its market is its chain's
     try:
         row = live_price_rows.price_row("SPY", now)
         return {
@@ -393,10 +403,10 @@ def _served_at(now: float, feed_live: bool) -> dict:
             "spot": server.resolve_spot("SPY", now=now),
             "equity_book": push_book.order_flow_microstructure("SPY", "NYSE_BOOK", now),
             "option_book": live_payload.options_live_payload(_CONTRACT, now),
-        }  # a TSLA option
+        }
     finally:
         lmp._by_ticker.pop("SPY", None)
-        lmp._fields_by_ticker.pop("SPY", None)
+        forget_listing(listed)
         mark_feed_down()
 
 
@@ -659,17 +669,17 @@ def test_d5_the_quotes_of_the_ticker_a_page_shows_are_asked_two_requests_togethe
     )
 
 
-def test_d5_a_tickers_expiries_are_asked_four_together_and_taken_in_expiry_order(tmp_path):
-    """Operator 2026-11-15: "Yes, 4 at a time": a ticker's /chains requests, four at once.
+def test_d5_a_tickers_expiries_are_asked_together_and_taken_in_expiry_order(tmp_path):
+    """Operator 2026-11-30: a ticker's /chains requests, REQUESTS_AT_ONCE (two) at once.
 
-    TSLA lists four expiries (its captured 2026-10-09 and three more, STAND-IN: each answered
-    with the captured contracts). INDUCED: Schwab's host answers a chain request only once four
-    are waiting together, and 503 to one left alone. All four are answered, each was sent before
-    any was answered, and the chain is delivered, not failed. The session never holds more than
-    four (tests/test_instant_ui_blockers_a_v1.py).
+    TSLA lists two expiries (its captured 2026-10-09 and one more, STAND-IN: answered with the
+    captured contracts). INDUCED: Schwab's host answers a chain request only once two are waiting
+    together, and 503 to one left alone. Both are answered, each was sent before either was
+    answered, and the chain is delivered, not failed. The session never holds more than two
+    (tests/test_instant_ui_blockers_a_v1.py).
     """
     swept = _Swept(tmp_path, "2026-10-01 10:00", ["TSLA"])
-    swept.schwab.more_expiries = ["2026-10-16", "2026-10-23", "2026-10-30"]
+    swept.schwab.more_expiries = ["2026-10-16"]
     swept.schwab.chains_together = threading.Barrier(sc.REQUESTS_AT_ONCE)
     failed: list = []
     publish = swept.sweep.publish
@@ -683,12 +693,7 @@ def test_d5_a_tickers_expiries_are_asked_four_together_and_taken_in_expiry_order
     finally:
         swept.close()
     assert set(chains) == {"TSLA"} and failed == []  # one delivery, its messages one per expiry
-    assert sorted(q["fromDate"] for _p, q, *_ in asked) == [
-        "2026-10-09",
-        "2026-10-16",
-        "2026-10-23",
-        "2026-10-30",
-    ]
+    assert sorted(q["fromDate"] for _p, q, *_ in asked) == ["2026-10-09", "2026-10-16"]
     assert max(started for _p, _q, started, *_ in asked) < min(a for _p, _q, _s, a, *_ in asked), (
         "every expiry was sent before any was answered"
     )
@@ -1056,10 +1061,11 @@ def test_d5_a_ticker_with_no_listed_option_is_asked_once_a_day_whether_it_has_on
     assert len(asked_history) == len(PRICE_HISTORY)
 
 
-def test_d5_while_closed_levels_as_of_the_close_stand_and_older_ones_are_absent_with_the_reason():
+def test_d5_while_closed_close_levels_stand_older_ones_are_stale_and_none_yet_is_not_live():
     """Levels are as of the chain they were computed from (computed_ts_utc).
 
-    Ticker ZZCLOSED has no chain failure recorded.
+    Ticker ZZCLOSED has no chain failure recorded. Levels never computed were never current, so
+    they are not live, never stale.
     """
     sat, monday_early = et_ts("2026-10-03 12:00"), et_ts("2026-10-05 03:00")
     # the daemon's last status stands, its round of the watchlist reported (ROUND_SEC, 245 s)
@@ -1079,15 +1085,18 @@ def test_d5_while_closed_levels_as_of_the_close_stand_and_older_ones_are_absent_
             "this ticker's options are closed and its levels were not current at the close"
         ), st
         st = push_verdict.terrain_staleness(None, "ZZCLOSED", now=now)
-        assert st["levels_state"] == "STALE" and st["levels_age_text"] is None  # absent, not zero
+        assert st["levels_state"] == "NOT LIVE" and st["levels_age_text"] is None  # absent
+        assert st["levels_said"] == "NOT LIVE"  # no time: the word alone in its mark
     # in session the daemon reports its rounds (ROUND_SEC), which a chain is judged by
     lmp.record_feed_heartbeat(daemon_status(et_ts("2026-10-01 11:00"), chain_round_sec=ROUND_SEC))
     st = push_verdict.terrain_staleness(
         et_ts("2026-10-01 10:00"), "ZZCLOSED", now=et_ts("2026-10-01 11:00")
     )
+    reason = st["levels_stale_reason"]
     assert (
         st["levels_state"] == "STALE"
-        and "has not delivered this ticker" in st["levels_stale_reason"]
+        and reason is not None
+        and "has not delivered this ticker" in reason
     ), "in session, an hour-old chain is a gap"
 
 
@@ -1113,7 +1122,6 @@ def test_d5_the_levels_spot_is_judged_at_the_time_they_are_served_for():
             row = live_price_rows.price_row("SPY", at)
         finally:
             lmp._by_ticker.pop("SPY", None)
-            lmp._fields_by_ticker.pop("SPY", None)
             mark_feed_down()
         served[live] = (row["spot"], row["spot_source"], row["trade_time_ct"])
         priced = [r for r in body["levels"] if r["price"] is not None]
@@ -1176,11 +1184,12 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
     minute stands over Schwab's history of it. Real data: SPY's and TSLA's /pricehistory 1-minute
     answers of 2026-10-07 09:57 UTC (10 days, through 05:59 ET), each pushed as the daemon builds
     its message (complete_chain_capture.price_history_message), and each ticker's newest streamed
-    receipt of Fri 2026-10-02 as the daemon recorded it. The bar writer builds the levels of the
-    session at its own clock (an entry point), so they are read at now: the newest session in the
-    history before it is Tue 10-06.
+    receipt of Fri 2026-10-02 as the daemon recorded it. The levels' producer
+    (server._publish_price_levels) builds them in Wed 10-07's pre-market (09:00 ET), the day the
+    history ends: its prior session is Tue 10-06. Built at the wall clock weeks later, Schwab's
+    sessions after 10-06 say its candle is not the prior one.
     """
-    pushed = [newest_bars(_DAEMON_BARS, tk)[-1] for tk in _PAIR]
+    newest = [newest_bars(_DAEMON_BARS, tk)[-1] for tk in _PAIR]
     history = {tk: price_history(tk, "1m") for tk in _PAIR}
     forget_bars(*_PAIR)
     while not ofs.streamed_bars.empty():
@@ -1192,8 +1201,8 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
             daily = price_history(tk, "1d")  # and its daily candles, the prior day's levels
             topic, msg = price_history_message(tk, "1d", daily["body"], daily["answered_utc"])
             ofs._ingest_pushed(topic, msg)
-        for r in pushed:
-            ofs._ingest_pushed(
+        for r in newest:
+            pushed(
                 f"bar1m.{r['symbol']}",
                 bar_msg(
                     symbol=r["symbol"],
@@ -1220,7 +1229,7 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
         server.stop_bar_writer()
         assert started is not None and not started.is_alive()
         assert server.SERVICES.bar_writer is None and server.streamed_bars.empty()
-        for r in pushed:
+        for r in newest:
             tk = r["symbol"]
             candles = history[tk]["body"]["candles"]
             at = [(datetime.fromtimestamp(c["datetime"] / 1000, ET), c) for c in candles]
@@ -1229,9 +1238,10 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
                 for d, c in at
                 if d.date().isoformat() == "2026-10-06" and 570 <= d.hour * 60 + d.minute < 960
             ]
-            snap = price_level_store.canonical_price_level_snapshot(
-                tk, datetime.fromtimestamp(time_et.now(), ET)
-            )
+            at = datetime(2026, 10, 7, 9, 0, tzinfo=ET)  # 10-07's pre-market: its session
+            server._publish_price_levels(tk, at)  # its one producer, at the history's own day
+            snap = price_level_store.canonical_price_level_snapshot(tk, at)
+            assert snap is not None, tk
             assert snap.as_of_ts_utc == candles[-1]["datetime"] / 1000, tk
             assert (snap.levels["PDL"].price, snap.levels["PDH"].price) == (
                 min(c["low"] for c in monday),
@@ -1374,32 +1384,36 @@ def test_d6_no_live_route_opens_a_database():
     ]
     writer = CaptureWriter()  # the canonical stream database
     for service, b in books.items():
-        writer.insert(
-            "book.SPY",
-            book_msg(
-                symbol="SPY",
-                service=service,
-                content=b["content"],
-                src="schwab_book",
+        writer._write_alone(
+            (
+                "book.SPY",
+                book_msg(
+                    symbol="SPY",
+                    service=service,
+                    content=b["content"],
+                    src="schwab_book",
+                    ts_recv=time_et.now(),
+                ),
+            )
+        )
+    writer._write_alone(
+        (
+            f"optquote.{_CONTRACT}",
+            verbatim_msg(
+                symbol=_CONTRACT,
+                content=_EVENTS[0]["content"],
+                src="schwab_options_l1",
                 ts_recv=time_et.now(),
             ),
         )
-    writer.insert(
-        f"optquote.{_CONTRACT}",
-        verbatim_msg(
-            symbol=_CONTRACT,
-            content=_EVENTS[0]["content"],
-            src="schwab_options_l1",
-            ts_recv=time_et.now(),
-        ),
     )
     get_db()  # the console database
-    client = TestClient(server.app, raise_server_exceptions=False)
+    client = TestClient(server.app, base_url="http://127.0.0.1", raise_server_exceptions=False)
     routes = [
         r.path
         for r in server.app.routes
         if isinstance(r, APIRoute)
-        and "GET" in r.methods
+        and "GET" in _methods(r)
         and r.path.startswith("/api/")
         and "{" not in r.path
     ]
@@ -1530,15 +1544,18 @@ def _gets(schwab: LocalSchwab) -> list:
     return [r for r in schwab.requests if r[0] != TOKEN]
 
 
-def test_twenty_requests_at_a_refresh_send_one_refresh_and_all_carry_the_new_token(tmp_path):
+def test_twenty_requests_at_a_refresh_send_one_refresh_and_all_carry_the_new_token(
+    tmp_path, caplog
+):
     """The token inside its refresh window and 20 requests at once: one refresh goes out.
 
-    The token has 100 s left; the client refreshes inside 300 s. With 20 requests at once, one
-    refresh reaches the token endpoint, and each request reaches the stand-in once, carrying the
-    token it returned: a request sent again would hide a connection lost on the way. INDUCED
-    CONDITION: the token endpoint's answer is the stand-in.
+    The token has 100 s left; the client refreshes inside 300 s. One refresh reaches the token
+    endpoint, and each request is answered once, carrying the token it returned; one reaches the
+    stand-in again only as rule 3's logged resend, its connection ended before any answer was read
+    (httpcore 1.0.9's pool can close one as another thread starts on it). INDUCED: the token answer.
     """
     schwab = LocalSchwab()
+    caplog.set_level("WARNING", logger="feed.schwab_client")
     try:
         client = schwab.client(tmp_path, 100)
         symbols = sorted(SPY_QUOTES)[:5]
@@ -1548,7 +1565,9 @@ def test_twenty_requests_at_a_refresh_send_one_refresh_and_all_carry_the_new_tok
         schwab.close()
     assert codes == [200] * 20
     assert len(_posts(schwab)) == 1, f"{len(_posts(schwab))} refreshes for one renewal"
-    assert len(_gets(schwab)) == 20, f"{len(_gets(schwab))} requests reached it for 20"
+    head, tail = "REQUEST GET /marketdata/v1/quotes: no answer (", "; sent once more"
+    resent = [m for m in caplog.messages if m.startswith(head) and m.endswith(tail)]
+    assert len(_gets(schwab)) == 20 + len(resent), f"{len(_gets(schwab))} for 20: {resent}"
     assert {r[5] for r in _gets(schwab)} == {"Bearer new-access"}
 
 
@@ -1658,6 +1677,46 @@ def test_a_request_asked_once_its_endpoints_wait_has_passed_is_sent_and_ends_the
     ) in told
 
 
+def test_a_request_waiting_on_server_errors_leaves_at_the_endpoints_first_good_answer(tmp_path):
+    """The first answer other than a server error ends a wait already begun (AGENTS.md rule 3).
+
+    INDUCED: a quotes request (its first symbol held by the stand-in, quotes_hold) leaves before
+    Schwab answers the next two 500 with its body of 2026-11-23; a request asked then waits at
+    least 1 s. The held request is let go by a quotes request of another client and answered
+    200, 0.2 s into that wait: the waiting request leaves at that answer, never at its wait's end.
+    """
+    schwab = LocalSchwab()
+    symbols = sorted(SPY_QUOTES)[:5]
+    schwab.quotes_hold = (symbols[0], 2)  # let go once a second quotes request has come
+    client, other = schwab.client(tmp_path), schwab.client(tmp_path)
+    answered: dict[str, int] = {}
+
+    def get(name: str, asked: list[str]) -> None:
+        answered[name] = client.get_quotes(asked).status_code
+
+    held = threading.Thread(target=get, args=("held", symbols), daemon=True)
+    waiting = threading.Thread(target=get, args=("waiting", symbols[1:3]), daemon=True)
+    try:
+        held.start()
+        asyncio.run(until(lambda: schwab._quotes_seen == 1, 10))  # it waits in the hold
+        schwab.quotes_status, schwab.quotes_error = 500, SERVER_ERROR_BODY
+        assert [client.get_quotes(symbols[1:]).status_code for _ in range(2)] == [500, 500]
+        schwab.quotes_status = 200
+        waiting.start()
+        threading.Event().wait(0.2)  # into its wait of at least 1 s
+        assert other.get_quotes(symbols[3:]).status_code == 200  # lets the held one go
+        held.join(5)
+        waiting.join(5)
+    finally:
+        schwab.close()
+    assert answered == {"held": 200, "waiting": 200}
+    quotes = [r for r in _gets(schwab) if r[0].endswith("/quotes")]
+    first = next(r for r in quotes if r[1]["symbols"].startswith(symbols[0] + ","))
+    last = next(r for r in quotes if r[1]["symbols"] == ",".join(symbols[1:3]))
+    # left at the held one's answer: sooner than any wait two errors in a row could put on it
+    assert last[2] - first[3] < sc.SERVER_ERROR_FIRST_WAIT_SEC / 2, (first, last)
+
+
 def test_the_daemons_stop_ends_a_wait_after_a_server_error(tmp_path):
     """The stop never waits on Schwab's server errors (launch.py waits STOP_WAIT_SEC).
 
@@ -1749,7 +1808,7 @@ def test_a_403_from_schwabs_edge_reaches_the_console_and_the_next_ticker_is_aske
     )
     client = schwab.client(tmp_path)
     try:
-        due = {tk: sweep.candles_due(tk, now) for tk in ("AAA", "BBB")}
+        due = {tk: sweep.candles_due(tk, datetime.fromtimestamp(now, ET)) for tk in ("AAA", "BBB")}
         sweep.candles(lambda: client, due, threading.Event())
         assert sweep.rotation(lambda: client, ["AAA", "BBB"], threading.Event()) == set()
     finally:

@@ -1,4 +1,5 @@
 from enum import Enum
+from typing import Any
 
 import httpx
 from schwab.auth import TokenMetadata
@@ -16,6 +17,8 @@ class BaseClient(EnumEnforcer):
         enforce_enums: bool = True,
         token_metadata: TokenMetadata | None = None,
     ) -> None: ...
+    # a synchronous client's answer, an httpx.Response (an async client's, its coroutine)
+    def get_user_preferences(self) -> Any: ...
 
     class MarketHours:
         class Market(Enum):

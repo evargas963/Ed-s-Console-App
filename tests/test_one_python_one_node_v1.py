@@ -20,6 +20,9 @@ from pathlib import Path
 import pytest
 import yaml
 from fastapi.testclient import TestClient
+from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
+from packaging.version import Version
 
 import server as srv
 
@@ -52,7 +55,8 @@ def test_each_pin_file_holds_one_exact_version():
 
 def test_the_python_the_program_runs_is_the_pinned_one():
     """/api/build reports the process's Python, and it is the one `.python-version` pins."""
-    assert TestClient(srv.app).get("/api/build").json()["python_version"] == PYTHON_PIN
+    client = TestClient(srv.app, base_url="http://127.0.0.1")
+    assert client.get("/api/build").json()["python_version"] == PYTHON_PIN
 
 
 def test_the_node_on_the_path_is_the_pinned_one():
@@ -106,3 +110,29 @@ def test_every_tool_that_reads_a_python_line_reads_the_pinned_one():
     for path in compiled:
         header = path.read_text(encoding="utf-8").split("\n", 3)[1]
         assert line.search(header), (path, header)
+
+
+def test_every_requirement_file_is_compiled_from_its_in():
+    """Each `.txt` pins every requirement its `.in` names, at a version the `.in` allows.
+
+    AGENTS.md rule 18: uv compiles each requirement file from its `.in`, the command at its top. A
+    `.in` changed without the `.txt` compiled again leaves a package uninstalled or at another
+    version.
+    """
+    compiled = [*REPO.glob("requirements*.txt"), *REPO.glob("tools/*/requirements.txt")]
+    for txt in compiled:
+        command = re.search(r"uv pip compile (\S+)", txt.read_text(encoding="utf-8"))
+        assert command, f"{txt} names the .in it is compiled from"
+        source = txt.parent / command.group(1)
+        pinned = {
+            canonicalize_name(m.group(1)): Version(m.group(2))
+            for m in re.finditer(
+                r"^([\w.-]+)(?:\[[^\]]*\])?==([\w.]+)", txt.read_text("utf-8"), re.M
+            )
+        }
+        for ln in source.read_text(encoding="utf-8").splitlines():
+            if ln.strip() and not ln.lstrip().startswith(("#", "-")):
+                wanted = Requirement(ln.split("#")[0].strip())
+                name = canonicalize_name(wanted.name)
+                assert name in pinned, f"{source.name} names {name}, which {txt.name} does not pin"
+                assert pinned[name] in wanted.specifier, (txt.name, name, str(pinned[name]))

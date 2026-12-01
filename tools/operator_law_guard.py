@@ -29,23 +29,38 @@ nothing runs are data.
     message to write it plainly: a program built at run time (a `$` or substitution in a bash
     program word, PowerShell `& $x` / `. $x` / `& (...)`, a script block made from text), text piped
     into a shell, cmd or node, a PowerShell -EncodedCommand, and Invoke-Expression.
+  * A TEST SUITE IN A MARKET SESSION. A parallel or whole test run starves the program on this
+    machine. While the running program says a session is not closed (`session` on its
+    /api/health: Schwab's /markets answer), pytest with workers (-n, --numprocesses, --dist) or
+    with no test file named, Playwright's runner and npm's test runs (and the scripts they run)
+    are refused; one test file at a time passes. With no program answering, or Closed, they pass.
+    A run started inside a script file is not seen.
 """
 
 from __future__ import annotations
 
 import ast
 import json
+import logging
 import re
+import socket
 import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from tools.hook_chain import BASH_TOOLS, runs_no_command  # the ONE shell-tool roster
+from tools.hook_chain import (  # the ONE shell-tool rosters
+    BASH_TOOLS,
+    POWERSHELL_TOOLS,
+    runs_no_command,
+)
+from tools.keep_going import CONSOLE_PORT  # the program's port, as the Stop hook probes it
 from tools.shell_parse import (  # the ONE shell reader
     PYTHON,
     Statement,
+    _msys_to_windows,
     git_parts,
     git_subcommand,
+    program_name,
     python_calls,
     python_code,
     read,
@@ -115,7 +130,7 @@ def _python_violation(code: str) -> bool:
     """
     for n in python_calls(code):
         f = n.func
-        name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
+        name = f.attr if isinstance(f, ast.Attribute) else f.id if isinstance(f, ast.Name) else None
         strings = [
             c.value for c in ast.walk(n) if isinstance(c, ast.Constant) and isinstance(c.value, str)
         ]
@@ -315,23 +330,28 @@ def _gh_refused(st: Statement) -> bool:
         return not _GH_API_READS.issuperset(flags)
     if group in ("--help", "--version", "help"):
         return bool(args)
-    return not args or args[0] not in _GH_ALLOWED.get(group, ())
+    return not args or group not in _GH_ALLOWED or args[0] not in _GH_ALLOWED[group]
 
 
 #: the section a pull request's description names its group in: what it finishes whole (a census
-#: category, an order), or the operator's override in his words (operator 2026-11-15: "just open
-#: up pr's for groups and with the ability for me to override")
+#: category, an order), or the operator's override in his words
 GROUP = "## Group"
+#: an HTML comment, which may run over several lines (the template's guidance is one)
+_COMMENT = re.compile(r"<!--.*?-->", re.S)
 
 
-def _group_named(body: str) -> bool:
-    """Whether `body` has a GROUP section with something written in it."""
-    lines = body.replace("\r", "").split("\n")
+def group_named(body: str) -> bool:
+    """Whether `body` has a GROUP section with something written in it, comments taken out whole.
+
+    The one judgment of it: this guard's `gh pr create`, and every pull request in `locks`
+    (`.github/workflows/locks.yml`).
+    """
+    lines = _COMMENT.sub("", body.replace("\r", "")).split("\n")
     if GROUP not in lines:
         return False
     after = lines[lines.index(GROUP) + 1 :]
     section = after[: next((i for i, ln in enumerate(after) if ln.startswith("## ")), len(after))]
-    return any(ln.strip() and not ln.strip().startswith("<!--") for ln in section)
+    return any(ln.strip() for ln in section)
 
 
 def _pr_body(args: list[str]) -> str | None:
@@ -340,7 +360,7 @@ def _pr_body(args: list[str]) -> str | None:
         if flag in ("--body", "-b"):
             return value
         if flag in ("--body-file", "-F"):
-            path = Path(value)
+            path = Path(_msys_to_windows(value))  # Git Bash's /c/ is the drive C:/
             return path.read_text(encoding="utf-8") if path.is_file() else None
     return None
 
@@ -350,7 +370,7 @@ def _pr_without_group(st: Statement) -> bool:
     if st.program != "gh" or tuple(st.words[1:3]) != ("pr", "create"):
         return False
     body = _pr_body(list(st.words[3:]))
-    return body is None or not _group_named(body)
+    return body is None or not group_named(body)
 
 
 #: an option that makes sed edit its files in place: -i, -i.bak, -ni, -Ei, --in-place[=SUF]
@@ -421,9 +441,9 @@ _BANS: tuple[tuple[Callable[[Statement], bool], str], ...] = (
     ),
     (
         _pr_without_group,
-        "ACTION BLOCKED: a pull request is opened for a group, never one small fix (operator "
-        f"2026-11-15). Its description needs a '{GROUP}' section naming what it finishes "
-        "whole (a census category, an order of his), or his override quoted in his words.",
+        "ACTION BLOCKED: a pull request is opened for a group, never one small fix. Its "
+        f"description needs a '{GROUP}' section naming what it finishes whole (a census "
+        "category, an order of his), or his override quoted in his words.",
     ),
     (
         lambda st: bool(PYTHON.fullmatch(st.program)) and reads_stdin(st),
@@ -435,14 +455,94 @@ _BANS: tuple[tuple[Callable[[Statement], bool], str], ...] = (
 )
 
 
-def bash_violations(cmd: str | None, powershell: bool = False) -> list[str]:
+log = logging.getLogger("operator_law_guard")
+#: the session word for a market with no session now, as /api/health serves it (time_et.CLOSED,
+#: whose import would slow every hook; tests/test_operator_law_guard_action_bans_v1.py holds them
+#: equal)
+CLOSED = "Closed"
+#: pytest's options that start workers (pytest-xdist)
+_PYTEST_WORKERS = ("-n", "--numprocesses", "--dist")
+#: the scripts npm's test runs start: the browser suite and the whole pytest suite
+_SUITE_SCRIPTS = ("run-playwright-e2e.mjs", "run-pytest-full.mjs")
+#: npm's names for its test run (`npm help test`)
+_NPM_TEST = ("test", "t", "tst")
+
+
+def _runs_a_suite(st: Statement) -> bool:
+    """Return whether the statement runs tests in parallel or whole.
+
+    pytest with workers or with no test file named, Playwright's runner, and npm's test runs or
+    the scripts they start; through `uv run`, `uvx` or `npx` too, each judged on the program it
+    starts, its own options set aside.
+    """
+    name, args = st.program, list(st.words[1:])
+    if (name == "uv" and args[:1] == ["run"]) or name in ("uvx", "npx"):
+        args = args[1:] if name == "uv" else args
+        first = next((i for i, a in enumerate(args) if not a.startswith("-")), len(args))
+        if first == len(args):
+            return False
+        name, args = program_name(args[first]).partition("@")[0], args[first + 1 :]
+    if name == "playwright":
+        return args[:1] == ["test"]
+    if name == "npm":
+        npm_test = bool(args) and args[0] in _NPM_TEST
+        return npm_test or args[:2] in (["run", "test:e2e"], ["run", "test:all"])
+    if name == "node":
+        playwright = any(Path(a).name == "cli.js" and "playwright" in a for a in args)
+        return any(Path(a).name in _SUITE_SCRIPTS for a in args) or (playwright and "test" in args)
+    if PYTHON.fullmatch(name) and "-m" in args and args[args.index("-m") + 1 :][:1] == ["pytest"]:
+        args = args[args.index("-m") + 2 :]
+    elif name != "pytest":
+        return False
+    workers = any(a.split("=")[0] in _PYTEST_WORKERS or re.fullmatch(r"-n\d+", a) for a in args)
+    return workers or not any(".py" in a for a in args)
+
+
+def _market_session() -> str | None:
+    """Return what the running program says the market's session is, on its /api/health.
+
+    The program listens on CONSOLE_PORT. None when nothing answers there, or the answer carries
+    no session. An answer that is not a JSON object (an error page, a program starting) is logged
+    and its status line returned: the program has not said the session is Closed.
+    """
+    try:
+        with socket.create_connection(("127.0.0.1", CONSOLE_PORT), timeout=2.0) as conn:
+            conn.sendall(b"GET /api/health HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n")
+            answer = b""
+            while chunk := conn.recv(65536):
+                answer += chunk
+    except OSError as e:
+        log.info("the program's /api/health did not answer: %s", e)
+        return None
+    status = answer.partition(b"\r\n")[0].decode("latin-1")
+    try:
+        health = json.loads(answer.partition(b"\r\n\r\n")[2])
+    except ValueError as e:
+        log.warning("the program's /api/health answer is not JSON (%s): %s", status, e)
+        return status
+    if not isinstance(health, dict):
+        log.warning("the program's /api/health answer is not an object (%s)", status)
+        return status
+    return health.get("session")
+
+
+def bash_violations(cmd: str, powershell: bool = False) -> list[str]:
     """Return every host-wide ban that fires on `cmd` (a PowerShell command when `powershell`).
 
     Applicability is per rule, never an early return (a foreign-repository target
-    exempts nothing host-wide); no rule reads a repository.
+    exempts nothing host-wide); no rule reads a repository. A command that is not text raises,
+    and hook_chain refuses the event.
     """
-    statements = read(cmd or "", powershell=powershell)
+    statements = read(cmd, powershell=powershell)
     out = [message for refused, message in _BANS if any(refused(st) for st in statements)]
+    session = _market_session() if any(_runs_a_suite(st) for st in statements) else None
+    if session not in (None, CLOSED):
+        out.append(
+            "ACTION BLOCKED: the program's /api/health does not say the market is Closed (it says "
+            f"{session}), and a parallel or whole test run starves the program on this machine. "
+            "Run one test file at a time with no workers (pytest <file>); CI runs the full suites "
+            "and the browser specs."
+        )
     sed = [w for st in statements for w in _sed_writes(st)]
     if sed:
         out.append(
@@ -483,7 +583,7 @@ def main() -> int:
     if payload.get("tool_name") not in BASH_TOOLS or runs_no_command(payload):
         return 0  # file edits and a watched socket carry no shell action to judge
     cmd = payload["tool_input"]["command"]  # always sent for a shell tool; missing: refused
-    bad = bash_violations(cmd, powershell=payload.get("tool_name") == "PowerShell")
+    bad = bash_violations(cmd, powershell=payload.get("tool_name") in POWERSHELL_TOOLS)
     if bad:
         sys.stderr.write(
             "BLOCKED — OPERATOR LAW: ban the ACTION, not the word.\n\n"

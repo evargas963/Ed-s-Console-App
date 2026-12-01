@@ -30,11 +30,10 @@ import pytest
 import app.options.order_flow.state as ofls
 import live_market_plane as lmp
 import live_price_rows
-from app.options.order_flow import streaming as ofs
 from push import book as push_book
 from stream_spine import book_msg
 from tests.conftest import MARKETS_ANSWERS
-from tests.feed_live_helper import daemon_status, mark_feed_down
+from tests.feed_live_helper import daemon_status, mark_feed_down, pushed, quote_on_the_bus
 from time_et import record_markets
 
 _FX = Path(__file__).resolve().parent / "fixtures"
@@ -48,13 +47,18 @@ _CLOSED = datetime.fromisoformat("2026-10-23T22:00:00-04:00").timestamp()
 
 
 def build_book_closed_payload(
-    feed_down: bool = False, with_book: bool = True, at: float | None = None, without: str = ""
+    feed_down: bool = False,
+    with_book: bool = True,
+    at: float | None = None,
+    without: str = "",
+    quote_without: tuple[str, ...] = (),
 ) -> dict:
     """Build the route's NYSE_BOOK payload for SPY at `at` (_CLOSED when None), from real data.
 
     The daemon's connection is up (NOT LIVE, the market closed), or ended after its row arrived
     (`feed_down`: OFFLINE). Without `with_book`, Schwab's NYSE_BOOK message is not sent; `without`
-    names a side ("BIDS", "ASKS") the message is sent without (INDUCED).
+    names a side ("BIDS", "ASKS") the message is sent without, and `quote_without` the fields
+    the LEVELONE messages are sent without (INDUCED).
     """
     when = _CLOSED if at is None else at
     book = json.loads((_FX / "real_spy_nyse_nasdaq_books.json").read_text(encoding="utf-8"))[
@@ -76,9 +80,10 @@ def build_book_closed_payload(
         for m in sorted(
             quotes, key=lambda m: m["ts_recv"]
         ):  # each change as Schwab sent it, in order
-            lmp.record_from_level_one_equity("SPY", m["item"], received_ts=m["ts_recv"])
+            item = {k: v for k, v in m["item"].items() if k not in quote_without}
+            quote_on_the_bus(item, m["ts_recv"])
         if with_book:
-            ofs._ingest_pushed(
+            pushed(
                 "book.SPY",
                 book_msg(
                     symbol="SPY",
@@ -92,8 +97,7 @@ def build_book_closed_payload(
             mark_feed_down()
         return json.loads(json.dumps(push_book.order_flow_microstructure("SPY", "NYSE_BOOK", when)))
     finally:
-        for kept in (lmp._by_ticker, lmp._fields_by_ticker):
-            kept.pop("SPY", None)
+        lmp._by_ticker.pop("SPY", None)
         mark_feed_down()
         ofls.clear_all_live_state()
 
@@ -117,11 +121,10 @@ def _row_after(ticker: str, messages: list, at: float) -> dict:
             daemon_status(at, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [ticker]})
         )
         for m in sorted(messages, key=lambda m: m["ts_recv"]):
-            lmp.record_from_level_one_equity(ticker, m["item"], received_ts=m["ts_recv"])
+            quote_on_the_bus(m["item"], m["ts_recv"])
         return json.loads(json.dumps(live_price_rows.price_row(ticker, at)))
     finally:
-        for kept in (lmp._by_ticker, lmp._fields_by_ticker):
-            kept.pop(ticker, None)
+        lmp._by_ticker.pop(ticker, None)
         mark_feed_down()
 
 
@@ -196,6 +199,8 @@ def test_the_closed_market_book_fixture_is_the_route_contract():
         "NOT LIVE",
     )
     assert live["top_of_book"]["bid"] is not None and live["ages"]["book_stale"] is True
+    # the book's mark (operator 2026-12-01): its state word, then Schwab's book time
+    assert live["book_said"] == f"NOT LIVE · {live['book_time_ct']}"
 
 
 def test_the_live_price_rows_fixture_is_the_daemons_rows():
@@ -252,6 +257,31 @@ def test_a_side_with_no_displayed_level_is_said_by_the_panel():
     assert (no_bids["asks_none_said"], no_bids["bids_none_said"]) == (None, "no displayed bids")
     no_asks = build_book_closed_payload(at=_RTH, without="ASKS")
     assert (no_asks["asks_none_said"], no_asks["bids_none_said"]) == ("no displayed asks", None)
+
+
+def test_the_top_of_book_keeps_each_field_schwab_sent_when_its_prices_have_none():
+    """INDUCED: SPY's real LEVELONE messages of 2026-10-23 sent without BID_PRICE and ASK_PRICE.
+
+    The sizes and the mark Schwab sent are shown as sent, the last each message carried; no
+    field is dropped because another has no value (operator's order, message 452). The prices
+    have none, so neither has a spread or a weighted mid.
+    """
+    quotes = json.loads((_FX / "real_spy_level_one_2026_10_23.json").read_text(encoding="utf-8"))[
+        "messages"
+    ]
+    last: dict = {}
+    for m in sorted(quotes, key=lambda m: m["ts_recv"]):
+        last.update(m["item"])
+    assert all(last.get(f) is not None for f in ("BID_SIZE", "ASK_SIZE", "MARK")), last
+    body = build_book_closed_payload(at=_RTH, quote_without=("BID_PRICE", "ASK_PRICE"))
+    top = body["top_of_book"]
+    assert (top["bid"], top["ask"]) == (None, None)
+    assert (top["bid_size"], top["ask_size"], body["mark"]) == (
+        float(last["BID_SIZE"]),
+        float(last["ASK_SIZE"]),
+        float(last["MARK"]),
+    )
+    assert (body["spread_pts"], body["microprice"]) == (None, None)
 
 
 def test_the_book_serves_its_levels_and_no_size_outlier_label():

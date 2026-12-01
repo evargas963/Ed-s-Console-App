@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   locks:
-    # `edited` also fires for a closed pull request, which has no test merge left to judge
+    # `edited` also fires for a closed pull request, which nothing merges any more
     if: github.event.pull_request.state == 'open'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -32,35 +32,35 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: judge/.node-version
-      - name: the base's ruff and import-linter, and its Babel for page code
+      - name: the base's ruff, pyright and import-linter, and its Babel for page code
         run: |
           python -m pip install --require-hashes --only-binary :all: -r judge/requirements.txt \
             -r judge/requirements-dev.txt
           npm ci --prefix judge
       - name: the change, against the base
         env:
-          PR: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          # GitHub builds the test merge commit in a background job after the event: until it
-          # has, refs/pull/N/merge is missing or still the last head's. Its REST docs say to give
-          # that job time and ask again (`mergeable` null); asked every 5 s for up to 2 minutes
-          for _ in $(seq 24); do
-            git -C judge fetch -q "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-              "+refs/pull/$PR/merge:refs/heads/judged" \
-              && [ "$(git -C judge rev-parse refs/heads/judged^2)" = "$HEAD_SHA" ] && break
-            sleep 5
-          done
-          test "$(git -C judge rev-parse refs/heads/judged^2)" = "$HEAD_SHA"
-          test "$(git -C judge rev-parse refs/heads/judged^1)" = "$(git -C judge rev-parse HEAD)"
-          git -C judge worktree add -q --detach "$PWD/head" refs/heads/judged
+          # the base judged is the judge's own commit, the head merged into it here; a head that
+          # does not merge cleanly is refused, as GitHub refuses to merge it
+          git -C judge fetch -q "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$HEAD_SHA"
+          git -C judge worktree add -q --detach "$PWD/head" HEAD
           cd head
-          base="$(git rev-parse HEAD^1)"
+          base="$(git rev-parse HEAD)"
+          git -c user.name=locks -c user.email=locks@localhost merge -q --no-edit "$HEAD_SHA"
           python ../judge/tools/check_locks.py --base "$base"
           python ../judge/tools/check_end_to_end.py --base "$base"
           python ../judge/tools/check_integrity.py --base "$base"
           cd ..
           lint-imports --config judge/locks.imports.toml --no-cache
+      - name: the pull request names the group it finishes whole (operator_law_guard.group_named)
+        working-directory: judge
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          python -c 'import os, sys; from tools.operator_law_guard import group_named
+          sys.exit(0 if group_named(os.environ["BODY"]) else 1)' \
+            || { echo "::error::no '## Group' section naming what this finishes whole"; exit 1; }
       - name: the pull request lists how it can fail, how to check it, and measured counts
         env:
           BODY: ${{ github.event.pull_request.body }}

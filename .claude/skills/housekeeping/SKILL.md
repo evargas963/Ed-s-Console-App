@@ -14,7 +14,7 @@ description:
      work is on `main`.
    - `git worktree list` — each worktree, its branch, and whether its tree has uncommitted work.
    - Disk: the largest files and folders outside `data/`, with size and last-modified time.
-2. Prove each candidate truly deletable (AGENTS.md Authority) and show the evidence, one line each:
+2. Prove each candidate truly deletable (`docs/decisions.md`) and show the evidence, one line each:
 
    - nothing reads it: no tracked file of `origin/main` names it, and nothing changed it lately;
    - nothing is lost: its content is in `main`'s history (name the commit), or it is first copied
@@ -27,8 +27,8 @@ description:
    A candidate that fails a test stays. Propose what to close or delete, and wait for Ed's yes.
 
 3. On Ed's yes: close a PR with a comment naming what replaced it; delete merged branches
-   (recoverable from GitHub). The agent's own branch whose pull request merged needs no yes (Ed,
-   2026-11-28): once its files are shown identical to the merge commit on `main`
+   (recoverable from GitHub). The agent's own branch whose pull request merged needs no yes: once
+   its files are shown identical to the merge commit on `main`
    (`git diff --quiet <branch> <merge commit>`, the merge commit an ancestor of `origin/main`; for a
    branch brought current on GitHub, the files the branch changed), it is deleted from a dev
    worktree (`git branch -D`), any worktree that has it checked out moved off it first. Remove a

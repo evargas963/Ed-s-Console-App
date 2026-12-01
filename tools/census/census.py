@@ -43,6 +43,7 @@ import subprocess
 import sys
 import tarfile
 import tokenize
+import typing
 from http import HTTPStatus
 from importlib import metadata
 from pathlib import Path
@@ -55,7 +56,7 @@ import db
 import time_et
 from tools import check_end_to_end as e2e
 from tools import check_integrity, check_one_reader, check_tests_serve_app
-from tools.census import command, copied_blocks, python_literals
+from tools.census import command, copied_blocks, prose, python_literals
 
 log = logging.getLogger("census")
 ARGS = argparse.ArgumentParser(description="The census of everything that must reach 0.")
@@ -311,13 +312,14 @@ OTHER = {
     "PowerShell": [(r"(?i)-ErrorAction\s+SilentlyContinue", "an error silenced")],
 }
 for f in [f for f in FILES if lang(f) in OTHER and f in TEXT]:
+    language = LANG[Path(f).suffix]
     for what in ("fallbacks", "swallows"):
-        add(S, f"{what}: {lang(f)} {area(f)}", "1", "regex")
+        add(S, f"{what}: {language} {area(f)}", "1", "regex")
     for n, ln in enumerate(TEXT[f].splitlines(), 1):
-        for pat, kind in OTHER[lang(f)]:
+        for pat, kind in OTHER[language]:
             if re.search(pat, ln):
                 what = "swallows" if SWALLOW.search(kind) else "fallbacks"
-                add(S, f"{what}: {lang(f)} {area(f)}", "1", "regex", f"{f}:{n}: {kind}")
+                add(S, f"{what}: {language} {area(f)}", "1", "regex", f"{f}:{n}: {kind}")
 add(S, "text files that are not UTF-8", "13", "git grep -I")
 for f in NOT_UTF8:
     add(S, "text files that are not UTF-8", "13", "git grep -I", f)
@@ -348,7 +350,8 @@ for f, tree in trees.items():
     for node in ast.walk(tree):
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
-        func_index.append((f, node.lineno, node.name, node.end_lineno - node.lineno + 1, node))
+        end = typing.cast(int, node.end_lineno)  # ast.parse sets every node's lines
+        func_index.append((f, node.lineno, node.name, end - node.lineno + 1, node))
         body = node.body
         first = body[0]
         if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant):
@@ -441,8 +444,12 @@ for f in PRODUCT_PY:
                 shape = ast.dump(_Unnamed().visit(copy.deepcopy(n)), annotate_fields=False)
                 formulas[shape].add(where)
             elif isinstance(n, ast.Dict) and len(n.keys) >= ANSWER_KEYS:
-                keys = [k.value for k in n.keys if isinstance(k, ast.Constant)]
-                if len(keys) == len(n.keys) and all(isinstance(k, str) for k in keys):
+                keys = [
+                    k.value
+                    for k in n.keys
+                    if isinstance(k, ast.Constant) and isinstance(k.value, str)
+                ]
+                if len(keys) == len(n.keys):
                     answers[tuple(sorted(keys))].add(where)
 for shape, where in formulas.items():
     if len({w.split(" ")[1] for w in where}) > 1:
@@ -616,7 +623,7 @@ def stores_written(tree, private):
 # outside it (SLF001), over the files locks.ruff.toml reads. A private name reached is an issue
 # where a test writes into a private store (private_reach): a value put in past the code that
 # fills it. A test that checks a private function's answer is counted and reported: the guidance
-# is to prefer a public path, not never to test a step (operator 2026-11-29). Reached to set the
+# is to prefer a public path, not never to test a step. Reached to set the
 # code up, reset it or drive it, it is reported. A function's size (pylint's returns, branches,
 # arguments and statements) is counted and reported, never judged (AGENTS.md, Fix what you find);
 # a bare number compared (PLR2004) is checked by hand, an expected value in an assert being a
@@ -768,62 +775,50 @@ if kept is None:
     log.error("census: import-linter printed no contract count:\n%s", out[-2000:])
     raise SystemExit(1)
 add(S, "import-linter contracts kept (reported)", "10", "lint-imports", count=int(kept.group(1)))
-for mode in ("basic", "strict"):
-    # the repository's own pyright settings (pyproject.toml: its files and its Python), so the
-    # count is the required check's; only the mode is the census's. The type stubs are named
-    # because pyright looks for them beside the config it is given, and they are in the tree
-    cfg = LINT / f"pyright_{mode}.json"
-    cfg.write_text(
-        json.dumps(
-            {
-                "extends": "head/pyproject.toml",
-                "stubPath": "head/typings",
-                "typeCheckingMode": mode,
-            }
-        ),
-        encoding="utf-8",
-    )
-    out = run(
-        [exe("pyright"), "-p", cfg, "--pythonpath", PY, "--outputjson"],
-        cwd=LINT,
-        stdout_only=True,
-        ok=(0, 1),  # errors reported 1; a fatal, configuration or command error 2, 3, 4
-    )
-    pj = json.JSONDecoder().raw_decode(out[out.index("{") :])[0]
-    diags = [d for d in pj["generalDiagnostics"] if d["severity"] == "error"]
+# the repository's own pyright settings (pyproject.toml: every tracked Python file, strict over
+# the product and standard over the tests and tools), so each part's count is the one the locks
+# hold (tools/check_locks.py), listed here area by area. The type stubs are named because
+# pyright looks for them beside the config it is given, and they are in the tree
+cfg = LINT / "pyright.json"
+cfg.write_text(
+    json.dumps({"extends": "head/pyproject.toml", "stubPath": "head/typings"}), encoding="utf-8"
+)
+out = run(
+    [exe("pyright"), "-p", cfg, "--pythonpath", PY, "--outputjson"],
+    cwd=LINT,
+    stdout_only=True,
+    ok=(0, 1),  # errors reported 1; a fatal, configuration or command error 2, 3, 4
+)
+pj = json.JSONDecoder().raw_decode(out[out.index("{") :])[0]
+diags = [d for d in pj["generalDiagnostics"] if d["severity"] == "error"]
+add(S, "pyright: files checked (reported)", "12", "pyright", count=pj["summary"]["filesAnalyzed"])
+for part in ("product", "tools", "tests"):
+    add(S, f"pyright errors in {part}", "12", "pyright")
+for d in diags:
+    where = Path(d["file"]).resolve().relative_to(HEAD.resolve()).as_posix()
     add(
         S,
-        f"pyright {mode}: files checked (reported)",
+        f"pyright errors in {area(where)}",
         "12",
-        f"pyright {mode}",
-        count=pj["summary"]["filesAnalyzed"],
+        "pyright",
+        f"{where}:{d['range']['start']['line'] + 1}: {d['message'].splitlines()[0][:120]}",
     )
-    add(S, f"pyright {mode}-mode errors in product code", "12", f"pyright {mode}")
-    for d in diags:
-        add(
-            S,
-            f"pyright {mode}-mode errors in product code",
-            "12",
-            f"pyright {mode}",
-            f"{Path(d['file']).resolve().relative_to(HEAD.resolve()).as_posix()}:"
-            f"{d['range']['start']['line'] + 1}: {d['message'].splitlines()[0][:120]}",
-        )
-    if pj["summary"]["errorCount"] == len(diags):
-        add(
-            S,
-            f"pyright {mode}: census count equals its own total (reported)",
-            "census",
-            "pyright",
-            count=len(diags),
-        )
-    else:
-        add(
-            S,
-            f"pyright {mode}: findings the census did not read (census error)",
-            "census",
-            "pyright",
-            f"pyright reports {pj['summary']['errorCount']}, the census read {len(diags)}",
-        )
+if pj["summary"]["errorCount"] == len(diags):
+    add(
+        S,
+        "pyright: census count equals its own total (reported)",
+        "census",
+        "pyright",
+        count=len(diags),
+    )
+else:
+    add(
+        S,
+        "pyright: findings the census did not read (census error)",
+        "census",
+        "pyright",
+        f"pyright reports {pj['summary']['errorCount']}, the census read {len(diags)}",
+    )
 
 # =============================================================================================
 # C. DEAD AND UNUSED CODE (rule 1: an existing piece that has no job is removed)
@@ -1007,7 +1002,7 @@ ci_text = "\n".join(
 )
 
 
-def requirements_in(path: Path) -> list[tuple[int, Requirement]]:
+def requirements_in(path: Path) -> list[tuple[int | None, Requirement]]:
     """Return each requirement of a pip requirements file with its line, as pip reads the file.
 
     pip's own grammar (pip-requirements-parser, pip-audit's reader): a pin's hashes and its line
@@ -1027,8 +1022,9 @@ required = [
 ]
 #: each installed package's declared requirements (one that declares none has none)
 declared = collections.defaultdict(list)
-for d in [d for d in metadata.distributions() if d.requires is not None]:
-    declared[canonicalize_name(d.metadata["Name"])] += map(Requirement, d.requires)
+for d in metadata.distributions():
+    if d.requires is not None:
+        declared[canonicalize_name(d.metadata["Name"])] += map(Requirement, d.requires)
 # a pin whose marker leaves this system out is not installed here, and is judged where it is
 here = [(r, p) for r, p in required if p.marker is None or p.marker.evaluate()]
 #: what the pins need: walked from each pin down every declared requirement whose marker holds
@@ -1282,19 +1278,22 @@ for f in PRODUCT_PY:
             add(
                 S, "clock time typed in code", "8", "ast", f"{f}:{node.lineno}: {ast.unparse(node)}"
             )
-        parts = (
-            [node.left, *node.comparators]
-            if isinstance(node, ast.Compare)
-            else [node.left, node.right]
-            if isinstance(node, ast.BinOp)
-            else []
-        )
-        if any(
-            isinstance(p, ast.Attribute) and p.attr in ("hour", "minute") for p in parts
-        ) and any(isinstance(p, ast.Constant) and isinstance(p.value, int) for p in parts):
-            add(
-                S, "clock time typed in code", "8", "ast", f"{f}:{node.lineno}: {ast.unparse(node)}"
+        if isinstance(node, ast.Compare | ast.BinOp):
+            parts = (
+                [node.left, *node.comparators]
+                if isinstance(node, ast.Compare)
+                else [node.left, node.right]
             )
+            if any(
+                isinstance(p, ast.Attribute) and p.attr in ("hour", "minute") for p in parts
+            ) and any(isinstance(p, ast.Constant) and isinstance(p.value, int) for p in parts):
+                add(
+                    S,
+                    "clock time typed in code",
+                    "8",
+                    "ast",
+                    f"{f}:{node.lineno}: {ast.unparse(node)}",
+                )
         # round(x, ndigits) drops digits from a value; round(x) alone is an index or a count
         if (
             isinstance(node, ast.Call)
@@ -1398,27 +1397,9 @@ lines_matching(
     "regex",
     skip_comment=True,
 )
-# history: a date, a work item, a pull request, an incident, or what code once was; "no longer"
-# and "the operator asked" describe today's behavior (a contract no longer held, the pan the
-# person at the screen asked for), so they are not history
-HISTORY = re.compile(
-    r"\b20\d\d-\d\d-\d\d\b|\boperator 20\d\d|\boperator ruled|\bRC-\d+|\bPR ?#?\d+|"
-    r"(?<![\w&])#\d{3,}\b|\bincident\b|\bused to\b|\bpreviously\b|"
-    r"\bwas (?:removed|replaced|changed)",
-    re.I,
-)
-for f in [f for f in PRODUCT_PY + PAGE_JS if f in TEXT]:
-    for n, ln in enumerate(TEXT[f].splitlines(), 1):
-        s = ln.strip()
-        comment = s.startswith(("#", "//", "*")) or "  # " in ln or " // " in ln
-        if comment and HISTORY.search(s):
-            add(
-                S,
-                "prose in code: history, dates, PRs, incidents",
-                "1",
-                "regex",
-                f"{f}:{n}: {s[:140]}",
-            )
+for f in [f for f in prose.code_files(FILES) if f in TEXT]:
+    for n, s in prose.prose_in_code(TEXT[f]):
+        add(S, "prose in code: history, dates, PRs, incidents", "1", "regex", f"{f}:{n}: {s[:140]}")
 for f, n, name, length, _node in func_index:
     if area(f) == "product" and length > LONG_FUNCTION_LINES:
         add(S, LONG_FUNCTIONS, "1", "ast", f"{f}:{n} {name} ({length} lines)")
@@ -1486,10 +1467,11 @@ for f in [f for f in PRODUCT_PY if not f.startswith("state/")]:
         if not isinstance(node, (ast.Assign, ast.AnnAssign)) or node.value is None:
             continue
         value = node.value
-        called = isinstance(value, ast.Call) and isinstance(value.func, ast.Name)
-        container = isinstance(value, (ast.Dict, ast.List, ast.Set)) or (
-            called and value.func.id in CONTAINERS
-        )
+        container = isinstance(value, (ast.Dict, ast.List, ast.Set))
+        changing = False
+        if isinstance(value, ast.Call) and isinstance(value.func, ast.Name):
+            container = container or value.func.id in CONTAINERS
+            changing = value.func.id in changeable
         names = [
             t.id
             for t in (node.targets if isinstance(node, ast.Assign) else [node.target])
@@ -1497,9 +1479,7 @@ for f in [f for f in PRODUCT_PY if not f.startswith("state/")]:
         ]
         # a table the program never changes is a constant; a container it changes, or an
         # instance of a class whose instances change, is state held outside State
-        if (container and changed_in_place & set(names)) or (
-            called and value.func.id in changeable
-        ):
+        if (container and changed_in_place & set(names)) or changing:
             add(S, HELD_OUTSIDE_STATE, "11", "ast", f"{f}:{node.lineno} {ast.unparse(node)[:100]}")
 TICKER = re.compile(
     r"^\$?(?:SPX|SPY|QQQ|IWM|NVDA|TSLA|AMD|META|AAPL|MSFT|AMZN|GOOGL?|NDX|VIX|"
@@ -1638,10 +1618,10 @@ ASSIGNED_OVER = "tests that assign over a product module's name (a patch, rule 9
 add(S, ASSIGNED_OVER, "9", "ast")
 PRODUCT_TOPS = {f.split("/")[0].removesuffix(".py") for f in PRODUCT_PY}
 for f in [f for f in TEST_FILES if f in trees]:
-    bound = set()  # the names the test binds to the product: each module or name it imports
+    imported = set()  # the names the test binds to the product: each module or name it imports
     for node in ast.walk(trees[f]):
         if isinstance(node, ast.Import):
-            bound |= {
+            imported |= {
                 a.asname or a.name.split(".")[0]
                 for a in node.names
                 if a.name.split(".")[0] in PRODUCT_TOPS
@@ -1651,7 +1631,7 @@ for f in [f for f in TEST_FILES if f in trees]:
             and node.module is not None  # a relative import names no module
             and node.module.split(".")[0] in PRODUCT_TOPS
         ):
-            bound |= {a.asname or a.name for a in node.names}
+            imported |= {a.asname or a.name for a in node.names}
     for node in ast.walk(trees[f]):
         if isinstance(node, ast.Assign | ast.AugAssign | ast.AnnAssign):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
@@ -1664,7 +1644,7 @@ for f in [f for f in TEST_FILES if f in trees]:
             owners = node.args[:1]
         else:
             continue
-        if any(isinstance(o, ast.Name) and o.id in bound for o in owners):
+        if any(isinstance(o, ast.Name) and o.id in imported for o in owners):
             add(S, ASSIGNED_OVER, "9", "ast", f"{f}:{node.lineno}: {ast.unparse(node)[:120]}")
 
 
@@ -1913,7 +1893,7 @@ def captured_names(f):
             names = [t.id for t in targets if isinstance(t, ast.Name)]
         for name in names:
             tops[name] = node
-        if (source := test_module(node)) and source != f:
+        if isinstance(node, ast.ImportFrom) and (source := test_module(node)) and source != f:
             found |= {a.asname or a.name for a in node.names} & captured_names(source)
     found |= {n for n, node in tops.items() if re.search(CAPTURED, ast.unparse(node))}
     while True:
@@ -1935,6 +1915,7 @@ def uses_captured_data(f):
     return any(
         (source := test_module(node)) and {a.name for a in node.names} & captured_names(source)
         for node in ast.walk(trees[f])
+        if isinstance(node, ast.ImportFrom)
     )
 
 
@@ -2099,12 +2080,12 @@ for cat, rule, tool in (
     ("remote branches", "housekeeping", "git branch -r"),
     ("open pull requests", "housekeeping", "gh pr list"),
     ("tracked data, logs or binaries outside tests/fixtures", "1", "git ls-files"),
-    ("documents naming a file that does not exist", "Close the change", "regex"),
+    ("documents naming a file that does not exist", "Working", "regex"),
     *(
         (
             (
                 "tracked code importing a file git does not hold (runs unreviewed)",
-                "Authority",
+                "Working",
                 "ast",
             ),
             ("worktrees", "housekeeping", "git worktree"),
@@ -2129,7 +2110,7 @@ if MACHINE:
     add(
         S,
         "files on disk git does not hold, all of them, by extension below (reported)",
-        "Authority",
+        "Working",
         "git ls-files",
         count=sum(
             1
@@ -2141,12 +2122,12 @@ if MACHINE:
     for kind, paths in (("untracked", untracked), ("ignored", ignored)):
         for p in [p for p in paths if not THIRD_PARTY.search(p) and not p.startswith("data/")]:
             if RUNTIME.search(p):
-                add(S, "runtime files the program or tools keep (reported)", "Authority", "git", p)
+                add(S, "runtime files the program or tools keep (reported)", "Working", "git", p)
             else:
                 add(
                     S,
                     f"files on disk git does not hold ({kind}), extension '{Path(p).suffix}'",
-                    "Authority",
+                    "Working",
                     "git ls-files",
                     p,
                 )
@@ -2164,7 +2145,7 @@ if MACHINE:
             add(
                 S,
                 "tracked code importing a file git does not hold (runs unreviewed)",
-                "Authority",
+                "Working",
                 "ast",
                 f"{f}: {name}",
             )
@@ -2324,7 +2305,7 @@ for f in [f for f in FILES if f.endswith(".md") and f in TEXT]:
             add(
                 S,
                 "documents naming a file that does not exist",
-                "Close the change",
+                "Working",
                 "regex",
                 f"{f}: {named}",
             )
@@ -2360,7 +2341,7 @@ MODULES |= {
 CODE_NAME = re.compile(r"`([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+)(?:\([^`]*\))?`")
 #: a name ending in a tracked file's suffix (`launch.py`, `config.yml`) is a file, checked above
 SUFFIXES = {Path(f).suffix[1:] for f in FILES}
-add(S, "documents naming code that does not exist", "Close the change", "ast")
+add(S, "documents naming code that does not exist", "Working", "ast")
 for f in [f for f in FILES if f.endswith(".md") and f in TEXT]:
     for m in CODE_NAME.finditer(TEXT[f]):
         parts = m.group(1).split(".")
@@ -2380,7 +2361,7 @@ for f in [f for f in FILES if f.endswith(".md") and f in TEXT]:
             add(
                 S,
                 "documents naming code that does not exist",
-                "Close the change",
+                "Working",
                 "ast",
                 f"{f}: {m.group(1)}",
             )
@@ -2551,7 +2532,7 @@ log.info("census: H")
 S = "H. Governance"
 for cat, rule, tool in (
     ("requirements with no machine check", "ENF-12", "regex"),
-    ("required CI on main not green", "Before saying done", "gh run list"),
+    ("required CI on main not green", "Working", "gh run list"),
     (
         "hand-built check tools (each until a standard tool does its job: STANDARD-CHECKS)",
         "1",
@@ -2569,7 +2550,10 @@ add(
     "ACTIVE_PROGRAM.md",
     count=len(WORK),
 )
-for f in ["AGENTS.md", "CLAUDE.md", "docs/DATA_FLOW.md"] + [
+#: the governance files, as the tree counted holds them (a base before the shared rules' own file
+#: has none)
+GOVERNANCE = ("AGENTS.md", "CLAUDE.md", "docs/DATA_FLOW.md", "docs/shared-rules.md")
+for f in [f for f in GOVERNANCE if f in TEXT] + [
     f for f in FILES if f.startswith(".claude/rules/")
 ]:
     # read across line breaks: a wrapped paragraph may break the phrase, or the work item that
@@ -2615,7 +2599,7 @@ for wf, r_ in latest.items():
         add(
             S,
             "required CI on main not green",
-            "Before saying done",
+            "Working",
             "gh run list",
             f"{wf}: {r_['conclusion']} at {r_['headSha'][:8]} {r_['createdAt']}",
         )
@@ -2845,12 +2829,10 @@ for ln in out.splitlines():
             "markdownlint",
             f"{m.group(1)}:{m.group(2)}: {m.group(5)[:110]}",
         )
-reconcile(
-    "markdownlint",
-    int(re.search(r"Summary: (\d+) issues? in", out).group(1)),
-    "Markdown: markdownlint",
-    "markdownlint",
-)
+summary = re.search(r"Summary: (\d+) issues? in", out)
+if summary is None:  # a run that printed no summary did not finish: the census stops, as command's
+    raise SystemExit(f"census: markdownlint printed no summary:\n{out[-3000:]}")
+reconcile("markdownlint", int(summary.group(1)), "Markdown: markdownlint", "markdownlint")
 tomls = [HEAD / f for f in FILES if f.endswith(".toml")]
 add(S, "TOML files taplo checked (reported)", "13", "taplo", count=len(tomls))
 for ln in run([exe("taplo"), "lint", *tomls], ok=(0, 1)).splitlines():
@@ -2894,21 +2876,6 @@ reconcile(
 )
 add(S, "workflow files actionlint checked (reported)", "13", "actionlint", count=len(wfs))
 BATCH = [f for f in FILES if lang(f) == "Batch"]
-# SQL is a language of the repository too: each statement written in a Python string, which no
-# SQL checker reads (sqlfluff reads .sql files)
-SQL = re.compile(r"\s*(SELECT|INSERT|UPDATE|DELETE|CREATE|DROP|ALTER|PRAGMA|WITH|REPLACE)\s")
-for a in ("product", "tools", "tests"):
-    add(S, f"SQL statements in Python strings, read by no SQL checker: {a}", "13/LINTERS", "ast")
-for f in [f for f in ALL_PY if "vendor" not in f]:
-    for node in ast.walk(trees[f]):
-        if isinstance(node, ast.Constant) and isinstance(node.value, str) and SQL.match(node.value):
-            add(
-                S,
-                f"SQL statements in Python strings, read by no SQL checker: {area(f)}",
-                "13/LINTERS",
-                "ast",
-                f"{f}:{node.lineno}: {' '.join(node.value.split())[:100]}",
-            )
 add(S, "batch files Blinter checked (reported)", "13", "blinter", count=len(BATCH))
 for f in BATCH:
     # Blinter's own report: each finding with its one line, a finding seen twice twice
@@ -2939,7 +2906,7 @@ for f in [f for f in FILES if Path(f).name == "Makefile" or f.endswith((".mk", "
     add(S, "files no installed checker reads (checked by hand)", "LINTERS", "none", f)
 COVERED = (
     ".py",
-    ".pyi",  # the type stubs: ruff, pyright and mypy's stubtest in `hardening` read them
+    ".pyi",  # the type stubs: ruff and mypy's stubtest in `hardening`, pyright in `locks`
     ".js",
     ".mjs",
     ".css",
@@ -2967,10 +2934,18 @@ NOT_CODE = (
     ".gitignore",
     ".gitattributes",
 )
+#: the pins, which a test reads rather than a linter: the Python and Node.js versions and each
+#: requirement file's `.in` (tests/test_one_python_one_node_v1.py)
+PINS = re.compile(r"(.*/)?(\.python-version|\.node-version|requirements[\w-]*\.in)")
+#: a source document kept as its publisher wrote it, registered in docs/SOURCES.md
+SAVED_SOURCES = "docs/sources/"
 for f in [
     f
     for f in FILES
-    if not f.endswith(COVERED + NOT_CODE) and Path(f).name not in ("Makefile", "LICENSE")
+    if not f.endswith(COVERED + NOT_CODE)
+    and not PINS.fullmatch(f)
+    and not f.startswith(SAVED_SOURCES)
+    and Path(f).name not in ("Makefile", "LICENSE")
 ]:
     add(S, "tracked files of a kind no check reads", "everything", "git ls-files", f)
 add(
@@ -3259,7 +3234,7 @@ for a, fs in sorted(scores.items()):
         "ruff C901",
         count=sum(s for s, _ in fs),
     )
-    # a function over it is judged by a person, never refused (AGENTS.md, Size is not a rule):
+    # a function over it is judged by a person, never refused (AGENTS.md, Fix what you find):
     # split where it does more than one job, or kept with its reason in decisions.json, whose
     # pattern names the function and its score, so a verdict ends when the function changes
     over = f"complexity, McCabe, {a}: functions over {MCCABE_DEFAULT}, each judged (check)"
@@ -3285,7 +3260,7 @@ out = run(
         "--select",
         "D",
         "--ignore",
-        "D1",  # a missing docstring: one is written only where it does work (operator 2026-11-08)
+        "D1",  # a missing docstring: one is written only where it does work
         "--config",
         'lint.pydocstyle.convention = "pep257"',
         "--output-format",

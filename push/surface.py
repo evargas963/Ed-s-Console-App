@@ -11,7 +11,8 @@ from datetime import datetime
 from typing import Any, Literal, TypedDict
 
 import live_market_plane as lmp
-from calc.terrain_engine import nearest_strike
+from calc.math_exposure_core import contracts_text
+from calc.terrain_engine import front_expiry, nearest_strike
 from numeric_contract import count_text, dollars_text, dte_text, strike_text
 from push.answers import NotAvailable, not_available
 from push.spot import resolve_spot
@@ -24,7 +25,7 @@ from state.level_store import (
     SurfaceColumn,
     SurfaceState,
 )
-from time_et import ET, et_date_str_from_ts_utc, expiry_text
+from time_et import ET, expiry_text, option_close_product, sessions
 
 
 class Coverage(TypedDict):
@@ -59,8 +60,8 @@ class StampedColumn(SurfaceColumn):
     expiry_text: str | None
 
 
-#: what the heatmap says of a column whose expiry is before today
-EXPIRED_SAID = "expired: a prior-session column, not current structure"
+#: what the heatmap says of a column before the front expiry, every contract of it settled
+EXPIRED_SAID = "expired: its contracts have settled, not current structure"
 
 
 class ShownCell(GridCell):
@@ -92,8 +93,9 @@ class SurfacePanel(LevelsVerdict, SurfaceState):
     """The `surface` panel (gamma_surface_payload): the heatmap's window of the published grid.
 
     The levels' verdict, the chain's basis, the columns, strikes and cells drawn, the grid's own
-    counts, stream state and revision (SurfaceState), the view, and what the heatmap says when
-    the selected expiry is not in it (None while it is).
+    count left out, stream state and revision (SurfaceState), the view, what the heatmap says
+    when the selected expiry is not in it (None while it is), and the sentence saying the
+    contracts no column holds (None: none).
     """
 
     ticker: str
@@ -107,6 +109,7 @@ class SurfacePanel(LevelsVerdict, SurfaceState):
     cells: list[ShownCell]
     view: HeatView
     missing_said: str | None
+    left_out_said: str | None
 
 
 class NoSurface(TypedDict):
@@ -170,15 +173,19 @@ def _stream_coverage(cells: list[ShownCell], cols: list[int], expired_only: bool
     elif not cells_n:
         state, label, title = COVERAGE_WARMING, "WARMING", "no cell on screen has a contract yet"
     elif counts["live"] == cells_n:
-        state, label, title = COVERAGE_LIVE, "ALL STREAMING", f"all {cells_n} cells streaming"
+        state, label, title = (
+            COVERAGE_LIVE,
+            "ALL STREAMING",
+            f"all {count_text(cells_n)} cells streaming",
+        )
     else:
         rest = ", ".join(
-            f"{n} {k.replace('_', ' ')}" for k, n in counts.items() if n and k != "live"
+            f"{count_text(n)} {k.replace('_', ' ')}" for k, n in counts.items() if n and k != "live"
         )
         # the share rounded down, so it never claims more than streams; under 1% is "<1%", not 0
         state = COVERAGE_PARTIAL
         label = f"{live_pct}% STREAMING" if live_pct or not counts["live"] else "<1% STREAMING"
-        title = f"{counts['live']} of {cells_n} cells streaming · {rest}"
+        title = f"{count_text(counts['live'])} of {count_text(cells_n)} cells streaming · {rest}"
     return {
         "cells": cells_n,
         "live": counts["live"],
@@ -286,25 +293,21 @@ def _surface_view(
     )
 
 
-def _stamp_columns(columns: list[SurfaceColumn], now: datetime) -> list[StampedColumn]:
-    """Stamp the grid's expiration `columns` at `now` (ET; a browser never decides what day it is).
+def _stamp_columns(columns: list[SurfaceColumn], front: str | None) -> list[StampedColumn]:
+    """Stamp the grid's expiration `columns` by the front expiry (calc.terrain_engine.front_expiry).
 
-    `expired` (its expiry is before now's date) and `front` (the nearest expiry that has not
-    expired, by Schwab's daysToExpiration). No cell value is touched.
+    `front` is that expiry's column, and `expired` every column before it: each of its contracts
+    has settled (every column when none is front). A browser never decides what day it is. No
+    cell value is touched.
     """
-    today = et_date_str_from_ts_utc(now.timestamp())
-    dated = [
-        (e["dte"], e["expiry"]) for e in columns if e["expiry"] >= today and e["dte"] is not None
-    ]
-    front = min(dated, key=lambda nearest: nearest[0])[1] if dated else None
     return [
         {
             "expiry": e["expiry"],
             "dte": e["dte"],
-            "expired": e["expiry"] < today,
+            "expired": (expired := front is None or e["expiry"] < front),
             "front": e["expiry"] == front,
-            "dte_text": "EXPIRED" if e["expiry"] < today else dte_text(e["dte"]),
-            "expired_said": EXPIRED_SAID if e["expiry"] < today else None,
+            "dte_text": "EXPIRED" if expired else dte_text(e["dte"]),
+            "expired_said": EXPIRED_SAID if expired else None,
             "expiry_text": expiry_text(e["expiry"]),
         }
         for e in columns
@@ -368,9 +371,10 @@ def gamma_surface_payload(
     spot_strike = nearest_strike(surf["strikes"], resolve_spot(tk, now=now.timestamp())[0])
     # the surface's state is the levels' (terrain_staleness: LIVE, CLOSE, STALE, NOT LIVE);
     # whether the cells on screen are streaming is the view's coverage
+    front = front_expiry(live.chain, now, sessions=sessions(), product=option_close_product(tk))
     columns, strikes, cells, view = _surface_view(
         surf,
-        _stamp_columns(surf["expirations"], now),
+        _stamp_columns(surf["expirations"], front),
         spot_strike,
         scope,
         centre,
@@ -390,8 +394,7 @@ def gamma_surface_payload(
         "expirations": columns,
         "strikes": strikes,
         "cells": cells,
-        "contracts_total": surf["contracts_total"],
-        "contracts_used": surf["contracts_used"],
+        "no_expiry": surf["no_expiry"],
         "stream_by_expiry": surf["stream_by_expiry"],
         "surface_seq": surf["surface_seq"],
         "view": view,
@@ -400,7 +403,21 @@ def gamma_surface_payload(
             if view["missing_expiry"] is None
             else f"Expiry {view['missing_expiry']} unavailable"
         ),
+        "left_out_said": _no_expiry_said(surf["no_expiry"]),
     }
+
+
+def _no_expiry_said(count: int) -> str | None:
+    """Return the sentence saying the contracts no column holds; None when there are none.
+
+    A contract Schwab sent with a missing or malformed expiry has no column on the grid: it is
+    counted and said (AGENTS.md rule 7: nothing left out is silent).
+    """
+    if count == 0:
+        return None
+    return (
+        f"Leaves out {contracts_text(count)} Schwab sent with no expiry date: no column holds them."
+    )
 
 
 def _no_surface(

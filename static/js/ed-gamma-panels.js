@@ -32,15 +32,6 @@
   }
   var ticker = window.EdShell.ticker;
 
-  // each regime's colour on Key Levels and its tone on the Desk map, by the regime as served; its
-  // words are served with it (regime_text)
-  var REGIME = {
-    POSITIVE_GAMMA: { c: "var(--ed-pos-ink)", tone: "up" },
-    NEGATIVE_GAMMA: { c: "var(--ed-warn)", tone: "dn" },
-    UNAVAILABLE: { c: "var(--ed-ink-3)", tone: "" },
-  };
-  window.EdGammaRegime = REGIME;
-
   // ---------- Key Levels rail: the `terrain:levels` panel (push.terrain), sent on the page's
   // socket while a Gamma tab is on, at once and each time the levels change ----------
   var _levels,
@@ -59,7 +50,8 @@
     }
     renderLevels(_levels);
     renderPriceLevels(_price);
-    window.EdShell.showPanel("terrain:levels", {});
+    // the put/call ratios of the expiry chosen (null: every expiry's), served for it
+    window.EdShell.showPanel("terrain:levels", { expiry: window.EdShell.getExpiry() });
     window.EdShell.showPanel("levels:kl", { tf: "1" });
   }
   document.addEventListener("ed:panel", function (e) {
@@ -128,6 +120,7 @@
       });
       txt("klSrc", why);
       txt("klFlipNote", "");
+      txt("klNetNote", "");
       var src0 = document.getElementById("klSrc");
       if (src0) {
         src0.title = "";
@@ -162,32 +155,27 @@
       net.textContent = orDash(d.net_gex_at_spot_text);
       net.style.color = window.EdDraw.bySign(v, "var(--ed-pos-ink)", "var(--ed-neg-ink)", "");
     }
+    // served: which contracts net GEX at spot leaves out
+    txt("klNetNote", d.net_gex_left_out != null ? d.net_gex_left_out : "");
     var reg = document.getElementById("klRegime");
     if (reg) {
-      var rm = REGIME[d.regime];
+      var rm = window.EdShell.regimes[d.regime];
       reg.textContent = orDash(d.regime_text); // served: the regime in words
       reg.style.color = rm ? rm.c : "var(--ed-ink-2)";
     }
     // the levels rail recedes while the served levels are STALE
     var klb = document.getElementById("klBody");
     if (klb) klb.classList.toggle("recede", d.levels_state === "STALE");
-    // freshness / provenance line. The chain's time stands beside the mark. The mark is
-    // unchanged when no chain time was sent.
+    // freshness / provenance line
     var src = document.getElementById("klSrc");
-    function chainMarked(words) {
-      var when = d.levels_time_ct != null ? d.levels_time_ct : null;
-      if (when != null) return when + " · " + words;
-      return words;
-    }
     if (src) {
-      // the levels' own verdict (levels_state) with their age, why on hover; then, as the walls'
-      // relations are from the live price, that price's mark: the header's own row's, painted
-      // by the shell (one producer of the price's verdict). #5: terrain levels are AGGREGATE
-      // across expiries; with one expiry chosen the line says they are still of all of them, in
-      // the served words.
-      src.textContent = chainMarked(
-        d.levels_state + (d.levels_age_text ? " · " + d.levels_age_text : ""),
-      );
+      // the levels' own verdict, its state word and time as served (levels_said), with its age,
+      // why on hover; then, as the walls' relations are from the live price, that price's mark:
+      // the header's own row's, painted by the shell (one producer of the price's verdict). #5:
+      // terrain levels are AGGREGATE across expiries; with one expiry chosen the line says they
+      // are still of all of them, in the served words.
+      src.textContent = d.levels_said;
+      src.insertAdjacentHTML("beforeend", window.EdShell.ageHtml(d.levels_age_text));
       var mark = document.createElement("span");
       mark.setAttribute("data-live-price-mark", "");
       src.appendChild(mark);
@@ -196,7 +184,7 @@
           document.createTextNode(" · " + window.EdShell.pageWords.scope_all_expiries),
         );
       src.title = d.levels_stale_reason == null ? "" : d.levels_stale_reason;
-      src.style.color = d.levels_state === "LIVE" ? "" : "var(--ed-stale)";
+      src.style.color = d.levels_state === "LIVE" ? "" : "var(--ed-stale-ink)";
       window.EdShell.paintLivePrice(src);
     }
     announceTotalGamma(d);
@@ -214,26 +202,24 @@
       was = _announced[d.ticker];
     _announced[d.ticker] = id;
     if (first || id === null || id === was) return;
-    window.EdShell.toast(d.ticker + " · " + move.text + " · " + move.time_ct);
+    window.EdShell.toast(move.said); // served whole: the ticker, the move and its time
   }
 
-  // ---------- Put/Call OI and volume <- the terrain panel's ratio texts (the selected expiry's, else the whole book's) ----------
+  // ---------- Put/Call OI and volume <- the terrain panel's ratio texts, served for the expiry
+  // Key Levels asked (pcr_expiry; null: the whole book) ----------
   function expiryFilter() {
     return window.EdShell.getExpiry();
   }
   function paintPcr(d) {
-    // the selected expiry, else the whole book -- both served on every terrain answer (TerrainSnapshot
-    // fields); the page picks no expiry itself. A failed read (no d) is missing: "-"
-    var ex = expiryFilter();
-    var v = !d ? null : ex ? d.pcr_by_expiry_text[ex] : d.pcr_all_text;
-    var vv = !d ? null : ex ? d.pcr_volume_by_expiry_text[ex] : d.pcr_volume_all_text;
-    // which expiries the ratio is of, in the served words: the one chosen, or all of them
+    // a failed read (no d) is missing: "-"
+    var ex = d ? d.pcr_expiry : null;
+    // which expiries the ratio is of, in the served words: the one it is of, or all of them
     var scope = ex
       ? window.EdShell.say("scope_expiry", { expiry: ex })
       : window.EdShell.pageWords.scope_all_expiries;
-    txt("klPcr", orDash(v));
+    txt("klPcr", orDash(d ? d.pcr_text : null));
     txt("klPcrScope", "OI · " + scope);
-    txt("klPcrVol", orDash(vv));
+    txt("klPcrVol", orDash(d ? d.pcr_volume_text : null));
     txt("klPcrVolScope", "volume · " + scope);
   }
 
@@ -375,14 +361,8 @@
       window.EdShell.placeholder(host, d.none_said);
       return;
     }
-    // yesterday's change per strike, of the same expiry, as served (migration.rows' change_text)
-    var chg = new Map(
-      d.migration.rows.map(function (m) {
-        return [m.strike, m.change_text];
-      }),
-    );
-    // rows: each strike's net GEX $ (value) and session volume with their texts; the volume is a
-    // count, never coloured
+    // rows: each strike's net GEX $ (value), session volume and change since the prior session of
+    // the same expiry, with their texts; the volume is a count, never coloured
     drawStrikeBars(host, rows, d.view, _gbsPan, loadGbs, {
       top: "",
       // a click selects the strike in the expiry these rows are (null: every expiry's)
@@ -396,7 +376,7 @@
           esc(orDash(r.volume_text)) +
           "</span>" +
           '<span class="gbs-chg" title="net GEX change vs the previous session">' +
-          esc(orDash(chg.get(r.strike))) +
+          esc(orDash(r.change_text)) +
           "</span>"
         );
       },
@@ -440,7 +420,7 @@
       window.EdShell.placeholder(host, _sd.failed);
       return;
     }
-    renderStrike(host, _sd, _sdDesired.strike, _sdDesired.expiry);
+    renderStrike(host, _sd, _sdDesired.strike);
   }
   function loadStrike(strike, expiry) {
     var was = _sdDesired.expiry;
@@ -462,24 +442,40 @@
     if (!el) return;
     el.innerHTML = window.EdShell.chainScopeBadge(d);
   }
-  function renderStrike(host, d, strike, expiry) {
+  function renderStrike(host, d, strike) {
     setSdAsOf(d);
     if (d.none_said != null) {
       window.EdShell.placeholder(host, d.none_said); // served: no row to draw, and why
       return;
     }
-    // the served ladder's row at the selected strike (a strike Schwab sent, matched as sent)
-    var sd = d.ladder.filter(function (r) {
+    // the served ladder's rows at the selected strike (a strike Schwab sent, matched as sent): one
+    // per listing, a second contract at the strike and side its own row (chain_ladder)
+    var rows = d.ladder.filter(function (r) {
         return r.strike === strike;
-      })[0],
-      call = sd ? sd.call : null,
-      put = sd ? sd.put : null;
-    // the strike, and with an expiry chosen the expiry answered, each as served
-    txt("sdCtx", (sd ? sd.strike_text : "-") + (expiry ? " · " + orDash(d.expiry_text) : ""));
-    // a served text
-    function cell(c, k) {
-      var v = c ? c[k] : null;
-      return v == null ? "-" : esc(String(v));
+      }),
+      sd = rows[0];
+    // the strike and the expiry answered (with none chosen, the chain's front one), as served
+    txt("sdCtx", (sd ? sd.strike_text : "-") + " · " + orDash(d.expiry_text));
+    // one contract's row: its served texts, "-" where none
+    function side(name, cls, c) {
+      function td(k) {
+        var v = c ? c[k] : null;
+        return "<td>" + (v == null ? "-" : esc(String(v))) + "</td>";
+      }
+      return (
+        '<tr><td class="side ' +
+        cls +
+        '">' +
+        name +
+        "</td>" +
+        td("oi_text") +
+        td("volume_text") +
+        td("gamma_text") +
+        '<td class="dim">-</td>' +
+        td("delta_text") +
+        td("iv_text") +
+        "</tr>"
+      );
     }
     // GEX ($) column: per-side GEX$ is not served (computing it would be frontend math) -> "-"; the
     // NET row is this expiry's net GEX at this strike, served on the same chain panel --
@@ -488,34 +484,21 @@
     var netCls = window.EdDraw.bySign(net, "pos", "neg", "");
     host.innerHTML =
       '<table class="sd"><thead><tr><th>Type</th><th>OI</th><th>Vol</th><th>Gamma</th><th>GEX $</th><th>Delta</th><th>IV (%)</th></tr></thead><tbody>' +
-      '<tr><td class="side c">Call</td><td>' +
-      cell(call, "oi_text") +
-      "</td><td>" +
-      cell(call, "volume_text") +
-      "</td><td>" +
-      cell(call, "gamma_text") +
-      '</td><td class="dim">-</td><td>' +
-      cell(call, "delta_text") +
-      "</td><td>" +
-      cell(call, "iv_text") +
-      "</td></tr>" +
-      '<tr><td class="side p">Put</td><td>' +
-      cell(put, "oi_text") +
-      "</td><td>" +
-      cell(put, "volume_text") +
-      "</td><td>" +
-      cell(put, "gamma_text") +
-      '</td><td class="dim">-</td><td>' +
-      cell(put, "delta_text") +
-      "</td><td>" +
-      cell(put, "iv_text") +
-      "</td></tr>" +
+      (rows.length
+        ? rows
+            .map(function (r) {
+              return side("Call", "c", r.call) + side("Put", "p", r.put);
+            })
+            .join("")
+        : side("Call", "c", null) + side("Put", "p", null)) +
       '<tr class="sd-net"><td class="side">Net</td><td>-</td><td>-</td><td>-</td><td class="' +
       netCls +
       '">' +
       esc(orDash(sd ? sd.net_gex_text : null)) +
       "</td><td>-</td><td>-</td></tr>" +
-      '</tbody></table><div class="sd-src">vendor per-contract · net GEX$ this expiry · the chain</div>';
+      '</tbody></table><div class="sd-src">vendor per-contract · net GEX$ this expiry · the chain' +
+      (d.duplicates_said != null ? " · " + esc(d.duplicates_said) : "") +
+      "</div>";
   }
 
   // A ticker switch drops Strike Detail's chain and its rendered content: ed-core.js's
@@ -702,7 +685,7 @@
         '<table class="of"><thead><tr><th>Time</th><th>Symbol</th><th>Exp</th><th>Type</th><th>Strike</th>' +
         "<th>Bid×Size</th><th>Ask×Size</th><th>Trade</th><th>Size</th><th>Premium</th>" +
         "<th>Vol</th><th>OI</th><th>IV (%)</th><th>Δ</th><th>vs Market</th></tr></thead>" +
-        '<tbody><tr class="of-empty"><td colspan="14"><div class="oe-sub">' +
+        '<tbody><tr class="of-empty"><td colspan="15"><div class="oe-sub">' +
         esc(d.reason) +
         "</div></td></tr></tbody></table>"; // the server says why with every empty tape
       return;
@@ -758,7 +741,7 @@
           esc(orDash(r.delta_text)) +
           "</td>" +
           '<td><span class="of-cls ' +
-          esc(r.classification || "unknown") +
+          esc(r.classification) + // always served: where it landed, NO_QUOTE when not known
           '">' +
           esc(orDash(r.classification_text)) + // served: where the print landed, in words
           "</span></td></tr>"
@@ -794,9 +777,10 @@
   }
   document.addEventListener("ed:ticker", function () {
     resetStrikeDetailForTickerChange();
+    var of = document.getElementById("ofBody");
+    if (of) window.EdShell.placeholder(of, "-"); // the last ticker's prints are not this one's
     loadAll();
   });
-  document.addEventListener("ed:expiry", loadLevels); // the ratio is scoped to the selected expiry
   document.addEventListener("ed:view", loadAll);
   // a new scope is a new window: every per-strike panel re-reads it from the server
   document.addEventListener("ed:scope", function () {
@@ -805,12 +789,13 @@
     loadCharm();
   });
   document.addEventListener("ed:strike", function (e) {
-    var det = e.detail || {};
+    var det = e.detail; // the shell's selection (setStrike)
     applyGbsHighlight(); // A: sync the GEX-by-strike highlight
     loadStrike(det.strike == null ? null : det.strike, det.strike == null ? null : det.expiry);
   });
   document.addEventListener("ed:expiry", function () {
-    // the expiry choice: Strike Detail and GEX by Strike follow it; Levels stay aggregate + disclose
+    // the expiry choice: Strike Detail and GEX by Strike follow it, and Key Levels' ratio is the
+    // selected expiry's
     loadLevels();
     loadGbs(); // a new expiry is a new answer: the server sends that expiry's rows
     loadVanna();
