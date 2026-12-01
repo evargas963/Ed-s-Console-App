@@ -23,6 +23,7 @@ import threading
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
 import pytest
 
@@ -105,21 +106,56 @@ def _states_when_the_status_was_sent(offset: float) -> list[str]:
 
     The daemon's status is stamped `offset` seconds from `_AT` (negative: earlier).
     """
-    at = _priced_when_the_status_was_sent(offset)
-    return _leg_states(
-        push_surface.gamma_surface_payload(TK, "all", None, 0, None, None, at, requested=False)
-    )
+    return _leg_states(_heatmap(_priced_when_the_status_was_sent(offset)))
 
 
-def _leg_states(body: dict) -> list[str]:
+#: a cell's two sides, as its contracts and its stream legs name them
+_SIDES: tuple[Literal["call"], Literal["put"]] = ("call", "put")
+
+
+def _heatmap(at: datetime) -> push_surface.SurfacePanel:
+    """Return TK's heatmap at `at`, every expiration, said to be a surface."""
+    body = push_surface.gamma_surface_payload(TK, "all", None, 0, None, None, at, requested=False)
+    assert body["available"] is True, body
+    return body
+
+
+def _stamped_in_force(at: float) -> float:
+    """Return the time stamped on the daemon's status in force at `at`, said to be one."""
+    status = lmp.daemon_status(at)
+    assert status is not None, f"no status in force at {at}"
+    return status["ts"]
+
+
+def _leg(col: level_store.CellStream, side: Literal["call", "put"]) -> level_store.StreamLeg:
+    """Return a cell's `side` on the stream, said to be there (a listed side has one)."""
+    leg = col.get(side)
+    assert leg is not None, (side, col)
+    return leg
+
+
+def _leg_states(body: push_surface.SurfacePanel | level_store.GammaSurface) -> list[str]:
     """Return the states of SYM's legs on the heatmap `body`."""
     return [
-        col[side]["state"]
+        _leg(col, side)["state"]
         for cell in body["cells"]
         for col, pair in zip(cell["stream"], cell["contracts"])
-        for side in ("call", "put")
+        for side in _SIDES
         if col and SYM in pair[side]
     ]
+
+
+def _state_by_symbol(surface: level_store.GammaSurface) -> dict[str, str]:
+    """Return each contract's stream state on `surface`, by its symbol."""
+    return {
+        s: _leg(col, side)["state"]
+        for cell in surface["cells"]
+        for col in cell["stream"]
+        if col
+        for side in _SIDES
+        if side in col
+        for s in _leg(col, side)["symbols"]
+    }
 
 
 def _priced_when_the_status_was_sent(offset: float) -> datetime:
@@ -170,7 +206,7 @@ def test_a_status_stamped_after_the_time_judged_leaves_the_one_before_it_in_forc
     """
     _beat(_AT - 0.5)
     assert _states_when_the_status_was_sent(after) == ["live"]
-    assert lmp.daemon_status(_AT)["ts"] == _AT - 0.5
+    assert _stamped_in_force(_AT) == _AT - 0.5
 
 
 def test_every_time_within_the_live_limit_of_the_newest_status_finds_the_one_in_force():
@@ -183,7 +219,7 @@ def test_every_time_within_the_live_limit_of_the_newest_status_finds_the_one_in_
         _beat(_AT - (19 - k))
     for back in (0.0, 0.4, 1.0, 1.7, 2.0, 2.99):
         at = _AT - back
-        assert lmp.daemon_status(at)["ts"] == _AT - math.ceil(back)
+        assert _stamped_in_force(at) == _AT - math.ceil(back)
     assert lmp.daemon_status(_AT + lmp.FEED_HEARTBEAT_MAX_AGE_SEC) is None
 
 
@@ -195,9 +231,9 @@ def test_a_status_that_arrives_late_answers_only_by_its_own_stamp():
     _beat(_AT - 1.0)
     _beat(_AT)
     _beat(_AT - 0.5)
-    assert lmp.daemon_status(_AT)["ts"] == _AT
-    assert lmp.daemon_status(_AT - 0.2)["ts"] == _AT - 0.5
-    assert lmp.daemon_status(_AT - 0.7)["ts"] == _AT - 1.0
+    assert _stamped_in_force(_AT) == _AT
+    assert _stamped_in_force(_AT - 0.2) == _AT - 0.5
+    assert _stamped_in_force(_AT - 0.7) == _AT - 1.0
 
 
 def test_a_streamed_cell_is_not_live_after_its_own_option_close():
@@ -211,13 +247,11 @@ def test_a_streamed_cell_is_not_live_after_its_own_option_close():
     """
     assert _states_when_the_status_was_sent(-0.5) == ["live"]
 
-    def legs_at(hhmm: str) -> tuple[list, dict]:
+    def legs_at(hhmm: str) -> tuple[list[str], push_surface.SurfacePanel]:
         at = datetime.fromisoformat(f"2026-10-05T{hhmm}:00-04:00").timestamp()
         _beat(at - 0.5, options=[SYM])
         server.restamp_open_surfaces(at)
-        body = push_surface.gamma_surface_payload(
-            TK, "all", None, 0, None, None, datetime.fromtimestamp(at, ET), requested=False
-        )
+        body = _heatmap(datetime.fromtimestamp(at, ET))
         return _leg_states(body), body
 
     open_states, _ = legs_at("16:05")
@@ -241,12 +275,10 @@ def test_the_desks_stale_levels_item_carries_the_levels_time():
     (stale,) = [it for it in queue["items"] if it["key"] == "ls"]
     published = level_store.published_levels(TK)
     assert published is not None
+    assert stale["ts"] is not None, "never an item with no time"
     assert stale["ts"] == published.levels_ts_utc
     assert (
-        time_et.ct_label(stale["ts"])
-        == push_surface.gamma_surface_payload(
-            TK, "all", None, 0, None, None, datetime.fromtimestamp(at, ET), requested=False
-        )["levels_time_ct"]
+        time_et.ct_label(stale["ts"]) == _heatmap(datetime.fromtimestamp(at, ET))["levels_time_ct"]
     )
 
 
@@ -296,7 +328,7 @@ def test_a_closed_socket_keeps_the_last_option_value_and_names_its_time():
     kept = ofls.streamed_values([SYM])
     _beat(_AT, socket_open=False, options=[])
     server.restamp_open_surfaces(_AT)
-    body = push_surface.gamma_surface_payload(TK, "all", None, 0, None, None, at, requested=False)
+    body = _heatmap(at)
     cells = [
         col
         for cell in body["cells"]
@@ -308,6 +340,7 @@ def test_a_closed_socket_keeps_the_last_option_value_and_names_its_time():
     assert after == gex
     assert cells and all(col["state"] == "stale" for col in cells)
     title = cells[0]["title"]
+    assert title is not None, "a stale cell says why"
     assert title.startswith("this cell has stopped streaming")
     # the word and the time the value was last received; no age, which would be read hours
     # after the stamp that wrote it
@@ -560,14 +593,7 @@ def test_a_change_to_one_tickers_held_contracts_restamps_that_surface_alone():
     assert surface_of(new)["surface_seq"] > surface_of(old)["surface_seq"]
     assert (new.snap, new.chain, new.priced_chain) == (old.snap, old.chain, old.priced_chain)
     assert new.snap is old.snap and new.chain is old.chain, "nothing repriced or rebuilt"
-    states = {
-        s: leg["state"]
-        for cell in surface_of(new)["cells"]
-        for col in cell["stream"]
-        for side, leg in col.items()
-        if side in ("call", "put")
-        for s in leg["symbols"]
-    }
+    states = _state_by_symbol(surface_of(new))
     assert [states[s] for s in crwd[:2]] == ["pending", "pending"], "held, no tick yet"
 
 
@@ -587,16 +613,7 @@ def test_a_cell_says_one_stream_state_whichever_job_stamped_it_last():
     )
 
     def states() -> dict[str, str]:
-        surface = surface_of(levels_of(CRWD.ticker))
-        return {
-            s: leg["state"]
-            for cell in surface["cells"]
-            for col in cell["stream"]
-            if col
-            for side, leg in col.items()
-            if side in ("call", "put")
-            for s in leg["symbols"]
-        }
+        return _state_by_symbol(surface_of(levels_of(CRWD.ticker)))
 
     try:
         server._publish_levels(
