@@ -84,9 +84,8 @@ The rules for the data itself, at every hop from Schwab to the screen.
   contracts only (`capture.Daemon.saves`): every contract of each ticker's soonest expiration whose
   time to expiry has not run out (`capture.saved_window`), and the Flow panel's contract. Those come
   first in the option rule's order, so each ticker's front expiry is streamed in full before the
-  rest (`capture.Daemon.pick_options`). Quotes, option quotes, bars and news are kept whole; order
-  books before the regular open plus 30 minutes and in the session's last 30 minutes
-  (`stream_spine._book_kept`). After five sessions (`capture.SESSIONS_KEPT`,
+  rest (`capture.Daemon.pick_options`). Quotes, option quotes, bars, news and order books are kept
+  whole. After five sessions (`capture.SESSIONS_KEPT`,
   `capture.keep_sessions`) those rows move into `stream_archive` as compressed blocks
   (`stream_spine.ARCHIVED`, a block read by `stream_spine.unarchived`); the tables of
   `stream_spine.KEPT_BY_TIME` (price history, chain and quote answers, operational tables) drop rows

@@ -988,19 +988,16 @@ def test_nothing_is_removed_with_fewer_sessions_held_than_the_keep_keeps_and_it_
     )
 
 
-def test_rows_older_than_the_sessions_move_into_the_archive_exactly_books_in_their_windows(
-    tmp_path,
-):
+def test_rows_older_than_the_sessions_move_into_the_archive_exactly_every_book_whole(tmp_path):
     """The keep moves what Schwab cannot send again into stream_archive, row for row.
 
-    Operator 2026-11-15: "Yes, windows + compress". The mix (every message as Schwab sent it,
-    received 2026-10-05 15:00 ET), recorded three times: INDUCED CONDITIONS: on 2026-09-30 at its
-    own time of day (15:00 ET, midday) and 40 minutes later (15:40 ET, inside the close window by
-    that day's session as Schwab's /markets answered it, held by tests/conftest.py), and on
-    2026-09-29, whose session is not held (Schwab answered 400, more than 7 days back). After the
-    keep, every quote, option quote, bar and news row is in the archive exactly as it was stored,
-    and so are the books of 09-30's close window and every book of 09-29 (its hours unknown,
-    never guessed); none is left in its table.
+    The operator's setting (docs/decisions.md): every book of the day is kept, the 2026-11-15
+    windows ended. The mix (every message as Schwab sent it, received 2026-10-05 15:00 ET),
+    recorded three times: INDUCED CONDITIONS: on 2026-09-30 at its own time of day (15:00 ET,
+    midday, which the windows dropped) and 40 minutes later (15:40 ET), and on 2026-09-29, whose
+    session is not held (Schwab answered 400, more than 7 days back). After the keep, every quote,
+    option quote, bar, news row and book is in the archive exactly as it was stored, the midday
+    books too; none is left in its table.
     """
     db = tmp_path / "stream_capture.db"
     writer = CaptureWriter(db, batch_rows=1, batch_sec=0.01)
@@ -1029,11 +1026,10 @@ def test_rows_older_than_the_sessions_move_into_the_archive_exactly_books_in_the
     with closing(sqlite3.connect(db)) as read, read:
         blocks = "SELECT body FROM stream_archive WHERE source = ? ORDER BY first_ts, rowid"
         archived = {t: unarchived(body for (body,) in read.execute(blocks, (t,))) for t in ARCHIVED}
-    unknown_day_ends, close = et_ts("2026-09-30 00:00"), et_ts("2026-09-30 15:30")
-    assert archived["stream_book_raw"] == [
-        r for r in before["stream_book_raw"] if r[0] < unknown_day_ends or r[0] >= close
-    ]
-    assert before["stream_book_raw"] and archived["stream_book_raw"], "the window holds books"
+    day, close_window = et_ts("2026-09-30 00:00"), et_ts("2026-09-30 15:30")
+    assert archived["stream_book_raw"] == before["stream_book_raw"]
+    midday = [r for r in archived["stream_book_raw"] if day <= r[0] < close_window]
+    assert midday, "09-30's midday books, which the windows dropped, are kept"
     assert {t: archived[t] for t in ARCHIVED if t != "stream_book_raw"} == {
         t: before[t] for t in ARCHIVED if t != "stream_book_raw"
     }
