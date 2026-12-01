@@ -23,8 +23,10 @@ import pytest
 import launch
 import time_et
 from app.market_data.schwab.streaming import capture, capture_main
-from app.market_data.schwab.streaming.program_lock import Ports, program_ports
-from tests.shared_helpers import until
+from app.market_data.schwab.streaming.program_lock import Ports, ask_to_stop, program_ports
+from db import stored_rows
+from feed.connection import SERVICES
+from tests.shared_helpers import end_tree, until
 
 pytestmark = pytest.mark.rail
 
@@ -87,7 +89,9 @@ def start(env: dict, own_group: bool = False) -> tuple[subprocess.Popen, list]:
         creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if own_group and WINDOWS else 0,
     )
     lines: list = []
-    threading.Thread(target=lambda: lines.extend(program.stdout), daemon=True).start()
+    window = program.stdout
+    assert window is not None, "the window is piped"
+    threading.Thread(target=lambda: lines.extend(window), daemon=True).start()
     return program, lines
 
 
@@ -99,8 +103,7 @@ def run_until(env: dict, done) -> str:
         asyncio.run(until(lambda: done(window()) or program.poll() is not None, 120, state=window))
         assert done(window()), window()
     finally:
-        program.kill()
-        program.wait(30)
+        end_tree(program)
     return "".join(lines)
 
 
@@ -122,9 +125,7 @@ def test_an_interrupt_in_the_window_is_the_programs_clean_stop(tmp_path):
         os.kill(program.pid, signal.CTRL_BREAK_EVENT if WINDOWS else signal.SIGINT)
         code = program.wait(90)
     finally:
-        if program.poll() is None:
-            program.kill()
-            program.wait(30)
+        end_tree(program)
     text = "".join(lines)
     assert "Ctrl+C: stopping cleanly" in text, text
     assert code == capture.EXIT_STOPPED, (code, text)
@@ -165,9 +166,7 @@ def test_a_stop_with_a_page_open_ends_its_stream_and_does_not_wait_it_out(tmp_pa
         took = time_et.elapsed() - asked
     finally:
         page.close()
-        if program.poll() is None:
-            program.kill()
-            program.wait(30)
+        end_tree(program)
     text = "".join(lines)
     assert code == capture.EXIT_STOPPED, (code, text)
     assert "timeout graceful shutdown exceeded" not in text, text
@@ -200,14 +199,55 @@ def test_the_waits_own_requests_leave_the_stop_nothing_to_wait_on(tmp_path):
         code = program.wait(90)
         took = time_et.elapsed() - asked
     finally:
-        if program.poll() is None:
-            program.kill()
-            program.wait(30)
+        end_tree(program)
     text = "".join(lines)
     assert code == capture.EXIT_STOPPED, (code, text)
     assert "timeout graceful shutdown exceeded" not in text, text
     assert took < 8.0, f"the stop took {took:.1f} s after the wait's requests"
     assert "ConnectionResetError" not in text, text
+
+
+def test_a_clean_stop_ends_the_process_once_everything_is_written(tmp_path):
+    """Stopped as `launch.py stop` asks, the program writes everything, then its process ends.
+
+    INDUCED: a sitecustomize of the test's own registers, as the interpreter starts, an exit
+    handler that writes a file. Python runs such handlers as its own end begins, before it
+    collects and frees, one by one, everything the program held (Py_FinalizeEx), which took the
+    stop of 2026-11-30 20:05 CT 22.7 s with nothing left to write, its one thread in the
+    collector. The program exits EXIT_STOPPED, every line of its log file in its window too, its
+    database whole, and the file never written: no teardown ran after the program's end.
+    """
+    site = tmp_path / "site"
+    site.mkdir()
+    teardown = tmp_path / "teardown.txt"
+    (site / "sitecustomize.py").write_text(
+        "import atexit\nimport pathlib\n"
+        f"atexit.register(pathlib.Path({str(teardown)!r}).write_text, 'the interpreter ended')\n",
+        encoding="utf-8",
+    )
+    program, lines = start({**program_env(tmp_path), "PYTHONPATH": str(site)})
+    try:
+        up = lambda: held_ports(tmp_path) is not None or program.poll() is not None
+        asyncio.run(until(up, 120, state=lambda: "".join(lines)))
+        assert held_ports(tmp_path) is not None, "".join(lines)
+        ask_to_stop(tmp_path / "data" / "stream_capture.db")
+        code = program.wait(90)
+    finally:
+        end_tree(program)
+    window = "".join(lines)
+    (path,) = (tmp_path / "logs").glob("stream_capture.*.log")
+    logged = path.read_text(encoding="utf-8").splitlines()
+    assert code == capture.EXIT_STOPPED, (code, window)
+    assert any("capture daemon: stop requested (launch.py stop)" in line for line in logged)
+    assert [line for line in logged if line not in window] == [], window
+    # the feeds' status the program recorded as it started, in its record after its end
+    recorded = stored_rows(
+        tmp_path / "data" / "ed.db",
+        "stream_feed_status",
+        "SELECT DISTINCT service FROM stream_feed_status",
+    )
+    assert sorted(service for (service,) in recorded) == sorted(SERVICES)
+    assert not teardown.exists(), "the interpreter tore down what the program held, after its end"
 
 
 def test_the_console_says_what_it_waits_for_and_for_how_long(tmp_path):
@@ -221,6 +261,7 @@ def test_the_console_says_what_it_waits_for_and_for_how_long(tmp_path):
     fed = "Live-plane feed started (source=the capture daemon's bus, this program)"
     text = run_until(env, lambda t: over in t and fed in t)
     assert "stored bars" not in text, "nothing is loaded from a database at the start"
-    after = float(re.search(re.escape(over) + r" ([\d.]+) s", text).group(1))
-    assert after < 1.0, text
+    waited = re.search(re.escape(over) + r" ([\d.]+) s", text)
+    assert waited is not None, text
+    assert float(waited.group(1)) < 1.0, text
     assert "no capture daemon runs in this program" not in text, "the console found its daemon"

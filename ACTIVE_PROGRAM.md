@@ -238,6 +238,60 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   the Heatmap with TradingView-style controls, each to the operator's spec. Separate items when
   asked: a daily accumulator, a per-stock depth measure.
 - LP-01 (QUEUED): check that the raw liquidity levels show on the Trade Desk chart.
+- ENFORCED-BY (QUEUED): the "Enforced by" audit's findings left (2026-11-30): a check AGENTS.md
+  names that cannot fail when its rule breaks, or holds for part of it. Each is "verified" with
+  where, or "reading, not verified" until it is; each is fixed or brought to the operator.
+  - Rule 1, verified (`tools/check_end_to_end.py:477`): `if not x: return 0` and a `max`/`min` clamp
+    pass; reading, not verified: an except that logs, then returns a literal (:502-508).
+  - Rule 2, verified: its two tests import only `numeric_contract`, `option_contract` and
+    `calc.math_exposure_core`; the equity reader, the book levels and the candles are untested.
+  - Rule 3, verified (`tests/test_page_one_faucet_v1.py:133-143`): a fixed list of key names, so a
+    panel serving the price as `"last"` passes; reading, not verified:
+    `test_data_path_rest_one_connection` covers option /quotes alone.
+  - Rule 4, verified: the inline script at `static/index.html:24` is not linted; reading, not
+    verified: arithmetic, `toFixed`, `toSorted(` and `reduceRight(` are open, served state words
+    have no check, and the contrast spec reads axe's `violations` but not `incomplete`.
+  - Rule 5, reading, not verified: nothing named checks every digit kept, each value's time, not
+    live with its age, or "-" on screen.
+  - Rule 6, verified (`tests/test_sql_plans_v1.py:68-80`): SQL built by an f-string, a `+` or
+    `.format()` is skipped; reading, not verified: `db` is importable outside `calc` and the
+    launcher, and whether a live screen reads `server.py`'s stored rows.
+  - Rule 7, reading, not verified: the page's ticker first on REST is tested where the rule does not
+    name (`tests/test_data_path_rules_v1.py:695`).
+  - Rule 8, reading, not verified: Central Time on the page is untested (ENF-06); typed hour
+    arithmetic is not banned.
+  - Rule 9, verified (`tests/test_chain_history_v1.py:428-429`): a patch by assignment is not
+    counted; reading, not verified: `census.yml` is not required and fails only on a tool's error.
+  - Rule 10, verified (`locks.imports.toml`): `urllib3` and `httpcore` are in no contract; reading,
+    not verified: raw `socket` and `ssl` are open.
+  - Rule 11, verified (`tests/test_markets_sessions_v1.py:89-90`): the event loop's clock is not
+    banned; reading, not verified: the calculators' contract leaves out `stream_spine`, `app` and
+    `db_authority`.
+  - Rule 12, reading, not verified: pyright strict accepts tuples, `Any` and bare-string states
+    (`app/market_data/schwab/streaming/capture.py:740`).
+  - Rule 13, verified: `pyproject.toml` selects neither `D` nor `N`, and
+    `tests/test_served_numbers_v1.py:58-76` misses `format(v, ".2f")`, `"%.2f" % v` and
+    `"{:,}".format(v)`.
+  - Rule 14, reading, not verified: `review.yml` is not required.
+  - Rule 15, reading, not verified: `check_integrity` misses a one-for-one weakening, an early
+    `return`, and a deselect through `pyproject.toml`, `conftest.py` or a workflow.
+  - Rule 16, reading, not verified: `curl` to GitHub's API with a token from `git credential fill`.
+  - Rule 17, verified (`tests/test_source_register_v1.py:71-72`): compares to today's date, so a
+    commit that passes now fails later; reading, not verified: a new made-up label passes.
+  - Rule 18, reading, not verified: `S608` counts 16, so a value written into SQL passes beside one
+    finding removed. (Hardening's own `.gitleaks.toml`: #1604.)
+  - Rule 19, verified (`tests/test_stream_unreadable_frame_v1.py:133`): only the first three waits
+    are asserted, not 5, 10, 30 and 60 s, nor the 30 s cap after a 5xx.
+  - Rule 21, reading, not verified: dropping a column, its HEADS entry and its fixture passes.
+  - Quality 7 and the census's `--machine` rows, reading, not verified: the delay rows end at
+    receipt, not the screen; no workflow passes `--machine`; a pin not installed is missed.
+  - The guards, verified (`tools/operating_process_lock.py:50-61`,
+    `tools/operator_law_guard.py:78-97`): `git checkout HEAD <path>` without `--` and
+    `robocopy data <dst> /MOV` pass, and `git reset --soft` and `--force-with-lease` pass by design
+    against AGENTS.md's wording; reading, not verified: `git -c alias...` hides `--no-verify`,
+    `git add ':(top)'` passes, nothing refuses `git branch -D` of an unmerged branch or removing a
+    sibling worktree, and two single-file test runs in the background at once pass the session
+    guard.
 
 ## Operator decides
 

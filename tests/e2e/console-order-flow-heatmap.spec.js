@@ -89,6 +89,10 @@ test("the heatmap paints the served cells, and a click pins a readout, without a
   // the cell's own price, served (the level its sizes rest at), never the click's place on the
   // scale, which can lie between two levels
   await expect(plot.locator(".tvc-pin")).toContainText("Price" + cell.price_text + "Bid size");
+  // the cell readout's close button lets the pin go, as the bar readout's does
+  await plot.locator(".tvc-pin .tvc-pin-x").click();
+  await expect(plot.locator(".tvc-pin")).toBeHidden();
+  expect((await page.evaluate(() => window.EdBookHeatmap.state())).pinned).toBeNull();
   expect(errs).toEqual([]);
 });
 
