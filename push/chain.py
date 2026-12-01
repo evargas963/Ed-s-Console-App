@@ -15,7 +15,7 @@ from typing import Any, Final, Literal, TypedDict
 
 import live_market_plane as lmp
 from app.options.order_flow.state import rest_quotes, streamed_values
-from calc.math_exposure_core import overlay_streamed_contract_fields
+from calc.math_exposure_core import overlay_sources
 from calc.terrain_engine import LadderRow, chain_ladder, front_expiry
 from numeric_contract import (
     count_text,
@@ -30,7 +30,7 @@ from option_contract import ChainRow, OptionContract, chain_row
 from push.spot import resolve_spot
 from push.strike_rows import expiry_unreadable
 from push.verdict import LevelsVerdict, terrain_cache_get
-from state import level_store
+from state import level_store, overlay_store
 from state.level_store import GammaSurface, PublishedLevels
 from time_et import ET, et_date_str_from_ts_utc, expiry_text, option_close_product, sessions
 
@@ -171,25 +171,23 @@ def _net_gex_at(column: dict[float, float | None] | None, strike: float) -> floa
 
 
 def _newest(
-    t: str, contracts: list[OptionContract], since: float, now: float
+    t: str, held: PublishedLevels, contracts: list[OptionContract], now: float
 ) -> list[OptionContract]:
-    """Return `contracts` (as the levels priced them) with the newest values Schwab sent by `now`.
+    """Return `contracts` (as `held`, the levels, priced them) with the newest values Schwab sent.
 
-    A contract live on LEVELONE_OPTIONS by the one live rule takes its newest streamed record,
-    and one Schwab does not stream its newest /quotes answer received at or after `since` (the
-    chain's start), as the levels' pricing gives them (overlay_streamed_contract_fields). Every
-    other contract keeps the values the levels priced: the last value stands.
+    By `now`: a contract live on LEVELONE_OPTIONS by the one live rule takes its newest streamed
+    record, and one Schwab does not stream its newest /quotes answer received since the chain
+    began, as the levels' pricing gives them (calc.math_exposure_core.overlay_sources). Every
+    other contract keeps the values the levels priced: the last value stands. Only a contract
+    whose source is newer than its pricing's is overlaid, once per change (state.overlay_store).
     """
     syms = [c.symbol for c in contracts if c.symbol]
     feed = lmp.feed_now(now)
     streamed = streamed_values(lmp.held_option_symbols(syms, now, feed))
     live = lmp.live_symbols(feed, t, streamed, "LEVELONE_OPTIONS", now)
-    return overlay_streamed_contract_fields(
-        contracts,
-        {s: streamed[s] for s in live},
-        live,
-        rest_quotes([s for s in syms if s not in streamed], since),
-    )
+    quoted = rest_quotes([s for s in syms if s not in streamed], held.computed_ts_utc)
+    sources = overlay_sources(syms, streamed, live, quoted)
+    return overlay_store.newest(t, contracts, sources, held.overlaid_from)
 
 
 def _shown(contracts: list[OptionContract]) -> list[ChainLeg]:
@@ -209,9 +207,9 @@ def _shown(contracts: list[OptionContract]) -> list[ChainLeg]:
     ]
 
 
-def _last_trading_day_et(leg: ChainLeg) -> str | None:
-    """Return Schwab's lastTradingDay (epoch milliseconds) as its date in ET; None when not sent."""
-    ms = schwab_time_ms(leg.get("lastTradingDay"))
+def _trading_day_et(sent: object) -> str | None:
+    """Return a lastTradingDay Schwab sent (epoch milliseconds) as its date in ET; None: none."""
+    ms = schwab_time_ms(sent)
     return None if ms is None else et_date_str_from_ts_utc(ms / 1000.0)
 
 
@@ -225,13 +223,13 @@ def _shared(legs: list[ChainLeg], name: SeriesField) -> object:
     return _only({leg.get(name) for leg in legs})
 
 
-def _series(row: LadderRow[ChainLeg]) -> Series:
+def _series(row: LadderRow[ChainLeg], days: dict[object, str | None]) -> Series:
     """Return the contract-level fields of the row's call and put, each once, as Structures shows.
 
     The fields Schwab sends per contract, under Schwab's names: a listing's call and put at one
     strike share them. Each is the value every leg of the row was sent with (a row of one leg,
     that leg's); one the legs differ on, or that Schwab did not send, is None: no leg's value
-    stands for another's.
+    stands for another's. `days`: each lastTradingDay sent, as its ET date (_trading_day_et).
     """
     legs = [leg for leg in (row["call"], row["put"]) if leg is not None]
     return {
@@ -241,7 +239,7 @@ def _series(row: LadderRow[ChainLeg]) -> Series:
         "expirationType": _shared(legs, "expirationType"),
         "nonStandard": _shared(legs, "nonStandard"),
         "pennyPilot": _shared(legs, "pennyPilot"),
-        "last_trading_day_et": _only({_last_trading_day_et(leg) for leg in legs}),
+        "last_trading_day_et": _only({days[leg.get("lastTradingDay")] for leg in legs}),
     }
 
 
@@ -252,8 +250,16 @@ def _served_ladder(
 
     The net GEX is the expiry's column of the surface, as the heatmap publishes it
     (_net_gex_column): Strike Detail shows it beside this expiry's contracts -- one value, one
-    producer.
+    producer. Each lastTradingDay sent is read as its ET date once (an expiry's contracts are
+    sent one).
     """
+    sent = {
+        leg.get("lastTradingDay")
+        for row in ladder
+        for leg in (row["call"], row["put"])
+        if leg is not None
+    }
+    days = {day: _trading_day_et(day) for day in sent}
     served: list[ServedLadderRow] = []
     for row in ladder:
         gex = _net_gex_at(column, row["strike"])
@@ -263,7 +269,7 @@ def _served_ladder(
                 "strike_text": strike_text(row["strike"]),
                 "net_gex": gex,
                 "net_gex_text": dollars_text(gex),
-                "series": _series(row),
+                "series": _series(row, days),
             }
         )
     return served
@@ -335,10 +341,10 @@ def expiry_asked(t: str, now: float, params: dict[str, Any]) -> ExpiryAsked:
         return why(held.snap.error)
     if resolved is None:
         return why("no listed expiry for this ticker")
-    priced = [c for c in held.priced_chain if c.expiry == resolved]
+    priced = held.priced_by_expiry.get(resolved)
     if not priced:
         return why(f"the chain lists no contracts for {resolved}")
-    return ExpiryAsked(held, verdict, resolved, _newest(t, priced, held.computed_ts_utc, now), None)
+    return ExpiryAsked(held, verdict, resolved, _newest(t, held, priced, now), None)
 
 
 def chain(ticker: str, now: float, params: dict[str, Any]) -> ChainPanel | NoChain:

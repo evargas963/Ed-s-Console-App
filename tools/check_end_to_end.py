@@ -65,6 +65,7 @@ import subprocess
 import sys
 import tempfile
 import tokenize
+import typing
 from pathlib import Path
 
 #: the files whose patch shapes are counted and judged
@@ -427,7 +428,7 @@ def deleted_product(root: Path, base: str) -> list[str]:
     return [f for f in pr_files(root, base, "D") if is_product(f)]
 
 
-def _spans_added(node: ast.AST, added: set[int]) -> bool:
+def _spans_added(node: ast.expr, added: set[int]) -> bool:
     start = node.lineno
     return any(n in added for n in range(start, (node.end_lineno or start) + 1))
 
@@ -639,7 +640,7 @@ def python_patches(source: str, added: set[int]) -> list[tuple[int, str]]:
     try:
         tree = ast.parse(source)
     except SyntaxError as e:  # the parser's own error, which names its line
-        return [(e.lineno, f"does not parse: {e.msg}")]
+        return [(typing.cast(int, e.lineno), f"does not parse: {e.msg}")]
     totals = _running_totals(tree) | _port_settings(tree)
     absences = _absence_reads(tree)
     found: list[tuple[int, str]] = []
@@ -826,7 +827,8 @@ def main(argv: list[str] | None = None) -> int:
     except (ToolError, OSError, UnicodeDecodeError, ValueError) as e:  # ValueError: a blob missing
         print(f"the check failed: {e}", file=sys.stderr)
         return 2
-    sys.stdout.reconfigure(encoding="utf-8")  # a file name may hold any character
+    # a file name may hold any character; the interpreter's stdout is a TextIOWrapper
+    typing.cast(io.TextIOWrapper, sys.stdout).reconfigure(encoding="utf-8")
     for v in found:
         print(v)
     return 1 if found else 0

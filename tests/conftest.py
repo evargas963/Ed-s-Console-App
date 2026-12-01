@@ -28,7 +28,14 @@ import live_market_plane
 import time_et
 from app.market_data.schwab.streaming import capture
 from db_authority import canonical_db_path
-from state import bar_store, capture_store, cross_store, level_store, price_level_store
+from state import (
+    bar_store,
+    capture_store,
+    cross_store,
+    level_store,
+    overlay_store,
+    price_level_store,
+)
 from stream_spine import MessageBus
 from tests import feed_live_helper
 from time_et import record_markets, session
@@ -138,7 +145,8 @@ def _live_feed_starts_down(_markets_answers_held):
     whatever answers an earlier test recorded. And so is every ticker's quote
     (live_market_plane), and everything every State store holds (state/: the bars and series, the
     published levels and their failures, the level crosses, the price-level snapshots and hold
-    counts): every test starts with none held, as the program does.
+    counts, the chain screens' contracts newer than the pricing): every test starts with none
+    held, as the program does.
     """
     time_et.HELD.sessions = _markets_answers_held
     time_et.HELD.first_trade = {}
@@ -154,6 +162,7 @@ def _live_feed_starts_down(_markets_answers_held):
         (cross_store._lock, (cross_store._crosses,)),
         (price_level_store._MATERIALIZE_LOCK, (price_level_store._MATERIALIZED_SNAPSHOTS,)),
         (price_level_store._HOLD_LOCK, (price_level_store._HOLD_COUNTS,)),
+        (overlay_store._lock, (overlay_store._MADE,)),
     ):
         with lock:
             for held in kept:
