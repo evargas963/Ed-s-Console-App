@@ -105,6 +105,11 @@ def program_ports(db_path: str | Path | None = None) -> Ports | None:
     return Ports(**json.loads(ports))
 
 
+def program_pid(db_path: str | Path | None = None) -> int | None:
+    """Return the pid of the program holding the lock at owner_lock_path(`db_path`); None: none."""
+    return _holder(owner_lock_path(db_path))
+
+
 def _holder(lock: Path) -> int | None:
     """Return the pid on the lock's first line while the program that wrote the lock runs.
 

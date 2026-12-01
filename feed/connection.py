@@ -41,7 +41,7 @@ from schwab.streaming import UnparsableMessage
 
 import time_et
 from feed.schwab_client import Json
-from feed.stream import TimedStream, label
+from feed.stream import TimedStream, label, sent_at
 from numeric_contract import fixed_text, schwab_number
 from state.news_store import NewsHeadline
 from stream_spine import (
@@ -214,7 +214,7 @@ def _publisher(
 
     def handler(msg: dict[str, Any], received: float) -> None:
         published = False
-        schwab_ts = msg.get("timestamp")
+        schwab_ts = sent_at(msg)
         content = msg.get("content")
         if not isinstance(content, list):
             log.warning("%s: a frame with no list of items, not taken: %.500r", service, msg)
@@ -247,8 +247,9 @@ def _dispatch(
     """
     data: list[dict[str, Any]] = msg["data"] if "data" in msg else []
     for d in data:
-        if d["service"] in publishers:
-            publishers[d["service"]](label(d), received)
+        service = d["service"]
+        if service in publishers:
+            publishers[service](label(service, d), received)
         else:
             log.warning("schwab: data of a service the program takes none of: %.500r", d)
     notify: list[dict[str, Any]] = msg["notify"] if "notify" in msg else []
@@ -285,6 +286,7 @@ class Connection:
         clock: Callable[[], float],
         limits: Iterable[SymbolLimit],
     ) -> None:
+        """Start with no connection made: nothing asked or held, each limit as `limits` says."""
         self.bus = bus
         self.wanted = wanted
         self.clock = clock
@@ -446,6 +448,10 @@ class Connection:
         return self.since[service].get(symbol)
 
     async def connect(self, client: Client) -> TimedStream:
+        """Sign in to Schwab's stream and return it, the connection's requests starting empty.
+
+        A login that fails closes the socket it opened and raises.
+        """
         stream = TimedStream(client, self.clock)
         # every message Schwab sends, whatever its size: the websockets library caps a received
         # message at 1 MiB by default, and nothing of ours does

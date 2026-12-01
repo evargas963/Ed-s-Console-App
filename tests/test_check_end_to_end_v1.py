@@ -15,6 +15,8 @@ import pytest
 
 from tools import check_end_to_end as cee
 
+pytestmark = pytest.mark.rail
+
 TEST = "tests/test_data_path_x.py"
 REAL_TEST = {TEST: "def test_x():\n    assert spot({'last': 1.0}) == 1.0\n"}
 
