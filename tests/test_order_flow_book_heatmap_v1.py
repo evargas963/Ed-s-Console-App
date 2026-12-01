@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Literal
 
 import pytest
 
@@ -26,10 +27,12 @@ from app.options.order_flow import streaming as ofs
 from app.options.order_flow.history import (
     BOOKS_KEPT_SEC,
     LEAN,
+    BookHeatmap,
     RecentBooks,
     book_heatmap_for_ticker,
 )
 from app.options.order_flow.state import read_book
+from calc.order_flow import Book
 from push import book_heatmap as push_book_heatmap
 from stream_spine import book_msg
 
@@ -60,8 +63,22 @@ def _books(rows: list[tuple[float, str, dict]]) -> RecentBooks:
     """
     books = RecentBooks()
     for _ts_recv, service, content in rows:
-        books.record(SYM, service, read_book(content, service))
+        books.record(SYM, service, _read(content, service))
     return books
+
+
+def _read(content: dict, service: str) -> Book:
+    """Return Schwab's book message `content` of `service` as the one reader reads it: a book."""
+    book = read_book(content, service)
+    assert book is not None, content
+    return book
+
+
+def _grid(venue: str, minutes: float, books: RecentBooks) -> BookHeatmap:
+    """Return `venue`'s heatmap over the `minutes` before its newest book: books are held."""
+    d = book_heatmap_for_ticker(SYM, venue, minutes=minutes, books=books)
+    assert "cells" in d, d
+    return d
 
 
 def _at(row: tuple[float, str, dict]) -> float:
@@ -75,7 +92,7 @@ def _sizes(sent: dict, side: str) -> dict:
     return {level[price]: level["TOTAL_VOLUME"] for level in sent[side]}
 
 
-def _shown(d: dict, side: str) -> dict:
+def _shown(d: BookHeatmap, side: Literal["bid", "ask"]) -> dict:
     """Return the sizes the grid shows on one side: (column, price) -> size."""
     return {(c["t"], c["price"]): c[side] for c in d["cells"] if c[side] is not None}
 
@@ -127,7 +144,7 @@ def test_books_within_one_second_keep_only_the_newest():
     older, newer = _one_book_second()
     assert int(_at(older)) == int(_at(newer)) and int(older[0]) != int(newer[0])
     assert older[2]["BIDS"] != newer[2]["BIDS"]
-    d = book_heatmap_for_ticker(SYM, NYSE, minutes=60, books=_books([older, newer]))
+    d = _grid(NYSE, 60, _books([older, newer]))
     assert d["rows_scanned"] == 1 and d["until_ts"] == _at(newer) == 1794414811.984
     assert {p: v for (_, p), v in _shown(d, "bid").items()} == _sizes(newer[2], "BIDS")
     assert {p: v for (_, p), v in _shown(d, "ask").items()} == _sizes(newer[2], "ASKS")
@@ -145,7 +162,7 @@ def test_books_more_than_the_minutes_kept_before_the_newest_are_dropped():
     books = _books(sent)
     assert len(books.window(SYM, NYSE, every)) == 141
     for _ts_recv, service, content in later:
-        books.record(SYM, service, read_book(content, service))
+        books.record(SYM, service, _read(content, service))
     assert [b[0] for b in books.window(SYM, NYSE, every)] == [_at(later[-1])]
 
 
@@ -208,7 +225,7 @@ def test_each_venue_shows_only_its_own_book():
     assert first[NYSE][2]["BIDS"] != first["NASDAQ_BOOK"][2]["BIDS"]
     books = _books(list(first.values()))
     for venue, (_, _, sent) in first.items():
-        d = book_heatmap_for_ticker(SYM, venue, minutes=60, books=books)
+        d = _grid(venue, 60, books)
         assert d["venue"] == venue and d["rows_scanned"] == 1
         assert (_shown(d, "bid"), _shown(d, "ask")) == (
             {(0, p): v for p, v in _sizes(sent, "BIDS").items()},
@@ -242,9 +259,7 @@ def test_a_book_with_no_book_time_or_older_than_the_newest_kept_is_not_placed(ca
     sent = _sent(NYSE)
     untimed = (sent[3][0], NYSE, {k: v for k, v in sent[3][2].items() if k != "BOOK_TIME"})
     with caplog.at_level("WARNING", logger="app.options.order_flow.history"):
-        d = book_heatmap_for_ticker(
-            SYM, NYSE, minutes=60, books=_books([sent[0], sent[2], sent[1], untimed])
-        )
+        d = _grid(NYSE, 60, _books([sent[0], sent[2], sent[1], untimed]))
     assert d["rows_scanned"] == 2 and (d["since_ts"], d["until_ts"]) == (_at(sent[0]), _at(sent[2]))
     assert len([r for r in caplog.records if "not placed on the heatmap" in r.getMessage()]) == 2
 
@@ -255,7 +270,7 @@ def test_rows_outside_the_minutes_window_are_excluded():
     744.50 is a price only the books before it hold, 759.14 one only its books hold.
     """
     books = _books(_sent(NYSE))
-    whole = book_heatmap_for_ticker(SYM, NYSE, minutes=60, books=books)
+    whole = _grid(NYSE, 60, books)
     assert whole["rows_scanned"] == 141
     d = book_heatmap_for_ticker(SYM, NYSE, minutes=1, books=books)
     assert d["available"] is True and d["rows_scanned"] == 57

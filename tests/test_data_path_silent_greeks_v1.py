@@ -40,14 +40,17 @@ def test_a_missing_heartbeat_keeps_the_last_streamed_volume_on_the_levels():
         cached = _cached()
         strike = round(_CONTRACTS[0]["strikePrice"], 2)
         row = next(r for r in cached.snap.per_strike["gex"] if r[0] == strike)
+        surface = cached.gamma_surface
+        assert surface is not None, "the levels were published with their surface"
         states = [
             col[side]["state"]
-            for cell in cached.gamma_surface["cells"]
+            for cell in surface["cells"]
             for col, pair in zip(cell["stream"], cell["contracts"], strict=True)
             for side in ("call", "put")
             if col and _A in pair[side]
         ]
-        assert row[2] >= 999999
+        volume = row[2]
+        assert volume is not None and volume >= 999999
         assert repriced(cached) == [_A]
         assert states and "live" not in states
         assert lmp.feed_live_for(_A, "LEVELONE_OPTIONS", _T) is False

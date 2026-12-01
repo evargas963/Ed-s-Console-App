@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import functools
 import json
+from collections.abc import Mapping
 from datetime import datetime
 from pathlib import Path
 
@@ -56,7 +57,7 @@ _CLOSE_AUCTION = datetime.fromisoformat("2026-11-02T15:55:00-05:00").timestamp()
 _HELD = {"LEVELONE_EQUITIES": ["SPY"], "NYSE_BOOK": ["SPY"], "NASDAQ_BOOK": ["SPY"]}
 
 
-def _readout(sent: dict) -> dict:
+def _readout(sent: dict) -> Mapping[str, e.Readout]:
     """engine.book_readout of each venue's book as Schwab sent it.
 
     `sent`: venue -> its message content, or None; each read by the one reader,
@@ -71,18 +72,18 @@ _NO_BOOK = _readout(dict.fromkeys(e.BOOK_VENUES))
 _NO_END: dict[str, float | None] = dict.fromkeys(_NO_BOOK)
 
 
-def _pair_readout() -> dict:
+def _pair_readout() -> Mapping[str, e.Readout]:
     return _readout({v: b["content"] for v, b in _PAIR.items()})
 
 
-def _replay(rows: list = _ROWS) -> tuple[dict, list]:
+def _replay(rows: list = _ROWS) -> tuple[Mapping[str, e.Readout], e.Points]:
     """Every captured 2026-11-02 book (or `rows`) through the readout.
 
     As the console's intake records it: the readout of the newest book of each venue at each
     receipt.
     """
     newest: dict = dict.fromkeys(e.BOOK_VENUES)
-    points = []
+    points: list[tuple[float, Mapping[str, e.Readout]]] = []
     for ts, svc, content in rows:
         newest[svc] = content
         points.append((ts, _readout(newest)))
@@ -146,6 +147,7 @@ def test_the_views_of_schwabs_nyse_book_are_plain_sums():
     for view, (b, a) in {"1": (160, 200), "3": (400, 2080), "5": (800, 2160)}.items():
         v = nyse[view]
         assert (v.bid_total, v.ask_total) == (b, a)
+        assert v.imbalance is not None, view
         assert v.pct == v.imbalance * 100 == pytest.approx((b - a) / (b + a) * 100)
         assert (v.difference, v.total_depth) == (abs(b - a), b + a)
 
@@ -174,7 +176,9 @@ def test_the_touch_and_the_top_five_are_served_apart():
     view says its own sum, with no flag of ours between them.
     """
     nq = _pair_readout()["NASDAQ_BOOK"].views
-    assert nq["1"].pct > 0 > nq["5"].pct
+    touch, top_five = nq["1"].pct, nq["5"].pct
+    assert touch is not None and top_five is not None
+    assert touch > 0 > top_five
     card = e.readout_card(
         _pair_readout(),
         [(1.0, _pair_readout())],
@@ -396,7 +400,7 @@ def test_on_an_equal_quote_time_nyse_books_copy_counts():
     assert comp.views["1"].bid_total == 160
 
 
-def _served(readout: dict) -> dict:
+def _served(readout: Mapping[str, e.Readout]) -> dict:
     """Return the route's card for that one readout, recorded by the intake at _END - 1."""
     ofls.clear_all_live_state()
     try:
@@ -537,8 +541,10 @@ def test_crossed_withholds_the_sentence_and_locked_keeps_it():
         for venue in ("NYSE_BOOK", e.COMPOSITE):
             got = card["venues"][venue]
             assert (got["touch_state"], got["touch_flag"]) == (state, flag), venue
-            for v in got["views"].values():
+            for shown in got["views"].values():
+                v = _shown(shown)
                 assert v["pct"] is not None and v["bid_total"] is not None
+                assert v["ask_total"] is not None, venue
                 if state == "CROSSED":
                     assert v["sentence"] == "Book crossed — the best bid is above the best offer."
                 else:
@@ -567,7 +573,10 @@ def test_the_spans_run_from_the_touch_to_the_depths_last_level():
     card = e.readout_card(
         _pair_readout(), [(1.0, _pair_readout())], dict.fromkeys(_pair_readout(), 1.0)
     )
-    nyse, nq = card["venues"]["NYSE_BOOK"]["views"], card["venues"]["NASDAQ_BOOK"]["views"]
+    nyse, nq = (
+        {k: _shown(w) for k, w in card["venues"][venue]["views"].items()}
+        for venue in ("NYSE_BOOK", "NASDAQ_BOOK")
+    )
     # prices, as the screen shows them (two decimals, no "$")
     assert (nyse["5"]["span_bid_text"], nyse["5"]["span_ask_text"]) == ("0.04", "0.19")
     assert (nyse["3"]["span_bid_text"], nyse["1"]["span_bid_text"]) == ("0.02", "0.00")
@@ -606,11 +615,17 @@ def test_a_thin_side_is_read_over_the_levels_it_has():
 # ── words: tilts, sentence ───────────────────────────────────────────────────────────────────
 
 
-def _steady(readout: dict, venue: str, view: str) -> dict:
+def _shown(view: e.CardView | e.NoView) -> e.CardView:
+    """Return a venue's view read at its end second, so with its values (CardView)."""
+    assert "bid_total" in view, view
+    return view
+
+
+def _steady(readout: Mapping[str, e.Readout], venue: str, view: str) -> e.CardView:
     """INDUCED times: one of Schwab's readouts standing ten seconds; the card's view of it."""
     points = [(1000.0 + k, readout) for k in range(10)]
     card = e.readout_card(readout, points, dict.fromkeys(readout, points[-1][0]))
-    return card["venues"][venue]["views"][view]
+    return _shown(card["venues"][venue]["views"][view])
 
 
 @pytest.mark.parametrize(
@@ -669,7 +684,9 @@ def test_the_tilts_on_the_books_nearest_the_line(case, line, bid, ask, tilt):
     w = _steady(readout, c["venue"], c["view"])
     assert (w["bid_total"], w["ask_total"]) == (bid, ask)  # summed by hand from the book
     assert w["pct"] == pytest.approx(100 * (bid - ask) / (bid + ask))
-    assert abs(w["pct"]) < abs(line)
+    pct = w["pct"]
+    assert pct is not None
+    assert abs(pct) < abs(line)
     assert (w["tilt"], w["side_word"]) == (tilt, e.TILT_WORDS[tilt])
 
 
@@ -784,11 +801,12 @@ def test_on_schwabs_books_the_tilt_is_the_headlines_own_dated_from_when_it_enter
         card = e.readout_card(readout, points, dict.fromkeys(readout, float(s)))
         for v in (*e.BOOK_VENUES, e.COMPOSITE):
             for view in e.READOUT_VIEWS:
-                w = card["venues"][v]["views"][view]
-                series, tilt = w["lean"]["2m"]["values"], w["tilt"]
+                w = _shown(card["venues"][v]["views"][view])
+                series, tilt, held = w["lean"]["2m"]["values"], w["tilt"], w["held_sec"]
                 assert series[-1] == w["pct"]
                 assert tilt == _tilt_of(w["pct"]), (v, view, s)
-                at = None if tilt is None else len(series) - 1 - w["held_sec"]
+                assert tilt is None or held is not None, (v, view, s)
+                at = None if tilt is None or held is None else len(series) - 1 - held
                 if at is not None and at >= 0:
                     assert _tilt_of(series[at]) == tilt, (v, view, s)
                     assert at == 0 or _tilt_of(series[at - 1]) != tilt, (v, view, s)
@@ -809,7 +827,7 @@ def test_held_is_at_least_when_the_tilt_stood_from_the_first_value_kept():
         points = history.LEAN.points("SPY")
         assert len(points) == 2
         card = e.readout_card(points[-1][1], points, {**_NO_END, _ROWS[0][1]: points[-1][0]})
-        w = card["venues"][_ROWS[0][1]]["views"]["5"]
+        w = _shown(card["venues"][_ROWS[0][1]]["views"]["5"])
         assert w["held_open"] is True and w["held_sec"] == e.OF_LEAN_KEPT_SEC
         assert None not in w["lean"]["5m"]["values"]
     finally:
@@ -825,10 +843,12 @@ def test_held_is_at_least_when_the_values_began_inside_the_window():
     end = int(points[19][0])
     card = e.readout_card(points[-1][1], points[:20], {v: points[19][0] for v in points[-1][1]})
     for v in (*e.BOOK_VENUES, e.COMPOSITE):
-        w = card["venues"][v]["views"]["5"]
+        w = _shown(card["venues"][v]["views"]["5"])
         series = w["lean"]["2m"]["values"]
         known = end - (len(series) - 1) + next(k for k, x in enumerate(series) if x is not None)
-        assert w["held_open"] is (end - w["held_sec"] == known), v
+        held = w["held_sec"]
+        assert held is not None, v
+        assert w["held_open"] is (end - held == known), v
         assert w["held_text"] == f"FOR {'≥' if w['held_open'] else ''}{w['held_sec']}s"
 
 
@@ -849,7 +869,7 @@ def test_the_lean_windows_are_two_and_five_minutes_and_none_is_one():
     assert [(n, s) for n, s, _step in e.OF_LEAN_WINDOWS] == [("2m", 120), ("5m", 300)]
     readout, points = _replay()
     card = e.readout_card(readout, points, {v: points[-1][0] for v in readout})
-    lean = card["venues"]["COMPOSITE"]["views"]["5"]["lean"]
+    lean = _shown(card["venues"]["COMPOSITE"]["views"]["5"])["lean"]
     assert set(lean) == {"2m", "5m"}
     assert (len(lean["2m"]["values"]), len(lean["5m"]["values"])) == (121, 61)
 
@@ -860,11 +880,11 @@ _TOUCH = {"bid": 2, "offer": 0, "bal": 16, "very_bid": 4, "very_offer": 18}
 
 
 @functools.cache
-def _replayed() -> tuple[dict, list]:
+def _replayed() -> tuple[Mapping[str, e.Readout], e.Points]:
     return _replay()
 
 
-def _touch_card(*runs: tuple[str, int]) -> dict:
+def _touch_card(*runs: tuple[str, int]) -> e.CardView:
     """INDUCED times: Schwab's readouts named by the tilt of NYSE_BOOK's touch.
 
     Each run of them one a second (`none`: no book); the card's NYSE_BOOK touch view after the
@@ -874,7 +894,7 @@ def _touch_card(*runs: tuple[str, int]) -> dict:
     seq = [_NO_BOOK if n == "none" else pts[_TOUCH[n]][1] for n, k in runs for _ in range(k)]
     points = [(1000.0 + i, r) for i, r in enumerate(seq)]
     card = e.readout_card(seq[-1], points, dict.fromkeys(seq[-1], points[-1][0]))
-    return card["venues"]["NYSE_BOOK"]["views"]["1"]
+    return _shown(card["venues"]["NYSE_BOOK"]["views"]["1"])
 
 
 @pytest.mark.parametrize(
@@ -1017,7 +1037,9 @@ def test_a_book_that_stopped_is_read_to_its_own_last_book_while_the_other_runs()
     ]
     on = e.readout_card(readout, points, {**_NO_END, "NASDAQ_BOOK": _END})["venues"]["NASDAQ_BOOK"]
     assert rd["NASDAQ_BOOK"]["views"] == own["views"]
-    assert own["views"]["5"]["held_sec"] < on["views"]["5"]["held_sec"]
+    held_own, held_on = (_shown(card["views"]["5"])["held_sec"] for card in (own, on))
+    assert held_own is not None and held_on is not None
+    assert held_own < held_on
     # the composite changed after NASDAQ_BOOK's last book: it is read to its own last change
     changed = [
         ts
