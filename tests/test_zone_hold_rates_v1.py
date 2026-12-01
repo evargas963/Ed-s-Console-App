@@ -37,6 +37,7 @@ from calc.micro_structure import Candle
 from push import liquidity as push_liquidity
 from state import bar_store, price_level_store
 from tests.feed_live_helper import price_history
+from tests.shared_helpers import signed
 from time_et import ET, session, sessions
 
 #: after the 2026-10-06 close and before the 2026-10-07 open: every captured day but the 7th closed
@@ -397,7 +398,7 @@ def test_a_level_hit_often_enough_shows_how_often_it_held_against_random_levels(
         lo, hi = wilson_interval(c.holds, c.touches)
         return (
             f"bounced {rate:.0%} of {c.touches} hits; random {base:.0%}; "
-            f"{(rate - base) * 100:+.0f} points (95%: {lo:.0%} to {hi:.0%})"
+            f"{signed((rate - base) * 100, 0)} points (95%: {lo:.0%} to {hi:.0%})"
         )
 
     assert orb[15].touches >= HOLD_MIN_TOUCHES and orb[30].touches >= HOLD_MIN_TOUCHES
