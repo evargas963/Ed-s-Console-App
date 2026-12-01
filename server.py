@@ -2022,7 +2022,11 @@ NO_DAEMON_HEARTBEAT = "the capture daemon's heartbeat is not current"
 
 @app.get("/api/health")
 def health():
-    """Answer whether the app is alive, and Schwab's state as the daemon's heartbeat says it."""
+    """Answer whether the app is alive, the market's session and Schwab's state.
+
+    The session is Schwab's /markets answer as time_et.session_label reads it; the command guard
+    reads it (tools/operator_law_guard.py). Schwab's state is as the daemon's heartbeat says it.
+    """
     # docs/ARCHITECTURE.md "Failure domains": application availability and capability
     # availability are separate, so `status` answers "is the app alive" and never folds a
     # vendor outage into it. Schwab is the capture daemon's: its heartbeat says whether its
@@ -2035,7 +2039,8 @@ def health():
     }
     if capability["schwab"] == "UNAVAILABLE":
         capability["schwab_reason"] = NO_DAEMON_HEARTBEAT if st is None else st["schwab_down"]
-    return {"status": "ok", "capabilities": capability}
+    session = session_label(datetime.fromtimestamp(now, ET))
+    return {"status": "ok", "session": session, "capabilities": capability}
 
 
 def checkout_head(checkout: str | Path) -> str | None:
