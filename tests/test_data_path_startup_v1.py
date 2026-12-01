@@ -485,7 +485,7 @@ def test_the_stop_ends_the_real_daemon_and_says_when_it_could_not_ask(tmp_path):
         "SCHWAB_TOKEN_PATH": str(tmp_path / "missing_token.json"),
     }
     daemon = subprocess.Popen([sys.executable, *launch.DAEMON_START], cwd=home, env=env)
-    started = [daemon]
+    started: list[subprocess.Popen] = [daemon]
 
     def stop(folder: Path, runtime: Path = tmp_path) -> subprocess.Popen:
         started.append(
@@ -627,7 +627,7 @@ def test_a_daemon_that_ends_without_being_asked_is_not_reported_stopped(tmp_path
         }
         loading = {**env, "PYTHONPATH": os.pathsep.join((str(site), str(launch.ROOT)))}
         daemon = subprocess.Popen([sys.executable, *launch.DAEMON_START], cwd=home, env=loading)
-        started = [daemon]
+        started: list[subprocess.Popen] = [daemon]
         try:
             stopping = subprocess.Popen(
                 [sys.executable, "launch.py", "stop"],

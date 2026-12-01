@@ -141,7 +141,9 @@ def _tree_of(proc: subprocess.Popen) -> list[psutil.Process]:
         found = psutil.Process(proc.pid).children(recursive=True)
         return found if len(found) >= 2 else []
 
-    return asyncio.run(until(grown))
+    tree = asyncio.run(until(grown))
+    assert isinstance(tree, list), tree
+    return tree
 
 
 def test_a_process_under_the_one_a_test_started_is_ended_though_it_outlives_that_ones_kill():
