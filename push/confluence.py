@@ -37,6 +37,7 @@ from calc.terrain_engine import (
     TerrainSnapshot,
     expiry_book,
     flip_sentence,
+    front_expiry,
     nearest_strike,
 )
 from calc.terrain_read import (
@@ -677,11 +678,15 @@ def confluence_payload(
     listed = [e for e in _confluence_expiries(live) if e["expiry"] >= today]
     if not listed:
         return _unavailable(tk, "no expiry on this chain is still open")
-    chosen = expiry
+    # All Expirations: the matrix reads one expiry, the front one at `now`, a settled one passed
+    # over as on every panel (front_expiry); the operator's own pick is read as he picks it
+    chosen = (
+        front_expiry(published.chain, now, sessions=sessions(), product=option_close_product(tk))
+        if expiry is None
+        else expiry
+    )
     if chosen is None:
-        # All Expirations: the matrix reads one expiry, the front one still open
-        live_listed = [e for e in listed if e["dte"] is not None and e["dte"] >= 0]
-        chosen = (live_listed or listed)[0]["expiry"]
+        return _unavailable(tk, "no expiry on this chain is still open")
     # the matrix reads no day count: an expiry Schwab sent none for is read like any other
     if all(e["expiry"] != chosen for e in listed):
         reason = f"the chain lists no open contracts for {chosen}"
