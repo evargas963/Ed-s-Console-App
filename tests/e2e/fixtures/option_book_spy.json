@@ -7,6 +7,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "0s",
     "levels_time_ct": "Thu 11/19 09:01 AM CT",
+    "levels_said": "LIVE \u00b7 Thu 11/19 09:01 AM CT",
     "view": {
       "centre": 737.0,
       "centre_text": "737",
@@ -383,7 +384,9 @@
     "books_held_text": "22 of 22 contracts shown have a Schwab book",
     "book_state": "LIVE",
     "book_outage": null,
-    "book_oldest_text": "oldest book Thu 11/19 09:01 AM CT \u00b7 2s"
+    "book_oldest_text": "oldest book Thu 11/19 09:01 AM CT",
+    "books_age_text": "2s",
+    "books_said": "LIVE \u00b7 oldest book Thu 11/19 09:01 AM CT"
   },
   "wider": {
     "ticker": "SPY",
@@ -393,6 +396,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "0s",
     "levels_time_ct": "Thu 11/19 09:01 AM CT",
+    "levels_said": "LIVE \u00b7 Thu 11/19 09:01 AM CT",
     "view": {
       "centre": 737.0,
       "centre_text": "737",
@@ -1105,7 +1109,9 @@
     "books_held_text": "24 of 46 contracts shown have a Schwab book",
     "book_state": "LIVE",
     "book_outage": null,
-    "book_oldest_text": "oldest book Thu 11/19 09:01 AM CT \u00b7 22s"
+    "book_oldest_text": "oldest book Thu 11/19 09:01 AM CT",
+    "books_age_text": "22s",
+    "books_said": "LIVE \u00b7 oldest book Thu 11/19 09:01 AM CT"
   },
   "stale": {
     "ticker": "SPY",
@@ -1115,6 +1121,7 @@
     "levels_stale_reason": "levels are 660s old; the daemon's chain sweep has not delivered this ticker in two of its rounds (245s each)",
     "levels_age_text": "10m",
     "levels_time_ct": "Thu 11/19 09:01 AM CT",
+    "levels_said": "STALE \u00b7 Thu 11/19 09:01 AM CT",
     "view": {
       "centre": 737.0,
       "centre_text": "737",
@@ -1491,7 +1498,9 @@
     "books_held_text": "22 of 22 contracts shown have a Schwab book",
     "book_state": "OFFLINE",
     "book_outage": "Schwab OPTIONS_BOOK feed down during RTH",
-    "book_oldest_text": "oldest book Thu 11/19 09:01 AM CT \u00b7 10m"
+    "book_oldest_text": "oldest book Thu 11/19 09:01 AM CT",
+    "books_age_text": "10m",
+    "books_said": "OFFLINE \u00b7 oldest book Thu 11/19 09:01 AM CT"
   },
   "no_price": {
     "ticker": "SPY",
@@ -1501,6 +1510,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "0s",
     "levels_time_ct": "Thu 11/19 09:01 AM CT",
+    "levels_said": "LIVE \u00b7 Thu 11/19 09:01 AM CT",
     "view": {
       "centre": 740.0,
       "centre_text": "740",
@@ -1872,7 +1882,9 @@
     "books_held_text": "16 of 22 contracts shown have a Schwab book",
     "book_state": "LIVE",
     "book_outage": null,
-    "book_oldest_text": "oldest book Thu 11/19 09:01 AM CT \u00b7 2s"
+    "book_oldest_text": "oldest book Thu 11/19 09:01 AM CT",
+    "books_age_text": "2s",
+    "books_said": "LIVE \u00b7 oldest book Thu 11/19 09:01 AM CT"
   },
   "no_book": {
     "ticker": "SPY",
@@ -1882,6 +1894,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "0s",
     "levels_time_ct": "Thu 11/19 09:01 AM CT",
+    "levels_said": "LIVE \u00b7 Thu 11/19 09:01 AM CT",
     "view": {
       "centre": 737.0,
       "centre_text": "737",
@@ -2258,6 +2271,8 @@
     "books_held_text": "0 of 22 contracts shown have a Schwab book",
     "book_state": "NO BOOK",
     "book_outage": null,
-    "book_oldest_text": null
+    "book_oldest_text": null,
+    "books_age_text": null,
+    "books_said": "NO BOOK"
   }
 }
