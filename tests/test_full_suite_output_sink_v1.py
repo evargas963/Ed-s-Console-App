@@ -123,51 +123,55 @@ def test_stopping_the_runner_stops_what_it_started_and_one_already_ended_raises_
     end_tree(ended)
 
 
-#: a parent whose child leaves its job (Windows: CREATE_BREAKAWAY_FROM_JOB) or its session
-#: (elsewhere), so the child outlives its parent's kill
+#: the interpreter itself, never a virtual environment's launcher, which runs its interpreter in a
+#: job that ends every process under the launcher when it is killed (measured on this machine)
+_BASE_PYTHON = str(
+    Path(sys.base_prefix) / ("python.exe" if sys.platform == "win32" else "bin/python3")
+)
+#: a parent with a child of its own, which outlives the parent's kill (a killed process's children
+#: run on, on Windows and POSIX alike); it says so once the child is made, as a kill while the
+#: child is still being made ends that child too
 _LEAVER = (
     "import subprocess, sys, time\n"
-    "win = sys.platform == 'win32'\n"
-    "out = {'creationflags': 0x01000000} if win else {'start_new_session': True}\n"
-    "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], **out)\n"
+    "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+    "print('started', flush=True)\n"
     "time.sleep(60)\n"
 )
 
 
-def _tree_of(proc: subprocess.Popen) -> list[psutil.Process]:
-    """Return the processes under `proc` once its own child has started one."""
+def _leaver() -> subprocess.Popen[str]:
+    return subprocess.Popen([_BASE_PYTHON, "-c", _LEAVER], stdout=subprocess.PIPE, text=True)
 
-    def grown() -> list[psutil.Process]:
-        found = psutil.Process(proc.pid).children(recursive=True)
-        return found if len(found) >= 2 else []
 
-    tree = asyncio.run(until(grown))
-    assert isinstance(tree, list), tree
-    return tree
+def _tree_of(proc: subprocess.Popen[str]) -> list[psutil.Process]:
+    """Return the processes under `proc` once it says its child is made."""
+    assert proc.stdout is not None and proc.stdout.readline() == "started\n", "no child made"
+    return psutil.Process(proc.pid).children(recursive=True)
 
 
 def test_a_process_under_the_one_a_test_started_is_ended_though_it_outlives_that_ones_kill():
-    """INDUCED: a child that leaves its parent's job, as the yes-guard's stand-ins outlived theirs.
+    """INDUCED: a child that outlives its parent's kill, as the yes-guard's stand-ins did theirs.
 
     The first process's kill alone leaves the processes under it running; end_tree, which every
     test's teardown runs, ends them all.
     """
-    alone = subprocess.Popen([sys.executable, "-c", _LEAVER])
     left: list[psutil.Process] = []
-    try:
-        left = _tree_of(alone)
-        alone.kill()
-        alone.wait(timeout=30)
-        assert [p for p in left if p.is_running()], "the induced child did not outlive the kill"
-    finally:
-        end_tree(alone)
-        end_processes(left)  # the induced survivors, which its kill alone left running
-        psutil.wait_procs(left, timeout=30)
-    whole = subprocess.Popen([sys.executable, "-c", _LEAVER])
-    try:
-        tree = _tree_of(whole)
-    finally:
-        end_tree(whole)
+    with _leaver() as alone:
+        try:
+            left = _tree_of(alone)
+            alone.kill()
+            alone.wait(timeout=30)
+            assert [p for p in left if p.is_running()], "the induced child did not outlive the kill"
+        finally:
+            end_tree(alone)
+            end_processes(left)  # the induced survivors, which its kill alone left running
+            psutil.wait_procs(left, timeout=30)
+    with _leaver() as whole:
+        try:
+            tree = _tree_of(whole)
+        finally:
+            end_tree(whole)
+    assert tree, "the parent made no child"
     assert [p.pid for p in tree if p.is_running() and p.status() != psutil.STATUS_ZOMBIE] == []
 
 
