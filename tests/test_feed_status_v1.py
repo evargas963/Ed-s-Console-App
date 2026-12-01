@@ -145,11 +145,12 @@ def test_the_console_reports_the_recorders_own_line(tmp_path):
     heartbeat, or a daemon with no writer, the line says nothing was reported.
     """
     writer = CaptureWriter(tmp_path / "ed.db")
+    now = time_et.now()
     writer._write_alone(
         (
             "feedstatus.NEWS_HEADLINE",
             {
-                "ts": time_et.now(),
+                "ts": now,
                 "service": "NEWS_HEADLINE",
                 "socket_open": True,
                 "schwab_last_frame_ts": None,
@@ -159,7 +160,7 @@ def test_the_console_reports_the_recorders_own_line(tmp_path):
         )
     )
     status = writer.status()
-    beat = daemon_status(time_et.now())
+    beat = daemon_status(now)  # the daemon's status as it beats then, its writer's set below
     assert server._record_state({**beat, "writer": status}) == f"record: {status['line']}"
     assert "1 rows" in status["line"] and "held in memory: 0 messages" in status["line"]
     assert server._record_state(None) == server._record_state({**beat, "writer": None})

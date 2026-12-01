@@ -34,7 +34,6 @@ import app.options.order_flow.state as ofls
 import live_market_plane as lmp
 import server
 import time_et
-from app.options.order_flow import streaming as ofs
 from db import StoredCross, last_capture_per_day
 from live_price_rows import price_row
 from push import bars as push_bars
@@ -52,7 +51,7 @@ from push.verdict import LevelsVerdict
 from state import bar_store, cross_store, level_store, price_level_store
 from stream_spine import book_msg
 from tests.capture_store import store_capture
-from tests.feed_live_helper import ROUND_SEC, daemon_status, mark_feed_down
+from tests.feed_live_helper import ROUND_SEC, daemon_status, mark_feed_down, pushed
 from tests.test_order_flow_book_payload_v1 import _same
 
 _FX = Path(__file__).resolve().parent / "fixtures"
@@ -202,7 +201,7 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
             )
         )
         for row in real.desk["book"]:
-            ofs._ingest_pushed(
+            pushed(
                 f"book.{tk}",
                 book_msg(
                     symbol=tk,
