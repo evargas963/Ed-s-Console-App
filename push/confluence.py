@@ -28,7 +28,7 @@ from calc.confluence_composite import (
     implied_move,
     window_rows,
 )
-from calc.liquidity_value_engine import bars_from_candles, regular_open, visits
+from calc.liquidity_value_engine import regular_open, visits
 from calc.math_levels import expiry_gamma, unpriced_note
 from calc.option_window import strike_look_back
 from calc.terrain_engine import (
@@ -322,7 +322,6 @@ def _matrix(
     snap, prior_day = published.snap, published.prior_day
     exposures = expiry_book(snap.books, chosen)
     prior = None if prior_day is None else expiry_book(prior_day.books, chosen)
-    bars = bars_from_candles(bar_store.bars_1m(tk, bar_store.BARS_KEPT))
     contracts = published.chain_by_expiry[chosen]
     gamma, unpriced = expiry_gamma(
         published.priced_by_expiry[chosen],
@@ -337,7 +336,7 @@ def _matrix(
         priced[0],
         gamma,
         prior,
-        visits(bars, sorted(exposures), now, sessions()),
+        visits(bar_store.bars_1m(tk, bar_store.BARS_KEPT), sorted(exposures), now, sessions()),
         _looks(contracts, now, start),
     )
     return matrix, unpriced_note(unpriced)
