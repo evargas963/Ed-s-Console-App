@@ -8,7 +8,7 @@
  */
 const { test, expect } = require("./fixtures/test");
 const path = require("path");
-const { mockPriceSocket, priceRow } = require("./fixtures/price_socket");
+const { mockPriceSocket, priceRow, strikeNotKnown } = require("./fixtures/price_socket");
 const { routeWatchlist } = require("./fixtures/watchlist");
 const { watchRequests, holdClock } = require("./fixtures/settled");
 
@@ -2387,22 +2387,7 @@ test.describe("Trade Desk renders served values", () => {
     await intercept(page);
     // induced: SPY's real rows with today's GEX and volume of the strike at the price (757) not known
     const K = STRIKES.today.find((r) => r.marks.some((m) => m.kind === "spot")).strike;
-    const today = STRIKES.today.map((r) =>
-      r.strike === K
-        ? {
-            strike: K,
-            strike_text: r.strike_text,
-            value: null,
-            volume: null,
-            text: null,
-            volume_text: null,
-            marks: r.marks,
-            prior: r.prior,
-            change: null,
-            change_text: null,
-          }
-        : r,
-    );
+    const today = STRIKES.today.map((r) => (r.strike === K ? strikeNotKnown(r) : r));
     deskPanels().strikes = Object.assign({}, STRIKES, { today: today });
     await openView(page, "trade-desk", "right-now");
     await expect(page.locator("#tdMigration .gbs-k")).toHaveText(listed(STRIKES));
