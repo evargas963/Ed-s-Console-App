@@ -15,6 +15,7 @@ test_chain_api_v1's quote streamed after the last pricing.
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import datetime
 
 import pytest
 
@@ -23,11 +24,17 @@ import option_contract
 import server as srv
 from app.options.order_flow import state as ofls
 from push import chain as push_chain
+from push import confluence as push_confluence
 from state import level_store
 from stream_spine import verbatim_msg
 from tests.call_count import calls
 from tests.feed_live_helper import daemon_status, pushed
 from tests.test_chain_api_v1 import _AT, _OPEN, _TSLA_CONTRACTS, _TSLA_EXPIRY, _hold
+from tests.test_rest_quotes_reach_the_levels_v1 import _BEGUN as _RQ_BEGUN
+from tests.test_rest_quotes_reach_the_levels_v1 import TK as _RQ_TK
+from tests.test_rest_quotes_reach_the_levels_v1 import _daemon as _rq_daemon
+from tests.test_rest_quotes_reach_the_levels_v1 import _put_chain as _rq_put_chain
+from time_et import ET
 
 #: one call for each contract overlaid from its streamed record (overlay_contract), as on main
 OVERLAID = {"overlaid": option_contract.streamed_quote.__code__}
@@ -133,4 +140,26 @@ def test_the_chain_panel_finds_its_expiry_without_walking_the_whole_chain_each_b
     after_first = walked.walks
     again = push_chain.chain("TSLA", _OPEN.timestamp(), asked)
     assert walked.walks == after_first, "a build walked the whole chain again"
+    assert again == first
+
+
+def test_the_matrix_finds_its_expiry_without_walking_either_whole_chain_each_build():
+    """The matrix reads its expiry's contracts, as sent and as priced, from the levels' grouping.
+
+    SPY's 2026-11-20 chain (tests/test_rest_quotes_reach_the_levels_v1's capture) published as
+    the program publishes it; the matrix of its one expiry built twice. Before, each build walked
+    the whole chain and the whole priced chain; the matrix served is the same either way.
+    """
+    _rq_daemon(_RQ_BEGUN)
+    _rq_put_chain()
+    held = level_store.published_levels(_RQ_TK)
+    sent, priced = _Walked(held.chain), _Walked(held.priced_chain)
+    level_store.publish(_RQ_TK, replace(held, chain=sent, priced_chain=priced))
+    expiry = next(iter({c.expiry for c in held.chain}))
+    now = datetime.fromtimestamp(_RQ_BEGUN, ET)
+    first = push_confluence.confluence_payload(_RQ_TK, expiry, now)
+    assert "rows" in first, first
+    walked = (sent.walks, priced.walks)
+    again = push_confluence.confluence_payload(_RQ_TK, expiry, now)
+    assert (sent.walks, priced.walks) == walked, "a build walked a whole chain again"
     assert again == first

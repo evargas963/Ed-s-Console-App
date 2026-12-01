@@ -129,6 +129,14 @@ class ServedLevels(TerrainFields):
     chain_basis: str
 
 
+def _by_expiry(contracts: list[OptionContract]) -> dict[str | None, list[OptionContract]]:
+    """Return `contracts` by expiry, each in their order: one walk of them for a publication."""
+    out: dict[str | None, list[OptionContract]] = defaultdict(list)
+    for c in contracts:
+        out[c.expiry].append(c)
+    return dict(out)
+
+
 @dataclass(frozen=True)
 class PublishedLevels:
     """A ticker's levels as server._publish_levels published them, with their inputs."""
@@ -169,16 +177,17 @@ class PublishedLevels:
     total_gamma: TotalGammaRecord = TotalGammaRecord()
 
     @cached_property
-    def priced_by_expiry(self) -> dict[str | None, list[OptionContract]]:
-        """Return the priced chain's contracts by expiry, each in the chain's order.
+    def chain_by_expiry(self) -> dict[str | None, list[OptionContract]]:
+        """Return the chain's contracts as sent by expiry (_by_expiry), grouped at the first ask."""
+        return _by_expiry(self.chain)
 
-        Grouped once for the publication, at its first ask: the chain screens ask for one
-        expiry's contracts on every build.
+    @cached_property
+    def priced_by_expiry(self) -> dict[str | None, list[OptionContract]]:
+        """Return the priced chain's contracts by expiry (_by_expiry), grouped at the first ask.
+
+        The chain screens and the matrix ask for one expiry's contracts on every build.
         """
-        out: dict[str | None, list[OptionContract]] = defaultdict(list)
-        for c in self.priced_chain:
-            out[c.expiry].append(c)
-        return dict(out)
+        return _by_expiry(self.priced_chain)
 
     def served(self) -> ServedLevels:
         """Return the levels as the terrain panel sends them, before the live price's relations."""
