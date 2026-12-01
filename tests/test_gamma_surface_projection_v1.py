@@ -74,7 +74,7 @@ def _slice(chain: list[OptionContract], exp: str) -> list[OptionContract]:
 
 
 def _known(value: float | None) -> float:
-    """A value these sums read as known, said so (the chain's contracts here are all priced)."""
+    """Return a value these sums read, said known (the chain's contracts here are all priced)."""
     assert value is not None
     return value
 

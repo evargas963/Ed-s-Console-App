@@ -84,13 +84,13 @@ def published():
 
 
 def _rows_of(body: StrikesPanel | NotListed | NotAvailable) -> StrikesPanel:
-    """The strikes panel answered with its rows, said so."""
+    """Return the strikes panel answered with its rows, said so."""
     assert "today" in body, body
     return body
 
 
 def _strikes(expiry: str | None) -> StrikesPanel:
-    """The strikes panel of Friday's chain at `expiry`, one the chain lists."""
+    """Return the strikes panel of Friday's chain at `expiry`, one the chain lists."""
     return _rows_of(push_strikes.strikes(TK, FRIDAY["ts_utc"], {**EVERY, "expiry": expiry}))
 
 

@@ -70,7 +70,7 @@ def _clear():
 
 
 def _panel(key: BarKey, tk: str, at: float, window: dict) -> StrikeBarPanel:
-    """The bar panel `key` of `tk` at `at`, answered with its rows (its levels are published)."""
+    """Return the bar panel `key` of `tk` at `at`, with its rows (its levels are published)."""
     answer = push_strike_bars.strike_bars(key, tk, at, window)
     assert "rows" in answer, answer
     return answer
