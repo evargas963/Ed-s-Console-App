@@ -399,7 +399,6 @@ def _served_at(now: float, feed_live: bool) -> dict:
         }
     finally:
         lmp._by_ticker.pop("SPY", None)
-        lmp._fields_by_ticker.pop("SPY", None)
         forget_listing(listed)
         mark_feed_down()
 
@@ -1113,7 +1112,6 @@ def test_d5_the_levels_spot_is_judged_at_the_time_they_are_served_for():
             row = live_price_rows.price_row("SPY", at)
         finally:
             lmp._by_ticker.pop("SPY", None)
-            lmp._fields_by_ticker.pop("SPY", None)
             mark_feed_down()
         served[live] = (row["spot"], row["spot_source"], row["trade_time_ct"])
         priced = [r for r in body["levels"] if r["price"] is not None]

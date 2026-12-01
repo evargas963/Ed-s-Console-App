@@ -54,6 +54,15 @@ def total(values) -> str:
     return f"{sum(known):,}{marked}"
 
 
+def difference(before: list[int | str], after: list[int | str]) -> str:
+    """Return the change in the summed counts; unknown when any count is."""
+    known_before = [v for v in before if isinstance(v, int)]
+    known_after = [v for v in after if isinstance(v, int)]
+    if len(known_before) < len(before) or len(known_after) < len(after):
+        return UNKNOWN
+    return f"{sum(known_after) - sum(known_before):+,}"
+
+
 def change(before, after) -> str:
     return UNKNOWN if UNKNOWN in (before, after) else f"{after - before:+,}"
 
@@ -76,13 +85,10 @@ def compare(before: Path, after: Path) -> str:
     for s in dict.fromkeys(sec for sec, _ in keys):
         vb = [pairs[k][0] for k in keys if k[0] == s]
         va = [pairs[k][1] for k in keys if k[0] == s]
-        known = UNKNOWN not in vb + va
-        diff = f"{sum(va) - sum(vb):+,}" if known else UNKNOWN
-        lines.append(f"| {s} | {total(vb)} | {total(va)} | {diff} |")
+        lines.append(f"| {s} | {total(vb)} | {total(va)} | {difference(vb, va)} |")
     vb, va = [p[0] for p in pairs.values()], [p[1] for p in pairs.values()]
-    known = UNKNOWN not in vb + va
     lines += [
-        f"| ALL | {total(vb)} | {total(va)} | {f'{sum(va) - sum(vb):+,}' if known else UNKNOWN} |",
+        f"| ALL | {total(vb)} | {total(va)} | {difference(vb, va)} |",
         "",
         "Categories that moved or are unknown on one side:",
         "",
@@ -99,7 +105,7 @@ def compare(before: Path, after: Path) -> str:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("before", type=Path)
     parser.add_argument("after", type=Path)
     args = parser.parse_args()

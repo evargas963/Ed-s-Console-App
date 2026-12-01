@@ -119,7 +119,6 @@ def _forget(tk: str) -> None:
     with level_store._lock:
         level_store._levels.pop(tk, None)
     lmp._by_ticker.pop(tk, None)
-    lmp._fields_by_ticker.pop(tk, None)
     lmp.record_feed_heartbeat(daemon_status(0.0, schwab_socket_open=True))
     mark_feed_down()
 

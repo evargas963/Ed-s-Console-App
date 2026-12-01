@@ -11,17 +11,16 @@ from __future__ import annotations
 import live_market_plane as lmp
 from calc.order_flow import FlowInput, extract_canonical_book
 from option_contract import StreamedTop
+from tests.feed_live_helper import quote_on_the_bus
 
 
 def test_plane_change_percent_is_schwab_net_change_percent():
-    lmp.record_from_level_one_equity(
-        "NCPX",
-        {"key": "NCPX", "LAST_PRICE": 101.0, "NET_CHANGE": 1.0, "NET_CHANGE_PERCENT": 1.0},
-        received_ts=100.0,
+    quote_on_the_bus(
+        {"key": "NCPX", "LAST_PRICE": 101.0, "NET_CHANGE": 1.0, "NET_CHANGE_PERCENT": 1.0}, 100.0
     )
     row = lmp.get_quote("NCPX")
     assert row.chg_pct == 1.0 and row.net_change == 1.0
-    lmp.record_from_level_one_equity("NCPX", {"key": "NCPX", "BID_PRICE": 100.9}, received_ts=105.0)
+    quote_on_the_bus({"key": "NCPX", "BID_PRICE": 100.9}, 105.0)
     assert lmp.get_quote("NCPX").chg_pct == 1.0  # unchanged field stands
 
 

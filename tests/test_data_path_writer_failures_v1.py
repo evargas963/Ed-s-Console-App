@@ -59,7 +59,7 @@ from stream_spine import (
     refuses_every_write,
     verbatim_msg,
 )
-from tests.feed_live_helper import forget_bars, mark_feed_down
+from tests.feed_live_helper import forget_bars, mark_feed_down, run_to_its_stop
 from tests.liquidity_friday import FRIDAY, friday_bars
 from tests.schwab_rest_standin import LocalSchwab
 from tests.shared_helpers import until
@@ -552,13 +552,7 @@ def test_a_writer_that_dies_counts_what_still_waited_for_it_not_recorded(tmp_pat
     writer._hand(("quote.TSLA", _defect()))
     for _ in range(4):
         writer._hand(("quote.TSLA", quote))
-
-    async def go():
-        stop = asyncio.Event()
-        stop.set()
-        await writer.run(MessageBus().subscribe("", policy=LOG), stop=stop)
-
-    asyncio.run(go())
+    run_to_its_stop(writer)
     dead = writer.status()
     assert (dead["state"], dead["error"]) == ("dead", "RuntimeError: a defect in the writer")
     assert (dead["unrecorded"], dead["rows_written"], dead["held"]) == (5, 0, 0)
