@@ -277,6 +277,18 @@ def spy_0dte_book() -> tuple[list[OptionContract], float]:
     return read_chain(SPY_0DTE.chain), SPY_0DTE.spot
 
 
+def strike_of(c: OptionContract) -> float:
+    """Return a captured contract's strike, as Schwab sent it: every captured contract has one."""
+    assert c.strike is not None, c.symbol
+    return c.strike
+
+
+def expiry_of(c: OptionContract) -> str:
+    """Return a captured contract's expiry, as Schwab sent it: every captured contract has one."""
+    assert c.expiry is not None, c.symbol
+    return c.expiry
+
+
 SPY_CLOSE = _load("real_spy_close_capture_and_after_hours_print_2026_10_22.json")
 #: SPY's first LEVELONE_EQUITIES message with a LAST_PRICE from 18:00 ET 2026-10-22, as recorded
 _SPY_CLOSE_FX = json.loads(

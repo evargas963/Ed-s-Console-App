@@ -18,7 +18,7 @@ import time_et
 from calc.math_exposure_core import compute_exposures_by_strike
 from calc.terrain_engine import TerrainSnapshot, compute_terrain, per_strike_view
 from option_contract import read_chain
-from tests.real_chains import SPY_FULL
+from tests.real_chains import SPY_FULL, expiry_of
 
 
 def test_an_unknown_dte_keeps_its_contract_in_its_own_expiry():
@@ -43,7 +43,7 @@ def test_an_unknown_dte_keeps_its_contract_in_its_own_expiry():
     # every expiry Schwab listed is a choice, the three's own included
     assert set(view["by_expiry"]) == {r["expirationDate"][:10] for r in rows}
     for c in contracts[:3]:
-        assert c.strike in {r.strike for r in view["by_expiry"][c.expiry]["gex"]}
+        assert c.strike in {r.strike for r in view["by_expiry"][expiry_of(c)]["gex"]}
 
 
 def test_a_book_priced_with_no_price_has_no_dollar_rows_and_keeps_its_counts():

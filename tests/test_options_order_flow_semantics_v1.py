@@ -24,7 +24,14 @@ import time_et
 from app.market_data.schwab.streaming import capture
 from app.options.order_flow import streaming as ofs
 from app.options.order_flow.state import read_book
-from stream_spine import HealthRegistry, MessageBus, book_msg, quote_msg, verbatim_msg
+from stream_spine import (
+    BusMessage,
+    HealthRegistry,
+    MessageBus,
+    book_msg,
+    quote_msg,
+    verbatim_msg,
+)
 from tests.feed_live_helper import daemon_status, mark_feed_down, on_the_bus
 from tests.shared_helpers import until
 
@@ -36,7 +43,7 @@ _MIX = json.loads(
 BOOK_CONTRACT = "SPY   261005C00774000"
 
 
-def _message(m: dict) -> tuple[str, dict]:
+def _message(m: dict) -> tuple[str, BusMessage]:
     """One fixture row as the daemon publishes it on its bus."""
     sym, svc, ts = m["item"]["key"], m["service"], m["ts_recv"]
     if svc == "LEVELONE_OPTIONS":
@@ -63,8 +70,8 @@ def test_every_option_and_equity_message_on_the_one_push_reaches_the_console():
     want = {}
     for m in rows:
         if m["service"] == "LEVELONE_OPTIONS":
-            top = want.setdefault(m["item"]["key"], {})
-            top.update(
+            sent = want.setdefault(m["item"]["key"], {})
+            sent.update(
                 {
                     name: m["item"][f]
                     for f, name in (("BID_PRICE", "bid"), ("ASK_PRICE", "ask"))
