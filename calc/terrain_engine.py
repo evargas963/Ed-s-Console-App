@@ -9,7 +9,7 @@ from __future__ import annotations
 import bisect
 import math
 import statistics
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import NamedTuple, TypedDict
@@ -942,27 +942,54 @@ def _strike_rows(exposures: dict[float, Bucket], charm: dict[float, CharmBucket]
             for k in sorted(exposures)
         ],
         "settled": sum(b["settled"] for b in buckets),
-        "gex_left_out": LeftOut(
-            sum(b["gamma_left_out"] for b in buckets),
-            sum(b["gamma_left_out_oi"] for b in buckets),
-            sum(b["oi_unreported"] for b in buckets),
-        ),
-        "dex_left_out": LeftOut(
-            sum(b["delta_left_out"] for b in buckets),
-            sum(b["delta_left_out_oi"] for b in buckets),
-            sum(b["oi_unreported"] for b in buckets),
-        ),
-        "vanna_left_out": LeftOut(
-            sum(b["vanna_left_out"] for b in buckets),
-            sum(b["vanna_left_out_oi"] for b in buckets),
-            sum(b["vanna_not_known"] for b in buckets),
-        ),
+        "gex_left_out": gex_left_out(buckets),
+        "dex_left_out": dex_left_out(buckets),
+        "vanna_left_out": vanna_left_out(buckets),
         "charm_left_out": LeftOut(
             sum(c["left_out"] for c in charms),
             sum(c["left_out_oi"] for c in charms),
             sum(c["not_known"] for c in charms),
         ),
     }
+
+
+def gex_left_out(buckets: Collection[Bucket]) -> LeftOut:
+    """Return the contracts the GEX sums of `buckets` leave out (the strike rows, the heatmap).
+
+    Those with open interest above 0 and no gamma term from what Schwab sent, with their open
+    interest, and those whose open interest Schwab did not send.
+    """
+    return LeftOut(
+        sum(b["gamma_left_out"] for b in buckets),
+        sum(b["gamma_left_out_oi"] for b in buckets),
+        sum(b["oi_unreported"] for b in buckets),
+    )
+
+
+def dex_left_out(buckets: Collection[Bucket]) -> LeftOut:
+    """Return the contracts the DEX sums of `buckets` leave out (the strike rows, the heatmap).
+
+    Those with open interest above 0 and no delta term from what Schwab sent, with their open
+    interest, and those whose open interest Schwab did not send.
+    """
+    return LeftOut(
+        sum(b["delta_left_out"] for b in buckets),
+        sum(b["delta_left_out_oi"] for b in buckets),
+        sum(b["oi_unreported"] for b in buckets),
+    )
+
+
+def vanna_left_out(buckets: Collection[Bucket]) -> LeftOut:
+    """Return the contracts with time left the vanna sums of `buckets` leave out.
+
+    Those with open interest above 0 and no vanna priced from what Schwab sent, with their open
+    interest, and those whose open interest Schwab did not send (the strike rows, the matrix).
+    """
+    return LeftOut(
+        sum(b["vanna_left_out"] for b in buckets),
+        sum(b["vanna_left_out_oi"] for b in buckets),
+        sum(b["vanna_not_known"] for b in buckets),
+    )
 
 
 def expiry_book(books: dict[ExpiryKey, Book], expiry: str) -> dict[float, Bucket]:
