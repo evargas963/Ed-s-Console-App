@@ -271,7 +271,8 @@ def test_the_matrix_says_which_contracts_its_gamma_could_not_price():
 
     Schwab sent -999 for the volatility of some of its contracts with open interest: the gamma
     if the price were at each strike cannot price them, and the matrix's notes say how many it
-    left out and why (AGENTS.md rule 7), counted on the raw chain.
+    left out and why (AGENTS.md rule 7), counted on the raw chain. Nor can the vanna and charm
+    the matrix shows by strike: a note each says those, with their open interest.
     """
     expiry = "2027-12-17"
     sent_none = [
@@ -288,10 +289,17 @@ def test_the_matrix_says_which_contracts_its_gamma_could_not_price():
     finally:
         _forget("NFLX")
     assert sent_none
+    assert "notes" in body, body
     assert (
         f"The gamma curve leaves out {len(sent_none)} contracts it cannot price: "
         f"{len(sent_none)} with no volatility."
     ) in body["notes"], body["notes"]
+    oi = sum(ct["openInterest"] for ct in sent_none)
+    for term in ("vanna", "charm"):
+        assert (
+            f"Leaves out {len(sent_none)} contracts with open interest whose {term} cannot be"
+            f" priced from what Schwab sent (open interest {oi:,})."
+        ) in body["notes"], (term, body["notes"])
 
 
 def test_an_am_settled_expiry_past_the_year_has_its_readings():
