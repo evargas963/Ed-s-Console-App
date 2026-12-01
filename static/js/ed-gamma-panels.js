@@ -165,21 +165,15 @@
     // the levels rail recedes while the served levels are STALE
     var klb = document.getElementById("klBody");
     if (klb) klb.classList.toggle("recede", d.levels_state === "STALE");
-    // freshness / provenance line. The chain's time stands beside the mark. The mark is
-    // unchanged when no chain time was sent.
+    // freshness / provenance line
     var src = document.getElementById("klSrc");
-    function chainMarked(words) {
-      var when = d.levels_time_ct != null ? d.levels_time_ct : null;
-      if (when != null) return when + " · " + words;
-      return words;
-    }
     if (src) {
-      // the levels' own verdict (levels_state) with their age, why on hover; then, as the walls'
-      // relations are from the live price, that price's mark: the header's own row's, painted
-      // by the shell (one producer of the price's verdict). #5: terrain levels are AGGREGATE
-      // across expiries; with one expiry chosen the line says they are still of all of them, in
-      // the served words.
-      src.textContent = chainMarked(d.levels_state);
+      // the levels' own verdict, its state word and time as served (levels_said), with its age,
+      // why on hover; then, as the walls' relations are from the live price, that price's mark:
+      // the header's own row's, painted by the shell (one producer of the price's verdict). #5:
+      // terrain levels are AGGREGATE across expiries; with one expiry chosen the line says they
+      // are still of all of them, in the served words.
+      src.textContent = d.levels_said;
       src.insertAdjacentHTML("beforeend", window.EdShell.ageHtml(d.levels_age_text));
       var mark = document.createElement("span");
       mark.setAttribute("data-live-price-mark", "");
@@ -207,7 +201,7 @@
       was = _announced[d.ticker];
     _announced[d.ticker] = id;
     if (first || id === null || id === was) return;
-    window.EdShell.toast(d.ticker + " · " + move.text + " · " + move.time_ct);
+    window.EdShell.toast(move.said); // served whole: the ticker, the move and its time
   }
 
   // ---------- Put/Call OI and volume <- the terrain panel's ratio texts (the selected expiry's, else the whole book's) ----------
@@ -368,14 +362,8 @@
       window.EdShell.placeholder(host, d.none_said);
       return;
     }
-    // yesterday's change per strike, of the same expiry, as served (migration.rows' change_text)
-    var chg = new Map(
-      d.migration.rows.map(function (m) {
-        return [m.strike, m.change_text];
-      }),
-    );
-    // rows: each strike's net GEX $ (value) and session volume with their texts; the volume is a
-    // count, never coloured
+    // rows: each strike's net GEX $ (value), session volume and change since the prior session of
+    // the same expiry, with their texts; the volume is a count, never coloured
     drawStrikeBars(host, rows, d.view, _gbsPan, loadGbs, {
       top: "",
       // a click selects the strike in the expiry these rows are (null: every expiry's)
@@ -389,7 +377,7 @@
           esc(orDash(r.volume_text)) +
           "</span>" +
           '<span class="gbs-chg" title="net GEX change vs the previous session">' +
-          esc(orDash(chg.get(r.strike))) +
+          esc(orDash(r.change_text)) +
           "</span>"
         );
       },

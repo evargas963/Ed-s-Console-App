@@ -37,6 +37,7 @@ from calc.micro_structure import Candle
 from push import liquidity as push_liquidity
 from state import bar_store, price_level_store
 from tests.feed_live_helper import price_history
+from tests.shared_helpers import signed
 from time_et import ET, session, sessions
 
 #: after the 2026-10-06 close and before the 2026-10-07 open: every captured day but the 7th closed
@@ -203,7 +204,9 @@ def test_a_session_closing_at_now_is_counted_and_its_bars_are_read_to_its_close(
     candles, daily = _candles("SPY", "1m"), _candles("SPY", "1d")
     bars = bars_from_candles(candles)
     held = sessions()
-    close = session("2026-10-06").regular[-1][1]
+    monday = session("2026-10-06")
+    assert monday is not None, "Schwab's /markets answer for 2026-10-06 is held"
+    close = monday.regular[-1][1]
     assert any(b["_dt"] == close for b in bars), "no bar at the close: the check would be vacuous"
     oldest = sorted(_closed_days("SPY", close))[-HOLD_WINDOW_SESSIONS:][0]
     start = levels_start(daily, oldest, held).timestamp()
@@ -341,6 +344,7 @@ def test_the_liquidity_panel_serves_each_level_types_rate_with_its_note():
             {"symbol": "SPY", "series": series, "answer": _answer("SPY", series)}
         )
     held = push_liquidity.held_counts("SPY", EVENING)
+    assert held is not None, "SPY's bars are held"
     rows = push_liquidity.hold_rates(held)
     names = [r["level"] for r in rows]
     assert names[0] == "Prior day high" and "Opening range (15 min) high" in names
@@ -394,11 +398,12 @@ def test_a_level_hit_often_enough_shows_how_often_it_held_against_random_levels(
         lo, hi = wilson_interval(c.holds, c.touches)
         return (
             f"bounced {rate:.0%} of {c.touches} hits; random {base:.0%}; "
-            f"{(rate - base) * 100:+.0f} points (95%: {lo:.0%} to {hi:.0%})"
+            f"{signed((rate - base) * 100, 0)} points (95%: {lo:.0%} to {hi:.0%})"
         )
 
     assert orb[15].touches >= HOLD_MIN_TOUCHES and orb[30].touches >= HOLD_MIN_TOUCHES
     held = push_liquidity.held_counts(tk, now)
+    assert held is not None, tk
     (row,) = [r for r in push_liquidity.hold_rates(held) if r["level"].endswith(") high")]
     assert row["text"] == f"{said(orb[15])} [30 min: {said(orb[30])}]"
     assert counted.sessions == held.sessions == len(days) == 34 < HOLD_WINDOW_SESSIONS

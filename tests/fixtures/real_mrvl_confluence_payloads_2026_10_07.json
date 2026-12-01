@@ -20,7 +20,8 @@
     "bought_sold": null,
     "pc_vol_lean": 131.0,
     "iv_change": null,
-    "flow": null
+    "flow": null,
+    "composite": 1.0
    },
    "view": {
     "centre": 262.5
@@ -857,6 +858,7 @@
    ],
    "headline": {
     "text": "Calmer, reverting moves",
+    "estimate_said": "est.",
     "tone": "pos",
     "note": "The options' gamma at the price is positive gamma (the convention: dealers long calls, short puts), so the hedging absorbs moves: smaller ranges and more reversals.",
     "record": "untested \u00b7 direction words wait for 20 ordinary sessions and the test (decision 56)",
@@ -984,7 +986,8 @@
     "bought_sold": null,
     "pc_vol_lean": 78.0,
     "iv_change": null,
-    "flow": null
+    "flow": null,
+    "composite": 1.0
    },
    "view": {
     "centre": 302.5
@@ -1820,6 +1823,7 @@
    ],
    "headline": {
     "text": "Calmer, reverting moves",
+    "estimate_said": "est.",
     "tone": "pos",
     "note": "The options' gamma at the price is positive gamma (the convention: dealers long calls, short puts), so the hedging absorbs moves: smaller ranges and more reversals.",
     "record": "untested \u00b7 direction words wait for 20 ordinary sessions and the test (decision 56)",

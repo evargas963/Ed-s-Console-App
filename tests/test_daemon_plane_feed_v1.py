@@ -6,7 +6,7 @@ This is the seam that used to be a second `schwab.streaming.StreamClient`. Since
 the daemon publishes each message on its bus, which the console in the same program reads
 (order_flow_streaming._bus_loop); these tests drive the REAL message constructors the daemon
 publishes with (stream_spine.quote_msg / book_msg) through the REAL ingest
-(order_flow_streaming._ingest_pushed), a quote by way of its record on the bus
+(order_flow_streaming._ingest_pushed), each by way of its record on the bus
 (feed_live_helper.pushed). The bus end to end is tests/test_live_push_channel_v1.py.
 """
 
@@ -22,7 +22,7 @@ from app.options.order_flow import history as recent
 from app.options.order_flow.state import read_book
 from push import book as push_book
 from stream_spine import book_msg, quote_msg
-from tests.feed_live_helper import RTH_INSTANT, daemon_status, mark_feed_down, pushed
+from tests.feed_live_helper import RTH_INSTANT, Staged, daemon_status, mark_feed_down, pushed
 
 
 def _reset(tmp_path):
@@ -44,7 +44,7 @@ def _push_l1(symbol, native, ts_recv):
 
 
 def _push_book(symbol, content, ts_recv):
-    ofs._ingest_pushed(
+    pushed(
         f"book.{symbol}",
         book_msg(
             symbol=symbol,
@@ -67,7 +67,7 @@ def _push_real_spy_books() -> dict:
         )
     )["books"]
     for svc in ("NASDAQ_BOOK", "NYSE_BOOK"):
-        ofs._ingest_pushed(
+        pushed(
             "book.SPY",
             book_msg(
                 symbol="SPY",
@@ -181,7 +181,7 @@ def test_a_book_is_live_by_the_one_rule_on_its_venue_not_by_its_book_time(tmp_pa
     def stale(svc):
         return push_book.order_flow_microstructure("SPY", svc, RTH_INSTANT)["ages"]["book_stale"]
 
-    held = {
+    held: Staged = {
         "schwab_socket_open": True,
         "held": {"LEVELONE_EQUITIES": ["SPY"], "NASDAQ_BOOK": ["SPY"], "NYSE_BOOK": []},
     }

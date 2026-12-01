@@ -41,7 +41,7 @@ def test_float_finite_or_none(value, expected):
         assert got is None
     else:
         assert got == expected
-        assert math.isfinite(got)
+        assert got is not None and math.isfinite(got)
 
 
 class _OurFloat(float):

@@ -30,7 +30,7 @@ from db import last_capture_per_day
 from feed import chain_sweep as cs
 from feed import schwab_client as sc
 from json_blob_codec import decode_json_blob, decode_text_blob
-from option_contract import read_chain
+from option_contract import OptionContract, read_chain
 from state import level_store
 from stream_spine import LATEST, STREAM_SCHEMA_SQL, CaptureWriter, HealthRegistry, MessageBus
 from tests.capture_store import store_capture
@@ -86,10 +86,11 @@ def test_the_close_a_fetch_is_the_capture_of(ticker, now, slot):
 def test_a_full_day_has_one_capture_its_option_close(ticker, close):
     """Operator 2026-11-18: "only keep what is absolutely needed": the close, once a day."""
     slots = {
-        cs.capture_slot(et_ts(f"2026-10-05 {h:02d}:{m:02d}"), ticker)
+        slot
         for h in range(0, 24)
         for m in range(0, 60)
-    } - {None}
+        if (slot := cs.capture_slot(et_ts(f"2026-10-05 {h:02d}:{m:02d}"), ticker)) is not None
+    }
     assert [_et(s)[11:] for s in slots] == [close]
 
 
@@ -120,6 +121,12 @@ def _rotate(sweep, client) -> set[str]:
     return sweep.rotation(client, ["SPY"], threading.Event())
 
 
+def _symbol(contract: OptionContract) -> str:
+    """Return a contract's symbol as Schwab sent it: every contract of MRVL's chain carries one."""
+    assert contract.symbol is not None, contract
+    return contract.symbol
+
+
 def _assembled(published):
     """Return what the console's intake settles from the sweep's chain messages."""
     ofs._chain_parts.clear()
@@ -142,7 +149,8 @@ def test_a_chain_reaches_the_console_whole_in_parts():
     ((tk, contracts, ts, reason, spot, capture),) = _assembled(published)
     assert (tk, ts, reason, spot) == ("MRVL", et_ts("2026-09-30 15:31:57"), None, (None, None))
     assert capture is False  # as published (_parts): not a capture
-    assert sorted(c.symbol for c in contracts) == sorted(c["symbol"] for c in _MRVL)
+    assert contracts is not None, "the chain whole"
+    assert sorted(_symbol(c) for c in contracts) == sorted(c["symbol"] for c in _MRVL)
     assert contracts == read_chain(_MRVL), "each contract as read once, in order"
 
 
@@ -151,7 +159,8 @@ def test_a_chain_missing_a_part_is_never_priced_and_says_why():
     del published[2]  # one part lost on the way
     published += _parts(et_ts("2026-09-30 15:35:57"))  # the next chain begins
     first, second = _assembled(published)
-    assert first[1] is None and "arrived with 4 of its 5 parts" in first[3]
+    reason = first[3]
+    assert first[1] is None and reason is not None and "arrived with 4 of its 5 parts" in reason
     assert second[1] is not None and second[3] is None
 
 
@@ -165,7 +174,8 @@ def test_a_chain_missing_a_part_is_reported_even_when_the_next_chain_is_one_part
         "MRVL", _MRVL[: cs.CHAIN_PART_CONTRACTS], et_ts("2026-09-30 15:35:57"), None, None, False
     )
     first, second = _assembled(early + one_part)
-    assert first[1] is None and "arrived with 2 of its 5 parts" in first[3]
+    reason = first[3]
+    assert first[1] is None and reason is not None and "arrived with 2 of its 5 parts" in reason
     assert second[1] is not None and len(second[1]) == cs.CHAIN_PART_CONTRACTS
 
 
@@ -564,13 +574,16 @@ def test_a_stop_asked_inside_a_ticker_asks_schwab_for_nothing_more(tmp_path, sch
 def test_the_daemon_task_stops_when_told(tmp_path):
     daemon = capture.Daemon(MessageBus(), HealthRegistry())
 
+    def no_client() -> sc.FeedClient:
+        raise AssertionError("a task told to stop asks for no Schwab client")
+
     async def go():
         stop = asyncio.Event()
         task = asyncio.create_task(
             capture.run_chains(
                 daemon,
                 "unused.db",
-                lambda: None,
+                no_client,
                 stop,
                 failures=CaptureWriter(tmp_path / "stream_capture.db"),
             )
@@ -612,7 +625,8 @@ def test_the_daemons_chain_is_the_current_record_whole_once_all_parts_are_in():
         [(late_topic, m) for m in late_record]
     )
     assert tk == "MRVL" and reason is None
-    assert sorted(c.symbol for c in contracts) == sorted(c["symbol"] for c in _MRVL)
+    assert contracts is not None, "the late chain whole"
+    assert sorted(_symbol(c) for c in contracts) == sorted(c["symbol"] for c in _MRVL)
 
 
 def test_the_reader_gives_the_last_full_capture_of_each_day(tmp_path):

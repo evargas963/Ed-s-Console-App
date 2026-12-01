@@ -980,7 +980,7 @@ def test_a_new_sign_in_that_fails_leaves_the_old_token_as_it_was(tmp_path):
         cwd=repo,
         env=env,
         capture_output=True,
-        text=True,
+        encoding="utf-8",  # as it writes (reauth_schwab.reauth)
         timeout=120,
     )
     assert done.returncode == 1, done.stdout + done.stderr

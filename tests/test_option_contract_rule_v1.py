@@ -24,12 +24,13 @@ import asyncio
 import json
 import math
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import datetime
 from itertools import zip_longest
 from pathlib import Path
 
 import pytest
+from fastapi.responses import JSONResponse
 
 import live_market_plane as lmp
 import live_price_rows
@@ -83,8 +84,9 @@ def _order(ct: dict, price: float) -> tuple:
         ct["symbol"],
     )
     gamma = ct.get("gamma")
-    known = isinstance(gamma, (int, float)) and gamma != -999 and ct.get("volatility") != -999
-    return (0, -gamma, *rest) if known else (1, *rest)
+    if isinstance(gamma, (int, float)) and gamma != -999 and ct.get("volatility") != -999:
+        return (0, -gamma, *rest)
+    return (1, *rest)
 
 
 #: Schwab's limit on each option service, as its own code-19 answers on the daemon's connection
@@ -139,7 +141,7 @@ def _rule(
     watchlist: list[str],
     flow: str | None = None,
     shown: tuple[str, ...] = (),
-    limits: dict[str, int] = SCHWAB_LIMITS,
+    limits: Mapping[str, int | None] = SCHWAB_LIMITS,
 ) -> dict[str, set[str]]:
     """Return what Schwab holds, in the rule's order.
 
@@ -156,7 +158,7 @@ def _rule(
     order = list(
         dict.fromkeys(
             [
-                *([flow] if flow else []),
+                *([flow] if flow else ()),
                 *_dealt(recorded),
                 *_dealt(on_page),
                 *_dealt(list(ranked.values())),
@@ -622,7 +624,8 @@ def test_a_limit_stated_a_day_ago_is_asked_past_once_and_stated_again(tmp_path):
     assert subs[0] > 100 and subs[-1] == 100, "asked past it once, then within today's statement"
     assert 19 in _answers(market.streamer, BOOK)
     assert _limits(market)[BOOK] == 100
-    assert market.daemon.connection.limit[BOOK].stated_at > LONG_AGO, "stated again, now"
+    stated_now = market.daemon.connection.limit[BOOK]
+    assert stated_now is not None and stated_now.stated_at > LONG_AGO, "stated again, now"
 
 
 def test_a_limit_schwab_has_raised_is_found_by_the_days_ask_and_no_longer_held(tmp_path):
@@ -1161,6 +1164,7 @@ def test_a_contract_no_chain_the_console_holds_lists_is_not_taken():
         answer = asyncio.run(server.post_flow_contract(selected))
     finally:
         ofs.bind_daemon(None)
+    assert isinstance(answer, JSONResponse), answer  # refused: the route's answer in words
     assert answer.status_code == 409 and daemon.flow_contract is None
 
 

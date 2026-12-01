@@ -34,6 +34,7 @@ from numeric_contract import (
     signed_text,
     strike_text,
 )
+from tests.shared_helpers import signed
 
 FX = Path(__file__).parent / "fixtures"
 E2E = Path(__file__).parent / "e2e" / "fixtures"
@@ -133,7 +134,7 @@ def test_every_strike_row_of_both_tickers_carries_its_numbers_as_the_formats_mak
     assert first["text"] == "-$177.45M"
     # every contract shows: two decimals in thousands showed this as 65.58K
     assert (first["volume"], first["volume_text"]) == (65582.0, "65,582")
-    for r in spy["migration"]["rows"]:
+    for r in spy["today"]:
         change = r["change"]
         want = (
             None
@@ -415,8 +416,11 @@ def test_a_share_is_a_whole_percent_and_a_lean_is_signed_with_two_decimals():
             assert share_text(share) == f"{round(share * 100)}%"
     lean = book["lean"]
     for key in ("value", "calls", "puts", "volume"):
-        sign = "-" if lean[key] < 0 else "+"
-        assert lean[f"{key}_text"] == signed_text(lean[key], 2) == f"{sign}{abs(lean[key]):.2f}"
+        assert lean[f"{key}_text"] == signed_text(lean[key], 2)
+    # every lean the book serves, and INDUCED: one of exactly 0 and one that rounds to zero, which
+    # no captured book holds
+    for value in [*(lean[key] for key in ("value", "calls", "puts", "volume")), 0.0, -0.004]:
+        assert signed_text(value, 2) == signed(value, 2), value
     assert (share_text(None), signed_text(None, 2)) == (None, None)
 
 

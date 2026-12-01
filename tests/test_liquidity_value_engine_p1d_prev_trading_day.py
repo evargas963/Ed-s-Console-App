@@ -24,8 +24,9 @@ from calc.liquidity_value_engine import (
     get_previous_day_levels,
     prior_session,
 )
+from calc.micro_structure import Candle
 from state import bar_store, price_level_store
-from time_et import ET, session, sessions
+from time_et import ET, Windows, session, sessions
 
 _FX = json.loads(
     (Path(__file__).parent / "fixtures" / "real_pricehistory_spy_tsla_2026_10_07.json").read_text(
@@ -60,6 +61,20 @@ def _sent(symbol: str, day: date) -> dict:
     return candle
 
 
+def _prior(daily: list[Candle], day: date) -> Candle:
+    """Return the prior session's daily candle of `day`: Schwab sent one before it."""
+    prior = prior_session(daily, day, sessions())
+    assert prior is not None, day
+    return prior
+
+
+def _regular(day: date) -> Windows:
+    """`day`'s regular session as Schwab's /markets answered it (tests/conftest.py holds it)."""
+    held = session(day.isoformat())
+    assert held is not None, day
+    return held.regular
+
+
 def test_the_prior_days_high_low_and_close_are_schwabs_daily_candle_as_sent():
     for symbol in ("SPY", "TSLA"):
         daily, minutes = _held(symbol)
@@ -69,9 +84,7 @@ def test_the_prior_days_high_low_and_close_are_schwabs_daily_candle_as_sent():
             (date(2026, 10, 7), date(2026, 10, 6)),
         ):
             out = get_previous_day_levels(
-                bars_from_candles(minutes),
-                prior_session(daily, session_day, sessions()),
-                sessions=sessions(),
+                bars_from_candles(minutes), _prior(daily, session_day), sessions=sessions()
             )
             sent = _sent(symbol, prior_day)
             assert out.prior_date == prior_day
@@ -86,16 +99,14 @@ def test_the_prior_close_is_schwabs_official_close_not_the_last_minutes():
     """SPY 2026-10-01: Schwab's daily close 763.99; its last regular 1-minute bar closed 764.03."""
     daily, minutes = _held("SPY")
     out = get_previous_day_levels(
-        bars_from_candles(minutes),
-        prior_session(daily, date(2026, 10, 2), sessions()),
-        sessions=sessions(),
+        bars_from_candles(minutes), _prior(daily, date(2026, 10, 2)), sessions=sessions()
     )
     assert out.pdc == 763.99
 
 
 def test_monday_s_prior_session_is_friday_schwab_sends_no_weekend_candle():
     daily, _minutes = _held("SPY")
-    prior = prior_session(daily, date(2026, 10, 5), sessions())
+    prior = _prior(daily, date(2026, 10, 5))
     assert datetime.fromtimestamp(prior.ts, ET).date() == date(2026, 10, 2)
 
 
@@ -136,9 +147,7 @@ def test_the_prior_value_area_is_estimated_from_that_sessions_regular_bars_only(
     """
     daily, minutes = _held("SPY")
     out = get_previous_day_levels(
-        bars_from_candles(minutes),
-        prior_session(daily, date(2026, 10, 2), sessions()),
-        sessions=sessions(),
+        bars_from_candles(minutes), _prior(daily, date(2026, 10, 2)), sessions=sessions()
     )
     assert out.rth_bars == 390
     p = out.profile
@@ -156,14 +165,12 @@ def test_the_overnight_range_runs_from_the_prior_close_itself_to_the_open():
     for symbol in ("SPY", "TSLA"):
         daily, minutes = _held(symbol)
         days = {datetime.fromtimestamp(m.ts, ET).date() for m in minutes}
-        for day in sorted(
-            d for d in days if d >= date(2026, 10, 1) and session(d.isoformat()).regular
-        ):
+        for day in sorted(d for d in days if d >= date(2026, 10, 1) and _regular(d)):
             prior = prior_session(daily, day, sessions())
             assert prior is not None
             prev = datetime.fromtimestamp(prior.ts, ET).date()
-            start = session(prev.isoformat()).regular[-1][1].timestamp()
-            end = session(day.isoformat()).regular[0][0].timestamp()
+            start = _regular(prev)[-1][1].timestamp()
+            end = _regular(day)[0][0].timestamp()
             window = [m for m in minutes if start <= m.ts < end]
             assert window, f"{symbol} {day}: no overnight bar, the check would be vacuous"
             got = get_overnight_levels(bars_from_candles(minutes), day, prev, sessions=sessions())
@@ -178,7 +185,7 @@ TUESDAY, MONDAY = date(2026, 10, 6), date(2026, 10, 5)
 
 def _regular_bars(minutes: list, day: date) -> list:
     """`day`'s 1-minute candles inside its regular session as Schwab's /markets sent it."""
-    hours = session(day.isoformat()).regular
+    hours = _regular(day)
     return [m for m in minutes if hours[0][0].timestamp() <= m.ts < hours[-1][1].timestamp()]
 
 
@@ -277,7 +284,7 @@ def test_a_prior_session_whose_bars_do_not_cover_its_regular_window_is_a_partial
         bar_source="real_pricehistory_spy_tsla_2026_10_07.json",
         sessions=sessions(),
     )
-    hours = session(MONDAY.isoformat()).regular
+    hours = _regular(MONDAY)
     assert (hours[0][0].strftime("%H:%M"), hours[-1][1].strftime("%H:%M")) == ("09:30", "16:00")
     assert len(_regular_bars(minutes, MONDAY)) == 390
     partial = (
@@ -321,7 +328,7 @@ def test_the_levels_read_every_held_bar_from_the_prior_sessions_regular_open():
         bar_store._bars.pop("SPY", None)
         for key in [k for k in price_level_store._MATERIALIZED_SNAPSHOTS if k[0] == "SPY"]:
             del price_level_store._MATERIALIZED_SNAPSHOTS[key]
-    monday_open = session(MONDAY.isoformat()).regular[0][0].timestamp()
+    monday_open = _regular(MONDAY)[0][0].timestamp()
     read = [b for b in held if b.ts >= monday_open]
     assert len(held) > len(read) > 0
     assert snap is not None and snap.session_date == TUESDAY

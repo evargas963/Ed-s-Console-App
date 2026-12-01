@@ -45,22 +45,10 @@
 
   var esc = window.EdShell.esc,
     orDash = window.EdShell.orDash;
-  // Schwab's book time stands beside the age words. A book that is not live keeps that
-  // time and says so. The words are unchanged when no book time was sent.
-  function bookAgeLabel(m, word) {
-    var when = m && m.book_time_ct != null ? m.book_time_ct : null;
-    if (when != null) return when + " · " + word;
-    return word;
-  }
-  // The chain's time stands beside its age. The age words are unchanged when no chain time was sent.
-  // the gamma levels' served time, word (LIVE, CLOSE, STALE, NOT LIVE) and age, each when sent;
-  // while the push is down, no age (the cards repaint at the push's down)
-  function chainAgeLabel(t) {
-    return [t.levels_time_ct, t.levels_state, window.EdShell.priceDown() ? null : t.levels_age_text]
-      .filter(function (w) {
-        return w != null;
-      })
-      .join(" · ");
+  // the gamma levels' mark as every as-of mark reads: their state word and time as served
+  // (levels_said), then their age, which the stylesheet hides while the push is down
+  function chainMark(t) {
+    return esc(t.levels_said) + window.EdShell.ageHtml(t.levels_age_text);
   }
   function onDesk() {
     var s = window.EdShell.getState();
@@ -457,13 +445,22 @@
     if (!host) return;
     var items = queueItems();
     S.queue = items;
-    $("tdmQueueCount").textContent = items.length ? String(items.length) : "";
+    // the served count (none is 0); not sent yet, "-"
+    $("tdmQueueCount").textContent = S.events ? orDash(S.events.count_text) : "-";
     // the chart's markers with no bar to stand on, counted and worded by the desk panel
     $("tdmQueueOff").textContent = S.events ? S.events.markers_off_chart_text : "";
     if (S.events === undefined) {
       host.innerHTML =
         '<div class="tdm-empty">' +
         esc(window.EdShell.say("loading_events", { name: shown() })) +
+        "</div>";
+      return;
+    }
+    if (S.events === null) {
+      // the program could not produce the queue: said in the served words, as each card says it
+      host.innerHTML =
+        '<div class="tdm-empty">' +
+        esc(window.EdShell.say("not_produced", { what: "events" })) +
         "</div>";
       return;
     }
@@ -535,6 +532,7 @@
       window.EdShell.asOfBadge({
         label: "books",
         state: b.book_state,
+        said: b.book_state, // the compact card's mark: the books' served word alone
         reason: b.book_outage,
         title: b.book_oldest_text,
       }) +
@@ -659,7 +657,7 @@
           "</span> <small>net GEX at spot, $ per 1% move</small>" +
           // served: which contracts net GEX at spot leaves out
           (t.net_gex_left_out != null ? " <small>" + esc(t.net_gex_left_out) + "</small>" : "");
-        src(c, "Schwab option chain · " + esc(chainAgeLabel(t)));
+        src(c, "Schwab option chain · " + chainMark(t));
         // each level by its name in the served list; max pain's served name carries the day
         // count of the one expiry it is on
         var names = window.EdShell.levelNames;
@@ -689,7 +687,7 @@
             : "",
         t === undefined || (t && !why(t)) ? "" : "warn",
       );
-      src(c, "Schwab option chain · " + (!t || why(t) ? "-" : esc(chainAgeLabel(t))));
+      src(c, "Schwab option chain · " + (!t || why(t) ? "-" : chainMark(t)));
       c.querySelector(".tdm-rows").innerHTML =
         row("ATR(14) daily", orDash(t && t.atr_daily_text)) +
         row("ATR(14) weekly", orDash(t && t.atr_weekly_text)) +
@@ -1105,9 +1103,15 @@
     // the page changes no case and adds no word
     var lv = m && m.readout && m.readout.venues[liqKey()],
       lw = lv && lv.views[S.liqView],
-      lt = lw && lw.tilt;
+      lt = lw && lw.tilt,
+      // a book that stopped keeps its last lean, marked with its served word, as the card is
+      lvStopped = lv && !lv.live && lv.status !== "no_book";
     var cells = [
-      ["LIQUIDITY", orDash(lw && lw.tilt_text), lt ? TILT_ARROW[lt] : ""],
+      [
+        "LIQUIDITY",
+        orDash(lw && lw.tilt_text) + (lvStopped ? " · " + lv.feed_label : ""),
+        (lt ? TILT_ARROW[lt] : "") + (lvStopped ? " stale" : ""),
+      ],
       [
         "VALUE",
         l && l.summary ? orDash(l.summary.value_state_text) : "-", // served, in words
@@ -1147,7 +1151,12 @@
   }
 
   // ------------------------------------------------------------------ header trust + footer
-  function pill(lbl, val, cls, title) {
+  // the reference levels snapshot's served state (push.levels SNAPSHOT_*), as its pill is toned:
+  // published whole, or not (an input degraded, or none published yet)
+  var SNAPSHOT_TONE = { whole: "ok", degraded: "warn", none: "warn" };
+  // a trust pill: its label, the served value or phrase, and its served age when it has one,
+  // drawn as every as-of mark draws an age (EdShell.ageHtml)
+  function pill(lbl, val, cls, title, age) {
     return (
       '<span class="tdm-pill ' +
       cls + // every caller's own: a tone, or "" for none
@@ -1157,6 +1166,7 @@
       esc(lbl) +
       " <b>" +
       esc(val) +
+      window.EdShell.ageHtml(age) +
       "</b></span>"
     );
   }
@@ -1195,20 +1205,12 @@
             ? pill("BOOK", m.state_word, "warn", m.no_book_text)
             : pill(
                 "BOOK",
-                bookAgeLabel(
-                  m,
-                  m.ages.book_stale === false
-                    ? m.book_age_text
-                    : m.ages.book_stale
-                      ? m.book_feed_label
-                      : "-", // its age not known (AGENTS.md rule 5)
-                ),
+                m.book_said, // served: the venue's state word, then the book's time
                 m.ages.book_stale === false ? "ok" : "bad",
+                null,
+                m.book_age_text,
               );
-    // the reference levels snapshot's served time and age
-    var levelWord = L && L.snapshot_age_text != null ? L.snapshot_age_text : "-";
-    var levelWhen = L && L.snapshot_time_ct != null ? L.snapshot_time_ct : null;
-    var levelShown = levelWhen != null ? levelWhen + " · " + levelWord : levelWord;
+    // the reference levels snapshot's served words (its time and age) and its served state
     h +=
       L === undefined
         ? pill("LEVELS", window.EdShell.pageWords.loading_text, "")
@@ -1216,18 +1218,23 @@
           ? pill("LEVELS", window.EdShell.pageWords.failed, "bad")
           : pill(
               "LEVELS",
-              levelShown,
-              L.degraded && L.degraded.length ? "warn" : "ok",
+              orDash(L.snapshot_said),
+              SNAPSHOT_TONE[L.snapshot_state],
               "reference levels snapshot age",
             );
-    var gammaWhen = t ? chainAgeLabel(t) : null;
     var gammaWhy = t && t.levels_stale_reason ? t.levels_stale_reason : null;
     h +=
       t === undefined
         ? pill("GAMMA", window.EdShell.pageWords.loading_text, "")
         : why(t)
           ? pill("GAMMA", window.EdShell.pageWords.unavailable, "bad", why(t))
-          : pill("GAMMA", gammaWhen, t.levels_state === "LIVE" ? "ok" : "warn", gammaWhy);
+          : pill(
+              "GAMMA",
+              t.levels_said,
+              t.levels_state === "LIVE" ? "ok" : "warn",
+              gammaWhy,
+              t.levels_age_text,
+            );
     host.innerHTML = h;
   }
   function paintFooter() {
@@ -1240,18 +1247,8 @@
       "Bars: <b>" + esc(orDash(S.barsSource)) + "</b>", // served: where the bars come from
       "Book: <b>" + esc(orDash(m && m.provenance && m.provenance.book_source)) + "</b>",
       "Levels: <b>" + esc(orDash(L && L.bar_source)) + "</b>",
-      "Options: <b>" +
-        esc(
-          t && !why(t)
-            ? (t.chain_basis == null ? "-" : t.chain_basis) +
-                " chain · " +
-                (t.strikes_used == null ? "-" : t.strikes_used) +
-                " strikes · " +
-                orDash(t.contracts_used_text) +
-                " contracts"
-            : "-",
-        ) +
-        "</b>",
+      // served whole: the chain's basis in words, the strikes and contracts used
+      "Options: <b>" + esc(orDash(t && !why(t) ? t.chain_said : null)) + "</b>",
       "Clock: <b>Central</b>",
     ]
       .map(function (x) {

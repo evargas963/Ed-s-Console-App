@@ -124,7 +124,7 @@ class LocalStreamer:
     def __init__(
         self,
         limits: dict[str, int],
-        data: dict[str, dict],
+        data: dict[str, dict | str],
         lag: float = 0.0,
         beat: float = HEARTBEAT_SEC,
         keeps_what_fits: bool = True,
@@ -157,7 +157,9 @@ class LocalStreamer:
         self.held: dict[str, list[str]] = defaultdict(list)
         self.loop = asyncio.new_event_loop()
         ready = threading.Event()
-        self.stop = None
+        #: its stop and where it serves, each set once the server has its port (ready)
+        self.stop: asyncio.Event
+        self.url: str
 
         async def main():
             self.stop = asyncio.Event()

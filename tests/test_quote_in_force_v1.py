@@ -505,7 +505,9 @@ def test_no_quote_is_in_force_when_schwab_timed_none_at_or_before_the_trade():
     own, before = _quote(items[:2]), first
     trade = items[1]["TRADE_TIME_MILLIS"]
     assert l1.quote_in_force(None, own, before) == NO_TOP
-    assert made < before.quote_time_ms < own.quote_time_ms
+    before_ms, own_ms = before.quote_time_ms, own.quote_time_ms
+    assert before_ms is not None and own_ms is not None, "both quotes timed"
+    assert made < before_ms < own_ms
     assert l1.quote_in_force(made, own, before) == NO_TOP
     assert l1.quote_in_force(trade, own, replace(before, quote_time_ms=None)) == NO_TOP
     assert l1.quote_in_force(trade, replace(own, quote_time_ms=None), before) == before
@@ -522,6 +524,7 @@ def test_a_quote_of_an_earlier_et_date_is_not_in_force():
     trade = _FIRST["TRADE_TIME_MILLIS"]
     own, before = _quote([_FIRST]), _quote([_EVENING])
     assert own.quote_time_ms - trade == 149
+    assert before.quote_time_ms is not None, "the evening's quote is timed"
     timed = datetime.fromtimestamp(before.quote_time_ms / 1000, ET)
     assert timed.isoformat() == "2026-11-10T20:00:00.052000-05:00"
     made = datetime.fromtimestamp(trade / 1000, ET)

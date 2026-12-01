@@ -401,4 +401,6 @@ def test_a_fresh_program_shows_the_posted_levels_at_once_for_their_own_session_a
     assert shown[SATURDAY.isoformat()] == [json.loads(json.dumps(before)), True]
     assert shown[MONDAY.isoformat()] == [json.loads(json.dumps(monday)), False]
     assert monday["snapshot_time_ct"] is None
+    # none published: no words for the pill, and its state says so (never a published one's)
+    assert (monday["snapshot_said"], monday["snapshot_state"]) == (None, "none")
     assert [a["family"] for a in monday["families_absent"]] == ["price_levels"]

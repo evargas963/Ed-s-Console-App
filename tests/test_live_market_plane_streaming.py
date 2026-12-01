@@ -41,7 +41,7 @@ def test_record_from_level_one_equity_updates_plane():
     row = lmp.get_quote("ZZZ")
     assert row is not lmp.NO_QUOTE
     assert row.exchange_quote_ts is None  # no QUOTE_TIME_MILLIS sent: none filled in
-    assert abs(row.spot - 101.0) < 1e-6
+    assert row.spot is not None and abs(row.spot - 101.0) < 1e-6
     assert row.mark is None  # no MARK sent: the bid/ask midpoint never stands in
     assert row.bid == 100.9 and row.ask == 101.1
 

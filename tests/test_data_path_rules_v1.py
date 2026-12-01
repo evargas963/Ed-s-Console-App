@@ -70,6 +70,7 @@ from tests.feed_live_helper import (
     newest_bars,
     on_the_bus,
     price_history,
+    pushed,
     stream_daemon_bars,
 )
 from tests.schwab_rest_standin import SERVER_ERROR_BODY, SPY_QUOTES, TOKEN, LocalSchwab
@@ -141,6 +142,12 @@ async def _daemon_then_console(
     if connected:
         publish(handler_for)
     return await _console_reads(bus, sub, read_for)
+
+
+def _methods(route: APIRoute) -> set[str]:
+    """Return the HTTP methods a route answers: every route the app serves declares them."""
+    assert route.methods is not None, route.path
+    return route.methods
 
 
 def _values(obj) -> list:
@@ -1079,14 +1086,17 @@ def test_d5_while_closed_close_levels_stand_older_ones_are_stale_and_none_yet_is
         ), st
         st = push_verdict.terrain_staleness(None, "ZZCLOSED", now=now)
         assert st["levels_state"] == "NOT LIVE" and st["levels_age_text"] is None  # absent
+        assert st["levels_said"] == "NOT LIVE"  # no time: the word alone in its mark
     # in session the daemon reports its rounds (ROUND_SEC), which a chain is judged by
     lmp.record_feed_heartbeat(daemon_status(et_ts("2026-10-01 11:00"), chain_round_sec=ROUND_SEC))
     st = push_verdict.terrain_staleness(
         et_ts("2026-10-01 10:00"), "ZZCLOSED", now=et_ts("2026-10-01 11:00")
     )
+    reason = st["levels_stale_reason"]
     assert (
         st["levels_state"] == "STALE"
-        and "has not delivered this ticker" in st["levels_stale_reason"]
+        and reason is not None
+        and "has not delivered this ticker" in reason
     ), "in session, an hour-old chain is a gap"
 
 
@@ -1179,7 +1189,7 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
     history ends: its prior session is Tue 10-06. Built at the wall clock weeks later, Schwab's
     sessions after 10-06 say its candle is not the prior one.
     """
-    pushed = [newest_bars(_DAEMON_BARS, tk)[-1] for tk in _PAIR]
+    newest = [newest_bars(_DAEMON_BARS, tk)[-1] for tk in _PAIR]
     history = {tk: price_history(tk, "1m") for tk in _PAIR}
     forget_bars(*_PAIR)
     while not ofs.streamed_bars.empty():
@@ -1191,8 +1201,8 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
             daily = price_history(tk, "1d")  # and its daily candles, the prior day's levels
             topic, msg = price_history_message(tk, "1d", daily["body"], daily["answered_utc"])
             ofs._ingest_pushed(topic, msg)
-        for r in pushed:
-            ofs._ingest_pushed(
+        for r in newest:
+            pushed(
                 f"bar1m.{r['symbol']}",
                 bar_msg(
                     symbol=r["symbol"],
@@ -1219,7 +1229,7 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
         server.stop_bar_writer()
         assert started is not None and not started.is_alive()
         assert server.SERVICES.bar_writer is None and server.streamed_bars.empty()
-        for r in pushed:
+        for r in newest:
             tk = r["symbol"]
             candles = history[tk]["body"]["candles"]
             at = [(datetime.fromtimestamp(c["datetime"] / 1000, ET), c) for c in candles]
@@ -1231,6 +1241,7 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
             at = datetime(2026, 10, 7, 9, 0, tzinfo=ET)  # 10-07's pre-market: its session
             server._publish_price_levels(tk, at)  # its one producer, at the history's own day
             snap = price_level_store.canonical_price_level_snapshot(tk, at)
+            assert snap is not None, tk
             assert snap.as_of_ts_utc == candles[-1]["datetime"] / 1000, tk
             assert (snap.levels["PDL"].price, snap.levels["PDH"].price) == (
                 min(c["low"] for c in monday),
@@ -1402,7 +1413,7 @@ def test_d6_no_live_route_opens_a_database():
         r.path
         for r in server.app.routes
         if isinstance(r, APIRoute)
-        and "GET" in r.methods
+        and "GET" in _methods(r)
         and r.path.startswith("/api/")
         and "{" not in r.path
     ]
@@ -1797,7 +1808,7 @@ def test_a_403_from_schwabs_edge_reaches_the_console_and_the_next_ticker_is_aske
     )
     client = schwab.client(tmp_path)
     try:
-        due = {tk: sweep.candles_due(tk, now) for tk in ("AAA", "BBB")}
+        due = {tk: sweep.candles_due(tk, datetime.fromtimestamp(now, ET)) for tk in ("AAA", "BBB")}
         sweep.candles(lambda: client, due, threading.Event())
         assert sweep.rotation(lambda: client, ["AAA", "BBB"], threading.Event()) == set()
     finally:
