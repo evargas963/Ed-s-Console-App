@@ -239,10 +239,6 @@ class TerrainFields(TypedDict):
     call_charm_wall_text: str | None
     put_charm_wall_text: str | None
     same_day_text: dict[str, str | None]
-    pcr_all_text: str | None
-    pcr_volume_all_text: str | None
-    pcr_by_expiry_text: dict[str, str | None]
-    pcr_volume_by_expiry_text: dict[str, str | None]
 
 
 def _no_same_day_levels() -> dict[str, float | None]:
@@ -388,17 +384,30 @@ class TerrainSnapshot:
         price: float | None = getattr(self, name)
         return price
 
+    def put_call_texts(self, expiry: str | None) -> tuple[str | None, str | None]:
+        """Return the put/call open interest and volume ratios as the screen shows them.
+
+        Of `expiry`, or of every expiry with None; an expiry the snapshot holds no ratio for has
+        none.
+        """
+        if expiry is None:
+            return fixed_text(self.pcr_all, 2), fixed_text(self.pcr_volume_all, 2)
+        return (
+            fixed_text(self.pcr_by_expiry.get(expiry), 2),
+            fixed_text(self.pcr_volume_by_expiry.get(expiry), 2),
+        )
+
     def to_dict(self) -> TerrainFields:
         """Return the per-poll payload.
 
-        The snapshot's fields, then the net gamma at spot, the contracts used, each option
-        level's price (and each on the 0DTE basis) and the put/call ratios as the screen shows
-        them. Not the heavy maps (profile, per_strike, books, charm_by_strike, charm_by_expiry,
-        iv_by_expiry), which the server reads off the snapshot, nor the fields no reader of the
-        payload takes: the pin's distances and the expiry the same-day levels were re-priced from
-        (the notes say them), each expiry's days, and the volume ratios as numbers (their text
-        is served). Nor the price they were computed at (`spot`): the price on every screen is
-        the price row's alone (one producer).
+        The snapshot's fields, then the net gamma at spot, the contracts used and each option
+        level's price (and each on the 0DTE basis) as the screen shows them. Not the heavy maps
+        (profile, per_strike, books, charm_by_strike, charm_by_expiry, iv_by_expiry), which the
+        server reads off the snapshot, nor the fields no reader of the payload takes: the pin's
+        distances and the expiry the same-day levels were re-priced from (the notes say them),
+        each expiry's days, and the volume ratios as numbers (the terrain panel serves the asked
+        expiry's ratios as text: put_call_texts). Nor the price they were computed at (`spot`):
+        the price on every screen is the price row's alone (one producer).
         """
         return {
             "ticker": self.ticker,
@@ -454,12 +463,6 @@ class TerrainSnapshot:
             "call_charm_wall_text": price_text(self.call_charm_wall),
             "put_charm_wall_text": price_text(self.put_charm_wall),
             "same_day_text": {name: price_text(v) for name, v in self.same_day.items()},
-            "pcr_all_text": fixed_text(self.pcr_all, 2),
-            "pcr_volume_all_text": fixed_text(self.pcr_volume_all, 2),
-            "pcr_by_expiry_text": {ex: fixed_text(v, 2) for ex, v in self.pcr_by_expiry.items()},
-            "pcr_volume_by_expiry_text": {
-                ex: fixed_text(v, 2) for ex, v in self.pcr_volume_by_expiry.items()
-            },
         }
 
 
