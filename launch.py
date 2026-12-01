@@ -31,6 +31,7 @@ import sys
 import time
 import urllib.request
 import webbrowser
+from collections.abc import Callable
 from pathlib import Path
 
 import psutil
@@ -65,8 +66,8 @@ NOT_RUN_AGAIN = {
 STOP_WAIT_SEC = 30.0
 #: the requirement files whose pins the program's .venv holds (git's pathspec: the root's alone)
 PINS = "requirements*.txt"
-#: a pin's line as `git diff` shows it removed or added: `-name==version` or `+name==version`
-PINNED = re.compile(r"[+-][A-Za-z0-9][^=\s]*==\S+")
+#: a pin's line in a requirement file: `name==version`, any marker after it
+PINNED = re.compile(r"[A-Za-z0-9][^=\s]*==\S+")
 #: what the commit check before a start found (bring_to_origin_main)
 COMMIT_CURRENT, COMMIT_MOVED, COMMIT_UNKNOWN, COMMIT_REFUSED = (
     "current",
@@ -105,13 +106,12 @@ def _bring(root: Path) -> tuple[str, str | None, str]:
     changed = git("status", "--porcelain", "--untracked-files=no").stdout.strip()
     if changed:
         return COMMIT_REFUSED, head, f"local changes: {changed}"
-    if git("diff", "--quiet", "HEAD", "origin/main", "--", PINS).returncode != 0:
-        lines = git("diff", "-U0", "HEAD", "origin/main", "--", PINS).stdout.splitlines()
-        pins = [ln.rstrip(" \\") for ln in lines if PINNED.match(ln)] or ["their hashes alone"]
+    moved = _moved_pins(git)
+    if moved:
         return (
             COMMIT_REFUSED,
             head,
-            f"origin/main changes the pins the .venv holds ({', '.join(pins)}): the deploy "
+            f"origin/main changes the pins the .venv holds ({', '.join(moved)}): the deploy "
             "skill's New pins builds the .venv again with them",
         )
     merged = git("merge", "--ff-only", "--quiet", "origin/main")
@@ -127,6 +127,34 @@ def _bring(root: Path) -> tuple[str, str | None, str]:
         if now == head
         else (COMMIT_MOVED, now, f"fast-forwarded from {head}")
     )
+
+
+def _pins(text: str) -> dict[str, list[str]]:
+    """Return each pin of requirement file `text`: its line, no continuation, and its hashes."""
+    pins: dict[str, list[str]] = {}
+    hashes: list[str] = []
+    for line in text.splitlines():
+        if PINNED.match(line):
+            hashes = []
+            pins[line.rstrip(" \\")] = hashes
+        elif "--hash=" in line:
+            hashes.append(line.strip(" \\"))
+    return pins
+
+
+def _moved_pins(git: Callable[..., subprocess.CompletedProcess[str]]) -> list[str]:
+    """Return each pin origin/main changes against the checkout's commit, by the files PINS names.
+
+    One removed (`-name==version`), one added (`+name==version`), and one whose hashes changed;
+    a comment is no pin.
+    """
+    moved: list[str] = []
+    for name in git("diff", "--name-only", "HEAD", "origin/main", "--", PINS).stdout.split():
+        old, new = (_pins(git("show", f"{rev}:{name}").stdout) for rev in ("HEAD", "origin/main"))
+        moved += [f"-{pin}" for pin in old if pin not in new]
+        moved += [f"+{pin}" for pin in new if pin not in old]
+        moved += [f"{pin} (its hashes)" for pin in new if pin in old and new[pin] != old[pin]]
+    return moved
 
 
 def running(start: list[str], root: Path = ROOT) -> list[psutil.Process]:

@@ -172,8 +172,8 @@ def test_a_start_keeps_the_commit_whose_pins_the_venv_holds(tmp_path):
     """The repository's requirements.txt; INDUCED: origin/main changes one pin, then one hash.
 
     A fast-forward would run the new code on the .venv's old packages: the checkout stays, the
-    changed pins named, until the deploy skill's New pins builds the .venv again. A requirement
-    file of another folder (the census's own) is no pin of the .venv.
+    changed pins named, until the deploy skill's New pins builds the .venv again. A comment, and a
+    requirement file of another folder (the census's own), is no pin of the .venv.
     """
     git(tmp_path, "init", "-q", "--bare", "-b", "main", "origin.git")
     git(tmp_path, "clone", "-q", "origin.git", "work")
@@ -201,9 +201,10 @@ def test_a_start_keeps_the_commit_whose_pins_the_venv_holds(tmp_path):
     git(work, "add", "requirements.txt")
     _merge(work, "rehashed")
     check, at, why = launch.bring_to_origin_main(prod)
-    assert (check, at) == (launch.COMMIT_REFUSED, first) and "(their hashes alone)" in why, why
+    assert (check, at) == (launch.COMMIT_REFUSED, first), why
+    assert f"({name}=={version} (its hashes))" in why, why
 
-    (work / "requirements.txt").write_text(pins, encoding="utf-8")
+    (work / "requirements.txt").write_text(f"{pins}# a comment is no pin\n", encoding="utf-8")
     (work / "tools").mkdir()
     (work / "tools" / "requirements.txt").write_text("pyyaml==6.0.2\n", encoding="utf-8")
     git(work, "add", "requirements.txt", "tools/requirements.txt")
