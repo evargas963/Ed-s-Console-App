@@ -328,7 +328,7 @@ def test_a_new_chain_does_not_turn_a_live_contracts_leg_stale():
         for cell in surface["cells"]
         for col, pair in zip(cell["stream"], cell["contracts"])
         for side in ("call", "put")
-        if pair.get(side) == _A and col
+        if _A in pair[side] and col
     ]
     assert legs and all(leg["state"] == "live" for leg in legs)
 
