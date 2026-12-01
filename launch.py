@@ -214,23 +214,24 @@ def stop() -> int:
     try:
         ask_to_stop()
     except OSError as e:
-        not_asked: OSError | None = e
+        refused: OSError | None = e
     else:
-        not_asked = None
+        refused = None
+    asked, ran = refused is None, held is not None
     program = [p for p in psutil.process_iter() if p.pid == held] + running(WINDOW_START)
     left = program
-    if program and not_asked is not None:
-        log.warning("Ed Console: not asked to stop: %s: %s", type(not_asked).__name__, not_asked)
+    if program and not asked:
+        log.warning("Ed Console: not asked to stop: %s: %s", type(refused).__name__, refused)
     elif program:
         _gone, left = psutil.wait_procs(program, timeout=STOP_WAIT_SEC)
     answer = (
         f"still running ({[p.pid for p in left]})"
         if left
         else "stopped"
-        if program or (held is not None and not_asked is None)
-        else "not running"
-        if not_asked is not None
+        if program or (asked and ran)
         else "asked to stop; none of its processes found in this checkout to wait on"
+        if asked
+        else "not running"
     )
     print("Ed Console: " + answer)
     return 1 if left else 0
