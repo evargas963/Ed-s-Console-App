@@ -26,6 +26,7 @@ from stream_spine import (
     quote_msg,
     verbatim_msg,
 )
+from tests.feed_live_helper import run_to_its_stop
 
 
 def test_current_record_set_before_readers_and_a_late_reader_starts_with_it():
@@ -364,47 +365,37 @@ def test_options_book_reuses_the_generic_book_table_by_service(tmp_path):
 
 def test_writer_drains_full_queue_on_stop(tmp_path):
     """A stop writes every row still buffered before the writer returns."""
-
-    async def go():
-        bus = MessageBus()
-        sub = bus.subscribe("", policy=LOG)
-        w = CaptureWriter(tmp_path / "s.db", batch_rows=10_000, batch_sec=60.0)
-        for i in range(50):
-            bus.publish("quote.SPY", quote_msg(symbol="SPY", src="t", ts_recv=1.0 + i))
-        stop = asyncio.Event()
-        stop.set()  # stop BEFORE the writer ever runs
-        await w.run(sub, stop=stop)
-        with closing(sqlite3.connect(tmp_path / "s.db")) as con:
-            n = con.execute("SELECT COUNT(*) FROM stream_quotes_raw").fetchone()[0]
-        assert n == 50, f"drain lost rows: {n}/50"
-        assert w.status()["failures"] == 0
-
-    asyncio.run(go())
+    bus = MessageBus()
+    sub = bus.subscribe("", policy=LOG)
+    w = CaptureWriter(tmp_path / "s.db", batch_rows=10_000, batch_sec=60.0)
+    for i in range(50):
+        bus.publish("quote.SPY", quote_msg(symbol="SPY", src="t", ts_recv=1.0 + i))
+    run_to_its_stop(w, sub)  # stop BEFORE the writer ever runs
+    with closing(sqlite3.connect(tmp_path / "s.db")) as con:
+        n = con.execute("SELECT COUNT(*) FROM stream_quotes_raw").fetchone()[0]
+    assert n == 50, f"drain lost rows: {n}/50"
+    assert w.status()["failures"] == 0
 
 
 def test_insert_failure_is_kept_as_sent_never_kills_writer(tmp_path):
-    async def go():
-        bus = MessageBus()
-        sub = bus.subscribe("", policy=LOG)
-        w = CaptureWriter(tmp_path / "s.db", batch_rows=10_000, batch_sec=60.0)
-        # STAND-IN: a message the writer cannot store (a value JSON cannot write) -> insert raises
-        bad = {"symbol": "SPY", "native": object()}
-        bus.publish("quote.SPY", bad)
-        bus.publish("quote.SPY", quote_msg(symbol="SPY", src="t", ts_recv=1.0))
-        stop = asyncio.Event()
-        stop.set()
-        await w.run(sub, stop=stop)
-        assert (w.status()["failures"], w.status()["state"]) == (1, "stopped")
-        with closing(sqlite3.connect(tmp_path / "s.db")) as con:
-            assert con.execute("SELECT COUNT(*) FROM stream_quotes_raw").fetchone()[0] == 1
-            assert con.execute("SELECT topic, msg_json FROM stream_write_failures").fetchall() == [
-                (
-                    "quote.SPY",
-                    json.dumps(bad, default=repr),
-                )  # as sent: each value JSON can't, its repr
-            ]
-
-    asyncio.run(go())
+    """A message the writer cannot store is kept as sent; the writer goes on and stops cleanly."""
+    bus = MessageBus()
+    sub = bus.subscribe("", policy=LOG)
+    w = CaptureWriter(tmp_path / "s.db", batch_rows=10_000, batch_sec=60.0)
+    # STAND-IN: a message the writer cannot store (a value JSON cannot write) -> insert raises
+    bad = {"symbol": "SPY", "native": object()}
+    bus.publish("quote.SPY", bad)
+    bus.publish("quote.SPY", quote_msg(symbol="SPY", src="t", ts_recv=1.0))
+    run_to_its_stop(w, sub)
+    assert (w.status()["failures"], w.status()["state"]) == (1, "stopped")
+    with closing(sqlite3.connect(tmp_path / "s.db")) as con:
+        assert con.execute("SELECT COUNT(*) FROM stream_quotes_raw").fetchone()[0] == 1
+        assert con.execute("SELECT topic, msg_json FROM stream_write_failures").fetchall() == [
+            (
+                "quote.SPY",
+                json.dumps(bad, default=repr),
+            )  # as sent: each value JSON can't, its repr
+        ]
 
 
 def test_writer_init_closes_conn_if_schema_setup_fails(tmp_path):
