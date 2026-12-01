@@ -977,6 +977,46 @@ test.describe("Trade Desk renders served values", () => {
     expect(errs).toEqual([]);
   });
 
+  test("Desk: a level family's switch takes its lines off the chart and puts them back, the choice kept", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    await intercept(page);
+    await openView(page, "trade-desk", "desk");
+    const lines = () =>
+      page.evaluate(() => (window.EdTradeDeskMap.state().chart || { levels: [] }).levels);
+    await expect.poll(async () => (await lines()).length).toBeGreaterThan(0);
+    const before = await lines();
+    // the family of the level nearest the price, the first the chart draws (by_distance)
+    const fam = LEVELS.levels.find((l) => l.id === LEVELS.by_distance[0]).family;
+    const chip = page.locator(`#tdmFamilies [data-fam="${fam}"]`);
+    await expect(chip).toHaveClass(/\bon\b/);
+    await chip.click();
+    await expect(chip).not.toHaveClass(/\bon\b/);
+    await expect.poll(lines).not.toEqual(before);
+    const kept = await page.evaluate(() => localStorage.getItem("ed.desk.fam"));
+    expect(JSON.parse(kept)[fam]).toBe(0);
+    await chip.click();
+    await expect(chip).toHaveClass(/\bon\b/);
+    await expect.poll(lines).toEqual(before);
+    expect(errs).toEqual([]);
+  });
+
+  test("Desk: the nearest-levels choice is kept for the next time the page opens", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    await intercept(page);
+    await openView(page, "trade-desk", "desk");
+    const nearest = page.locator("#tdmNearest");
+    await expect(nearest).toHaveValue("6"); // the Desk's first choice
+    await nearest.selectOption("3");
+    expect(await page.evaluate(() => localStorage.getItem("ed.desk.nearest"))).toBe("3");
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(page.locator("#tdmNearest")).toHaveValue("3");
+    expect(errs).toEqual([]);
+  });
+
   test("Desk: each level family's switch says what it holds, as served, and '-' only where it holds none", async ({
     page,
   }) => {
