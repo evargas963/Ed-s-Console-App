@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import gzip
+import json
 import shutil
 import subprocess
 import sys
@@ -18,6 +19,8 @@ from tools import check_locks
 pytestmark = pytest.mark.rail
 
 ROOT = Path(__file__).resolve().parent.parent
+#: the repository's pyright settings, the one table of its pyproject.toml the locks read
+PYRIGHT = tomllib.loads((ROOT / check_locks.TYPES).read_text(encoding="utf-8"))["tool"]["pyright"]
 
 
 def _git(repo: Path, *args: str) -> None:
@@ -31,7 +34,10 @@ def _repo(tmp_path: Path) -> Path:
     repo = tmp_path / "repo"
     repo.mkdir()
     shutil.copy(ROOT / check_locks.RULES, repo)
-    shutil.copy(ROOT / check_locks.TYPES, repo)
+    # pyright's table alone: coverage's (`relative_files`, `source`) would steer the measure of
+    # every Python process a test starts in the repository, and name its files from there
+    table = "".join(f"{key} = {json.dumps(value)}\n" for key, value in PYRIGHT.items())
+    (repo / check_locks.TYPES).write_text(f"[tool.pyright]\n{table}", encoding="utf-8")
     (repo / "ACTIVE_PROGRAM.md").write_text("- ONE (NEXT): an item\n", encoding="utf-8")
     (repo / "product.py").write_text("VALUE = 1\n", encoding="utf-8")
     _git(repo, "init", "-q", "-b", "main")
