@@ -261,15 +261,17 @@
   // A per-strike bar list (GEX, vanna, charm by strike): the window of `rows` the server sent
   // ({strike, value, text, ...}, ascending), drawn highest strike first, each bar's length its
   // |value| against the served scale (view.max_abs). The strike labels pan the window
-  // (wireStrikeAxis -> `reload`); a pan is never silent. `opts`: `top` html above the list,
-  // `attrs(r)` and `cells(r)` a row's extra attributes and cells, `expiry` the served expiry the
+  // (wireStrikeAxis -> `reload`); a pan is never silent. `opts`: `attrs(r)` and `cells(r)` a
+  // row's extra attributes and cells, `expiry` the served expiry the
   // rows are (a click selects the strike in it; none: every expiry's). Each row carries its served
-  // marks (the strike at the price, the walls), each drawn as its class.
+  // marks (the strike at the price, the walls), each drawn as its class. `opts.leftOut`: the served
+  // sentence saying which contracts the sums leave out (push.strike_rows.left_out_said; null:
+  // none, nothing said), drawn above the list.
   function drawStrikeBars(host, rows, view, pan, reload, opts) {
     window.EdShell.panServed(pan, view.centre);
     var maxAbs = view.max_abs; // at least |v| for every v drawn
     var note =
-      opts.top +
+      (opts.leftOut != null ? '<div class="gbs-allexp">' + esc(opts.leftOut) + "</div>" : "") +
       (pan.centre != null && view.centre_text != null
         ? '<div class="gbs-allexp">' +
           // the served centre strike panned to, in the page's served words for a pan
@@ -364,7 +366,7 @@
     // rows: each strike's net GEX $ (value), session volume and change since the prior session of
     // the same expiry, with their texts; the volume is a count, never coloured
     drawStrikeBars(host, rows, d.view, _gbsPan, loadGbs, {
-      top: "",
+      leftOut: d.left_out, // served: the contracts the GEX sums leave out (null: none)
       // a click selects the strike in the expiry these rows are (null: every expiry's)
       expiry: d.expiry,
       attrs: function (r) {
@@ -536,10 +538,8 @@
       }
       // vanna and charm are delta-shares (per vol point, per day), not dollars: no '$'
       // the rows of the expiry served (null: every expiry's), and the served sentence saying the
-      // settled contracts the sums leave out (none: nothing said)
-      var leftOut =
-        d.left_out != null ? '<div class="gbs-allexp">' + esc(d.left_out) + "</div>" : "";
-      drawStrikeBars(host, d.rows, d.view, pan, ask, { top: leftOut, expiry: d.expiry });
+      // settled contracts the sums leave out
+      drawStrikeBars(host, d.rows, d.view, pan, ask, { leftOut: d.left_out, expiry: d.expiry });
     }
     function ask() {
       if (!inSub()) {

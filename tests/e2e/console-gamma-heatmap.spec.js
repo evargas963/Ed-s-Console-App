@@ -1982,6 +1982,23 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await expect(page.locator("#heatBody .sm")).toHaveText("SERVED HINT");
   });
 
+  test("the surface says the contracts it leaves out, in the served sentence, after its other notes", async ({
+    page,
+  }) => {
+    // every captured chain's surface leaves nothing out: no sentence served, none drawn
+    expect(SURFACE.left_out_said).toBeNull();
+    // INDUCED: the sentences push.surface serves when a contract came with no expiry and one
+    // with open interest cannot be priced (its no-expiry sentence, then the GEX one)
+    const said =
+      "Leaves out 3 contracts Schwab sent with no expiry date: no column holds them." +
+      " Leaves out 1 contract with open interest whose GEX cannot be priced from what Schwab" +
+      " sent (open interest 1,234).";
+    panels.surface = Object.assign({}, SURFACE, { left_out_said: said });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#heatBody .heat")).toBeVisible();
+    await expect(page.locator("#heatBody .heat-pan").last()).toHaveText(said);
+  });
+
   test("recovers automatically once the requested expiry appears in a later surface poll", async ({
     page,
   }) => {
