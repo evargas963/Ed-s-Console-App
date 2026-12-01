@@ -21,7 +21,7 @@ from pathlib import Path
 import runtime_layout
 from app.market_data.schwab.streaming import capture
 from feed import connection
-from tests.shared_helpers import until
+from tests.shared_helpers import end_tree, until
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -79,8 +79,7 @@ def test_the_day_changes_while_another_process_holds_the_log_open(tmp_path):
         _line(handler, before + timedelta(seconds=2), "after midnight")
         handler.close()
     finally:
-        holder.kill()
-        holder.wait()
+        end_tree(holder)
     assert (
         runtime_layout.daemon_log_path(tmp_path, before.date()).read_text(encoding="utf-8")
         == "before midnight\n"
