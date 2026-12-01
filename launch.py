@@ -40,6 +40,7 @@ from app.market_data.schwab.streaming.program_lock import (
     Ports,
     StopRequest,
     ask_to_stop,
+    program_pid,
     program_ports,
 )
 from numeric_contract import fixed_text
@@ -198,32 +199,57 @@ def _run_once(start: list[str]) -> tuple[int, bool]:
 
 
 def stop() -> int:
-    """Stop the program cleanly: set its stop request (program_lock.ask_to_stop).
+    """Stop the program cleanly: set its stop request (program_lock.ask_to_stop), then wait.
 
     It writes what it holds and exits, and its window does not run it again; the Schwab
     connection, the recording and the console's pages end together. Its window holds the request
-    too, so a stop between two runs is asked as well. Waits up to STOP_WAIT_SEC for the program
-    and its window; 0 when they ended. One it could not ask (no request to set) is reported at
-    once, still running, exit 1: no wait can stop a program that was not asked.
+    too, so a stop between two runs is asked as well. The request is set before the program's
+    processes are looked for, its stop begun at once: finding its daemon and its window (running)
+    reads every process's command line, seconds on a busy machine. Not when the pid in the
+    runtime's lock (program_lock.program_pid) runs in another checkout, one sharing this runtime
+    (a test's): that program is not this stop's, as running never takes another checkout's
+    process. Waits up to STOP_WAIT_SEC for this checkout's program and window; 0 when they ended.
+    One found that could not be asked (no request to set) is reported still running, exit 1: no
+    wait can stop a program that was not asked.
     """
-    program = running(DAEMON_START) + running(WINDOW_START)
+    held = program_pid()
+    holder = [p for p in psutil.process_iter() if p.pid == held]
+    if holder and process_folder(holder[0]) != ROOT.resolve():
+        holder, refusal = [], f"pid {held} holds this runtime's lock from another checkout"
+    else:
+        refusal = _ask()
+    asked = refusal is None
+    found = (*holder, *running(DAEMON_START), *running(WINDOW_START))
+    program = list({p.pid: p for p in found}.values())
     left = program
-    if program:
-        try:
-            ask_to_stop()
-        except OSError as e:
-            log.warning("Ed Console: not asked to stop: %s: %s", type(e).__name__, e)
-        else:
-            _gone, left = psutil.wait_procs(program, timeout=STOP_WAIT_SEC)
+    if program and not asked:
+        log.warning("Ed Console: not asked to stop: %s", refusal)
+    elif program:
+        _gone, left = psutil.wait_procs(program, timeout=STOP_WAIT_SEC)
     answer = (
         f"still running ({[p.pid for p in left]})"
         if left
         else "stopped"
         if program
+        else "asked to stop; none of its processes found in this checkout to wait on"
+        if asked
         else "not running"
     )
     print("Ed Console: " + answer)
     return 1 if left else 0
+
+
+def _ask() -> str | None:
+    """Set the program's stop request (program_lock.ask_to_stop); return why it could not be set.
+
+    None when it was set. Not set when there is no request: no program runs in this runtime, or it
+    has not made its request yet.
+    """
+    try:
+        ask_to_stop()
+    except OSError as e:
+        return f"{type(e).__name__}: {e}"
+    return None
 
 
 def wait_for_pages(seconds: float, db_path: Path | None = None) -> Ports:
