@@ -382,7 +382,7 @@ def test_a_browser_that_stopped_reading_is_dropped_others_keep_beats_and_the_sto
         beats: asyncio.Queue[float] = asyncio.Queue()  # each beat's arrival, as it arrives
         async with (
             connect(f"{url}/ws", max_size=None) as reading,
-            connect(f"{url}/ws", max_queue=1, max_size=None, close_timeout=1),
+            connect(f"{url}/ws", max_queue=1, max_size=None, close_timeout=1) as stalled,
         ):
 
             async def read_all():
@@ -404,14 +404,16 @@ def test_a_browser_that_stopped_reading_is_dropped_others_keep_beats_and_the_sto
             stop.set()
             await asyncio.wait_for(daemon_side, 5)
             reader.cancel()
-        return at_drop, missed
+        return at_drop, missed, stalled.local_address
 
-    at_drop, missed = asyncio.run(asyncio.wait_for(go(), 40))
+    at_drop, missed, address = asyncio.run(asyncio.wait_for(go(), 40))
     # the stalled page's beat that was waiting when it was dropped, if one was, ended with it
     assert at_drop <= 1, f"{at_drop} beats failed before the stalled page was dropped"
     assert missed == 0, f"the reading browser missed {missed} beats"
     dropped = [r.getMessage() for r in caplog.records if "stopped reading" in r.getMessage()]
-    assert dropped == ["live ui: a page stopped reading (a beat unread); dropping it"], dropped
+    assert dropped == [
+        f"live ui: a page stopped reading (a beat unread); dropping it: {tuple(address)}"
+    ], dropped
 
 
 def test_a_page_whose_buffers_drain_within_a_beat_is_kept(caplog):
