@@ -52,21 +52,16 @@
   }
   function buildBanner(surface) {
     if (surface.available !== false) {
-      // a surface is shown: its levels' served word (levels_state: CLOSE, STALE, NOT LIVE), the
-      // chain's time and age; nothing while it is LIVE
+      // a surface is shown: its levels' served word (CLOSE, STALE, NOT LIVE) and the chain's time
+      // as every as-of mark says them (levels_said), then the age; nothing while it is LIVE
       if (surface.levels_state === "LIVE") return "";
-      var words = [surface.levels_state, surface.levels_time_ct]
-        .filter(function (w) {
-          return w;
-        })
-        .join(" · ");
       return (
         '<div class="heat-banner ' +
         (surface.levels_state === "STALE" ? "stale" : "") +
         '" title="' +
         escapeHtml(surface.levels_stale_reason || surface.levels_state) +
         '"><span class="hb-main">' +
-        escapeHtml(words) +
+        escapeHtml(surface.levels_said) +
         window.EdShell.ageHtml(surface.levels_age_text) +
         '</span><span class="hb-more" aria-label="details">details</span></div>'
       );
