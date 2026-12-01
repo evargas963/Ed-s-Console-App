@@ -3190,6 +3190,9 @@ UNLISTED = (
     "keys read in Schwab's spelling that the field list does not hold (candidates, check each: "
     "our name, or a field Schwab never sent)"
 )
+#: Schwab's own spelling: an uppercase streamer field (one word or UPPER_SNAKE) or a camelCase
+#: REST field
+SCHWAB_SPELLING = re.compile(r"[A-Z][A-Z0-9]+(?:_[A-Z0-9]+)*|[a-z]+(?:[A-Z][a-z0-9]*)+")
 LISTED = {
     row["canonical_field"].rsplit(".", 1)[-1]
     for row in csv.DictReader(io.StringIO(TEXT[check_one_reader.FIELDS_CSV]))
@@ -3197,7 +3200,7 @@ LISTED = {
 add(S, UNLISTED, "First gate 1", "check_one_reader.keys_read")
 for f in PRODUCT_PY:
     for k in sorted(check_one_reader.keys_read(TEXT[f])):
-        if check_one_reader.SCHWAB_SPELLING.fullmatch(k) and k not in LISTED:
+        if SCHWAB_SPELLING.fullmatch(k) and k not in LISTED:
             add(S, UNLISTED, "First gate 1", "check_one_reader.keys_read", f"{f}: {k}")
 
 out = run(
