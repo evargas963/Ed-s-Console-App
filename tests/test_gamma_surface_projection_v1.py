@@ -417,9 +417,9 @@ def test_per_expiry_exposures_additively_merge_to_the_full_recompute():
     by_expiry = exposure_books(chain, spot=SPOT, now=NOW, sessions=held)
     assert {exp for exp, _dte in by_expiry} == {E1, E2}
     merged, merged_diag = merge_exposure_books(by_expiry.values())
-    assert (merged_diag.contracts_used, merged_diag.gex_not_known) == (
+    assert (merged_diag.contracts_used, merged_diag.gex_priced) == (
         _diag.contracts_used,
-        _diag.gex_not_known,
+        _diag.gex_priced,
     )
     assert set(merged.keys()) == set(full.keys())
     for strike, bucket in full.items():

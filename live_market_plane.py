@@ -21,12 +21,13 @@ from calc.l1_trade_observation import (
     VENDOR_TRADE_TIME,
     last_print,
 )
-from instrument_identity import ticker_storage_key
+from instrument_identity import display_symbol, ticker_storage_key
 from numeric_contract import schwab_count, schwab_number, schwab_time_ms
 from state.level_store import listing_ticker
 from time_et import (
     CLOSED,
     ET,
+    SESSION_WORDS,
     UNKNOWN,
     option_close_product,
     options_open,
@@ -466,7 +467,7 @@ def not_trading(symbol: str, service: str, now: float, market: str | None) -> st
         return _OPTION_HOURS_WHY[None if market is None else options_open(at, market)]
     t = ticker_storage_key(symbol)
     status = get_quote(t).security_status
-    return f"Schwab marks {t} {status}" if status in ("Closed", "Halted") else None
+    return f"Schwab marks {display_symbol(t)} {status}" if status in ("Closed", "Halted") else None
 
 
 def live_state(symbol: str, service: str, now: float) -> tuple[str, str | None]:
@@ -520,13 +521,12 @@ def _judge(
     feed: FeedNow, symbol: str, service: str, now: float, market: str | None
 ) -> tuple[str, str | None]:
     if not feed_up(feed):
-        return (
-            OFFLINE,
-            f"Schwab {service} feed down during {session_label(datetime.fromtimestamp(now, ET))}",
-        )
+        # the session as the header says it (time_et.SESSION_WORDS), one word for one state
+        session = SESSION_WORDS[session_label(datetime.fromtimestamp(now, ET))]
+        return OFFLINE, f"Schwab {service} feed down during {session}"
     t, held = ticker_storage_key(symbol), feed.held.get(service)
     if not t or held is None or t not in held:  # the heartbeat says Schwab delivers it, or not
-        return NOT_LIVE, f"{t} is not streamed on Schwab {service}"
+        return NOT_LIVE, f"{display_symbol(t)} is not streamed on Schwab {service}"
     why = not_trading(symbol, service, now, market)
     return (LIVE, None) if why is None else (NOT_LIVE, why)
 

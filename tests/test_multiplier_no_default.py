@@ -11,6 +11,7 @@ out of that real contract, as Schwab leaves a field out.
 from __future__ import annotations
 
 from calc.math_exposure_core import bucket_metric, compute_exposures_by_strike
+from calc.terrain_engine import gex_left_out
 from option_contract import read_chain
 from tests.real_chains import CRWD
 from time_et import sessions
@@ -52,7 +53,8 @@ def test_a_missing_multiplier_leaves_the_exposure_unknown_and_keeps_the_open_int
 
     bucket = exposures[STRIKE]
     assert diag.contracts_used == 0
-    assert diag.gex_not_known == 1
+    # its open interest was sent and its gamma cannot be priced: left out, with that interest
+    assert gex_left_out(exposures.values()) == (1, _SENT["openInterest"], 0)
     assert bucket["call_oi"] == _SENT["openInterest"]
     assert bucket["call_volume"] == _SENT["totalVolume"]
     for key in ("call_gex_1pct", "net_gex_1pct", "call_dex_dollars", "net_vanna", "call_oi_mult"):

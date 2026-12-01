@@ -16,7 +16,13 @@ from calc.terrain_engine import front_expiry, nearest_strike
 from numeric_contract import count_text, dollars_text, dte_text, strike_text
 from push.answers import NotAvailable, not_available
 from push.spot import resolve_spot
-from push.strike_rows import WindowView, expiry_unreadable, window, window_asked
+from push.strike_rows import (
+    WindowView,
+    expiry_unreadable,
+    left_out_said,
+    window,
+    window_asked,
+)
 from push.verdict import LevelsVerdict, terrain_cache_get
 from state.level_store import (
     CallPutTotal,
@@ -403,21 +409,27 @@ def gamma_surface_payload(
             if view["missing_expiry"] is None
             else f"Expiry {view['missing_expiry']} unavailable"
         ),
-        "left_out_said": _no_expiry_said(surf["no_expiry"]),
+        "left_out_said": _left_out_said(surf),
     }
 
 
-def _no_expiry_said(count: int) -> str | None:
-    """Return the sentence saying the contracts no column holds; None when there are none.
+def _left_out_said(surf: GammaSurface) -> str | None:
+    """Return the sentences saying which contracts the grid leaves out; None when it leaves none.
 
-    A contract Schwab sent with a missing or malformed expiry has no column on the grid: it is
+    A contract Schwab sent with a missing or malformed expiry has no column; the cells' GEX and
+    DEX sums leave out the contracts they cannot price (push.strike_rows.left_out_said). Each is
     counted and said (AGENTS.md rule 7: nothing left out is silent).
     """
-    if count == 0:
-        return None
-    return (
-        f"Leaves out {contracts_text(count)} Schwab sent with no expiry date: no column holds them."
-    )
+    said: list[str] = []
+    if surf["no_expiry"]:
+        said.append(
+            f"Leaves out {contracts_text(surf['no_expiry'])} Schwab sent with no expiry date:"
+            " no column holds them."
+        )
+    for term, left in (("GEX", surf["gex_left_out"]), ("DEX", surf["dex_left_out"])):
+        if (sentence := left_out_said(term, 0, left)) is not None:
+            said.append(sentence)
+    return " ".join(said) if said else None
 
 
 def _no_surface(

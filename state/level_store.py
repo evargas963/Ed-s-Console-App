@@ -14,7 +14,7 @@ from functools import cached_property
 from typing import TypedDict
 
 from calc.math_exposure_core import OverlaySource
-from calc.terrain_engine import TerrainFields, TerrainSnapshot, TotalGammaRecord
+from calc.terrain_engine import LeftOut, TerrainFields, TerrainSnapshot, TotalGammaRecord
 from instrument_identity import ticker_storage_key
 from option_contract import OptionContract
 
@@ -96,13 +96,16 @@ class ProjectedSurface(TypedDict):
     """The strike x expiry grid as server.project_gamma_surface shapes it from the priced books.
 
     `no_expiry`: the chain's contracts sent with a missing or malformed expiry, which no column
-    holds: counted, never given one.
+    holds: counted, never given one. `gex_left_out`, `dex_left_out`: the contracts the cells' GEX
+    and DEX sums leave out (calc.terrain_engine.gex_left_out, dex_left_out).
     """
 
     expirations: list[SurfaceColumn]
     strikes: list[float]
     cells: list[ProjectedCell]
     no_expiry: int
+    gex_left_out: LeftOut
+    dex_left_out: LeftOut
 
 
 class SurfaceState(TypedDict):
@@ -118,11 +121,17 @@ class SurfaceState(TypedDict):
 
 
 class GammaSurface(SurfaceState):
-    """The heatmap grid the levels hold: the projection, stamped with its cells' stream state."""
+    """The heatmap grid the levels hold: the projection, stamped with its cells' stream state.
+
+    With the projection's counts of what the cells' GEX and DEX sums leave out, which the
+    heatmap says in words (push.surface), never serving the counts.
+    """
 
     expirations: list[SurfaceColumn]
     strikes: list[float]
     cells: list[GridCell]
+    gex_left_out: LeftOut
+    dex_left_out: LeftOut
 
 
 class ServedLevels(TerrainFields):

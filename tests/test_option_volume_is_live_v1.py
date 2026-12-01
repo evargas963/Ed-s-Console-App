@@ -48,10 +48,11 @@ def test_rows_are_the_shape_the_panel_renders():
     """
     ps = compute_terrain(TICKER, read_chain(CHAIN), SPOT, now=NOW, sessions=sessions()).per_strike
     # the whole book's GEX, the Chart view's DEX and OI rows and the Vanna and Charm panels' rows,
-    # its counts of settled contracts and of those vanna's and charm's sums cannot price, and each
-    # listed expiry's own, the rows a chosen expiry shows
+    # its counts of settled contracts and of those the GEX, DEX, vanna and charm sums cannot
+    # price, and each listed expiry's own, the rows a chosen expiry shows
     rows = {"gex", "dex", "oi", "vanna", "charm", "by_expiry"}
-    assert set(ps) == rows | {"settled", "vanna_left_out", "charm_left_out"}, (
+    left_out = {"gex_left_out", "dex_left_out", "vanna_left_out", "charm_left_out"}
+    assert set(ps) == rows | {"settled"} | left_out, (
         f"each book needs its rows; a missing one is an empty panel. got {sorted(ps)}"
     )
     books = {"all": ps, **ps["by_expiry"]}
