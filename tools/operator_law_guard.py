@@ -333,8 +333,7 @@ def _gh_refused(st: Statement) -> bool:
 
 
 #: the section a pull request's description names its group in: what it finishes whole (a census
-#: category, an order), or the operator's override in his words (operator 2026-11-15: "just open
-#: up pr's for groups and with the ability for me to override")
+#: category, an order), or the operator's override in his words
 GROUP = "## Group"
 #: an HTML comment, which may run over several lines (the template's guidance is one)
 _COMMENT = re.compile(r"<!--.*?-->", re.S)
@@ -441,9 +440,9 @@ _BANS: tuple[tuple[Callable[[Statement], bool], str], ...] = (
     ),
     (
         _pr_without_group,
-        "ACTION BLOCKED: a pull request is opened for a group, never one small fix (operator "
-        f"2026-11-15). Its description needs a '{GROUP}' section naming what it finishes "
-        "whole (a census category, an order of his), or his override quoted in his words.",
+        "ACTION BLOCKED: a pull request is opened for a group, never one small fix. Its "
+        f"description needs a '{GROUP}' section naming what it finishes whole (a census "
+        "category, an order of his), or his override quoted in his words.",
     ),
     (
         lambda st: bool(PYTHON.fullmatch(st.program)) and reads_stdin(st),

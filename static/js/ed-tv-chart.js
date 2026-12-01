@@ -291,6 +291,67 @@
   // and down it, and a dot at its price. list: [{id, time,
   // price, num, text, color}]; sel: the selected id, drawn heavier. hitAt(x, y) -> id; centers:
   // each number's {id, x, y} in pane px.
+  // Where a callout with a label `w` px wide sits, its bar at `x` on a pane `W` wide, among the
+  // callouts already in `rows` (each row's [x0, x1] spans): at its bar in the first row it fits,
+  // else beside a row's callouts, else at its bar in the first row. {pick: {cx, left, x0, x1}, row}
+  function placeCallout(rows, x, w, W) {
+    var R = CALLOUT_R;
+    // the callout's extent with its number at cx: label to the right, or left near the edge
+    var ext = function (cx) {
+      var left = w && cx + R + 6 + w > W - LEVEL_TITLE_W;
+      return {
+        cx: cx,
+        left: left,
+        x0: left ? cx - R - 6 - w : cx - R,
+        x1: left ? cx + R : cx + R + (w ? 6 + w : 0),
+      };
+    };
+    var clashes = function (row, e) {
+      return row.filter(function (b) {
+        return e.x0 < b[1] + 6 && e.x1 > b[0] - 6;
+      });
+    };
+    var pick = null,
+      row = 0;
+    rows.forEach(function (rw, i) {
+      if (!pick && !clashes(rw, ext(x)).length) {
+        pick = ext(x);
+        row = i;
+      }
+    });
+    rows.forEach(function (rw, i) {
+      if (pick) return;
+      var cl = clashes(rw, ext(x));
+      var right = ext(
+        Math.max.apply(
+          null,
+          cl.map(function (b) {
+            return b[1];
+          }),
+        ) +
+          6 +
+          R,
+      );
+      var leftOf = ext(
+        Math.min.apply(
+          null,
+          cl.map(function (b) {
+            return b[0];
+          }),
+        ) -
+          6 -
+          R -
+          (w ? 6 + w : 0),
+      );
+      [right, leftOf].forEach(function (e) {
+        if (!pick && e.x0 >= 0 && e.x1 <= W && !clashes(rw, e).length) {
+          pick = e;
+          row = i;
+        }
+      });
+    });
+    return { pick: pick || ext(x), row: row };
+  }
   function CalloutPrimitive(chartRef, P) {
     var self = this;
     this._series = null;
@@ -318,62 +379,9 @@
               y = self._series.priceToCoordinate(m.price);
             if (x == null || y == null) return;
             var w = m.text ? c.measureText(m.text).width + 14 : 0;
-            // the callout's extent with its number at cx: label to the right, or left near the edge
-            var ext = function (cx) {
-              var left = w && cx + R + 6 + w > W - LEVEL_TITLE_W;
-              return {
-                cx: cx,
-                left: left,
-                x0: left ? cx - R - 6 - w : cx - R,
-                x1: left ? cx + R : cx + R + (w ? 6 + w : 0),
-              };
-            };
-            var clashes = function (row, e) {
-              return row.filter(function (b) {
-                return e.x0 < b[1] + 6 && e.x1 > b[0] - 6;
-              });
-            };
-            // at its own bar in the first free row; else beside the callouts already in a row
-            var pick = null,
-              row = 0;
-            rows.forEach(function (rw, i) {
-              if (!pick && !clashes(rw, ext(x)).length) {
-                pick = ext(x);
-                row = i;
-              }
-            });
-            rows.forEach(function (rw, i) {
-              if (pick) return;
-              var cl = clashes(rw, ext(x));
-              var right = ext(
-                Math.max.apply(
-                  null,
-                  cl.map(function (b) {
-                    return b[1];
-                  }),
-                ) +
-                  6 +
-                  R,
-              );
-              var leftOf = ext(
-                Math.min.apply(
-                  null,
-                  cl.map(function (b) {
-                    return b[0];
-                  }),
-                ) -
-                  6 -
-                  R -
-                  (w ? 6 + w : 0),
-              );
-              [right, leftOf].forEach(function (e) {
-                if (!pick && e.x0 >= 0 && e.x1 <= W && !clashes(rw, e).length) {
-                  pick = e;
-                  row = i;
-                }
-              });
-            });
-            pick = pick || ext(x);
+            var placed = placeCallout(rows, x, w, W),
+              pick = placed.pick,
+              row = placed.row;
             rows[row].push([pick.x0, pick.x1]);
             var on = m.id === self.sel,
               cy = CALLOUT_TOP + row * CALLOUT_ROW,

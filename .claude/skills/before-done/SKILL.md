@@ -22,9 +22,8 @@ was tried, and take a different approach (CLAUDE.md item 6).
    — exit 0 (both as the `hardening` job runs them).
 3. The full suite on the final commit: the required CI jobs `pytest-full` (Playwright and the full
    pytest, side by side), `pytest-windows` (the same two on Windows as production runs), `hardening`
-   and `locks` green, shown by `gh pr checks <pr>` on the final commit (operator 2026-10-30: "Yes,
-   CI proves it"). The suites run here only while a test is written or a failure is chased:
-   `npm run test:all`, one at a time.
+   and `locks` green, shown by `gh pr checks <pr>` on the final commit: CI proves it. The suites run
+   here only while a test is written or a failure is chased: `npm run test:all`, one at a time.
 4. `.venv/Scripts/python.exe -m tools.check_one_reader --base origin/main` — exit 0; then
    `gitleaks git . --config .gitleaks.toml --redact --log-opts="origin/main..HEAD"` — exit 0.
 5. `.venv/Scripts/python.exe -m tools.check_end_to_end --base origin/main` — exit 0; then
