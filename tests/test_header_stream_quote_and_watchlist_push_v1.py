@@ -45,8 +45,7 @@ def test_the_console_spot_is_the_daemons_price_row_and_the_console_keeps_no_copy
         (Path(__file__).parent / "fixtures" / "real_equity_book.json").read_text(encoding="utf-8")
     )
     tk, native, now = fx["ticker"], fx["quote"]["native"], fx["quote"]["ts_recv"]
-    for kept in (lmp._by_ticker, lmp._fields_by_ticker):
-        kept.pop(tk, None)
+    lmp._by_ticker.pop(tk, None)
     lmp.record_feed_heartbeat(
         daemon_status(now, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [tk]})
     )
@@ -65,5 +64,4 @@ def test_the_console_spot_is_the_daemons_price_row_and_the_console_keeps_no_copy
             row["trade_ts"],
         )
     finally:
-        for kept in (lmp._by_ticker, lmp._fields_by_ticker):
-            kept.pop(tk, None)
+        lmp._by_ticker.pop(tk, None)

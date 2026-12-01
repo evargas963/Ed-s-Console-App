@@ -38,9 +38,12 @@ EdWebConsole/
 
 The one in-memory store is `state/` and these, each the only holder of its value, held where they
 are (no folder moves, operator 2026-11-16): the books' window (`order_flow.history.BOOKS`), the
-order-imbalance series (`order_flow.history.LEAN`) and each option contract's newest /quotes answer
-(`order_flow.state._REST_QUOTES`) in `app/options/order_flow/`; the daemon's statuses as received
-(`live_market_plane._beats`) and each ticker's forming minute (`live_market_plane._built`); Schwab's
+order-imbalance series (`order_flow.history.LEAN`), each option contract's newest /quotes answer
+(`order_flow.state._REST_QUOTES`), and each symbol's tape, each option contract's look-back record
+and each symbol's newest book of each service, read once from the bus record that brought it
+(`order_flow.state._LIVE_STATE`), in `app/options/order_flow/`; the daemon's statuses as received
+(`live_market_plane._beats`), each ticker's forming minute (`live_market_plane._built`) and its
+price row, read once from each version of its bus record (`live_market_plane._by_ticker`); Schwab's
 /markets sessions (`time_et.HELD`).
 
 Imports flow one way: push → state → calc; feed → state. `locks.imports.toml` holds the rules that

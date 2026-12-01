@@ -52,7 +52,6 @@ def _forget():
         server._chains_delivered.discard(TK)
     ofs._chain_parts.pop(TK, None)
     lmp._by_ticker.pop(TK, None)
-    lmp._fields_by_ticker.pop(TK, None)
 
 
 def test_the_chain_carries_its_spot_from_the_daemon_to_the_levels_and_the_capture(tmp_path):

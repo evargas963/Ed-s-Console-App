@@ -16,7 +16,7 @@ import calc.l1_trade_observation as l1
 import live_market_plane as lmp
 from app.options.order_flow import state
 from stream_spine import MessageBus
-from tests.feed_live_helper import apply_record, on_the_bus
+from tests.feed_live_helper import apply_record, on_the_bus, quote_on_the_bus
 from tools.check_one_reader import fields_read
 
 EQ = "LEVELONE_EQUITIES"
@@ -52,7 +52,7 @@ def test_the_price_row_and_the_tape_hold_the_same_last_trade_as_schwab_sent_it()
     try:
         for m in MESSAGES:
             item, tk = m["item"], m["item"]["key"]
-            lmp.record_from_level_one_equity(tk, item, received_ts=m["ts_recv"])
+            quote_on_the_bus(item, m["ts_recv"])
             apply_record(live, EQ, on_the_bus(bus, EQ, item, m["ts_recv"]))
             sent[tk].update({f: item[f] for f in PRINT_FIELDS if f in item})
             # Change delivery (Schwab Streamer API §1.5): a field not sent is unchanged, so the
@@ -74,7 +74,6 @@ def test_the_price_row_and_the_tape_hold_the_same_last_trade_as_schwab_sent_it()
     finally:
         for tk in tickers:
             lmp._by_ticker.pop(tk, None)
-            lmp._fields_by_ticker.pop(tk, None)
 
 
 def test_a_last_price_schwab_sends_as_no_number_clears_the_price_and_makes_no_print():

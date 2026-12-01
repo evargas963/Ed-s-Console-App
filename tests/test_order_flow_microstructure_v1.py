@@ -667,4 +667,3 @@ def test_the_equity_book_reads_the_daemons_price_row_for_its_top_of_book():
         assert body["mark"] == 10.01 and "mid" not in body
     finally:
         lmp._by_ticker.pop("ZZTB", None)
-        lmp._fields_by_ticker.pop("ZZTB", None)

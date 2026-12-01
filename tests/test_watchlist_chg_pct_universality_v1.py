@@ -29,7 +29,6 @@ _SPY = json.loads((_FX / "real_spy_level_one_2026_10_23.json").read_text(encodin
 def _forget(*tickers: str) -> None:
     for tk in tickers:
         lmp._by_ticker.pop(tk, None)
-        lmp._fields_by_ticker.pop(tk, None)
 
 
 def test_a_message_with_no_field_read_or_no_symbol_changes_no_row():
