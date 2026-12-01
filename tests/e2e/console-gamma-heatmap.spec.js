@@ -1771,6 +1771,11 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await reload();
     await expect(page.locator("#heatBody .heat-banner")).toContainText("STALE");
     await expect(marked()).toHaveCount(1);
+    // E: live again with no cell change -> no rebuild, and the STALE banner leaves
+    served.s = live(4);
+    await reload();
+    await expect(page.locator("#heatBody .heat-banner")).toHaveCount(0);
+    await expect(marked()).toHaveCount(1);
   });
 
   test("after its own option close the heatmap banner reads CLOSE with the close values' time and age (the route's own answer)", async ({

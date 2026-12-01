@@ -185,6 +185,33 @@ test.describe("Options/Gamma Chart subview", () => {
     expect(errors).toEqual([]);
   });
 
+  test("Bubbles draws the served profile as one dot per strike, and Profile as bars again, with no page error", async ({
+    page,
+  }) => {
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await intercept(page);
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.locator('.vtab[data-view="chart"]').click();
+    const profile = () =>
+      page.evaluate(() => (window.EdGammaChart.state() || { profile: {} }).profile);
+    await expect.poll(async () => (await profile()).rows).toBe(STRIKES.today.length);
+    await expect.poll(async () => (await profile()).style).toBe("bars");
+    // two frames drawn after each switch, so an error while drawing shows
+    const drawn = () =>
+      page.evaluate(
+        () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+      );
+    await page.locator('#chartModes .cmode[data-cmode="bubbles"]').click();
+    await expect.poll(async () => (await profile()).style).toBe("bubbles");
+    expect((await profile()).rows).toBe(STRIKES.today.length);
+    await drawn();
+    await page.locator('#chartModes .cmode[data-cmode="profile"]').click();
+    await expect.poll(async () => (await profile()).style).toBe("bars");
+    await drawn();
+    expect(errors).toEqual([]);
+  });
+
   // AGENTS.md rule 4: with nothing to draw the chart says the program's sentences, the bars'
   // (push.bars none_said) and the per-strike rows' (push.strikes none_said). INDUCED: each panel
   // holding nothing, its sentence worded otherwise

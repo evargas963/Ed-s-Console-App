@@ -2348,6 +2348,88 @@ test.describe("Trade Desk renders served values", () => {
     expect(errs).toEqual([]);
   });
 
+  test("Right Now: with no level and no strike held, Frame and the migration say the program's words for none", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    // the program's levels and strikes answers for a ticker it holds nothing for
+    // (tests/test_e2e_panels_two_day_v1.py levels_none, strikes_none)
+    const NO_LEVELS = REAL.levels_none;
+    const NO_ROWS = REAL.strikes_none;
+    await intercept(page);
+    deskPanels().levels = levelsAt(NO_LEVELS);
+    deskPanels().strikes = NO_ROWS;
+    await openView(page, "trade-desk", "right-now");
+    const frame = page.locator("#tdBody .td-stage.td-accent-green");
+    await expect(frame.locator(".td-hero")).toHaveText(NO_LEVELS.none_said);
+    const migration = page.locator("#tdMigration");
+    await expect(migration.locator(".placeholder")).toHaveText(NO_ROWS.none_said);
+    await expect(migration.locator(".mig-row")).toHaveCount(0);
+    expect(errs).toEqual([]);
+  });
+
+  test("Right Now: a ticker's first day before its first option trade says why nothing is compared and what a volume of 0 means", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    // INDUCED: the program's strikes answer for SPY's newer chain alone, every volume a reported
+    // 0 (tests/test_e2e_panels_two_day_v1.py strikes_first_day)
+    const FIRST = REAL.strikes_first_day;
+    await intercept(page);
+    deskPanels().strikes = FIRST;
+    await openView(page, "trade-desk", "right-now");
+    const migration = page.locator("#tdMigration");
+    await expect(migration.locator(".mig-row")).toHaveCount(FIRST.today.length);
+    // why nothing is compared, the program's two sentences; no prior day's bar or change
+    await expect(migration.locator(".mig-coach")).toHaveText(
+      FIRST.migration.warming_said + FIRST.migration.note,
+    );
+    await expect(migration.locator(".mig-ghost")).toHaveCount(0);
+    // the session's volume of 0, said as the levels are live
+    const zero = migration.locator(".mig-vol-note");
+    await expect(zero).toHaveText(FIRST.migration.volume_zero_text);
+    await expect(zero).not.toHaveClass(/\bstale\b/);
+    expect(errs).toEqual([]);
+  });
+
+  test("Right Now: a drag on the migration's strikes asks the window there and says the strike panned to, until a double-click", async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    const sock = await intercept(page);
+    const asked = () =>
+      sock.subscribes
+        .map((s) => s.panels && s.panels["strikes:migration"])
+        .filter(Boolean)
+        .pop();
+    await openView(page, "trade-desk", "right-now");
+    const migration = page.locator("#tdMigration");
+    // the strike label of the row at the price, the one in view (the panel scrolls to it)
+    const label = migration.locator(".gbs-row.mark-spot .gbs-k");
+    await expect(label).toBeVisible();
+    await expect(migration.locator(".gbs-allexp")).toHaveCount(0);
+    // three rows down from the window on screen, centred on the served centre strike
+    await label.scrollIntoViewIfNeeded();
+    const box = await label.boundingBox();
+    const row = (await migration.locator(".gbs-row.mark-spot").boundingBox()).height;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 3 * row, { steps: 6 });
+    await page.mouse.up();
+    await expect.poll(() => asked().centre).toBe(STRIKES.view.centre);
+    expect(asked().shift).not.toBe(0);
+    const said = await page.evaluate(
+      (strike) => window.EdShell.say("panned_to", { strike }),
+      STRIKES.view.centre_text,
+    );
+    await expect(migration.locator(".gbs-allexp")).toHaveText(said);
+    // a double-click follows the price again: no centre asked, no pan said
+    await label.dblclick();
+    await expect.poll(() => asked().centre).toBe(null);
+    await expect(migration.locator(".gbs-allexp")).toHaveCount(0);
+    expect(errs).toEqual([]);
+  });
+
   test("Right Now: a panel landing after a scope change draws only the new window", async ({
     page,
   }) => {
