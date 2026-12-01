@@ -45,6 +45,7 @@ from tests.feed_live_helper import (
     mark_feed_live,
     publish_capture,
     pushed,
+    stream_leg,
     surface_of,
 )
 from tests.real_chains import CRWD, SPY_CLOSE, SPY_PRINT_A_STRIKE_AWAY
@@ -75,6 +76,13 @@ def _methods(route: APIRoute) -> set[str]:
     """Return the HTTP methods a route answers: every route the app serves declares them."""
     assert route.methods is not None, route.path
     return route.methods
+
+
+def _symbol(leg: push_chain.ChainLeg) -> str:
+    """Return a chain leg's contract symbol, said sent (every captured contract has one)."""
+    symbol = leg.get("symbol")
+    assert symbol is not None, leg
+    return symbol
 
 
 def _daemon(at: float, held_options=()):
@@ -226,9 +234,11 @@ def test_oi_and_volume_cells_carry_the_served_total(held):
         legs = {ct["putCall"]: ct for ct in _CONTRACTS if ct["strikePrice"] == c["strike"]}
         if set(legs) != {"CALL", "PUT"}:
             continue
+        oi, volume = c["oi"][col], c["volume"][col]
+        assert oi is not None and volume is not None, c["strike"]  # the expiry lists both legs
         # Schwab's values as sent: a reported 0 is a real zero
-        assert c["oi"][col]["total"] == legs["CALL"]["openInterest"] + legs["PUT"]["openInterest"]
-        assert c["volume"][col]["total"] == legs["CALL"]["totalVolume"] + legs["PUT"]["totalVolume"]
+        assert oi["total"] == legs["CALL"]["openInterest"] + legs["PUT"]["openInterest"]
+        assert volume["total"] == legs["CALL"]["totalVolume"] + legs["PUT"]["totalVolume"]
         checked += 1
     assert checked > 50
 
@@ -380,11 +390,8 @@ def test_heatmap_column_state_cell_age_and_front_expiry_are_served():
         _forget()
     assert "cells" in body, body
     assert body["stream_by_expiry"][EXPIRY] == "partial"
-    received = [
-        c["stream"][0]["call"]["ts_recv"]
-        for c in body["cells"]
-        if c["stream"][0] and c["stream"][0]["call"]["ts_recv"] is not None
-    ]
+    calls = [stream_leg(col, "call") for c in body["cells"] if (col := c["stream"][0])]
+    received = [leg["ts_recv"] for leg in calls if leg["ts_recv"] is not None]
     assert received == [_AT.timestamp() - 2]
     assert [e["expiry"] for e in body["expirations"] if e["front"]] == [EXPIRY]
 
@@ -398,7 +405,7 @@ def test_chain_flags_are_served():
     on_plain = [
         r["series"]["nonStandard"]
         for r in body["ladder"]
-        if {leg["symbol"] for leg in (r["call"], r["put"]) if leg} <= set(plain)
+        if {_symbol(leg) for leg in (r["call"], r["put"]) if leg} <= set(plain)
     ]
     assert plain and on_plain and True not in on_plain
     assert body["duplicates_said"] is None
@@ -499,7 +506,7 @@ def test_a_field_a_rows_call_and_put_differ_on_is_unknown_not_one_legs():
         dict(c, settlementType="A") if c["symbol"] == put else c for c in _SPX["contracts"]
     ]
     body = _spx_chain(contracts)
-    (row,) = [r for r in body["ladder"] if r["put"] and r["put"]["symbol"] == put]
+    (row,) = [r for r in body["ladder"] if r["put"] and _symbol(r["put"]) == put]
     assert row["series"]["settlementType"] is None
     assert row["series"]["last_trading_day_et"] == "2026-10-16"
     assert row["series"]["multiplier"] == 100.0

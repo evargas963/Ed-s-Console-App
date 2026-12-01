@@ -39,7 +39,14 @@ from push import terrain as push_terrain
 from state import level_store
 from stream_spine import verbatim_msg
 from tests.capture_store import store_capture
-from tests.feed_live_helper import daemon_status, levels_of, pushed, repriced, surface_of
+from tests.feed_live_helper import (
+    daemon_status,
+    legs_listing,
+    levels_of,
+    pushed,
+    repriced,
+    surface_of,
+)
 from tests.page_on_socket import Pages
 from tests.real_chains import CRWD
 from time_et import ET
@@ -361,15 +368,8 @@ def test_a_new_chain_does_not_turn_a_live_contracts_leg_stale():
     _publish(chain, _T)
     surface = surface_of(levels_of(TK))
     assert repriced(levels_of(TK)) == [_A]  # the stream's volume, the chain newer
-    legs = [
-        col.get(side)
-        for cell in surface["cells"]
-        for col, pair in zip(cell["stream"], cell["contracts"])
-        for side in ("call", "put")
-        if _A in pair[side] and col
-    ]
-    # each side that lists the contract has its leg on the stream, and it is live
-    assert legs and all(leg is not None and leg["state"] == "live" for leg in legs)
+    legs = legs_listing(surface, _A)
+    assert legs and all(leg["state"] == "live" for leg in legs)
 
 
 def test_a_streamed_gamma_alone_applies_before_and_after_the_chain():

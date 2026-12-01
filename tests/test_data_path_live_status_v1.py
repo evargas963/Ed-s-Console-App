@@ -41,10 +41,12 @@ from state import level_store
 from stream_spine import MessageBus
 from tests.feed_live_helper import (
     daemon_status,
+    legs_listing,
     levels_of,
     on_the_bus,
     quote_on_the_bus,
     repriced,
+    stream_leg,
     surface_of,
 )
 from tests.page_on_socket import pages
@@ -127,34 +129,21 @@ def _stamped_in_force(at: float) -> float:
     return status["ts"]
 
 
-def _leg(col: level_store.CellStream, side: Literal["call", "put"]) -> level_store.StreamLeg:
-    """Return a cell's `side` on the stream, said to be there (a listed side has one)."""
-    leg = col.get(side)
-    assert leg is not None, (side, col)
-    return leg
-
-
 def _leg_states(body: push_surface.SurfacePanel | level_store.GammaSurface) -> list[str]:
     """Return the states of SYM's legs on the heatmap `body`."""
-    return [
-        _leg(col, side)["state"]
-        for cell in body["cells"]
-        for col, pair in zip(cell["stream"], cell["contracts"])
-        for side in _SIDES
-        if col and SYM in pair[side]
-    ]
+    return [leg["state"] for leg in legs_listing(body, SYM)]
 
 
 def _state_by_symbol(surface: level_store.GammaSurface) -> dict[str, str]:
     """Return each contract's stream state on `surface`, by its symbol."""
     return {
-        s: _leg(col, side)["state"]
+        s: stream_leg(col, side)["state"]
         for cell in surface["cells"]
         for col in cell["stream"]
         if col
         for side in _SIDES
         if side in col
-        for s in _leg(col, side)["symbols"]
+        for s in stream_leg(col, side)["symbols"]
     }
 
 

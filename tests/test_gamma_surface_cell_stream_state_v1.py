@@ -33,12 +33,13 @@ from stream_spine import verbatim_msg
 from tests.feed_live_helper import (
     daemon_status,
     forget_streamed,
+    legs_listing,
     levels_of,
     pushed,
     repriced,
     surface_of,
 )
-from tests.real_chains import CRWD, MRVL
+from tests.real_chains import CRWD, MRVL, symbol_of
 from time_et import ET
 
 _SPOT = CRWD.spot
@@ -48,8 +49,8 @@ _AT = CRWD.now  # RTH, at the capture
 _CLOSED = datetime(2026, 10, 7, 22, 0, tzinfo=ET)  # after Schwab's 20:00 post-market end
 #: $SPX's 2026-10-16 contracts of both roots at three strikes, captured 2026-09-28
 _SPX_FIXTURE = "real_spx_chain_contracts_2026_09_28.json"
-CALLS = [c.symbol for c in _CONTRACTS if c.side == "CALL"]
-PUTS = [c.symbol for c in _CONTRACTS if c.side == "PUT"]
+CALLS = [symbol_of(c) for c in _CONTRACTS if c.side == "CALL"]
+PUTS = [symbol_of(c) for c in _CONTRACTS if c.side == "PUT"]
 
 
 @pytest.fixture(autouse=True)
@@ -99,20 +100,10 @@ def _publish(held, ticked, *, at=_AT, socket_open=True):
     return body["view"]["coverage"], surface_of(levels_of(TK))
 
 
-def _legs(surface, sym):
-    return [
-        col[side]
-        for cell in surface["cells"]
-        for col, pair in zip(cell["stream"], cell["contracts"])
-        for side in ("call", "put")
-        if col and sym in pair[side]
-    ]
-
-
 def test_a_contract_the_feed_delivers_is_live_with_its_own_age():
     sym = CALLS[0]
     cov, surface = _publish([sym], [sym])
-    legs = _legs(surface, sym)
+    legs = legs_listing(surface, sym)
     assert legs and all(
         leg["state"] == "live" and leg["ts_recv"] == _AT.timestamp() - 1 for leg in legs
     )
@@ -136,7 +127,7 @@ def test_every_cell_streaming_reads_all_streaming_and_one_cell_short_never_does(
     ofls.clear_all_live_state()
     forget_streamed()
     cov, surface = _publish(every, every[:-1])
-    assert _legs(surface, every[-1])[0]["state"] == "pending"
+    assert legs_listing(surface, every[-1])[0]["state"] == "pending"
     assert cov["live"] == len(CALLS) - 1 and cov["partial"] == 1
     assert cov["label"] == f"{100 * (len(CALLS) - 1) // len(CALLS)}% STREAMING" != "100% STREAMING"
 
@@ -156,7 +147,7 @@ def test_a_contract_that_streamed_reads_stale_while_schwabs_socket_is_closed():
     """
     sym = CALLS[0]
     cov, surface = _publish([sym], [sym], at=_CLOSED, socket_open=False)
-    assert [leg["state"] for leg in _legs(surface, sym)] == ["stale"]
+    assert [leg["state"] for leg in legs_listing(surface, sym)] == ["stale"]
     published = level_store.published_levels(TK)
     assert published is not None, TK
     assert repriced(published) == []
@@ -165,7 +156,7 @@ def test_a_contract_that_streamed_reads_stale_while_schwabs_socket_is_closed():
 
 def test_a_contract_the_daemon_does_not_stream_is_not_streaming():
     cov, surface = _publish([], [])
-    assert all(leg["state"] == "unavailable" for sym in CALLS for leg in _legs(surface, sym))
+    assert all(leg["state"] == "unavailable" for sym in CALLS for leg in legs_listing(surface, sym))
     assert cov["unavailable"] == cov["cells"] == len(CALLS) and cov["label"] == "0% STREAMING"
 
 
