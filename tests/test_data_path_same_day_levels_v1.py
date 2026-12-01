@@ -156,6 +156,7 @@ def _at_todays_close(contract: dict, book) -> tuple[float, float]:
     t = time_to_expiry_years(
         day, book.now, sessions=sessions(), product=option_close_product(book.ticker)
     )
+    assert t is not None, day
     sigma, r, q = (contract[f] / 100.0 for f in ("volatility", "interestRate", "dividendYield"))
     vt = sigma * math.sqrt(t)
     d1 = (math.log(book.spot / contract["strikePrice"]) + (r - q + sigma**2 / 2.0) * t) / vt
@@ -249,7 +250,7 @@ def test_the_hover_says_modeled_exactly_when_the_levels_are_repriced(book, model
     today = book.now.date().isoformat()
     front = min(c["expirationDate"][:10] for c in book.chain if c["expirationDate"][:10] > today)
     assert snap.same_day_repriced_from == front
-    assert note.startswith(f"Modeled: the {front} expiry re-priced"), note
+    assert note is not None and note.startswith(f"Modeled: the {front} expiry re-priced"), note
 
 
 def test_the_hover_says_which_contracts_the_same_day_curve_could_not_price():
@@ -295,7 +296,9 @@ def _same_day(name: str, book) -> float:
     snap = compute_terrain(
         book.ticker, read_chain(book.chain), book.spot, now=book.now, sessions=sessions()
     )
-    return snap.same_day[name]
+    level = snap.same_day[name]
+    assert level is not None, name
+    return level
 
 
 def test_a_contract_with_no_rebuilt_gamma_adds_nothing_and_no_level_moves():
@@ -310,6 +313,7 @@ def test_a_contract_with_no_rebuilt_gamma_adds_nothing_and_no_level_moves():
         TSLA.ticker, read_chain(TSLA.chain), TSLA.spot, now=TSLA.now, sessions=sessions()
     ).same_day
     for strike in {same[name] for name in names}:
+        assert strike is not None, "each level is at a strike"
         after = _with_a_call_at(strike, TSLA)
         assert {name: after[name] for name in names} == {name: same[name] for name in names}
 
