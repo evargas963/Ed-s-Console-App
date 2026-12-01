@@ -1365,6 +1365,25 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await expect(page.locator('#chartModes .cmode[data-cmode="bubbles"]')).toHaveClass(/on/);
   });
 
+  // a chart mode chosen before the bars' panel has arrived draws what is held and throws nothing:
+  // a panel not sent yet draws nothing (ed-gamma-chart.js render)
+  test("chart view: a mode chosen before the bars arrive throws nothing, and the mode is taken", async ({
+    page,
+  }) => {
+    const errs = [];
+    page.on("pageerror", (e) => errs.push(e.message));
+    panels.bars = () => undefined; // INDUCED: the bars' panel not answered yet
+    await socketWith(page, [priceRow("SPY", 269.43, { trade_time_ct: "14:00:01 CT" })]);
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.locator('.vtab[data-view="chart"]').click();
+    await expect(page.locator("#view-chart")).toHaveClass(/on/);
+    await page.locator('.cmode[data-cmode="bubbles"]').click();
+    await expect(page.locator('#chartModes .cmode[data-cmode="bubbles"]')).toHaveClass(/on/);
+    await page.locator('.cmode[data-cmode="profile"]').click();
+    await expect(page.locator('#chartModes .cmode[data-cmode="profile"]')).toHaveClass(/on/);
+    expect(errs).toEqual([]);
+  });
+
   test("header never paints a quote from a poll: no push -> -, not a fallback", async ({
     page,
   }) => {
@@ -1770,6 +1789,11 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     served.s = live(3, true);
     await reload();
     await expect(page.locator("#heatBody .heat-banner")).toContainText("STALE");
+    await expect(marked()).toHaveCount(1);
+    // E: live again with no cell change -> no rebuild, and the STALE banner leaves
+    served.s = live(4);
+    await reload();
+    await expect(page.locator("#heatBody .heat-banner")).toHaveCount(0);
     await expect(marked()).toHaveCount(1);
   });
 

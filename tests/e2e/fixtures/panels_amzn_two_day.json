@@ -1532,6 +1532,264 @@
     "levels_time_ct": "Thu 11/12 09:39 AM CT",
     "reason": "the chain lists no contracts for 2026-11-14"
   },
+  "strikes_none": {
+    "ticker": "ZZNONE",
+    "expiry": null,
+    "expiry_text": "All Expirations",
+    "today": [],
+    "measures": {
+      "dex": {
+        "rows": [],
+        "view": {
+          "centre": null,
+          "centre_text": null,
+          "note": null,
+          "max_abs": null
+        },
+        "max_abs_row": null
+      },
+      "oi": {
+        "rows": [],
+        "view": {
+          "centre": null,
+          "centre_text": null,
+          "note": null,
+          "max_abs": null
+        },
+        "max_abs_row": null
+      }
+    },
+    "view": {
+      "centre": null,
+      "centre_text": null,
+      "note": null,
+      "max_abs": null,
+      "max_abs_with_prior": null
+    },
+    "max_abs_row": null,
+    "migration": {
+      "compared": false,
+      "grew": [],
+      "shrank": [],
+      "busiest": [],
+      "busiest_vs_walls": null,
+      "volume_total": null,
+      "warming_said": "Migration view warming up",
+      "moved_said": null,
+      "busiest_said": null,
+      "busiest_where_said": null,
+      "note": "The first day-over-day comparison lands after the next wide morning capture.",
+      "volume_zero_text": null
+    },
+    "level_moves_said": null,
+    "none_said": "no per-strike rows \u2014 no terrain snapshot has been computed yet",
+    "levels_state": "NOT LIVE",
+    "levels_stale_reason": "no terrain snapshot has been computed yet",
+    "levels_age_text": null,
+    "levels_time_ct": null
+  },
+  "levels_none": {
+    "ticker": "ZZNONE",
+    "schema_version": 1,
+    "snapshot_time_ct": null,
+    "snapshot_age_text": null,
+    "snapshot_said": null,
+    "snapshot_state": "none",
+    "levels_state": "NOT LIVE",
+    "levels_stale_reason": "no terrain snapshot has been computed yet",
+    "levels_age_text": null,
+    "levels_time_ct": null,
+    "bar_source": null,
+    "levels": [],
+    "by_distance": [],
+    "frame": [],
+    "frame_left_out_said": null,
+    "none_said": "No levels",
+    "walls_said": null,
+    "zero_dte": [
+      {
+        "id": "call_wall",
+        "label": "Gamma Call",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "put_wall",
+        "label": "Gamma Put",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "gamma_flip",
+        "label": "Gamma Flip",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "absolute_gamma_strike",
+        "label": "Gamma Total",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "gsf",
+        "label": "GSF",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "grc",
+        "label": "GRC",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "hvp",
+        "label": "Gamma Net Negative",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "lvp",
+        "label": "Gamma Net Positive",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "key_delta_strike",
+        "label": "Delta Total",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "call_delta_wall",
+        "label": "Delta Call",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "put_delta_wall",
+        "label": "Delta Put",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "call_charm_wall",
+        "label": "Charm Call",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      },
+      {
+        "id": "put_charm_wall",
+        "label": "Charm Put",
+        "price": null,
+        "note": null,
+        "carried": null,
+        "price_text": null,
+        "carried_text": null,
+        "staleness": {
+          "as_of_time_ct": null
+        }
+      }
+    ],
+    "beside_zero_dte": [],
+    "vwap_series": null,
+    "vwap_text": null,
+    "vwap_said": "not available",
+    "volume_profile": null,
+    "profile_note": "",
+    "prior_value_area": null,
+    "tf": "1",
+    "families_absent": [
+      {
+        "family": "price_levels",
+        "reason": "no reference levels published for this ticker for the market's session yet (they are built from its 1-minute bars on each new bar and at the console's start)",
+        "said": "Reference levels not shown: no reference levels published for this ticker for the market's session yet (they are built from its 1-minute bars on each new bar and at the console's start)"
+      }
+    ],
+    "families_said": {
+      "volume_profile": null,
+      "value_area": null,
+      "vwap": null,
+      "gamma": null,
+      "prior_day": null,
+      "opening_range": null,
+      "extended_hours": null
+    },
+    "degraded": null
+  },
   "terrain": {
     "ticker": "AMZN",
     "schema_version": 7,
@@ -1764,7 +2022,8 @@
     "regime_text": "Positive gamma",
     "total_gamma_change": null,
     "pcr_none_said": null,
-    "atm_iv_none_said": null
+    "atm_iv_none_said": null,
+    "chain_said": "every listed expiry, every strike \u00b7 88 strikes \u00b7 2,440 contracts"
   },
   "price_row": {
     "ticker": "AMZN",
@@ -78530,6 +78789,7 @@
     "levels_time_ct": "Thu 11/12 09:39 AM CT",
     "snapshot_time_ct": "Thu 11/12 09:38 AM CT",
     "snapshot_age_text": "78s",
+    "snapshot_said": "Thu 11/12 09:38 AM CT \u00b7 78s",
     "zones": [
       {
         "zone_label": "Resistance",
@@ -78894,6 +79154,8 @@
       "schema_version": 1,
       "snapshot_time_ct": "Thu 11/12 09:38 AM CT",
       "snapshot_age_text": "78s",
+      "snapshot_said": "Thu 11/12 09:38 AM CT \u00b7 78s",
+      "snapshot_state": "whole",
       "levels_state": "LIVE",
       "levels_stale_reason": "",
       "levels_age_text": "0s",
@@ -80825,6 +81087,8 @@
       "schema_version": 1,
       "snapshot_time_ct": "Thu 11/12 09:38 AM CT",
       "snapshot_age_text": "78s",
+      "snapshot_said": "Thu 11/12 09:38 AM CT \u00b7 78s",
+      "snapshot_state": "whole",
       "levels_state": "LIVE",
       "levels_stale_reason": "",
       "levels_age_text": "0s",
@@ -82701,6 +82965,8 @@
       "schema_version": 1,
       "snapshot_time_ct": "Thu 11/12 09:38 AM CT",
       "snapshot_age_text": "78s",
+      "snapshot_said": "Thu 11/12 09:38 AM CT \u00b7 78s",
+      "snapshot_state": "whole",
       "levels_state": "LIVE",
       "levels_stale_reason": "",
       "levels_age_text": "0s",
@@ -84574,10 +84840,12 @@
       "levels_state": "STALE",
       "levels_stale_reason": "levels are 600s old; the daemon's chain sweep has not delivered this ticker in two of its rounds (245s each)",
       "levels_age_text": "10m",
-      "snapshot_age_text": "11m"
+      "snapshot_age_text": "11m",
+      "snapshot_said": "Thu 11/12 09:38 AM CT \u00b7 11m"
     },
     "levels": {
       "snapshot_age_text": "11m",
+      "snapshot_said": "Thu 11/12 09:38 AM CT \u00b7 11m",
       "levels_state": "STALE",
       "levels_stale_reason": "levels are 600s old; the daemon's chain sweep has not delivered this ticker in two of its rounds (245s each)",
       "levels_age_text": "10m"
@@ -84768,6 +85036,7 @@
           "time_ct": "Thu 11/12 08:30 AM CT"
         }
       ],
+      "count_text": "12",
       "cross_counts": {
         "up": 6,
         "down": 5
@@ -85350,6 +85619,7 @@
           "time_ct": "Thu 11/12 07:05 AM CT"
         }
       ],
+      "count_text": "38",
       "cross_counts": {
         "up": 19,
         "down": 18
@@ -126486,6 +126756,7 @@
         "time_ct": "Thu 11/12 07:05 AM CT"
       }
     ],
+    "count_text": "38",
     "cross_counts": {
       "up": 19,
       "down": 18
@@ -127673,5 +127944,409 @@
     "available": false,
     "rows": [],
     "reason": "the daemon streams no option contract of this ticker"
+  },
+  "strikes_first_day": {
+    "ticker": "AMZN",
+    "expiry": null,
+    "expiry_text": "All Expirations",
+    "today": [
+      {
+        "strike": 257.5,
+        "value": 1647572.833933196,
+        "volume": 0.0,
+        "strike_text": "257.5",
+        "text": "$1.65M",
+        "marks": [],
+        "volume_text": "0",
+        "prior": null,
+        "change": null,
+        "change_text": null
+      },
+      {
+        "strike": 260.0,
+        "value": 21972632.437745586,
+        "volume": 0.0,
+        "strike_text": "260",
+        "text": "$21.97M",
+        "marks": [],
+        "volume_text": "0",
+        "prior": null,
+        "change": null,
+        "change_text": null
+      },
+      {
+        "strike": 262.5,
+        "value": -8794574.626488551,
+        "volume": 0.0,
+        "strike_text": "262.5",
+        "text": "-$8.79M",
+        "marks": [],
+        "volume_text": "0",
+        "prior": null,
+        "change": null,
+        "change_text": null
+      },
+      {
+        "strike": 265.0,
+        "value": 61740003.829111256,
+        "volume": 0.0,
+        "strike_text": "265",
+        "text": "$61.74M",
+        "marks": [],
+        "volume_text": "0",
+        "prior": null,
+        "change": null,
+        "change_text": null
+      },
+      {
+        "strike": 267.5,
+        "value": 29509164.187938,
+        "volume": 0.0,
+        "strike_text": "267.5",
+        "text": "$29.51M",
+        "marks": [],
+        "volume_text": "0",
+        "prior": null,
+        "change": null,
+        "change_text": null
+      },
+      {
+        "strike": 270.0,
+        "value": 156773810.5848631,
+        "volume": 0.0,
+        "strike_text": "270",
+        "text": "$156.77M",
+        "marks": [
+          {
+            "kind": "spot",
+            "label": "SPOT"
+          },
+          {
+            "kind": "call",
+            "label": "Gamma Call"
+          },
+          {
+            "kind": "put",
+            "label": "Gamma Put"
+          }
+        ],
+        "volume_text": "0",
+        "prior": null,
+        "change": null,
+        "change_text": null
+      },
+      {
+        "strike": 272.5,
+        "value": 28887780.710223075,
+        "volume": 0.0,
+        "strike_text": "272.5",
+        "text": "$28.89M",
+        "marks": [],
+        "volume_text": "0",
+        "prior": null,
+        "change": null,
+        "change_text": null
+      },
+      {
+        "strike": 275.0,
+        "value": 207666055.09548968,
+        "volume": 0.0,
+        "strike_text": "275",
+        "text": "$207.67M",
+        "marks": [],
+        "volume_text": "0",
+        "prior": null,
+        "change": null,
+        "change_text": null
+      },
+      {
+        "strike": 277.5,
+        "value": 15195652.638662925,
+        "volume": 0.0,
+        "strike_text": "277.5",
+        "text": "$15.20M",
+        "marks": [],
+        "volume_text": "0",
+        "prior": null,
+        "change": null,
+        "change_text": null
+      },
+      {
+        "strike": 280.0,
+        "value": 108844205.13647665,
+        "volume": 0.0,
+        "strike_text": "280",
+        "text": "$108.84M",
+        "marks": [],
+        "volume_text": "0",
+        "prior": null,
+        "change": null,
+        "change_text": null
+      },
+      {
+        "strike": 282.5,
+        "value": 7218355.953587907,
+        "volume": 0.0,
+        "strike_text": "282.5",
+        "text": "$7.22M",
+        "marks": [],
+        "volume_text": "0",
+        "prior": null,
+        "change": null,
+        "change_text": null
+      }
+    ],
+    "measures": {
+      "dex": {
+        "rows": [
+          {
+            "strike": 257.5,
+            "value": 105819104.36353622,
+            "strike_text": "257.5",
+            "text": "$105.82M",
+            "marks": []
+          },
+          {
+            "strike": 260.0,
+            "value": 1083477707.9369764,
+            "strike_text": "260",
+            "text": "$1.08B",
+            "marks": []
+          },
+          {
+            "strike": 262.5,
+            "value": 26841621.345153928,
+            "strike_text": "262.5",
+            "text": "$26.84M",
+            "marks": []
+          },
+          {
+            "strike": 265.0,
+            "value": 919967651.3350272,
+            "strike_text": "265",
+            "text": "$919.97M",
+            "marks": []
+          },
+          {
+            "strike": 267.5,
+            "value": 151668370.01501054,
+            "strike_text": "267.5",
+            "text": "$151.67M",
+            "marks": []
+          },
+          {
+            "strike": 270.0,
+            "value": 1124222023.1252806,
+            "strike_text": "270",
+            "text": "$1.12B",
+            "marks": [
+              {
+                "kind": "spot",
+                "label": "SPOT"
+              },
+              {
+                "kind": "call",
+                "label": "Gamma Call"
+              },
+              {
+                "kind": "put",
+                "label": "Gamma Put"
+              }
+            ]
+          },
+          {
+            "strike": 272.5,
+            "value": 73086315.8512578,
+            "strike_text": "272.5",
+            "text": "$73.09M",
+            "marks": []
+          },
+          {
+            "strike": 275.0,
+            "value": 1787716785.3956017,
+            "strike_text": "275",
+            "text": "$1.79B",
+            "marks": []
+          },
+          {
+            "strike": 277.5,
+            "value": 21831948.47499834,
+            "strike_text": "277.5",
+            "text": "$21.83M",
+            "marks": []
+          },
+          {
+            "strike": 280.0,
+            "value": 997494579.8341861,
+            "strike_text": "280",
+            "text": "$997.49M",
+            "marks": []
+          },
+          {
+            "strike": 282.5,
+            "value": 11395056.61680834,
+            "strike_text": "282.5",
+            "text": "$11.40M",
+            "marks": []
+          }
+        ],
+        "view": {
+          "centre": 270.0,
+          "centre_text": "270",
+          "note": null,
+          "max_abs": 1787716785.3956017
+        },
+        "max_abs_row": {
+          "strike": 250.0,
+          "value": 2134443992.541777,
+          "strike_text": "250",
+          "text": "$2.13B",
+          "marks": []
+        }
+      },
+      "oi": {
+        "rows": [
+          {
+            "strike": 257.5,
+            "value": 9336.0,
+            "strike_text": "257.5",
+            "text": "9,336",
+            "marks": []
+          },
+          {
+            "strike": 260.0,
+            "value": 170882.0,
+            "strike_text": "260",
+            "text": "170,882",
+            "marks": []
+          },
+          {
+            "strike": 262.5,
+            "value": 12234.0,
+            "strike_text": "262.5",
+            "text": "12,234",
+            "marks": []
+          },
+          {
+            "strike": 265.0,
+            "value": 115347.0,
+            "strike_text": "265",
+            "text": "115,347",
+            "marks": []
+          },
+          {
+            "strike": 267.5,
+            "value": 15363.0,
+            "strike_text": "267.5",
+            "text": "15,363",
+            "marks": []
+          },
+          {
+            "strike": 270.0,
+            "value": 191178.0,
+            "strike_text": "270",
+            "text": "191,178",
+            "marks": [
+              {
+                "kind": "spot",
+                "label": "SPOT"
+              },
+              {
+                "kind": "call",
+                "label": "Gamma Call"
+              },
+              {
+                "kind": "put",
+                "label": "Gamma Put"
+              }
+            ]
+          },
+          {
+            "strike": 272.5,
+            "value": 15719.0,
+            "strike_text": "272.5",
+            "text": "15,719",
+            "marks": []
+          },
+          {
+            "strike": 275.0,
+            "value": 187874.0,
+            "strike_text": "275",
+            "text": "187,874",
+            "marks": []
+          },
+          {
+            "strike": 277.5,
+            "value": 8697.0,
+            "strike_text": "277.5",
+            "text": "8,697",
+            "marks": []
+          },
+          {
+            "strike": 280.0,
+            "value": 168822.0,
+            "strike_text": "280",
+            "text": "168,822",
+            "marks": []
+          },
+          {
+            "strike": 282.5,
+            "value": 8995.0,
+            "strike_text": "282.5",
+            "text": "8,995",
+            "marks": []
+          }
+        ],
+        "view": {
+          "centre": 270.0,
+          "centre_text": "270",
+          "note": null,
+          "max_abs": 191178.0
+        },
+        "max_abs_row": {
+          "strike": 300.0,
+          "value": 255572.0,
+          "strike_text": "300",
+          "text": "255,572",
+          "marks": []
+        }
+      }
+    },
+    "view": {
+      "centre": 270.0,
+      "centre_text": "270",
+      "note": null,
+      "max_abs": 207666055.09548968,
+      "max_abs_with_prior": 207666055.09548968
+    },
+    "max_abs_row": {
+      "strike": 275.0,
+      "value": 207666055.09548968,
+      "volume": 0.0,
+      "strike_text": "275",
+      "text": "$207.67M",
+      "marks": [],
+      "volume_text": "0"
+    },
+    "migration": {
+      "compared": false,
+      "grew": [],
+      "shrank": [],
+      "busiest": [],
+      "busiest_vs_walls": null,
+      "volume_total": 0.0,
+      "warming_said": "Migration view warming up",
+      "moved_said": null,
+      "busiest_said": null,
+      "busiest_where_said": null,
+      "note": "The first day-over-day comparison lands after the next wide morning capture.",
+      "volume_zero_text": "no option volume yet this session \u2014 the counter resets at the new session and fills from the open"
+    },
+    "level_moves_said": null,
+    "none_said": null,
+    "levels_state": "LIVE",
+    "levels_stale_reason": "",
+    "levels_age_text": "0s",
+    "levels_time_ct": "Thu 11/12 09:39 AM CT"
   }
 }

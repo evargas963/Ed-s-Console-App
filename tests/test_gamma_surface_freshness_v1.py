@@ -180,8 +180,13 @@ def test_every_ticker_is_published_with_the_same_fields_and_atr_absent_without_a
     t = push_terrain.terrain(ticker_storage_key(tk), _AT.timestamp())
     assert "chain_basis" in t, t
     assert t["chain_basis"] == CAPTURE_BASIS
-    assert (t["atr_daily"], t["atr_weekly"], t["atr_monthly"]) == (None, None, None)
-    assert not {"atr_daily_reason", "atr_weekly_reason", "atr_monthly_reason"} & set(t), t
+    # the chain as the Desk's footer says it: the basis in words, never its code
+    assert t["chain_said"] == (
+        f"every listed expiry, every strike · {t['strikes_used']:,} strikes"
+        f" · {t['contracts_used']:,} contracts"
+    )
+    for horizon in ("daily", "weekly", "monthly"):
+        assert t[f"atr_{horizon}"] is None and f"atr_{horizon}_reason" not in t, horizon
     assert _call(tk)["available"] is True
 
 

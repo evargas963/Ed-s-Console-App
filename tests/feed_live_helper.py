@@ -13,11 +13,13 @@ from dataclasses import asdict
 from datetime import datetime
 from itertools import groupby
 from pathlib import Path
+from typing import TypedDict, Unpack
 
 import live_market_plane as lmp
 import server
 import time_et
 from app.market_data.schwab.streaming import capture
+from app.market_data.schwab.streaming.live_ui import left_out_line
 from app.options.order_flow import streaming as ofs
 from app.options.order_flow.state import OrderFlowState, bind_bus
 from calc.micro_structure import Candle
@@ -34,6 +36,7 @@ from stream_spine import (
     CaptureWriter,
     HealthRegistry,
     MessageBus,
+    Subscription,
     cross_ids,
     current_key,
     held_key,
@@ -55,16 +58,18 @@ def recorder(db_path: Path | str) -> CaptureWriter:
     return daemon.writer
 
 
-def run_to_its_stop(writer: CaptureWriter) -> None:
+def run_to_its_stop(writer: CaptureWriter, sub: Subscription | None = None) -> None:
     """Run the Recorder with its stop already asked, as the program's stop runs it.
 
-    It writes what it holds and ends (CaptureWriter.run).
+    It writes what it holds and what `sub` (a subscription the test published to; None: one of
+    its own, empty) delivers, then ends (CaptureWriter.run).
     """
 
     async def go() -> None:
         stop = asyncio.Event()
         stop.set()
-        await writer.run(MessageBus().subscribe("", policy=LOG), stop=stop)
+        taken = MessageBus().subscribe("", policy=LOG) if sub is None else sub
+        await writer.run(taken, stop=stop)
 
     asyncio.run(go())
 
@@ -82,13 +87,33 @@ def stored_crosses(writer: CaptureWriter, events: list[LevelCrossEvent]) -> list
     ]
 
 
-def daemon_status(now: float, **staged) -> dict:
-    """Return a capture daemon's status at `now` as the daemon builds it.
+class Staged(TypedDict, total=False):
+    """The keys of a daemon's status a test sets (daemon_status)."""
 
-    The daemon builds it in capture.Daemon.status: every key it sends, with the `staged` keys
-    set: the socket, the symbols held, the watchlist.
+    schwab_socket_open: bool
+    held: dict[str, list[str]]
+    watchlist: list[str]
+    chain_round_sec: float | None
+    chains_began: float | None
+
+
+def daemon_status(now: float, **staged: Unpack[Staged]) -> lmp.Beat:
+    """Return a capture daemon's beat at `now` as the program builds it, with no page open.
+
+    The daemon builds its status in capture.Daemon.status: every key it sends, with the `staged`
+    keys set: the socket, the symbols held, the watchlist, the chains' round. The page server adds
+    its own counts (live_ui.LiveUiServer.beat), none here, and the header's line of what was left
+    out (live_ui.left_out_line), none.
     """
-    return {**capture.Daemon(MessageBus(), HealthRegistry(), []).status(now), **staged}
+    status: lmp.DaemonStatus = {
+        **capture.Daemon(MessageBus(), HealthRegistry(), []).status(now),
+        **staged,
+    }
+    return {
+        **status,
+        "page_socket": {"clients": 0, "rows_sent": 0, "beat_send_failures": 0, "page_refused": 0},
+        "left_out": left_out_line(status["apply_failures"], status["tick_failures"], 0),
+    }
 
 
 #: the bus the console reads in this test: tests/conftest.py binds a new one for every test
@@ -356,7 +381,7 @@ def mark_feed_down() -> None:
         lmp.record_feed_heartbeat({**last, "ts": 0.0})
 
 
-def repriced(levels: PublishedLevels) -> list[str]:
+def repriced(levels: PublishedLevels) -> list[str | None]:
     """Return the contracts `levels`' pricing gave newer values than the chain's, in its order.
 
     The pricing gives a contract its values in a new record and leaves every other the chain's
