@@ -185,8 +185,8 @@ def test_every_ticker_is_published_with_the_same_fields_and_atr_absent_without_a
         f"every listed expiry, every strike · {t['strikes_used']:,} strikes"
         f" · {t['contracts_used']:,} contracts"
     )
-    for horizon in ("daily", "weekly", "monthly"):
-        assert t[f"atr_{horizon}"] is None and f"atr_{horizon}_reason" not in t, horizon
+    for atr in ("atr_daily", "atr_weekly", "atr_monthly"):
+        assert t[atr] is None and f"{atr}_reason" not in t, atr
     assert _call(tk)["available"] is True
 
 
