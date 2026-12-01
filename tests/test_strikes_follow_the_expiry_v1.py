@@ -15,7 +15,7 @@ multiplier x spot^2 x 1% less the puts', with Schwab's gamma as sent.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
@@ -100,26 +100,29 @@ def _net_gex(contracts: list[dict], spot: float) -> dict[float, float | None]:
     None at a strike where a contract's open interest, or the gamma of one with open interest,
     is no number: a sum missing a part is not known.
     """
-    out: dict[float, float | None] = {}
+    totals: dict[float, float] = {}
+    unknown: set[float] = set()
     for c in contracts:
         k = float(c["strikePrice"])
         oi, gamma = number(c.get("openInterest")), number(c.get("gamma"))
-        if k in out and out[k] is None:
-            continue
         if oi is None or (oi > 0 and gamma is None):
-            out[k] = None
+            unknown.add(k)
             continue
         sign = 1.0 if c["putCall"] == "CALL" else -1.0
-        part = 0.0 if oi == 0 else sign * gamma * oi * c["multiplier"] * spot * spot * 0.01
-        out[k] = out.get(k, 0) + part  # a running total: the sum of nothing is 0
-    return out
+        if oi == 0:
+            part = 0.0
+        else:
+            assert gamma is not None, c["symbol"]  # one with open interest sends it (above)
+            part = sign * gamma * oi * c["multiplier"] * spot * spot * 0.01
+        totals[k] = totals.get(k, 0) + part  # a running total: the sum of nothing is 0
+    return {**totals, **dict.fromkeys(unknown)}
 
 
 def _of(contracts: list[dict], expiry: str) -> list[dict]:
     return [c for c in contracts if c["expirationDate"][:10] == expiry]
 
 
-def _served(rows: list[ServedRow]) -> dict[float, float | None]:
+def _served(rows: Sequence[ServedRow]) -> dict[float, float | None]:
     return {r["strike"]: r["value"] for r in rows}
 
 

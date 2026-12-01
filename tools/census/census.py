@@ -2906,7 +2906,7 @@ for f in [f for f in FILES if Path(f).name == "Makefile" or f.endswith((".mk", "
     add(S, "files no installed checker reads (checked by hand)", "LINTERS", "none", f)
 COVERED = (
     ".py",
-    ".pyi",  # the type stubs: ruff and mypy's stubtest in `hardening`, pyright in `locks`
+    ".pyi",  # the type stubs: ruff and pyright in `locks`, mypy's stubtest in `hardening`
     ".js",
     ".mjs",
     ".css",

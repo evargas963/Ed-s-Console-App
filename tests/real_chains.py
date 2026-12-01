@@ -291,6 +291,12 @@ def expiry_of(c: OptionContract) -> str:
     return c.expiry
 
 
+def symbol_of(c: OptionContract) -> str:
+    """Return a captured contract's symbol, as Schwab sent it: every captured contract has one."""
+    assert c.symbol is not None, (c.strike, c.expiry, c.side)
+    return c.symbol
+
+
 SPY_CLOSE = _load("real_spy_close_capture_and_after_hours_print_2026_10_22.json")
 #: SPY's first LEVELONE_EQUITIES message with a LAST_PRICE from 18:00 ET 2026-10-22, as recorded
 _SPY_CLOSE_FX = json.loads(

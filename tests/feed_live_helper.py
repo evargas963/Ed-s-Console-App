@@ -13,7 +13,7 @@ from dataclasses import asdict
 from datetime import datetime
 from itertools import groupby
 from pathlib import Path
-from typing import TypedDict, Unpack
+from typing import Literal, TypedDict, Unpack
 
 import live_market_plane as lmp
 import server
@@ -27,8 +27,9 @@ from calibration.complete_chain_capture import StoredCapture
 from db import LevelCrossEvent, StoredCross
 from feed import connection
 from option_contract import read_chain
+from push.surface import SurfacePanel
 from state import bar_store, level_store, news_store, price_level_store
-from state.level_store import GammaSurface, PublishedLevels
+from state.level_store import CellStream, GammaSurface, PublishedLevels, StreamLeg
 from stream_spine import (
     CAPTURE_STORED,
     LOG,
@@ -155,6 +156,24 @@ def surface_of(levels: PublishedLevels) -> GammaSurface:
     """Return the heatmap's surface `levels` were published with, said to be there."""
     assert levels.gamma_surface is not None, "the levels were published with no surface"
     return levels.gamma_surface
+
+
+def stream_leg(col: CellStream, side: Literal["call", "put"]) -> StreamLeg:
+    """Return a heatmap cell's `side` on the stream, said to be there (a listed side has one)."""
+    leg = col.get(side)
+    assert leg is not None, (side, col)
+    return leg
+
+
+def legs_listing(surface: GammaSurface | SurfacePanel, symbol: str) -> list[StreamLeg]:
+    """Return the stream leg of every heatmap cell side whose contracts include `symbol`."""
+    return [
+        stream_leg(col, side)
+        for cell in surface["cells"]
+        for col, pair in zip(cell["stream"], cell["contracts"], strict=True)
+        for side in ("call", "put")
+        if col and symbol in pair[side]
+    ]
 
 
 def on_the_bus(

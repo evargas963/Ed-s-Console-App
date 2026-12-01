@@ -37,7 +37,9 @@ FRIDAY_ON = {2}
 BOTH = {1, 2}
 
 
-def _snapshot(zero_days: set[int], at: datetime, keep: float | None = None) -> dict:
+def _snapshot(
+    zero_days: set[int], at: datetime, keep: float | None = None
+) -> push_liquidity.LiquidityPanel:
     """Return the route's answer at `at` on the bars before it.
 
     Those of the October days in `zero_days` with every price 0 but the bar at `keep`.
@@ -61,15 +63,17 @@ def _snapshot(zero_days: set[int], at: datetime, keep: float | None = None) -> d
     ]
     srv._write_price_history({"symbol": TK, "series": "1d", "answer": {"candles": sent}})
     srv._publish_price_levels(TK, at)
-    return push_liquidity.liquidity_snapshot(TK, at)
+    body = push_liquidity.liquidity_snapshot(TK, at)
+    assert "hold_rates" in body, body  # the price levels just published: the panel answers
+    return body
 
 
-def _tags(zone: dict) -> list[str]:
+def _tags(zone: push_liquidity.ZoneRow) -> list[str]:
     """Return the ids of a served zone's levels, as each source level carries its id."""
     return [s["id"] for s in zone["source_levels"]]
 
 
-def _tags_at_zero(body: dict) -> set[str]:
+def _tags_at_zero(body: push_liquidity.LiquidityPanel) -> set[str]:
     return {t for z in body["zones"] if z["zone_low"] == 0 for t in _tags(z)}
 
 
@@ -182,6 +186,7 @@ def test_every_level_at_zero_stands_in_the_zones_before_the_open():
 )
 def test_a_value_area_at_zero_is_compared_as_a_price(zero_days, value_state, vwap_relation):
     summary = _snapshot(zero_days, FRIDAY)["summary"]
+    assert summary is not None, "the session's bars make a value summary"
     assert (summary["value_state"], summary["vwap_relation"]) == (value_state, vwap_relation)
 
 
@@ -280,6 +285,7 @@ def test_a_poc_at_zero_under_a_vwap_above_it_reads_above_value():
     last = max(b["timestamp"] for b in friday_bars()) / 1000
     body = _snapshot(FRIDAY_ON, FRIDAY, keep=last)
     summary = body["summary"]
+    assert summary is not None, "the session's bars make a value summary"
     assert (summary["value_state"], summary["vwap_relation"]) == ("lower", "above_value")
     # each with the words the Desk's agreement strip draws, served beside it
     assert (summary["value_state_text"], summary["vwap_relation_text"]) == ("lower", "above value")

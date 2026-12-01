@@ -469,6 +469,7 @@ def test_relations_from_a_stopped_price_stand_marked_not_live_with_its_time_and_
     _publish_close(now=clock())
     lmp.record_from_level_one_equity("SPY", msg["native"], received_ts=msg["ts_recv"])
     trade_ts = live_price_rows.price_row("SPY", clock())["trade_ts"]
+    assert trade_ts is not None, "the print carries its trade time"
     try:
         live = push_terrain.terrain("SPY", clock())
         live_row = live_price_rows.price_row("SPY", clock())

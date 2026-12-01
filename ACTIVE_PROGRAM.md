@@ -53,7 +53,7 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   on a canvas and of panels holding data (every page's empty state is held by
   `tests/e2e/console-contrast.spec.js`, AGENTS.md rule 4); the census's own npm checkers updated
   past their 11 known vulnerabilities; each finding fixed; each checker made a failing check at 0
-  (ESLint, Stylelint, html-validate and Prettier are, in `hardening`; markdownlint, taplo, yamllint,
+  (ESLint, Stylelint, html-validate and Prettier are, in `locks`; markdownlint, taplo, yamllint,
   actionlint, Blinter and `json.tool` left); one shared git reader for the check tools (`_git` in
   `tools/check_end_to_end.py`, `tools/check_integrity.py`, `tools/check_one_reader.py`,
   `tools/hook_chain.py`). Untracked files nothing uses go to an archive beside the checkout; their
@@ -138,7 +138,7 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   its own instant, fixed in `tests/fixtures/`; the induced conditions the operator allowed (a 0
   price, a -999 delta) replaced once Schwab sends one.
 - ENF-23 (QUEUED; also ENF-02, ONE-02, ONE-21, ONE-25): one producer per value (rule 3), held by
-  `tools/check_one_reader.py` in `hardening`, every name on the field list judged. Left: each module
+  `tools/check_one_reader.py` in `locks`, every name on the field list judged. Left: each module
   `--list` names beside a field's one reader reads a key of the same name, our own record crossing a
   module as a mapping (rule 12) or another program's answer; reads through a helper or a table of
   names, page code, and the derived half (a served value `docs/derived_register.md` does not name).
@@ -277,7 +277,7 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   - Rule 17, verified (`tests/test_source_register_v1.py:71-72`): compares to today's date, so a
     commit that passes now fails later; reading, not verified: a new made-up label passes.
   - Rule 18, reading, not verified: `S608` counts 16, so a value written into SQL passes beside one
-    finding removed. (Hardening's own `.gitleaks.toml`: #1604.)
+    finding removed.
   - Rule 19, verified (`tests/test_stream_unreadable_frame_v1.py:133`): only the first three waits
     are asserted, not 5, 10, 30 and 60 s, nor the 30 s cap after a 5xx.
   - Rule 21, reading, not verified: dropping a column, its HEADS entry and its fixture passes.

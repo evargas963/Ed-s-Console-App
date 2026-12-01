@@ -42,11 +42,11 @@ from calc.terrain_engine import strike_window
 from feed.chain_sweep import chain_messages
 from feed.connection import SERVICES, SymbolLimit
 from feed.schwab_client import flatten_chain_contracts
-from option_contract import read_chain
+from option_contract import OptionContract, read_chain
 from state import level_store
 from stream_spine import LOG, CaptureWriter, HealthRegistry, MessageBus, held_key, quote_msg
 from tests.feed_live_helper import on_the_bus
-from tests.real_chains import CRWD, MRVL, SPY_FULL, TSLA
+from tests.real_chains import CRWD, MRVL, SPY_FULL, TSLA, strike_of, symbol_of
 from tests.schwab_rest_standin import LocalSchwab
 from tests.schwab_stream_standin import LocalStreamer
 from tests.shared_helpers import until
@@ -1168,6 +1168,12 @@ def test_a_contract_no_chain_the_console_holds_lists_is_not_taken():
     assert answer.status_code == 409 and daemon.flow_contract is None
 
 
+def _ends(c: OptionContract) -> float:
+    """Return when a captured contract ends, its settlement known (each of these chains')."""
+    assert c.expires_at is not None, c.symbol
+    return c.expires_at
+
+
 @pytest.mark.parametrize("real", [SPY_FULL, CRWD, TSLA, MRVL], ids=lambda real: real.ticker)
 def test_every_contract_the_heatmap_shows_is_in_the_tickers_share_of_schwabs_limit(real):
     """The heatmap's Auto window: strike_window's rows by as many of the nearest expirations.
@@ -1177,12 +1183,12 @@ def test_every_contract_the_heatmap_shows_is_in_the_tickers_share_of_schwabs_lim
     78 of each ticker's 121 cells were not streamed).
     """
     now = real.now.timestamp()
-    listed = [c for c in read_chain(real.chain) if c.expires_at > now]
-    strikes = sorted({c.strike for c in listed})
+    listed = [c for c in read_chain(real.chain) if _ends(c) > now]
+    strikes = sorted({strike_of(c) for c in listed})
     first, last, _centre = strike_window(strikes, real.spot, "auto")
     rows = set(strikes[first : last + 1])
-    columns = set(sorted({c.expires_at for c in listed})[: len(rows)])
-    shown = {c.symbol for c in listed if c.strike in rows and c.expires_at in columns}
+    columns = set(sorted({_ends(c) for c in listed})[: len(rows)])
+    shown = {symbol_of(c) for c in listed if c.strike in rows and c.expires_at in columns}
     product = time_et.option_close_product(real.ticker)
     ranked = capture.shown_first(listed, real.spot, now, product, time_et.sessions())
     share = set(ranked[: SCHWAB_LIMITS[L1] // 8])
@@ -1208,7 +1214,7 @@ def test_an_expiration_whose_settlement_is_not_yet_known_has_no_end():
     assert alone is None
     assert both == datetime.fromisoformat("2026-10-16T20:00:00+00:00").timestamp()
     assert sorted(s for symbols in strikes.values() for s in symbols) == sorted(
-        c.symbol for c in chain
+        symbol_of(c) for c in chain
     )
 
 
