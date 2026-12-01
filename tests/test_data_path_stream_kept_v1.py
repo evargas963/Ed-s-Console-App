@@ -246,8 +246,8 @@ def test_after_the_last_option_close_rows_before_the_newest_five_sessions_are_re
     Schwab's /markets says the market was open 09-30, 10-01, 10-02, 10-05, 10-06 and 10-07, so the
     newest five sessions run from 2026-10-01 00:00 ET. Every row received before it is removed
     from the daemon's operational tables (feed status here); Schwab's old quote and option quote
-    move into the archive, one block each (operator 2026-11-15: "yes stop the delete", "Yes,
-    windows + compress"); the watchlist stays whole.
+    move into the archive, one block each, compressed and whole (operator 2026-11-15: "yes stop
+    the delete"; every book whole, docs/decisions.md); the watchlist stays whole.
     """
     assert (
         _kept_at(tmp_path, "2026-10-07 17:00", 30.0)
