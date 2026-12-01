@@ -169,6 +169,13 @@ test.describe("the chart's own tools", () => {
     await expect.poll(async () => (await chart(page)).pinned).toBeTruthy();
     await page.keyboard.press("Escape");
     await expect.poll(async () => (await chart(page)).pinned).toBeFalsy();
+    // pinned again, its readout's close button lets it go too
+    await page.mouse.click(...(await at(page, 0.5, 0.5)));
+    const readout = page.locator("#tdmChart .tvc-pin");
+    await expect(readout).toBeVisible();
+    await readout.locator(".tvc-pin-x").click();
+    await expect(readout).toBeHidden();
+    expect((await chart(page)).pinned).toBeFalsy();
     // the line style: its button on, and the choice kept for the Desk chart; candles again
     const style = page.locator('#tdmToolbar [data-act="style"]');
     const on = /(^|\s)on(\s|$)/;
@@ -182,6 +189,26 @@ test.describe("the chart's own tools", () => {
     expect(await kept()).toBe("candles");
     expect(errs).toEqual([]);
   });
+});
+
+test("drawings kept in a form the chart cannot read are none, and the next line is drawn and kept", async ({
+  page,
+}) => {
+  const errs = watchErrors(page);
+  // INDUCED: the browser's kept drawings for SPY not in the chart's form (a hand edit, a cut write)
+  await page.addInitScript(() => localStorage.setItem("ed.tvc.draw.SPY", "{not json"));
+  await intercept(page);
+  await openView(page, "trade-desk", "desk");
+  await expect
+    .poll(() => page.evaluate(() => window.EdTradeDeskMap.state().bars))
+    .toBeGreaterThan(0);
+  expect((await chart(page)).drawings).toBe(0);
+  await page.locator('#tdmToolbar [data-tool="hline"]').click();
+  await page.mouse.click(...(await at(page, 0.4, 0.4)));
+  await expect.poll(async () => (await chart(page)).drawings).toBe(1);
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("ed.tvc.draw.SPY")));
+  expect(kept.hline.length).toBe(1);
+  expect(errs).toEqual([]);
 });
 
 test("each Desk card's drill link opens the page it names", async ({ page }) => {
