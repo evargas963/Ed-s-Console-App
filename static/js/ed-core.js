@@ -1492,13 +1492,9 @@
     else paintExpiries(msg);
   }
   function openPriceSocket() {
-    var ws;
-    try {
-      ws = new WebSocket(priceSocketUrl());
-    } catch {
-      schedulePriceReconnect();
-      return;
-    }
+    // the page's own host and port: a URL the constructor always takes (it throws only on a
+    // malformed address or a port the browser blocks, and the page was loaded from this one)
+    var ws = new WebSocket(priceSocketUrl());
     _priceWs = ws;
     // the program has PRICE_SILENCE_MS from this attempt to be heard; an outage stands (OFFLINE)
     // until rows come
