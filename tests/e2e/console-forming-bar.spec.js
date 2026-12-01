@@ -69,6 +69,38 @@ test("the desk chart's newest candle redraws from each forming bar, and Schwab's
   expect(errs).toEqual([]);
 });
 
+test("a new bar's answer draws the newest bar as it stands at once, with no forming frame after it", async ({
+  page,
+}) => {
+  // each bars answer carries the bars forming at the same instant (push.bars.bars): the chart
+  // never draws new bars without the newest as it stands, whatever frame comes next or when
+  const errs = watchErrors(page);
+  const sock = await intercept(page);
+  deskPanels().bars = (key, params, name) => (name === "bars:flow" ? REAL.bars_flow : F.bars);
+  deskPanels().forming = () => undefined; // no forming frame at all: only what the bars carry
+  deskPanels().levels = () => undefined;
+  deskPanels().liquidity = () => undefined;
+  expect(F.bars.forming).toEqual(F.forming_early); // the answer's own, at 10:04:30
+  expect(F.bars_after.forming).toEqual(F.forming_after); // at 10:05:10
+  await openView(page, "trade-desk", "desk", "");
+  const chart = () => page.evaluate(() => window.EdTradeDeskMap.state().chart);
+  await expect.poll(chart).not.toBeNull();
+  await expect
+    .poll(async () => (await chart()).lastCandle)
+    .toEqual(candle(F.forming_early.bars[0]));
+  // 10:05:10: Schwab's 10:04 bar arrived; its answer alone brings the 10:05 candle being built,
+  // never Schwab's 10:00 bar of 10:00-10:04 as the newest
+  sock.frame("bars:deskmap", "SPY", F.bars_after);
+  await expect
+    .poll(async () => (await chart()).lastCandle)
+    .toEqual(candle(F.forming_after.bars[0]));
+  expect((await chart()).bars).toBe(F.bars_after.bars.length + 1);
+  await expect(page.locator("#tdmChart .tvc-legend")).toContainText(
+    "Forming · last trade " + F.forming_after.trade_time_ct,
+  );
+  expect(errs).toEqual([]);
+});
+
 test("the liquidity map keeps the forming candle when another panel redraws it", async ({
   page,
 }) => {

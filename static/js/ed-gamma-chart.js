@@ -160,6 +160,7 @@
       okBars ? barsD.tf : _tf,
       window.EdShell.getState().display || ticker(),
       okBars && barsD.last_bar && barsD.last_bar.label,
+      okBars && barsD.forming, // the bars forming at the same instant (push.bars.bars)
     );
     c.setProfile(
       win.map(function (r) {

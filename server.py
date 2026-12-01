@@ -2290,9 +2290,9 @@ PAGE_PANELS: dict[str, Callable[[live_ui.Asked], Mapping[str, Any]]] = {
     "liquidity": lambda a: push_liquidity.liquidity_snapshot(a.ticker, a.at),
 }
 CHAIN_PANELS = ("expiries",)
-#: the panels a new bar moves; `forming` after `bars` (the socket sends them in name order), so the
-#: page draws the bars Schwab has not sent whole over the newest bars it has
-BARS_PANELS = ("bars", "liquidity", "desk", "forming")
+#: the panels a new bar moves; each `bars` answer carries the bars Schwab has not sent whole at
+#: the same instant (push.bars.bars), so a chart draws a new bar and the newest as it stands at once
+BARS_PANELS = ("bars", "liquidity", "desk")
 #: the chain screens and the Options Book show each contract's newest streamed values (push.chain,
 #: push.option_book), and the live price
 FLOW_PANELS = ("book", "book_heatmap", "tape", "contract", "chain", "option_book")
