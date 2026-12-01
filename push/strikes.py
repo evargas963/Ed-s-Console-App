@@ -49,8 +49,11 @@ from time_et import expiry_text
 
 
 class GexRow(ServedRow):
-    """A GEX row as the page draws it (_with_change): its fields, and its strike's net GEX the
-    prior session, the change since and the change's text (positioning_migration's row)."""
+    """A GEX row as the page draws it (_with_change).
+
+    Its fields, and its strike's net GEX the prior session, the change since and the change's
+    text (positioning_migration's row).
+    """
 
     prior: float | None
     change: float | None
