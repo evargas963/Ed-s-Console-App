@@ -411,23 +411,26 @@ ONE_PROCESS = (
 IN_SESSION = "does not say the market is Closed"
 
 
-#: the guard in a process of its own: whether each command (argv) is refused for a session
+#: the guard in a process of its own: whether each command (argv[2:]) is refused with the words
+#: argv[1]
 _PROBE = (
     "import json, sys\n"
     "from tools.operator_law_guard import bash_violations\n"
-    f"print(json.dumps([any({IN_SESSION!r} in m for m in bash_violations(c)) "
-    "for c in sys.argv[1:]]))\n"
+    "said = sys.argv[1]\n"
+    "print(json.dumps([any(said in m for m in bash_violations(c)) for c in sys.argv[2:]]))\n"
 )
 
 
-def refused_in_session(port: int, commands: tuple[str, ...]) -> dict[str, bool]:
-    """Return whether the guard refuses each command for a session, the program on `port`.
+def refused_in_session(
+    port: int, commands: tuple[str, ...], said: str = IN_SESSION
+) -> dict[str, bool]:
+    """Return whether the guard refuses each command with `said`, the program on `port`.
 
     The guard runs in a process of its own whose ED_CONSOLE_PORT is `port`, as the hooks read
     the program's port (tools/keep_going.CONSOLE_PORT).
     """
     ran = subprocess.run(
-        [sys.executable, "-c", _PROBE, *commands],
+        [sys.executable, "-c", _PROBE, said, *commands],
         cwd=str(REPO),
         env={**os.environ, "ED_CONSOLE_PORT": str(port)},
         capture_output=True,
@@ -463,6 +466,63 @@ def test_a_suite_runs_when_the_market_is_closed_or_no_program_answers(program):
         with serving_health(time_et.CLOSED if program == "Closed" else None) as port:
             said = refused_in_session(port, SUITES)
     assert said == dict.fromkeys(SUITES, False), program
+
+
+#: a push (its hooks run pyright over every file) and pyright, in each form a command runs it
+HEAVY = (
+    "git push origin main",
+    "git -C D:/work/repo push -u origin a-branch",
+    "pyright",
+    "pyright tools/x.py",
+    "python -m pyright",
+    "python -P -m pyright -p .locks-counted-pyright.json",
+    "npx pyright",
+    "uv run pyright",
+    "python tools/check_locks.py --base origin/main",
+    "python -m tools.check_locks --base origin/main",
+)
+#: what market hours leave alone
+LIGHT = (
+    "git status",
+    "git fetch -q origin",
+    "git commit -m x",
+    "git log --oneline -1 origin/main",
+    "python -m pytest tests/test_x.py",
+    "ruff check .",
+)
+IN_HOURS = "push after the close"
+FAULT = "  # live fault: the Desk shows no prices since 10:02"
+
+
+@pytest.mark.parametrize(
+    ("status", "hours"), [(200, True), (200, None), (500, True)], ids=["in", "unknown", "500"]
+)
+def test_a_push_or_pyright_waits_for_the_close_but_for_a_live_fault(status, hours):
+    """No CPU-heavy work beside the program in market hours (the coordinating session, 2026-12-01).
+
+    The program's lock was 86-87% busy at the open, and a push's pyright, tests and a study beside
+    it put the stream reader 20.5 s behind Schwab and closed Schwab's connection. While the program
+    says market hours, cannot say, or answers an error page, every push and pyright run is
+    refused, and passes once it names a live fault; other work passes. INDUCED: a stand-in program.
+    """
+    with serving_health(time_et.RTH, status, market_hours=hours) as port:
+        said = refused_in_session(port, HEAVY + LIGHT, IN_HOURS)
+        faults = tuple(c + FAULT for c in HEAVY)
+        named = refused_in_session(port, faults, IN_HOURS)
+    assert said == {**dict.fromkeys(HEAVY, True), **dict.fromkeys(LIGHT, False)}
+    assert named == dict.fromkeys(faults, False)
+
+
+@pytest.mark.parametrize(
+    ("session", "fields"),
+    [(time_et.AFTER_HOURS, {"market_hours": False}), (time_et.RTH, {}), (None, {})],
+    ids=["after the close", "from before the key", "not running"],
+)
+def test_a_push_or_pyright_runs_outside_market_hours(session, fields):
+    """After the close, from a program that serves no `market_hours`, and with none running."""
+    with serving_health(session, **fields) as port:
+        said = refused_in_session(port, HEAVY, IN_HOURS)
+    assert said == dict.fromkeys(HEAVY, False)
 
 
 def test_the_guards_closed_word_is_the_programs():
