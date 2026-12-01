@@ -9,24 +9,18 @@ tools.
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import json
 import os
 import re
-import socket
 import subprocess
 import sys
-import threading
-from collections.abc import Iterator
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import override
 
 import pytest
 
 import server
 import time_et
-from tests.shared_helpers import until
+from tests.shared_helpers import serving_health, until
 from tests.test_live_push_channel_v1 import listener, program_web
 from tools import operator_law_guard
 from tools.operator_law_guard import bash_violations, group_named
@@ -415,45 +409,6 @@ ONE_PROCESS = (
     "git grep pytest",
 )
 IN_SESSION = "does not say the market is Closed"
-
-
-@contextlib.contextmanager
-def serving_health(session: str | None, status: int = 200) -> Iterator[int]:
-    """Yield a port whose /api/health serves `session`, or one nothing listens on (None).
-
-    With another `status` than 200 it answers a plain-text error page instead, as a server that is
-    up and failing does. INDUCED: the program is a stand-in of the test's own.
-    """
-    if session is None:
-        with socket.socket() as bound:  # bound, never listening: a connection is refused
-            bound.bind(("127.0.0.1", 0))
-            yield bound.getsockname()[1]
-        return
-    body = (
-        json.dumps({"status": "ok", "session": session}).encode()
-        if status == 200
-        else b"Internal Server Error"
-    )
-
-    class Health(BaseHTTPRequestHandler):
-        def do_GET(self):
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-
-        @override
-        def log_message(self, format: str, *args: object) -> None:
-            pass
-
-    stand_in = ThreadingHTTPServer(("127.0.0.1", 0), Health)
-    threading.Thread(target=stand_in.serve_forever, daemon=True).start()
-    try:
-        yield stand_in.server_address[1]
-    finally:
-        stand_in.shutdown()
-        stand_in.server_close()
 
 
 #: the guard in a process of its own: whether each command (argv) is refused for a session

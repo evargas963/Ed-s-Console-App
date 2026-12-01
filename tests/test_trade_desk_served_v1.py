@@ -29,6 +29,8 @@ from calc.terrain_engine import (
     SAME_DAY_LEVELS,
     WALL_BREACHED,
     WALL_CONTAINS,
+    RelationFields,
+    TerrainFields,
     compute_terrain,
     price_relations,
 )
@@ -110,6 +112,16 @@ def _desk_events(tk, crosses, now, tf, limit=12000):
         cross_store._crosses.pop(tk, None)
 
 
+def _crosses(body: push_desk.DeskQueue) -> list[push_desk.CrossItem]:
+    """Return the queue's level crosses (its LEVELS items), each said to be a cross item."""
+    crosses: list[push_desk.CrossItem] = []
+    for it in body["items"]:
+        if it["dom"] == "LEVELS":
+            assert "price" in it, it  # a cross carries its level's price
+            crosses.append(it)
+    return crosses
+
+
 @pytest.mark.parametrize(
     "tk,crosses,now",
     [
@@ -135,7 +147,7 @@ def test_each_cross_is_served_as_recorded_and_the_chart_draws_the_newest_at_each
     (real SPY and $SPX crosses, each under a stand-in ticker).
     """
     body, rows = _desk_events(tk, _load(crosses)["rows"], now, "D")
-    items = [it for it in body["items"] if it["dom"] == "LEVELS"]
+    items = _crosses(body)
     assert items
     by_key = {f"x{r.cross_id}": r for r in rows}
     for it in items:
@@ -179,7 +191,7 @@ def test_a_marker_before_the_charts_first_bar_is_counted_and_worded():
         bar_store._bars.pop(tk, None)
     # the 60-minute chart's first bar: the hour of the clock Friday's first minute (09:30 ET) is in
     first = friday[0]["timestamp"] / 1000 // 3600 * 3600
-    marked = [it for it in body["items"] if it["dom"] == "LEVELS" and it["marker"]]
+    marked = [it for it in _crosses(body) if it["marker"]]
     off = [it for it in marked if it["ts"] < first]
     assert 0 < len(off) < len(marked)
     assert body["markers_off_chart"] == len(off)
@@ -240,12 +252,12 @@ def test_the_desk_event_feed_numbers_orders_and_counts_the_real_crosses():
     for r in fx:
         if r["ts_utc"] >= start:
             events.setdefault((r["ts_utc"], r["level_value"], r["direction"]), r)
-    crosses = [it for it in body["items"] if it["dom"] == "LEVELS"]
+    crosses = _crosses(body)
     assert len(crosses) == len(events) > 0
     # each cross's mark is its number, oldest first, as a count is written (thousands separators)
-    assert sorted(it["badge"] for it in crosses) == sorted(
-        f"{k:,}" for k in range(1, len(events) + 1)
-    )
+    badges = [it["badge"] for it in crosses if it["badge"] is not None]
+    assert len(badges) == len(crosses), "every cross carries its number"
+    assert sorted(badges) == sorted(f"{k:,}" for k in range(1, len(events) + 1))
     # every other event's mark is the one bullet
     assert {it["badge"] for it in body["items"] if it["dom"] != "LEVELS"} <= {"•"}
     oldest = min(events)[0]
@@ -280,7 +292,13 @@ def test_a_window_with_nothing_in_it_says_so_in_one_sentence():
     )
 
 
-def _spy_close_at(msg):
+class _SpyClose(TerrainFields, RelationFields):
+    """SPY's close levels, a print's relations to them, and that print (`spot`)."""
+
+    spot: float
+
+
+def _spy_close_at(msg) -> _SpyClose:
     """SPY's 2026-10-22 close capture published at Schwab's price in it (764.04).
 
     And every relation of a real SPY print after it (`msg`, as the daemon received it) to those
@@ -300,7 +318,8 @@ def _spy_close_at(msg):
     )
     assert (published["put_wall"], published["call_wall"]) == (764.0, 765.0)
     price = msg["native"]["LAST_PRICE"]
-    return published | price_relations(published, price).to_dict() | {"spot": price}
+    out: _SpyClose = {**published, **price_relations(published, price).to_dict(), "spot": price}
+    return out
 
 
 def test_the_flip_side_is_the_live_prices():
@@ -551,6 +570,7 @@ def test_no_payload_serves_a_one_day_move_or_its_band():
         liquidity = push_liquidity.liquidity_snapshot(DESK_EM, FRIDAY_CLOSE)
     finally:
         _forget(DESK_EM)
+    assert "rows" in confluence, confluence  # the matrix answered, the chain's expiry open
     assert terrain["call_wall"] is not None and levels["levels"] and confluence["rows"]
     for name, body in (
         ("terrain", terrain),
@@ -732,6 +752,7 @@ def test_the_profile_note_counts_the_rth_bars_that_sent_no_volume():
     finally:
         _forget(DESK)
     vp = body["volume_profile"]
+    assert vp is not None, "the session's bars make a volume profile"
     assert (vp["bars"], vp["bars_without_volume"]) == (390, 1)
     assert body["profile_note"] == (
         vp["basis"] + " · 1 of 390 RTH bars sent no volume and are not in it or in VWAP"

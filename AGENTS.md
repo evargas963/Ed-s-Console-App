@@ -169,8 +169,17 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
   proved copy, and it is no record of Schwab's or the operator's work (the `housekeeping` skill).
 - Never `git reset`, `git checkout --`, `git stash`, a force push, `--no-verify`, `git add -A`, or a
   delete or move in `data/` (`tools/process_lock_guard.py`, `tools/operator_law_guard.py`).
-- The production checkout stays `main == origin/main`, moved only by fast-forward; the Stop hook
-  `tools/keep_going.py` refuses a stop whose message does not begin `WAITING ON OPERATOR:`.
+- The production checkout stays `main == origin/main` outside market hours, moved only by
+  fast-forward; the Stop hook `tools/keep_going.py` refuses a stop whose message does not begin
+  `WAITING ON OPERATOR:`, and one while production is behind main only outside market hours.
+- No restart in market hours (`time_et.market_hours`, on /api/health): production is not stopped or
+  started and its checkout does not move for product changes; the day's product merges deploy after
+  the close in one restart. A fix for something broken on the operator's screen deploys at once,
+  with a notice and `# live fault: <what is broken>` ending the stop and the start commands.
+  Enforced by: `tools/operator_yes_guard.py` (`tests/test_operator_yes_guard_v1.py`); the checkout
+  not moved for product changes — no machine check, ENF-12.
 - The program's `.venv` holds exactly the pins: a deploy whose `requirements*.txt` changed rebuilds
-  it (the `deploy` skill, New pins), and the census's `--machine` row reports any drift.
+  it (the `deploy` skill, New pins), a start never fast-forwards onto pins the `.venv` does not hold
+  and names them (`launch.bring_to_origin_main`, `tests/test_launch_v1.py`), and the census's
+  `--machine` row reports any drift.
 - No credential or home path committed (gitleaks, `.gitleaks.toml`); text is LF (`.gitattributes`).

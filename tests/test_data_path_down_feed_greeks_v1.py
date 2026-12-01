@@ -7,7 +7,8 @@ from datetime import datetime
 import app.options.order_flow.state as ofls
 import server
 from option_contract import read_chain
-from tests.feed_live_helper import repriced
+from state.level_store import GammaSurface
+from tests.feed_live_helper import legs_listing, repriced
 from tests.test_one_levels_producer_v1 import (
     _A,
     _CONTRACTS,
@@ -30,14 +31,8 @@ def test_a_streamed_value_whose_feed_is_down_in_session_still_prices_the_levels(
     """
     strike = round(_CONTRACTS[0]["strikePrice"], 2)
 
-    def states(surface):
-        return [
-            col[side]["state"]
-            for cell in surface["cells"]
-            for col, pair in zip(cell["stream"], cell["contracts"])  # a published surface's cell
-            for side in ("call", "put")
-            if col and _A in pair[side]
-        ]
+    def states(surface: GammaSurface) -> list[str]:
+        return [leg["state"] for leg in legs_listing(surface, _A)]
 
     out = {}
     for at in (datetime(2026, 10, 7, 11, 0, tzinfo=ET), datetime(2026, 10, 7, 22, 0, tzinfo=ET)):
