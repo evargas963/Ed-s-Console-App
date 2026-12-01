@@ -825,12 +825,6 @@
     },
     {
       "verdict": "ok",
-      "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-core\\.js:\\d+: Function 'renderViewbar' has a complexity of 11\\.",
-      "reason": "one job: the view bar for the current workspace, its tabs and its controls (AGENTS.md, Fix what you find)"
-    },
-    {
-      "verdict": "ok",
       "category": "values a module holds at its top level, outside state/",
       "pattern": "^app/options/order_flow/streaming\\.py:\\d+ (FEED = Feed\\(\\)|_watchlist_answers: |_chain_parts: )",
       "reason": "running bookkeeping, no value a screen shows: the console's one bus reader and its counts (FEED), the futures awaiting the daemon's answer to a watchlist request, a chain received in parts until it is whole"
