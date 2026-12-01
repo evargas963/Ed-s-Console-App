@@ -124,6 +124,11 @@ def _put_chain(fetched_ts=_T) -> TerrainSnapshot:
     return snap
 
 
+def _cached() -> level_store.PublishedLevels:
+    """Return TK's levels as published (levels_of): the tests that import this module publish TK."""
+    return levels_of(TK)
+
+
 def _drain():
     """Wait until the pricing thread has priced everything waiting."""
     while True:
