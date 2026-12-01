@@ -103,6 +103,21 @@ def test_each_frame_is_named_as_the_daemon_stored_schwabs_items():
     )
 
 
+def test_the_time_on_a_frame_is_its_newest_entry_s_or_heartbeat_s():
+    """Schwab's LEVELONE_EQUITIES entry of 2026-10-12, its `timestamp` read once (sent_at).
+
+    INDUCED: the same entry with no timestamp, which Schwab has not sent; its time is unknown and
+    the frame's is its other entry's or heartbeat's.
+    """
+    sent = FIELD_REPLIES["level_one_equities_data"]
+    none = {k: v for k, v in sent.items() if k != "timestamp"}
+    assert stream.sent_at(sent) == sent["timestamp"] and stream.sent_at(none) is None
+    assert stream.schwab_time({"data": [none, sent]}) == sent["timestamp"] / 1000
+    beat = {"notify": [{"heartbeat": str(sent["timestamp"] + 5)}]}
+    assert stream.schwab_time({"data": [none], **beat}) == (sent["timestamp"] + 5) / 1000
+    assert stream.schwab_time({"data": [none]}) is None
+
+
 def test_a_delivered_chain_is_read_once_for_the_levels_and_the_option_rule():
     """MRVL's whole chain as the sweep delivers it: each contract is read once, for both readers.
 
