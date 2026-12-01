@@ -88,7 +88,8 @@
         window.EdShell.asOfBadge({
           label: "books",
           state: d.book_state,
-          when: d.book_oldest_text,
+          said: d.books_said,
+          age: d.books_age_text,
           reason: d.book_outage,
         }),
         window.EdShell.verdictBadge(d, "chain"),

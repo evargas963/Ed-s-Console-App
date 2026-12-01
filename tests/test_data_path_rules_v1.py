@@ -70,6 +70,7 @@ from tests.feed_live_helper import (
     newest_bars,
     on_the_bus,
     price_history,
+    pushed,
     stream_daemon_bars,
 )
 from tests.schwab_rest_standin import SERVER_ERROR_BODY, SPY_QUOTES, TOKEN, LocalSchwab
@@ -1085,6 +1086,7 @@ def test_d5_while_closed_close_levels_stand_older_ones_are_stale_and_none_yet_is
         ), st
         st = push_verdict.terrain_staleness(None, "ZZCLOSED", now=now)
         assert st["levels_state"] == "NOT LIVE" and st["levels_age_text"] is None  # absent
+        assert st["levels_said"] == "NOT LIVE"  # no time: the word alone in its mark
     # in session the daemon reports its rounds (ROUND_SEC), which a chain is judged by
     lmp.record_feed_heartbeat(daemon_status(et_ts("2026-10-01 11:00"), chain_round_sec=ROUND_SEC))
     st = push_verdict.terrain_staleness(
@@ -1187,7 +1189,7 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
     history ends: its prior session is Tue 10-06. Built at the wall clock weeks later, Schwab's
     sessions after 10-06 say its candle is not the prior one.
     """
-    pushed = [newest_bars(_DAEMON_BARS, tk)[-1] for tk in _PAIR]
+    newest = [newest_bars(_DAEMON_BARS, tk)[-1] for tk in _PAIR]
     history = {tk: price_history(tk, "1m") for tk in _PAIR}
     forget_bars(*_PAIR)
     while not ofs.streamed_bars.empty():
@@ -1199,8 +1201,8 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
             daily = price_history(tk, "1d")  # and its daily candles, the prior day's levels
             topic, msg = price_history_message(tk, "1d", daily["body"], daily["answered_utc"])
             ofs._ingest_pushed(topic, msg)
-        for r in pushed:
-            ofs._ingest_pushed(
+        for r in newest:
+            pushed(
                 f"bar1m.{r['symbol']}",
                 bar_msg(
                     symbol=r["symbol"],
@@ -1227,7 +1229,7 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
         server.stop_bar_writer()
         assert started is not None and not started.is_alive()
         assert server.SERVICES.bar_writer is None and server.streamed_bars.empty()
-        for r in pushed:
+        for r in newest:
             tk = r["symbol"]
             candles = history[tk]["body"]["candles"]
             at = [(datetime.fromtimestamp(c["datetime"] / 1000, ET), c) for c in candles]

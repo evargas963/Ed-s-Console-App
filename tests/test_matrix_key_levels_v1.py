@@ -28,7 +28,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from tests.shared_helpers import rail_levels
+from tests.shared_helpers import rail_levels, signed
 
 pytestmark = pytest.mark.rail
 
@@ -85,11 +85,6 @@ def _settles(name: str, expiry: str) -> datetime:
     return datetime.fromisoformat(sent.pop())
 
 
-def _signed(x: float, digits: int) -> str:
-    """Return a signed change: its true direction kept when it rounds to zero, none on exactly 0."""
-    return f"{x:+.{digits}f}" if x != 0 else f"{0.0:.{digits}f}"
-
-
 @pytest.mark.parametrize(("name", "key"), CASES)
 def test_the_matrix_marks_only_the_key_levels(name: str, key: str) -> None:
     """Only the kept levels; the same-day copies only when the expiry settles that day."""
@@ -143,5 +138,5 @@ def test_each_strike_and_level_is_its_distance_in_points_and_in_implied_moves(
     for price, shown in priced:
         z = math.log(price / spot) / (iv * math.sqrt(years))
         assert shown["sigma"] == pytest.approx(z, rel=1e-9), price
-        assert shown["sigma_text"] == _signed(z, 1) + "σ", price
-        assert shown["distance_text"] == _signed(price - spot, 2), price
+        assert shown["sigma_text"] == signed(z, 1) + "σ", price
+        assert shown["distance_text"] == signed(price - spot, 2), price

@@ -60,6 +60,7 @@ from tests.real_chains import (
     SPY_PRINT_ON_A_STRIKE,
     book_ranks,
 )
+from tests.shared_helpers import signed
 from time_et import ET
 
 _FX = Path(__file__).resolve().parent / "fixtures"
@@ -924,9 +925,7 @@ def test_every_bar_carries_its_change():
         assert bar["chg_pct"] == pytest.approx((b["close"] - b["open"]) / b["open"] * 100)
         # as the pinned readout shows it: signed, two decimals, the percent beside it
         chg, pct = b["close"] - b["open"], (b["close"] - b["open"]) / b["open"] * 100
-        chg_sign, pct_sign = ("+" if chg >= 0 else "-"), ("+" if pct >= 0 else "-")
-        want = f"{chg_sign}{abs(chg):.2f} ({pct_sign}{abs(pct):.2f}%)"
-        assert bar["chg_text"] == want, b
+        assert bar["chg_text"] == f"{signed(chg, 2)} ({signed(pct, 2)}%)", b
 
 
 def test_a_bar_with_an_open_of_zero_shows_its_change_alone():

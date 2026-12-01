@@ -15,6 +15,7 @@ import server as srv
 from calc.liquidity_models import ZONE_DISPLAY
 from push import levels as push_levels
 from push import liquidity as push_liquidity
+from push.liquidity import LiquidityPanel, ZoneRow
 from state import price_level_store
 from tests.feed_live_helper import daemon_status
 from tests.liquidity_friday import FRIDAY, TK, friday_bars
@@ -23,6 +24,7 @@ from tests.liquidity_friday import FRIDAY, TK, friday_bars
 def test_a_ticker_with_no_levels_published_gets_no_zones_and_the_reason():
     """Before the bar writer publishes a ticker's levels, the panel says so and draws no zone."""
     body = push_liquidity.liquidity_snapshot("ZZNOLV", FRIDAY)
+    assert "available" in body, body
     assert (body["available"], body["zones"]) == (False, [])
     assert body["reason"] == push_levels.NO_PRICE_LEVELS_REASON
     assert "no_zones_text" not in body  # the reason is what the list says
@@ -54,6 +56,7 @@ def test_missing_spot_produces_honest_null_distance_through_the_real_zone_path()
     Not a crash, not a fabricated distance, never VWAP standing in for the spot.
     """
     body = push_liquidity.liquidity_snapshot(TK, FRIDAY)
+    assert "no_zones_text" in body, body
     assert body["zones"]
     assert body["no_zones_text"] is None  # a list with a zone has no words for none
     lows = [z["zone_low"] for z in body["zones"]]
@@ -96,17 +99,19 @@ def test_with_a_live_spot_the_zones_are_measured_from_schwabs_last_price():
     assert z["zone_label"] == side and "SPOT_LIVE" not in first  # typed by side; not a level
 
 
-def _at_price(price: float) -> dict:
+def _at_price(price: float) -> LiquidityPanel:
     """Return the panel with `price` as the LAST_PRICE Schwab sent at 15:00 ET (INDUCED)."""
     at = FRIDAY.timestamp()
     lmp.record_feed_heartbeat(
         daemon_status(at, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [TK]})
     )
     lmp.record_from_level_one_equity(TK, {"LAST_PRICE": price}, received_ts=at)
-    return push_liquidity.liquidity_snapshot(TK, FRIDAY)
+    body = push_liquidity.liquidity_snapshot(TK, FRIDAY)
+    assert "no_zones_text" in body, body
+    return body
 
 
-def _near(z: dict, side: str, edge: float) -> str:
+def _near(z: ZoneRow, side: str, edge: float) -> str:
     return f"{z['zone_label']} zone {side} at {edge:.2f} (levels in zone {z['confluence_score']})"
 
 

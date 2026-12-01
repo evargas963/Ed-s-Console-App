@@ -28,6 +28,9 @@ from push import strike_bars as push_strike_bars
 from push import strike_rows
 from push import strikes as push_strikes
 from push import surface as push_surface
+from push.strike_bars import BarKey, StrikeBarPanel
+from push.strikes import StrikesPanel
+from push.surface import SurfacePanel
 from state import level_store
 from tests.feed_live_helper import daemon_status
 from time_et import ET
@@ -81,26 +84,31 @@ def _published():
     lmp._by_ticker.pop(TK, None)
 
 
-def _heat(at=_AT, **kw):
-    args = {"scope": "auto", "centre": None, "shift": 0, "cols": None, "expiry": None, **kw}
-    return push_surface.gamma_surface_payload(
-        TK,
-        args["scope"],
-        args["centre"],
-        args["shift"],
-        args["cols"],
-        args["expiry"],
-        at,
-        requested=False,
+def _heat(
+    at: datetime = _AT,
+    *,
+    scope: str = "auto",
+    centre: float | None = None,
+    shift: int = 0,
+    cols: int | None = None,
+    expiry: str | None = None,
+) -> SurfacePanel:
+    """Return the heatmap's answer at `at`, a surface: the levels are published."""
+    body = push_surface.gamma_surface_payload(
+        TK, scope, centre, shift, cols, expiry, at, requested=False
     )
+    assert "cells" in body, body
+    return body
 
 
-def _strikes(scope, expiry=None):
+def _strikes(scope: str, expiry: str | None = None) -> StrikesPanel:
     """Return the per-strike panels' answer at the captures' day, centred on the price.
 
-    At `expiry` chosen (None: All Expirations).
+    At `expiry` chosen (None: All Expirations), one the chain lists.
     """
-    return push_strikes.terrain_strikes_payload(TK, scope, None, 0, expiry, _AT.timestamp())
+    body = push_strikes.terrain_strikes_payload(TK, scope, None, 0, expiry, _AT.timestamp())
+    assert "today" in body, body
+    return body
 
 
 def _every_strike():
@@ -124,6 +132,7 @@ def test_a_pan_moves_the_rows_and_stops_at_the_ends_of_the_chain():
     every = _every_strike()
     d = _heat(shift=3)
     centre = _heat()["view"]["centre"]
+    assert centre is not None, "the window is around the price"
     assert d["view"]["centre"] == every[every.index(centre) + 3]
     top = _heat(centre=every[0])
     assert top["strikes"] == every[: SCOPE_ROWS["auto"]] and top["view"]["centre"] == every[0]
@@ -256,15 +265,21 @@ def test_every_per_strike_panel_is_served_its_window_and_scale():
     assert len(_strikes("all", "2026-11-20")["today"]) <= len(_strikes("all")["today"])
     for key in push_strike_bars.STRIKE_BAR_METHODS:  # vanna, charm
 
-        def bars(scope, centre=None, shift=0, key=key):
-            return push_strike_bars.strike_bar_payload(
+        def bars(
+            scope: str, centre: float | None = None, shift: int = 0, key: BarKey = key
+        ) -> StrikeBarPanel:
+            body = push_strike_bars.strike_bar_payload(
                 TK, key, scope, centre, shift, None, _AT.timestamp()
             )
+            assert "rows" in body, body
+            return body
 
         d = bars("auto")
         rows = [r["strike"] for r in d["rows"]]
         assert [r for r in d["rows"] if r["marks"]]  # around the price: its row in the window
-        panned = bars("auto", centre=d["view"]["centre"], shift=2)
+        centre = d["view"]["centre"]
+        assert centre is not None, key
+        panned = bars("auto", centre=centre, shift=2)
         every = [r["strike"] for r in bars("all")["rows"]]
-        assert panned["view"]["centre"] == every[every.index(d["view"]["centre"]) + 2]
+        assert panned["view"]["centre"] == every[every.index(centre) + 2]
         assert [r["strike"] for r in panned["rows"]] != rows and len(panned["rows"]) == len(rows)

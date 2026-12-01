@@ -165,21 +165,15 @@
     // the levels rail recedes while the served levels are STALE
     var klb = document.getElementById("klBody");
     if (klb) klb.classList.toggle("recede", d.levels_state === "STALE");
-    // freshness / provenance line. The chain's time stands beside the mark. The mark is
-    // unchanged when no chain time was sent.
+    // freshness / provenance line
     var src = document.getElementById("klSrc");
-    function chainMarked(words) {
-      var when = d.levels_time_ct != null ? d.levels_time_ct : null;
-      if (when != null) return when + " · " + words;
-      return words;
-    }
     if (src) {
-      // the levels' own verdict (levels_state) with their age, why on hover; then, as the walls'
-      // relations are from the live price, that price's mark: the header's own row's, painted
-      // by the shell (one producer of the price's verdict). #5: terrain levels are AGGREGATE
-      // across expiries; with one expiry chosen the line says they are still of all of them, in
-      // the served words.
-      src.textContent = chainMarked(d.levels_state);
+      // the levels' own verdict, its state word and time as served (levels_said), with its age,
+      // why on hover; then, as the walls' relations are from the live price, that price's mark:
+      // the header's own row's, painted by the shell (one producer of the price's verdict). #5:
+      // terrain levels are AGGREGATE across expiries; with one expiry chosen the line says they
+      // are still of all of them, in the served words.
+      src.textContent = d.levels_said;
       src.insertAdjacentHTML("beforeend", window.EdShell.ageHtml(d.levels_age_text));
       var mark = document.createElement("span");
       mark.setAttribute("data-live-price-mark", "");

@@ -122,3 +122,12 @@ def served_paths(routes: Iterable[BaseRoute]) -> set[str]:
         assert isinstance(route, Route | WebSocketRoute | Mount), route
         paths.add(route.path)
     return paths
+
+
+def signed(x: float, places: int) -> str:
+    """Return a signed change as AGENTS.md rule 13 writes it, worked here apart from the producer.
+
+    Its true direction is kept when it rounds to zero (-0.004 is "-0.00"); exactly 0 has no
+    direction, so it carries no sign ("0.00").
+    """
+    return f"{x:+.{places}f}" if x != 0 else f"{0.0:.{places}f}"

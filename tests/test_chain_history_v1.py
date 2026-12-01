@@ -574,13 +574,16 @@ def test_a_stop_asked_inside_a_ticker_asks_schwab_for_nothing_more(tmp_path, sch
 def test_the_daemon_task_stops_when_told(tmp_path):
     daemon = capture.Daemon(MessageBus(), HealthRegistry())
 
+    def no_client() -> sc.FeedClient:
+        raise AssertionError("a task told to stop asks for no Schwab client")
+
     async def go():
         stop = asyncio.Event()
         task = asyncio.create_task(
             capture.run_chains(
                 daemon,
                 "unused.db",
-                lambda: None,
+                no_client,
                 stop,
                 failures=CaptureWriter(tmp_path / "stream_capture.db"),
             )
