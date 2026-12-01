@@ -36,6 +36,7 @@ from push import strikes as push_strikes
 from push import surface as push_surface
 from push import tape as push_tape
 from push import terrain as push_terrain
+from push.strike_bars import BarKey, StrikeBarPanel
 from state import level_store
 from tests.conftest import MARKETS_ANSWERS
 from tests.feed_live_helper import ROUND_SEC, daemon_status, mark_feed_down, mark_feed_live
@@ -66,6 +67,13 @@ def _clear():
         level_store._levels.pop(TK, None)
     server._gamma_surface_seq.pop(TK, None)
     lmp._by_ticker.pop(TK, None)
+
+
+def _panel(key: BarKey, tk: str, at: float, window: dict) -> StrikeBarPanel:
+    """The bar panel `key` of `tk` at `at`, answered with its rows (its levels are published)."""
+    answer = push_strike_bars.strike_bars(key, tk, at, window)
+    assert "rows" in answer, answer
+    return answer
 
 
 def _put_live_chain():
@@ -133,10 +141,11 @@ def test_a_window_that_names_no_centre_is_said_never_read_as_following_the_price
     no_centre = {"scope": "auto", "shift": 0, "expiry": None}
     said = {"ticker": TK, "available": False, "reason": "the window names no centre"}
     assert push_strikes.strikes(TK, at, no_centre) == said
-    assert len(push_strikes.strikes(TK, at, AUTO)["today"]) == 11
+    strikes = push_strikes.strikes(TK, at, AUTO)
+    assert "today" in strikes and len(strikes["today"]) == 11, strikes
     for key in ("vanna", "charm"):
         assert push_strike_bars.strike_bars(key, TK, at, no_centre) == said
-        assert len(push_strike_bars.strike_bars(key, TK, at, AUTO)["rows"]) == 11
+        assert len(_panel(key, TK, at, AUTO)["rows"]) == 11
     heat = push_surface.gamma_surface(TK, at, {**AUTO, "cols": None}, requested=False)
     assert heat["available"] is True and len(heat["cells"]) == 11
     assert push_surface.gamma_surface(TK, at, {**no_centre, "cols": None}, requested=False) == said
@@ -155,7 +164,8 @@ def test_a_request_that_names_no_expiry_is_said_by_every_panel_in_the_same_words
     at = CRWD.now.timestamp()
     no_expiry = {"scope": "auto", "centre": None, "shift": 0}
     missing, wrong = "the request names no expiry", "expiry 20261016 is not an expiry date or null"
-    assert push_strikes.strikes(TK, at, no_expiry)["reason"] == missing
+    refused = push_strikes.strikes(TK, at, no_expiry)
+    assert "reason" in refused and refused["reason"] == missing, refused
     for key in ("vanna", "charm"):
         assert push_strike_bars.strike_bars(key, TK, at, no_expiry)["reason"] == missing
     heat = {**no_expiry, "cols": None}
@@ -176,7 +186,7 @@ def test_vanna_by_strike_matches_the_same_canonical_faucet_call_vanna_minus_put_
     lmp.record_from_level_one_equity(TK, _QUOTE["native"], received_ts=_QUOTE["ts_recv"])
     mark_feed_live(TK, now=_AT)
 
-    body = push_strike_bars.strike_bars("vanna", TK, _AT, ALL)
+    body = _panel("vanna", TK, _AT, ALL)
     assert body["available"] is True
     # the row marked is the live price's (the header's own); the panel serves no price beside it
     live = _QUOTE["native"]["LAST_PRICE"]
@@ -203,7 +213,7 @@ def test_vanna_by_strike_matches_the_same_canonical_faucet_call_vanna_minus_put_
 
 def test_charm_by_strike_matches_the_same_canonical_faucet_compute_charm_by_strike():
     _put_live_chain()
-    body = push_strike_bars.strike_bars("charm", TK, _AT, ALL)
+    body = _panel("charm", TK, _AT, ALL)
     assert body["available"] is True
     rows = {r["strike"]: r["value"] for r in body["rows"]}
     assert rows, "a real chain must yield at least one charm row"
@@ -212,9 +222,10 @@ def test_charm_by_strike_matches_the_same_canonical_faucet_compute_charm_by_stri
     per_ch = compute_charm_by_strike(_CONTRACTS, _SPOT, now=CRWD.now, sessions=time_et.sessions())
     checked = 0
     for k, b in per_ch.items():
-        if b.get("net_charm") is None:
+        net = b.get("net_charm")
+        if net is None:
             continue
-        assert rows[float(k)] == float(b["net_charm"])
+        assert rows[float(k)] == float(net)
         checked += 1
     assert checked > 5
 
@@ -310,8 +321,8 @@ def test_the_bars_are_served_with_the_levels_verdict_and_stand_marked_stale(key)
 
 def test_vanna_and_charm_rows_are_sorted_by_strike_ascending():
     _put_live_chain()
-    v_rows = push_strike_bars.strike_bars("vanna", TK, _AT, AUTO)["rows"]
-    c_rows = push_strike_bars.strike_bars("charm", TK, _AT, AUTO)["rows"]
+    v_rows = _panel("vanna", TK, _AT, AUTO)["rows"]
+    c_rows = _panel("charm", TK, _AT, AUTO)["rows"]
     assert [r["strike"] for r in v_rows] == sorted(r["strike"] for r in v_rows)
     assert [r["strike"] for r in c_rows] == sorted(r["strike"] for r in c_rows)
 
@@ -372,9 +383,7 @@ def test_the_charm_panel_keeps_every_strike_of_a_settled_expiry_as_vanna_does():
     asked = {**ALL, "expiry": SETTLED_DAY}
     try:
         server._publish_levels(tk, chain, at, chain_spot=(SPY_BOOK.spot, at), now=AFTER_CLOSE)
-        panels = {
-            key: push_strike_bars.strike_bars(key, tk, at, asked) for key in ("vanna", "charm")
-        }
+        panels = {key: _panel(key, tk, at, asked) for key in ("vanna", "charm")}
     finally:
         with level_store._lock:
             level_store._levels.pop(tk, None)
@@ -399,8 +408,8 @@ def test_the_panels_say_how_many_settled_contracts_they_leave_out():
     try:
         server._publish_levels(tk, chain, at, chain_spot=(SPY_BOOK.spot, at), now=AFTER_CLOSE)
         for key in ("vanna", "charm"):
-            every = push_strike_bars.strike_bars(key, tk, at, ALL)
-            next_day = push_strike_bars.strike_bars(key, tk, at, {**ALL, "expiry": "2026-11-13"})
+            every = _panel(key, tk, at, ALL)
+            next_day = _panel(key, tk, at, {**ALL, "expiry": "2026-11-13"})
             assert every["left_out"] == (
                 f"Leaves out {settled} settled contracts: no time left, so no {key}."
             )
@@ -498,7 +507,7 @@ def test_the_panels_say_the_contracts_with_open_interest_they_cannot_price():
         for key in ("vanna", "charm"):
             for expiry in (None, "2027-12-17"):
                 n, oi = unpriced(expiry)
-                panel = push_strike_bars.strike_bars(key, tk, at, {**ALL, "expiry": expiry})
+                panel = _panel(key, tk, at, {**ALL, "expiry": expiry})
                 assert panel["left_out"] == (
                     f"Leaves out {n} contracts with open interest whose {key} cannot be priced"
                     f" from what Schwab sent (open interest {oi:,})."
