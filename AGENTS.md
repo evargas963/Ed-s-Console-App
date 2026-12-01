@@ -160,8 +160,9 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
 - No CPU-heavy local work beside the program, which has no core to spare (its lock 86-87% busy at
   the open): while its session is not Closed, one test process at a time and no browser suite; in
   market hours, no `git push` (its hooks run pyright) and no pyright, but for a live fault named on
-  the command line. `tools/operator_law_guard.py` refuses the rest, from the program's /api/health
-  (`tests/test_operator_law_guard_action_bans_v1.py`).
+  the command line: decision 1's own exception, as a fix for the operator's screen deploys at once
+  and cannot without its push. `tools/operator_law_guard.py` refuses the rest, from the program's
+  /api/health (`tests/test_operator_law_guard_action_bans_v1.py`).
 - A pull request names its group in `## Group` (`tools/operator_law_guard.py` refuses `gh pr create`
   without it) and merges on green CI; `locks` refuses an empty `## Failure modes` or `## Proof`.
 - What is the operator's (what the screen shows, request rates, limits, settings, money) comes to
