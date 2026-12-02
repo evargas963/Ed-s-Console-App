@@ -102,7 +102,13 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
     `tests/test_served_numbers_v1.py`, `tests/test_matrix_key_levels_v1.py`,
     `tests/test_watchlist_chg_pct_universality_v1.py`.
 14. **The builder answers for the change.** It audits it end to end and deletes what it replaces; a
-    construct a check refused is fixed, never reshaped. Enforced by: the test suites; `review`
+    construct a check refused is fixed, never reshaped. Every fix is at bedrock: its description's
+    `## Bedrock` states the cause to the file and line (`path:line`), why the fix is at that source
+    and not above it, and each other way measured or ruled out, with its numbers (operator
+    2026-12-02). Enforced by: the test suites; `locks` and the agent's `gh pr create` refuse a
+    Bedrock missing, empty or with no `path:line` (`tools/operator_law_guard.body_faults`,
+    `tests/test_operator_law_guard_action_bans_v1.py`); that the cause is the real one and the other
+    ways were measured — the builder's audit, no machine check; `review`
     (`.github/workflows/review.yml`) once the operator requires it.
 15. **Tests are not taken from.** No surviving test loses an assertion or is skipped, deferred or
     duplicated. Enforced by: `tools/check_integrity.py` (locks).
@@ -163,14 +169,21 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
   the command line: decision 1's own exception, as a fix for the operator's screen deploys at once
   and cannot without its push. `tools/operator_law_guard.py` refuses the rest, from the program's
   /api/health (`tests/test_operator_law_guard_action_bans_v1.py`).
-- A pull request names its group in `## Group` (`tools/operator_law_guard.py` refuses `gh pr create`
-  without it) and merges on green CI; `locks` refuses an empty `## Failure modes` or `## Proof`.
+- A pull request's description fills `## Group`, `## Bedrock` (rule 14), `## Failure modes`,
+  `## Proof` and `## Census before and after` (N -> M), and it merges on green CI; `locks` and the
+  agent's `gh pr create` refuse one that misses any (`tools/operator_law_guard.body_faults`).
 - What is the operator's (what the screen shows, request rates, limits, settings, money) comes to
   him; his order is done, not chosen (`tools/wiring_rules.py`).
 - Stop for his STOP, PAUSE, HANG IT UP, DO NOT CONTINUE or NO, a task marked AUDIT ONLY or DO NOT
   MERGE, a destructive data action, and a product decision code cannot settle.
 - Nothing is deleted until shown it can be: nothing reads it, its content is in main's history or a
   proved copy, and it is no record of Schwab's or the operator's work (the `housekeeping` skill).
+- A folder is cleared (`git worktree remove`, a recursive delete, `python -m venv` over it) only
+  once no link in it leads outside it and no process runs from it or through a link to it: Git for
+  Windows follows a junction and empties what it points to, and Windows refuses to delete a running
+  program, so the clear stops halfway. Enforced by: `tools/operator_law_guard.py`, which names each
+  link and process (`tests/test_operator_law_guard_action_bans_v1.py`); a clear inside a script file
+  — no machine check.
 - Never `git reset`, `git checkout --`, `git stash`, a force push, `--no-verify`, `git add -A`, or a
   delete or move in `data/` (`tools/process_lock_guard.py`, `tools/operator_law_guard.py`).
 - The production checkout stays `main == origin/main` outside market hours, moved only by

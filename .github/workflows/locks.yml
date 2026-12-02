@@ -105,27 +105,12 @@ jobs:
           "$RUNNER_TEMP/gitleaks" git . "${judged[@]}" --log-opts="$(git -C ../judge rev-parse HEAD)..HEAD"
           history_rc=$?
           [ "$files_rc" -eq 0 ] && [ "$history_rc" -eq 0 ]
-      - name: the pull request names the group it finishes whole (operator_law_guard.group_named)
+      - name: the description names its group and bedrock, how it can fail, its proof and counts
         working-directory: judge
         env:
           BODY: ${{ github.event.pull_request.body }}
         run: |
-          python -c 'import os, sys; from tools.operator_law_guard import group_named
-          sys.exit(0 if group_named(os.environ["BODY"]) else 1)' \
-            || { echo "::error::no '## Group' section naming what this finishes whole"; exit 1; }
-      - name: the pull request lists how it can fail, how to check it, and measured counts
-        env:
-          BODY: ${{ github.event.pull_request.body }}
-        run: |
-          # a section's lines, the template's comments taken out whole (a comment may span lines)
-          section() {
-            printf '%s\n' "$BODY" | tr -d '\r' | perl -0777 -pe 's/<!--.*?-->//gs' \
-              | awk -v h="## $1" '$0 == h { on = 1; next } /^## / { on = 0 } on' \
-              | grep -v '^[[:space:]]*$'
-          }
-          section 'Failure modes' | grep -q . \
-            || { echo "::error::no '## Failure modes' section with content"; exit 1; }
-          section 'Proof' | grep -q . \
-            || { echo "::error::no '## Proof' section with content"; exit 1; }
-          section 'Census before and after' | grep -Eq '[0-9][0-9,]* -> [0-9]' \
-            || { echo "::error::'## Census before and after' has no count (N -> M)"; exit 1; }
+          python -c 'import os, sys; from tools.operator_law_guard import body_faults
+          faults = body_faults(os.environ["BODY"])
+          print("\n".join(f"::error::{f}" for f in faults))
+          sys.exit(1 if faults else 0)'

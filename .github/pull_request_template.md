@@ -8,10 +8,6 @@
 
 <!-- what the operator sees change -->
 
-Rule 1 statement:
-
-<!-- where is this defect produced, and does this change fix it there, not around it? -->
-
 Schwab → screen:
 
 <!-- the path this change sits on, end to end -->
@@ -24,6 +20,11 @@ End-to-end test:
 
 <!-- the test that failed on the old code
 (AGENTS.md, Working: a fix's test failed before it) -->
+
+## Bedrock
+
+<!-- the cause to the file and line (path:line), with its evidence; why the fix is at that source
+and not above it; each other way, measured or ruled out, with its numbers -->
 
 ## Failure modes
 

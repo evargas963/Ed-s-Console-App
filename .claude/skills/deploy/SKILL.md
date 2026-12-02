@@ -67,8 +67,12 @@ first tell the sessions running tests that their runs pause, and again when it i
    `.venv`'s `pyvenv.cfg` names as `home` (a patch of the same line installs in place). An installer
    that asks for an administrator's click or a password is Ed's to answer.
 3. Build the `.venv` again from the pins alone, in the production checkout:
-   `<home>\python.exe -m venv --clear .venv`, then
+   `<home>\python.exe -m venv --clear <production>\.venv`, then
    `.venv\Scripts\python.exe -m pip install --require-hashes --only-binary :all: -r requirements.txt -r requirements-dev.txt`
    and `.venv\Scripts\python.exe -m pip check`. The hooks run from this `.venv`: do it in one
-   command.
+   command. Name the `.venv` by its full path: a worktree's `.venv` is a junction to it, and a venv
+   built through a link is refused. Windows refuses to delete a running program, so a clear stops
+   halfway while any process runs from the `.venv`: `tools/operator_law_guard.py` refuses the
+   rebuild until none does, through a worktree's junction too, and names each (the production
+   program, a session's tests), the hook's own process left out.
 4. Steps 4 and 5 above; `python_version` is the new pin.

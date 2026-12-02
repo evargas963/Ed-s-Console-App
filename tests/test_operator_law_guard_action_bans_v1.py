@@ -12,18 +12,21 @@ import asyncio
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+import psutil
 import pytest
+import yaml
 
 import server
 import time_et
 from tests.shared_helpers import serving_health, until
 from tests.test_live_push_channel_v1 import listener, program_web
 from tools import operator_law_guard
-from tools.operator_law_guard import bash_violations, group_named
+from tools.operator_law_guard import SECTIONS, bash_violations, body_faults
 
 pytestmark = pytest.mark.rail
 
@@ -198,6 +201,7 @@ def test_lock_disable_routes_are_git_and_precommits_own():
     ],
 )
 def test_python_reading_its_program_from_stdin_is_refused(cmd):
+    """A python whose program comes from stdin, in any spelling, is refused with what to use."""
     assert any("python -c" in b and "script file" in b for b in bash_violations(cmd))
 
 
@@ -228,6 +232,7 @@ def test_python_reading_its_program_from_stdin_is_refused(cmd):
     ],
 )
 def test_python_with_a_script_or_c_or_m_runs(cmd):
+    """A python given a script, `-c` or `-m`, and text that only mentions `python -`, pass."""
     assert not any("python -c" in b for b in bash_violations(cmd))
 
 
@@ -281,6 +286,119 @@ def test_a_whole_protected_tree_find_delete_and_cmd_c_are_refused():
         assert bash_violations(cmd) == [], cmd
 
 
+def _link(link: Path, target: Path) -> None:
+    """Make `link` lead to the folder `target`: a junction on Windows, a symbolic link elsewhere."""
+    if os.name == "nt":
+        mklink = ["cmd", "/c", "mklink", "/J", str(link), str(target)]
+        subprocess.run(mklink, check=True, capture_output=True)
+    else:
+        link.symlink_to(target, target_is_directory=True)
+
+
+def _unlink(link: Path) -> None:
+    """Remove the link alone, never what it leads to."""
+    if os.name == "nt":
+        os.rmdir(link)
+    else:
+        link.unlink()
+
+
+LINKS_OUT = "links in it lead outside it"
+
+
+def test_a_folder_is_not_cleared_while_a_link_in_it_leads_outside(tmp_path):
+    """INDUCED: a worktree whose `.venv` and `tools/census/node_modules` lead out of it.
+
+    Each removal is refused with both links named, until they are unlinked; a link that stays
+    inside the folder is not named, and a venv built through a link is refused. What the links lead
+    to is never touched: the guard only reads.
+    """
+    outside = tmp_path / "Trading" / "census" / "node_modules"
+    outside.mkdir(parents=True)
+    (outside / "prettier.cjs").write_text("kept", encoding="utf-8")
+    venv = tmp_path / "production" / ".venv"
+    venv.mkdir(parents=True)
+    wt = tmp_path / "wt"
+    (wt / "tools" / "census").mkdir(parents=True)
+    (wt / "inner").mkdir()
+    links = (wt / ".venv", wt / "tools" / "census" / "node_modules")
+    _link(links[0], venv)
+    _link(links[1], outside)
+    _link(wt / "tools" / "inner", wt / "inner")
+    w = wt.as_posix()
+    removals = (
+        (f'git -C "{tmp_path.as_posix()}" worktree remove --force wt', False),
+        (f"git worktree remove {w}", False),
+        (f"rm -rf {w}", False),
+        (f"cmd /c rmdir /s /q {w}", False),
+        (f"Remove-Item -Recurse -Force -LiteralPath {w}", True),
+        (f"python -c \"import shutil; shutil.rmtree('{w}')\"", False),
+    )
+    try:
+        for cmd, powershell in removals:
+            said = [b for b in bash_violations(cmd, powershell=powershell) if LINKS_OUT in b]
+            assert len(said) == 1 and all(str(link) in said[0] for link in links), (cmd, said)
+            assert str(wt / "tools" / "inner") not in said[0], "a link inside is no harm"
+        built = bash_violations(f"python -m venv --clear {links[0].as_posix()}")
+        assert any(LINKS_OUT in b for b in built), "a venv built through a link clears its target"
+        for link in links:
+            _unlink(link)
+        for cmd, powershell in removals:
+            assert bash_violations(cmd, powershell=powershell) == [], cmd
+    finally:
+        for link in links:
+            if os.path.lexists(link):
+                _unlink(link)
+    assert (outside / "prettier.cjs").read_text(encoding="utf-8") == "kept"
+
+
+def _program_in(folder: Path) -> list[str]:
+    """Make `folder` hold a program, and return a command that runs it for a minute (INDUCED).
+
+    On Windows a venv and its own python (the launcher in its Scripts), elsewhere a copy of sleep.
+    """
+    if os.name == "nt":
+        subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(folder)], check=True)
+        return [str(folder / "Scripts" / "python.exe"), "-c", "import time; time.sleep(60)"]
+    folder.mkdir()
+    shutil.copy(Path("/bin/sleep"), folder / "sleep")
+    return [str(folder / "sleep"), "60"]
+
+
+RUNNING = "processes run from it"
+
+
+def test_a_folder_is_not_cleared_while_a_process_runs_from_it(tmp_path):
+    """INDUCED: a venv a process runs from, directly and through a worktree's link to it.
+
+    Its rebuild and its removal are refused, each process named by its id, until they stop:
+    Windows refuses to delete a running program, so the clear would stop halfway.
+    """
+    venv = tmp_path / "production" / ".venv"
+    venv.parent.mkdir()
+    command = _program_in(venv)
+    link = tmp_path / "wt" / ".venv"
+    link.parent.mkdir()
+    _link(link, venv)
+    through = [str(link / Path(command[0]).relative_to(venv)), *command[1:]]
+    runners = [subprocess.Popen(command), subprocess.Popen(through)]
+    v = venv.as_posix()
+    clears = (f"python -m venv --clear {v}", f"C:/Python/python.exe -m venv {v}", f"rm -rf {v}")
+    try:
+        for cmd in clears:
+            said = [b for b in bash_violations(cmd) if RUNNING in b]
+            assert len(said) == 1 and all(f"{r.pid} " in said[0] for r in runners), (cmd, said)
+    finally:
+        for r in runners:
+            for child in psutil.Process(r.pid).children(recursive=True):
+                child.kill()
+            r.kill()
+            r.wait()
+        _unlink(link)
+    for cmd in clears:
+        assert bash_violations(cmd) == [], cmd
+
+
 FOLDER = "changes the shell's folder"
 
 
@@ -320,6 +438,7 @@ def test_every_change_of_folder_is_refused_in_every_shell(cmd, powershell):
     ],
 )
 def test_naming_a_folder_without_moving_there_is_allowed(cmd, powershell):
+    """A command that names a folder (`git -C`, cwd=) or only mentions cd moves nothing."""
     assert not any(FOLDER in b for b in bash_violations(cmd, powershell=powershell)), cmd
 
 
@@ -363,16 +482,67 @@ def test_a_pull_request_is_opened_only_for_a_named_group_or_his_override(tmp_pat
     assert not any(GROUP in b for b in bash_violations("gh pr view 1058"))
 
 
-def test_one_judgment_of_the_group_serves_the_guard_and_locks():
-    """`locks` runs the guard's own `group_named` on every pull request's description.
+#: what each section's judgment says when the description misses it, in SECTIONS' order
+GROUP_SAYS, BEDROCK_SAYS, FAILURES_SAYS, PROOF_SAYS, CENSUS_SAYS = (s for _h, _p, s in SECTIONS)
+#: a Bedrock section as order 518 asks for one: the cause to the file and line, why there, and the
+#: other ways measured
+_BEDROCK = (
+    "git worktree remove empties what a junction in the worktree points to: Git for Windows "
+    "maps a junction to a folder (compat/mingw.c:4448), so dir.c:3490 descends into it. Git is "
+    "not ours to change, so the removal is refused while a link remains. Measured: 1 of 6 "
+    "removers followed the junction.\n"
+)
+#: #1058's description with every other section filled
+_FILLED = (
+    "## Group\nThe census's doc contradictions, closed whole.\n\n## Bedrock\n"
+    + _BEDROCK
+    + "\n## Proof\nUnit tier: 12 passed.\n\n"
+    + _PR_1058
+)
 
-    A comment is taken out whole, as `locks` takes it out of every other section: the template left
-    as it is, and a comment that runs over two lines, name no group. Real data: #1058's description.
+
+def test_one_judgment_of_a_description_serves_the_guard_and_locks():
+    """`locks` runs the guard's own `body_faults` on every pull request's description.
+
+    A comment is taken out whole: the template left as it is fills no section, and a comment that
+    runs over two lines names no group. A Bedrock names its cause as a file and line: missing,
+    empty, a comment or prose with no `path:line` is refused. Real data: #1058's description,
+    which named no group, bedrock or proof.
     """
+    locks = (REPO / ".github" / "workflows" / "locks.yml").read_text(encoding="utf-8")
+    steps = yaml.safe_load(locks)["jobs"]["locks"]["steps"]
+    judged = [s for s in steps if "run" in s and "import body_faults" in s["run"]]
+    assert len(judged) == 1 and judged[0]["working-directory"] == "judge", "the base's judgment"
     template = (REPO / ".github" / "pull_request_template.md").read_text(encoding="utf-8")
-    assert not group_named(template), "the template's own guidance is not a group"
-    assert not group_named(_PR_1058 + "\n## Group\n<!-- what it\nfinishes whole -->\n")
-    assert group_named(_PR_1058 + "\n## Group\nThe census's doc contradictions, closed whole.\n")
+    assert body_faults(template) == [s for _h, _p, s in SECTIONS], "guidance fills no section"
+    assert body_faults(_PR_1058) == [GROUP_SAYS, BEDROCK_SAYS, PROOF_SAYS]
+    assert body_faults(_FILLED) == []
+    grouped = _FILLED.replace("The census's doc contradictions, closed whole.", "<!-- what it\n-->")
+    assert body_faults(grouped) == [GROUP_SAYS]
+    for bedrock in ("", "<!-- the cause,\nto the line -->\n", "The cause is in git, measured.\n"):
+        assert body_faults(_FILLED.replace(_BEDROCK, bedrock)) == [BEDROCK_SAYS], bedrock
+    assert body_faults(_FILLED.replace("## Bedrock\n" + _BEDROCK, "")) == [BEDROCK_SAYS]
+    for each in ("tools\\operator_law_guard.py:164-170", "`feed/chain_sweep.py:88`"):
+        assert body_faults(_FILLED.replace(_BEDROCK, f"The cause: {each}.\n")) == [], each
+    census = _FILLED.replace("123 -> 123", "unchanged")
+    assert body_faults(census) == [CENSUS_SAYS]
+    assert body_faults(_FILLED.replace("## Failure modes", "## Failures")) == [FAILURES_SAYS]
+
+
+def test_a_pull_request_missing_its_bedrock_is_not_opened(tmp_path):
+    """The guard refuses `gh pr create` for what `locks` would refuse: its bedrock, among them."""
+    pr = "gh pr create --base main --head b --title t --body-file "
+    for name, text, says in (
+        ("no-bedrock.md", _FILLED.replace(_BEDROCK, "Somewhere in git.\n"), BEDROCK_SAYS),
+        ("no-proof.md", _FILLED.replace("Unit tier: 12 passed.", ""), PROOF_SAYS),
+    ):
+        body = tmp_path / name
+        body.write_text(text, encoding="utf-8")
+        refused = bash_violations(pr + body.as_posix())
+        assert len(refused) == 1 and says in refused[0], refused
+    filled = tmp_path / "filled.md"
+    filled.write_text(_FILLED, encoding="utf-8")
+    assert bash_violations(pr + filled.as_posix()) == []
 
 
 #: test runs in parallel or whole: pytest with workers or no file named, the browser suite, npm's
