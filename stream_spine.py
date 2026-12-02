@@ -30,7 +30,6 @@ import threading
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta
 from pathlib import Path
 from typing import IO, TYPE_CHECKING, Any, TypedDict, cast, override
 
@@ -53,7 +52,7 @@ from option_contract import (
     streamed_greeks,
     streamed_top,
 )
-from time_et import ET, ct_label
+from time_et import ct_label
 
 if TYPE_CHECKING:
     from state.news_store import NewsHeadline
@@ -1369,42 +1368,16 @@ KEEP_DELETE = {
     "LIMIT ?)"
     for table, column in KEPT_BY_TIME
 }
-#: how long after Schwab's regular open, and before its regular close, the order books are kept
-#: (the operator's setting, ACTIVE_PROGRAM.md STORE-ENOUGH)
-BOOK_OPEN_WINDOW = timedelta(minutes=30)
-BOOK_CLOSE_WINDOW = timedelta(minutes=30)
-
-
-def _whole_day(_ts: float) -> bool:
-    return True
-
-
-def _book_kept(ts: float) -> bool:
-    """Whether a book received at `ts` is kept: in its day's pre-market or open, or its close.
-
-    By that day's session as Schwab's /markets answered it (time_et.sessions; AGENTS.md rule 8):
-    every book before the regular open plus BOOK_OPEN_WINDOW, and the last BOOK_CLOSE_WINDOW of
-    the regular session. A day whose session is not held, or with no regular session, keeps
-    every book: its hours are unknown, never guessed.
-    """
-    at = datetime.fromtimestamp(ts, ET)
-    held = time_et.sessions()
-    day = at.date().isoformat()
-    if day not in held or not held[day].regular:
-        return True
-    opened, closed = held[day].regular[0][0], held[day].regular[-1][1]
-    return at < opened + BOOK_OPEN_WINDOW or closed - BOOK_CLOSE_WINDOW <= at < closed
-
-
-#: the tables whose rows received before the newest five sessions move into stream_archive, each
-#: with whether a row received at a time is kept (a row not kept goes)
-ARCHIVED: dict[str, Callable[[float], bool]] = {
-    "stream_quotes_raw": _whole_day,
-    "stream_options_quotes_raw": _whole_day,
-    "stream_bars_raw": _whole_day,
-    "stream_news_raw": _whole_day,
-    "stream_book_raw": _book_kept,
-}
+#: the tables whose rows received before the newest five sessions move into stream_archive, every
+#: row whole: the order books of the whole day too (the operator's setting, docs/decisions.md;
+#: ACTIVE_PROGRAM.md STORE-ENOUGH)
+ARCHIVED = (
+    "stream_quotes_raw",
+    "stream_options_quotes_raw",
+    "stream_bars_raw",
+    "stream_news_raw",
+    "stream_book_raw",
+)
 #: rows taken into one archive block, in one transaction (a book block is about 13 MB before
 #: compression, a fraction of a second's work between rounds of live writes)
 ARCHIVE_ROWS = 5000
@@ -2646,14 +2619,14 @@ class CaptureWriter:
     ) -> int:
         """Move the next ARCHIVE_ROWS rows received before `before` into stream_archive.
 
-        The rows in the table's kept parts of the day (ARCHIVED) become one block; every row
-        taken leaves the table, in the caller's transaction. Returns how many were taken.
+        The rows taken become one block, each whole; every row taken leaves the table, in the
+        caller's transaction. Returns how many were taken.
         """
         cur = conn.execute(ARCHIVE_TAKE[table], (before, ARCHIVE_ROWS))
         names = [d[0] for d in cur.description][1:]
         taken = cur.fetchall()
         at = names.index(column)
-        kept = [r[1:] for r in taken if ARCHIVED[table](r[1 + at])]
+        kept = [r[1:] for r in taken]
         if kept:
             conn.execute(
                 "INSERT INTO stream_archive(source, first_ts, last_ts, rows, columns, body) "
