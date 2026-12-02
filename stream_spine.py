@@ -240,6 +240,7 @@ CREATE TABLE IF NOT EXISTS posted_price_levels (
 -- changed since, its minutes added, its newest values and its record's fields the look-back reads
 -- (look_back_seed), compressed JSON (json_blob_codec). A start reads its day's back (AGENTS.md
 -- rule 6's one live read): the program's own, never Schwab's, whose records stay append-only.
+-- Kept five sessions by the daily keep (KEPT_BY_TIME, by `ts`; the operator's yes, message 542).
 CREATE TABLE IF NOT EXISTS lookback_checkpoints (
     ts REAL NOT NULL,
     day TEXT NOT NULL,
@@ -247,6 +248,7 @@ CREATE TABLE IF NOT EXISTS lookback_checkpoints (
     body BLOB NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_lbc_day ON lookback_checkpoints(day, ts);
+CREATE INDEX IF NOT EXISTS idx_lbc_ts ON lookback_checkpoints(ts);
 -- How far each spill file's write-back got, written in the same transaction as each part it
 -- wrote: how many of its records are in the database.
 CREATE TABLE IF NOT EXISTS stream_spill_progress (
@@ -1426,9 +1428,10 @@ HOLD_CAP_BYTES = 2 * 1024**3
 #: spill records written back in one transaction
 SPILL_CHUNK = 5000
 #: the tables the daily keep (CaptureWriter.prune) removes old rows from, each by its receipt time:
-#: what Schwab sends again on request (price history), every chain round's answers, and the
-#: daemon's own operational record. Schwab's quotes, books, option quotes, bars, news, market
-#: hours and the watchlist are kept (the keep table in ACTIVE_PROGRAM.md STORE-ENOUGH)
+#: what Schwab sends again on request (price history), every chain round's answers, the daemon's
+#: own operational record, and the look-back's checkpoints (a start reads only its own day's).
+#: Schwab's quotes, books, option quotes, bars, news, market hours and the watchlist are kept (the
+#: keep table in ACTIVE_PROGRAM.md STORE-ENOUGH)
 KEPT_BY_TIME = (
     ("stream_pricehistory_raw", "ts_recv"),
     ("rest_chains_raw", "ts_recv"),
@@ -1436,6 +1439,7 @@ KEPT_BY_TIME = (
     ("stream_subscriptions", "ts"),
     ("stream_feed_status", "ts"),
     ("stream_write_failures", "ts"),
+    ("lookback_checkpoints", "ts"),
 )
 #: rows removed in one transaction, so a live write never waits behind a long delete
 PRUNE_ROWS = 20000

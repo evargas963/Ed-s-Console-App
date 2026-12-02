@@ -25,6 +25,7 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
 - 2026-11-29: The production `.venv` holds only the pins; research packages live in their own venv.
 - 2026-12-02: Every order book is kept whole, all day ("yes to the order book", message 515).
 - 2026-12-02: A start reads its own look-back checkpoint and nothing else ("yes", message 521).
+- 2026-12-02: Old look-back checkpoints go with the daily keep ("then yes", message 542).
 - 2026-12-01, message 506: "decision 1, no restart during market hours." From the regular session's
   open to the option close (`time_et.market_hours`) production is not restarted and its checkout
   does not move for product changes; the day's product merges deploy after the close in one restart.
