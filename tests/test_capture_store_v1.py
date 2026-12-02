@@ -9,8 +9,11 @@ stored as one day's capture and delivered as the next day's.
 
 from __future__ import annotations
 
+import subprocess
+import sys
 from dataclasses import replace
 from datetime import date, timedelta
+from pathlib import Path
 
 import server
 from calibration.complete_chain_capture import CAPTURE_BASIS
@@ -20,6 +23,7 @@ from state import capture_store
 from tests.capture_store import store_capture
 from tests.real_chains import MRVL
 
+REPO = Path(__file__).resolve().parent.parent
 _FRONT = min(c["expirationDate"][:10] for c in MRVL.chain)
 _CONTRACTS = [c for c in MRVL.chain if c["expirationDate"][:10] == _FRONT]
 _DAY = 24 * 3600.0
@@ -97,6 +101,68 @@ def test_a_capture_for_a_ticker_not_yet_loaded_is_held_by_its_first_load_not_kep
     next_day = (date.fromisoformat(stored.et_date) + timedelta(days=1)).isoformat()
     capture_store.keep("MRVL", replace(stored, et_date=next_day, ts_utc=first + _DAY))
     assert capture_store.captures(db, "MRVL") == [stored]
+
+
+#: in a process of its own (an audit hook stays for the process's life): MRVL's whole chain stored
+#: under two tickers; one ticker's captures asked once, counting the database's opens
+#: (sqlite3.connect's audit event); then the other's asked by two threads at the same moment
+_AT_ONCE = """
+import sys, threading
+from state import capture_store
+db = sys.argv[1]
+opened = []
+sys.addaudithook(lambda ev, a: opened.append(ev) if ev == "sqlite3.connect" else None)
+capture_store.captures(db, "ZZALONE")
+alone = len(opened)
+opened.clear()
+start, got = threading.Barrier(2), []
+def ask():
+    start.wait()
+    got.append(capture_store.captures(db, "MRVL"))
+threads = [threading.Thread(target=ask) for _ in range(2)]
+for t in threads:
+    t.start()
+for t in threads:
+    t.join()
+print(alone, len(opened), got[0] is got[1], len(got[0][0].contracts))
+"""
+
+
+def test_two_asks_at_once_load_a_tickers_captures_once(tmp_path):
+    """The levels' pricing and the option rule each ask for a ticker's captures at a start.
+
+    INDUCED: MRVL's whole real chain (every expiry) stored as one capture, under MRVL and under a
+    ticker no other test uses; two threads ask for MRVL's at the same moment. The database is
+    opened as often as one ask opens it, and both get that one load's captures: the second
+    waits for the first's load rather than load again.
+    """
+    db = tmp_path / "ed.db"
+    first = MRVL.now.timestamp()
+    for ticker in ("MRVL", "ZZALONE"):
+        for expiry in sorted({c["expirationDate"][:10] for c in MRVL.chain}):
+            assert store_capture(
+                db,
+                ticker=ticker,
+                expiry=expiry,
+                contracts=[c for c in MRVL.chain if c["expirationDate"][:10] == expiry],
+                spot=MRVL.spot,
+                chain_spot=MRVL.spot,
+                chain_spot_ts=first,
+                completeness_basis=CAPTURE_BASIS,
+                ts_utc=first,
+            )
+    done = subprocess.run(
+        [sys.executable, "-c", _AT_ONCE, str(db)],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=True,
+    )
+    alone, at_once, same, contracts = done.stdout.split()
+    assert int(alone) > 0 and at_once == alone, "the database is opened for one load only"
+    assert same == "True", "both asks get the one load's captures"
+    assert int(contracts) == len(MRVL.chain)
 
 
 def test_a_capture_of_a_day_already_held_replaces_it(tmp_path):

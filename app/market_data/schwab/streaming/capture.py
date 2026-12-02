@@ -105,7 +105,7 @@ from feed.schwab_client import (
 )
 from instrument_identity import ticker_storage_key
 from option_contract import GREEK_FIELDS, OptionContract
-from state import news_store
+from state import capture_store, news_store
 from stream_spine import (
     LATEST,
     LOG,
@@ -383,6 +383,16 @@ def _not_started() -> NoReturn:
     raise ConnectionError("the Schwab connection has not started")
 
 
+def _stored_chains_ended(task: asyncio.Future[None]) -> None:
+    """Handle the start's stored chains' end: one that ended on an error is logged with it.
+
+    The option rule then waits for each ticker's chain from the sweep, as before any was stored.
+    """
+    if not task.cancelled() and task.exception() is not None:
+        e = task.exception()
+        log.error("stored chains: ended on %s: %s", type(e).__name__, e, exc_info=e)
+
+
 def _request_ended(task: asyncio.Future[None]) -> None:
     """Handle a watchlist request's end: one that ended on an error is logged with its traceback."""
     if not task.cancelled() and task.exception() is not None:
@@ -423,6 +433,8 @@ class Daemon:
         #: recorded contracts (saved_window, as last placed); every contract the writer records
         #: (saves)
         self._chains: dict[str, list[OptionContract]] = {}
+        #: per watchlist ticker: when the chain it holds was fetched (a newer one stands)
+        self._chain_ts: dict[str, float] = {}
         self._ranked: dict[str, tuple[str, ...]] = {}
         self._ladders: dict[str, list[Ladder]] = {}
         self._windows: dict[str, frozenset[str]] = {}
@@ -587,15 +599,45 @@ class Daemon:
         nothing. A failed fetch carries no contracts and changes nothing.
         """
         if ticker in self.watchlist and all("contracts" in part for part in record):
-            now = self.clock()
             chain: list[OptionContract] = [ct for part in record for ct in part["contracts"]]
-            ladders = await asyncio.get_running_loop().run_in_executor(
-                chain_ordering, strike_ladders, chain, now, option_close_product(ticker), sessions()
+            await self._take_chain(ticker, chain, record[0]["ts_recv"])
+
+    async def _take_chain(self, ticker: str, chain: list[OptionContract], fetched: float) -> None:
+        """Lay out, place and order `ticker`'s chain fetched at `fetched`; a newer one stands.
+
+        Its ladders on the ordering thread (chain_ordering), its recorded window placed at once,
+        its order taken at its live price (_rank). A chain fetched before the one the ticker holds
+        changes nothing, whichever was laid out first: a start's stored chain never replaces the
+        sweep's.
+        """
+        now = self.clock()
+        ladders = await asyncio.get_running_loop().run_in_executor(
+            chain_ordering, strike_ladders, chain, now, option_close_product(ticker), sessions()
+        )
+        older = ticker in self._chain_ts and fetched < self._chain_ts[ticker]
+        if ticker in self.watchlist and not older:
+            self._chain_ts[ticker] = fetched
+            self._chains[ticker], self._ladders[ticker] = chain, ladders
+            self._place(ticker, now)
+            await self._rank(ticker, now)
+
+    async def take_stored_chains(self, db_path: str | Path) -> None:
+        """At a start, take each watchlist ticker's newest stored chain into the option rule.
+
+        Its newest capture (state.capture_store, the record read once: AGENTS.md rule 6), as a
+        chain the sweep delivers is taken (_take_chain): its recorded window at once, and its
+        contracts asked for as soon as its price arrives, not once the sweep reaches the ticker,
+        minutes into a start. The contracts the capture lists that have expired since are left out
+        by the rule's own reading of `now`; a chain the sweep delivers is newer and stands. Each
+        load reads the database on the ordering thread, never on the event loop.
+        """
+        loop = asyncio.get_running_loop()
+        for ticker in list(self.watchlist):
+            held = await loop.run_in_executor(
+                chain_ordering, capture_store.captures, db_path, ticker
             )
-            if ticker in self.watchlist:
-                self._chains[ticker], self._ladders[ticker] = chain, ladders
-                self._place(ticker, now)
-                await self._rank(ticker, now)
+            if held:
+                await self._take_chain(ticker, held[0].contracts, held[0].ts_utc)
 
     async def _took_news(self, sym: str, msg: dict[str, Any]) -> None:
         """Take one news message Schwab sent for `sym` into the header's news line.
@@ -1351,6 +1393,10 @@ async def run(lock_fd: int, request: StopRequest) -> int:
         asyncio.create_task(serve_console(daemon, stop, pages), name="console"),
         asyncio.create_task(stop_on_request(stop, request), name="stop request"),
     ]
+    # the option rule takes each ticker's stored chain as the connection starts: its contracts
+    # are asked for as soon as its price arrives (Daemon.take_stored_chains); it ends when taken
+    stored = asyncio.create_task(daemon.take_stored_chains(writer.db_path), name="stored chains")
+    stored.add_done_callback(_stored_chains_ended)
     try:
         await asyncio.sleep(0)  # servers subscribe before the first message
         tasks.append(asyncio.create_task(daemon.run(schwab_client, stop), name="schwab connection"))
@@ -1359,7 +1405,8 @@ async def run(lock_fd: int, request: StopRequest) -> int:
     finally:
         stop.set()
         schwab_client.end_waits()  # no request waits on Schwab's server errors past the stop
-        await asyncio.gather(*tasks, return_exceptions=True)
+        stored.cancel()  # a start stopped before every stored chain was taken
+        await asyncio.gather(*tasks, stored, return_exceptions=True)
         server.stop_pricing()  # the Recorder has ended: the pricing still queued is let go
     if ended is not None:
         raise RuntimeError(

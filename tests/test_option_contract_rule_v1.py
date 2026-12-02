@@ -39,12 +39,14 @@ import time_et
 from app.market_data.schwab.streaming import capture
 from app.options.order_flow import streaming as ofs
 from calc.terrain_engine import strike_window
+from calibration.complete_chain_capture import CAPTURE_BASIS
 from feed.chain_sweep import chain_messages
 from feed.connection import SERVICES, SymbolLimit
 from feed.schwab_client import flatten_chain_contracts
 from option_contract import OptionContract, read_chain
 from state import level_store
 from stream_spine import LOG, CaptureWriter, HealthRegistry, MessageBus, held_key, quote_msg
+from tests.capture_store import store_capture
 from tests.feed_live_helper import on_the_bus
 from tests.real_chains import CRWD, MRVL, SPY_FULL, TSLA, strike_of, symbol_of
 from tests.schwab_rest_standin import LocalSchwab
@@ -672,6 +674,88 @@ def test_a_restart_reads_schwabs_limit_from_the_record_and_asks_within_it(tmp_pa
         "asked within the limit from its first request"
     )
     assert capture.stored_limits(db) == stated, "the statement stands in the record"
+
+
+def _stored(db: Path, tk: str, ts: float, contracts: list[dict]) -> None:
+    """INDUCED: `tk`'s chain stored as the capture taken at `ts`, every expiry of it.
+
+    As the sweep stores a day's close capture (stream_spine.persist_complete_chain_capture), one
+    row per expiry, each at the chain's one spot and time.
+    """
+    for expiry in sorted({c["expirationDate"][:10] for c in contracts}):
+        assert store_capture(
+            db,
+            ticker=tk,
+            expiry=expiry,
+            contracts=[c for c in contracts if c["expirationDate"][:10] == expiry],
+            spot=PRICES[tk],
+            chain_spot=PRICES[tk],
+            chain_spot_ts=ts,
+            completeness_basis=CAPTURE_BASIS,
+            ts_utc=ts,
+        )
+
+
+def test_a_start_asks_for_a_tickers_contracts_from_its_stored_chain_as_its_price_arrives(
+    tmp_path,
+):
+    """A start: MRVL's chain was stored before the stop, and the sweep has read none since.
+
+    INDUCED: MRVL's real chain stored as its capture (state.capture_store reads it back from the
+    record once), and no chain on the bus. The start takes it into the option rule as the
+    connection starts (Daemon.take_stored_chains, as capture.run starts it): its recorded window
+    is placed at once, before any price, and nothing is asked without one; its price arrives and
+    Schwab holds the rule's contracts, as it does once the sweep delivers the same chain. Without
+    it nothing was asked until the sweep reached the ticker, minutes into a start (RESTART-GAP).
+    """
+    db = tmp_path / "ed.db"
+    _stored(db, "MRVL", CAPTURED, CHAINS["MRVL"])
+    want = _rule(CHAINS, PRICES, CAPTURED, ["MRVL"])
+    market = _Market(tmp_path, ["MRVL"], lambda: CAPTURED)
+    seen: dict = {}
+
+    async def steps(m):
+        await m.daemon.take_stored_chains(db)
+        seen["window"] = m.daemon.saved_options
+        seen["held"] = {s: set(m.daemon.connection.held[s]) for s in (L1, BOOK)}
+        m.price("MRVL", PRICES["MRVL"])
+        await until(lambda: m.holds(want))
+
+    market.run(steps)
+    assert seen["window"] == recorded_by_definition(CHAINS["MRVL"], CAPTURED), (
+        "its recorded window is placed at once, so its quotes are recorded as they stream"
+    )
+    assert seen["held"] == {L1: set(), BOOK: set()}, "nothing is asked before its price"
+
+
+def test_a_stored_chain_taken_after_the_sweeps_newer_one_changes_nothing(tmp_path):
+    """The sweep's chain arrives before the start has taken the ticker's stored one.
+
+    INDUCED: MRVL's stored capture is its whole chain at CAPTURED; the sweep's chain a minute
+    later lists only its two soonest expirations. The stored one is taken after it, older: the
+    window and the order that stand are the sweep's, whichever was laid out first.
+    """
+    db = tmp_path / "ed.db"
+    _stored(db, "MRVL", CAPTURED, CHAINS["MRVL"])
+    soonest = sorted({c["expirationDate"] for c in CHAINS["MRVL"]})[:2]
+    fresh = [c for c in CHAINS["MRVL"] if c["expirationDate"] in soonest]
+    want = _rule({"MRVL": fresh}, PRICES, CAPTURED, ["MRVL"])
+    whole = _rule(CHAINS, PRICES, CAPTURED, ["MRVL"])
+    assert want[L1] < whole[L1], "the two chains ask Schwab for different contracts"
+    market = _Market(tmp_path, ["MRVL"], lambda: CAPTURED)
+    seen: dict = {}
+
+    async def steps(m):
+        m.chain("MRVL", CAPTURED + 60, fresh)
+        m.price("MRVL", PRICES["MRVL"])
+        await until(lambda: m.holds(want))
+        await m.daemon.take_stored_chains(db)
+        await m.taken()
+        seen["held"] = {s: set(m.daemon.connection.held[s]) for s in (L1, BOOK)}
+
+    market.run(steps)
+    assert seen["held"] == {s: want[s] for s in (L1, BOOK)}, "the sweep's chain's contracts stand"
+    assert market.daemon._chain_ts["MRVL"] == CAPTURED + 60, "the sweep's newer chain stands"
 
 
 def test_the_rule_orders_a_chain_at_the_price_rows_price_and_waits_while_it_has_none(tmp_path):
