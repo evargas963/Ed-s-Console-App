@@ -41,6 +41,7 @@ from stream_spine import (
     WRITER_BLOCKED,
     WRITER_DEAD,
     WRITER_RECORDING,
+    WRITER_STOPPED,
     CaptureWriter,
     HealthRegistry,
     MessageBus,
@@ -525,6 +526,53 @@ def test_sqlites_statistics_are_brought_up_to_date_as_the_writer_opens_at_each_k
     assert _rows(db, "SELECT COUNT(*) FROM stream_quotes_raw") == [(152,)], "written once more"
     stopped = _stat(db)
     assert len(stopped) == 1 and stopped[0].split()[0] == "152", stopped
+
+
+def test_the_stops_statistics_refused_by_a_lock_held_elsewhere_lose_no_message(tmp_path, caplog):
+    """INDUCED CONDITION: another connection holds the write lock as the writer stops.
+
+    The mix's 152 equity quotes come first (the connection's first batch, then its analysis, which
+    finds the books' table empty), then its 12 order books. With every message written, another
+    connection takes the lock and the stop is asked: the stop's PRAGMA optimize, which would count
+    the books, is refused. It is a refusal as any write's is, logged: the writer stops as asked,
+    every message written, none unrecorded, and the books stay uncounted until a later start.
+    """
+    db = tmp_path / "stream_capture.db"
+    writer = CaptureWriter(db, timeout_sec=0.2, retry_sec=0.1)
+    holder = sqlite3.connect(db, isolation_level=None, check_same_thread=False)
+    books = {"NYSE_BOOK", "NASDAQ_BOOK", "OPTIONS_BOOK"}
+
+    async def go() -> int:
+        bus, stop = MessageBus(), asyncio.Event()
+        task = asyncio.create_task(writer.run(bus.subscribe("", policy=LOG), stop=stop))
+        sent = _publish_mix(bus, {"LEVELONE_EQUITIES"})
+        await until(lambda: _stat(db) != [], state=writer.status)
+        sent += _publish_mix(bus, books)
+        await until(lambda: writer.status()["rows_written"] >= sent, state=writer.status)
+        holder.execute("BEGIN IMMEDIATE")
+        stop.set()
+        await task
+        return sent
+
+    try:
+        sent = asyncio.run(go())
+    finally:
+        holder.close()  # its transaction rolled back
+    status = writer.status()
+
+    assert sent == 164 and status["rows_written"] == sent and status["unrecorded"] == 0, status
+    assert status["state"] == WRITER_STOPPED, status
+    assert _rows(db, "SELECT COUNT(*) FROM stream_book_raw") == [(12,)]
+    refused = [r.getMessage() for r in caplog.records if "refused a write" in r.getMessage()]
+    assert refused == [
+        "stream writer: the database refused a write, 0 messages held: "
+        "OperationalError: database is locked (0 more since the last line)"
+    ], refused
+    with closing(sqlite3.connect(db)) as conn:
+        assert (
+            conn.execute("SELECT stat FROM sqlite_stat1 WHERE tbl='stream_book_raw'").fetchall()
+            == []
+        )
 
 
 def test_every_message_a_round_has_taken_counts_as_held_until_it_is_written(tmp_path):

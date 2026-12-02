@@ -2418,7 +2418,9 @@ class CaptureWriter:
         up to date as SQLite advises (PRAGMA optimize; docs/SOURCES.md sqlite-optimize): every
         table's as it opens, once its first batch is committed (the database has taken a write,
         so a database refusing writes is refused by its messages first, and the start never
-        waits on it); then the tables it read, each time a keep ends (once a day) and at the stop.
+        waits on it); then the tables it read, each time a keep ends (once a day) and in the
+        stop's last round. Each runs where a write does, so the database refusing it is a refusal
+        like any other: the connection closed, nothing held by it, the writer going on.
         """
         conn, analyzed = None, False
         try:
@@ -2461,6 +2463,9 @@ class CaptureWriter:
                         # one part between rounds, none while messages wait or once the stop
                         # is taken
                         self._prune_part(conn, keep)
+                    if stopping and not self._waiting and not self._spills:  # the last round
+                        conn.execute("PRAGMA optimize")  # what it read, its statistics renewed
+                        conn.commit()  # the close rolls back what is not committed
                 except DATABASE_REFUSALS as e:
                     if conn is not None:
                         conn.close()  # its open transaction is rolled back
@@ -2468,9 +2473,6 @@ class CaptureWriter:
                     self._refused(e, self._unwritten(), holding, stopping)
                 with self._lock:  # a finished round's messages are not kept
                     self._round, self._stored = [], 0
-            if conn is not None:  # every message written: the statistics of what it used renewed
-                conn.execute("PRAGMA optimize")
-                conn.commit()  # the close rolls back what is not committed
         finally:
             if conn is not None:
                 conn.close()
