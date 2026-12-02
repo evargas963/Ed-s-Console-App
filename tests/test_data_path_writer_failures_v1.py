@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import errno
+import io
 import json
 import logging
 import os
@@ -26,9 +27,11 @@ import subprocess
 import sys
 import threading
 import tracemalloc
+from collections.abc import Buffer
 from contextlib import closing
 from datetime import timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -212,13 +215,16 @@ def test_a_message_the_writer_cannot_store_is_kept_as_sent_and_its_error_reaches
     So the NOT NULL symbol column refuses its row.
     """
     db = tmp_path / "stream_capture.db"
-    bad = verbatim_msg(
-        symbol=None,
-        content=_EVENTS[0]["content"],
-        src="schwab_stream",
-        ts_recv=_EVENTS[0]["ts_recv"],
-        schwab_ts=_EVENTS[0]["content"].get("QUOTE_TIME_MILLIS"),
-    )
+    bad: dict[str, Any] = {
+        **verbatim_msg(
+            symbol=_CONTRACT,
+            content=_EVENTS[0]["content"],
+            src="schwab_stream",
+            ts_recv=_EVENTS[0]["ts_recv"],
+            schwab_ts=_EVENTS[0]["content"].get("QUOTE_TIME_MILLIS"),
+        ),
+        "symbol": None,
+    }
 
     async def go():
         bus, health, stop = MessageBus(), HealthRegistry(), asyncio.Event()
@@ -1879,24 +1885,23 @@ def test_a_writer_that_dies_with_a_spill_file_lists_it_and_counts_its_messages(t
     ) in dead["line"]
 
 
-class _CutShortDisk:
+class _CutShortDisk(io.FileIO):
     """STAND-IN for a disk that fills partway through a spill record, under the file's handle.
 
-    Its next write takes `taken` bytes of what it is given, and every write after that is
-    refused (ENOSPC); the rest is the spill file's own handle, `real`.
+    It is the spill file's own descriptor, `real`'s, opened again: its next write takes `taken`
+    bytes of what it is given, and every write after that is refused (ENOSPC); its seek and
+    truncate are the file's.
     """
 
-    def __init__(self, real, taken: int) -> None:
-        self.real, self.taken = real, taken
+    def __init__(self, real: io.FileIO, taken: int) -> None:
+        super().__init__(real.fileno(), "w", closefd=False)
+        self.taken: int | None = taken
 
-    def write(self, data) -> int:
+    def write(self, b: Buffer, /) -> int:
         if self.taken is None:
             raise OSError(errno.ENOSPC, "No space left on device")
         taken, self.taken = self.taken, None
-        return self.real.write(bytes(data[:taken]))
-
-    def __getattr__(self, name: str):
-        return getattr(self.real, name)
+        return super().write(bytes(memoryview(b)[:taken]))
 
 
 def test_a_spill_record_the_disk_refuses_partway_leaves_no_gap_before_the_next(tmp_path):
