@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import shutil
 import sqlite3
 import sys
@@ -488,6 +489,18 @@ def _stat(db) -> list[str]:
                 "SELECT stat FROM sqlite_stat1 WHERE tbl='stream_quotes_raw' AND idx='idx_sqr_ts'"
             )
         ]
+
+
+def test_the_sqlite_python_loads_is_the_one_the_set_up_pins():
+    """The writer runs on production's SQLite, here as in CI, never a runner image's own.
+
+    Ubuntu 24.04's 3.45.1 has no PRAGMA optimize 0x10000 (sqlite.org releaselog 3_46_0), so the
+    writer's analysis at its open counted nothing there (#1619); the set-up action's step loads
+    sqlite.org's 3.54.1, as production's Python does.
+    """
+    action = Path(__file__).resolve().parents[1] / ".github/actions/set-up-tools/action.yml"
+    pinned = re.search(r'^\s+SQLITE: "([\d.]+)"$', action.read_text(encoding="utf-8"), re.M)
+    assert pinned and sqlite3.sqlite_version == pinned.group(1), sqlite3.sqlite_version
 
 
 def test_sqlites_statistics_are_brought_up_to_date_as_the_writer_opens_at_each_keep_and_its_stop(
