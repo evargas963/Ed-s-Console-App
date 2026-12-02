@@ -35,6 +35,8 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   improvement." A package moves when a measured improvement (a fix, speed, security) is shown,
   pinned with hashes, the pull request naming it; it replaces 2026-11-19's "authlib, httpx and
   schwab-py move only together".
+- 2026-12-02: Our heartbeat never cuts Schwab's connection; a silent one ends by DEAD_SEC (message
+  516).
 
 ## Recommendations, his to decide
 
