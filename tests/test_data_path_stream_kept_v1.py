@@ -164,8 +164,12 @@ def test_only_the_option_contracts_traded_are_recorded_and_every_equity_message(
     ]
 
 
-def _recorded(bus) -> None:
-    """Rows on both sides of 2026-10-01 00:00 ET, as the daemon publishes them."""
+def _recorded(bus, writer: CaptureWriter) -> None:
+    """Rows on both sides of 2026-10-01 00:00 ET, as the daemon publishes them.
+
+    And the console's look-back checkpoints, as its reader of the bus hands them to the Recorder
+    (CaptureWriter.checkpoint).
+    """
     for when in ("2026-09-30 15:00", "2026-10-01 09:31"):
         bus.publish(
             "quote.SPY",
@@ -174,6 +178,14 @@ def _recorded(bus) -> None:
         bus.publish(
             "feedstatus.LEVELONE_EQUITIES",
             {"ts": et_ts(when), "service": "LEVELONE_EQUITIES", "socket_open": True, "held": 1},
+        )
+        writer.checkpoint(
+            {
+                "ts": et_ts(when),
+                "day": when[:10],
+                "prev_ts": None,
+                "body": {"records": {}, "seeds": {}},
+            }
         )
     for when in ("2026-09-30 15:00", "2026-10-07 15:00"):
         bus.publish(
@@ -209,14 +221,15 @@ def _kept_at(tmp_path, clock: str, wait: float) -> str:
         stop = asyncio.Event()
         task = asyncio.create_task(writer.run(bus.subscribe("", policy=LOG), stop=stop))
         await asyncio.sleep(0)
-        _recorded(bus)
-        await until(lambda: writer.status()["rows_written"] == 8)
+        _recorded(bus, writer)
+        await until(lambda: writer.status()["rows_written"] == 10)
         keep = asyncio.create_task(capture.keep_sessions(writer, daemon.clock, stop, 0.05))
         # the keep runs until its every part is done (removed and archived) or `wait` is out; a
         # keep that removes nothing runs out the wait, and the caller reads what is left
         deadline = asyncio.get_running_loop().time() + wait
         while asyncio.get_running_loop().time() < deadline and not (
             _rows(db, "SELECT COUNT(*) FROM stream_feed_status")[0][0] == 1
+            and _rows(db, "SELECT COUNT(*) FROM lookback_checkpoints")[0][0] == 1
             and _rows(db, "SELECT COUNT(*) FROM stream_archive")[0][0] == 2
         ):
             await asyncio.sleep(0.02)
@@ -230,6 +243,7 @@ def _kept_at(tmp_path, clock: str, wait: float) -> str:
             ("quotes", "stream_quotes_raw"),
             ("options", "stream_options_quotes_raw"),
             ("feed", "stream_feed_status"),
+            ("checkpoints", "lookback_checkpoints"),
             ("watchlist", "stream_watchlist"),
             ("archive", "stream_archive"),
         )
@@ -245,13 +259,14 @@ def test_after_the_last_option_close_rows_before_the_newest_five_sessions_are_re
 
     Schwab's /markets says the market was open 09-30, 10-01, 10-02, 10-05, 10-06 and 10-07, so the
     newest five sessions run from 2026-10-01 00:00 ET. Every row received before it is removed
-    from the daemon's operational tables (feed status here); Schwab's old quote and option quote
-    move into the archive, one block each, compressed and whole (operator 2026-11-15: "yes stop
-    the delete"; every book whole, docs/decisions.md); the watchlist stays whole.
+    from the daemon's operational tables (feed status here) and the look-back's checkpoints
+    (operator, message 542); Schwab's old quote and option quote move into the archive, one block
+    each, compressed and whole (operator 2026-11-15: "yes stop the delete"; every book whole,
+    docs/decisions.md); the watchlist stays whole.
     """
     assert (
-        _kept_at(tmp_path, "2026-10-07 17:00", 30.0)
-        == "quotes:1 options:1 feed:1 watchlist:2 archive:2 newest-watchlist:09-30 12:00"
+        _kept_at(tmp_path, "2026-10-07 17:00", 30.0) == "quotes:1 options:1 feed:1 checkpoints:1 "
+        "watchlist:2 archive:2 newest-watchlist:09-30 12:00"
     )
 
 
@@ -969,7 +984,9 @@ def test_nothing_is_removed_while_the_options_trade_or_the_market_is_unknown(tmp
     2026-10-07 12:00 ET, the options open; and 2027-10-12, a date Schwab's held answers do not
     reach.
     """
-    untouched = "quotes:2 options:2 feed:2 watchlist:2 archive:0 newest-watchlist:09-30 12:00"
+    untouched = (
+        "quotes:2 options:2 feed:2 checkpoints:2 watchlist:2 archive:0 newest-watchlist:09-30 12:00"
+    )
     assert _kept_at(tmp_path / "open", "2026-10-07 12:00", 1.5) == untouched
     assert _kept_at(tmp_path / "unknown", "2027-10-12 17:00", 1.5) == untouched
 
@@ -982,7 +999,9 @@ def test_nothing_is_removed_with_fewer_sessions_held_than_the_keep_keeps_and_it_
     Three sessions are held before it, fewer than the keep keeps, so no row is removed (never on
     a guess) and the daemon's log says why, once for that close.
     """
-    untouched = "quotes:2 options:2 feed:2 watchlist:2 archive:0 newest-watchlist:09-30 12:00"
+    untouched = (
+        "quotes:2 options:2 feed:2 checkpoints:2 watchlist:2 archive:0 newest-watchlist:09-30 12:00"
+    )
     assert _kept_at(tmp_path, "2026-10-02 17:00", 1.5) == untouched
     said = [r for r in caplog.records if "keep: fewer than" in r.getMessage()]
     assert len(said) == 1, said

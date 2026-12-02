@@ -24,6 +24,8 @@ CAPTURE_DAYS = 2
 _held: dict[str, list[StoredCapture]] = {}
 #: ticker -> the captures kept while its first load reads the database, in arrival order
 _kept_while_loading: dict[str, list[StoredCapture]] = {}
+#: ticker -> set when its load in progress ends: every other ask waits for that one load
+_loading: dict[str, threading.Event] = {}
 _lock = threading.Lock()
 
 
@@ -31,22 +33,36 @@ def captures(db_path: Path | str, ticker: str) -> list[StoredCapture]:
     """Return the ticker's newest capture of each of its CAPTURE_DAYS newest days, newest first.
 
     Loaded once from the database the first time the ticker is asked for (its stored history);
-    from then on what the sweep marked as captures, kept as they arrive (keep). The load reads
-    with no lock held, so keep, on the event loop, never waits on it; a capture kept meanwhile
-    is held beside what the load read.
+    from then on what the sweep marked as captures, kept as they arrive (keep). Asked by two
+    threads at once (the levels' pricing and the option rule at a start), one loads and the other
+    waits for that load. The load reads with no lock held, so keep, on the event loop, never
+    waits on it; a capture kept meanwhile is held beside what the load read. A load that fails
+    raises in its asker, and the next ask loads again.
     """
     tk = ticker_storage_key(ticker)
-    with _lock:
-        if tk in _held:
-            return _held[tk]
-        _kept_while_loading.setdefault(tk, [])
-    loaded = last_capture_per_day(db_path, tk, CAPTURE_DAYS)
-    with _lock:
-        if tk not in _held:
+    while True:
+        with _lock:
+            if tk in _held:
+                return _held[tk]
+            loads = tk not in _loading
+            if loads:
+                _loading[tk] = threading.Event()
+                _kept_while_loading.setdefault(tk, [])
+            ends = _loading[tk]
+        if loads:
+            break
+        ends.wait()  # another ask's load: its captures, or the next ask loads again
+    try:
+        loaded = last_capture_per_day(db_path, tk, CAPTURE_DAYS)
+        with _lock:
             for capture in _kept_while_loading.pop(tk, []):
                 loaded = _with(capture, loaded)
             _held[tk] = loaded
-        return _held[tk]
+            return loaded
+    finally:
+        with _lock:
+            del _loading[tk]
+        ends.set()
 
 
 def keep(ticker: str, capture: StoredCapture) -> None:
