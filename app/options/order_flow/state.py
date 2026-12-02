@@ -342,7 +342,10 @@ class OrderFlowState:
         after; a start replays from the cut on (capture.restore_look_back). None in the same
         minute of the cut as the last checkpoint, or with nothing changed. Each changed contract's
         minutes added since, its newest values (_Record.kept) and the version of its record it last
-        took, as its look-back reads it (stream_spine.look_back_seed).
+        took, as its look-back reads it (stream_spine.look_back_seed). It adds to the last one
+        (`prev_ts`), but for an ET day's first, which adds to none: each day's checkpoints are a
+        chain of their own, as a start reads them (restore), and a record begun that day is kept
+        from its first minute.
         """
         with self._lock:
             cut = self._cut
@@ -352,11 +355,15 @@ class OrderFlowState:
                 return None
             records = {sym: self._records[sym].kept() for sym in sorted(self._changed)}
             seeds = {sym: look_back_seed(self._versions[sym]) for sym in records}
-            prev, self._checkpointed = self._checkpointed, cut
+            day = datetime.fromtimestamp(cut, ET).date().isoformat()
+            prev = self._checkpointed
+            if prev is not None and datetime.fromtimestamp(prev, ET).date().isoformat() != day:
+                prev = None
+            self._checkpointed = cut
             self._changed.clear()
         return {
             "ts": cut,
-            "day": datetime.fromtimestamp(cut, ET).date().isoformat(),
+            "day": day,
             "prev_ts": prev,
             "body": {"records": records, "seeds": seeds},
         }
@@ -366,17 +373,25 @@ class OrderFlowState:
     ) -> tuple[float, dict[str, dict[str, Any]]] | None:
         """Rebuild ET day `day`'s look-back records from its checkpoints, oldest first.
 
-        Each is (cut, the cut of the checkpoint it adds to, its stored body): a run's first adds
-        to none, or to the one its start restored; each later one to the one before it. SQLite
-        commits each whole or not at all (docs/SOURCES.md sqlite-atomic-commit), so one a crash
-        cut short is not there, and the one before it is the newest. Returns the newest
-        checkpoint's cut and each contract's seed as of it (stream_spine.look_back_seed), from
-        which a start replays the messages recorded since; None when `day` has none.
+        Each is (cut, the cut of the checkpoint it adds to, its stored body): a run's first of the
+        day adds to none, or to the one its start restored; each later one to the one before it.
+        SQLite commits each whole or not at all (docs/SOURCES.md sqlite-atomic-commit), so one a
+        crash cut short is not there, and the one before it is the newest. One that adds to a
+        checkpoint not in the record (a row the database refused, kept as sent in
+        stream_write_failures) is passed over, as is each that adds to it, and said in the log:
+        the start replays every message since the last one it adds to, so no minute is missing.
+        Returns the newest such checkpoint's cut and each contract's seed as of it
+        (stream_spine.look_back_seed), from which a start replays the messages recorded since; None
+        when `day` has none.
         """
         records: dict[str, _Record] = {}
         seeds: dict[str, dict[str, Any]] = {}
         cut: float | None = None
+        passed = 0
         for ts, prev, stored in checkpoints:
+            if prev is not None and prev != cut:
+                passed += 1
+                continue
             body = decode_json_blob(stored)
             if prev is None:  # a run that began with none: its records from its start
                 records, seeds = {}, {}
@@ -388,6 +403,13 @@ class OrderFlowState:
                 records[sym].add(kept)
             seeds.update(body["seeds"])
             cut = ts
+        if passed:
+            log.warning(
+                "look-back: %d checkpoints of %s passed over, each adding to one not in the "
+                "record; the messages since the last whole one are replayed",
+                passed,
+                day,
+            )
         if cut is None:
             return None
         with self._lock:

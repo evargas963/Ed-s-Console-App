@@ -618,14 +618,17 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   minute's messages replayed in 3 s. SQLite commits each checkpoint whole or not at all, so one a
   crash cut short is not there: the one before it is read, and a minute more replayed
   (`docs/SOURCES.md` sqlite-atomic-commit); with no checkpoint of the day, or a restore that fails,
-  the records begin with the start. The checkpoints are kept five sessions, by the daily keep
-  (`stream_spine.KEPT_BY_TIME`; the operator's yes, message 542). A reconnect of Schwab's stream
-  keeps it: Schwab's counts run on, so the window's volume stays exact, and the gap's trades arrive
-  as one rise of volume, read by its last trade as any rise Schwab merges is (on the day it was
-  measured, 2026-11-23, 63% of the first hour's volume came in rises larger than their last trade).
-  When the stream stops, the newest values stand and the header says OFFLINE. Read by the matrix
-  (`push.confluence._looks`) over the look-back the page picks. Enforced by:
-  `tests/test_matrix_look_back_v1.py`, `tests/test_look_back_restart_v1.py`.
+  the records begin with the start. Each ET day's checkpoints are a chain of their own, each adding
+  to the one before; one that adds to a checkpoint not in the record (a row the database refused,
+  kept in `stream_write_failures`) is passed over with each after it, and the log says so: the start
+  replays every message since the last one in the chain, so no minute is missing. The checkpoints
+  are kept five sessions, by the daily keep (`stream_spine.KEPT_BY_TIME`; the operator's yes,
+  message 542). A reconnect of Schwab's stream keeps it: Schwab's counts run on, so the window's
+  volume stays exact, and the gap's trades arrive as one rise of volume, read by its last trade as
+  any rise Schwab merges is (on the day it was measured, 2026-11-23, 63% of the first hour's volume
+  came in rises larger than their last trade). When the stream stops, the newest values stand and
+  the header says OFFLINE. Read by the matrix (`push.confluence._looks`) over the look-back the page
+  picks. Enforced by: `tests/test_matrix_look_back_v1.py`, `tests/test_look_back_restart_v1.py`.
 - **Tape.** Every trade Schwab sends on LEVELONE, equities and options, reaches the tape: each
   message that brings one is its own item to the console (D3), taken in order however late, and the
   tape's prints come from these items alone, never from a record a later message made. A print is

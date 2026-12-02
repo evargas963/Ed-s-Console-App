@@ -30,6 +30,7 @@ from calc.confluence_composite import build_matrix, iv_by_strike
 from calc.math_exposure_core import compute_exposures_by_strike
 from calc.option_window import LookBack, strike_look_back
 from db import stored_rows
+from json_blob_codec import encode_json_blob
 from option_contract import read_chain
 from stream_spine import (
     LATEST,
@@ -117,6 +118,7 @@ def _the_program(
     newest_written: bool = True,
     crashed_restoring: bool = False,
     next_start: float = STOP,
+    refused: int | None = None,
 ) -> tuple[list, Looks]:
     """Run the program on `db` as capture.run runs it, taking `messages`, to its stop.
 
@@ -129,10 +131,11 @@ def _the_program(
     `newest_written`, the stop comes before the Recorder commits the newest checkpoint, each
     handed to it only once the next is taken; `crashed_restoring`, the program crashes before its
     restore has run, so no checkpoint of its look-back reaches the record, though every message it
-    took does. Each frame is published as the stream publishes it, and the next comes once the
-    reader has taken it. Returns Schwab's whole records at its next start, `next_start`
-    (_whole_records), and its look-back over every window before its stop, which drops it
-    (streaming.stop_order_flow_stream).
+    took does; `refused`, the database refuses that checkpoint's row (counted from 0), kept as
+    sent in stream_write_failures, and the writer goes on. Each frame is published as the stream
+    publishes it, and the next comes once the reader has taken it. Returns Schwab's whole records
+    at its next start, `next_start` (_whole_records), and its look-back over every window before
+    its stop, which drops it (streaming.stop_order_flow_stream).
     """
 
     async def run() -> tuple[list, Looks]:
@@ -151,23 +154,17 @@ def _the_program(
                     capture.restore_look_back(db, at, clock or (lambda: at))
 
             restore = restore_after_every_frame
-        taken: list[LookBackCheckpoint] = []
+        handed: list[LookBackCheckpoint] = []
 
-        def one_behind(checkpoint: LookBackCheckpoint) -> None:
-            if taken:
-                writer.checkpoint(taken.pop())
-            taken.append(checkpoint)
-
-        def none_written(_checkpoint: LookBackCheckpoint) -> None:
-            """The crash came first: no checkpoint of this run reaches the record."""
-
-        on_checkpoint = (
-            none_written
-            if crashed_restoring
-            else writer.checkpoint
-            if newest_written
-            else one_behind
-        )
+        def on_checkpoint(checkpoint: LookBackCheckpoint) -> None:
+            """Hand each checkpoint to the Recorder as the console does, but those INDUCED lost."""
+            handed.append(checkpoint)
+            if crashed_restoring or len(handed) - 1 == refused:
+                return
+            if newest_written:
+                writer.checkpoint(checkpoint)
+            elif len(handed) > 1:
+                writer.checkpoint(handed[-2])
 
         def restored() -> bool:
             """The restore's thread has ended: it ends once it has taken the versions it held."""
@@ -262,6 +259,55 @@ def test_a_checkpoint_a_crash_cut_short_is_passed_over_for_the_one_before(tmp_pa
     assert len(rows) == 6, "the checkpoint of 10:05 was never written"
     _whole, restarted = _the_program(db, whole + AFTER, started=STOP)
     _same_as_never_stopped(restarted, BEFORE, whole + AFTER)
+
+
+def test_a_checkpoint_the_database_refused_is_passed_over_with_those_after_it(tmp_path, caplog):
+    """INDUCED: the database refused the third checkpoint's row (kept as sent, the writer going on).
+
+    The four after it add to it, so they are passed over too, and the log says so: the start
+    rebuilds the records to the second and replays every message since its cut, four minutes
+    of them. The look-back is the never-stopped program's all the same, no minute missing.
+    """
+    db = tmp_path / "ed.db"
+    whole, _looks = _the_program(db, BEFORE, refused=2)
+    rows = stored_rows(db, "lookback_checkpoints", "SELECT ts FROM lookback_checkpoints")
+    assert len(rows) == 6, "the third checkpoint was never written"
+    with caplog.at_level(logging.WARNING):
+        _whole, restarted = _the_program(db, whole + AFTER, started=STOP)
+    _same_as_never_stopped(restarted, BEFORE, whole + AFTER)
+    assert "4 checkpoints of 2026-11-23 passed over" in caplog.text
+
+
+def test_each_et_days_checkpoints_are_a_chain_of_their_own(caplog):
+    """INDUCED: the stream received across midnight, every message 14 h 58 min later (23:57-00:03).
+
+    The program checkpoints once a minute: the new day's first checkpoint adds to none, each
+    later one to the one before, so a start that day restores the day's chain whole, to its
+    newest, and passes over none.
+    """
+    shift = (
+        datetime(2026, 11, 24, 0, 0, tzinfo=ET).timestamp()
+        - datetime(2026, 11, 23, 10, 2, tzinfo=ET).timestamp()
+    )
+    bus, state = MessageBus(), OrderFlowState()
+    state.current = bus.current
+    reader = bus.subscribe("", policy=LATEST)
+    checkpoints: list[LookBackCheckpoint] = []
+    for frame in _frames([{**m, "ts_recv": m["ts_recv"] + shift} for m in BEFORE]):
+        for m in frame:
+            on_the_bus(bus, SVC, m["item"], m["ts_recv"], m["schwab_ts"])
+        for record in reader.taken(len(reader.changed)):
+            apply_record(state, SVC, record)
+        if (checkpoint := state.checkpoint()) is not None:
+            checkpoints.append(checkpoint)
+    assert [c["day"] for c in checkpoints] == ["2026-11-23"] * 3 + ["2026-11-24"] * 4
+    day = [c for c in checkpoints if c["day"] == "2026-11-24"]
+    assert [c["prev_ts"] for c in day] == [None] + [c["ts"] for c in day[:-1]]
+    rows = [(c["ts"], c["prev_ts"], encode_json_blob(c["body"], default=None)) for c in day]
+    with caplog.at_level(logging.WARNING):
+        restored = OrderFlowState().restore(rows, "2026-11-24")
+    assert restored is not None and restored[0] == day[-1]["ts"]
+    assert "passed over" not in caplog.text
 
 
 def test_a_checkpoint_cut_among_the_messages_received_with_it_loses_none(tmp_path):
