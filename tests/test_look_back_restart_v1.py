@@ -151,6 +151,11 @@ def _the_program(
             taken.append(checkpoint)
 
         on_checkpoint = writer.checkpoint if newest_written else one_behind
+
+        def restored() -> bool:
+            """The restore's thread has ended: it ends once it has taken the versions it held."""
+            return not any(t.name == "look-back restore" for t in threading.enumerate())
+
         ofs.bind_daemon(daemon, restore=restore, on_checkpoint=on_checkpoint)
         assert ofs.start_order_flow_stream()
         try:
@@ -162,13 +167,13 @@ def _the_program(
                 await asyncio.sleep(0)  # the reader's turn
                 await until(lambda: not any(s.changed for s in waiting), 10)
             every_frame.set()
-            # the restore's thread ends once it has taken the versions it held (streaming._restore)
-            await until(
-                lambda: not any(t.name == "look-back restore" for t in threading.enumerate()), 30
-            )
+            await until(restored, 30)
             looks = {start: live.look_back(FX["symbols"], DAY, start) for start in WINDOWS}
             return _whole_records(daemon.bus), looks
         finally:
+            # a restore still waiting runs now, and ends before the program stops: none outlives it
+            every_frame.set()
+            await until(restored, 30)
             ofs.stop_order_flow_stream()
             ofs.bind_daemon(None)
             stop.set()
