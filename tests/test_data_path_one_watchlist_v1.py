@@ -661,6 +661,38 @@ def test_a_stream_that_goes_silent_ends_the_connection(tmp_path):
     assert daemon.connection.stream is None, "the dead session is logged out and dropped"
 
 
+def test_the_stream_pings_every_20_s_and_never_ends_a_connection_for_a_late_pong(tmp_path):
+    """Schwab's stream is judged alive by its frames alone (Connection.watch), never by a pong.
+
+    The socket the daemon opens keeps the websockets library's ping every 20 s, which keeps it from
+    going idle, with no timeout on the pong (websockets, topics/keepalive: "Setting ping_timeout to
+    None disables only timeouts"), so a pong read late because the reader runs behind its socket
+    ends nothing. With the library's 20 s wait, live connections whose reader had fallen 20 s
+    behind were ended by our own side (2026-11-30, 74 lines; 2026-12-01 09:09:10, "sent 1011
+    (internal error) keepalive ping timeout"). A stream truly silent still ends
+    (test_a_stream_that_goes_silent_ends_the_connection).
+    """
+    schwab = _Schwab(tmp_path, limits={}, data={})
+    daemon = capture.Daemon(MessageBus(), HealthRegistry(), ["SPY"])
+
+    async def opened() -> tuple[float | None, float | None]:
+        stream = await daemon.connection.connect(schwab.client)
+        try:
+            socket = stream._socket
+            # the websockets client schwab-py opens (schwab.streaming: websockets.legacy.client)
+            assert type(socket).__module__ == "websockets.legacy.client", type(socket)
+            held = vars(socket)
+            return held["ping_interval"], held["ping_timeout"]
+        finally:
+            await daemon.connection.disconnect()
+
+    try:
+        assert asyncio.run(opened()) == (20, None)
+    finally:
+        schwab.close()
+    assert daemon.connection.stream is None, "the session is logged out and dropped"
+
+
 #: How far behind Schwab's stream the daemon's reader ran, measured in production's log
 #: (logs/stream_capture.2026-11-09.log): Schwab stamped its answer to NASDAQ_BOOK SUBS (requestid
 #: 5) 1794237724246 ms, 09:22:04.246 CT, 0.400 s after the daemon sent it, and the daemon took it

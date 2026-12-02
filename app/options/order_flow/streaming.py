@@ -26,6 +26,7 @@ import asyncio
 import itertools
 import logging
 import queue
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, TypedDict
@@ -38,14 +39,17 @@ from app.options.order_flow import history as recent
 from app.options.order_flow.state import (
     bind_bus,
     clear_all_live_state,
+    hold_look_back,
+    look_back_checkpoint,
     newest_book,
     push_book,
     push_level_one,
     push_rest_quotes,
+    take_held_look_back,
 )
 from calc.order_flow import BOOK_VENUES, book_readout
 from instrument_identity import ticker_storage_key
-from stream_spine import LATEST, MessageBus
+from stream_spine import LATEST, LookBackCheckpoint, MessageBus
 
 if TYPE_CHECKING:
     from app.market_data.schwab.streaming.capture import Daemon
@@ -92,6 +96,11 @@ class Feed:
     on_chain: Callable[..., None] | None = None
     on_feed: Callable[[], None] | None = None
     on_flow: Callable[[str], None] | None = None
+    #: the daemon's restore of the option contracts' look-back records (capture
+    #: restore_look_back), run once as the reader starts, on a thread beside it (_bus_loop); and
+    #: where each checkpoint of them goes (the Recorder's CaptureWriter.checkpoint). None: neither
+    restore: Callable[[], None] | None = None
+    on_checkpoint: Callable[[LookBackCheckpoint], None] | None = None
     tick_failures: int = 0
     apply_failures: int = 0
 
@@ -455,6 +464,22 @@ def _apply(topic: str, msg: dict[str, Any]) -> None:
             )
 
 
+def _restore(restore: Callable[[], None]) -> None:
+    """Run the daemon's restore of the look-back records, then take the versions held meanwhile.
+
+    A restore that fails is logged with its traceback, and the records begin with the versions
+    held (OrderFlowState.take_held): what it restored, or replayed, before it failed is not
+    known to be whole, and a wrong total is worse than none.
+    """
+    try:
+        restore()
+    except Exception:
+        log.exception("look-back: the restore failed; the records begin with this run")
+        take_held_look_back(restored=False)
+    else:
+        take_held_look_back(restored=True)
+
+
 async def _bus_loop(bus: MessageBus) -> None:
     """Every Schwab record on the daemon's bus, as it changes, applied the moment it does.
 
@@ -471,10 +496,22 @@ async def _bus_loop(bus: MessageBus) -> None:
     (at the 1st, 2nd, 4th, 8th... failure: one on every message would flood the log), and the
     next is applied: one record never ends the console's data. It reads until its task is
     cancelled (stop_order_flow_stream).
+
+    The daemon's restore of the option contracts' look-back records (Feed.restore) runs beside it,
+    on a thread, once it has subscribed (_restore): every record is applied meanwhile, and each
+    version handed to the look-back is held, in order, and taken after the messages the restore
+    replays, which came before it (OrderFlowState.hold). Each turn that leaves nothing waiting has
+    applied every message published, so the look-back's checkpoint is taken then
+    (OrderFlowState.checkpoint, once a minute) and handed to the Recorder.
     """
     sub = bus.subscribe("", policy=LATEST)
     record: dict[str, Any] | list[dict[str, Any]]
     try:
+        if FEED.restore is not None:
+            hold_look_back()
+            threading.Thread(
+                target=_restore, args=(FEED.restore,), name="look-back restore", daemon=True
+            ).start()
         while True:
             for topic, record in [await sub.get(), *sub.taken(RECORDS_PER_TURN - 1)]:
                 if is_forwarded(topic, record):
@@ -482,6 +519,10 @@ async def _bus_loop(bus: MessageBus) -> None:
                         _apply(topic, msg)
                 if isinstance(record, list):
                     await asyncio.sleep(0)
+            if not sub.changed and FEED.on_checkpoint is not None:
+                checkpoint = look_back_checkpoint()
+                if checkpoint is not None:
+                    FEED.on_checkpoint(checkpoint)
             await asyncio.sleep(0)
     finally:
         bus.unsubscribe(sub)
@@ -536,13 +577,20 @@ def get_option_contract_streaming_diagnostics(for_contract: str, now: float) -> 
     }
 
 
-def bind_daemon(daemon: Daemon | None) -> None:
+def bind_daemon(
+    daemon: Daemon | None,
+    restore: Callable[[], None] | None = None,
+    on_checkpoint: Callable[[LookBackCheckpoint], None] | None = None,
+) -> None:
     """Bind the capture daemon this console runs in (capture.run, before the web server starts).
 
     Its bus is the console's one source, and its requests go to it; None: no daemon (a test's end).
-    Each symbol's top of book, Greeks and volume are read from its bus's records (bind_bus).
+    Each symbol's top of book, Greeks and volume are read from its bus's records (bind_bus). Its
+    `restore` of the look-back records runs as the reader starts (_bus_loop), and each checkpoint
+    of them goes `on_checkpoint` (the Recorder); none bound, neither is.
     """
     FEED.daemon = daemon
+    FEED.restore, FEED.on_checkpoint = restore, on_checkpoint
     if daemon is not None:
         bind_bus(daemon.bus.current)
 

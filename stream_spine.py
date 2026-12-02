@@ -43,6 +43,7 @@ from instrument_identity import ticker_storage_key
 from json_blob_codec import decode_text_blob, encode_json_blob, encode_text_blob
 from numeric_contract import count_text, fixed_text, schwab_count, schwab_number, schwab_time_ms
 from option_contract import (
+    GREEK_FIELDS,
     NO_GREEKS,
     NO_TOP,
     QUOTE_FIELDS,
@@ -232,6 +233,22 @@ CREATE TABLE IF NOT EXISTS posted_price_levels (
     posted_ts REAL NOT NULL,
     body BLOB NOT NULL
 );
+-- The option contracts' look-back records (app.options.order_flow.state), checkpointed each
+-- minute (OrderFlowState.checkpoint): `ts` the cut (every LEVELONE_OPTIONS message received before
+-- it was applied, none after; a start replays from it on), `day` its ET market day, `prev_ts` the
+-- checkpoint this one adds to (NULL: none, the day's first of its run), `body` each contract
+-- changed since, its minutes added, its newest values and its record's fields the look-back reads
+-- (look_back_seed), compressed JSON (json_blob_codec). A start reads its day's back (AGENTS.md
+-- rule 6's one live read): the program's own, never Schwab's, whose records stay append-only.
+-- Kept five sessions by the daily keep (KEPT_BY_TIME, by `ts`; the operator's yes, message 542).
+CREATE TABLE IF NOT EXISTS lookback_checkpoints (
+    ts REAL NOT NULL,
+    day TEXT NOT NULL,
+    prev_ts REAL,
+    body BLOB NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_lbc_day ON lookback_checkpoints(day, ts);
+CREATE INDEX IF NOT EXISTS idx_lbc_ts ON lookback_checkpoints(ts);
 -- How far each spill file's write-back got, written in the same transaction as each part it
 -- wrote: how many of its records are in the database.
 CREATE TABLE IF NOT EXISTS stream_spill_progress (
@@ -565,6 +582,46 @@ def streamed_record(record: tuple[str, dict[str, Any]] | None) -> Streamed:
         held = read_streamed(rec[FIELD_DELTA[topic.split(".", 1)[0]]], rec["field_ts"])
         rec["streamed"] = held
     return held
+
+
+#: a LEVELONE_OPTIONS record's fields its contract's look-back reads (state.OrderFlowState
+#: _take_record): its volume and the stock's price (read_streamed), its Greeks and volatility
+#: (streamed_greeks), its quote (quotes_at_trade) and its last trade (PRINT_FIELDS)
+LOOK_BACK_FIELDS = frozenset(
+    (
+        "TOTAL_VOLUME",
+        "UNDERLYING_PRICE",
+        *(g.upper() for g in GREEK_FIELDS),
+        *QUOTE_FIELDS,
+        *PRINT_FIELDS,
+    )
+)
+
+
+def look_back_seed(version: dict[str, Any]) -> dict[str, Any]:
+    """Return a LEVELONE_OPTIONS record's version as its contract's look-back reads it: its seed.
+
+    Its LOOK_BACK_FIELDS it holds, each with its stamp, the quote its newest replaced, and its own
+    symbol and times. A checkpoint keeps it (state.OrderFlowState.checkpoint), and a start's
+    replay begins the record from it (seeded), so each message replayed merges into the record
+    and is read as it was when it came live.
+    """
+    content, stamps = version["content"], version["field_ts"]
+    held = [f for f in content if f in LOOK_BACK_FIELDS]
+    return {
+        "symbol": version["symbol"],
+        "src": version["src"],
+        "ts_recv": version["ts_recv"],
+        "schwab_ts": version["schwab_ts"],
+        "content": {f: content[f] for f in held},
+        "field_ts": {f: stamps[f] for f in held},
+        "quote_before": version["quote_before"],
+    }
+
+
+def seeded(seed: dict[str, Any]) -> dict[str, Any]:
+    """Return the version of a LEVELONE_OPTIONS record a `seed` (look_back_seed) begins, unread."""
+    return {**seed, "streamed": None, "brought_trade": False}
 
 
 def quotes_at_trade(record: tuple[str, dict[str, Any]]) -> tuple[StreamedTop, StreamedTop]:
@@ -950,6 +1007,24 @@ class PostedLevelsMessage(TypedDict):
     snapshot: PostedSnapshot
 
 
+#: the topic kind of the option contracts' look-back checkpoint (LookBackCheckpoint), the
+#: console's own (CaptureWriter.checkpoint), one row of lookback_checkpoints each
+LOOK_BACK = "lookback"
+
+
+class LookBackCheckpoint(TypedDict):
+    """The option contracts' look-back records at the cut `ts`, a row of lookback_checkpoints.
+
+    `body`: each contract changed since the checkpoint `prev_ts` (None: none before it), as
+    state.OrderFlowState.checkpoint writes it and restore reads it back.
+    """
+
+    ts: float
+    day: str
+    prev_ts: float | None
+    body: dict[str, Any]
+
+
 #: each kind's insert and the row it binds, built from the message. The builder is handed every
 #: message of its kind as it came, one without the shape its table needs included: what it raises
 #: then is the message's own failure (ROW_FAILURES), so its parameter is not a dict by type.
@@ -1071,6 +1146,11 @@ _INSERTS: dict[str, tuple[str, Callable[[Any], tuple[Any, ...]]]] = {
             m["posted_ts"],
             encode_json_blob(m["snapshot"], default=None),
         ),
+    ),
+    # one row a checkpoint, whole or not written (CaptureWriter.checkpoint)
+    LOOK_BACK: (
+        "INSERT INTO lookback_checkpoints(ts,day,prev_ts,body) VALUES(?,?,?,?)",
+        lambda m: (m["ts"], m["day"], m["prev_ts"], encode_json_blob(m["body"], default=None)),
     ),
 }
 
@@ -1348,9 +1428,10 @@ HOLD_CAP_BYTES = 2 * 1024**3
 #: spill records written back in one transaction
 SPILL_CHUNK = 5000
 #: the tables the daily keep (CaptureWriter.prune) removes old rows from, each by its receipt time:
-#: what Schwab sends again on request (price history), every chain round's answers, and the
-#: daemon's own operational record. Schwab's quotes, books, option quotes, bars, news, market
-#: hours and the watchlist are kept (the keep table in ACTIVE_PROGRAM.md STORE-ENOUGH)
+#: what Schwab sends again on request (price history), every chain round's answers, the daemon's
+#: own operational record, and the look-back's checkpoints (a start reads only its own day's).
+#: Schwab's quotes, books, option quotes, bars, news, market hours and the watchlist are kept (the
+#: keep table in ACTIVE_PROGRAM.md STORE-ENOUGH)
 KEPT_BY_TIME = (
     ("stream_pricehistory_raw", "ts_recv"),
     ("rest_chains_raw", "ts_recv"),
@@ -1358,6 +1439,7 @@ KEPT_BY_TIME = (
     ("stream_subscriptions", "ts"),
     ("stream_feed_status", "ts"),
     ("stream_write_failures", "ts"),
+    ("lookback_checkpoints", "ts"),
 )
 #: rows removed in one transaction, so a live write never waits behind a long delete
 PRUNE_ROWS = 20000
@@ -2032,6 +2114,15 @@ class CaptureWriter:
         build from the bars replaces it (_take).
         """
         self._take((f"{POSTED_LEVELS}.{msg['ticker']}", dict(msg)))
+
+    def checkpoint(self, msg: LookBackCheckpoint) -> None:
+        """Write the option contracts' look-back checkpoint (LOOK_BACK), one row.
+
+        From the console's reader of the bus (app.options.order_flow.streaming), which waits for
+        no commit: a checkpoint not written is no part of the next start, which reads the one
+        before it and replays the messages since (capture.restore_look_back).
+        """
+        self._take((f"{LOOK_BACK}.{msg['day']}", dict(msg)))
 
     def _take(self, item: Item) -> None:
         """Take `item` from another thread, as the one writer.

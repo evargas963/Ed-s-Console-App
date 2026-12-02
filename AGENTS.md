@@ -78,9 +78,12 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
    stops is marked not live with its age, and one never received shows "-". Enforced by:
    `tests/test_live_quote_and_order_flow_no_fallbacks_v1.py`.
 6. **One program, one path.** Schwab → memory → page; the databases are history, never read by a
-   live screen; every statement is planned by SQLite on the Recorder's schema, none sorting its rows
-   and each bound comparison an index search. Enforced by: `sqlite3` banned in `locks.ruff.toml`,
-   `tests/test_memory_windows_cover_the_screen_v1.py`, `tests/test_sql_plans_v1.py`.
+   live screen, but for this alone: at a start, the live program reads its own look-back checkpoint
+   (the Recorder writes one each minute) and replays the option messages recorded after it through
+   the one intake, nothing else; every statement is planned by SQLite on the Recorder's schema, none
+   sorting its rows and each bound comparison an index search. Enforced by: `sqlite3` banned in
+   `locks.ruff.toml`, `tests/test_memory_windows_cover_the_screen_v1.py`,
+   `tests/test_sql_plans_v1.py`, `tests/test_look_back_restart_v1.py`.
 7. **All tickers.** Every watchlist ticker is treated the same, but the one a page shows is asked
    for first. Enforced by: `tests/test_option_contract_rule_v1.py`.
 8. **Clocks.** Market logic in ET, the page in Central Time, sessions from Schwab's /markets

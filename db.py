@@ -1,14 +1,15 @@
 """db.py — the program's reads of the one database (db_authority.canonical_db_path).
 
-Every read is read-only (SQLite's mode=ro): the rows a start reads back (stored_rows), each
-ticker's stored chain captures (last_capture_per_day) and the level crosses (EdDB). The Recorder
-(stream_spine.CaptureWriter) is the database's one writer.
+Every read is read-only (SQLite's mode=ro): the rows a start reads back (stored_rows, or one at a
+time, each_stored_row), each ticker's stored chain captures (last_capture_per_day) and the level
+crosses (EdDB). The Recorder (stream_spine.CaptureWriter) is the database's one writer.
 """
 
 from __future__ import annotations
 
 import functools
 import sqlite3
+from collections.abc import Iterator
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime
@@ -27,23 +28,29 @@ from option_contract import read_chain
 from time_et import ET
 
 
-def stored_rows(db_path: str | Path, table: str, query: str, *args: object) -> list[Any]:
-    """Return the rows `query` reads of the record's `table`, read once at startup.
+def each_stored_row(db_path: str | Path, table: str, query: str, *args: object) -> Iterator[Any]:
+    """Yield the rows `query` reads of the record's `table`, one at a time, read at startup.
 
-    The database is opened read-only. One that does not exist yet, or holds no such table (a
-    first start), has no rows; an index or view of that name is not the table.
+    The database is opened read-only, and closed once the last row is read or its reader stops.
+    One that does not exist yet, or holds no such table (a first start), has no rows; an index or
+    view of that name is not the table.
     """
     if not Path(db_path).is_file():
-        return []
+        return
     conn = sqlite3.connect(f"file:{Path(db_path).resolve().as_posix()}?mode=ro", uri=True)
     try:
         if not conn.execute(
             "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)
         ).fetchone():
-            return []
-        return conn.execute(query, args).fetchall()
+            return
+        yield from conn.execute(query, args)
     finally:
         conn.close()
+
+
+def stored_rows(db_path: str | Path, table: str, query: str, *args: object) -> list[Any]:
+    """Return the rows `query` reads of the record's `table`, read at startup (each_stored_row)."""
+    return list(each_stored_row(db_path, table, query, *args))
 
 
 def last_capture_per_day(
