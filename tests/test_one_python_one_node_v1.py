@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 import shutil
+import sqlite3
 import subprocess
 import tomllib
 from pathlib import Path
@@ -57,6 +58,19 @@ def test_the_python_the_program_runs_is_the_pinned_one():
     """/api/build reports the process's Python, and it is the one `.python-version` pins."""
     client = TestClient(srv.app, base_url="http://127.0.0.1")
     assert client.get("/api/build").json()["python_version"] == PYTHON_PIN
+
+
+def test_the_sqlite_python_loads_is_the_one_the_set_up_pins():
+    """The suite runs on production's SQLite, never the runner image's own (#1619).
+
+    Ubuntu 24.04's 3.45.1 has no PRAGMA optimize 0x10000, so the writer's analysis at its open
+    counted nothing there; the set-up step loads sqlite.org's 3.54.1, as production's Python does.
+    """
+    action = yaml.safe_load(
+        (REPO / ".github" / "actions" / "set-up-tools" / "action.yml").read_text(encoding="utf-8")
+    )
+    (step,) = [s for s in action["runs"]["steps"] if s.get("name") == "Set up SQLite"]
+    assert sqlite3.sqlite_version == step["env"]["SQLITE"]
 
 
 def test_the_node_on_the_path_is_the_pinned_one():
