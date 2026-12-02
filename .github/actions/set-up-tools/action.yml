@@ -47,9 +47,11 @@ runs:
           cp "$got/sqlite3.dll" "$(python -c 'import sys; print(sys.base_prefix)')/DLLs/sqlite3.dll"
         else
           tar -xzf "$got/${url##*/}" -C "$got"
-          (cd "$got"/sqlite-autoconf-* && ./configure --prefix="$got/lib-root" >/dev/null && make -j"$(nproc)" install >/dev/null)
-          echo "LD_LIBRARY_PATH=$got/lib-root/lib" >> "$GITHUB_ENV"
-          export LD_LIBRARY_PATH="$got/lib-root/lib"
+          # the release's own folder, named as its tarball is; built ahead of setup-python's
+          # library folder, which stays on the path
+          (cd "$got/$(basename "$url" .tar.gz)" && ./configure --prefix="$got/lib-root" >/dev/null && make -j"$(nproc)" install >/dev/null)
+          export LD_LIBRARY_PATH="$got/lib-root/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
         fi
         python -c "import sqlite3, sys; sys.exit(0 if sqlite3.sqlite_version == sys.argv[1] else f'Python loads SQLite {sqlite3.sqlite_version}, not {sys.argv[1]}')" "$SQLITE"
 
