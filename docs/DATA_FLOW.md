@@ -385,11 +385,14 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   minutes held in its bar (`push.bars.chart_bars`); the daily chart's is today's pushed candle. Its
   open, high, low and close move with each trade; its volume is not built ("-", no volume bar) until
   Schwab's CHART_EQUITY bar for the minute brings it (the operator's decision). Sent with each price
-  row and each new bar, after `bars` (`server.PRICED_PANELS`, `server.BARS_PANELS`), for the ticker
-  on screen only; the chart draws it over the newest bars (`ed-tv-chart.js` `forming`, Lightweight
-  Charts `series.update`). Its lifecycle owner is the price row's writer: a feed that stops leaves
-  the bar as it was, with its last trade's time; the program started within a minute builds none for
-  it. Enforced by: `tests/test_forming_bar_v1.py`, `tests/e2e/console-forming-bar.spec.js`.
+  row (`server.PRICED_PANELS`), for the ticker on screen only, and carried in each `bars` answer at
+  the same instant (`push.bars.bars` `forming`), so a new bar never reaches a chart without the
+  newest bar as it stands (two frames would let a paint fall between them, showing Schwab's partial
+  bar); the chart draws the carried bars with the answer's bars in one call (`ed-tv-chart.js`
+  `setBars`) and each later one over the newest (`forming`, Lightweight Charts `series.update`). Its
+  lifecycle owner is the price row's writer: a feed that stops leaves the bar as it was, with its
+  last trade's time; the program started within a minute builds none for it. Enforced by:
+  `tests/test_forming_bar_v1.py`, `tests/e2e/console-forming-bar.spec.js`.
 - **Reference levels** (prior day, extended hours, opening range, VWAP, value area). Producer
   `server._publish_price_levels`, from the bar store's bars once a ticker for each batch the bar
   writer takes (`server._write_streamed_bars`), for the market's session

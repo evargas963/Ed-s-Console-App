@@ -66907,7 +66907,12 @@
         "label": "Thu 11/12 09:29 AM CT"
       },
       "none_said": null,
-      "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY"
+      "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
+      "forming": {
+        "tf": "1",
+        "bars": [],
+        "trade_time_ct": null
+      }
     },
     "5": {
       "bars": [
@@ -78096,7 +78101,12 @@
         "label": "Thu 11/12 09:29 AM CT"
       },
       "none_said": null,
-      "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY"
+      "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
+      "forming": {
+        "tf": "5",
+        "bars": [],
+        "trade_time_ct": null
+      }
     },
     "15": {
       "bars": [
@@ -85523,7 +85533,12 @@
         "label": "Thu 11/12 09:29 AM CT"
       },
       "none_said": null,
-      "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY"
+      "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
+      "forming": {
+        "tf": "15",
+        "bars": [],
+        "trade_time_ct": null
+      }
     }
   },
   "desk_newest_hour": {
@@ -86595,7 +86610,12 @@
       "label": "Thu 11/12 09:29 AM CT"
     },
     "none_said": null,
-    "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY"
+    "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
+    "forming": {
+      "tf": "15",
+      "bars": [],
+      "trade_time_ct": null
+    }
   },
   "bars_flow": {
     "bars": [
@@ -87686,7 +87706,12 @@
       "label": "Thu 11/12 09:29 AM CT"
     },
     "none_said": null,
-    "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY"
+    "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
+    "forming": {
+      "tf": "1",
+      "bars": [],
+      "trade_time_ct": null
+    }
   },
   "tape": {
     "ticker": "SPY",

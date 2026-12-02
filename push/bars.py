@@ -40,6 +40,14 @@ class LastBar(TypedDict):
     label: str
 
 
+class FormingPanel(TypedDict):
+    """The `forming` panel (forming)."""
+
+    tf: str
+    bars: list[ServedBar]
+    trade_time_ct: str | None
+
+
 class BarsPanel(TypedDict):
     """The `bars` panel (bars)."""
 
@@ -49,14 +57,9 @@ class BarsPanel(TypedDict):
     none_said: str | None
     #: where the bars come from (state.bar_store.BAR_SOURCE); None with no bar to draw
     source_said: str | None
-
-
-class FormingPanel(TypedDict):
-    """The `forming` panel (forming)."""
-
-    tf: str
-    bars: list[ServedBar]
-    trade_time_ct: str | None
+    #: the bars Schwab has not sent whole at the same instant, as the `forming` panel serves them
+    #: (forming): a chart draws them with these bars from this one answer
+    forming: FormingPanel
 
 
 def _traded_since(row: lmp.QuoteRow, opened: float) -> bool:
@@ -116,9 +119,11 @@ def bars(ticker: str, now: float, params: dict[str, Any]) -> BarsPanel:
     newest `limit` 1-minute bars, from the bars the console holds (state.bar_store): no database, no
     Schwab call; each bar with its start as the screen shows it (`time_ct`, the chart's readout
     and crosshair) and as its time axis marks it (`ticks`, time_et.ct_ticks).
-    `last_bar`: the newest completed minute and its label. A `tf` not in
-    LEVEL_TIMEFRAMES or a `limit` not a count up to BARS_LIMIT_MAX raises: the socket sends that
-    panel's words. `ticker` is the levels' own key.
+    `last_bar`: the newest completed minute and its label. `forming`: the bars Schwab has not
+    sent whole at `now` (forming), carried with these, so a chart never draws a new answer's bars
+    without the newest bar as it stands. A `tf` not in LEVEL_TIMEFRAMES or a `limit` not a count
+    up to BARS_LIMIT_MAX raises: the socket sends that panel's words. `ticker` is the levels' own
+    key.
     """
     tf = tf_asked(params)
     held = held_minutes(ticker, params.get("limit"))
@@ -130,6 +135,7 @@ def bars(ticker: str, now: float, params: dict[str, Any]) -> BarsPanel:
         # what the screen says with no bar to draw, a whole sentence (AGENTS.md rule 4)
         "none_said": None if shown else _no_bars_said(tf),
         "source_said": bar_store.BAR_SOURCE if shown else None,
+        "forming": forming(ticker, now, params),
     }
 
 
@@ -164,8 +170,9 @@ def _served(bar: Candle) -> ServedBar:
 def forming(ticker: str, now: float, params: dict[str, Any]) -> FormingPanel:
     """Return the `forming` panel at `now`: the chart bars at `tf` Schwab has not sent whole yet.
 
-    Sent with each price row and each new bar (server.PRICED_PANELS, BARS_PANELS) for the page to
-    draw over the `bars` panel's newest, as trading platforms move the newest bar with each trade.
+    Sent with each price row (server.PRICED_PANELS), and carried in each `bars` answer (bars), for
+    the page to draw over the bars' newest, as trading platforms move the newest bar with each
+    trade.
     Each minute built from the price row (calc.forming_bar, live_market_plane.built_minutes) that
     Schwab has not sent its own bar for (state.bar_store: a held minute as new or newer drops
     it), rolled up to `tf` with the minutes held in its chart bar (chart_bars): `bars`, oldest

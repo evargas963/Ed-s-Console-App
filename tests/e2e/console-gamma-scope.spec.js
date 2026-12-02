@@ -99,6 +99,19 @@ test.describe("the Gamma presentation scope", () => {
     expect(errors).toEqual([]);
   });
 
+  test("the contracts the GEX sums leave out are said above the bars, in the served sentence", async ({
+    page,
+  }) => {
+    // INDUCED: the sentence push.strike_rows.left_out_said serves when contracts with open
+    // interest cannot be priced (every captured chain prices them all)
+    const said =
+      "Leaves out 1 contract with open interest whose GEX cannot be priced from what Schwab sent (open interest 1,234).";
+    panels.strikes = Object.assign({}, strikesFor("auto"), { left_out: said });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#gbsBody .gbs-allexp")).toHaveText(said);
+    await expect(page.locator("#gbsBody .gbs-row")).toHaveCount(WINDOW.auto.length);
+  });
+
   test("each bar is its value against the shown window's largest, with the served number", async ({
     page,
   }) => {

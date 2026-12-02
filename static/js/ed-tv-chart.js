@@ -1408,10 +1408,12 @@
       palette: function () {
         return P;
       },
-      // Replace the whole series (ticker or timeframe change).
-      // A page that draws again with the bars it last passed (the same served array) keeps the
-      // forming bars drawn over them; new bars drop them until the `forming` panel that follows.
-      setBars: function (bars, tf, symbol, lastBarLabel) {
+      // Replace the whole series (ticker or timeframe change). `forming`: the bars Schwab has not
+      // sent whole, carried in the same answer (push.bars.bars), drawn over the new bars in this
+      // one call, so no frame shows new bars without the newest bar as it stands. A page that
+      // draws again with the bars it last passed (the same served array) keeps the forming bars
+      // drawn over them since.
+      setBars: function (bars, tf, symbol, lastBarLabel, forming) {
         var changed = tf !== S.tf || symbol !== S.symbol;
         S.lastBarLabel = lastBarLabel;
         if (changed || bars !== S.served) {
@@ -1424,6 +1426,7 @@
           candles.setData(S.bars.map(candleOf));
           closeLine.setData(S.bars.map(closeOf));
           api.setVolume(S.bars);
+          if (forming) api.forming(forming); // the newest bar as it stands with them
         }
         if (changed) {
           api.setLivePrice(null);
@@ -1444,8 +1447,9 @@
         syncButtons();
         paintLevels(true);
       },
-      // The `forming` panel (push.bars.forming) at the chart's timeframe: the bars Schwab has not
-      // sent whole, each drawn over the newest bar of its time or after it, as served
+      // The `forming` panel (push.bars.forming) at the chart's timeframe, or the bars carried in a
+      // `bars` answer: the bars Schwab has not sent whole, each drawn over the newest bar of its
+      // time or after it, as served
       forming: function (d) {
         if (d.tf !== S.tf) return;
         S.forming = { bars: d.bars.map(barOf), time: d.trade_time_ct };

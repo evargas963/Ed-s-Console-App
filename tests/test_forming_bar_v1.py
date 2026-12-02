@@ -292,16 +292,19 @@ def test_the_daily_chart_s_forming_bar_is_today_s_pushed_candle():
 
 
 def test_the_page_s_socket_sends_the_forming_bars_with_each_price_row_and_each_new_bar():
-    """The `forming` panel is the page's, sent again with each price row and each new bar.
+    """The `forming` panel is the page's, sent again with each price row; each new bar carries it.
 
-    A new bar's panels go out in name order, so `forming` follows `bars` (live_ui._pump).
+    A new bar's `bars` answer holds the forming bars of the same instant, so a chart draws the new
+    bars and the newest as it stands at once: sent as a frame of its own after `bars`, a paint
+    could fall between the two and show Schwab's partial bar.
     """
     now = _at(10, 3, 30)
     _replay(now)
     asked = Asked(TK, now, {"tf": "5"})
     assert server.PAGE_PANELS["forming"](asked) == push_bars.forming(TK, now, {"tf": "5"})
-    assert "forming" in server.PRICED_PANELS and "forming" in server.BARS_PANELS
-    assert sorted(["forming:chart", "bars:chart"]) == ["bars:chart", "forming:chart"]
+    assert "forming" in server.PRICED_PANELS and "forming" not in server.BARS_PANELS
+    params = {"tf": "5", "limit": 390}
+    assert push_bars.bars(TK, now, params)["forming"] == push_bars.forming(TK, now, params)
 
 
 def build_e2e_frames() -> dict[str, Any]:
