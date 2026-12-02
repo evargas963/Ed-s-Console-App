@@ -190,6 +190,9 @@ def open_messages(payload: dict, last: str, orders: Path = ORDERS) -> list[tuple
 
 #: the console's port, as launch.py reads it
 CONSOLE_PORT = int(os.environ.get("ED_CONSOLE_PORT", "8000"))
+#: what names a fix for something broken on the operator's screen on a command line, the one
+#: exception to what market hours hold (in_market_hours): its restart and its push go at once
+LIVE_FAULT = re.compile(r"#\s*live fault:\s*\S", re.I)
 
 
 def program_health(port: int = CONSOLE_PORT) -> dict | str | None:
@@ -229,6 +232,21 @@ def restart_held(health: dict) -> str | None:
     if "market_hours" not in health or health["market_hours"] is False:
         return None
     return f"its /api/health says market_hours {health['market_hours']}"
+
+
+def in_market_hours(port: int = CONSOLE_PORT) -> str | None:
+    """Return why the running program holds what market hours hold (restart_held), or None.
+
+    The guards' one reading of it: a restart, a push and a pyright run wait while it holds. None
+    when nothing answers (a program that is down holds nothing); an answer that is not a JSON
+    object (an error page, a program starting) cannot say, so it holds.
+    """
+    health = program_health(port)
+    if health is None:
+        return None
+    if not isinstance(health, dict):
+        return f"its /api/health answered {health}"
+    return restart_held(health)
 
 
 def production_wrong(repo: Path = REPO, port: int = CONSOLE_PORT) -> str | None:
@@ -299,6 +317,7 @@ def decide(
 
 
 def main() -> int:
+    """Answer the Stop hook's payload on stdin: a refusal to stop, with its reason, or nothing."""
     try:
         payload = json.load(sys.stdin)
         said = payload.get("last_assistant_message")
