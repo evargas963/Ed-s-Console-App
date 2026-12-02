@@ -764,10 +764,11 @@ def _on_beat() -> None:
 def _pricing_job_ended(done: Future[None]) -> None:
     """Log a pricing-thread job (a beat's, a price's crosses) that ended on an error.
 
-    With its traceback, which names the job; the next beat or price runs its own.
+    With its traceback, which names the job; the next beat or price runs its own. A job the stop
+    cancelled before it ran did not fail: Future.exception() raises CancelledError for it (Python's
+    concurrent.futures), so it is read as cancelled first.
     """
-    if done.exception() is not None:
-        e = done.exception()
+    if not done.cancelled() and (e := done.exception()) is not None:
         log.warning("a job of the pricing thread failed: %s", e, exc_info=e)
 
 
