@@ -2449,7 +2449,9 @@ class CaptureWriter:
                             self._committed(self._batch)
                             self._batch, self._waiting, self._waiting_bytes = [], [], 0
                         if not analyzed:  # no transaction open: the analysis commits as it runs
-                            conn.execute("PRAGMA optimize=0x10002")  # every table looked at
+                            # every table looked at (0x10000), each ANALYZE under SQLite's own
+                            # temporary limit (0x10, which 0x10002 leaves out)
+                            conn.execute("PRAGMA optimize=0x10012")
                             analyzed = True
                     if self._spills and not self._waiting:
                         self._write_back(conn)
