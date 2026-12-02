@@ -84,6 +84,7 @@ from app.market_data.schwab.streaming.program_lock import (
     release_owner_lock,
 )
 from app.options.order_flow import streaming as console_feed
+from app.options.order_flow.state import restore_look_back_records, take_look_back
 from calc.terrain_engine import nearest_position
 from config import build_config, load_dotenv_file
 from feed.chain_sweep import (
@@ -93,7 +94,14 @@ from feed.chain_sweep import (
     ChainSweep,
     asked_again_if_refused,
 )
-from feed.connection import SERVICES, SYMBOL_LIMIT, Connection, SymbolLimit, stated_limit
+from feed.connection import (
+    SERVICES,
+    SYMBOL_LIMIT,
+    Connection,
+    SymbolLimit,
+    bus_message,
+    stated_limit,
+)
 from feed.schwab_client import (
     FeedClient,
     SchwabClientState,
@@ -113,6 +121,7 @@ from stream_spine import (
     HealthRegistry,
     MessageBus,
     held_key,
+    seeded,
 )
 from time_et import (
     ET,
@@ -1064,15 +1073,81 @@ PAGES: _Pages = {
 }
 
 
-async def serve_console(daemon: Daemon, stop: asyncio.Event, sock: socket.socket) -> None:
+def restore_look_back(db_path: str | Path, started: float, clock: Callable[[], float]) -> None:
+    """Rebuild the option contracts' look-back records at a start, as they stood at its stop.
+
+    The checkpoints of `started`'s ET day (lookback_checkpoints, the Recorder's: AGENTS.md rule
+    6's one read of the record by the live program) rebuild the records to the newest whole one's
+    cut (state.restore_look_back_records). Each LEVELONE_OPTIONS message the Recorder kept from
+    that cut until this run began (`started`) is then put on a bus of its own as the stream put it
+    (feed.connection.bus_message), its contract's record begun from the checkpoint's seed
+    (stream_spine.seeded), and taken into the look-back alone (state.take_look_back): it is read
+    as it was live, and never recorded again. One received at the cut that the checkpoint holds
+    restates what its seed holds and adds nothing (a step is a rise of TOTAL_VOLUME), so where the
+    cut fell among the messages received with it makes no difference. No checkpoint of the day:
+    nothing is restored, and the records begin with this run. This run's own versions wait
+    meanwhile, and are taken after (state.OrderFlowState.hold). Timed on `clock`, and logged.
+    """
+    began = clock()
+    day = datetime.fromtimestamp(started, ET).date().isoformat()
+    restored = restore_look_back_records(
+        db.each_stored_row(
+            db_path,
+            "lookback_checkpoints",
+            "SELECT ts, prev_ts, body FROM lookback_checkpoints WHERE day = ? ORDER BY ts",
+            day,
+        ),
+        day,
+    )
+    if restored is None:
+        log.info("look-back: no checkpoint of %s whole: its records begin with this run", day)
+        return
+    cut, seeds = restored
+    bus = MessageBus()
+    reader = bus.subscribe("", policy=LATEST)  # before the seeds: they are no message
+    for sym, seed in seeds.items():
+        bus.current[held_key("LEVELONE_OPTIONS", sym)] = (f"optquote.{sym}", seeded(seed))
+    replayed = 0
+    for ts_recv, sym, native, schwab_ts in db.each_stored_row(
+        db_path,
+        "stream_options_quotes_raw",
+        "SELECT ts_recv, symbol, native_json, schwab_ts FROM stream_options_quotes_raw "
+        "WHERE ts_recv >= ? AND ts_recv < ? ORDER BY ts_recv, rowid",
+        cut,
+        started,
+    ):
+        kind, msg = bus_message("LEVELONE_OPTIONS", sym, json.loads(native), schwab_ts, ts_recv)
+        bus.publish(f"{kind}.{sym}", msg)
+        for record in reader.taken(len(reader.changed)):
+            take_look_back(record)
+        replayed += 1
+    log.info(
+        "look-back: %s's records restored to %s and %d messages since replayed, in %.1f s",
+        day,
+        ct_label(cut),
+        replayed,
+        clock() - began,
+    )
+
+
+async def serve_console(
+    daemon: Daemon, writer: CaptureWriter, stop: asyncio.Event, sock: socket.socket
+) -> None:
     """Serve the console's pages and routes (server.app) and the page's socket until `stop`.
 
     The page's socket is on `sock`. They read the daemon's one bus (console_feed.bind_daemon):
-    one program, one copy of every value. The program's services beside the pages start before
-    them and stop after them (server.start_services, stop_services): this, the program's one
-    start, owns them, not the web app's lifespan, which every test client of server.app runs.
+    one program, one copy of every value, its look-back records restored from the record as its
+    reader starts (restore_look_back, of the messages before this run's start, taken before any
+    of this run's) and checkpointed to it (the Recorder's CaptureWriter.checkpoint). The
+    program's services beside the pages start before them and stop after them
+    (server.start_services, stop_services): this, the program's one start, owns them, not the web
+    app's lifespan, which every test client of server.app runs.
     """
-    console_feed.bind_daemon(daemon)
+    console_feed.bind_daemon(
+        daemon,
+        restore=partial(restore_look_back, writer.db_path, daemon.clock(), daemon.clock),
+        on_checkpoint=writer.checkpoint,
+    )
     server.start_services()  # the recorded sessions, the levels loop and the bar writer
     try:
         web = _PagesServer(uvicorn.Config(server.app, **PAGES))
@@ -1390,7 +1465,7 @@ async def run(lock_fd: int, request: StopRequest) -> int:
             ),
             name="live ui",
         ),
-        asyncio.create_task(serve_console(daemon, stop, pages), name="console"),
+        asyncio.create_task(serve_console(daemon, writer, stop, pages), name="console"),
         asyncio.create_task(stop_on_request(stop, request), name="stop request"),
     ]
     # the option rule takes each ticker's stored chain as the connection starts: its contracts

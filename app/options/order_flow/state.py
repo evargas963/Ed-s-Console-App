@@ -1,8 +1,8 @@
-"""
-app/options/order_flow/state.py — In-memory live order flow state from streaming.
+"""The live order flow state, in memory, from Schwab's stream.
 
-Keeps recent book snapshots and tape prints from Schwab streaming; each symbol's top of book,
-Greeks and volume are its record's on the daemon's bus, read once when the record changed
+Keeps recent book snapshots and tape prints, and each option contract's look-back record of the
+day (checkpointed once a minute, restored at a start); each symbol's top of book, Greeks and
+volume are its record's on the daemon's bus, read once when the record changed
 (stream_spine.streamed_record), never kept here.
 Feeds OrderFlowEngine (its books, imbalances and the cumulative delta of the prints).
 """
@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 import math
 import threading
+import zlib
 from array import array
 from bisect import bisect_left
 from collections import defaultdict, deque
@@ -31,11 +32,14 @@ from calc.l1_trade_observation import (
 from calc.option_window import TOTALS, LookBack, step_totals
 from calc.order_flow import Book
 from instrument_identity import ticker_storage_key
+from json_blob_codec import decode_json_blob
 from option_contract import NO_TOP, QuoteValues, Streamed, StreamedTop, quote_values
 from stream_spine import (
     FIELD_DELTA,
     NOT_STREAMED,
+    LookBackCheckpoint,
     held_key,
+    look_back_seed,
     quotes_at_trade,
     read_book,
     streamed_record,
@@ -76,6 +80,7 @@ class _Record:
         "totals_at",
         "volume",
         "volume_at",
+        "written",
     )
 
     def __init__(self, day: str) -> None:
@@ -88,6 +93,39 @@ class _Record:
         self.volume: float | None = None
         self.iv: float | None = None
         self.totals = [0.0] * len(TOTALS)
+        #: how many of its minutes a checkpoint holds (OrderFlowState.checkpoint)
+        self.written = 0
+
+    def kept(self) -> list[Any]:
+        """Return the minutes added since the last checkpoint and the newest values, as kept.
+
+        [day, minutes, volume_at, iv_at, totals_at, minute, volume, iv, totals]: what restore
+        adds to the record a checkpoint before it made.
+        """
+        w = self.written
+        self.written = len(self.minutes)
+        return [
+            self.day,
+            list(self.minutes[w:]),
+            list(self.volume_at[w:]),
+            list(self.iv_at[w:]),
+            [list(held[w:]) for held in self.totals_at],
+            self.minute,
+            self.volume,
+            self.iv,
+            list(self.totals),
+        ]
+
+    def add(self, kept: list[Any]) -> None:
+        """Add what a checkpoint kept of this record (kept) to it."""
+        _day, minutes, volume_at, iv_at, totals_at, minute, volume, iv, totals = kept
+        self.minutes.extend(minutes)
+        self.volume_at.extend(volume_at)
+        self.iv_at.extend(iv_at)
+        for held, added in zip(self.totals_at, totals_at, strict=True):
+            held.extend(added)
+        self.minute, self.volume, self.iv, self.totals = minute, volume, iv, totals
+        self.written = len(self.minutes)
 
     def take(self, minute: int, volume: float | None, iv: float | None, adds: list[float]) -> None:
         """Take one message's values at `minute`: a new minute keeps the values before it."""
@@ -144,8 +182,18 @@ class OrderFlowState:
         self._book: defaultdict[str, dict[str, Book]] = defaultdict(dict)
         self._tape: dict[str, deque[KeptPrint]] = {}
         #: each option contract's look-back record of the market day (_Record), from its first
-        #: LEVELONE_OPTIONS message of the day since the program started
+        #: LEVELONE_OPTIONS message of the day, through the program's restarts (restore)
         self._records: dict[str, _Record] = {}
+        #: each contract's version of its LEVELONE_OPTIONS record its look-back last took, the
+        #: contracts whose record changed since the last checkpoint, the newest receive time of
+        #: the messages applied (the cut), and the last checkpoint's cut (written or restored)
+        self._versions: dict[str, dict[str, Any]] = {}
+        self._changed: set[str] = set()
+        self._cut: float | None = None
+        self._checkpointed: float | None = None
+        #: while the records are restored (hold), each version handed to them, in order, with the
+        #: trade it brought; None: each is taken as it comes
+        self._held: list[tuple[str, tuple[str, dict[str, Any]], TradePrint | None]] | None = None
         #: the bus's current records (stream_spine.MessageBus.current, bind): each symbol's top of
         #: book, Greeks and volume are read from them, never kept here
         self.current: dict[str, tuple[str, Any]] = {}
@@ -181,7 +229,8 @@ class OrderFlowState:
 
         `record` is the version the bus handed over (stream_spine.MessageBus), read whole: never
         the bus's newer one. An option contract's version goes to its look-back record
-        (_take_record). A version whose message brought a field of the last trade
+        (_take_record), or waits, in order, while the records are restored (hold). A version whose
+        message brought a field of the last trade
         (`brought_trade`: the trade's own item) is a print, unless it restates the print kept just
         before it, kept with the quote in force when it traded: the newest Schwab timed at or
         before the trade (quote_in_force) of the quotes the version holds
@@ -194,7 +243,11 @@ class OrderFlowState:
         # the trade this version brought; a version that brought none carries no trade of its own
         trade = extract_vendor_print(content) if rec["brought_trade"] else None
         if service == "LEVELONE_OPTIONS":
-            self._take_record(sym, record, trade)
+            with self._lock:
+                if self._held is None:
+                    self._take_record(sym, record, trade)
+                else:
+                    self._held.append((sym, record, trade))
         if trade is None:
             return
         sent = streamed_record(record)
@@ -268,6 +321,127 @@ class OrderFlowState:
                     )
                 )
             held.take(minute, volume, iv, adds)
+            self._versions[sym] = rec
+            self._changed.add(sym)
+            self._cut = ts if self._cut is None else max(self._cut, ts)
+
+    def take_look_back(self, record: tuple[str, dict[str, Any]]) -> None:
+        """Take one version of a LEVELONE_OPTIONS record into its contract's look-back alone.
+
+        As push_level_one takes it, with the trade it brought, but no print on the tape: a start's
+        replay of the messages recorded since the newest checkpoint (capture.restore_look_back).
+        """
+        rec = record[1]
+        trade = extract_vendor_print(rec[FIELD_DELTA["optquote"]]) if rec["brought_trade"] else None
+        self._take_record(ticker_storage_key(rec["symbol"]), record, trade)
+
+    def checkpoint(self) -> LookBackCheckpoint | None:
+        """Return what changed of the look-back records since the last checkpoint, once a minute.
+
+        Called by the console's reader of the bus when it has applied every message published, so
+        the cut (the newest receive time applied) holds every message received before it and none
+        after; a start replays from the cut on (capture.restore_look_back). None in the same
+        minute of the cut as the last checkpoint, or with nothing changed. Each changed contract's
+        minutes added since, its newest values (_Record.kept) and the version of its record it last
+        took, as its look-back reads it (stream_spine.look_back_seed).
+        """
+        with self._lock:
+            cut = self._cut
+            if cut is None or not self._changed:
+                return None
+            if self._checkpointed is not None and cut // 60 == self._checkpointed // 60:
+                return None
+            records = {sym: self._records[sym].kept() for sym in sorted(self._changed)}
+            seeds = {sym: look_back_seed(self._versions[sym]) for sym in records}
+            prev, self._checkpointed = self._checkpointed, cut
+            self._changed.clear()
+        return {
+            "ts": cut,
+            "day": datetime.fromtimestamp(cut, ET).date().isoformat(),
+            "prev_ts": prev,
+            "body": {"records": records, "seeds": seeds},
+        }
+
+    def restore(
+        self, checkpoints: Iterable[tuple[float, float | None, bytes]], day: str
+    ) -> tuple[float, dict[str, dict[str, Any]]] | None:
+        """Rebuild ET day `day`'s look-back records from its checkpoints, oldest first.
+
+        Each is (cut, the cut of the checkpoint it adds to, its stored body): a run's first adds
+        to none, or to the one its start restored; each later one to the one before it. One that
+        cannot be read (written halfway, its body cut short) is no part of the records, nor is one
+        that adds to it; a later run's adds to the last whole one. Returns the newest whole
+        checkpoint's cut and each contract's seed as of it (stream_spine.look_back_seed), from
+        which a start replays the messages recorded since; None when no checkpoint of `day` is
+        whole.
+        """
+        records: dict[str, _Record] = {}
+        seeds: dict[str, dict[str, Any]] = {}
+        cut: float | None = None
+        for ts, prev, stored in checkpoints:
+            if prev is not None and prev != cut:
+                continue  # it adds to a checkpoint that is no part of these
+            try:
+                body = decode_json_blob(stored)
+            except (OSError, EOFError, zlib.error, ValueError) as e:  # gzip's, zlib's, json's
+                log.warning(
+                    "look-back checkpoint %s of %s not read, written halfway: %s: %s",
+                    ts,
+                    day,
+                    type(e).__name__,
+                    e,
+                )
+                continue
+            if prev is None:  # a run that began with none: its records from its start
+                records, seeds = {}, {}
+            for sym, kept in body["records"].items():
+                if kept[0] != day:
+                    continue
+                if sym not in records:
+                    records[sym] = _Record(day)
+                records[sym].add(kept)
+            seeds.update(body["seeds"])
+            cut = ts
+        if cut is None:
+            return None
+        with self._lock:
+            self._records.update(records)
+            self._cut = self._checkpointed = cut
+        return cut, seeds
+
+    def hold(self) -> None:
+        """Hold each version handed to the look-back records from now on, in order (take_held).
+
+        A start's, while its records are restored and the messages recorded before it replayed
+        (capture.restore_look_back): the console's reader of the bus goes on taking every record
+        meanwhile, so none waits behind the restore and none is merged into a newer one.
+        """
+        with self._lock:
+            self._held = []
+
+    def take_held(self, restored: bool) -> None:
+        """Take the versions held (hold) into the look-back records in order; then each as it comes.
+
+        Not `restored` (the restore failed): the records, and what the next checkpoint adds to,
+        begin with the first version held, so no window reaches past what they hold. Taken in
+        turns, each turn what was held when it began, so the reader adding to them waits on no
+        more than one turn's take.
+        """
+        with self._lock:
+            if not restored:
+                self._records.clear()
+                self._versions.clear()
+                self._changed.clear()
+                self._cut = self._checkpointed = None
+        while True:
+            with self._lock:
+                held = self._held
+                if not held:
+                    self._held = None
+                    return
+                self._held = []
+            for sym, record, trade in held:
+                self._take_record(sym, record, trade)
 
     def look_back(self, symbols: Iterable[str], day: str, start: int) -> dict[str, LookBack]:
         """Return each of `symbols`' look-back from minute `start` of ET day `day` to now.
@@ -310,6 +484,10 @@ class OrderFlowState:
         for values in self._book.values():
             values.clear()
         self._records.clear()
+        self._versions.clear()
+        self._changed.clear()
+        self._cut = self._checkpointed = None
+        self._held = None
 
 
 _LIVE_STATE = OrderFlowState()
@@ -368,6 +546,33 @@ def option_top(symbol: str) -> StreamedTop:
 def push_book(symbol: str, content_item: dict[str, Any], service: str) -> Book | None:
     """Apply a book observation to the live singleton: the book as read, or None."""
     return _LIVE_STATE.push_book(symbol, content_item, service)
+
+
+def look_back_checkpoint() -> LookBackCheckpoint | None:
+    """Return the live look-back's checkpoint, when one is due (OrderFlowState.checkpoint)."""
+    return _LIVE_STATE.checkpoint()
+
+
+def restore_look_back_records(
+    checkpoints: Iterable[tuple[float, float | None, bytes]], day: str
+) -> tuple[float, dict[str, dict[str, Any]]] | None:
+    """Rebuild the live look-back records from `day`'s checkpoints (OrderFlowState.restore)."""
+    return _LIVE_STATE.restore(checkpoints, day)
+
+
+def take_look_back(record: tuple[str, dict[str, Any]]) -> None:
+    """Take a replayed version into the live look-back records (OrderFlowState.take_look_back)."""
+    _LIVE_STATE.take_look_back(record)
+
+
+def hold_look_back() -> None:
+    """Hold the versions handed to the live look-back records (OrderFlowState.hold)."""
+    _LIVE_STATE.hold()
+
+
+def take_held_look_back(restored: bool) -> None:
+    """Take the versions held into the live look-back records (OrderFlowState.take_held)."""
+    _LIVE_STATE.take_held(restored)
 
 
 def push_level_one(service: str, record: tuple[str, dict[str, Any]]) -> None:

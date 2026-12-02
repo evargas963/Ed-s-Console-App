@@ -706,7 +706,8 @@ def test_a_start_asks_for_a_tickers_contracts_from_its_stored_chain_as_its_price
     connection starts (Daemon.take_stored_chains, as capture.run starts it): its recorded window
     is placed at once, before any price, and nothing is asked without one; its price arrives and
     Schwab holds the rule's contracts, as it does once the sweep delivers the same chain. Without
-    it nothing was asked until the sweep reached the ticker, minutes into a start (RESTART-GAP).
+    it nothing was asked until the sweep reached the ticker, minutes into a start (3.5 to 8
+    minutes of no option stream after each start of 2026-11-20).
     """
     db = tmp_path / "ed.db"
     _stored(db, "MRVL", CAPTURED, CHAINS["MRVL"])

@@ -1,0 +1,298 @@
+"""A restart loses nothing of the matrix's look-back, on SPY's recorded option stream of 2026-11-23.
+
+tests/fixtures/real_spy_option_stream_two_strikes_2026_11_23.json: every LEVELONE_OPTIONS item the
+record kept of SPY's 0DTE calls and puts at 721 and 722, received 09:59:00-10:10:00 ET. One program
+takes them all. The program as capture.run runs it (its bus, the Recorder, the console's reader of
+the bus bound with its restore and its checkpoints) takes them to 10:05:30 ET, checkpointing its
+look-back records once a minute and recording every message, and stops there; it starts again,
+restores its records from the newest checkpoint and the messages recorded since
+(capture.restore_look_back), and takes the rest. INDUCED: the stop, and at the new connection
+Schwab's whole record of each contract (a subscription's first message), which both take there.
+Each contract's look-back over every window, and each strike's volume, volatility and flow (the
+matrix's Volume, IV chg, Bought/Sold and Flow) and its Composite, are the never-restarted
+program's to every digit.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import sqlite3
+import threading
+from collections.abc import Callable
+from contextlib import closing
+from datetime import datetime
+from itertools import groupby
+
+from app.market_data.schwab.streaming import capture
+from app.options.order_flow import state as live
+from app.options.order_flow import streaming as ofs
+from app.options.order_flow.state import OrderFlowState
+from calc.confluence_composite import build_matrix, iv_by_strike
+from calc.math_exposure_core import compute_exposures_by_strike
+from calc.option_window import LookBack, strike_look_back
+from db import stored_rows
+from option_contract import read_chain
+from stream_spine import LATEST, LOG, CaptureWriter, HealthRegistry, MessageBus, held_key
+from tests.feed_live_helper import apply_record, on_the_bus
+from tests.shared_helpers import fixture_json, until
+from time_et import ET, sessions
+
+FX = fixture_json("real_spy_option_stream_two_strikes_2026_11_23.json")
+DAY, SVC = "2026-11-23", "LEVELONE_OPTIONS"
+#: the program's stop, and its next start, between two messages of 10:05
+STOP = datetime(2026, 11, 23, 10, 5, 30, tzinfo=ET).timestamp()
+BEFORE = [m for m in FX["messages"] if m["ts_recv"] < STOP]
+AFTER = [m for m in FX["messages"] if m["ts_recv"] >= STOP]
+#: every window the matrix offers over the record: from each of its minutes, and after its last
+WINDOWS = range(
+    int(FX["messages"][0]["ts_recv"] // 60), int(FX["messages"][-1]["ts_recv"] // 60) + 2
+)
+CHAIN = read_chain(FX["chain_rows"])
+STRIKES = (721.0, 722.0)
+GAMMA = {721.0: -1.0, 722.0: -1.0}  # INDUCED as in test_matrix_look_back_v1: each has a Composite
+Looks = dict[int, dict[str, LookBack]]
+
+
+def _frames(messages: list[dict]) -> list[list[dict]]:
+    """Schwab's frames of `messages`: the items received together (one receive time), in order."""
+    return [list(frame) for _received, frame in groupby(messages, key=lambda m: m["ts_recv"])]
+
+
+def _take(bus: MessageBus, state: OrderFlowState, messages: list[dict]) -> None:
+    """Put `messages` on `bus` as the stream does and apply each record as the console does.
+
+    A frame at a time, each published in one call (feed.connection._publisher) and then taken by
+    a LATEST reader of the bus (streaming._bus_loop's), every record.
+    """
+    reader = bus.subscribe("", policy=LATEST)
+    for frame in _frames(messages):
+        for m in frame:
+            on_the_bus(bus, SVC, m["item"], m["ts_recv"], m["schwab_ts"])
+        for record in reader.taken(len(reader.changed)):
+            apply_record(state, SVC, record)
+    bus.unsubscribe(reader)
+
+
+def _whole_records(bus: MessageBus) -> list[dict]:
+    """INDUCED: Schwab's whole record of each contract, the first message of a new subscription.
+
+    Each field as the record held it at the stop, in one frame Schwab stamped after every one
+    held, received at the start.
+    """
+    out = []
+    for sym in FX["symbols"]:
+        rec = bus.current[held_key(SVC, sym)][1]
+        newest = max(stamp[0] for stamp in rec["field_ts"].values())
+        out.append({"item": dict(rec["content"]), "ts_recv": STOP + 0.5, "schwab_ts": newest + 1})
+    return out
+
+
+def _never_stopped() -> Looks:
+    """Return the look-back over every window of the program that never stopped.
+
+    It takes every message, and the whole records where the other started.
+    """
+    bus, state = MessageBus(), OrderFlowState()
+    state.current = bus.current
+    _take(bus, state, BEFORE)
+    _take(bus, state, _whole_records(bus) + AFTER)
+    return {start: state.look_back(FX["symbols"], DAY, start) for start in WINDOWS}
+
+
+def _the_program(db, messages: list[dict], started: float | None = None) -> tuple[list, Looks]:
+    """Run the program on `db` as capture.run runs it, taking `messages`, to its stop.
+
+    Its bus (capture.Daemon's), the Recorder writing every message and each checkpoint handed to
+    it (CaptureWriter.run, CaptureWriter.checkpoint), and the console's reader of the bus bound to
+    both (streaming.bind_daemon, start_order_flow_stream); begun at `started`, with its restore of
+    the look-back at that start (capture.restore_look_back) as capture.serve_console binds it.
+    INDUCED: the restore runs until every message has come, as a whole day's checkpoints take
+    longer than a start's first frames. Each frame is published as the stream publishes it, and
+    the next comes once the reader has taken it. Returns Schwab's whole records at its next start
+    (_whole_records) and its look-back over every window before its stop, which drops it
+    (streaming.stop_order_flow_stream).
+    """
+
+    async def run() -> tuple[list, Looks]:
+        daemon = capture.Daemon(MessageBus(), HealthRegistry(), [])
+        writer = CaptureWriter(db, batch_rows=1, batch_sec=0.01)
+        stop = asyncio.Event()
+        writing = asyncio.create_task(writer.run(daemon.bus.subscribe("", policy=LOG), stop=stop))
+        every_frame = threading.Event()
+        restore: Callable[[], None] | None = None
+        if started is not None:
+            at = started
+
+            def restore_after_every_frame() -> None:
+                every_frame.wait(30)
+                capture.restore_look_back(db, at, lambda: at)
+
+            restore = restore_after_every_frame
+        ofs.bind_daemon(daemon, restore=restore, on_checkpoint=writer.checkpoint)
+        assert ofs.start_order_flow_stream()
+        try:
+            # the console's reader, once its loop has subscribed (streaming._bus_loop)
+            waiting = await until(lambda: [s for s in daemon.bus._subs if s.policy == LATEST], 10)
+            for frame in _frames(messages):
+                for m in frame:
+                    on_the_bus(daemon.bus, SVC, m["item"], m["ts_recv"], m["schwab_ts"])
+                await asyncio.sleep(0)  # the reader's turn
+                await until(lambda: not any(s.changed for s in waiting), 10)
+            every_frame.set()
+            # the restore's thread ends once it has taken the versions it held (streaming._restore)
+            await until(
+                lambda: not any(t.name == "look-back restore" for t in threading.enumerate()), 30
+            )
+            looks = {start: live.look_back(FX["symbols"], DAY, start) for start in WINDOWS}
+            return _whole_records(daemon.bus), looks
+        finally:
+            ofs.stop_order_flow_stream()
+            ofs.bind_daemon(None)
+            stop.set()
+            await writing
+
+    return asyncio.run(run())
+
+
+def _matrix(looks: dict[str, LookBack]) -> tuple:
+    """Each strike's look-back (StrikeLookBack) and Composite, as the matrix builds them."""
+    by_strike = {k: strike_look_back([c for c in CHAIN if c.strike == k], looks) for k in STRIKES}
+    book, _diagnostics = compute_exposures_by_strike(
+        CHAIN, now=datetime(2026, 11, 23, 10, 12, tzinfo=ET), sessions=sessions()
+    )
+    underlying = next(
+        m["item"]["UNDERLYING_PRICE"]
+        for m in reversed(FX["messages"])
+        if "UNDERLYING_PRICE" in m["item"]
+    )
+    matrix = build_matrix(book, {}, iv_by_strike(CHAIN), underlying, GAMMA, None, {}, by_strike)
+    return by_strike, {k: matrix.composites[k] for k in STRIKES}
+
+
+def _same_as_never_stopped(restarted: Looks) -> None:
+    """Every window: each contract's look-back and each strike's matrix row, digit for digit."""
+    never = _never_stopped()
+    held = 0
+    for start in WINDOWS:
+        assert restarted[start] == never[start], start
+        assert _matrix(restarted[start]) == _matrix(never[start]), start
+        held += any(any(look.totals) for look in never[start].values())
+    assert held > 5, "windows with trades read, so the two are compared on steps"
+
+
+def test_a_restart_halfway_reads_every_window_as_the_program_that_never_stopped(tmp_path):
+    """The start restores the newest checkpoint and replays the messages recorded since its cut.
+
+    Seven checkpoints, one each minute the stopped program took messages in (09:59-10:05), each
+    adding to the one before and each cut at a whole frame: the newest's cut is its first frame
+    of 10:05, and the messages after it to the stop are replayed from the record, each read
+    against its contract's record as it stood (the checkpoint's seed): of 2,500 messages only 176
+    carry DELTA, so a record begun empty would read most steps with no Greek. The new
+    connection's whole records come while the restore runs, and are taken after it.
+    """
+    db = tmp_path / "ed.db"
+    whole, _looks = _the_program(db, BEFORE)
+    rows = stored_rows(db, "lookback_checkpoints", "SELECT ts, prev_ts FROM lookback_checkpoints")
+    minutes = {int(m["ts_recv"] // 60) for m in BEFORE}
+    assert len(rows) == len(minutes) == 7, "one checkpoint each minute the program took messages"
+    assert [prev for _ts, prev in sorted(rows)][1:] == [ts for ts, _prev in sorted(rows)][:-1]
+    _whole, restarted = _the_program(db, whole + AFTER, started=STOP)
+    _same_as_never_stopped(restarted)
+
+
+def test_a_checkpoint_written_halfway_is_passed_over_for_the_one_before(tmp_path, caplog):
+    """INDUCED: the stop came while the newest checkpoint was being written, its body cut short.
+
+    It is not read, and the one before it is: its records, then every message recorded since its
+    cut replayed, a minute more of them. The look-back is the never-stopped program's all the
+    same.
+    """
+    db = tmp_path / "ed.db"
+    whole, _looks = _the_program(db, BEFORE)
+    with closing(sqlite3.connect(db)) as conn, conn:
+        conn.execute(
+            "UPDATE lookback_checkpoints SET body = substr(body, 1, length(body) / 2) "
+            "WHERE ts = (SELECT MAX(ts) FROM lookback_checkpoints)"
+        )
+    with caplog.at_level(logging.WARNING):
+        _whole, restarted = _the_program(db, whole + AFTER, started=STOP)
+    assert "written halfway" in caplog.text
+    _same_as_never_stopped(restarted)
+
+
+def test_a_checkpoint_cut_among_the_messages_received_with_it_loses_none(tmp_path):
+    """INDUCED: a checkpoint after every message, so a cut falls inside one of Schwab's frames.
+
+    The console's reader takes a frame whole (streaming._bus_loop), so its cut holds all of it;
+    here the newest cut holds part of one. The start replays from the cut on: the frame's
+    messages the cut left out are taken, and those it holds restate their seed and add nothing.
+    """
+    db = tmp_path / "ed.db"
+    whole: list[dict] = []
+
+    async def run() -> None:
+        bus, state = MessageBus(), OrderFlowState()
+        state.current = bus.current
+        writer = CaptureWriter(db, batch_rows=1, batch_sec=0.01)
+        stop = asyncio.Event()
+        writing = asyncio.create_task(writer.run(bus.subscribe("", policy=LOG), stop=stop))
+        reader = bus.subscribe("", policy=LATEST)
+        for m in BEFORE:
+            on_the_bus(bus, SVC, m["item"], m["ts_recv"], m["schwab_ts"])
+            for record in reader.taken(len(reader.changed)):
+                apply_record(state, SVC, record)
+            if (checkpoint := state.checkpoint()) is not None:
+                writer.checkpoint(checkpoint)
+        whole.extend(_whole_records(bus))
+        stop.set()
+        await writing
+
+    asyncio.run(run())
+    cuts = stored_rows(db, "lookback_checkpoints", "SELECT ts FROM lookback_checkpoints")
+    newest = max(ts for (ts,) in cuts)
+    assert sum(m["ts_recv"] == newest for m in BEFORE) > 1, "the newest cut is inside a frame"
+    _whole, restarted = _the_program(db, whole + AFTER, started=STOP)
+    _same_as_never_stopped(restarted)
+
+
+def test_a_restore_that_fails_halfway_begins_the_records_with_the_start(tmp_path, caplog):
+    """INDUCED: the newest message recorded before the stop is not JSON, so the replay fails on it.
+
+    What the restore rebuilt and replayed before it is not known to be whole, so none of it
+    stands: the records begin with the start, as a program's that began there, every window
+    reaching before it "-". The console's reader went on all the while, and the failure is
+    logged with its traceback.
+    """
+    db = tmp_path / "ed.db"
+    whole, _looks = _the_program(db, BEFORE)
+    with closing(sqlite3.connect(db)) as conn, conn:
+        conn.execute(
+            "UPDATE stream_options_quotes_raw SET native_json = 'not json' "
+            "WHERE rowid = (SELECT MAX(rowid) FROM stream_options_quotes_raw)"
+        )
+    with caplog.at_level(logging.ERROR):
+        _whole, restarted = _the_program(db, whole + AFTER, started=STOP)
+    assert "the restore failed" in caplog.text and "JSONDecodeError" in caplog.text
+    bus, began = MessageBus(), OrderFlowState()
+    began.current = bus.current
+    _take(bus, began, whole + AFTER)
+    assert restarted == {start: began.look_back(FX["symbols"], DAY, start) for start in WINDOWS}
+    assert sum(bool(looks) for looks in restarted.values()) > 3, "windows after the start read"
+    assert not any(restarted[start] for start in WINDOWS if start <= int(STOP // 60))
+
+
+def test_a_start_with_no_checkpoint_of_its_day_restores_nothing(tmp_path, caplog):
+    """INDUCED: the next ET day's start on the same record, whose checkpoints are a day old.
+
+    None is loaded and nothing is replayed: the records begin with that start, and no window of
+    either day reaches before it.
+    """
+    db = tmp_path / "ed.db"
+    _the_program(db, BEFORE)
+    live.clear_all_live_state()
+    with caplog.at_level(logging.INFO, logger="capture"):
+        capture.restore_look_back(db, STOP + 86_400, lambda: STOP + 86_400)
+    assert "no checkpoint of 2026-11-24 whole" in caplog.text
+    for day in (DAY, "2026-11-24"):
+        assert all(live.look_back(FX["symbols"], day, start) == {} for start in WINDOWS)
