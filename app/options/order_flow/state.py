@@ -12,7 +12,6 @@ from __future__ import annotations
 import logging
 import math
 import threading
-import zlib
 from array import array
 from bisect import bisect_left
 from collections import defaultdict, deque
@@ -368,30 +367,17 @@ class OrderFlowState:
         """Rebuild ET day `day`'s look-back records from its checkpoints, oldest first.
 
         Each is (cut, the cut of the checkpoint it adds to, its stored body): a run's first adds
-        to none, or to the one its start restored; each later one to the one before it. One that
-        cannot be read (written halfway, its body cut short) is no part of the records, nor is one
-        that adds to it; a later run's adds to the last whole one. Returns the newest whole
+        to none, or to the one its start restored; each later one to the one before it. SQLite
+        commits each whole or not at all (docs/SOURCES.md sqlite-atomic-commit), so one a crash
+        cut short is not there, and the one before it is the newest. Returns the newest
         checkpoint's cut and each contract's seed as of it (stream_spine.look_back_seed), from
-        which a start replays the messages recorded since; None when no checkpoint of `day` is
-        whole.
+        which a start replays the messages recorded since; None when `day` has none.
         """
         records: dict[str, _Record] = {}
         seeds: dict[str, dict[str, Any]] = {}
         cut: float | None = None
         for ts, prev, stored in checkpoints:
-            if prev is not None and prev != cut:
-                continue  # it adds to a checkpoint that is no part of these
-            try:
-                body = decode_json_blob(stored)
-            except (OSError, EOFError, zlib.error, ValueError) as e:  # gzip's, zlib's, json's
-                log.warning(
-                    "look-back checkpoint %s of %s not read, written halfway: %s: %s",
-                    ts,
-                    day,
-                    type(e).__name__,
-                    e,
-                )
-                continue
+            body = decode_json_blob(stored)
             if prev is None:  # a run that began with none: its records from its start
                 records, seeds = {}, {}
             for sym, kept in body["records"].items():

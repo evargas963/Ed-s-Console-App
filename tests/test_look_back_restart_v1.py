@@ -17,10 +17,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import sqlite3
 import threading
 from collections.abc import Callable
-from contextlib import closing
 from datetime import datetime
 from itertools import groupby
 
@@ -33,7 +31,15 @@ from calc.math_exposure_core import compute_exposures_by_strike
 from calc.option_window import LookBack, strike_look_back
 from db import stored_rows
 from option_contract import read_chain
-from stream_spine import LATEST, LOG, CaptureWriter, HealthRegistry, MessageBus, held_key
+from stream_spine import (
+    LATEST,
+    LOG,
+    CaptureWriter,
+    HealthRegistry,
+    LookBackCheckpoint,
+    MessageBus,
+    held_key,
+)
 from tests.feed_live_helper import apply_record, on_the_bus
 from tests.shared_helpers import fixture_json, until
 from time_et import ET, sessions
@@ -100,17 +106,25 @@ def _never_stopped() -> Looks:
     return {start: state.look_back(FX["symbols"], DAY, start) for start in WINDOWS}
 
 
-def _the_program(db, messages: list[dict], started: float | None = None) -> tuple[list, Looks]:
+def _the_program(
+    db,
+    messages: list[dict],
+    started: float | None = None,
+    clock: Callable[[], float] | None = None,
+    newest_written: bool = True,
+) -> tuple[list, Looks]:
     """Run the program on `db` as capture.run runs it, taking `messages`, to its stop.
 
     Its bus (capture.Daemon's), the Recorder writing every message and each checkpoint handed to
     it (CaptureWriter.run, CaptureWriter.checkpoint), and the console's reader of the bus bound to
     both (streaming.bind_daemon, start_order_flow_stream); begun at `started`, with its restore of
-    the look-back at that start (capture.restore_look_back) as capture.serve_console binds it.
-    INDUCED: the restore runs until every message has come, as a whole day's checkpoints take
-    longer than a start's first frames. Each frame is published as the stream publishes it, and
-    the next comes once the reader has taken it. Returns Schwab's whole records at its next start
-    (_whole_records) and its look-back over every window before its stop, which drops it
+    the look-back at that start (capture.restore_look_back, timed on `clock`, `started` still
+    when none) as capture.serve_console binds it. INDUCED: the restore runs until every message
+    has come, as a whole day's checkpoints take longer than a start's first frames; and, not
+    `newest_written`, the stop comes before the Recorder commits the newest checkpoint, each
+    handed to it only once the next is taken. Each frame is published as the stream publishes it,
+    and the next comes once the reader has taken it. Returns Schwab's whole records at its next
+    start (_whole_records) and its look-back over every window before its stop, which drops it
     (streaming.stop_order_flow_stream).
     """
 
@@ -126,10 +140,18 @@ def _the_program(db, messages: list[dict], started: float | None = None) -> tupl
 
             def restore_after_every_frame() -> None:
                 every_frame.wait(30)
-                capture.restore_look_back(db, at, lambda: at)
+                capture.restore_look_back(db, at, clock or (lambda: at))
 
             restore = restore_after_every_frame
-        ofs.bind_daemon(daemon, restore=restore, on_checkpoint=writer.checkpoint)
+        taken: list[LookBackCheckpoint] = []
+
+        def one_behind(checkpoint: LookBackCheckpoint) -> None:
+            if taken:
+                writer.checkpoint(taken.pop())
+            taken.append(checkpoint)
+
+        on_checkpoint = writer.checkpoint if newest_written else one_behind
+        ofs.bind_daemon(daemon, restore=restore, on_checkpoint=on_checkpoint)
         assert ofs.start_order_flow_stream()
         try:
             # the console's reader, once its loop has subscribed (streaming._bus_loop)
@@ -201,23 +223,19 @@ def test_a_restart_halfway_reads_every_window_as_the_program_that_never_stopped(
     _same_as_never_stopped(restarted)
 
 
-def test_a_checkpoint_written_halfway_is_passed_over_for_the_one_before(tmp_path, caplog):
-    """INDUCED: the stop came while the newest checkpoint was being written, its body cut short.
+def test_a_checkpoint_a_crash_cut_short_is_passed_over_for_the_one_before(tmp_path):
+    """INDUCED: the crash came while the newest checkpoint was being written.
 
-    It is not read, and the one before it is: its records, then every message recorded since its
-    cut replayed, a minute more of them. The look-back is the never-stopped program's all the
-    same.
+    SQLite commits it whole or not at all (docs/SOURCES.md sqlite-atomic-commit), so it is not in
+    the record, and the one before it is the newest: its records, then every message recorded
+    since its cut replayed, a minute more of them. The look-back is the never-stopped program's
+    all the same.
     """
     db = tmp_path / "ed.db"
-    whole, _looks = _the_program(db, BEFORE)
-    with closing(sqlite3.connect(db)) as conn, conn:
-        conn.execute(
-            "UPDATE lookback_checkpoints SET body = substr(body, 1, length(body) / 2) "
-            "WHERE ts = (SELECT MAX(ts) FROM lookback_checkpoints)"
-        )
-    with caplog.at_level(logging.WARNING):
-        _whole, restarted = _the_program(db, whole + AFTER, started=STOP)
-    assert "written halfway" in caplog.text
+    whole, _looks = _the_program(db, BEFORE, newest_written=False)
+    rows = stored_rows(db, "lookback_checkpoints", "SELECT ts FROM lookback_checkpoints")
+    assert len(rows) == 6, "the checkpoint of 10:05 was never written"
+    _whole, restarted = _the_program(db, whole + AFTER, started=STOP)
     _same_as_never_stopped(restarted)
 
 
@@ -256,24 +274,27 @@ def test_a_checkpoint_cut_among_the_messages_received_with_it_loses_none(tmp_pat
     _same_as_never_stopped(restarted)
 
 
-def test_a_restore_that_fails_halfway_begins_the_records_with_the_start(tmp_path, caplog):
-    """INDUCED: the newest message recorded before the stop is not JSON, so the replay fails on it.
+def test_a_restore_that_fails_after_its_replay_begins_the_records_with_the_start(tmp_path, caplog):
+    """INDUCED: the restore fails at its last step, every record rebuilt and replayed before it.
 
-    What the restore rebuilt and replayed before it is not known to be whole, so none of it
-    stands: the records begin with the start, as a program's that began there, every window
-    reaching before it "-". The console's reader went on all the while, and the failure is
-    logged with its traceback.
+    Its clock fails when it is read the second time, to time the restore. What the restore
+    rebuilt and replayed is not known to be whole, so none of it stands: the records begin with
+    the start, as a program's that began there, every window reaching before it "-". The
+    console's reader went on all the while, and the failure is logged with its traceback.
     """
     db = tmp_path / "ed.db"
     whole, _looks = _the_program(db, BEFORE)
-    with closing(sqlite3.connect(db)) as conn, conn:
-        conn.execute(
-            "UPDATE stream_options_quotes_raw SET native_json = 'not json' "
-            "WHERE rowid = (SELECT MAX(rowid) FROM stream_options_quotes_raw)"
-        )
+    reads: list[float] = []
+
+    def clock() -> float:
+        if reads:
+            raise OSError("INDUCED: the clock could not be read")
+        reads.append(STOP)
+        return STOP
+
     with caplog.at_level(logging.ERROR):
-        _whole, restarted = _the_program(db, whole + AFTER, started=STOP)
-    assert "the restore failed" in caplog.text and "JSONDecodeError" in caplog.text
+        _whole, restarted = _the_program(db, whole + AFTER, started=STOP, clock=clock)
+    assert "the restore failed" in caplog.text and "INDUCED" in caplog.text
     bus, began = MessageBus(), OrderFlowState()
     began.current = bus.current
     _take(bus, began, whole + AFTER)
@@ -293,6 +314,6 @@ def test_a_start_with_no_checkpoint_of_its_day_restores_nothing(tmp_path, caplog
     live.clear_all_live_state()
     with caplog.at_level(logging.INFO, logger="capture"):
         capture.restore_look_back(db, STOP + 86_400, lambda: STOP + 86_400)
-    assert "no checkpoint of 2026-11-24 whole" in caplog.text
+    assert "no checkpoint of 2026-11-24:" in caplog.text
     for day in (DAY, "2026-11-24"):
         assert all(live.look_back(FX["symbols"], day, start) == {} for start in WINDOWS)

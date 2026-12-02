@@ -1077,8 +1077,8 @@ def restore_look_back(db_path: str | Path, started: float, clock: Callable[[], f
     """Rebuild the option contracts' look-back records at a start, as they stood at its stop.
 
     The checkpoints of `started`'s ET day (lookback_checkpoints, the Recorder's: AGENTS.md rule
-    6's one read of the record by the live program) rebuild the records to the newest whole one's
-    cut (state.restore_look_back_records). Each LEVELONE_OPTIONS message the Recorder kept from
+    6's one read of the record by the live program) rebuild the records to the newest one's cut
+    (state.restore_look_back_records). Each LEVELONE_OPTIONS message the Recorder kept from
     that cut until this run began (`started`) is then put on a bus of its own as the stream put it
     (feed.connection.bus_message), its contract's record begun from the checkpoint's seed
     (stream_spine.seeded), and taken into the look-back alone (state.take_look_back): it is read
@@ -1100,7 +1100,7 @@ def restore_look_back(db_path: str | Path, started: float, clock: Callable[[], f
         day,
     )
     if restored is None:
-        log.info("look-back: no checkpoint of %s whole: its records begin with this run", day)
+        log.info("look-back: no checkpoint of %s: its records begin with this run", day)
         return
     cut, seeds = restored
     bus = MessageBus()

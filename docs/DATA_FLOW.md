@@ -615,8 +615,9 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   is merged into a newer one behind the restore; until then the look-back shows "-". Measured on
   2026-12-01's first hour (2,104 contracts, 4.7 million messages): a checkpoint 0.27 MB stored, 65
   ms of the reader's time (at most 244 ms) a minute; a whole day's 405 restored in 43 s, and a
-  minute's messages replayed in 3 s. One written halfway at a crash is passed over for the one
-  before it, and a minute more is replayed; with no checkpoint of the day, or a restore that fails,
+  minute's messages replayed in 3 s. SQLite commits each checkpoint whole or not at all, so one a
+  crash cut short is not there: the one before it is read, and a minute more replayed
+  (`docs/SOURCES.md` sqlite-atomic-commit); with no checkpoint of the day, or a restore that fails,
   the records begin with the start. A reconnect of Schwab's stream keeps it: Schwab's counts run on,
   so the window's volume stays exact, and the gap's trades arrive as one rise of volume, read by its
   last trade as any rise Schwab merges is (on the day it was measured, 2026-11-23, 63% of the first
