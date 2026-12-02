@@ -352,6 +352,20 @@ def test_a_folder_is_not_cleared_while_a_link_in_it_leads_outside(tmp_path):
     assert (outside / "prettier.cjs").read_text(encoding="utf-8") == "kept"
 
 
+def test_a_file_removed_with_the_recursive_flag_is_not_refused(tmp_path):
+    """INDUCED: `rm -rf` and `Remove-Item -Recurse` on a plain file, which holds no link.
+
+    Found by `review` on #1618: the links' scan opened the file as a folder and raised
+    NotADirectoryError, and a guard that raises refuses the command.
+    """
+    notes = tmp_path / "notes.txt"
+    notes.write_text("x", encoding="utf-8")
+    n = notes.as_posix()
+    assert bash_violations(f"rm -rf {n}") == []
+    assert bash_violations(f"rm -r {n}") == []
+    assert bash_violations(f"Remove-Item -Recurse -Force -LiteralPath {n}", powershell=True) == []
+
+
 def _program_in(folder: Path) -> list[str]:
     """Make `folder` hold a program, and return a command that runs it for a minute (INDUCED).
 

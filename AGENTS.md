@@ -106,7 +106,7 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
     `## Bedrock` states the cause to the file and line (`path:line`), why the fix is at that source
     and not above it, and each other way measured or ruled out, with its numbers (operator
     2026-12-02). Enforced by: the test suites; `locks` and the agent's `gh pr create` refuse a
-    Bedrock missing, empty or with no `path:line` (`tools/operator_law_guard.body_faults`,
+    Bedrock missing, empty or with no `path:line` (`tools/operator_law_guard.py` `body_faults`,
     `tests/test_operator_law_guard_action_bans_v1.py`); that the cause is the real one and the other
     ways were measured — the builder's audit, no machine check; `review`
     (`.github/workflows/review.yml`) once the operator requires it.
@@ -171,7 +171,7 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
   /api/health (`tests/test_operator_law_guard_action_bans_v1.py`).
 - A pull request's description fills `## Group`, `## Bedrock` (rule 14), `## Failure modes`,
   `## Proof` and `## Census before and after` (N -> M), and it merges on green CI; `locks` and the
-  agent's `gh pr create` refuse one that misses any (`tools/operator_law_guard.body_faults`).
+  agent's `gh pr create` refuse one that misses any (`tools/operator_law_guard.py` `body_faults`).
 - What is the operator's (what the screen shows, request rates, limits, settings, money) comes to
   him; his order is done, not chosen (`tools/wiring_rules.py`).
 - Stop for his STOP, PAUSE, HANG IT UP, DO NOT CONTINUE or NO, a task marked AUDIT ONLY or DO NOT

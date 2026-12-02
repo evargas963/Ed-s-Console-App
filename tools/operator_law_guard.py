@@ -628,12 +628,12 @@ def _outward_links(folder: str) -> list[str]:
     """Return each link at or in `folder` that leads outside it, found without following any.
 
     A link is a symbolic link or a junction. A folder that is itself a link is one: what clears it
-    can clear what it leads to.
+    can clear what it leads to. A file holds no link (`rm -r notes.txt` removes the file alone).
     """
     top = os.path.abspath(folder)
     if os.path.islink(top) or os.path.isjunction(top):
         return [top]
-    inside, found, todo = os.path.realpath(top), [], [top]
+    inside, found, todo = os.path.realpath(top), [], [top] if os.path.isdir(top) else []
     while todo:
         with os.scandir(todo.pop()) as entries:
             for e in entries:

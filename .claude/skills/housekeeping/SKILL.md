@@ -34,8 +34,8 @@ description:
    worktree (`git branch -D`), any worktree that has it checked out moved off it first. Remove a
    worktree only after every link in it that leads outside it is unlinked, each with
    `cmd /c rmdir "<link>"` (`cmd //c` in Git Bash), which takes the link alone: its `.venv`,
-   `node_modules` and `tools/census/node_modules` when they are junctions (a `.venv` built by
-   `tools/bootstrap_worktree_venv.py` is the worktree's own). `git worktree remove` follows a
+   `node_modules` and the `node_modules` in `tools/census` when they are junctions (a `.venv` built
+   by `tools/bootstrap_worktree_venv.py` is the worktree's own). `git worktree remove` follows a
    junction and empties what it points to, so `tools/operator_law_guard.py` refuses the removal
    while such a link remains, or a process runs from the worktree, and names each. Then run
    `pip check` in production.
