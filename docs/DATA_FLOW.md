@@ -330,10 +330,15 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   (`feed.connection.Connection.ask`). An expired contract is never streamed. A contract no longer
   held keeps its last quote, marked NOT STREAMED. Its lifecycle owner is the daemon's market
   follower (`capture.Daemon.follow_market`): each chain the sweep delivers is laid out and ordered
-  as it arrives, or at its ticker's first price, on the ordering thread (§4), behind no pricing.
-  While a chain waits its turn there, or its ticker has no price, the contracts held stand; a
-  follower that ends ends the program with an error naming it (`capture.run`). Enforced by:
-  `tests/test_option_contract_rule_v1.py`, `tests/test_data_path_one_watchlist_v1.py`,
+  as it arrives, or at its ticker's first price, on the ordering thread (§4), behind no pricing. At
+  a start, each watchlist ticker's newest stored chain (`capture.Daemon.take_stored_chains`, read
+  once through `state.capture_store.captures`, the read the console's stored levels share) is laid
+  out the same way, so its contracts are asked for as its price arrives, never a chain rotation
+  later (on 2026-11-20, 3.5 to 8 minutes of no option stream after each start); a chain older than
+  the one held changes nothing. While a chain waits its turn there, or its ticker has no price, the
+  contracts held stand; a follower that ends ends the program with an error naming it
+  (`capture.run`). Enforced by: `tests/test_option_contract_rule_v1.py`,
+  `tests/test_capture_store_v1.py`, `tests/test_data_path_one_watchlist_v1.py`,
   `tests/test_data_path_released_contract_v1.py`.
 - **Schwab's symbol limit on a service.** Schwab states it in the message of a refusal (code 19:
   "(LEVELONE_OPTIONS=3000, DISCARDED=1362)"; `docs/SOURCES.md`, `schwab-symbol-limit-recorded`),
@@ -601,14 +606,34 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   rise of TOTAL_VOLUME one step, read by the trade its message brought, the trade's item (D3),
   against the quote in force then, `calc.option_window.step_totals`; a rise with no trade of its own
   is unknown). Its lifecycle owner is the order-flow state: a record begins at a contract's first
-  message of the ET day, takes every message after it, and is begun again on the next day and when
-  the program starts, so a window reaching before that is "-", never a part. A reconnect of Schwab's
-  stream keeps it: Schwab's counts run on, so the window's volume stays exact, and the gap's trades
-  arrive as one rise of volume, read by its last trade as any rise Schwab merges is (on the day it
-  was measured, 2026-11-23, 63% of the first hour's volume came in rises larger than their last
-  trade). When the stream stops, the newest values stand and the header says OFFLINE. Read by the
-  matrix (`push.confluence._looks`) over the look-back the page picks. Enforced by:
-  `tests/test_matrix_look_back_v1.py`.
+  message of the ET day, takes every message after it, and is begun again on the next day, so a
+  window reaching before its first message is "-", never a part. A start restores it as it stood
+  (AGENTS.md rule 6): once a minute, when the console's reader has taken every message published,
+  the order-flow state hands the Recorder a checkpoint (`OrderFlowState.checkpoint`, written to
+  `lookback_checkpoints`: each contract changed since the last one, its minutes added and its newest
+  values, and the version of its record it last took); a start reads the day's checkpoints
+  (`capture.restore_look_back`, on a thread beside the console's reader of the bus), and replays the
+  option messages the Recorder kept from the newest's cut until the start through the one intake
+  (`OrderFlowState.take_look_back`), each read against its contract's record as it stood. The reader
+  goes on meanwhile, every other record applied as it comes, and each version this run hands the
+  look-back waits, in order, until the replay is taken (`OrderFlowState.hold`, `take_held`), so none
+  is merged into a newer one behind the restore; until then the look-back shows "-". Measured on
+  2026-12-01's first hour (2,104 contracts, 4.7 million messages): a checkpoint 0.27 MB stored, 65
+  ms of the reader's time (at most 244 ms) a minute; a whole day's 405 restored in 43 s, and a
+  minute's messages replayed in 3 s. SQLite commits each checkpoint whole or not at all, so one a
+  crash cut short is not there: the one before it is read, and a minute more replayed
+  (`docs/SOURCES.md` sqlite-atomic-commit); with no checkpoint of the day, or a restore that fails,
+  the records begin with the start. Each ET day's checkpoints are a chain of their own, each adding
+  to the one before; one that adds to a checkpoint not in the record (a row the database refused,
+  kept in `stream_write_failures`) is passed over with each after it, and the log says so: the start
+  replays every message since the last one in the chain, so no minute is missing. The checkpoints
+  are kept five sessions, by the daily keep (`stream_spine.KEPT_BY_TIME`; the operator's yes,
+  message 542). A reconnect of Schwab's stream keeps it: Schwab's counts run on, so the window's
+  volume stays exact, and the gap's trades arrive as one rise of volume, read by its last trade as
+  any rise Schwab merges is (on the day it was measured, 2026-11-23, 63% of the first hour's volume
+  came in rises larger than their last trade). When the stream stops, the newest values stand and
+  the header says OFFLINE. Read by the matrix (`push.confluence._looks`) over the look-back the page
+  picks. Enforced by: `tests/test_matrix_look_back_v1.py`, `tests/test_look_back_restart_v1.py`.
 - **Tape.** Every trade Schwab sends on LEVELONE, equities and options, reaches the tape: each
   message that brings one is its own item to the console (D3), taken in order however late, and the
   tape's prints come from these items alone, never from a record a later message made. A print is
