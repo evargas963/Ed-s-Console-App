@@ -50,6 +50,8 @@ DAY, SVC = "2026-11-23", "LEVELONE_OPTIONS"
 STOP = datetime(2026, 11, 23, 10, 5, 30, tzinfo=ET).timestamp()
 BEFORE = [m for m in FX["messages"] if m["ts_recv"] < STOP]
 AFTER = [m for m in FX["messages"] if m["ts_recv"] >= STOP]
+#: a second stop, and start, between two messages of 10:07
+STOP2 = datetime(2026, 11, 23, 10, 7, 30, tzinfo=ET).timestamp()
 #: every window the matrix offers over the record: from each of its minutes, and after its last
 WINDOWS = range(
     int(FX["messages"][0]["ts_recv"] // 60), int(FX["messages"][-1]["ts_recv"] // 60) + 2
@@ -80,29 +82,30 @@ def _take(bus: MessageBus, state: OrderFlowState, messages: list[dict]) -> None:
     bus.unsubscribe(reader)
 
 
-def _whole_records(bus: MessageBus) -> list[dict]:
+def _whole_records(bus: MessageBus, at: float) -> list[dict]:
     """INDUCED: Schwab's whole record of each contract, the first message of a new subscription.
 
     Each field as the record held it at the stop, in one frame Schwab stamped after every one
-    held, received at the start.
+    held, received at the start `at`, before any message after it.
     """
     out = []
     for sym in FX["symbols"]:
         rec = bus.current[held_key(SVC, sym)][1]
         newest = max(stamp[0] for stamp in rec["field_ts"].values())
-        out.append({"item": dict(rec["content"]), "ts_recv": STOP + 0.5, "schwab_ts": newest + 1})
+        out.append({"item": dict(rec["content"]), "ts_recv": at, "schwab_ts": newest + 1})
     return out
 
 
-def _never_stopped() -> Looks:
+def _never_stopped(*parts: list[dict]) -> Looks:
     """Return the look-back over every window of the program that never stopped.
 
-    It takes every message, and the whole records where the other started.
+    It takes each part of the messages in turn on one bus: every message, and the whole records
+    where the other started.
     """
     bus, state = MessageBus(), OrderFlowState()
     state.current = bus.current
-    _take(bus, state, BEFORE)
-    _take(bus, state, _whole_records(bus) + AFTER)
+    for part in parts:
+        _take(bus, state, part)
     return {start: state.look_back(FX["symbols"], DAY, start) for start in WINDOWS}
 
 
@@ -112,6 +115,8 @@ def _the_program(
     started: float | None = None,
     clock: Callable[[], float] | None = None,
     newest_written: bool = True,
+    crashed_restoring: bool = False,
+    next_start: float = STOP,
 ) -> tuple[list, Looks]:
     """Run the program on `db` as capture.run runs it, taking `messages`, to its stop.
 
@@ -120,11 +125,13 @@ def _the_program(
     both (streaming.bind_daemon, start_order_flow_stream); begun at `started`, with its restore of
     the look-back at that start (capture.restore_look_back, timed on `clock`, `started` still
     when none) as capture.serve_console binds it. INDUCED: the restore runs until every message
-    has come, as a whole day's checkpoints take longer than a start's first frames; and, not
+    has come, as a whole day's checkpoints take longer than a start's first frames; not
     `newest_written`, the stop comes before the Recorder commits the newest checkpoint, each
-    handed to it only once the next is taken. Each frame is published as the stream publishes it,
-    and the next comes once the reader has taken it. Returns Schwab's whole records at its next
-    start (_whole_records) and its look-back over every window before its stop, which drops it
+    handed to it only once the next is taken; `crashed_restoring`, the program crashes before its
+    restore has run, so no checkpoint of its look-back reaches the record, though every message it
+    took does. Each frame is published as the stream publishes it, and the next comes once the
+    reader has taken it. Returns Schwab's whole records at its next start, `next_start`
+    (_whole_records), and its look-back over every window before its stop, which drops it
     (streaming.stop_order_flow_stream).
     """
 
@@ -140,7 +147,8 @@ def _the_program(
 
             def restore_after_every_frame() -> None:
                 every_frame.wait(30)
-                capture.restore_look_back(db, at, clock or (lambda: at))
+                if not crashed_restoring:
+                    capture.restore_look_back(db, at, clock or (lambda: at))
 
             restore = restore_after_every_frame
         taken: list[LookBackCheckpoint] = []
@@ -150,7 +158,16 @@ def _the_program(
                 writer.checkpoint(taken.pop())
             taken.append(checkpoint)
 
-        on_checkpoint = writer.checkpoint if newest_written else one_behind
+        def none_written(_checkpoint: LookBackCheckpoint) -> None:
+            """The crash came first: no checkpoint of this run reaches the record."""
+
+        on_checkpoint = (
+            none_written
+            if crashed_restoring
+            else writer.checkpoint
+            if newest_written
+            else one_behind
+        )
 
         def restored() -> bool:
             """The restore's thread has ended: it ends once it has taken the versions it held."""
@@ -169,7 +186,7 @@ def _the_program(
             every_frame.set()
             await until(restored, 30)
             looks = {start: live.look_back(FX["symbols"], DAY, start) for start in WINDOWS}
-            return _whole_records(daemon.bus), looks
+            return _whole_records(daemon.bus, next_start), looks
         finally:
             # a restore still waiting runs now, and ends before the program stops: none outlives it
             every_frame.set()
@@ -197,9 +214,12 @@ def _matrix(looks: dict[str, LookBack]) -> tuple:
     return by_strike, {k: matrix.composites[k] for k in STRIKES}
 
 
-def _same_as_never_stopped(restarted: Looks) -> None:
-    """Every window: each contract's look-back and each strike's matrix row, digit for digit."""
-    never = _never_stopped()
+def _same_as_never_stopped(restarted: Looks, *parts: list[dict]) -> None:
+    """Every window: each contract's look-back and each strike's matrix row, digit for digit.
+
+    Against the program that never stopped, taking `parts` in turn (_never_stopped).
+    """
+    never = _never_stopped(*parts)
     held = 0
     for start in WINDOWS:
         assert restarted[start] == never[start], start
@@ -225,7 +245,7 @@ def test_a_restart_halfway_reads_every_window_as_the_program_that_never_stopped(
     assert len(rows) == len(minutes) == 7, "one checkpoint each minute the program took messages"
     assert [prev for _ts, prev in sorted(rows)][1:] == [ts for ts, _prev in sorted(rows)][:-1]
     _whole, restarted = _the_program(db, whole + AFTER, started=STOP)
-    _same_as_never_stopped(restarted)
+    _same_as_never_stopped(restarted, BEFORE, whole + AFTER)
 
 
 def test_a_checkpoint_a_crash_cut_short_is_passed_over_for_the_one_before(tmp_path):
@@ -241,7 +261,7 @@ def test_a_checkpoint_a_crash_cut_short_is_passed_over_for_the_one_before(tmp_pa
     rows = stored_rows(db, "lookback_checkpoints", "SELECT ts FROM lookback_checkpoints")
     assert len(rows) == 6, "the checkpoint of 10:05 was never written"
     _whole, restarted = _the_program(db, whole + AFTER, started=STOP)
-    _same_as_never_stopped(restarted)
+    _same_as_never_stopped(restarted, BEFORE, whole + AFTER)
 
 
 def test_a_checkpoint_cut_among_the_messages_received_with_it_loses_none(tmp_path):
@@ -267,7 +287,7 @@ def test_a_checkpoint_cut_among_the_messages_received_with_it_loses_none(tmp_pat
                 apply_record(state, SVC, record)
             if (checkpoint := state.checkpoint()) is not None:
                 writer.checkpoint(checkpoint)
-        whole.extend(_whole_records(bus))
+        whole.extend(_whole_records(bus, STOP))
         stop.set()
         await writing
 
@@ -276,7 +296,25 @@ def test_a_checkpoint_cut_among_the_messages_received_with_it_loses_none(tmp_pat
     newest = max(ts for (ts,) in cuts)
     assert sum(m["ts_recv"] == newest for m in BEFORE) > 1, "the newest cut is inside a frame"
     _whole, restarted = _the_program(db, whole + AFTER, started=STOP)
-    _same_as_never_stopped(restarted)
+    _same_as_never_stopped(restarted, BEFORE, whole + AFTER)
+
+
+def test_a_crash_while_the_restore_runs_loses_nothing_at_the_next_start(tmp_path):
+    """INDUCED: the program started at 10:05:30 crashes at 10:07:30, its restore not yet run.
+
+    It wrote no checkpoint, but the Recorder kept every message it took. The next start restores
+    the first run's checkpoints and replays the messages of both runs since their cut, so its
+    look-back is the never-stopped program's all the same.
+    """
+    db = tmp_path / "ed.db"
+    first = [m for m in AFTER if m["ts_recv"] < STOP2]
+    second = [m for m in AFTER if m["ts_recv"] >= STOP2]
+    whole, _looks = _the_program(db, BEFORE)
+    again, _looks = _the_program(
+        db, whole + first, started=STOP, crashed_restoring=True, next_start=STOP2
+    )
+    _whole, restarted = _the_program(db, again + second, started=STOP2)
+    _same_as_never_stopped(restarted, BEFORE, whole + first, again + second)
 
 
 def test_a_restore_that_fails_after_its_replay_begins_the_records_with_the_start(tmp_path, caplog):
