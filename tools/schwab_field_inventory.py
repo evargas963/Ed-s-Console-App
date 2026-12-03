@@ -207,7 +207,15 @@ def rest_rows(
             (
                 "pricehistory",
                 f.__name__,
-                lambda f=f: f("SPY", need_extended_hours_data=True, need_previous_close=True),
+                # a window, as the program asks (chain_sweep.fetch_price_history): asked without
+                # one, Schwab leaves out previousClose and previousCloseDate (2026-12-03)
+                lambda f=f: f(
+                    "SPY",
+                    start_datetime=now - dt.timedelta(days=5),
+                    end_datetime=now,
+                    need_extended_hours_data=True,
+                    need_previous_close=True,
+                ),
             )
             for f in (
                 c.get_price_history_every_minute,
