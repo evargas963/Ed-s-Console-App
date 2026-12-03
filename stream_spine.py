@@ -598,7 +598,30 @@ LOOK_BACK_FIELDS = frozenset(
 )
 
 
-def look_back_seed(version: dict[str, Any]) -> dict[str, Any]:
+class LookBackSeed(TypedDict):
+    """A LEVELONE_OPTIONS record's version as its contract's look-back reads it (look_back_seed).
+
+    `content` holds its LOOK_BACK_FIELDS, `field_ts` each one's stamp (Schwab's time, the receipt
+    time; a list once read back from a checkpoint), `quote_before` the quote its newest replaced.
+    """
+
+    symbol: str
+    src: str
+    ts_recv: float
+    schwab_ts: int | None
+    content: dict[str, Any]
+    field_ts: dict[str, Any]
+    quote_before: dict[str, Any]
+
+
+class SeededVersion(LookBackSeed):
+    """The version of a LEVELONE_OPTIONS record a seed begins (seeded): unread, no trade brought."""
+
+    streamed: Streamed | None
+    brought_trade: bool
+
+
+def look_back_seed(version: dict[str, Any]) -> LookBackSeed:
     """Return a LEVELONE_OPTIONS record's version as its contract's look-back reads it: its seed.
 
     Its LOOK_BACK_FIELDS it holds, each with its stamp, the quote its newest replaced, and its own
@@ -619,9 +642,9 @@ def look_back_seed(version: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def seeded(seed: dict[str, Any]) -> dict[str, Any]:
+def seeded(seed: LookBackSeed) -> SeededVersion:
     """Return the version of a LEVELONE_OPTIONS record a `seed` (look_back_seed) begins, unread."""
-    return {**seed, "streamed": None, "brought_trade": False}
+    return SeededVersion(**seed, streamed=None, brought_trade=False)
 
 
 def quotes_at_trade(record: tuple[str, dict[str, Any]]) -> tuple[StreamedTop, StreamedTop]:
