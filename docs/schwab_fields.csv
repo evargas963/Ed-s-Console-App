@@ -4405,15 +4405,15 @@ streaming.content.*.2,streaming,string,NEWS,2026-09-28,2026-12-03,,
 streaming.content.*.3,streaming,string,NEWS,2026-09-28,2026-12-03,,
 streaming.content.*.4,streaming,string,NEWS,2026-09-28,2026-12-03,,
 streaming.content.*.5,streaming,string,NEWS,2026-09-28,2026-12-03,,
-streaming.content.*.52,streaming,number,LEVELONE_EQUITIES,2026-10-12,2026-12-03,not in Schwab's doc,81; 727; 40
-streaming.content.*.53,streaming,number,LEVELONE_EQUITIES,2026-10-12,2026-12-03,not in Schwab's doc,81; 727; 40
-streaming.content.*.54,streaming,number,LEVELONE_EQUITIES,2026-10-12,2026-12-03,not in Schwab's doc,13674826.267475; 12989949.577434; 8661929.615971
-streaming.content.*.55,streaming,number,LEVELONE_EQUITIES,2026-10-12,2026-12-03,not in Schwab's doc,360; 80; 640
-streaming.content.*.56,streaming,number,LEVELONE_EQUITIES,2026-10-12,2026-12-03,not in Schwab's doc,920; 280; 40
+streaming.content.*.52,streaming,number,LEVELONE_EQUITIES,2026-10-12,2026-12-03,not in Schwab's doc: the last trade's size with fractional shares (equals LAST_SIZE on whole-share trades 26190 messages; carries the fraction where LAST_SIZE is 0; 2026-12-03); recorded; LAST_SIZE drawn,81; 727; 40
+streaming.content.*.53,streaming,number,LEVELONE_EQUITIES,2026-10-12,2026-12-03,not in Schwab's doc: REGULAR_MARKET_LAST_SIZE repeated (18 of 18 messages; 2026-12-03); recorded,81; 727; 40
+streaming.content.*.54,streaming,number,LEVELONE_EQUITIES,2026-10-12,2026-12-03,not in Schwab's doc: the day's volume with fractional shares (never below TOTAL_VOLUME and within 1 share of it in 35750 of 35750 messages; 2026-12-03); recorded; TOTAL_VOLUME drawn (Ed; message 564),13674826.267475; 12989949.577434; 8661929.615971
+streaming.content.*.55,streaming,number,LEVELONE_EQUITIES,2026-10-12,2026-12-03,not in Schwab's doc: BID_SIZE repeated (43062 of 43062 messages; 2026-12-03); recorded,360; 80; 640
+streaming.content.*.56,streaming,number,LEVELONE_EQUITIES,2026-10-12,2026-12-03,not in Schwab's doc: ASK_SIZE repeated (40292 of 40292 messages; 2026-12-03); recorded,920; 280; 40
 streaming.content.*.6,streaming,array,NEWS,2026-09-28,2026-12-03,,
 streaming.content.*.6.*,streaming,string,NEWS,2026-09-28,2026-12-03,,
-streaming.content.*.61,streaming,number,LEVELONE_OPTIONS,2026-12-03,2026-12-03,,
-streaming.content.*.62,streaming,number,LEVELONE_OPTIONS,2026-12-03,2026-12-03,,
+streaming.content.*.61,streaming,number,LEVELONE_OPTIONS,2026-12-03,2026-12-03,not in Schwab's doc: LAST_PRICE minus a reference price (1189 of 1189 messages); the reference is the day before's last trade for 108 of 192 contracts and not yet identified for the rest (2026-12-03); recorded,-16.05; -36.78; -2.04
+streaming.content.*.62,streaming,number,LEVELONE_OPTIONS,2026-12-03,2026-12-03,not in Schwab's doc: field 61 as a percent of its reference (2026-12-03); recorded,-73.62385321; -61.68036223; -40.47619048
 streaming.content.*.7,streaming,array,NEWS,2026-09-28,2026-12-03,,
 streaming.content.*.7.*,streaming,string,NEWS,2026-09-28,2026-12-03,,
 streaming.content.*.8,streaming,bool,NEWS,2026-09-28,2026-12-03,,
