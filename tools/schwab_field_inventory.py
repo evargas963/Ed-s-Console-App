@@ -353,10 +353,19 @@ def answer_paths(endpoint: str, body: Any) -> dict[str, str]:
     return found
 
 
-def captured_stream_paths(db: Path) -> dict[tuple[str, str], set[str]]:
-    """Return every path the daemon received (the newest 20,000 messages of each table).
+#: Schwab sends some fields in one session only: the options' 56-60 in regular hours, their 61-62
+#: outside them (the record of 2026-12-02 and 12-03). The stream is read hour by hour, a week of
+#: hours, so every session is read whenever the inventory runs.
+HOURS_READ = 7 * 24
+MESSAGES_PER_HOUR = 2000
 
-    Each is written as streaming.content.*.<path>, the form the stream's content items take.
+
+def captured_stream_paths(db: Path, now: float) -> dict[tuple[str, str], set[str]]:
+    """Return every path the daemon received in the week before `now`.
+
+    Read: the first MESSAGES_PER_HOUR messages of each table in each of the HOURS_READ hours, each
+    an index search on the receive time. Each is written as streaming.content.*.<path>, the form
+    the stream's content items take.
     """
     tables = {
         "stream_quotes_raw": "LEVELONE_EQUITIES",
@@ -369,14 +378,17 @@ def captured_stream_paths(db: Path) -> dict[tuple[str, str], set[str]]:
     con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     try:
         for table, service in tables.items():
-            for (raw,) in con.execute(
-                f"SELECT native_json FROM {table} WHERE native_json IS NOT NULL "
-                "ORDER BY rowid DESC LIMIT 20000"
-            ):
-                found: dict[str, str] = {}
-                paths(json.loads(raw), "streaming.content.*", found)
-                for p, t in found.items():
-                    rows.setdefault((p, t), set()).add(service)
+            for hour in range(1, HOURS_READ + 1):
+                start = now - hour * 3600
+                for (raw,) in con.execute(
+                    f"SELECT native_json FROM {table} WHERE ts_recv >= ? AND ts_recv < ? "
+                    "AND native_json IS NOT NULL LIMIT ?",
+                    (start, start + 3600, MESSAGES_PER_HOUR),
+                ):
+                    found: dict[str, str] = {}
+                    paths(json.loads(raw), "streaming.content.*", found)
+                    for p, t in found.items():
+                        rows.setdefault((p, t), set()).add(service)
     finally:
         con.close()
     return rows
@@ -390,6 +402,7 @@ def _read(path: Path) -> dict[str, dict]:
 
 
 def main() -> int:
+    """Call every endpoint, read the stream's record, and rewrite docs/schwab_fields.csv."""
     argparse.ArgumentParser(description=__doc__).parse_args()
     load_dotenv_file(runtime_root() / ".env")
     cfg = build_config()
@@ -397,10 +410,11 @@ def main() -> int:
     if not state.ok:
         print(state.message)
         return 1
-    today = dt.datetime.fromtimestamp(time_et.now()).date().isoformat()
+    clock = time_et.now()
+    today = dt.datetime.fromtimestamp(clock).date().isoformat()
     roster = [t for t in stored_watchlist(canonical_db_path()) if not t.startswith("$")]
     rest, endpoint_of, status = rest_rows(state.client, roster)
-    stream_seen = captured_stream_paths(canonical_db_path())
+    stream_seen = captured_stream_paths(canonical_db_path(), clock)
     documented = streaming_fields()
 
     rows = _read(OUT)

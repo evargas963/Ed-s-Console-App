@@ -1,0 +1,56 @@
+{
+  "source": "data/ed.db stream_options_quotes_raw, 2026-12-03, read-only",
+  "regular_hours": {
+    "ts_recv": 1796313600.483763,
+    "schwab_ts": 1796313600398,
+    "symbol": "QQQ   261203P00668000",
+    "item": {
+      "key": "QQQ   261203P00668000",
+      "56": 1,
+      "57": 4,
+      "58": -3.46,
+      "59": 1796313600263,
+      "60": -77.57847534,
+      "BID_PRICE": 1,
+      "ASK_PRICE": 1.01,
+      "LAST_PRICE": 1,
+      "TOTAL_VOLUME": 90796,
+      "MONEY_INTRINSIC_VALUE": -3.04,
+      "BID_SIZE": 60,
+      "ASK_SIZE": 229,
+      "LAST_SIZE": 4,
+      "NET_CHANGE": -3.46,
+      "TIME_VALUE": 1,
+      "UNDERLYING_PRICE": 671.04,
+      "MARK": 1.005,
+      "QUOTE_TIME_MILLIS": 1796313600294,
+      "TRADE_TIME_MILLIS": 1796313600263,
+      "NET_PERCENT_CHANGE": -77.57847534,
+      "MARK_CHANGE": -3.455,
+      "MARK_CHANGE_PERCENT": -77.46636771
+    }
+  },
+  "before_the_open": {
+    "ts_recv": 1796299200.8725445,
+    "schwab_ts": 1796299200833,
+    "symbol": "SPXW  261203P07285000",
+    "item": {
+      "key": "SPXW  261203P07285000",
+      "61": 11.15,
+      "62": 543.90243902,
+      "ASK_PRICE": 13.3,
+      "LAST_PRICE": 13.2,
+      "TOTAL_VOLUME": 1151,
+      "BID_SIZE": 18,
+      "ASK_SIZE": 18,
+      "NET_CHANGE": 11.7071,
+      "TIME_VALUE": 13.19999981,
+      "MARK": 13.2,
+      "QUOTE_TIME_MILLIS": 1796299200636,
+      "TRADE_TIME_MILLIS": 1796299200010,
+      "NET_PERCENT_CHANGE": 784.18514301,
+      "MARK_CHANGE": 11.7071,
+      "MARK_CHANGE_PERCENT": 784.18514301
+    }
+  }
+}
