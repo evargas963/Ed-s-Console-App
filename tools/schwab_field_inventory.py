@@ -27,6 +27,7 @@ import threading
 from collections import Counter
 from http import HTTPStatus
 from pathlib import Path
+from typing import Any
 
 import time_et
 from app.market_data.schwab.streaming.capture import stored_watchlist
@@ -139,8 +140,11 @@ def rest_rows(
 
     Every endpoint is called, with every option it takes; the widest date range each accepts.
     """
-    now = dt.datetime.fromtimestamp(time_et.now())
-    today = now.date()
+    # an instant carries its zone: schwab-py 1.x sends a naive one to /orders and /transactions
+    # as if it were UTC (schwab-py "Announcing v2.0", dates and datetimes)
+    clock = time_et.now()
+    now = dt.datetime.fromtimestamp(clock, dt.UTC)
+    today = dt.datetime.fromtimestamp(clock).date()
     projection, movers = c.Instrument.Projection, c.Movers
     hashes = [a["hashValue"] for a in c.get_account_numbers().json()]
     calls = [  # (endpoint, variant, call)
@@ -203,7 +207,15 @@ def rest_rows(
             (
                 "pricehistory",
                 f.__name__,
-                lambda f=f: f("SPY", need_extended_hours_data=True, need_previous_close=True),
+                # a window, as the program asks (chain_sweep.fetch_price_history): asked without
+                # one, Schwab leaves out previousClose and previousCloseDate (2026-12-03)
+                lambda f=f: f(
+                    "SPY",
+                    start_datetime=now - dt.timedelta(days=5),
+                    end_datetime=now,
+                    need_extended_hours_data=True,
+                    need_previous_close=True,
+                ),
             )
             for f in (
                 c.get_price_history_every_minute,
@@ -256,7 +268,8 @@ def rest_rows(
         (
             "instruments",
             "description_regex",
-            lambda: c.get_instruments(["Apple.*"], projection.DESCRIPTION_REGEX),
+            # Schwab's descriptions are upper case ("APPLESEED INVESTOR")
+            lambda: c.get_instruments(["APPLE.*"], projection.DESCRIPTION_REGEX),
         ),
         ("instruments", "search", lambda: c.get_instruments(["SPY"], projection.SEARCH)),
         ("accountnumbers", "", lambda: c.get_account_numbers()),
@@ -305,9 +318,6 @@ def rest_rows(
             log.warning("%s failed", name, exc_info=True)
             status[name] = f"error: {type(e).__name__}"
             continue
-        found: dict[str, str] = {}
-        if endpoint == "instruments":  # {"instruments": [...]}: the wrapper key is not a field
-            body = body["instruments"]
         if (
             endpoint == "quotes"
         ):  # keyed by symbol: the symbol level is dropped, the asset type kept
@@ -319,14 +329,28 @@ def rest_rows(
                     rows.setdefault((p, t), set()).add(q.get("assetMainType"))
                     endpoint_of[p] = endpoint
             continue
-        if endpoint == "chains":
-            chain_paths(body, found)
-        else:
-            paths(body, endpoint, found)
-        for p, t in found.items():
+        for p, t in answer_paths(endpoint, body).items():
             rows.setdefault((p, t), set()).add(variant)
             endpoint_of[p] = endpoint
     return rows, endpoint_of, status
+
+
+def answer_paths(endpoint: str, body: Any) -> dict[str, str]:
+    """Return {path: type} of one answer of `endpoint` (any but /quotes, read by symbol).
+
+    /instruments wraps its list, {"instruments": [...]}, and the wrapper key is not a field; a
+    search that matches nothing is answered {} (DESCRIPTION_REGEX "Apple.*", 2026-12-03), no
+    instrument to read.
+    """
+    found: dict[str, str] = {}
+    if endpoint == "chains":
+        chain_paths(body, found)
+    elif endpoint == "instruments":
+        for instruments in body.values():
+            paths(instruments, endpoint, found)
+    else:
+        paths(body, endpoint, found)
+    return found
 
 
 def captured_stream_paths(db: Path) -> dict[tuple[str, str], set[str]]:
