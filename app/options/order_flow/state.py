@@ -37,6 +37,7 @@ from stream_spine import (
     FIELD_DELTA,
     NOT_STREAMED,
     LookBackCheckpoint,
+    LookBackSeed,
     held_key,
     look_back_seed,
     quotes_at_trade,
@@ -370,7 +371,7 @@ class OrderFlowState:
 
     def restore(
         self, checkpoints: Iterable[tuple[float, float | None, bytes]], day: str
-    ) -> tuple[float, dict[str, dict[str, Any]]] | None:
+    ) -> tuple[float, dict[str, LookBackSeed]] | None:
         """Rebuild ET day `day`'s look-back records from its checkpoints, oldest first.
 
         Each is (cut, the cut of the checkpoint it adds to, its stored body): a run's first of the
@@ -385,7 +386,7 @@ class OrderFlowState:
         when `day` has none.
         """
         records: dict[str, _Record] = {}
-        seeds: dict[str, dict[str, Any]] = {}
+        seeds: dict[str, LookBackSeed] = {}
         cut: float | None = None
         passed = 0
         for ts, prev, stored in checkpoints:
@@ -563,7 +564,7 @@ def look_back_checkpoint() -> LookBackCheckpoint | None:
 
 def restore_look_back_records(
     checkpoints: Iterable[tuple[float, float | None, bytes]], day: str
-) -> tuple[float, dict[str, dict[str, Any]]] | None:
+) -> tuple[float, dict[str, LookBackSeed]] | None:
     """Rebuild the live look-back records from `day`'s checkpoints (OrderFlowState.restore)."""
     return _LIVE_STATE.restore(checkpoints, day)
 
