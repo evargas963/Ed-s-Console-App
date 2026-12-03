@@ -32,9 +32,13 @@ description:
    (`git diff --quiet <branch> <merge commit>`, the merge commit an ancestor of `origin/main`; for a
    branch brought current on GitHub, the files the branch changed), it is deleted from a dev
    worktree (`git branch -D`), any worktree that has it checked out moved off it first. Remove a
-   worktree only after each `.venv` or `node_modules` in it that is a junction to production is
-   unlinked (`cmd /c rmdir <junction>`; a `.venv` built by `tools/bootstrap_worktree_venv.py` is the
-   worktree's own), then run `pip check` in production.
+   worktree only after every link in it that leads outside it is unlinked, each with
+   `cmd /c rmdir "<link>"` (`cmd //c` in Git Bash), which takes the link alone: its `.venv`,
+   `node_modules` and the `node_modules` in `tools/census` when they are junctions (a `.venv` built
+   by `tools/bootstrap_worktree_venv.py` is the worktree's own). `git worktree remove` follows a
+   junction and empties what it points to, so `tools/operator_law_guard.py` refuses the removal
+   while such a link remains, or a process runs from the worktree, and names each. Then run
+   `pip check` in production.
 4. Anything permanent (a stash drop, an unmerged branch, a folder, anything under `data/`): give Ed
    the exact commands, one group at a time, and wait for his result. The agent does not run them.
 5. Show the state after (step 1 again).
