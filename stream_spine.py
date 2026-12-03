@@ -276,13 +276,13 @@ CREATE TABLE IF NOT EXISTS complete_chain_captures (
 );
 """
 
-#: The index each statement the program runs reads through (tests/test_sql_plans_v1.py), built
-#: only with a new table; an existing table is indexed by hand (docs/DATA_FLOW.md §3.3), never at
-#: a start, and a start names each one its database lacks (_prepared). The stream's tables by
-#: receipt time, which grows at one end, so an insert writes few index pages: what the keep moves
-#: or removes, the bars a start reads back, the census's watchlist; Schwab's stated symbol limits
-#: by their code (capture.stored_limits); each ticker's captures by time (db.last_capture_per_day).
-NEW_TABLE_INDEXES = {
+#: The index each statement the program runs reads through (tests/test_sql_plans_v1.py), built at
+#: every start the database lacks it, before the writer writes (_prepared), so no database runs
+#: without one. The stream's tables by receipt time, which grows at one end, so an insert writes
+#: few index pages: what the keep moves or removes, the bars a start reads back, the census's
+#: watchlist; Schwab's stated symbol limits by their code (capture.stored_limits); each ticker's
+#: captures by time (db.last_capture_per_day).
+READ_INDEXES = {
     "stream_quotes_raw": "CREATE INDEX idx_sqr_ts ON stream_quotes_raw(ts_recv)",
     "stream_book_raw": "CREATE INDEX idx_sbkr_ts ON stream_book_raw(ts_recv)",
     "stream_options_quotes_raw": "CREATE INDEX idx_soqr_ts ON stream_options_quotes_raw(ts_recv)",
@@ -765,6 +765,8 @@ def _own(topic: str) -> bool:
 
 @dataclass
 class Subscription:
+    """One reader of the bus: the topics it reads (`prefix`), how (`policy`), and what waits."""
+
     prefix: str
     policy: str
     current: dict[str, tuple[str, Any]]  # the bus's current state
@@ -858,6 +860,7 @@ class MessageBus:
     """
 
     def __init__(self) -> None:
+        """Start with no reader and no record."""
         self._subs: list[Subscription] = []
         #: key (current_key) -> (topic, record)
         # a topic's record (a dict); a chain's, its parts (a list)
@@ -890,6 +893,7 @@ class MessageBus:
         self._subs.remove(sub)
 
     def publish(self, topic: str, msg: BusMessage) -> None:
+        """Take `msg` into its topic's current record and hand it to each reader by its policy."""
         key = current_key(topic, msg)
         chain = topic.startswith("chain.")
         made = self._chain(key, topic, msg) if chain else self._newest(key, topic, msg)
@@ -998,9 +1002,11 @@ class HealthRegistry:
     """
 
     def __init__(self) -> None:
+        """Start with no service heard from."""
         self._last: dict[str, float] = {}
 
     def beat(self, feed: str, ts: float) -> None:
+        """Record that `feed` carried data at `ts`."""
         self._last[feed] = ts
 
     def last(self, feed: str) -> float | None:
@@ -1008,6 +1014,7 @@ class HealthRegistry:
         return self._last.get(feed)
 
     def report(self, now: float) -> dict[str, ServiceAge]:
+        """Return how long before `now` each service last carried data."""
         return {f: {"age_sec": now - ts} for f, ts in self._last.items()}
 
 
@@ -1412,7 +1419,10 @@ REFUSAL_CODES = frozenset({3, 5, 6, 7, 8, 10, 11, 13, 14, 15, 26})
 
 
 def refuses_every_write(error: sqlite3.DatabaseError) -> bool:
-    # an error Python's sqlite3 raises itself carries no code attribute: no row of its own
+    """Tell whether `error` is the database refusing every write, not one row's (REFUSAL_CODES).
+
+    An error Python's sqlite3 raises itself carries no code attribute: no row of its own.
+    """
     return not hasattr(error, "sqlite_errorcode") or error.sqlite_errorcode & 0xFF in REFUSAL_CODES
 
 
@@ -1467,7 +1477,7 @@ KEPT_BY_TIME = (
 #: rows removed in one transaction, so a live write never waits behind a long delete
 PRUNE_ROWS = 20000
 #: the keep's removal of each KEPT_BY_TIME table's next part: rows received before its time, read
-#: through the table's receipt-time index (NEW_TABLE_INDEXES)
+#: through the table's receipt-time index (READ_INDEXES)
 KEEP_DELETE = {
     table: f"DELETE FROM {table} WHERE rowid IN (SELECT rowid FROM {table} WHERE {column} < ? "
     "LIMIT ?)"
@@ -1488,7 +1498,7 @@ ARCHIVED = (
 ARCHIVE_ROWS = 5000
 #: the next rows the keep moves from each ARCHIVED table: those received before its time, oldest
 #: first, every column (the block keeps the row whole, with the columns' names), read through the
-#: table's receipt-time index (NEW_TABLE_INDEXES), so a part reads only the rows it takes, never
+#: table's receipt-time index (READ_INDEXES), so a part reads only the rows it takes, never
 #: the whole table; and the removal of each row taken, by its rowid
 ARCHIVE_TAKE = {
     table: f"SELECT rowid, * FROM {table} WHERE ts_recv < ? ORDER BY ts_recv, rowid LIMIT ?"
@@ -1945,9 +1955,12 @@ def writer_connection(path: Path, timeout_sec: float = 5.0) -> sqlite3.Connectio
 def _prepared(p: Path) -> list[_Spill]:
     """Prepare the database at `p` for the writer, and return the spill files found beside it.
 
-    WAL, the tables (the chain history's captures among them) and the indexes of tables new here
-    (NEW_TABLE_INDEXES); each such index a table made before lacks is logged with its statement,
-    built by hand. Spill files an earlier writer left beside the database
+    WAL, the tables (the chain history's captures among them) and every index the program's
+    statements are planned on (READ_INDEXES) the database lacks, built before the writer writes:
+    one a table made before lacks is logged with its statement as it is built and named once
+    built (the two lines' times are how long it took); the writer's connection, opened next,
+    brings SQLite's statistics up to date with them (CaptureWriter._write). Spill files an earlier
+    writer left beside the database
     (named in the order they began) hold the oldest messages there are: the writer thread writes
     them back first, each from after its committed parts, and deletes one whose every record is
     committed (ended between its last part and its deletion) without writing it again; new
@@ -1964,17 +1977,21 @@ def _prepared(p: Path) -> list[_Spill]:
             name for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type='index'")
         }
         conn.executescript(STREAM_SCHEMA_SQL)
-        for table, index in NEW_TABLE_INDEXES.items():
-            if table not in tables:
-                conn.execute(index)
-            elif index.split()[2] not in indexes:
+        built: list[str] = []
+        for table, index in READ_INDEXES.items():
+            if index.split()[2] in indexes:
+                continue
+            if table in tables:  # its rows are indexed now: as long as the table is large
                 log.warning(
-                    "stream writer: %s lacks the index its reads are planned on, built by hand "
-                    "(docs/DATA_FLOW.md §3.3): %s",
+                    "stream writer: %s lacks the index its reads are planned on; building it: %s",
                     table,
                     index,
                 )
+                built.append(index.split()[2])
+            conn.execute(index)
         conn.commit()
+        if built:
+            log.info("stream writer: indexes built: %s", ", ".join(built))
         progress = dict(conn.execute("SELECT spill, written_back FROM stream_spill_progress"))
         return [
             _Spill.found(f, progress[f.name] if f.name in progress else 0)
@@ -2017,6 +2034,10 @@ class CaptureWriter:
         hold_cap_bytes: int = HOLD_CAP_BYTES,
         clock: Callable[[], float] = time_et.now,
     ) -> None:
+        """Prepare the database at `db_path` (the stream database if None) and the writer's state.
+
+        Its thread starts with run.
+        """
         p = resolve_stream_db_path(db_path)
         p.parent.mkdir(parents=True, exist_ok=True)
         self.db_path = p
@@ -2507,9 +2528,15 @@ class CaptureWriter:
 
         After a refusal the connection is closed and the next try opens a new one: a connection
         SQLite opened on a database that refused writes (a read-only file) keeps refusing after
-        the database accepts them again.
+        the database accepts them again. Each connection, long-lived, brings SQLite's statistics
+        up to date as SQLite advises (PRAGMA optimize; docs/SOURCES.md sqlite-optimize): every
+        table's as it opens, once its first batch is committed (the database has taken a write,
+        so a database refusing writes is refused by its messages first, and the start never
+        waits on it); then the tables it read, each time a keep ends (once a day) and in the
+        stop's last round. Each runs where a write does, so the database refusing it is a refusal
+        like any other: the connection closed, nothing held by it, the writer going on.
         """
-        conn = None
+        conn, analyzed = None, False
         try:
             last_commit, stopping = time_et.elapsed(), False
             while not (stopping and not self._waiting and not self._spills):
@@ -2522,7 +2549,7 @@ class CaptureWriter:
                 del incoming  # the round is held by _round only; what was spilled, on disk only
                 try:
                     if conn is None:
-                        conn = writer_connection(self.db_path, self.timeout_sec)
+                        conn, analyzed = writer_connection(self.db_path, self.timeout_sec), False
                     self._store_round(conn)
                     if self._batch and (
                         holding
@@ -2535,6 +2562,11 @@ class CaptureWriter:
                         with self._lock:
                             self._committed(self._batch)
                             self._batch, self._waiting, self._waiting_bytes = [], [], 0
+                        if not analyzed:  # no transaction open: the analysis commits as it runs
+                            # every table looked at (0x10000), each ANALYZE under SQLite's own
+                            # temporary limit (0x10, which 0x10002 leaves out)
+                            conn.execute("PRAGMA optimize=0x10012")
+                            analyzed = True
                     if self._spills and not self._waiting:
                         self._write_back(conn)
                     if (
@@ -2547,6 +2579,9 @@ class CaptureWriter:
                         # one part between rounds, none while messages wait or once the stop
                         # is taken
                         self._prune_part(conn, keep)
+                    if stopping and not self._waiting and not self._spills:  # the last round
+                        conn.execute("PRAGMA optimize")  # what it read, its statistics renewed
+                        conn.commit()  # the close rolls back what is not committed
                 except DATABASE_REFUSALS as e:
                     if conn is not None:
                         conn.close()  # its open transaction is rolled back
@@ -2697,6 +2732,8 @@ class CaptureWriter:
 
         A keep asked again meanwhile starts over; this one's count stays its own. A part that
         fails for its own reason is undone and kept as sent, and the keep goes on to the next table.
+        The keep's last part logs what it removed and renews the statistics of the tables it
+        changed (PRAGMA optimize; docs/SOURCES.md sqlite-optimize).
         """
         table, column = keep.tables[0]
         try:
@@ -2727,6 +2764,7 @@ class CaptureWriter:
                 ct_label(keep.before),
                 ", ".join(f"{t} {n}" for t, n in keep.removed.items()),
             )
+            conn.execute("PRAGMA optimize")  # the tables it changed, their statistics renewed
 
     def _archive_part(
         self, conn: sqlite3.Connection, table: str, column: str, before: float

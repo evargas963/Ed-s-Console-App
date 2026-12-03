@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import errno
+import io
 import json
 import logging
 import os
@@ -26,9 +27,11 @@ import subprocess
 import sys
 import threading
 import tracemalloc
+from collections.abc import Buffer
 from contextlib import closing
 from datetime import timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -51,7 +54,7 @@ from json_blob_codec import decode_json_blob
 from option_contract import read_chain
 from stream_spine import (
     LOG,
-    NEW_TABLE_INDEXES,
+    READ_INDEXES,
     CaptureWriter,
     HealthRegistry,
     MessageBus,
@@ -212,13 +215,16 @@ def test_a_message_the_writer_cannot_store_is_kept_as_sent_and_its_error_reaches
     So the NOT NULL symbol column refuses its row.
     """
     db = tmp_path / "stream_capture.db"
-    bad = verbatim_msg(
-        symbol=None,
-        content=_EVENTS[0]["content"],
-        src="schwab_stream",
-        ts_recv=_EVENTS[0]["ts_recv"],
-        schwab_ts=_EVENTS[0]["content"].get("QUOTE_TIME_MILLIS"),
-    )
+    bad: dict[str, Any] = {
+        **verbatim_msg(
+            symbol=_CONTRACT,
+            content=_EVENTS[0]["content"],
+            src="schwab_stream",
+            ts_recv=_EVENTS[0]["ts_recv"],
+            schwab_ts=_EVENTS[0]["content"].get("QUOTE_TIME_MILLIS"),
+        ),
+        "symbol": None,
+    }
 
     async def go():
         bus, health, stop = MessageBus(), HealthRegistry(), asyncio.Event()
@@ -1507,14 +1513,14 @@ def test_a_spill_file_is_never_opened_over_another_file(tmp_path):
     ], "the writer's files are not at the first millisecond no name was taken in"
 
 
-def test_a_database_made_before_the_receipt_time_indexes_is_not_reindexed_at_start(
-    tmp_path, caplog
-):
+def test_a_database_lacking_an_index_its_reads_are_planned_on_gets_it_at_start(tmp_path, caplog):
     """A new database gets the receipt-time indexes on quotes, books and option quotes.
 
-    A database made before them (its tables indexed by symbol, as production's) keeps its
-    indexes as they are when a writer starts on it: the change is made by hand at the
-    production step, and the start names each index the database lacks, with its statement.
+    INDUCED: a database made before them (its tables indexed by symbol, as production's were),
+    and one with every index the program's statements read through taken out. Each start builds
+    every such index its database lacks (READ_INDEXES), before the writer writes, and names each
+    one an existing table lacked as it builds it, so no database runs without one (the
+    operator's order, message 520); the indexes a table had stay.
     """
     new = tmp_path / "new" / "stream_capture.db"
     CaptureWriter(new)
@@ -1536,13 +1542,15 @@ def test_a_database_made_before_the_receipt_time_indexes_is_not_reindexed_at_sta
             "native_json TEXT NOT NULL, src TEXT NOT NULL);"
             "CREATE INDEX idx_soqr_sym_ts ON stream_options_quotes_raw(symbol, ts_recv);"
         )
-    with caplog.at_level(logging.WARNING, logger="stream_spine"):
+    with caplog.at_level(logging.INFO, logger="stream_spine"):
         CaptureWriter(old)
-    assert sorted(r.getMessage() for r in caplog.records) == [
-        f"stream writer: {table} lacks the index its reads are planned on, built by hand "
-        f"(docs/DATA_FLOW.md §3.3): {NEW_TABLE_INDEXES[table]}"
+    said = [r.getMessage() for r in caplog.records]
+    assert sorted(m for m in said if "lacks the index" in m) == [
+        f"stream writer: {table} lacks the index its reads are planned on; building it: "
+        f"{READ_INDEXES[table]}"
         for table in ("stream_book_raw", "stream_options_quotes_raw", "stream_quotes_raw")
     ]
+    assert "stream writer: indexes built: idx_sqr_ts, idx_sbkr_ts, idx_soqr_ts" in said, said
 
     def indexes(db) -> dict:
         with closing(sqlite3.connect(db)) as conn, conn:
@@ -1562,10 +1570,24 @@ def test_a_database_made_before_the_receipt_time_indexes_is_not_reindexed_at_sta
         "stream_options_quotes_raw": ["idx_soqr_ts"],
     }
     assert indexes(old) == {
-        "stream_quotes_raw": ["idx_sqr_sym_ts"],
-        "stream_book_raw": ["idx_sbkr_sym_ts"],
-        "stream_options_quotes_raw": ["idx_soqr_sym_ts"],
-    }, "a start changed an existing table's index"
+        "stream_quotes_raw": ["idx_sqr_sym_ts", "idx_sqr_ts"],
+        "stream_book_raw": ["idx_sbkr_sym_ts", "idx_sbkr_ts"],
+        "stream_options_quotes_raw": ["idx_soqr_sym_ts", "idx_soqr_ts"],
+    }, "a start keeps each index a table had and builds the one its reads are planned on"
+    bare = tmp_path / "bare" / "stream_capture.db"
+    CaptureWriter(bare)
+    planned_on = sorted(index.split()[2] for index in READ_INDEXES.values())
+    with closing(sqlite3.connect(bare)) as conn, conn:
+        for name in planned_on:
+            conn.execute("DROP INDEX " + name)
+
+    def held(db) -> list[str]:
+        with closing(sqlite3.connect(db)) as conn:
+            return sorted(n for (n,) in conn.execute("SELECT name FROM sqlite_master"))
+
+    assert not set(planned_on) & set(held(bare)), "INDUCED: every one taken out"
+    CaptureWriter(bare)
+    assert set(planned_on) <= set(held(bare)), "each built again at the start"
 
 
 #: production's stream in its real proportions: every message received 2026-10-05 14:00:00-14:00:03
@@ -1863,24 +1885,23 @@ def test_a_writer_that_dies_with_a_spill_file_lists_it_and_counts_its_messages(t
     ) in dead["line"]
 
 
-class _CutShortDisk:
+class _CutShortDisk(io.FileIO):
     """STAND-IN for a disk that fills partway through a spill record, under the file's handle.
 
-    Its next write takes `taken` bytes of what it is given, and every write after that is
-    refused (ENOSPC); the rest is the spill file's own handle, `real`.
+    It is the spill file's own descriptor, `real`'s, opened again: its next write takes `taken`
+    bytes of what it is given, and every write after that is refused (ENOSPC); its seek and
+    truncate are the file's.
     """
 
-    def __init__(self, real, taken: int) -> None:
-        self.real, self.taken = real, taken
+    def __init__(self, real: io.FileIO, taken: int) -> None:
+        super().__init__(real.fileno(), "w", closefd=False)
+        self.taken: int | None = taken
 
-    def write(self, data) -> int:
+    def write(self, b: Buffer, /) -> int:
         if self.taken is None:
             raise OSError(errno.ENOSPC, "No space left on device")
         taken, self.taken = self.taken, None
-        return self.real.write(bytes(data[:taken]))
-
-    def __getattr__(self, name: str):
-        return getattr(self.real, name)
+        return super().write(bytes(memoryview(b)[:taken]))
 
 
 def test_a_spill_record_the_disk_refuses_partway_leaves_no_gap_before_the_next(tmp_path):

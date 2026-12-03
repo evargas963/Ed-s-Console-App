@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import shutil
 import sqlite3
 import sys
@@ -36,11 +37,12 @@ from stream_spine import (
     ARCHIVE_TAKE,
     ARCHIVED,
     LOG,
-    NEW_TABLE_INDEXES,
     PRUNE_ROWS,
+    READ_INDEXES,
     WRITER_BLOCKED,
     WRITER_DEAD,
     WRITER_RECORDING,
+    WRITER_STOPPED,
     CaptureWriter,
     HealthRegistry,
     MessageBus,
@@ -469,11 +471,136 @@ def test_each_part_of_the_keep_reads_the_large_tables_through_their_receipt_time
             ]
             for table in ARCHIVED
         }
-    assert set(ARCHIVED) <= set(NEW_TABLE_INDEXES)
+    assert set(ARCHIVED) <= set(READ_INDEXES)
     assert plans == {
-        table: [f"SEARCH {table} USING INDEX {NEW_TABLE_INDEXES[table].split()[2]} (ts_recv<?)"]
+        table: [f"SEARCH {table} USING INDEX {READ_INDEXES[table].split()[2]} (ts_recv<?)"]
         for table in ARCHIVED
     }
+
+
+def _stat(db) -> list[str]:
+    """Return SQLite's statistics of the quotes table's receipt-time index (sqlite_stat1)."""
+    with closing(sqlite3.connect(db)) as conn:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='sqlite_stat1'").fetchall():
+            return []
+        return [
+            stat
+            for (stat,) in conn.execute(
+                "SELECT stat FROM sqlite_stat1 WHERE tbl='stream_quotes_raw' AND idx='idx_sqr_ts'"
+            )
+        ]
+
+
+def test_the_sqlite_python_loads_is_the_one_the_set_up_pins():
+    """The writer runs on production's SQLite, here as in CI, never a runner image's own.
+
+    Ubuntu 24.04's 3.45.1 has no PRAGMA optimize 0x10000 (sqlite.org releaselog 3_46_0), so the
+    writer's analysis at its open counted nothing there (#1619); the set-up action's step loads
+    sqlite.org's 3.54.1, as production's Python does.
+    """
+    action = Path(__file__).resolve().parents[1] / ".github/actions/set-up-tools/action.yml"
+    pinned = re.search(r'^\s+SQLITE: "([\d.]+)"$', action.read_text(encoding="utf-8"), re.M)
+    assert pinned and sqlite3.sqlite_version == pinned.group(1), sqlite3.sqlite_version
+
+
+def test_sqlites_statistics_are_brought_up_to_date_as_the_writer_opens_at_each_keep_and_its_stop(
+    tmp_path,
+):
+    """SQLite's statistics, brought up to date as SQLite advises (docs/SOURCES.md sqlite-optimize).
+
+    PRAGMA optimize as a long-lived connection opens and after an index is built, periodically,
+    and before a connection closes. The mix's 152 equity quotes, written into a new database.
+    INDUCED CONDITIONS: SQLite's statistics then deleted, as ed.db's were never gathered. The next
+    writer takes the quotes again, and its connection counts all 304 rows as it opens, so it plans
+    on what the table holds; its keep moves every row into the archive and renews the statistics
+    as it ends, so none is left counting rows the table no longer holds; the quotes written once
+    more are counted at its stop.
+    """
+    db = tmp_path / "stream_capture.db"
+
+    async def write(keep_before: float | None) -> tuple[list[str], list[str]]:
+        """Write the mix's equity quotes; with `keep_before`, keep from it on and write them again.
+
+        Then stop. Return the statistics as the writer's connection opened and as the keep left
+        them.
+        """
+        writer, bus, stop = CaptureWriter(db), MessageBus(), asyncio.Event()
+        task = asyncio.create_task(writer.run(bus.subscribe("", policy=LOG), stop=stop))
+        sent = _publish_mix(bus, {"LEVELONE_EQUITIES"})
+        await until(lambda: writer.status()["rows_written"] >= sent, state=writer.status)
+        opened: list[str] = []
+        kept: list[str] = []
+        if keep_before is not None:
+            await until(lambda: _stat(db) != [], state=writer.status)
+            opened = _stat(db)
+            writer.prune(keep_before)
+            await until(lambda: _stat(db) != opened, state=writer.status)
+            kept = _stat(db)
+            sent += _publish_mix(bus, {"LEVELONE_EQUITIES"})
+            await until(lambda: writer.status()["rows_written"] >= sent, state=writer.status)
+        stop.set()
+        await task
+        return opened, kept
+
+    asyncio.run(write(None))
+    with closing(sqlite3.connect(db)) as conn:
+        conn.execute("DELETE FROM sqlite_stat1")
+        conn.commit()
+    assert _rows(db, "SELECT COUNT(*) FROM stream_quotes_raw") == [(152,)] and _stat(db) == []
+    opened, kept = asyncio.run(write(max(m["ts_recv"] for m in _MIX["messages"]) + 1.0))
+
+    assert len(opened) == 1 and opened[0].split()[0] == "304", opened
+    assert kept == [], "the statistics renewed: no count of rows the table no longer holds"
+    assert _rows(db, "SELECT COUNT(*) FROM stream_quotes_raw") == [(152,)], "written once more"
+    stopped = _stat(db)
+    assert len(stopped) == 1 and stopped[0].split()[0] == "152", stopped
+
+
+def test_the_stops_statistics_refused_by_a_lock_held_elsewhere_lose_no_message(tmp_path, caplog):
+    """INDUCED CONDITION: another connection holds the write lock as the writer stops.
+
+    The mix's 152 equity quotes come first (the connection's first batch, then its analysis, which
+    finds the books' table empty), then its 12 order books. With every message written, another
+    connection takes the lock and the stop is asked: the stop's PRAGMA optimize, which would count
+    the books, is refused. It is a refusal as any write's is, logged: the writer stops as asked,
+    every message written, none unrecorded, and the books stay uncounted until a later start.
+    """
+    db = tmp_path / "stream_capture.db"
+    writer = CaptureWriter(db, timeout_sec=0.2, retry_sec=0.1)
+    holder = sqlite3.connect(db, isolation_level=None, check_same_thread=False)
+    books = {"NYSE_BOOK", "NASDAQ_BOOK", "OPTIONS_BOOK"}
+
+    async def go() -> int:
+        bus, stop = MessageBus(), asyncio.Event()
+        task = asyncio.create_task(writer.run(bus.subscribe("", policy=LOG), stop=stop))
+        sent = _publish_mix(bus, {"LEVELONE_EQUITIES"})
+        await until(lambda: _stat(db) != [], state=writer.status)
+        sent += _publish_mix(bus, books)
+        await until(lambda: writer.status()["rows_written"] >= sent, state=writer.status)
+        holder.execute("BEGIN IMMEDIATE")
+        stop.set()
+        await task
+        return sent
+
+    try:
+        sent = asyncio.run(go())
+    finally:
+        holder.close()  # its transaction rolled back
+    status = writer.status()
+
+    assert sent == 164 and status["rows_written"] == sent and status["unrecorded"] == 0, status
+    assert status["state"] == WRITER_STOPPED, status
+    assert _rows(db, "SELECT COUNT(*) FROM stream_book_raw") == [(12,)]
+    refused = [r.getMessage() for r in caplog.records if "refused a write" in r.getMessage()]
+    assert refused == [
+        "stream writer: the database refused a write, 0 messages held: "
+        "OperationalError: database is locked (0 more since the last line)"
+    ], refused
+    with closing(sqlite3.connect(db)) as conn:
+        assert (
+            conn.execute("SELECT stat FROM sqlite_stat1 WHERE tbl='stream_book_raw'").fetchall()
+            == []
+        )
 
 
 def test_every_message_a_round_has_taken_counts_as_held_until_it_is_written(tmp_path):
