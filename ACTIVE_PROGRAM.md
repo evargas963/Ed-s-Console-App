@@ -184,7 +184,7 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
 - ENF-06 (QUEUED): a browser test that every shown time is Central Time.
 - ENF-08 (QUEUED): each value a change touches traced to its producer and lifecycle owner, and the
   test practices that name this row (`.claude/rules/tests.md`). `locks` requires the `## Group`,
-  `## Failure modes`, `## Proof` and `## Census before and after` sections. Left:
+  `## Bedrock`, `## Failure modes`, `## Proof` and `## Census before and after` sections. Left:
   `## Values touched` (trace each value, name its lifecycle owner) required when product files
   change.
 - ENF-09 (QUEUED): no function below an entry point takes the time; a check for a chain through

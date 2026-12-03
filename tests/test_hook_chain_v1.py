@@ -59,6 +59,7 @@ def _chain(
 
 
 def bash(command: str, cwd: Path | None = None, tool: str = "Bash") -> dict:
+    """Return the PreToolUse payload of a shell command, run from `cwd` when one is named."""
     out = {"tool_name": tool, "tool_input": {"command": command}}
     if cwd is not None:
         out["cwd"] = str(cwd)
@@ -66,6 +67,7 @@ def bash(command: str, cwd: Path | None = None, tool: str = "Bash") -> dict:
 
 
 def edit(path: Path, cwd: Path | None = None) -> dict:
+    """Return the PreToolUse payload of an Edit of `path`, from `cwd` when one is named."""
     out = {"tool_name": "Edit", "tool_input": {"file_path": str(path)}}
     if cwd is not None:
         out["cwd"] = str(cwd)
@@ -140,6 +142,7 @@ def _wired_commands() -> dict[str, list[str]]:
 
 
 def test_argv_roster_maps_hook_spellings_to_modules():
+    """Each spelling of a guard on the hook's command line names its module."""
     assert argv_members(
         ["tools/process_lock_guard.py", "tools\\operator_law_guard.py", "x.py"]
     ) == ("tools.process_lock_guard", "tools.operator_law_guard", "tools.x")
@@ -147,6 +150,7 @@ def test_argv_roster_maps_hook_spellings_to_modules():
 
 
 def test_no_guard_named_is_refused_not_passed():
+    """A chain with no guard judges nothing, so it refuses."""
     r = _chain(bash("git status", cwd=ROOT), roster=())
     assert r.returncode == 2 and "no guard named" in r.stderr, r.stderr
 
@@ -243,7 +247,8 @@ def test_the_deploy_and_housekeeping_skills_own_commands_pass_every_guard(tmp_pa
     A guard that refused one would stop the deploy or the cleanup the skills prescribe. The
     junction unlink is a `cmd /c` line, whose backslashes are a path's, never escapes, and it runs
     on a real link into the production checkout, as a worktree's `.venv` is: INDUCED, refused on
-    main, where the rail followed the link.
+    main, where the rail followed the link. The worktree's removal is refused until that link is
+    gone, the skill's order.
     """
     sibling = tmp_path / "skillprobe"
     venv = sibling / ".venv"
@@ -260,16 +265,20 @@ def test_the_deploy_and_housekeeping_skills_own_commands_pass_every_guard(tmp_pa
             ("PowerShell", r".venv\Scripts\python.exe launch.py stop"),
             ("PowerShell", f'explorer.exe "{ROOT / "start_ed_console.cmd"}"'),
             ("Bash", f'git -C "{ROOT}" worktree add -b claude/skill-probe "{sibling}" origin/main'),
-            ("Bash", f'git -C "{ROOT}" worktree remove "{sibling}"'),
             ("PowerShell", f"cmd /c rmdir {venv}"),
         ):
             r = _chain(bash(command, cwd=ROOT, tool=tool), WIRED_ROSTER)
             assert r.returncode == 0, (command, r.stderr)
-    finally:  # the link alone, never what it points to
+        remove = bash(f'git -C "{ROOT}" worktree remove "{sibling}"', cwd=ROOT)
+        refused = _chain(remove, WIRED_ROSTER)
+        assert refused.returncode == 2 and str(venv) in refused.stderr, refused.stderr
+    finally:  # the link alone, never what it points to: the skill's unlink, before the removal
         if os.name == "nt":
             os.rmdir(venv)
         else:
             venv.unlink()
+    r = _chain(remove, WIRED_ROSTER)
+    assert r.returncode == 0, r.stderr
     primary, linked = _primary_and_linked(tmp_path)
     merged = _chain(bash(f'git -C "{linked}" branch -D claude/merged', cwd=linked), root=primary)
     assert merged.returncode == 0, merged.stderr
@@ -312,6 +321,7 @@ def test_a_member_that_returns_no_exit_code_or_exits_blocks():
 
 
 def test_a_crashing_or_missing_member_blocks_and_the_chain_keeps_running():
+    """A guard that is missing or crashes blocks, and the other guards still judge."""
     assert run_chain(json.dumps({"tool_name": "Bash"}), ("tools.zz_no_such_guard_zz",)) == 2
     r = _chain(
         bash("git reset --hard", cwd=ROOT),
@@ -323,6 +333,7 @@ def test_a_crashing_or_missing_member_blocks_and_the_chain_keeps_running():
 
 
 def test_a_member_block_reaches_the_host_with_the_members_stderr_and_the_judge_banner():
+    """A guard's refusal reaches Claude Code with its own words and the checkout that judged."""
     standalone = subprocess.run(
         [sys.executable, "-m", "tools.process_lock_guard"],
         cwd=str(ROOT),
@@ -377,6 +388,7 @@ def test_2_a_nonexistent_worktree_in_a_blocked_command_has_zero_future_effect(tm
 
 
 def test_3_read_only_actions_establish_nothing_and_pass():
+    """Reads of the production checkout pass every guard."""
     for command in (
         f'cat "{ROOT / "server.py"}"',
         f'git -C "{ROOT}" status --porcelain',
@@ -449,6 +461,7 @@ def test_4d_a_suite_in_a_session_is_refused_by_the_chain_where_the_hooks_run(tmp
 
 
 def test_4_a_malformed_payload_fails_safely_and_poisons_nothing(tmp_path):
+    """A payload the chain cannot read is refused, and the next good one passes."""
     for junk in ("{not json", "", "[1,2]", "null"):
         r = _chain(junk)
         assert r.returncode == 2 and "cannot be judged" in r.stderr, (junk, r.stderr)
@@ -577,6 +590,11 @@ def test_5c_a_session_judged_by_the_primarys_hooks_edits_its_own_nested_worktree
 def test_6_a_dev_worktree_commits_freely_production_refuses_moves_and_masked_forms_block(
     tmp_path,
 ):
+    """A dev worktree commits and branches; production refuses each move off main.
+
+    From the production checkout or by `git -C` into it; a fast-forward to origin/main passes. A
+    piped commit, `--no-verify` and `git add -A` are refused in the worktree too.
+    """
     primary, linked = _primary_and_linked(tmp_path)
     for command in (
         'git commit -m "x"',
@@ -646,6 +664,7 @@ def test_6b_a_linked_worktree_cannot_write_main_the_branch_production_runs(tmp_p
 
 
 def test_6c_a_linked_worktree_still_deletes_and_moves_its_own_branches(tmp_path):
+    """A linked worktree deletes, moves, fetches and pushes its own branches; main is listed."""
     primary, linked = _primary_and_linked(tmp_path)
     for command in (
         "git branch -d feature",

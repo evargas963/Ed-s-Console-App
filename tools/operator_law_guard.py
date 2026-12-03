@@ -13,6 +13,15 @@ nothing runs are data.
     bypass the pre-commit checks; refusing the bypass in session blocks nothing legitimate.
   * THE LOCKS' SETTINGS. `gh` is allowed by a list: pull requests, runs and reads. `gh api` takes
     read options only, and every word must be written out; ENF-13 lists what this does not reach.
+  * A PULL REQUEST'S DESCRIPTION. `gh pr create` is refused when its description misses a section
+    `locks` refuses it without (body_faults: its group, its bedrock with a `path:line`, its
+    failure modes, its proof, its counts as N -> M).
+  * A FOLDER CLEARED. `git worktree remove`, a recursive delete (`rm -r`, `Remove-Item -Recurse`,
+    `rd /s`, `shutil.rmtree` in `python -c`) and `python -m venv` over a folder are refused while
+    a link in the folder leads outside it, or the folder is itself one (git follows a junction and
+    empties what it points to), and while a process runs from the folder or through a link to it
+    (Windows refuses to delete a running program, so the clear stops halfway). Each is named. A
+    clear started inside a script file is not seen.
   * PYTHON FROM STDIN. On Windows an empty heredoc or </dev/null looks like a console to
     `python -`, and Python 3.13's REPL retries forever on the invalid handle. A python that reads
     its program from stdin (`-`, or no script, -c or -m) is refused wherever it runs; a script file
@@ -46,10 +55,13 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 import re
 import sys
 from collections.abc import Callable
 from pathlib import Path
+
+import psutil
 
 from tools.hook_chain import (  # the ONE shell-tool rosters
     BASH_TOOLS,
@@ -64,10 +76,12 @@ from tools.keep_going import (  # the program's /api/health, as the hooks read i
 from tools.shell_parse import (  # the ONE shell reader
     PYTHON,
     Statement,
+    _join_dir,
     _msys_to_windows,
     git_parts,
     git_subcommand,
     program_name,
+    pwsh_option,
     python_calls,
     python_code,
     read,
@@ -340,25 +354,51 @@ def _gh_refused(st: Statement) -> bool:
     return not args or group not in _GH_ALLOWED or args[0] not in _GH_ALLOWED[group]
 
 
-#: the section a pull request's description names its group in: what it finishes whole (a census
-#: category, an order), or the operator's override in his words
-GROUP = "## Group"
+#: the sections every pull request's description fills: each heading, what its text must hold, and
+#: what is said when it does not. A Bedrock names its cause as a file and line, `path:line`.
+SECTIONS = (
+    (
+        "## Group",
+        r"\S",
+        "a pull request is opened for a group, never one small fix: '## Group' names what it "
+        "finishes whole (a census category, an order of his), or his override quoted in his words",
+    ),
+    (
+        "## Bedrock",
+        r"[\w./\\-]+\.[A-Za-z]\w*:\d+",
+        "'## Bedrock' states the cause to the file and line (path:line), why the fix is at that "
+        "source and not above it, and each other way measured or ruled out, with its numbers",
+    ),
+    (
+        "## Failure modes",
+        r"\S",
+        "'## Failure modes' lists each way it can fail in real use and the test that forces it",
+    ),
+    ("## Proof", r"\S", "'## Proof' shows each proof with its tier"),
+    (
+        "## Census before and after",
+        r"[0-9][0-9,]* -> [0-9]",
+        "'## Census before and after' gives each count that moved as N -> M",
+    ),
+)
 #: an HTML comment, which may run over several lines (the template's guidance is one)
 _COMMENT = re.compile(r"<!--.*?-->", re.S)
 
 
-def group_named(body: str) -> bool:
-    """Whether `body` has a GROUP section with something written in it, comments taken out whole.
+def body_faults(body: str) -> list[str]:
+    """Return what each SECTIONS entry says that `body` misses, its comments taken out whole.
 
-    The one judgment of it: this guard's `gh pr create`, and every pull request in `locks`
-    (`.github/workflows/locks.yml`).
+    A section runs from its heading to the next `## `. The one judgment of a description: this
+    guard's `gh pr create`, and every pull request in `locks` (`.github/workflows/locks.yml`).
     """
     lines = _COMMENT.sub("", body.replace("\r", "")).split("\n")
-    if GROUP not in lines:
-        return False
-    after = lines[lines.index(GROUP) + 1 :]
-    section = after[: next((i for i, ln in enumerate(after) if ln.startswith("## ")), len(after))]
-    return any(ln.strip() for ln in section)
+    faults = []
+    for heading, holds, says in SECTIONS:
+        after = lines[lines.index(heading) + 1 :] if heading in lines else []
+        end = next((i for i, ln in enumerate(after) if ln.startswith("## ")), len(after))
+        if not re.search(holds, "\n".join(after[:end])):
+            faults.append(says)
+    return faults
 
 
 def _pr_body(args: list[str]) -> str | None:
@@ -372,12 +412,14 @@ def _pr_body(args: list[str]) -> str | None:
     return None
 
 
-def _pr_without_group(st: Statement) -> bool:
-    """Whether a `gh pr create` names no group its pull request finishes (GROUP)."""
+def _pr_faults(st: Statement) -> list[str]:
+    """Return what a `gh pr create`'s description misses (body_faults), each section with none."""
     if st.program != "gh" or tuple(st.words[1:3]) != ("pr", "create"):
-        return False
+        return []
     body = _pr_body(list(st.words[3:]))
-    return body is None or not group_named(body)
+    if body is None:
+        return [says for _heading, _holds, says in SECTIONS]
+    return body_faults(body)
 
 
 #: an option that makes sed edit its files in place: -i, -i.bak, -ni, -Ei, --in-place[=SUF]
@@ -445,12 +487,6 @@ _BANS: tuple[tuple[Callable[[Statement], bool], str], ...] = (
         _gh_refused,
         "ACTION BLOCKED: this `gh` is outside what the agent may run. Write every word out, "
         "or ask the operator.",
-    ),
-    (
-        _pr_without_group,
-        "ACTION BLOCKED: a pull request is opened for a group, never one small fix. Its "
-        f"description needs a '{GROUP}' section naming what it finishes whole (a census "
-        "category, an order of his), or his override quoted in his words.",
     ),
     (
         lambda st: bool(PYTHON.fullmatch(st.program)) and reads_stdin(st),
@@ -531,6 +567,132 @@ def _runs_heavy(st: Statement) -> bool:
     )
 
 
+#: PowerShell's names for Remove-Item, whose -Recurse deletes a folder with all in it
+_PS_REMOVERS = frozenset({"remove-item", "ri", "rm", "del", "erase", "rd", "rmdir"})
+#: cmd's rd and rmdir switch for a folder with all in it (`//s` in Git Bash), and any switch
+_CMD_TREE = re.compile(r"/{1,2}s", re.I)
+_CMD_SWITCH = re.compile(r"/{1,2}[A-Za-z]")
+
+
+def _cleared(st: Statement) -> list[str]:
+    """Return each folder the statement clears, as a path from the statement's folder.
+
+    Cleared is deleted with all in it (`git worktree remove`, `rm -r`, `Remove-Item -Recurse`,
+    `rd /s`, `shutil.rmtree` in a python's code) or built over as a venv (`python -m venv`: its
+    `--clear` empties the folder, and without it the interpreter is replaced). A relative path is
+    read from the statement's folder, git's `-C` included.
+    """
+    name, args = st.program, list(st.words[1:])
+    where = st.cwd or os.getcwd()
+    folders: list[str] = []
+    if name == "git":
+        options, sub, rest = git_parts(st.words)
+        for i, option in enumerate(options[:-1]):
+            if option == "-C":
+                where = _join_dir(where, options[i + 1])
+        if sub == "worktree" and rest[:1] == ["remove"]:
+            folders = [a for a in rest[1:] if not a.startswith("-")]
+    elif name in ("rd", "rmdir") and any(_CMD_TREE.fullmatch(a) for a in args):
+        folders = [a for a in args if not _CMD_SWITCH.fullmatch(a)]
+    elif st.powershell and name in _PS_REMOVERS:
+        if pwsh_option(args, "-recurse") is not None:
+            folders = [a for a in args if not a.startswith("-")]
+    elif name == "rm":
+        if any(a == "--recursive" or _short_flag(a, "r") or _short_flag(a, "R") for a in args):
+            folders = [a for a in args if not a.startswith("-")]
+    elif PYTHON.fullmatch(name):
+        module = args[args.index("-m") + 1 :] if "-m" in args else []
+        if module[:1] == ["venv"]:
+            folders = [a for a in module[1:] if not a.startswith("-")]
+        for call in (c for code in python_code(st) for c in python_calls(code)):
+            f, first = call.func, call.args[:1]
+            called = (
+                f.attr
+                if isinstance(f, ast.Attribute)
+                else f.id
+                if isinstance(f, ast.Name)
+                else None
+            )
+            if called == "rmtree" and first and isinstance(first[0], ast.Constant):
+                folders.append(str(first[0].value))
+    return [_join_dir(where, f) for f in folders]
+
+
+def _within(path: str, folder: str) -> bool:
+    """Whether `path` is `folder` or lies in it, both already resolved (os.path.realpath)."""
+    path, folder = os.path.normcase(path), os.path.normcase(folder).rstrip("\\/")
+    return path == folder or path.startswith(folder + os.sep)
+
+
+def _outward_links(folder: str) -> list[str]:
+    """Return each link at or in `folder` that leads outside it, found without following any.
+
+    A link is a symbolic link or a junction. A folder that is itself a link is one: what clears it
+    can clear what it leads to. A file holds no link (`rm -r notes.txt` removes the file alone).
+    """
+    top = os.path.abspath(folder)
+    if os.path.islink(top) or os.path.isjunction(top):
+        return [top]
+    inside, found, todo = os.path.realpath(top), [], [top] if os.path.isdir(top) else []
+    while todo:
+        with os.scandir(todo.pop()) as entries:
+            for e in entries:
+                if e.is_symlink() or e.is_junction():
+                    if not _within(os.path.realpath(e.path), inside):
+                        found.append(e.path)
+                elif e.is_dir(follow_symlinks=False):
+                    todo.append(e.path)
+    return sorted(found)
+
+
+def _running_from(folder: str) -> list[str]:
+    """Return each process whose program lies in `folder` or behind a link to it: its id and line.
+
+    This guard's own process and those that started it are left out: the hooks run from the
+    production checkout's `.venv`, and they end before the command runs.
+    """
+    inside = os.path.realpath(folder)
+    own = {os.getpid(), *(p.pid for p in psutil.Process().parents())}
+    return [
+        f"{p.info['pid']} {' '.join(p.info['cmdline'] or [p.info['exe']])}"
+        for p in psutil.process_iter(["pid", "exe", "cmdline"], ad_value=None)
+        if p.info["pid"] not in own
+        and p.info["exe"]
+        and _within(os.path.realpath(p.info["exe"]), inside)
+    ]
+
+
+def _clear_faults(statements: list[Statement]) -> list[str]:
+    """Return why each folder a statement clears may not be cleared yet.
+
+    A link in it that leads outside (`git worktree remove` follows a junction and empties what it
+    points to), or a process that runs from it (Windows refuses to delete a running program, and
+    the clear stops halfway).
+    """
+    out = []
+    for folder in (f for st in statements for f in _cleared(st)):
+        if not os.path.lexists(folder):
+            continue
+        links = _outward_links(folder)
+        if links:
+            out.append(
+                f"ACTION BLOCKED: this clears {folder}, and these links in it lead outside it: "
+                f"{'; '.join(links)}. A removal can follow a link and empty what it points to "
+                "(git worktree remove does, through a junction). Unlink each first, "
+                '`cmd /c rmdir "<link>"` (`cmd //c` in Git Bash; it takes the link alone), '
+                "then clear the folder."
+            )
+        running = _running_from(folder) if os.path.isdir(folder) else []
+        if running:
+            out.append(
+                f"ACTION BLOCKED: this clears {folder}, and these processes run from it, or "
+                f"through a link to it: {'; '.join(running)}. Windows refuses to delete a running "
+                "program, so the clear stops halfway and leaves the rest deleted. Stop them first "
+                "(production with `python launch.py stop`), then clear it."
+            )
+    return out
+
+
 def _market_session() -> str | None:
     """Return what the running program says the market's session is, on its /api/health.
 
@@ -551,6 +713,13 @@ def bash_violations(cmd: str, powershell: bool = False) -> list[str]:
     """
     statements = read(cmd, powershell=powershell)
     out = [message for refused, message in _BANS if any(refused(st) for st in statements)]
+    described = [f for st in statements for f in _pr_faults(st)]
+    if described:
+        out.append(
+            "ACTION BLOCKED: this pull request's description misses what `locks` refuses it "
+            f"without: {'; '.join(described)}."
+        )
+    out += _clear_faults(statements)
     session = _market_session() if any(_runs_a_suite(st) for st in statements) else None
     if session not in (None, CLOSED):
         out.append(
