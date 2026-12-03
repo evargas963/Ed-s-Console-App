@@ -12,7 +12,7 @@ import pytest
 
 from calc.terrain_read import CROSSED_UP
 from db import ColumnInventory, LevelCrossEvent, inventory
-from stream_spine import CAPTURE_TABLE, NEW_TABLE_INDEXES, STREAM_SCHEMA_SQL, CaptureWriter
+from stream_spine import CAPTURE_TABLE, READ_INDEXES, STREAM_SCHEMA_SQL, CaptureWriter
 from tests.feed_live_helper import stored_crosses
 from tests.real_chains import SPY_PRINT_A_STRIKE_AWAY
 
@@ -24,6 +24,7 @@ def _block(table: str) -> str:
 
 
 def test_every_stream_table_the_writer_creates_is_counted_with_its_columns(tmp_path):
+    """A new database the writer made: every table counted, with its columns and indexes."""
     path = tmp_path / "stream_capture.db"
     CaptureWriter(path)
 
@@ -36,7 +37,7 @@ def test_every_stream_table_the_writer_creates_is_counted_with_its_columns(tmp_p
     # Schwab's item as sent, nothing copied out of it beside it (every row checked, ONE-DB)
     assert quotes == ["ts_recv", "symbol", "native_json", "schwab_ts"]
     assert "src" not in quotes  # one value in every row: dropped (ONE-DB)
-    for table, index in NEW_TABLE_INDEXES.items():
+    for table, index in READ_INDEXES.items():
         name = index.split()[2]
         assert name in tables[table].indexes
     assert [c.name for c in tables["stream_spill_progress"].columns] == [
@@ -45,6 +46,7 @@ def test_every_stream_table_the_writer_creates_is_counted_with_its_columns(tmp_p
 
 
 def test_a_console_row_is_counted_and_the_sqlite_clock_column_shows_its_default(tmp_path):
+    """A captured SPY print's level cross, stored: its row counted, its table's columns listed."""
     path = tmp_path / "ed_console.db"
     stored_crosses(
         CaptureWriter(path),
@@ -74,6 +76,7 @@ def test_a_console_row_is_counted_and_the_sqlite_clock_column_shows_its_default(
 
 
 def test_reading_writes_nothing_to_the_database(tmp_path):
+    """The inventory leaves the database's bytes as they were and writes no WAL."""
     path = tmp_path / "stream_capture.db"
     CaptureWriter(path)
     before = path.read_bytes()
@@ -88,6 +91,7 @@ def test_reading_writes_nothing_to_the_database(tmp_path):
 
 
 def test_a_database_that_is_not_there_raises_and_is_not_made(tmp_path):
+    """A path with no database: SQLite's error is raised and no file is made."""
     path = tmp_path / "not_there.db"
 
     with pytest.raises(Exception, match="unable to open database"):
