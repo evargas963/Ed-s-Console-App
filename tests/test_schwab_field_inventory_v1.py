@@ -63,6 +63,36 @@ def test_every_contract_field_of_a_real_chain_is_one_path_under_its_side():
                 assert found[f"chains.{k}"] == _json_type(v)
 
 
+#: Schwab's /instruments answers of 2026-12-03: projection SEARCH for SPY, and
+#: DESCRIPTION_REGEX for "Apple.*", which matches nothing (descriptions are upper case)
+INSTRUMENTS_SPY = {
+    "instruments": [
+        {
+            "cusip": "78462F103",
+            "symbol": "SPY",
+            "description": "State Street SPDR S&P 500 ETF Trust",
+            "exchange": "NYSE Arca",
+            "assetType": "ETF",
+        }
+    ]
+}
+INSTRUMENTS_NONE: dict[str, object] = {}
+
+
+def test_an_instruments_search_that_matches_nothing_names_no_instrument_field():
+    # the endpoint's own container row, as every answer writes it; no field of an instrument
+    assert inventory.answer_paths("instruments", INSTRUMENTS_NONE) == {"instruments": "array"}
+    assert inventory.answer_paths("instruments", INSTRUMENTS_SPY) == {
+        "instruments": "array",
+        "instruments.*": "object",
+        "instruments.*.cusip": "string",
+        "instruments.*.symbol": "string",
+        "instruments.*.description": "string",
+        "instruments.*.exchange": "string",
+        "instruments.*.assetType": "string",
+    }
+
+
 def test_the_expiration_list_is_read_by_the_programs_one_reader():
     listing = {"expirationDate", "expirationList"}
     root = Path(__file__).parent.parent
