@@ -338,7 +338,8 @@ def answer_paths(endpoint: str, body: Any) -> dict[str, str]:
     if endpoint == "chains":
         chain_paths(body, found)
     elif endpoint == "instruments":
-        paths(body.get("instruments", []), endpoint, found)
+        for instruments in body.values():
+            paths(instruments, endpoint, found)
     else:
         paths(body, endpoint, found)
     return found

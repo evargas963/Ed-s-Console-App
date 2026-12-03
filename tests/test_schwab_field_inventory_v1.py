@@ -79,9 +79,8 @@ INSTRUMENTS_SPY = {
 INSTRUMENTS_NONE: dict[str, object] = {}
 
 
-def test_an_instruments_search_that_matches_nothing_names_no_instrument_field():
-    # the endpoint's own container row, as every answer writes it; no field of an instrument
-    assert inventory.answer_paths("instruments", INSTRUMENTS_NONE) == {"instruments": "array"}
+def test_an_instruments_search_that_matches_nothing_names_no_field():
+    assert inventory.answer_paths("instruments", INSTRUMENTS_NONE) == {}
     assert inventory.answer_paths("instruments", INSTRUMENTS_SPY) == {
         "instruments": "array",
         "instruments.*": "object",
