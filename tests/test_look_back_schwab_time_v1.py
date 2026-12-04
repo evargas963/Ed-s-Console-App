@@ -98,7 +98,7 @@ def test_a_reader_that_fell_behind_takes_every_value_the_versions_it_merged_brou
 
 
 @pytest.fixture
-def ticks(feed):
+def ticks():
     """The symbols the console's reader of the bus ticked (streaming.FEED.on_tick), in order."""
     held, seen = ofs.FEED.on_tick, []
     ofs.FEED.on_tick = seen.append
@@ -108,6 +108,7 @@ def ticks(feed):
         ofs.FEED.on_tick = held
 
 
+@pytest.mark.usefixtures("feed")
 def test_a_reader_that_fell_behind_reprices_on_the_greeks_the_versions_it_merged_brought(ticks):
     """The version of the 550 call's Greeks and the quote after them ticks its levels' reprice.
 

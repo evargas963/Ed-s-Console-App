@@ -606,8 +606,8 @@ def brought(
     (MessageBus._newest keeps each field's newest by Schwab's time). Never by a receive time: a
     reader that fell behind takes one version for several messages, whose newest may bring none.
     """
-    stamps = version["field_ts"]
-    held = {} if before is None else before["field_ts"]
+    stamps: Mapping[str, Any] = version["field_ts"]
+    held: Mapping[str, Any] = {} if before is None else before["field_ts"]
     return any(f in stamps and stamps[f] != held.get(f) for f in fields)
 
 
