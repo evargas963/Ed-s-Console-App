@@ -258,7 +258,9 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   writer (`CaptureWriter.store_capture`); the level crosses (`level_crosses`), written by the same
   writer (`CaptureWriter.store_crosses`); each ticker's price levels as last posted
   (`posted_price_levels`, one row per ticker, replaced at each posting: the program's own, never
-  Schwab's), written by the same writer (`CaptureWriter.post`). The console part reads it read-only
+  Schwab's), written by the same writer (`CaptureWriter.post`); each move of Gamma Total
+  (`total_gamma_moves`, one row per book moved), written by the same writer
+  (`CaptureWriter.total_gamma`). The console part reads it read-only
   (`db.EdDB`, SQLite's `mode=ro`). Every statement the program and its tools hold is planned by
   SQLite on the Recorder's schema: none sorts the Recorder's rows in a temporary B-tree, and each
   comparison with a bound value is a SEARCH of an index or the rowid (`tests/test_sql_plans_v1.py`,
@@ -789,8 +791,11 @@ them".
   terrain panel in words (`push.terrain.total_gamma_text`), and the page shows it as a toast with a
   chime (`static/js/ed-core.js` `toast`), once per move it sees arrive; a ticker's first levels on
   the page, and the first levels after a start, announce nothing. A column not known keeps the
-  strike last known. If the producer stops, no move is served and none shown. Enforced by:
-  `tests/test_total_gamma_move_v1.py`, `tests/e2e/console-gamma-heatmap.spec.js`.
+  strike last known. If the producer stops, no move is served and none shown. Each move is also
+  recorded, one row per book moved, at the levels' time with the price they were computed at
+  (`server._record_total_gamma_move`, `total_gamma_moves`; operator, message 579): the record of
+  what the screen showed. Enforced by: `tests/test_total_gamma_move_v1.py`,
+  `tests/e2e/console-gamma-heatmap.spec.js`.
 - **11. One header, the same on every page, in two rows.** The page has one header, drawn by the
   shell alone (`static/js/ed-core.js`); no style or script changes it by workspace or view, and each
   value in it is drawn from its one served producer. Row 1, the instrument and the system: the
