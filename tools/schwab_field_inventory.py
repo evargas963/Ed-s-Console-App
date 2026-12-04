@@ -43,8 +43,9 @@ REPO = Path(__file__).resolve().parent.parent
 log = logging.getLogger(__name__)
 
 OUT = REPO / "docs" / "schwab_fields.csv"
-#: schwab_doc: where Schwab's docs define the field, or "not in Schwab's doc"; sample: values Schwab
-#: sent. Both are written by hand from a probe's raw replies; this tool keeps them.
+#: type: every JSON type Schwab has sent the field as ("null;number"); schwab_doc: where Schwab's
+#: docs define the field, or "not in Schwab's doc"; sample: values Schwab sent. Both are written by
+#: hand from a probe's raw replies; this tool keeps them.
 COLUMNS = [
     "canonical_field",
     "endpoint",
@@ -382,6 +383,14 @@ def captured_stream_paths(db: Path) -> dict[tuple[str, str], set[str]]:
     return rows
 
 
+def joined(cell: str, more: set[str]) -> str:
+    """Return a list cell ("a;b") with `more` added, each once, sorted: nothing listed is dropped.
+
+    A field Schwab sends as two JSON types (HTB_RATE: a number, or null) keeps both.
+    """
+    return ";".join(sorted(set(filter(None, cell.split(";"))) | more))
+
+
 def _read(path: Path) -> dict[str, dict]:
     if not path.is_file():
         return {}
@@ -419,10 +428,10 @@ def main() -> int:
         )
         r.update(
             endpoint=endpoint,
-            type=typ,
+            type=joined(r["type"], {typ}),
             last_seen=today,
             first_seen=r["first_seen"] or today,  # never seen before: first seen today
-            variants=";".join(sorted(set(filter(None, r["variants"].split(";"))) | variants)),
+            variants=joined(r["variants"], variants),
         )
 
     for (field, typ), variants in rest.items():
