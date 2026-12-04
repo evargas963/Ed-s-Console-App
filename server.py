@@ -948,7 +948,6 @@ def _price_chain_values(
     tk: str,
     chain: list[OptionContract],
     listed: Collection[str],
-    fetched_ts: float,
     window_open: bool,
     kept: PublishedLevels | None,
     now: datetime,
@@ -1086,7 +1085,7 @@ def _publish_levels(
     spot, spot_source, spot_ts = priced_at
     # the ticker's contracts are the ones Schwab listed in its newest chain
     listed = {c.symbol: c for c in chain if c.symbol} if kept is None else kept.contracts
-    p = _price_chain_values(tk, chain, listed, fetched_ts, closed is None, kept, now)
+    p = _price_chain_values(tk, chain, listed, closed is None, kept, now)
     snap = compute_terrain(tk, p.priced, spot, now=valued_at, sessions=sessions())
     captures_key, prior = _prior(tk, previous, kept, captures, fetched_ts)
     surface, surface_symbols = None, frozenset[str]()

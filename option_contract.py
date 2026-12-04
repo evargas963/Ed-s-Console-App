@@ -392,12 +392,12 @@ def sent_at(raw: Mapping[str, Any]) -> float | None:
     Its /chains times, its /quotes answer's and the stream's time of each Greek it took
     (`greeksTime`), in seconds; None: Schwab sent none.
     """
-    quote = raw.get("quote")
-    streamed = raw.get("greeksTime")
     times = [
         newest_time(raw, CHAIN_TIMES),
-        newest_time(quote, QUOTE_TIMES) if isinstance(quote, Mapping) else None,
-        newest_time(streamed, streamed) if isinstance(streamed, Mapping) else None,
+        newest_time(raw["quote"], QUOTE_TIMES) if isinstance(raw.get("quote"), Mapping) else None,
+        newest_time(raw["greeksTime"], raw["greeksTime"])
+        if isinstance(raw.get("greeksTime"), Mapping)
+        else None,
     ]
     known = [t for t in times if t is not None]
     return max(known) if known else None
