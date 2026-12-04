@@ -15,9 +15,6 @@
 const lists = new WeakMap();
 const socketed = new WeakSet(); // the pages whose socket a stand-in already answers
 const beats = new WeakMap(); // each page's beat, sent on demand by beatNow
-// INDUCED: how long after its answer a change of the list and its beat reach the page
-const BEAT_AFTER_ANSWER_MS = 300;
-
 // the program's beat to the page on `ws`: at once, then every second, the list kept for `page`
 function beat(page, ws) {
   const send = () => {
@@ -64,16 +61,15 @@ async function routeWatchlist(page, tickers = [], invalid = []) {
     const answer = (body) =>
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
     // a change of the list, and the beat it sends at once, as the program's. INDUCED: both reach
-    // the page after the answer (BEAT_AFTER_ANSWER_MS), the order nothing on the wire rules out
-    // (no beat of the timer carries the new list first), so a page that waited on the beat to act
-    // on the answer fails every time
-    const changed = (answered, change) =>
-      answered.then(() =>
-        setTimeout(() => {
-          change();
-          beatNow(page);
-        }, BEAT_AFTER_ANSWER_MS),
-      );
+    // the page only once it has taken the answer (its sentence shown), the order nothing on the
+    // wire rules out (no beat of the timer carries the new list first), so a page that waited on
+    // the beat to act on the answer fails every time
+    const changed = (body, change) =>
+      answer(body).then(async () => {
+        await page.locator("#wlMsg", { hasText: body.text }).waitFor();
+        change();
+        beatNow(page);
+      });
     if (req.method() === "POST") {
       const t = String(req.postDataJSON().ticker).toUpperCase();
       if (bad.has(t)) {
@@ -104,7 +100,7 @@ async function routeWatchlist(page, tickers = [], invalid = []) {
         });
       }
       return changed(
-        answer({
+        {
           ok: true,
           op: "added",
           ticker: t,
@@ -112,7 +108,7 @@ async function routeWatchlist(page, tickers = [], invalid = []) {
           status: 200,
           answer: {},
           text: t + " is added to the watchlist",
-        }),
+        },
         () => list.push(t),
       );
     }
@@ -126,7 +122,7 @@ async function routeWatchlist(page, tickers = [], invalid = []) {
     }
     const t = decodeURIComponent(req.url().split("/api/watchlist/")[1]).toUpperCase();
     return changed(
-      answer({
+      {
         ok: true,
         op: "removed",
         ticker: t,
@@ -134,7 +130,7 @@ async function routeWatchlist(page, tickers = [], invalid = []) {
         status: null,
         answer: null,
         text: t + " is removed from the watchlist",
-      }),
+      },
       () => list.splice(list.indexOf(t), 1),
     );
   });
