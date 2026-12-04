@@ -601,13 +601,16 @@ def brought(
 ) -> bool:
     """Tell whether a version of a LEVELONE record holds one of `fields` its reader has not taken.
 
-    One the version `before` it (the one the reader took last; None: none) did not hold with the
-    same stamp: a message merged into it brought the field, however many came after it
-    (MessageBus._newest keeps each field's newest by Schwab's time). Never by a receive time: a
-    reader that fell behind takes one version for several messages, whose newest may bring none.
+    One the version `before` it (the one the reader took last) did not hold with the same stamp:
+    a message merged into it brought the field, however many came after it (MessageBus._newest
+    keeps each field's newest by Schwab's time). To a reader that took none (`before` None), every
+    field it holds is new. Never by a receive time: a reader that fell behind takes one version
+    for several messages, whose newest may bring none.
     """
     stamps: Mapping[str, Any] = version["field_ts"]
-    held: Mapping[str, Any] = {} if before is None else before["field_ts"]
+    if before is None:
+        return any(f in stamps for f in fields)
+    held: Mapping[str, Any] = before["field_ts"]
     return any(f in stamps and stamps[f] != held.get(f) for f in fields)
 
 
