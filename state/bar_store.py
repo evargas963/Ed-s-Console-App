@@ -110,10 +110,15 @@ def take_history(tk: str, taken: list[Candle]) -> bool:
 
 
 def put_series(tk: str, series: str, candles: list[Candle]) -> bool:
-    """Hold `candles` as Schwab's newest answer of `series` for `tk`. True when it changed."""
+    """Hold `candles` as Schwab's newest answer of `series` for `tk`. True when it changed.
+
+    Newest by Schwab's time: an answer whose last candle Schwab timed before the held one's last
+    candle never replaces it, whatever order the answers arrive in (operator, message 586).
+    """
     key = (tk, series)
     with _lock:
-        if key in _series and _series[key] == candles:
+        held = _series.get(key)
+        if held == candles or (held and candles and candles[-1].ts < held[-1].ts):
             return False
         _series[key] = candles
     return True

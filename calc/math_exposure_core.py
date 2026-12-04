@@ -929,9 +929,14 @@ _BUCKET_KNOWN_SUMS: tuple[_KnownSumField, ...] = get_args(_KnownSumField.__value
 _BUCKET_SUMS: tuple[_SumField, ...] = get_args(_SumField.__value__)
 
 
-#: what a contract's newest values are read from: its streamed record while Schwab streams it,
-#: else its newest /quotes answer (receive time, values)
+#: what a contract's newest values are read from: its streamed record, or its newest /quotes
+#: answer (Schwab's time on it, values)
 type OverlaySource = Streamed | tuple[float, QuoteValues]
+
+
+def source_time(source: OverlaySource) -> float | None:
+    """Return the newest of Schwab's times on `source`, in seconds; None: none sent."""
+    return source.sent_at() if isinstance(source, Streamed) else source[0]
 
 
 def overlay_sources(
@@ -942,16 +947,26 @@ def overlay_sources(
 ) -> dict[str, OverlaySource]:
     """Return what each of `symbols` takes its newest values from; one with none is left out.
 
-    A contract Schwab streams (in `held`) takes its newest streamed record (`streamed_by_symbol`):
-    the pushed field is its one producer (AGENTS.md rule 3). Every other takes its newest /quotes
-    answer received since its chain began (`quoted`: symbol -> (receive time, values),
-    app.options.order_flow.state.rest_quotes), the moment that answer arrives.
+    Of its streamed record while Schwab streams it (in `held`, `streamed_by_symbol`) and its
+    newest /quotes answer (`quoted`, app.options.order_flow.state.rest_quotes), the one Schwab
+    timed newest (operator, message 586); the stream's on a tie, the pushed field being its
+    producer (AGENTS.md rule 3); one with no time of Schwab's only when neither has one. Each
+    holds the newest Schwab sent (the bus and state.push_rest_quotes keep the newest by Schwab's
+    time), the values the chain sweep put on the contract among them, so neither is older than
+    the contract's own.
     """
     out: dict[str, OverlaySource] = {}
     for s in symbols:
-        source = streamed_by_symbol.get(s) if s in held else quoted.get(s)
-        if source is not None:
-            out[s] = source
+        found: list[OverlaySource] = [
+            source
+            for source in (streamed_by_symbol.get(s) if s in held else None, quoted.get(s))
+            if source is not None
+        ]
+        timed = [(at, isinstance(f, Streamed), f) for f in found if (at := source_time(f))]
+        if timed:
+            out[s] = max(timed, key=lambda t: (t[0], t[1]))[2]
+        elif found:
+            out[s] = found[0]
     return out
 
 

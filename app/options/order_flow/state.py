@@ -32,7 +32,15 @@ from calc.option_window import TOTALS, LookBack, step_totals
 from calc.order_flow import Book
 from instrument_identity import ticker_storage_key
 from json_blob_codec import decode_json_blob
-from option_contract import NO_TOP, QuoteValues, Streamed, StreamedTop, quote_values
+from option_contract import (
+    NO_TOP,
+    QUOTE_TIMES,
+    QuoteValues,
+    Streamed,
+    StreamedTop,
+    newest_time,
+    quote_values,
+)
 from stream_spine import (
     FIELD_DELTA,
     NOT_STREAMED,
@@ -527,39 +535,37 @@ def bind_bus(current: dict[str, tuple[str, Any]]) -> None:
     _LIVE_STATE.current = current
 
 
-#: each option contract's newest /quotes answer: symbol -> (the time it was received, its values
-#: as option_contract.quote_values reads them). Newest by the answer's receive time: Schwab's
-#: /quotes answer carries no time of its own.
+#: each option contract's newest /quotes answer: symbol -> (the newest of Schwab's times on it,
+#: its quoteTime and tradeTime, in seconds; its values as option_contract.quote_values reads them)
 _REST_QUOTES: dict[str, tuple[float, QuoteValues]] = {}
 _rest_lock = threading.Lock()
 
 
-def push_rest_quotes(answer: dict[str, Any], received: float) -> None:
-    """Keep one /quotes answer (symbol -> Schwab's `quote`), received at `received`.
+def push_rest_quotes(answer: dict[str, Any]) -> None:
+    """Keep one /quotes answer (symbol -> Schwab's `quote`), each quote at Schwab's time on it.
 
-    A contract whose held answer was received later keeps it: an older answer never replaces a
-    newer value.
+    A contract whose held quote Schwab timed later keeps it: an older quote never replaces a newer
+    value (operator, message 586). A quote with no time Schwab sent cannot be placed: it is said
+    and not kept.
     """
-    read = {sym: (received, quote_values(quote)) for sym, quote in answer.items()}
+    timed = {sym: (newest_time(quote, QUOTE_TIMES), quote) for sym, quote in answer.items()}
+    for sym in sorted(s for s, (at, _quote) in timed.items() if at is None):
+        log.warning("/quotes answer for %s carries no quoteTime or tradeTime: not kept", sym)
+    read = {sym: (at, quote_values(quote)) for sym, (at, quote) in timed.items() if at is not None}
     with _rest_lock:
         _REST_QUOTES.update(
             {
-                sym: values
-                for sym, values in read.items()
-                if sym not in _REST_QUOTES or _REST_QUOTES[sym][0] <= received
+                sym: kept
+                for sym, kept in read.items()
+                if sym not in _REST_QUOTES or _REST_QUOTES[sym][0] <= kept[0]
             }
         )
 
 
-def rest_quotes(symbols: Iterable[str], since: float) -> dict[str, tuple[float, QuoteValues]]:
-    """Return each of `symbols`' newest /quotes answer received at or after `since`.
-
-    Each as (its receive time, its values). An answer received before `since` is left out: the
-    chain that began at `since` carries newer values of that contract.
-    """
+def rest_quotes(symbols: Iterable[str]) -> dict[str, tuple[float, QuoteValues]]:
+    """Return each of `symbols`' newest /quotes answer, as (Schwab's time on it, its values)."""
     with _rest_lock:
-        kept = {s: _REST_QUOTES[s] for s in symbols if s in _REST_QUOTES}
-    return {s: answer for s, answer in kept.items() if answer[0] >= since}
+        return {s: _REST_QUOTES[s] for s in symbols if s in _REST_QUOTES}
 
 
 def look_back(symbols: Iterable[str], day: str, start: int) -> dict[str, LookBack]:

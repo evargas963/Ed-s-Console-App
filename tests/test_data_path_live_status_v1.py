@@ -155,9 +155,7 @@ def _priced_when_the_status_was_sent(offset: float) -> datetime:
     _beat(_AT + offset)
     lmp.record_from_level_one_equity(TK, _QUOTE["item"], received_ts=_QUOTE["ts_recv"])
     row = live_price_rows.price_row(TK, _AT)
-    bus = MessageBus()
-    ofls.bind_bus(bus.current)
-    ofs._ingest_pushed(*on_the_bus(bus, "LEVELONE_OPTIONS", _MSG["item"], _MSG["ts_recv"]))
+    _push()
     at = datetime.fromtimestamp(_AT, ET)
     server._publish_levels(
         TK,
@@ -638,10 +636,14 @@ def _publish_chain(at: float) -> None:
 
 
 def _push() -> None:
-    """Schwab's LEVELONE_OPTIONS message for SYM, as the daemon pushes it to the console."""
+    """Schwab's LEVELONE_OPTIONS message for SYM, as the daemon pushes it to the console.
+
+    STAND-IN: the 2026-10-05 recording kept no frame time; its receive time stands for Schwab's.
+    """
     bus = MessageBus()
     ofls.bind_bus(bus.current)
-    ofs._ingest_pushed(*on_the_bus(bus, "LEVELONE_OPTIONS", _MSG["item"], _MSG["ts_recv"]))
+    sent = round(_MSG["ts_recv"] * 1000)
+    ofs._ingest_pushed(*on_the_bus(bus, "LEVELONE_OPTIONS", _MSG["item"], _MSG["ts_recv"], sent))
 
 
 def test_the_reprice_a_push_queues_keeps_the_held_contracts_legs_live():

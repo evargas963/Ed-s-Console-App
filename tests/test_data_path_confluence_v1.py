@@ -35,7 +35,7 @@ from calc.math_levels import (
 from calc.terrain_engine import compute_terrain
 from calibration.complete_chain_capture import CAPTURE_BASIS
 from numeric_contract import price_text
-from option_contract import read_chain
+from option_contract import read_chain, sent_at
 from push import chain as push_chain
 from push import confluence as push_confluence
 from push import strike_rows
@@ -124,6 +124,15 @@ def _forget(tk: str) -> None:
     lmp._by_ticker.pop(tk, None)
     lmp.record_feed_heartbeat(daemon_status(0.0, schwab_socket_open=True))
     mark_feed_down()
+
+
+def _schwab_time(tk: str, chain: list[dict]) -> float:
+    """Return the published levels' time, said to be Schwab's newest on the chain's contracts."""
+    published = level_store.published_levels(tk)
+    assert published is not None
+    sent = [t for c in chain if (t := sent_at(c)) is not None]
+    assert published.levels_ts_utc == max(sent)  # Schwab's times on the chain, never our fetch
+    return published.levels_ts_utc
 
 
 def _matrix_answer(body: MatrixAnswer | MatrixUnavailable) -> MatrixAnswer:
@@ -753,10 +762,15 @@ def test_a_served_strike_with_no_open_interest_shows_zero_charm_and_zero_counts(
         for k in {c["strikePrice"] for c in fx["contracts"]}
         if all(c["openInterest"] == 0 for c in fx["contracts"] if c["strikePrice"] == k)
     }
+    # STAND-IN: the served copy kept only the fields the exposure book reads, so Schwab's own
+    # time on each contract (quoteTimeInLong) is the chain's time it was served with
+    timed = [
+        {**c, "quoteTimeInLong": round(fx["chain_as_of_ts_utc"] * 1000)} for c in fx["contracts"]
+    ]
     try:
         publish_capture(
             "SPY",
-            fx["contracts"],
+            timed,
             fx["chain_as_of_ts_utc"],
             fx["priced_at_spot"],
             at.date().isoformat(),
@@ -1271,6 +1285,7 @@ def test_an_expiry_settled_at_the_close_keeps_its_last_known_values_with_their_t
             tk, read_chain(held.chain), after.timestamp(), chain_spot=spot, now=after
         )
         body = _matrix_answer(push_confluence.confluence_payload(tk, expiry, after))
+        sent = _schwab_time(tk, held.chain)
     finally:
         _forget(tk)
     assert _window_has(live_rows, "vanna_text") and _window_has(body["rows"], "vanna_text")
@@ -1284,8 +1299,7 @@ def test_an_expiry_settled_at_the_close_keeps_its_last_known_values_with_their_t
             kept = (row["vanna_text"], row["charm_text"], row["composite"])
             assert kept == by_strike[row["strike"]]
     assert body["status_text"] == (
-        f"CLOSE · chain as of {ct_label(before.timestamp())}, "
-        f"{age_text(after.timestamp() - before.timestamp())} old"
+        f"CLOSE · chain as of {ct_label(sent)}, {age_text(after.timestamp() - sent)} old"
     )
 
 
@@ -1307,11 +1321,12 @@ def test_the_matrix_says_the_levels_word_and_the_chains_time_and_age():
         )
         body = _matrix_answer(push_confluence.confluence_payload(tk, expiry, later))
         verdict = push_verdict.terrain_staleness(at.timestamp(), tk, now=later.timestamp())
+        sent = _schwab_time(tk, SPY_0DTE.chain)
     finally:
         _forget(tk)
     assert verdict["levels_state"] == "CLOSE"
-    assert body["status_text"] == f"CLOSE · chain as of {ct_label(at.timestamp())}, " + (
-        f"{age_text(3600.0)} old"
+    assert body["status_text"] == f"CLOSE · chain as of {ct_label(sent)}, " + (
+        f"{age_text(later.timestamp() - sent)} old"
     )
 
 

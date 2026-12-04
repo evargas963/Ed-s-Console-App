@@ -359,10 +359,9 @@ def _apply_chain_part(msg: dict[str, Any]) -> None:
 def _apply_rest_quotes(msg: dict[str, Any]) -> None:
     """Take a /quotes answer: each contract's newest values, its ticker repriced now.
 
-    The answer's time is the daemon's receive time for it (`ts_recv`).
+    Each quote at Schwab's own time on it (state.push_rest_quotes).
     """
-    received = float(msg["ts_recv"])
-    push_rest_quotes(msg["answer"], received)
+    push_rest_quotes(msg["answer"])
     for sym in msg["answer"]:
         _tick(sym)
 

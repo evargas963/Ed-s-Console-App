@@ -175,9 +175,9 @@ def _newest(
 ) -> list[OptionContract]:
     """Return `contracts` (as `held`, the levels, priced them) with the newest values Schwab sent.
 
-    By `now`: a contract live on LEVELONE_OPTIONS by the one live rule takes its newest streamed
-    record, and one Schwab does not stream its newest /quotes answer received since the chain
-    began, as the levels' pricing gives them (calc.math_exposure_core.overlay_sources). Every
+    By `now`: of a contract's streamed record while it is live on LEVELONE_OPTIONS by the one live
+    rule and its newest /quotes answer, the one Schwab timed newest, as the levels' pricing gives
+    them (calc.math_exposure_core.overlay_sources). Every
     other contract keeps the values the levels priced: the last value stands. Only a contract
     whose source is newer than its pricing's is overlaid, once per change (state.overlay_store).
     """
@@ -185,8 +185,7 @@ def _newest(
     feed = lmp.feed_now(now)
     streamed = streamed_values(lmp.held_option_symbols(syms, now, feed))
     live = lmp.live_symbols(feed, t, streamed, "LEVELONE_OPTIONS", now)
-    quoted = rest_quotes([s for s in syms if s not in streamed], held.computed_ts_utc)
-    sources = overlay_sources(syms, streamed, live, quoted)
+    sources = overlay_sources(syms, streamed, live, rest_quotes(syms))
     return overlay_store.newest(t, contracts, sources, held.overlaid_from)
 
 

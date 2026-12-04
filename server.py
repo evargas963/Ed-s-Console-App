@@ -46,6 +46,7 @@ from calc.math_exposure_core import (
     bucket_metric,
     overlay_newest,
     overlay_sources,
+    source_time,
     strike_oi_legs,
     strike_total_oi,
     strike_total_volume,
@@ -954,31 +955,28 @@ def _price_chain_values(
 ) -> _Priced:
     """Return `chain` priced: inside the window each contract's newest values; else as sent.
 
-    The newest values are the stream's, or its /quotes answer's when that was received since this
-    chain began; the close values are the chain as sent. A reprice (`kept`: the levels it
+    The newest values are whichever of the stream's and its /quotes answer's Schwab timed newest,
+    when newer than the chain's (overlay_sources); the close values are the chain as sent. A
+    reprice (`kept`: the levels it
     reprices, of this same chain) keeps each contract whose source is the one it was priced from
     as it was priced. The cell stamp says whether that stream is live.
     """
     # one read of the heartbeat: pricing and the cell stamp share it
     feed = lmp.feed_now(now.timestamp())
     streamed, feed_live, held = _stream_of(feed, tk, listed, now.timestamp())
-    quoted = rest_quotes(listed, fetched_ts)
     sources: dict[str, OverlaySource] = (
-        overlay_sources(listed, streamed, held, quoted) if window_open else {}
+        overlay_sources(listed, streamed, held, rest_quotes(listed)) if window_open else {}
     )
     priced = (
         overlay_newest(chain, sources, chain, {})
         if kept is None
         else overlay_newest(chain, sources, kept.priced_chain, kept.overlaid_from)
     )
-    # when each value laid over the chain was sent, from the source it was laid from: a streamed
-    # contract's newest pushed gamma, delta or volume at Schwab's time, a quoted one's answer at
-    # its receipt (state.push_rest_quotes: Schwab puts no time on the Greeks it answers)
+    # Schwab's time on each value priced: the chain's contracts' and each source laid over them
     received = [
         ts
-        for source in sources.values()
-        if (ts := source.greeks.newest_ts() if isinstance(source, Streamed) else source[0])
-        is not None
+        for ts in (*(c.sent_at for c in chain), *(source_time(s) for s in sources.values()))
+        if ts is not None
     ]
     return _Priced(priced, sources, received, feed, streamed, feed_live, held)
 
@@ -1094,7 +1092,10 @@ def _publish_levels(
     surface, surface_symbols = None, frozenset[str]()
     if spot is not None and snap.books:
         surface, surface_symbols = _published_surface(tk, p, snap, now)
-    levels_ts = max([fetched_ts, *p.received])
+    if not p.received:  # no value carries a time of Schwab's: the levels cannot be dated
+        log.warning("%s levels not published: no value priced carries a time of Schwab's", tk)
+        return previous and previous.snap
+    levels_ts = max(p.received)
     levels = PublishedLevels(
         snap=snap,
         computed_ts_utc=fetched_ts,
@@ -1304,24 +1305,27 @@ def _on_stream_tick(sym: str) -> None:
     """
     tk = _tick_ticker(sym)
     if tk and not vendor_option_root(sym):
-        now = time_et.now()
-        spot, _source, _ts = resolve_spot(tk, now=now)
+        spot, _source, traded = resolve_spot(tk, now=time_et.now())
         before, _last_tick_spot[tk] = _last_tick_spot.get(tk), spot
         published = published_levels(tk)
-        # a cross needs the price before and now (terrain_read.crossed)
+        # a cross needs the price before and now (terrain_read.crossed); it happened at the
+        # trade Schwab timed (TRADE_TIME_MILLIS), never at our clock (operator, message 586)
         if (
             published is not None
             and spot is not None
             and (crosses := _level_crosses_at(published.snap, before, spot))
         ):
-            chain_pricing.submit(
-                _log_level_crosses,
-                tk,
-                spot,
-                crosses,
-                now,
-                et_stamp(now),
-            ).add_done_callback(_pricing_job_ended)
+            if traded is None:
+                log.warning("%s crossed %s with no trade time from Schwab: not stored", tk, crosses)
+            else:
+                chain_pricing.submit(
+                    _log_level_crosses,
+                    tk,
+                    spot,
+                    crosses,
+                    traded,
+                    et_stamp(traded),
+                ).add_done_callback(_pricing_job_ended)
     if tk and _gamma_surface_wanted(tk):
         _reprice_from_tick(tk)
 
