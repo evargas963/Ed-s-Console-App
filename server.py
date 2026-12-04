@@ -1091,10 +1091,13 @@ def _publish_levels(
     surface, surface_symbols = None, frozenset[str]()
     if spot is not None and snap.books:
         surface, surface_symbols = _published_surface(tk, p, snap, now)
-    if not p.received:  # no value carries a time of Schwab's: the levels cannot be dated
+    if p.received:
+        levels_ts = max(p.received)
+    elif not chain:  # Schwab answered with no contract: no value to date, the answer when received
+        levels_ts = fetched_ts
+    else:  # values with no time of Schwab's: the levels cannot be dated
         log.warning("%s levels not published: no value priced carries a time of Schwab's", tk)
         return previous and previous.snap
-    levels_ts = max(p.received)
     levels = PublishedLevels(
         snap=snap,
         computed_ts_utc=fetched_ts,

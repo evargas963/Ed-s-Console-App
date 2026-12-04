@@ -6,8 +6,9 @@ Real data: TSLA's (stock options, whose market Schwab's /markets answer closes a
 SPY's 0DTE (index-close options, 16:15 ET) chains captured 2026-10-07, a date the held /markets
 answers cover (tests/conftest.py), each published by the levels producer (server._publish_levels)
 at the price Schwab's LEVELONE_EQUITIES quote at that capture gave (live_price_rows.price_row).
-STAND-IN (named): each chain delivered at the instant a test names rather than its capture's, and
-the daemon's status typed in its shape (none is captured).
+STAND-IN (named): each chain delivered at the instant a test names rather than its capture's, its
+Schwab times moved so the newest is that instant (tests.real_chains.sent_at_moved), and the
+daemon's status typed in its shape (none is captured).
 """
 
 from __future__ import annotations
@@ -33,7 +34,7 @@ from tests.capture_store import store_capture
 from tests.conftest import MARKETS_ANSWERS
 from tests.feed_live_helper import ROUND_SEC, daemon_status, levels_of, mark_feed_down
 from tests.page_on_socket import pages
-from tests.real_chains import SPY_0DTE, TSLA
+from tests.real_chains import SPY_0DTE, TSLA, sent_at_moved
 from time_et import ET, age_text, record_markets
 
 _QUOTES = {
@@ -84,7 +85,7 @@ def _publish(tk: str, chain, delivered: datetime) -> None:
     row = live_price_rows.price_row(tk, quote["ts_recv"])
     server._publish_levels(
         tk,
-        read_chain(chain.chain),
+        read_chain(sent_at_moved(chain.chain, delivered.timestamp())),
         delivered.timestamp(),
         chain_spot=(row["spot"], row["trade_ts"]),
         now=delivered,

@@ -269,7 +269,9 @@ def test_with_no_published_levels_the_expiries_carry_the_levels_reason():
     assert (
         body["expiries"] is None  # unknown, never an empty list standing for it
         and body["reason"]
-        == push_verdict.terrain_staleness(None, "ZZNOLEVELS", now=_NOW)["levels_stale_reason"]
+        == push_verdict.terrain_staleness(None, "ZZNOLEVELS", now=_NOW, levels_ts_utc=None)[
+            "levels_stale_reason"
+        ]
     )
 
 

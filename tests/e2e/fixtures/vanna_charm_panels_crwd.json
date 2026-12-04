@@ -5,7 +5,7 @@
     "expiry": null,
     "levels_state": "LIVE",
     "levels_stale_reason": "",
-    "levels_age_text": "0s",
+    "levels_age_text": "10s",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
     "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT",
     "rows": [
@@ -109,7 +109,7 @@
     "expiry": null,
     "levels_state": "LIVE",
     "levels_stale_reason": "",
-    "levels_age_text": "0s",
+    "levels_age_text": "10s",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
     "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT",
     "rows": [
@@ -212,7 +212,7 @@
     "available": true,
     "expiry": null,
     "levels_state": "STALE",
-    "levels_stale_reason": "levels are 600s old; the daemon's chain sweep has not delivered this ticker in two of its rounds (245s each)",
+    "levels_stale_reason": "levels are 610s old; the daemon's chain sweep has not delivered this ticker in two of its rounds (245s each)",
     "levels_age_text": "10m",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
     "levels_said": "STALE \u00b7 Wed 10/07 09:38 AM CT",
@@ -316,7 +316,7 @@
     "available": true,
     "expiry": null,
     "levels_state": "STALE",
-    "levels_stale_reason": "levels are 600s old; the daemon's chain sweep has not delivered this ticker in two of its rounds (245s each)",
+    "levels_stale_reason": "levels are 610s old; the daemon's chain sweep has not delivered this ticker in two of its rounds (245s each)",
     "levels_age_text": "10m",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
     "levels_said": "STALE \u00b7 Wed 10/07 09:38 AM CT",
@@ -810,7 +810,7 @@
     "none_said": null,
     "levels_state": "LIVE",
     "levels_stale_reason": "",
-    "levels_age_text": "0s",
+    "levels_age_text": "10s",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
     "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT"
   },
@@ -1536,7 +1536,7 @@
     "none_said": null,
     "levels_state": "LIVE",
     "levels_stale_reason": "",
-    "levels_age_text": "0s",
+    "levels_age_text": "10s",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
     "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT"
   },
@@ -4836,7 +4836,7 @@
     "none_said": null,
     "levels_state": "LIVE",
     "levels_stale_reason": "",
-    "levels_age_text": "0s",
+    "levels_age_text": "10s",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
     "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT"
   },
@@ -4926,11 +4926,11 @@
       "call_charm_wall": "270.00",
       "put_charm_wall": "265.00"
     },
-    "levels_ts_utc": 1791383920.598783,
+    "levels_ts_utc": 1791383910.737,
     "chain_basis": "every_expiry_strike_range_ALL",
     "levels_state": "LIVE",
     "levels_stale_reason": "",
-    "levels_age_text": "0s",
+    "levels_age_text": "10s",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
     "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT",
     "call_wall_state": "breached",
@@ -4962,7 +4962,7 @@
     "source": "terrain_live_cache",
     "levels_state": "LIVE",
     "levels_stale_reason": "",
-    "levels_age_text": "0s",
+    "levels_age_text": "10s",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
     "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT",
     "chain_basis": "every_expiry_strike_range_ALL",
@@ -5009,12 +5009,12 @@
             "call": {
               "symbols": ["CRWD  261016C00257500"],
               "state": "unavailable",
-              "ts_recv": null
+              "at": null
             },
             "put": {
               "symbols": ["CRWD  261016P00257500"],
               "state": "unavailable",
-              "ts_recv": null
+              "at": null
             },
             "state": "unavailable",
             "title": "not streaming"
@@ -5059,12 +5059,12 @@
             "call": {
               "symbols": ["CRWD  261016C00260000"],
               "state": "unavailable",
-              "ts_recv": null
+              "at": null
             },
             "put": {
               "symbols": ["CRWD  261016P00260000"],
               "state": "unavailable",
-              "ts_recv": null
+              "at": null
             },
             "state": "unavailable",
             "title": "not streaming"
@@ -5109,12 +5109,12 @@
             "call": {
               "symbols": ["CRWD  261016C00262500"],
               "state": "unavailable",
-              "ts_recv": null
+              "at": null
             },
             "put": {
               "symbols": ["CRWD  261016P00262500"],
               "state": "unavailable",
-              "ts_recv": null
+              "at": null
             },
             "state": "unavailable",
             "title": "not streaming"
@@ -5159,12 +5159,12 @@
             "call": {
               "symbols": ["CRWD  261016C00265000"],
               "state": "unavailable",
-              "ts_recv": null
+              "at": null
             },
             "put": {
               "symbols": ["CRWD  261016P00265000"],
               "state": "unavailable",
-              "ts_recv": null
+              "at": null
             },
             "state": "unavailable",
             "title": "not streaming"
@@ -5209,12 +5209,12 @@
             "call": {
               "symbols": ["CRWD  261016C00267500"],
               "state": "unavailable",
-              "ts_recv": null
+              "at": null
             },
             "put": {
               "symbols": ["CRWD  261016P00267500"],
               "state": "unavailable",
-              "ts_recv": null
+              "at": null
             },
             "state": "unavailable",
             "title": "not streaming"
@@ -5259,12 +5259,12 @@
             "call": {
               "symbols": ["CRWD  261016C00270000"],
               "state": "unavailable",
-              "ts_recv": null
+              "at": null
             },
             "put": {
               "symbols": ["CRWD  261016P00270000"],
               "state": "unavailable",
-              "ts_recv": null
+              "at": null
             },
             "state": "unavailable",
             "title": "not streaming"
@@ -5309,12 +5309,12 @@
             "call": {
               "symbols": ["CRWD  261016C00272500"],
               "state": "unavailable",
-              "ts_recv": null
+              "at": null
             },
             "put": {
               "symbols": ["CRWD  261016P00272500"],
               "state": "unavailable",
-              "ts_recv": null
+              "at": null
             },
             "state": "unavailable",
             "title": "not streaming"
@@ -5359,12 +5359,12 @@
             "call": {
               "symbols": ["CRWD  261016C00275000"],
               "state": "unavailable",
-              "ts_recv": null
+              "at": null
             },
             "put": {
               "symbols": ["CRWD  261016P00275000"],
               "state": "unavailable",
-              "ts_recv": null
+              "at": null
             },
             "state": "unavailable",
             "title": "not streaming"
@@ -5409,12 +5409,12 @@
             "call": {
               "symbols": ["CRWD  261016C00277500"],
               "state": "unavailable",
-              "ts_recv": null
+              "at": null
             },
             "put": {
               "symbols": ["CRWD  261016P00277500"],
               "state": "unavailable",
-              "ts_recv": null
+              "at": null
             },
             "state": "unavailable",
             "title": "not streaming"
@@ -5459,12 +5459,12 @@
             "call": {
               "symbols": ["CRWD  261016C00280000"],
               "state": "unavailable",
-              "ts_recv": null
+              "at": null
             },
             "put": {
               "symbols": ["CRWD  261016P00280000"],
               "state": "unavailable",
-              "ts_recv": null
+              "at": null
             },
             "state": "unavailable",
             "title": "not streaming"
@@ -5509,12 +5509,12 @@
             "call": {
               "symbols": ["CRWD  261016C00282500"],
               "state": "unavailable",
-              "ts_recv": null
+              "at": null
             },
             "put": {
               "symbols": ["CRWD  261016P00282500"],
               "state": "unavailable",
-              "ts_recv": null
+              "at": null
             },
             "state": "unavailable",
             "title": "not streaming"

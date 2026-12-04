@@ -179,8 +179,10 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
                 chain_spot_ts=capture["chain_spot_ts"],
             )
     captures = last_capture_per_day(db, tk, 2)
-    # one instant for every reader, the newer capture's (a datetime keeps microseconds)
-    now = datetime.fromtimestamp(captures[0].ts_utc, time_et.ET)
+    # one instant for every reader, the newer capture's once complete: its stored time is when it
+    # began, and Schwab timed values in it up to 34 s later (a datetime keeps microseconds)
+    done = max(c.sent_at for c in captures[0].contracts if c.sent_at is not None)
+    now = datetime.fromtimestamp(max(captures[0].ts_utc, done), time_et.ET)
     at = now.timestamp()
     later = now + LATER
     held = time_et.HELD.sessions

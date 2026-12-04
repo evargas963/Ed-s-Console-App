@@ -588,12 +588,12 @@ def _verdict(daemon, computed: float | None, at: datetime) -> tuple:
     """Return the console's verdict on SPY's levels computed at `computed`, judged at `at`.
 
     Judged with the daemon's status stamped then taken in by the plane: (levels_state,
-    levels_stale_reason).
+    levels_stale_reason). STAND-IN: the chain's newest Schwab time is its delivery.
     """
     now = at.timestamp()
     lmp.record_feed_heartbeat(beat_with_no_page(daemon.status(now)))
     try:
-        verdict = push_verdict.terrain_staleness(computed, "SPY", now=now)
+        verdict = push_verdict.terrain_staleness(computed, "SPY", now=now, levels_ts_utc=computed)
     finally:
         lmp.record_feed_heartbeat(daemon_status(0.0, schwab_socket_open=True))
         mark_feed_down()

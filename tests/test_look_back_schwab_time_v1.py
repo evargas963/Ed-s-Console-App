@@ -40,7 +40,7 @@ BROUGHT, QUOTE = 1796306476.7612662, 1796306483.0415123
 
 
 def _messages(symbol: str, until: float | None = None) -> list[dict]:
-    """The fixture's messages of `symbol`, those received before `until` when given."""
+    """Return the fixture's messages of `symbol`, those received before `until` when given."""
     return [
         m
         for m in FX["messages"]
@@ -99,7 +99,7 @@ def test_a_reader_that_fell_behind_takes_every_value_the_versions_it_merged_brou
 
 @pytest.fixture
 def ticks():
-    """The symbols the console's reader of the bus ticked (streaming.FEED.on_tick), in order."""
+    """Return the symbols the console's bus reader ticked (streaming.FEED.on_tick), in order."""
     held, seen = ofs.FEED.on_tick, []
     ofs.FEED.on_tick = seen.append
     try:

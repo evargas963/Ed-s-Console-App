@@ -25,6 +25,7 @@ import functools
 import gzip
 import json
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -32,7 +33,8 @@ from pathlib import Path
 import numpy as np
 
 from calc.math_exposure_core import Bucket, compute_exposures_by_strike
-from option_contract import OptionContract, read_chain
+from numeric_contract import schwab_time_ms
+from option_contract import CHAIN_TIMES, QUOTE_TIMES, OptionContract, read_chain, sent_at
 from time_et import ET, option_close_product, sessions, time_to_expiry_years
 
 _FX = Path(__file__).resolve().parent / "fixtures"
@@ -223,6 +225,34 @@ def charm_walls(book: RealChain) -> tuple[float, float]:
             by_strike[float(strike)] = by_strike.get(float(strike), 0) + float(value)
         walls.append(max(by_strike, key=lambda s: abs(by_strike[s])))
     return walls[0], walls[1]
+
+
+def sent_at_moved(chain: list[dict], ts: float) -> list[dict]:
+    """STAND-IN: `chain` as Schwab would have timed it had it sent its newest value at `ts`.
+
+    Every time of Schwab's on each contract (its /chains times, its quote's, its streamed Greeks')
+    moves by one offset, so they keep their order and the newest is `ts`: a test that delivers a
+    captured chain at another instant keeps the chain's own times true to that delivery.
+    """
+    newest = max(t for t in map(sent_at, chain) if t is not None)
+    offset = round((ts - newest) * 1000)
+
+    def moved(record: dict, names: Iterable[str]) -> dict:
+        out = dict(record)
+        for name in names:
+            if schwab_time_ms(out.get(name)) is not None:
+                out[name] += offset
+        return out
+
+    out = []
+    for raw in chain:
+        c = moved(raw, CHAIN_TIMES)
+        if isinstance(c.get("quote"), dict):
+            c["quote"] = moved(c["quote"], QUOTE_TIMES)
+        if isinstance(c.get("greeksTime"), dict):
+            c["greeksTime"] = moved(c["greeksTime"], c["greeksTime"])
+        out.append(c)
+    return out
 
 
 def _load(name: str) -> RealChain:

@@ -42,7 +42,7 @@ from push import strike_rows
 from push.option_book import OptionBookPanel
 from state import level_store
 from stream_spine import book_msg, verbatim_msg
-from tests.feed_live_helper import ROUND_SEC, daemon_status, mark_feed_down, pushed
+from tests.feed_live_helper import ROUND_SEC, daemon_status, levels_of, mark_feed_down, pushed
 from tests.shared_helpers import signed
 from tests.test_order_flow_book_payload_v1 import _same
 
@@ -341,14 +341,20 @@ def test_a_chain_no_longer_delivered_stands_marked_stale_with_its_time_and_age()
 
     Its volumes and its listing are the chain's, so the levels' verdict is served with them: the
     rows are the ones the live panel showed (the last values stand), the verdict says STALE with
-    the time the levels were priced, their age and why, and the books say their own state. The
+    the levels' time (the newest Schwab put on what they priced), their age and why, and the
+    books say their own state. The
     Book tab draws both (tests/e2e/console-options-book.spec.js).
     """
     panels = build_option_book_panels()
     live, stale = panels["auto"], panels["stale"]
-    assert (live["levels_state"], live["levels_age_text"]) == (lmp.LIVE, "0s")
+    with held():  # the levels' time: the newest of Schwab's times on the values priced
+        sent = levels_of(TK).levels_ts_utc
+    assert (live["levels_state"], live["levels_age_text"]) == (
+        lmp.LIVE,
+        time_et.age_text(AT - sent),
+    )
     assert stale["levels_state"] == "STALE"
-    assert stale["levels_time_ct"] == live["levels_time_ct"] == time_et.ct_label(AT)
+    assert stale["levels_time_ct"] == live["levels_time_ct"] == time_et.ct_label(sent)
     assert stale["levels_age_text"] == "10m"
     assert stale["levels_stale_reason"].startswith("levels are ")
 

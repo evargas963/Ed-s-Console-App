@@ -1320,8 +1320,10 @@ def test_the_matrix_says_the_levels_word_and_the_chains_time_and_age():
             tk, read_chain(SPY_0DTE.chain), at.timestamp(), chain_spot=spot, now=at
         )
         body = _matrix_answer(push_confluence.confluence_payload(tk, expiry, later))
-        verdict = push_verdict.terrain_staleness(at.timestamp(), tk, now=later.timestamp())
         sent = _schwab_time(tk, SPY_0DTE.chain)
+        verdict = push_verdict.terrain_staleness(
+            at.timestamp(), tk, now=later.timestamp(), levels_ts_utc=sent
+        )
     finally:
         _forget(tk)
     assert verdict["levels_state"] == "CLOSE"

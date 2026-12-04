@@ -836,7 +836,7 @@ def test_a_ticker_with_no_chain_yet_reads_unknown_with_the_levels_reason():
         async with connect(url) as ws:
             await _select(ws, CRWD.ticker)
             frame = await _next_list(ws)
-            reason = push_verdict.terrain_staleness(None, A, now=time_et.now())[
+            reason = push_verdict.terrain_staleness(None, A, now=time_et.now(), levels_ts_utc=None)[
                 "levels_stale_reason"
             ]
             assert frame["ticker"] == A and frame["expiries"] is None and frame["labels"] is None

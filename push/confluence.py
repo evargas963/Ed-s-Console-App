@@ -741,7 +741,9 @@ def confluence_payload(
         # the levels' one verdict (terrain_staleness): its word, the newest of Schwab's times on
         # the values priced and its age, and why when it is not LIVE or CLOSE (AGENTS rule 5)
         "status_text": _chain_status(
-            terrain_staleness(fetched, tk, now=now.timestamp()),
+            terrain_staleness(
+                fetched, tk, now=now.timestamp(), levels_ts_utc=published.levels_ts_utc
+            ),
             published.levels_ts_utc,
             now.timestamp(),
         ),

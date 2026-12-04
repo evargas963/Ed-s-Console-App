@@ -53,7 +53,8 @@ class QuoteRow:
     None until Schwab sends one, and when the one it sent is not a number (rule 2). `spot` is
     LAST_PRICE; `regular_last` the regular session's last trade; `chg_pct` and
     `chg_pct_regular` Schwab's NET_CHANGE_PERCENT and REGULAR_MARKET_CHANGE_PERCENT;
-    `exchange_quote_ts` and `trade_ts` QUOTE_TIME and TRADE_TIME (epoch s);
+    `exchange_quote_ts`, `trade_ts` and `regular_trade_ts` QUOTE_TIME, TRADE_TIME and
+    REGULAR_MARKET_TRADE_MILLIS, the regular session's last trade's time (epoch s);
     `server_received_ts` the daemon's receive time of the row's newest message.
     """
 
@@ -75,6 +76,7 @@ class QuoteRow:
     net_change: float | None = None
     exchange_quote_ts: float | None = None
     trade_ts: float | None = None
+    regular_trade_ts: float | None = None
     security_status: str | None = None
     server_received_ts: float | None = None
 
@@ -107,7 +109,7 @@ _PRICE_FIELDS = (
     "REGULAR_MARKET_LAST_PRICE",
 )
 _COUNT_FIELDS = ("BID_SIZE", "ASK_SIZE", "TOTAL_VOLUME")
-_CLOCK_FIELDS = ("QUOTE_TIME_MILLIS",)
+_CLOCK_FIELDS = ("QUOTE_TIME_MILLIS", "REGULAR_MARKET_TRADE_MILLIS")
 #: signed values (any finite number): Schwab's own change of the LAST_PRICE vs the prior close.
 #: Measured: NET_CHANGE_PERCENT arrives with every LAST_PRICE; REGULAR_MARKET_CHANGE_PERCENT
 #: with every LAST_PRICE in the regular session (SPY 113/113, MU 112/112, PCG 17/17)
@@ -225,6 +227,8 @@ def _plane_row(
         exchange_quote_ts=number("QUOTE_TIME_MILLIS"),  # TRADE_TIME never stands in
         # the exchange time of the last trade: the clock a LAST_PRICE tick belongs to (candles)
         trade_ts=trade_ts,
+        # Schwab's time of the regular session's last trade: regular_last's own time
+        regular_trade_ts=number("REGULAR_MARKET_TRADE_MILLIS"),
         security_status=status if isinstance(status, str) else None,
         server_received_ts=rts,
     )

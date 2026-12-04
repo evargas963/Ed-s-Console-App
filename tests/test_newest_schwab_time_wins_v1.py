@@ -58,7 +58,7 @@ def test_an_older_quote_arriving_later_never_replaces_the_newer_one():
 
 
 def _streamed_at(at: float) -> Streamed:
-    """The contract's streamed record, its gamma sent at `at` (INDUCED: the time)."""
+    """Return the contract's streamed record, its gamma sent at `at` (INDUCED: the time)."""
     return Streamed(NO_TOP, StreamedGreeks(gamma=Received(0.00139, at)))
 
 

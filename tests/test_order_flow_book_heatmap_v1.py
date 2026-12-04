@@ -184,10 +184,13 @@ def test_the_consoles_stop_drops_every_book_and_readout_it_kept():
                     symbol=SYM, service=service, content=content, src="schwab_book", ts_recv=ts_recv
                 ),
             )
-        for venue in VENUES:
-            assert state.newest_book(SYM, venue) is not None
+        held = [state.newest_book(SYM, venue) for venue in VENUES]
+        for venue, book in zip(VENUES, held, strict=True):
+            assert book is not None
             assert book_heatmap_for_ticker(SYM, venue)["available"] is True
-        assert len(LEAN.points(SYM)) == 1
+        # one readout per second of Schwab's newest BOOK_TIME: the first venue's, then both's
+        times = [b.book_time_ms for b in held if b is not None and b.book_time_ms]
+        assert len(LEAN.points(SYM)) == len({int(times[0] / 1000), int(max(times) / 1000)})
     finally:
         ofs.stop_order_flow_stream()
     for venue in VENUES:

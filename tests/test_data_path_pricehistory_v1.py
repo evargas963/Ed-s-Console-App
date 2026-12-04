@@ -274,9 +274,10 @@ def test_a_ticker_removed_from_the_watchlist_while_its_history_waits_is_not_aske
 def test_an_earlier_day_s_pushed_candle_is_never_today_s():
     """INDUCED: SPY's quotes of 2026-11-10 pushed, then the stream silent into 2026-11-11.
 
-    At 10:00 ET on 11-11 the price row still holds 11-10's open, high, low and last, and its last
-    trade (Schwab's TRADE_TIME) is 11-10's: there is no candle of 11-11 yet, never 11-10's
-    values as 11-11's, which the daily chart, its forming bar and the ATR would read.
+    At 10:00 ET on 11-11 the price row still holds 11-10's open, high, low and last, and the
+    regular session's last trade (Schwab's REGULAR_MARKET_TRADE_MILLIS) is 11-10's: there is no
+    candle of 11-11 yet, never 11-10's values as 11-11's, which the daily chart, its forming bar
+    and the ATR would read.
     """
     tk = "SPY"
     for q in _DAY["quotes"]:

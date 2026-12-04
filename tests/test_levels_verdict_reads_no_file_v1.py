@@ -22,7 +22,7 @@ REPO = Path(__file__).resolve().parent.parent
 VERDICT = (
     "import json, sys, server; from push import verdict; opened = []; "
     "sys.addaudithook(lambda ev, a: opened.append(str(a[0])) if ev == 'open' else None); "
-    "v = verdict.terrain_staleness(None, 'SPY', now=1790780400.0); "
+    "v = verdict.terrain_staleness(None, 'SPY', now=1790780400.0, levels_ts_utc=None); "
     "print(json.dumps({'opened': opened, 'keys': sorted(v)}))"
 )
 
