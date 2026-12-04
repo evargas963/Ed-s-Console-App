@@ -260,19 +260,18 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   (`posted_price_levels`, one row per ticker, replaced at each posting: the program's own, never
   Schwab's), written by the same writer (`CaptureWriter.post`); each move of Gamma Total
   (`total_gamma_moves`, one row per book moved), written by the same writer
-  (`CaptureWriter.total_gamma`). The console part reads it read-only
-  (`db.EdDB`, SQLite's `mode=ro`). Every statement the program and its tools hold is planned by
-  SQLite on the Recorder's schema: none sorts the Recorder's rows in a temporary B-tree, and each
-  comparison with a bound value is a SEARCH of an index or the rowid (`tests/test_sql_plans_v1.py`,
-  `docs/SOURCES.md` sqlite-eqp, sqlite-queryplanner). Every start builds each index those statements
-  read through that the database lacks (`stream_spine.READ_INDEXES`, `_prepared`), before the
-  Recorder writes, logging one an existing table lacked with its statement as it is built. The
-  writer's connection brings SQLite's statistics up to date: every table's once its first batch is
-  committed, then those of the tables it read when each keep ends and at its stop
-  (`PRAGMA optimize`, `docs/SOURCES.md` sqlite-optimize). Its auto_vacuum stays NONE: the pages the
-  keep frees go on a freelist that later inserts reuse (2026-12-02: 23.2 GB free of 167.3 GB), and a
-  change of mode would need a VACUUM of the whole file with as much again free on disk
-  (`docs/SOURCES.md` sqlite-auto-vacuum).
+  (`CaptureWriter.total_gamma`). The console part reads it read-only (`db.EdDB`, SQLite's
+  `mode=ro`). Every statement the program and its tools hold is planned by SQLite on the Recorder's
+  schema: none sorts the Recorder's rows in a temporary B-tree, and each comparison with a bound
+  value is a SEARCH of an index or the rowid (`tests/test_sql_plans_v1.py`, `docs/SOURCES.md`
+  sqlite-eqp, sqlite-queryplanner). Every start builds each index those statements read through that
+  the database lacks (`stream_spine.READ_INDEXES`, `_prepared`), before the Recorder writes, logging
+  one an existing table lacked with its statement as it is built. The writer's connection brings
+  SQLite's statistics up to date: every table's once its first batch is committed, then those of the
+  tables it read when each keep ends and at its stop (`PRAGMA optimize`, `docs/SOURCES.md`
+  sqlite-optimize). Its auto_vacuum stays NONE: the pages the keep frees go on a freelist that later
+  inserts reuse (2026-12-02: 23.2 GB free of 167.3 GB), and a change of mode would need a VACUUM of
+  the whole file with as much again free on disk (`docs/SOURCES.md` sqlite-auto-vacuum).
 - **Spill files** (`ed.<ms>.<n>.spill`, beside `ed.db`): the writer's held messages while the
   database refuses writes (D4).
 
