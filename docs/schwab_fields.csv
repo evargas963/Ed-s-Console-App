@@ -3,7 +3,7 @@ accountnumbers,accountnumbers,array,,2026-09-28,2026-12-03,,
 accountnumbers.*,accountnumbers,object,,2026-09-28,2026-12-03,,
 accountnumbers.*.accountNumber,accountnumbers,string,,2026-09-28,2026-12-03,,
 accountnumbers.*.hashValue,accountnumbers,string,,2026-09-28,2026-12-03,,
-accounts,accounts,object,one account;positions,2026-09-28,2026-12-03,,
+accounts,accounts,array;object,one account;positions,2026-09-28,2026-12-03,,
 accounts.*,accounts,object,positions,2026-09-28,2026-12-03,,
 accounts.*.aggregatedBalance,accounts,object,positions,2026-09-28,2026-12-03,,
 accounts.*.aggregatedBalance.currentIntradayBuyingPowerAmount,accounts,number,positions,2026-09-28,2026-12-03,,
@@ -387,7 +387,7 @@ chains.monthlyStrategyList.*.optionStrategyList.*.primaryLeg.tradeTimeInLong,cha
 chains.monthlyStrategyList.*.optionStrategyList.*.primaryLeg.vega,chains,number,SPY COVERED;SPY STRADDLE;SPY STRANGLE;SPY VERTICAL,2026-10-12,2026-12-03,not in Schwab's doc,0.0; 0.014030468949215447; 0.01557033612797909
 chains.monthlyStrategyList.*.optionStrategyList.*.primaryLeg.volatility,chains,number,SPY COVERED;SPY STRADDLE;SPY STRANGLE;SPY VERTICAL,2026-10-12,2026-12-03,not in Schwab's doc,506.9821428073765; 494.49940536760283; 482.11599290571803
 chains.monthlyStrategyList.*.optionStrategyList.*.primaryLeg.volume,chains,number,SPY COVERED;SPY STRADDLE;SPY STRANGLE;SPY VERTICAL,2026-10-12,2026-12-03,not in Schwab's doc,0; 1; 8
-chains.monthlyStrategyList.*.optionStrategyList.*.secondaryLeg,chains,object,SPY COVERED;SPY STRADDLE;SPY STRANGLE;SPY VERTICAL,2026-10-12,2026-12-03,not in Schwab's doc,null
+chains.monthlyStrategyList.*.optionStrategyList.*.secondaryLeg,chains,null;object,SPY COVERED;SPY STRADDLE;SPY STRANGLE;SPY VERTICAL,2026-10-12,2026-12-03,not in Schwab's doc,null
 chains.monthlyStrategyList.*.optionStrategyList.*.secondaryLeg.ask,chains,number,SPY STRADDLE;SPY STRANGLE;SPY VERTICAL,2026-10-12,2026-12-03,not in Schwab's doc,0.01; 0.02; 0.03
 chains.monthlyStrategyList.*.optionStrategyList.*.secondaryLeg.askSize,chains,number,SPY STRADDLE;SPY STRANGLE;SPY VERTICAL,2026-10-12,2026-12-03,not in Schwab's doc,10125; 10126; 10626
 chains.monthlyStrategyList.*.optionStrategyList.*.secondaryLeg.bid,chains,number,SPY STRADDLE;SPY STRANGLE;SPY VERTICAL,2026-10-12,2026-12-03,not in Schwab's doc,0.0; 0.01; 0.02
@@ -438,7 +438,7 @@ chains.monthlyStrategyList.*.optionStrategyList.*.strategyVega,chains,number,SPY
 chains.monthlyStrategyList.*.secondaryDay,chains,number,SPY COVERED;SPY STRADDLE;SPY STRANGLE;SPY VERTICAL,2026-10-12,2026-12-03,not in Schwab's doc,0; 12; 13
 chains.monthlyStrategyList.*.secondaryDaysToExp,chains,number,SPY COVERED;SPY STRADDLE;SPY STRANGLE;SPY VERTICAL,2026-10-12,2026-12-03,not in Schwab's doc,0; 1; 2
 chains.monthlyStrategyList.*.secondaryLeap,chains,bool,SPY COVERED;SPY STRADDLE;SPY STRANGLE;SPY VERTICAL,2026-10-12,2026-12-03,not in Schwab's doc,false
-chains.monthlyStrategyList.*.secondaryMonth,chains,string,SPY COVERED;SPY STRADDLE;SPY STRANGLE;SPY VERTICAL,2026-10-12,2026-12-03,not in Schwab's doc,null; Oct
+chains.monthlyStrategyList.*.secondaryMonth,chains,null;string,SPY COVERED;SPY STRADDLE;SPY STRANGLE;SPY VERTICAL,2026-10-12,2026-12-03,not in Schwab's doc,null; Oct
 chains.monthlyStrategyList.*.secondaryType,chains,string,SPY COVERED;SPY STRADDLE;SPY STRANGLE;SPY VERTICAL,2026-10-12,2026-12-03,not in Schwab's doc, ; P; C
 chains.monthlyStrategyList.*.secondaryYear,chains,number,SPY COVERED;SPY STRADDLE;SPY STRANGLE;SPY VERTICAL,2026-10-12,2026-12-03,not in Schwab's doc,0; 2026
 chains.monthlyStrategyList.*.type,chains,string,SPY COVERED;SPY STRADDLE;SPY STRANGLE;SPY VERTICAL,2026-10-12,2026-12-03,not in Schwab's doc,C; P
@@ -4476,7 +4476,7 @@ streaming.content.*.HARD_TO_BORROW,streaming,number,LEVELONE_EQUITIES,2026-09-28
 streaming.content.*.HIGH_PRICE,streaming,number,CHART_EQUITY;LEVELONE_EQUITIES;LEVELONE_OPTIONS,2026-09-28,2026-12-03,,
 streaming.content.*.HIGH_PRICE_52_WEEK,streaming,number,LEVELONE_EQUITIES;LEVELONE_OPTIONS,2026-09-28,2026-12-03,,
 streaming.content.*.HTB_QUANTITY,streaming,number,LEVELONE_EQUITIES,2026-09-28,2026-12-03,,
-streaming.content.*.HTB_RATE,streaming,null,LEVELONE_EQUITIES,2026-09-28,2026-12-03,,
+streaming.content.*.HTB_RATE,streaming,null;number,LEVELONE_EQUITIES,2026-09-28,2026-12-03,,
 streaming.content.*.IMPLIED_YIELD,streaming,number,LEVELONE_OPTIONS,2026-09-28,2026-12-03,,
 streaming.content.*.INDICATIVE_ASKING_PRICE,streaming,number,LEVELONE_OPTIONS,2026-09-28,2026-12-03,,
 streaming.content.*.INDICATIVE_BID_PRICE,streaming,number,LEVELONE_OPTIONS,2026-09-28,2026-12-03,,
