@@ -25,16 +25,18 @@ import pytest
 
 import server
 import time_et
+from app.options.order_flow import streaming as ofs
 from calc.terrain_engine import (
     TotalGammaChange,
     TotalGammaMove,
     TotalGammaRecord,
     total_gamma_record,
 )
-from db import last_capture_per_day
+from db import last_capture_per_day, stored_rows
 from push.terrain import terrain, total_gamma_text
 from state import level_store
 from tests.capture_store import store_capture
+from tests.feed_live_helper import recorder
 
 _FX = Path(__file__).resolve().parent / "fixtures"
 TWO_DAYS = json.loads(
@@ -148,3 +150,43 @@ def test_the_same_levels_again_move_nothing_and_the_last_move_stands(published):
         (761.0, 756.0), TotalGammaMove((TotalGammaChange("Regular", 760.0, 761.0),), at)
     )
     assert total_gamma_text(TK, None) is None
+
+
+@pytest.fixture
+def recorded(tmp_path):
+    """A Recorder writing to its own database, bound before the levels are published."""
+    path = tmp_path / "ed.db"
+    recorder(path)
+    try:
+        yield path
+    finally:
+        ofs.bind_daemon(None)
+
+
+def _moves(path: Path) -> list[tuple]:
+    """Every row of total_gamma_moves at `path`, read as the record is read."""
+    return stored_rows(
+        path,
+        "total_gamma_moves",
+        "SELECT ts, ticker, book, strike_before, strike_after, spot FROM total_gamma_moves",
+    )
+
+
+def test_each_move_the_screen_announced_is_recorded_once_with_every_digit(recorded, published):
+    """The Recorder keeps the 0DTE move 760 → 756, at the levels' time and price (message 579).
+
+    The first levels, which announce nothing, record nothing; the next day's move is one row,
+    the book that moved, the strikes before and after and the price the levels were computed at,
+    every digit as computed. The regular book stood: no row.
+    """
+    (first, _panel), (second, _second_panel) = published
+    assert first.total_gamma.move is None
+    assert second.total_gamma.move is not None
+    assert second.priced_at[0] is not None
+    row = (second.levels_ts_utc, TK, "0DTE", 760.0, 756.0, second.priced_at[0])
+    assert _moves(recorded) == [row]
+    # the same levels published again keep the same move: nothing more is recorded
+    newer, older = last_capture_per_day(recorded.parent / "ed_console.db", TK, 2)
+    again = datetime.fromtimestamp(newer.ts_utc, time_et.ET)
+    server._publish_levels(TK, captures=[newer, older], now=again)
+    assert _moves(recorded) == [row]

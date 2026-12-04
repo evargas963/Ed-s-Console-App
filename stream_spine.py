@@ -221,6 +221,19 @@ CREATE TABLE IF NOT EXISTS level_crosses (
     timeframe       TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_cross_ticker_ts ON level_crosses(ticker, ts_utc);
+-- Every move of Gamma Total (the largest total gamma strike) the console published, one row per
+-- book moved: the whole book's ("Regular") and the same-day book's ("0DTE"), as
+-- calc.terrain_engine.total_gamma_record found it (server._publish_levels), at the levels' time,
+-- with the price they were computed at: the record of what the screen showed (operator, message
+-- 579). Kept whole, never pruned.
+CREATE TABLE IF NOT EXISTS total_gamma_moves (
+    ts              REAL NOT NULL,
+    ticker          TEXT NOT NULL,
+    book            TEXT NOT NULL,
+    strike_before   REAL NOT NULL,
+    strike_after    REAL NOT NULL,
+    spot            REAL
+);
 -- Each ticker's price-level snapshot as its producer last posted it (server._publish_price_levels),
 -- one row per ticker, replaced at each posting: the balance a start shows at once, until the first
 -- build from the bars replaces it. It is the program's own, never Schwab's, whose records stay
@@ -1055,6 +1068,26 @@ class LookBackCheckpoint(TypedDict):
     body: dict[str, Any]
 
 
+#: the topic kind of a move of Gamma Total (TotalGammaMoveMessage), the console's own
+#: (CaptureWriter.total_gamma), one row of total_gamma_moves each
+TOTAL_GAMMA = "totalgamma"
+
+
+class TotalGammaMoveMessage(TypedDict):
+    """One book's move of Gamma Total published at `ts`, a row of total_gamma_moves.
+
+    `book` is the column calc.terrain_engine.TotalGammaChange names ("Regular" or "0DTE");
+    `spot` the price the levels were computed at (None: not known).
+    """
+
+    ts: float
+    ticker: str
+    book: str
+    strike_before: float
+    strike_after: float
+    spot: float | None
+
+
 #: each kind's insert and the row it binds, built from the message. The builder is handed every
 #: message of its kind as it came, one without the shape its table needs included: what it raises
 #: then is the message's own failure (ROW_FAILURES), so its parameter is not a dict by type.
@@ -1181,6 +1214,19 @@ _INSERTS: dict[str, tuple[str, Callable[[Any], tuple[Any, ...]]]] = {
     LOOK_BACK: (
         "INSERT INTO lookback_checkpoints(ts,day,prev_ts,body) VALUES(?,?,?,?)",
         lambda m: (m["ts"], m["day"], m["prev_ts"], encode_json_blob(m["body"], default=None)),
+    ),
+    # one row a book's move (CaptureWriter.total_gamma)
+    TOTAL_GAMMA: (
+        "INSERT INTO total_gamma_moves(ts,ticker,book,strike_before,strike_after,spot) "
+        "VALUES(?,?,?,?,?,?)",
+        lambda m: (
+            m["ts"],
+            m["ticker"],
+            m["book"],
+            m["strike_before"],
+            m["strike_after"],
+            m["spot"],
+        ),
     ),
 }
 
@@ -2158,6 +2204,14 @@ class CaptureWriter:
         build from the bars replaces it (_take).
         """
         self._take((f"{POSTED_LEVELS}.{msg['ticker']}", dict(msg)))
+
+    def total_gamma(self, msg: TotalGammaMoveMessage) -> None:
+        """Write one book's move of Gamma Total (TOTAL_GAMMA), one row.
+
+        Another thread: the console's producer of the levels (server._publish_levels), which
+        waits for no commit (_take).
+        """
+        self._take((f"{TOTAL_GAMMA}.{msg['ticker']}", dict(msg)))
 
     def checkpoint(self, msg: LookBackCheckpoint) -> None:
         """Write the option contracts' look-back checkpoint (LOOK_BACK), one row.

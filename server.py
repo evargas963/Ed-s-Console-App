@@ -58,6 +58,7 @@ from calc.terrain_engine import (
     Book,
     ExpiryKey,
     TerrainSnapshot,
+    TotalGammaMove,
     compute_terrain,
     dex_left_out,
     expiry_book,
@@ -1113,10 +1114,37 @@ def _publish_levels(
         total_gamma=total_gamma_record(previous and previous.total_gamma, snap, levels_ts),
     )
     level_store.publish(tk, levels)
+    if (move := levels.total_gamma.move) is not (previous and previous.total_gamma.move):
+        _record_total_gamma_move(tk, move, spot)
     _levels_changed(tk)
     if kept is None:
         live_ui.changed(app.state, tk, *CHAIN_PANELS)
     return snap
+
+
+def _record_total_gamma_move(tk: str, move: TotalGammaMove | None, spot: float | None) -> None:
+    """Hand each book of a new Gamma Total move to the Recorder, a row each (total_gamma_moves).
+
+    At the levels' time, with the price they were computed at: the record of what the screen
+    showed (operator, message 579). With no Recorder running it is logged, not recorded.
+    """
+    if move is None:
+        return
+    daemon = FEED.daemon
+    if daemon is None or daemon.writer is None:
+        log.warning("Gamma Total move of %s not recorded: no Recorder runs: %s", tk, move)
+        return
+    for change in move.changes:
+        daemon.writer.total_gamma(
+            {
+                "ts": move.at,
+                "ticker": tk,
+                "book": change.column,
+                "strike_before": change.before,
+                "strike_after": change.after,
+                "spot": spot,
+            }
+        )
 
 
 #: the levels whose crossing by the price is recorded, each under its name in the one list
