@@ -96,6 +96,17 @@ def test_an_instruments_search_that_matches_nothing_names_no_field():
     }
 
 
+def test_a_field_sent_as_two_types_keeps_both():
+    """A run that sees a field as one JSON type keeps the types listed before it.
+
+    LEVELONE_EQUITIES HTB_RATE: listed "number" through 2026-12-02; the run of 2026-12-03 18:00 CT
+    saw it null, and wrote "null" alone over "number" before this fix.
+    """
+    assert inventory.joined("number", {"null"}) == "null;number"
+    assert inventory.joined("null;number", {"number"}) == "null;number"
+    assert inventory.joined("", {"number"}) == "number"
+
+
 #: Schwab's LEVELONE_OPTIONS items of 2026-12-03 as recorded: one at 11:00 ET carrying 56-60
 #: (sent in regular hours only), one at 07:00 ET carrying 61-62 (sent outside them)
 BY_SESSION = json.loads(
