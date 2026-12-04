@@ -89,7 +89,9 @@ def _publish(held, ticked, *, at=_AT, socket_open=True):
                 symbol=sym,
                 content={"key": sym, "GAMMA": 0.05},
                 src="schwab_options_l1",
-                ts_recv=at.timestamp() - 1,
+                # Schwab sent it 1 s before `at`; it reached us 0.6 s later
+                ts_recv=at.timestamp() - 0.4,
+                schwab_ts=round((at.timestamp() - 1) * 1000),
             ),
         )
     server._publish_levels(
@@ -105,7 +107,8 @@ def test_a_contract_the_feed_delivers_is_live_with_its_own_age():
     cov, surface = _publish([sym], [sym])
     legs = legs_listing(surface, sym)
     assert legs and all(
-        leg["state"] == "live" and leg["ts_recv"] == _AT.timestamp() - 1 for leg in legs
+        leg["state"] == "live" and leg["at"] == round((_AT.timestamp() - 1) * 1000) / 1000
+        for leg in legs
     )
     assert cov["partial"] == 1 and cov["live"] == 0  # its put is not streamed: the cell is partial
 
@@ -224,7 +227,8 @@ def test_a_cell_whose_side_two_contracts_share_names_both_and_is_live_only_with_
             symbol=spxw,
             content={"key": spxw, "GAMMA": 0.05},
             src="schwab_options_l1",
-            ts_recv=_AT.timestamp() - 1,
+            ts_recv=_AT.timestamp() - 0.4,
+            schwab_ts=round((_AT.timestamp() - 1) * 1000),
         ),
     )
     try:
@@ -249,5 +253,5 @@ def test_a_cell_whose_side_two_contracts_share_names_both_and_is_live_only_with_
     assert stream is not None and "call" in stream, cell
     call = stream["call"]
     assert (sorted(call["symbols"]), call["state"]) == (calls, "partial")
-    assert call["ts_recv"] == _AT.timestamp() - 1
+    assert call["at"] == round((_AT.timestamp() - 1) * 1000) / 1000
     assert stream["state"] == "partial"

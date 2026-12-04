@@ -79,13 +79,14 @@ def _replay(rows: list = _ROWS) -> tuple[Mapping[str, e.Readout], e.Points]:
     """Every captured 2026-11-02 book (or `rows`) through the readout.
 
     As the console's intake records it: the readout of the newest book of each venue at each
-    receipt.
+    receipt, at the newest of their BOOK_TIMEs (Schwab's, in seconds).
     """
     newest: dict = dict.fromkeys(e.BOOK_VENUES)
     points: list[tuple[float, Mapping[str, e.Readout]]] = []
-    for ts, svc, content in rows:
+    for _ts, svc, content in rows:
         newest[svc] = content
-        points.append((ts, _readout(newest)))
+        sent = max(c["BOOK_TIME"] for c in newest.values() if c is not None) / 1000
+        points.append((sent, _readout(newest)))
     return points[-1][1], points
 
 

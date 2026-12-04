@@ -576,15 +576,9 @@ class Daemon:
     async def _took_quote(self, sym: str, msg: dict[str, Any]) -> None:
         """Take one equity quote's current record on the bus into the plane.
 
-        Each field is taken at the receive time of the message that carried it, and its price
-        row goes to the option rule (_took_row).
+        Its price row goes to the option rule (_took_row).
         """
-        if lmp.record_from_level_one_equity(
-            sym,
-            msg["native"],
-            received_ts=msg["ts_recv"],
-            field_received={f: s[1] for f, s in msg["field_ts"].items()},
-        ):
+        if lmp.record_from_level_one_equity(sym, msg["native"], received_ts=msg["ts_recv"]):
             await self._took_row(ticker_storage_key(sym))
 
     async def _took_row(self, ticker: str) -> None:

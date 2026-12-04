@@ -378,7 +378,9 @@ def test_heatmap_column_state_cell_age_and_front_expiry_are_served():
             symbol=sym,
             content={"key": sym, "GAMMA": call["gamma"]},
             src="schwab_options_l1",
-            ts_recv=_AT.timestamp() - 2,
+            # Schwab sent it 2 s before `_AT`; it reached us 0.6 s later
+            ts_recv=_AT.timestamp() - 1.4,
+            schwab_ts=round((_AT.timestamp() - 2) * 1000),
         ),
     )
     try:
@@ -391,8 +393,8 @@ def test_heatmap_column_state_cell_age_and_front_expiry_are_served():
     assert "cells" in body, body
     assert body["stream_by_expiry"][EXPIRY] == "partial"
     calls = [stream_leg(col, "call") for c in body["cells"] if (col := c["stream"][0])]
-    received = [leg["ts_recv"] for leg in calls if leg["ts_recv"] is not None]
-    assert received == [_AT.timestamp() - 2]
+    sent = [leg["at"] for leg in calls if leg["at"] is not None]
+    assert sent == [round((_AT.timestamp() - 2) * 1000) / 1000]  # Schwab's, to the millisecond
     assert [e["expiry"] for e in body["expirations"] if e["front"]] == [EXPIRY]
 
 

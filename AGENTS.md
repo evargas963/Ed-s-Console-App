@@ -87,7 +87,10 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
 7. **All tickers.** Every watchlist ticker is treated the same, but the one a page shows is asked
    for first. Enforced by: `tests/test_option_contract_rule_v1.py`.
 8. **Clocks.** Market logic in ET, the page in Central Time, sessions from Schwab's /markets
-   answers. Enforced by: `tests/test_time_et_authority.py`, `tests/test_markets_sessions_v1.py`.
+   answers. An event's time is Schwab's; our receive time only measures delay, orders the record and
+   dates an answer Schwab puts no time on (operator, message 584). Enforced by:
+   `tests/test_time_et_authority.py`, `tests/test_markets_sessions_v1.py`,
+   `tests/test_look_back_schwab_time_v1.py`.
 9. **Real data.** Tests run captured Schwab data (`tests/fixtures/`) through the real code,
    unpatched. Enforced by: `tools/check_locks.py` (patching lines may not rise), the census.
 10. **Only Feed talks to Schwab.** Enforced by: import-linter (`locks.imports.toml`); `http.client`,

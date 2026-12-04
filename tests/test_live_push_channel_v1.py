@@ -352,6 +352,7 @@ def test_option_l1_and_book_update_the_contract_and_report_greeks():
     async def body(bus, web):
         assert not web.server_state.connections  # the console reads the bus: no copy over a socket
         ts = time_et.now()
+        sent = round(ts * 1000) - 600  # Schwab's time on it, 0.6 s before it reached us
         bus.publish(
             f"optquote.{_CONTRACT}",
             verbatim_msg(
@@ -359,6 +360,7 @@ def test_option_l1_and_book_update_the_contract_and_report_greeks():
                 content={"key": _CONTRACT, "BID_PRICE": 1.2, "ASK_PRICE": 1.3, "TOTAL_VOLUME": 5},
                 src="schwab_options_l1",
                 ts_recv=ts,
+                schwab_ts=sent,
             ),
         )
         bus.publish(
@@ -373,7 +375,7 @@ def test_option_l1_and_book_update_the_contract_and_report_greeks():
         )
         assert await until(lambda: _CONTRACT in seen)
         assert seen.count(_CONTRACT) == 1
-        assert ofls.streamed_values([_CONTRACT])[_CONTRACT].greeks.total_volume.ts_recv == ts
+        assert ofls.streamed_values([_CONTRACT])[_CONTRACT].greeks.total_volume.at == sent / 1000
         assert ofls.option_top(_CONTRACT) == StreamedTop(bid=1.2, ask=1.3)
 
     asyncio.run(_run(body, on_tick=seen.append))

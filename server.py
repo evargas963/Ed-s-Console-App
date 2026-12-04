@@ -573,17 +573,17 @@ def _leg_state(
     return "pending" if symbol in held_symbols else "unavailable"
 
 
-def _stream_cell_title(state: str, ts_recv: float | None) -> str | None:
+def _stream_cell_title(state: str, at: float | None) -> str | None:
     """Return the tooltip for a cell that is not live.
 
-    The served word and the time its oldest leg was last received, in Central Time. A live cell
+    The served word and the time Schwab last sent its oldest leg, in Central Time. A live cell
     has no tooltip. No age: the stamp stands until the feed next changes (hours, after the
     close), and an age written at the stamp would be read long after it stopped being true.
     """
     if state == "live":
         return None
     word = STREAM_WORDS["cell"][state]  # every state's word is in the one list
-    return word if ts_recv is None else f"{word} · {ct_label(ts_recv)}"
+    return word if at is None else f"{word} · {ct_label(at)}"
 
 
 def _stamp_gamma_surface_cell_stream_state(
@@ -603,8 +603,8 @@ def _stamp_gamma_surface_cell_stream_state(
     ticker (order_flow.state.streamed_values); `overlay_symbols`: those the feed is delivering now
     (live_market_plane.live_symbols, the one live rule); `held_symbols`: every contract on that
     beat, ticked or not (live_market_plane.held_option_symbols). A missing beat is not live: those
-    cells keep the last streamed value and are not live. Each leg carries the time it was last
-    received (`ts_recv`), never an age: the stamp stands until the feed next changes.
+    cells keep the last streamed value and are not live. Each leg carries the time Schwab last
+    sent it (`at`), never an age: the stamp stands until the feed next changes.
       'live'         — the feed is delivering this symbol now.
       'stale'        — the symbol has streamed but the feed is not delivering it now.
       'pending'      — the daemon holds the symbol and no tick has landed yet.
@@ -636,7 +636,7 @@ def _stamp_gamma_surface_cell_stream_state(
                 legs[side] = {
                     "symbols": syms,
                     "state": leg_state,
-                    "ts_recv": min(times) if times else None,
+                    "at": min(times) if times else None,
                 }
             if not leg_states:  # the expiry lists no contract at this strike: nothing streams
                 state_row.append(None)
@@ -934,7 +934,7 @@ class _Priced(NamedTuple):
     priced: list[OptionContract]
     #: what each contract took its newest values from (PublishedLevels.overlaid_from)
     sources: dict[str, OverlaySource]
-    #: when each value newer than the chain's was received
+    #: when each value newer than the chain's was sent (_price_chain_values)
     received: list[float]
     #: one read of the heartbeat, the streamed values, which of them are live, which are held
     feed: lmp.FeedNow
@@ -971,8 +971,9 @@ def _price_chain_values(
         if kept is None
         else overlay_newest(chain, sources, kept.priced_chain, kept.overlaid_from)
     )
-    # when each value laid over the chain was received, from the source it was laid from: a
-    # streamed contract's newest pushed gamma, delta or volume, a quoted one's answer
+    # when each value laid over the chain was sent, from the source it was laid from: a streamed
+    # contract's newest pushed gamma, delta or volume at Schwab's time, a quoted one's answer at
+    # its receipt (state.push_rest_quotes: Schwab puts no time on the Greeks it answers)
     received = [
         ts
         for source in sources.values()

@@ -72,20 +72,21 @@ def _top_as_sent(fields: dict) -> StreamedTop:
 
 
 def _read_as_sent(topic: str, rec: dict) -> Streamed:
-    """Read a record's merged fields as sent, each at its own receive time.
+    """Read a record's merged fields as sent, each at Schwab's time of its own message.
 
-    Each Greek, the stock's price the message carried (UNDERLYING_PRICE) and the volume.
+    Each Greek, the stock's price the message carried (UNDERLYING_PRICE) and the volume; Schwab's
+    time in seconds, none where the frame carried none.
     """
     content = _fields(topic, rec)
-    at = rec["field_ts"]
+    at = {f: None if s[0] is None else s[0] / 1000 for f, s in rec["field_ts"].items()}
     greeks = {
-        f.lower(): Received(_as_sent(content[f]), at[f][1])
+        f.lower(): Received(_as_sent(content[f]), at[f])
         for f in (*_GREEKS, "UNDERLYING_PRICE")
         if f in content
     }
     volume = _as_sent(content.get("TOTAL_VOLUME"), count=True)
     if volume is not None:
-        greeks["total_volume"] = Received(volume, at["TOTAL_VOLUME"][1])
+        greeks["total_volume"] = Received(volume, at["TOTAL_VOLUME"])
     return Streamed(_top_as_sent(content), StreamedGreeks(**greeks))
 
 
@@ -145,8 +146,9 @@ def test_each_record_holds_its_fields_read_once_as_every_real_message_changes_it
     assert trades == 88  # and those that bring a field of a held record's last trade
 
 
-def _sent(bus: MessageBus, fields: dict, ts_recv: float, sym: str = SYM) -> None:
-    on_the_bus(bus, OPT, {"key": sym, **fields}, ts_recv)
+def _sent(bus: MessageBus, fields: dict, at: float, sym: str = SYM) -> None:
+    """Put a message Schwab sent at `at` (seconds) on `bus`, received 0.6 s later (INDUCED)."""
+    on_the_bus(bus, OPT, {"key": sym, **fields}, at + 0.6, round(at * 1000))
 
 
 def _greeks(bus: MessageBus, sym: str = SYM) -> StreamedGreeks:
@@ -154,7 +156,7 @@ def _greeks(bus: MessageBus, sym: str = SYM) -> StreamedGreeks:
 
 
 def test_total_volume_is_captured_alongside_the_greeks():
-    """TOTAL_VOLUME is held in the contract's same record, with its own receive time.
+    """TOTAL_VOLUME is held in the contract's same record, with Schwab's time of its own.
 
     So the exposure and per-strike overlay apply the same newer-than-REST precedence to it as to
     the Greeks.
@@ -163,14 +165,14 @@ def test_total_volume_is_captured_alongside_the_greeks():
     _sent(bus, {"TOTAL_VOLUME": 12345}, 500.0)
     g = _greeks(bus)
     assert g.total_volume.value == 12345.0
-    assert g.total_volume.ts_recv == 500.0
+    assert g.total_volume.at == 500.0
 
 
 def test_a_volume_only_tick_alone_is_captured_without_any_greek_present():
     bus = MessageBus()
     _sent(bus, {"TOTAL_VOLUME": 777}, 100.0)
     g = _greeks(bus)
-    assert g == StreamedGreeks(total_volume=Received(777.0, g.total_volume.ts_recv))
+    assert g == StreamedGreeks(total_volume=Received(777.0, g.total_volume.at))
 
 
 def test_a_genuine_zero_volume_is_captured_not_dropped():
@@ -255,13 +257,13 @@ def test_a_non_finite_gamma_is_rejected_not_stored():
     )
 
 
-def test_each_field_carries_its_own_receive_timestamp():
+def test_each_field_carries_schwabs_time_of_its_own_message():
     bus = MessageBus()
     _sent(bus, {"GAMMA": 0.01}, 100.0)
     _sent(bus, {"DELTA": 0.40}, 105.0)
     g = _greeks(bus)
-    assert g.gamma.ts_recv == 100.0, "an untouched field keeps its OWN last-update time"
-    assert g.delta.ts_recv == 105.0
+    assert g.gamma.at == 100.0, "an untouched field keeps its OWN last-update time"
+    assert g.delta.at == 105.0
 
 
 def test_greeks_are_symbol_scoped_not_cross_contaminated():

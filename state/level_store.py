@@ -46,15 +46,15 @@ class CellContracts(TypedDict):
 
 
 class StreamLeg(TypedDict):
-    """One side of a cell on the stream: its contracts, their state and the oldest receipt.
+    """One side of a cell on the stream: its contracts, their state and the oldest one's time.
 
-    The state over its contracts (server._stream_state_of); when the oldest of them was last
-    received, None when none has been.
+    The state over its contracts (server._stream_state_of); when Schwab last sent the oldest of
+    them, None when none is known.
     """
 
     symbols: list[str]
     state: str
-    ts_recv: float | None
+    at: float | None
 
 
 class StreamLegs(TypedDict, total=False):

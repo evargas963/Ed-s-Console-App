@@ -45,7 +45,9 @@ def test_each_contract_carries_the_chains_rate_and_dividend_as_sent():
 def test_the_option_stream_keeps_iv_beside_gamma():
     sym = "SPY   301231C00700000"
     sent = {"key": sym, "GAMMA": 0.01, "VOLATILITY": 18.5}
-    g = streamed_record(on_the_bus(MessageBus(), "LEVELONE_OPTIONS", sent, 1000.0)).greeks
+    # Schwab sent it at 1000 s, and it reached us 0.6 s later: its time is Schwab's
+    bus = MessageBus()
+    g = streamed_record(on_the_bus(bus, "LEVELONE_OPTIONS", sent, 1000.6, 1_000_000)).greeks
     assert g.gamma.value == 0.01 and g.volatility == Received(18.5, 1000.0)
 
 

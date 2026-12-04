@@ -11,7 +11,7 @@ gamma surface and the chain panel take the record; none reads the contract's fie
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any, Literal, TypedDict
@@ -116,7 +116,7 @@ def _received(
     content: Mapping[str, Any], stamps: Mapping[str, tuple[Any, Any]], name: str
 ) -> Received:
     value = content.get(name)
-    return NOT_SENT if value is None else Received(schwab_number(value), stamps[name][1])
+    return NOT_SENT if value is None else stamped(schwab_number(value), stamps[name])
 
 
 def streamed_greeks(
@@ -127,8 +127,8 @@ def streamed_greeks(
     The one reader of those stream fields (the chain sweep, the console's order-flow state and
     its history). A field the record does not carry is NOT_SENT (on Change delivery a message
     carries only what changed); one it carries is as Schwab sent it (schwab_number), so Schwab's
-    -999 is no value, received at its `stamps` time. Its volume and the stock's price are read by
-    the record's reader (stream_spine.read_streamed).
+    -999 is no value, at Schwab's time of its `stamps` (stamped). Its volume and the stock's
+    price are read by the record's reader (stream_spine.read_streamed).
     """
     return StreamedGreeks(
         gamma=_received(content, stamps, "GAMMA"),
@@ -214,24 +214,35 @@ NO_TOP = StreamedTop()
 
 @dataclass(frozen=True)
 class Received:
-    """One streamed field: the value Schwab sent (None: not a number) and when it was received.
+    """One streamed field: the value Schwab sent (None: not a number) and when Schwab sent it.
 
-    NOT_SENT, with neither, is a field the stream has not sent.
+    `at`: Schwab's time on the message that brought it, in seconds (Streamer API §1.3); None when
+    its frame carried none. NOT_SENT, with neither, is a field the stream has not sent.
     """
 
     value: float | None
-    ts_recv: float | None
+    at: float | None
 
 
 #: a field the stream has not sent
 NOT_SENT = Received(None, None)
 
 
+def stamped(value: float | None, stamp: Sequence[Any]) -> Received:
+    """Return a streamed field's `value` at Schwab's time of the message that brought it.
+
+    `stamp` is the field's stamp on the bus (stream_spine.MessageBus._newest): Schwab's time in
+    milliseconds, then our receive time, which measures the delay alone (operator, message 584).
+    """
+    ms = schwab_time_ms(stamp[0])
+    return Received(value, None if ms is None else ms / 1000)
+
+
 @dataclass(frozen=True)
 class StreamedGreeks:
     """A contract's Greeks, volatility and volume as LEVELONE_OPTIONS last sent each one.
 
-    Each field with its own receive time (a message carries only the fields that changed);
+    Each field with Schwab's time of its own (a message carries only the fields that changed);
     NOT_SENT until the stream sends it. With them the stock's price the record carries
     (UNDERLYING_PRICE), the price its delta is at.
     """
@@ -246,10 +257,8 @@ class StreamedGreeks:
     underlying_price: Received = NOT_SENT
 
     def newest_ts(self) -> float | None:
-        """Return when the newest of its gamma, delta and volume was received; None: none was."""
-        times = [
-            f.ts_recv for f in (self.gamma, self.delta, self.total_volume) if f.ts_recv is not None
-        ]
+        """Return when Schwab sent the newest of its gamma, delta and volume; None: none known."""
+        times = [f.at for f in (self.gamma, self.delta, self.total_volume) if f.at is not None]
         return max(times) if times else None
 
 
