@@ -43,13 +43,14 @@ REPO = Path(__file__).resolve().parent.parent
 log = logging.getLogger(__name__)
 
 OUT = REPO / "docs" / "schwab_fields.csv"
-#: type: every JSON type Schwab has sent the field as ("null;number"); schwab_doc: where Schwab's
-#: docs define the field, or "not in Schwab's doc"; sample: values Schwab sent. Both are written by
-#: hand from a probe's raw replies; this tool keeps them.
+#: json_types: every JSON type Schwab has sent the field as ("null;number"), a name no Schwab field
+#: has (tools/check_one_reader.py reads a column named as a Schwab field as that field);
+#: schwab_doc: where Schwab's docs define the field, or "not in Schwab's doc"; sample: values
+#: Schwab sent. Both are written by hand from a probe's raw replies; this tool keeps them.
 COLUMNS = [
     "canonical_field",
     "endpoint",
-    "type",
+    "json_types",
     "variants",
     "first_seen",
     "last_seen",
@@ -420,7 +421,7 @@ def main() -> int:
             {
                 "canonical_field": field,
                 "endpoint": endpoint,
-                "type": typ,
+                "json_types": typ,
                 "variants": "",
                 "first_seen": today,
                 "last_seen": today,
@@ -428,7 +429,7 @@ def main() -> int:
         )
         r.update(
             endpoint=endpoint,
-            type=joined(r["type"], {typ}),
+            json_types=joined(r["json_types"], {typ}),
             last_seen=today,
             first_seen=r["first_seen"] or today,  # never seen before: first seen today
             variants=joined(r["variants"], variants),
@@ -447,7 +448,7 @@ def main() -> int:
                 {
                     "canonical_field": field,
                     "endpoint": "streaming",
-                    "type": "",
+                    "json_types": "",
                     "variants": "schwab-py list",
                     "first_seen": today,
                     "last_seen": "",

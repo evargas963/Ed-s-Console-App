@@ -1,4 +1,4 @@
-canonical_field,endpoint,type,variants,first_seen,last_seen,schwab_doc,sample
+canonical_field,endpoint,json_types,variants,first_seen,last_seen,schwab_doc,sample
 accountnumbers,accountnumbers,array,,2026-09-28,2026-12-03,,
 accountnumbers.*,accountnumbers,object,,2026-09-28,2026-12-03,,
 accountnumbers.*.accountNumber,accountnumbers,string,,2026-09-28,2026-12-03,,
