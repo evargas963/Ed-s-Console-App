@@ -114,12 +114,14 @@ FEED = Feed()
 class WatchlistAnswer:
     """The daemon's answer to one watchlist request (capture.watchlist_message's record).
 
-    What happened to `ticker` (`op`), the request it answers, Schwab's /quotes answer to an add's
-    check with its HTTP status, as sent, and the sentence the screen shows for it.
+    What happened to `ticker` (`op`), whether it is on the daemon's list after it (`on_list`), the
+    request it answers, Schwab's /quotes answer to an add's check with its HTTP status, as sent,
+    and the sentence the screen shows for it.
     """
 
     op: str
     ticker: str
+    on_list: bool
     request_id: int
     status: int | None
     answer: Any
@@ -386,6 +388,7 @@ def _answer_watchlist_request(msg: dict[str, Any]) -> None:
             WatchlistAnswer(
                 op=msg["op"],
                 ticker=msg["ticker"],
+                on_list=msg["ticker"] in msg["tickers"],
                 request_id=msg["request_id"],
                 status=msg["status"],
                 answer=msg["answer"],

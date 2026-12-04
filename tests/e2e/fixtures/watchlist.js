@@ -1,6 +1,6 @@
 // The console's watchlist routes (server.py post_watchlist, delete_watchlist) and the beat that
 // carries the list to the page, stood in for: the capture daemon keeps the one list, each add or
-// removal is answered with its record ({ok, op, ticker, status, answer, text}: the sentence
+// removal is answered with its record ({ok, op, ticker, on_list, status, answer, text}: the sentence
 // capture.WATCHLIST_TEXT makes of it), and the program's socket (/ws,
 // live_ui.LiveUiServer.beat_loop) sends the daemon's status, its `ts` and `watchlist`, every
 // second as a `feed` frame, and at once when an add or a removal changes the list
@@ -15,7 +15,6 @@
 const lists = new WeakMap();
 const socketed = new WeakSet(); // the pages whose socket a stand-in already answers
 const beats = new WeakMap(); // each page's beat, sent on demand by beatNow
-
 // the program's beat to the page on `ws`: at once, then every second, the list kept for `page`
 function beat(page, ws) {
   const send = () => {
@@ -58,10 +57,19 @@ async function routeWatchlist(page, tickers = [], invalid = []) {
   }
   await page.route("**/api/watchlist**", (route) => {
     const req = route.request();
+    // the daemon's record, which names whether the ticker is on its list after the request
     const answer = (body) =>
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
-    // the beat a change of the list sends at once, as the program's
-    const changed = () => beatNow(page);
+    // a change of the list, and the beat it sends at once, as the program's. INDUCED: both reach
+    // the page only once it has taken the answer (its sentence shown), the order nothing on the
+    // wire rules out (no beat of the timer carries the new list first), so a page that waited on
+    // the beat to act on the answer fails every time
+    const changed = (body, change) =>
+      answer(body).then(async () => {
+        await page.locator("#wlMsg", { hasText: body.text }).waitFor();
+        change();
+        beatNow(page);
+      });
     if (req.method() === "POST") {
       const t = String(req.postDataJSON().ticker).toUpperCase();
       if (bad.has(t)) {
@@ -69,6 +77,7 @@ async function routeWatchlist(page, tickers = [], invalid = []) {
           ok: false,
           op: "invalid",
           ticker: t,
+          on_list: false,
           status: 200,
           answer: { errors: { invalidSymbols: [t] } },
           text:
@@ -84,21 +93,24 @@ async function routeWatchlist(page, tickers = [], invalid = []) {
           ok: false,
           op: "already on the list",
           ticker: t,
+          on_list: true,
           status: null,
           answer: null,
           text: t + " is already on the watchlist",
         });
       }
-      list.push(t);
-      changed();
-      return answer({
-        ok: true,
-        op: "added",
-        ticker: t,
-        status: 200,
-        answer: {},
-        text: t + " is added to the watchlist",
-      });
+      return changed(
+        {
+          ok: true,
+          op: "added",
+          ticker: t,
+          on_list: true,
+          status: 200,
+          answer: {},
+          text: t + " is added to the watchlist",
+        },
+        () => list.push(t),
+      );
     }
     if (req.method() !== "DELETE") {
       // the program serves no GET of the list: 405, as FastAPI answers
@@ -109,16 +121,18 @@ async function routeWatchlist(page, tickers = [], invalid = []) {
       });
     }
     const t = decodeURIComponent(req.url().split("/api/watchlist/")[1]).toUpperCase();
-    list.splice(list.indexOf(t), 1);
-    changed();
-    return answer({
-      ok: true,
-      op: "removed",
-      ticker: t,
-      status: null,
-      answer: null,
-      text: t + " is removed from the watchlist",
-    });
+    return changed(
+      {
+        ok: true,
+        op: "removed",
+        ticker: t,
+        on_list: false,
+        status: null,
+        answer: null,
+        text: t + " is removed from the watchlist",
+      },
+      () => list.splice(list.indexOf(t), 1),
+    );
   });
   return list;
 }

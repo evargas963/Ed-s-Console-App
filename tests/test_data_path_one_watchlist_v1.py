@@ -809,6 +809,7 @@ def test_an_added_ticker_is_checked_once_asked_for_everywhere_and_a_removed_one_
         "ok": True,
         "op": "added",
         "ticker": "TSLA",
+        "on_list": True,
         "status": 200,
         "answer": CHECKS["TSLA"]["body"],
         "text": "TSLA is added to the watchlist",
@@ -817,6 +818,7 @@ def test_an_added_ticker_is_checked_once_asked_for_everywhere_and_a_removed_one_
         "ok": False,
         "op": "invalid",
         "ticker": "ZQZQZ",
+        "on_list": False,
         "status": 200,
         "answer": {"errors": {"invalidSymbols": ["ZQZQZ"]}},
         "text": 'ZQZQZ is not added: Schwab does not quote it ({"errors": {"invalidSymbols": '
@@ -826,6 +828,7 @@ def test_an_added_ticker_is_checked_once_asked_for_everywhere_and_a_removed_one_
         "ok": True,
         "op": "removed",
         "ticker": "TSLA",
+        "on_list": False,
         "status": None,
         "answer": None,
         "text": "TSLA is removed from the watchlist",
@@ -1271,6 +1274,8 @@ def test_two_requests_the_daemon_answers_in_one_turn_each_get_their_own_answer()
     )
     assert listed.request_id != unlisted.request_id
     assert daemon.watchlist == ["SPY"]
+    # whether each is on the daemon's list after its request, which the page selects by
+    assert (listed.on_list, unlisted.on_list) == (True, False)
 
 
 def test_a_watchlist_record_no_request_waits_for_is_logged_with_what_it_says(caplog):

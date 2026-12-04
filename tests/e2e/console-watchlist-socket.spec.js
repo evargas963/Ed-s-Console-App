@@ -120,8 +120,9 @@ test("a change the daemon makes reaches the rail with the next beat; an add here
 });
 
 // The beat is the list's one source: a change sends it at once (live_ui.watchlist_changed), and
-// an add's answer says what happened. INDUCED: the answer carries a list, newer than the beat's,
-// as the program's answer once did; the page draws the beat's alone.
+// an add's answer says what happened and whether the ticker is on the list, which selects it
+// whether the beat comes before or after (here after). INDUCED: the answer carries a list, newer
+// than the beat's, as the program's answer once did; the page draws the beat's alone.
 test("an add draws the list from the beat its change sends, never from the answer", async ({
   page,
 }) => {
@@ -139,6 +140,7 @@ test("an add draws the list from the beat its change sends, never from the answe
         ok: true,
         op: "added",
         ticker: "AMD",
+        on_list: true,
         tickers: ["SPY", "AMD", "ZZZ"],
         ts: Date.now() / 1000 + 60,
         status: 200,
@@ -153,6 +155,8 @@ test("an add draws the list from the beat its change sends, never from the answe
   await expect(page.locator("#wlMsg")).toHaveText("AMD is added to the watchlist");
   await taken(page, socket); // every frame before this one taken: the answer's list not drawn
   await expect(page.locator(".wl-row .wl-sym")).toHaveText(["SPY"]);
+  // the added ticker is selected by the answer (its on_list), before any beat carries it
+  await expect(page.locator("#hSym")).toHaveText("AMD");
   socket.send(feed(["SPY", "AMD"])); // the beat the add sends at once
   await expect(page.locator(".wl-row .wl-sym")).toHaveText(["SPY", "AMD"]);
 });
@@ -190,6 +194,7 @@ test("the answer to an add stands when a beat then carries no status", async ({ 
         ok: false,
         op: "invalid",
         ticker: "ZQZQZ",
+        on_list: false,
         status: 200,
         answer: { errors: { invalidSymbols: ["ZQZQZ"] } },
         text: 'ZQZQZ is not added: Schwab does not quote it ({"errors": {"invalidSymbols": ["ZQZQZ"]}})',
@@ -230,6 +235,7 @@ test("adding a ticker already listed draws the daemon's answer and selects it", 
         ok: false,
         op: "already on the list",
         ticker: "QQQ",
+        on_list: true,
         status: null,
         answer: null,
         text: said,
@@ -265,6 +271,7 @@ test("the served sentence of each answer is drawn; an answer that is not the pro
         ok: true,
         op: "removed",
         ticker: "QQQ",
+        on_list: false,
         status: null,
         answer: null,
         text: "QQQ is removed from the watchlist",
