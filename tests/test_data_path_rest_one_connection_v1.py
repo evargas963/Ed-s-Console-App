@@ -40,7 +40,7 @@ from db import last_capture_per_day
 from feed import schwab_client as sc
 from feed.chain_sweep import REFUSED_WAITS_SEC, ChainSweep
 from json_blob_codec import decode_text_blob
-from option_contract import quote_values
+from option_contract import QUOTE_TIMES, newest_time, quote_values
 from stream_spine import LOG, CaptureWriter, HealthRegistry, MessageBus, held_key, verbatim_msg
 from tests.schwab_rest_standin import (
     CHAIN,
@@ -296,8 +296,8 @@ def test_every_quotes_answer_of_a_rotation_reaches_the_console_and_the_record(tm
     quoted in the first two (TSLA's quotes were not captured). INDUCED: the console takes nothing
     while the rotation runs (it runs on the loop's own thread here, so the reader gets no turn),
     as when the program's loop runs late. Each answer carries its own contracts: every one of
-    them is at the console with its answer's values and receive time, and rest_quotes_raw holds
-    each answer's body as Schwab sent it.
+    them is at the console with its answer's values and Schwab's time on it, and rest_quotes_raw
+    holds each answer's body as Schwab sent it.
     """
     schwab = LocalSchwab()
     now = et_ts("2026-10-01 10:15")
@@ -315,7 +315,7 @@ def test_every_quotes_answer_of_a_rotation_reaches_the_console_and_the_record(tm
             assert sweep.rotation(client, ["SPY", "TSLA"], threading.Event()) == {"SPY", "TSLA"}
             for _turn in range(50):
                 await asyncio.sleep(0)
-            return ofls.rest_quotes([ct["symbol"] for ct in SPY["chain"]], 0.0)
+            return ofls.rest_quotes([ct["symbol"] for ct in SPY["chain"]])
         finally:
             ofs.FEED.running = False
             reader.cancel()
@@ -337,7 +337,9 @@ def test_every_quotes_answer_of_a_rotation_reaches_the_console_and_the_record(tm
     )
     assert not set(answers[0]) & set(answers[1])
     assert held == {
-        sym: (now, quote_values(quote)) for answer in answers for sym, quote in answer.items()
+        sym: (newest_time(quote, QUOTE_TIMES), quote_values(quote))
+        for answer in answers
+        for sym, quote in answer.items()
     }
     assert set(held) == {ct["symbol"] for ct in SPY["chain"]} - {HELD}
     with closing(sqlite3.connect(db)) as conn:

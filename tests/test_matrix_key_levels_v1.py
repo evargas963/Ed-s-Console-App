@@ -11,10 +11,10 @@ each level carries its distance from the live price in dollars and in the expiry
 Real data: the panels the server answered on SPY's and AMZN's captured 2026-11-11 and 2026-11-12
 (tests/e2e/fixtures/panels_*_two_day.json, held equal to the server's own answers by
 tests/test_e2e_panels_two_day_v1.py), at the front expiry and the chain's second. The expected σ is
-worked out here: the time left runs from the newer capture to the expiry's expirationDate as
-Schwab sent it in the captured chain (both are equity options, settled at the regular close),
-over a 365-day year; the volatility is the expiry's at-the-money volatility as the terrain panel
-serves it.
+worked out here: the time left runs from the newer capture, once complete, to the expiry's
+expirationDate as Schwab sent it in the captured chain (both are equity options, settled at the
+regular close), over a 365-day year; the volatility is the expiry's at-the-money volatility as the
+terrain panel serves it.
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from option_contract import sent_at
 from tests.shared_helpers import rail_levels, signed
 
 pytestmark = pytest.mark.rail
@@ -56,7 +57,15 @@ def _newer_capture(name: str) -> dict:
 
 
 def _captured_at(name: str) -> datetime:
-    return datetime.fromtimestamp(_newer_capture(name)["ts_utc"], ET)
+    """Return the instant the panels were read: the newer capture once complete.
+
+    Its stored time is when it began; Schwab timed values in it later, the newest its end (as
+    tests/test_e2e_panels_two_day_v1.py reads it).
+    """
+    capture = _newer_capture(name)
+    raw = [c for row in capture["rows"] for c in row["contracts"]]
+    done = max(t for t in map(sent_at, raw) if t is not None)
+    return datetime.fromtimestamp(max(capture["ts_utc"], done), ET)
 
 
 #: the option market each ticker's options close with, by Schwab's /markets product: SPY is on

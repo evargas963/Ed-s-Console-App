@@ -696,8 +696,13 @@ def test_a_partial_morning_capture_is_never_the_prior_day(tmp_path):
     full prior day there is no prior close, so the prior day's levels are absent.
     """
     db = tmp_path / "ed_console.db"
-    # the reader returns stored contracts verbatim; none is priced.
-    ct = {"symbol": "ZZ 2030-01-04", "expirationDate": "2030-01-04T20:00:00.000+00:00"}
+    # the reader returns stored contracts verbatim; none is priced. Schwab times every contract
+    # (quoteTimeInLong: 12,892 of 12,892 in SPY's stored capture of 2026-12-03)
+    ct = {
+        "symbol": "ZZ 2030-01-04",
+        "expirationDate": "2030-01-04T20:00:00.000+00:00",
+        "quoteTimeInLong": int(et_ts("2026-09-28 16:14") * 1000),
+    }
     store_capture(
         db,
         ticker="ZZ",

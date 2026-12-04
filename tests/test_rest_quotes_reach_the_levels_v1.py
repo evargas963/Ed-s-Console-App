@@ -1,14 +1,13 @@
-"""A /quotes answer reaches the levels: its values, and its receive time as the levels' time.
+"""A /quotes answer reaches the levels: its values, and Schwab's time on it as the levels' time.
 
 Schwab streams part of a ticker's contracts. The others get their bid, ask, volume and Greeks from
-/quotes, and the daemon sends the console each answer the moment it arrives (topic `optquotes`,
-`ts_recv` the time the answer was received). The console lays an answer over the chain it holds
-only when the answer was received after that chain began: an earlier answer is older than the
-chain's own values.
+/quotes, and the daemon sends the console each answer the moment it arrives (topic `optquotes`).
+Each quote carries Schwab's own times (quoteTime, tradeTime): the console keeps each contract's
+quote Schwab timed newest, whenever it was received, and of a contract's stream record and its
+quote the levels take the one Schwab timed newest (operator, message 586).
 
 Each answer carries its own contracts, so each one reaches the console: the daemon's bus hands its
-reader every answer, none replaced by the next before it is taken, and a contract keeps the answer
-received last (docs/DATA_FLOW.md §2 D3).
+reader every answer, none replaced by the next before it is taken (docs/DATA_FLOW.md §2 D3).
 
 Through the real code: the console's feed (streaming._ingest_pushed), its tick and the pricing
 thread (server._on_stream_tick), the one producer of the levels (server._publish_levels); and for
@@ -41,7 +40,7 @@ import live_market_plane as lmp
 import server
 import time_et
 from calc.terrain_engine import PerStrikeView, compute_terrain
-from option_contract import quote_values, read_chain
+from option_contract import QUOTE_TIMES, newest_time, quote_values, read_chain
 from state import level_store
 from stream_spine import MessageBus, verbatim_msg
 from tests.feed_live_helper import daemon_status, levels_of, pushed
@@ -73,6 +72,18 @@ _L1 = [
     if e["kind"] == "l1"
 ]
 _GREEKS = ("gamma", "delta", "theta", "vega", "rho", "volatility")
+
+
+def _at(quote: dict) -> float:
+    """Return Schwab's time on a quote: the newer of its quoteTime and tradeTime, in seconds."""
+    at = newest_time(quote, QUOTE_TIMES)
+    assert at is not None, "Schwab times every quote it answers"
+    return at
+
+
+def _newest(*answers: dict) -> float:
+    """Return the newest of Schwab's times on the quotes of `answers`."""
+    return max(_at(q) for answer in answers for q in answer.values())
 
 
 def _reset() -> None:
@@ -165,30 +176,31 @@ def _levels_of(chain: list, at: float) -> PerStrikeView:
     return compute_terrain(TK, chain, _SPOT, now=now, sessions=time_et.sessions()).per_strike
 
 
-def test_an_answer_received_after_the_chain_began_prices_the_levels_at_its_receive_time():
-    """Schwab answered /quotes for 300 of SPY's contracts 30 s after the chain began.
+def test_an_answer_prices_the_levels_at_schwabs_time_on_it():
+    """Schwab answered /quotes for 300 of SPY's contracts, timing its quotes after the chain's.
 
     Each of them carries the answer's bid, ask, volume and Greeks as sent, the 142 not answered
-    keep the chain's own, the levels are priced with both as of the answer's receive time, and the
-    levels' time is that receive time; the chain's time stays the chain's.
+    keep the chain's own, the levels are priced with both, and the levels' time is the newest of
+    Schwab's times on the quotes, never our receipt; the chain's time stays the chain's.
     """
     _daemon(_BEGUN)
     _put_chain()
     before = levels_of(TK)
+    assert before.levels_ts_utc < _newest(_FIRST)  # Schwab timed the chain's quotes earlier
     _daemon(_RECEIVED)
     c = _repriced(_FIRST, _RECEIVED)
     for got, want in zip(c.priced_chain, _quoted_chain(_FIRST), strict=True):
         assert got == want, want.symbol
     assert c.snap.per_strike == _levels_of(_quoted_chain(_FIRST), _RECEIVED)
     assert c.snap.per_strike != before.snap.per_strike
-    assert (c.levels_ts_utc, c.computed_ts_utc) == (_RECEIVED, _BEGUN)
+    assert (c.levels_ts_utc, c.computed_ts_utc) == (_newest(_FIRST), _BEGUN)
 
 
-def test_a_later_answer_moves_the_levels_time_to_its_own_receive_time():
+def test_a_later_answer_moves_the_levels_time_to_schwabs_time_on_it():
     """Schwab's second answer, for the other 142 contracts, arrives 5 s after the first.
 
-    Every contract then carries its quote's values, and the levels' time is the second answer's
-    receive time: the newest of Schwab's option values in them.
+    Every contract then carries its quote's values, and the levels' time is the newest of
+    Schwab's times on the quotes of both answers.
     """
     _daemon(_BEGUN)
     _put_chain()
@@ -198,34 +210,27 @@ def test_a_later_answer_moves_the_levels_time_to_its_own_receive_time():
     c = _repriced(_SECOND, _RECEIVED + 5.0)
     for got, want in zip(c.priced_chain, _quoted_chain({**_FIRST, **_SECOND}), strict=True):
         assert got == want, want.symbol
-    assert (c.levels_ts_utc, c.computed_ts_utc) == (_RECEIVED + 5.0, _BEGUN)
+    assert (c.levels_ts_utc, c.computed_ts_utc) == (_newest(_FIRST, _SECOND), _BEGUN)
 
 
-def test_an_answer_received_before_the_chain_began_is_not_laid_over_it():
+def test_an_answer_schwab_timed_after_the_chain_is_laid_over_it_whenever_received():
     """The console holds a /quotes answer received a minute before SPY's newest chain began.
 
-    The chain's values are the newer ones: every contract keeps them, the levels are priced with
-    them, and the levels' time is the chain's.
+    Schwab timed its quotes after the chain's own (receipt decides nothing): every answered
+    contract takes them, the levels are priced with them, and the levels' time is Schwab's.
     """
     _answered(_FIRST, _BEGUN - 60.0)
     _daemon(_BEGUN)
     _put_chain()
     c = levels_of(TK)
-    for got, ct in zip(c.priced_chain, _CHAIN, strict=True):
+    for got, ct in zip(c.priced_chain, _quoted_chain(_FIRST), strict=True):
         assert got == ct, ct.symbol
-    assert c.snap.per_strike == _levels_of(_CHAIN, _BEGUN)
-    assert c.levels_ts_utc == c.computed_ts_utc == _BEGUN
+    assert c.snap.per_strike == _levels_of(_quoted_chain(_FIRST), _BEGUN)
+    assert c.levels_ts_utc == _newest(_FIRST) > c.computed_ts_utc == _BEGUN
 
 
-def test_a_contract_the_stream_holds_takes_the_streams_values_and_time_not_the_answers():
-    """Schwab streams one contract, and a /quotes answer for it arrives after its pushes.
-
-    The stream is that contract's one producer: its Greeks and volume are the pushed ones, its bid
-    and ask none (the stream sent neither), and the levels' time is the push's, not the answer's.
-    """
-    _daemon(_BEGUN, held=[HELD])
-    _put_chain()
-    _daemon(_PUSHED, held=[HELD])
+def _push_held(at: float) -> None:
+    """Push every LEVELONE_OPTIONS message of the held contract, Schwab's frame time `at`."""
     for content in _L1:
         pushed(
             f"optquote.{HELD}",
@@ -233,16 +238,31 @@ def test_a_contract_the_stream_holds_takes_the_streams_values_and_time_not_the_a
                 symbol=HELD,
                 content={**content, "key": HELD},
                 src="schwab_options_l1",
-                ts_recv=_PUSHED,
+                ts_recv=at,
+                schwab_ts=round(at * 1000),
             ),
         )
+
+
+def test_a_contract_the_stream_holds_takes_the_streams_values_when_schwab_timed_them_newest():
+    """Schwab streams one contract, its pushes timed after its /quotes answer, which arrives later.
+
+    Of the two the levels take the one Schwab timed newest, whatever reached us last: the
+    pushes. Its Greeks and volume are the pushed ones, its bid and ask none (the stream sent
+    neither), and the levels' time is the push's.
+    """
+    pushed_at = _at(_FIRST[HELD]) + 10.0
+    _daemon(_BEGUN, held=[HELD])
+    _put_chain()
+    _daemon(_PUSHED, held=[HELD])
+    _push_held(pushed_at)
     _daemon(_RECEIVED, held=[HELD])
     c = _repriced({HELD: _FIRST[HELD]}, _RECEIVED)
     newest = {field: value for content in _L1 for field, value in content.items()}
     got = next(ct for ct in c.priced_chain if ct.symbol == HELD)
     assert {g: getattr(got, g) for g in _GREEKS} == {g: newest[g.upper()] for g in _GREEKS}
     assert (got.volume, got.bid, got.ask) == (newest["TOTAL_VOLUME"], None, None)
-    assert c.levels_ts_utc == _PUSHED
+    assert c.levels_ts_utc == pushed_at
 
 
 def test_a_contract_the_stream_let_go_takes_the_answers_values_and_time_not_its_pushes():
@@ -252,29 +272,20 @@ def test_a_contract_the_stream_let_go_takes_the_answers_values_and_time_not_its_
     rule's rotation). STAND-IN times: the answer received 10 s after the chain began, the pushes
     20 s after, the contract no longer held 30 s after. It takes the answer's values, the stream
     holding it no more, so the levels' time is the answer's: the newest of Schwab's values in
-    them, never the time of pushes whose values they do not hold.
+    them (Schwab's on the answer), never the time of pushes whose values they do not hold.
     """
     answered, pushed_at, let_go = _BEGUN + 10.0, _BEGUN + 20.0, _BEGUN + 30.0
     _daemon(_BEGUN)
     _put_chain()
     _answered({HELD: _FIRST[HELD]}, answered)
     _daemon(pushed_at, held=[HELD])
-    for content in _L1:
-        pushed(
-            f"optquote.{HELD}",
-            verbatim_msg(
-                symbol=HELD,
-                content={**content, "key": HELD},
-                src="schwab_options_l1",
-                ts_recv=pushed_at,
-            ),
-        )
+    _push_held(_at(_FIRST[HELD]) + 10.0)  # timed after the answer, and still not its values
     _daemon(let_go)
     server._publish_levels(TK, now=datetime.fromtimestamp(let_go, ET))
     c = levels_of(TK)
     got = next(ct for ct in c.priced_chain if ct.symbol == HELD)
     assert got == next(ct for ct in _quoted_chain({HELD: _FIRST[HELD]}) if ct.symbol == HELD)
-    assert c.levels_ts_utc == answered
+    assert c.levels_ts_utc == _at(_FIRST[HELD])
 
 
 #: Schwab's /quotes answers for the same 68 QQQ contracts from two passes of the chain sweep on
@@ -319,8 +330,8 @@ def _console_took(*answers: tuple[dict, float]) -> None:
 
 
 def _held(symbols) -> dict:
-    """Return what the console holds of each contract's /quotes answer: (receive time, values)."""
-    return ofls.rest_quotes(symbols, 0.0)
+    """Return what the console holds of each contract's /quotes answer: (Schwab's time, values)."""
+    return ofls.rest_quotes(symbols)
 
 
 def test_two_answers_for_different_contracts_are_both_applied_when_none_is_taken_in_between():
@@ -328,13 +339,13 @@ def test_two_answers_for_different_contracts_are_both_applied_when_none_is_taken
 
     Schwab's two answers for SPY's 442 contracts, 300 then the other 142, the second received 4 ms
     after the first (STAND-IN times). Every contract of both reaches the console with its own
-    answer's values and receive time.
+    answer's values and Schwab's time on its quote.
     """
     assert len(_FIRST) == 300 and len(_SECOND) == 142 and not set(_FIRST) & set(_SECOND)
     _console_took((_FIRST, _RECEIVED), (_SECOND, _RECEIVED + 0.004))
     assert _held([*_FIRST, *_SECOND]) == {
-        **{s: (_RECEIVED, quote_values(q)) for s, q in _FIRST.items()},
-        **{s: (_RECEIVED + 0.004, quote_values(q)) for s, q in _SECOND.items()},
+        **{s: (_at(q), quote_values(q)) for s, q in _FIRST.items()},
+        **{s: (_at(q), quote_values(q)) for s, q in _SECOND.items()},
     }
 
 
@@ -343,7 +354,7 @@ def test_the_same_answer_taken_twice_changes_nothing():
     _console_took((_FIRST, _RECEIVED))
     once = _held(_FIRST)
     _console_took((_FIRST, _RECEIVED), (_FIRST, _RECEIVED))
-    assert _held(_FIRST) == once == {s: (_RECEIVED, quote_values(q)) for s, q in _FIRST.items()}
+    assert _held(_FIRST) == once == {s: (_at(q), quote_values(q)) for s, q in _FIRST.items()}
 
 
 def test_an_older_answer_that_arrives_late_does_not_replace_a_contracts_newer_value():
@@ -356,7 +367,8 @@ def test_an_older_answer_that_arrives_late_does_not_replace_a_contracts_newer_va
     assert at_older < at_newer and set(older) == set(newer) and len(older) == 68
     assert all(quote_values(older[s]) != quote_values(newer[s]) for s in older)
     _console_took((newer, at_newer), (older, at_older))
-    assert _held(newer) == {s: (at_newer, quote_values(q)) for s, q in newer.items()}
+    assert all(_at(newer[s]) > _at(older[s]) for s in older)  # Schwab timed the newer later
+    assert _held(newer) == {s: (_at(q), quote_values(q)) for s, q in newer.items()}
 
 
 def test_a_console_that_takes_nothing_through_two_passes_ends_with_each_contracts_newest_value():
@@ -370,6 +382,6 @@ def test_a_console_that_takes_nothing_through_two_passes_ends_with_each_contract
     between = (at_older + at_newer) / 2
     _console_took((older, at_older), (_FIRST, between), (newer, at_newer))
     assert _held([*newer, *_FIRST]) == {
-        **{s: (at_newer, quote_values(q)) for s, q in newer.items()},
-        **{s: (between, quote_values(q)) for s, q in _FIRST.items()},
+        **{s: (_at(q), quote_values(q)) for s, q in newer.items()},
+        **{s: (_at(q), quote_values(q)) for s, q in _FIRST.items()},
     }

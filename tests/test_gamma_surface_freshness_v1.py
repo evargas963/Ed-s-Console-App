@@ -6,9 +6,9 @@ promptly).
 
 Through the real code: the daemon's status and price row as the console holds them, the console's
 pages (live_ui), the levels producer, the routes. Real data: CRWD's captured chain
-(tests/fixtures/real_crwd_complete_chain_quarter.json, 2026-09-02, spot 205.4), valued at its
-capture. STAND-INS (named): the live price after the capture (206.0), and the CRWD chain published
-under tickers that are and are not on the watchlist.
+(tests/fixtures/real_crwd_complete_chain_quarter.json, 2026-09-02 after the close, spot 205.4),
+valued at its capture. STAND-INS (named): the live price after the capture (206.0), and the CRWD
+chain published under tickers that are and are not on the watchlist.
 """
 
 import json
@@ -34,7 +34,11 @@ _CRWD = json.loads(
         encoding="utf-8"
     )
 )
-_AT = datetime(2026, 9, 2, 10, 5, tzinfo=ET)  # the CRWD chain's capture
+#: the CRWD chain's capture, which the fixture did not record: after the newest time Schwab put
+#: in it, 16:00:01.836 ET (its quoteTimeInLong run 09:30:06 to then)
+_AT = datetime(2026, 9, 2, 16, 1, tzinfo=ET)
+#: the levels' time: the newest of Schwab's times in the chain
+_SENT = max(c.sent_at for c in read_chain(_CRWD["chain"]) if c.sent_at is not None)
 _ON, _OFF = "ZZFRESHON", "ZZFRESHOFF"  # on the watchlist, and not
 
 
@@ -150,7 +154,7 @@ def test_freshness_is_the_one_terrain_authority_not_a_second_policy():
     )
     assert d["levels_age_text"] == live["levels_age_text"] is not None
     # the chain's time is served once, as the text the page draws
-    assert d["levels_time_ct"] == live["levels_time_ct"] == server.ct_label(_AT.timestamp())
+    assert d["levels_time_ct"] == live["levels_time_ct"] == server.ct_label(_SENT)
 
 
 @pytest.mark.usefixtures("published")

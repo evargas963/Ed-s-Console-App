@@ -926,6 +926,14 @@ def test_d5_a_start_asks_every_tickers_price_history_before_any_chain(tmp_path):
     assert asked[:first_chain] == [(history, "SPY")] * series + [(history, "TSLA")] * series
 
 
+def _verdict_at(chain: float | None, ticker: str, now: float) -> push_verdict.LevelsVerdict:
+    """Return the levels' verdict at `now` on a chain delivered at `chain`, its newest time then.
+
+    STAND-IN: a chain whose newest value Schwab timed the instant it was delivered.
+    """
+    return push_verdict.terrain_staleness(chain, ticker, now=now, levels_ts_utc=chain)
+
+
 def test_d5_the_chain_is_asked_until_the_last_option_close_and_its_close_values_then_stand(
     tmp_path,
 ):
@@ -959,14 +967,10 @@ def test_d5_the_chain_is_asked_until_the_last_option_close_and_its_close_values_
 
     # the daemon reports its rounds (ROUND_SEC), which a chain in the session is judged by
     lmp.record_feed_heartbeat(daemon_status(et_ts("2026-10-07 16:10"), chain_round_sec=ROUND_SEC))
-    stands = push_verdict.terrain_staleness(
-        et_ts("2026-10-07 16:20"), "SPY", now=et_ts("2026-10-07 17:00")
-    )
+    stands = _verdict_at(et_ts("2026-10-07 16:20"), "SPY", et_ts("2026-10-07 17:00"))
     assert (stands["levels_state"], stands["levels_stale_reason"]) == ("CLOSE", "")
     assert (
-        push_verdict.terrain_staleness(
-            et_ts("2026-10-07 15:00"), "SPY", now=et_ts("2026-10-07 16:10")
-        )["levels_state"]
+        _verdict_at(et_ts("2026-10-07 15:00"), "SPY", et_ts("2026-10-07 16:10"))["levels_state"]
         == "STALE"
     )
 
@@ -1072,27 +1076,25 @@ def test_d5_while_closed_close_levels_stand_older_ones_are_stale_and_none_yet_is
     # the daemon's last status stands, its round of the watchlist reported (ROUND_SEC, 245 s)
     lmp.record_feed_heartbeat(daemon_status(et_ts("2026-10-02 16:14"), chain_round_sec=ROUND_SEC))
     for now in (sat, monday_early):
-        st = push_verdict.terrain_staleness(et_ts("2026-10-02 20:00") + 30, "ZZCLOSED", now=now)
+        st = _verdict_at(et_ts("2026-10-02 20:00") + 30, "ZZCLOSED", now)
         assert (st["levels_state"], st["levels_stale_reason"]) == ("CLOSE", ""), st
         # ZZCLOSED's options are stock options, whose own market closes at 16:00: its last values
         # while open are its close values (operator 2026-11-15) when current at the close, within
         # two rounds of it, as one fetched at 16:14 or 15:59 is; one from 15:30 was not
-        st = push_verdict.terrain_staleness(et_ts("2026-10-02 16:14"), "ZZCLOSED", now=now)
+        st = _verdict_at(et_ts("2026-10-02 16:14"), "ZZCLOSED", now)
         assert st["levels_state"] == "CLOSE", st
-        st = push_verdict.terrain_staleness(et_ts("2026-10-02 15:59"), "ZZCLOSED", now=now)
+        st = _verdict_at(et_ts("2026-10-02 15:59"), "ZZCLOSED", now)
         assert st["levels_state"] == "CLOSE", st
-        st = push_verdict.terrain_staleness(et_ts("2026-10-02 15:30"), "ZZCLOSED", now=now)
+        st = _verdict_at(et_ts("2026-10-02 15:30"), "ZZCLOSED", now)
         assert st["levels_state"] == "STALE" and st["levels_stale_reason"] == (
             "this ticker's options are closed and its levels were not current at the close"
         ), st
-        st = push_verdict.terrain_staleness(None, "ZZCLOSED", now=now)
+        st = _verdict_at(None, "ZZCLOSED", now)
         assert st["levels_state"] == "NOT LIVE" and st["levels_age_text"] is None  # absent
         assert st["levels_said"] == "NOT LIVE"  # no time: the word alone in its mark
     # in session the daemon reports its rounds (ROUND_SEC), which a chain is judged by
     lmp.record_feed_heartbeat(daemon_status(et_ts("2026-10-01 11:00"), chain_round_sec=ROUND_SEC))
-    st = push_verdict.terrain_staleness(
-        et_ts("2026-10-01 10:00"), "ZZCLOSED", now=et_ts("2026-10-01 11:00")
-    )
+    st = _verdict_at(et_ts("2026-10-01 10:00"), "ZZCLOSED", et_ts("2026-10-01 11:00"))
     reason = st["levels_stale_reason"]
     assert (
         st["levels_state"] == "STALE"

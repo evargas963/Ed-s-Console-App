@@ -62,6 +62,8 @@ TK = server.ticker_storage_key("CRWD")
 #: CRWD's chain was captured 2026-10-07 at 10:38:40 ET: everything is valued there
 _AT = CRWD.now
 _T = _AT.timestamp()
+#: a push at _T as Schwab times it: whole milliseconds
+_SENT = round(_T * 1000) / 1000
 _MIX = json.loads((_FX / "real_stream_mix_2026_10_05_1400ct.json").read_text(encoding="utf-8"))[
     "messages"
 ]
@@ -110,11 +112,18 @@ def _daemon(held=(), *, socket_open=True, price: float | None = _SPOT, at: float
 
 
 def _streamed(sym: str, content: dict, ts: float) -> None:
-    """One LEVELONE_OPTIONS message for `sym`, as the daemon pushes it."""
+    """One LEVELONE_OPTIONS message for `sym`, as the daemon pushes it, Schwab's frame time `ts`.
+
+    Every frame Schwab streams carries its time (0 of 881,890 lacked one on 2026-12-03).
+    """
     pushed(
         f"optquote.{sym}",
         verbatim_msg(
-            symbol=sym, content={"key": sym, **content}, src="schwab_options_l1", ts_recv=ts
+            symbol=sym,
+            content={"key": sym, **content},
+            src="schwab_options_l1",
+            ts_recv=ts,
+            schwab_ts=round(ts * 1000),
         ),
     )
 
@@ -293,7 +302,7 @@ def test_a_pushed_greek_set_prices_the_levels_and_their_time_is_the_push():
         c.snap.per_strike
         != compute_terrain(TK, _RECORDS, _SPOT, now=_AT, sessions=time_et.sessions()).per_strike
     )
-    assert (c.levels_ts_utc, c.computed_ts_utc) == (_T, _T - 30.0)
+    assert (c.levels_ts_utc, c.computed_ts_utc) == (_SENT, _T - 30.0)
 
 
 def test_a_push_reprices_the_ticker_a_page_shows_through_the_feed(_clean):
@@ -319,7 +328,7 @@ def test_a_push_reprices_the_ticker_a_page_shows_through_the_feed(_clean):
     c, pushed = _price_job(job)
     assert job[0] == server.REPRICE
     assert c.snap.per_strike == pushed.per_strike
-    assert c.levels_ts_utc == _T
+    assert c.levels_ts_utc == _SENT
 
 
 def _per_strike_streamed(gammas: dict[str, float]):
@@ -652,7 +661,7 @@ def test_a_push_on_a_ticker_no_page_shows_is_priced_with_its_next_chain():
     assert TK not in after_push
     assert job[0] == server.DELIVERED
     assert c.snap.per_strike == pushed.per_strike
-    assert (c.levels_ts_utc, c.computed_ts_utc) == (_T, _T - 1.0)
+    assert (c.levels_ts_utc, c.computed_ts_utc) == (_SENT, _T - 1.0)
 
 
 def test_chains_waiting_to_be_priced_keep_only_the_newest_of_each_ticker():

@@ -46,10 +46,11 @@ from app.options.order_flow.state import (
     push_level_one,
     push_rest_quotes,
     take_held_look_back,
+    taken_version,
 )
 from calc.order_flow import BOOK_VENUES, book_readout
 from instrument_identity import ticker_storage_key
-from stream_spine import LATEST, LookBackCheckpoint, MessageBus
+from stream_spine import LATEST, LookBackCheckpoint, MessageBus, brought
 
 if TYPE_CHECKING:
     from app.market_data.schwab.streaming.capture import Daemon
@@ -358,10 +359,9 @@ def _apply_chain_part(msg: dict[str, Any]) -> None:
 def _apply_rest_quotes(msg: dict[str, Any]) -> None:
     """Take a /quotes answer: each contract's newest values, its ticker repriced now.
 
-    The answer's time is the daemon's receive time for it (`ts_recv`).
+    Each quote at Schwab's own time on it (state.push_rest_quotes).
     """
-    received = float(msg["ts_recv"])
-    push_rest_quotes(msg["answer"], received)
+    push_rest_quotes(msg["answer"])
     for sym in msg["answer"]:
         _tick(sym)
 
@@ -415,11 +415,10 @@ def _apply_book(_topic: str, msg: dict[str, Any]) -> None:
     if msg["service"] != "OPTIONS_BOOK":
         if book is not None:
             recent.BOOKS.record(sym, msg["service"], book)
-        recent.LEAN.record(
-            sym,
-            float(msg["ts_recv"]),
-            book_readout({v: newest_book(sym, v) for v in BOOK_VENUES}),
-        )
+        # at the newest BOOK_TIME of the books it reads (Schwab's, milliseconds): never our receipt
+        books = {v: newest_book(sym, v) for v in BOOK_VENUES}
+        times = [b.book_time_ms for b in books.values() if b is not None and b.book_time_ms]
+        recent.LEAN.record(sym, max(times) / 1000 if times else None, book_readout(books))
     _flow(sym)
 
 
@@ -428,13 +427,14 @@ def _apply_option_quote(topic: str, msg: dict[str, Any]) -> None:
 
     A version that brought a trade is a print, kept with the bid and ask in force when it traded
     (state.push_level_one). Every version sends the chain screens its values (the flow callback);
-    a tick when its message brought a value the levels use (a merged record holds the last of
-    each field; only one this message brought, received at its receive time, is new).
+    a tick when it holds a value the levels use that the version taken before it did not
+    (stream_spine.brought: one a message merged into it brought, however many came after).
     """
-    sym, content, stamps = msg["symbol"], msg["content"], msg["field_ts"]
+    sym = msg["symbol"]
+    before = taken_version(sym)
     push_level_one("LEVELONE_OPTIONS", (topic, msg))
     _flow(sym)
-    if any(f in content and stamps[f][1] == msg["ts_recv"] for f in _REPRICE_FIELDS):
+    if brought(msg, before, _REPRICE_FIELDS):
         _tick(sym)
 
 

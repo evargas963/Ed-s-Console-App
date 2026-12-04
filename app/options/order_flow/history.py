@@ -322,8 +322,8 @@ class RecentLean:
     """Per ticker: the imbalance readout of both books and their composite, one per second.
 
     The readout is engine.book_readout's, computed once as each book arrives, one per second
-    (the newest in that second), as (receive time, readout): the Liquidity card's newest
-    readout, and its zone hold and lean series. Kept for engine.OF_LEAN_KEPT_SEC
+    (the newest in that second), as (the newest BOOK_TIME of its books, readout): the Liquidity
+    card's newest readout, and its zone hold and lean series. Kept for engine.OF_LEAN_KEPT_SEC
     before the newest, and the one before that, which still stands then. Owner: the console's
     intake (streaming._ingest_pushed); while it receives no book, the last readout stands and the
     live rule marks it not live. It is per ticker over both venues, where RecentBooks is per
@@ -337,11 +337,18 @@ class RecentLean:
             deque
         )
 
-    def record(self, ticker: str, ts_recv: float, readout: Mapping[str, Readout]) -> None:
+    def record(self, ticker: str, sent: float | None, readout: Mapping[str, Readout]) -> None:
+        """Keep `readout`, of books Schwab timed `sent` at the newest (BOOK_TIME, in seconds).
+
+        One with no time of Schwab's is not kept, and logged: its second is not known.
+        """
         sym = ticker_storage_key(ticker)
         if not sym:
             return
-        point = (float(ts_recv), readout)
+        if sent is None:
+            log.warning("%s book readout with no time of Schwab's not kept", sym)
+            return
+        point = (float(sent), readout)
         with self._lock:
             held = self._points[sym]
             if held and int(held[-1][0]) == int(point[0]):

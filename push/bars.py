@@ -63,8 +63,12 @@ class BarsPanel(TypedDict):
 
 
 def _traded_since(row: lmp.QuoteRow, opened: float) -> bool:
-    """Whether the price row's last trade, by Schwab's TRADE_TIME, was at `opened` or after."""
-    return row.trade_ts is not None and row.trade_ts >= opened
+    """Whether the regular session's last trade was at `opened` or after.
+
+    By Schwab's REGULAR_MARKET_TRADE_MILLIS, the time of REGULAR_MARKET_LAST_PRICE itself, never
+    an extended hours trade's.
+    """
+    return row.regular_trade_ts is not None and row.regular_trade_ts >= opened
 
 
 def todays_candles(tk: str, now: datetime) -> list[Candle]:
@@ -75,8 +79,9 @@ def todays_candles(tk: str, now: datetime) -> list[Candle]:
     trades set the first three, and each is 0 until one does (Schwab Streamer API §3.1, fields
     17, 10 and 11); the last stands from the session's close while the extended hours trade on.
     None before today's regular session Schwab sent (/markets) opens, on a day without one, and
-    until the ticker's first regular trade; and while the row's last trade (Schwab's TRADE_TIME)
-    is before today's open, its values an earlier day's. Its time is the session's open.
+    until the ticker's first regular trade; and while the regular session's last trade (Schwab's
+    REGULAR_MARKET_TRADE_MILLIS) is before today's open, its values an earlier day's. Its time is
+    the session's open.
     """
     s = session(now.astimezone(ET).date().isoformat())
     row = lmp.get_quote(tk)

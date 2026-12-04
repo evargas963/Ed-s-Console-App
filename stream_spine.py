@@ -47,9 +47,9 @@ from option_contract import (
     NO_GREEKS,
     NO_TOP,
     QUOTE_FIELDS,
-    Received,
     Streamed,
     StreamedTop,
+    stamped,
     streamed_greeks,
     streamed_top,
 )
@@ -559,10 +559,11 @@ NOT_STREAMED = Streamed(NO_TOP, NO_GREEKS)
 
 
 def read_streamed(content: dict[str, Any], stamps: dict[str, tuple[Any, Any]]) -> Streamed:
-    """Read a LEVELONE record's fields (`content`, each received at its `stamps` time).
+    """Read a LEVELONE record's fields (`content`, each stamped as `stamps` holds it).
 
     Its top of book, and its Greeks, volatility, volume and the stock's price it carries, each
-    with the time its own field was received (a message carries only the fields that changed); a
+    at Schwab's time of the message that brought it (a message carries only the fields that
+    changed; option_contract.stamped); a
     Greek Schwab sends as -999 is no value, and TOTAL_VOLUME is a count as sent (a reported 0 is
     0, AGENTS.md rule 2). Read once per version of the record, on its first read
     (streamed_record).
@@ -570,12 +571,10 @@ def read_streamed(content: dict[str, Any], stamps: dict[str, tuple[Any, Any]]) -
     greeks = streamed_greeks(content, stamps)
     volume = schwab_count(content.get("TOTAL_VOLUME"))
     if volume is not None:
-        greeks = replace(greeks, total_volume=Received(volume, stamps["TOTAL_VOLUME"][1]))
+        greeks = replace(greeks, total_volume=stamped(volume, stamps["TOTAL_VOLUME"]))
     if "UNDERLYING_PRICE" in content:
         underlying = schwab_number(content["UNDERLYING_PRICE"])
-        greeks = replace(
-            greeks, underlying_price=Received(underlying, stamps["UNDERLYING_PRICE"][1])
-        )
+        greeks = replace(greeks, underlying_price=stamped(underlying, stamps["UNDERLYING_PRICE"]))
     return Streamed(streamed_top(content), greeks)
 
 
@@ -595,6 +594,24 @@ def streamed_record(record: tuple[str, dict[str, Any]] | None) -> Streamed:
         held = read_streamed(rec[FIELD_DELTA[topic.split(".", 1)[0]]], rec["field_ts"])
         rec["streamed"] = held
     return held
+
+
+def brought(
+    version: Mapping[str, Any], before: Mapping[str, Any] | None, fields: Iterable[str]
+) -> bool:
+    """Tell whether a version of a LEVELONE record holds one of `fields` its reader has not taken.
+
+    One the version `before` it (the one the reader took last) did not hold with the same stamp:
+    a message merged into it brought the field, however many came after it (MessageBus._newest
+    keeps each field's newest by Schwab's time). To a reader that took none (`before` None), every
+    field it holds is new. Never by a receive time: a reader that fell behind takes one version
+    for several messages, whose newest may bring none.
+    """
+    stamps: Mapping[str, Any] = version["field_ts"]
+    if before is None:
+        return any(f in stamps for f in fields)
+    held: Mapping[str, Any] = before["field_ts"]
+    return any(f in stamps and stamps[f] != held.get(f) for f in fields)
 
 
 #: a LEVELONE_OPTIONS record's fields its contract's look-back reads (state.OrderFlowState

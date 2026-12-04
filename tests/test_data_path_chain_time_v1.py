@@ -7,7 +7,7 @@ from calc.terrain_engine import compute_terrain
 from option_contract import read_chain
 from push import terrain as push_terrain
 from state import level_store
-from tests.real_chains import CRWD
+from tests.real_chains import CRWD, sent_at_moved
 from time_et import sessions
 
 
@@ -29,7 +29,8 @@ def test_the_terrain_carries_the_chain_time():
 
     That is the chain they were built from when nothing was pushed since. The desk map shows that
     instant beside the age, and the wall stays. CRWD's real chain, published by the one producer
-    (_publish_levels) as chain time 1790380799.830.
+    (_publish_levels). STAND-IN: delivered at 1790380799.830, its Schwab times moved so the
+    newest is that instant.
     """
     tk = "ZZCHAINTIME"
     fetched = 1790380799.830
@@ -39,7 +40,11 @@ def test_the_terrain_carries_the_chain_time():
     assert published["call_wall"] is not None
     try:
         srv._publish_levels(
-            tk, read_chain(CRWD.chain), fetched, chain_spot=(CRWD.spot, fetched), now=CRWD.now
+            tk,
+            read_chain(sent_at_moved(CRWD.chain, fetched)),
+            fetched,
+            chain_spot=(CRWD.spot, fetched),
+            now=CRWD.now,
         )
         body = push_terrain.terrain(tk, fetched)
     finally:

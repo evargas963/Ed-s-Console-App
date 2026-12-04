@@ -46,6 +46,7 @@ from calc.math_exposure_core import (
     bucket_metric,
     overlay_newest,
     overlay_sources,
+    source_time,
     strike_oi_legs,
     strike_total_oi,
     strike_total_volume,
@@ -573,17 +574,17 @@ def _leg_state(
     return "pending" if symbol in held_symbols else "unavailable"
 
 
-def _stream_cell_title(state: str, ts_recv: float | None) -> str | None:
+def _stream_cell_title(state: str, at: float | None) -> str | None:
     """Return the tooltip for a cell that is not live.
 
-    The served word and the time its oldest leg was last received, in Central Time. A live cell
+    The served word and the time Schwab last sent its oldest leg, in Central Time. A live cell
     has no tooltip. No age: the stamp stands until the feed next changes (hours, after the
     close), and an age written at the stamp would be read long after it stopped being true.
     """
     if state == "live":
         return None
     word = STREAM_WORDS["cell"][state]  # every state's word is in the one list
-    return word if ts_recv is None else f"{word} · {ct_label(ts_recv)}"
+    return word if at is None else f"{word} · {ct_label(at)}"
 
 
 def _stamp_gamma_surface_cell_stream_state(
@@ -603,8 +604,8 @@ def _stamp_gamma_surface_cell_stream_state(
     ticker (order_flow.state.streamed_values); `overlay_symbols`: those the feed is delivering now
     (live_market_plane.live_symbols, the one live rule); `held_symbols`: every contract on that
     beat, ticked or not (live_market_plane.held_option_symbols). A missing beat is not live: those
-    cells keep the last streamed value and are not live. Each leg carries the time it was last
-    received (`ts_recv`), never an age: the stamp stands until the feed next changes.
+    cells keep the last streamed value and are not live. Each leg carries the time Schwab last
+    sent it (`at`), never an age: the stamp stands until the feed next changes.
       'live'         — the feed is delivering this symbol now.
       'stale'        — the symbol has streamed but the feed is not delivering it now.
       'pending'      — the daemon holds the symbol and no tick has landed yet.
@@ -636,7 +637,7 @@ def _stamp_gamma_surface_cell_stream_state(
                 legs[side] = {
                     "symbols": syms,
                     "state": leg_state,
-                    "ts_recv": min(times) if times else None,
+                    "at": min(times) if times else None,
                 }
             if not leg_states:  # the expiry lists no contract at this strike: nothing streams
                 state_row.append(None)
@@ -934,7 +935,7 @@ class _Priced(NamedTuple):
     priced: list[OptionContract]
     #: what each contract took its newest values from (PublishedLevels.overlaid_from)
     sources: dict[str, OverlaySource]
-    #: when each value newer than the chain's was received
+    #: when each value newer than the chain's was sent (_price_chain_values)
     received: list[float]
     #: one read of the heartbeat, the streamed values, which of them are live, which are held
     feed: lmp.FeedNow
@@ -947,37 +948,34 @@ def _price_chain_values(
     tk: str,
     chain: list[OptionContract],
     listed: Collection[str],
-    fetched_ts: float,
     window_open: bool,
     kept: PublishedLevels | None,
     now: datetime,
 ) -> _Priced:
     """Return `chain` priced: inside the window each contract's newest values; else as sent.
 
-    The newest values are the stream's, or its /quotes answer's when that was received since this
-    chain began; the close values are the chain as sent. A reprice (`kept`: the levels it
+    The newest values are whichever of the stream's and its /quotes answer's Schwab timed newest,
+    when newer than the chain's (overlay_sources); the close values are the chain as sent. A
+    reprice (`kept`: the levels it
     reprices, of this same chain) keeps each contract whose source is the one it was priced from
     as it was priced. The cell stamp says whether that stream is live.
     """
     # one read of the heartbeat: pricing and the cell stamp share it
     feed = lmp.feed_now(now.timestamp())
     streamed, feed_live, held = _stream_of(feed, tk, listed, now.timestamp())
-    quoted = rest_quotes(listed, fetched_ts)
     sources: dict[str, OverlaySource] = (
-        overlay_sources(listed, streamed, held, quoted) if window_open else {}
+        overlay_sources(listed, streamed, held, rest_quotes(listed)) if window_open else {}
     )
     priced = (
         overlay_newest(chain, sources, chain, {})
         if kept is None
         else overlay_newest(chain, sources, kept.priced_chain, kept.overlaid_from)
     )
-    # when each value laid over the chain was received, from the source it was laid from: a
-    # streamed contract's newest pushed gamma, delta or volume, a quoted one's answer
+    # Schwab's time on each value priced: the chain's contracts' and each source laid over them
     received = [
         ts
-        for source in sources.values()
-        if (ts := source.greeks.newest_ts() if isinstance(source, Streamed) else source[0])
-        is not None
+        for ts in (*(c.sent_at for c in chain), *(source_time(s) for s in sources.values()))
+        if ts is not None
     ]
     return _Priced(priced, sources, received, feed, streamed, feed_live, held)
 
@@ -1087,13 +1085,19 @@ def _publish_levels(
     spot, spot_source, spot_ts = priced_at
     # the ticker's contracts are the ones Schwab listed in its newest chain
     listed = {c.symbol: c for c in chain if c.symbol} if kept is None else kept.contracts
-    p = _price_chain_values(tk, chain, listed, fetched_ts, closed is None, kept, now)
+    p = _price_chain_values(tk, chain, listed, closed is None, kept, now)
     snap = compute_terrain(tk, p.priced, spot, now=valued_at, sessions=sessions())
     captures_key, prior = _prior(tk, previous, kept, captures, fetched_ts)
     surface, surface_symbols = None, frozenset[str]()
     if spot is not None and snap.books:
         surface, surface_symbols = _published_surface(tk, p, snap, now)
-    levels_ts = max([fetched_ts, *p.received])
+    if p.received:
+        levels_ts = max(p.received)
+    elif not chain:  # Schwab answered with no contract: no value to date, the answer when received
+        levels_ts = fetched_ts
+    else:  # values with no time of Schwab's: the levels cannot be dated
+        log.warning("%s levels not published: no value priced carries a time of Schwab's", tk)
+        return previous and previous.snap
     levels = PublishedLevels(
         snap=snap,
         computed_ts_utc=fetched_ts,
@@ -1303,24 +1307,27 @@ def _on_stream_tick(sym: str) -> None:
     """
     tk = _tick_ticker(sym)
     if tk and not vendor_option_root(sym):
-        now = time_et.now()
-        spot, _source, _ts = resolve_spot(tk, now=now)
+        spot, _source, traded = resolve_spot(tk, now=time_et.now())
         before, _last_tick_spot[tk] = _last_tick_spot.get(tk), spot
         published = published_levels(tk)
-        # a cross needs the price before and now (terrain_read.crossed)
+        # a cross needs the price before and now (terrain_read.crossed); it happened at the
+        # trade Schwab timed (TRADE_TIME_MILLIS), never at our clock (operator, message 586)
         if (
             published is not None
             and spot is not None
             and (crosses := _level_crosses_at(published.snap, before, spot))
         ):
-            chain_pricing.submit(
-                _log_level_crosses,
-                tk,
-                spot,
-                crosses,
-                now,
-                et_stamp(now),
-            ).add_done_callback(_pricing_job_ended)
+            if traded is None:
+                log.warning("%s crossed %s with no trade time from Schwab: not stored", tk, crosses)
+            else:
+                chain_pricing.submit(
+                    _log_level_crosses,
+                    tk,
+                    spot,
+                    crosses,
+                    traded,
+                    et_stamp(traded),
+                ).add_done_callback(_pricing_job_ended)
     if tk and _gamma_surface_wanted(tk):
         _reprice_from_tick(tk)
 

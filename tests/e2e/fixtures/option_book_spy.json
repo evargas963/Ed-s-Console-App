@@ -5,7 +5,7 @@
     "expiry": "2026-11-19",
     "levels_state": "LIVE",
     "levels_stale_reason": "",
-    "levels_age_text": "0s",
+    "levels_age_text": "1s",
     "levels_time_ct": "Thu 11/19 09:01 AM CT",
     "levels_said": "LIVE \u00b7 Thu 11/19 09:01 AM CT",
     "view": {
@@ -394,7 +394,7 @@
     "expiry": "2026-11-19",
     "levels_state": "LIVE",
     "levels_stale_reason": "",
-    "levels_age_text": "0s",
+    "levels_age_text": "1s",
     "levels_time_ct": "Thu 11/19 09:01 AM CT",
     "levels_said": "LIVE \u00b7 Thu 11/19 09:01 AM CT",
     "view": {
@@ -1118,7 +1118,7 @@
     "available": true,
     "expiry": "2026-11-19",
     "levels_state": "STALE",
-    "levels_stale_reason": "levels are 660s old; the daemon's chain sweep has not delivered this ticker in two of its rounds (245s each)",
+    "levels_stale_reason": "levels are 601s old; the daemon's chain sweep has not delivered this ticker in two of its rounds (245s each)",
     "levels_age_text": "10m",
     "levels_time_ct": "Thu 11/19 09:01 AM CT",
     "levels_said": "STALE \u00b7 Thu 11/19 09:01 AM CT",
@@ -1508,7 +1508,7 @@
     "expiry": "2026-11-19",
     "levels_state": "LIVE",
     "levels_stale_reason": "",
-    "levels_age_text": "0s",
+    "levels_age_text": "1s",
     "levels_time_ct": "Thu 11/19 09:01 AM CT",
     "levels_said": "LIVE \u00b7 Thu 11/19 09:01 AM CT",
     "view": {
@@ -1892,7 +1892,7 @@
     "expiry": "2026-11-19",
     "levels_state": "LIVE",
     "levels_stale_reason": "",
-    "levels_age_text": "0s",
+    "levels_age_text": "1s",
     "levels_time_ct": "Thu 11/19 09:01 AM CT",
     "levels_said": "LIVE \u00b7 Thu 11/19 09:01 AM CT",
     "view": {

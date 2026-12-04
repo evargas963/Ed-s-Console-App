@@ -561,8 +561,8 @@ def test_an_equity_l1_quote_is_not_stored_a_second_time_in_order_flow_state():
         ofls.clear_all_live_state()
 
 
-def test_size_g_the_live_push_seam_threads_each_messages_receive_time_into_push_level_one():
-    """Each streamed field carries the receive time of the MESSAGE that brought it.
+def test_size_g_the_live_push_seam_threads_each_messages_schwab_time_into_push_level_one():
+    """Each streamed field carries Schwab's time of the MESSAGE that brought it.
 
     For both equity (LEVELONE_EQUITIES) and option (LEVELONE_OPTIONS) messages, put on the bus by
     the daemon's stream handler and taken by the console's intake (_ingest_pushed) -- never the
@@ -582,11 +582,11 @@ def test_size_g_the_live_push_seam_threads_each_messages_receive_time_into_push_
     bus = MessageBus()
     ofls.bind_bus(bus.current)
     try:
-        ofs._ingest_pushed(*on_the_bus(bus, EQ, eq["item"], eq["ts_recv"]))
-        ofs._ingest_pushed(*on_the_bus(bus, OPT, opt["item"], opt["ts_recv"]))
+        ofs._ingest_pushed(*on_the_bus(bus, EQ, eq["item"], eq["ts_recv"], eq["schwab_ts"]))
+        ofs._ingest_pushed(*on_the_bus(bus, OPT, opt["item"], opt["ts_recv"], opt["schwab_ts"]))
         live = ofls._LIVE_STATE
-        assert live.streamed(EQ, eq_sym).greeks.total_volume.ts_recv == eq["ts_recv"]
-        assert live.streamed(OPT, opt_sym).greeks.gamma.ts_recv == opt["ts_recv"]
+        assert live.streamed(EQ, eq_sym).greeks.total_volume.at == eq["schwab_ts"] / 1000
+        assert live.streamed(OPT, opt_sym).greeks.gamma.at == opt["schwab_ts"] / 1000
     finally:
         ofls.clear_all_live_state()
 

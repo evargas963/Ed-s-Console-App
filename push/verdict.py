@@ -46,7 +46,7 @@ def terrain_cache_get(ticker: str, now: float) -> tuple[PublishedLevels | None, 
     """
     levels = published_levels(ticker)
     if levels is None:
-        return None, terrain_staleness(None, ticker, now=now)
+        return None, terrain_staleness(None, ticker, now=now, levels_ts_utc=None)
     return levels, terrain_staleness(
         levels.computed_ts_utc, ticker, now=now, levels_ts_utc=levels.levels_ts_utc
     )
@@ -57,7 +57,7 @@ def terrain_staleness(
     ticker: str,
     *,
     now: float,
-    levels_ts_utc: float | None = None,
+    levels_ts_utc: float | None,
 ) -> LevelsVerdict:
     """Return the levels' state at `now`, THE levels verdict every screen shows (`levels_state`).
 
@@ -73,9 +73,12 @@ def terrain_staleness(
     market is open the daemon fetches every watchlist ticker's chain without end, so age past two
     of its delivered rounds is a gap, never a schedule. Served beside it: the time of the newest
     Schwab option value the levels hold (`levels_ts_utc`: the chain, or a value pushed since) and
-    its age.
+    its age, the one age the reason says too; whether the chain is overdue is judged by when it
+    was delivered (`computed_ts_utc`).
     """
-    state, reason = _levels_state(computed_ts_utc, ticker, now, chain_failure(ticker))
+    state, reason = _levels_state(
+        computed_ts_utc, levels_ts_utc, ticker, now, chain_failure(ticker)
+    )
     age = None if levels_ts_utc is None else now - float(levels_ts_utc)
     when = None if levels_ts_utc is None else ct_label(levels_ts_utc)
     return {
@@ -120,20 +123,25 @@ def _current_at(computed_ts_utc: float, close: float, stale_after: float | None)
 
 
 def _levels_state(
-    computed_ts_utc: float | None, ticker: str, now: float, failure: str | None
+    computed_ts_utc: float | None,
+    levels_ts_utc: float | None,
+    ticker: str,
+    now: float,
+    failure: str | None,
 ) -> tuple[str, str]:
     """(levels_state, why it is not LIVE or CLOSE) for terrain_staleness.
 
     While the daemon asks Schwab for nothing (its status's `chains_waiting`: a refused sign-in),
-    that is the why.
+    that is the why. The age a why says is the levels' (`levels_ts_utc`, Schwab's time).
     """
     status = lmp.daemon_status(now)
     waiting = None if status is None else status["chains_waiting"]
     if waiting:
         failure = f"no chain is fetched: {waiting}"
     sep = f" — {failure}" if failure else ""
-    if computed_ts_utc is None:  # never computed: not live, never stale (it was never current)
+    if computed_ts_utc is None or levels_ts_utc is None:  # never computed: never current
         return lmp.NOT_LIVE, "no terrain snapshot has been computed yet" + sep
+    old = f"levels are {fixed_text(now - float(levels_ts_utc), 0)}s old"
     at = datetime.fromtimestamp(now, ET)
     product = option_close_product(ticker)
     market_open = options_open(at)
@@ -181,33 +189,32 @@ def _levels_state(
     if age <= stale_after and (began is None or float(computed_ts_utc) >= began):
         return lmp.LIVE, ""
     if waiting:
-        return LEVELS_STALE, f"levels are {fixed_text(age, 0)}s old{sep}"
-    return LEVELS_STALE, _overdue_why(computed_ts_utc, began, now, stale_after, failure)
+        return LEVELS_STALE, f"{old}{sep}"
+    return LEVELS_STALE, _overdue_why(computed_ts_utc, old, began, now, stale_after, failure)
 
 
 def _overdue_why(
     computed_ts_utc: float,
+    old: str,
     began: float | None,
     now: float,
     stale_after: float,
     failure: str | None,
 ) -> str:
-    """Why levels are not live (_levels_state).
+    """Why levels are not live (_levels_state), after their age (`old`).
 
-    They are past two of the daemon's rounds (`stale_after`), or from before the option window
-    that began at `began`.
+    Their chain, delivered at `computed_ts_utc`, is past two of the daemon's rounds
+    (`stale_after`), or from before the option window that began at `began`.
     """
-    age = now - float(computed_ts_utc)
     if failure:
-        return f"levels are {fixed_text(age, 0)}s old and every chain since has failed — {failure}"
+        return f"{old} and every chain since has failed — {failure}"
     if began is not None and float(computed_ts_utc) < began and now - began <= stale_after:
         # no chain is asked for between two of Schwab's option windows: the first since is due
         return (
-            f"levels are {fixed_text(age, 0)}s old: Schwab's option session reopened "
-            f"{ct_label(began)} and "
+            f"{old}: Schwab's option session reopened {ct_label(began)} and "
             "its first chain since has not arrived"
         )
     return (
-        f"levels are {fixed_text(age, 0)}s old; the daemon's chain sweep has not delivered this "
+        f"{old}; the daemon's chain sweep has not delivered this "
         f"ticker in two of its rounds ({fixed_text(stale_after / 2, 0)}s each)"
     )

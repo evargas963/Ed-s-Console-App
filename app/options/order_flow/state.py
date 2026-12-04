@@ -32,12 +32,21 @@ from calc.option_window import TOTALS, LookBack, step_totals
 from calc.order_flow import Book
 from instrument_identity import ticker_storage_key
 from json_blob_codec import decode_json_blob
-from option_contract import NO_TOP, QuoteValues, Streamed, StreamedTop, quote_values
+from option_contract import (
+    NO_TOP,
+    QUOTE_TIMES,
+    QuoteValues,
+    Streamed,
+    StreamedTop,
+    newest_time,
+    quote_values,
+)
 from stream_spine import (
     FIELD_DELTA,
     NOT_STREAMED,
     LookBackCheckpoint,
     LookBackSeed,
+    brought,
     held_key,
     look_back_seed,
     quotes_at_trade,
@@ -128,8 +137,11 @@ class _Record:
         self.written = len(self.minutes)
 
     def take(self, minute: int, volume: float | None, iv: float | None, adds: list[float]) -> None:
-        """Take one message's values at `minute`: a new minute keeps the values before it."""
-        if minute != self.minute:
+        """Take one message's values at `minute`: a new minute keeps the values before it.
+
+        A message Schwab sent in an earlier minute than one taken is taken in the minute held.
+        """
+        if minute > self.minute:
             self.minutes.append(minute)
             self.volume_at.append(_held(self.volume))
             self.iv_at.append(_held(self.iv))
@@ -277,25 +289,31 @@ class OrderFlowState:
     ) -> None:
         """Take one version of a LEVELONE_OPTIONS record into the contract's look-back record.
 
-        At its receive time, with its fields as the version carries them (read once per version,
-        stream_spine.streamed_record): a rise of its TOTAL_VOLUME is one step, read by the trade
-        the version brought (`trade`, None for a version that brought none) against the quote in
-        force then (calc.option_window.step_totals). A record of an earlier ET day is begun anew:
-        Schwab's volume counts from each day's start.
+        At Schwab's time of the version (its newest message's), with its fields as the version
+        carries them (read once per version, stream_spine.streamed_record): a rise of its
+        TOTAL_VOLUME is one step, read by the trade the version brought (`trade`, None for a
+        version that brought none) against the quote in force then
+        (calc.option_window.step_totals). A record of an earlier ET day is begun anew: Schwab's
+        volume counts from each day's start. A version with no time of Schwab's is not taken, and
+        logged: its minute is not known (none came on 2026-12-03, of 881,890 messages).
         """
         rec = record[1]
-        ts, content, stamps = rec["ts_recv"], rec[FIELD_DELTA["optquote"]], rec["field_ts"]
-        minute = int(ts // 60)
-        # a message bringing neither (a quote alone) only marks the minute: its values stand
-        brought = any(f in content and stamps[f][1] == ts for f in _LOOK_FIELDS)
-        own = streamed_record(record) if brought else None
+        sent = rec["schwab_ts"]
+        if sent is None:
+            log.warning("look-back: %s's version with no time of Schwab's not taken", sym)
+            return
+        minute = int(sent // 60_000)
+        # a version bringing neither since the one taken last (quotes alone) only marks the
+        # minute: its values stand
+        new = brought(rec, self._versions.get(sym), _LOOK_FIELDS)
+        own = streamed_record(record) if new else None
         volume = None if own is None else own.greeks.total_volume.value
         iv = None if own is None else own.greeks.volatility.value
         adds = [0.0] * len(TOTALS)
         with self._lock:
-            if sym not in self._records or self._records[sym].minute != minute:
+            if sym not in self._records or self._records[sym].minute < minute:
                 # the ET day is read only on a new minute: one minute is one day
-                day = datetime.fromtimestamp(ts, ET).date().isoformat()
+                day = datetime.fromtimestamp(sent / 1000, ET).date().isoformat()
                 if sym not in self._records or self._records[sym].day != day:
                     self._records[sym] = _Record(day)
             held = self._records[sym]
@@ -323,7 +341,17 @@ class OrderFlowState:
             held.take(minute, volume, iv, adds)
             self._versions[sym] = rec
             self._changed.add(sym)
+            # the cut is a receive time: a start replays the record in the order it was received
+            ts = rec["ts_recv"]
             self._cut = ts if self._cut is None else max(self._cut, ts)
+
+    def taken(self, symbol: str) -> dict[str, Any] | None:
+        """Return the version of a contract's LEVELONE_OPTIONS record its look-back took last.
+
+        None when it took none. What a field the next version holds is new against
+        (stream_spine.brought).
+        """
+        return self._versions.get(ticker_storage_key(symbol))
 
     def take_look_back(self, record: tuple[str, dict[str, Any]]) -> None:
         """Take one version of a LEVELONE_OPTIONS record into its contract's look-back alone.
@@ -507,39 +535,37 @@ def bind_bus(current: dict[str, tuple[str, Any]]) -> None:
     _LIVE_STATE.current = current
 
 
-#: each option contract's newest /quotes answer: symbol -> (the time it was received, its values
-#: as option_contract.quote_values reads them). Newest by the answer's receive time: Schwab's
-#: /quotes answer carries no time of its own.
+#: each option contract's newest /quotes answer: symbol -> (the newest of Schwab's times on it,
+#: its quoteTime and tradeTime, in seconds; its values as option_contract.quote_values reads them)
 _REST_QUOTES: dict[str, tuple[float, QuoteValues]] = {}
 _rest_lock = threading.Lock()
 
 
-def push_rest_quotes(answer: dict[str, Any], received: float) -> None:
-    """Keep one /quotes answer (symbol -> Schwab's `quote`), received at `received`.
+def push_rest_quotes(answer: dict[str, Any]) -> None:
+    """Keep one /quotes answer (symbol -> Schwab's `quote`), each quote at Schwab's time on it.
 
-    A contract whose held answer was received later keeps it: an older answer never replaces a
-    newer value.
+    A contract whose held quote Schwab timed later keeps it: an older quote never replaces a newer
+    value (operator, message 586). A quote with no time Schwab sent cannot be placed: it is said
+    and not kept.
     """
-    read = {sym: (received, quote_values(quote)) for sym, quote in answer.items()}
+    timed = {sym: (newest_time(quote, QUOTE_TIMES), quote) for sym, quote in answer.items()}
+    for sym in sorted(s for s, (at, _quote) in timed.items() if at is None):
+        log.warning("/quotes answer for %s carries no quoteTime or tradeTime: not kept", sym)
+    read = {sym: (at, quote_values(quote)) for sym, (at, quote) in timed.items() if at is not None}
     with _rest_lock:
         _REST_QUOTES.update(
             {
-                sym: values
-                for sym, values in read.items()
-                if sym not in _REST_QUOTES or _REST_QUOTES[sym][0] <= received
+                sym: kept
+                for sym, kept in read.items()
+                if sym not in _REST_QUOTES or _REST_QUOTES[sym][0] <= kept[0]
             }
         )
 
 
-def rest_quotes(symbols: Iterable[str], since: float) -> dict[str, tuple[float, QuoteValues]]:
-    """Return each of `symbols`' newest /quotes answer received at or after `since`.
-
-    Each as (its receive time, its values). An answer received before `since` is left out: the
-    chain that began at `since` carries newer values of that contract.
-    """
+def rest_quotes(symbols: Iterable[str]) -> dict[str, tuple[float, QuoteValues]]:
+    """Return each of `symbols`' newest /quotes answer, as (Schwab's time on it, its values)."""
     with _rest_lock:
-        kept = {s: _REST_QUOTES[s] for s in symbols if s in _REST_QUOTES}
-    return {s: answer for s, answer in kept.items() if answer[0] >= since}
+        return {s: _REST_QUOTES[s] for s in symbols if s in _REST_QUOTES}
 
 
 def look_back(symbols: Iterable[str], day: str, start: int) -> dict[str, LookBack]:
@@ -587,6 +613,11 @@ def take_held_look_back(restored: bool) -> None:
 def push_level_one(service: str, record: tuple[str, dict[str, Any]]) -> None:
     """Apply one version of an L1 record, as the bus handed it over, to the live singleton."""
     _LIVE_STATE.push_level_one(service, record)
+
+
+def taken_version(symbol: str) -> dict[str, Any] | None:
+    """Return the version of a contract's record the live look-back took last (taken)."""
+    return _LIVE_STATE.taken(symbol)
 
 
 def prints(symbol: str) -> list[KeptPrint]:

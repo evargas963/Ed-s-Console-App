@@ -53,7 +53,8 @@ class QuoteRow:
     None until Schwab sends one, and when the one it sent is not a number (rule 2). `spot` is
     LAST_PRICE; `regular_last` the regular session's last trade; `chg_pct` and
     `chg_pct_regular` Schwab's NET_CHANGE_PERCENT and REGULAR_MARKET_CHANGE_PERCENT;
-    `exchange_quote_ts` and `trade_ts` QUOTE_TIME and TRADE_TIME (epoch s);
+    `exchange_quote_ts`, `trade_ts` and `regular_trade_ts` QUOTE_TIME, TRADE_TIME and
+    REGULAR_MARKET_TRADE_MILLIS, the regular session's last trade's time (epoch s);
     `server_received_ts` the daemon's receive time of the row's newest message.
     """
 
@@ -75,6 +76,7 @@ class QuoteRow:
     net_change: float | None = None
     exchange_quote_ts: float | None = None
     trade_ts: float | None = None
+    regular_trade_ts: float | None = None
     security_status: str | None = None
     server_received_ts: float | None = None
 
@@ -107,7 +109,7 @@ _PRICE_FIELDS = (
     "REGULAR_MARKET_LAST_PRICE",
 )
 _COUNT_FIELDS = ("BID_SIZE", "ASK_SIZE", "TOTAL_VOLUME")
-_CLOCK_FIELDS = ("QUOTE_TIME_MILLIS",)
+_CLOCK_FIELDS = ("QUOTE_TIME_MILLIS", "REGULAR_MARKET_TRADE_MILLIS")
 #: signed values (any finite number): Schwab's own change of the LAST_PRICE vs the prior close.
 #: Measured: NET_CHANGE_PERCENT arrives with every LAST_PRICE; REGULAR_MARKET_CHANGE_PERCENT
 #: with every LAST_PRICE in the regular session (SPY 113/113, MU 112/112, PCG 17/17)
@@ -149,25 +151,16 @@ def _sent(item: dict[str, Any]) -> dict[str, float | str | None]:
     return sent
 
 
-def record_from_level_one_equity(
-    ticker: str,
-    item: dict[str, Any],
-    *,
-    received_ts: float,
-    field_received: dict[str, float] | None = None,
-) -> bool:
-    """
-    Publish a symbol's price row from one version of its Schwab LEVELONE_EQUITIES record.
+def record_from_level_one_equity(ticker: str, item: dict[str, Any], *, received_ts: float) -> bool:
+    """Publish a symbol's price row from one version of its Schwab LEVELONE_EQUITIES record.
 
     Returns True when a plane row was (re)published.
 
     `item` is the record whole: each field Schwab has sent of the symbol, the last one sent
     (stream_spine.MessageBus merges each message's fields into it, since Schwab sends changes
-    only), with each field's receive time in `field_received`; a test's one message has every
-    field received at `received_ts`. A field that is not a number (-999, text, NaN) is not
-    held; a 0 is 0. Spot is LAST_PRICE only (MARK never stands in; None until Schwab sends one),
-    and its age is the age of the last LAST_PRICE message, never of the bid/ask tick arriving
-    now.
+    only). A field that is not a number (-999, text, NaN) is not held; a 0 is 0. Spot is
+    LAST_PRICE only (MARK never stands in; None until Schwab sends one), and its age is the age
+    of the last LAST_PRICE message, never of the bid/ask tick arriving now.
 
     `received_ts` is REQUIRED: the capture daemon's own receive time for this version -- what
     every freshness check judges.
@@ -179,11 +172,7 @@ def record_from_level_one_equity(
     sent = _sent(item)
     if not sent:  # no field the plane reads, an empty message's none among them
         return False
-    held = {
-        name: (v, rts if field_received is None else float(field_received[name]))
-        for name, v in sent.items()
-        if v is not None
-    }
+    held = {name: v for name, v in sent.items() if v is not None}
     out, trade_ts = _plane_row(t, held, rts)
     with _lock:
         _by_ticker[t] = out
@@ -199,7 +188,7 @@ def record_from_level_one_equity(
 
 
 def _plane_row(
-    t: str, snapshot: dict[str, tuple[float | str, float]], rts: float
+    t: str, snapshot: dict[str, float | str], rts: float
 ) -> tuple[QuoteRow, float | None]:
     """Return the plane's row of `t` and its trade time (epoch s; None: none held).
 
@@ -208,12 +197,12 @@ def _plane_row(
 
     def number(name: str) -> float | None:
         """Return a number field's value (a price, a count, a clock); None when not held."""
-        v = snapshot[name][0] if name in snapshot else None
+        v = snapshot.get(name)
         return v if isinstance(v, float | int) else None
 
     trade_ms = number(VENDOR_TRADE_TIME)
     trade_ts = None if trade_ms is None else trade_ms / 1000.0
-    status = snapshot["SECURITY_STATUS"][0] if "SECURITY_STATUS" in snapshot else None
+    status = snapshot.get("SECURITY_STATUS")
     row = QuoteRow(
         ticker=t,
         spot=number(VENDOR_LAST_PRICE),
@@ -238,6 +227,8 @@ def _plane_row(
         exchange_quote_ts=number("QUOTE_TIME_MILLIS"),  # TRADE_TIME never stands in
         # the exchange time of the last trade: the clock a LAST_PRICE tick belongs to (candles)
         trade_ts=trade_ts,
+        # Schwab's time of the regular session's last trade: regular_last's own time
+        regular_trade_ts=number("REGULAR_MARKET_TRADE_MILLIS"),
         security_status=status if isinstance(status, str) else None,
         server_received_ts=rts,
     )

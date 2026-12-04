@@ -28,6 +28,7 @@ import time_et
 from calc.math_exposure_core import bucket_metric, compute_exposures_by_strike
 from calc.math_levels import compute_charm_by_strike
 from calc.terrain_engine import front_expiry
+from numeric_contract import fixed_text
 from option_contract import read_chain
 from push import chain as push_chain
 from push import confluence as push_confluence
@@ -304,18 +305,25 @@ def test_the_bars_are_served_with_the_levels_verdict_and_stand_marked_stale(key)
     """The rows are the published levels', so the levels' verdict is served with them.
 
     At the chain's instant it is the one the strikes panel serves (one verdict, every screen):
-    LIVE, the chain's time, no age yet. INDUCED: read LATER seconds on with no chain or heartbeat
-    since, the same rows stand, and the verdict says STALE with that time, the age and why. The
-    tabs draw it (tests/e2e/console-options-vanna-charm.spec.js).
+    LIVE, the time of the newest value Schwab sent in the chain and its age (10 s before the
+    capture). INDUCED: read LATER seconds on with no chain or heartbeat since, the same rows stand,
+    and the verdict says STALE with that time, the age and why. The tabs draw it
+    (tests/e2e/console-options-vanna-charm.spec.js).
     """
     panels = build_e2e_panels()
     live, stale = panels[key], panels[f"{key}_stale"]
     at = CRWD.now.timestamp()
+    sent = max(c.sent_at for c in _CONTRACTS if c.sent_at is not None)
     assert {k: live[k] for k in VERDICT} == {k: panels["strikes"][k] for k in VERDICT}
-    assert (live["levels_state"], live["levels_age_text"]) == (lmp.LIVE, "0s")
-    assert live["levels_time_ct"] == stale["levels_time_ct"] == time_et.ct_label(at)
-    assert (stale["levels_state"], stale["levels_age_text"]) == ("STALE", "10m")
-    assert stale["levels_stale_reason"].startswith("levels are 600s old")
+    assert (live["levels_state"], live["levels_age_text"]) == (
+        lmp.LIVE,
+        time_et.age_text(at - sent),
+    )
+    assert live["levels_time_ct"] == stale["levels_time_ct"] == time_et.ct_label(sent)
+    # the age the reason says is the one beside it: the levels' Schwab time to the read
+    old = at + LATER - sent
+    assert (stale["levels_state"], stale["levels_age_text"]) == ("STALE", time_et.age_text(old))
+    assert stale["levels_stale_reason"].startswith(f"levels are {fixed_text(old, 0)}s old")
     assert stale["rows"] == live["rows"] and len(live["rows"]) == 11
 
 

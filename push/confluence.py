@@ -380,11 +380,14 @@ def _sigma_root_t(published: PublishedLevels, tk: str, expiry: str, now: datetim
     return implied_move(published.snap.atm_iv_pct_by_expiry[expiry], t)
 
 
-def _chain_status(verdict: LevelsVerdict, fetched: float, now: float) -> str:
-    """Return the matrix's status line: the levels' word, the chain's time and age, and why."""
+def _chain_status(verdict: LevelsVerdict, sent: float, now: float) -> str:
+    """Return the matrix's status line: the levels' word, Schwab's time and its age, and why.
+
+    `sent`: the newest of Schwab's times on the values the levels priced (levels_ts_utc).
+    """
     parts = [
         verdict["levels_state"],
-        f"chain as of {ct_label(fetched)}, {age_text(now - fetched)} old",
+        f"chain as of {ct_label(sent)}, {age_text(now - sent)} old",
     ]
     if verdict["levels_stale_reason"]:
         parts.append(verdict["levels_stale_reason"])
@@ -735,10 +738,14 @@ def confluence_payload(
         "available": True,
         "reason": None,
         "expiry": chosen,
-        # the levels' one verdict (terrain_staleness): its word, the chain's time and age, and
-        # why when it is not LIVE or CLOSE (AGENTS rule 5)
+        # the levels' one verdict (terrain_staleness): its word, the newest of Schwab's times on
+        # the values priced and its age, and why when it is not LIVE or CLOSE (AGENTS rule 5)
         "status_text": _chain_status(
-            terrain_staleness(fetched, tk, now=now.timestamp()), fetched, now.timestamp()
+            terrain_staleness(
+                fetched, tk, now=now.timestamp(), levels_ts_utc=published.levels_ts_utc
+            ),
+            published.levels_ts_utc,
+            now.timestamp(),
         ),
         **_tags(levels, rows),
         "headline": _headline(

@@ -11,7 +11,7 @@ gamma surface and the chain panel take the record; none reads the contract's fie
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any, Literal, TypedDict
@@ -106,6 +106,8 @@ class OptionContract:
     #: when Schwab's stream sent each of its Greeks, as the chain sweep stamped it (`greeksTime`:
     #: {field: Schwab's time}); None when its Greeks are the quote's. On no screen
     greeks_time: object
+    #: the newest of Schwab's times on the values it carries, seconds (sent_at); None: none sent
+    sent_at: float | None
     #: the LISTED terms Schwab sent, as sent, for the screen only
     listing: Listing = field(repr=False)
     #: the fields Schwab sent: the screen shows a field Schwab did not send only with a value
@@ -116,7 +118,7 @@ def _received(
     content: Mapping[str, Any], stamps: Mapping[str, tuple[Any, Any]], name: str
 ) -> Received:
     value = content.get(name)
-    return NOT_SENT if value is None else Received(schwab_number(value), stamps[name][1])
+    return NOT_SENT if value is None else stamped(schwab_number(value), stamps[name])
 
 
 def streamed_greeks(
@@ -127,8 +129,8 @@ def streamed_greeks(
     The one reader of those stream fields (the chain sweep, the console's order-flow state and
     its history). A field the record does not carry is NOT_SENT (on Change delivery a message
     carries only what changed); one it carries is as Schwab sent it (schwab_number), so Schwab's
-    -999 is no value, received at its `stamps` time. Its volume and the stock's price are read by
-    the record's reader (stream_spine.read_streamed).
+    -999 is no value, at Schwab's time of its `stamps` (stamped). Its volume and the stock's
+    price are read by the record's reader (stream_spine.read_streamed).
     """
     return StreamedGreeks(
         gamma=_received(content, stamps, "GAMMA"),
@@ -214,24 +216,35 @@ NO_TOP = StreamedTop()
 
 @dataclass(frozen=True)
 class Received:
-    """One streamed field: the value Schwab sent (None: not a number) and when it was received.
+    """One streamed field: the value Schwab sent (None: not a number) and when Schwab sent it.
 
-    NOT_SENT, with neither, is a field the stream has not sent.
+    `at`: Schwab's time on the message that brought it, in seconds (Streamer API §1.3); None when
+    its frame carried none. NOT_SENT, with neither, is a field the stream has not sent.
     """
 
     value: float | None
-    ts_recv: float | None
+    at: float | None
 
 
 #: a field the stream has not sent
 NOT_SENT = Received(None, None)
 
 
+def stamped(value: float | None, stamp: Sequence[Any]) -> Received:
+    """Return a streamed field's `value` at Schwab's time of the message that brought it.
+
+    `stamp` is the field's stamp on the bus (stream_spine.MessageBus._newest): Schwab's time in
+    milliseconds, then our receive time, which measures the delay alone (operator, message 584).
+    """
+    ms = schwab_time_ms(stamp[0])
+    return Received(value, None if ms is None else ms / 1000)
+
+
 @dataclass(frozen=True)
 class StreamedGreeks:
     """A contract's Greeks, volatility and volume as LEVELONE_OPTIONS last sent each one.
 
-    Each field with its own receive time (a message carries only the fields that changed);
+    Each field with Schwab's time of its own (a message carries only the fields that changed);
     NOT_SENT until the stream sends it. With them the stock's price the record carries
     (UNDERLYING_PRICE), the price its delta is at.
     """
@@ -246,10 +259,8 @@ class StreamedGreeks:
     underlying_price: Received = NOT_SENT
 
     def newest_ts(self) -> float | None:
-        """Return when the newest of its gamma, delta and volume was received; None: none was."""
-        times = [
-            f.ts_recv for f in (self.gamma, self.delta, self.total_volume) if f.ts_recv is not None
-        ]
+        """Return when Schwab sent the newest of its gamma, delta and volume; None: none known."""
+        times = [f.at for f in (self.gamma, self.delta, self.total_volume) if f.at is not None]
         return max(times) if times else None
 
 
@@ -263,6 +274,12 @@ class Streamed:
 
     top: StreamedTop
     greeks: StreamedGreeks
+
+    def sent_at(self) -> float | None:
+        """Return the newest of Schwab's times on it: its Greeks' and volume's, its quote's."""
+        quote = None if self.top.quote_time_ms is None else self.top.quote_time_ms / 1000
+        times = [t for t in (self.greeks.newest_ts(), quote) if t is not None]
+        return max(times) if times else None
 
 
 class StreamedQuote(TypedDict):
@@ -354,6 +371,38 @@ def quote_values(quote: Mapping[str, Any]) -> QuoteValues:
     }
 
 
+#: Schwab's times on a /quotes answer's quote and on a /chains contract (epoch milliseconds)
+QUOTE_TIMES = ("quoteTime", "tradeTime")
+CHAIN_TIMES = ("quoteTimeInLong", "tradeTimeInLong")
+
+
+def newest_time(record: Mapping[str, Any], names: Iterable[str]) -> float | None:
+    """Return the newest of Schwab's times `names` on `record`, in seconds; None: none sent.
+
+    Each read as sent (schwab_time_ms: a 0 is no time). Of two values for one thing the one with
+    the newest of Schwab's times is the one used (operator, message 586).
+    """
+    times = [ms for name in names if (ms := schwab_time_ms(record.get(name))) is not None]
+    return max(times) / 1000 if times else None
+
+
+def sent_at(raw: Mapping[str, Any]) -> float | None:
+    """Return the newest of Schwab's times on a contract as the chain sweep delivers it.
+
+    Its /chains times, its /quotes answer's and the stream's time of each Greek it took
+    (`greeksTime`), in seconds; None: Schwab sent none.
+    """
+    times = [
+        newest_time(raw, CHAIN_TIMES),
+        newest_time(raw["quote"], QUOTE_TIMES) if isinstance(raw.get("quote"), Mapping) else None,
+        newest_time(raw["greeksTime"], raw["greeksTime"])
+        if isinstance(raw.get("greeksTime"), Mapping)
+        else None,
+    ]
+    known = [t for t in times if t is not None]
+    return max(known) if known else None
+
+
 def _quoted(raw: Mapping[str, Any]) -> Mapping[str, Any]:
     """Return a contract's quote values as the chain sweep delivered it, or none.
 
@@ -430,6 +479,7 @@ def read_contract(raw: Mapping[str, Any]) -> OptionContract:
         interest_rate=schwab_number(raw.get("interestRate")),
         dividend_yield=schwab_number(raw.get("dividendYield")),
         greeks_time=raw.get("greeksTime"),
+        sent_at=sent_at(raw),
         listing=listing,
         sent=frozenset(raw),
     )
