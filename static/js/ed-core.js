@@ -866,9 +866,10 @@
       body: JSON.stringify({ ticker: sym }),
     })
       .then(function (j) {
-        // the program's answer, in its words; on the list now (added, or already): selected
+        // the program's answer, in its words; on the list now (added, or already): selected, by
+        // the answer itself (the beat carrying the list may come before or after it)
         wlAnswer(j);
-        if (loadWL().indexOf(sym) !== -1 && sym !== state.ticker) setTicker(sym);
+        if (j.on_list && sym !== state.ticker) setTicker(sym);
       })
       .catch(function (e) {
         wlNotify(say("not_added", { ticker: sym, why: e.message }));

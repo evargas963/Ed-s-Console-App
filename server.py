@@ -2012,9 +2012,11 @@ async def _watchlist_change(action: str, ticker: str) -> JSONResponse:
     """Ask the daemon for an add or a removal (streaming.watchlist_request).
 
     Its record is the answer: `ok` when it happened, else what happened (an invalid ticker with
-    Schwab's /quotes answer, one already on the list, ...), and the record's sentence for it
-    (`text`). With no answer, `text` says why. The list itself reaches the page in its beat, its
-    one source, which a change sends at once (live_ui.watchlist_changed).
+    Schwab's /quotes answer, one already on the list, ...), whether the ticker is on the list
+    after it (`on_list`: the page selects an added ticker by it, never by which of the answer and
+    the beat arrives first), and the record's sentence for it (`text`). With no answer, `text`
+    says why. The list itself reaches the page in its beat, its one source, which a change sends
+    at once (live_ui.watchlist_changed).
     """
     not_done = f"{ticker} is not {'added' if action == 'add' else 'removed'}"
     try:
@@ -2031,6 +2033,7 @@ async def _watchlist_change(action: str, ticker: str) -> JSONResponse:
             "ok": rec.op in ("added", "removed"),
             "op": rec.op,
             "ticker": rec.ticker,
+            "on_list": rec.on_list,
             "status": rec.status,
             "answer": rec.answer,
             "text": rec.text,
