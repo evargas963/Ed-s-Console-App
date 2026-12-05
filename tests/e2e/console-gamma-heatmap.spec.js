@@ -1423,10 +1423,10 @@ test.describe("Ed Console shell + gamma heatmap", () => {
         ask: 601.25,
         bid_text: "601.20",
         ask_text: "601.25",
-        chg_pct: 0.5,
-        chg_pct_regular: 0.4,
-        chg_pct_text: "+0.50%",
-        chg_pct_regular_text: "+0.40%",
+        chg_pct: 0.4,
+        chg_pct_ext: 0.5,
+        chg_pct_text: "+0.40%",
+        chg_pct_ext_text: "+0.50%",
       }),
     ]);
     await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -1439,15 +1439,15 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await expect(page.locator("#hChg")).toHaveText("+0.50%");
   });
 
-  test("before the session the regular-session percent reads absent, the extended one live", async ({
+  test("a day's change Schwab has not sent reads absent, the extended one live", async ({
     page,
   }) => {
     await socketWith(page, [
       priceRow("SPY", 601.23, {
-        chg_pct: -0.495313,
-        chg_pct_regular: null,
-        chg_pct_text: "-0.50%",
-        chg_pct_regular_text: null,
+        chg_pct: null,
+        chg_pct_ext: -0.495313,
+        chg_pct_text: null,
+        chg_pct_ext_text: "-0.50%",
       }),
     ]);
     await page.goto("/", { waitUntil: "domcontentloaded" });

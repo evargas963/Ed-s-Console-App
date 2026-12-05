@@ -176,7 +176,9 @@ def _today_served(tk: str, now: float) -> TodayCard:
     if now < today.regular[0][0].timestamp():
         label = "Today's gap · before the open"
         row = price_row(tk, now)
-        live = row["chg_pct"]
+        # before the open the day's change still holds the last session's; the gap is the last
+        # price's change, extended hours included (NET_CHANGE_PERCENT)
+        live = row["chg_pct_ext"]
         if live is None:
             return _today_card(label, None, "no trade from Schwab yet", [])
         # the price row's own state and its trade time, left out when Schwab sent none

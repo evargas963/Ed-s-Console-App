@@ -52,6 +52,15 @@ _SENT = json.loads(
 #: Schwab's messages for the three indexes in regular hours, and once it marked them Closed
 _AT_OPEN, _AT_CLOSE = _SENT[:3], _SENT[3:]
 _OPEN, _CLOSED = _AT_OPEN[0], _AT_CLOSE[0]
+#: Schwab's full record of the three indexes at the program's start on Saturday 2026-12-05: the
+#: change since Friday's close 0 (no extended hours), the day's change Friday's
+_WEEKEND = [
+    m
+    for m in json.loads((_FX / "real_day_change_2026_12_03_05.json").read_text(encoding="utf-8"))[
+        "messages"
+    ]
+    if m["item"]["key"] in MARKET_CONTEXT and m["received_et"].startswith("2026-12-05")
+]
 #: Schwab's five headlines of the open, the rows the writer of the beats has written
 _HEADLINES = json.loads(
     (_FX / "real_schwab_news_headlines_2026_11_20.json").read_text(encoding="utf-8")
@@ -159,6 +168,7 @@ def build() -> dict:
                 "market_live": market_live,
                 "market_closed": market_closed,
                 "market_down": _rows_after(_AT_OPEN, socket_open=False),
+                "market_weekend": _rows_after(_WEEKEND),
             }
         )
     )
@@ -274,6 +284,16 @@ def test_the_market_context_rows_are_schwabs_three_indexes_as_sent():
         )
         for k, r in down.items()
     )
+    # Saturday 2026-12-05: each index's day's change is Friday's, its change since Friday's close
+    # 0 (operator, message 593: the change for the day, its last value until a new one comes)
+    weekend = {
+        r["ticker"]: (r["chg_pct_text"], r["chg_pct_ext_text"]) for r in served["market_weekend"]
+    }
+    assert weekend == {
+        "$SPX": ("-1.47%", "0.00%"),
+        "$NDX": ("-2.59%", "0.00%"),
+        "$VIX": ("+17.39%", "0.00%"),
+    }
 
 
 def test_the_beats_carry_the_recorders_word_and_line_the_sign_in_and_schwabs_connection():
