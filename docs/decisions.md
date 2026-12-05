@@ -41,6 +41,13 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   bank would it would show the last balance until a new balance appears." Every screen's change is
   the price row's one `chg_pct`, Schwab's REGULAR_MARKET_CHANGE_PERCENT; NET_CHANGE_PERCENT is
   served beside it as `chg_pct_ext` (the header's Net, the gap before the open).
+- 2026-12-05, message 600: "we measure on our own, and that is the measurements we go by ... always
+  measure and then use the max measurement for what we do"; "irrespective of what schwab messages
+  say we use ALWAYS full precision." What Schwab sends, accepts or limits is settled by our own
+  measurement of its answers, and the largest measured is used: the most decimals, the most data,
+  the newest time. Schwab's documents and emails say where to start measuring, never a limit or a
+  reason against a measurement. Of two sources of one value, the one with more digits is used. A
+  request rate or limit so measured is still his to set (AGENTS.md).
 
 ## Recommendations, his to decide
 
