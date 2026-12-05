@@ -53,9 +53,10 @@ const beat = (feed, rows, news) =>
   Object.assign({ type: "feed", feed: feed, rows: rows }, news ? { news: news } : {});
 // the market context as the page was served it, the volatility index marked
 const marketContext = (page) => page.evaluate(() => window.EdShell.marketContext());
+// a market-context row's served display name
+const displayOf = (context, row) => context.filter((c) => c.key === row.ticker)[0].display;
 // row 2's cell of a market-context row
-const cellOf = (page, context, row) =>
-  page.locator("#hMk" + context.filter((c) => c.key === row.ticker)[0].display);
+const cellOf = (page, context, row) => page.locator("#hMk" + displayOf(context, row));
 // row 2's line as drawn, its first copy: each item's parts by their class, in the order drawn
 // (t the time, g the symbols or what an alert is about, h the sentence, s the source)
 const lineItems = (page) =>
@@ -101,9 +102,9 @@ test("row 1 draws the selected ticker's row and the beat's status words, each fr
   await expect(page.locator("#hPx")).toHaveText(SPY.spot_disp);
   // Schwab's two change percents, each beside its label
   await expect(page.locator(".hpair.chgs .k")).toHaveText(["Reg", "Net"]);
-  await expect(page.locator("#hChgReg")).toHaveText(SPY.chg_pct_regular_text);
+  await expect(page.locator("#hChgReg")).toHaveText(SPY.chg_pct_text);
   await expect(page.locator("#hChgReg")).toHaveClass(/neg/);
-  await expect(page.locator("#hChg")).toHaveText(SPY.chg_pct_text);
+  await expect(page.locator("#hChg")).toHaveText(SPY.chg_pct_ext_text);
   await expect(page.locator("#hBidAsk")).toHaveText(SPY.bid_text + " × " + SPY.ask_text);
   await expect(page.locator("#hBidAsk")).toHaveAttribute("title", "quote " + SPY.quote_time_ct);
   // the trade's time and age stand beside the price they describe
@@ -189,6 +190,16 @@ test('row 2 draws the market context from its served rows, the volatility index 
       " · " +
       FX.closed.trade_age_text,
   );
+  // Saturday 2026-12-05's rows: each index's change since Friday's close is 0 (no extended hours),
+  // and every cell draws the day's change, Friday's, its last value (operator, message 593)
+  sock.send({ type: "quotes", rows: FX.market_weekend });
+  for (const row of FX.market_weekend) {
+    expect([row.chg_pct_ext_text, row.chg_pct_text === "0.00%"]).toEqual(["0.00%", false]);
+    await expect(cellOf(page, context, row).locator(".mc")).toHaveText(row.chg_pct_text);
+    await expect(page.locator("#tdmIdx" + displayOf(context, row) + " em")).toHaveText(
+      row.chg_pct_text,
+    );
+  }
   // INDUCED: the index's next row carries no change: "-" in its place on all three, never blank
   const noChange = Object.assign({}, FX.live, { chg_pct: null, chg_pct_text: null });
   sock.send({ type: "quotes", rows: [noChange] });
@@ -763,8 +774,8 @@ function knownTexts(frame, alerting) {
   const row1 = [
     "SPX",
     spx.spot_disp,
-    spx.chg_pct_regular_text,
     spx.chg_pct_text,
+    spx.chg_pct_ext_text,
     spx.bid_text + " × " + spx.ask_text,
     when(spx),
     spx.feed_label,

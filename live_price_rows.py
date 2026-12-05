@@ -64,9 +64,9 @@ class PriceRow(TypedDict):
     last_size_text: str | None
     total_volume_text: str | None
     chg_pct: float | None
-    chg_pct_regular: float | None
+    chg_pct_ext: float | None
     chg_pct_text: str | None
-    chg_pct_regular_text: str | None
+    chg_pct_ext_text: str | None
     net_change: float | None
     open_price: float | None
     high_price: float | None
@@ -147,13 +147,14 @@ def price_row(ticker: str, now: float) -> PriceRow:
         "total_volume": row.total_volume,
         "last_size_text": count_text(row.last_size),
         "total_volume_text": count_text(row.total_volume),
-        # Schwab's own percent changes vs the prior close: NET_CHANGE_PERCENT (extended hours
-        # included) and REGULAR_MARKET_CHANGE_PERCENT
+        # Schwab's own percent changes vs the prior close: the day's change, every screen's
+        # (REGULAR_MARKET_CHANGE_PERCENT), and the last price's, extended hours included
+        # (NET_CHANGE_PERCENT)
         "chg_pct": row.chg_pct,
-        "chg_pct_regular": row.chg_pct_regular,
+        "chg_pct_ext": row.chg_pct_ext,
         # each as the screen shows it, signed with two decimals
         "chg_pct_text": change_percent_text(row.chg_pct),
-        "chg_pct_regular_text": change_percent_text(row.chg_pct_regular),
+        "chg_pct_ext_text": change_percent_text(row.chg_pct_ext),
         "net_change": row.net_change,
         "open_price": row.open_price,
         "high_price": row.high_price,

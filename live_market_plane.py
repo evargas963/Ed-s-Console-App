@@ -51,8 +51,8 @@ class QuoteRow:
     """A symbol's LEVELONE_EQUITIES row: each field the last value Schwab sent for it.
 
     None until Schwab sends one, and when the one it sent is not a number (rule 2). `spot` is
-    LAST_PRICE; `regular_last` the regular session's last trade; `chg_pct` and
-    `chg_pct_regular` Schwab's NET_CHANGE_PERCENT and REGULAR_MARKET_CHANGE_PERCENT;
+    LAST_PRICE; `regular_last` the regular session's last trade; `chg_pct` the day's change,
+    Schwab's REGULAR_MARKET_CHANGE_PERCENT, and `chg_pct_ext` its NET_CHANGE_PERCENT;
     `exchange_quote_ts`, `trade_ts` and `regular_trade_ts` QUOTE_TIME, TRADE_TIME and
     REGULAR_MARKET_TRADE_MILLIS, the regular session's last trade's time (epoch s);
     `server_received_ts` the daemon's receive time of the row's newest message.
@@ -72,7 +72,7 @@ class QuoteRow:
     low_price: float | None = None
     regular_last: float | None = None
     chg_pct: float | None = None
-    chg_pct_regular: float | None = None
+    chg_pct_ext: float | None = None
     net_change: float | None = None
     exchange_quote_ts: float | None = None
     trade_ts: float | None = None
@@ -219,10 +219,14 @@ def _plane_row(
         # the regular session's last trade: it stands from that session's close, while LAST_PRICE
         # goes on with the extended hours' trades (today's daily candle closes on it)
         regular_last=number("REGULAR_MARKET_LAST_PRICE"),
-        # Schwab's own change vs the prior close (0 hops): NET_CHANGE_PERCENT is the last price's,
-        # extended hours included; REGULAR_MARKET_CHANGE_PERCENT is the regular session's
-        chg_pct=number("NET_CHANGE_PERCENT"),
-        chg_pct_regular=number("REGULAR_MARKET_CHANGE_PERCENT"),
+        # the day's change, Schwab's own (0 hops): REGULAR_MARKET_CHANGE_PERCENT is the regular
+        # session's vs the prior close; Schwab sets it to 0 at the open and holds the session's
+        # last value until the next open (recorded 2026-12-03/04: SPY +0.04331 from Thursday's
+        # close through Friday's 07:40 ET refresh, 0 at 09:29:58 ET). NET_CHANGE_PERCENT is the
+        # last price's, extended hours included, against a CLOSE_PRICE Schwab moves to the day's
+        # close after it: an index, which trades no extended hours, reads 0 from then on
+        chg_pct=number("REGULAR_MARKET_CHANGE_PERCENT"),
+        chg_pct_ext=number("NET_CHANGE_PERCENT"),
         net_change=number("NET_CHANGE"),
         exchange_quote_ts=number("QUOTE_TIME_MILLIS"),  # TRADE_TIME never stands in
         # the exchange time of the last trade: the clock a LAST_PRICE tick belongs to (candles)

@@ -1128,12 +1128,12 @@
       ba.textContent = orDash(q.bidText) + " × " + orDash(q.askText); // served
       ba.title = q.quoteTime ? "quote " + q.quoteTime : "";
     }
-    // Schwab's two change percents, each under its label (Reg, Ext): the regular session's and
-    // the last price's (extended hours included), drawn as served (live_price_rows); absent
-    // reads "-".
+    // Schwab's two change percents, each under its label (Reg, Net): the day's change, the one
+    // every screen shows, and the last price's (extended hours included), drawn as served
+    // (live_price_rows); absent reads "-".
     [
-      [document.getElementById("hChgReg"), q.chgPctRegular, q.chgPctRegularText],
-      [chg, q.chgPct, q.chgPctText],
+      [document.getElementById("hChgReg"), q.chgPct, q.chgPctText],
+      [chg, q.chgPctExt, q.chgPctExtText],
     ].forEach(function (c) {
       if (!c[0]) return;
       c[0].textContent = c[1] != null ? orDash(c[2]) : "-";
@@ -1608,9 +1608,9 @@
         bidText: q.bid_text,
         askText: q.ask_text,
         chgPct: q.chg_pct,
-        chgPctRegular: q.chg_pct_regular,
+        chgPctExt: q.chg_pct_ext,
         chgPctText: q.chg_pct_text,
-        chgPctRegularText: q.chg_pct_regular_text,
+        chgPctExtText: q.chg_pct_ext_text,
         quoteTime: q.quote_time_ct,
         feedCls: q.feed_live ? "" : "stale",
         feedLabel: q.feed_label,
@@ -1691,7 +1691,7 @@
         bidText: null,
         askText: null,
         chgPct: null,
-        chgPctRegular: null,
+        chgPctExt: null,
         feedCls: "stale",
         feedLabel: label,
         ageLabel: age,

@@ -37,6 +37,10 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   schwab-py move only together".
 - 2026-12-02: Our heartbeat never cuts Schwab's connection; a silent one ends by DEAD_SEC (message
   516).
+- 2026-12-05, message 593: "the change for that day ... reset to 0 every day, and then just like a
+  bank would it would show the last balance until a new balance appears." Every screen's change is
+  the price row's one `chg_pct`, Schwab's REGULAR_MARKET_CHANGE_PERCENT; NET_CHANGE_PERCENT is
+  served beside it as `chg_pct_ext` (the header's Net, the gap before the open).
 
 ## Recommendations, his to decide
 
