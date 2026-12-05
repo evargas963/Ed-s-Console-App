@@ -370,6 +370,13 @@ SECTIONS = (
         "source and not above it, and each other way measured or ruled out, with its numbers",
     ),
     (
+        "## Best practice",
+        r"(?s)^(?=.*(?:https?://|SOURCES\.md))(?=.*\d)",
+        "'## Best practice' names the practice the change follows, its source (a link or its "
+        "docs/SOURCES.md id), and the measurement it rests on, with its numbers; never what is "
+        "easiest to build (operator, message 606)",
+    ),
+    (
         "## Failure modes",
         r"\S",
         "'## Failure modes' lists each way it can fail in real use and the test that forces it",

@@ -26,6 +26,11 @@ End-to-end test:
 <!-- the cause to the file and line (path:line), with its evidence; why the fix is at that source
 and not above it; each other way, measured or ruled out, with its numbers -->
 
+## Best practice
+
+<!-- the practice the change follows and its source (a link or its docs/SOURCES.md id); the
+measurement it rests on, with its numbers (what Schwab sends, how much repeats, how big) -->
+
 ## Failure modes
 
 <!-- each way it can fail in real use (block, stall, crash, restart halfway, late, twice, never,

@@ -497,7 +497,14 @@ def test_a_pull_request_is_opened_only_for_a_named_group_or_his_override(tmp_pat
 
 
 #: what each section's judgment says when the description misses it, in SECTIONS' order
-GROUP_SAYS, BEDROCK_SAYS, FAILURES_SAYS, PROOF_SAYS, CENSUS_SAYS = (s for _h, _p, s in SECTIONS)
+GROUP_SAYS, BEDROCK_SAYS, BEST_SAYS, FAILURES_SAYS, PROOF_SAYS, CENSUS_SAYS = (
+    s for _h, _p, s in SECTIONS
+)
+#: a Best practice section as message 606 asks for one: the practice, its source, the measurement
+_BEST = (
+    "Each value recorded once, a correction a new entry (BCBS 239, docs/SOURCES.md bcbs-239). "
+    "Measured: 98.5% of 37.6M stored candles repeat.\n"
+)
 #: a Bedrock section as order 518 asks for one: the cause to the file and line, why there, and the
 #: other ways measured
 _BEDROCK = (
@@ -510,6 +517,8 @@ _BEDROCK = (
 _FILLED = (
     "## Group\nThe census's doc contradictions, closed whole.\n\n## Bedrock\n"
     + _BEDROCK
+    + "\n## Best practice\n"
+    + _BEST
     + "\n## Proof\nUnit tier: 12 passed.\n\n"
     + _PR_1058
 )
@@ -529,7 +538,7 @@ def test_one_judgment_of_a_description_serves_the_guard_and_locks():
     assert len(judged) == 1 and judged[0]["working-directory"] == "judge", "the base's judgment"
     template = (REPO / ".github" / "pull_request_template.md").read_text(encoding="utf-8")
     assert body_faults(template) == [s for _h, _p, s in SECTIONS], "guidance fills no section"
-    assert body_faults(_PR_1058) == [GROUP_SAYS, BEDROCK_SAYS, PROOF_SAYS]
+    assert body_faults(_PR_1058) == [GROUP_SAYS, BEDROCK_SAYS, BEST_SAYS, PROOF_SAYS]
     assert body_faults(_FILLED) == []
     grouped = _FILLED.replace("The census's doc contradictions, closed whole.", "<!-- what it\n-->")
     assert body_faults(grouped) == [GROUP_SAYS]
@@ -541,6 +550,13 @@ def test_one_judgment_of_a_description_serves_the_guard_and_locks():
     census = _FILLED.replace("123 -> 123", "unchanged")
     assert body_faults(census) == [CENSUS_SAYS]
     assert body_faults(_FILLED.replace("## Failure modes", "## Failures")) == [FAILURES_SAYS]
+    # message 606: the practice is sourced and measured, never "the simplest thing to build"
+    easiest = ("", "The simplest thing to build.\n", "Best practice, measured (docs/SOURCES.md).\n")
+    for best in easiest:
+        assert body_faults(_FILLED.replace(_BEST, best)) == [BEST_SAYS], best
+    for source in ("https://www.bis.org/publ/bcbs239.pdf", "docs/SOURCES.md bcbs-239"):
+        best = f"Each value once ({source}); 98.5% of candles repeat.\n"
+        assert body_faults(_FILLED.replace(_BEST, best)) == [], source
 
 
 def test_a_pull_request_missing_its_bedrock_is_not_opened(tmp_path):
