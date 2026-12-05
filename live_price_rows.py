@@ -147,9 +147,9 @@ def price_row(ticker: str, now: float) -> PriceRow:
         "total_volume": row.total_volume,
         "last_size_text": count_text(row.last_size),
         "total_volume_text": count_text(row.total_volume),
-        # Schwab's own percent changes vs the prior close: the day's change, every screen's
-        # (REGULAR_MARKET_CHANGE_PERCENT), and the last price's, extended hours included
-        # (NET_CHANGE_PERCENT)
+        # Schwab's own percent changes vs the prior close: the day's change, every screen's, is
+        # REGULAR_MARKET_CHANGE_PERCENT; the last price's, extended hours included, is
+        # NET_CHANGE_PERCENT
         "chg_pct": row.chg_pct,
         "chg_pct_ext": row.chg_pct_ext,
         # each as the screen shows it, signed with two decimals
