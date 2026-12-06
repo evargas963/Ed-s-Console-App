@@ -53,6 +53,7 @@ from push import book as push_book
 from push import chain as push_chain
 from push import contract as push_contract
 from push import expiries as push_expiries
+from push import tape as push_tape
 from push.news import NewsLine
 from stream_spine import book_msg, verbatim_msg
 from tests import feed_live_helper
@@ -76,7 +77,7 @@ pytestmark = pytest.mark.rail
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
 #: the fields not traced to their source yet; a change that traces a record lowers it
-UNTRACED = 825
+UNTRACED = 793
 PRICE_ROW = "live_price_rows.PriceRow"
 LEG = "push.chain.ChainLeg"
 PANEL = "push.contract.ContractPanel"
@@ -96,6 +97,8 @@ LEVEL = "calc.order_flow.PressureLevel"
 CLOCKS = "calc.order_flow.BookProvenance"
 #: a venue of the Liquidity card: one of Schwab's two books of a ticker, or their aggregate
 VENUE = "push.book.ServedVenue"
+#: a print of the option tape
+TAPE = "app.options.order_flow.history.TapeRow"
 #: a book message's two sides on Schwab's field list, each with the side of the ladder it draws
 LEVELS = {"schwab:streaming.content.*.BIDS.*.": "bid", "schwab:streaming.content.*.ASKS.*.": "ask"}
 
@@ -119,6 +122,10 @@ AS_TEXT: dict[str, Callable[[Any], str]] = {
     "expiry": lambda sent: sent[:10],
     "quote_time_ct": _ct,
     "book_time_ct": _ct,
+    # a trade's time, to the millisecond (time_et.ct_clock)
+    "trade_time_ct": lambda ms: (
+        f"{datetime.fromtimestamp(ms // 1000, CT):%H:%M:%S}.{ms % 1000:03d} CT"
+    ),
 }
 #: SPY's 442 contracts of 2026-11-20 as /chains sent them on 2026-09-30, with Schwab's /quotes
 #: answer for every one: each contract's answer, the chain as the sweep delivers it (each contract
@@ -819,3 +826,73 @@ def test_the_liquidity_cards_book_times_are_schwabs() -> None:
         for venue, time in times.items():
             assert venues[venue][field] == _as_served(field, time), (venue, field)
         assert venues[aggregate][field] == _as_served(field, min(times.values())), field
+
+
+def test_a_tape_rows_schwab_fields_are_its_prints_message_and_its_chain_record() -> None:
+    """A row of the option tape is the print's own streamed message and its contract's chain record.
+
+    Real data: Schwab's first four LEVELONE_OPTIONS records of a SPY call and a put of 2026-10-23
+    (tests/fixtures/real_spy_option_contract_type_2026_10_23.json), each through the console's own
+    intake, over SPY's chain as captured at the 2026-10-22 close, which lists both; the tape panel
+    built by the program's own code. STAND-IN (named): the daemon's status, holding the two
+    contracts. Each row is matched to its message by Schwab's trade time. Its price, size and time
+    are the newest its message's record carried (a size Schwab did not repeat is the record's);
+    its volume, volatility and delta the newest sent by then; its bid, ask and their sizes a quote
+    Schwab sent by then (which one: tests/test_options_flow_tape_v1.py); its expiry, side, strike
+    and open interest its /chains record's, the stream's own OPEN_INTEREST differing from it.
+    """
+    capture = fixture_json("real_spy_option_contract_type_2026_10_23.json")["contracts"]
+    close = fixture_json("real_spy_2026_10_23_expiry_two_closes_2026_10_21_22.json")["newer"]
+    listed = {c["symbol"]: c for c in close["chain"] if c["symbol"] in capture}
+    assert len(listed) == 2 and {c["putCall"] for c in listed.values()} == set(SIDES.values())
+    at = max(r["ts_recv"] for records in capture.values() for r in records)
+    at_close = datetime.fromtimestamp(close["ts_utc"], ET)
+    try:
+        lmp.record_feed_heartbeat(
+            daemon_status(at, schwab_socket_open=True, held={"LEVELONE_OPTIONS": list(listed)})
+        )
+        for symbol in listed:
+            for r in capture[symbol]:
+                item = {**r["item"], "key": symbol}
+                record = on_the_bus(feed_live_helper.BUS, "LEVELONE_OPTIONS", item, r["ts_recv"])
+                ofs._ingest_pushed(*record)
+        day = at_close.date().isoformat()
+        publish_capture("SPY", close["chain"], close["ts_utc"], close["spot"], day, at_close)
+        rows: list[Mapping[str, Any]] = list(push_tape.tape("SPY", at)["rows"])
+    finally:
+        forget_listing("SPY")
+        ofls.clear_all_live_state()
+        forget_streamed()
+        mark_feed_down()
+    stream = _answers(TAPE, OPTION)
+    in_force = {
+        r["field"] for r in _rows() if r["record"] == TAPE and "quote_in_force" in r["source"]
+    }
+    assert in_force and in_force < set(stream), sorted(in_force)
+    assert _answers(TAPE, "schwab:streaming.content.*.") == {"symbol": "key"}
+    assert len(rows) > 2 and {row["symbol"] for row in rows} == set(listed)
+    quoted: set[str] = set()
+    for row in rows:
+        symbol = row["symbol"]
+        sent = [r["item"] for r in capture[symbol]]
+        last = next(
+            i for i, m in enumerate(sent) if m.get("TRADE_TIME_MILLIS") == row["trade_time_ms"]
+        )
+        newest: dict[str, Any] = {}
+        for message in sent[: last + 1]:
+            newest.update(message)
+        for field, name in stream.items():
+            if field in in_force:  # none is in force where every quote sent was timed after it
+                before = {m[name] for m in sent[: last + 1] if name in m}
+                assert row[field] is None or row[field] in before, (symbol, last, field)
+                quoted |= set() if row[field] is None else {field}
+            else:
+                assert row[field] == _as_served(field, newest[name]), (symbol, last, field)
+        contract = listed[symbol]
+        (prefix,) = (p for p, side in SIDES.items() if side == contract["putCall"])
+        tied = _answers(TAPE, prefix)
+        assert set(tied) == {"expiry", "type", "strike", "oi"}, tied
+        for field, name in tied.items():
+            assert row[field] == _as_served(field, contract[name]), (symbol, field)
+        assert row["oi"] != newest["OPEN_INTEREST"], symbol
+    assert quoted == in_force, sorted(in_force - quoted)
