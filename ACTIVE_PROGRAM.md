@@ -70,24 +70,23 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   the Chain view's thirty-one, the Book panel's eleven, the card's two book times, the tape's
   fifteen, Options Level II's five, the heatmap's five, the levels panel's prior-day high, low and
   close and its snapshot's time, the terrain's expiries and max pain's day count, every per-strike
-  row's and matrix row's strike, the gamma heatmap's strikes, columns and contracts, and a 1-minute
-  chart bar's start, open, high, low, close and volume proven by value on captured data: the Chain
-  view's twenty-two /chains contract fields, a leg's delta, gamma, IV, bid, ask and volume from each
-  of Schwab's answers they come from (the stream, a /quotes answer, the chain), and the contract
-  panel's mark and two clocks; a ticker's top of book, mark, two clocks and each book level's price
-  and size; each value of the program's own tied to the function that makes it; a value that is one
-  of several origins names each, joined by `|`). Left there: the matrix's prior-close level proven
-  by value, as the levels panel's is; the socket's four frame envelopes and the answers to POST
-  /api/watchlist and /api/flow-contract, which no typed record declares (rule 12); a chart bar's
-  sixteen keys, served as a map (`push.bars.ServedBar`: pycodestyle E741 refuses a field named `l`);
-  231 of the 633 field names declared in more than one record, each to be judged one meaning or
-  several; `PriceRow.spot_source`, which no page script reads. Left besides: the three stored
-  records of ours with no register row (`complete_chain_captures`, `posted_price_levels`,
-  `total_gamma_moves`); the field list's two spellings of a stream field
-  (`streaming.LevelOneEquity.X`, `streaming.content.*.X`); our names in Schwab's spelling
-  (`greeksTime`, `PDC`, `TODAY_POC`); names read through a helper or a table of names (ENF-23). Each
-  rename of a stored or served name is the operator's; each count driven to 0 becomes a failing
-  `locks` check.
+  row's and matrix row's strike, the matrix's prior close, the gamma heatmap's strikes, columns and
+  contracts, and a 1-minute chart bar's start, open, high, low, close and volume proven by value on
+  captured data: the Chain view's twenty-two /chains contract fields, a leg's delta, gamma, IV, bid,
+  ask and volume from each of Schwab's answers they come from (the stream, a /quotes answer, the
+  chain), and the contract panel's mark and two clocks; a ticker's top of book, mark, two clocks and
+  each book level's price and size; each value of the program's own tied to the function that makes
+  it; a value that is one of several origins names each, joined by `|`). Left there: the socket's
+  four frame envelopes and the answers to POST /api/watchlist and /api/flow-contract, which no typed
+  record declares (rule 12); a chart bar's sixteen keys, served as a map (`push.bars.ServedBar`:
+  pycodestyle E741 refuses a field named `l`); 231 of the 633 field names declared in more than one
+  record, each to be judged one meaning or several; `PriceRow.spot_source`, which no page script
+  reads. Left besides: the three stored records of ours with no register row
+  (`complete_chain_captures`, `posted_price_levels`, `total_gamma_moves`); the field list's two
+  spellings of a stream field (`streaming.LevelOneEquity.X`, `streaming.content.*.X`); our names in
+  Schwab's spelling (`greeksTime`, `PDC`, `TODAY_POC`); names read through a helper or a table of
+  names (ENF-23). Each rename of a stored or served name is the operator's; each count driven to 0
+  becomes a failing `locks` check.
 - CENSUS (IN PROGRESS; also LINTERS): `tools/census/census.py` (`.github/workflows/census.yml`)
   counts every issue in the repository, each above its row's design target: an item at the target a
   rule sets (the one clock in `time_et.py`, the Recorder's and the loader's sqlite3, the builder's

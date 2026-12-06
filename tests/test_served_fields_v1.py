@@ -124,6 +124,7 @@ CELL = "app.options.order_flow.history.Cell"
 LEVELS_PANEL = "push.levels.LevelsPanel"
 BARS_PANEL = "push.bars.BarsPanel"
 TAGGED_ROW = "push.confluence.TaggedRow"
+KEY_LEVEL = "push.confluence.Level"
 LAST_BAR = "push.bars.LastBar"
 SESSION = "push.levels.SessionLevelRow"
 #: the terrain panel with levels published, and before a ticker's first
@@ -1225,6 +1226,44 @@ def test_a_matrix_rows_strike_is_schwabs_strike_price_of_the_expiry_read() -> No
     shown = [row["strike"] for row in panel["rows"]]
     assert len(shown) > 2 and shown == sorted(set(shown), reverse=True)
     assert set(shown) <= listed, set(shown) - listed
+
+
+def test_the_matrixs_prior_close_is_the_close_of_schwabs_daily_candle() -> None:
+    """The Confluence matrix's Prior day close level is Schwab's daily candle's close, as sent.
+
+    Real data: TSLA's CHART_EQUITY bars of 2026-10-01 and 10-02, Schwab's /pricehistory daily
+    answer of 2026-10-07 and TSLA's chain of 2026-10-07 12:32 ET (tests/real_chains.py TSLA),
+    each through the console's own writers; the matrix built by the program's own code at the
+    chain's instant. Its PDC level is at the close of the newest daily candle before that day
+    (Tuesday 10-06), which differs from the day before's. Read here, never changed (rule 21).
+    """
+    (prices,) = (r["source"] for r in _rows() if (r["record"], r["field"]) == (KEY_LEVEL, "price"))
+    assert CANDLE + "close" in origins(prices), prices
+    at = TSLA.now
+    forget_bars("SPY", "TSLA")
+    try:
+        stream_daemon_bars(LEVEL_BARS)
+        hold_schwab_daily("TSLA")
+        server._publish_price_levels("TSLA", at)
+        publish_capture(
+            TSLA.ticker, TSLA.chain, at.timestamp(), TSLA.spot, at.date().isoformat(), at
+        )
+        panel: Any = push_confluence.confluence_payload(TSLA.ticker, None, at)
+    finally:
+        forget_listing(TSLA.ticker)
+        forget_bars("SPY", "TSLA")
+    assert panel["available"] is True, panel["reason"]
+    tagged = [tag for row in panel["rows"] for tag in row["tags"]]
+    (level,) = (
+        lv for lv in panel["levels_above"] + panel["levels_below"] + tagged if lv["abbrev"] == "PDC"
+    )
+    before = [
+        c["close"]
+        for c in price_history("TSLA", "1d")["body"]["candles"]
+        if datetime.fromtimestamp(c["datetime"] / 1000, ET).date() < at.date()
+    ]
+    assert before[-1] != before[-2]
+    assert level["price"] == before[-1] and level["lane"] == "session"
 
 
 def test_the_heatmaps_strikes_columns_and_contracts_are_schwabs_chain() -> None:
