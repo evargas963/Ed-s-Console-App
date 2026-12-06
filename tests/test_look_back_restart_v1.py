@@ -167,7 +167,7 @@ def _the_program(
                 writer.checkpoint(handed[-2])
 
         def restored() -> bool:
-            """The restore's thread has ended: it ends once it has taken the versions it held."""
+            """Tell whether the restore's thread ended: it ends once it has taken its versions."""
             return not any(t.name == "look-back restore" for t in threading.enumerate())
 
         ofs.bind_daemon(daemon, restore=restore, on_checkpoint=on_checkpoint)
