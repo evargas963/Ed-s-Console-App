@@ -86,8 +86,7 @@ TOKEN_LOCK_WAIT_SEC = 10
 OAUTH_CALLBACK_TIMEOUT_SEC = 900.0
 #: how many of a chain round's requests, its /chains and its /quotes, are in flight at once (the
 #: operator's setting), and so the sweep's asking threads and the session's connections; more at
-#: once gives the answers' work more of Python's one lock, and the stream's reader, which shares
-#: it, falls behind until the stream's keepalive ping times out and its connection ends
+#: once takes more of Python's one lock from the stream's reader, which then reads late
 REQUESTS_AT_ONCE = 2
 #: the session's connections, as many as the requests sent together, each kept through a pause
 #: (httpx closes an idle one after 5 s): only Schwab or the network ends one, and then the next
