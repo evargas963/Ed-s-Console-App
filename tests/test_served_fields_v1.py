@@ -50,9 +50,11 @@ import live_market_plane as lmp
 import live_price_rows
 import server
 from push import book as push_book
+from push import book_heatmap as push_book_heatmap
 from push import chain as push_chain
 from push import contract as push_contract
 from push import expiries as push_expiries
+from push import option_book as push_option_book
 from push import tape as push_tape
 from push.news import NewsLine
 from stream_spine import book_msg, verbatim_msg
@@ -77,7 +79,7 @@ pytestmark = pytest.mark.rail
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
 #: the fields not traced to their source yet; a change that traces a record lowers it
-UNTRACED = 793
+UNTRACED = 665
 PRICE_ROW = "live_price_rows.PriceRow"
 LEG = "push.chain.ChainLeg"
 PANEL = "push.contract.ContractPanel"
@@ -99,6 +101,12 @@ CLOCKS = "calc.order_flow.BookProvenance"
 VENUE = "push.book.ServedVenue"
 #: a print of the option tape
 TAPE = "app.options.order_flow.history.TapeRow"
+#: a row of Options Level II and one contract's cells in it
+BOOK_ROW = "push.option_book.ServedBookRow"
+BOOK_LEG = "push.option_book.ServedLeg"
+#: the book heatmap and one cell of its grid
+HEATMAP = "app.options.order_flow.history.BookHeatmap"
+CELL = "app.options.order_flow.history.Cell"
 #: a book message's two sides on Schwab's field list, each with the side of the ladder it draws
 LEVELS = {"schwab:streaming.content.*.BIDS.*.": "bid", "schwab:streaming.content.*.ASKS.*.": "ask"}
 
@@ -896,3 +904,93 @@ def test_a_tape_rows_schwab_fields_are_its_prints_message_and_its_chain_record()
             assert row[field] == _as_served(field, contract[name]), (symbol, field)
         assert row["oi"] != newest["OPEN_INTEREST"], symbol
     assert quoted == in_force, sorted(in_force - quoted)
+
+
+def test_options_level_ii_serves_each_contracts_strike_symbol_volume_and_book_time() -> None:
+    """Options Level II's Schwab fields are the contract's chain record, stream and book.
+
+    Real data (tests/test_option_book_v1.py `held`): SPY's /chains answer for its 2026-11-19
+    expiry with the newest LEVELONE_OPTIONS and OPTIONS_BOOK message of each contract Schwab
+    streamed by 10:01:50 ET that day, each through the console's own intake; the panel at its
+    wider window, built by the program's own code. Each row's strike and each contract's symbol
+    are its /chains record's; its volume the stream's where its message carries one, else
+    /chains'; its book's time the BOOK_TIME of its OPTIONS_BOOK message, and the panel's oldest
+    book the oldest of those. Contracts with a streamed volume and without, and with a book and
+    without, are all met.
+    """
+    with option_book.held():
+        panel: Any = push_option_book.option_book(option_book.TK, option_book.AT, option_book.WIDER)
+    assert panel["available"] is True
+    listed = {c["symbol"]: c for c in option_book.LISTED}
+    streamed = _answers(BOOK_LEG, OPTION)
+    assert streamed and _answers(BOOK_LEG, BOOK) == {"book_when_text": "BOOK_TIME"}
+    met: set[str] = set()
+    times: list[int] = []
+    for row in panel["rows"]:
+        for cells in (row["call"], row["put"]):
+            if cells is None:
+                continue
+            symbol = cells["symbol"]
+            contract, message = listed[symbol], option_book.QUOTES.get(symbol)
+            (prefix,) = (p for p, side in SIDES.items() if side == contract["putCall"])
+            assert _answers(BOOK_ROW, prefix), prefix
+            for field, name in _answers(BOOK_ROW, prefix).items():
+                assert row[field] == contract[name], (symbol, field)
+            for field, name in _answers(BOOK_LEG, prefix).items():
+                sent = contract[name]
+                if message is not None and streamed.get(field) in message:
+                    sent = message[streamed[field]]
+                    met.add("streamed" if sent != contract[name] else "the same")
+                elif field in streamed:
+                    met.add("listed alone")
+                assert cells[field] == sent, (symbol, field)
+            book = option_book.BOOKS.get(symbol)
+            if book is None:
+                assert cells["book_when_text"] is None, symbol
+                met.add("no book")
+            else:
+                assert cells["book_when_text"].startswith(_ct(book["BOOK_TIME"]) + " · "), symbol
+                times.append(book["BOOK_TIME"])
+                met.add("a book")
+    assert met >= {"streamed", "listed alone", "no book", "a book"}, sorted(met)
+    assert len(set(times)) > 1 and panel["book_oldest_text"] == f"oldest book {_ct(min(times))}"
+
+
+def test_the_book_heatmaps_window_and_cells_are_schwabs_book_as_sent() -> None:
+    """The book heatmap's window is Schwab's book time and its cells its levels' prices and sizes.
+
+    Real data: SPY's NYSE_BOOK and NASDAQ_BOOK messages of 2026-09-25
+    (real_spy_nyse_nasdaq_books.json), each as Schwab sent it, through the console's own intake;
+    each venue's heatmap built by the program's own code. With one book of a venue held, the
+    window starts and ends at its BOOK_TIME, and the grid holds one cell per price Schwab sent a
+    level at: its bid the TOTAL_VOLUME of the bid level there, its ask the ask level's, a side
+    with no level there None. The two venues' times and books differ, so each is told apart.
+    """
+    books = fixture_json("real_spy_nyse_nasdaq_books.json")["books"]
+    ofls.clear_all_live_state()
+    try:
+        for venue, book in books.items():
+            message = {"symbol": "SPY", "content": book["content"], "ts_recv": book["ts_recv"]}
+            pushed("book.SPY", book_msg(service=venue, src="schwab_book", **message))
+        maps: dict[str, Any] = {
+            venue: push_book_heatmap.book_heatmap("SPY", {"venue": venue, "minutes": 60})
+            for venue in books
+        }
+    finally:
+        ofls.clear_all_live_state()
+    window = _answers(HEATMAP, BOOK)
+    assert set(window) == {"since_ts", "until_ts"}, window
+    assert len({book["content"]["BOOK_TIME"] for book in books.values()}) == len(books)
+    for venue, heatmap in maps.items():
+        content = books[venue]["content"]
+        for field, name in window.items():
+            assert heatmap[field] == content[name] / 1000, (venue, field)
+        sent: dict[float, dict[str, object]] = {}
+        for prefix, side in LEVELS.items():
+            tied = {f: n for f, n in _answers(CELL, prefix).items() if f != "price"}
+            assert tied == {side: "TOTAL_VOLUME"}, (prefix, tied)
+            price = _answers(CELL, prefix)["price"]
+            for level in content[prefix.split(".")[-3]]:
+                sent.setdefault(level[price], {"bid": None, "ask": None})[side] = level[tied[side]]
+        drawn = {c["price"]: {"bid": c["bid"], "ask": c["ask"]} for c in heatmap["cells"]}
+        assert len(drawn) == len(heatmap["cells"]) > 2 and drawn == sent, venue
