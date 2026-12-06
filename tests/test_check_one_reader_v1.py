@@ -122,6 +122,27 @@ def test_a_read_through_an_annotated_module_constant_is_a_read():
     assert cor.fields_read(source, {"LAST_PRICE", "LAST_SIZE"}) == {"LAST_PRICE"}
 
 
+def test_a_read_of_a_record_the_module_declares_is_no_read_of_schwabs_field():
+    """INDUCED: stream_spine's Gamma Total row, its record's price in Schwab's name LAST_PRICE.
+
+    Read from a parameter typed as the module's own TypedDict, it is our record, not Schwab's
+    message. The same key read untyped (a lambda), from a record another module declares, or from
+    an untyped parameter beside a typed one, is still a read.
+    """
+    record = (
+        "from typing import TypedDict\n\n\n"
+        "class Move(TypedDict):\n    LAST_PRICE: float | None\n\n\n"
+        'def row(m: Move):\n    return (m["LAST_PRICE"],)\n'
+    )
+    assert cor.fields_read(record, {"LAST_PRICE"}) == set()
+    untyped = record + '\n\nROW = lambda m: (m["LAST_PRICE"],)\n'
+    assert cor.fields_read(untyped, {"LAST_PRICE"}) == {"LAST_PRICE"}
+    imported = 'from elsewhere import Move\n\n\ndef row(m: Move):\n    return (m["LAST_PRICE"],)\n'
+    assert cor.fields_read(imported, {"LAST_PRICE"}) == {"LAST_PRICE"}
+    other = record + '\n\ndef spot(item, m: Move):\n    return item["LAST_PRICE"]\n'
+    assert cor.fields_read(other, {"LAST_PRICE"}) == {"LAST_PRICE"}
+
+
 def test_a_literal_type_is_no_read():
     """push/desk.py's lookback is `int | Literal["session"]`: a type's value, not a mapping's."""
     source = (
