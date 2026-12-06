@@ -83,7 +83,16 @@ pythonVersion = "3.13"
 include = ["."]
 exclude = ["**/node_modules", "**/__pycache__", "**/.*"]
 typeCheckingMode = "standard"
-strict = ["*.py", "app", "calc", "calibration", "feed", "push", "state", "typings"]
+strict = [
+  "*.py",
+  "app",
+  "calc",
+  "calibration",
+  "feed",
+  "push",
+  "state",
+  "typings",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
