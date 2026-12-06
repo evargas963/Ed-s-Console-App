@@ -1134,7 +1134,7 @@ def test_the_terrains_expiries_and_max_pains_day_count_are_schwabs() -> None:
     assert set(tied) == {"expiries", "max_pain_dte"}, sorted(tied)
     assert all(set(names) == set(SIDES.values()) for names in tied.values()), tied
     assert not _contract_fields(NOT_READY), "before a chain, nothing is Schwab's contract field"
-    sent: dict[str, set[object]] = {}
+    sent: dict[str, set[int]] = {}
     for contract in MRVL.chain:
         side = contract["putCall"]
         day = AS_TEXT["expiry"](contract[tied["expiries"][side]])
