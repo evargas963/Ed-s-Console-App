@@ -298,6 +298,22 @@ def chain_answer_message(
     }
 
 
+def expirations_answer_message(
+    ticker: str, resp: Answer, fetched_ts: float
+) -> tuple[str, dict[str, Any]]:
+    """One /expirationchain answer as its bus message: the body exactly as received, its status.
+
+    Recorded by the daemon's writer (rest_expirations_raw); no screen reads it.
+    """
+    return f"expirationsanswer.{ticker}", {
+        "src": "schwab_expirations",
+        "symbol": ticker,
+        "ts_recv": fetched_ts,
+        "status": resp.status_code,
+        "body": resp.text,
+    }
+
+
 def quotes_answer_message(resp: Answer, fetched_ts: float) -> tuple[str, dict[str, Any]]:
     """One /quotes answer as its bus message: the body exactly as received, its status.
 
@@ -729,6 +745,7 @@ class ChainSweep:
             client = schwab_client()
             today = datetime.fromtimestamp(chain.started, ET).date()
             listed, resp = option_expiries(client, ticker, today)
+            self.publish(*expirations_answer_message(ticker, resp, self.clock()))
             if listed is None:
                 return self.fail([chain], f"expiration chain returned HTTP {resp.status_code}")
             self.fetch_markets(schwab_client, [expiry.isoformat() for expiry in listed])

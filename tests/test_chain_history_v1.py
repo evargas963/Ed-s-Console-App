@@ -34,7 +34,7 @@ from option_contract import OptionContract, read_chain
 from state import level_store
 from stream_spine import LATEST, STREAM_SCHEMA_SQL, CaptureWriter, HealthRegistry, MessageBus
 from tests.capture_store import store_capture
-from tests.schwab_rest_standin import CHAIN, QUOTES, SPY_QUOTES, LocalSchwab
+from tests.schwab_rest_standin import CHAIN, EXPIRATIONS, QUOTES, SPY_QUOTES, LocalSchwab
 from tests.shared_helpers import et_ts
 from time_et import ET, record_markets
 
@@ -205,23 +205,32 @@ def test_a_refused_chain_reaches_the_console_as_schwabs_answer(tmp_path, schwab)
 
 
 def test_every_chains_and_quotes_answer_is_recorded_as_received(tmp_path, schwab):
-    """Schwab's /chains and /quotes answers are recorded byte for byte (operator 2026-11-15).
+    """Schwab's /chains, /quotes and /expirationchain answers are recorded byte for byte.
 
-    The sweep publishes each answer's body as received; the daemon's writer stores it
-    (rest_chains_raw, rest_quotes_raw), and the capture keeps the expiry's /chains answer beside
+    The operator, 2026-11-15 and 2026-12-06. The sweep publishes each answer's body as received;
+    the daemon's writer stores it (rest_chains_raw, rest_quotes_raw, rest_expirations_raw), and
+    the capture keeps the expiry's /chains answer beside
     the chain the levels took (chains_answer). Each stored body decodes to the published text
     exactly, and that text is the stand-in host's answer: its contracts are the chain's.
     """
     # after SPY's option close (16:15 ET): the chain is the day's close capture
     sweep, published, client = _sweep(tmp_path, schwab, lambda: et_ts("2026-09-30 16:16:00"))
     assert _rotate(sweep, client) == {"SPY"}
-    answers = [(t, m) for t, m in published if t in ("chainanswer.SPY", "quotesanswer")]
+    kinds = ("chainanswer.SPY", "quotesanswer", "expirationsanswer.SPY")
+    answers = [(t, m) for t, m in published if t in kinds]
     writer = CaptureWriter(tmp_path / "stream_capture.db")
     for item in answers:
         writer._write_alone(item)
     with closing(sqlite3.connect(tmp_path / "stream_capture.db")) as c, c:
         chains = c.execute("SELECT symbol, expiry, status, body FROM rest_chains_raw").fetchall()
         quotes = c.execute("SELECT status, body FROM rest_quotes_raw").fetchall()
+        listed = c.execute("SELECT symbol, status, body FROM rest_expirations_raw").fetchall()
+    # the expiration list, asked once before the chain: Schwab's own answer, every expiry in it
+    (expirations,) = [m for t, m in answers if t == "expirationsanswer.SPY"]
+    assert [(s, st, decode_text_blob(b)) for s, st, b in listed] == [
+        ("SPY", 200, expirations["body"])
+    ]
+    assert json.loads(expirations["body"]) == schwab.answer(EXPIRATIONS, {"symbol": "SPY"})[1]
     with closing(sqlite3.connect(tmp_path / "ed_console.db")) as c, c:
         (kept,) = c.execute("SELECT chains_answer FROM complete_chain_captures").fetchall()
     sent = {m["expiry"]: m["body"] for t, m in answers if t == "chainanswer.SPY"}
