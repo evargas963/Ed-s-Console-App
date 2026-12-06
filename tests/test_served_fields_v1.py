@@ -54,6 +54,7 @@ from push import book_heatmap as push_book_heatmap
 from push import chain as push_chain
 from push import contract as push_contract
 from push import expiries as push_expiries
+from push import levels as push_levels
 from push import option_book as push_option_book
 from push import tape as push_tape
 from push.news import NewsLine
@@ -61,14 +62,19 @@ from stream_spine import book_msg, verbatim_msg
 from tests import feed_live_helper
 from tests import test_option_book_v1 as option_book
 from tests.feed_live_helper import (
+    daemon_bars,
     daemon_status,
+    forget_bars,
     forget_listing,
     forget_streamed,
+    hold_schwab_daily,
     mark_feed_down,
     on_the_bus,
+    price_history,
     publish_capture,
     pushed,
     quote_on_the_bus,
+    stream_daemon_bars,
 )
 from tests.real_chains import MRVL, TSLA
 from tests.shared_helpers import defined, dictionary_rows, fixture_json, origins
@@ -79,7 +85,7 @@ pytestmark = pytest.mark.rail
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
 #: the fields not traced to their source yet; a change that traces a record lowers it
-UNTRACED = 665
+UNTRACED = 576
 PRICE_ROW = "live_price_rows.PriceRow"
 LEG = "push.chain.ChainLeg"
 PANEL = "push.contract.ContractPanel"
@@ -107,6 +113,16 @@ BOOK_LEG = "push.option_book.ServedLeg"
 #: the book heatmap and one cell of its grid
 HEATMAP = "app.options.order_flow.history.BookHeatmap"
 CELL = "app.options.order_flow.history.Cell"
+#: the levels panel and one of its session levels
+LEVELS_PANEL = "push.levels.LevelsPanel"
+SESSION = "push.levels.SessionLevelRow"
+#: Schwab's daily candle on the field list, and the prior day's levels with the field each is
+CANDLE = "schwab:pricehistory.candles.*."
+PRIOR_DAY = {"PDH": "high", "PDL": "low", "PDC": "close"}
+#: the time of a 1-minute bar as Schwab sends it: streamed, and in a /pricehistory answer
+BAR_TIMES = {"schwab:streaming.ChartEquity.CHART_TIME_MILLIS", CANDLE + "datetime"}
+#: SPY's and TSLA's streamed bars of 2026-10-01 and 10-02, as the daemon received them
+LEVEL_BARS = daemon_bars("real_daemon_bars_spy_tsla_2026_10_01_02.json")
 #: a book message's two sides on Schwab's field list, each with the side of the ladder it draws
 LEVELS = {"schwab:streaming.content.*.BIDS.*.": "bid", "schwab:streaming.content.*.ASKS.*.": "ask"}
 
@@ -994,3 +1010,48 @@ def test_the_book_heatmaps_window_and_cells_are_schwabs_book_as_sent() -> None:
                 sent.setdefault(level[price], {"bid": None, "ask": None})[side] = level[tied[side]]
         drawn = {c["price"]: {"bid": c["bid"], "ask": c["ask"]} for c in heatmap["cells"]}
         assert len(drawn) == len(heatmap["cells"]) > 2 and drawn == sent, venue
+
+
+def test_the_prior_days_levels_are_schwabs_daily_candle_and_the_snapshots_time_its_bars() -> None:
+    """The levels panel's Schwab fields: the prior day's three levels and the snapshot's time.
+
+    Real data: SPY's CHART_EQUITY bars of 2026-10-01 and 10-02 as the daemon received them
+    (real_daemon_bars_spy_tsla_2026_10_01_02.json) and Schwab's /pricehistory daily answer of
+    2026-10-07 (real_pricehistory_spy_tsla_2026_10_07.json), each through the console's own
+    writer; the panel on Saturday 2026-10-03 12:00 ET, built by the program's own code. The prior
+    day's high, low and close are the high, low and close of Schwab's daily candle of the prior
+    session (Thursday 10-01), as sent; the three differ, so each is told apart. The snapshot's
+    time, and each session level's, is the time of the newest bar Schwab sent.
+    """
+    closed = datetime(2026, 10, 3, 12, 0, tzinfo=ET)
+    forget_bars("SPY", "TSLA")
+    try:
+        stream_daemon_bars(LEVEL_BARS)
+        hold_schwab_daily("SPY")
+        server._publish_price_levels("SPY", closed)
+        panel: Any = push_levels.levels_payload("SPY", "1", closed)
+    finally:
+        forget_bars("SPY", "TSLA")
+    (prices,) = (r["source"] for r in _rows() if (r["record"], r["field"]) == (SESSION, "price"))
+    candle_fields = {o.removeprefix(CANDLE) for o in origins(prices) if o.startswith(CANDLE)}
+    assert candle_fields == set(PRIOR_DAY.values()), candle_fields
+    rows = {r["id"]: r for r in panel["levels"]}
+    (candle,) = (
+        c
+        for c in price_history("SPY", "1d")["body"]["candles"]
+        if rows["PDH"]["provenance"]["window"].startswith(
+            datetime.fromtimestamp(c["datetime"] / 1000, ET).date().isoformat()
+        )
+    )
+    assert len({candle[name] for name in PRIOR_DAY.values()}) == len(PRIOR_DAY)
+    for level, name in PRIOR_DAY.items():
+        assert rows[level]["price"] == candle[name], level
+    newest = max(r["bar_start_ms"] for r in LEVEL_BARS if r["symbol"] == "SPY")
+    (stamp,) = (
+        r["source"]
+        for r in _rows()
+        if (r["record"], r["field"]) == (LEVELS_PANEL, "snapshot_time_ct")
+    )
+    assert set(origins(stamp)) == BAR_TIMES, stamp
+    assert panel["snapshot_time_ct"] == _ct(newest)
+    assert rows["VWAP"]["staleness"] == {"as_of_time_ct": _ct(newest)}
