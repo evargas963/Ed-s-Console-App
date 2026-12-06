@@ -210,10 +210,21 @@ def dictionary_rows(name: str) -> list[dict[str, str]]:
         return list(csv.DictReader(f))
 
 
+def origins(source: str) -> list[str]:
+    """Return each origin a dictionary row's source names: a value with several joins them by `|`.
+
+    A served value that is one of several Schwab fields as sent (a contract's delta: the stream's,
+    a /quotes answer's or the chain's, whichever Schwab timed newest) names every one of them, as
+    column lineage lists every input of an output (`docs/SOURCES.md` openlineage-column-lineage).
+    """
+    return source.split("|")
+
+
 def off_schwabs_list(sources: Iterable[str]) -> list[str]:
-    """Return each `schwab:` source among `sources` that is no canonical field of Schwab's list."""
+    """Return each `schwab:` origin among `sources` that is no canonical field of Schwab's list."""
     listed = {f"schwab:{r['canonical_field']}" for r in dictionary_rows("schwab_fields.csv")}
-    return sorted({s for s in sources if s.startswith("schwab:")} - listed)
+    named = {o for s in sources for o in origins(s) if o.startswith("schwab:")}
+    return sorted(named - listed)
 
 
 def defined(name: str) -> bool:

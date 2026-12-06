@@ -26,7 +26,7 @@ import re
 import pytest
 
 import stream_spine
-from tests.shared_helpers import defined, dictionary_rows, off_schwabs_list
+from tests.shared_helpers import defined, dictionary_rows, off_schwabs_list, origins
 
 pytestmark = pytest.mark.rail
 
@@ -56,8 +56,10 @@ def test_every_row_says_what_the_column_holds_and_where_it_comes_from() -> None:
         r
         for r in _rows()
         if not r["holds"].strip()
-        or r["source"].partition(":")[0] not in KINDS
-        or not r["source"].partition(":")[2]
+        or any(
+            o.partition(":")[0] not in KINDS or not o.partition(":")[2]
+            for o in origins(r["source"])
+        )
     ]
     assert not bad, bad
 
