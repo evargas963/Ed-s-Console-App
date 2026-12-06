@@ -24,6 +24,7 @@ import json
 import logging
 import os
 import queue
+import re
 import sqlite3
 import sys
 import threading
@@ -231,16 +232,16 @@ CREATE TABLE IF NOT EXISTS level_crosses (
 CREATE INDEX IF NOT EXISTS idx_cross_ticker_ts ON level_crosses(ticker, ts_utc);
 -- Every move of Gamma Total (the largest total gamma strike) the console published, one row per
 -- book moved: the whole book's ("Regular") and the same-day book's ("0DTE"), as
--- calc.terrain_engine.total_gamma_record found it (server._publish_levels), at the levels' time,
--- with the price they were computed at: the record of what the screen showed (operator, message
--- 579). Kept whole, never pruned.
+-- calc.terrain_engine.total_gamma_record found it (server._publish_levels), at the levels' time
+-- (the newest time Schwab put on a value they hold), with Schwab's LAST_PRICE they were computed
+-- at: the record of what the screen showed (operator, message 579). Kept whole, never pruned.
 CREATE TABLE IF NOT EXISTS total_gamma_moves (
-    ts              REAL NOT NULL,
-    ticker          TEXT NOT NULL,
-    book            TEXT NOT NULL,
-    strike_before   REAL NOT NULL,
-    strike_after    REAL NOT NULL,
-    spot            REAL
+    levels_ts_utc                   REAL NOT NULL,
+    ticker                          TEXT NOT NULL,
+    book                            TEXT NOT NULL,
+    absolute_gamma_strike_before    REAL NOT NULL,
+    absolute_gamma_strike_after     REAL NOT NULL,
+    LAST_PRICE                      REAL
 );
 -- Each ticker's price-level snapshot as its producer last posted it (server._publish_price_levels),
 -- one row per ticker, replaced at each posting: the balance a start shows at once, until the first
@@ -296,6 +297,8 @@ CREATE TABLE IF NOT EXISTS complete_chain_captures (
     PRIMARY KEY (ticker, expiry, ts_utc)
 );
 """
+#: the tables STREAM_SCHEMA_SQL makes: a database that holds none of them is new to the Recorder
+SCHEMA_TABLES = frozenset(re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)", STREAM_SCHEMA_SQL))
 
 #: The index each statement the program runs reads through (tests/test_sql_plans_v1.py), built at
 #: every start the database lacks it, before the writer writes (_prepared), so no database runs
@@ -320,15 +323,28 @@ READ_INDEXES = {
 #: database's `PRAGMA user_version` is how many of them it holds (docs/SOURCES.md
 #: sqlite-user-version): a start runs each change it lacks, the change's statements and its number
 #: in one transaction, so a start that ends inside a change leaves the database as it was before
-#: that change (_schema_brought_current). A database made new is made in the newest form
-#: (STREAM_SCHEMA_SQL) and holds every change. A change is added at the end and never edited: its
-#: number is what each database remembers of it. The schema is changed nowhere else.
+#: that change (_schema_brought_current). Each change takes a database in the form the change
+#: before it left, every table of it there, and runs before STREAM_SCHEMA_SQL, whose statements
+#: then add only what the newest form has and the database lacks. A database made new is made in
+#: the newest form (STREAM_SCHEMA_SQL) and holds every change. A change is added at the end and
+#: never edited: its number is what each database remembers of it. The schema is changed nowhere
+#: else.
 #: 1: two indexes no statement of the program reads through, which earlier programs built
 #:    (`idx_complete_chain_captures_latest` on the primary key's own columns, `idx_snr_sym_ts`).
+#: 2: one name per meaning (operator 2026-12-06, message 23; tests/test_field_names_v1.py):
+#:    total_gamma_moves' columns named as their producer names them, and Schwab's LAST_PRICE by its
+#:    own name. A rename changes the column's name alone, never a row (docs/SOURCES.md
+#:    sqlite-rename-column).
 SCHEMA_CHANGES: tuple[tuple[str, ...], ...] = (
     (
         "DROP INDEX IF EXISTS idx_complete_chain_captures_latest",
         "DROP INDEX IF EXISTS idx_snr_sym_ts",
+    ),
+    (
+        "ALTER TABLE total_gamma_moves RENAME COLUMN ts TO levels_ts_utc",
+        "ALTER TABLE total_gamma_moves RENAME COLUMN strike_before TO absolute_gamma_strike_before",
+        "ALTER TABLE total_gamma_moves RENAME COLUMN strike_after TO absolute_gamma_strike_after",
+        "ALTER TABLE total_gamma_moves RENAME COLUMN spot TO LAST_PRICE",
     ),
 )
 
@@ -1115,18 +1131,19 @@ TOTAL_GAMMA = "totalgamma"
 
 
 class TotalGammaMoveMessage(TypedDict):
-    """One book's move of Gamma Total published at `ts`, a row of total_gamma_moves.
+    """One book's move of Gamma Total at the levels' time, a row of total_gamma_moves.
 
-    `book` is the column calc.terrain_engine.TotalGammaChange names ("Regular" or "0DTE");
-    `spot` the price the levels were computed at (None: not known).
+    Each field is named as calc.terrain_engine.TotalGammaChange and TotalGammaMove name it (`book`:
+    "Regular" or "0DTE"); `LAST_PRICE` is Schwab's, the price the levels were computed at (None:
+    not known; server._priced_at).
     """
 
-    ts: float
+    levels_ts_utc: float
     ticker: str
     book: str
-    strike_before: float
-    strike_after: float
-    spot: float | None
+    absolute_gamma_strike_before: float
+    absolute_gamma_strike_after: float
+    LAST_PRICE: float | None
 
 
 #: each kind's insert and the row it binds, built from the message. The builder is handed every
@@ -1262,15 +1279,15 @@ _INSERTS: dict[str, tuple[str, Callable[[Any], tuple[Any, ...]]]] = {
     ),
     # one row a book's move (CaptureWriter.total_gamma)
     TOTAL_GAMMA: (
-        "INSERT INTO total_gamma_moves(ts,ticker,book,strike_before,strike_after,spot) "
-        "VALUES(?,?,?,?,?,?)",
+        "INSERT INTO total_gamma_moves(levels_ts_utc,ticker,book,absolute_gamma_strike_before,"
+        "absolute_gamma_strike_after,LAST_PRICE) VALUES(?,?,?,?,?,?)",
         lambda m: (
-            m["ts"],
+            m["levels_ts_utc"],
             m["ticker"],
             m["book"],
-            m["strike_before"],
-            m["strike_after"],
-            m["spot"],
+            m["absolute_gamma_strike_before"],
+            m["absolute_gamma_strike_after"],
+            m["LAST_PRICE"],
         ),
     ),
 }
@@ -2092,8 +2109,9 @@ def _schema_brought_current(
 def _prepared(p: Path) -> list[_Spill]:
     """Prepare the database at `p` for the writer, and return the spill files found beside it.
 
-    WAL, the tables (the chain history's captures among them), each schema change the database
-    lacks (SCHEMA_CHANGES, named in the log as it is run) and every index the program's
+    WAL, each schema change the database lacks (SCHEMA_CHANGES, named in the log as it is run; a
+    database holding none of SCHEMA_TABLES is new and holds them all), the tables it lacks in
+    their newest form (the chain history's captures among them), and every index the program's
     statements are planned on (READ_INDEXES) the database lacks, built before the writer writes:
     one a table made before lacks is logged with its statement as it is built and named once
     built (the two lines' times are how long it took); the writer's connection, opened next,
@@ -2114,9 +2132,9 @@ def _prepared(p: Path) -> list[_Spill]:
         indexes = {
             name for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type='index'")
         }
-        conn.executescript(STREAM_SCHEMA_SQL)
-        for number in _schema_brought_current(conn, new=not tables):
+        for number in _schema_brought_current(conn, new=not tables & SCHEMA_TABLES):
             log.info("stream writer: schema change %d run", number)
+        conn.executescript(STREAM_SCHEMA_SQL)
         built: list[str] = []
         for table, index in READ_INDEXES.items():
             if index.split()[2] in indexes:

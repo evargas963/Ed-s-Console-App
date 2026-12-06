@@ -1159,12 +1159,12 @@ def _record_total_gamma_move(tk: str, move: TotalGammaMove | None, spot: float |
     for change in move.changes:
         daemon.writer.total_gamma(
             {
-                "ts": move.at,
+                "levels_ts_utc": move.levels_ts_utc,
                 "ticker": tk,
-                "book": change.column,
-                "strike_before": change.before,
-                "strike_after": change.after,
-                "spot": spot,
+                "book": change.book,
+                "absolute_gamma_strike_before": change.absolute_gamma_strike_before,
+                "absolute_gamma_strike_after": change.absolute_gamma_strike_after,
+                "LAST_PRICE": spot,
             }
         )
 

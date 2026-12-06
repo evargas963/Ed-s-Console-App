@@ -696,6 +696,7 @@ def test_a_chain_whose_history_write_fails_is_kept_as_sent_and_is_never_a_chain_
             "chain_json TEXT NOT NULL, chain_spot REAL, chain_spot_ts REAL, chains_answer BLOB, "
             "refused TEXT NOT NULL, PRIMARY KEY (ticker, expiry, ts_utc))"
         )
+        conn.execute(f"PRAGMA user_version = {len(SCHEMA_CHANGES)}")  # its one table is current
     failures_db = db  # the daemon's one database
     published: list = []
 
@@ -1545,6 +1546,7 @@ def test_a_database_lacking_an_index_its_reads_are_planned_on_gets_it_at_start(t
             "CREATE TABLE stream_options_quotes_raw (ts_recv REAL NOT NULL, symbol TEXT NOT NULL, "
             "native_json TEXT NOT NULL, src TEXT NOT NULL);"
             "CREATE INDEX idx_soqr_sym_ts ON stream_options_quotes_raw(symbol, ts_recv);"
+            f"PRAGMA user_version = {len(SCHEMA_CHANGES)};"  # it lacks indexes, not a change
         )
     with caplog.at_level(logging.INFO, logger="stream_spine"):
         CaptureWriter(old)
@@ -1594,26 +1596,34 @@ def test_a_database_lacking_an_index_its_reads_are_planned_on_gets_it_at_start(t
     assert set(planned_on) <= set(held(bare)), "each built again at the start"
 
 
-#: the two indexes production's database held that no statement reads through, as the programs
-#: before the schema's changes were numbered built them
-_UNREAD_INDEXES = (
-    "CREATE INDEX idx_complete_chain_captures_latest "
-    "ON complete_chain_captures(ticker, expiry, ts_utc DESC)",
-    "CREATE INDEX idx_snr_sym_ts ON stream_news_raw(symbol, ts_recv)",
+#: production's schema before the changes were numbered: each table and index statement it held
+_BEFORE_THE_CHANGES = json.loads(
+    (
+        Path(__file__).parent / "fixtures" / "real_ed_db_schema_before_the_changes_2026_12_06.json"
+    ).read_text(encoding="utf-8")
 )
 
 
 def _as_before_the_changes(db: Path) -> None:
-    """INDUCED: make `db` as a program before SCHEMA_CHANGES left one: no change held."""
+    """Make `db` in production's form before SCHEMA_CHANGES (no change held), and a news row."""
     db.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(db)) as conn, conn:
-        conn.executescript(stream_spine.STREAM_SCHEMA_SQL)
-        for index in _UNREAD_INDEXES:
-            conn.execute(index)
+        for statement in _BEFORE_THE_CHANGES["statements"]:
+            conn.execute(statement)
         conn.execute(
             "INSERT INTO stream_news_raw(ts_recv, symbol, native_json, schwab_ts) "
             "VALUES (1.0, 'SPY', '{}', 1)"
         )
+
+
+def _columns(db: Path) -> dict[str, list[str]]:
+    """Return each table of `db` with its columns' names, in their order."""
+    with closing(sqlite3.connect(db)) as conn:
+        tables = [n for (n,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+        return {
+            t: [c[1] for c in conn.execute("SELECT * FROM pragma_table_info(?)", (t,))]
+            for t in sorted(tables)
+        }
 
 
 def _schema(db: Path) -> tuple[int, set[str], int]:
@@ -1628,10 +1638,11 @@ def _schema(db: Path) -> tuple[int, set[str], int]:
 def test_a_start_runs_each_schema_change_the_database_lacks_once(tmp_path, caplog):
     """A database's user_version is the schema changes it holds; a start runs the rest, once.
 
-    A new database is made in the newest form and holds every change, none run. INDUCED: a
-    database as production's was (no change held, the two unread indexes on its tables, a row in
-    one of them). Its first start runs change 1, which drops both and keeps the row; its second
-    start runs nothing.
+    A new database is made in the newest form and holds every change, none run. A database in
+    production's form before the changes (its schema as captured: no change held, the two unread
+    indexes on its tables; a row in one of them) has its first start run each change: the two
+    indexes dropped, the row kept, and every table's columns those of a new database, in their
+    order. Its second start runs nothing.
     """
     newest = len(SCHEMA_CHANGES)
     unread = {"idx_complete_chain_captures_latest", "idx_snr_sym_ts"}
@@ -1651,6 +1662,7 @@ def test_a_start_runs_each_schema_change_the_database_lacks_once(tmp_path, caplo
     assert (version, rows) == (newest, 1)
     assert not unread & names, "change 1 drops both"
     assert _schema(new)[1] == names, "an old database ends with a new one's indexes"
+    assert _columns(old) == _columns(new), "an old database ends with a new one's columns"
     assert [r.getMessage() for r in caplog.records if "schema change" in r.getMessage()] == [
         f"stream writer: schema change {n} run" for n in range(1, newest + 1)
     ]

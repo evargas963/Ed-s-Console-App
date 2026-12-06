@@ -32,7 +32,13 @@ from feed import schwab_client as sc
 from json_blob_codec import decode_json_blob, decode_text_blob
 from option_contract import OptionContract, read_chain
 from state import level_store
-from stream_spine import LATEST, STREAM_SCHEMA_SQL, CaptureWriter, HealthRegistry, MessageBus
+from stream_spine import (
+    LATEST,
+    SCHEMA_CHANGES,
+    CaptureWriter,
+    HealthRegistry,
+    MessageBus,
+)
 from tests.capture_store import store_capture
 from tests.schwab_rest_standin import CHAIN, EXPIRATIONS, QUOTES, SPY_QUOTES, LocalSchwab
 from tests.shared_helpers import et_ts
@@ -511,6 +517,7 @@ def test_a_failed_history_write_is_not_a_failed_chain_and_the_day_tries_again(tm
             "completeness_basis TEXT NOT NULL, chain_json TEXT NOT NULL, source TEXT NOT NULL, "
             "created_at TEXT, refused TEXT NOT NULL, PRIMARY KEY (ticker, expiry, ts_utc))"
         )
+        conn.execute(f"PRAGMA user_version = {len(SCHEMA_CHANGES)}")  # its one table is current
     clock = {"now": et_ts("2026-09-30 16:16:00")}  # after SPY's option close
     sweep, published, client = _sweep(tmp_path, schwab, lambda: clock["now"])
     assert _rotate(sweep, client) == {"SPY"}
@@ -520,7 +527,7 @@ def test_a_failed_history_write_is_not_a_failed_chain_and_the_day_tries_again(tm
     assert capture is False, "a chain whose history was not stored is no capture"
     with closing(sqlite3.connect(db)) as conn, conn:  # the table takes writes again
         conn.execute("DROP TABLE complete_chain_captures")
-        conn.executescript(STREAM_SCHEMA_SQL)
+    CaptureWriter(db)  # the Recorder's start makes it again, in the newest form
     clock["now"] += 120  # the daemon restarts: its first chain is the day's next after the close
     sweep, published, client = _sweep(tmp_path, schwab, lambda: clock["now"])
     assert _rotate(sweep, client) == {"SPY"}
