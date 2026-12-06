@@ -49,6 +49,7 @@ import app.options.order_flow.streaming as ofs
 import live_market_plane as lmp
 import live_price_rows
 import server
+from push import bars as push_bars
 from push import book as push_book
 from push import book_heatmap as push_book_heatmap
 from push import chain as push_chain
@@ -90,7 +91,7 @@ pytestmark = pytest.mark.rail
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
 #: the fields not traced to their source yet; a change that traces a record lowers it
-UNTRACED = 175
+UNTRACED = 155
 PRICE_ROW = "live_price_rows.PriceRow"
 LEG = "push.chain.ChainLeg"
 PANEL = "push.contract.ContractPanel"
@@ -120,6 +121,8 @@ HEATMAP = "app.options.order_flow.history.BookHeatmap"
 CELL = "app.options.order_flow.history.Cell"
 #: the levels panel and one of its session levels
 LEVELS_PANEL = "push.levels.LevelsPanel"
+BARS_PANEL = "push.bars.BarsPanel"
+LAST_BAR = "push.bars.LastBar"
 SESSION = "push.levels.SessionLevelRow"
 #: the terrain panel with levels published, and before a ticker's first
 TERRAIN = "push.terrain.TerrainPanel"
@@ -136,6 +139,14 @@ CANDLE = "schwab:pricehistory.candles.*."
 PRIOR_DAY = {"PDH": "high", "PDL": "low", "PDC": "close"}
 #: the time of a 1-minute bar as Schwab sends it: streamed, and in a /pricehistory answer
 BAR_TIMES = {"schwab:streaming.ChartEquity.CHART_TIME_MILLIS", CANDLE + "datetime"}
+#: a chart bar's key as served -> Schwab's CHART_EQUITY field, and the daemon's name for it
+CHART_BAR = {
+    "o": ("OPEN_PRICE", "open"),
+    "h": ("HIGH_PRICE", "high"),
+    "l": ("LOW_PRICE", "low"),
+    "c": ("CLOSE_PRICE", "close"),
+    "v": ("VOLUME", "volume"),
+}
 #: SPY's and TSLA's streamed bars of 2026-10-01 and 10-02, as the daemon received them
 LEVEL_BARS = daemon_bars("real_daemon_bars_spy_tsla_2026_10_01_02.json")
 #: a book message's two sides on Schwab's field list, each with the side of the ladder it draws
@@ -1072,6 +1083,40 @@ def test_the_prior_days_levels_are_schwabs_daily_candle_and_the_snapshots_time_i
     assert panel["snapshot_time_ct"] == zones["snapshot_time_ct"] == _ct(newest)
     assert zones["zones"], "the liquidity panel is built from the same snapshot"
     assert rows["VWAP"]["staleness"] == {"as_of_time_ct": _ct(newest)}
+
+
+def test_a_one_minute_chart_bar_is_schwabs_bar_as_sent() -> None:
+    """The chart's 1-minute bars are Schwab's CHART_EQUITY bars, and the last bar's time its start.
+
+    Real data: SPY's CHART_EQUITY bars of 2026-10-01 and 10-02 as the daemon received them
+    (real_daemon_bars_spy_tsla_2026_10_01_02.json), through the console's own writer; the `bars`
+    panel at one minute on Saturday 2026-10-03 12:00 ET, built by the program's own code. Each
+    bar served is the newest bar Schwab sent for its minute: its start, open, high, low, close
+    and volume as sent. A bar among them has five different values, so each is told apart.
+    """
+    closed = datetime(2026, 10, 3, 12, 0, tzinfo=ET)
+    forget_bars("SPY", "TSLA")
+    try:
+        stream_daemon_bars(LEVEL_BARS)
+        panel: Any = push_bars.bars("SPY", closed.timestamp(), {"tf": "1", "limit": 60})
+    finally:
+        forget_bars("SPY", "TSLA")
+    spy = sorted((r for r in LEVEL_BARS if r["symbol"] == "SPY"), key=lambda r: r["ts_recv"])
+    sent = {r["bar_start_ms"] / 1000: r for r in spy}
+    named = {r["field"]: set(origins(r["source"])) for r in _rows() if r["record"] == BARS_PANEL}
+    for schwab, _ in CHART_BAR.values():
+        assert f"schwab:streaming.ChartEquity.{schwab}" in named["bars"], schwab
+    assert len(panel["bars"]) == 60
+    for bar in panel["bars"]:
+        for key, (_, ours) in CHART_BAR.items():
+            assert bar[key] == sent[bar["t"]][ours], (bar["t"], key)
+    newest = sent[max(sent)]
+    apart = [b for b in panel["bars"] if len({b[key] for key in CHART_BAR}) == len(CHART_BAR)]
+    assert apart, "no bar held tells its five values apart"
+    (stamp,) = (r["source"] for r in _rows() if (r["record"], r["field"]) == (LAST_BAR, "t"))
+    assert set(origins(stamp)) == BAR_TIMES, stamp
+    assert panel["bars"][-1]["t"] == panel["last_bar"]["t"] == max(sent)
+    assert panel["last_bar"]["label"] == _ct(newest["bar_start_ms"])
 
 
 def test_the_terrains_expiries_and_max_pains_day_count_are_schwabs() -> None:

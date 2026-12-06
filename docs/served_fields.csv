@@ -81,15 +81,15 @@ app.options.order_flow.live_payload.FlowBlock,tape_unsigned_5m,derived:calc.l1_t
 app.options.order_flow.live_payload.FlowBlock,tape_unsigned_5m_text,text:tape_unsigned_5m,The 5-minute unsigned share as the screen shows it: to two decimals
 app.options.order_flow.live_payload.FlowBlock,top_book_pressure,derived:calc.order_flow.compute_top_book_pressure,The top-of-book size pressure: bid size less ask size over their sum; from Schwab's streamed sizes alone; not a depth imbalance; None when a size is missing
 app.options.order_flow.live_payload.FlowBlock,top_book_pressure_text,text:top_book_pressure,The top-of-book pressure as the screen shows it: to three decimals
-app.options.order_flow.streaming.FeedHealth,book,untraced,
-app.options.order_flow.streaming.FeedHealth,l1,untraced,
-app.options.order_flow.streaming.FeedHealth,replay,untraced,
-app.options.order_flow.streaming.ServiceFeed,state,untraced,
-app.options.order_flow.streaming.ServiceFeed,text,untraced,
-app.options.order_flow.streaming.StreamingPlane,feed_health,untraced,
-app.options.order_flow.streaming.StreamingPlane,subscription_active,untraced,
-app.options.order_flow.streaming.StreamingPlane,subscription_state,untraced,
-app.options.order_flow.streaming.StreamingPlane,subscription_text,untraced,
+app.options.order_flow.streaming.FeedHealth,book,derived:live_market_plane.live_state,Schwab's option book service for the contract; its ServiceFeed
+app.options.order_flow.streaming.FeedHealth,l1,derived:live_market_plane.live_state,Schwab's option quote service for the contract; its ServiceFeed
+app.options.order_flow.streaming.FeedHealth,replay,ours:app.options.order_flow.streaming.get_option_contract_streaming_diagnostics,The console's own reader of the program's messages in a word: healthy or stale or not connected
+app.options.order_flow.streaming.ServiceFeed,state,derived:live_market_plane.live_state,The service's state for the contract by the one live rule: LIVE or OFFLINE or NOT LIVE
+app.options.order_flow.streaming.ServiceFeed,text,text:state,The state with how long ago the program last received anything on that service; the state alone with no report
+app.options.order_flow.streaming.StreamingPlane,feed_health,ours:app.options.order_flow.streaming.get_option_contract_streaming_diagnostics,The contract's three feeds; its FeedHealth
+app.options.order_flow.streaming.StreamingPlane,subscription_active,derived:live_market_plane.live_state,Whether the contract is held and its option quote feed is live by the one live rule
+app.options.order_flow.streaming.StreamingPlane,subscription_state,ours:app.options.order_flow.streaming.get_option_contract_streaming_diagnostics,Whether the contract is among the symbols the program holds on Schwab's option quote service: SUBSCRIBED or NOT STREAMED
+app.options.order_flow.streaming.StreamingPlane,subscription_text,derived:live_market_plane.live_state,The Flow panel's badge: ACTIVE while held and live; the feed's state while held and not live; NOT STREAMED when not held
 calc.liquidity_value_engine.AbsentFamily,family,ours:calc.liquidity_value_engine.absent_family,The id of a level family with no levels
 calc.liquidity_value_engine.AbsentFamily,reason,ours:calc.liquidity_value_engine.absent_family,Why the family has no levels in words
 calc.liquidity_value_engine.AbsentFamily,said,text:reason,The absence as the screen says it whole: the family's name and why
@@ -220,17 +220,17 @@ live_price_rows.PriceRow,ts_recv,clock:received,Our clock when the program took 
 push.answers.NotAvailable,available,ours:push.answers.not_available,Always false: the panel has nothing to show
 push.answers.NotAvailable,reason,ours:push.answers.not_available,Why the panel has nothing to show; in words
 push.answers.NotAvailable,ticker,asked:ticker,The ticker the page selected
-push.bars.BarsPanel,bars,untraced,
-push.bars.BarsPanel,forming,untraced,
-push.bars.BarsPanel,last_bar,untraced,
-push.bars.BarsPanel,none_said,untraced,
-push.bars.BarsPanel,source_said,untraced,
-push.bars.BarsPanel,tf,untraced,
-push.bars.FormingPanel,bars,untraced,
-push.bars.FormingPanel,tf,untraced,
-push.bars.FormingPanel,trade_time_ct,untraced,
-push.bars.LastBar,label,untraced,
-push.bars.LastBar,t,untraced,
+push.bars.BarsPanel,bars,schwab:streaming.ChartEquity.OPEN_PRICE|schwab:streaming.ChartEquity.HIGH_PRICE|schwab:streaming.ChartEquity.LOW_PRICE|schwab:streaming.ChartEquity.CLOSE_PRICE|schwab:streaming.ChartEquity.VOLUME|schwab:streaming.ChartEquity.CHART_TIME_MILLIS|schwab:pricehistory.candles.*.open|schwab:pricehistory.candles.*.high|schwab:pricehistory.candles.*.low|schwab:pricehistory.candles.*.close|schwab:pricehistory.candles.*.volume|schwab:pricehistory.candles.*.datetime|derived:push.bars.aggregate_bars|derived:live_price_rows.bar_change,The chart's bars at the timeframe asked; oldest first: Schwab's own bar where Schwab sends that timeframe; else rolled up from Schwab's 1-minute bars; each with its change and its texts (a map by the chart's keys)
+push.bars.BarsPanel,forming,derived:calc.forming_bar.next_built,The bars Schwab has not sent whole at the same instant; its FormingPanel
+push.bars.BarsPanel,last_bar,ours:push.bars.bars,The newest completed minute the console holds; its LastBar; None with no bar held
+push.bars.BarsPanel,none_said,ours:push.bars._no_bars_said,What the chart says with no bar to draw; None with bars
+push.bars.BarsPanel,source_said,ours:push.bars.bars,Where the bars come from in words; None with no bar to draw
+push.bars.BarsPanel,tf,asked:tf,The chart timeframe the page asked for
+push.bars.FormingPanel,bars,derived:calc.forming_bar.next_built|derived:push.bars.aggregate_bars|schwab:streaming.LevelOneEquity.OPEN_PRICE|schwab:streaming.LevelOneEquity.HIGH_PRICE|schwab:streaming.LevelOneEquity.LOW_PRICE|schwab:streaming.LevelOneEquity.REGULAR_MARKET_LAST_PRICE|schwab:streaming.LevelOneEquity.TOTAL_VOLUME,The chart bars Schwab has not sent whole yet; oldest first: each minute built from the price row's last trades; rolled up with the minutes held in its chart bar; the daily bar is today's candle as Schwab pushes it; none when every minute is Schwab's
+push.bars.FormingPanel,tf,asked:tf,The chart timeframe the page asked for
+push.bars.FormingPanel,trade_time_ct,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,Schwab's time of the newest trade built into the forming bar as the screen shows it; in Central Time; None with no built minute and on the daily chart
+push.bars.LastBar,label,text:t,That time as the screen shows it; in Central Time
+push.bars.LastBar,t,schwab:streaming.ChartEquity.CHART_TIME_MILLIS|schwab:pricehistory.candles.*.datetime,Schwab's start time of the newest completed 1-minute bar held; in seconds since the epoch
 push.book.BookPanel,ages,derived:calc.order_flow.compute_book_microstructure,The book's and the quote's age at the panel's instant and whether the book is not live
 push.book.BookPanel,asks_none_said,ours:push.book.order_flow_microstructure,What the Book's ladder says for its ask side with no displayed level; None while it shows one
 push.book.BookPanel,bids_none_said,ours:push.book.order_flow_microstructure,What the Book's ladder says for its bid side with no displayed level; None while it shows one
