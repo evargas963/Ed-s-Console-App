@@ -574,16 +574,16 @@ def test_a_legs_value_is_the_streams_where_the_stream_sent_it_else_the_chains() 
         assert len(legs) == len(option_book.LISTED)
         for contract in option_book.LISTED:
             symbol, side = contract["symbol"], contract["putCall"]
-            message = option_book.QUOTES.get(symbol, {})
+            message = option_book.QUOTES.get(symbol)  # None: Schwab streamed none for it
             for field, name in streamed.items():
-                listed = contract[chains[field][side]] if field in chains else None
-                sent = message.get(name, listed)
+                sent = contract[chains[field][side]] if field in chains else None
+                if message is None or name not in message:
+                    met.add((field, side))
+                elif message[name] != sent:
+                    sent = message[name]
+                    apart.add(field)
                 served = None if sent is None else _as_served(field, sent)
                 assert legs[symbol][field] == served, (symbol, field)
-                if name not in message:
-                    met.add((field, side))
-                elif sent != listed:
-                    apart.add(field)
     assert met == {(f, side) for f in streamed for side in SIDES.values()}, sorted(met)
     messages = option_book.QUOTES.values()
     carried = {f for f, name in streamed.items() if any(name in m for m in messages)}
