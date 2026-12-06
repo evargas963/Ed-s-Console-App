@@ -27,20 +27,20 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   rows stored as plain text and the codec's plain-text branch; Schwab's `/expirationchain` answer,
   the one market-data answer not recorded (`feed.schwab_client.option_expiries`). Every step that
   deletes data is planned to the operator and run by him.
-- FIELD-DICT (IN PROGRESS): one data dictionary the whole repository ties to (operator
-  2026-12-06: "this is our chance for a complete canonical derived and schwab fields list. the
-  entire repo need to tick and tie with these fields"; BCBS 239 Principle 2): every name stored,
-  read or served is a field on `docs/schwab_fields.csv` or a value of `docs/derived_register.md`,
-  with one producer. Measured 2026-12-06 (ed.db's Thursday 12-04 and every price history and
-  /markets row): 234 Schwab names stored, every one on the list; 148 of them named nowhere in the
-  program (kept as the record). Left: the served names neither holds (the census row, 587); the
-  three stored records of ours with no register row (`complete_chain_captures`,
-  `posted_price_levels`, `total_gamma_moves`); the database's 55 column names defined, one name
-  per meaning (now `ts_recv`/`ts_utc`/`ts`/`posted_ts`, `native_json`/`body`/`chain_json`/
-  `msg_json`); the field list's two spellings of a stream field (`streaming.LevelOneEquity.X`,
-  `streaming.content.*.X`); our names in Schwab's spelling (`greeksTime`, `PDC`, `TODAY_POC`);
-  names read through a helper or a table of names (ENF-23). Each rename of a stored or served name
-  is the operator's; each count driven to 0 becomes a failing `locks` check.
+- FIELD-DICT (IN PROGRESS): one data dictionary the whole repository ties to (operator 2026-12-06:
+  "this is our chance for a complete canonical derived and schwab fields list. the entire repo need
+  to tick and tie with these fields"; BCBS 239 Principle 2): every name stored, read or served is a
+  field on `docs/schwab_fields.csv` or a value of `docs/derived_register.md`, with one producer.
+  Measured 2026-12-06 (ed.db's Thursday 12-04 and every price history and /markets row): 234 Schwab
+  names stored, every one on the list; 148 of them named nowhere in the program (kept as the
+  record). Left: the served names neither holds (the census row, 587); the three stored records of
+  ours with no register row (`complete_chain_captures`, `posted_price_levels`, `total_gamma_moves`);
+  the database's 55 column names defined, one name per meaning (now
+  `ts_recv`/`ts_utc`/`ts`/`posted_ts`, `native_json`/`body`/`chain_json`/`msg_json`); the field
+  list's two spellings of a stream field (`streaming.LevelOneEquity.X`, `streaming.content.*.X`);
+  our names in Schwab's spelling (`greeksTime`, `PDC`, `TODAY_POC`); names read through a helper or
+  a table of names (ENF-23). Each rename of a stored or served name is the operator's; each count
+  driven to 0 becomes a failing `locks` check.
 - CENSUS (IN PROGRESS; also LINTERS): `tools/census/census.py` (`.github/workflows/census.yml`)
   counts every issue in the repository, each above its row's design target: an item at the target a
   rule sets (the one clock in `time_et.py`, the Recorder's and the loader's sqlite3, the builder's
