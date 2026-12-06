@@ -43,7 +43,7 @@ from stream_spine import LATEST, LOG, CaptureWriter, HealthRegistry, MessageBus
 from tests.feed_live_helper import quote_on_the_bus
 from tests.page_on_socket import pages
 from tests.schwab_rest_standin import HISTORY, PRICEHISTORY, LocalSchwab
-from tests.shared_helpers import et_ts
+from tests.shared_helpers import et_ts, fixture_json
 from time_et import ET
 
 _SERIES = {s: (kind, str(n)) for s, (_, _, kind, n) in PRICE_HISTORY.items()}
@@ -695,3 +695,42 @@ def test_the_daemons_writer_records_every_answer_as_schwab_sent_it(tmp_path):
         assert json.loads(native) == HISTORY[("SPY", *_SERIES[series])]["body"], (
             f"{series}: recorded as sent"
         )
+
+
+#: Schwab's answers that sent one candle time twice: SPY's 5-minute answer of 2026-12-01 02:30 CT
+#: (11-30 15:55: lows 684.8166 and 733.12) and its 1-minute answer of 11-30 23:00 CT, each cut to
+#: the candles around that time and one time sent twice alike
+_TWICE = fixture_json("real_pricehistory_spy_candle_sent_twice_2026_12_01.json")["answers"]
+
+
+def test_a_candle_time_schwab_sent_twice_is_one_candle_alike_and_unknown_when_they_differ(caplog):
+    """Schwab's answer sent a candle time twice (real data, _TWICE): two copies alike are one
+    candle; two that differ are neither, logged with their time, so a chart never draws SPY's
+    15:55 low of 684.8166 that Schwab's later answers do not send (AGENTS.md rule 3).
+    """
+    for series, a in _TWICE.items():
+        sent = a["body"]["candles"]
+        differ, same = a["sent_twice_differ"], a["sent_twice_same"]
+        now = datetime.fromtimestamp(a["answered_utc"], ET)
+        bar_store._bars.pop("SPY", None)
+        bar_store._series.pop(("SPY", series), None)
+        try:
+            with caplog.at_level(logging.WARNING, logger="ed_server"):
+                _held("SPY", series, now, sent)
+            held = (
+                bar_store.bars_1m("SPY", bar_store.BARS_KEPT)
+                if series == "1m"
+                else bar_store.series("SPY", series)
+            )
+        finally:
+            bar_store._bars.pop("SPY", None)
+            bar_store._series.pop(("SPY", series), None)
+        times = [b.ts for b in held]
+        assert differ / 1000 not in times, f"{series}: neither copy of a time sent two ways"
+        assert times.count(same / 1000) == 1, f"{series}: two copies alike are one candle"
+        copies: dict[float, set[str]] = {}
+        for c in sent:
+            copies.setdefault(c["datetime"] / 1000, set()).add(json.dumps(c, sort_keys=True))
+        assert sorted(times) == sorted(t for t, alike in copies.items() if len(alike) == 1)
+        assert any("sent twice with different values" in r.getMessage() for r in caplog.records)
+        caplog.clear()
