@@ -1,8 +1,8 @@
-"""Every field the page can be sent is in the dictionary, tied to its source.
+"""Every field the program serves is in the dictionary, tied to its source.
 
 `docs/served_fields.csv` is the served half of the data dictionary (operator 2026-12-06: "go ahead
 with the served side"; BCBS 239 Principle 2, `docs/SOURCES.md` bcbs-239), beside the database's
-(`docs/stored_columns.csv`): one row per field of every typed record the page is sent, saying what
+(`docs/stored_columns.csv`): one row per field of every typed record the program serves, saying what
 it holds and where its value comes from:
 
 - `schwab:<field>`: Schwab's value: that exact row of `docs/schwab_fields.csv`;
@@ -13,12 +13,13 @@ it holds and where its value comes from:
 - `ours:<what>`: the program's own state;
 - `untraced`: not traced to its source yet. UNTRACED counts them, and the count only falls.
 
-What the page is sent is read from the code itself: each panel's producer (`server.PAGE_PANELS`),
-the price row, the status beat with its news line, and the two HTTP answers the page reads; from
-each, every typed record it reaches. A field added to a record without its row, a row whose field
-is gone, a Schwab field the list does not hold and a producer the register does not name each
-fail here. A name alone ties nothing, so the price row's Schwab fields are proven by value too:
-each is served equal to the field of the captured message it came from.
+What the program serves is read from the code itself: what the page is sent (each panel's producer
+in `server.PAGE_PANELS`, the price row, the status beat with its news line) and its two HTTP answers
+(/api/health and /api/build, which the launcher, the command guards and a deploy read; no page
+script does); from each, every typed record it reaches. A field added to a record without its row,
+a row whose field is gone, a Schwab field the list does not hold and a producer the register does
+not name each fail here. A name alone ties nothing, so the price row's Schwab fields are proven by
+value too: each is served equal to the field of the captured message it came from.
 """
 
 from __future__ import annotations

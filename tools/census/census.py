@@ -3203,19 +3203,28 @@ for f in PRODUCT_PY:
         if SCHWAB_SPELLING.fullmatch(k) and k not in LISTED:
             add(S, UNLISTED, "First gate 1", "check_one_reader.keys_read", f"{f}: {k}")
 
-# the First gate's questions 1 and 2 for what the page is served: each field of each typed record
-# the page is sent is a row of docs/served_fields.csv (tests/test_served_fields_v1.py holds the
+# the First gate's questions 1 and 2 for what the program serves: each field of each typed record
+# it sends the page or answers /api/health and /api/build with is a row of
+# docs/served_fields.csv (tests/test_served_fields_v1.py holds the
 # rows to the records, both ways), naming its exact source: a field on Schwab's list or a producer
 # the derived register names (BCBS 239 Principle 2 and paragraph 37: a dictionary); one not traced
 # yet reads `untraced`
 UNTRACED_SERVED = (
-    "fields served to the page not yet traced to their source (docs/served_fields.csv: each "
+    "fields the program serves not yet traced to their source (docs/served_fields.csv: each "
     "traced to a Schwab field or a registered producer, or deleted)"
 )
-add(S, UNTRACED_SERVED, "First gate 1, 2", "csv")
-for row in csv.DictReader(io.StringIO(TEXT["docs/served_fields.csv"])):
-    if row["source"] == "untraced":
-        add(S, UNTRACED_SERVED, "First gate 1, 2", "csv", f"{row['record']}.{row['field']}")
+if "docs/served_fields.csv" not in TEXT:  # a tree from before the dictionary, as a base can be
+    add(
+        S,
+        f"{UNTRACED_SERVED}: not counted, the tree holds no dictionary (reported)",
+        "First gate 1, 2",
+        "csv",
+    )
+else:
+    add(S, UNTRACED_SERVED, "First gate 1, 2", "csv")
+    for row in csv.DictReader(io.StringIO(TEXT["docs/served_fields.csv"])):
+        if row["source"] == "untraced":
+            add(S, UNTRACED_SERVED, "First gate 1, 2", "csv", f"{row['record']}.{row['field']}")
 
 out = run(
     [

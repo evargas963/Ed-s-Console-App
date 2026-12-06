@@ -51,9 +51,10 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   `body` and `chains_answer`; 8 names with several meanings: `ts`, `ts_recv`, `ts_utc`, `body`,
   `native_json`, `symbol`, `spot`, `service`); `stream_feed_status.schwab_last_frame_ts`, our clock
   under Schwab's name; Schwab's answer to a subscription (`code`, `msg`), stored and not on the
-  field list. The page's half is `docs/served_fields.csv`: each of the 1,141 fields of the 115 typed
-  records the page can be sent (read from the producers of `server.PAGE_PANELS`, the price row, the
-  beat, the news line and the two HTTP answers the page reads), held both ways by
+  field list. The served half is `docs/served_fields.csv`: each of the 1,141 fields of the 115 typed
+  records the program serves (read from the producers of `server.PAGE_PANELS`, the price row, the
+  beat and the news line, all sent to the page, and from /api/health and /api/build, which the
+  launcher, the command guards and a deploy read and no page script does), held both ways by
   `tests/test_served_fields_v1.py`. Traced: the price row and the news line (39 fields; the row's 16
   Schwab fields proven by value on captured messages). Left there: the 1,102 fields that read
   `untraced` (the census row), by page; the socket's four frame envelopes and the answers to POST
