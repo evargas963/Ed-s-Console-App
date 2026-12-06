@@ -538,39 +538,39 @@ push.desk.QueueItem,time_ct,text:ts,The event's time as the screen shows it; in 
 push.desk.QueueItem,title,derived:calc.terrain_engine.price_relations|derived:push.verdict.terrain_staleness,The item's words: that the price is through a wall (the wall's state is breached) or that the gamma levels are stale
 push.desk.QueueItem,ts,derived:server._publish_levels,The levels' time: the event is the levels' state as of it; in seconds since the epoch; None before any levels
 push.desk.QueueItem,warn,ours:push.desk._terrain_items,Whether the item is a warning: true for stale levels
-push.experimental.ExperimentalTab,records,untraced,
-push.experimental.ExperimentalTab,ticker,untraced,
-push.experimental.ExperimentalTab,today,untraced,
-push.experimental.GapFollowed,band_left,untraced,
-push.experimental.GapFollowed,band_width,untraced,
-push.experimental.GapFollowed,count_text,untraced,
-push.experimental.GapFollowed,line,untraced,
-push.experimental.GapFollowed,mark,untraced,
-push.experimental.GapFollowed,range_text,untraced,
-push.experimental.GapFollowed,share_text,untraced,
-push.experimental.GapFollowed,title,untraced,
-push.experimental.GapRecord,footer,untraced,
-push.experimental.GapRecord,last,untraced,
-push.experimental.GapRecord,last_title,untraced,
-push.experimental.GapRecord,main,untraced,
-push.experimental.GapRecord,others,untraced,
-push.experimental.OpenRow,called,untraced,
-push.experimental.OpenRow,called_mark,untraced,
-push.experimental.OpenRow,day_text,untraced,
-push.experimental.OpenRow,five_text,untraced,
-push.experimental.OpenRow,five_up,untraced,
-push.experimental.OpenRow,gap_text,untraced,
-push.experimental.OpenRow,gap_up,untraced,
-push.experimental.TodayCard,gap_text,untraced,
-push.experimental.TodayCard,gap_up,untraced,
-push.experimental.TodayCard,label,untraced,
-push.experimental.TodayCard,results,untraced,
-push.experimental.TodayCard,when_text,untraced,
-push.experimental.TodayResult,called,untraced,
-push.experimental.TodayResult,called_text,untraced,
-push.experimental.TodayResult,five_text,untraced,
-push.experimental.TodayResult,five_up,untraced,
-push.experimental.TodayResult,label,untraced,
+push.experimental.ExperimentalTab,records,derived:open_gap.open_gap_record,The ticker's open-gap record as the tab shows it; one GapRecord; none until Schwab's two bar answers have arrived with an open that counts
+push.experimental.ExperimentalTab,ticker,asked:ticker,The ticker the page selected; as its storage key (SPX is $SPX)
+push.experimental.ExperimentalTab,today,ours:push.experimental._today_served,Today's card; its TodayCard
+push.experimental.GapFollowed,band_left,derived:open_gap.open_gap_record,The interval's low end; in percent of the bar's width
+push.experimental.GapFollowed,band_width,derived:open_gap.open_gap_record,The interval's width; in percent of the bar's width
+push.experimental.GapFollowed,count_text,derived:open_gap.open_gap_record,How many of that direction's opens followed the gap; of how many; in words
+push.experimental.GapFollowed,line,derived:open_gap.open_gap_record,The same count and share and interval as the one line the other direction is shown by
+push.experimental.GapFollowed,mark,derived:open_gap.open_gap_record,The share; in percent of the bar's width
+push.experimental.GapFollowed,range_text,derived:open_gap.open_gap_record,The share's 95% interval as the screen shows it
+push.experimental.GapFollowed,share_text,derived:open_gap.open_gap_record,The share of that direction's opens whose first 5 minutes followed the gap as the screen shows it
+push.experimental.GapFollowed,title,ours:push.experimental._followed_served,The block's heading: the gap's direction and that the first 5 minutes went the same way
+push.experimental.GapRecord,footer,ours:push.experimental._record_served,What the record is built from in words: Schwab's 5-minute bars; its first and last day and its count of opens; and what it does not say
+push.experimental.GapRecord,last,derived:open_gap.open_gap_record,The record's last opens newest first; each its OpenRow
+push.experimental.GapRecord,last_title,text:last,The last opens' heading: how many and how many the gap called
+push.experimental.GapRecord,main,derived:open_gap.open_gap_record,How gaps in today's direction were followed (up before any today); its GapFollowed
+push.experimental.GapRecord,others,derived:open_gap.open_gap_record,The other direction for reference; each its GapFollowed; none when no open gapped that way
+push.experimental.OpenRow,called,derived:open_gap.open_gap_record,Whether the first five minutes went the way the gap pointed
+push.experimental.OpenRow,called_mark,text:called,The call as the tab marks it: a check or a cross
+push.experimental.OpenRow,day_text,derived:open_gap.open_gap_record,The open's day as the screen shows it
+push.experimental.OpenRow,five_text,derived:open_gap.open_gap_record,The move of the open's first five minutes as the screen shows it
+push.experimental.OpenRow,five_up,derived:open_gap.open_gap_record,Whether the first five minutes went up
+push.experimental.OpenRow,gap_text,derived:open_gap.open_gap_record,The open's gap as the screen shows it: an arrow and its signed percent; unchanged at 0
+push.experimental.OpenRow,gap_up,derived:open_gap.open_gap_record,Whether the gap was up
+push.experimental.TodayCard,gap_text,schwab:streaming.LevelOneEquity.NET_CHANGE_PERCENT|derived:open_gap.today_open,Today's gap as the screen shows it: before the open Schwab's change of the last price from the prior close; from the open the gap as the record defines it; None while there is none
+push.experimental.TodayCard,gap_up,schwab:streaming.LevelOneEquity.NET_CHANGE_PERCENT|derived:open_gap.today_open,Whether today's gap is up; None with no gap and with a gap of 0
+push.experimental.TodayCard,label,ours:push.experimental._today_served,The card's heading: today's gap before the open or at the open; Today on a day with no regular session
+push.experimental.TodayCard,results,derived:open_gap.today_open,Today's result once Schwab's open bar has closed; one TodayResult; none before
+push.experimental.TodayCard,when_text,ours:push.experimental._today_served,What the gap is against and from where in words; or why there is no gap yet
+push.experimental.TodayResult,called,derived:open_gap.today_open,Whether today's first five minutes went the way the gap pointed
+push.experimental.TodayResult,called_text,text:called,The call in words: that the open went the way the gap pointed; or which way each went
+push.experimental.TodayResult,five_text,derived:open_gap.today_open,The move of today's first five minutes as the screen shows it
+push.experimental.TodayResult,five_up,derived:open_gap.today_open,Whether today's first five minutes went up
+push.experimental.TodayResult,label,ours:push.experimental._today_served,Today with the open bar's start and end as the screen shows them; in Central Time
 push.expiries.Expiries,dte,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,Schwab's daysToExpiration as sent to every contract of the expiry; by expiry; None where they differ or Schwab sent none
 push.expiries.Expiries,dte_text,text:dte,Each expiry's days to expiration as the dropdown shows it (18DTE); by expiry; None where Schwab sent none
 push.expiries.Expiries,expiries,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,Each expiry of the priced chain's contracts: the day of Schwab's expirationDate (YYYY-MM-DD); ascending; None before the ticker's first chain is priced
