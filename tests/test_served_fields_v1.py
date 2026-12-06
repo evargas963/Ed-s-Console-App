@@ -1,0 +1,485 @@
+"""Every field the program serves is in the dictionary, tied to its source.
+
+`docs/served_fields.csv` is the served half of the data dictionary (operator 2026-12-06: "go ahead
+with the served side"; BCBS 239 Principle 2, `docs/SOURCES.md` bcbs-239), beside the database's
+(`docs/stored_columns.csv`): one row per field of every typed record the program serves, saying what
+it holds and where its value comes from:
+
+- `schwab:<field>`: Schwab's value: that exact row of `docs/schwab_fields.csv`;
+- `derived:<producer>`: computed by that producer, which `docs/derived_register.md` names;
+- `text:<field>`: the same record's `<field>` as the screen shows it;
+- `clock:<event>`: our clock's reading at that event (AGENTS.md rule 8);
+- `asked:<what>`: what the page asked for;
+- `ours:<function>`: the program's own state, made by that function, which the repository
+  holds;
+- `untraced`: not traced to its source yet. UNTRACED counts them, and the count only falls.
+
+A value that is one of several origins names each, joined by `|` (`tests.shared_helpers.origins`):
+a contract's delta is the stream's, a /quotes answer's or the chain's, whichever Schwab timed
+newest.
+
+What the program serves is read from the code itself: what the page is sent (each panel's producer
+in `server.PAGE_PANELS`, the price row, the status beat with its news line) and its two HTTP answers
+(/api/health and /api/build, which the launcher, the command guards and a deploy read; no page
+script does); from each, every typed record it reaches. A field added to a record without its row,
+a row whose field is gone and a producer the register does not name each fail here; a Schwab field
+the list does not hold fails `tests/test_stored_columns_v1.py`, which reads both halves. A name
+alone ties nothing, so the price row's Schwab fields are proven by
+value too: each is served equal to the field of the captured message it came from.
+"""
+
+from __future__ import annotations
+
+import ast
+import inspect
+import json
+import re
+import sys
+import types
+import typing
+from collections.abc import Callable, Mapping
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+import live_market_plane as lmp
+import live_price_rows
+import server
+from push import chain as push_chain
+from push import contract as push_contract
+from push import expiries as push_expiries
+from push.news import NewsLine
+from tests.feed_live_helper import (
+    daemon_status,
+    forget_listing,
+    mark_feed_down,
+    publish_capture,
+    quote_on_the_bus,
+)
+from tests.real_chains import MRVL, TSLA
+from tests.shared_helpers import defined, dictionary_rows, origins
+from time_et import ET
+
+pytestmark = pytest.mark.rail
+
+ROOT = Path(__file__).resolve().parent.parent
+KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
+#: the fields not traced to their source yet; a change that traces a record lowers it
+UNTRACED = 951
+PRICE_ROW = "live_price_rows.PriceRow"
+EQUITY = "schwab:streaming.LevelOneEquity."
+#: /chains' two maps of contracts, each with the side its contracts are
+SIDES = {"schwab:chains.callExpDateMap.*.": "CALL", "schwab:chains.putExpDateMap.*.": "PUT"}
+#: a /chains contract field served as text, and the text's definition: open interest whole, with
+#: separators (operator 2026-11-16); a strike to the cent, no trailing zeros; an expiry, the day of
+#: Schwab's expirationDate
+AS_TEXT: dict[str, Callable[[Any], str]] = {
+    "oi_text": "{:,.0f}".format,
+    "strike_text": lambda sent: f"{sent:.2f}".rstrip("0").rstrip("."),
+    "expiry": lambda sent: sent[:10],
+}
+
+
+def _rows() -> list[dict[str, str]]:
+    return dictionary_rows("served_fields.csv")
+
+
+def _named(kind: str) -> set[str]:
+    """Return each name the rows give after `kind:`, among every origin of each source."""
+    return {
+        o.partition(":")[2]
+        for r in _rows()
+        for o in origins(r["source"])
+        if o.startswith(f"{kind}:")
+    }
+
+
+def _panel_producers() -> dict[str, object]:
+    """Each panel of `server.PAGE_PANELS` with the function its entry calls."""
+    for node in ast.parse(inspect.getsource(server)).body:
+        if isinstance(node, ast.AnnAssign) and ast.unparse(node.target) == "PAGE_PANELS":
+            assert isinstance(node.value, ast.Dict)
+            found: dict[str, object] = {}
+            for key, entry in zip(node.value.keys, node.value.values, strict=True):
+                assert isinstance(key, ast.Constant) and isinstance(entry, ast.Lambda), key
+                call = entry.body
+                assert isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute), key
+                module = getattr(server, ast.unparse(call.func.value))
+                found[str(key.value)] = getattr(module, call.func.attr)
+            return found
+    raise AssertionError("server.PAGE_PANELS not found")
+
+
+def _roots() -> dict[str, object]:
+    """Each thing the page is sent, with the typed record its producer declares."""
+    panels = _panel_producers()
+    assert set(panels) == set(server.PAGE_PANELS), "a panel's producer was not read"
+    roots: dict[str, object] = {
+        f"panel:{name}": typing.get_type_hints(producer)["return"]
+        for name, producer in panels.items()
+    }
+    return roots | {
+        "row:price": live_price_rows.PriceRow,
+        "beat:feed": lmp.Beat,
+        "line:news": NewsLine,
+        "http:health": server.HealthAnswer,
+        "http:build": server.BuildAnswer,
+    }
+
+
+def _checking_only(module: types.ModuleType) -> dict[str, object]:
+    """Return the names `module` imports for the type checker alone, for a field's type to use.
+
+    Each from a module the program has loaded (`server` imports the program whole).
+    """
+    names: dict[str, object] = {}
+    for node in ast.parse(inspect.getsource(module)).body:
+        if isinstance(node, ast.If) and ast.unparse(node.test) == "TYPE_CHECKING":
+            for imported in node.body:
+                if isinstance(imported, ast.ImportFrom) and imported.module is not None:
+                    source = sys.modules[imported.module]
+                    names.update(
+                        {a.asname or a.name: getattr(source, a.name) for a in imported.names}
+                    )
+    return names
+
+
+def _record_fields(record: type, given: dict[str, object]) -> dict[str, object]:
+    """Return a typed record's fields with their types; `given`: a generic record's parameters."""
+    names = _checking_only(sys.modules[record.__module__]) | given
+    for base in types.get_original_bases(record):  # a record that extends a generic one
+        generic = typing.get_origin(base)
+        if generic is not None and typing.is_typeddict(generic):
+            names |= _parameters(generic, base)
+    return typing.get_type_hints(record, localns=names)
+
+
+def _parameters(generic: type, used: object) -> dict[str, object]:
+    """Return a generic record's parameter names with the types `used` gives them."""
+    return dict(
+        zip((p.__name__ for p in generic.__type_params__), typing.get_args(used), strict=True)
+    )
+
+
+def _reached(kind: object, out: set[tuple[str, str]], seen: set[object]) -> None:
+    """Add to `out` each (record, field) of the typed records `kind` holds, at every depth."""
+    generic = typing.get_origin(kind)
+    of_generic = generic is not None and typing.is_typeddict(generic)
+    record = generic if of_generic else kind
+    if isinstance(kind, typing.TypeAliasType):
+        _reached(kind.__value__, out, seen)
+    elif isinstance(record, type) and typing.is_typeddict(record):
+        if kind not in seen:
+            seen.add(kind)
+            name = f"{record.__module__}.{record.__qualname__}"
+            given = _parameters(record, kind) if of_generic else {}
+            for field, held in _record_fields(record, given).items():
+                out.add((name, field))
+                _reached(held, out, seen)
+    else:
+        for part in typing.get_args(kind):
+            _reached(part, out, seen)
+
+
+def _served() -> set[tuple[str, str]]:
+    """Every (record, field) the page can be sent."""
+    out: set[tuple[str, str]] = set()
+    for kind in _roots().values():
+        _reached(kind, out, set())
+    return out
+
+
+def test_the_dictionary_holds_every_field_the_page_is_sent_and_no_other() -> None:
+    """Each field of each typed record the page is sent has one row, and each row is one."""
+    served = sorted(_served())
+    assert served, "no record read from the producers"
+    assert sorted((r["record"], r["field"]) for r in _rows()) == served
+
+
+def test_every_traced_row_says_what_the_field_holds_and_where_it_comes_from() -> None:
+    """A traced row has its words and a source of a kind the dictionary names."""
+    bad = [
+        r
+        for r in _rows()
+        if r["source"] != "untraced"
+        and (
+            not r["holds"].strip()
+            or any(
+                o.partition(":")[0] not in KINDS or not o.partition(":")[2]
+                for o in origins(r["source"])
+            )
+        )
+    ]
+    assert not bad, bad
+
+
+def test_the_untraced_fields_only_fall() -> None:
+    """The fields with no source yet number UNTRACED: tracing a record lowers it there too."""
+    assert sum(r["source"] == "untraced" for r in _rows()) == UNTRACED
+
+
+def test_every_derived_source_is_a_producer_the_register_names() -> None:
+    """A `derived:` source is a function the repository holds, named in the derived register."""
+    register = (ROOT / "docs" / "derived_register.md").read_text(encoding="utf-8")
+    named = set(re.findall(r"`([^`]+)`", register))
+    off = sorted(p for p in _named("derived") if p not in named or not defined(p))
+    assert not off, off
+
+
+def test_every_ours_source_is_a_function_the_repository_holds() -> None:
+    """An `ours:` source names the function that makes the program's own value."""
+    off = sorted(m for m in _named("ours") if not defined(m))
+    assert not off, off
+
+
+def test_every_text_source_is_a_field_of_its_record() -> None:
+    """A `text:` source names a field the same record serves."""
+    fields = {(r["record"], r["field"]) for r in _rows()}
+    off = [
+        (r["record"], r["field"], o)
+        for r in _rows()
+        for o in origins(r["source"])
+        if o.startswith("text:") and (r["record"], o[5:]) not in fields
+    ]
+    assert not off, off
+
+
+def _as_sent(schwab: str, sent: float) -> float | None:
+    """Return what the row serves of `sent`, a number in Schwab's field `schwab` (rule 2).
+
+    The number itself. A time, which Schwab sends in milliseconds, is served in seconds, and a
+    time of 0 is none: Schwab sends 0 where no event has occurred, as an index's quote time
+    (numeric_contract.schwab_time_ms).
+    """
+    if schwab.endswith("_MILLIS"):
+        return sent / 1000 if sent > 0 else None
+    return sent
+
+
+def test_the_price_rows_schwab_fields_are_served_as_schwab_sent_them() -> None:
+    """Each `schwab:` field of the price row is served equal to Schwab's own field.
+
+    Real data (tests/fixtures/real_day_change_2026_12_03_05.json): thirteen LEVELONE_EQUITIES
+    messages for SPY, $SPX, $NDX and $VIX, 2026-12-03 to 12-05, each as Schwab sent it. After each
+    message the symbol's row is built by the program's own code, and every field the message
+    carries is served as sent (_as_sent); each tied field is met with a value at least once.
+    """
+    tied = {
+        r["field"]: r["source"].removeprefix(EQUITY)
+        for r in _rows()
+        if r["record"] == PRICE_ROW and r["source"].startswith(EQUITY)
+    }
+    assert tied, "the price row names no Schwab field"
+    sent = json.loads(
+        (ROOT / "tests" / "fixtures" / "real_day_change_2026_12_03_05.json").read_text(
+            encoding="utf-8"
+        )
+    )["messages"]
+    proven: set[str] = set()
+    try:
+        for message in sent:
+            item, at = message["item"], message["ts_recv"]
+            lmp.record_feed_heartbeat(
+                daemon_status(
+                    at, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [item["key"]]}
+                )
+            )
+            quote_on_the_bus(item, at)
+            row = live_price_rows.price_row(item["key"], at)
+            for field, schwab in tied.items():
+                if schwab in item:
+                    assert row[field] == _as_sent(schwab, item[schwab]), (
+                        item["key"],
+                        field,
+                        schwab,
+                    )
+                    if row[field] is not None:
+                        proven.add(field)
+    finally:
+        for message in sent:
+            lmp._by_ticker.pop(message["item"]["key"], None)
+        mark_feed_down()
+    assert proven == set(tied), sorted(set(tied) - proven)
+
+
+def _contract_fields(record: str) -> dict[str, dict[str, str]]:
+    """Return `record`'s fields that are a /chains contract field as sent: field -> side -> name.
+
+    Such a source names the field once in each of /chains' two maps (SIDES): a call's value is the
+    call map's field, a put's the put map's.
+    """
+    tied: dict[str, dict[str, str]] = {}
+    for r in _rows():
+        parts = origins(r["source"])
+        named = {
+            side: o.removeprefix(prefix)
+            for o in parts
+            for prefix, side in SIDES.items()
+            if o.startswith(prefix)
+        }
+        if r["record"] == record and named and len(named) == len(parts):
+            tied[r["field"]] = named
+    return tied
+
+
+def _row_value(field: str, sent: set[object]) -> object:
+    """Return what a row's Series shows for `field`, its contracts sent `sent`.
+
+    The one value every contract of the row was sent, a last trading day as its date in ET; None
+    where they differ: no contract's value stands for another's.
+    """
+    if len(sent) != 1:
+        return None
+    (value,) = sent
+    if field == "last_trading_day_et" and isinstance(value, int):
+        return datetime.fromtimestamp(value / 1000, tz=ET).date().isoformat()
+    return value
+
+
+def test_a_chain_rows_contract_fields_are_served_as_schwab_sent_them() -> None:
+    """Each /chains contract field of a chain row is served equal to Schwab's own field.
+
+    Real data (tests/real_chains.py TSLA): TSLA's 2026-10-09 expiry, every strike, as Schwab sent
+    it on 2026-10-07. The capture is published and the chain panel built by the program's own
+    code; a leg's field, and its row's strike, equals the field its source names for that
+    contract's side (a leg's text, AS_TEXT's definition of it; a row's Series field, the value its
+    contracts share: _row_value), and each tied field is met with a value at least once.
+    """
+    tied_legs = _contract_fields("push.chain.ChainLeg")
+    legs = {f: names for f, names in tied_legs.items() if f not in AS_TEXT}
+    texts = {f: names for f, names in tied_legs.items() if f in AS_TEXT}
+    rows = _contract_fields("push.chain.ServedLadderRow")
+    series = _contract_fields("push.chain.Series")
+    assert legs and rows, "the chain's rows name no /chains contract field"
+    assert texts and series, "the chain's rows name no /chains field as text or as a row's own"
+    # a leg is a call or a put, and a row holds one of each: a field names both maps
+    both = set(SIDES.values())
+    one_sided = sorted(
+        f for tied in (tied_legs, rows, series) for f, names in tied.items() if set(names) != both
+    )
+    assert not one_sided, one_sided
+    sent = {c["symbol"]: c for c in TSLA.chain}
+    at = TSLA.now
+    proven: set[str] = set()
+    try:
+        publish_capture(
+            TSLA.ticker, TSLA.chain, at.timestamp(), TSLA.spot, at.date().isoformat(), at
+        )
+        panel = push_chain.chain(TSLA.ticker, at.timestamp(), {"expiry": None})
+        assert panel["status"] == push_chain.CHAIN_OK, panel["none_said"]
+        for row in panel["ladder"]:
+            shown: Mapping[str, object] = row
+            shared: Mapping[str, object] = row["series"]
+            on_row: list[tuple[str, dict[str, Any]]] = []
+            for side, leg in (("CALL", row["call"]), ("PUT", row["put"])):
+                if leg is None:
+                    continue
+                served: Mapping[str, object] = leg
+                symbol = leg.get("symbol")
+                contract = sent[symbol]
+                assert contract["putCall"] == side, symbol
+                on_row.append((side, contract))
+                for field, names in legs.items():
+                    if names[side] in contract:
+                        assert served[field] == contract[names[side]], (symbol, field)
+                        proven.add(field)
+                for field, names in texts.items():
+                    if names[side] in contract:
+                        text = AS_TEXT[field](contract[names[side]])
+                        assert served[field] == text, (symbol, field)
+                        proven.add(field)
+                for field, names in rows.items():
+                    assert shown[field] == contract[names[side]], (symbol, field)
+                    proven.add(field)
+            for field, names in series.items():
+                value = _row_value(field, {c.get(names[side]) for side, c in on_row})
+                assert shared[field] == value, (row["strike"], field)
+                if value is not None:
+                    proven.add(f"series.{field}")
+    finally:
+        forget_listing(TSLA.ticker)
+    tied = set(tied_legs) | set(rows) | {f"series.{f}" for f in series}
+    assert proven == tied, sorted(tied - proven)
+
+
+def test_a_field_a_rows_call_and_put_were_sent_differently_is_served_as_none() -> None:
+    """A row's Series field its call and its put differ on is None, and each leg keeps its own.
+
+    INDUCED: Schwab sent every contract of the capture pennyPilot true; one put's is turned.
+    """
+    turned = next(c for c in TSLA.chain if c["putCall"] == "PUT")
+    chain = [dict(c, pennyPilot=False) if c is turned else c for c in TSLA.chain]
+    at = TSLA.now
+    try:
+        publish_capture(TSLA.ticker, chain, at.timestamp(), TSLA.spot, at.date().isoformat(), at)
+        ladder = push_chain.chain(TSLA.ticker, at.timestamp(), {"expiry": None})["ladder"]
+    finally:
+        forget_listing(TSLA.ticker)
+    at_strike = [r for r in ladder if r["strike"] == turned["strikePrice"]]
+    legs = [(leg.get("pennyPilot") for leg in (r["call"], r["put"]) if leg) for r in at_strike]
+    assert [tuple(sides) for sides in legs] == [(True, False)]
+    assert [r["series"]["pennyPilot"] for r in at_strike] == [None]
+    assert {r["series"]["pennyPilot"] for r in ladder if r not in at_strike} == {True}
+
+
+def test_a_contracts_side_strike_and_expiry_are_its_chain_records() -> None:
+    """The Flow panel's side, strike and expiry of a contract are its /chains fields.
+
+    Real data (tests/real_chains.py TSLA), published, and each contract's panel built by the
+    program's own code: each tied field equals the field its source names for the contract's side,
+    one served as text by AS_TEXT's definition of it.
+    """
+    tied = _contract_fields("push.contract.ContractPanel")
+    assert tied, "the contract panel names no /chains contract field"
+    assert all(set(names) == set(SIDES.values()) for names in tied.values()), tied
+    at = TSLA.now
+    proven: set[str] = set()
+    try:
+        publish_capture(
+            TSLA.ticker, TSLA.chain, at.timestamp(), TSLA.spot, at.date().isoformat(), at
+        )
+        for contract in TSLA.chain:
+            symbol = contract["symbol"]
+            panel: Mapping[str, object] = push_contract.options_microstructure(
+                symbol, at.timestamp()
+            )
+            for field, names in tied.items():
+                sent = contract[names[contract["putCall"]]]
+                assert panel[field] == (AS_TEXT[field](sent) if field in AS_TEXT else sent), (
+                    symbol,
+                    field,
+                )
+                proven.add(field)
+    finally:
+        forget_listing(TSLA.ticker)
+    assert proven == set(tied), sorted(set(tied) - proven)
+
+
+def test_the_expiry_list_and_each_expirys_days_are_schwabs() -> None:
+    """The expiry list is the days of Schwab's expirationDate, each with its daysToExpiration.
+
+    Real data (tests/real_chains.py MRVL): MRVL's full chain, every expiry, as Schwab sent it on
+    2026-10-07, published and the panel built by the program's own code. An expiry's days are the
+    one daysToExpiration its contracts were sent, None where they differ (_row_value).
+    """
+    tied = _contract_fields("push.expiries.Expiries")
+    assert set(tied) == {"expiries", "dte"}, sorted(tied)
+    assert all(set(names) == set(SIDES.values()) for names in tied.values()), tied
+    sent: dict[str, set[object]] = {}
+    for contract in MRVL.chain:
+        side = contract["putCall"]
+        day = AS_TEXT["expiry"](contract[tied["expiries"][side]])
+        sent.setdefault(day, set()).add(contract.get(tied["dte"][side]))
+    at = MRVL.now
+    try:
+        publish_capture(
+            MRVL.ticker, MRVL.chain, at.timestamp(), MRVL.spot, at.date().isoformat(), at
+        )
+        panel = push_expiries.expiries(MRVL.ticker, at.timestamp())
+    finally:
+        forget_listing(MRVL.ticker)
+    assert len(sent) > 1 and panel["expiries"] == sorted(sent)
+    assert panel["dte"] == {day: _row_value("dte", days) for day, days in sent.items()}
+    assert None not in sent[min(sent)], "the front expiry's contracts carry no daysToExpiration"

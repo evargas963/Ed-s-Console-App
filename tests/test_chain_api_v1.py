@@ -1,7 +1,7 @@
 """The chain panel: one expiry of the full chain the daemon delivered (strike_range=ALL).
 
-Every Schwab field as sent. A newer streamed open interest or volume replaces the chain's.
-Gamma, delta, and volatility stay the chain's, as the sweep took them.
+Every Schwab field as sent. A streamed volume, and each Greek the stream sends a value for,
+replaces the chain's; open interest is the chain's for every contract.
 
 Through the real code: the levels producer holds the chain (server._publish_levels), the daemon's
 status and pushed option messages reach the console (live_market_plane.record_feed_heartbeat,
@@ -55,6 +55,7 @@ def _clean():
     ofls.clear_all_live_state()
     yield
     ofls.clear_all_live_state()
+    ofls._REST_QUOTES.clear()  # a /quotes answer a test held (_answered)
     with level_store._lock:
         for tk in ("TSLA", "MRVL"):
             level_store._levels.pop(tk, None)
@@ -374,6 +375,87 @@ def test_a_contract_not_live_keeps_the_values_last_priced():
         f"{target['bid']:.2f}",
         f"{target['ask']:.2f}",
         "1",
+    )
+
+
+def _answered(contract, sent_at):
+    """Hold a /quotes answer for `contract` Schwab timed `sent_at`: its bid and ask a dollar less.
+
+    INDUCED: the captures carry no /quotes answer for this chain.
+    """
+    quote = {
+        "quoteTime": int(sent_at * 1000),
+        "bidPrice": contract["bid"] - 1.0,
+        "askPrice": contract["ask"] - 1.0,
+        "totalVolume": 0,
+    }
+    ofls.push_rest_quotes({contract["symbol"]: quote})
+
+
+def _priced_from_its_stream(contract):
+    """Price TSLA's chain with `contract` streamed at _AT, its quote timed then by Schwab."""
+    at = _AT.timestamp()
+    first = {
+        "BID_PRICE": contract["bid"],
+        "ASK_PRICE": contract["ask"],
+        "TOTAL_VOLUME": 1,
+        "QUOTE_TIME_MILLIS": int(at * 1000),
+    }
+    _hold("TSLA", _TSLA_CONTRACTS, at, 330.0, [(contract["symbol"], first, at)])
+    assert repriced(levels_of("TSLA")) == [contract["symbol"]]  # from the stream, the newer
+
+
+#: the same day after the option markets' close, inside Schwab's post-market session
+_AFTER = datetime(2026, 10, 7, 17, 0, tzinfo=ET)
+
+
+def _shown_not_live(contract, when, socket_open):
+    """Return `contract` as the chain panel shows it at `when`, held by the daemon and not live."""
+    sym, at = contract["symbol"], when.timestamp()
+    held = {"LEVELONE_EQUITIES": ["TSLA"], "LEVELONE_OPTIONS": [sym]}
+    lmp.record_feed_heartbeat(daemon_status(at, schwab_socket_open=socket_open, held=held))
+    assert lmp.live_state(sym, "LEVELONE_OPTIONS", at)[0] != lmp.LIVE
+    expiry = str(contract["expirationDate"])[:10]
+    return _served(push_chain.chain("TSLA", at, {"expiry": expiry}))[sym]
+
+
+@pytest.mark.parametrize(("when", "socket_open"), [(_OPEN, False), (_AFTER, True)])
+def test_a_contract_not_live_keeps_its_streamed_values_over_an_older_quotes_answer(
+    when, socket_open
+):
+    """A contract not live: an older /quotes answer never replaces the newer values priced.
+
+    Not live the live rule's two ways: Schwab's socket closed, and its option market closed.
+    INDUCED: the contract holds a /quotes answer Schwab timed ten minutes before its streamed
+    quote (the sweep asks /quotes for a contract until the stream sends its Greeks, and the answer
+    stays held). Of two values the one Schwab timed newest is used (AGENTS.md rule 8), live or
+    not: the levels priced the contract from its stream, and those values stand.
+    """
+    target = _TSLA_CONTRACTS[0]
+    _answered(target, _AT.timestamp() - 600)
+    _priced_from_its_stream(target)
+    shown = _shown_not_live(target, when, socket_open)
+    assert (shown["bid_text"], shown["ask_text"], shown["volume_text"]) == (
+        f"{target['bid']:.2f}",
+        f"{target['ask']:.2f}",
+        "1",
+    )
+
+
+def test_a_contract_not_live_shows_a_quotes_answer_newer_than_its_stream():
+    """A contract not live: a /quotes answer Schwab timed after its stream's values is shown.
+
+    INDUCED: the answer arrives after the pricing, timed a minute after the streamed quote. It is
+    the newest Schwab sent for the contract, so the screen shows it when it arrives (rule 8).
+    """
+    target = _TSLA_CONTRACTS[0]
+    _priced_from_its_stream(target)
+    _answered(target, _AT.timestamp() + 60)
+    shown = _shown_not_live(target, _OPEN, socket_open=False)
+    assert (shown["bid_text"], shown["ask_text"], shown["volume_text"]) == (
+        f"{target['bid'] - 1.0:.2f}",
+        f"{target['ask'] - 1.0:.2f}",
+        "0",
     )
 
 

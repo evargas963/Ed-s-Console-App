@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import ast
 import asyncio
 import contextlib
+import csv
 import json
 import logging
 import math
@@ -23,6 +25,7 @@ import time_et
 from time_et import ET
 
 _FX = Path(__file__).resolve().parent / "fixtures"
+_ROOT = _FX.parent.parent
 log = logging.getLogger(__name__)
 
 
@@ -199,3 +202,47 @@ def signed(x: float, places: int) -> str:
     direction, so it carries no sign ("0.00").
     """
     return f"{x:+.{places}f}" if x != 0 else f"{0.0:.{places}f}"
+
+
+def dictionary_rows(name: str) -> list[dict[str, str]]:
+    """Return the rows of docs/`name`, a half of the data dictionary, each by its column names."""
+    with (_ROOT / "docs" / name).open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def origins(source: str) -> list[str]:
+    """Return each origin a dictionary row's source names: a value with several joins them by `|`.
+
+    A served value that is one of several Schwab fields as sent (a contract's delta: the stream's,
+    a /quotes answer's or the chain's, whichever Schwab timed newest) names every one of them, as
+    column lineage lists every input of an output (`docs/SOURCES.md` openlineage-column-lineage).
+    """
+    return source.split("|")
+
+
+def off_schwabs_list(sources: Iterable[str]) -> list[str]:
+    """Return each `schwab:` origin among `sources` that is no canonical field of Schwab's list."""
+    listed = {f"schwab:{r['canonical_field']}" for r in dictionary_rows("schwab_fields.csv")}
+    named = {o for s in sources for o in origins(s) if o.startswith("schwab:")}
+    return sorted(named - listed)
+
+
+def defined(name: str) -> bool:
+    """Whether `module.function` or `module.Class.method` names a function the repository holds."""
+    parts = name.split(".")
+    for cut in range(len(parts) - 1, 0, -1):
+        path = _ROOT.joinpath(*parts[:cut]).with_suffix(".py")
+        if path.is_file():
+            body: list[ast.stmt] = ast.parse(path.read_text(encoding="utf-8")).body
+            for part in parts[cut:]:
+                found = [
+                    n
+                    for n in body
+                    if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef)
+                    and n.name == part
+                ]
+                if not found:
+                    return False
+                body = found[0].body
+            return True
+    return False
