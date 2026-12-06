@@ -65,23 +65,24 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   tape's 32 and its panel's 7, a contract's flow block (23), Options Level II's 71, the book
   heatmap's 27, the levels panel's 89, the terrain panel's 160, the per-strike panels' 93, the gamma
   heatmap's 75, the liquidity panel's 38, the Trade Desk queue's 35, the chart bars' 11, a
-  contract's stream status (9) and the Experimental tab's 33 (1,019 fields; the row's 16 Schwab
-  fields, the Chain view's thirty-one, the Book panel's eleven, the card's two book times, the
-  tape's fifteen, Options Level II's five, the heatmap's five, the levels panel's prior-day high,
-  low and close and its snapshot's time, the terrain's expiries and max pain's day count, every
-  per-strike row's strike, the gamma heatmap's strikes, columns and contracts, and a 1-minute chart
-  bar's start, open, high, low, close and volume proven by value on captured data: the Chain view's
-  twenty-two /chains contract fields, a leg's delta, gamma, IV, bid, ask and volume from each of
-  Schwab's answers they come from (the stream, a /quotes answer, the chain), and the contract
+  contract's stream status (9), the Experimental tab's 33 and the Confluence matrix's 122 (all 1,141
+  fields: none reads `untraced`, and one served with no source fails; the row's 16 Schwab fields,
+  the Chain view's thirty-one, the Book panel's eleven, the card's two book times, the tape's
+  fifteen, Options Level II's five, the heatmap's five, the levels panel's prior-day high, low and
+  close and its snapshot's time, the terrain's expiries and max pain's day count, every per-strike
+  row's and matrix row's strike, the gamma heatmap's strikes, columns and contracts, and a 1-minute
+  chart bar's start, open, high, low, close and volume proven by value on captured data: the Chain
+  view's twenty-two /chains contract fields, a leg's delta, gamma, IV, bid, ask and volume from each
+  of Schwab's answers they come from (the stream, a /quotes answer, the chain), and the contract
   panel's mark and two clocks; a ticker's top of book, mark, two clocks and each book level's price
   and size; each value of the program's own tied to the function that makes it; a value that is one
-  of several origins names each, joined by `|`). Left there: the 122 fields that read `untraced`
-  (the census row), every one the Confluence matrix's; the socket's four frame envelopes and the
-  answers to POST /api/watchlist and /api/flow-contract, which no typed record declares (rule 12); a
-  chart bar's sixteen keys, served as a map (`push.bars.ServedBar`: pycodestyle E741 refuses a field
-  named `l`); 231 of the 633 field names declared in more than one record, each to be judged one
-  meaning or several; `PriceRow.spot_source`, which no page script reads. Left besides: the three
-  stored records of ours with no register row (`complete_chain_captures`, `posted_price_levels`,
+  of several origins names each, joined by `|`). Left there: the matrix's prior-close level proven
+  by value, as the levels panel's is; the socket's four frame envelopes and the answers to POST
+  /api/watchlist and /api/flow-contract, which no typed record declares (rule 12); a chart bar's
+  sixteen keys, served as a map (`push.bars.ServedBar`: pycodestyle E741 refuses a field named `l`);
+  231 of the 633 field names declared in more than one record, each to be judged one meaning or
+  several; `PriceRow.spot_source`, which no page script reads. Left besides: the three stored
+  records of ours with no register row (`complete_chain_captures`, `posted_price_levels`,
   `total_gamma_moves`); the field list's two spellings of a stream field
   (`streaming.LevelOneEquity.X`, `streaming.content.*.X`); our names in Schwab's spelling
   (`greeksTime`, `PDC`, `TODAY_POC`); names read through a helper or a table of names (ENF-23). Each

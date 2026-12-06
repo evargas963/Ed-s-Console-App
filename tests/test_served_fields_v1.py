@@ -53,6 +53,7 @@ from push import bars as push_bars
 from push import book as push_book
 from push import book_heatmap as push_book_heatmap
 from push import chain as push_chain
+from push import confluence as push_confluence
 from push import contract as push_contract
 from push import expiries as push_expiries
 from push import levels as push_levels
@@ -90,8 +91,8 @@ pytestmark = pytest.mark.rail
 
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
-#: the fields not traced to their source yet; a change that traces a record lowers it
-UNTRACED = 122
+#: the fields not traced to their source yet: none, so a field served with no source fails
+UNTRACED = 0
 PRICE_ROW = "live_price_rows.PriceRow"
 LEG = "push.chain.ChainLeg"
 PANEL = "push.contract.ContractPanel"
@@ -122,6 +123,7 @@ CELL = "app.options.order_flow.history.Cell"
 #: the levels panel and one of its session levels
 LEVELS_PANEL = "push.levels.LevelsPanel"
 BARS_PANEL = "push.bars.BarsPanel"
+TAGGED_ROW = "push.confluence.TaggedRow"
 LAST_BAR = "push.bars.LastBar"
 SESSION = "push.levels.SessionLevelRow"
 #: the terrain panel with levels published, and before a ticker's first
@@ -1193,6 +1195,36 @@ def test_a_per_strike_rows_strike_is_schwabs_strike_price() -> None:
     assert set(drawn) == {"gex", "dex", "oi", "vanna", "charm"} and len(sent) > 2
     for name, rows in drawn.items():
         assert [row["strike"] for row in rows] == sent, name
+
+
+def test_a_matrix_rows_strike_is_schwabs_strike_price_of_the_expiry_read() -> None:
+    """The Confluence matrix's rows are strikes Schwab listed for the expiry it reads.
+
+    Real data (tests/real_chains.py MRVL): MRVL's full chain, every expiry, as Schwab sent it on
+    2026-10-07, published and the matrix built by the program's own code with All Expirations.
+    The expiry it reads is one of the chain's expirationDate days, and each row's strike a
+    strikePrice Schwab sent for a contract of that expiry, highest first, none twice. The matrix
+    is read here, never changed (AGENTS.md rule 21).
+    """
+    tied = _contract_fields(TAGGED_ROW)
+    assert set(tied) == {"strike"}, tied
+    at = MRVL.now
+    try:
+        publish_capture(
+            MRVL.ticker, MRVL.chain, at.timestamp(), MRVL.spot, at.date().isoformat(), at
+        )
+        panel: Any = push_confluence.confluence_payload(MRVL.ticker, None, at)
+    finally:
+        forget_listing(MRVL.ticker)
+    assert panel["available"] is True, panel["reason"]
+    listed = {
+        contract[tied["strike"][contract["putCall"]]]
+        for contract in MRVL.chain
+        if AS_TEXT["expiry"](contract["expirationDate"]) == panel["expiry"]
+    }
+    shown = [row["strike"] for row in panel["rows"]]
+    assert len(shown) > 2 and shown == sorted(set(shown), reverse=True)
+    assert set(shown) <= listed, set(shown) - listed
 
 
 def test_the_heatmaps_strikes_columns_and_contracts_are_schwabs_chain() -> None:
