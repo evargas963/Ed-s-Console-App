@@ -15,8 +15,8 @@ what it holds, the function that makes its value, and where the value comes from
 
 A name alone ties nothing: `day` is a field of Schwab's /chains answer and the Eastern Time day of
 our own checkpoint. So each column names its source outright, and a column added to the schema
-without its row, a row whose column is gone, a Schwab field the list does not hold and a writer
-that does not exist each fail here.
+without its row, a row whose column is gone, a Schwab field the list does not hold (in this half or
+the served one, `docs/served_fields.csv`) and a writer that does not exist each fail here.
 """
 
 from __future__ import annotations
@@ -62,9 +62,10 @@ def test_every_row_says_what_the_column_holds_and_where_it_comes_from() -> None:
     assert not bad, bad
 
 
-def test_every_schwab_source_is_a_field_on_schwabs_list() -> None:
+@pytest.mark.parametrize("half", ["stored_columns.csv", "served_fields.csv"])
+def test_every_schwab_source_is_a_field_on_schwabs_list(half: str) -> None:
     """A `schwab:` source is the exact canonical field of a row of docs/schwab_fields.csv."""
-    off = off_schwabs_list(r["source"] for r in _rows())
+    off = off_schwabs_list(r["source"] for r in dictionary_rows(half))
     assert not off, off
 
 

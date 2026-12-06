@@ -154,7 +154,7 @@ def test_the_same_levels_again_move_nothing_and_the_last_move_stands(published):
 
 @pytest.fixture
 def recorded(tmp_path):
-    """A Recorder writing to its own database, bound before the levels are published."""
+    """Bind a Recorder writing to its own database before the levels are published."""
     path = tmp_path / "ed.db"
     recorder(path)
     try:

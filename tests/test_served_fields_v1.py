@@ -18,8 +18,9 @@ What the program serves is read from the code itself: what the page is sent (eac
 in `server.PAGE_PANELS`, the price row, the status beat with its news line) and its two HTTP answers
 (/api/health and /api/build, which the launcher, the command guards and a deploy read; no page
 script does); from each, every typed record it reaches. A field added to a record without its row,
-a row whose field is gone, a Schwab field the list does not hold and a producer the register does
-not name each fail here. A name alone ties nothing, so the price row's Schwab fields are proven by
+a row whose field is gone and a producer the register does not name each fail here; a Schwab field
+the list does not hold fails `tests/test_stored_columns_v1.py`, which reads both halves. A name
+alone ties nothing, so the price row's Schwab fields are proven by
 value too: each is served equal to the field of the captured message it came from.
 """
 
@@ -41,7 +42,7 @@ import live_price_rows
 import server
 from push.news import NewsLine
 from tests.feed_live_helper import daemon_status, mark_feed_down, quote_on_the_bus
-from tests.shared_helpers import defined, dictionary_rows, off_schwabs_list
+from tests.shared_helpers import defined, dictionary_rows
 
 pytestmark = pytest.mark.rail
 
@@ -91,7 +92,7 @@ def _roots() -> dict[str, object]:
 
 
 def _checking_only(module: types.ModuleType) -> dict[str, object]:
-    """The names `module` imports for the type checker alone, which a field's type may use.
+    """Return the names `module` imports for the type checker alone, for a field's type to use.
 
     Each from a module the program has loaded (`server` imports the program whole).
     """
@@ -108,7 +109,7 @@ def _checking_only(module: types.ModuleType) -> dict[str, object]:
 
 
 def _record_fields(record: type, given: dict[str, object]) -> dict[str, object]:
-    """A typed record's fields with their types; `given` is a generic record's parameters."""
+    """Return a typed record's fields with their types; `given`: a generic record's parameters."""
     names = _checking_only(sys.modules[record.__module__]) | given
     for base in types.get_original_bases(record):  # a record that extends a generic one
         generic = typing.get_origin(base)
@@ -118,7 +119,7 @@ def _record_fields(record: type, given: dict[str, object]) -> dict[str, object]:
 
 
 def _parameters(generic: type, used: object) -> dict[str, object]:
-    """A generic record's parameter names with the types `used` gives them."""
+    """Return a generic record's parameter names with the types `used` gives them."""
     return dict(
         zip((p.__name__ for p in generic.__type_params__), typing.get_args(used), strict=True)
     )
@@ -179,12 +180,6 @@ def test_the_untraced_fields_only_fall() -> None:
     assert sum(r["source"] == "untraced" for r in _rows()) == UNTRACED
 
 
-def test_every_schwab_source_is_a_field_on_schwabs_list() -> None:
-    """A `schwab:` source is the exact canonical field of a row of docs/schwab_fields.csv."""
-    off = off_schwabs_list(r["source"] for r in _rows())
-    assert not off, off
-
-
 def test_every_derived_source_is_a_producer_the_register_names() -> None:
     """A `derived:` source is a function the repository holds, named in the derived register."""
     register = (ROOT / "docs" / "derived_register.md").read_text(encoding="utf-8")
@@ -215,7 +210,7 @@ def test_every_text_source_is_a_field_of_its_record() -> None:
 
 
 def _as_sent(schwab: str, sent: float) -> float | None:
-    """What the row serves of the number `sent` in Schwab's field `schwab` (AGENTS.md rule 2).
+    """Return what the row serves of `sent`, a number in Schwab's field `schwab` (rule 2).
 
     The number itself. A time, which Schwab sends in milliseconds, is served in seconds, and a
     time of 0 is none: Schwab sends 0 where no event has occurred, as an index's quote time

@@ -704,8 +704,9 @@ _TWICE = fixture_json("real_pricehistory_spy_candle_sent_twice_2026_12_01.json")
 
 
 def test_a_candle_time_schwab_sent_twice_is_one_candle_alike_and_unknown_when_they_differ(caplog):
-    """Schwab's answer sent a candle time twice (real data, _TWICE): two copies alike are one
-    candle; two that differ are neither, logged with their time, so a chart never draws SPY's
+    """A candle time Schwab sent twice is one candle when the two are alike, none when they differ.
+
+    Real data (_TWICE). Two that differ are logged with their time, so a chart never draws SPY's
     15:55 low of 684.8166 that Schwab's later answers do not send (AGENTS.md rule 3).
     """
     for series, a in _TWICE.items():

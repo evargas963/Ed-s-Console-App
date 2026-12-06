@@ -320,7 +320,7 @@ def test_a_change_s_own_settings_lift_no_rule_and_no_layout(tmp_path):
 
 
 def test_every_other_checker_a_change_could_loosen_runs_from_the_base():
-    """hardening ran these under the change's own settings, ignore files and inline disables.
+    """These ran in hardening under the change's own settings, ignore files and inline disables.
 
     Each runs in locks, the base's checker with the base's settings named outright.
     """
