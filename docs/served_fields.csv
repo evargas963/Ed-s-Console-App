@@ -158,32 +158,32 @@ calc.order_flow.TopOfBook,bid,untraced,
 calc.order_flow.TopOfBook,bid_size,untraced,
 calc.order_flow.TopOfBook,bid_size_text,untraced,
 calc.order_flow.TopOfBook,bid_text,untraced,
-live_market_plane.Beat,apply_failures,untraced,
-live_market_plane.Beat,chain_round_sec,untraced,
-live_market_plane.Beat,chains_began,untraced,
-live_market_plane.Beat,chains_waiting,untraced,
-live_market_plane.Beat,clock_ct,untraced,
-live_market_plane.Beat,day_ct,untraced,
-live_market_plane.Beat,health,untraced,
-live_market_plane.Beat,held,untraced,
-live_market_plane.Beat,left_out,untraced,
-live_market_plane.Beat,page_socket,untraced,
-live_market_plane.Beat,schwab_down,untraced,
-live_market_plane.Beat,schwab_socket_open,untraced,
-live_market_plane.Beat,session,untraced,
-live_market_plane.Beat,session_word,untraced,
-live_market_plane.Beat,sign_in,untraced,
-live_market_plane.Beat,tick_failures,untraced,
-live_market_plane.Beat,ts,untraced,
-live_market_plane.Beat,watchlist,untraced,
-live_market_plane.Beat,writer,untraced,
-live_market_plane.LeftOutLine,cls,untraced,
-live_market_plane.LeftOutLine,line,untraced,
-live_market_plane.LeftOutLine,why,untraced,
-live_market_plane.SignInLine,cls,untraced,
-live_market_plane.SignInLine,line,untraced,
-live_market_plane.SignInLine,why,untraced,
-live_market_plane.SignInLine,word,untraced,
+live_market_plane.Beat,apply_failures,ours:app.options.order_flow.streaming._apply,How many bus records the console failed to apply since the program started
+live_market_plane.Beat,chain_round_sec,ours:feed.chain_sweep.ChainSweep.rotation,How long the chain sweep's last round of every watchlist ticker took; in seconds; None before one has ended
+live_market_plane.Beat,chains_began,clock:first-chain-round-began,Our clock when this run's first chain round began; in seconds since the epoch; None before it
+live_market_plane.Beat,chains_waiting,ours:feed.chain_sweep.ChainSweep.waits,Why no chain is asked for: the daemon holds no Schwab sign-in to ask with; None while it asks
+live_market_plane.Beat,clock_ct,text:ts,The status's time to the second as the header's clock shows it; in Central Time
+live_market_plane.Beat,day_ct,text:ts,The status's Central Time day as the header shows it
+live_market_plane.Beat,health,ours:stream_spine.HealthRegistry.report,How long ago each Schwab service last carried data; by Schwab service
+live_market_plane.Beat,held,ours:feed.connection.Connection.answered,The symbols Schwab confirmed it holds; by Schwab service
+live_market_plane.Beat,left_out,ours:app.market_data.schwab.streaming.live_ui.left_out_line,The header's count of what the program left out; None when nothing was
+live_market_plane.Beat,page_socket,ours:app.market_data.schwab.streaming.live_ui.LiveUiServer.beat,The page socket's counts by name: pages connected; rows sent; beats a page did not take; page frames refused
+live_market_plane.Beat,schwab_down,ours:feed.connection.Connection.run,"Why the Schwab socket is not open: connecting, or not connected since when with the connection's error; None while it is open"
+live_market_plane.Beat,schwab_socket_open,ours:feed.connection.Connection.socket_open,Whether a Schwab stream exists and Schwab sent a frame within the dead-socket limit of the status
+live_market_plane.Beat,session,derived:time_et.session_label,"The stock market's session at the status: Pre-Market, RTH, After-Hours, Closed or Unknown"
+live_market_plane.Beat,session_word,text:session,"The session as the header words it: PRE-MARKET, REGULAR, POST-MARKET, CLOSED or UNKNOWN"
+live_market_plane.Beat,sign_in,ours:app.market_data.schwab.streaming.capture.sign_in_line,The header's Schwab sign-in; None while the daemon has no chain sweep
+live_market_plane.Beat,tick_failures,ours:app.options.order_flow.streaming._tick,How many reprices the console's tick failed since the program started
+live_market_plane.Beat,ts,clock:status,Our clock when the daemon took the status; in seconds since the epoch
+live_market_plane.Beat,watchlist,ours:app.market_data.schwab.streaming.capture.Daemon.watchlist_request,The watchlist's tickers as the daemon holds them
+live_market_plane.Beat,writer,ours:stream_spine.CaptureWriter.status,The Recorder's state and counts; None while the daemon has no writer
+live_market_plane.LeftOutLine,cls,ours:app.market_data.schwab.streaming.live_ui.left_out_line,The line's style class: always neg
+live_market_plane.LeftOutLine,line,ours:app.market_data.schwab.streaming.live_ui.left_out_line,Each count above 0 with its name as the header prints it
+live_market_plane.LeftOutLine,why,ours:app.market_data.schwab.streaming.live_ui.left_out_line,Since when the counts run and where each one is logged
+live_market_plane.SignInLine,cls,ours:app.market_data.schwab.streaming.capture.sign_in_line,The line's style class: neg while Schwab refuses the sign-in or none is held; empty otherwise
+live_market_plane.SignInLine,line,ours:app.market_data.schwab.streaming.capture.sign_in_line,What to do about the sign-in; the header's alert while none is held; accepted otherwise
+live_market_plane.SignInLine,why,ours:app.market_data.schwab.streaming.capture.sign_in_line,The full reason no sign-in is held; that Schwab accepts it otherwise
+live_market_plane.SignInLine,word,ours:app.market_data.schwab.streaming.capture.sign_in_line,The sign-in's state as the header's cell shows it: accepted or the word of why none is held
 live_price_rows.PriceRow,ask,schwab:streaming.LevelOneEquity.ASK_PRICE,The ask price
 live_price_rows.PriceRow,ask_size,schwab:streaming.LevelOneEquity.ASK_SIZE,"The ask size, in Schwab's unit"
 live_price_rows.PriceRow,ask_text,text:ask,The ask price as the screen shows it
@@ -208,7 +208,7 @@ live_price_rows.PriceRow,quote_time_ct,text:quote_ts,"The quote's time as the sc
 live_price_rows.PriceRow,quote_ts,schwab:streaming.LevelOneEquity.QUOTE_TIME_MILLIS,The time Schwab put on the quote; in seconds since the epoch
 live_price_rows.PriceRow,spot,schwab:streaming.LevelOneEquity.LAST_PRICE,The last trade's price; None until Schwab sends one
 live_price_rows.PriceRow,spot_disp,text:spot,The last trade's price as the screen shows it
-live_price_rows.PriceRow,spot_source,ours:spot.source,The word streaming_plane while the row holds a price; None with no price
+live_price_rows.PriceRow,spot_source,ours:live_price_rows.price_row,The word streaming_plane while the row holds a price; None with no price
 live_price_rows.PriceRow,ticker,asked:symbol,"The symbol the page subscribed, as its storage key (SPX is $SPX)"
 live_price_rows.PriceRow,total_volume,schwab:streaming.LevelOneEquity.TOTAL_VOLUME,The day's volume
 live_price_rows.PriceRow,total_volume_text,text:total_volume,The day's volume as the screen shows it
@@ -1092,16 +1092,16 @@ push.terrain.TerrainPanel,ticker,untraced,
 push.terrain.TerrainPanel,total_gamma_change,untraced,
 push.terrain.TotalGammaMoveText,id,untraced,
 push.terrain.TotalGammaMoveText,said,untraced,
-server.BuildAnswer,checkout_commit,untraced,
-server.BuildAnswer,differ,untraced,
-server.BuildAnswer,python_version,untraced,
-server.BuildAnswer,running_commit,untraced,
-server.HealthAnswer,capabilities,untraced,
-server.HealthAnswer,market_hours,untraced,
-server.HealthAnswer,session,untraced,
-server.HealthAnswer,status,untraced,
-server.SchwabCapability,schwab,untraced,
-server.SchwabCapability,schwab_reason,untraced,
+server.BuildAnswer,checkout_commit,ours:server.checkout_head,The checkout's HEAD commit now; None when it cannot be read
+server.BuildAnswer,differ,ours:server.build_answer,Whether the two commits differ; None while either is unknown
+server.BuildAnswer,python_version,ours:server.build_answer,The version of Python the process runs
+server.BuildAnswer,running_commit,ours:server.checkout_head,The commit the running program loaded; read once at its start; None when it could not be read
+server.HealthAnswer,capabilities,ours:server.health,Schwab's state as the daemon's heartbeat says it
+server.HealthAnswer,market_hours,derived:time_et.market_hours,"Whether now is in market hours, when production is not restarted; None while Schwab's answer for today is not held"
+server.HealthAnswer,session,derived:time_et.session_label,"The stock market's session now: Pre-Market, RTH, After-Hours, Closed or Unknown"
+server.HealthAnswer,status,ours:server.health,Always ok: the program answered
+server.SchwabCapability,schwab,ours:server.health,AVAILABLE while the daemon's heartbeat is current and its Schwab socket is open; UNAVAILABLE otherwise
+server.SchwabCapability,schwab_reason,ours:server.health,Why Schwab is UNAVAILABLE: no current heartbeat or the daemon's own reason; absent while AVAILABLE
 state.level_store.CallPutTotal,call,untraced,
 state.level_store.CallPutTotal,put,untraced,
 state.level_store.CallPutTotal,total,untraced,
@@ -1114,29 +1114,29 @@ state.level_store.CellStream,title,untraced,
 state.level_store.StreamLeg,at,untraced,
 state.level_store.StreamLeg,state,untraced,
 state.level_store.StreamLeg,symbols,untraced,
-stream_spine.ServiceAge,age_sec,untraced,
-stream_spine.SpillStatus,bytes,untraced,
-stream_spine.SpillStatus,messages,untraced,
-stream_spine.SpillStatus,path,untraced,
-stream_spine.SpillStatus,written_back,untraced,
-stream_spine.WriterStatus,cls,untraced,
-stream_spine.WriterStatus,error,untraced,
-stream_spine.WriterStatus,error_ct,untraced,
-stream_spine.WriterStatus,failures,untraced,
-stream_spine.WriterStatus,held,untraced,
-stream_spine.WriterStatus,held_bytes,untraced,
-stream_spine.WriterStatus,last_failure,untraced,
-stream_spine.WriterStatus,last_failure_ct,untraced,
-stream_spine.WriterStatus,left_on_disk,untraced,
-stream_spine.WriterStatus,line,untraced,
-stream_spine.WriterStatus,lost,untraced,
-stream_spine.WriterStatus,lost_first_ts,untraced,
-stream_spine.WriterStatus,lost_last_ts,untraced,
-stream_spine.WriterStatus,queue_depth,untraced,
-stream_spine.WriterStatus,rows_written,untraced,
-stream_spine.WriterStatus,spill,untraced,
-stream_spine.WriterStatus,spills_after,untraced,
-stream_spine.WriterStatus,state,untraced,
-stream_spine.WriterStatus,unrecorded,untraced,
-stream_spine.WriterStatus,waiting,untraced,
-stream_spine.WriterStatus,word,untraced,
+stream_spine.ServiceAge,age_sec,ours:stream_spine.HealthRegistry.report,How long before the status the service last carried data; in seconds
+stream_spine.SpillStatus,bytes,ours:stream_spine._Spill.status,The spill file's size; in bytes
+stream_spine.SpillStatus,messages,ours:stream_spine._Spill.status,How many messages the spill file holds
+stream_spine.SpillStatus,path,ours:stream_spine._Spill.status,The spill file's path
+stream_spine.SpillStatus,written_back,ours:stream_spine._Spill.status,How many of the file's messages are written back to the database
+stream_spine.WriterStatus,cls,ours:stream_spine._record_line,"The Record's style class: neg for anything but recording with nothing kept, spilled, lost or left; empty otherwise"
+stream_spine.WriterStatus,error,ours:stream_spine.CaptureWriter.status,"The database's refusal while the writer is blocked, or what ended its thread; None otherwise"
+stream_spine.WriterStatus,error_ct,clock:writer-error,Our clock when the error began as the screen shows it; in Central Time; None with no error
+stream_spine.WriterStatus,failures,ours:stream_spine.CaptureWriter.status,How many messages a write refused; each is kept as sent in stream_write_failures
+stream_spine.WriterStatus,held,ours:stream_spine.CaptureWriter.status,How many messages are in memory and not yet in the database
+stream_spine.WriterStatus,held_bytes,ours:stream_spine.CaptureWriter.status,The memory the waiting messages take; in bytes
+stream_spine.WriterStatus,last_failure,ours:stream_spine.CaptureWriter.status,The last refused write's topic and error; None when no write was refused
+stream_spine.WriterStatus,last_failure_ct,clock:write-refused,Our clock at the last refused write as the screen shows it; in Central Time; None when no write was refused
+stream_spine.WriterStatus,left_on_disk,ours:stream_spine.CaptureWriter.status,The spill files a stop or the writer's death left for the next writer
+stream_spine.WriterStatus,line,ours:stream_spine._record_line,"The header's Record as one line: the cell's title, and the header's alert while the class is neg"
+stream_spine.WriterStatus,lost,ours:stream_spine.CaptureWriter.status,How many messages neither the database nor a spill file took
+stream_spine.WriterStatus,lost_first_ts,clock:received,Our clock when the earliest lost message was received; in seconds since the epoch; None when the disk refused none
+stream_spine.WriterStatus,lost_last_ts,clock:received,Our clock when the latest lost message was received; in seconds since the epoch; None when the disk refused none
+stream_spine.WriterStatus,queue_depth,ours:stream_spine.CaptureWriter.status,How many messages wait in the writer's queue
+stream_spine.WriterStatus,rows_written,ours:stream_spine.CaptureWriter.status,How many rows the writer has committed to the database since the program started
+stream_spine.WriterStatus,spill,ours:stream_spine.CaptureWriter.status,The spill file being written back to the database; None when there is none
+stream_spine.WriterStatus,spills_after,ours:stream_spine.CaptureWriter.status,The spill files after it in order; the last takes new messages
+stream_spine.WriterStatus,state,ours:stream_spine.CaptureWriter.status,"The writer's state: not_started, recording, blocked, dead or stopped"
+stream_spine.WriterStatus,unrecorded,ours:stream_spine.CaptureWriter.status,How many messages a dead writer could not write
+stream_spine.WriterStatus,waiting,ours:stream_spine.CaptureWriter.status,How many messages the writer took to write again while the database refuses writes
+stream_spine.WriterStatus,word,ours:stream_spine._record_line,The header's Record in one word as its cell prints it

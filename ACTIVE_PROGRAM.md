@@ -55,13 +55,14 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   records the program serves (read from the producers of `server.PAGE_PANELS`, the price row, the
   beat and the news line, all sent to the page, and from /api/health and /api/build, which the
   launcher, the command guards and a deploy read and no page script does), held both ways by
-  `tests/test_served_fields_v1.py`. Traced: the price row and the news line (39 fields; the row's 16
-  Schwab fields proven by value on captured messages). Left there: the 1,102 fields that read
-  `untraced` (the census row), by page; the socket's four frame envelopes and the answers to POST
-  /api/watchlist and /api/flow-contract, which no typed record declares (rule 12); a chart bar's
-  sixteen keys, served as a map (`push.bars.ServedBar`: pycodestyle E741 refuses a field named `l`);
-  231 of the 633 field names declared in more than one record, each to be judged one meaning or
-  several; `PriceRow.spot_source`, which no page script reads. Left besides: the three stored
+  `tests/test_served_fields_v1.py`. Traced: the price row, the news line, the status beat and the
+  two HTTP answers (101 fields; the row's 16 Schwab fields proven by value on captured messages,
+  each value of the program's own tied to the function that makes it). Left there: the 1,040 fields
+  that read `untraced` (the census row), by page; the socket's four frame envelopes and the answers
+  to POST /api/watchlist and /api/flow-contract, which no typed record declares (rule 12); a chart
+  bar's sixteen keys, served as a map (`push.bars.ServedBar`: pycodestyle E741 refuses a field named
+  `l`); 231 of the 633 field names declared in more than one record, each to be judged one meaning
+  or several; `PriceRow.spot_source`, which no page script reads. Left besides: the three stored
   records of ours with no register row (`complete_chain_captures`, `posted_price_levels`,
   `total_gamma_moves`); the field list's two spellings of a stream field
   (`streaming.LevelOneEquity.X`, `streaming.content.*.X`); our names in Schwab's spelling
