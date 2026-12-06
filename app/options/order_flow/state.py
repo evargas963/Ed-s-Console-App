@@ -42,7 +42,6 @@ from option_contract import (
     quote_values,
 )
 from stream_spine import (
-    FIELD_DELTA,
     NOT_STREAMED,
     LookBackCheckpoint,
     LookBackSeed,
@@ -52,6 +51,7 @@ from stream_spine import (
     quotes_at_trade,
     read_book,
     streamed_record,
+    topic_key,
 )
 from time_et import ET
 
@@ -250,8 +250,8 @@ class OrderFlowState:
         it; and with the version's Greeks, stamped with the newest receive time of its fields.
         """
         topic, rec = record
-        sym = ticker_storage_key(rec["symbol"])
-        content = rec[FIELD_DELTA[topic.split(".", 1)[0]]]
+        sym = ticker_storage_key(topic_key(topic))
+        content = rec["content"]
         # the trade this version brought; a version that brought none carries no trade of its own
         trade = extract_vendor_print(content) if rec["brought_trade"] else None
         if service == "LEVELONE_OPTIONS":
@@ -298,7 +298,7 @@ class OrderFlowState:
         logged: its minute is not known (none came on 2026-12-03, of 881,890 messages).
         """
         rec = record[1]
-        sent = rec["schwab_ts"]
+        sent = rec["timestamp"]
         if sent is None:
             log.warning("look-back: %s's version with no time of Schwab's not taken", sym)
             return
@@ -359,9 +359,9 @@ class OrderFlowState:
         As push_level_one takes it, with the trade it brought, but no print on the tape: a start's
         replay of the messages recorded since the newest checkpoint (capture.restore_look_back).
         """
-        rec = record[1]
-        trade = extract_vendor_print(rec[FIELD_DELTA["optquote"]]) if rec["brought_trade"] else None
-        self._take_record(ticker_storage_key(rec["symbol"]), record, trade)
+        topic, rec = record
+        trade = extract_vendor_print(rec["content"]) if rec["brought_trade"] else None
+        self._take_record(ticker_storage_key(topic_key(topic)), record, trade)
 
     def checkpoint(self) -> LookBackCheckpoint | None:
         """Return what changed of the look-back records since the last checkpoint, once a minute.

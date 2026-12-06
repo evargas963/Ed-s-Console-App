@@ -49,7 +49,7 @@ class NewsHeadline:
 class Story:
     """One story as the line shows it: its newest wording and every symbol it arrived under.
 
-    `story_ts` is the story's own time (epoch seconds, NewsHeadline.story_ms); `schwab_ts`
+    `story_ts` is the story's own time (epoch seconds, NewsHeadline.story_ms); `timestamp`
     Schwab's frame time of the message its wording is from, None when that frame carried none.
     """
 
@@ -58,7 +58,7 @@ class Story:
     headline: str
     source: str | None
     symbols: tuple[str, ...]
-    schwab_ts: int | None
+    timestamp: int | None
 
 
 @dataclass(frozen=True)
@@ -80,7 +80,7 @@ _stories: dict[str, Story] = {}
 _left_out: collections.Counter[str] = collections.Counter()
 
 
-def take(symbol: str, sent: NewsHeadline, schwab_ts: int | None) -> bool:
+def take(symbol: str, sent: NewsHeadline, timestamp: int | None) -> bool:
     """Take one NEWS_HEADLINE message Schwab sent for `symbol`; return whether the line changed.
 
     A withdrawal removes the story it names, whatever its language. A message in another
@@ -105,12 +105,12 @@ def take(symbol: str, sent: NewsHeadline, schwab_ts: int | None) -> bool:
         headline=html.unescape(sent.headline),
         source=sent.source,
         symbols=(symbol,),
-        schwab_ts=schwab_ts,
+        timestamp=timestamp,
     )
     if story_id in _stories:
         held = _stories[story_id]
         symbols = held.symbols if symbol in held.symbols else (*held.symbols, symbol)
-        older = schwab_ts is not None and held.schwab_ts is not None and schwab_ts < held.schwab_ts
+        older = timestamp is not None and held.timestamp is not None and timestamp < held.timestamp
         story = replace(held if older else story, symbols=symbols)
         if story == held:
             return False

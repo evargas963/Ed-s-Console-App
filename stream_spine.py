@@ -64,13 +64,7 @@ log = logging.getLogger(__name__)
 #: A message as published on the bus (MessageBus.publish): one of the stream's shapes, or a plain
 #: dict (the chain sweep's answers and chains, the watchlist, the feed status).
 type BusMessage = (
-    QuoteMessage
-    | BarMessage
-    | VerbatimMessage
-    | BookMessage
-    | NewsMessage
-    | SubscriptionMessage
-    | dict[str, Any]
+    BarMessage | VerbatimMessage | BookMessage | NewsMessage | SubscriptionMessage | dict[str, Any]
 )
 #: A bus message as a reader may find it: the dict its builder made, or, read back from a spill
 #: file or handed in by a test, any JSON value. Code that reads one checks it is a dict first.
@@ -83,38 +77,40 @@ type Outcome = RowWritten | KeptFailure | None
 
 
 STREAM_SCHEMA_SQL = """
+-- Each streamed item as Schwab sent it, under Schwab's own names: its `key` (the symbol), the
+-- item itself as `content` (JSON) and the frame's `timestamp` (ms), with our receipt time.
 CREATE TABLE IF NOT EXISTS stream_quotes_raw (
     ts_recv REAL NOT NULL,
-    symbol TEXT NOT NULL,
-    native_json TEXT,
-    schwab_ts INTEGER
+    key TEXT NOT NULL,
+    content TEXT,
+    timestamp INTEGER
 );
 CREATE TABLE IF NOT EXISTS stream_book_raw (
     ts_recv REAL NOT NULL,
-    symbol TEXT NOT NULL,
+    key TEXT NOT NULL,
     service TEXT NOT NULL,
-    native_json TEXT NOT NULL,
-    schwab_ts INTEGER
+    content TEXT NOT NULL,
+    timestamp INTEGER
 );
 CREATE TABLE IF NOT EXISTS stream_options_quotes_raw (
     ts_recv REAL NOT NULL,
-    symbol TEXT NOT NULL,
-    native_json TEXT NOT NULL,
-    schwab_ts INTEGER
+    key TEXT NOT NULL,
+    content TEXT NOT NULL,
+    timestamp INTEGER
 );
 CREATE TABLE IF NOT EXISTS stream_bars_raw (
     ts_recv REAL NOT NULL,
-    symbol TEXT NOT NULL,
-    native_json TEXT,
-    schwab_ts INTEGER
+    key TEXT NOT NULL,
+    content TEXT,
+    timestamp INTEGER
 );
 -- NEWS_HEADLINE items, verbatim (not in Schwab's Streamer API,
 -- docs/schwab/schwab_streamer_api.pdf §1.1 "Services available"; answers code 0).
 CREATE TABLE IF NOT EXISTS stream_news_raw (
     ts_recv REAL NOT NULL,
-    symbol TEXT NOT NULL,
-    native_json TEXT NOT NULL,
-    schwab_ts INTEGER
+    key TEXT NOT NULL,
+    content TEXT NOT NULL,
+    timestamp INTEGER
 );
 -- Schwab's /pricehistory answers, verbatim: one row per series asked (PRICE_HISTORY), the whole
 -- answer.
@@ -335,6 +331,10 @@ READ_INDEXES = {
 #:    total_gamma_moves' columns named as their producer names them, and Schwab's LAST_PRICE by its
 #:    own name. A rename changes the column's name alone, never a row (docs/SOURCES.md
 #:    sqlite-rename-column).
+#: 3: the five streamed tables' columns under Schwab's own names, as the messages carry them: the
+#:    item's `key`, the item as `content`, the frame's `timestamp` (message 23). An archive block
+#:    keeps the names its columns had when it was made (stream_archive.columns); its rows are read
+#:    by position (unarchived), which a rename keeps.
 SCHEMA_CHANGES: tuple[tuple[str, ...], ...] = (
     (
         "DROP INDEX IF EXISTS idx_complete_chain_captures_latest",
@@ -346,6 +346,23 @@ SCHEMA_CHANGES: tuple[tuple[str, ...], ...] = (
         "ALTER TABLE total_gamma_moves RENAME COLUMN strike_after TO absolute_gamma_strike_after",
         "ALTER TABLE total_gamma_moves RENAME COLUMN spot TO LAST_PRICE",
     ),
+    (
+        "ALTER TABLE stream_quotes_raw RENAME COLUMN symbol TO key",
+        "ALTER TABLE stream_quotes_raw RENAME COLUMN native_json TO content",
+        "ALTER TABLE stream_quotes_raw RENAME COLUMN schwab_ts TO timestamp",
+        "ALTER TABLE stream_book_raw RENAME COLUMN symbol TO key",
+        "ALTER TABLE stream_book_raw RENAME COLUMN native_json TO content",
+        "ALTER TABLE stream_book_raw RENAME COLUMN schwab_ts TO timestamp",
+        "ALTER TABLE stream_options_quotes_raw RENAME COLUMN symbol TO key",
+        "ALTER TABLE stream_options_quotes_raw RENAME COLUMN native_json TO content",
+        "ALTER TABLE stream_options_quotes_raw RENAME COLUMN schwab_ts TO timestamp",
+        "ALTER TABLE stream_bars_raw RENAME COLUMN symbol TO key",
+        "ALTER TABLE stream_bars_raw RENAME COLUMN native_json TO content",
+        "ALTER TABLE stream_bars_raw RENAME COLUMN schwab_ts TO timestamp",
+        "ALTER TABLE stream_news_raw RENAME COLUMN symbol TO key",
+        "ALTER TABLE stream_news_raw RENAME COLUMN native_json TO content",
+        "ALTER TABLE stream_news_raw RENAME COLUMN schwab_ts TO timestamp",
+    ),
 )
 
 WAL_SIZE_LIMIT_BYTES = 256 * 1024 * 1024
@@ -355,26 +372,17 @@ WAL_SIZE_LIMIT_BYTES = 256 * 1024 * 1024
 # The one shape per topic; the daemon builds through these and the writer reads them.
 
 
-#: Every Schwab message carries `schwab_ts`: the timestamp (ms) Schwab put on the frame that
-#: delivered it. Which value is current is decided by it (docs/DATA_FLOW.md §2 D1).
-
-
-class QuoteMessage(TypedDict):
-    """quote.* (LEVELONE_EQUITIES) as quote_msg builds it: Schwab's item as `native`."""
-
-    ts_recv: float
-    schwab_ts: int | None
-    symbol: str
-    src: str
-    native: dict[str, Any] | None
+#: Every Schwab message carries, under Schwab's own names, the frame's `timestamp` (ms) that
+#: delivered it, the item's `key` (its symbol) and the item itself as `content`, as the Recorder's
+#: columns hold them. Which value is current is decided by `timestamp` (docs/DATA_FLOW.md §2 D1).
 
 
 class VerbatimMessage(TypedDict):
-    """optquote.* (LEVELONE_OPTIONS) as verbatim_msg builds it: Schwab's item as `content`."""
+    """quote.* (LEVELONE_EQUITIES), optquote.* (LEVELONE_OPTIONS): Schwab's item as `content`."""
 
     ts_recv: float
-    schwab_ts: int | None
-    symbol: str
+    timestamp: int | None
+    key: str
     content: dict[str, Any]
     src: str
 
@@ -396,11 +404,11 @@ class NewsMessage(VerbatimMessage):
 
 
 class BarMessage(TypedDict):
-    """bar1m.* (CHART_EQUITY) as bar_msg builds it: the flat columns and `native`."""
+    """bar1m.* (CHART_EQUITY) as bar_msg builds it: the flat columns and Schwab's `content`."""
 
     ts_recv: float
-    schwab_ts: int | None
-    symbol: str
+    timestamp: int | None
+    key: str
     bar_start_ms: int | None
     open: float | None
     high: float | None
@@ -408,7 +416,7 @@ class BarMessage(TypedDict):
     close: float | None
     volume: int | None
     src: str
-    native: dict[str, Any] | None
+    content: dict[str, Any] | None
 
 
 class SubscriptionMessage(TypedDict):
@@ -422,62 +430,46 @@ class SubscriptionMessage(TypedDict):
     reason: str
 
 
-def quote_msg(
-    *,
-    symbol: str,
-    src: str,
-    ts_recv: float,
-    native: dict[str, Any] | None = None,
-    schwab_ts: int | None = None,
-) -> QuoteMessage:
-    """quote.* (LEVELONE_EQUITIES): Schwab's item verbatim as `native`, every field it sent.
-
-    Each field is read once, where it is read (live_market_plane.record_from_level_one_equity).
-    """
-    return {
-        "ts_recv": ts_recv,
-        "schwab_ts": schwab_ts,
-        "symbol": symbol,
-        "src": src,
-        "native": native,
-    }
+def topic_key(topic: str) -> str:
+    """Return the item's key a stream topic names: `optquote.<key>` (Feed publishes it so)."""
+    return topic.partition(".")[2]
 
 
 def book_msg(
     *,
-    symbol: str,
+    key: str,
     service: str,
     content: dict[str, Any],
     src: str,
     ts_recv: float,
-    schwab_ts: int | None = None,
+    timestamp: int | None = None,
 ) -> BookMessage:
     """book.* (NYSE_BOOK / NASDAQ_BOOK / OPTIONS_BOOK), Schwab's item verbatim, and its service."""
     return {
-        **verbatim_msg(
-            symbol=symbol, content=content, src=src, ts_recv=ts_recv, schwab_ts=schwab_ts
-        ),
+        **verbatim_msg(key=key, content=content, src=src, ts_recv=ts_recv, timestamp=timestamp),
         "service": service,
     }
 
 
 def verbatim_msg(
     *,
-    symbol: str,
+    key: str,
     content: dict[str, Any],
     src: str,
     ts_recv: float,
-    schwab_ts: int | None = None,
+    timestamp: int | None = None,
 ) -> VerbatimMessage:
-    """optquote.* (LEVELONE_OPTIONS) and news.* (NEWS_HEADLINE), Schwab's item verbatim.
+    """quote.*, optquote.* and news.* (LEVELONE_EQUITIES, _OPTIONS, NEWS_HEADLINE), as sent.
 
-    A news message carries one thing more: Feed's read of the item's fields, `headline`
-    (feed.connection.news_headline), which the header's news line takes.
+    Every field Schwab sent in the item, each read once, where it is read (for a quote,
+    live_market_plane.record_from_level_one_equity). A news message carries one thing more:
+    Feed's read of the item's fields, `headline` (feed.connection.news_headline), which the
+    header's news line takes.
     """
     return {
         "ts_recv": ts_recv,
-        "schwab_ts": schwab_ts,
-        "symbol": symbol,
+        "timestamp": timestamp,
+        "key": key,
         "content": content,
         "src": src,
     }
@@ -519,7 +511,7 @@ def unarchived(bodies: Iterable[bytes]) -> list[tuple[Any, ...]]:
 
 def bar_msg(
     *,
-    symbol: str,
+    key: str,
     bar_start_ms: int | None = None,
     open: float | None = None,
     high: float | None = None,
@@ -528,14 +520,14 @@ def bar_msg(
     volume: int | None = None,
     src: str,
     ts_recv: float,
-    native: dict[str, Any] | None = None,
-    schwab_ts: int | None = None,
+    content: dict[str, Any] | None = None,
+    timestamp: int | None = None,
 ) -> BarMessage:
-    """bar1m.* (CHART_EQUITY). `native` is Schwab's item verbatim (SEQUENCE, CHART_DAY, ...)."""
+    """bar1m.* (CHART_EQUITY). `content` is Schwab's item verbatim (SEQUENCE, CHART_DAY, ...)."""
     return {
         "ts_recv": ts_recv,
-        "schwab_ts": schwab_ts,
-        "symbol": symbol,
+        "timestamp": timestamp,
+        "key": key,
         "bar_start_ms": bar_start_ms,
         "open": open,
         "high": high,
@@ -543,7 +535,7 @@ def bar_msg(
         "close": close,
         "volume": volume,
         "src": src,
-        "native": native,
+        "content": content,
     }
 
 
@@ -586,9 +578,9 @@ LOG, LATEST = "log", "latest"
 VERSIONED = frozenset({"quote", "optquote", "book", "chain", "pricehistory", "markets"})
 #: the end of a LOG reader's messages, put in its queue once the stop is set (_end_at): no topic
 LOG_END: tuple[str, Any] = ("", None)
-#: the topics whose messages carry only the fields that changed (Schwab's LEVELONE services),
-#: by the key of the Schwab item in the message: their current record merges field by field
-FIELD_DELTA = {"quote": "native", "optquote": "content"}
+#: the topics whose messages carry only the fields that changed (Schwab's LEVELONE services):
+#: their current record merges Schwab's item, `content`, field by field
+FIELD_DELTA = frozenset({"quote", "optquote"})
 #: what a message makes of its topic's current record (MessageBus._newest, _chain): nothing new
 #: (it is older, or every field it carries is); a newer version; or a newer version of a LEVELONE
 #: record that took a field of the last trade (calc.l1_trade_observation.PRINT_FIELDS), which is
@@ -675,10 +667,10 @@ class LookBackSeed(TypedDict):
     time; a list once read back from a checkpoint), `quote_before` the quote its newest replaced.
     """
 
-    symbol: str
+    key: str
     src: str
     ts_recv: float
-    schwab_ts: int | None
+    timestamp: int | None
     content: dict[str, Any]
     field_ts: dict[str, Any]
     quote_before: dict[str, Any]
@@ -695,17 +687,17 @@ def look_back_seed(version: dict[str, Any]) -> LookBackSeed:
     """Return a LEVELONE_OPTIONS record's version as its contract's look-back reads it: its seed.
 
     Its LOOK_BACK_FIELDS it holds, each with its stamp, the quote its newest replaced, and its own
-    symbol and times. A checkpoint keeps it (state.OrderFlowState.checkpoint), and a start's
+    key and times. A checkpoint keeps it (state.OrderFlowState.checkpoint), and a start's
     replay begins the record from it (seeded), so each message replayed merges into the record
     and is read as it was when it came live.
     """
     content, stamps = version["content"], version["field_ts"]
     held = [f for f in content if f in LOOK_BACK_FIELDS]
     return {
-        "symbol": version["symbol"],
+        "key": version["key"],
         "src": version["src"],
         "ts_recv": version["ts_recv"],
-        "schwab_ts": version["schwab_ts"],
+        "timestamp": version["timestamp"],
         "content": {f: content[f] for f in held},
         "field_ts": {f: stamps[f] for f in held},
         "quote_before": version["quote_before"],
@@ -913,8 +905,8 @@ async def _end_at(stop: asyncio.Event, sub: Subscription) -> None:
 class MessageBus:
     """Every Schwab message is published once.
 
-    It becomes its topic's current record -- the newest by Schwab's time (`schwab_ts`, the
-    frame's timestamp; a chain by its fetch time): a LEVELONE message merged field by field, its
+    It becomes its topic's current record -- the newest by Schwab's time (the frame's
+    `timestamp`; a chain by its fetch time): a LEVELONE message merged field by field, its
     fields read on the first read of each version (streamed_record), a book, bar or news item whole,
     a chain whole once all its parts are in -- and each reader takes it by its policy (LOG or
     LATEST). A message that is its own item (a topic not VERSIONED) is also handed to each LATEST
@@ -987,11 +979,11 @@ class MessageBus:
         Returns what it made of the record: KEPT, NEWER, or TRADE.
         """
         held = self.current.get(key)
-        t: int | None = msg.get("schwab_ts")
-        body_key = FIELD_DELTA.get(topic.split(".", 1)[0])
-        body: Payload = msg.get(body_key) if body_key is not None else None
-        if body_key is None or not isinstance(body, dict):  # a whole record: replaced whole
-            if held is not None and _older(t, held[1].get("schwab_ts")):
+        t: int | None = msg.get("timestamp")
+        delta = topic.split(".", 1)[0] in FIELD_DELTA
+        body: Payload = msg.get("content") if delta else None
+        if not isinstance(body, dict):  # a whole record: replaced whole
+            if held is not None and _older(t, held[1].get("timestamp")):
                 return KEPT
             self.current[key] = (topic, msg)
             return NEWER
@@ -1006,7 +998,7 @@ class MessageBus:
             traded = not body.keys().isdisjoint(PRINT_FIELDS)
         else:
             rec = held[1]
-            merged, stamps = dict(rec[body_key]), dict(rec["field_ts"])
+            merged, stamps = dict(rec["content"]), dict(rec["field_ts"])
             took = [f for f in body if f not in stamps or not _older(t, stamps[f][0])]
             if not took:
                 return KEPT
@@ -1020,12 +1012,12 @@ class MessageBus:
                     break
             for f in took:
                 merged[f], stamps[f] = body[f], stamp
-            top = rec if _older(t, rec.get("schwab_ts")) else msg  # the record's own time
+            top = rec if _older(t, rec.get("timestamp")) else msg  # the record's own time
             traded = not PRINT_FIELDS.isdisjoint(took)
         # a new version of the record, whose fields are read on its first read (streamed_record)
         version: dict[str, Any] = {
             **top,
-            body_key: merged,
+            "content": merged,
             "field_ts": stamps,
             "streamed": None,
             "quote_before": before,
@@ -1160,6 +1152,21 @@ def _total_gamma_row(
     )
 
 
+def _item_row(m: VerbatimMessage) -> tuple[float, str, str, int | None]:
+    """Return one streamed item as its row (ts_recv, key, content, timestamp), Schwab's names."""
+    return (m["ts_recv"], m["key"], json.dumps(m["content"]), m["timestamp"])
+
+
+def _book_row(m: BookMessage) -> tuple[float, str, str, str, int | None]:
+    """Return one book as its stream_book_raw row, its service beside Schwab's item."""
+    return (m["ts_recv"], m["key"], m["service"], json.dumps(m["content"]), m["timestamp"])
+
+
+def _bar_row(m: BarMessage) -> tuple[float, str, str | None, int | None]:
+    """Return one CHART_EQUITY bar as its stream_bars_raw row, Schwab's item as sent."""
+    return (m["ts_recv"], m["key"], _json(m["content"]), m["timestamp"])
+
+
 #: each kind's insert and the row it binds, built from the message. The builder is handed every
 #: message of its kind as it came, one without the shape its table needs included: what it raises
 #: then is the message's own failure (ROW_FAILURES), so its parameter is not a dict by type.
@@ -1177,52 +1184,24 @@ _INSERTS: dict[str, tuple[str, Callable[[Any], tuple[Any, ...]]]] = {
         ),
     ),
     "quote": (
-        "INSERT INTO stream_quotes_raw(ts_recv,symbol,native_json,schwab_ts) VALUES(?,?,?,?)",
-        lambda m: (
-            m["ts_recv"],
-            m["symbol"],
-            _json(m["native"]),
-            m["schwab_ts"],
-        ),
+        "INSERT INTO stream_quotes_raw(ts_recv,key,content,timestamp) VALUES(?,?,?,?)",
+        _item_row,
     ),
     "book": (
-        "INSERT INTO stream_book_raw(ts_recv,symbol,service,native_json,schwab_ts) "
-        "VALUES(?,?,?,?,?)",
-        lambda m: (
-            m["ts_recv"],
-            m["symbol"],
-            m["service"],
-            json.dumps(m["content"]),
-            m["schwab_ts"],
-        ),
+        "INSERT INTO stream_book_raw(ts_recv,key,service,content,timestamp) VALUES(?,?,?,?,?)",
+        _book_row,
     ),
     "optquote": (
-        "INSERT INTO stream_options_quotes_raw(ts_recv,symbol,native_json,schwab_ts) "
-        "VALUES(?,?,?,?)",
-        lambda m: (
-            m["ts_recv"],
-            m["symbol"],
-            json.dumps(m["content"]),
-            m["schwab_ts"],
-        ),
+        "INSERT INTO stream_options_quotes_raw(ts_recv,key,content,timestamp) VALUES(?,?,?,?)",
+        _item_row,
     ),
     "bar1m": (
-        "INSERT INTO stream_bars_raw(ts_recv,symbol,native_json,schwab_ts) VALUES(?,?,?,?)",
-        lambda m: (
-            m["ts_recv"],
-            m["symbol"],
-            _json(m["native"]),
-            m["schwab_ts"],
-        ),
+        "INSERT INTO stream_bars_raw(ts_recv,key,content,timestamp) VALUES(?,?,?,?)",
+        _bar_row,
     ),
     "news": (
-        "INSERT INTO stream_news_raw(ts_recv,symbol,native_json,schwab_ts) VALUES(?,?,?,?)",
-        lambda m: (
-            m["ts_recv"],
-            m["symbol"],
-            json.dumps(m["content"]),
-            m["schwab_ts"],
-        ),
+        "INSERT INTO stream_news_raw(ts_recv,key,content,timestamp) VALUES(?,?,?,?)",
+        _item_row,
     ),
     "pricehistory": (
         "INSERT INTO stream_pricehistory_raw(ts_recv,symbol,series,native_json) VALUES(?,?,?,?)",

@@ -120,8 +120,11 @@ from stream_spine import (
     CaptureWriter,
     HealthRegistry,
     MessageBus,
+    NewsMessage,
+    VerbatimMessage,
     held_key,
     seeded,
+    topic_key,
 )
 from time_et import (
     ET,
@@ -546,7 +549,7 @@ class Daemon:
         option = topic.startswith("optquote.") or (
             topic.startswith("book.") and msg["service"] == "OPTIONS_BOOK"
         )
-        return not option or msg["symbol"] in self.saved_options
+        return not option or topic_key(topic) in self.saved_options
 
     async def _rank(self, ticker: str, now: float) -> None:
         """Put `ticker`'s waiting chain in the rule's order (shown_first) and redo the pick.
@@ -573,12 +576,12 @@ class Daemon:
                 self._ranked[ticker] = ranked
                 self.pick_options()
 
-    async def _took_quote(self, sym: str, msg: dict[str, Any]) -> None:
+    async def _took_quote(self, sym: str, msg: VerbatimMessage) -> None:
         """Take one equity quote's current record on the bus into the plane.
 
         Its price row goes to the option rule (_took_row).
         """
-        if lmp.record_from_level_one_equity(sym, msg["native"], received_ts=msg["ts_recv"]):
+        if lmp.record_from_level_one_equity(sym, msg["content"], received_ts=msg["ts_recv"]):
             await self._took_row(ticker_storage_key(sym))
 
     async def _took_row(self, ticker: str) -> None:
@@ -642,7 +645,7 @@ class Daemon:
             if held:
                 await self._take_chain(ticker, held[0].contracts, held[0].ts_utc)
 
-    async def _took_news(self, sym: str, msg: dict[str, Any]) -> None:
+    async def _took_news(self, sym: str, msg: NewsMessage) -> None:
         """Take one news message Schwab sent for `sym` into the header's news line.
 
         The bus hands this reader every news message, once, in the order published: a story is
@@ -651,7 +654,7 @@ class Daemon:
         carries beside it (`headline`, feed.connection.news_headline). The pages are sent the
         line when it changed.
         """
-        if news_store.take(sym, msg["headline"], msg["schwab_ts"]):
+        if news_store.take(sym, msg["headline"], msg["timestamp"]):
             news_changed(server.app.state)
 
     async def follow_market(self, stop: asyncio.Event) -> None:
@@ -1102,16 +1105,16 @@ def restore_look_back(db_path: str | Path, started: float, clock: Callable[[], f
     for sym, seed in seeds.items():
         bus.current[held_key("LEVELONE_OPTIONS", sym)] = (f"optquote.{sym}", seeded(seed))
     replayed = 0
-    for ts_recv, sym, native, schwab_ts in db.each_stored_row(
+    for ts_recv, key, content, timestamp in db.each_stored_row(
         db_path,
         "stream_options_quotes_raw",
-        "SELECT ts_recv, symbol, native_json, schwab_ts FROM stream_options_quotes_raw "
+        "SELECT ts_recv, key, content, timestamp FROM stream_options_quotes_raw "
         "WHERE ts_recv >= ? AND ts_recv < ? ORDER BY ts_recv, rowid",
         cut,
         started,
     ):
-        kind, msg = bus_message("LEVELONE_OPTIONS", sym, json.loads(native), schwab_ts, ts_recv)
-        bus.publish(f"{kind}.{sym}", msg)
+        kind, msg = bus_message("LEVELONE_OPTIONS", key, json.loads(content), timestamp, ts_recv)
+        bus.publish(f"{kind}.{key}", msg)
         for record in reader.taken(len(reader.changed)):
             take_look_back(record)
         replayed += 1
@@ -1160,14 +1163,14 @@ async def serve_console(
 #: the daemon's window alone (_start_log), never its log file
 WINDOW_ONLY = logging.getLogger("capture.window")
 
-#: each streamed bus topic kind -> the Schwab service it is (a book message names its own) and
-#: the key holding Schwab's item as sent
+#: each streamed bus topic kind -> the Schwab service it is (a book message names its own); each
+#: message holds Schwab's item as sent as its `content`
 STREAM_ITEM = {
-    "quote": ("LEVELONE_EQUITIES", "native"),
-    "bar1m": ("CHART_EQUITY", "native"),
-    "optquote": ("LEVELONE_OPTIONS", "content"),
-    "news": ("NEWS_HEADLINE", "content"),
-    "book": (None, "content"),
+    "quote": "LEVELONE_EQUITIES",
+    "bar1m": "CHART_EQUITY",
+    "optquote": "LEVELONE_OPTIONS",
+    "news": "NEWS_HEADLINE",
+    "book": None,
 }
 
 
@@ -1199,18 +1202,18 @@ async def show_stream(bus: MessageBus, stop: asyncio.Event, every: float = 1.0) 
             seen: dict[str, list[Any]] = {}
             while not sub.queue.empty():
                 topic, msg = sub.queue.get_nowait()
-                kind = topic.split(".", 1)[0]
+                kind, key = topic.partition(".")[0], topic_key(topic)
                 if kind not in STREAM_ITEM:
                     continue
-                service, item = STREAM_ITEM[kind]
+                service = STREAM_ITEM[kind]
                 if service is None:
                     service = msg["service"]
                 if service not in seen:
                     seen[service] = [0, set(), None]
                 entry = seen[service]
                 entry[0] += 1
-                entry[1].add(msg["symbol"])
-                entry[2] = (msg["symbol"], msg[item])
+                entry[1].add(key)
+                entry[2] = (key, msg["content"])
             for service, (n, symbols, (symbol, item)) in sorted(seen.items()):
                 WINDOW_ONLY.info(
                     "PUSH %s: %d messages, %d symbols | newest %s: %s",

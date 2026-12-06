@@ -46,14 +46,14 @@ stream_archive,rows,ours:archive.rows,How many rows the block holds,stream_spine
 stream_archive,columns,ours:archive.columns,The moved rows' column names; a JSON list,stream_spine.CaptureWriter._archive_part
 stream_archive,body,ours:archive.block,The moved rows; a JSON list per row; compressed and lossless,stream_spine.CaptureWriter._archive_part
 stream_bars_raw,ts_recv,clock:received,Our clock when the reader took Schwab's frame,feed.connection._publisher
-stream_bars_raw,symbol,schwab:streaming.content.*.key,The item's symbol; in capitals,feed.connection._publisher
-stream_bars_raw,native_json,schwab:streaming.content.*,The CHART_EQUITY item as Schwab sent it,feed.connection.bus_message
-stream_bars_raw,schwab_ts,schwab:streaming.timestamp,The time Schwab put on the frame; in milliseconds,feed.connection._publisher
+stream_bars_raw,key,schwab:streaming.content.*.key,The item's symbol; in capitals,feed.connection._publisher
+stream_bars_raw,content,schwab:streaming.content.*,The CHART_EQUITY item as Schwab sent it,feed.connection.bus_message
+stream_bars_raw,timestamp,schwab:streaming.timestamp,The time Schwab put on the frame; in milliseconds,feed.connection._publisher
 stream_book_raw,ts_recv,clock:received,Our clock when the reader took Schwab's frame,feed.connection._publisher
-stream_book_raw,symbol,schwab:streaming.content.*.key,The item's symbol; in capitals,feed.connection._publisher
+stream_book_raw,key,schwab:streaming.content.*.key,The item's symbol; in capitals,feed.connection._publisher
 stream_book_raw,service,schwab:streaming.service,The book's Schwab service,feed.connection.bus_message
-stream_book_raw,native_json,schwab:streaming.content.*,The book item as Schwab sent it,feed.connection.bus_message
-stream_book_raw,schwab_ts,schwab:streaming.timestamp,The time Schwab put on the frame; in milliseconds,feed.connection._publisher
+stream_book_raw,content,schwab:streaming.content.*,The book item as Schwab sent it,feed.connection.bus_message
+stream_book_raw,timestamp,schwab:streaming.timestamp,The time Schwab put on the frame; in milliseconds,feed.connection._publisher
 stream_feed_status,ts,clock:checked,Our clock at the check; the same for every feed of a round,app.market_data.schwab.streaming.capture.record_feed_status
 stream_feed_status,service,asked:service,The Schwab service the row is about,app.market_data.schwab.streaming.capture.record_feed_status
 stream_feed_status,socket_open,ours:status.socket,Whether the stream's socket was open,app.market_data.schwab.streaming.capture.record_feed_status
@@ -65,21 +65,21 @@ stream_markets_raw,date,asked:date,The market date asked for,feed.chain_sweep.ma
 stream_markets_raw,status,http:status,The HTTP status of Schwab's answer,feed.chain_sweep.markets_message
 stream_markets_raw,native_json,schwab:market_hours,Schwab's whole /markets answer as sent,feed.chain_sweep.markets_message
 stream_news_raw,ts_recv,clock:received,Our clock when the reader took Schwab's frame,feed.connection._publisher
-stream_news_raw,symbol,schwab:streaming.content.*.key,The item's symbol; in capitals,feed.connection._publisher
-stream_news_raw,native_json,schwab:streaming.content.*,The NEWS_HEADLINE item as Schwab sent it,feed.connection.bus_message
-stream_news_raw,schwab_ts,schwab:streaming.timestamp,The time Schwab put on the frame; in milliseconds,feed.connection._publisher
+stream_news_raw,key,schwab:streaming.content.*.key,The item's symbol; in capitals,feed.connection._publisher
+stream_news_raw,content,schwab:streaming.content.*,The NEWS_HEADLINE item as Schwab sent it,feed.connection.bus_message
+stream_news_raw,timestamp,schwab:streaming.timestamp,The time Schwab put on the frame; in milliseconds,feed.connection._publisher
 stream_options_quotes_raw,ts_recv,clock:received,Our clock when the reader took Schwab's frame,feed.connection._publisher
-stream_options_quotes_raw,symbol,schwab:streaming.content.*.key,The item's symbol; in capitals,feed.connection._publisher
-stream_options_quotes_raw,native_json,schwab:streaming.content.*,The LEVELONE_OPTIONS item as Schwab sent it,feed.connection.bus_message
-stream_options_quotes_raw,schwab_ts,schwab:streaming.timestamp,The time Schwab put on the frame; in milliseconds,feed.connection._publisher
+stream_options_quotes_raw,key,schwab:streaming.content.*.key,The item's symbol; in capitals,feed.connection._publisher
+stream_options_quotes_raw,content,schwab:streaming.content.*,The LEVELONE_OPTIONS item as Schwab sent it,feed.connection.bus_message
+stream_options_quotes_raw,timestamp,schwab:streaming.timestamp,The time Schwab put on the frame; in milliseconds,feed.connection._publisher
 stream_pricehistory_raw,ts_recv,clock:received,Our clock when Schwab's answer was read,feed.chain_sweep.price_history_message
 stream_pricehistory_raw,symbol,watchlist:ticker,The watchlist ticker asked for,feed.chain_sweep.price_history_message
 stream_pricehistory_raw,series,asked:series,Which series of the ticker's history was asked for,feed.chain_sweep.price_history_message
 stream_pricehistory_raw,native_json,schwab:pricehistory,Schwab's whole /pricehistory answer as sent,feed.chain_sweep.price_history_message
 stream_quotes_raw,ts_recv,clock:received,Our clock when the reader took Schwab's frame,feed.connection._publisher
-stream_quotes_raw,symbol,schwab:streaming.content.*.key,The item's symbol; in capitals,feed.connection._publisher
-stream_quotes_raw,native_json,schwab:streaming.content.*,The LEVELONE_EQUITIES item as Schwab sent it,feed.connection.bus_message
-stream_quotes_raw,schwab_ts,schwab:streaming.timestamp,The time Schwab put on the frame; in milliseconds,feed.connection._publisher
+stream_quotes_raw,key,schwab:streaming.content.*.key,The item's symbol; in capitals,feed.connection._publisher
+stream_quotes_raw,content,schwab:streaming.content.*,The LEVELONE_EQUITIES item as Schwab sent it,feed.connection.bus_message
+stream_quotes_raw,timestamp,schwab:streaming.timestamp,The time Schwab put on the frame; in milliseconds,feed.connection._publisher
 stream_spill_progress,spill,ours:spill.file,A spill file's name,stream_spine.CaptureWriter._write_back
 stream_spill_progress,written_back,ours:spill.written,How many of the file's records are in the database,stream_spine.CaptureWriter._write_back
 stream_subscriptions,ts,clock:received,Our clock when Schwab's answer was read,feed.connection.Connection.answered

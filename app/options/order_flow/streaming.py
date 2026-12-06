@@ -50,7 +50,7 @@ from app.options.order_flow.state import (
 )
 from calc.order_flow import BOOK_VENUES, book_readout
 from instrument_identity import ticker_storage_key
-from stream_spine import LATEST, LookBackCheckpoint, MessageBus, brought
+from stream_spine import LATEST, LookBackCheckpoint, MessageBus, brought, topic_key
 
 if TYPE_CHECKING:
     from app.market_data.schwab.streaming.capture import Daemon
@@ -170,9 +170,10 @@ async def select_flow_contract(contract: str | None) -> None:
         FEED.daemon.console_frame({"op": "flow_contract", "contract": contract})
 
 
-#: Every streamed 1-minute bar (bar1m.SYM, Schwab CHART_EQUITY), for server._bar_writer to write;
-#: None is server.stop_bar_writer's stop.
-streamed_bars: queue.SimpleQueue[dict[str, Any] | None] = queue.SimpleQueue()
+#: Every streamed 1-minute bar (bar1m.<key>, Schwab CHART_EQUITY) and price history
+#: (pricehistory.<ticker>), (topic, message) as the bus published it, for server._bar_writer to
+#: write; None is server.stop_bar_writer's stop.
+streamed_bars: queue.SimpleQueue[tuple[str, dict[str, Any]] | None] = queue.SimpleQueue()
 #: ticker -> the chain being received: {"ts", "parts", "got": {part: contracts}}
 _chain_parts: dict[str, dict[str, Any]] = {}
 
@@ -332,7 +333,7 @@ def _ingest_pushed(topic: str, msg: dict[str, Any]) -> None:
 
     Every equity quote, every option quote carrying a _REPRICE_FIELDS value, and every contract
     of a /quotes answer, is passed to the tick callback. Each message is the daemon's own
-    constructor's (stream_spine.quote_msg, book_msg, verbatim_msg, bar_msg; chain_sweep's), so
+    constructor's (stream_spine.verbatim_msg, book_msg, bar_msg; chain_sweep's), so
     its symbol, receive time and Schwab payload are there; a message that fails to apply raises,
     and _bus_loop counts it (Feed.apply_failures).
     """
@@ -346,7 +347,7 @@ def _ingest_pushed(topic: str, msg: dict[str, Any]) -> None:
         return
     kind = topic.split(".", 1)[0]
     if kind in ("bar1m", "pricehistory"):  # the bar writer's: a streamed bar, a price history
-        streamed_bars.put(msg)
+        streamed_bars.put((topic, msg))
         return
     _APPLY_BY_KIND[kind](topic, msg)
 
@@ -404,16 +405,16 @@ def _apply_quote(topic: str, msg: dict[str, Any]) -> None:
     (state.push_level_one).
     """
     push_level_one("LEVELONE_EQUITIES", (topic, msg))
-    _flow(msg["symbol"])
-    _tick(msg["symbol"])
+    _flow(topic_key(topic))
+    _tick(topic_key(topic))
 
 
-def _apply_book(_topic: str, msg: dict[str, Any]) -> None:
+def _apply_book(topic: str, msg: dict[str, Any]) -> None:
     """Apply a book message: an option contract's, or an equity venue's with its readout.
 
     Either one sends the panels that show it (the flow callback).
     """
-    sym = msg["symbol"]
+    sym = topic_key(topic)
     book = push_book(sym, msg["content"], msg["service"])
     if msg["service"] != "OPTIONS_BOOK":
         if book is not None:
@@ -433,7 +434,7 @@ def _apply_option_quote(topic: str, msg: dict[str, Any]) -> None:
     a tick when it holds a value the levels use that the version taken before it did not
     (stream_spine.brought: one a message merged into it brought, however many came after).
     """
-    sym = msg["symbol"]
+    sym = topic_key(topic)
     before = taken_version(sym)
     push_level_one("LEVELONE_OPTIONS", (topic, msg))
     _flow(sym)
