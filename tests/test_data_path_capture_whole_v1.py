@@ -40,7 +40,6 @@ from stream_spine import (
     CAPTURE_REFUSED,
     CAPTURE_STORED,
     LOG,
-    STREAM_SCHEMA_SQL,
     CaptureWriter,
     HealthRegistry,
     MessageBus,
@@ -155,8 +154,8 @@ def _stored(db) -> list:
 
 def _refuse(db, expiry: str) -> None:
     """Induced test condition: a trigger refuses this expiry, as a locked or full database would."""
+    CaptureWriter(db)  # the database as the Recorder makes it at its start
     conn = sqlite3.connect(db)
-    conn.executescript(STREAM_SCHEMA_SQL)
     conn.execute(
         "CREATE TRIGGER refuse BEFORE INSERT ON complete_chain_captures "
         f"WHEN NEW.expiry = '{expiry}' BEGIN SELECT RAISE(ABORT, 'refused'); END"
@@ -271,8 +270,8 @@ def test_a_chain_whose_history_cannot_be_read_goes_to_the_console_and_the_failur
     did not take is logged and kept by the Recorder with its error, as sent.
     """
     db = tmp_path / "ed_console.db"
+    CaptureWriter(db)  # the database as the Recorder makes it at its start
     with closing(sqlite3.connect(db)) as conn, conn:
-        conn.executescript(STREAM_SCHEMA_SQL)
         conn.execute(
             "INSERT INTO complete_chain_captures (ticker, expiry, ts_utc, completeness_basis, "
             "chain_json) VALUES ('MRVL', '2026-10-02', ?, ?, 'not json')",

@@ -25,7 +25,7 @@ import server
 from calc.math_levels import compute_charm_by_strike, pick_charm_wall_strikes
 from option_contract import read_chain
 from state import bar_store
-from stream_spine import STREAM_SCHEMA_SQL, archive_block
+from stream_spine import CaptureWriter, archive_block
 from tests.test_console_startup_waits_v1 import program_env, run_until
 from time_et import ET, INDEX_OPTIONS, sessions, valuation_instant
 
@@ -49,8 +49,8 @@ def _record_answers(path: Path) -> int:
     rows = [(n + 1.0, d, a["status"], a["body"]) for n, (d, a) in enumerate(ANSWERS.items())]
     day = json.loads(ANSWERS[EXPIRY]["body"])
     rows.append((0.0, EXPIRY, 200, json.dumps({**day, "option": {}})))
+    CaptureWriter(path)  # the database as the Recorder makes it at its start
     with closing(sqlite3.connect(path)) as conn, conn:
-        conn.executescript(STREAM_SCHEMA_SQL)
         conn.executemany(
             "INSERT INTO stream_markets_raw(ts_recv,date,status,native_json) VALUES(?,?,?,?)",
             rows,
@@ -191,8 +191,8 @@ def test_a_start_reads_every_recorded_bar_from_the_archive_and_the_live_table(tm
         for ts, _s, native, schwab_ts in archived
     ]
     path = tmp_path / "ed.db"
+    CaptureWriter(path)  # the database as the Recorder makes it at its start
     with closing(sqlite3.connect(path)) as conn, conn:
-        conn.executescript(STREAM_SCHEMA_SQL)
         for block in (older, archived):
             conn.execute(
                 "INSERT INTO stream_archive(source, first_ts, last_ts, rows, columns, body) "
@@ -254,8 +254,8 @@ def test_a_start_reads_back_each_series_newest_recorded_answer(tmp_path):
     answer = row["message"]
     older = {**answer, "candles": answer["candles"][:-1]}
     path = tmp_path / "ed.db"
+    CaptureWriter(path)  # the database as the Recorder makes it at its start
     with closing(sqlite3.connect(path)) as conn, conn:
-        conn.executescript(STREAM_SCHEMA_SQL)
         conn.executemany(
             "INSERT INTO stream_pricehistory_raw(ts_recv,symbol,series,native_json) "
             "VALUES(?,?,?,?)",

@@ -551,19 +551,19 @@ TOTAL_GAMMA_COLUMNS = ("Regular", "0DTE")
 
 @dataclass(frozen=True)
 class TotalGammaChange:
-    """The largest total gamma strike of one column, as it was and as it is."""
+    """The largest total gamma strike of one book, as it was and as it is."""
 
-    column: str
-    before: float
-    after: float
+    book: str
+    absolute_gamma_strike_before: float
+    absolute_gamma_strike_after: float
 
 
 @dataclass(frozen=True)
 class TotalGammaMove:
-    """The columns one publication moved the largest total gamma strike in, and its levels' time."""
+    """The books one publication moved the largest total gamma strike in, and its levels' time."""
 
     changes: tuple[TotalGammaChange, ...]
-    at: float
+    levels_ts_utc: float
 
 
 @dataclass(frozen=True)
@@ -594,8 +594,8 @@ def total_gamma_record(
     now = total_gamma_strikes(snap)
     known = tuple(n if n is not None else w for w, n in zip(was.known, now, strict=True))
     changes = tuple(
-        TotalGammaChange(column, w, n)
-        for column, w, n in zip(TOTAL_GAMMA_COLUMNS, was.known, now, strict=True)
+        TotalGammaChange(book, w, n)
+        for book, w, n in zip(TOTAL_GAMMA_COLUMNS, was.known, now, strict=True)
         if w is not None and n is not None and n != w
     )
     move = TotalGammaMove(changes, at) if changes else was.move

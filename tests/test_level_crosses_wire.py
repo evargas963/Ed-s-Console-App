@@ -42,7 +42,6 @@ from stream_spine import (
     CAPTURE_HELD,
     CAPTURE_REFUSED,
     CAPTURE_STORED,
-    STREAM_SCHEMA_SQL,
     CaptureWriter,
     HealthRegistry,
     MessageBus,
@@ -405,8 +404,8 @@ def test_crosses_no_recorder_stores_are_logged_and_none_held(tk, recorder_runs, 
     _forget(tk)
     _publish_close(tk)
     if recorder_runs:
+        CaptureWriter(db)  # the database as the Recorder makes it at its start
         with closing(sqlite3.connect(db)) as conn, conn:
-            conn.executescript(STREAM_SCHEMA_SQL)
             conn.execute(
                 f"CREATE TRIGGER refuse_{tk} BEFORE INSERT ON level_crosses "
                 f"WHEN NEW.ticker = '{tk}' BEGIN SELECT RAISE(ABORT, 'refused'); END"

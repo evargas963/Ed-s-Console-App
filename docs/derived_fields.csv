@@ -1,1 +1,6 @@
 name,holds,source
+absolute_gamma_strike_after,Gamma Total's strike after a move: the book's largest total gamma strike now,derived:calc.terrain_engine.total_gamma_record
+absolute_gamma_strike_before,Gamma Total's strike before a move: the book's largest total gamma strike last known,derived:calc.terrain_engine.total_gamma_record
+book,"Which book a Gamma Total move is of: ""Regular"" (every expiry) or ""0DTE"" (the same-day expiry)",derived:calc.terrain_engine.total_gamma_record
+levels_ts_utc,The levels' time: the newest time Schwab put on a value they were priced with; in seconds since the epoch,derived:server._publish_levels
+ticker,A watchlist ticker: the symbol the operator listed,watchlist:ticker

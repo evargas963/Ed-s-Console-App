@@ -6,17 +6,19 @@ SPY print's level cross, store_crosses).
 
 from __future__ import annotations
 
-import re
-
 import pytest
 
 from calc.terrain_read import CROSSED_UP
 from db import ColumnInventory, LevelCrossEvent, inventory
-from stream_spine import CAPTURE_TABLE, READ_INDEXES, STREAM_SCHEMA_SQL, CaptureWriter
+from stream_spine import (
+    CAPTURE_TABLE,
+    READ_INDEXES,
+    SCHEMA_TABLES,
+    STREAM_SCHEMA_SQL,
+    CaptureWriter,
+)
 from tests.feed_live_helper import stored_crosses
 from tests.real_chains import SPY_PRINT_A_STRIKE_AWAY
-
-CREATED = re.findall(r"CREATE TABLE IF NOT EXISTS (\w+) \(", STREAM_SCHEMA_SQL)
 
 
 def _block(table: str) -> str:
@@ -31,7 +33,7 @@ def test_every_stream_table_the_writer_creates_is_counted_with_its_columns(tmp_p
     tables = {t.name: t for t in inventory(path)}
 
     # the stream's tables and the chain history's, which the writer writes too (store_capture)
-    assert set(tables) == {*CREATED, CAPTURE_TABLE}
+    assert set(tables) == {*SCHEMA_TABLES, CAPTURE_TABLE}
     assert all(t.rows == 0 for t in tables.values())
     quotes = [c.name for c in tables["stream_quotes_raw"].columns]
     # Schwab's item as sent, nothing copied out of it beside it (every row checked, ONE-DB)
