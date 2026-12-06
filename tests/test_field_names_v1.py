@@ -100,10 +100,14 @@ def _records() -> set[tuple[str, str]]:
 
 def _is_record(node: ast.ClassDef) -> bool:
     """Whether the class `node` is a typed record: a dataclass, a TypedDict or a NamedTuple."""
-    marks = [*node.decorator_list, *node.bases]
-    for mark in marks:
+    for mark in [*node.decorator_list, *node.bases]:
         target = mark.func if isinstance(mark, ast.Call) else mark
-        name = target.attr if isinstance(target, ast.Attribute) else getattr(target, "id", "")
+        if isinstance(target, ast.Attribute):
+            name = target.attr
+        elif isinstance(target, ast.Name):
+            name = target.id
+        else:  # a subscripted base, such as Generic[T], names no record kind
+            continue
         if name == "dataclass" or name in RECORD_BASES:
             return True
     return False
