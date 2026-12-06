@@ -274,7 +274,7 @@ push.book.ServedVenue,books,derived:calc.order_flow.book_readout,The aggregate's
 push.book.ServedVenue,dedup_partial,derived:calc.order_flow.book_readout,The aggregate's alone: whether a level or a quote could not be told apart between its books; None for a single book
 push.book.ServedVenue,dedup_partial_text,text:dedup_partial,What a partial dedup means as the card says it; None while there is none
 push.book.ServedVenue,feed_label,derived:live_market_plane.live_state|derived:push.book.liquidity_readout,The state of the venue's book on its own Schwab service: LIVE or OFFLINE or NOT LIVE; the aggregate's is its first book's that is not live; else LIVE
-push.book.ServedVenue,levels_text,derived:calc.order_flow._readout,The count of the venue's bid and ask levels in words; shown while a side has fewer than the card's deepest view; None otherwise
+push.book.ServedVenue,levels_text,derived:calc.order_flow._readout|derived:calc.order_flow.readout_card,The count of the venue's bid and ask levels in words; shown while a side has fewer than the card's deepest view; None otherwise
 push.book.ServedVenue,live,derived:live_market_plane.live_state|derived:push.book.liquidity_readout,Whether the venue's book is live by the one live rule; the aggregate only while both its books are
 push.book.ServedVenue,name,ours:push.book.liquidity_readout,The venue's name as the card shows it
 push.book.ServedVenue,no_number_head,ours:push.book._no_number,The card's heading for a venue with no number: its book's state in words; None when it has one
