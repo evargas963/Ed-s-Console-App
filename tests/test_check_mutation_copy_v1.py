@@ -12,6 +12,14 @@ request that adds one fails here, not on the next Saturday's run.
 A `--deselect` that names no test is ignored by pytest without a word: #1525 renamed a test the
 list kept out of mutmut's runs (its profiler counts calls mutmut's trampoline renames), and the
 next run failed on it. Each one must name a test that exists.
+
+A mutant's tests run in a process forked from one that has run no test (`process_isolation`,
+`docs/SOURCES.md` mutmut-process-isolation). mutmut's default forks it from the process that ran
+the suite, where the program's chain-pricing pool (`server.chain_pricing`, one thread) had started
+its thread; a forked process holds the pool and no thread, so every test's setup waited its 120 s
+on it and failed (`tests/conftest.py`), and mutmut counted a kill. Run 47655255680 (2026-12-06)
+checked 1,742 mutants that way and tested none: each of its 882 "killed" took 120.1 to 120.5 s,
+its 860 "timeout" were cut sooner by mutmut's own limit, and none survived.
 """
 
 from __future__ import annotations
@@ -32,6 +40,11 @@ def test_mutmuts_copy_is_every_tracked_file_and_folder(tracked_files: list[str])
     """`source_paths` and `also_copy` name each tracked entry of the repository's top, once."""
     top = {name.split("/", 1)[0] + ("/" if "/" in name else "") for name in tracked_files}
     assert sorted([*MUTMUT["source_paths"], *MUTMUT["also_copy"]]) == sorted(top)
+
+
+def test_a_mutants_process_is_forked_from_one_that_ran_no_test() -> None:
+    """`process_isolation` is mutmut's `forkserver`: no mutant inherits a test run's threads."""
+    assert MUTMUT.get("process_isolation") == "forkserver"
 
 
 def test_every_deselected_test_exists() -> None:

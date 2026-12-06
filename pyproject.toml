@@ -108,6 +108,12 @@ markers = [
 # code it mutates; every other tracked file and folder of the repository is copied beside it, so a
 # test reads in the copy what it reads in the checkout (tests/test_check_mutation_copy_v1.py).
 [tool.mutmut]
+# each mutant's tests run in a process forked from one that has imported the tests and run none
+# (docs/SOURCES.md mutmut-process-isolation). Forked from the process that ran the suite, mutmut's
+# default, a mutant's process holds the program's chain-pricing pool with its one thread gone, so
+# every test's setup waits out its 120 s on that pool and fails (tests/conftest.py), which mutmut
+# counts as a kill: run 47655255680 checked 1,742 mutants and tested none
+process_isolation = "forkserver"
 source_paths = ["calc/"]
 also_copy = [
   ".claude/",
