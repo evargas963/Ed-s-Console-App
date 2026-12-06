@@ -37,6 +37,7 @@ import re
 import sys
 import types
 import typing
+from collections.abc import Mapping
 from pathlib import Path
 
 import pytest
@@ -44,8 +45,16 @@ import pytest
 import live_market_plane as lmp
 import live_price_rows
 import server
+from push import chain as push_chain
 from push.news import NewsLine
-from tests.feed_live_helper import daemon_status, mark_feed_down, quote_on_the_bus
+from tests.feed_live_helper import (
+    daemon_status,
+    forget_listing,
+    mark_feed_down,
+    publish_capture,
+    quote_on_the_bus,
+)
+from tests.real_chains import TSLA
 from tests.shared_helpers import defined, dictionary_rows, origins
 
 pytestmark = pytest.mark.rail
@@ -53,9 +62,11 @@ pytestmark = pytest.mark.rail
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
 #: the fields not traced to their source yet; a change that traces a record lowers it
-UNTRACED = 975
+UNTRACED = 964
 PRICE_ROW = "live_price_rows.PriceRow"
 EQUITY = "schwab:streaming.LevelOneEquity."
+#: /chains' two maps of contracts, each with the side its contracts are
+SIDES = {"schwab:chains.callExpDateMap.*.": "CALL", "schwab:chains.putExpDateMap.*.": "PUT"}
 
 
 def _rows() -> list[dict[str, str]]:
@@ -278,3 +289,68 @@ def test_the_price_rows_schwab_fields_are_served_as_schwab_sent_them() -> None:
             lmp._by_ticker.pop(message["item"]["key"], None)
         mark_feed_down()
     assert proven == set(tied), sorted(set(tied) - proven)
+
+
+def _contract_fields(record: str) -> dict[str, dict[str, str]]:
+    """Return `record`'s fields that are a /chains contract field as sent: field -> side -> name.
+
+    Such a source names the field once in each of /chains' two maps (SIDES): a call's value is the
+    call map's field, a put's the put map's.
+    """
+    tied: dict[str, dict[str, str]] = {}
+    for r in _rows():
+        parts = origins(r["source"])
+        named = {
+            side: o.removeprefix(prefix)
+            for o in parts
+            for prefix, side in SIDES.items()
+            if o.startswith(prefix)
+        }
+        if r["record"] == record and named and len(named) == len(parts):
+            tied[r["field"]] = named
+    return tied
+
+
+def test_a_chain_rows_contract_fields_are_served_as_schwab_sent_them() -> None:
+    """Each /chains contract field of a chain row is served equal to Schwab's own field.
+
+    Real data (tests/real_chains.py TSLA): TSLA's 2026-10-09 expiry, every strike, as Schwab sent
+    it on 2026-10-07. The capture is published and the chain panel built by the program's own
+    code; a leg's field, and its row's strike, equals the field its source names for that
+    contract's side, and each tied field is met with a value at least once.
+    """
+    legs = _contract_fields("push.chain.ChainLeg")
+    rows = _contract_fields("push.chain.ServedLadderRow")
+    assert legs and rows, "the chain's rows name no /chains contract field"
+    # a leg is a call or a put, and a row holds one of each: a field names both maps
+    one_sided = sorted(f for f, names in (legs | rows).items() if set(names) != set(SIDES.values()))
+    assert not one_sided, one_sided
+    sent = {c["symbol"]: c for c in TSLA.chain}
+    at = TSLA.now
+    proven: set[str] = set()
+    try:
+        publish_capture(
+            TSLA.ticker, TSLA.chain, at.timestamp(), TSLA.spot, at.date().isoformat(), at
+        )
+        panel = push_chain.chain(TSLA.ticker, at.timestamp(), {"expiry": None})
+        assert panel["status"] == push_chain.CHAIN_OK, panel["none_said"]
+        for row in panel["ladder"]:
+            shown: Mapping[str, object] = row
+            for side, leg in (("CALL", row["call"]), ("PUT", row["put"])):
+                if leg is None:
+                    continue
+                served: Mapping[str, object] = leg
+                symbol = leg.get("symbol")
+                contract = sent[symbol]
+                assert contract["putCall"] == side, symbol
+                for field, names in legs.items():
+                    if names[side] in contract:
+                        assert served[field] == contract[names[side]], (symbol, field)
+                        proven.add(field)
+                for field, names in rows.items():
+                    assert shown[field] == contract[names[side]], (symbol, field)
+                    proven.add(field)
+    finally:
+        forget_listing(TSLA.ticker)
+    tied = set(legs) | set(rows)
+    assert proven == tied, sorted(tied - proven)
