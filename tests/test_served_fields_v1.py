@@ -49,6 +49,7 @@ import app.options.order_flow.streaming as ofs
 import live_market_plane as lmp
 import live_price_rows
 import server
+from push import book as push_book
 from push import chain as push_chain
 from push import contract as push_contract
 from push import expiries as push_expiries
@@ -75,7 +76,7 @@ pytestmark = pytest.mark.rail
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
 #: the fields not traced to their source yet; a change that traces a record lowers it
-UNTRACED = 941
+UNTRACED = 879
 PRICE_ROW = "live_price_rows.PriceRow"
 LEG = "push.chain.ChainLeg"
 PANEL = "push.contract.ContractPanel"
@@ -87,6 +88,14 @@ SIDES = {"schwab:chains.callExpDateMap.*.": "CALL", "schwab:chains.putExpDateMap
 QUOTES = "schwab:quotes.quote."
 OPTION = "schwab:streaming.LevelOneOption."
 BOOK = "schwab:streaming.Book."
+#: the Book panel of a ticker, and the records of a book's microstructure it and a contract's Flow
+#: panel both carry: the top of book, a level of the depth ladder, and Schwab's two clocks
+BOOK_PANEL = "push.book.BookPanel"
+TOP = "calc.order_flow.TopOfBook"
+LEVEL = "calc.order_flow.PressureLevel"
+CLOCKS = "calc.order_flow.BookProvenance"
+#: a book message's two sides on Schwab's field list, each with the side of the ladder it draws
+LEVELS = {"schwab:streaming.content.*.BIDS.*.": "bid", "schwab:streaming.content.*.ASKS.*.": "ask"}
 
 
 def _ct(ms: float) -> str:
@@ -691,4 +700,89 @@ def test_the_flow_panels_mark_and_clocks_are_the_contracts_newest_streamed() -> 
             assert panel[field] == served, (symbol, field)
             if served is not None:
                 proven.add(field)
+        # the records the panel shares with a ticker's Book panel, from the contract's own stream
+        top: Any = panel["top_of_book"]
+        for field, name in _answers(TOP, OPTION).items():
+            assert top[field] == newest.get(name), (symbol, field)
+        clocks: Any = panel["provenance"]
+        for field, name in _answers(CLOCKS, OPTION).items():
+            sent_at = _as_sent(name, newest[name]) if name in newest else None
+            assert clocks[field] == sent_at, (symbol, field)
+        for field, name in _answers(CLOCKS, BOOK).items():
+            assert clocks[field] == newest.get(name), (symbol, field)
     assert proven == set(tied), sorted(set(tied) - proven)
+
+
+def test_a_tickers_book_panel_serves_schwabs_quote_clocks_and_levels_as_sent() -> None:
+    """A ticker's Book panel is Schwab's streamed quote, its two clocks and its book's levels.
+
+    Real data: SPY's seven LEVELONE_EQUITIES messages of 2026-12-03 to 12-05
+    (tests/fixtures/real_day_change_2026_12_03_05.json), applied in receive order, and its
+    NYSE_BOOK and NASDAQ_BOOK messages of 2026-09-25 (real_spy_nyse_nasdaq_books.json), each as
+    Schwab sent it; each venue's panel is read when the newest quote was received. The top of
+    book, the mark and the quote clock are the newest value their LEVELONE_EQUITIES field was sent
+    with (its bid, ask, two sizes, mark and quote time all differ, so each is told from the
+    others), the book clock is the venue's BOOK_TIME, and each side's levels, best first, carry
+    the price and TOTAL_VOLUME of the levels Schwab sent. Every tied field is met with a value.
+    """
+    quotes = sorted(
+        (
+            m
+            for m in fixture_json("real_day_change_2026_12_03_05.json")["messages"]
+            if m["item"]["key"] == "SPY"
+        ),
+        key=lambda m: m["ts_recv"],
+    )
+    books = fixture_json("real_spy_nyse_nasdaq_books.json")["books"]
+    at = quotes[-1]["ts_recv"]
+    newest: dict[str, Any] = {}
+    ofls.clear_all_live_state()
+    try:
+        lmp.record_feed_heartbeat(
+            daemon_status(
+                at,
+                schwab_socket_open=True,
+                held={"LEVELONE_EQUITIES": ["SPY"]} | {venue: ["SPY"] for venue in books},
+            )
+        )
+        for m in quotes:
+            newest.update(m["item"])
+            quote_on_the_bus(m["item"], m["ts_recv"])
+        for venue, book in books.items():
+            sent = {"symbol": "SPY", "content": book["content"], "ts_recv": book["ts_recv"]}
+            pushed("book.SPY", book_msg(service=venue, src="schwab_book", **sent))
+        panels: dict[str, Mapping[str, Any]] = {
+            venue: push_book.book("SPY", at, {"venue": venue}) for venue in books
+        }
+    finally:
+        lmp._by_ticker.pop("SPY", None)
+        mark_feed_down()
+        ofls.clear_all_live_state()
+    quote, top = _answers(BOOK_PANEL, EQUITY), _answers(TOP, EQUITY)
+    clock, book_clock = _answers(CLOCKS, EQUITY), _answers(CLOCKS, BOOK)
+    assert quote and top and clock and book_clock and _answers(BOOK_PANEL, BOOK)
+    assert len({newest[name] for name in (quote | top).values()}) == len(quote | top), newest
+    for venue, panel in panels.items():
+        content = books[venue]["content"]
+        for field, name in quote.items():
+            assert panel[field] == _as_served(field, newest[name]), (venue, field)
+        for field, name in top.items():
+            assert panel["top_of_book"][field] == newest[name], (venue, field)
+        for field, name in clock.items():
+            assert panel["provenance"][field] == _as_sent(name, newest[name]), (venue, field)
+        for field, name in book_clock.items():
+            assert panel["provenance"][field] == content[name], (venue, field)
+        for field, name in _answers(BOOK_PANEL, BOOK).items():
+            assert panel[field] == _as_served(field, content[name]), (venue, field)
+        for prefix, side in LEVELS.items():
+            tied = _answers(LEVEL, prefix)
+            assert set(tied) == {"price", "volume"}, (prefix, tied)
+            best_first = sorted(
+                content[prefix.split(".")[-3]], key=lambda level: level[tied["price"]]
+            )
+            if side == "bid":
+                best_first.reverse()
+            drawn = panel["depth_pressure"][side]
+            assert len(drawn) > 1, (venue, side)
+            for level, was_sent in zip(drawn, best_first, strict=False):
+                assert {f: level[f] for f in tied} == {f: was_sent[n] for f, n in tied.items()}
