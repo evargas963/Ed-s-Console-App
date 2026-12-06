@@ -31,7 +31,7 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   "this is our chance for a complete canonical derived and schwab fields list. the entire repo need
   to tick and tie with these fields"; BCBS 239 Principle 2): every name stored, read or served is a
   field on `docs/schwab_fields.csv` or a value of `docs/derived_register.md`, with one producer.
-  Measured 2026-12-06 (ed.db's Thursday 12-04 and every price history and /markets row): 234 Schwab
+  Measured 2026-12-06 (ed.db's Friday 12-04 and every price history and /markets row): 234 Schwab
   names stored, every one on the list; 148 of them named nowhere in the program (kept as the
   record). The database's 101 columns are each tied to what they hold, their source and their writer
   (`docs/stored_columns.csv`, held by `tests/test_stored_columns_v1.py`: a name alone ties nothing,
