@@ -37,11 +37,14 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   answer replaces its series whole, `server._write_price_history`, so each is recorded whole);
   /markets (16,617 rows hold 164 different answers, 18.5 MB, read at a start in 0.18 s: a date is
   asked again each day because its session can change). The writer has never refused a row or
-  spilled (0 rows in `stream_write_failures`, none in the kept logs), so its settings stand. Left to
-  the operator: two indexes in production's file that no code creates
-  (`idx_complete_chain_captures_latest`, on the primary key's own columns, and `idx_snr_sym_ts`; 1.3
-  MB), dropped by a command he runs. Every step that deletes data is planned to the operator and run
-  by him.
+  spilled (0 rows in `stream_write_failures`, none in the kept logs), so its settings stand. The
+  schema is changed by numbered changes the Recorder runs at a start (`stream_spine.SCHEMA_CHANGES`,
+  the file's `user_version`); change 1 drops the two indexes in production's file that no code
+  creates (`idx_complete_chain_captures_latest`, on the primary key's own columns, and
+  `idx_snr_sym_ts`; 1.3 MB). Next (operator 2026-12-06, "all field names throughout the repo
+  including db, test, code, etc. etc. must all tie together"): one name per meaning in the database,
+  as numbered changes, every reader in the same change. Every step that deletes data is planned to
+  the operator and run by him.
 - FIELD-DICT (IN PROGRESS): one data dictionary the whole repository ties to (operator 2026-12-06:
   "this is our chance for a complete canonical derived and schwab fields list. the entire repo need
   to tick and tie with these fields"; BCBS 239 Principle 2): every name stored, read or served is a
@@ -85,8 +88,15 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   (`complete_chain_captures`, `posted_price_levels`, `total_gamma_moves`); the field list's two
   spellings of a stream field (`streaming.LevelOneEquity.X`, `streaming.content.*.X`); our names in
   Schwab's spelling (`greeksTime`, `PDC`, `TODAY_POC`); names read through a helper or a table of
-  names (ENF-23). Each rename of a stored or served name is the operator's; each count driven to 0
-  becomes a failing `locks` check.
+  names (ENF-23). Names (operator 2026-12-06, message 23: "all field names throughout the repo
+  including db, test, code, etc. etc. must all tie together"; message 24: the fields outside the
+  database too): every stored, served and record field carries Schwab's own name for a Schwab value,
+  or a name of `docs/derived_fields.csv` with its one source, so one name has one producer
+  (`tests/test_field_names_v1.py`). Measured 2026-12-06: 104 of the 105 stored columns, all 1,141
+  served fields and 1,005 fields of the product's typed records outside both dictionaries are named
+  neither way; each count only falls, group by group: the database (as numbered schema changes,
+  every reader in the same change), the served records with the page's reads, the program's own
+  records. Each count driven to 0 becomes a failing `locks` check.
 - CENSUS (IN PROGRESS; also LINTERS): `tools/census/census.py` (`.github/workflows/census.yml`)
   counts every issue in the repository, each above its row's design target: an item at the target a
   rule sets (the one clock in `time_et.py`, the Recorder's and the loader's sqlite3, the builder's

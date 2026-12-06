@@ -55,14 +55,18 @@ from option_contract import read_chain
 from stream_spine import (
     LOG,
     READ_INDEXES,
+    SCHEMA_CHANGES,
     CaptureWriter,
     HealthRegistry,
     MessageBus,
+    SchemaNewerError,
     SpillStatus,
     WriterStatus,
+    _schema_brought_current,
     quote_msg,
     refuses_every_write,
     verbatim_msg,
+    writer_connection,
 )
 from tests.feed_live_helper import forget_bars, mark_feed_down, run_to_its_stop
 from tests.liquidity_friday import FRIDAY, friday_bars
@@ -1588,6 +1592,150 @@ def test_a_database_lacking_an_index_its_reads_are_planned_on_gets_it_at_start(t
     assert not set(planned_on) & set(held(bare)), "INDUCED: every one taken out"
     CaptureWriter(bare)
     assert set(planned_on) <= set(held(bare)), "each built again at the start"
+
+
+#: the two indexes production's database held that no statement reads through, as the programs
+#: before the schema's changes were numbered built them
+_UNREAD_INDEXES = (
+    "CREATE INDEX idx_complete_chain_captures_latest "
+    "ON complete_chain_captures(ticker, expiry, ts_utc DESC)",
+    "CREATE INDEX idx_snr_sym_ts ON stream_news_raw(symbol, ts_recv)",
+)
+
+
+def _as_before_the_changes(db: Path) -> None:
+    """INDUCED: make `db` as a program before SCHEMA_CHANGES left one: no change held."""
+    db.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(db)) as conn, conn:
+        conn.executescript(stream_spine.STREAM_SCHEMA_SQL)
+        for index in _UNREAD_INDEXES:
+            conn.execute(index)
+        conn.execute(
+            "INSERT INTO stream_news_raw(ts_recv, symbol, native_json, schwab_ts) "
+            "VALUES (1.0, 'SPY', '{}', 1)"
+        )
+
+
+def _schema(db: Path) -> tuple[int, set[str], int]:
+    """Return the changes `db` holds, its indexes' names and its news rows."""
+    with closing(sqlite3.connect(db)) as conn:
+        (version,) = conn.execute("PRAGMA user_version").fetchone()
+        names = {n for (n,) in conn.execute("SELECT name FROM sqlite_master WHERE type='index'")}
+        (rows,) = conn.execute("SELECT COUNT(*) FROM stream_news_raw").fetchone()
+    return version, names, rows
+
+
+def test_a_start_runs_each_schema_change_the_database_lacks_once(tmp_path, caplog):
+    """A database's user_version is the schema changes it holds; a start runs the rest, once.
+
+    A new database is made in the newest form and holds every change, none run. INDUCED: a
+    database as production's was (no change held, the two unread indexes on its tables, a row in
+    one of them). Its first start runs change 1, which drops both and keeps the row; its second
+    start runs nothing.
+    """
+    newest = len(SCHEMA_CHANGES)
+    unread = {"idx_complete_chain_captures_latest", "idx_snr_sym_ts"}
+    new = tmp_path / "new" / "stream_capture.db"
+    with caplog.at_level(logging.INFO, logger="stream_spine"):
+        CaptureWriter(new)
+    assert _schema(new)[0] == newest
+    assert not [r for r in caplog.records if "schema change" in r.getMessage()]
+    old = tmp_path / "old" / "stream_capture.db"
+    _as_before_the_changes(old)
+    assert _schema(old) == (0, _schema(old)[1], 1)
+    assert unread <= _schema(old)[1], "INDUCED: both are there before the start"
+    caplog.clear()
+    with caplog.at_level(logging.INFO, logger="stream_spine"):
+        CaptureWriter(old)
+    version, names, rows = _schema(old)
+    assert (version, rows) == (newest, 1)
+    assert not unread & names, "change 1 drops both"
+    assert _schema(new)[1] == names, "an old database ends with a new one's indexes"
+    assert [r.getMessage() for r in caplog.records if "schema change" in r.getMessage()] == [
+        f"stream writer: schema change {n} run" for n in range(1, newest + 1)
+    ]
+    caplog.clear()
+    with caplog.at_level(logging.INFO, logger="stream_spine"):
+        CaptureWriter(old)
+    assert not [r for r in caplog.records if "schema change" in r.getMessage()]
+    assert _schema(old) == (newest, names, 1)
+
+
+def test_a_schema_change_that_fails_leaves_the_database_as_it_was(tmp_path):
+    """INDUCED: a change whose second statement SQLite refuses, after one that holds.
+
+    The change before it stays, the failed one's first statement is undone with it, the version
+    is the last change that held, SQLite's own error is raised, and the writer's connection
+    refuses a drop again.
+    """
+    db = tmp_path / "stream_capture.db"
+    _as_before_the_changes(db)
+    before = _schema(db)
+    changes = (
+        ("CREATE INDEX idx_held ON stream_news_raw(schwab_ts)",),
+        ("DROP INDEX idx_snr_sym_ts", "CREATE INDEX idx_held ON stream_news_raw(schwab_ts)"),
+    )
+    with closing(writer_connection(db)) as conn:
+        with pytest.raises(sqlite3.OperationalError, match="idx_held already exists"):
+            _schema_brought_current(conn, new=False, changes=changes)
+        assert not conn.in_transaction
+        with pytest.raises(sqlite3.DatabaseError, match="not authorized"):
+            conn.execute("DROP INDEX idx_held")
+    assert _schema(db) == (1, before[1] | {"idx_held"}, 1)
+
+
+def test_a_start_killed_inside_a_schema_change_leaves_it_to_the_next_start(tmp_path):
+    """INDUCED: the process ends (os._exit) between a change's statement and its commit.
+
+    A child runs the real change 1 with a statement added after its drops that ends the process,
+    as a crash or a kill would. The database is as it was (no change held, both indexes, its
+    row); the next start runs the change whole.
+    """
+    db = tmp_path / "stream_capture.db"
+    _as_before_the_changes(db)
+    before = _schema(db)
+    code = (
+        "import os, sys\n"
+        "from pathlib import Path\n"
+        "import stream_spine\n"
+        "conn = stream_spine.writer_connection(Path(sys.argv[1]))\n"
+        "conn.create_function('ended', 0, lambda: os._exit(3))\n"
+        "changes = ((*stream_spine.SCHEMA_CHANGES[0], 'SELECT ended()'),)\n"
+        "stream_spine._schema_brought_current(conn, new=False, changes=changes)\n"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", code, str(db)],
+        cwd=Path(__file__).resolve().parent.parent,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 3, done.stderr
+    assert _schema(db) == before, "nothing of the change is in the database"
+    CaptureWriter(db)
+    version, names, rows = _schema(db)
+    assert (version, rows) == (len(SCHEMA_CHANGES), 1)
+    assert not {"idx_complete_chain_captures_latest", "idx_snr_sym_ts"} & names
+
+
+def test_a_database_a_newer_program_wrote_is_refused_unchanged(tmp_path):
+    """INDUCED: a database holding one schema change more than this program knows.
+
+    Its columns may carry names this program does not write, so the start is refused with both
+    numbers, and the database is as it was.
+    """
+    db = tmp_path / "stream_capture.db"
+    CaptureWriter(db)
+    newer = len(SCHEMA_CHANGES) + 1
+    with closing(sqlite3.connect(db)) as conn, conn:
+        conn.execute(f"PRAGMA user_version = {newer}")
+    before = _schema(db)
+    with pytest.raises(
+        SchemaNewerError,
+        match=f"holds schema change {newer}; this program knows {len(SCHEMA_CHANGES)}",
+    ):
+        CaptureWriter(db)
+    assert _schema(db) == before
 
 
 #: production's stream in its real proportions: every message received 2026-10-05 14:00:00-14:00:03

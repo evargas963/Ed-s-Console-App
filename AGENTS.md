@@ -69,8 +69,10 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
    field definition excludes; all else as sent, each field on its own, a 0 is 0. Enforced by:
    `tests/test_schwab_fields_read_on_their_own_v1.py`, `tests/test_schwab_as_sent_v1.py`.
 3. **One producer.** One producer per value, one module per Schwab field; a pushed field is never
-   asked again. Enforced by: `tools/check_one_reader.py`,
-   `tests/test_data_path_rest_one_connection_v1.py`, `tests/test_page_one_faucet_v1.py`.
+   asked again. Every stored, served and record field carries Schwab's own name for a Schwab value
+   or a name of `docs/derived_fields.csv` with its one source (operator 2026-12-06, message 23).
+   Enforced by: `tools/check_one_reader.py`, `tests/test_data_path_rest_one_connection_v1.py`,
+   `tests/test_page_one_faucet_v1.py`, `tests/test_field_names_v1.py` (each count only falls).
 4. **The page draws; it computes nothing.** Everything it shows, a state's words too, is served by
    the one push; text meets WCAG 2.2 contrast in both themes. Enforced by: ESLint in `locks`,
    `tests/e2e/console-contrast.spec.js`.
