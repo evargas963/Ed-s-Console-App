@@ -53,6 +53,7 @@ from push import book as push_book
 from push import chain as push_chain
 from push import contract as push_contract
 from push import expiries as push_expiries
+from push import option_book as push_option_book
 from push import tape as push_tape
 from push.news import NewsLine
 from stream_spine import book_msg, verbatim_msg
@@ -77,7 +78,7 @@ pytestmark = pytest.mark.rail
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
 #: the fields not traced to their source yet; a change that traces a record lowers it
-UNTRACED = 793
+UNTRACED = 699
 PRICE_ROW = "live_price_rows.PriceRow"
 LEG = "push.chain.ChainLeg"
 PANEL = "push.contract.ContractPanel"
@@ -99,6 +100,9 @@ CLOCKS = "calc.order_flow.BookProvenance"
 VENUE = "push.book.ServedVenue"
 #: a print of the option tape
 TAPE = "app.options.order_flow.history.TapeRow"
+#: a row of Options Level II and one contract's cells in it
+BOOK_ROW = "push.option_book.ServedBookRow"
+BOOK_LEG = "push.option_book.ServedLeg"
 #: a book message's two sides on Schwab's field list, each with the side of the ladder it draws
 LEVELS = {"schwab:streaming.content.*.BIDS.*.": "bid", "schwab:streaming.content.*.ASKS.*.": "ask"}
 
@@ -896,3 +900,53 @@ def test_a_tape_rows_schwab_fields_are_its_prints_message_and_its_chain_record()
             assert row[field] == _as_served(field, contract[name]), (symbol, field)
         assert row["oi"] != newest["OPEN_INTEREST"], symbol
     assert quoted == in_force, sorted(in_force - quoted)
+
+
+def test_options_level_ii_serves_each_contracts_strike_symbol_volume_and_book_time() -> None:
+    """Options Level II's Schwab fields are the contract's chain record, stream and book.
+
+    Real data (tests/test_option_book_v1.py `held`): SPY's /chains answer for its 2026-11-19
+    expiry with the newest LEVELONE_OPTIONS and OPTIONS_BOOK message of each contract Schwab
+    streamed by 10:01:50 ET that day, each through the console's own intake; the panel at its
+    wider window, built by the program's own code. Each row's strike and each contract's symbol
+    are its /chains record's; its volume the stream's where its message carries one, else
+    /chains'; its book's time the BOOK_TIME of its OPTIONS_BOOK message, and the panel's oldest
+    book the oldest of those. Contracts with a streamed volume and without, and with a book and
+    without, are all met.
+    """
+    with option_book.held():
+        panel: Any = push_option_book.option_book(option_book.TK, option_book.AT, option_book.WIDER)
+    assert panel["available"] is True
+    listed = {c["symbol"]: c for c in option_book.LISTED}
+    streamed = _answers(BOOK_LEG, OPTION)
+    assert streamed and _answers(BOOK_LEG, BOOK) == {"book_when_text": "BOOK_TIME"}
+    met: set[str] = set()
+    times: list[int] = []
+    for row in panel["rows"]:
+        for cells in (row["call"], row["put"]):
+            if cells is None:
+                continue
+            symbol = cells["symbol"]
+            contract, message = listed[symbol], option_book.QUOTES.get(symbol, {})
+            (prefix,) = (p for p, side in SIDES.items() if side == contract["putCall"])
+            assert _answers(BOOK_ROW, prefix), prefix
+            for field, name in _answers(BOOK_ROW, prefix).items():
+                assert row[field] == contract[name], (symbol, field)
+            for field, name in _answers(BOOK_LEG, prefix).items():
+                sent = contract[name]
+                if streamed.get(field) in message:
+                    sent = message[streamed[field]]
+                    met.add("streamed" if sent != contract[name] else "the same")
+                elif field in streamed:
+                    met.add("listed alone")
+                assert cells[field] == sent, (symbol, field)
+            book = option_book.BOOKS.get(symbol)
+            if book is None:
+                assert cells["book_when_text"] is None, symbol
+                met.add("no book")
+            else:
+                assert cells["book_when_text"].startswith(_ct(book["BOOK_TIME"]) + " · "), symbol
+                times.append(book["BOOK_TIME"])
+                met.add("a book")
+    assert met >= {"streamed", "listed alone", "no book", "a book"}, sorted(met)
+    assert len(set(times)) > 1 and panel["book_oldest_text"] == f"oldest book {_ct(min(times))}"

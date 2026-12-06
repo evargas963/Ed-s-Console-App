@@ -58,29 +58,29 @@ app.options.order_flow.history.TapeRow,trade_time_ms,schwab:streaming.LevelOneOp
 app.options.order_flow.history.TapeRow,type,schwab:chains.callExpDateMap.*.putCall|schwab:chains.putExpDateMap.*.putCall,The contract's side as Schwab listed it: CALL or PUT; None while no chain the console holds lists it
 app.options.order_flow.history.TapeRow,volume,schwab:streaming.LevelOneOption.TOTAL_VOLUME,The contract's volume for the day as the stream had sent it when the print was kept; None until it sends one
 app.options.order_flow.history.TapeRow,volume_text,text:volume,The day's volume as the screen shows it
-app.options.order_flow.live_payload.FlowBlock,classification,untraced,
-app.options.order_flow.live_payload.FlowBlock,cum_delta_proxy,untraced,
-app.options.order_flow.live_payload.FlowBlock,cum_delta_proxy_text,untraced,
-app.options.order_flow.live_payload.FlowBlock,cum_delta_slope,untraced,
-app.options.order_flow.live_payload.FlowBlock,cum_delta_slope_text,untraced,
-app.options.order_flow.live_payload.FlowBlock,cum_delta_unsigned,untraced,
-app.options.order_flow.live_payload.FlowBlock,cum_delta_unsigned_text,untraced,
-app.options.order_flow.live_payload.FlowBlock,cum_delta_window,untraced,
-app.options.order_flow.live_payload.FlowBlock,estimate_note,untraced,
-app.options.order_flow.live_payload.FlowBlock,tape_pressure_2m,untraced,
-app.options.order_flow.live_payload.FlowBlock,tape_pressure_2m_text,untraced,
-app.options.order_flow.live_payload.FlowBlock,tape_pressure_30s,untraced,
-app.options.order_flow.live_payload.FlowBlock,tape_pressure_30s_text,untraced,
-app.options.order_flow.live_payload.FlowBlock,tape_pressure_5m,untraced,
-app.options.order_flow.live_payload.FlowBlock,tape_pressure_5m_text,untraced,
-app.options.order_flow.live_payload.FlowBlock,tape_unsigned_2m,untraced,
-app.options.order_flow.live_payload.FlowBlock,tape_unsigned_2m_text,untraced,
-app.options.order_flow.live_payload.FlowBlock,tape_unsigned_30s,untraced,
-app.options.order_flow.live_payload.FlowBlock,tape_unsigned_30s_text,untraced,
-app.options.order_flow.live_payload.FlowBlock,tape_unsigned_5m,untraced,
-app.options.order_flow.live_payload.FlowBlock,tape_unsigned_5m_text,untraced,
-app.options.order_flow.live_payload.FlowBlock,top_book_pressure,untraced,
-app.options.order_flow.live_payload.FlowBlock,top_book_pressure_text,untraced,
+app.options.order_flow.live_payload.FlowBlock,classification,ours:app.options.order_flow.live_payload.flow_block,Each flow number's kind by name: PROXY when estimated from the tape; DERIVED when computed from Schwab's sizes
+app.options.order_flow.live_payload.FlowBlock,cum_delta_proxy,derived:calc.l1_trade_observation.compute_cum_delta_proxy,The cumulative volume delta of the tape's prints; estimated: size bought less size sold by where each print landed; None when no print was signed
+app.options.order_flow.live_payload.FlowBlock,cum_delta_proxy_text,text:cum_delta_proxy,The cumulative volume delta as the screen shows it: to one decimal
+app.options.order_flow.live_payload.FlowBlock,cum_delta_slope,derived:calc.order_flow.compute_cum_delta_slope,The least-squares slope of the cumulative volume delta against each print's trade time; per second; estimated; None when no print was signed or every print has one trade time
+app.options.order_flow.live_payload.FlowBlock,cum_delta_slope_text,text:cum_delta_slope,The slope as the screen shows it: to three decimals
+app.options.order_flow.live_payload.FlowBlock,cum_delta_unsigned,derived:calc.l1_trade_observation.unsigned_share,The share of the whole tape's traded size that no side could be given to; None with no print
+app.options.order_flow.live_payload.FlowBlock,cum_delta_unsigned_text,text:cum_delta_unsigned,The cumulative delta's unsigned share as the screen shows it: to two decimals
+app.options.order_flow.live_payload.FlowBlock,cum_delta_window,schwab:streaming.LevelOneOption.TRADE_TIME_MILLIS,The window the cumulative delta sums in words: Schwab's trade time of the tape's first and last print; in Central Time; None with no timed print
+app.options.order_flow.live_payload.FlowBlock,estimate_note,ours:app.options.order_flow.live_payload.flow_block,The note that says what the tape's estimate is; shown on hover
+app.options.order_flow.live_payload.FlowBlock,tape_pressure_2m,derived:calc.l1_trade_observation.compute_tape_pressure,The trade imbalance of the tape's prints in the last 2 minutes; estimated from where each landed against its quote; None with no signed print
+app.options.order_flow.live_payload.FlowBlock,tape_pressure_2m_text,text:tape_pressure_2m,The 2-minute trade imbalance as the screen shows it: to three decimals
+app.options.order_flow.live_payload.FlowBlock,tape_pressure_30s,derived:calc.l1_trade_observation.compute_tape_pressure,The trade imbalance of the tape's prints in the last 30 seconds; estimated from where each landed against its quote; None with no signed print
+app.options.order_flow.live_payload.FlowBlock,tape_pressure_30s_text,text:tape_pressure_30s,The 30-second trade imbalance as the screen shows it: to three decimals
+app.options.order_flow.live_payload.FlowBlock,tape_pressure_5m,derived:calc.l1_trade_observation.compute_tape_pressure,The trade imbalance of the tape's prints in the last 5 minutes; estimated from where each landed against its quote; None with no signed print
+app.options.order_flow.live_payload.FlowBlock,tape_pressure_5m_text,text:tape_pressure_5m,The 5-minute trade imbalance as the screen shows it: to three decimals
+app.options.order_flow.live_payload.FlowBlock,tape_unsigned_2m,derived:calc.l1_trade_observation.unsigned_share,The share of the last 2 minutes' traded size that no side could be given to; None with no print in the window
+app.options.order_flow.live_payload.FlowBlock,tape_unsigned_2m_text,text:tape_unsigned_2m,The 2-minute unsigned share as the screen shows it: to two decimals
+app.options.order_flow.live_payload.FlowBlock,tape_unsigned_30s,derived:calc.l1_trade_observation.unsigned_share,The share of the last 30 seconds' traded size that no side could be given to; None with no print in the window
+app.options.order_flow.live_payload.FlowBlock,tape_unsigned_30s_text,text:tape_unsigned_30s,The 30-second unsigned share as the screen shows it: to two decimals
+app.options.order_flow.live_payload.FlowBlock,tape_unsigned_5m,derived:calc.l1_trade_observation.unsigned_share,The share of the last 5 minutes' traded size that no side could be given to; None with no print in the window
+app.options.order_flow.live_payload.FlowBlock,tape_unsigned_5m_text,text:tape_unsigned_5m,The 5-minute unsigned share as the screen shows it: to two decimals
+app.options.order_flow.live_payload.FlowBlock,top_book_pressure,derived:calc.order_flow.compute_top_book_pressure,The top-of-book size pressure: bid size less ask size over their sum; from Schwab's streamed sizes alone; not a depth imbalance; None when a size is missing
+app.options.order_flow.live_payload.FlowBlock,top_book_pressure_text,text:top_book_pressure,The top-of-book pressure as the screen shows it: to three decimals
 app.options.order_flow.streaming.FeedHealth,book,untraced,
 app.options.order_flow.streaming.FeedHealth,l1,untraced,
 app.options.order_flow.streaming.FeedHealth,replay,untraced,
@@ -701,77 +701,77 @@ push.news.NewsItem,symbols_text,schwab:streaming.content.*.key,The display name 
 push.news.NewsItem,time_ct,schwab:streaming.content.*.1,"The story's own time as the line shows it, in Central Time"
 push.news.NewsLine,items,derived:state.news_store.take,"The stories the line holds, newest first"
 push.news.NewsLine,left_out,derived:state.news_store.take,"The line's rule and the count of messages it left out since the program started, in a sentence"
-push.option_book.BarScales,resting,untraced,
-push.option_book.BarScales,volume,untraced,
-push.option_book.NoOptionBook,available,untraced,
-push.option_book.NoOptionBook,expiry,untraced,
-push.option_book.NoOptionBook,levels_age_text,untraced,
-push.option_book.NoOptionBook,levels_said,untraced,
-push.option_book.NoOptionBook,levels_stale_reason,untraced,
-push.option_book.NoOptionBook,levels_state,untraced,
-push.option_book.NoOptionBook,levels_time_ct,untraced,
-push.option_book.NoOptionBook,reason,untraced,
-push.option_book.NoOptionBook,ticker,untraced,
-push.option_book.OptionBookPanel,available,untraced,
-push.option_book.OptionBookPanel,book_oldest_text,untraced,
-push.option_book.OptionBookPanel,book_outage,untraced,
-push.option_book.OptionBookPanel,book_state,untraced,
-push.option_book.OptionBookPanel,books_age_text,untraced,
-push.option_book.OptionBookPanel,books_held_text,untraced,
-push.option_book.OptionBookPanel,books_said,untraced,
-push.option_book.OptionBookPanel,expiry,untraced,
-push.option_book.OptionBookPanel,lean,untraced,
-push.option_book.OptionBookPanel,levels_age_text,untraced,
-push.option_book.OptionBookPanel,levels_said,untraced,
-push.option_book.OptionBookPanel,levels_stale_reason,untraced,
-push.option_book.OptionBookPanel,levels_state,untraced,
-push.option_book.OptionBookPanel,levels_time_ct,untraced,
-push.option_book.OptionBookPanel,rows,untraced,
-push.option_book.OptionBookPanel,scales,untraced,
-push.option_book.OptionBookPanel,summary,untraced,
-push.option_book.OptionBookPanel,ticker,untraced,
-push.option_book.OptionBookPanel,view,untraced,
-push.option_book.OptionBookPanel,zone_bounds_deg,untraced,
-push.option_book.OptionBookPanel,zones,untraced,
-push.option_book.ServedBookRow,call,untraced,
-push.option_book.ServedBookRow,marks,untraced,
-push.option_book.ServedBookRow,put,untraced,
-push.option_book.ServedBookRow,strike,untraced,
-push.option_book.ServedBookRow,strike_text,untraced,
-push.option_book.ServedBookRow,summed,untraced,
-push.option_book.ServedLean,calls,untraced,
-push.option_book.ServedLean,calls_text,untraced,
-push.option_book.ServedLean,needle_deg,untraced,
-push.option_book.ServedLean,puts,untraced,
-push.option_book.ServedLean,puts_text,untraced,
-push.option_book.ServedLean,value,untraced,
-push.option_book.ServedLean,value_text,untraced,
-push.option_book.ServedLean,volume,untraced,
-push.option_book.ServedLean,volume_text,untraced,
-push.option_book.ServedLean,zone,untraced,
-push.option_book.ServedLean,zone_index,untraced,
-push.option_book.ServedLeg,ask,untraced,
-push.option_book.ServedLeg,ask_text,untraced,
-push.option_book.ServedLeg,bid,untraced,
-push.option_book.ServedLeg,bid_text,untraced,
-push.option_book.ServedLeg,book_live,untraced,
-push.option_book.ServedLeg,book_when_text,untraced,
-push.option_book.ServedLeg,symbol,untraced,
-push.option_book.ServedLeg,volume,untraced,
-push.option_book.ServedLeg,volume_text,untraced,
-push.option_book.ServedSplit,left,untraced,
-push.option_book.ServedSplit,left_share,untraced,
-push.option_book.ServedSplit,left_share_text,untraced,
-push.option_book.ServedSplit,left_text,untraced,
-push.option_book.ServedSplit,right,untraced,
-push.option_book.ServedSplit,right_share,untraced,
-push.option_book.ServedSplit,right_share_text,untraced,
-push.option_book.ServedSplit,right_text,untraced,
-push.option_book.ServedSummary,calls,untraced,
-push.option_book.ServedSummary,left_out_text,untraced,
-push.option_book.ServedSummary,puts,untraced,
-push.option_book.ServedSummary,summed_text,untraced,
-push.option_book.ServedSummary,volume,untraced,
+push.option_book.BarScales,resting,derived:calc.option_book.scales,The largest resting size of the rows shown: the full length of a resting bar; None when no row has one
+push.option_book.BarScales,volume,derived:calc.option_book.scales,The largest volume of the rows shown: the full length of a volume bar; None when no row has one
+push.option_book.NoOptionBook,available,ours:push.option_book.option_book,Always false: the expiry has no contract to show
+push.option_book.NoOptionBook,expiry,asked:expiry|derived:calc.terrain_engine.front_expiry,The expiry asked for; else the chain's front expiry; None with neither
+push.option_book.NoOptionBook,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
+push.option_book.NoOptionBook,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.option_book.NoOptionBook,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
+push.option_book.NoOptionBook,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
+push.option_book.NoOptionBook,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
+push.option_book.NoOptionBook,reason,ours:push.chain.expiry_asked,Why there is no contract of the expiry to show; in words
+push.option_book.NoOptionBook,ticker,asked:ticker,The ticker the page selected; as its storage key (SPX is $SPX)
+push.option_book.OptionBookPanel,available,ours:push.option_book.option_book,Always true: the expiry has a contract to show
+push.option_book.OptionBookPanel,book_oldest_text,schwab:streaming.Book.BOOK_TIME|derived:push.option_book._book_state,The oldest BOOK_TIME of the books shown as the screen shows it; in Central Time; None with no book or no time sent
+push.option_book.OptionBookPanel,book_outage,derived:push.option_book._book_state,Why the books are not live in words; None while they are or none is held
+push.option_book.OptionBookPanel,book_state,derived:push.option_book._book_state,The shown books' state: LIVE while every one is; else the first one's that is not; the no-book word with none held
+push.option_book.OptionBookPanel,books_age_text,derived:push.option_book._book_state,The age of the oldest book at the panel's instant as the screen shows it; None with no book or no time sent
+push.option_book.OptionBookPanel,books_held_text,derived:push.option_book._book_state,How many of the contracts shown have a Schwab book; in words
+push.option_book.OptionBookPanel,books_said,text:book_state,The books' state and their oldest book's time as their mark says them
+push.option_book.OptionBookPanel,expiry,asked:expiry|derived:calc.terrain_engine.front_expiry,The expiry answered: the one the page asked for; else the chain's front expiry
+push.option_book.OptionBookPanel,lean,ours:push.option_book._served_lean,The options lean of the summary: its ServedLean
+push.option_book.OptionBookPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
+push.option_book.OptionBookPanel,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.option_book.OptionBookPanel,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
+push.option_book.OptionBookPanel,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
+push.option_book.OptionBookPanel,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
+push.option_book.OptionBookPanel,rows,ours:push.option_book._served_row,A row per strike of the window; strikes high to low; each its ServedBookRow
+push.option_book.OptionBookPanel,scales,ours:push.option_book.option_book,Each bar's full length: its BarScales
+push.option_book.OptionBookPanel,summary,ours:push.option_book.option_book,The summary of the rows whose call and put both have a book: its ServedSummary
+push.option_book.OptionBookPanel,ticker,asked:ticker,The ticker the page selected; as its storage key (SPX is $SPX)
+push.option_book.OptionBookPanel,view,derived:calc.terrain_engine.strike_window,The strike window's view: its centre and why the rows are not around the price; its WindowView
+push.option_book.OptionBookPanel,zone_bounds_deg,ours:push.option_book.option_book,The dial's bounds at the needle's angles: its two ends and each zone's edge; in degrees
+push.option_book.OptionBookPanel,zones,ours:push.option_book.option_book,The lean's zones by name; in the dial's order
+push.option_book.ServedBookRow,call,ours:push.option_book._served_leg,The call listed at the strike: its ServedLeg; None when none is listed
+push.option_book.ServedBookRow,marks,ours:push.option_book._served_row,The row's marks: the spot mark on the row at the listed strike nearest the live price; else none
+push.option_book.ServedBookRow,put,ours:push.option_book._served_leg,The put listed at the strike: its ServedLeg; None when none is listed
+push.option_book.ServedBookRow,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price: its call's and its put's strikePrice as sent
+push.option_book.ServedBookRow,strike_text,text:strike,The strike as the screen shows it: to the cent with no trailing zeros
+push.option_book.ServedBookRow,summed,derived:calc.option_book.summary,Whether the row is in the summary: its call and its put both have a book
+push.option_book.ServedLean,calls,derived:calc.option_book.lean,The calls' reading: resting bid less resting ask over their sum; -1 to +1; None when not known
+push.option_book.ServedLean,calls_text,text:calls,The calls' reading as the screen shows it: signed; to two decimals
+push.option_book.ServedLean,needle_deg,derived:calc.option_book.lean,The gauge needle's angle from upright; in degrees; positive to the right; None with no lean
+push.option_book.ServedLean,puts,derived:calc.option_book.lean,The puts' reading: resting ask less resting bid over their sum; put buyers waiting read as defensive; -1 to +1; None when not known
+push.option_book.ServedLean,puts_text,text:puts,The puts' reading as the screen shows it: signed; to two decimals
+push.option_book.ServedLean,value,derived:calc.option_book.lean,The options lean: the plain average of its three readings; -1 to +1; None unless all three are known
+push.option_book.ServedLean,value_text,text:value,The lean as the screen shows it: signed; to two decimals
+push.option_book.ServedLean,volume,derived:calc.option_book.lean,The volume reading: the calls' volume today less the puts' over their sum; -1 to +1; None when not known
+push.option_book.ServedLean,volume_text,text:volume,The volume reading as the screen shows it: signed; to two decimals
+push.option_book.ServedLean,zone,derived:calc.option_book.lean,The lean's zone by name; None with no lean
+push.option_book.ServedLean,zone_index,derived:calc.option_book.lean,The zone's place among the panel's zones; None with no lean
+push.option_book.ServedLeg,ask,derived:calc.option_book.leg,The contract's resting ask: the sum of TOTAL_VOLUME over every ask level of its newest OPTIONS_BOOK; 0 with no ask level; None while no book is held
+push.option_book.ServedLeg,ask_text,text:ask,The resting ask as the screen shows it
+push.option_book.ServedLeg,bid,derived:calc.option_book.leg,The contract's resting bid: the sum of TOTAL_VOLUME over every bid level of its newest OPTIONS_BOOK; 0 with no bid level; None while no book is held
+push.option_book.ServedLeg,bid_text,text:bid,The resting bid as the screen shows it
+push.option_book.ServedLeg,book_live,derived:live_market_plane.live_state,Whether the contract's book is live by the one live rule; None while no book is held
+push.option_book.ServedLeg,book_when_text,schwab:streaming.Book.BOOK_TIME|derived:time_et.age_text,The time of the contract's newest book as Schwab sent it; in Central Time; with its age; None with no book or no time sent
+push.option_book.ServedLeg,symbol,schwab:chains.callExpDateMap.*.symbol|schwab:chains.putExpDateMap.*.symbol,The contract's option symbol as Schwab listed it
+push.option_book.ServedLeg,volume,schwab:chains.callExpDateMap.*.totalVolume|schwab:chains.putExpDateMap.*.totalVolume|schwab:quotes.quote.totalVolume|schwab:streaming.LevelOneOption.TOTAL_VOLUME,The contract's volume today as the chain screens show it: the stream's or its /quotes answer's; whichever Schwab timed newest; /chains' until one has a value; None with none
+push.option_book.ServedLeg,volume_text,text:volume,The volume as the screen shows it
+push.option_book.ServedSplit,left,derived:calc.option_book.summary,The bar's left total over the rows summed: resting bid; or the calls' volume; None when not known
+push.option_book.ServedSplit,left_share,derived:calc.option_book.summary,The left total's share of the two; 0 to 1; None unless both are known and their sum is above 0
+push.option_book.ServedSplit,left_share_text,text:left_share,The left share as the screen shows it
+push.option_book.ServedSplit,left_text,text:left,The left total as the screen shows it
+push.option_book.ServedSplit,right,derived:calc.option_book.summary,The bar's right total over the rows summed: resting ask; or the puts' volume; None when not known
+push.option_book.ServedSplit,right_share,derived:calc.option_book.summary,The right total's share of the two; 0 to 1; None unless both are known and their sum is above 0
+push.option_book.ServedSplit,right_share_text,text:right_share,The right share as the screen shows it
+push.option_book.ServedSplit,right_text,text:right,The right total as the screen shows it
+push.option_book.ServedSummary,calls,ours:push.option_book._served_split,The calls' bar: resting bid against resting ask; its ServedSplit
+push.option_book.ServedSummary,left_out_text,derived:calc.option_book.summary,How many rows shown the summary leaves out in words; None when it leaves none out
+push.option_book.ServedSummary,puts,ours:push.option_book._served_split,The puts' bar: resting bid against resting ask; its ServedSplit
+push.option_book.ServedSummary,summed_text,derived:calc.option_book.summary,Which strikes the summary sums in words: those whose call and put both have a Schwab book
+push.option_book.ServedSummary,volume,ours:push.option_book._served_split,The volume bar: the calls' volume today against the puts'; its ServedSplit
 push.strike_bars.StrikeBarPanel,available,untraced,
 push.strike_bars.StrikeBarPanel,expiry,untraced,
 push.strike_bars.StrikeBarPanel,left_out,untraced,
