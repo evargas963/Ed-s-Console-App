@@ -21,47 +21,22 @@ that does not exist each fail here.
 
 from __future__ import annotations
 
-import ast
-import csv
 import re
-from pathlib import Path
 
 import pytest
 
 import stream_spine
+from tests.shared_helpers import defined, dictionary_rows, off_schwabs_list
 
 pytestmark = pytest.mark.rail
 
-ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "unlisted", "http", "asked", "watchlist", "clock", "ours")
 TABLE = re.compile(r"CREATE TABLE IF NOT EXISTS (\w+) \((.*?)\n\);", re.DOTALL)
 COLUMN = re.compile(r"^\s+(\w+)\s+(?:TEXT|REAL|INTEGER|BLOB)\b", re.MULTILINE)
 
 
 def _rows() -> list[dict[str, str]]:
-    with (ROOT / "docs" / "stored_columns.csv").open(encoding="utf-8", newline="") as f:
-        return list(csv.DictReader(f))
-
-
-def _defined(writer: str) -> bool:
-    """Whether `module.function` or `module.Class.method` names a function the repository holds."""
-    parts = writer.split(".")
-    for cut in range(len(parts) - 1, 0, -1):
-        path = ROOT.joinpath(*parts[:cut]).with_suffix(".py")
-        if path.is_file():
-            body: list[ast.stmt] = ast.parse(path.read_text(encoding="utf-8")).body
-            for name in parts[cut:]:
-                found = [
-                    n
-                    for n in body
-                    if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef)
-                    and n.name == name
-                ]
-                if not found:
-                    return False
-                body = found[0].body
-            return True
-    return False
+    return dictionary_rows("stored_columns.csv")
 
 
 def test_the_dictionary_holds_every_column_of_the_schema_and_no_other() -> None:
@@ -89,16 +64,11 @@ def test_every_row_says_what_the_column_holds_and_where_it_comes_from() -> None:
 
 def test_every_schwab_source_is_a_field_on_schwabs_list() -> None:
     """A `schwab:` source is the exact canonical field of a row of docs/schwab_fields.csv."""
-    with (ROOT / "docs" / "schwab_fields.csv").open(encoding="utf-8", newline="") as f:
-        listed = {r["canonical_field"] for r in csv.DictReader(f)}
-    off = sorted(
-        {r["source"] for r in _rows() if r["source"].startswith("schwab:")}
-        - {f"schwab:{field}" for field in listed}
-    )
+    off = off_schwabs_list(r["source"] for r in _rows())
     assert not off, off
 
 
 def test_every_writer_is_a_function_the_repository_holds() -> None:
     """Each row's writer names a function or method that exists."""
-    gone = sorted({r["writer"] for r in _rows() if not _defined(r["writer"])})
+    gone = sorted({r["writer"] for r in _rows() if not defined(r["writer"])})
     assert not gone, gone

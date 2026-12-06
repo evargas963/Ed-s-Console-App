@@ -25,8 +25,18 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   `schwab_last_frame_ts` (the same in every service's row of a round); `level_crosses`' `ts_et`,
   `timeframe` (always "1m") and `zone_before`/`zone_after` (None since the zones left); the chain
   rows stored as plain text and the codec's plain-text branch; Schwab's `/expirationchain` answer,
-  the one market-data answer not recorded (`feed.schwab_client.option_expiries`). Every step that
-  deletes data is planned to the operator and run by him.
+  the one market-data answer not recorded (`feed.schwab_client.option_expiries`). Measured
+  2026-12-06, the whole file, for one thing stored more than once: none among the stream's rows
+  (1,232,116 of the newest read, no second copy), none between the archive and the live tables, none
+  of a /quotes or /chains answer while the market is closed, and production's 20 tables and 101
+  columns are the code's. Stored more than once, each left: Schwab's /chains answer, byte for byte
+  in `rest_chains_raw.body` and `complete_chain_captures.chains_answer` (300 of the newest 300
+  captures; 43 MB inside the five sessions both keep); /pricehistory's candles (9,241,103 stored in
+  nine series, 20,905 different: each fetch is the whole answer again, about 2.1 GB); /markets
+  (16,507 rows hold 164 different answers, every row read at each start); two indexes in
+  production's file that no code creates (`idx_complete_chain_captures_latest`, on the primary key's
+  own columns, and `idx_snr_sym_ts`). Every step that deletes data is planned to the operator and
+  run by him.
 - FIELD-DICT (IN PROGRESS): one data dictionary the whole repository ties to (operator 2026-12-06:
   "this is our chance for a complete canonical derived and schwab fields list. the entire repo need
   to tick and tie with these fields"; BCBS 239 Principle 2): every name stored, read or served is a
@@ -41,9 +51,17 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   `body` and `chains_answer`; 8 names with several meanings: `ts`, `ts_recv`, `ts_utc`, `body`,
   `native_json`, `symbol`, `spot`, `service`); `stream_feed_status.schwab_last_frame_ts`, our clock
   under Schwab's name; Schwab's answer to a subscription (`code`, `msg`), stored and not on the
-  field list; the served names neither list holds (the census row, 587, about 41 of them the browser
-  fixtures' scenario labels, no served name: the row counted from the typed payloads); the three
-  stored records of ours with no register row (`complete_chain_captures`, `posted_price_levels`,
+  field list. The page's half is `docs/served_fields.csv`: each of the 1,141 fields of the 115 typed
+  records the page can be sent (read from the producers of `server.PAGE_PANELS`, the price row, the
+  beat, the news line and the two HTTP answers the page reads), held both ways by
+  `tests/test_served_fields_v1.py`. Traced: the price row and the news line (39 fields; the row's 16
+  Schwab fields proven by value on captured messages). Left there: the 1,102 fields that read
+  `untraced` (the census row), by page; the socket's four frame envelopes and the answers to POST
+  /api/watchlist and /api/flow-contract, which no typed record declares (rule 12); a chart bar's
+  sixteen keys, served as a map (`push.bars.ServedBar`: pycodestyle E741 refuses a field named `l`);
+  231 of the 633 field names declared in more than one record, each to be judged one meaning or
+  several; `PriceRow.spot_source`, which no page script reads. Left besides: the three stored
+  records of ours with no register row (`complete_chain_captures`, `posted_price_levels`,
   `total_gamma_moves`); the field list's two spellings of a stream field
   (`streaming.LevelOneEquity.X`, `streaming.content.*.X`); our names in Schwab's spelling
   (`greeksTime`, `PDC`, `TODAY_POC`); names read through a helper or a table of names (ENF-23). Each
