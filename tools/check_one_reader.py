@@ -8,16 +8,18 @@ base and from the pull request, so removing a row does not take a field out.
 A module reads a field raw when its code takes it out of a mapping by that name: `x["NAME"]`,
 `x.get("NAME")`, `x.pop("NAME")` or `"NAME" in x` / `not in x`, the name written as text or as a
 module-level constant holding it (`K = "LAST_PRICE"` ... `x.get(K)`). A write (`x["NAME"] = v`) and
-a type (`Literal["NAME"]`) are not reads. For each field, the Python modules of every folder but
-`tests/` that read it are found at the merge base and on the pull request, and the pull request is
-refused when a module that did not read the field at the merge base reads it and the field is then
-read by more than one module. Moving a field's one reader and bringing readers into one parser
-pass; renaming one of several readers is refused like a new one. Reads through a helper, a constant
-imported from another module, a loop over a table of names, `getattr`, `itemgetter` or a `match`
-pattern are not seen. A field is keyed by its last name, so two Schwab fields that share one (a
-quote's BID_PRICE and a book level's) count together, and a module reading a key of the same name
-counts as a reader: our own record kept in Schwab's name (a record crossing modules is a typed
-record, rule 12) or another program's answer (Claude Code's hook `command`). `--list` names each
+a type (`Literal["NAME"]`) are not reads, and neither is `m["NAME"]` where `m` is a parameter typed
+as a TypedDict the same module declares: our record, whose field carries Schwab's name (rule 3),
+not Schwab's message; a record imported from another module is not seen as one. For each field,
+the Python modules of every folder but `tests/` that read it are found at the merge base and on
+the pull request, and the pull request is refused when a module that did not read the field at the
+merge base reads it and the field is then read by more than one module. Moving a field's one
+reader and bringing readers into one parser pass; renaming one of several readers is refused like
+a new one. Reads through a helper, a constant imported from another module, a loop over a table of
+names, `getattr`, `itemgetter` or a `match` pattern are not seen. A field is keyed by its last
+name, so two Schwab fields that share one (a quote's BID_PRICE and a book level's) count together,
+and a module reading a key of the same name from any other mapping counts as a reader: our own
+record read untyped, or another program's answer (Claude Code's hook `command`). `--list` names each
 field read by name in more than one module: the candidates to check, each one either a second
 reader to remove or one of those cases.
 
@@ -83,6 +85,46 @@ def _constants(tree: ast.Module) -> dict[str, str]:
     return out
 
 
+def _records(tree: ast.Module) -> set[str]:
+    """Return the TypedDict classes the module declares: records of ours, never Schwab's message."""
+    return {
+        n.name
+        for n in ast.walk(tree)
+        if isinstance(n, ast.ClassDef)
+        and any(
+            (isinstance(b, ast.Name) and b.id == "TypedDict")
+            or (isinstance(b, ast.Attribute) and b.attr == "TypedDict")
+            for b in n.bases
+        )
+    }
+
+
+def _record_reads(tree: ast.Module) -> set[int]:
+    """Return the id of each subscript reading a parameter typed as a record the module declares.
+
+    `def row(m: TotalGammaMoveMessage): m["LAST_PRICE"]` reads our record, whose field carries
+    Schwab's name (AGENTS.md rule 3), not Schwab's message.
+    """
+    records = _records(tree)
+    out: set[int] = set()
+    for f in ast.walk(tree):
+        if not isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        params = {
+            a.arg
+            for a in (*f.args.posonlyargs, *f.args.args, *f.args.kwonlyargs)
+            if isinstance(a.annotation, ast.Name) and a.annotation.id in records
+        }
+        out |= {
+            id(n)
+            for n in ast.walk(f)
+            if isinstance(n, ast.Subscript)
+            and isinstance(n.value, ast.Name)
+            and n.value.id in params
+        }
+    return out
+
+
 def fields_read(src: str, fields: set[str]) -> set[str]:
     """Return the Schwab fields this module takes out of a mapping by name."""
     return keys_read(src) & fields
@@ -106,9 +148,12 @@ def keys_read(src: str) -> set[str]:
             isinstance(node, ast.Attribute) and node.attr == "Literal"
         )
 
+    ours = _record_reads(tree)
     found = set()
     for n in ast.walk(tree):
         if isinstance(n, ast.Subscript) and isinstance(n.ctx, ast.Load) and not literal(n.value):
+            if id(n) in ours:
+                continue
             k = key(n.slice)
         elif (
             isinstance(n, ast.Call)
