@@ -59,11 +59,14 @@ jobs:
 
   # one job per module, each on a runner of its own: one whole run of every module lost its runner
   # twice, about halfway (runs 44688655892 and 44695117505, no results kept); a module's job is
-  # short, and a lost runner loses that module alone
+  # short, and a lost runner loses that module alone. The time limit stops a hung job, and is set
+  # from the longest module measured: terrain_engine's 1,747 mutants run at 15 a minute, 1,723 of
+  # them in the 120 minutes it had (run 47684201465, cut 24 short); the next longest, math_levels,
+  # takes 68
   mutmut:
     needs: modules
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       # GitHub runs 20 of this repository's jobs at once, and a matrix as many of them as runners
