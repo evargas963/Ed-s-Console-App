@@ -44,6 +44,8 @@ from typing import Any
 
 import pytest
 
+import app.options.order_flow.state as ofls
+import app.options.order_flow.streaming as ofs
 import live_market_plane as lmp
 import live_price_rows
 import server
@@ -51,35 +53,77 @@ from push import chain as push_chain
 from push import contract as push_contract
 from push import expiries as push_expiries
 from push.news import NewsLine
+from stream_spine import book_msg, verbatim_msg
+from tests import feed_live_helper
+from tests import test_option_book_v1 as option_book
 from tests.feed_live_helper import (
     daemon_status,
     forget_listing,
+    forget_streamed,
     mark_feed_down,
+    on_the_bus,
     publish_capture,
+    pushed,
     quote_on_the_bus,
 )
 from tests.real_chains import MRVL, TSLA
-from tests.shared_helpers import defined, dictionary_rows, origins
-from time_et import ET
+from tests.shared_helpers import defined, dictionary_rows, fixture_json, origins
+from time_et import CT, ET
 
 pytestmark = pytest.mark.rail
 
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
 #: the fields not traced to their source yet; a change that traces a record lowers it
-UNTRACED = 951
+UNTRACED = 941
 PRICE_ROW = "live_price_rows.PriceRow"
+LEG = "push.chain.ChainLeg"
+PANEL = "push.contract.ContractPanel"
 EQUITY = "schwab:streaming.LevelOneEquity."
 #: /chains' two maps of contracts, each with the side its contracts are
 SIDES = {"schwab:chains.callExpDateMap.*.": "CALL", "schwab:chains.putExpDateMap.*.": "PUT"}
-#: a /chains contract field served as text, and the text's definition: open interest whole, with
-#: separators (operator 2026-11-16); a strike to the cent, no trailing zeros; an expiry, the day of
-#: Schwab's expirationDate
+#: Schwab's other answers for a contract: its /quotes answer, its LEVELONE_OPTIONS record and its
+#: OPTIONS_BOOK messages
+QUOTES = "schwab:quotes.quote."
+OPTION = "schwab:streaming.LevelOneOption."
+BOOK = "schwab:streaming.Book."
+
+
+def _ct(ms: float) -> str:
+    """Return a time Schwab sent (epoch milliseconds) as the screen shows it, in Central Time."""
+    return datetime.fromtimestamp(ms / 1000, CT).strftime("%a %m/%d %I:%M %p CT")
+
+
+#: a Schwab field served as text, and the text's definition: open interest and volume whole, with
+#: separators (operator 2026-11-16); an IV, a bid and an ask to two decimals; a strike to the cent,
+#: no trailing zeros; an expiry, the day of Schwab's expirationDate; a time, to the minute in
+#: Central Time (AGENTS.md rule 8)
 AS_TEXT: dict[str, Callable[[Any], str]] = {
     "oi_text": "{:,.0f}".format,
+    "volume_text": "{:,.0f}".format,
+    "iv_text": "{:.2f}".format,
+    "bid_text": "{:.2f}".format,
+    "ask_text": "{:.2f}".format,
     "strike_text": lambda sent: f"{sent:.2f}".rstrip("0").rstrip("."),
     "expiry": lambda sent: sent[:10],
+    "quote_time_ct": _ct,
+    "book_time_ct": _ct,
 }
+#: SPY's 442 contracts of 2026-11-20 as /chains sent them on 2026-09-30, with Schwab's /quotes
+#: answer for every one: each contract's answer, the chain as the sweep delivers it (each contract
+#: with its answer laid on it, `quote`) and the instant it was captured; and the 45
+#: LEVELONE_OPTIONS messages of one of them, SPY 261120P00703000, from 12:00:00 ET on 2026-11-20
+NOV20 = fixture_json("real_spy_2026_11_20_chain_and_quotes.json")
+ANSWERS = {s: e["quote"] for q in NOV20["quotes"] for s, e in q["reply"].items()}
+SWEPT = [dict(c, quote=ANSWERS[c["symbol"]]) for c in NOV20["chain"]]
+CAPTURED = datetime.fromtimestamp(NOV20["capture_ts_utc"], ET)
+PUT_MESSAGES = fixture_json("real_spy_option_levelone_2026_11_20_1200et.json")["option"]["rows"]
+
+
+def _publish_nov20() -> None:
+    """Publish SWEPT as the stored capture it is, at the price Schwab sent in it."""
+    at = CAPTURED
+    publish_capture("SPY", SWEPT, at.timestamp(), NOV20["spot"], at.date().isoformat(), at)
 
 
 def _rows() -> list[dict[str, str]]:
@@ -304,11 +348,12 @@ def test_the_price_rows_schwab_fields_are_served_as_schwab_sent_them() -> None:
     assert proven == set(tied), sorted(set(tied) - proven)
 
 
-def _contract_fields(record: str) -> dict[str, dict[str, str]]:
+def _contract_fields(record: str, *, alone: bool = True) -> dict[str, dict[str, str]]:
     """Return `record`'s fields that are a /chains contract field as sent: field -> side -> name.
 
     Such a source names the field once in each of /chains' two maps (SIDES): a call's value is the
-    call map's field, a put's the put map's.
+    call map's field, a put's the put map's. `alone` False: the fields that name it beside
+    another of Schwab's answers, whose value it is until that answer has one.
     """
     tied: dict[str, dict[str, str]] = {}
     for r in _rows():
@@ -319,9 +364,31 @@ def _contract_fields(record: str) -> dict[str, dict[str, str]]:
             for prefix, side in SIDES.items()
             if o.startswith(prefix)
         }
-        if r["record"] == record and named and len(named) == len(parts):
+        if r["record"] == record and named and (len(named) == len(parts)) is alone:
             tied[r["field"]] = named
     return tied
+
+
+def _answers(record: str, answer: str) -> dict[str, str]:
+    """Return `record`'s fields that name a field of Schwab's `answer`: field -> that field."""
+    return {
+        r["field"]: o.removeprefix(answer)
+        for r in _rows()
+        if r["record"] == record
+        for o in origins(r["source"])
+        if o.startswith(answer)
+    }
+
+
+def _as_served(field: str, sent: Any) -> object:
+    """Return `sent`, a value of Schwab's, as `field` serves it: AS_TEXT's text of it, or itself."""
+    return AS_TEXT[field](sent) if field in AS_TEXT else sent
+
+
+def _legs(ticker: str, now: float) -> dict[str | None, Mapping[str, object]]:
+    """Return each leg of `ticker`'s chain panel at `now`, built by the program, by its symbol."""
+    ladder = push_chain.chain(ticker, now, {"expiry": None})["ladder"]
+    return {leg.get("symbol"): leg for row in ladder for leg in (row["call"], row["put"]) if leg}
 
 
 def _row_value(field: str, sent: set[object]) -> object:
@@ -347,7 +414,7 @@ def test_a_chain_rows_contract_fields_are_served_as_schwab_sent_them() -> None:
     contract's side (a leg's text, AS_TEXT's definition of it; a row's Series field, the value its
     contracts share: _row_value), and each tied field is met with a value at least once.
     """
-    tied_legs = _contract_fields("push.chain.ChainLeg")
+    tied_legs = _contract_fields(LEG)
     legs = {f: names for f, names in tied_legs.items() if f not in AS_TEXT}
     texts = {f: names for f, names in tied_legs.items() if f in AS_TEXT}
     rows = _contract_fields("push.chain.ServedLadderRow")
@@ -431,7 +498,7 @@ def test_a_contracts_side_strike_and_expiry_are_its_chain_records() -> None:
     program's own code: each tied field equals the field its source names for the contract's side,
     one served as text by AS_TEXT's definition of it.
     """
-    tied = _contract_fields("push.contract.ContractPanel")
+    tied = _contract_fields(PANEL)
     assert tied, "the contract panel names no /chains contract field"
     assert all(set(names) == set(SIDES.values()) for names in tied.values()), tied
     at = TSLA.now
@@ -483,3 +550,145 @@ def test_the_expiry_list_and_each_expirys_days_are_schwabs() -> None:
     assert len(sent) > 1 and panel["expiries"] == sorted(sent)
     assert panel["dte"] == {day: _row_value("dte", days) for day, days in sent.items()}
     assert None not in sent[min(sent)], "the front expiry's contracts carry no daysToExpiration"
+
+
+def test_a_legs_value_is_the_streams_where_the_stream_sent_it_else_the_chains() -> None:
+    """A leg's value is the stream's where the stream sent it, else /chains'; with neither, none.
+
+    Real data (tests/test_option_book_v1.py `held`): SPY's /chains answer for its 2026-11-19
+    expiry with the newest LEVELONE_OPTIONS and OPTIONS_BOOK message of each contract Schwab
+    streamed, as received by 10:01:50 ET that day, each through the console's own intake; the
+    capture holds no /quotes answer. Each tied field of each of the 240 legs equals the stream
+    field its source names where the contract's message carries it, else the /chains field it
+    names for the contract's side, else None (a bid or an ask is never /chains'). Each field is
+    met on both sides with no streamed value, and each one the messages carry with a streamed
+    value that differs from /chains' own: the two are told apart.
+    """
+    streamed, chains = _answers(LEG, OPTION), _contract_fields(LEG, alone=False)
+    assert streamed and chains, "a leg names no stream field, or none beside a /chains field"
+    assert set(chains) < set(streamed), sorted(set(chains) - set(streamed))
+    met: set[tuple[str, str]] = set()
+    apart: set[str] = set()
+    with option_book.held():
+        legs = _legs(option_book.TK, option_book.AT)
+        assert len(legs) == len(option_book.LISTED)
+        for contract in option_book.LISTED:
+            symbol, side = contract["symbol"], contract["putCall"]
+            message = option_book.QUOTES.get(symbol, {})
+            for field, name in streamed.items():
+                listed = contract[chains[field][side]] if field in chains else None
+                sent = message.get(name, listed)
+                served = None if sent is None else _as_served(field, sent)
+                assert legs[symbol][field] == served, (symbol, field)
+                if name not in message:
+                    met.add((field, side))
+                elif sent != listed:
+                    apart.add(field)
+    assert met == {(f, side) for f in streamed for side in SIDES.values()}, sorted(met)
+    messages = option_book.QUOTES.values()
+    carried = {f for f, name in streamed.items() if any(name in m for m in messages)}
+    assert carried and apart == carried, sorted(carried - apart)
+
+
+def test_a_legs_values_are_its_quotes_answers_where_the_sweep_delivered_one() -> None:
+    """Each of a leg's six values is its /quotes answer's, never /chains' beside it.
+
+    Real data (tests/fixtures/real_spy_2026_11_20_chain_and_quotes.json): SPY's 442 contracts of
+    2026-11-20 as /chains sent them on 2026-09-30, each with Schwab's /quotes answer for it, laid
+    on the contract as the chain sweep lays it (`quote`); published, and the chain panel built by
+    the program's own code. /chains sent every one of them another volatility than its answer's.
+    """
+    tied = _answers(LEG, QUOTES)
+    assert tied, "a leg names no /quotes field"
+    assert not any(c["volatility"] == c["quote"]["volatility"] for c in SWEPT)
+    try:
+        _publish_nov20()
+        legs = _legs("SPY", CAPTURED.timestamp())
+    finally:
+        forget_listing("SPY")
+    assert len(legs) == len(SWEPT)
+    for symbol, leg in legs.items():
+        for field, name in tied.items():
+            assert leg[field] == _as_served(field, ANSWERS[symbol][name]), (symbol, field)
+
+
+def test_a_streamed_legs_six_values_are_the_newest_the_stream_sent() -> None:
+    """Each of a streamed leg's six values is the newest the stream sent for its field.
+
+    Real data (tests/fixtures/real_spy_option_levelone_2026_11_20_1200et.json): the 45
+    LEVELONE_OPTIONS messages of SPY 261120P00703000 from 12:00:00 ET on 2026-11-20, each through
+    the daemon's stream handler and the console's intake, over that chain with its /quotes
+    answers, which Schwab timed weeks before them. STAND-IN (named): the daemon's status, holding
+    the contract. The messages carry every stream field a leg names, its delta, gamma and
+    volatility among them, and each differs from the contract's /quotes answer: the stream's value
+    is told from the answer's.
+    """
+    tied, quoted = _answers(LEG, OPTION), _answers(LEG, QUOTES)
+    assert tied and set(tied) == set(quoted), sorted(set(tied) ^ set(quoted))
+    put, at = PUT_MESSAGES[0]["item"]["key"], PUT_MESSAGES[-1]["ts_recv"]
+    newest: dict[str, Any] = {}
+    try:
+        _publish_nov20()
+        lmp.record_feed_heartbeat(
+            daemon_status(at, schwab_socket_open=True, held={"LEVELONE_OPTIONS": [put]})
+        )
+        for message in PUT_MESSAGES:
+            newest.update(message["item"])
+            record = on_the_bus(
+                feed_live_helper.BUS,
+                "LEVELONE_OPTIONS",
+                message["item"],
+                message["ts_recv"],
+                message["schwab_ts"],
+            )
+            ofs._ingest_pushed(*record)
+        leg = _legs("SPY", at)[put]
+    finally:
+        forget_listing("SPY")
+        ofls.clear_all_live_state()
+        forget_streamed()
+        mark_feed_down()
+    for field, name in tied.items():
+        assert leg[field] == _as_served(field, newest[name]), field
+        assert leg[field] != _as_served(field, ANSWERS[put][quoted[field]]), field
+
+
+def test_the_flow_panels_mark_and_clocks_are_the_contracts_newest_streamed() -> None:
+    """The Flow panel's mark, quote clock and book clock are the newest Schwab streamed.
+
+    Real data (tests/fixtures/real_options_stream_history_samples.json): the latest 12
+    LEVELONE_OPTIONS and 4 OPTIONS_BOOK messages of three contracts (TSLA, QQQ and SPY) as
+    observed 2026-09-05, each applied in receive order by the console's own intake, and the
+    contract's panel read when its newest was received. Each tied field equals the newest value
+    its stream field was sent with, as the field serves it, and is None where the messages never
+    carry the field: SPY's carry no MARK, and QQQ's a quote time and no trade time, so the quote
+    clock is told from the trade's.
+    """
+    tied = _answers(PANEL, OPTION) | _answers(PANEL, BOOK)
+    assert _answers(PANEL, OPTION) and _answers(PANEL, BOOK), sorted(tied)
+    proven: set[str] = set()
+    for sample in fixture_json("real_options_stream_history_samples.json")["contracts"]:
+        symbol = sample["symbol"]
+        events = sorted(sample["events"], key=lambda event: event["ts_recv"])
+        newest: dict[str, Any] = {}
+        ofls.clear_all_live_state()
+        try:
+            for event in events:
+                newest.update(event["content"])
+                sent = {"symbol": symbol, "content": event["content"], "ts_recv": event["ts_recv"]}
+                if event["kind"] == "book":
+                    message = book_msg(service="OPTIONS_BOOK", src="schwab_book", **sent)
+                    pushed(f"book.{symbol}", message)
+                else:
+                    pushed(f"optquote.{symbol}", verbatim_msg(src="schwab_options_l1", **sent))
+            panel: Mapping[str, object] = push_contract.options_microstructure(
+                symbol, events[-1]["ts_recv"]
+            )
+        finally:
+            ofls.clear_all_live_state()
+        for field, name in tied.items():
+            served = _as_served(field, newest[name]) if name in newest else None
+            assert panel[field] == served, (symbol, field)
+            if served is not None:
+                proven.add(field)
+    assert proven == set(tied), sorted(set(tied) - proven)
