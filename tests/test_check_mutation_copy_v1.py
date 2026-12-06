@@ -6,10 +6,15 @@ out fails to collect there, and the run stops at it: main's run 47545082713 (202
 every job on `.gitleaks.toml`, with `reauth_schwab.py` and `.python-version` behind it. This makes
 the copy the same way and collects the same selection, so a pull request that adds such a read
 fails here, not on the next Saturday's run.
+
+A `--deselect` that names no test is ignored by pytest without a word: #1525 renamed a test the
+list kept out of mutmut's runs (its profiler counts calls mutmut's trampoline renames), and the
+next run failed on it. Each one must name a test that exists.
 """
 
 from __future__ import annotations
 
+import ast
 import shutil
 import subprocess
 import sys
@@ -51,3 +56,15 @@ def test_every_selected_test_collects_in_mutmuts_copy(tmp_path: Path) -> None:
     )
     errors = [line for line in run.stdout.splitlines() if line.startswith("ERROR ")]
     assert run.returncode == 0, errors or run.stdout[-2000:] + run.stderr[-2000:]
+
+
+def test_every_deselected_test_exists() -> None:
+    """Each `--deselect=<file>::<test>` of the selection names a test function in that file."""
+    stale = []
+    for arg in MUTMUT["pytest_add_cli_args_test_selection"]:
+        if arg.startswith("--deselect="):
+            path, _, name = arg.removeprefix("--deselect=").partition("::")
+            tree = ast.parse((ROOT / path).read_text(encoding="utf-8"))
+            if name not in {n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}:
+                stale.append(arg)
+    assert not stale, stale
