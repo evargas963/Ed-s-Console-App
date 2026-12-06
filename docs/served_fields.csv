@@ -484,14 +484,14 @@ push.contract.ContractPanel,crossed,derived:calc.order_flow.compute_book_microst
 push.contract.ContractPanel,deferred,ours:calc.order_flow.compute_book_microstructure,The book measures not served; each with why
 push.contract.ContractPanel,depth,derived:calc.order_flow._views,Each side's total size over the book's best 1 and 3 and 5 levels with their imbalance; by depth
 push.contract.ContractPanel,depth_pressure,derived:calc.order_flow._book_pressure_curve,Each side's best five levels with the running sum of their sizes; and the largest size among them
-push.contract.ContractPanel,expiry,untraced,
+push.contract.ContractPanel,expiry,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The contract's expiry: the day of Schwab's expirationDate (YYYY-MM-DD); None while no chain the console holds lists it
 push.contract.ContractPanel,flow,ours:app.options.order_flow.live_payload.flow_block,The contract's tape flow estimates; each number's kind; and the note that says what the estimate is
 push.contract.ContractPanel,mark,untraced,
 push.contract.ContractPanel,mark_text,text:mark,The mark price as the screen shows it
 push.contract.ContractPanel,microprice,derived:calc.order_flow.compute_microprice,The weighted mid of the contract's bid and ask: each price weighted by the other side's size; None without both prices and both sizes
 push.contract.ContractPanel,microprice_text,text:microprice,The weighted mid as the screen shows it
 push.contract.ContractPanel,provenance,ours:calc.order_flow.compute_book_microstructure,Where the book's numbers come from: Schwab's book and quote clocks; how many levels each side holds; the book's service; our clock at the answer
-push.contract.ContractPanel,put_call,untraced,
+push.contract.ContractPanel,put_call,schwab:chains.callExpDateMap.*.putCall|schwab:chains.putExpDateMap.*.putCall,The contract's side as Schwab sent it: CALL or PUT; None while no chain the console holds lists it or for any other putCall
 push.contract.ContractPanel,put_call_text,text:put_call,The side as the Flow panel's header says it: Call or Put
 push.contract.ContractPanel,quote_time_ct,untraced,
 push.contract.ContractPanel,quote_when_age_text,text:quote_time_ct,The quote's time with its age as the screen shows them; either alone when the other is missing; None with neither
@@ -499,7 +499,7 @@ push.contract.ContractPanel,spread_pts,derived:calc.order_flow.compute_book_micr
 push.contract.ContractPanel,spread_pts_text,text:spread_pts,The spread as the screen shows it
 push.contract.ContractPanel,status,ours:calc.order_flow.compute_book_microstructure,ok while a book of the contract is held; no_book otherwise
 push.contract.ContractPanel,streaming_plane,ours:app.options.order_flow.streaming.get_option_contract_streaming_diagnostics,Whether the daemon streams the contract and is receiving it; with the Flow panel's badge and each feed's state
-push.contract.ContractPanel,strike_text,untraced,
+push.contract.ContractPanel,strike_text,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The contract's strike as the screen shows it: to the cent; no trailing zeros; None while no chain the console holds lists it
 push.contract.ContractPanel,top_feed_label,derived:live_market_plane.live_state,The state of the contract's top of book on LEVELONE_OPTIONS: LIVE or OFFLINE or NOT LIVE
 push.contract.ContractPanel,top_of_book,ours:calc.order_flow.compute_book_microstructure,The contract's bid and ask and their sizes as Schwab last streamed each; each with its text
 push.contract.ContractPanel,top_outage,derived:live_market_plane.live_state,Why the contract's top of book is not live in words; None while it is live
@@ -571,9 +571,9 @@ push.experimental.TodayResult,called_text,untraced,
 push.experimental.TodayResult,five_text,untraced,
 push.experimental.TodayResult,five_up,untraced,
 push.experimental.TodayResult,label,untraced,
-push.expiries.Expiries,dte,untraced,
+push.expiries.Expiries,dte,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,Schwab's daysToExpiration as sent to every contract of the expiry; by expiry; None where they differ or Schwab sent none
 push.expiries.Expiries,dte_text,text:dte,Each expiry's days to expiration as the dropdown shows it (18DTE); by expiry; None where Schwab sent none
-push.expiries.Expiries,expiries,untraced,
+push.expiries.Expiries,expiries,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,Each expiry of the priced chain's contracts: the day of Schwab's expirationDate (YYYY-MM-DD); ascending; None before the ticker's first chain is priced
 push.expiries.Expiries,labels,text:expiries,Each expiry as every screen names it: MM/DD/YYYY; by expiry
 push.expiries.Expiries,reason,ours:push.expiries.expiries,Why no expiry is listed: the levels' own reason before the ticker's first chain is priced or that the chain lists none; None with expiries
 push.levels.CarriedLevelRow,distance,untraced,

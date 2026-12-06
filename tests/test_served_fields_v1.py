@@ -37,7 +37,7 @@ import re
 import sys
 import types
 import typing
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -48,6 +48,8 @@ import live_market_plane as lmp
 import live_price_rows
 import server
 from push import chain as push_chain
+from push import contract as push_contract
+from push import expiries as push_expiries
 from push.news import NewsLine
 from tests.feed_live_helper import (
     daemon_status,
@@ -56,7 +58,7 @@ from tests.feed_live_helper import (
     publish_capture,
     quote_on_the_bus,
 )
-from tests.real_chains import TSLA
+from tests.real_chains import MRVL, TSLA
 from tests.shared_helpers import defined, dictionary_rows, origins
 from time_et import ET
 
@@ -65,14 +67,19 @@ pytestmark = pytest.mark.rail
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
 #: the fields not traced to their source yet; a change that traces a record lowers it
-UNTRACED = 956
+UNTRACED = 951
 PRICE_ROW = "live_price_rows.PriceRow"
 EQUITY = "schwab:streaming.LevelOneEquity."
 #: /chains' two maps of contracts, each with the side its contracts are
 SIDES = {"schwab:chains.callExpDateMap.*.": "CALL", "schwab:chains.putExpDateMap.*.": "PUT"}
-#: a /chains contract field a chain leg serves as text, and the text's definition: open interest
-#: whole, with separators (operator 2026-11-16)
-AS_TEXT = {"oi_text": "{:,.0f}"}
+#: a /chains contract field served as text, and the text's definition: open interest whole, with
+#: separators (operator 2026-11-16); a strike to the cent, no trailing zeros; an expiry, the day of
+#: Schwab's expirationDate
+AS_TEXT: dict[str, Callable[[Any], str]] = {
+    "oi_text": "{:,.0f}".format,
+    "strike_text": lambda sent: f"{sent:.2f}".rstrip("0").rstrip("."),
+    "expiry": lambda sent: sent[:10],
+}
 
 
 def _rows() -> list[dict[str, str]]:
@@ -380,7 +387,7 @@ def test_a_chain_rows_contract_fields_are_served_as_schwab_sent_them() -> None:
                         proven.add(field)
                 for field, names in texts.items():
                     if names[side] in contract:
-                        text = AS_TEXT[field].format(contract[names[side]])
+                        text = AS_TEXT[field](contract[names[side]])
                         assert served[field] == text, (symbol, field)
                         proven.add(field)
                 for field, names in rows.items():
@@ -415,3 +422,64 @@ def test_a_field_a_rows_call_and_put_were_sent_differently_is_served_as_none() -
     assert [tuple(sides) for sides in legs] == [(True, False)]
     assert [r["series"]["pennyPilot"] for r in at_strike] == [None]
     assert {r["series"]["pennyPilot"] for r in ladder if r not in at_strike} == {True}
+
+
+def test_a_contracts_side_strike_and_expiry_are_its_chain_records() -> None:
+    """The Flow panel's side, strike and expiry of a contract are its /chains fields.
+
+    Real data (tests/real_chains.py TSLA), published, and each contract's panel built by the
+    program's own code: each tied field equals the field its source names for the contract's side,
+    one served as text by AS_TEXT's definition of it.
+    """
+    tied = _contract_fields("push.contract.ContractPanel")
+    assert tied, "the contract panel names no /chains contract field"
+    assert all(set(names) == set(SIDES.values()) for names in tied.values()), tied
+    at = TSLA.now
+    proven: set[str] = set()
+    try:
+        publish_capture(
+            TSLA.ticker, TSLA.chain, at.timestamp(), TSLA.spot, at.date().isoformat(), at
+        )
+        for contract in TSLA.chain:
+            symbol = contract["symbol"]
+            panel: Mapping[str, object] = push_contract.options_microstructure(
+                symbol, at.timestamp()
+            )
+            for field, names in tied.items():
+                sent = contract[names[contract["putCall"]]]
+                assert panel[field] == (AS_TEXT[field](sent) if field in AS_TEXT else sent), (
+                    symbol,
+                    field,
+                )
+                proven.add(field)
+    finally:
+        forget_listing(TSLA.ticker)
+    assert proven == set(tied), sorted(set(tied) - proven)
+
+
+def test_the_expiry_list_and_each_expirys_days_are_schwabs() -> None:
+    """The expiry list is the days of Schwab's expirationDate, each with its daysToExpiration.
+
+    Real data (tests/real_chains.py MRVL): MRVL's full chain, every expiry, as Schwab sent it on
+    2026-10-07, published and the panel built by the program's own code. An expiry's days are the
+    one daysToExpiration its contracts were sent, None where they differ (_row_value).
+    """
+    tied = _contract_fields("push.expiries.Expiries")
+    assert set(tied) == {"expiries", "dte"}, sorted(tied)
+    assert all(set(names) == set(SIDES.values()) for names in tied.values()), tied
+    sent: dict[str, set[object]] = {}
+    for contract in MRVL.chain:
+        side = contract["putCall"]
+        day = AS_TEXT["expiry"](contract[tied["expiries"][side]])
+        sent.setdefault(day, set()).add(contract.get(tied["dte"][side]))
+    at = MRVL.now
+    try:
+        publish_capture(
+            MRVL.ticker, MRVL.chain, at.timestamp(), MRVL.spot, at.date().isoformat(), at
+        )
+        panel = push_expiries.expiries(MRVL.ticker, at.timestamp())
+    finally:
+        forget_listing(MRVL.ticker)
+    assert len(sent) > 1 and panel["expiries"] == sorted(sent)
+    assert panel["dte"] == {day: _row_value("dte", days) for day, days in sent.items()}
+    assert None not in sent[min(sent)], "the front expiry's contracts carry no daysToExpiration"

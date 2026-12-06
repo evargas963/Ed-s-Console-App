@@ -56,25 +56,25 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   beat and the news line, all sent to the page, and from /api/health and /api/build, which the
   launcher, the command guards and a deploy read and no page script does), held both ways by
   `tests/test_served_fields_v1.py`. Traced: the price row, the news line, the status beat, the two
-  HTTP answers and 84 of the Chain view's 99 fields (185 fields; the row's 16 Schwab fields and a
-  chain row's seventeen /chains contract fields proven by value on captured data, its open interest
-  and the seven its call and put share among them, each value of the program's own tied to the
-  function that makes it; a value that is one of several origins names each, joined by `|`). Left
-  there: the 956 fields that read `untraced` (the census row), by page; the Chain view's other 15,
-  each read to its line and waiting on its proof by value (a value that is the stream's, a /quotes
-  answer's or the chain's, the one Schwab timed newest; a text with no raw field beside it; the
-  contract's mark) or on a register row (`n_strikes`, counted in `push.chain.chain`;
-  `calc.terrain_engine.expiry_days`); the socket's four frame envelopes and the answers to POST
-  /api/watchlist and /api/flow-contract, which no typed record declares (rule 12); a chart bar's
-  sixteen keys, served as a map (`push.bars.ServedBar`: pycodestyle E741 refuses a field named `l`);
-  231 of the 633 field names declared in more than one record, each to be judged one meaning or
-  several; `PriceRow.spot_source`, which no page script reads. Left besides: the three stored
-  records of ours with no register row (`complete_chain_captures`, `posted_price_levels`,
-  `total_gamma_moves`); the field list's two spellings of a stream field
-  (`streaming.LevelOneEquity.X`, `streaming.content.*.X`); our names in Schwab's spelling
-  (`greeksTime`, `PDC`, `TODAY_POC`); names read through a helper or a table of names (ENF-23). Each
-  rename of a stored or served name is the operator's; each count driven to 0 becomes a failing
-  `locks` check.
+  HTTP answers and 89 of the Chain view's 99 fields (190 fields; the row's 16 Schwab fields and the
+  Chain view's twenty-two /chains contract fields proven by value on captured data, a row's open
+  interest, the seven its call and put share, the contract panel's side, strike and expiry and the
+  expiry list with its days among them, each value of the program's own tied to the function that
+  makes it; a value that is one of several origins names each, joined by `|`). Left there: the 951
+  fields that read `untraced` (the census row), by page; the Chain view's other 10, each read to its
+  line and waiting on its proof by value (a leg's six values that are the stream's, a /quotes
+  answer's or the chain's, the one Schwab timed newest; the contract panel's two clocks; its mark)
+  or on a register row (`n_strikes`, counted in `push.chain.chain`); the socket's four frame
+  envelopes and the answers to POST /api/watchlist and /api/flow-contract, which no typed record
+  declares (rule 12); a chart bar's sixteen keys, served as a map (`push.bars.ServedBar`:
+  pycodestyle E741 refuses a field named `l`); 231 of the 633 field names declared in more than one
+  record, each to be judged one meaning or several; `PriceRow.spot_source`, which no page script
+  reads. Left besides: the three stored records of ours with no register row
+  (`complete_chain_captures`, `posted_price_levels`, `total_gamma_moves`); the field list's two
+  spellings of a stream field (`streaming.LevelOneEquity.X`, `streaming.content.*.X`); our names in
+  Schwab's spelling (`greeksTime`, `PDC`, `TODAY_POC`); names read through a helper or a table of
+  names (ENF-23). Each rename of a stored or served name is the operator's; each count driven to 0
+  becomes a failing `locks` check.
 - CENSUS (IN PROGRESS; also LINTERS): `tools/census/census.py` (`.github/workflows/census.yml`)
   counts every issue in the repository, each above its row's design target: an item at the target a
   rule sets (the one clock in `time_et.py`, the Recorder's and the loader's sqlite3, the builder's
