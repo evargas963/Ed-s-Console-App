@@ -78,7 +78,8 @@ def test_a_dropped_connection_is_made_again_on_its_waits_and_streams_again(tmp_p
 
     Between tries the connection waits RECONNECT_BACKOFF_SEC in order: 1 s after the first, 1 s
     again after the second, which lasted past STEADY_CONNECTION_SEC by the clock handed in, then
-    2 s after the third, the second short one in a row. While it is down it says since when and
+    2 s after the third, the second short one in a row; each is waited between half of it and all
+    of it, at random. While it is down it says since when and
     why; the fourth connection is asked for the quote again, publishes Schwab's frame and says
     nothing is down.
     """
@@ -130,7 +131,9 @@ def test_a_dropped_connection_is_made_again_on_its_waits_and_streams_again(tmp_p
     finally:
         streamer.close()
         rest.close()
-    assert waits() == [f"schwab: reconnecting in {s} s" for s in ("1", "1", "2")], waits()
+    waited = [float(w.removeprefix("schwab: reconnecting in ").removesuffix(" s")) for w in waits()]
+    assert len(waited) == 3 and waited != [1, 1, 2], waits()
+    assert all(full / 2 <= w <= full for w, full in zip(waited, (1, 1, 2), strict=True)), waits()
     assert down.startswith("NOT CONNECTED since ") and "ConnectionClosed" in down, down
     # the log names each gap: a connection's end with its reason, then the next connection
     said = [r.getMessage() for r in caplog.records if r.getMessage().startswith("schwab: conn")]

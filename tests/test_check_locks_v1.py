@@ -7,6 +7,7 @@ import json
 import shutil
 import subprocess
 import sys
+import sysconfig
 import tomllib
 from collections import Counter
 from pathlib import Path
@@ -262,6 +263,50 @@ def test_no_module_of_the_change_runs_inside_the_judge(tmp_path):
     write(repo, "pyright.py", 'open("ran", "w", encoding="utf-8").write("the head ran")\n')
     assert _refused(repo) == ""
     assert not (repo / "ran").exists()
+
+
+def test_a_change_that_adds_a_library_is_read_with_the_packages_it_pins(tmp_path):
+    """A change's imports are read from the packages it pins, as files: none of them runs.
+
+    INDUCED: a head that imports a package the judge's own Python does not hold. Read with the
+    judge's packages alone its import is unknown and the change is refused, whatever it pins
+    (#1654: 0 -> 276 for adding one library). Read with the folder its pins were unpacked into it
+    passes, a type error against the library is still refused, and the folder's start-up file,
+    which a Python started there would run, is never run.
+    """
+    repo, held = _repo(tmp_path), tmp_path / "libraries"
+    site = Path(sysconfig.get_path("purelib", vars={"base": str(held)})).relative_to(held)
+    write(held, f"{site.as_posix()}/newly_pinned/__init__.py", "VALUE: int = 1\n")
+    write(held, f"{site.as_posix()}/newly_pinned/py.typed", "")
+    ran = tmp_path / "ran"
+    write(
+        held, f"{site.as_posix()}/ran.pth", f"import pathlib; pathlib.Path({str(ran)!r}).touch()\n"
+    )
+    write(repo, "product.py", "from newly_pinned import VALUE\n\nHELD = VALUE\n")
+    assert "pyright errors in product code: 0 -> " in _refused(repo)
+    assert check_locks.judge(repo, "main", str(held)) == []
+    write(repo, "product.py", "from newly_pinned import VALUE\n\nHELD: str = VALUE\n")
+    _commit(repo)
+    assert check_locks.judge(repo, "main", str(held)) == ["pyright errors in product code: 0 -> 1"]
+    assert not ran.exists()
+
+
+def test_the_judge_unpacks_the_changes_pins_and_runs_none_of_them():
+    """`locks` unpacks the head's pinned wheels into a folder and hands it to the judge.
+
+    By hash and as wheels alone (no build step of a package runs), into a folder no Python is
+    started from.
+    """
+    text = (ROOT / ".github/workflows/locks.yml").read_text(encoding="utf-8")
+    steps = yaml.safe_load(text)["jobs"]["locks"]["steps"]
+    # each command on one line: a trailing backslash joins a command's lines
+    runs = " ".join(" ".join(s["run"].replace("\\\n", " ").split()) for s in steps if "run" in s)
+    assert (
+        "pip install --quiet --require-hashes --only-binary :all: --no-compile --target"
+        ' "$libraries/lib/python$minor/site-packages" -r requirements.txt -r requirements-dev.txt'
+    ) in runs
+    assert '../judge/tools/check_locks.py --base "$base" --head-libraries "$libraries"' in runs
+    assert runs.count("$libraries") == 2, "the folder is unpacked into and read, nothing else"
 
 
 def test_a_patch_in_a_test_is_refused(tmp_path):

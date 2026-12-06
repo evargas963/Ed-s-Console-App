@@ -33,6 +33,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import random
 import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -71,7 +72,8 @@ log = logging.getLogger("capture")
 READ_SEC = 1.0
 #: No frame at all from Schwab (data or heartbeat) for this long -> the connection is dead.
 DEAD_SEC = 30.0
-#: Reconnect waits, in order; the last repeats.
+#: Reconnect waits, in order; the last repeats. Each is waited between half of it and all of it at
+#: random, the first too (jitter: docs/SOURCES.md rfc-6455-reconnect and aws-backoff-jitter).
 RECONNECT_BACKOFF_SEC = (1.0, 2.0, 5.0, 10.0, 30.0, 60.0)
 #: a connection that lasted this long starts the reconnect waits over
 STEADY_CONNECTION_SEC = 300.0
@@ -625,6 +627,7 @@ class Connection:
             if stop.is_set():
                 break
             failures = 1 if self.clock() - started > STEADY_CONNECTION_SEC else failures + 1
-            wait = RECONNECT_BACKOFF_SEC[min(failures, len(RECONNECT_BACKOFF_SEC)) - 1]
-            log.info("schwab: reconnecting in %.0f s", wait)
+            full = RECONNECT_BACKOFF_SEC[min(failures, len(RECONNECT_BACKOFF_SEC)) - 1]
+            wait = random.uniform(full / 2, full)
+            log.info("schwab: reconnecting in %.2f s", wait)
             await time_et.set_within(stop, wait)
