@@ -876,20 +876,17 @@ def merge_exposure_books(
 #: The per-strike bucket fields summed when books merge (the flag is OR-ed; the net fields
 #: _finish_bucket computes from the legs): the counts, the sums always known, and the sums a
 #: value not reported leaves not known in either book (None)
-type _CountField = (
-    Literal[
-        "contracts",
-        "settled",
-        "vanna_left_out",
-        "vanna_not_known",
-        "gamma_left_out",
-        "delta_left_out",
-        "oi_unreported",
-        "volume_unreported",
-    ]
-    | PricedField
-    | UnreportedField
-)
+type _Count = Literal[
+    "contracts",
+    "settled",
+    "vanna_left_out",
+    "vanna_not_known",
+    "gamma_left_out",
+    "delta_left_out",
+    "oi_unreported",
+    "volume_unreported",
+]
+type _CountField = _Count | PricedField | UnreportedField
 type _KnownSumField = Literal[
     "vanna_left_out_oi",
     "gamma_left_out_oi",
@@ -914,14 +911,7 @@ type _SumField = Literal[
     "put_volume",
 ]
 _BUCKET_COUNTS: tuple[_CountField, ...] = (
-    "contracts",
-    "settled",
-    "vanna_left_out",
-    "vanna_not_known",
-    "gamma_left_out",
-    "delta_left_out",
-    "oi_unreported",
-    "volume_unreported",
+    *get_args(_Count.__value__),
     *get_args(PricedField.__value__),
     *get_args(UnreportedField.__value__),
 )

@@ -34,7 +34,7 @@
     {
       "verdict": "ok",
       "category": "ruff TID251 (locks",
-      "pattern": "^tests/[\\w/]+\\.py:\\d+: `time_et\\.now` is banned[^|]*\\| (\"creation_timestamp\"|\"expires_at\"|created = int\\(time_et\\.now\\(\\)\\)|int\\(time_et\\.now\\(\\)\\) \\+ 100 in )",
+      "pattern": "^tests/[\\w/]+\\.py:\\d+: `time_et\\.now` is banned[^|]*\\| (\"creation_timestamp\"|(old\\[)?\"expires_at\"|created = int\\(time_et\\.now\\(\\)\\)|int\\(time_et\\.now\\(\\)\\) \\+ 100 in )",
       "reason": "a sign-in token's times: schwab-py and authlib judge a token by the computer's clock, so a test's token is made on it"
     },
     {
