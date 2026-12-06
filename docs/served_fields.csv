@@ -932,166 +932,166 @@ push.tape.NoTape,ticker,asked:ticker,The ticker the page selected; as its storag
 push.tape.TapePanel,available,derived:push.tape.tape,Whether the tape has a print to show
 push.tape.TapePanel,reason,ours:push.tape.tape,Why the tape is empty in words; None with a print
 push.tape.TapePanel,rows,derived:push.tape.tape,The newest option trade prints of the ticker's streamed contracts; newest trade first by Schwab's trade time; each its TapeRow
-push.terrain.TerrainNotReady,absolute_gamma_strike,untraced,
-push.terrain.TerrainNotReady,absolute_gamma_strike_text,untraced,
-push.terrain.TerrainNotReady,atm_iv_none_said,untraced,
-push.terrain.TerrainNotReady,atm_iv_pct_by_expiry,untraced,
-push.terrain.TerrainNotReady,atr_daily,untraced,
-push.terrain.TerrainNotReady,atr_daily_text,untraced,
-push.terrain.TerrainNotReady,atr_monthly,untraced,
-push.terrain.TerrainNotReady,atr_monthly_text,untraced,
-push.terrain.TerrainNotReady,atr_weekly,untraced,
-push.terrain.TerrainNotReady,atr_weekly_text,untraced,
-push.terrain.TerrainNotReady,call_charm_wall,untraced,
-push.terrain.TerrainNotReady,call_charm_wall_text,untraced,
-push.terrain.TerrainNotReady,call_delta_wall,untraced,
-push.terrain.TerrainNotReady,call_delta_wall_text,untraced,
-push.terrain.TerrainNotReady,call_wall,untraced,
-push.terrain.TerrainNotReady,call_wall_lean,untraced,
-push.terrain.TerrainNotReady,call_wall_state,untraced,
-push.terrain.TerrainNotReady,call_wall_text,untraced,
-push.terrain.TerrainNotReady,chain_said,untraced,
-push.terrain.TerrainNotReady,computed_ts_utc,untraced,
-push.terrain.TerrainNotReady,contracts_used,untraced,
-push.terrain.TerrainNotReady,contracts_used_text,untraced,
-push.terrain.TerrainNotReady,dollarized,untraced,
-push.terrain.TerrainNotReady,error,untraced,
-push.terrain.TerrainNotReady,expiries,untraced,
-push.terrain.TerrainNotReady,flip_note,untraced,
-push.terrain.TerrainNotReady,flip_relation,untraced,
-push.terrain.TerrainNotReady,flip_relation_text,untraced,
-push.terrain.TerrainNotReady,gamma_flip,untraced,
-push.terrain.TerrainNotReady,gamma_flip_text,untraced,
-push.terrain.TerrainNotReady,grc,untraced,
-push.terrain.TerrainNotReady,grc_text,untraced,
-push.terrain.TerrainNotReady,gsf,untraced,
-push.terrain.TerrainNotReady,gsf_text,untraced,
-push.terrain.TerrainNotReady,headline,untraced,
-push.terrain.TerrainNotReady,headline_source,untraced,
-push.terrain.TerrainNotReady,hvp,untraced,
-push.terrain.TerrainNotReady,hvp_text,untraced,
-push.terrain.TerrainNotReady,key_delta_strike,untraced,
-push.terrain.TerrainNotReady,key_delta_strike_text,untraced,
-push.terrain.TerrainNotReady,levels_age_text,untraced,
-push.terrain.TerrainNotReady,levels_said,untraced,
-push.terrain.TerrainNotReady,levels_stale_reason,untraced,
-push.terrain.TerrainNotReady,levels_state,untraced,
-push.terrain.TerrainNotReady,levels_time_ct,untraced,
-push.terrain.TerrainNotReady,lvp,untraced,
-push.terrain.TerrainNotReady,lvp_text,untraced,
-push.terrain.TerrainNotReady,max_pain,untraced,
-push.terrain.TerrainNotReady,max_pain_dte,untraced,
-push.terrain.TerrainNotReady,max_pain_label,untraced,
-push.terrain.TerrainNotReady,max_pain_text,untraced,
-push.terrain.TerrainNotReady,net_gex_at_spot,untraced,
-push.terrain.TerrainNotReady,net_gex_at_spot_text,untraced,
-push.terrain.TerrainNotReady,net_gex_left_out,untraced,
-push.terrain.TerrainNotReady,pcr_all,untraced,
-push.terrain.TerrainNotReady,pcr_by_expiry,untraced,
-push.terrain.TerrainNotReady,pcr_expiry,untraced,
-push.terrain.TerrainNotReady,pcr_none_said,untraced,
-push.terrain.TerrainNotReady,pcr_text,untraced,
-push.terrain.TerrainNotReady,pcr_volume_text,untraced,
-push.terrain.TerrainNotReady,pin_candidate,untraced,
-push.terrain.TerrainNotReady,pin_candidate_text,untraced,
-push.terrain.TerrainNotReady,put_charm_wall,untraced,
-push.terrain.TerrainNotReady,put_charm_wall_text,untraced,
-push.terrain.TerrainNotReady,put_delta_wall,untraced,
-push.terrain.TerrainNotReady,put_delta_wall_text,untraced,
-push.terrain.TerrainNotReady,put_wall,untraced,
-push.terrain.TerrainNotReady,put_wall_lean,untraced,
-push.terrain.TerrainNotReady,put_wall_state,untraced,
-push.terrain.TerrainNotReady,put_wall_text,untraced,
-push.terrain.TerrainNotReady,regime,untraced,
-push.terrain.TerrainNotReady,regime_text,untraced,
-push.terrain.TerrainNotReady,same_day,untraced,
-push.terrain.TerrainNotReady,same_day_text,untraced,
-push.terrain.TerrainNotReady,schema_version,untraced,
-push.terrain.TerrainNotReady,strikes_used,untraced,
-push.terrain.TerrainNotReady,ticker,untraced,
-push.terrain.TerrainNotReady,total_gamma_change,untraced,
-push.terrain.TerrainPanel,absolute_gamma_strike,untraced,
-push.terrain.TerrainPanel,absolute_gamma_strike_text,untraced,
-push.terrain.TerrainPanel,atm_iv_none_said,untraced,
-push.terrain.TerrainPanel,atm_iv_pct_by_expiry,untraced,
-push.terrain.TerrainPanel,atr_daily,untraced,
-push.terrain.TerrainPanel,atr_daily_text,untraced,
-push.terrain.TerrainPanel,atr_monthly,untraced,
-push.terrain.TerrainPanel,atr_monthly_text,untraced,
-push.terrain.TerrainPanel,atr_weekly,untraced,
-push.terrain.TerrainPanel,atr_weekly_text,untraced,
-push.terrain.TerrainPanel,call_charm_wall,untraced,
-push.terrain.TerrainPanel,call_charm_wall_text,untraced,
-push.terrain.TerrainPanel,call_delta_wall,untraced,
-push.terrain.TerrainPanel,call_delta_wall_text,untraced,
-push.terrain.TerrainPanel,call_wall,untraced,
-push.terrain.TerrainPanel,call_wall_lean,untraced,
-push.terrain.TerrainPanel,call_wall_state,untraced,
-push.terrain.TerrainPanel,call_wall_text,untraced,
-push.terrain.TerrainPanel,chain_basis,untraced,
-push.terrain.TerrainPanel,chain_said,untraced,
-push.terrain.TerrainPanel,computed_ts_utc,untraced,
-push.terrain.TerrainPanel,contracts_used,untraced,
-push.terrain.TerrainPanel,contracts_used_text,untraced,
-push.terrain.TerrainPanel,dollarized,untraced,
-push.terrain.TerrainPanel,error,untraced,
-push.terrain.TerrainPanel,expiries,untraced,
-push.terrain.TerrainPanel,flip_note,untraced,
-push.terrain.TerrainPanel,flip_relation,untraced,
-push.terrain.TerrainPanel,flip_relation_text,untraced,
-push.terrain.TerrainPanel,gamma_flip,untraced,
-push.terrain.TerrainPanel,gamma_flip_text,untraced,
-push.terrain.TerrainPanel,grc,untraced,
-push.terrain.TerrainPanel,grc_text,untraced,
-push.terrain.TerrainPanel,gsf,untraced,
-push.terrain.TerrainPanel,gsf_text,untraced,
-push.terrain.TerrainPanel,headline,untraced,
-push.terrain.TerrainPanel,headline_source,untraced,
-push.terrain.TerrainPanel,hvp,untraced,
-push.terrain.TerrainPanel,hvp_text,untraced,
-push.terrain.TerrainPanel,key_delta_strike,untraced,
-push.terrain.TerrainPanel,key_delta_strike_text,untraced,
-push.terrain.TerrainPanel,levels_age_text,untraced,
-push.terrain.TerrainPanel,levels_said,untraced,
-push.terrain.TerrainPanel,levels_stale_reason,untraced,
-push.terrain.TerrainPanel,levels_state,untraced,
-push.terrain.TerrainPanel,levels_time_ct,untraced,
-push.terrain.TerrainPanel,levels_ts_utc,untraced,
-push.terrain.TerrainPanel,lvp,untraced,
-push.terrain.TerrainPanel,lvp_text,untraced,
-push.terrain.TerrainPanel,max_pain,untraced,
-push.terrain.TerrainPanel,max_pain_dte,untraced,
-push.terrain.TerrainPanel,max_pain_label,untraced,
-push.terrain.TerrainPanel,max_pain_text,untraced,
-push.terrain.TerrainPanel,net_gex_at_spot,untraced,
-push.terrain.TerrainPanel,net_gex_at_spot_text,untraced,
-push.terrain.TerrainPanel,net_gex_left_out,untraced,
-push.terrain.TerrainPanel,pcr_all,untraced,
-push.terrain.TerrainPanel,pcr_by_expiry,untraced,
-push.terrain.TerrainPanel,pcr_expiry,untraced,
-push.terrain.TerrainPanel,pcr_none_said,untraced,
-push.terrain.TerrainPanel,pcr_text,untraced,
-push.terrain.TerrainPanel,pcr_volume_text,untraced,
-push.terrain.TerrainPanel,pin_candidate,untraced,
-push.terrain.TerrainPanel,pin_candidate_text,untraced,
-push.terrain.TerrainPanel,put_charm_wall,untraced,
-push.terrain.TerrainPanel,put_charm_wall_text,untraced,
-push.terrain.TerrainPanel,put_delta_wall,untraced,
-push.terrain.TerrainPanel,put_delta_wall_text,untraced,
-push.terrain.TerrainPanel,put_wall,untraced,
-push.terrain.TerrainPanel,put_wall_lean,untraced,
-push.terrain.TerrainPanel,put_wall_state,untraced,
-push.terrain.TerrainPanel,put_wall_text,untraced,
-push.terrain.TerrainPanel,regime,untraced,
-push.terrain.TerrainPanel,regime_text,untraced,
-push.terrain.TerrainPanel,same_day,untraced,
-push.terrain.TerrainPanel,same_day_text,untraced,
-push.terrain.TerrainPanel,schema_version,untraced,
-push.terrain.TerrainPanel,strikes_used,untraced,
-push.terrain.TerrainPanel,ticker,untraced,
-push.terrain.TerrainPanel,total_gamma_change,untraced,
-push.terrain.TotalGammaMoveText,id,untraced,
-push.terrain.TotalGammaMoveText,said,untraced,
+push.terrain.TerrainNotReady,absolute_gamma_strike,derived:calc.math_exposure_core.pick_absolute_gamma_strike,Gamma Total: the strike with the largest total gamma; None when not known
+push.terrain.TerrainNotReady,absolute_gamma_strike_text,text:absolute_gamma_strike,Gamma Total as the screen shows it
+push.terrain.TerrainNotReady,atm_iv_none_said,ours:push.terrain.terrain,What the screen says of the ATM volatility series with no expiry in it; None while it has one
+push.terrain.TerrainNotReady,atm_iv_pct_by_expiry,derived:calc.terrain_engine.atm_by_expiry,Each expiry's at-the-money implied volatility in percent; None for one without both ATM legs priced
+push.terrain.TerrainNotReady,atr_daily,derived:calc.terrain_atr.compute_atrs,The daily average true range from Schwab's daily candles with today's from the bars held; None with too few candles
+push.terrain.TerrainNotReady,atr_daily_text,text:atr_daily,The daily ATR as the screen shows it
+push.terrain.TerrainNotReady,atr_monthly,derived:calc.terrain_atr.compute_atrs,The monthly average true range from Schwab's monthly candles; None with too few
+push.terrain.TerrainNotReady,atr_monthly_text,text:atr_monthly,The monthly ATR as the screen shows it
+push.terrain.TerrainNotReady,atr_weekly,derived:calc.terrain_atr.compute_atrs,The weekly average true range from Schwab's weekly candles; None with too few
+push.terrain.TerrainNotReady,atr_weekly_text,text:atr_weekly,The weekly ATR as the screen shows it
+push.terrain.TerrainNotReady,call_charm_wall,derived:calc.math_levels.pick_charm_wall_strikes,Charm Call: the strike with the largest call charm; None when not known
+push.terrain.TerrainNotReady,call_charm_wall_text,text:call_charm_wall,Charm Call as the screen shows it
+push.terrain.TerrainNotReady,call_delta_wall,derived:calc.math_exposure_core.pick_delta_wall_strikes,Delta Call: the strike with the largest call delta; None when not known
+push.terrain.TerrainNotReady,call_delta_wall_text,text:call_delta_wall,Delta Call as the screen shows it
+push.terrain.TerrainNotReady,call_wall,derived:calc.math_exposure_core.pick_gamma_wall_strikes,Gamma Call: the strike with the largest call gamma; None when not known
+push.terrain.TerrainNotReady,call_wall_lean,derived:calc.terrain_engine.price_relations,Gamma Call's label on the chart when breached: where the price is from it; None while it contains and without both
+push.terrain.TerrainNotReady,call_wall_state,derived:calc.terrain_engine.price_relations,Whether Gamma Call is where its label claims: containing (above the live price) or breached (the price at or through it); None without both
+push.terrain.TerrainNotReady,call_wall_text,text:call_wall,Gamma Call as the screen shows it
+push.terrain.TerrainNotReady,chain_said,ours:push.terrain.terrain,Always None: no chain has made levels yet
+push.terrain.TerrainNotReady,computed_ts_utc,clock:chain-received,Our clock when the chain the levels were computed from was received; in seconds since the epoch; a reprice on a kept chain does not move it; None before any levels
+push.terrain.TerrainNotReady,contracts_used,derived:calc.math_exposure_core.compute_exposures_by_strike,How many contracts the exposures were computed from
+push.terrain.TerrainNotReady,contracts_used_text,text:contracts_used,The contracts used as the screen shows the count
+push.terrain.TerrainNotReady,dollarized,ours:calc.terrain_engine.compute_terrain,Whether the exposures are in dollars: true when the levels were computed with a price
+push.terrain.TerrainNotReady,error,ours:push.terrain.terrain,That the levels are not ready: no chain yet for the ticker; with the last chain error when there is one
+push.terrain.TerrainNotReady,expiries,ours:calc.terrain_engine.compute_terrain,Always empty: no chain yet to list an expiry
+push.terrain.TerrainNotReady,flip_note,derived:calc.terrain_engine.flip_note,What the screen says beside Gamma Flip when Schwab's gamma at the price and the flip's curve there differ in sign; None otherwise
+push.terrain.TerrainNotReady,flip_relation,derived:calc.terrain_engine.price_relations,The live price's side of Gamma Flip: above or below or at; None without both
+push.terrain.TerrainNotReady,flip_relation_text,text:flip_relation,The price's side of Gamma Flip as the screen says it
+push.terrain.TerrainNotReady,gamma_flip,derived:calc.math_levels.gamma_flip_from_profile,Gamma Flip: the price where the book's gamma curve crosses zero; None when not known
+push.terrain.TerrainNotReady,gamma_flip_text,text:gamma_flip,Gamma Flip as the screen shows it
+push.terrain.TerrainNotReady,grc,derived:calc.math_levels.compute_gamma_support_levels,GRC: the Gamma Resistance Ceiling; the lowest price above the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
+push.terrain.TerrainNotReady,grc_text,text:grc,GRC as the screen shows it
+push.terrain.TerrainNotReady,gsf,derived:calc.math_levels.compute_gamma_support_levels,GSF: the Gamma Support Floor; the highest price below the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
+push.terrain.TerrainNotReady,gsf_text,text:gsf,GSF as the screen shows it
+push.terrain.TerrainNotReady,headline,derived:calc.terrain_read.build_terrain_read,The regime's one-line read in words
+push.terrain.TerrainNotReady,headline_source,derived:calc.terrain_read.build_terrain_read,What the headline is read from in words
+push.terrain.TerrainNotReady,hvp,derived:calc.math_exposure_core.pick_volatility_point_strikes,Gamma Net Negative: the strike with the most negative net GEX; None when not known
+push.terrain.TerrainNotReady,hvp_text,text:hvp,Gamma Net Negative as the screen shows it
+push.terrain.TerrainNotReady,key_delta_strike,derived:calc.math_exposure_core.pick_key_delta_strike,Delta Total: the strike with the largest total delta; None when not known
+push.terrain.TerrainNotReady,key_delta_strike_text,text:key_delta_strike,Delta Total as the screen shows it
+push.terrain.TerrainNotReady,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
+push.terrain.TerrainNotReady,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.terrain.TerrainNotReady,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
+push.terrain.TerrainNotReady,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
+push.terrain.TerrainNotReady,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
+push.terrain.TerrainNotReady,lvp,derived:calc.math_exposure_core.pick_volatility_point_strikes,Gamma Net Positive: the strike with the most positive net GEX; None when not known
+push.terrain.TerrainNotReady,lvp_text,text:lvp,Gamma Net Positive as the screen shows it
+push.terrain.TerrainNotReady,max_pain,derived:calc.math_levels.compute_max_pain,Max Pain: the strike where the front expiry's open interest pays out least; None when not known
+push.terrain.TerrainNotReady,max_pain_dte,ours:calc.terrain_engine.compute_terrain,Always None: no chain yet
+push.terrain.TerrainNotReady,max_pain_label,text:max_pain_dte,Max Pain's name with its expiry's day count: Max Pain (3DTE); its name alone with no day count
+push.terrain.TerrainNotReady,max_pain_text,text:max_pain,Max Pain as the screen shows it
+push.terrain.TerrainNotReady,net_gex_at_spot,derived:calc.math_exposure_core.book_net_gex,Net gamma exposure of the whole book at the price; in dollars per 1% move; None when not known
+push.terrain.TerrainNotReady,net_gex_at_spot_text,text:net_gex_at_spot,Net GEX at the price as the screen shows it
+push.terrain.TerrainNotReady,net_gex_left_out,derived:calc.terrain_engine.net_gex_left_out,The contracts net GEX leaves out and why in words; None when it leaves none
+push.terrain.TerrainNotReady,pcr_all,derived:calc.math_exposure_core.put_call_oi_ratio,The put/call open interest ratio over every expiry; None with a strike's open interest unknown or no call open interest
+push.terrain.TerrainNotReady,pcr_by_expiry,derived:calc.math_exposure_core.put_call_oi_ratio,Each expiry's put/call open interest ratio; None for one with a strike's open interest unknown or no call open interest
+push.terrain.TerrainNotReady,pcr_expiry,asked:expiry,The expiry whose put/call ratios the page asked for; None for every expiry's
+push.terrain.TerrainNotReady,pcr_none_said,ours:push.terrain.terrain,What the screen says of the put/call series with no expiry in it; None while it has one
+push.terrain.TerrainNotReady,pcr_text,text:pcr_all|text:pcr_by_expiry,The put/call open interest ratio of the asked expiry as the screen shows it; of every expiry with none asked
+push.terrain.TerrainNotReady,pcr_volume_text,derived:calc.math_exposure_core.put_call_volume_ratio,The put/call volume ratio of the asked expiry as the screen shows it; of every expiry with none asked; None when a contract did not report its volume or no call traded
+push.terrain.TerrainNotReady,pin_candidate,derived:calc.terrain_engine.pin_by_open_interest,OI Pin: the strike with the most open interest within one expected move; of the expiry settling at today's close; None when not known
+push.terrain.TerrainNotReady,pin_candidate_text,text:pin_candidate,OI Pin as the screen shows it
+push.terrain.TerrainNotReady,put_charm_wall,derived:calc.math_levels.pick_charm_wall_strikes,Charm Put: the strike with the largest put charm; None when not known
+push.terrain.TerrainNotReady,put_charm_wall_text,text:put_charm_wall,Charm Put as the screen shows it
+push.terrain.TerrainNotReady,put_delta_wall,derived:calc.math_exposure_core.pick_delta_wall_strikes,Delta Put: the strike with the largest put delta; None when not known
+push.terrain.TerrainNotReady,put_delta_wall_text,text:put_delta_wall,Delta Put as the screen shows it
+push.terrain.TerrainNotReady,put_wall,derived:calc.math_exposure_core.pick_gamma_wall_strikes,Gamma Put: the strike with the largest put gamma; None when not known
+push.terrain.TerrainNotReady,put_wall_lean,derived:calc.terrain_engine.price_relations,Gamma Put's label on the chart when breached: where the price is from it; None while it contains and without both
+push.terrain.TerrainNotReady,put_wall_state,derived:calc.terrain_engine.price_relations,Whether Gamma Put is where its label claims: containing (below the live price) or breached (the price at or through it); None without both
+push.terrain.TerrainNotReady,put_wall_text,text:put_wall,Gamma Put as the screen shows it
+push.terrain.TerrainNotReady,regime,derived:calc.terrain_read.build_terrain_read,The gamma regime: the sign of net GEX at the price; unavailable when that is unknown or zero or there is no price
+push.terrain.TerrainNotReady,regime_text,text:regime,The regime as the screen says it
+push.terrain.TerrainNotReady,same_day,derived:calc.terrain_engine.same_day_levels,Each same-day (0DTE) level by its id: from the nearest listed expiry's contracts alone; None for one not known
+push.terrain.TerrainNotReady,same_day_text,text:same_day,Each same-day level as the screen shows it
+push.terrain.TerrainNotReady,schema_version,ours:calc.terrain_engine.compute_terrain,The snapshot's layout version
+push.terrain.TerrainNotReady,strikes_used,derived:calc.terrain_engine.compute_terrain,How many strikes the exposures cover
+push.terrain.TerrainNotReady,ticker,asked:ticker,The ticker the page selected; as the levels' own key (SPX is $SPX)
+push.terrain.TerrainNotReady,total_gamma_change,ours:push.terrain.terrain,Always None: no levels have moved yet
+push.terrain.TerrainPanel,absolute_gamma_strike,derived:calc.math_exposure_core.pick_absolute_gamma_strike,Gamma Total: the strike with the largest total gamma; None when not known
+push.terrain.TerrainPanel,absolute_gamma_strike_text,text:absolute_gamma_strike,Gamma Total as the screen shows it
+push.terrain.TerrainPanel,atm_iv_none_said,ours:push.terrain.terrain,What the screen says of the ATM volatility series with no expiry in it; None while it has one
+push.terrain.TerrainPanel,atm_iv_pct_by_expiry,derived:calc.terrain_engine.atm_by_expiry,Each expiry's at-the-money implied volatility in percent; None for one without both ATM legs priced
+push.terrain.TerrainPanel,atr_daily,derived:calc.terrain_atr.compute_atrs,The daily average true range from Schwab's daily candles with today's from the bars held; None with too few candles
+push.terrain.TerrainPanel,atr_daily_text,text:atr_daily,The daily ATR as the screen shows it
+push.terrain.TerrainPanel,atr_monthly,derived:calc.terrain_atr.compute_atrs,The monthly average true range from Schwab's monthly candles; None with too few
+push.terrain.TerrainPanel,atr_monthly_text,text:atr_monthly,The monthly ATR as the screen shows it
+push.terrain.TerrainPanel,atr_weekly,derived:calc.terrain_atr.compute_atrs,The weekly average true range from Schwab's weekly candles; None with too few
+push.terrain.TerrainPanel,atr_weekly_text,text:atr_weekly,The weekly ATR as the screen shows it
+push.terrain.TerrainPanel,call_charm_wall,derived:calc.math_levels.pick_charm_wall_strikes,Charm Call: the strike with the largest call charm; None when not known
+push.terrain.TerrainPanel,call_charm_wall_text,text:call_charm_wall,Charm Call as the screen shows it
+push.terrain.TerrainPanel,call_delta_wall,derived:calc.math_exposure_core.pick_delta_wall_strikes,Delta Call: the strike with the largest call delta; None when not known
+push.terrain.TerrainPanel,call_delta_wall_text,text:call_delta_wall,Delta Call as the screen shows it
+push.terrain.TerrainPanel,call_wall,derived:calc.math_exposure_core.pick_gamma_wall_strikes,Gamma Call: the strike with the largest call gamma; None when not known
+push.terrain.TerrainPanel,call_wall_lean,derived:calc.terrain_engine.price_relations,Gamma Call's label on the chart when breached: where the price is from it; None while it contains and without both
+push.terrain.TerrainPanel,call_wall_state,derived:calc.terrain_engine.price_relations,Whether Gamma Call is where its label claims: containing (above the live price) or breached (the price at or through it); None without both
+push.terrain.TerrainPanel,call_wall_text,text:call_wall,Gamma Call as the screen shows it
+push.terrain.TerrainPanel,chain_basis,ours:server._publish_levels,Which chain the levels were computed from; by its label: every listed expiry and strike or a capture's own
+push.terrain.TerrainPanel,chain_said,ours:push.terrain.chain_said,The chain the levels were computed from as the Desk's footer says it: its basis and the strikes and contracts used
+push.terrain.TerrainPanel,computed_ts_utc,clock:chain-received,Our clock when the chain the levels were computed from was received; in seconds since the epoch; a reprice on a kept chain does not move it; None before any levels
+push.terrain.TerrainPanel,contracts_used,derived:calc.math_exposure_core.compute_exposures_by_strike,How many contracts the exposures were computed from
+push.terrain.TerrainPanel,contracts_used_text,text:contracts_used,The contracts used as the screen shows the count
+push.terrain.TerrainPanel,dollarized,ours:calc.terrain_engine.compute_terrain,Whether the exposures are in dollars: true when the levels were computed with a price
+push.terrain.TerrainPanel,error,ours:calc.terrain_engine.compute_terrain,Why the levels could not be computed in words; empty when they were
+push.terrain.TerrainPanel,expiries,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The expiries Schwab's chain lists; in date order
+push.terrain.TerrainPanel,flip_note,derived:calc.terrain_engine.flip_note,What the screen says beside Gamma Flip when Schwab's gamma at the price and the flip's curve there differ in sign; None otherwise
+push.terrain.TerrainPanel,flip_relation,derived:calc.terrain_engine.price_relations,The live price's side of Gamma Flip: above or below or at; None without both
+push.terrain.TerrainPanel,flip_relation_text,text:flip_relation,The price's side of Gamma Flip as the screen says it
+push.terrain.TerrainPanel,gamma_flip,derived:calc.math_levels.gamma_flip_from_profile,Gamma Flip: the price where the book's gamma curve crosses zero; None when not known
+push.terrain.TerrainPanel,gamma_flip_text,text:gamma_flip,Gamma Flip as the screen shows it
+push.terrain.TerrainPanel,grc,derived:calc.math_levels.compute_gamma_support_levels,GRC: the Gamma Resistance Ceiling; the lowest price above the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
+push.terrain.TerrainPanel,grc_text,text:grc,GRC as the screen shows it
+push.terrain.TerrainPanel,gsf,derived:calc.math_levels.compute_gamma_support_levels,GSF: the Gamma Support Floor; the highest price below the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
+push.terrain.TerrainPanel,gsf_text,text:gsf,GSF as the screen shows it
+push.terrain.TerrainPanel,headline,derived:calc.terrain_read.build_terrain_read,The regime's one-line read in words
+push.terrain.TerrainPanel,headline_source,derived:calc.terrain_read.build_terrain_read,What the headline is read from in words
+push.terrain.TerrainPanel,hvp,derived:calc.math_exposure_core.pick_volatility_point_strikes,Gamma Net Negative: the strike with the most negative net GEX; None when not known
+push.terrain.TerrainPanel,hvp_text,text:hvp,Gamma Net Negative as the screen shows it
+push.terrain.TerrainPanel,key_delta_strike,derived:calc.math_exposure_core.pick_key_delta_strike,Delta Total: the strike with the largest total delta; None when not known
+push.terrain.TerrainPanel,key_delta_strike_text,text:key_delta_strike,Delta Total as the screen shows it
+push.terrain.TerrainPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
+push.terrain.TerrainPanel,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.terrain.TerrainPanel,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
+push.terrain.TerrainPanel,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
+push.terrain.TerrainPanel,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
+push.terrain.TerrainPanel,levels_ts_utc,derived:server._publish_levels,The time of the newest Schwab option value the levels hold; in seconds since the epoch
+push.terrain.TerrainPanel,lvp,derived:calc.math_exposure_core.pick_volatility_point_strikes,Gamma Net Positive: the strike with the most positive net GEX; None when not known
+push.terrain.TerrainPanel,lvp_text,text:lvp,Gamma Net Positive as the screen shows it
+push.terrain.TerrainPanel,max_pain,derived:calc.math_levels.compute_max_pain,Max Pain: the strike where the front expiry's open interest pays out least; None when not known
+push.terrain.TerrainPanel,max_pain_dte,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,The day count Schwab sent for the front expiry: the one Max Pain is computed on; None when Schwab sent none
+push.terrain.TerrainPanel,max_pain_label,text:max_pain_dte,Max Pain's name with its expiry's day count: Max Pain (3DTE); its name alone with no day count
+push.terrain.TerrainPanel,max_pain_text,text:max_pain,Max Pain as the screen shows it
+push.terrain.TerrainPanel,net_gex_at_spot,derived:calc.math_exposure_core.book_net_gex,Net gamma exposure of the whole book at the price; in dollars per 1% move; None when not known
+push.terrain.TerrainPanel,net_gex_at_spot_text,text:net_gex_at_spot,Net GEX at the price as the screen shows it
+push.terrain.TerrainPanel,net_gex_left_out,derived:calc.terrain_engine.net_gex_left_out,The contracts net GEX leaves out and why in words; None when it leaves none
+push.terrain.TerrainPanel,pcr_all,derived:calc.math_exposure_core.put_call_oi_ratio,The put/call open interest ratio over every expiry; None with a strike's open interest unknown or no call open interest
+push.terrain.TerrainPanel,pcr_by_expiry,derived:calc.math_exposure_core.put_call_oi_ratio,Each expiry's put/call open interest ratio; None for one with a strike's open interest unknown or no call open interest
+push.terrain.TerrainPanel,pcr_expiry,asked:expiry,The expiry whose put/call ratios the page asked for; None for every expiry's
+push.terrain.TerrainPanel,pcr_none_said,ours:push.terrain.terrain,What the screen says of the put/call series with no expiry in it; None while it has one
+push.terrain.TerrainPanel,pcr_text,text:pcr_all|text:pcr_by_expiry,The put/call open interest ratio of the asked expiry as the screen shows it; of every expiry with none asked
+push.terrain.TerrainPanel,pcr_volume_text,derived:calc.math_exposure_core.put_call_volume_ratio,The put/call volume ratio of the asked expiry as the screen shows it; of every expiry with none asked; None when a contract did not report its volume or no call traded
+push.terrain.TerrainPanel,pin_candidate,derived:calc.terrain_engine.pin_by_open_interest,OI Pin: the strike with the most open interest within one expected move; of the expiry settling at today's close; None when not known
+push.terrain.TerrainPanel,pin_candidate_text,text:pin_candidate,OI Pin as the screen shows it
+push.terrain.TerrainPanel,put_charm_wall,derived:calc.math_levels.pick_charm_wall_strikes,Charm Put: the strike with the largest put charm; None when not known
+push.terrain.TerrainPanel,put_charm_wall_text,text:put_charm_wall,Charm Put as the screen shows it
+push.terrain.TerrainPanel,put_delta_wall,derived:calc.math_exposure_core.pick_delta_wall_strikes,Delta Put: the strike with the largest put delta; None when not known
+push.terrain.TerrainPanel,put_delta_wall_text,text:put_delta_wall,Delta Put as the screen shows it
+push.terrain.TerrainPanel,put_wall,derived:calc.math_exposure_core.pick_gamma_wall_strikes,Gamma Put: the strike with the largest put gamma; None when not known
+push.terrain.TerrainPanel,put_wall_lean,derived:calc.terrain_engine.price_relations,Gamma Put's label on the chart when breached: where the price is from it; None while it contains and without both
+push.terrain.TerrainPanel,put_wall_state,derived:calc.terrain_engine.price_relations,Whether Gamma Put is where its label claims: containing (below the live price) or breached (the price at or through it); None without both
+push.terrain.TerrainPanel,put_wall_text,text:put_wall,Gamma Put as the screen shows it
+push.terrain.TerrainPanel,regime,derived:calc.terrain_read.build_terrain_read,The gamma regime: the sign of net GEX at the price; unavailable when that is unknown or zero or there is no price
+push.terrain.TerrainPanel,regime_text,text:regime,The regime as the screen says it
+push.terrain.TerrainPanel,same_day,derived:calc.terrain_engine.same_day_levels,Each same-day (0DTE) level by its id: from the nearest listed expiry's contracts alone; None for one not known
+push.terrain.TerrainPanel,same_day_text,text:same_day,Each same-day level as the screen shows it
+push.terrain.TerrainPanel,schema_version,ours:calc.terrain_engine.compute_terrain,The snapshot's layout version
+push.terrain.TerrainPanel,strikes_used,derived:calc.terrain_engine.compute_terrain,How many strikes the exposures cover
+push.terrain.TerrainPanel,ticker,asked:ticker,The ticker the page selected; as the levels' own key (SPX is $SPX)
+push.terrain.TerrainPanel,total_gamma_change,derived:calc.terrain_engine.total_gamma_record,The newest move of Gamma Total since the program started; its TotalGammaMoveText; None with none
+push.terrain.TotalGammaMoveText,id,ours:push.terrain.total_gamma_text,What tells one move of Gamma Total from the next: the levels' time and the move
+push.terrain.TotalGammaMoveText,said,ours:push.terrain.total_gamma_text,The move as the screen announces it whole: the ticker; the level; each column's strike before and after; and the levels' time in Central Time
 server.BuildAnswer,checkout_commit,ours:server.checkout_head,The checkout's HEAD commit now; None when it cannot be read
 server.BuildAnswer,differ,ours:server.build_answer,Whether the two commits differ; None while either is unknown
 server.BuildAnswer,python_version,ours:server.build_answer,The version of Python the process runs

@@ -57,6 +57,7 @@ from push import expiries as push_expiries
 from push import levels as push_levels
 from push import option_book as push_option_book
 from push import tape as push_tape
+from push import terrain as push_terrain
 from push.news import NewsLine
 from stream_spine import book_msg, verbatim_msg
 from tests import feed_live_helper
@@ -85,7 +86,7 @@ pytestmark = pytest.mark.rail
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
 #: the fields not traced to their source yet; a change that traces a record lowers it
-UNTRACED = 576
+UNTRACED = 416
 PRICE_ROW = "live_price_rows.PriceRow"
 LEG = "push.chain.ChainLeg"
 PANEL = "push.contract.ContractPanel"
@@ -116,6 +117,9 @@ CELL = "app.options.order_flow.history.Cell"
 #: the levels panel and one of its session levels
 LEVELS_PANEL = "push.levels.LevelsPanel"
 SESSION = "push.levels.SessionLevelRow"
+#: the terrain panel with levels published, and before a ticker's first
+TERRAIN = "push.terrain.TerrainPanel"
+NOT_READY = "push.terrain.TerrainNotReady"
 #: Schwab's daily candle on the field list, and the prior day's levels with the field each is
 CANDLE = "schwab:pricehistory.candles.*."
 PRIOR_DAY = {"PDH": "high", "PDL": "low", "PDC": "close"}
@@ -1055,3 +1059,39 @@ def test_the_prior_days_levels_are_schwabs_daily_candle_and_the_snapshots_time_i
     assert set(origins(stamp)) == BAR_TIMES, stamp
     assert panel["snapshot_time_ct"] == _ct(newest)
     assert rows["VWAP"]["staleness"] == {"as_of_time_ct": _ct(newest)}
+
+
+def test_the_terrains_expiries_and_max_pains_day_count_are_schwabs() -> None:
+    """The terrain panel's expiries are Schwab's expirationDate, max pain's days its count.
+
+    Real data (tests/real_chains.py MRVL): MRVL's full chain, every expiry, as Schwab sent it on
+    2026-10-07, published and the panel built by the program's own code. The expiries are the
+    days of the chain's expirationDate, in date order; max pain's day count is the
+    daysToExpiration Schwab sent the front expiry's contracts, the least of the chain's, and its
+    label says that count. Before any chain the panel lists no expiry and no count.
+    """
+    tied = _contract_fields(TERRAIN)
+    assert set(tied) == {"expiries", "max_pain_dte"}, sorted(tied)
+    assert all(set(names) == set(SIDES.values()) for names in tied.values()), tied
+    assert not _contract_fields(NOT_READY), "before a chain, nothing is Schwab's contract field"
+    sent: dict[str, set[object]] = {}
+    for contract in MRVL.chain:
+        side = contract["putCall"]
+        day = AS_TEXT["expiry"](contract[tied["expiries"][side]])
+        sent.setdefault(day, set()).add(contract.get(tied["max_pain_dte"][side]))
+    at = MRVL.now
+    forget_listing(MRVL.ticker)
+    before: Any = push_terrain.terrain(MRVL.ticker, at.timestamp())
+    try:
+        publish_capture(
+            MRVL.ticker, MRVL.chain, at.timestamp(), MRVL.spot, at.date().isoformat(), at
+        )
+        panel: Any = push_terrain.terrain(MRVL.ticker, at.timestamp())
+    finally:
+        forget_listing(MRVL.ticker)
+    assert before["expiries"] == [] and before["max_pain_dte"] is None and before["error"]
+    assert len(sent) > 1 and panel["expiries"] == sorted(sent)
+    (front,) = sent[min(sent)]
+    assert isinstance(front, int) and front == min(d for days in sent.values() for d in days)
+    assert panel["max_pain_dte"] == front and panel["max_pain"] is not None
+    assert panel["max_pain_label"] == f"Max Pain ({front}DTE)"

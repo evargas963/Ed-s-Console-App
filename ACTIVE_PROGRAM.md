@@ -63,19 +63,20 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   `tests/test_served_fields_v1.py`. Traced: the price row, the news line, the status beat, the two
   HTTP answers, the Chain view's 99 fields, the Book panel's 62, the Liquidity card's 54, the option
   tape's 32 and its panel's 7, a contract's flow block (23), Options Level II's 71, the book
-  heatmap's 27 and the levels panel's 89 (565 fields; the row's 16 Schwab fields, the Chain view's
-  thirty-one, the Book panel's eleven, the card's two book times, the tape's fifteen, Options Level
-  II's five, the heatmap's five and the levels panel's prior-day high, low and close and its
-  snapshot's time proven by value on captured data: the Chain view's twenty-two /chains contract
-  fields, a leg's delta, gamma, IV, bid, ask and volume from each of Schwab's answers they come from
-  (the stream, a /quotes answer, the chain), and the contract panel's mark and two clocks; a
-  ticker's top of book, mark, two clocks and each book level's price and size; each value of the
-  program's own tied to the function that makes it; a value that is one of several origins names
-  each, joined by `|`). Left there: the 576 fields that read `untraced` (the census row), by page,
-  the terrain panel next; the socket's four frame envelopes and the answers to POST /api/watchlist
-  and /api/flow-contract, which no typed record declares (rule 12); a chart bar's sixteen keys,
-  served as a map (`push.bars.ServedBar`: pycodestyle E741 refuses a field named `l`); 231 of the
-  633 field names declared in more than one record, each to be judged one meaning or several;
+  heatmap's 27, the levels panel's 89 and the terrain panel's 160 (725 fields; the row's 16 Schwab
+  fields, the Chain view's thirty-one, the Book panel's eleven, the card's two book times, the
+  tape's fifteen, Options Level II's five, the heatmap's five, the levels panel's prior-day high,
+  low and close and its snapshot's time, and the terrain's expiries and max pain's day count proven
+  by value on captured data: the Chain view's twenty-two /chains contract fields, a leg's delta,
+  gamma, IV, bid, ask and volume from each of Schwab's answers they come from (the stream, a /quotes
+  answer, the chain), and the contract panel's mark and two clocks; a ticker's top of book, mark,
+  two clocks and each book level's price and size; each value of the program's own tied to the
+  function that makes it; a value that is one of several origins names each, joined by `|`). Left
+  there: the 416 fields that read `untraced` (the census row), by page, the matrix, surface and
+  strikes panels next; the socket's four frame envelopes and the answers to POST /api/watchlist and
+  /api/flow-contract, which no typed record declares (rule 12); a chart bar's sixteen keys, served
+  as a map (`push.bars.ServedBar`: pycodestyle E741 refuses a field named `l`); 231 of the 633 field
+  names declared in more than one record, each to be judged one meaning or several;
   `PriceRow.spot_source`, which no page script reads. Left besides: the three stored records of ours
   with no register row (`complete_chain_captures`, `posted_price_levels`, `total_gamma_moves`); the
   field list's two spellings of a stream field (`streaming.LevelOneEquity.X`,
