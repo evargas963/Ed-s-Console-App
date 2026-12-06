@@ -49,7 +49,14 @@ jobs:
           cd head
           base="$(git rev-parse HEAD)"
           git -c user.name=locks -c user.email=locks@localhost merge -q --no-edit "$HEAD_SHA"
-          python ../judge/tools/check_locks.py --base "$base"
+          # the packages the change pins, unpacked where pyright reads its imports as files: by
+          # hash, wheels alone, and no Python is started there, so none of them runs
+          libraries="$RUNNER_TEMP/head-libraries"
+          minor="$(cut -d. -f1,2 ../judge/.python-version)"
+          python -m pip install --quiet --require-hashes --only-binary :all: --no-compile \
+            --target "$libraries/lib/python$minor/site-packages" -r requirements.txt \
+            -r requirements-dev.txt
+          python ../judge/tools/check_locks.py --base "$base" --head-libraries "$libraries"
           python ../judge/tools/check_end_to_end.py --base "$base"
           python ../judge/tools/check_integrity.py --base "$base"
           cd ..

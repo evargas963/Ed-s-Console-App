@@ -23,6 +23,7 @@ import gc
 import itertools
 import json
 import logging
+import os
 import sqlite3
 import threading
 import time
@@ -372,6 +373,25 @@ def test_the_one_connection_stands_through_a_pause(tmp_path):
     assert len({r[4] for r in schwab.requests}) == 1
 
 
+def test_the_session_takes_no_proxy_from_this_machines_environment(tmp_path):
+    """Schwab is reached directly, whatever proxy the environment names.
+
+    INDUCED: ALL_PROXY names a port nothing listens on while the client is built, as a setting
+    left on this machine would. The request is answered by the stand-in all the same.
+    """
+    schwab = LocalSchwab()
+    os.environ["ALL_PROXY"] = "http://127.0.0.1:9"
+    try:
+        client = schwab.client(tmp_path)
+    finally:
+        del os.environ["ALL_PROXY"]
+    try:
+        assert sc.safe_get_quotes(client, list(SPY_QUOTES)[:5]).status_code == 200
+    finally:
+        schwab.close()
+    assert client.feed_session.trust_env is False
+
+
 def test_every_answer_read_is_freed_with_no_full_collection(tmp_path):
     """Each /quotes answer, read and dropped as the sweep does, is freed at once.
 
@@ -382,6 +402,7 @@ def test_every_answer_read_is_freed_with_no_full_collection(tmp_path):
     schwab = LocalSchwab()
     client = schwab.client(tmp_path)
     symbols = list(SPY_QUOTES)[:300]
+    answer = type(sc.safe_get_quotes(client, symbols))
     was_on = gc.isenabled()
     gc.collect()
     gc.disable()
@@ -390,7 +411,7 @@ def test_every_answer_read_is_freed_with_no_full_collection(tmp_path):
             assert len(sc.safe_get_quotes(client, symbols).json()) == 300
         gc.set_debug(gc.DEBUG_SAVEALL)
         gc.collect()
-        found = [type(o).__qualname__ for o in gc.garbage if type(o).__module__ == "httpx"]
+        found = [type(o).__qualname__ for o in gc.garbage if isinstance(o, answer)]
     finally:
         gc.set_debug(0)
         gc.garbage.clear()

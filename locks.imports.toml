@@ -34,20 +34,16 @@ allowed_importers = [
   "head.tests.**",
 ]
 
-# `httpx` and `httpx2` are held here, where a name nothing imports does not stop the run: Feed's
-# client alone imports one of them, and may move from the first to the second with no rule to
-# change first.
+# `httpx2` is the one client, imported by Feed's client module alone; `httpx` is schwab-py's own
+# and no module of ours imports it. Both are held here, where a name nothing imports does not stop
+# the run.
 [[tool.importlinter.contracts]]
 name = "Feed has one HTTP client"
 type = "forbidden"
 source_modules = ["head"]
 forbidden_modules = ["aiohttp", "requests", "httpx", "httpx2"]
 allow_indirect_imports = true
-ignore_imports = [
-  "head.feed.schwab_client -> httpx",
-  "head.feed.schwab_client -> httpx2",
-]
-unmatched_ignore_imports_alerting = "none"
+ignore_imports = ["head.feed.schwab_client -> httpx2"]
 
 # The Calculators are pure (AGENTS.md rule 11): each takes its inputs and `now`, and imports no
 # State, Push, Feed, database or network. Every Calculator is in `calc/`; each forbidden name is

@@ -84,6 +84,11 @@ def test_a_schwab_client_outside_feed_is_refused_wherever_it_is_imported(head):
         "from schwab.client import Client\n", encoding="utf-8"
     )
     (head / "tools" / "new_tool.py").write_text("import authlib.jose\n", encoding="utf-8")
+    (head / "tools" / "other_tool.py").write_text("import httpx2\n", encoding="utf-8")
+    (head / "feed" / "stream.py").write_text(
+        "import httpx2\n" + (head / "feed" / "stream.py").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
     server = head / "server.py"
     server.write_text(
         server.read_text(encoding="utf-8") + "\n\ndef _call():\n    import httpx\n",
@@ -95,6 +100,8 @@ def test_a_schwab_client_outside_feed_is_refused_wherever_it_is_imported(head):
         "head.new_root_module -> schwab",
         "head.app.options.new_module -> schwab",
         "head.tools.new_tool -> authlib",
+        "head.tools.other_tool -> httpx2",
+        "head.feed.stream -> httpx2",
         "head.server -> httpx",
     ):
         assert importer in done.stdout

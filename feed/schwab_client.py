@@ -21,13 +21,13 @@ from pathlib import Path
 from typing import Any, override
 from urllib.parse import parse_qs, urlparse
 
-import httpx
+import httpx2
 from authlib.common.errors import AuthlibBaseError
 from authlib.integrations.httpx_client import OAuth2Client
 from filelock import FileLock
-from httpx import USE_CLIENT_DEFAULT
-from httpx._client import UseClientDefault
-from httpx._types import AuthTypes
+from httpx2 import USE_CLIENT_DEFAULT
+from httpx2._client import UseClientDefault
+from httpx2._types import AuthTypes
 from schwab import auth
 from schwab.client import Client
 from schwab.debug import register_redactions
@@ -89,9 +89,9 @@ OAUTH_CALLBACK_TIMEOUT_SEC = 900.0
 #: once takes more of Python's one lock from the stream's reader, which then reads late
 REQUESTS_AT_ONCE = 2
 #: the session's connections, as many as the requests sent together, each kept through a pause
-#: (httpx closes an idle one after 5 s): only Schwab or the network ends one, and then the next
+#: (httpx2 closes an idle one after 5 s): only Schwab or the network ends one, and then the next
 #: request opens another (docs/DATA_FLOW.md §1)
-CONNECTIONS = httpx.Limits(
+CONNECTIONS = httpx2.Limits(
     max_connections=REQUESTS_AT_ONCE,
     max_keepalive_connections=REQUESTS_AT_ONCE,
     keepalive_expiry=None,
@@ -181,9 +181,9 @@ def _token_read_func(resolved: str) -> Callable[[], Any]:
 UNLOGGED_HEADERS = frozenset({"set-cookie", "cookie", "authorization", "proxy-authorization"})
 #: the longest error body logged, in characters
 ERROR_BODY_LOGGED = 2000
-#: what httpx raises when a request's connection closed before Schwab's answer came: the request
+#: what httpx2 raises when a request's connection closed before Schwab's answer came: the request
 #: has no answer, and a GET (idempotent) may be sent once more (RFC 9110 §9.2.2)
-NO_ANSWER = (httpx.ReadError, httpx.WriteError, httpx.RemoteProtocolError)
+NO_ANSWER = (httpx2.ReadError, httpx2.WriteError, httpx2.RemoteProtocolError)
 #: the wait before an endpoint's next request once Schwab answers it with a server error (5xx):
 #: the first, doubled for each server error in a row up to the most, counted from that answer,
 #: each wait between half of it and all of it at random (jitter); any other answer ends it
@@ -206,30 +206,25 @@ class _ServerErrors:
     over: threading.Event = field(default_factory=threading.Event)
 
 
-def shown_path(url: httpx.URL) -> str:
+def shown_path(url: httpx2.URL) -> str:
     """Return a request's path as the log shows it: an account number never written."""
     return re.sub(r"(/accounts/)[^/]+", r"\1(account)", url.path)
 
 
-def request_sent(request: httpx.Request) -> None:
+def request_sent(request: httpx2.Request) -> None:
     """Record the time a request leaves for Schwab (log_request reads it)."""
     request.extensions["sent"] = time_et.now()
 
 
-def log_request(response: httpx.Response) -> None:
+def log_request(response: httpx2.Response) -> None:
     """Log every request to Schwab, once, when its answer is in, and stamp when it was answered.
 
     The line holds the endpoint, the symbol (or how many symbols, and the expiration or market
     date asked for), the status, and when it was sent and answered. An answer that is not a
     success also carries Schwab's body and headers as sent; the token endpoint's body (it holds
     tokens) and the request's headers (the bearer token) never are.
-
-    Once read, the answer holds its body in place of httpx's stream, which holds the answer back
-    (httpx 0.28.1 BoundSyncStream._response): a cycle only a full collection frees, and the session
-    runs none (capture.set_collector).
     """
     response.read()
-    response.stream = httpx.ByteStream(response.content)
     answered = response.extensions["answered"] = time_et.now()
     req = response.request
     path = shown_path(req.url)
@@ -315,7 +310,7 @@ class OneRefreshSession(OAuth2Client):
         """The program's stop as this session holds it (end_waits): a request's wait ends on it."""
         return self._ending
 
-    def _paced(self, request: httpx.Request) -> None:
+    def _paced(self, request: httpx2.Request) -> None:
         """Hold a request whose endpoint Schwab last answered with a server error, for its wait.
 
         The wait counts from that answer, so a request asked for later waits only what is left,
@@ -332,7 +327,7 @@ class OneRefreshSession(OAuth2Client):
             time_et.set_within_at_least(held.over, left)
             request_sent(request)  # stamped again as it leaves
 
-    def _took(self, method: str, response: httpx.Response) -> None:
+    def _took(self, method: str, response: httpx2.Response) -> None:
         """Count a server error (5xx) for its endpoint and set when its next request may leave.
 
         The wait is the last one's full length doubled, from SERVER_ERROR_FIRST_WAIT_SEC up to
@@ -390,11 +385,11 @@ class OneRefreshSession(OAuth2Client):
     def request(
         self,
         method: str,
-        url: httpx.URL | str,
+        url: httpx2.URL | str,
         withhold_token: bool = False,
         auth: AuthTypes | UseClientDefault | None = USE_CLIENT_DEFAULT,
         **kwargs: Any,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """Send the request; Schwab's answer is the access token's truth (RFC 6750 §3.1).
 
         A 401 whose challenge names `invalid_token` means Schwab no longer accepts the token this
@@ -421,11 +416,11 @@ class OneRefreshSession(OAuth2Client):
     def _answered(
         self,
         method: str,
-        url: httpx.URL | str,
+        url: httpx2.URL | str,
         withhold_token: bool,
         auth: AuthTypes | UseClientDefault | None,
         **kwargs: Any,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """Send the request; a GET whose connection closed before any answer is sent once more.
 
         A GET asks for the same thing however often it is sent (RFC 9110 §9.2.2: an idempotent
@@ -443,7 +438,7 @@ class OneRefreshSession(OAuth2Client):
             log.warning(
                 "REQUEST %s %s: no answer (%s: %s); sent once more",
                 method,
-                shown_path(httpx.URL(url)),
+                shown_path(httpx2.URL(url)),
                 type(e).__name__,
                 e,
             )
@@ -534,11 +529,12 @@ def client_from_token_file_atomic(
 ) -> FeedClient:
     """Build schwab-py's client from the token file.
 
-    It is built as auth.client_from_access_functions builds it, with four differences: every
+    It is built as auth.client_from_access_functions builds it, with five differences: every
     token refresh is written atomically (schwab-py's writer rewrites the file in place), the
     token is refreshed by one request at a time (OneRefreshSession), the session holds
-    REQUESTS_AT_ONCE connections (CONNECTIONS), and every request is logged once (request_sent,
-    log_request).
+    REQUESTS_AT_ONCE connections (CONNECTIONS), every request is logged once (request_sent,
+    log_request), and Schwab is reached directly: a proxy, a certificate file or a .netrc named
+    in this machine's environment is not read (trust_env, the operator's setting, 2026-12-06).
     """
     resolved = _resolve_token_path(token_path)
     with token_file_lock(resolved):  # a sign-in being saved: read once it is
@@ -556,6 +552,7 @@ def client_from_token_file_atomic(
         token_file=resolved,
         metadata=metadata,
         limits=CONNECTIONS,
+        trust_env=False,
         event_hooks={"request": [request_sent], "response": [log_request]},
     )
     return FeedClient(api_key, session, token_metadata=metadata, enforce_enums=enforce_enums)
@@ -795,7 +792,7 @@ def safe_get_chain(
     strike_range: str,
     from_date: date | None = None,
     to_date: date | None = None,
-) -> httpx.Response:
+) -> httpx2.Response:
     # the strikes by `strike_range` ("ALL": every strike), never by a count of strikes round the
     # price, which leaves strikes out
     # (tests/fixtures/real_spy_strike_count_vs_strike_range_all_evidence.json). The stock's quote
@@ -808,7 +805,7 @@ def safe_get_chain(
 
 def option_expiries(
     client: Client, ticker: str, today: date
-) -> tuple[list[date] | None, httpx.Response]:
+) -> tuple[list[date] | None, httpx2.Response]:
     """Return Schwab's expiration chain (/marketdata/v1/expirationchain) for `ticker`.
 
     It is (its expiries from `today` on, option_contract.listed_expiries, its response). The
@@ -821,10 +818,10 @@ def option_expiries(
 
 
 #: Schwab's answer to one request, as Feed hands it on
-type Answer = httpx.Response
+type Answer = httpx2.Response
 
 
-def safe_get_quotes(client: Client, symbols: "list[str]") -> httpx.Response:
+def safe_get_quotes(client: Client, symbols: "list[str]") -> httpx2.Response:
     """One request to Schwab's quotes endpoint (/marketdata/v1/quotes) for `symbols`.
 
     The quote fields only; Schwab's response.
@@ -832,7 +829,7 @@ def safe_get_quotes(client: Client, symbols: "list[str]") -> httpx.Response:
     return client.get_quotes(symbols, fields=["quote"])
 
 
-def not_answered(resp: httpx.Response) -> bool:
+def not_answered(resp: httpx2.Response) -> bool:
     """Tell whether Schwab refused a request (429) or failed it (a server error, 5xx).
 
     Either is no answer to what was asked: the watchlist's check is sent again
@@ -844,7 +841,7 @@ def not_answered(resp: httpx.Response) -> bool:
     )
 
 
-def check_ticker(resp: httpx.Response, ticker: str) -> tuple[bool, int, object]:
+def check_ticker(resp: httpx2.Response, ticker: str) -> tuple[bool, int, object]:
     """Read Schwab's /quotes answer `resp` for `ticker`: (it quotes it, the status, the answer).
 
     The answer as sent. Schwab quotes it when it answered 200 with a quote for it; a 200 that
@@ -858,7 +855,7 @@ def check_ticker(resp: httpx.Response, ticker: str) -> tuple[bool, int, object]:
     return quoted, resp.status_code, answer
 
 
-def get_market_hours(client: Client, day: date) -> httpx.Response:
+def get_market_hours(client: Client, day: date) -> httpx2.Response:
     """One request to Schwab's markets endpoint for equity and option hours on `day`.
 
     Schwab's response.
@@ -876,7 +873,7 @@ def get_price_history(
     start: datetime | None = None,
     *,
     extended: bool,
-) -> httpx.Response:
+) -> httpx2.Response:
     """One request to Schwab's price history endpoint for `ticker`.
 
     `shape` is (period type, period, frequency type, frequency), as schwab-py names them; the
@@ -910,12 +907,12 @@ def quotes_batch(symbols: Iterable[str]) -> int:
     """Return how many of `symbols`, from the first, one /quotes request carries (at least one).
 
     As many as keep its URL, as safe_get_quotes sends it, within QUOTES_URL_MAX: the URL's
-    length with no symbol, then each symbol as httpx encodes it, and between two a comma (%2C).
+    length with no symbol, then each symbol as httpx2 encodes it, and between two a comma (%2C).
     """
-    length = len(str(httpx.URL(QUOTES_URL, params={"symbols": "", "fields": "quote"})))
+    length = len(str(httpx2.URL(QUOTES_URL, params={"symbols": "", "fields": "quote"})))
     taken = 0
     for symbol in symbols:
-        length += len(str(httpx.QueryParams({"s": symbol}))) - len("s=") + (3 if taken else 0)
+        length += len(str(httpx2.QueryParams({"s": symbol}))) - len("s=") + (3 if taken else 0)
         if length > QUOTES_URL_MAX:
             return max(taken, 1)
         taken += 1
