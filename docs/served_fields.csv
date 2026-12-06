@@ -290,11 +290,11 @@ push.book.ServedVenue,views,untraced,
 push.chain.ChainLeg,ask_text,untraced,
 push.chain.ChainLeg,bid_text,untraced,
 push.chain.ChainLeg,delta,untraced,
-push.chain.ChainLeg,delta_text,untraced,
+push.chain.ChainLeg,delta_text,text:delta,The contract's delta as the screen shows it: every digit Schwab sent; None with no delta
 push.chain.ChainLeg,exerciseType,untraced,
 push.chain.ChainLeg,expirationType,untraced,
 push.chain.ChainLeg,gamma,untraced,
-push.chain.ChainLeg,gamma_text,untraced,
+push.chain.ChainLeg,gamma_text,text:gamma,The contract's gamma as the screen shows it: every digit Schwab sent; None with no gamma
 push.chain.ChainLeg,iv_text,untraced,
 push.chain.ChainLeg,lastTradingDay,untraced,
 push.chain.ChainLeg,multiplier,untraced,
@@ -304,36 +304,36 @@ push.chain.ChainLeg,pennyPilot,untraced,
 push.chain.ChainLeg,settlementType,untraced,
 push.chain.ChainLeg,symbol,untraced,
 push.chain.ChainLeg,volume_text,untraced,
-push.chain.ChainPanel,duplicates_said,untraced,
+push.chain.ChainPanel,duplicates_said,ours:push.chain._duplicates_said,What the chain screens say when Schwab lists two contracts at one strike and side; None when it lists each once
 push.chain.ChainPanel,expiry,untraced,
-push.chain.ChainPanel,expiry_text,untraced,
-push.chain.ChainPanel,ladder,untraced,
-push.chain.ChainPanel,levels_age_text,untraced,
-push.chain.ChainPanel,levels_said,untraced,
-push.chain.ChainPanel,levels_stale_reason,untraced,
-push.chain.ChainPanel,levels_state,untraced,
-push.chain.ChainPanel,levels_time_ct,untraced,
+push.chain.ChainPanel,expiry_text,text:expiry,The expiry as every screen names it: MM/DD/YYYY
+push.chain.ChainPanel,ladder,ours:push.chain._served_ladder,The expiry's ladder: a row per strike; strikes high to low; a second contract at one strike and side on its own row
+push.chain.ChainPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
+push.chain.ChainPanel,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.chain.ChainPanel,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
+push.chain.ChainPanel,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
+push.chain.ChainPanel,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
 push.chain.ChainPanel,n_strikes,untraced,
-push.chain.ChainPanel,none_said,untraced,
-push.chain.ChainPanel,scope,untraced,
-push.chain.ChainPanel,status,untraced,
-push.chain.ChainPanel,ticker,untraced,
-push.chain.ChainScope,kind,untraced,
-push.chain.ChainScope,kind_text,untraced,
+push.chain.ChainPanel,none_said,ours:push.chain.chain,What the chain screens say with no row to draw; None with rows
+push.chain.ChainPanel,scope,ours:push.chain.chain,The answer's scope: its kind and the kind as the chain's badge says it
+push.chain.ChainPanel,status,ours:push.chain.chain,Always ok: one expiry's contracts are answered
+push.chain.ChainPanel,ticker,asked:ticker,The ticker the page selected; as its storage key (SPX is $SPX)
+push.chain.ChainScope,kind,ours:push.chain.chain,The scope's kind: always complete_single_expiry; every contract of one expiry
+push.chain.ChainScope,kind_text,text:kind,The kind as the chain's badge says it: complete (ALL)
 push.chain.NoChain,expiry,untraced,
-push.chain.NoChain,ladder,untraced,
-push.chain.NoChain,levels_age_text,untraced,
-push.chain.NoChain,levels_said,untraced,
-push.chain.NoChain,levels_stale_reason,untraced,
-push.chain.NoChain,levels_state,untraced,
-push.chain.NoChain,levels_time_ct,untraced,
-push.chain.NoChain,none_said,untraced,
-push.chain.NoChain,scope,untraced,
-push.chain.NoChain,status,untraced,
-push.chain.NoChain,ticker,untraced,
-push.chain.NoChainScope,kind,untraced,
-push.chain.NoChainScope,kind_text,untraced,
-push.chain.NoChainScope,reason,untraced,
+push.chain.NoChain,ladder,ours:push.chain.chain,A ladder of no rows: the page draws the ladder it is sent
+push.chain.NoChain,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
+push.chain.NoChain,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.chain.NoChain,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
+push.chain.NoChain,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
+push.chain.NoChain,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
+push.chain.NoChain,none_said,ours:push.chain.chain,What the chain screens say with no chain to answer from; its reason in it
+push.chain.NoChain,scope,ours:push.chain.chain,The answer's scope: unavailable and why there is no chain
+push.chain.NoChain,status,ours:push.chain.chain,Always unavailable: no chain to answer from
+push.chain.NoChain,ticker,asked:ticker,The ticker the page selected; as its storage key (SPX is $SPX)
+push.chain.NoChainScope,kind,ours:push.chain.chain,The scope's kind: always unavailable
+push.chain.NoChainScope,kind_text,text:kind,The kind as the chain's badge says it: unavailable
+push.chain.NoChainScope,reason,ours:push.chain.expiry_asked,Why there is no chain to answer from; in words
 push.chain.Series,exerciseType,untraced,
 push.chain.Series,expirationType,untraced,
 push.chain.Series,last_trading_day_et,untraced,
@@ -341,17 +341,17 @@ push.chain.Series,multiplier,untraced,
 push.chain.Series,nonStandard,untraced,
 push.chain.Series,pennyPilot,untraced,
 push.chain.Series,settlementType,untraced,
-push.chain.ServedLadderRow,call,untraced,
-push.chain.ServedLadderRow,call_itm,untraced,
-push.chain.ServedLadderRow,first,untraced,
-push.chain.ServedLadderRow,net_gex,untraced,
-push.chain.ServedLadderRow,net_gex_text,untraced,
-push.chain.ServedLadderRow,put,untraced,
-push.chain.ServedLadderRow,put_itm,untraced,
-push.chain.ServedLadderRow,series,untraced,
-push.chain.ServedLadderRow,spot,untraced,
+push.chain.ServedLadderRow,call,ours:push.chain._shown,The call Schwab lists at the row's strike as the chain screens show it; None with no call on the row
+push.chain.ServedLadderRow,call_itm,derived:calc.terrain_engine.chain_ladder,Whether the row's call is in the money: its money intrinsic value above 0; None with no call or no value sent
+push.chain.ServedLadderRow,first,derived:calc.terrain_engine.chain_ladder,Whether the row is the first of its strike: a second contract at one strike and side has a row of its own
+push.chain.ServedLadderRow,net_gex,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net gamma exposure in this expiry as the levels priced it; in dollars per 1% move; None with no surface value at the strike
+push.chain.ServedLadderRow,net_gex_text,text:net_gex,The net gamma exposure as the screen shows it: compact dollars
+push.chain.ServedLadderRow,put,ours:push.chain._shown,The put Schwab lists at the row's strike as the chain screens show it; None with no put on the row
+push.chain.ServedLadderRow,put_itm,derived:calc.terrain_engine.chain_ladder,Whether the row's put is in the money: its money intrinsic value above 0; None with no put or no value sent
+push.chain.ServedLadderRow,series,ours:push.chain._series,The row's contract-level fields; each once for its call and put
+push.chain.ServedLadderRow,spot,derived:calc.terrain_engine.nearest_strike,Whether the row is the first row of the listed strike nearest the live price
 push.chain.ServedLadderRow,strike,untraced,
-push.chain.ServedLadderRow,strike_text,untraced,
+push.chain.ServedLadderRow,strike_text,text:strike,The strike as the screen shows it: to the cent with no trailing zeros
 push.confluence.Card,hover,untraced,
 push.confluence.Card,label,untraced,
 push.confluence.Card,live_price,untraced,
@@ -474,35 +474,35 @@ push.confluence.TaggedRow,volume,untraced,
 push.confluence.TaggedRow,volume_hover,untraced,
 push.confluence.TaggedRow,volume_reason,untraced,
 push.confluence.TaggedRow,volume_text,untraced,
-push.contract.ContractPanel,ages,untraced,
-push.contract.ContractPanel,book_age_text,untraced,
+push.contract.ContractPanel,ages,derived:calc.order_flow.compute_book_microstructure,The book's and the quote's age at the panel's instant and whether the book is not live
+push.contract.ContractPanel,book_age_text,derived:time_et.age_text,The age of the book's time at the panel's instant as the screen shows it; None with no book time
 push.contract.ContractPanel,book_time_ct,untraced,
-push.contract.ContractPanel,book_when_age_text,untraced,
-push.contract.ContractPanel,classification,untraced,
-push.contract.ContractPanel,contract,untraced,
-push.contract.ContractPanel,crossed,untraced,
-push.contract.ContractPanel,deferred,untraced,
-push.contract.ContractPanel,depth,untraced,
-push.contract.ContractPanel,depth_pressure,untraced,
+push.contract.ContractPanel,book_when_age_text,text:book_time_ct,The book's time with its age as the screen shows them; either alone when the other is missing; None with neither
+push.contract.ContractPanel,classification,ours:calc.order_flow.compute_book_microstructure,Each served book field's kind by its name: NATIVE (Schwab's as sent) or DERIVED (computed)
+push.contract.ContractPanel,contract,asked:contract,The option contract the page asked for; as its symbol
+push.contract.ContractPanel,crossed,derived:calc.order_flow.compute_book_microstructure,Whether the contract's bid is above its ask; None without both
+push.contract.ContractPanel,deferred,ours:calc.order_flow.compute_book_microstructure,The book measures not served; each with why
+push.contract.ContractPanel,depth,derived:calc.order_flow._views,Each side's total size over the book's best 1 and 3 and 5 levels with their imbalance; by depth
+push.contract.ContractPanel,depth_pressure,derived:calc.order_flow._book_pressure_curve,Each side's best five levels with the running sum of their sizes; and the largest size among them
 push.contract.ContractPanel,expiry,untraced,
-push.contract.ContractPanel,flow,untraced,
+push.contract.ContractPanel,flow,ours:app.options.order_flow.live_payload.flow_block,The contract's tape flow estimates; each number's kind; and the note that says what the estimate is
 push.contract.ContractPanel,mark,untraced,
-push.contract.ContractPanel,mark_text,untraced,
-push.contract.ContractPanel,microprice,untraced,
-push.contract.ContractPanel,microprice_text,untraced,
-push.contract.ContractPanel,provenance,untraced,
+push.contract.ContractPanel,mark_text,text:mark,The mark price as the screen shows it
+push.contract.ContractPanel,microprice,derived:calc.order_flow.compute_microprice,The weighted mid of the contract's bid and ask: each price weighted by the other side's size; None without both prices and both sizes
+push.contract.ContractPanel,microprice_text,text:microprice,The weighted mid as the screen shows it
+push.contract.ContractPanel,provenance,ours:calc.order_flow.compute_book_microstructure,Where the book's numbers come from: Schwab's book and quote clocks; how many levels each side holds; the book's service; our clock at the answer
 push.contract.ContractPanel,put_call,untraced,
-push.contract.ContractPanel,put_call_text,untraced,
+push.contract.ContractPanel,put_call_text,text:put_call,The side as the Flow panel's header says it: Call or Put
 push.contract.ContractPanel,quote_time_ct,untraced,
-push.contract.ContractPanel,quote_when_age_text,untraced,
-push.contract.ContractPanel,spread_pts,untraced,
-push.contract.ContractPanel,spread_pts_text,untraced,
-push.contract.ContractPanel,status,untraced,
-push.contract.ContractPanel,streaming_plane,untraced,
+push.contract.ContractPanel,quote_when_age_text,text:quote_time_ct,The quote's time with its age as the screen shows them; either alone when the other is missing; None with neither
+push.contract.ContractPanel,spread_pts,derived:calc.order_flow.compute_book_microstructure,The contract's ask less its bid; in points; None without both
+push.contract.ContractPanel,spread_pts_text,text:spread_pts,The spread as the screen shows it
+push.contract.ContractPanel,status,ours:calc.order_flow.compute_book_microstructure,ok while a book of the contract is held; no_book otherwise
+push.contract.ContractPanel,streaming_plane,ours:app.options.order_flow.streaming.get_option_contract_streaming_diagnostics,Whether the daemon streams the contract and is receiving it; with the Flow panel's badge and each feed's state
 push.contract.ContractPanel,strike_text,untraced,
-push.contract.ContractPanel,top_feed_label,untraced,
-push.contract.ContractPanel,top_of_book,untraced,
-push.contract.ContractPanel,top_outage,untraced,
+push.contract.ContractPanel,top_feed_label,derived:live_market_plane.live_state,The state of the contract's top of book on LEVELONE_OPTIONS: LIVE or OFFLINE or NOT LIVE
+push.contract.ContractPanel,top_of_book,ours:calc.order_flow.compute_book_microstructure,The contract's bid and ask and their sizes as Schwab last streamed each; each with its text
+push.contract.ContractPanel,top_outage,derived:live_market_plane.live_state,Why the contract's top of book is not live in words; None while it is live
 push.desk.CrossCounts,down,untraced,
 push.desk.CrossCounts,up,untraced,
 push.desk.CrossItem,badge,untraced,
@@ -572,10 +572,10 @@ push.experimental.TodayResult,five_text,untraced,
 push.experimental.TodayResult,five_up,untraced,
 push.experimental.TodayResult,label,untraced,
 push.expiries.Expiries,dte,untraced,
-push.expiries.Expiries,dte_text,untraced,
+push.expiries.Expiries,dte_text,text:dte,Each expiry's days to expiration as the dropdown shows it (18DTE); by expiry; None where Schwab sent none
 push.expiries.Expiries,expiries,untraced,
-push.expiries.Expiries,labels,untraced,
-push.expiries.Expiries,reason,untraced,
+push.expiries.Expiries,labels,text:expiries,Each expiry as every screen names it: MM/DD/YYYY; by expiry
+push.expiries.Expiries,reason,ours:push.expiries.expiries,Why no expiry is listed: the levels' own reason before the ticker's first chain is priced or that the chain lists none; None with expiries
 push.levels.CarriedLevelRow,distance,untraced,
 push.levels.CarriedLevelRow,evidence_tier,untraced,
 push.levels.CarriedLevelRow,family,untraced,
