@@ -186,6 +186,7 @@ def test_an_answer_prices_the_levels_at_schwabs_time_on_it():
     _daemon(_BEGUN)
     _put_chain()
     before = levels_of(TK)
+    assert before.levels_ts_utc is not None
     assert before.levels_ts_utc < _newest(_FIRST)  # Schwab timed the chain's quotes earlier
     _daemon(_RECEIVED)
     c = _repriced(_FIRST, _RECEIVED)
