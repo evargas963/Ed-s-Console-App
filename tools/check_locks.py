@@ -6,6 +6,7 @@ is taken on the base and the head under the base's rules. A count at 0 is an abs
 this refuses cannot merge: `locks` is a required check, and nothing approves past it.
 
     python tools/check_locks.py --base <sha>      from the head's root; exit 3 is refused
+    ... --head-libraries <folder>                 pyright reads the head's imports there first
 """
 
 from __future__ import annotations
@@ -152,12 +153,16 @@ def _comments(source: str) -> list[str]:
 
 
 def _pyright(tree: Path, names: list[str], types: dict) -> list[dict]:
-    """Return pyright's errors on exactly `names` under `types`: no setting of the tree's counts."""
+    """Return pyright's errors on exactly `names` under `types`: no setting of the tree's counts.
+
+    Imports are read from the packages of the Python that runs this, or from the folder `types`
+    names as its `venv`, which pyright reads as files and never runs.
+    """
     (tree / COUNTED_TYPES).write_text(json.dumps({**types, "include": names}), encoding="utf-8")
     try:
         done = subprocess.run(
             [sys.executable, "-P", "-m", "pyright", "-p", COUNTED_TYPES, "--outputjson"]
-            + ["--pythonpath", sys.executable],
+            + ([] if "venv" in types else ["--pythonpath", sys.executable]),
             cwd=tree,
             capture_output=True,
             text=True,
@@ -227,16 +232,26 @@ def rises(base: Counter, head: Counter) -> list[str]:
     ]
 
 
-def judge(root: Path, base_ref: str) -> list[str]:
-    """Why the head at `root` is refused against `base_ref`; empty when it passes."""
+def judge(root: Path, base_ref: str, libraries: str | None = None) -> list[str]:
+    """Why the head at `root` is refused against `base_ref`; empty when it passes.
+
+    `libraries`: a folder laid out as a virtual environment that holds the packages the head pins,
+    unpacked and never run; pyright reads the head's imports there (its `venv`), so a change that
+    adds a library is read with it. Without one both trees are read with the packages of the
+    Python that runs this.
+    """
     rules = _run("git", "show", f"{base_ref}:{RULES}", cwd=root)
     types = tomllib.loads(_run("git", "show", f"{base_ref}:{TYPES}", cwd=root))["tool"]["pyright"]
+    its = types
+    if libraries is not None:
+        held = Path(libraries).resolve()
+        its = {**types, "venvPath": str(held.parent), "venv": held.name}
     with tempfile.TemporaryDirectory() as scratch:
         tree = Path(scratch).resolve() / "base"
         _run("git", "worktree", "add", "--detach", "--quiet", str(tree), base_ref, cwd=root)
         try:  # each tree counted in a thread of its own: two pyright runs at once, not in turn
             with ThreadPoolExecutor() as pool:
-                base, head = pool.map(counts, (tree, root), (rules, rules), (types, types))
+                base, head = pool.map(counts, (tree, root), (rules, rules), (types, its))
         finally:
             _run("git", "worktree", "remove", "--force", str(tree), cwd=root)
     for name in sorted(head | base):
@@ -248,7 +263,9 @@ def main() -> int:
     """Judge the checkout in the working folder against `--base`; return its exit code."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", required=True)
-    refused = judge(Path.cwd(), parser.parse_args().base)
+    parser.add_argument("--head-libraries", help="the folder of the packages the head pins")
+    asked = parser.parse_args()
+    refused = judge(Path.cwd(), asked.base, asked.head_libraries)
     if refused:
         print("REFUSED:", *refused, sep="\n  ")
         return REFUSED
