@@ -931,14 +931,14 @@ def test_options_level_ii_serves_each_contracts_strike_symbol_volume_and_book_ti
             if cells is None:
                 continue
             symbol = cells["symbol"]
-            contract, message = listed[symbol], option_book.QUOTES.get(symbol, {})
+            contract, message = listed[symbol], option_book.QUOTES.get(symbol)
             (prefix,) = (p for p, side in SIDES.items() if side == contract["putCall"])
             assert _answers(BOOK_ROW, prefix), prefix
             for field, name in _answers(BOOK_ROW, prefix).items():
                 assert row[field] == contract[name], (symbol, field)
             for field, name in _answers(BOOK_LEG, prefix).items():
                 sent = contract[name]
-                if streamed.get(field) in message:
+                if message is not None and streamed.get(field) in message:
                     sent = message[streamed[field]]
                     met.add("streamed" if sent != contract[name] else "the same")
                 elif field in streamed:
