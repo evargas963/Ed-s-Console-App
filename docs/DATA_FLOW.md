@@ -260,7 +260,9 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   (`posted_price_levels`, one row per ticker, replaced at each posting: the program's own, never
   Schwab's), written by the same writer (`CaptureWriter.post`); each move of Gamma Total
   (`total_gamma_moves`, one row per book moved), written by the same writer
-  (`CaptureWriter.total_gamma`). The console part reads it read-only (`db.EdDB`, SQLite's
+  (`CaptureWriter.total_gamma`). Each column of every table is in the dictionary with what it holds,
+  the Schwab field or other source of its value, and its writer (`docs/stored_columns.csv`; enforced
+  by `tests/test_stored_columns_v1.py`). The console part reads it read-only (`db.EdDB`, SQLite's
   `mode=ro`). Every statement the program and its tools hold is planned by SQLite on the Recorder's
   schema: none sorts the Recorder's rows in a temporary B-tree, and each comparison with a bound
   value is a SEARCH of an index or the rowid (`tests/test_sql_plans_v1.py`, `docs/SOURCES.md`

@@ -31,16 +31,24 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   "this is our chance for a complete canonical derived and schwab fields list. the entire repo need
   to tick and tie with these fields"; BCBS 239 Principle 2): every name stored, read or served is a
   field on `docs/schwab_fields.csv` or a value of `docs/derived_register.md`, with one producer.
-  Measured 2026-12-06 (ed.db's Thursday 12-04 and every price history and /markets row): 234 Schwab
+  Measured 2026-12-06 (ed.db's Friday 12-04 and every price history and /markets row): 234 Schwab
   names stored, every one on the list; 148 of them named nowhere in the program (kept as the
-  record). Left: the served names neither holds (the census row, 587); the three stored records of
-  ours with no register row (`complete_chain_captures`, `posted_price_levels`, `total_gamma_moves`);
-  the database's 55 column names defined, one name per meaning (now
-  `ts_recv`/`ts_utc`/`ts`/`posted_ts`, `native_json`/`body`/`chain_json`/`msg_json`); the field
-  list's two spellings of a stream field (`streaming.LevelOneEquity.X`, `streaming.content.*.X`);
-  our names in Schwab's spelling (`greeksTime`, `PDC`, `TODAY_POC`); names read through a helper or
-  a table of names (ENF-23). Each rename of a stored or served name is the operator's; each count
-  driven to 0 becomes a failing `locks` check.
+  record). The database's 101 columns are each tied to what they hold, their source and their writer
+  (`docs/stored_columns.csv`, held by `tests/test_stored_columns_v1.py`: a name alone ties nothing,
+  each column names its exact Schwab field or its own maker). Left: one name per meaning in the
+  database, which that dictionary counts (7 meanings under several names: receipt time as `ts_recv`,
+  `ts` and `last_data_ts`, the watchlist ticker as `symbol` and `ticker`, Schwab's /chains answer as
+  `body` and `chains_answer`; 8 names with several meanings: `ts`, `ts_recv`, `ts_utc`, `body`,
+  `native_json`, `symbol`, `spot`, `service`); `stream_feed_status.schwab_last_frame_ts`, our clock
+  under Schwab's name; Schwab's answer to a subscription (`code`, `msg`), stored and not on the
+  field list; the served names neither list holds (the census row, 587, about 41 of them the browser
+  fixtures' scenario labels, no served name: the row counted from the typed payloads); the three
+  stored records of ours with no register row (`complete_chain_captures`, `posted_price_levels`,
+  `total_gamma_moves`); the field list's two spellings of a stream field
+  (`streaming.LevelOneEquity.X`, `streaming.content.*.X`); our names in Schwab's spelling
+  (`greeksTime`, `PDC`, `TODAY_POC`); names read through a helper or a table of names (ENF-23). Each
+  rename of a stored or served name is the operator's; each count driven to 0 becomes a failing
+  `locks` check.
 - CENSUS (IN PROGRESS; also LINTERS): `tools/census/census.py` (`.github/workflows/census.yml`)
   counts every issue in the repository, each above its row's design target: an item at the target a
   rule sets (the one clock in `time_et.py`, the Recorder's and the loader's sqlite3, the builder's
