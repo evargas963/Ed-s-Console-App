@@ -49,9 +49,11 @@ import app.options.order_flow.streaming as ofs
 import live_market_plane as lmp
 import live_price_rows
 import server
+from push import book as push_book
 from push import chain as push_chain
 from push import contract as push_contract
 from push import expiries as push_expiries
+from push import tape as push_tape
 from push.news import NewsLine
 from stream_spine import book_msg, verbatim_msg
 from tests import feed_live_helper
@@ -75,7 +77,7 @@ pytestmark = pytest.mark.rail
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
 #: the fields not traced to their source yet; a change that traces a record lowers it
-UNTRACED = 941
+UNTRACED = 793
 PRICE_ROW = "live_price_rows.PriceRow"
 LEG = "push.chain.ChainLeg"
 PANEL = "push.contract.ContractPanel"
@@ -87,6 +89,18 @@ SIDES = {"schwab:chains.callExpDateMap.*.": "CALL", "schwab:chains.putExpDateMap
 QUOTES = "schwab:quotes.quote."
 OPTION = "schwab:streaming.LevelOneOption."
 BOOK = "schwab:streaming.Book."
+#: the Book panel of a ticker, and the records of a book's microstructure it and a contract's Flow
+#: panel both carry: the top of book, a level of the depth ladder, and Schwab's two clocks
+BOOK_PANEL = "push.book.BookPanel"
+TOP = "calc.order_flow.TopOfBook"
+LEVEL = "calc.order_flow.PressureLevel"
+CLOCKS = "calc.order_flow.BookProvenance"
+#: a venue of the Liquidity card: one of Schwab's two books of a ticker, or their aggregate
+VENUE = "push.book.ServedVenue"
+#: a print of the option tape
+TAPE = "app.options.order_flow.history.TapeRow"
+#: a book message's two sides on Schwab's field list, each with the side of the ladder it draws
+LEVELS = {"schwab:streaming.content.*.BIDS.*.": "bid", "schwab:streaming.content.*.ASKS.*.": "ask"}
 
 
 def _ct(ms: float) -> str:
@@ -108,6 +122,10 @@ AS_TEXT: dict[str, Callable[[Any], str]] = {
     "expiry": lambda sent: sent[:10],
     "quote_time_ct": _ct,
     "book_time_ct": _ct,
+    # a trade's time, to the millisecond (time_et.ct_clock)
+    "trade_time_ct": lambda ms: (
+        f"{datetime.fromtimestamp(ms // 1000, CT):%H:%M:%S}.{ms % 1000:03d} CT"
+    ),
 }
 #: SPY's 442 contracts of 2026-11-20 as /chains sent them on 2026-09-30, with Schwab's /quotes
 #: answer for every one: each contract's answer, the chain as the sweep delivers it (each contract
@@ -691,4 +709,190 @@ def test_the_flow_panels_mark_and_clocks_are_the_contracts_newest_streamed() -> 
             assert panel[field] == served, (symbol, field)
             if served is not None:
                 proven.add(field)
+        # the records the panel shares with a ticker's Book panel, from the contract's own stream
+        top: Any = panel["top_of_book"]
+        for field, name in _answers(TOP, OPTION).items():
+            assert top[field] == newest.get(name), (symbol, field)
+        clocks: Any = panel["provenance"]
+        for field, name in _answers(CLOCKS, OPTION).items():
+            sent_at = _as_sent(name, newest[name]) if name in newest else None
+            assert clocks[field] == sent_at, (symbol, field)
+        for field, name in _answers(CLOCKS, BOOK).items():
+            assert clocks[field] == newest.get(name), (symbol, field)
     assert proven == set(tied), sorted(set(tied) - proven)
+
+
+def test_a_tickers_book_panel_serves_schwabs_quote_clocks_and_levels_as_sent() -> None:
+    """A ticker's Book panel is Schwab's streamed quote, its two clocks and its book's levels.
+
+    Real data: SPY's seven LEVELONE_EQUITIES messages of 2026-12-03 to 12-05
+    (tests/fixtures/real_day_change_2026_12_03_05.json), applied in receive order, and its
+    NYSE_BOOK and NASDAQ_BOOK messages of 2026-09-25 (real_spy_nyse_nasdaq_books.json), each as
+    Schwab sent it; each venue's panel is read when the newest quote was received. The top of
+    book, the mark and the quote clock are the newest value their LEVELONE_EQUITIES field was sent
+    with (its bid, ask, two sizes, mark and quote time all differ, so each is told from the
+    others), the book clock is the venue's BOOK_TIME, and each side's levels, best first, carry
+    the price and TOTAL_VOLUME of the levels Schwab sent. Every tied field is met with a value.
+    """
+    quotes = sorted(
+        (
+            m
+            for m in fixture_json("real_day_change_2026_12_03_05.json")["messages"]
+            if m["item"]["key"] == "SPY"
+        ),
+        key=lambda m: m["ts_recv"],
+    )
+    books = fixture_json("real_spy_nyse_nasdaq_books.json")["books"]
+    at = quotes[-1]["ts_recv"]
+    newest: dict[str, Any] = {}
+    ofls.clear_all_live_state()
+    try:
+        lmp.record_feed_heartbeat(
+            daemon_status(
+                at,
+                schwab_socket_open=True,
+                held={"LEVELONE_EQUITIES": ["SPY"]} | {venue: ["SPY"] for venue in books},
+            )
+        )
+        for m in quotes:
+            newest.update(m["item"])
+            quote_on_the_bus(m["item"], m["ts_recv"])
+        for venue, book in books.items():
+            sent = {"symbol": "SPY", "content": book["content"], "ts_recv": book["ts_recv"]}
+            pushed("book.SPY", book_msg(service=venue, src="schwab_book", **sent))
+        panels: dict[str, Mapping[str, Any]] = {
+            venue: push_book.book("SPY", at, {"venue": venue}) for venue in books
+        }
+    finally:
+        lmp._by_ticker.pop("SPY", None)
+        mark_feed_down()
+        ofls.clear_all_live_state()
+    quote, top = _answers(BOOK_PANEL, EQUITY), _answers(TOP, EQUITY)
+    clock, book_clock = _answers(CLOCKS, EQUITY), _answers(CLOCKS, BOOK)
+    assert quote and top and clock and book_clock and _answers(BOOK_PANEL, BOOK)
+    assert len({newest[name] for name in (quote | top).values()}) == len(quote | top), newest
+    for venue, panel in panels.items():
+        content = books[venue]["content"]
+        for field, name in quote.items():
+            assert panel[field] == _as_served(field, newest[name]), (venue, field)
+        for field, name in top.items():
+            assert panel["top_of_book"][field] == newest[name], (venue, field)
+        for field, name in clock.items():
+            assert panel["provenance"][field] == _as_sent(name, newest[name]), (venue, field)
+        for field, name in book_clock.items():
+            assert panel["provenance"][field] == content[name], (venue, field)
+        for field, name in _answers(BOOK_PANEL, BOOK).items():
+            assert panel[field] == _as_served(field, content[name]), (venue, field)
+        for prefix, side in LEVELS.items():
+            tied = _answers(LEVEL, prefix)
+            assert set(tied) == {"price", "volume"}, (prefix, tied)
+            best_first = sorted(
+                content[prefix.split(".")[-3]], key=lambda level: level[tied["price"]]
+            )
+            if side == "bid":
+                best_first.reverse()
+            drawn = panel["depth_pressure"][side]
+            assert len(drawn) > 1, (venue, side)
+            for level, was_sent in zip(drawn, best_first, strict=False):
+                assert {f: level[f] for f in tied} == {f: was_sent[n] for f, n in tied.items()}
+
+
+def test_the_liquidity_cards_book_times_are_schwabs() -> None:
+    """Each venue of the Liquidity card carries its book's BOOK_TIME, the aggregate its older's.
+
+    Real data: SPY's NYSE_BOOK and NASDAQ_BOOK messages of 2026-09-25
+    (real_spy_nyse_nasdaq_books.json), each as Schwab sent it, through the one intake; the card
+    is read when the later of the two was received. The two books' times differ, so each venue's
+    is told from the other's, and the aggregate's is the older of the two (its numbers are no
+    newer than its older book). Every tied field is met with a value.
+    """
+    books = fixture_json("real_spy_nyse_nasdaq_books.json")["books"]
+    sent = {venue: book["content"] for venue, book in books.items()}
+    ofls.clear_all_live_state()
+    try:
+        for venue, book in books.items():
+            message = {"symbol": "SPY", "content": book["content"], "ts_recv": book["ts_recv"]}
+            pushed("book.SPY", book_msg(service=venue, src="schwab_book", **message))
+        at = max(book["ts_recv"] for book in books.values())
+        venues: Mapping[str, Any] = push_book.liquidity_readout("SPY", at)["venues"]
+    finally:
+        ofls.clear_all_live_state()
+    tied = _answers(VENUE, BOOK)
+    assert set(tied) == {"book_time_ms", "book_time_ct"}, tied
+    (aggregate,) = set(venues) - set(books)
+    for field, name in tied.items():
+        times = {venue: content[name] for venue, content in sent.items()}
+        assert len(set(times.values())) == len(books), times
+        for venue, time in times.items():
+            assert venues[venue][field] == _as_served(field, time), (venue, field)
+        assert venues[aggregate][field] == _as_served(field, min(times.values())), field
+
+
+def test_a_tape_rows_schwab_fields_are_its_prints_message_and_its_chain_record() -> None:
+    """A row of the option tape is the print's own streamed message and its contract's chain record.
+
+    Real data: Schwab's first four LEVELONE_OPTIONS records of a SPY call and a put of 2026-10-23
+    (tests/fixtures/real_spy_option_contract_type_2026_10_23.json), each through the console's own
+    intake, over SPY's chain as captured at the 2026-10-22 close, which lists both; the tape panel
+    built by the program's own code. STAND-IN (named): the daemon's status, holding the two
+    contracts. Each row is matched to its message by Schwab's trade time. Its price, size and time
+    are the newest its message's record carried (a size Schwab did not repeat is the record's);
+    its volume, volatility and delta the newest sent by then; its bid, ask and their sizes a quote
+    Schwab sent by then (which one: tests/test_options_flow_tape_v1.py); its expiry, side, strike
+    and open interest its /chains record's, the stream's own OPEN_INTEREST differing from it.
+    """
+    capture = fixture_json("real_spy_option_contract_type_2026_10_23.json")["contracts"]
+    close = fixture_json("real_spy_2026_10_23_expiry_two_closes_2026_10_21_22.json")["newer"]
+    listed = {c["symbol"]: c for c in close["chain"] if c["symbol"] in capture}
+    assert len(listed) == 2 and {c["putCall"] for c in listed.values()} == set(SIDES.values())
+    at = max(r["ts_recv"] for records in capture.values() for r in records)
+    at_close = datetime.fromtimestamp(close["ts_utc"], ET)
+    try:
+        lmp.record_feed_heartbeat(
+            daemon_status(at, schwab_socket_open=True, held={"LEVELONE_OPTIONS": list(listed)})
+        )
+        for symbol in listed:
+            for r in capture[symbol]:
+                item = {**r["item"], "key": symbol}
+                record = on_the_bus(feed_live_helper.BUS, "LEVELONE_OPTIONS", item, r["ts_recv"])
+                ofs._ingest_pushed(*record)
+        day = at_close.date().isoformat()
+        publish_capture("SPY", close["chain"], close["ts_utc"], close["spot"], day, at_close)
+        rows: list[Mapping[str, Any]] = list(push_tape.tape("SPY", at)["rows"])
+    finally:
+        forget_listing("SPY")
+        ofls.clear_all_live_state()
+        forget_streamed()
+        mark_feed_down()
+    stream = _answers(TAPE, OPTION)
+    in_force = {
+        r["field"] for r in _rows() if r["record"] == TAPE and "quote_in_force" in r["source"]
+    }
+    assert in_force and in_force < set(stream), sorted(in_force)
+    assert _answers(TAPE, "schwab:streaming.content.*.") == {"symbol": "key"}
+    assert len(rows) > 2 and {row["symbol"] for row in rows} == set(listed)
+    quoted: set[str] = set()
+    for row in rows:
+        symbol = row["symbol"]
+        sent = [r["item"] for r in capture[symbol]]
+        last = next(
+            i for i, m in enumerate(sent) if m.get("TRADE_TIME_MILLIS") == row["trade_time_ms"]
+        )
+        newest: dict[str, Any] = {}
+        for message in sent[: last + 1]:
+            newest.update(message)
+        for field, name in stream.items():
+            if field in in_force:  # none is in force where every quote sent was timed after it
+                before = {m[name] for m in sent[: last + 1] if name in m}
+                assert row[field] is None or row[field] in before, (symbol, last, field)
+                quoted |= set() if row[field] is None else {field}
+            else:
+                assert row[field] == _as_served(field, newest[name]), (symbol, last, field)
+        contract = listed[symbol]
+        (prefix,) = (p for p, side in SIDES.items() if side == contract["putCall"])
+        tied = _answers(TAPE, prefix)
+        assert set(tied) == {"expiry", "type", "strike", "oi"}, tied
+        for field, name in tied.items():
+            assert row[field] == _as_served(field, contract[name]), (symbol, field)
+        assert row["oi"] != newest["OPEN_INTEREST"], symbol
+    assert quoted == in_force, sorted(in_force - quoted)
