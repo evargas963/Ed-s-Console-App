@@ -205,13 +205,25 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   (a second login closes the first, code 12: "Each user may only have one connection open at a
   time"). A request goes in parts, each message as sent filled to Schwab's 65,535 bytes
   (`connection.MAX_REQUEST_BYTES`, `Connection.send_requests`: one byte more and Schwab closes the
-  stream, 1009 "Text message too large"; both measured 2026-11-28).
+  stream, 1009 "Text message too large"; both measured 2026-11-28). The handshake: TLS 1.3 to
+  Schwab's own host (not Akamai's edge), then the WebSocket upgrade over HTTP/1.1, the one protocol
+  that host offers (measured 2026-12-06); a keepalive ping every 20 s, the stream held dead after
+  `connection.DEAD_SEC` with no frame, and a lost one sought again on
+  `connection.RECONNECT_BACKOFF_SEC`'s growing waits (`docs/SOURCES.md` rfc-6455-reconnect).
 - **Schwab → daemon, REST:** option chains, option quotes, price history and market hours, by the
-  chain sweep (`feed/chain_sweep.py`); every request logged once (`schwab_client.log_request`). Over
-  HTTP/1.1, gzip: Schwab's host offers HTTP/2 (100 streams a connection, 32,768 bytes of headers),
-  but its edge takes the same 8,897-character URL there, and four at once ran slower (543 a minute
-  against 701) with 15 of 371 streams reset by the server (RST_STREAM PROTOCOL_ERROR) against no
-  failure in 296 over HTTP/1.1 (measured 2026-11-28).
+  chain sweep (`feed/chain_sweep.py`); every request logged once (`schwab_client.log_request`). The
+  handshake: TLS 1.3 (1.2 the least the client takes), Schwab's certificate and name checked
+  (`docs/SOURCES.md` rfc-9325-tls, rfc-6750-bearer), then HTTP/1.1, gzip, on two connections kept
+  open (rfc-9112-connections), as many as the requests in flight. HTTP/2 is not used: no standard
+  asks a client for it (rfc-9113-http2), it reaches only Akamai's edge, which speaks to Schwab's
+  servers without it (akamai-http2), its gain is many requests on one connection where two are in
+  flight here, and httpx keeps it off as its less robust path (httpx-http2). Schwab's edge offers it
+  (100 streams a connection, 32,768 bytes of headers, the same 8,897-character URL taken). The
+  2026-11-28 comparison, four at once (543 a minute against 701; 15 of 371 streams reset, RST_STREAM
+  PROTOCOL_ERROR, against no failure in 296 over HTTP/1.1), is NOT PROVEN to be Schwab's doing: its
+  probe was not kept, and one HTTP/2 connection driven by several threads fails in httpcore itself
+  (httpcore-shared-pool); a client that sends a reset stream again by itself, as Go's does, never
+  shows such resets (go-http2-retry).
 - **Daemon part → console part:** the bus in memory, a LATEST subscription
   (`order_flow.streaming._bus_loop`): each topic's current record as it changes, a chain in parts,
   and each message that is its own item, every trade among them (D3), each applied as taken. A
