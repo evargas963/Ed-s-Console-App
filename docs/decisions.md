@@ -48,6 +48,10 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   the newest time. Schwab's documents and emails say where to start measuring, never a limit or a
   reason against a measurement. Of two sources of one value, the one with more digits is used. A
   request rate or limit so measured is still his to set (AGENTS.md).
+- 2026-12-05, message 606: "the 5 sessions are correct that is a consideration based on the ssd
+  size." The daily keep (`capture.SESSIONS_KEPT`) holds five sessions because the disk cannot hold
+  every day; Schwab never sends a past `/chains` or `/quotes` answer again. It is revisited once the
+  record holds each value once and the dead files under `Trading` are gone.
 
 ## Recommendations, his to decide
 
