@@ -177,9 +177,11 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
   the command line: decision 1's own exception, as a fix for the operator's screen deploys at once
   and cannot without its push. `tools/operator_law_guard.py` refuses the rest, from the program's
   /api/health (`tests/test_operator_law_guard_action_bans_v1.py`).
-- A pull request's description fills `## Group`, `## Bedrock` (rule 14), `## Failure modes`,
-  `## Proof` and `## Census before and after` (N -> M), and it merges on green CI; `locks` and the
-  agent's `gh pr create` refuse one that misses any (`tools/operator_law_guard.py` `body_faults`).
+- A pull request's description fills `## Group`, `## Bedrock` (rule 14), `## Best practice` (the
+  practice, its source and the measurement it rests on, never what is easiest to build: message
+  606), `## Failure modes`, `## Proof` and `## Census before and after` (N -> M), and it merges on
+  green CI; `locks` and the agent's `gh pr create` refuse one that misses any
+  (`tools/operator_law_guard.py` `body_faults`).
 - What is the operator's (what the screen shows, request rates, limits, settings, money) comes to
   him; his order is done, not chosen (`tools/wiring_rules.py`).
 - Stop for his STOP, PAUSE, HANG IT UP, DO NOT CONTINUE or NO, a task marked AUDIT ONLY or DO NOT
