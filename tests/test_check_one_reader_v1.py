@@ -143,6 +143,32 @@ def test_a_read_of_a_record_the_module_declares_is_no_read_of_schwabs_field():
     assert cor.fields_read(other, {"LAST_PRICE"}) == {"LAST_PRICE"}
 
 
+def test_a_read_of_a_record_imported_from_the_module_that_declares_it_is_no_read():
+    """INDUCED: a bus message's consumer, its parameter typed as stream_spine's record.
+
+    Imported by name from the repository's module that declares it, the record is ours; the same
+    name from a module that declares no such record, or a record of the module's not imported, is
+    still a read.
+    """
+    declared = cor.declared_records(
+        {
+            "stream_spine.py": (
+                "from typing import TypedDict\n\n\n"
+                "class Quote(TypedDict):\n    key: str\n\n\n"
+                "class Other(TypedDict):\n    key: str\n"
+            ),
+            "push/__init__.py": "",
+        }
+    )
+    assert declared == {"stream_spine": {"Quote", "Other"}, "push": set()}
+    consumer = 'from stream_spine import Quote as Q\n\n\ndef take(m: Q):\n    return m["key"]\n'
+    assert cor.fields_read(consumer, {"key"}, declared) == set()
+    elsewhere = consumer.replace("stream_spine", "push")
+    assert cor.fields_read(elsewhere, {"key"}, declared) == {"key"}
+    not_imported = 'import stream_spine\n\n\ndef take(m: Quote):\n    return m["key"]\n'
+    assert cor.fields_read(not_imported, {"key"}, declared) == {"key"}
+
+
 def test_a_literal_type_is_no_read():
     """push/desk.py's lookback is `int | Literal["session"]`: a type's value, not a mapping's."""
     source = (
