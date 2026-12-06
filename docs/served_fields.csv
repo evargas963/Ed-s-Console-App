@@ -107,27 +107,27 @@ calc.order_flow.BookProvenance,exchange_quote_ts,schwab:streaming.LevelOneEquity
 calc.order_flow.BookProvenance,n_ask_levels,ours:calc.order_flow.compute_book_microstructure,How many ask levels with a price and a size the book held has
 calc.order_flow.BookProvenance,n_bid_levels,ours:calc.order_flow.compute_book_microstructure,How many bid levels with a price and a size the book held has
 calc.order_flow.BookProvenance,server_received_ts,clock:answer,Our clock at the instant the panel is built for; in seconds since the epoch
-calc.order_flow.CardView,ask_text,untraced,
-calc.order_flow.CardView,ask_total,untraced,
-calc.order_flow.CardView,bid_text,untraced,
-calc.order_flow.CardView,bid_total,untraced,
-calc.order_flow.CardView,difference,untraced,
-calc.order_flow.CardView,difference_text,untraced,
-calc.order_flow.CardView,flips_2m,untraced,
-calc.order_flow.CardView,held_open,untraced,
-calc.order_flow.CardView,held_sec,untraced,
-calc.order_flow.CardView,held_text,untraced,
-calc.order_flow.CardView,lean,untraced,
-calc.order_flow.CardView,pct,untraced,
-calc.order_flow.CardView,pct_text,untraced,
-calc.order_flow.CardView,sentence,untraced,
-calc.order_flow.CardView,side_word,untraced,
-calc.order_flow.CardView,span_ask_text,untraced,
-calc.order_flow.CardView,span_bid_text,untraced,
-calc.order_flow.CardView,tilt,untraced,
-calc.order_flow.CardView,tilt_text,untraced,
-calc.order_flow.CardView,total_depth,untraced,
-calc.order_flow.CardView,total_text,untraced,
+calc.order_flow.CardView,ask_text,text:ask_total,The ask total as the screen shows it
+calc.order_flow.CardView,ask_total,derived:calc.order_flow._views,The sum of the sizes of the book's best ask levels to this view's depth; None with no ask level
+calc.order_flow.CardView,bid_text,text:bid_total,The bid total as the screen shows it
+calc.order_flow.CardView,bid_total,derived:calc.order_flow._views,The sum of the sizes of the book's best bid levels to this view's depth; None with no bid level
+calc.order_flow.CardView,difference,derived:calc.order_flow._views,The gap between the bid total and the ask total; in shares; never negative; None when a side has no level
+calc.order_flow.CardView,difference_text,text:difference,The difference as the screen shows it
+calc.order_flow.CardView,flips_2m,derived:calc.order_flow.readout_card,How many times the headline changed side; buy to sell or back; in the two minutes to the view's end second
+calc.order_flow.CardView,held_open,derived:calc.order_flow.readout_card,Whether the tilt has stood since the first value known; so it has held at least held_sec
+calc.order_flow.CardView,held_sec,derived:calc.order_flow.readout_card,The seconds the tilt has held to the view's end second; None with no tilt known
+calc.order_flow.CardView,held_text,text:held_sec,The held seconds as the card says them; with its at-least mark while held_open
+calc.order_flow.CardView,lean,ours:calc.order_flow.readout_card,The view's lean sparklines by name: each its LeanSeries
+calc.order_flow.CardView,pct,derived:calc.order_flow.readout_card,The headline: the order book imbalance standing at the view's end second; in percent; None with none known
+calc.order_flow.CardView,pct_text,text:pct,The headline as the screen shows it
+calc.order_flow.CardView,sentence,derived:calc.order_flow.readout_card,How many more shares one side shows than the other at this depth; in words; the crossed-book sentence while the book is crossed; None when a side has no total
+calc.order_flow.CardView,side_word,derived:calc.order_flow.readout_card,The tilt as the card's headline says it: BUY-HEAVY or NEUTRAL or SELL-HEAVY; the book's state in words where that is why it has no tilt; None with neither
+calc.order_flow.CardView,span_ask_text,derived:calc.order_flow._views,How far this view's ask levels reach in price as the screen shows it; None with no span
+calc.order_flow.CardView,span_bid_text,derived:calc.order_flow._views,How far this view's bid levels reach in price as the screen shows it; None with no span
+calc.order_flow.CardView,tilt,derived:calc.order_flow.readout_card,The headline's tilt: BALANCED within the tilt threshold; else BID_HEAVY or OFFER_HEAVY; None with no value
+calc.order_flow.CardView,tilt_text,text:side_word,The side word as running text says it: in lower case
+calc.order_flow.CardView,total_depth,derived:calc.order_flow._views,The bid total plus the ask total; in shares; None when a side has no level
+calc.order_flow.CardView,total_text,text:total_depth,The total as the screen shows it
 calc.order_flow.DepthPressure,ask,derived:calc.order_flow._book_pressure_curve,The book's best five ask levels; best first; each with the running sum of sizes to it
 calc.order_flow.DepthPressure,bid,derived:calc.order_flow._book_pressure_curve,The book's best five bid levels; best first; each with the running sum of sizes to it
 calc.order_flow.DepthPressure,max_volume,derived:calc.order_flow.compute_book_microstructure,The ladder's scale: the largest size among the levels it draws; None with none
@@ -137,14 +137,14 @@ calc.order_flow.DepthTotals,bid_total,derived:calc.order_flow._views,The sum of 
 calc.order_flow.DepthTotals,bid_total_text,text:bid_total,The bid total as the screen shows it
 calc.order_flow.DepthTotals,imbalance,derived:calc.order_flow._views,The bid total less the ask total over their sum; None when a side has no level
 calc.order_flow.DepthTotals,imbalance_text,text:imbalance,The imbalance as the screen shows it: three decimals
-calc.order_flow.LeanSeries,lean,untraced,
-calc.order_flow.LeanSeries,seconds,untraced,
-calc.order_flow.LeanSeries,step,untraced,
-calc.order_flow.LeanSeries,values,untraced,
-calc.order_flow.NoView,pct,untraced,
-calc.order_flow.NoView,side_word,untraced,
-calc.order_flow.NoView,tilt,untraced,
-calc.order_flow.NoView,tilt_text,untraced,
+calc.order_flow.LeanSeries,lean,derived:calc.order_flow.readout_card,BID_HEAVY or OFFER_HEAVY while every value known in the window is on that side; else MIXED; None with no value known
+calc.order_flow.LeanSeries,seconds,ours:calc.order_flow.readout_card,The sparkline's window; in seconds
+calc.order_flow.LeanSeries,step,ours:calc.order_flow.readout_card,The seconds between two of the sparkline's values
+calc.order_flow.LeanSeries,values,derived:calc.order_flow.readout_card,The headline percentage standing at each step of the window; oldest first; None where none was known
+calc.order_flow.NoView,pct,ours:calc.order_flow.readout_card,Always None: the venue has no end second; so no value
+calc.order_flow.NoView,side_word,derived:calc.order_flow.readout_card,The book's state as the card's headline says it; why it has no value; None with no such state
+calc.order_flow.NoView,tilt,ours:calc.order_flow.readout_card,Always None: the venue has no end second; so no tilt
+calc.order_flow.NoView,tilt_text,text:side_word,The side word as running text says it: in lower case
 calc.order_flow.PressureLevel,cum,derived:calc.order_flow._book_pressure_curve,The size shown from the side's best level to this one
 calc.order_flow.PressureLevel,price,schwab:streaming.content.*.BIDS.*.BID_PRICE|schwab:streaming.content.*.ASKS.*.ASK_PRICE,The level's price as Schwab sent it: a bid level's BID_PRICE; an ask level's ASK_PRICE
 calc.order_flow.PressureLevel,price_text,text:price,The level's price as the screen shows it
@@ -262,31 +262,31 @@ push.book.BookPanel,top_feed_label,derived:live_market_plane.live_state,The stat
 push.book.BookPanel,top_of_book,ours:calc.order_flow.compute_book_microstructure,The ticker's bid and ask and their sizes as Schwab last streamed each; each with its text
 push.book.BookPanel,top_outage,derived:live_market_plane.live_state,Why the ticker's top of book is not live in words; None while it is live
 push.book.BookPanel,venue,asked:venue,The Schwab book the page asked for: NYSE_BOOK (exchanges) or NASDAQ_BOOK (market makers)
-push.book.LiquidityCard,auction,untraced,
-push.book.LiquidityCard,auction_text,untraced,
-push.book.LiquidityCard,detail,untraced,
-push.book.LiquidityCard,disagree_said,untraced,
-push.book.LiquidityCard,venues,untraced,
-push.book.ServedVenue,book_age_text,untraced,
-push.book.ServedVenue,book_time_ct,untraced,
-push.book.ServedVenue,book_time_ms,untraced,
-push.book.ServedVenue,books,untraced,
-push.book.ServedVenue,dedup_partial,untraced,
-push.book.ServedVenue,dedup_partial_text,untraced,
-push.book.ServedVenue,feed_label,untraced,
-push.book.ServedVenue,levels_text,untraced,
-push.book.ServedVenue,live,untraced,
-push.book.ServedVenue,name,untraced,
-push.book.ServedVenue,no_number_head,untraced,
-push.book.ServedVenue,no_number_text,untraced,
-push.book.ServedVenue,one_sided_text,untraced,
-push.book.ServedVenue,source_text,untraced,
-push.book.ServedVenue,status,untraced,
-push.book.ServedVenue,touch_flag,untraced,
-push.book.ServedVenue,touch_pct,untraced,
-push.book.ServedVenue,touch_state,untraced,
-push.book.ServedVenue,touch_text,untraced,
-push.book.ServedVenue,views,untraced,
+push.book.LiquidityCard,auction,derived:time_et.auction,The exchange auction window at the card's instant; from Schwab's session for today; None while Schwab's answer for today is not held
+push.book.LiquidityCard,auction_text,text:auction,The auction window as the card says it
+push.book.LiquidityCard,detail,ours:calc.order_flow.readout_card,The card's fixed explanations; by name
+push.book.LiquidityCard,disagree_said,derived:calc.order_flow.readout_card,At each depth: the card's words when the two books' headlines lean opposite ways; None where they do not
+push.book.LiquidityCard,venues,ours:push.book.liquidity_readout,Each venue on the card: both Schwab books and their aggregate; each its ServedVenue
+push.book.ServedVenue,book_age_text,derived:time_et.age_text,The age of the venue's book time at the card's instant as the screen shows it; None with no book time
+push.book.ServedVenue,book_time_ct,schwab:streaming.Book.BOOK_TIME,Schwab's time of the venue's newest book message as the screen shows it; in Central Time; the aggregate's is its older book's; None with no book time
+push.book.ServedVenue,book_time_ms,schwab:streaming.Book.BOOK_TIME,Schwab's time of the venue's newest book message; in milliseconds since the epoch; the aggregate's is its older book's; None with no book or no time sent
+push.book.ServedVenue,books,derived:calc.order_flow.book_readout,The aggregate's alone: the Schwab books it is built from; None for a single book
+push.book.ServedVenue,dedup_partial,derived:calc.order_flow.book_readout,The aggregate's alone: whether a level or a quote could not be told apart between its books; None for a single book
+push.book.ServedVenue,dedup_partial_text,text:dedup_partial,What a partial dedup means as the card says it; None while there is none
+push.book.ServedVenue,feed_label,derived:live_market_plane.live_state|derived:push.book.liquidity_readout,The state of the venue's book on its own Schwab service: LIVE or OFFLINE or NOT LIVE; the aggregate's is its first book's that is not live; else LIVE
+push.book.ServedVenue,levels_text,derived:calc.order_flow._readout,The count of the venue's bid and ask levels in words; shown while a side has fewer than the card's deepest view; None otherwise
+push.book.ServedVenue,live,derived:live_market_plane.live_state|derived:push.book.liquidity_readout,Whether the venue's book is live by the one live rule; the aggregate only while both its books are
+push.book.ServedVenue,name,ours:push.book.liquidity_readout,The venue's name as the card shows it
+push.book.ServedVenue,no_number_head,ours:push.book._no_number,The card's heading for a venue with no number: its book's state in words; None when it has one
+push.book.ServedVenue,no_number_text,ours:push.book._no_number,The card's line for a venue with no number: why; None when it has one
+push.book.ServedVenue,one_sided_text,derived:calc.order_flow._readout,Which side has no levels as the card says it; when only one side has any; None otherwise
+push.book.ServedVenue,source_text,ours:push.book._source_text,The card's source line for the venue: Schwab's book; then why it has no number; or live; or its time and age and not live
+push.book.ServedVenue,status,derived:calc.order_flow._readout|derived:calc.order_flow.book_readout,The readout's state: ok; one_sided when one side has no levels; empty when neither has; no_book when none is held
+push.book.ServedVenue,touch_flag,text:touch_state,The touch state as the card flags it; None with neither
+push.book.ServedVenue,touch_pct,derived:calc.order_flow._views,The order book imbalance of each side's best level alone; in percent; None when a side has none
+push.book.ServedVenue,touch_state,derived:calc.order_flow._readout,CROSSED when the best bid is above the best ask; LOCKED when they are equal; None otherwise or with a side missing
+push.book.ServedVenue,touch_text,text:touch_pct,The touch percentage as the screen shows it
+push.book.ServedVenue,views,ours:calc.order_flow.readout_card,The venue's views by depth: each its CardView; or its NoView with no end second
 push.chain.ChainLeg,ask_text,schwab:quotes.quote.askPrice|schwab:streaming.LevelOneOption.ASK_PRICE,The contract's ask as the screen shows it: two decimals; the stream's or its /quotes answer's; whichever Schwab timed newest; never /chains'; None with neither
 push.chain.ChainLeg,bid_text,schwab:quotes.quote.bidPrice|schwab:streaming.LevelOneOption.BID_PRICE,The contract's bid as the screen shows it: two decimals; the stream's or its /quotes answer's; whichever Schwab timed newest; never /chains'; None with neither
 push.chain.ChainLeg,delta,schwab:chains.callExpDateMap.*.delta|schwab:chains.putExpDateMap.*.delta|schwab:quotes.quote.delta|schwab:streaming.LevelOneOption.DELTA,The contract's delta as Schwab sent it: the stream's or its /quotes answer's; whichever Schwab timed newest; /chains' only with neither; None when the one used is not a number

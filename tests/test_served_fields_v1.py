@@ -76,7 +76,7 @@ pytestmark = pytest.mark.rail
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
 #: the fields not traced to their source yet; a change that traces a record lowers it
-UNTRACED = 879
+UNTRACED = 825
 PRICE_ROW = "live_price_rows.PriceRow"
 LEG = "push.chain.ChainLeg"
 PANEL = "push.contract.ContractPanel"
@@ -94,6 +94,8 @@ BOOK_PANEL = "push.book.BookPanel"
 TOP = "calc.order_flow.TopOfBook"
 LEVEL = "calc.order_flow.PressureLevel"
 CLOCKS = "calc.order_flow.BookProvenance"
+#: a venue of the Liquidity card: one of Schwab's two books of a ticker, or their aggregate
+VENUE = "push.book.ServedVenue"
 #: a book message's two sides on Schwab's field list, each with the side of the ladder it draws
 LEVELS = {"schwab:streaming.content.*.BIDS.*.": "bid", "schwab:streaming.content.*.ASKS.*.": "ask"}
 
@@ -786,3 +788,34 @@ def test_a_tickers_book_panel_serves_schwabs_quote_clocks_and_levels_as_sent() -
             assert len(drawn) > 1, (venue, side)
             for level, was_sent in zip(drawn, best_first, strict=False):
                 assert {f: level[f] for f in tied} == {f: was_sent[n] for f, n in tied.items()}
+
+
+def test_the_liquidity_cards_book_times_are_schwabs() -> None:
+    """Each venue of the Liquidity card carries its book's BOOK_TIME, the aggregate its older's.
+
+    Real data: SPY's NYSE_BOOK and NASDAQ_BOOK messages of 2026-09-25
+    (real_spy_nyse_nasdaq_books.json), each as Schwab sent it, through the one intake; the card
+    is read when the later of the two was received. The two books' times differ, so each venue's
+    is told from the other's, and the aggregate's is the older of the two (its numbers are no
+    newer than its older book). Every tied field is met with a value.
+    """
+    books = fixture_json("real_spy_nyse_nasdaq_books.json")["books"]
+    sent = {venue: book["content"] for venue, book in books.items()}
+    ofls.clear_all_live_state()
+    try:
+        for venue, book in books.items():
+            message = {"symbol": "SPY", "content": book["content"], "ts_recv": book["ts_recv"]}
+            pushed("book.SPY", book_msg(service=venue, src="schwab_book", **message))
+        at = max(book["ts_recv"] for book in books.values())
+        venues: Mapping[str, Any] = push_book.liquidity_readout("SPY", at)["venues"]
+    finally:
+        ofls.clear_all_live_state()
+    tied = _answers(VENUE, BOOK)
+    assert set(tied) == {"book_time_ms", "book_time_ct"}, tied
+    (aggregate,) = set(venues) - set(books)
+    for field, name in tied.items():
+        times = {venue: content[name] for venue, content in sent.items()}
+        assert len(set(times.values())) == len(books), times
+        for venue, time in times.items():
+            assert venues[venue][field] == _as_served(field, time), (venue, field)
+        assert venues[aggregate][field] == _as_served(field, min(times.values())), field
