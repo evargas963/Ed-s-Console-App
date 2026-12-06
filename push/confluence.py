@@ -380,14 +380,17 @@ def _sigma_root_t(published: PublishedLevels, tk: str, expiry: str, now: datetim
     return implied_move(published.snap.atm_iv_pct_by_expiry[expiry], t)
 
 
-def _chain_status(verdict: LevelsVerdict, sent: float, now: float) -> str:
+def _chain_status(verdict: LevelsVerdict, sent: float | None, now: float) -> str:
     """Return the matrix's status line: the levels' word, Schwab's time and its age, and why.
 
-    `sent`: the newest of Schwab's times on the values the levels priced (levels_ts_utc).
+    `sent`: the newest of Schwab's times on the values the levels priced (levels_ts_utc; None:
+    not known, "-").
     """
     parts = [
         verdict["levels_state"],
-        f"chain as of {ct_label(sent)}, {age_text(now - sent)} old",
+        "chain as of -"
+        if sent is None
+        else f"chain as of {ct_label(sent)}, {age_text(now - sent)} old",
     ]
     if verdict["levels_stale_reason"]:
         parts.append(verdict["levels_stale_reason"])
