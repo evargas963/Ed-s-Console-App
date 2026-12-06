@@ -1224,7 +1224,8 @@ async def show_stream(bus: MessageBus, stop: asyncio.Event, every: float = 1.0) 
         bus.unsubscribe(sub)
 
 
-#: trading sessions the stream's tables keep (the operator's setting), and how often keep_sessions
+#: trading sessions the stream's tables keep (the operator's setting, for the disk's size:
+#: docs/decisions.md, message 606), and how often keep_sessions
 #: and collect_after_close look
 SESSIONS_KEPT = 5
 KEEP_EVERY_SEC = 60.0

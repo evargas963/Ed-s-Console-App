@@ -1523,9 +1523,9 @@ _TABLES = {
 HOLD_CAP_BYTES = 2 * 1024**3
 #: spill records written back in one transaction
 SPILL_CHUNK = 5000
-#: the tables the daily keep (CaptureWriter.prune) removes old rows from, each by its receipt time:
-#: what Schwab sends again on request (price history), every chain round's answers, the daemon's
-#: own operational record, and the look-back's checkpoints (a start reads only its own day's).
+#: the tables the daily keep (CaptureWriter.prune) removes old rows from, each by its receipt time,
+#: because the disk cannot hold every day (docs/decisions.md, message 606): price history, every
+#: chain round's answers, the daemon's own operational record, and the look-back's checkpoints.
 #: Schwab's quotes, books, option quotes, bars, news, market hours and the watchlist are kept (the
 #: keep table in ACTIVE_PROGRAM.md STORE-ENOUGH)
 KEPT_BY_TIME = (
