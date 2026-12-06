@@ -39,9 +39,13 @@ import csv
 import io
 import subprocess
 import sys
+from collections.abc import Mapping
 from pathlib import Path
+from types import MappingProxyType
 
 FIELDS_CSV = "docs/schwab_fields.csv"
+#: no module's records: one module's source judged alone (the census's keys_read, the tests)
+NO_MODULES: Mapping[str, set[str]] = MappingProxyType({})
 
 
 class ToolError(Exception):
@@ -110,18 +114,21 @@ def declared_records(sources: dict[str, str]) -> dict[str, set[str]]:
     }
 
 
-def _imported_records(tree: ast.Module, declared: dict[str, set[str]]) -> set[str]:
+def _imported_records(tree: ast.Module, declared: Mapping[str, set[str]]) -> set[str]:
     """Return the names a module binds, by `from m import R`, to a record module `m` declares."""
     return {
         a.asname or a.name
         for n in tree.body
-        if isinstance(n, ast.ImportFrom) and n.level == 0 and n.module in declared
+        if isinstance(n, ast.ImportFrom)
+        and n.level == 0
+        and n.module is not None
+        and n.module in declared
         for a in n.names
-        if a.name in declared[n.module or ""]
+        if a.name in declared[n.module]
     }
 
 
-def _record_reads(tree: ast.Module, declared: dict[str, set[str]]) -> set[int]:
+def _record_reads(tree: ast.Module, declared: Mapping[str, set[str]]) -> set[int]:
     """Return the id of each subscript reading a parameter typed as a record of ours.
 
     A record the module declares, or imports from the module of the repository that declares it
@@ -149,16 +156,16 @@ def _record_reads(tree: ast.Module, declared: dict[str, set[str]]) -> set[int]:
 
 
 def fields_read(
-    src: str, fields: set[str], declared: dict[str, set[str]] | None = None
+    src: str, fields: set[str], declared: Mapping[str, set[str]] = NO_MODULES
 ) -> set[str]:
     """Return the Schwab fields this module takes out of a mapping by name.
 
     `declared` maps each module of the repository to the records it declares (declared_records).
     """
-    return keys_read(src, declared or {}) & fields
+    return keys_read(src, declared) & fields
 
 
-def keys_read(src: str, declared: dict[str, set[str]] | None = None) -> set[str]:
+def keys_read(src: str, declared: Mapping[str, set[str]] = NO_MODULES) -> set[str]:
     """Return every key this module reads out of a mapping: a text, or a name bound to one."""
     tree = ast.parse(src)
     named = _constants(tree)
@@ -176,7 +183,7 @@ def keys_read(src: str, declared: dict[str, set[str]] | None = None) -> set[str]
             isinstance(node, ast.Attribute) and node.attr == "Literal"
         )
 
-    ours = _record_reads(tree, declared or {})
+    ours = _record_reads(tree, declared)
     found = set()
     for n in ast.walk(tree):
         if isinstance(n, ast.Subscript) and isinstance(n.ctx, ast.Load) and not literal(n.value):
