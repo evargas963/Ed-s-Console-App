@@ -124,9 +124,10 @@ CREATE TABLE IF NOT EXISTS stream_pricehistory_raw (
     native_json TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_sphr_sym_ts ON stream_pricehistory_raw(symbol, series, ts_recv);
--- Schwab's /chains answers (one expiry each) and /quotes answers, every one the chain sweep asked
--- for, the body exactly as received, gzip-compressed (json_blob_codec.encode_text_blob), with its
--- HTTP status; kept five sessions (KEPT_BY_TIME).
+-- Schwab's /chains answers (one expiry each), /quotes answers and /expirationchain answers (one
+-- ticker each), every one the chain sweep asked for, the body exactly as received,
+-- gzip-compressed (json_blob_codec.encode_text_blob), with its HTTP status; kept five sessions
+-- (KEPT_BY_TIME).
 CREATE TABLE IF NOT EXISTS rest_chains_raw (
     ts_recv REAL NOT NULL,
     symbol TEXT NOT NULL,
@@ -141,6 +142,13 @@ CREATE TABLE IF NOT EXISTS rest_quotes_raw (
     body BLOB NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_rqr_ts ON rest_quotes_raw(ts_recv);
+CREATE TABLE IF NOT EXISTS rest_expirations_raw (
+    ts_recv REAL NOT NULL,
+    symbol TEXT NOT NULL,
+    status INTEGER NOT NULL,
+    body BLOB NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_rer_ts ON rest_expirations_raw(ts_recv);
 -- The rows of ARCHIVED tables received before the newest five sessions, moved here by the
 -- nightly keep in blocks: their table, the first and last receipt time, how many, the column
 -- names, and the rows (archive_block: a JSON list per row, gzip-compressed, lossless).
@@ -1187,6 +1195,10 @@ _INSERTS: dict[str, tuple[str, Callable[[Any], tuple[Any, ...]]]] = {
         "INSERT INTO rest_quotes_raw(ts_recv,status,body) VALUES(?,?,?)",
         lambda m: (m["ts_recv"], m["status"], encode_text_blob(m["body"])),
     ),
+    "expirationsanswer": (
+        "INSERT INTO rest_expirations_raw(ts_recv,symbol,status,body) VALUES(?,?,?,?)",
+        lambda m: (m["ts_recv"], m["symbol"], m["status"], encode_text_blob(m["body"])),
+    ),
     "markets": (
         "INSERT INTO stream_markets_raw(ts_recv,date,status,native_json) VALUES(?,?,?,?)",
         lambda m: (m["ts_recv"], m["date"], m["status"], json.dumps(m["answer"])),
@@ -1532,6 +1544,7 @@ KEPT_BY_TIME = (
     ("stream_pricehistory_raw", "ts_recv"),
     ("rest_chains_raw", "ts_recv"),
     ("rest_quotes_raw", "ts_recv"),
+    ("rest_expirations_raw", "ts_recv"),
     ("stream_subscriptions", "ts"),
     ("stream_feed_status", "ts"),
     ("stream_write_failures", "ts"),
