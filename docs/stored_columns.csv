@@ -35,6 +35,10 @@ rest_chains_raw,body,schwab:chains,Schwab's /chains answer exactly as received; 
 rest_quotes_raw,ts_recv,clock:received,Our clock when Schwab's answer was read,feed.chain_sweep.quotes_answer_message
 rest_quotes_raw,status,http:status,The HTTP status of Schwab's answer,feed.chain_sweep.quotes_answer_message
 rest_quotes_raw,body,schwab:quotes,Schwab's /quotes answer exactly as received; compressed,feed.chain_sweep.quotes_answer_message
+rest_expirations_raw,ts_recv,clock:received,Our clock when Schwab's answer was read,feed.chain_sweep.expirations_answer_message
+rest_expirations_raw,symbol,watchlist:ticker,The watchlist ticker asked for,feed.chain_sweep.expirations_answer_message
+rest_expirations_raw,status,http:status,The HTTP status of Schwab's answer,feed.chain_sweep.expirations_answer_message
+rest_expirations_raw,body,schwab:expirationchain,Schwab's /expirationchain answer exactly as received; compressed,feed.chain_sweep.expirations_answer_message
 stream_archive,source,ours:archive.table,The table the block's rows were moved from,stream_spine.CaptureWriter._archive_part
 stream_archive,first_ts,ours:archive.first,The earliest receipt time among the block's rows,stream_spine.CaptureWriter._archive_part
 stream_archive,last_ts,ours:archive.last,The latest receipt time among the block's rows,stream_spine.CaptureWriter._archive_part

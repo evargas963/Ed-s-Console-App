@@ -24,19 +24,24 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   tied to its writer, reader and Schwab field. Left: `stream_feed_status`'s `socket_open` and
   `schwab_last_frame_ts` (the same in every service's row of a round); `level_crosses`' `ts_et`,
   `timeframe` (always "1m") and `zone_before`/`zone_after` (None since the zones left); the chain
-  rows stored as plain text and the codec's plain-text branch; Schwab's `/expirationchain` answer,
-  the one market-data answer not recorded (`feed.schwab_client.option_expiries`). Measured
-  2026-12-06, the whole file, for one thing stored more than once: none among the stream's rows
-  (1,232,116 of the newest read, no second copy), none between the archive and the live tables, none
-  of a /quotes or /chains answer while the market is closed, and production's 20 tables and 101
-  columns are the code's. Stored more than once, each left: Schwab's /chains answer, byte for byte
-  in `rest_chains_raw.body` and `complete_chain_captures.chains_answer` (300 of the newest 300
-  captures; 43 MB inside the five sessions both keep); /pricehistory's candles (9,241,103 stored in
-  nine series, 20,905 different: each fetch is the whole answer again, about 2.1 GB); /markets
-  (16,507 rows hold 164 different answers, every row read at each start); two indexes in
-  production's file that no code creates (`idx_complete_chain_captures_latest`, on the primary key's
-  own columns, and `idx_snr_sym_ts`). Every step that deletes data is planned to the operator and
-  run by him.
+  rows stored as plain text and the codec's plain-text branch. Schwab's `/expirationchain` answer,
+  the one market-data answer that was not recorded, is since 2026-12-06 (`rest_expirations_raw`,
+  `feed.chain_sweep.expirations_answer_message`). Measured 2026-12-06, the whole file, for one thing
+  stored more than once: none among the stream's rows (1,232,116 of the newest read, no second
+  copy), none between the archive and the live tables, none of a /quotes or /chains answer while the
+  market is closed, and production's 20 tables and 101 columns were the code's. Stored more than
+  once, each judged that day and kept as the record: Schwab's /chains answer, byte for byte in
+  `rest_chains_raw.body` and `complete_chain_captures.chains_answer` (43 MB, the round's journal
+  beside the capture kept for good; the five-session keep bounds it); /pricehistory's candles
+  (9,241,103 stored in nine series, 20,905 different, about 2.1 GB, bounded by the same keep: each
+  answer replaces its series whole, `server._write_price_history`, so each is recorded whole);
+  /markets (16,617 rows hold 164 different answers, 18.5 MB, read at a start in 0.18 s: a date is
+  asked again each day because its session can change). The writer has never refused a row or
+  spilled (0 rows in `stream_write_failures`, none in the kept logs), so its settings stand. Left to
+  the operator: two indexes in production's file that no code creates
+  (`idx_complete_chain_captures_latest`, on the primary key's own columns, and `idx_snr_sym_ts`; 1.3
+  MB), dropped by a command he runs. Every step that deletes data is planned to the operator and run
+  by him.
 - FIELD-DICT (IN PROGRESS): one data dictionary the whole repository ties to (operator 2026-12-06:
   "this is our chance for a complete canonical derived and schwab fields list. the entire repo need
   to tick and tie with these fields"; BCBS 239 Principle 2): every name stored, read or served is a
