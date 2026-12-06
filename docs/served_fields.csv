@@ -217,9 +217,9 @@ live_price_rows.PriceRow,trade_said,text:trade_ts,"The last trade's time in a ph
 live_price_rows.PriceRow,trade_time_ct,text:trade_ts,"The last trade's time as the screen shows it, in Central Time"
 live_price_rows.PriceRow,trade_ts,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,The time Schwab put on the last trade; in seconds since the epoch
 live_price_rows.PriceRow,ts_recv,clock:received,Our clock when the program took the newest message of the symbol
-push.answers.NotAvailable,available,untraced,
-push.answers.NotAvailable,reason,untraced,
-push.answers.NotAvailable,ticker,untraced,
+push.answers.NotAvailable,available,ours:push.answers.not_available,Always false: the panel has nothing to show
+push.answers.NotAvailable,reason,ours:push.answers.not_available,Why the panel has nothing to show; in words
+push.answers.NotAvailable,ticker,asked:ticker,The ticker the page selected
 push.bars.BarsPanel,bars,untraced,
 push.bars.BarsPanel,forming,untraced,
 push.bars.BarsPanel,last_bar,untraced,
@@ -772,96 +772,96 @@ push.option_book.ServedSummary,left_out_text,derived:calc.option_book.summary,Ho
 push.option_book.ServedSummary,puts,ours:push.option_book._served_split,The puts' bar: resting bid against resting ask; its ServedSplit
 push.option_book.ServedSummary,summed_text,derived:calc.option_book.summary,Which strikes the summary sums in words: those whose call and put both have a Schwab book
 push.option_book.ServedSummary,volume,ours:push.option_book._served_split,The volume bar: the calls' volume today against the puts'; its ServedSplit
-push.strike_bars.StrikeBarPanel,available,untraced,
-push.strike_bars.StrikeBarPanel,expiry,untraced,
-push.strike_bars.StrikeBarPanel,left_out,untraced,
-push.strike_bars.StrikeBarPanel,levels_age_text,untraced,
-push.strike_bars.StrikeBarPanel,levels_said,untraced,
-push.strike_bars.StrikeBarPanel,levels_stale_reason,untraced,
-push.strike_bars.StrikeBarPanel,levels_state,untraced,
-push.strike_bars.StrikeBarPanel,levels_time_ct,untraced,
-push.strike_bars.StrikeBarPanel,method,untraced,
-push.strike_bars.StrikeBarPanel,reason,untraced,
-push.strike_bars.StrikeBarPanel,rows,untraced,
-push.strike_bars.StrikeBarPanel,scope,untraced,
-push.strike_bars.StrikeBarPanel,ticker,untraced,
-push.strike_bars.StrikeBarPanel,view,untraced,
-push.strike_rows.BarView,centre,untraced,
-push.strike_rows.BarView,centre_text,untraced,
-push.strike_rows.BarView,max_abs,untraced,
-push.strike_rows.BarView,note,untraced,
-push.strike_rows.Mark,kind,untraced,
-push.strike_rows.Mark,label,untraced,
-push.strike_rows.ServedRow,marks,untraced,
-push.strike_rows.ServedRow,strike,untraced,
-push.strike_rows.ServedRow,strike_text,untraced,
-push.strike_rows.ServedRow,text,untraced,
-push.strike_rows.ServedRow,value,untraced,
-push.strike_rows.ServedRow,volume,untraced,
-push.strike_rows.ServedRow,volume_text,untraced,
-push.strike_rows.ServedValue,marks,untraced,
-push.strike_rows.ServedValue,strike,untraced,
-push.strike_rows.ServedValue,strike_text,untraced,
-push.strike_rows.ServedValue,text,untraced,
-push.strike_rows.ServedValue,value,untraced,
-push.strike_rows.WindowView,centre,untraced,
-push.strike_rows.WindowView,centre_text,untraced,
-push.strike_rows.WindowView,note,untraced,
-push.strikes.GexRow,change,untraced,
-push.strikes.GexRow,change_text,untraced,
-push.strikes.GexRow,marks,untraced,
-push.strikes.GexRow,prior,untraced,
-push.strikes.GexRow,strike,untraced,
-push.strikes.GexRow,strike_text,untraced,
-push.strikes.GexRow,text,untraced,
-push.strikes.GexRow,value,untraced,
-push.strikes.GexRow,volume,untraced,
-push.strikes.GexRow,volume_text,untraced,
-push.strikes.GexView,centre,untraced,
-push.strikes.GexView,centre_text,untraced,
-push.strikes.GexView,max_abs,untraced,
-push.strikes.GexView,max_abs_with_prior,untraced,
-push.strikes.GexView,note,untraced,
-push.strikes.MeasureWindow,left_out,untraced,
-push.strikes.MeasureWindow,max_abs_row,untraced,
-push.strikes.MeasureWindow,rows,untraced,
-push.strikes.MeasureWindow,view,untraced,
-push.strikes.NotListed,available,untraced,
-push.strikes.NotListed,levels_age_text,untraced,
-push.strikes.NotListed,levels_said,untraced,
-push.strikes.NotListed,levels_stale_reason,untraced,
-push.strikes.NotListed,levels_state,untraced,
-push.strikes.NotListed,levels_time_ct,untraced,
-push.strikes.NotListed,reason,untraced,
-push.strikes.NotListed,ticker,untraced,
-push.strikes.ShownMigration,busiest,untraced,
-push.strikes.ShownMigration,busiest_said,untraced,
-push.strikes.ShownMigration,busiest_vs_walls,untraced,
-push.strikes.ShownMigration,busiest_where_said,untraced,
-push.strikes.ShownMigration,compared,untraced,
-push.strikes.ShownMigration,grew,untraced,
-push.strikes.ShownMigration,moved_said,untraced,
-push.strikes.ShownMigration,note,untraced,
-push.strikes.ShownMigration,shrank,untraced,
-push.strikes.ShownMigration,volume_total,untraced,
-push.strikes.ShownMigration,volume_zero_text,untraced,
-push.strikes.ShownMigration,warming_said,untraced,
-push.strikes.StrikesPanel,expiry,untraced,
-push.strikes.StrikesPanel,expiry_text,untraced,
-push.strikes.StrikesPanel,left_out,untraced,
-push.strikes.StrikesPanel,level_moves_said,untraced,
-push.strikes.StrikesPanel,levels_age_text,untraced,
-push.strikes.StrikesPanel,levels_said,untraced,
-push.strikes.StrikesPanel,levels_stale_reason,untraced,
-push.strikes.StrikesPanel,levels_state,untraced,
-push.strikes.StrikesPanel,levels_time_ct,untraced,
-push.strikes.StrikesPanel,max_abs_row,untraced,
-push.strikes.StrikesPanel,measures,untraced,
-push.strikes.StrikesPanel,migration,untraced,
-push.strikes.StrikesPanel,none_said,untraced,
-push.strikes.StrikesPanel,ticker,untraced,
-push.strikes.StrikesPanel,today,untraced,
-push.strikes.StrikesPanel,view,untraced,
+push.strike_bars.StrikeBarPanel,available,ours:push.strike_bars.strike_bar_payload,Whether there is a bar to draw: the expiry has a row
+push.strike_bars.StrikeBarPanel,expiry,asked:expiry,The expiry the page chose; None for every expiry
+push.strike_bars.StrikeBarPanel,left_out,ours:push.strike_rows.left_out_said,Which contracts the sums leave out in sentences: settled ones; ones that cannot be priced; ones with no open interest sent; None when none
+push.strike_bars.StrikeBarPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
+push.strike_bars.StrikeBarPanel,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.strike_bars.StrikeBarPanel,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
+push.strike_bars.StrikeBarPanel,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
+push.strike_bars.StrikeBarPanel,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
+push.strike_bars.StrikeBarPanel,method,ours:push.strike_bars.strike_bar_payload,How the rows are made; in words
+push.strike_bars.StrikeBarPanel,reason,ours:push.strike_bars.strike_bar_payload,Why there is no bar to draw; None with rows
+push.strike_bars.StrikeBarPanel,rows,derived:calc.terrain_engine.strike_window,The panel's rows in the window as the page draws them: each strike's net vanna or net charm; the row at the live price marked; each its ServedValue
+push.strike_bars.StrikeBarPanel,scope,asked:scope,The window's size the page asked for; by its name
+push.strike_bars.StrikeBarPanel,ticker,asked:ticker,The ticker the page selected; as the levels' own key (SPX is $SPX)
+push.strike_bars.StrikeBarPanel,view,derived:calc.terrain_engine.strike_window,The window's view; its BarView
+push.strike_rows.BarView,centre,derived:calc.terrain_engine.strike_window,The strike the window's rows are centred on: the one the page panned to; else the listed strike nearest the live price; None with no strike
+push.strike_rows.BarView,centre_text,text:centre,The centre strike as the screen shows it
+push.strike_rows.BarView,max_abs,derived:push.strike_rows.windowed,The largest magnitude of the values in the window: the bar and colour scale; None when no value is known
+push.strike_rows.BarView,note,ours:push.strike_rows.window,Why the rows are not around the price: no live price and no pan; None when they are
+push.strike_rows.Mark,kind,ours:push.strike_rows.served,The mark's kind: spot (the listed strike nearest the live price) or call or put (the levels' Gamma Call and Gamma Put)
+push.strike_rows.Mark,label,ours:push.strike_rows.served,The mark as the screen names it: SPOT or the level's industry name
+push.strike_rows.ServedRow,marks,ours:push.strike_rows.served,The marks the row carries: each kind whose strike is the row's; each its Mark
+push.strike_rows.ServedRow,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price as Schwab listed it
+push.strike_rows.ServedRow,strike_text,text:strike,The strike as the screen shows it
+push.strike_rows.ServedRow,text,text:value,The net GEX as the screen shows it; in dollars; None when not known
+push.strike_rows.ServedRow,value,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net gamma exposure; in dollars per 1% move; None when not known
+push.strike_rows.ServedRow,volume,derived:calc.math_exposure_core.strike_total_volume,The strike's option volume this session: its calls' and puts' as Schwab sent them summed; None when one is not known
+push.strike_rows.ServedRow,volume_text,text:volume,The volume as the screen shows it
+push.strike_rows.ServedValue,marks,ours:push.strike_rows.served,The marks the row carries: each kind whose strike is the row's; each its Mark
+push.strike_rows.ServedValue,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price as Schwab listed it
+push.strike_rows.ServedValue,strike_text,text:strike,The strike as the screen shows it
+push.strike_rows.ServedValue,text,text:value,The value as the screen shows it: dollars for DEX; a count for open interest; compact for vanna and charm; None when not known
+push.strike_rows.ServedValue,value,derived:calc.math_exposure_core.compute_exposures_by_strike|derived:calc.math_exposure_core.strike_total_oi|derived:calc.math_levels.compute_charm_by_strike,The strike's value of the panel's measure: net DEX in dollars or net vanna (the exposure book's); total open interest; or net charm; None when not known
+push.strike_rows.WindowView,centre,derived:calc.terrain_engine.strike_window,The strike the window's rows are centred on: the one the page panned to; else the listed strike nearest the live price; None with no strike
+push.strike_rows.WindowView,centre_text,text:centre,The centre strike as the screen shows it
+push.strike_rows.WindowView,note,ours:push.strike_rows.window,Why the rows are not around the price: no live price and no pan; None when they are
+push.strikes.GexRow,change,derived:calc.terrain_engine.positioning_migration,Today's net GEX less the prior session's; None when either day has no value
+push.strikes.GexRow,change_text,text:change,The change as the screen shows it: grew or shrank with its dollars; or unchanged; None when either day has no value
+push.strikes.GexRow,marks,ours:push.strike_rows.served,The marks the row carries: each kind whose strike is the row's; each its Mark
+push.strikes.GexRow,prior,derived:calc.terrain_engine.positioning_migration,The strike's net GEX the prior session; None when that day holds none for it
+push.strikes.GexRow,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price as Schwab listed it
+push.strikes.GexRow,strike_text,text:strike,The strike as the screen shows it
+push.strikes.GexRow,text,text:value,The net GEX as the screen shows it; in dollars; None when not known
+push.strikes.GexRow,value,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net gamma exposure; in dollars per 1% move; None when not known
+push.strikes.GexRow,volume,derived:calc.math_exposure_core.strike_total_volume,The strike's option volume this session: its calls' and puts' as Schwab sent them summed; None when one is not known
+push.strikes.GexRow,volume_text,text:volume,The volume as the screen shows it
+push.strikes.GexView,centre,derived:calc.terrain_engine.strike_window,The strike the window's rows are centred on: the one the page panned to; else the listed strike nearest the live price; None with no strike
+push.strikes.GexView,centre_text,text:centre,The centre strike as the screen shows it
+push.strikes.GexView,max_abs,derived:push.strike_rows.windowed,The largest magnitude of net GEX in the window: the bar and colour scale; None when no value is known
+push.strikes.GexView,max_abs_with_prior,derived:push.strikes._scale_with_prior,The largest magnitude the migration panel draws: today's and the prior day's of the strikes in the window; None when none has a value
+push.strikes.GexView,note,ours:push.strike_rows.window,Why the rows are not around the price: no live price and no pan; None when they are
+push.strikes.MeasureWindow,left_out,ours:push.strike_rows.left_out_said,Which contracts the profile's sums leave out in sentences; None when none; always None for open interest
+push.strikes.MeasureWindow,max_abs_row,derived:push.strike_rows.max_abs_served,The profile's row with the largest magnitude of every strike; on screen or not; None with none above 0
+push.strikes.MeasureWindow,rows,derived:calc.terrain_engine.strike_window,The profile's rows in the window as the page draws them; each its ServedValue
+push.strikes.MeasureWindow,view,derived:calc.terrain_engine.strike_window,The window's view; its BarView
+push.strikes.NotListed,available,ours:push.strikes.terrain_strikes_payload,Always false: the published chain lists no contract of the expiry asked
+push.strikes.NotListed,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
+push.strikes.NotListed,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.strikes.NotListed,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
+push.strikes.NotListed,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
+push.strikes.NotListed,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
+push.strikes.NotListed,reason,ours:push.strikes.terrain_strikes_payload,That the chain lists no contracts for the expiry asked; in words
+push.strikes.NotListed,ticker,asked:ticker,The ticker the page selected; as the levels' own key (SPX is $SPX)
+push.strikes.ShownMigration,busiest,derived:calc.terrain_engine.positioning_migration,The two strikes with the most option volume this session; none while any strike's volume is not known
+push.strikes.ShownMigration,busiest_said,text:busiest,Where the option trading was heaviest as one sentence; None with no busiest strike
+push.strikes.ShownMigration,busiest_vs_walls,derived:calc.terrain_engine.positioning_migration,Where the busiest strikes sit against Gamma Call and Gamma Put; by its id; None when not known
+push.strikes.ShownMigration,busiest_where_said,text:busiest_vs_walls,Where the busiest strikes sit against the walls as one sentence; None when not known
+push.strikes.ShownMigration,compared,derived:calc.terrain_engine.positioning_migration,Whether any strike has a net GEX on both days
+push.strikes.ShownMigration,grew,derived:calc.terrain_engine.positioning_migration,The two strikes whose net GEX grew most since the prior session
+push.strikes.ShownMigration,moved_said,text:grew|text:shrank,Where gamma grew and shrank most as one sentence; None while nothing is compared
+push.strikes.ShownMigration,note,ours:push.strikes._not_compared,Why the migration compares no strike: no prior day held; the prior chain not listing the expiry; or no strike on both days; None when it compares
+push.strikes.ShownMigration,shrank,derived:calc.terrain_engine.positioning_migration,The two strikes whose net GEX shrank most since the prior session
+push.strikes.ShownMigration,volume_total,derived:calc.terrain_engine.positioning_migration,The session's option volume over every strike; None when not known
+push.strikes.ShownMigration,volume_zero_text,ours:push.strikes._shown_migration,What a session volume of 0 means in words: by whether the levels are stale; None unless the volume is 0
+push.strikes.ShownMigration,warming_said,ours:push.strikes._shown_migration,That the migration is warming up while it compares nothing; None when it compares
+push.strikes.StrikesPanel,expiry,asked:expiry,The expiry the page chose; None for every expiry
+push.strikes.StrikesPanel,expiry_text,text:expiry,The expiry as the screen names it: MM/DD/YYYY; All Expirations for every expiry
+push.strikes.StrikesPanel,left_out,ours:push.strike_rows.left_out_said,Which contracts the GEX sums leave out in sentences; None when none
+push.strikes.StrikesPanel,level_moves_said,derived:calc.terrain_engine.level_moves,The moves of Gamma Call and Gamma Put and Gamma Flip since the prior close as one sentence; a level with a day not known left out; None with none known
+push.strikes.StrikesPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
+push.strikes.StrikesPanel,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.strikes.StrikesPanel,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
+push.strikes.StrikesPanel,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
+push.strikes.StrikesPanel,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
+push.strikes.StrikesPanel,max_abs_row,derived:push.strike_rows.max_abs_served,The row with the largest net GEX magnitude of every strike; on screen or not; None with none above 0
+push.strikes.StrikesPanel,measures,ours:push.strikes.terrain_strikes_payload,The Chart view's DEX and open interest profiles by name; each its MeasureWindow
+push.strikes.StrikesPanel,migration,derived:calc.terrain_engine.positioning_migration,The day-over-day migration as the screen shows it; its ShownMigration
+push.strikes.StrikesPanel,none_said,ours:push.strikes._no_rows_said,What the screen says with no per-strike row: why; None with rows
+push.strikes.StrikesPanel,ticker,asked:ticker,The ticker the page selected; as the levels' own key (SPX is $SPX)
+push.strikes.StrikesPanel,today,derived:calc.terrain_engine.strike_window,The GEX rows in the window; each with its strike's change since the prior session; each its GexRow
+push.strikes.StrikesPanel,view,derived:calc.terrain_engine.strike_window,The GEX window's view; its GexView
 push.surface.Coverage,cells,untraced,
 push.surface.Coverage,label,untraced,
 push.surface.Coverage,live,untraced,

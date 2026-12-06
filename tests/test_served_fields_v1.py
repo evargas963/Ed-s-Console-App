@@ -56,6 +56,8 @@ from push import contract as push_contract
 from push import expiries as push_expiries
 from push import levels as push_levels
 from push import option_book as push_option_book
+from push import strike_bars as push_strike_bars
+from push import strikes as push_strikes
 from push import tape as push_tape
 from push import terrain as push_terrain
 from push.news import NewsLine
@@ -86,7 +88,7 @@ pytestmark = pytest.mark.rail
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
 #: the fields not traced to their source yet; a change that traces a record lowers it
-UNTRACED = 416
+UNTRACED = 323
 PRICE_ROW = "live_price_rows.PriceRow"
 LEG = "push.chain.ChainLeg"
 PANEL = "push.contract.ContractPanel"
@@ -120,6 +122,10 @@ SESSION = "push.levels.SessionLevelRow"
 #: the terrain panel with levels published, and before a ticker's first
 TERRAIN = "push.terrain.TerrainPanel"
 NOT_READY = "push.terrain.TerrainNotReady"
+#: a per-strike row as the page draws it: a GEX row, a bar's row, and a GEX row with its change
+STRIKE_ROW = "push.strike_rows.ServedRow"
+STRIKE_VALUE = "push.strike_rows.ServedValue"
+GEX_ROW = "push.strikes.GexRow"
 #: Schwab's daily candle on the field list, and the prior day's levels with the field each is
 CANDLE = "schwab:pricehistory.candles.*."
 PRIOR_DAY = {"PDH": "high", "PDL": "low", "PDC": "close"}
@@ -1095,3 +1101,43 @@ def test_the_terrains_expiries_and_max_pains_day_count_are_schwabs() -> None:
     assert isinstance(front, int) and front == min(d for days in sent.values() for d in days)
     assert panel["max_pain_dte"] == front and panel["max_pain"] is not None
     assert panel["max_pain_label"] == f"Max Pain ({front}DTE)"
+
+
+def test_a_per_strike_rows_strike_is_schwabs_strike_price() -> None:
+    """Every per-strike panel's rows are at the strikes Schwab listed, each as sent.
+
+    Real data (tests/real_chains.py MRVL): MRVL's full chain, every expiry, as Schwab sent it on
+    2026-10-07, published and each panel built by the program's own code at its widest window
+    (every strike) for every expiry. The GEX rows, the DEX and open interest profiles and the
+    Vanna and Charm bars each hold one row per strikePrice the chain lists, in order, and no
+    other strike.
+    """
+    for record in (STRIKE_ROW, STRIKE_VALUE, GEX_ROW):
+        tied = _contract_fields(record)
+        assert set(tied) == {"strike"}, (record, sorted(tied))
+        assert set(tied["strike"].values()) == {"strikePrice"}, tied
+    sent = sorted({contract["strikePrice"] for contract in MRVL.chain})
+    at = MRVL.now
+    try:
+        publish_capture(
+            MRVL.ticker, MRVL.chain, at.timestamp(), MRVL.spot, at.date().isoformat(), at
+        )
+        panel: Any = push_strikes.terrain_strikes_payload(
+            MRVL.ticker, "all", None, 0, None, at.timestamp()
+        )
+        bars: dict[str, Any] = {
+            key: push_strike_bars.strike_bar_payload(
+                MRVL.ticker, key, "all", None, 0, None, at.timestamp()
+            )
+            for key in push_strike_bars.STRIKE_BAR_METHODS
+        }
+    finally:
+        forget_listing(MRVL.ticker)
+    drawn = {
+        "gex": panel["today"],
+        **{name: window["rows"] for name, window in panel["measures"].items()},
+        **{key: bar["rows"] for key, bar in bars.items()},
+    }
+    assert set(drawn) == {"gex", "dex", "oi", "vanna", "charm"} and len(sent) > 2
+    for name, rows in drawn.items():
+        assert [row["strike"] for row in rows] == sent, name
