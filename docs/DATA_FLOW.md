@@ -286,9 +286,14 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   `mode=ro`). Every statement the program and its tools hold is planned by SQLite on the Recorder's
   schema: none sorts the Recorder's rows in a temporary B-tree, and each comparison with a bound
   value is a SEARCH of an index or the rowid (`tests/test_sql_plans_v1.py`, `docs/SOURCES.md`
-  sqlite-eqp, sqlite-queryplanner). Every start builds each index those statements read through that
-  the database lacks (`stream_spine.READ_INDEXES`, `_prepared`), before the Recorder writes, logging
-  one an existing table lacked with its statement as it is built. The writer's connection brings
+  sqlite-eqp, sqlite-queryplanner). The schema is changed in one place:
+  `stream_spine.SCHEMA_CHANGES` numbers each change since its first form, the database's
+  `PRAGMA user_version` is how many it holds, and a start runs each one it lacks, the change and its
+  number in one transaction, so a start that ends inside a change leaves the database as it was; a
+  database a newer program wrote is refused (`_schema_brought_current`, `docs/SOURCES.md`
+  sqlite-user-version). Every start builds each index those statements read through that the
+  database lacks (`stream_spine.READ_INDEXES`, `_prepared`), before the Recorder writes, logging one
+  an existing table lacked with its statement as it is built. The writer's connection brings
   SQLite's statistics up to date: every table's once its first batch is committed, then those of the
   tables it read when each keep ends and at its stop (`PRAGMA optimize`, `docs/SOURCES.md`
   sqlite-optimize). Its auto_vacuum stays NONE: the pages the keep frees go on a freelist that later

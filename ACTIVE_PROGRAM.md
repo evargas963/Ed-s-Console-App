@@ -37,11 +37,14 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   answer replaces its series whole, `server._write_price_history`, so each is recorded whole);
   /markets (16,617 rows hold 164 different answers, 18.5 MB, read at a start in 0.18 s: a date is
   asked again each day because its session can change). The writer has never refused a row or
-  spilled (0 rows in `stream_write_failures`, none in the kept logs), so its settings stand. Left to
-  the operator: two indexes in production's file that no code creates
-  (`idx_complete_chain_captures_latest`, on the primary key's own columns, and `idx_snr_sym_ts`; 1.3
-  MB), dropped by a command he runs. Every step that deletes data is planned to the operator and run
-  by him.
+  spilled (0 rows in `stream_write_failures`, none in the kept logs), so its settings stand. The
+  schema is changed by numbered changes the Recorder runs at a start (`stream_spine.SCHEMA_CHANGES`,
+  the file's `user_version`); change 1 drops the two indexes in production's file that no code
+  creates (`idx_complete_chain_captures_latest`, on the primary key's own columns, and
+  `idx_snr_sym_ts`; 1.3 MB). Next (operator 2026-12-06, "all field names throughout the repo
+  including db, test, code, etc. etc. must all tie together"): one name per meaning in the database,
+  as numbered changes, every reader in the same change. Every step that deletes data is planned to
+  the operator and run by him.
 - FIELD-DICT (IN PROGRESS): one data dictionary the whole repository ties to (operator 2026-12-06:
   "this is our chance for a complete canonical derived and schwab fields list. the entire repo need
   to tick and tie with these fields"; BCBS 239 Principle 2): every name stored, read or served is a

@@ -316,6 +316,22 @@ READ_INDEXES = {
     "ON complete_chain_captures(ticker, completeness_basis, ts_utc, expiry)",
 }
 
+#: The schema's changes since its first form, oldest first, each the statements of one change. A
+#: database's `PRAGMA user_version` is how many of them it holds (docs/SOURCES.md
+#: sqlite-user-version): a start runs each change it lacks, the change's statements and its number
+#: in one transaction, so a start that ends inside a change leaves the database as it was before
+#: that change (_schema_brought_current). A database made new is made in the newest form
+#: (STREAM_SCHEMA_SQL) and holds every change. A change is added at the end and never edited: its
+#: number is what each database remembers of it. The schema is changed nowhere else.
+#: 1: two indexes no statement of the program reads through, which earlier programs built
+#:    (`idx_complete_chain_captures_latest` on the primary key's own columns, `idx_snr_sym_ts`).
+SCHEMA_CHANGES: tuple[tuple[str, ...], ...] = (
+    (
+        "DROP INDEX IF EXISTS idx_complete_chain_captures_latest",
+        "DROP INDEX IF EXISTS idx_snr_sym_ts",
+    ),
+)
+
 WAL_SIZE_LIMIT_BYTES = 256 * 1024 * 1024
 
 
@@ -2028,10 +2044,56 @@ def writer_connection(path: Path, timeout_sec: float = 5.0) -> sqlite3.Connectio
     return conn
 
 
+class SchemaNewerError(RuntimeError):
+    """The database holds schema changes this program does not know: a newer program wrote it."""
+
+
+def _schema_brought_current(
+    conn: sqlite3.Connection, new: bool, changes: tuple[tuple[str, ...], ...] = SCHEMA_CHANGES
+) -> list[int]:
+    """Bring the schema of `conn`'s database to the newest of `changes`; return the numbers run.
+
+    The database's `PRAGMA user_version` is how many changes it holds. A `new` database was made
+    in the newest form and is marked as holding them all, none run. Any other runs each change it
+    lacks, oldest first, each in its own transaction with its number: a change that fails, or a
+    start that ends inside one, leaves the database as it was before that change, and the error
+    is raised as SQLite raised it. The changes are the one place a drop is allowed
+    (writer_connection's authorizer is lifted for them and set again). A database holding more
+    changes than `changes` has was written by a newer program, whose names this one does not
+    know: SchemaNewerError, nothing changed.
+    """
+    (held,) = conn.execute("PRAGMA user_version").fetchone()
+    if held > len(changes):
+        raise SchemaNewerError(
+            f"the database holds schema change {held}; this program knows {len(changes)}"
+        )
+    if new:
+        conn.execute(f"PRAGMA user_version = {len(changes)}")
+        return []
+    run: list[int] = []
+    conn.set_authorizer(None)
+    try:
+        for number in range(held + 1, len(changes) + 1):
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                for statement in changes[number - 1]:
+                    conn.execute(statement)
+                conn.execute(f"PRAGMA user_version = {number}")
+            except BaseException:
+                conn.rollback()
+                raise
+            conn.commit()
+            run.append(number)
+    finally:
+        conn.set_authorizer(_no_drop)
+    return run
+
+
 def _prepared(p: Path) -> list[_Spill]:
     """Prepare the database at `p` for the writer, and return the spill files found beside it.
 
-    WAL, the tables (the chain history's captures among them) and every index the program's
+    WAL, the tables (the chain history's captures among them), each schema change the database
+    lacks (SCHEMA_CHANGES, named in the log as it is run) and every index the program's
     statements are planned on (READ_INDEXES) the database lacks, built before the writer writes:
     one a table made before lacks is logged with its statement as it is built and named once
     built (the two lines' times are how long it took); the writer's connection, opened next,
@@ -2053,6 +2115,8 @@ def _prepared(p: Path) -> list[_Spill]:
             name for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type='index'")
         }
         conn.executescript(STREAM_SCHEMA_SQL)
+        for number in _schema_brought_current(conn, new=not tables):
+            log.info("stream writer: schema change %d run", number)
         built: list[str] = []
         for table, index in READ_INDEXES.items():
             if index.split()[2] in indexes:
