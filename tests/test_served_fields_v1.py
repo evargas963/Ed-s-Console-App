@@ -14,6 +14,10 @@ it holds and where its value comes from:
   holds;
 - `untraced`: not traced to its source yet. UNTRACED counts them, and the count only falls.
 
+A value that is one of several origins names each, joined by `|` (`tests.shared_helpers.origins`):
+a contract's delta is the stream's, a /quotes answer's or the chain's, whichever Schwab timed
+newest.
+
 What the program serves is read from the code itself: what the page is sent (each panel's producer
 in `server.PAGE_PANELS`, the price row, the status beat with its news line) and its two HTTP answers
 (/api/health and /api/build, which the launcher, the command guards and a deploy read; no page
@@ -42,7 +46,7 @@ import live_price_rows
 import server
 from push.news import NewsLine
 from tests.feed_live_helper import daemon_status, mark_feed_down, quote_on_the_bus
-from tests.shared_helpers import defined, dictionary_rows
+from tests.shared_helpers import defined, dictionary_rows, origins
 
 pytestmark = pytest.mark.rail
 
@@ -56,6 +60,16 @@ EQUITY = "schwab:streaming.LevelOneEquity."
 
 def _rows() -> list[dict[str, str]]:
     return dictionary_rows("served_fields.csv")
+
+
+def _named(kind: str) -> set[str]:
+    """Return each name the rows give after `kind:`, among every origin of each source."""
+    return {
+        o.partition(":")[2]
+        for r in _rows()
+        for o in origins(r["source"])
+        if o.startswith(f"{kind}:")
+    }
 
 
 def _panel_producers() -> dict[str, object]:
@@ -168,8 +182,10 @@ def test_every_traced_row_says_what_the_field_holds_and_where_it_comes_from() ->
         if r["source"] != "untraced"
         and (
             not r["holds"].strip()
-            or r["source"].partition(":")[0] not in KINDS
-            or not r["source"].partition(":")[2]
+            or any(
+                o.partition(":")[0] not in KINDS or not o.partition(":")[2]
+                for o in origins(r["source"])
+            )
         )
     ]
     assert not bad, bad
@@ -184,17 +200,13 @@ def test_every_derived_source_is_a_producer_the_register_names() -> None:
     """A `derived:` source is a function the repository holds, named in the derived register."""
     register = (ROOT / "docs" / "derived_register.md").read_text(encoding="utf-8")
     named = set(re.findall(r"`([^`]+)`", register))
-    producers = {
-        r["source"].partition(":")[2] for r in _rows() if r["source"].startswith("derived:")
-    }
-    off = sorted(p for p in producers if p not in named or not defined(p))
+    off = sorted(p for p in _named("derived") if p not in named or not defined(p))
     assert not off, off
 
 
 def test_every_ours_source_is_a_function_the_repository_holds() -> None:
     """An `ours:` source names the function that makes the program's own value."""
-    makers = {r["source"].partition(":")[2] for r in _rows() if r["source"].startswith("ours:")}
-    off = sorted(m for m in makers if not defined(m))
+    off = sorted(m for m in _named("ours") if not defined(m))
     assert not off, off
 
 
@@ -202,9 +214,10 @@ def test_every_text_source_is_a_field_of_its_record() -> None:
     """A `text:` source names a field the same record serves."""
     fields = {(r["record"], r["field"]) for r in _rows()}
     off = [
-        (r["record"], r["field"], r["source"])
+        (r["record"], r["field"], o)
         for r in _rows()
-        if r["source"].startswith("text:") and (r["record"], r["source"][5:]) not in fields
+        for o in origins(r["source"])
+        if o.startswith("text:") and (r["record"], o[5:]) not in fields
     ]
     assert not off, off
 
