@@ -153,9 +153,10 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
   change could edit runs in `locks` from the base, with the base's settings named outright: ruff and
   `ruff format` (`locks.ruff.toml` selects every rule `pyproject.toml` does), pyright, ESLint,
   Stylelint, html-validate, Prettier, gitleaks and `tools/check_one_reader.py`; `hardening` judges
-  the change's own packages. Enforced by: `tests/test_check_locks_v1.py` (INDUCED: a change's own
-  settings lift neither a rule nor the layout; each other checker runs in `locks` with the base's
-  settings, none in `hardening`).
+  the change's own packages, and pyright reads the change's imports from the packages it pins,
+  unpacked as files and never run. Enforced by: `tests/test_check_locks_v1.py` (INDUCED: a change's
+  own settings lift neither a rule nor the layout; each other checker runs in `locks` with the
+  base's settings, none in `hardening`; a change that adds a library is read with it).
 - A change that fixes no defect (a wrong number, a refusal of what is allowed, a failure) deletes
   more lines than it adds, its added and deleted lines in its description; a defect fix carries the
   fewest lines and tests that prove it; an order of the operator's that names the work is the

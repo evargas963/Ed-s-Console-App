@@ -15,7 +15,7 @@ include_external_packages = true
 [[tool.importlinter.contracts]]
 name = "Only Feed talks to Schwab"
 type = "protected"
-protected_modules = ["schwab", "authlib", "httpx"]
+protected_modules = ["schwab", "authlib"]
 as_packages = false
 allowed_importers = ["head.feed.**"]
 
@@ -34,12 +34,16 @@ allowed_importers = [
   "head.tests.**",
 ]
 
+# `httpx2` is the one client, imported by Feed's client module alone; `httpx` is schwab-py's own
+# and no module of ours imports it. Both are held here, where a name nothing imports does not stop
+# the run.
 [[tool.importlinter.contracts]]
 name = "Feed has one HTTP client"
 type = "forbidden"
 source_modules = ["head"]
-forbidden_modules = ["aiohttp", "requests"]
+forbidden_modules = ["aiohttp", "requests", "httpx", "httpx2"]
 allow_indirect_imports = true
+ignore_imports = ["head.feed.schwab_client -> httpx2"]
 
 # The Calculators are pure (AGENTS.md rule 11): each takes its inputs and `now`, and imports no
 # State, Push, Feed, database or network. Every Calculator is in `calc/`; each forbidden name is

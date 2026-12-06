@@ -24,19 +24,24 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   tied to its writer, reader and Schwab field. Left: `stream_feed_status`'s `socket_open` and
   `schwab_last_frame_ts` (the same in every service's row of a round); `level_crosses`' `ts_et`,
   `timeframe` (always "1m") and `zone_before`/`zone_after` (None since the zones left); the chain
-  rows stored as plain text and the codec's plain-text branch; Schwab's `/expirationchain` answer,
-  the one market-data answer not recorded (`feed.schwab_client.option_expiries`). Measured
-  2026-12-06, the whole file, for one thing stored more than once: none among the stream's rows
-  (1,232,116 of the newest read, no second copy), none between the archive and the live tables, none
-  of a /quotes or /chains answer while the market is closed, and production's 20 tables and 101
-  columns are the code's. Stored more than once, each left: Schwab's /chains answer, byte for byte
-  in `rest_chains_raw.body` and `complete_chain_captures.chains_answer` (300 of the newest 300
-  captures; 43 MB inside the five sessions both keep); /pricehistory's candles (9,241,103 stored in
-  nine series, 20,905 different: each fetch is the whole answer again, about 2.1 GB); /markets
-  (16,507 rows hold 164 different answers, every row read at each start); two indexes in
-  production's file that no code creates (`idx_complete_chain_captures_latest`, on the primary key's
-  own columns, and `idx_snr_sym_ts`). Every step that deletes data is planned to the operator and
-  run by him.
+  rows stored as plain text and the codec's plain-text branch. Schwab's `/expirationchain` answer,
+  the one market-data answer that was not recorded, is since 2026-12-06 (`rest_expirations_raw`,
+  `feed.chain_sweep.expirations_answer_message`). Measured 2026-12-06, the whole file, for one thing
+  stored more than once: none among the stream's rows (1,232,116 of the newest read, no second
+  copy), none between the archive and the live tables, none of a /quotes or /chains answer while the
+  market is closed, and production's 20 tables and 101 columns were the code's. Stored more than
+  once, each judged that day and kept as the record: Schwab's /chains answer, byte for byte in
+  `rest_chains_raw.body` and `complete_chain_captures.chains_answer` (43 MB, the round's journal
+  beside the capture kept for good; the five-session keep bounds it); /pricehistory's candles
+  (9,241,103 stored in nine series, 20,905 different, about 2.1 GB, bounded by the same keep: each
+  answer replaces its series whole, `server._write_price_history`, so each is recorded whole);
+  /markets (16,617 rows hold 164 different answers, 18.5 MB, read at a start in 0.18 s: a date is
+  asked again each day because its session can change). The writer has never refused a row or
+  spilled (0 rows in `stream_write_failures`, none in the kept logs), so its settings stand. Left to
+  the operator: two indexes in production's file that no code creates
+  (`idx_complete_chain_captures_latest`, on the primary key's own columns, and `idx_snr_sym_ts`; 1.3
+  MB), dropped by a command he runs. Every step that deletes data is planned to the operator and run
+  by him.
 - FIELD-DICT (IN PROGRESS): one data dictionary the whole repository ties to (operator 2026-12-06:
   "this is our chance for a complete canonical derived and schwab fields list. the entire repo need
   to tick and tie with these fields"; BCBS 239 Principle 2): every name stored, read or served is a
@@ -56,15 +61,15 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   beat and the news line, all sent to the page, and from /api/health and /api/build, which the
   launcher, the command guards and a deploy read and no page script does), held both ways by
   `tests/test_served_fields_v1.py`. Traced: the price row, the news line, the status beat, the two
-  HTTP answers and 89 of the Chain view's 99 fields (190 fields; the row's 16 Schwab fields and the
-  Chain view's twenty-two /chains contract fields proven by value on captured data, a row's open
-  interest, the seven its call and put share, the contract panel's side, strike and expiry and the
-  expiry list with its days among them, each value of the program's own tied to the function that
-  makes it; a value that is one of several origins names each, joined by `|`). Left there: the 951
-  fields that read `untraced` (the census row), by page; the Chain view's other 10, each read to its
-  line and waiting on its proof by value (a leg's six values that are the stream's, a /quotes
-  answer's or the chain's, the one Schwab timed newest; the contract panel's two clocks; its mark)
-  or on a register row (`n_strikes`, counted in `push.chain.chain`); the socket's four frame
+  HTTP answers, the Chain view's 99 fields, the Book panel's 62, the Liquidity card's 54 and the
+  option tape's 32 (348 fields; the row's 16 Schwab fields, the Chain view's thirty-one, the Book
+  panel's eleven, the card's two book times and the tape's fifteen proven by value on captured data:
+  the Chain view's twenty-two /chains contract fields, a leg's delta, gamma, IV, bid, ask and volume
+  from each of Schwab's answers they come from (the stream, a /quotes answer, the chain), and the
+  contract panel's mark and two clocks; a ticker's top of book, mark, two clocks and each book
+  level's price and size; each value of the program's own tied to the function that makes it; a
+  value that is one of several origins names each, joined by `|`). Left there: the 793 fields that
+  read `untraced` (the census row), by page, the rest of the Flow page next; the socket's four frame
   envelopes and the answers to POST /api/watchlist and /api/flow-contract, which no typed record
   declares (rule 12); a chart bar's sixteen keys, served as a map (`push.bars.ServedBar`:
   pycodestyle E741 refuses a field named `l`); 231 of the 633 field names declared in more than one
@@ -146,10 +151,10 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   regular-hours open (the lock's holder by py-spy, each thread's CPU time read from outside, the
   day's `garbage collection after the close` line); then the reprice publishes only what changed, in
   records the collector does not track.
-- HTTPX2 (QUEUED, on upgrade): authlib 1.9.1 warns that its httpx fallback is deprecated ("please
-  use httpx2"); schwab-py 1.6.0 is still built on httpx. Each of authlib, httpx and schwab-py moves
-  when a measured improvement is shown (docs/decisions.md 2026-12-01), the sign-in refresh tested
-  before a deploy.
+- HTTPX2 (QUEUED, schwab-py's part): Feed's REST session is on httpx2 (2026-12-06, the operator's
+  yes); schwab-py 1.6.0 is still built on httpx, which its sign-in alone uses, and moves when a
+  measured improvement is shown (docs/decisions.md 2026-12-01), the sign-in refresh tested before a
+  deploy.
 - STANDARD-CHECKS (QUEUED; also ENF-01, REPO-WIDE-SHAPES): each hand-built check goes once a
   standard tool refuses what it refuses: `tools/check_end_to_end.py` first, then
   `tools/check_integrity.py`, `tools/check_locks.py`, `tools/check_one_reader.py` and the command
