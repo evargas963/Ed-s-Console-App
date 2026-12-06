@@ -16,6 +16,6 @@ schwab-py==1.6.0
 # schwab-py's sign-in (the token refresh): held at production's version
 authlib==1.9.1
 # the token file's lock, shared by every writer of it across processes
-filelock==4.2.1
+filelock==4.3.0
 # the time zones (America/New_York, America/Chicago) on Windows, which has no system zone database
 tzdata==2026.4
