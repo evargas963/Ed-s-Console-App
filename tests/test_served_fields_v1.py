@@ -24,7 +24,6 @@ each is served equal to the field of the captured message it came from.
 from __future__ import annotations
 
 import ast
-import importlib
 import inspect
 import json
 import re
@@ -90,13 +89,16 @@ def _roots() -> dict[str, object]:
 
 
 def _checking_only(module: types.ModuleType) -> dict[str, object]:
-    """The names `module` imports for the type checker alone, which a field's type may use."""
+    """The names `module` imports for the type checker alone, which a field's type may use.
+
+    Each from a module the program has loaded (`server` imports the program whole).
+    """
     names: dict[str, object] = {}
     for node in ast.parse(inspect.getsource(module)).body:
         if isinstance(node, ast.If) and ast.unparse(node.test) == "TYPE_CHECKING":
             for imported in node.body:
                 if isinstance(imported, ast.ImportFrom) and imported.module is not None:
-                    source = importlib.import_module(imported.module)
+                    source = sys.modules[imported.module]
                     names.update(
                         {a.asname or a.name: getattr(source, a.name) for a in imported.names}
                     )
