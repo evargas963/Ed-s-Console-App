@@ -1,0 +1,155 @@
+{
+  "source": "data/ed.db stream_pricehistory_raw, SPY, the daemon's record of Schwab's /pricehistory answers of 2026-12-01 (5m) and 2026-11-30 evening (1m), each cut to the candles around one time Schwab sent twice",
+  "answers": {
+    "5m": {
+      "answered_utc": 1796113803.958195,
+      "body": {
+        "symbol": "SPY",
+        "empty": false,
+        "candles": [
+          {
+            "open": 730.54,
+            "high": 730.54,
+            "low": 729.93,
+            "close": 730.0,
+            "volume": 46663,
+            "datetime": 1796040000000
+          },
+          {
+            "open": 732.88,
+            "high": 733.2,
+            "low": 732.88,
+            "close": 733.2,
+            "volume": 32823,
+            "datetime": 1796075400000
+          },
+          {
+            "open": 733.21,
+            "high": 733.26,
+            "low": 733.12,
+            "close": 733.14,
+            "volume": 17348,
+            "datetime": 1796075700000
+          },
+          {
+            "open": 733.16,
+            "high": 733.2,
+            "low": 732.92,
+            "close": 733.12,
+            "volume": 8637,
+            "datetime": 1796076000000
+          },
+          {
+            "open": 730.54,
+            "high": 730.54,
+            "low": 729.93,
+            "close": 730.0,
+            "volume": 46663,
+            "datetime": 1796040000000
+          },
+          {
+            "open": 732.88,
+            "high": 733.2,
+            "low": 732.88,
+            "close": 732.92,
+            "volume": 35823,
+            "datetime": 1796075400000
+          },
+          {
+            "open": 733.21,
+            "high": 733.26,
+            "low": 684.8166,
+            "close": 733.14,
+            "volume": 17471,
+            "datetime": 1796075700000
+          },
+          {
+            "open": 733.16,
+            "high": 733.2,
+            "low": 732.92,
+            "close": 733.12,
+            "volume": 227598,
+            "datetime": 1796076000000
+          }
+        ]
+      },
+      "sent_twice_differ": 1796075700000,
+      "sent_twice_same": 1796040000000
+    },
+    "1m": {
+      "answered_utc": 1796101251.45574,
+      "body": {
+        "symbol": "SPY",
+        "empty": false,
+        "candles": [
+          {
+            "open": 730.54,
+            "high": 730.54,
+            "low": 730.25,
+            "close": 730.28,
+            "volume": 12539,
+            "datetime": 1796040000000
+          },
+          {
+            "open": 731.33,
+            "high": 731.93,
+            "low": 731.3,
+            "close": 731.91,
+            "volume": 18113,
+            "datetime": 1796048940000
+          },
+          {
+            "open": 731.85,
+            "high": 732.83,
+            "low": 730.97,
+            "close": 732.44,
+            "volume": 455691,
+            "datetime": 1796049000000
+          },
+          {
+            "open": 732.4,
+            "high": 733.47,
+            "low": 732.38,
+            "close": 733.1,
+            "volume": 178951,
+            "datetime": 1796049060000
+          },
+          {
+            "open": 730.54,
+            "high": 730.54,
+            "low": 730.25,
+            "close": 730.28,
+            "volume": 12539,
+            "datetime": 1796040000000
+          },
+          {
+            "open": 731.33,
+            "high": 731.93,
+            "low": 731.3,
+            "close": 731.91,
+            "volume": 18113,
+            "datetime": 1796048940000
+          },
+          {
+            "open": 731.83,
+            "high": 732.83,
+            "low": 730.97,
+            "close": 732.44,
+            "volume": 475103,
+            "datetime": 1796049000000
+          },
+          {
+            "open": 732.4,
+            "high": 733.47,
+            "low": 732.38,
+            "close": 733.1,
+            "volume": 180093,
+            "datetime": 1796049060000
+          }
+        ]
+      },
+      "sent_twice_differ": 1796049000000,
+      "sent_twice_same": 1796040000000
+    }
+  }
+}

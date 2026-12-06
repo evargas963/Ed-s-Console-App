@@ -207,9 +207,10 @@ def _write_price_history(msg: dict[str, Any]) -> str | None:
     writer, the one writer of state.bar_store.
     """
     tk = ticker_storage_key(msg["symbol"])
-    sent = msg["answer"]["candles"]
-    if msg["series"] not in bar_store.MINUTE_SERIES:
-        candles = [
+    candles = _once_each(
+        tk,
+        msg["series"],
+        [
             b
             for b in (
                 _schwab_bar(
@@ -220,26 +221,43 @@ def _write_price_history(msg: dict[str, Any]) -> str | None:
                     c.get("close"),
                     c.get("volume"),
                 )
-                for c in sent
+                for c in msg["answer"]["candles"]
             )
             if b is not None
-        ]
+        ],
+    )
+    if msg["series"] not in bar_store.MINUTE_SERIES:
         if msg["series"] in bar_store.OPEN_GAP_SERIES:  # no bars or candles: the open-gap record's
             _take_open_gap(tk, msg["series"], candles)
             return None
         return tk if bar_store.put_series(tk, msg["series"], candles) else None
     held_minutes = bar_store.held_minutes(tk)
-    taken: dict[float, Candle] = {}
-    for c in sent:
-        start = schwab_time_ms(c.get("datetime"))
-        if start is None or start / 1000.0 in held_minutes:
-            continue
-        b = _schwab_bar(
-            start, c.get("open"), c.get("high"), c.get("low"), c.get("close"), c.get("volume")
+    taken = [b for b in candles if b.ts not in held_minutes]
+    return tk if bar_store.take_history(tk, taken) else None
+
+
+def _once_each(tk: str, series: str, candles: list[Candle]) -> list[Candle]:
+    """Return the candles of one /pricehistory answer, each candle time once, in Schwab's order.
+
+    Schwab's answer has sent a candle time twice: SPY's 5-minute answers of 2026-12-01 held a
+    whole day twice, one 15:55 copy with a low of 684.8166 beside 733.12, which its later answers
+    send alone. Two copies alike are one candle. Two that differ leave that time unknown and
+    neither is kept (AGENTS.md rule 3: a wrong number is worse than "-"); how many, and which,
+    are logged (Standard of care 7: nothing disappears silently).
+    """
+    copies: dict[float, set[Candle]] = {}
+    for b in candles:
+        copies.setdefault(b.ts, set()).add(b)
+    unknown = sorted(ts for ts, alike in copies.items() if len(alike) > 1)
+    if unknown:
+        log.warning(
+            "price history %s %s: %d candle times sent twice with different values, not kept: %s",
+            tk,
+            series,
+            len(unknown),
+            ", ".join(ct_label(ts) for ts in unknown),
         )
-        if b is not None:
-            taken[b.ts] = b
-    return tk if bar_store.take_history(tk, list(taken.values())) else None
+    return [next(iter(alike)) for alike in copies.values() if len(alike) == 1]
 
 
 def _write_streamed_bar(msg: dict[str, Any]) -> str | None:
