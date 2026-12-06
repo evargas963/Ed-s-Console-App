@@ -26,7 +26,7 @@ from numeric_contract import (
     schwab_time_ms,
     strike_text,
 )
-from option_contract import ChainRow, OptionContract, chain_row
+from option_contract import ChainRow, OptionContract, Streamed, chain_row
 from push.spot import resolve_spot
 from push.strike_rows import expiry_unreadable
 from push.verdict import LevelsVerdict, terrain_cache_get
@@ -175,17 +175,20 @@ def _newest(
 ) -> list[OptionContract]:
     """Return `contracts` (as `held`, the levels, priced them) with the newest values Schwab sent.
 
-    By `now`: of a contract's streamed record while it is live on LEVELONE_OPTIONS by the one live
-    rule and its newest /quotes answer, the one Schwab timed newest, as the levels' pricing gives
-    them (calc.math_exposure_core.overlay_sources). Every
-    other contract keeps the values the levels priced: the last value stands. Only a contract
-    whose source is newer than its pricing's is overlaid, once per change (state.overlay_store).
+    By `now`: of a contract's streamed record and its newest /quotes answer, the one Schwab timed
+    newest, chosen as the levels' pricing chooses it, among every contract the daemon holds
+    (calc.math_exposure_core.overlay_sources): an answer older than the stream's values never
+    stands in for them. A streamed record is shown only while the contract is live on
+    LEVELONE_OPTIONS by the one live rule; every other contract keeps the values the levels
+    priced: the last value stands. Only a contract whose source is not its pricing's is overlaid,
+    once per change (state.overlay_store).
     """
     syms = [c.symbol for c in contracts if c.symbol]
     feed = lmp.feed_now(now)
     streamed = streamed_values(lmp.held_option_symbols(syms, now, feed))
     live = lmp.live_symbols(feed, t, streamed, "LEVELONE_OPTIONS", now)
-    sources = overlay_sources(syms, streamed, live, rest_quotes(syms))
+    newest = overlay_sources(syms, streamed, streamed, rest_quotes(syms))
+    sources = {s: f for s, f in newest.items() if s in live or not isinstance(f, Streamed)}
     return overlay_store.newest(t, contracts, sources, held.overlaid_from)
 
 
