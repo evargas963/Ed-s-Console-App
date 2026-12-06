@@ -862,69 +862,69 @@ push.strikes.StrikesPanel,none_said,ours:push.strikes._no_rows_said,What the scr
 push.strikes.StrikesPanel,ticker,asked:ticker,The ticker the page selected; as the levels' own key (SPX is $SPX)
 push.strikes.StrikesPanel,today,derived:calc.terrain_engine.strike_window,The GEX rows in the window; each with its strike's change since the prior session; each its GexRow
 push.strikes.StrikesPanel,view,derived:calc.terrain_engine.strike_window,The GEX window's view; its GexView
-push.surface.Coverage,cells,untraced,
-push.surface.Coverage,label,untraced,
-push.surface.Coverage,live,untraced,
-push.surface.Coverage,partial,untraced,
-push.surface.Coverage,pending,untraced,
-push.surface.Coverage,stale,untraced,
-push.surface.Coverage,state,untraced,
-push.surface.Coverage,title,untraced,
-push.surface.Coverage,unavailable,untraced,
-push.surface.HeatView,centre,untraced,
-push.surface.HeatView,centre_text,untraced,
-push.surface.HeatView,coverage,untraced,
-push.surface.HeatView,max_abs,untraced,
-push.surface.HeatView,missing_expiry,untraced,
-push.surface.HeatView,note,untraced,
-push.surface.HeatView,scope,untraced,
-push.surface.NoSurface,available,untraced,
-push.surface.NoSurface,banner_said,untraced,
-push.surface.NoSurface,none_said,untraced,
-push.surface.NoSurface,reason,untraced,
-push.surface.NoSurface,requested,untraced,
-push.surface.NoSurface,source,untraced,
-push.surface.NoSurface,symbol,untraced,
-push.surface.NoSurface,ticker,untraced,
-push.surface.NoSurface,warming,untraced,
-push.surface.ShownCell,contracts,untraced,
-push.surface.ShownCell,dex,untraced,
-push.surface.ShownCell,gex,untraced,
-push.surface.ShownCell,oi,untraced,
-push.surface.ShownCell,spot,untraced,
-push.surface.ShownCell,stream,untraced,
-push.surface.ShownCell,strike,untraced,
-push.surface.ShownCell,strike_text,untraced,
-push.surface.ShownCell,text,untraced,
-push.surface.ShownCell,vanna,untraced,
-push.surface.ShownCell,volume,untraced,
-push.surface.StampedColumn,dte,untraced,
-push.surface.StampedColumn,dte_text,untraced,
-push.surface.StampedColumn,expired,untraced,
-push.surface.StampedColumn,expired_said,untraced,
-push.surface.StampedColumn,expiry,untraced,
-push.surface.StampedColumn,expiry_text,untraced,
-push.surface.StampedColumn,front,untraced,
-push.surface.SurfacePanel,available,untraced,
-push.surface.SurfacePanel,cells,untraced,
-push.surface.SurfacePanel,chain_basis,untraced,
-push.surface.SurfacePanel,expirations,untraced,
-push.surface.SurfacePanel,left_out_said,untraced,
-push.surface.SurfacePanel,levels_age_text,untraced,
-push.surface.SurfacePanel,levels_said,untraced,
-push.surface.SurfacePanel,levels_stale_reason,untraced,
-push.surface.SurfacePanel,levels_state,untraced,
-push.surface.SurfacePanel,levels_time_ct,untraced,
-push.surface.SurfacePanel,missing_said,untraced,
-push.surface.SurfacePanel,no_expiry,untraced,
-push.surface.SurfacePanel,reason,untraced,
-push.surface.SurfacePanel,source,untraced,
-push.surface.SurfacePanel,stream_by_expiry,untraced,
-push.surface.SurfacePanel,strikes,untraced,
-push.surface.SurfacePanel,surface_seq,untraced,
-push.surface.SurfacePanel,symbol,untraced,
-push.surface.SurfacePanel,ticker,untraced,
-push.surface.SurfacePanel,view,untraced,
+push.surface.Coverage,cells,derived:push.surface._stream_coverage,How many cells on screen have a contract in a column that can stream
+push.surface.Coverage,label,derived:push.surface._stream_coverage,The chip's words: ALL STREAMING or the share streaming rounded down or WARMING or EXPIRED
+push.surface.Coverage,live,derived:push.surface._stream_coverage,How many of them the feed is delivering now
+push.surface.Coverage,partial,derived:push.surface._stream_coverage,How many of them have one side live and not the other
+push.surface.Coverage,pending,derived:push.surface._stream_coverage,How many of them the daemon holds with no tick landed yet
+push.surface.Coverage,stale,derived:push.surface._stream_coverage,How many of them have streamed but are not delivered now
+push.surface.Coverage,state,derived:push.surface._stream_coverage,The header chip's state: live (every cell on screen) or partial or warming (no cell has a contract yet) or expired (every column drawn has)
+push.surface.Coverage,title,derived:push.surface._stream_coverage,The chip's tooltip: how many cells stream and how many are in each other state
+push.surface.Coverage,unavailable,derived:push.surface._stream_coverage,How many of them the daemon does not stream
+push.surface.HeatView,centre,derived:calc.terrain_engine.strike_window,The strike the window's rows are centred on: the one the page panned to; else the listed strike nearest the live price; None with no strike
+push.surface.HeatView,centre_text,text:centre,The centre strike as the screen shows it
+push.surface.HeatView,coverage,derived:push.surface._stream_coverage,How many of the cells on screen stream; its Coverage
+push.surface.HeatView,max_abs,derived:push.surface._surface_view,Each measure's largest magnitude drawn: the colour scale; None for a measure with no value known
+push.surface.HeatView,missing_expiry,asked:expiry,The expiry the page selected when the surface does not list it; None otherwise
+push.surface.HeatView,note,ours:push.strike_rows.window,Why the rows are not around the price: no live price and no pan; None when they are
+push.surface.HeatView,scope,asked:scope,The window's size the page asked for; by its name
+push.surface.NoSurface,available,ours:push.surface._no_surface,Always false: there is no live surface
+push.surface.NoSurface,banner_said,ours:push.surface._no_surface,The heatmap's banner: that there is no live surface; after the state's words when one is warming or requested
+push.surface.NoSurface,none_said,ours:push.surface._no_surface,The heatmap's heading with no surface
+push.surface.NoSurface,reason,ours:push.surface._no_surface,Why there is no live surface in words: the daemon not reporting; the ticker off the watchlist; or the levels' own reasons
+push.surface.NoSurface,requested,ours:push.surface._no_surface,Whether a page shows the ticker
+push.surface.NoSurface,source,ours:push.surface._no_surface,Always unavailable: nothing stands in for the live surface
+push.surface.NoSurface,symbol,asked:ticker,The same ticker
+push.surface.NoSurface,ticker,asked:ticker,The ticker the page selected; as the levels' own key (SPX is $SPX)
+push.surface.NoSurface,warming,ours:push.surface._no_surface,Whether a page shows the ticker and its chain is coming: it is on the watchlist
+push.surface.ShownCell,contracts,schwab:chains.callExpDateMap.*.symbol|schwab:chains.putExpDateMap.*.symbol,The contracts behind the cell in each column drawn: every call's and every put's symbol as Schwab listed it; its CellContracts
+push.surface.ShownCell,dex,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net delta exposure in each column drawn; in dollars; None where not known
+push.surface.ShownCell,gex,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net gamma exposure in each column drawn; in dollars per 1% move; None where not known
+push.surface.ShownCell,oi,derived:calc.math_exposure_core.strike_oi_legs,The strike's open interest in each column drawn: call and put and total; its CallPutTotal; None where not known
+push.surface.ShownCell,spot,derived:calc.terrain_engine.nearest_strike,Whether the row is the listed strike nearest the live price
+push.surface.ShownCell,stream,derived:server._stamp_gamma_surface_cell_stream_state,The cell's stream state in each column drawn; its CellStream; None where the expiry lists no contract at the strike
+push.surface.ShownCell,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price as Schwab listed it
+push.surface.ShownCell,strike_text,text:strike,The strike as the screen shows it
+push.surface.ShownCell,text,text:gex|text:dex|text:oi|text:volume,Each measure's values as the screen shows them: GEX and DEX in dollars; open interest and volume as their totals' counts
+push.surface.ShownCell,vanna,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net vanna in each column drawn; None where not known
+push.surface.ShownCell,volume,derived:calc.math_exposure_core.strike_volume_legs,The strike's session volume in each column drawn: call and put and total; its CallPutTotal; None where not known
+push.surface.StampedColumn,dte,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,The day count Schwab sent the expiry's contracts; None when Schwab sent none
+push.surface.StampedColumn,dte_text,text:dte,The day count as the screen shows it; EXPIRED for an expired column; None when Schwab sent none
+push.surface.StampedColumn,expired,derived:calc.terrain_engine.front_expiry,Whether the column is before the front expiry: each of its contracts has settled
+push.surface.StampedColumn,expired_said,ours:push.surface._stamp_columns,What the screen says of an expired column; None for one that has not
+push.surface.StampedColumn,expiry,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The column's expiry: the day of Schwab's expirationDate
+push.surface.StampedColumn,expiry_text,text:expiry,The expiry as the column's head labels it: MM/DD/YYYY
+push.surface.StampedColumn,front,derived:calc.terrain_engine.front_expiry,Whether the column is the front expiry
+push.surface.SurfacePanel,available,ours:push.surface.gamma_surface_payload,Always true: there is a live surface
+push.surface.SurfacePanel,cells,derived:calc.terrain_engine.strike_window,The rows in the window cut to the columns drawn; each its ShownCell
+push.surface.SurfacePanel,chain_basis,ours:server._publish_levels,Which chain the levels were computed from; by its label
+push.surface.SurfacePanel,expirations,ours:push.surface._surface_view,The columns drawn: the selected expiry alone; else the nearest unexpired the page fits; each its StampedColumn
+push.surface.SurfacePanel,left_out_said,derived:push.surface._left_out_said,Which contracts the grid leaves out in sentences: ones with no expiry date and ones its GEX and DEX sums cannot price; None when none
+push.surface.SurfacePanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
+push.surface.SurfacePanel,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.surface.SurfacePanel,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
+push.surface.SurfacePanel,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
+push.surface.SurfacePanel,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
+push.surface.SurfacePanel,missing_said,ours:push.surface.gamma_surface_payload,What the heatmap says when the selected expiry is not in the surface; None while it is
+push.surface.SurfacePanel,no_expiry,ours:server.project_gamma_surface,How many contracts Schwab sent with a missing or malformed expiry: no column holds them
+push.surface.SurfacePanel,reason,ours:push.surface.gamma_surface_payload,Always None: nothing is missing
+push.surface.SurfacePanel,source,ours:push.surface.gamma_surface_payload,Always terrain_live_cache: the grid the published levels hold
+push.surface.SurfacePanel,stream_by_expiry,derived:server._stamp_gamma_surface_cell_stream_state,Each column's stream state from its cells'; by expiry
+push.surface.SurfacePanel,strikes,derived:calc.terrain_engine.strike_window,The strikes of the rows in the window; ascending
+push.surface.SurfacePanel,surface_seq,ours:server._publish_levels,The grid's revision: new with every publication and restamp
+push.surface.SurfacePanel,symbol,asked:ticker,The same ticker
+push.surface.SurfacePanel,ticker,asked:ticker,The ticker the page selected; as the levels' own key (SPX is $SPX)
+push.surface.SurfacePanel,view,ours:push.surface._surface_view,The heatmap's view; its HeatView
 push.tape.NoTape,available,ours:push.tape._no_tape,Always false: there is no tape to show
 push.tape.NoTape,reason,ours:push.tape.tape,Why there is no tape in words: no chain held; or no contract streamed
 push.tape.NoTape,rows,ours:push.tape._no_tape,No rows: the page draws the rows it is sent
@@ -1102,18 +1102,18 @@ server.HealthAnswer,session,derived:time_et.session_label,"The stock market's se
 server.HealthAnswer,status,ours:server.health,Always ok: the program answered
 server.SchwabCapability,schwab,ours:server.health,AVAILABLE while the daemon's heartbeat is current and its Schwab socket is open; UNAVAILABLE otherwise
 server.SchwabCapability,schwab_reason,ours:server.health,Why Schwab is UNAVAILABLE: no current heartbeat or the daemon's own reason; absent while AVAILABLE
-state.level_store.CallPutTotal,call,untraced,
-state.level_store.CallPutTotal,put,untraced,
-state.level_store.CallPutTotal,total,untraced,
-state.level_store.CellContracts,call,untraced,
-state.level_store.CellContracts,put,untraced,
-state.level_store.CellStream,call,untraced,
-state.level_store.CellStream,put,untraced,
-state.level_store.CellStream,state,untraced,
-state.level_store.CellStream,title,untraced,
-state.level_store.StreamLeg,at,untraced,
-state.level_store.StreamLeg,state,untraced,
-state.level_store.StreamLeg,symbols,untraced,
+state.level_store.CallPutTotal,call,derived:calc.math_exposure_core.strike_oi_legs|derived:calc.math_exposure_core.strike_volume_legs,The measure's value over the cell's calls: their open interest or their session volume as Schwab sent them summed
+state.level_store.CallPutTotal,put,derived:calc.math_exposure_core.strike_oi_legs|derived:calc.math_exposure_core.strike_volume_legs,The measure's value over the cell's puts: their open interest or their session volume as Schwab sent them summed
+state.level_store.CallPutTotal,total,derived:calc.math_exposure_core.strike_oi_legs|derived:calc.math_exposure_core.strike_volume_legs,The call's and the put's values summed
+state.level_store.CellContracts,call,schwab:chains.callExpDateMap.*.symbol,Every call of the cell by its symbol as Schwab listed it; empty where none is listed
+state.level_store.CellContracts,put,schwab:chains.putExpDateMap.*.symbol,Every put of the cell by its symbol as Schwab listed it; empty where none is listed
+state.level_store.CellStream,call,derived:server._stamp_gamma_surface_cell_stream_state,The call side on the stream; its StreamLeg; absent where no call is listed
+state.level_store.CellStream,put,derived:server._stamp_gamma_surface_cell_stream_state,The put side on the stream; its StreamLeg; absent where no put is listed
+state.level_store.CellStream,state,derived:server._stamp_gamma_surface_cell_stream_state,The cell's stream state from its legs': live when all are; partial when some are; else stale or pending or unavailable
+state.level_store.CellStream,title,derived:server._stamp_gamma_surface_cell_stream_state,The cell's tooltip when it is not live: its state in words with when Schwab last sent it; None for a live cell
+state.level_store.StreamLeg,at,derived:server._stamp_gamma_surface_cell_stream_state,When Schwab last sent the oldest of the side's contracts a streamed value; in seconds since the epoch; None when none is known
+state.level_store.StreamLeg,state,derived:server._stamp_gamma_surface_cell_stream_state,The side's stream state over its contracts: live or partial or stale or pending or unavailable
+state.level_store.StreamLeg,symbols,schwab:chains.callExpDateMap.*.symbol|schwab:chains.putExpDateMap.*.symbol,The side's contracts by symbol as Schwab listed them
 stream_spine.ServiceAge,age_sec,ours:stream_spine.HealthRegistry.report,How long before the status the service last carried data; in seconds
 stream_spine.SpillStatus,bytes,ours:stream_spine._Spill.status,The spill file's size; in bytes
 stream_spine.SpillStatus,messages,ours:stream_spine._Spill.status,How many messages the spill file holds

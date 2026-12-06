@@ -58,6 +58,7 @@ from push import levels as push_levels
 from push import option_book as push_option_book
 from push import strike_bars as push_strike_bars
 from push import strikes as push_strikes
+from push import surface as push_surface
 from push import tape as push_tape
 from push import terrain as push_terrain
 from push.news import NewsLine
@@ -88,7 +89,7 @@ pytestmark = pytest.mark.rail
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
 #: the fields not traced to their source yet; a change that traces a record lowers it
-UNTRACED = 323
+UNTRACED = 248
 PRICE_ROW = "live_price_rows.PriceRow"
 LEG = "push.chain.ChainLeg"
 PANEL = "push.contract.ContractPanel"
@@ -126,6 +127,9 @@ NOT_READY = "push.terrain.TerrainNotReady"
 STRIKE_ROW = "push.strike_rows.ServedRow"
 STRIKE_VALUE = "push.strike_rows.ServedValue"
 GEX_ROW = "push.strikes.GexRow"
+#: a row of the gamma heatmap and one of its expiration columns
+SHOWN_CELL = "push.surface.ShownCell"
+COLUMN = "push.surface.StampedColumn"
 #: Schwab's daily candle on the field list, and the prior day's levels with the field each is
 CANDLE = "schwab:pricehistory.candles.*."
 PRIOR_DAY = {"PDH": "high", "PDL": "low", "PDC": "close"}
@@ -1141,3 +1145,49 @@ def test_a_per_strike_rows_strike_is_schwabs_strike_price() -> None:
     assert set(drawn) == {"gex", "dex", "oi", "vanna", "charm"} and len(sent) > 2
     for name, rows in drawn.items():
         assert [row["strike"] for row in rows] == sent, name
+
+
+def test_the_heatmaps_strikes_columns_and_contracts_are_schwabs_chain() -> None:
+    """The gamma heatmap's rows, columns and contracts are the chain's own, each as sent.
+
+    Real data (tests/real_chains.py MRVL): MRVL's full chain, every expiry, as Schwab sent it on
+    2026-10-07, published and the heatmap built by the program's own code at its widest window
+    with every column. Its strikes are the chain's strikePrice values, its columns the days of
+    expirationDate with the daysToExpiration their contracts were sent, and each cell's contracts
+    the symbols Schwab listed at that strike, expiry and side: every contract in one cell.
+    """
+    tied = {record: _contract_fields(record) for record in (SHOWN_CELL, COLUMN)}
+    assert set(tied[SHOWN_CELL]) == {"strike", "contracts"}, tied[SHOWN_CELL]
+    assert set(tied[COLUMN]) == {"expiry", "dte"}, tied[COLUMN]
+    listed: dict[tuple[float, str, str], list[str]] = {}
+    days: dict[str, set[object]] = {}
+    for contract in MRVL.chain:
+        side = contract["putCall"]
+        day = AS_TEXT["expiry"](contract[tied[COLUMN]["expiry"][side]])
+        days.setdefault(day, set()).add(contract.get(tied[COLUMN]["dte"][side]))
+        strike = contract[tied[SHOWN_CELL]["strike"][side]]
+        symbol = contract[tied[SHOWN_CELL]["contracts"][side]]
+        listed.setdefault((strike, day, side.lower()), []).append(symbol)
+    at = MRVL.now
+    try:
+        publish_capture(
+            MRVL.ticker, MRVL.chain, at.timestamp(), MRVL.spot, at.date().isoformat(), at
+        )
+        panel: Any = push_surface.gamma_surface_payload(
+            MRVL.ticker, "all", None, 0, None, None, at, requested=True
+        )
+    finally:
+        forget_listing(MRVL.ticker)
+    assert panel["available"] is True
+    columns = [column["expiry"] for column in panel["expirations"]]
+    assert len(days) > 1 and columns == sorted(days)
+    for column in panel["expirations"]:
+        assert column["dte"] == _row_value("dte", days[column["expiry"]]), column["expiry"]
+    assert panel["strikes"] == sorted({strike for strike, _day, _side in listed})
+    drawn: dict[tuple[float, str, str], list[str]] = {}
+    for cell in panel["cells"]:
+        for day, contracts in zip(columns, cell["contracts"], strict=True):
+            for side, symbols in contracts.items():
+                if symbols:
+                    drawn[cell["strike"], day, side] = sorted(symbols)
+    assert drawn == {key: sorted(symbols) for key, symbols in listed.items()}
