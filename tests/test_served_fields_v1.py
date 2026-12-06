@@ -331,31 +331,35 @@ def _row_value(field: str, sent: set[object]) -> object:
     return value
 
 
-def _chain_as_sent(
-    chain: list[dict[str, Any]],
-) -> tuple[list[push_chain.ServedLadderRow], set[str]]:
-    """Publish TSLA's `chain`, check each tied field of its panel, and return its ladder.
+def test_a_chain_rows_contract_fields_are_served_as_schwab_sent_them() -> None:
+    """Each /chains contract field of a chain row is served equal to Schwab's own field.
 
-    The panel is built by the program's own code. A leg's field, its row's strike and its row's
-    Series field each equal the field their source names for that contract's side (a leg's text,
-    AS_TEXT's definition of it; a Series field, _row_value). With the ladder: each tied field met
-    with a value, a Series field as `series.<field>`.
+    Real data (tests/real_chains.py TSLA): TSLA's 2026-10-09 expiry, every strike, as Schwab sent
+    it on 2026-10-07. The capture is published and the chain panel built by the program's own
+    code; a leg's field, and its row's strike, equals the field its source names for that
+    contract's side (a leg's text, AS_TEXT's definition of it; a row's Series field, the value its
+    contracts share: _row_value), and each tied field is met with a value at least once.
     """
-    legs = _contract_fields("push.chain.ChainLeg")
+    tied_legs = _contract_fields("push.chain.ChainLeg")
+    legs = {f: names for f, names in tied_legs.items() if f not in AS_TEXT}
+    texts = {f: names for f, names in tied_legs.items() if f in AS_TEXT}
     rows = _contract_fields("push.chain.ServedLadderRow")
     series = _contract_fields("push.chain.Series")
-    assert legs and rows and series, "the chain's rows name no /chains contract field"
+    assert legs and rows, "the chain's rows name no /chains contract field"
+    assert texts and series, "the chain's rows name no /chains field as text or as a row's own"
     # a leg is a call or a put, and a row holds one of each: a field names both maps
     both = set(SIDES.values())
     one_sided = sorted(
-        f for tied in (legs, rows, series) for f, n in tied.items() if set(n) != both
+        f for tied in (tied_legs, rows, series) for f, names in tied.items() if set(names) != both
     )
     assert not one_sided, one_sided
-    sent = {c["symbol"]: c for c in chain}
+    sent = {c["symbol"]: c for c in TSLA.chain}
     at = TSLA.now
     proven: set[str] = set()
     try:
-        publish_capture(TSLA.ticker, chain, at.timestamp(), TSLA.spot, at.date().isoformat(), at)
+        publish_capture(
+            TSLA.ticker, TSLA.chain, at.timestamp(), TSLA.spot, at.date().isoformat(), at
+        )
         panel = push_chain.chain(TSLA.ticker, at.timestamp(), {"expiry": None})
         assert panel["status"] == push_chain.CHAIN_OK, panel["none_said"]
         for row in panel["ladder"]:
@@ -372,9 +376,12 @@ def _chain_as_sent(
                 on_row.append((side, contract))
                 for field, names in legs.items():
                     if names[side] in contract:
-                        value, text = contract[names[side]], AS_TEXT.get(field)
-                        as_served = value if text is None else text.format(value)
-                        assert served[field] == as_served, (symbol, field)
+                        assert served[field] == contract[names[side]], (symbol, field)
+                        proven.add(field)
+                for field, names in texts.items():
+                    if names[side] in contract:
+                        text = AS_TEXT[field].format(contract[names[side]])
+                        assert served[field] == text, (symbol, field)
                         proven.add(field)
                 for field, names in rows.items():
                     assert shown[field] == contract[names[side]], (symbol, field)
@@ -386,33 +393,25 @@ def _chain_as_sent(
                     proven.add(f"series.{field}")
     finally:
         forget_listing(TSLA.ticker)
-    assert proven <= set(legs) | set(rows) | {f"series.{f}" for f in series}
-    return panel["ladder"], proven
-
-
-def test_a_chain_rows_contract_fields_are_served_as_schwab_sent_them() -> None:
-    """Each /chains contract field of a chain row is served equal to Schwab's own field.
-
-    Real data (tests/real_chains.py TSLA): TSLA's 2026-10-09 expiry, every strike, as Schwab sent
-    it on 2026-10-07 (_chain_as_sent). Each tied field is met with a value at least once.
-    """
-    tied = {
-        *_contract_fields("push.chain.ChainLeg"),
-        *_contract_fields("push.chain.ServedLadderRow"),
-        *(f"series.{f}" for f in _contract_fields("push.chain.Series")),
-    }
-    _ladder, proven = _chain_as_sent(TSLA.chain)
+    tied = set(tied_legs) | set(rows) | {f"series.{f}" for f in series}
     assert proven == tied, sorted(tied - proven)
 
 
 def test_a_field_a_rows_call_and_put_were_sent_differently_is_served_as_none() -> None:
     """A row's Series field its call and its put differ on is None, and each leg keeps its own.
 
-    INDUCED: Schwab sent every contract of the capture the same pennyPilot; one put's is turned.
+    INDUCED: Schwab sent every contract of the capture pennyPilot true; one put's is turned.
     """
-    put = next(c for c in TSLA.chain if c["putCall"] == "PUT" and c["pennyPilot"] is True)
-    turned = [dict(c, pennyPilot=False) if c is put else c for c in TSLA.chain]
-    ladder, _proven = _chain_as_sent(turned)
-    at_strike = [r for r in ladder if r["strike"] == put["strikePrice"]]
+    turned = next(c for c in TSLA.chain if c["putCall"] == "PUT")
+    chain = [dict(c, pennyPilot=False) if c is turned else c for c in TSLA.chain]
+    at = TSLA.now
+    try:
+        publish_capture(TSLA.ticker, chain, at.timestamp(), TSLA.spot, at.date().isoformat(), at)
+        ladder = push_chain.chain(TSLA.ticker, at.timestamp(), {"expiry": None})["ladder"]
+    finally:
+        forget_listing(TSLA.ticker)
+    at_strike = [r for r in ladder if r["strike"] == turned["strikePrice"]]
+    legs = [(leg.get("pennyPilot") for leg in (r["call"], r["put"]) if leg) for r in at_strike]
+    assert [tuple(sides) for sides in legs] == [(True, False)]
     assert [r["series"]["pennyPilot"] for r in at_strike] == [None]
     assert {r["series"]["pennyPilot"] for r in ladder if r not in at_strike} == {True}
