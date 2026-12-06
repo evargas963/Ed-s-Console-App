@@ -10,7 +10,8 @@ it holds and where its value comes from:
 - `text:<field>`: the same record's `<field>` as the screen shows it;
 - `clock:<event>`: our clock's reading at that event (AGENTS.md rule 8);
 - `asked:<what>`: what the page asked for;
-- `ours:<what>`: the program's own state;
+- `ours:<function>`: the program's own state, made by that function, which the repository
+  holds;
 - `untraced`: not traced to its source yet. UNTRACED counts them, and the count only falls.
 
 What the program serves is read from the code itself: what the page is sent (each panel's producer
@@ -47,7 +48,7 @@ pytestmark = pytest.mark.rail
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
 #: the fields not traced to their source yet; a change that traces a record lowers it
-UNTRACED = 1102
+UNTRACED = 1040
 PRICE_ROW = "live_price_rows.PriceRow"
 EQUITY = "schwab:streaming.LevelOneEquity."
 
@@ -192,6 +193,13 @@ def test_every_derived_source_is_a_producer_the_register_names() -> None:
         r["source"].partition(":")[2] for r in _rows() if r["source"].startswith("derived:")
     }
     off = sorted(p for p in producers if p not in named or not defined(p))
+    assert not off, off
+
+
+def test_every_ours_source_is_a_function_the_repository_holds() -> None:
+    """An `ours:` source names the function that makes the program's own value."""
+    makers = {r["source"].partition(":")[2] for r in _rows() if r["source"].startswith("ours:")}
+    off = sorted(m for m in makers if not defined(m))
     assert not off, off
 
 
