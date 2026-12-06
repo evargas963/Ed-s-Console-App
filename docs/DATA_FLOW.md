@@ -232,7 +232,9 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   carries the socket's counts (`page_socket`). The header shows these with the records not applied
   and the reprices failed, while any is above 0 (`live_ui.left_out_line`, the beat's `left_out`).
   Enforced by: `tests/test_live_ui_daemon_to_browser_v1.py`,
-  `tests/test_data_path_silent_price_v1.py`, `tests/e2e/console-sign-in.spec.js`.
+  `tests/test_data_path_silent_price_v1.py`, `tests/e2e/console-sign-in.spec.js`. Each field of each
+  typed record the page is sent is in the dictionary with what it holds and its source
+  (`docs/served_fields.csv`; enforced by `tests/test_served_fields_v1.py`).
 - **Page → program:** HTTP for the page itself, `/api/health`, `/api/build`, `/api/watchlist` (POST,
   DELETE) and `/api/flow-contract`.
 

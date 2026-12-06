@@ -3203,41 +3203,28 @@ for f in PRODUCT_PY:
         if SCHWAB_SPELLING.fullmatch(k) and k not in LISTED:
             add(S, UNLISTED, "First gate 1", "check_one_reader.keys_read", f"{f}: {k}")
 
-# the First gate's questions 1 and 2 for what the page is served: each name is a field on Schwab's
-# list or a value the derived register names in code type (`name`, `module.name`), one data
-# dictionary the whole repository ties to (BCBS 239 Principle 2: data taxonomies and dictionaries);
-# the served names are the keys of the page tests' payloads, which the fixture writers build from
-# captures with the program's own code (a key that is data, a strike, a ticker or a date, is no
-# name)
-UNNAMED_SERVED = (
-    "names served to the page that neither the field list nor the derived register holds (each "
-    "named in one or the other, or deleted)"
+# the First gate's questions 1 and 2 for what the program serves: each field of each typed record
+# it sends the page or answers /api/health and /api/build with is a row of
+# docs/served_fields.csv (tests/test_served_fields_v1.py holds the
+# rows to the records, both ways), naming its exact source: a field on Schwab's list or a producer
+# the derived register names (BCBS 239 Principle 2 and paragraph 37: a dictionary); one not traced
+# yet reads `untraced`
+UNTRACED_SERVED = (
+    "fields the program serves not yet traced to their source (docs/served_fields.csv: each "
+    "traced to a Schwab field or a registered producer, or deleted)"
 )
-REGISTERED = {
-    t.rsplit(".", 1)[-1] for t in re.findall(r"`([^`]+)`", TEXT["docs/derived_register.md"])
-}
-NAME = re.compile(r"[a-z][a-z0-9_]*|[a-z]+(?:[A-Z][a-z0-9]*)+|[A-Z][A-Z0-9]+(?:_[A-Z0-9]+)*")
-
-
-def served_names(o, out):
-    """Collect every key of a served payload that is a name, at every depth."""
-    if isinstance(o, dict):
-        for k, v in o.items():
-            if NAME.fullmatch(k):
-                out.add(k)
-            served_names(v, out)
-    elif isinstance(o, list):
-        for v in o:
-            served_names(v, out)
-
-
-SERVED = set()
-for f in FILES:
-    if f.startswith("tests/e2e/fixtures/") and f.endswith(".json") and "local_storage" not in f:
-        served_names(json.loads(TEXT[f]), SERVED)
-add(S, UNNAMED_SERVED, "First gate 1, 2", "json")
-for k in sorted(SERVED - LISTED - REGISTERED):
-    add(S, UNNAMED_SERVED, "First gate 1, 2", "json", k)
+if "docs/served_fields.csv" not in TEXT:  # a tree from before the dictionary, as a base can be
+    add(
+        S,
+        f"{UNTRACED_SERVED}: not counted, the tree holds no dictionary (reported)",
+        "First gate 1, 2",
+        "csv",
+    )
+else:
+    add(S, UNTRACED_SERVED, "First gate 1, 2", "csv")
+    for row in csv.DictReader(io.StringIO(TEXT["docs/served_fields.csv"])):
+        if row["source"] == "untraced":
+            add(S, UNTRACED_SERVED, "First gate 1, 2", "csv", f"{row['record']}.{row['field']}")
 
 out = run(
     [

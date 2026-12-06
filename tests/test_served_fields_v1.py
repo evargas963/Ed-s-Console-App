@@ -1,0 +1,264 @@
+"""Every field the program serves is in the dictionary, tied to its source.
+
+`docs/served_fields.csv` is the served half of the data dictionary (operator 2026-12-06: "go ahead
+with the served side"; BCBS 239 Principle 2, `docs/SOURCES.md` bcbs-239), beside the database's
+(`docs/stored_columns.csv`): one row per field of every typed record the program serves, saying what
+it holds and where its value comes from:
+
+- `schwab:<field>`: Schwab's value: that exact row of `docs/schwab_fields.csv`;
+- `derived:<producer>`: computed by that producer, which `docs/derived_register.md` names;
+- `text:<field>`: the same record's `<field>` as the screen shows it;
+- `clock:<event>`: our clock's reading at that event (AGENTS.md rule 8);
+- `asked:<what>`: what the page asked for;
+- `ours:<what>`: the program's own state;
+- `untraced`: not traced to its source yet. UNTRACED counts them, and the count only falls.
+
+What the program serves is read from the code itself: what the page is sent (each panel's producer
+in `server.PAGE_PANELS`, the price row, the status beat with its news line) and its two HTTP answers
+(/api/health and /api/build, which the launcher, the command guards and a deploy read; no page
+script does); from each, every typed record it reaches. A field added to a record without its row,
+a row whose field is gone, a Schwab field the list does not hold and a producer the register does
+not name each fail here. A name alone ties nothing, so the price row's Schwab fields are proven by
+value too: each is served equal to the field of the captured message it came from.
+"""
+
+from __future__ import annotations
+
+import ast
+import inspect
+import json
+import re
+import sys
+import types
+import typing
+from pathlib import Path
+
+import pytest
+
+import live_market_plane as lmp
+import live_price_rows
+import server
+from push.news import NewsLine
+from tests.feed_live_helper import daemon_status, mark_feed_down, quote_on_the_bus
+from tests.shared_helpers import defined, dictionary_rows, off_schwabs_list
+
+pytestmark = pytest.mark.rail
+
+ROOT = Path(__file__).resolve().parent.parent
+KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
+#: the fields not traced to their source yet; a change that traces a record lowers it
+UNTRACED = 1102
+PRICE_ROW = "live_price_rows.PriceRow"
+EQUITY = "schwab:streaming.LevelOneEquity."
+
+
+def _rows() -> list[dict[str, str]]:
+    return dictionary_rows("served_fields.csv")
+
+
+def _panel_producers() -> dict[str, object]:
+    """Each panel of `server.PAGE_PANELS` with the function its entry calls."""
+    for node in ast.parse(inspect.getsource(server)).body:
+        if isinstance(node, ast.AnnAssign) and ast.unparse(node.target) == "PAGE_PANELS":
+            assert isinstance(node.value, ast.Dict)
+            found: dict[str, object] = {}
+            for key, entry in zip(node.value.keys, node.value.values, strict=True):
+                assert isinstance(key, ast.Constant) and isinstance(entry, ast.Lambda), key
+                call = entry.body
+                assert isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute), key
+                module = getattr(server, ast.unparse(call.func.value))
+                found[str(key.value)] = getattr(module, call.func.attr)
+            return found
+    raise AssertionError("server.PAGE_PANELS not found")
+
+
+def _roots() -> dict[str, object]:
+    """Each thing the page is sent, with the typed record its producer declares."""
+    panels = _panel_producers()
+    assert set(panels) == set(server.PAGE_PANELS), "a panel's producer was not read"
+    roots: dict[str, object] = {
+        f"panel:{name}": typing.get_type_hints(producer)["return"]
+        for name, producer in panels.items()
+    }
+    return roots | {
+        "row:price": live_price_rows.PriceRow,
+        "beat:feed": lmp.Beat,
+        "line:news": NewsLine,
+        "http:health": server.HealthAnswer,
+        "http:build": server.BuildAnswer,
+    }
+
+
+def _checking_only(module: types.ModuleType) -> dict[str, object]:
+    """The names `module` imports for the type checker alone, which a field's type may use.
+
+    Each from a module the program has loaded (`server` imports the program whole).
+    """
+    names: dict[str, object] = {}
+    for node in ast.parse(inspect.getsource(module)).body:
+        if isinstance(node, ast.If) and ast.unparse(node.test) == "TYPE_CHECKING":
+            for imported in node.body:
+                if isinstance(imported, ast.ImportFrom) and imported.module is not None:
+                    source = sys.modules[imported.module]
+                    names.update(
+                        {a.asname or a.name: getattr(source, a.name) for a in imported.names}
+                    )
+    return names
+
+
+def _record_fields(record: type, given: dict[str, object]) -> dict[str, object]:
+    """A typed record's fields with their types; `given` is a generic record's parameters."""
+    names = _checking_only(sys.modules[record.__module__]) | given
+    for base in types.get_original_bases(record):  # a record that extends a generic one
+        generic = typing.get_origin(base)
+        if generic is not None and typing.is_typeddict(generic):
+            names |= _parameters(generic, base)
+    return typing.get_type_hints(record, localns=names)
+
+
+def _parameters(generic: type, used: object) -> dict[str, object]:
+    """A generic record's parameter names with the types `used` gives them."""
+    return dict(
+        zip((p.__name__ for p in generic.__type_params__), typing.get_args(used), strict=True)
+    )
+
+
+def _reached(kind: object, out: set[tuple[str, str]], seen: set[object]) -> None:
+    """Add to `out` each (record, field) of the typed records `kind` holds, at every depth."""
+    generic = typing.get_origin(kind)
+    of_generic = generic is not None and typing.is_typeddict(generic)
+    record = generic if of_generic else kind
+    if isinstance(kind, typing.TypeAliasType):
+        _reached(kind.__value__, out, seen)
+    elif isinstance(record, type) and typing.is_typeddict(record):
+        if kind not in seen:
+            seen.add(kind)
+            name = f"{record.__module__}.{record.__qualname__}"
+            given = _parameters(record, kind) if of_generic else {}
+            for field, held in _record_fields(record, given).items():
+                out.add((name, field))
+                _reached(held, out, seen)
+    else:
+        for part in typing.get_args(kind):
+            _reached(part, out, seen)
+
+
+def _served() -> set[tuple[str, str]]:
+    """Every (record, field) the page can be sent."""
+    out: set[tuple[str, str]] = set()
+    for kind in _roots().values():
+        _reached(kind, out, set())
+    return out
+
+
+def test_the_dictionary_holds_every_field_the_page_is_sent_and_no_other() -> None:
+    """Each field of each typed record the page is sent has one row, and each row is one."""
+    served = sorted(_served())
+    assert served, "no record read from the producers"
+    assert sorted((r["record"], r["field"]) for r in _rows()) == served
+
+
+def test_every_traced_row_says_what_the_field_holds_and_where_it_comes_from() -> None:
+    """A traced row has its words and a source of a kind the dictionary names."""
+    bad = [
+        r
+        for r in _rows()
+        if r["source"] != "untraced"
+        and (
+            not r["holds"].strip()
+            or r["source"].partition(":")[0] not in KINDS
+            or not r["source"].partition(":")[2]
+        )
+    ]
+    assert not bad, bad
+
+
+def test_the_untraced_fields_only_fall() -> None:
+    """The fields with no source yet number UNTRACED: tracing a record lowers it there too."""
+    assert sum(r["source"] == "untraced" for r in _rows()) == UNTRACED
+
+
+def test_every_schwab_source_is_a_field_on_schwabs_list() -> None:
+    """A `schwab:` source is the exact canonical field of a row of docs/schwab_fields.csv."""
+    off = off_schwabs_list(r["source"] for r in _rows())
+    assert not off, off
+
+
+def test_every_derived_source_is_a_producer_the_register_names() -> None:
+    """A `derived:` source is a function the repository holds, named in the derived register."""
+    register = (ROOT / "docs" / "derived_register.md").read_text(encoding="utf-8")
+    named = set(re.findall(r"`([^`]+)`", register))
+    producers = {
+        r["source"].partition(":")[2] for r in _rows() if r["source"].startswith("derived:")
+    }
+    off = sorted(p for p in producers if p not in named or not defined(p))
+    assert not off, off
+
+
+def test_every_text_source_is_a_field_of_its_record() -> None:
+    """A `text:` source names a field the same record serves."""
+    fields = {(r["record"], r["field"]) for r in _rows()}
+    off = [
+        (r["record"], r["field"], r["source"])
+        for r in _rows()
+        if r["source"].startswith("text:") and (r["record"], r["source"][5:]) not in fields
+    ]
+    assert not off, off
+
+
+def _as_sent(schwab: str, sent: float) -> float | None:
+    """What the row serves of the number `sent` in Schwab's field `schwab` (AGENTS.md rule 2).
+
+    The number itself. A time, which Schwab sends in milliseconds, is served in seconds, and a
+    time of 0 is none: Schwab sends 0 where no event has occurred, as an index's quote time
+    (numeric_contract.schwab_time_ms).
+    """
+    if schwab.endswith("_MILLIS"):
+        return sent / 1000 if sent > 0 else None
+    return sent
+
+
+def test_the_price_rows_schwab_fields_are_served_as_schwab_sent_them() -> None:
+    """Each `schwab:` field of the price row is served equal to Schwab's own field.
+
+    Real data (tests/fixtures/real_day_change_2026_12_03_05.json): thirteen LEVELONE_EQUITIES
+    messages for SPY, $SPX, $NDX and $VIX, 2026-12-03 to 12-05, each as Schwab sent it. After each
+    message the symbol's row is built by the program's own code, and every field the message
+    carries is served as sent (_as_sent); each tied field is met with a value at least once.
+    """
+    tied = {
+        r["field"]: r["source"].removeprefix(EQUITY)
+        for r in _rows()
+        if r["record"] == PRICE_ROW and r["source"].startswith(EQUITY)
+    }
+    assert tied, "the price row names no Schwab field"
+    sent = json.loads(
+        (ROOT / "tests" / "fixtures" / "real_day_change_2026_12_03_05.json").read_text(
+            encoding="utf-8"
+        )
+    )["messages"]
+    proven: set[str] = set()
+    try:
+        for message in sent:
+            item, at = message["item"], message["ts_recv"]
+            lmp.record_feed_heartbeat(
+                daemon_status(
+                    at, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [item["key"]]}
+                )
+            )
+            quote_on_the_bus(item, at)
+            row = live_price_rows.price_row(item["key"], at)
+            for field, schwab in tied.items():
+                if schwab in item:
+                    assert row[field] == _as_sent(schwab, item[schwab]), (
+                        item["key"],
+                        field,
+                        schwab,
+                    )
+                    if row[field] is not None:
+                        proven.add(field)
+    finally:
+        for message in sent:
+            lmp._by_ticker.pop(message["item"]["key"], None)
+        mark_feed_down()
+    assert proven == set(tied), sorted(set(tied) - proven)
