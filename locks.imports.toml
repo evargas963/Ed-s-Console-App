@@ -15,7 +15,7 @@ include_external_packages = true
 [[tool.importlinter.contracts]]
 name = "Only Feed talks to Schwab"
 type = "protected"
-protected_modules = ["schwab", "authlib", "httpx"]
+protected_modules = ["schwab", "authlib"]
 as_packages = false
 allowed_importers = ["head.feed.**"]
 

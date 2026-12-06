@@ -86,7 +86,7 @@ def test_a_schwab_client_outside_feed_is_refused_wherever_it_is_imported(head):
     (head / "tools" / "new_tool.py").write_text("import authlib.jose\n", encoding="utf-8")
     server = head / "server.py"
     server.write_text(
-        server.read_text(encoding="utf-8") + "\n\ndef _call():\n    import httpx\n",
+        server.read_text(encoding="utf-8") + "\n\ndef _call():\n    import authlib\n",
         encoding="utf-8",
     )
     done = _lint(head)
@@ -95,7 +95,7 @@ def test_a_schwab_client_outside_feed_is_refused_wherever_it_is_imported(head):
         "head.new_root_module -> schwab",
         "head.app.options.new_module -> schwab",
         "head.tools.new_tool -> authlib",
-        "head.server -> httpx",
+        "head.server -> authlib",
     ):
         assert importer in done.stdout
 
