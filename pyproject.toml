@@ -131,6 +131,9 @@ also_copy = [
   "locks.imports.toml",
   "locks.ruff.toml",
   "pyproject.toml",
+  "reauth_schwab.py",
+  ".python-version",
+  ".node-version",
   "requirements.txt",
   "requirements-dev.txt",
 ]
@@ -139,6 +142,7 @@ pytest_add_cli_args_test_selection = [
   "tests/",
   "--ignore=tests/e2e",
   "--ignore-glob=tests/test_check_*",
+  "--ignore-glob=tests/test_every_checker_covers_every_file_*",
   "--ignore-glob=tests/test_census_*",
   "--ignore-glob=tests/test_operator_*",
   "--ignore-glob=tests/test_operating_process_lock_*",
