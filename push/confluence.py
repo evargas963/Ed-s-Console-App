@@ -380,17 +380,14 @@ def _sigma_root_t(published: PublishedLevels, tk: str, expiry: str, now: datetim
     return implied_move(published.snap.atm_iv_pct_by_expiry[expiry], t)
 
 
-def _chain_status(verdict: LevelsVerdict, sent: float | None, now: float) -> str:
+def _chain_status(verdict: LevelsVerdict, sent: float, now: float) -> str:
     """Return the matrix's status line: the levels' word, Schwab's time and its age, and why.
 
-    `sent`: the newest of Schwab's times on the values the levels priced (levels_ts_utc; None:
-    not known, "-").
+    `sent`: the newest of Schwab's times on the values the levels priced (levels_ts_utc).
     """
     parts = [
         verdict["levels_state"],
-        "chain as of -"
-        if sent is None
-        else f"chain as of {ct_label(sent)}, {age_text(now - sent)} old",
+        f"chain as of {ct_label(sent)}, {age_text(now - sent)} old",
     ]
     if verdict["levels_stale_reason"]:
         parts.append(verdict["levels_stale_reason"])
@@ -701,7 +698,13 @@ def confluence_payload(
     published = published_levels(tk)
     priced_at = None if published is None else published.snap.spot
     valued_at = None if published is None else published.snap.valued_at
-    if published is None or not published.snap.books or priced_at is None or valued_at is None:
+    if (
+        published is None
+        or not published.snap.books
+        or published.levels_ts_utc is None  # a chain of no contract: no value priced
+        or priced_at is None
+        or valued_at is None
+    ):
         return _unavailable(tk, "no priced chain is held for this ticker")
     live = published.snap
     today = et_date_str_from_ts_utc(now.timestamp())

@@ -182,12 +182,13 @@ def test_the_levels_of_a_chain_of_no_contract_have_no_time_of_schwabs():
     strike is known, so Gamma Total's record stands as it was.
     """
     _hold("TSLA", _TSLA_CONTRACTS, _AT.timestamp(), 330.0)
-    record = levels_of("TSLA").total_gamma
-    assert levels_of("TSLA").levels_ts_utc is not None
+    priced = levels_of("TSLA")
+    assert priced is not None and priced.levels_ts_utc is not None
     srv._publish_levels("TSLA", [], _AT.timestamp() + 60, chain_spot=(None, None), now=_AT)
     levels = levels_of("TSLA")
+    assert levels is not None
     assert (levels.levels_ts_utc, levels.served()["levels_ts_utc"]) == (None, None)
-    assert levels.total_gamma is record
+    assert levels.total_gamma is priced.total_gamma
 
 
 def test_levels_priced_from_contracts_with_no_expiration_date_list_no_expiry_and_say_so():
