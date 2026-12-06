@@ -657,44 +657,44 @@ push.levels.SessionLevelRow,semantic_scope,ours:calc.liquidity_value_engine.Pric
 push.levels.SessionLevelRow,short,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict,The level's short name as a chart marks it
 push.levels.SessionLevelRow,side,derived:calc.terrain_read.level_side,Which side of the live price the level is on: above or below or at; None with no live price
 push.levels.SessionLevelRow,staleness,ours:push.levels._stamp,The level's own time; its LevelStamp
-push.liquidity.HoldRate,level,untraced,
-push.liquidity.HoldRate,text,untraced,
-push.liquidity.LiquidityPanel,hold_note,untraced,
-push.liquidity.LiquidityPanel,hold_rates,untraced,
-push.liquidity.LiquidityPanel,levels_age_text,untraced,
-push.liquidity.LiquidityPanel,levels_said,untraced,
-push.liquidity.LiquidityPanel,levels_stale_reason,untraced,
-push.liquidity.LiquidityPanel,levels_state,untraced,
-push.liquidity.LiquidityPanel,levels_time_ct,untraced,
-push.liquidity.LiquidityPanel,location_said,untraced,
-push.liquidity.LiquidityPanel,no_zones_text,untraced,
-push.liquidity.LiquidityPanel,snapshot_age_text,untraced,
-push.liquidity.LiquidityPanel,snapshot_said,untraced,
-push.liquidity.LiquidityPanel,snapshot_time_ct,untraced,
-push.liquidity.LiquidityPanel,summary,untraced,
-push.liquidity.LiquidityPanel,ticker,untraced,
-push.liquidity.LiquidityPanel,zones,untraced,
-push.liquidity.NoLiquidity,available,untraced,
-push.liquidity.NoLiquidity,reason,untraced,
-push.liquidity.NoLiquidity,ticker,untraced,
-push.liquidity.NoLiquidity,zones,untraced,
-push.liquidity.ShownSourceLevel,id,untraced,
-push.liquidity.ShownSourceLevel,label,untraced,
-push.liquidity.ShownSourceLevel,value,untraced,
-push.liquidity.ShownSourceLevel,value_text,untraced,
-push.liquidity.ValueSummary,value_state,untraced,
-push.liquidity.ValueSummary,value_state_text,untraced,
-push.liquidity.ValueSummary,vwap_relation,untraced,
-push.liquidity.ValueSummary,vwap_relation_text,untraced,
-push.liquidity.ZoneRow,confluence_score,untraced,
-push.liquidity.ZoneRow,interpretation_notes,untraced,
-push.liquidity.ZoneRow,source_levels,untraced,
-push.liquidity.ZoneRow,zone_high,untraced,
-push.liquidity.ZoneRow,zone_high_text,untraced,
-push.liquidity.ZoneRow,zone_label,untraced,
-push.liquidity.ZoneRow,zone_low,untraced,
-push.liquidity.ZoneRow,zone_low_text,untraced,
-push.liquidity.ZoneRow,zone_side,untraced,
+push.liquidity.HoldRate,level,ours:push.liquidity.hold_rates,The fixed level type's name as the screen shows it
+push.liquidity.HoldRate,text,derived:calc.liquidity_value_engine.hold_counts,The level type's bounce frequency in words at 15 minutes with 30 beside it: its share of hits; the random levels' share; the difference and its 95% interval; a dash with the hits counted on too few; a dash alone while not counted
+push.liquidity.LiquidityPanel,hold_note,ours:push.liquidity.hold_note,What the bounce frequencies are and how many sessions were counted; shown on hover; that they are not counted yet while a start reads back the recorded bars
+push.liquidity.LiquidityPanel,hold_rates,derived:calc.liquidity_value_engine.hold_counts,Each fixed level type's bounce frequency; each its HoldRate
+push.liquidity.LiquidityPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
+push.liquidity.LiquidityPanel,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.liquidity.LiquidityPanel,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
+push.liquidity.LiquidityPanel,levels_state,derived:push.verdict.terrain_staleness,The option levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
+push.liquidity.LiquidityPanel,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
+push.liquidity.LiquidityPanel,location_said,derived:push.liquidity._location_said,Where the price sits among the zones as one sentence: the zone it is inside; else the nearest above and below; None without a price or a zone
+push.liquidity.LiquidityPanel,no_zones_text,ours:push.liquidity.liquidity_snapshot,What the map's zone list says when the levels make no zone; None with zones
+push.liquidity.LiquidityPanel,snapshot_age_text,derived:time_et.age_text,The age of the snapshot's time at the panel's instant as the screen shows it
+push.liquidity.LiquidityPanel,snapshot_said,text:snapshot_time_ct,The snapshot's time with its age as one phrase
+push.liquidity.LiquidityPanel,snapshot_time_ct,schwab:streaming.ChartEquity.CHART_TIME_MILLIS|schwab:pricehistory.candles.*.datetime,Schwab's time of the newest 1-minute bar the price-level snapshot was built from as the screen shows it; in Central Time
+push.liquidity.LiquidityPanel,summary,derived:calc.liquidity_value_engine.value_area_relation|derived:calc.liquidity_value_engine.vwap_against_value,Where today's value area sits against the prior day's and VWAP against today's; its ValueSummary; None when the snapshot reads none
+push.liquidity.LiquidityPanel,ticker,asked:ticker,The ticker the page selected; as its storage key (SPX is $SPX)
+push.liquidity.LiquidityPanel,zones,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones,The session's zones: the price levels and the terrain's option levels clustered; nearest the live price first; in price order with no live price; each its ZoneRow
+push.liquidity.NoLiquidity,available,ours:push.liquidity._no_liquidity,Always false: no price levels are published for the session
+push.liquidity.NoLiquidity,reason,ours:push.liquidity._no_liquidity,Why there is no zone: no price levels published for the session; in words
+push.liquidity.NoLiquidity,ticker,asked:ticker,The ticker the page selected; as its storage key (SPX is $SPX)
+push.liquidity.NoLiquidity,zones,ours:push.liquidity._no_liquidity,Always empty: no levels make no zone
+push.liquidity.ShownSourceLevel,id,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones,The id of a level the zone is clustered from: a session level's or an option level's
+push.liquidity.ShownSourceLevel,label,ours:push.liquidity.liquidity_snapshot,The level's name as every screen names it
+push.liquidity.ShownSourceLevel,value,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones,That level's own price: the levels panel's value of it; never moved to the zone
+push.liquidity.ShownSourceLevel,value_text,text:value,The level's price as the screen shows it
+push.liquidity.ValueSummary,value_state,derived:calc.liquidity_value_engine.value_area_relation,Where today's value area sits against the prior day's; by its id; None when not known
+push.liquidity.ValueSummary,value_state_text,text:value_state,The value area's relation as the Desk's agreement strip says it
+push.liquidity.ValueSummary,vwap_relation,derived:calc.liquidity_value_engine.vwap_against_value,Where VWAP sits against today's value area: above or below or inside; by its id; None when not known
+push.liquidity.ValueSummary,vwap_relation_text,text:vwap_relation,VWAP's relation as the Desk's agreement strip says it
+push.liquidity.ZoneRow,confluence_score,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones,How many levels the zone holds
+push.liquidity.ZoneRow,interpretation_notes,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones,The zone's note in words: which levels it holds
+push.liquidity.ZoneRow,source_levels,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones,The levels the zone is clustered from; each its ShownSourceLevel
+push.liquidity.ZoneRow,zone_high,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones,The zone's high edge: the highest of the levels clustered in it
+push.liquidity.ZoneRow,zone_high_text,text:zone_high,The high edge as the screen shows it
+push.liquidity.ZoneRow,zone_label,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones,The zone's type as the screen names it: Support (below the live price) or Resistance (above it) or Price inside zone; a dash with no live price
+push.liquidity.ZoneRow,zone_low,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones,The zone's low edge: the lowest of the levels clustered in it
+push.liquidity.ZoneRow,zone_low_text,text:zone_low,The low edge as the screen shows it
+push.liquidity.ZoneRow,zone_side,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones,The zone's side as the map colours it: support or resistance or value
 push.news.NewsItem,headline,schwab:streaming.content.*.4,"The headline, its HTML entities written as their characters"
 push.news.NewsItem,source,schwab:streaming.content.*.9,The story's source; None when Schwab sent none
 push.news.NewsItem,symbols_text,schwab:streaming.content.*.key,The display name of each symbol Schwab sent the story under

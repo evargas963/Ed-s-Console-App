@@ -55,6 +55,7 @@ from push import chain as push_chain
 from push import contract as push_contract
 from push import expiries as push_expiries
 from push import levels as push_levels
+from push import liquidity as push_liquidity
 from push import option_book as push_option_book
 from push import strike_bars as push_strike_bars
 from push import strikes as push_strikes
@@ -89,7 +90,7 @@ pytestmark = pytest.mark.rail
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
 #: the fields not traced to their source yet; a change that traces a record lowers it
-UNTRACED = 248
+UNTRACED = 210
 PRICE_ROW = "live_price_rows.PriceRow"
 LEG = "push.chain.ChainLeg"
 PANEL = "push.contract.ContractPanel"
@@ -1044,6 +1045,7 @@ def test_the_prior_days_levels_are_schwabs_daily_candle_and_the_snapshots_time_i
         hold_schwab_daily("SPY")
         server._publish_price_levels("SPY", closed)
         panel: Any = push_levels.levels_payload("SPY", "1", closed)
+        zones: Any = push_liquidity.liquidity_snapshot("SPY", closed)
     finally:
         forget_bars("SPY", "TSLA")
     (prices,) = (r["source"] for r in _rows() if (r["record"], r["field"]) == (SESSION, "price"))
@@ -1067,7 +1069,8 @@ def test_the_prior_days_levels_are_schwabs_daily_candle_and_the_snapshots_time_i
         if (r["record"], r["field"]) == (LEVELS_PANEL, "snapshot_time_ct")
     )
     assert set(origins(stamp)) == BAR_TIMES, stamp
-    assert panel["snapshot_time_ct"] == _ct(newest)
+    assert panel["snapshot_time_ct"] == zones["snapshot_time_ct"] == _ct(newest)
+    assert zones["zones"], "the liquidity panel is built from the same snapshot"
     assert rows["VWAP"]["staleness"] == {"as_of_time_ct": _ct(newest)}
 
 
