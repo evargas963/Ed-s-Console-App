@@ -98,9 +98,9 @@ stream_write_failures,ts,clock:refused,Our clock when the write was refused,stre
 stream_write_failures,topic,ours:failure.topic,The topic of the message the write refused,stream_spine.CaptureWriter._keep
 stream_write_failures,msg_json,ours:failure.message,The message as it was handed to the writer; JSON,stream_spine.CaptureWriter._keep
 stream_write_failures,error,ours:failure.error,The error's type and text,stream_spine.CaptureWriter._keep
-total_gamma_moves,ts,ours:levels.time,The levels' time: the newest receipt time among what they were computed from,server._record_total_gamma_move
+total_gamma_moves,levels_ts_utc,derived:server._publish_levels,The levels' time: the newest time Schwab put on a value they were priced with; in seconds since the epoch,server._record_total_gamma_move
 total_gamma_moves,ticker,watchlist:ticker,The watchlist ticker whose Gamma Total moved,server._record_total_gamma_move
-total_gamma_moves,book,ours:move.book,"Which book moved: ""Regular"" or ""0DTE""",server._record_total_gamma_move
-total_gamma_moves,strike_before,ours:move.before,Gamma Total's strike before the move,server._record_total_gamma_move
-total_gamma_moves,strike_after,ours:move.after,Gamma Total's strike after the move,server._record_total_gamma_move
-total_gamma_moves,spot,ours:move.spot,The price the levels were computed at,server._record_total_gamma_move
+total_gamma_moves,book,derived:calc.terrain_engine.total_gamma_record,"Which book moved: ""Regular"" or ""0DTE""",server._record_total_gamma_move
+total_gamma_moves,absolute_gamma_strike_before,derived:calc.terrain_engine.total_gamma_record,Gamma Total's strike before the move,server._record_total_gamma_move
+total_gamma_moves,absolute_gamma_strike_after,derived:calc.terrain_engine.total_gamma_record,Gamma Total's strike after the move,server._record_total_gamma_move
+total_gamma_moves,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE,Schwab's last trade price the levels were computed at (server._priced_at),server._record_total_gamma_move

@@ -132,6 +132,7 @@ def _schwab_time(tk: str, chain: list[dict]) -> float:
     assert published is not None
     sent = [t for c in chain if (t := sent_at(c)) is not None]
     assert published.levels_ts_utc == max(sent)  # Schwab's times on the chain, never our fetch
+    assert published.levels_ts_utc is not None
     return published.levels_ts_utc
 
 

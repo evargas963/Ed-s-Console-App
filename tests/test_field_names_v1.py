@@ -31,10 +31,10 @@ pytestmark = pytest.mark.rail
 
 ROOT = Path(__file__).resolve().parent.parent
 #: the database's columns named neither Schwab's way nor by a registered name (2026-12-06: 104
-#: of 105)
-STORED_UNNAMED = 104
-#: the served fields named neither way (2026-12-06: 1,141 of 1,141)
-SERVED_UNNAMED = 1141
+#: of 105; 95 once total_gamma_moves' and the watchlist ticker's are)
+STORED_UNNAMED = 95
+#: the served fields named neither way (2026-12-06: 1,141 of 1,141; 1,140 once the levels' time is)
+SERVED_UNNAMED = 1140
 #: the fields of the product's typed records in neither dictionary (2026-12-06: 1,005)
 RECORD_FIELDS_UNLISTED = 1005
 #: a typed record: a class made a dataclass, or built on TypedDict or NamedTuple

@@ -698,7 +698,13 @@ def confluence_payload(
     published = published_levels(tk)
     priced_at = None if published is None else published.snap.spot
     valued_at = None if published is None else published.snap.valued_at
-    if published is None or not published.snap.books or priced_at is None or valued_at is None:
+    if (
+        published is None
+        or not published.snap.books
+        or published.levels_ts_utc is None  # a chain of no contract: no value priced
+        or priced_at is None
+        or valued_at is None
+    ):
         return _unavailable(tk, "no priced chain is held for this ticker")
     live = published.snap
     today = et_date_str_from_ts_utc(now.timestamp())
