@@ -1,7 +1,7 @@
 """The chain panel: one expiry of the full chain the daemon delivered (strike_range=ALL).
 
-Every Schwab field as sent. A newer streamed open interest or volume replaces the chain's.
-Gamma, delta, and volatility stay the chain's, as the sweep took them.
+Every Schwab field as sent. A streamed volume, and each Greek the stream sends a value for,
+replaces the chain's; open interest is the chain's for every contract.
 
 Through the real code: the levels producer holds the chain (server._publish_levels), the daemon's
 status and pushed option messages reach the console (live_market_plane.record_feed_heartbeat,
