@@ -38,7 +38,9 @@ import sys
 import types
 import typing
 from collections.abc import Mapping
+from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -56,17 +58,21 @@ from tests.feed_live_helper import (
 )
 from tests.real_chains import TSLA
 from tests.shared_helpers import defined, dictionary_rows, origins
+from time_et import ET
 
 pytestmark = pytest.mark.rail
 
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
 #: the fields not traced to their source yet; a change that traces a record lowers it
-UNTRACED = 964
+UNTRACED = 956
 PRICE_ROW = "live_price_rows.PriceRow"
 EQUITY = "schwab:streaming.LevelOneEquity."
 #: /chains' two maps of contracts, each with the side its contracts are
 SIDES = {"schwab:chains.callExpDateMap.*.": "CALL", "schwab:chains.putExpDateMap.*.": "PUT"}
+#: a /chains contract field a chain leg serves as text, and the text's definition: open interest
+#: whole, with separators (operator 2026-11-16)
+AS_TEXT = {"oi_text": "{:,.0f}"}
 
 
 def _rows() -> list[dict[str, str]]:
@@ -311,31 +317,51 @@ def _contract_fields(record: str) -> dict[str, dict[str, str]]:
     return tied
 
 
-def test_a_chain_rows_contract_fields_are_served_as_schwab_sent_them() -> None:
-    """Each /chains contract field of a chain row is served equal to Schwab's own field.
+def _row_value(field: str, sent: set[object]) -> object:
+    """Return what a row's Series shows for `field`, its contracts sent `sent`.
 
-    Real data (tests/real_chains.py TSLA): TSLA's 2026-10-09 expiry, every strike, as Schwab sent
-    it on 2026-10-07. The capture is published and the chain panel built by the program's own
-    code; a leg's field, and its row's strike, equals the field its source names for that
-    contract's side, and each tied field is met with a value at least once.
+    The one value every contract of the row was sent, a last trading day as its date in ET; None
+    where they differ: no contract's value stands for another's.
+    """
+    if len(sent) != 1:
+        return None
+    (value,) = sent
+    if field == "last_trading_day_et" and isinstance(value, int):
+        return datetime.fromtimestamp(value / 1000, tz=ET).date().isoformat()
+    return value
+
+
+def _chain_as_sent(
+    chain: list[dict[str, Any]],
+) -> tuple[list[push_chain.ServedLadderRow], set[str]]:
+    """Publish TSLA's `chain`, check each tied field of its panel, and return its ladder.
+
+    The panel is built by the program's own code. A leg's field, its row's strike and its row's
+    Series field each equal the field their source names for that contract's side (a leg's text,
+    AS_TEXT's definition of it; a Series field, _row_value). With the ladder: each tied field met
+    with a value, a Series field as `series.<field>`.
     """
     legs = _contract_fields("push.chain.ChainLeg")
     rows = _contract_fields("push.chain.ServedLadderRow")
-    assert legs and rows, "the chain's rows name no /chains contract field"
+    series = _contract_fields("push.chain.Series")
+    assert legs and rows and series, "the chain's rows name no /chains contract field"
     # a leg is a call or a put, and a row holds one of each: a field names both maps
-    one_sided = sorted(f for f, names in (legs | rows).items() if set(names) != set(SIDES.values()))
+    both = set(SIDES.values())
+    one_sided = sorted(
+        f for tied in (legs, rows, series) for f, n in tied.items() if set(n) != both
+    )
     assert not one_sided, one_sided
-    sent = {c["symbol"]: c for c in TSLA.chain}
+    sent = {c["symbol"]: c for c in chain}
     at = TSLA.now
     proven: set[str] = set()
     try:
-        publish_capture(
-            TSLA.ticker, TSLA.chain, at.timestamp(), TSLA.spot, at.date().isoformat(), at
-        )
+        publish_capture(TSLA.ticker, chain, at.timestamp(), TSLA.spot, at.date().isoformat(), at)
         panel = push_chain.chain(TSLA.ticker, at.timestamp(), {"expiry": None})
         assert panel["status"] == push_chain.CHAIN_OK, panel["none_said"]
         for row in panel["ladder"]:
             shown: Mapping[str, object] = row
+            shared: Mapping[str, object] = row["series"]
+            on_row: list[tuple[str, dict[str, Any]]] = []
             for side, leg in (("CALL", row["call"]), ("PUT", row["put"])):
                 if leg is None:
                     continue
@@ -343,14 +369,50 @@ def test_a_chain_rows_contract_fields_are_served_as_schwab_sent_them() -> None:
                 symbol = leg.get("symbol")
                 contract = sent[symbol]
                 assert contract["putCall"] == side, symbol
+                on_row.append((side, contract))
                 for field, names in legs.items():
                     if names[side] in contract:
-                        assert served[field] == contract[names[side]], (symbol, field)
+                        value, text = contract[names[side]], AS_TEXT.get(field)
+                        as_served = value if text is None else text.format(value)
+                        assert served[field] == as_served, (symbol, field)
                         proven.add(field)
                 for field, names in rows.items():
                     assert shown[field] == contract[names[side]], (symbol, field)
                     proven.add(field)
+            for field, names in series.items():
+                value = _row_value(field, {c.get(names[side]) for side, c in on_row})
+                assert shared[field] == value, (row["strike"], field)
+                if value is not None:
+                    proven.add(f"series.{field}")
     finally:
         forget_listing(TSLA.ticker)
-    tied = set(legs) | set(rows)
+    assert proven <= set(legs) | set(rows) | {f"series.{f}" for f in series}
+    return panel["ladder"], proven
+
+
+def test_a_chain_rows_contract_fields_are_served_as_schwab_sent_them() -> None:
+    """Each /chains contract field of a chain row is served equal to Schwab's own field.
+
+    Real data (tests/real_chains.py TSLA): TSLA's 2026-10-09 expiry, every strike, as Schwab sent
+    it on 2026-10-07 (_chain_as_sent). Each tied field is met with a value at least once.
+    """
+    tied = {
+        *_contract_fields("push.chain.ChainLeg"),
+        *_contract_fields("push.chain.ServedLadderRow"),
+        *(f"series.{f}" for f in _contract_fields("push.chain.Series")),
+    }
+    _ladder, proven = _chain_as_sent(TSLA.chain)
     assert proven == tied, sorted(tied - proven)
+
+
+def test_a_field_a_rows_call_and_put_were_sent_differently_is_served_as_none() -> None:
+    """A row's Series field its call and its put differ on is None, and each leg keeps its own.
+
+    INDUCED: Schwab sent every contract of the capture the same pennyPilot; one put's is turned.
+    """
+    put = next(c for c in TSLA.chain if c["putCall"] == "PUT" and c["pennyPilot"] is True)
+    turned = [dict(c, pennyPilot=False) if c is put else c for c in TSLA.chain]
+    ladder, _proven = _chain_as_sent(turned)
+    at_strike = [r for r in ladder if r["strike"] == put["strikePrice"]]
+    assert [r["series"]["pennyPilot"] for r in at_strike] == [None]
+    assert {r["series"]["pennyPilot"] for r in ladder if r not in at_strike} == {True}
