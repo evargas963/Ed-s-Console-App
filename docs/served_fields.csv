@@ -1,31 +1,31 @@
 record,field,source,holds
-app.options.order_flow.history.BookHeatmap,available,untraced,
-app.options.order_flow.history.BookHeatmap,bucket_ct,untraced,
-app.options.order_flow.history.BookHeatmap,bucket_sec,untraced,
-app.options.order_flow.history.BookHeatmap,bucket_ticks,untraced,
-app.options.order_flow.history.BookHeatmap,bucket_ts,untraced,
-app.options.order_flow.history.BookHeatmap,cells,untraced,
-app.options.order_flow.history.BookHeatmap,display_hi,untraced,
-app.options.order_flow.history.BookHeatmap,display_lo,untraced,
-app.options.order_flow.history.BookHeatmap,max_size,untraced,
-app.options.order_flow.history.BookHeatmap,method,untraced,
-app.options.order_flow.history.BookHeatmap,n_buckets,untraced,
-app.options.order_flow.history.BookHeatmap,rows_scanned,untraced,
-app.options.order_flow.history.BookHeatmap,since_ct,untraced,
-app.options.order_flow.history.BookHeatmap,since_ts,untraced,
-app.options.order_flow.history.BookHeatmap,ticker,untraced,
-app.options.order_flow.history.BookHeatmap,until_ct,untraced,
-app.options.order_flow.history.BookHeatmap,until_ts,untraced,
-app.options.order_flow.history.BookHeatmap,venue,untraced,
-app.options.order_flow.history.BookHeatmap,window_said,untraced,
-app.options.order_flow.history.Cell,ask,untraced,
-app.options.order_flow.history.Cell,ask_text,untraced,
-app.options.order_flow.history.Cell,bid,untraced,
-app.options.order_flow.history.Cell,bid_text,untraced,
-app.options.order_flow.history.Cell,price,untraced,
-app.options.order_flow.history.Cell,price_text,untraced,
-app.options.order_flow.history.Cell,side,untraced,
-app.options.order_flow.history.Cell,t,untraced,
+app.options.order_flow.history.BookHeatmap,available,ours:app.options.order_flow.history.book_heatmap_for_ticker,Always true: the venue has a book to draw
+app.options.order_flow.history.BookHeatmap,bucket_ct,text:bucket_ts,Each time column's start as the screen shows it; in Central Time
+app.options.order_flow.history.BookHeatmap,bucket_sec,derived:app.options.order_flow.history.book_heatmap_for_ticker,The seconds one time column covers: the window's span over its columns; at least 1
+app.options.order_flow.history.BookHeatmap,bucket_ticks,text:bucket_ts,Each time column's start as the chart's time axis marks it
+app.options.order_flow.history.BookHeatmap,bucket_ts,derived:app.options.order_flow.history.book_heatmap_for_ticker,Each time column's start; in seconds since the epoch; by the cells' t
+app.options.order_flow.history.BookHeatmap,cells,derived:app.options.order_flow.history.book_heatmap_for_ticker,The grid's cells: one per time column and price with a size; each its Cell
+app.options.order_flow.history.BookHeatmap,display_hi,derived:app.options.order_flow.history.book_heatmap_for_ticker,The high end of the default price window: it holds all but one percent of displayed size at each end; every cell is still served
+app.options.order_flow.history.BookHeatmap,display_lo,derived:app.options.order_flow.history.book_heatmap_for_ticker,The low end of the default price window: it holds all but one percent of displayed size at each end; every cell is still served
+app.options.order_flow.history.BookHeatmap,max_size,derived:app.options.order_flow.history.book_heatmap_for_ticker,The largest size any cell shows: the top of the colour scale
+app.options.order_flow.history.BookHeatmap,method,ours:app.options.order_flow.history.book_heatmap_for_ticker,How the grid is built; in words
+app.options.order_flow.history.BookHeatmap,n_buckets,ours:app.options.order_flow.history.book_heatmap_for_ticker,The grid's time columns: always 90
+app.options.order_flow.history.BookHeatmap,rows_scanned,derived:app.options.order_flow.history.book_heatmap_for_ticker,How many books of the venue the window holds
+app.options.order_flow.history.BookHeatmap,since_ct,text:since_ts,The window's start as the screen shows it; in Central Time
+app.options.order_flow.history.BookHeatmap,since_ts,schwab:streaming.Book.BOOK_TIME,Schwab's time of the oldest book in the window; in seconds since the epoch
+app.options.order_flow.history.BookHeatmap,ticker,asked:ticker,The ticker the page selected; as its storage key (SPX is $SPX)
+app.options.order_flow.history.BookHeatmap,until_ct,text:until_ts,The window's end as the screen shows it; in Central Time
+app.options.order_flow.history.BookHeatmap,until_ts,schwab:streaming.Book.BOOK_TIME,Schwab's time of the newest book the console holds of the venue; in seconds since the epoch; the window ends there; never at the wall clock
+app.options.order_flow.history.BookHeatmap,venue,asked:venue,The Schwab book the page asked for: NYSE_BOOK or NASDAQ_BOOK; the two are never merged
+app.options.order_flow.history.BookHeatmap,window_said,derived:app.options.order_flow.history.book_heatmap_for_ticker,The grid's caption whole: how many books; the window in Schwab's book times; and that no cell is interpolated
+app.options.order_flow.history.Cell,ask,schwab:streaming.content.*.ASKS.*.TOTAL_VOLUME,The last ask size Schwab sent at the price within the time column; never a sum; None when no ask rested there
+app.options.order_flow.history.Cell,ask_text,text:ask,The ask size as the screen shows it
+app.options.order_flow.history.Cell,bid,schwab:streaming.content.*.BIDS.*.TOTAL_VOLUME,The last bid size Schwab sent at the price within the time column; never a sum; None when no bid rested there
+app.options.order_flow.history.Cell,bid_text,text:bid,The bid size as the screen shows it
+app.options.order_flow.history.Cell,price,schwab:streaming.content.*.BIDS.*.BID_PRICE|schwab:streaming.content.*.ASKS.*.ASK_PRICE,The price the cell's sizes rest at: a book level's price as Schwab sent it
+app.options.order_flow.history.Cell,price_text,text:price,The price as the screen shows it
+app.options.order_flow.history.Cell,side,derived:app.options.order_flow.history.book_heatmap_for_ticker,The side the cell is drawn as: the one with the larger size
+app.options.order_flow.history.Cell,t,derived:app.options.order_flow.history.book_heatmap_for_ticker,The cell's time column: its index among the buckets; from its book's BOOK_TIME
 app.options.order_flow.history.TapeRow,ask,schwab:streaming.LevelOneOption.ASK_PRICE|derived:calc.l1_trade_observation.quote_in_force,The ask of the quote in force when the print traded; as Schwab sent it; None when none is known
 app.options.order_flow.history.TapeRow,ask_size,schwab:streaming.LevelOneOption.ASK_SIZE|derived:calc.l1_trade_observation.quote_in_force,The ask size of the quote in force when the print traded; as Schwab sent it; None when none is known
 app.options.order_flow.history.TapeRow,ask_size_text,text:ask_size,The ask size as the screen shows it
@@ -925,13 +925,13 @@ push.surface.SurfacePanel,surface_seq,untraced,
 push.surface.SurfacePanel,symbol,untraced,
 push.surface.SurfacePanel,ticker,untraced,
 push.surface.SurfacePanel,view,untraced,
-push.tape.NoTape,available,untraced,
-push.tape.NoTape,reason,untraced,
-push.tape.NoTape,rows,untraced,
-push.tape.NoTape,ticker,untraced,
-push.tape.TapePanel,available,untraced,
-push.tape.TapePanel,reason,untraced,
-push.tape.TapePanel,rows,untraced,
+push.tape.NoTape,available,ours:push.tape._no_tape,Always false: there is no tape to show
+push.tape.NoTape,reason,ours:push.tape.tape,Why there is no tape in words: no chain held; or no contract streamed
+push.tape.NoTape,rows,ours:push.tape._no_tape,No rows: the page draws the rows it is sent
+push.tape.NoTape,ticker,asked:ticker,The ticker the page selected; as its storage key (SPX is $SPX)
+push.tape.TapePanel,available,derived:push.tape.tape,Whether the tape has a print to show
+push.tape.TapePanel,reason,ours:push.tape.tape,Why the tape is empty in words; None with a print
+push.tape.TapePanel,rows,derived:push.tape.tape,The newest option trade prints of the ticker's streamed contracts; newest trade first by Schwab's trade time; each its TapeRow
 push.terrain.TerrainNotReady,absolute_gamma_strike,untraced,
 push.terrain.TerrainNotReady,absolute_gamma_strike_text,untraced,
 push.terrain.TerrainNotReady,atm_iv_none_said,untraced,

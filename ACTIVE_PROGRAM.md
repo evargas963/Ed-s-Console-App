@@ -62,25 +62,25 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   launcher, the command guards and a deploy read and no page script does), held both ways by
   `tests/test_served_fields_v1.py`. Traced: the price row, the news line, the status beat, the two
   HTTP answers, the Chain view's 99 fields, the Book panel's 62, the Liquidity card's 54, the option
-  tape's 32, a contract's flow block (23) and Options Level II's 71 (442 fields; the row's 16 Schwab
-  fields, the Chain view's thirty-one, the Book panel's eleven, the card's two book times, the
-  tape's fifteen and Options Level II's five proven by value on captured data: the Chain view's
-  twenty-two /chains contract fields, a leg's delta, gamma, IV, bid, ask and volume from each of
-  Schwab's answers they come from (the stream, a /quotes answer, the chain), and the contract
-  panel's mark and two clocks; a ticker's top of book, mark, two clocks and each book level's price
-  and size; each value of the program's own tied to the function that makes it; a value that is one
-  of several origins names each, joined by `|`). Left there: the 699 fields that read `untraced`
-  (the census row), by page, the book heatmap and the levels panels next; the socket's four frame
-  envelopes and the answers to POST /api/watchlist and /api/flow-contract, which no typed record
-  declares (rule 12); a chart bar's sixteen keys, served as a map (`push.bars.ServedBar`:
-  pycodestyle E741 refuses a field named `l`); 231 of the 633 field names declared in more than one
-  record, each to be judged one meaning or several; `PriceRow.spot_source`, which no page script
-  reads. Left besides: the three stored records of ours with no register row
-  (`complete_chain_captures`, `posted_price_levels`, `total_gamma_moves`); the field list's two
-  spellings of a stream field (`streaming.LevelOneEquity.X`, `streaming.content.*.X`); our names in
-  Schwab's spelling (`greeksTime`, `PDC`, `TODAY_POC`); names read through a helper or a table of
-  names (ENF-23). Each rename of a stored or served name is the operator's; each count driven to 0
-  becomes a failing `locks` check.
+  tape's 32 and its panel's 7, a contract's flow block (23), Options Level II's 71 and the book
+  heatmap's 27 (476 fields; the row's 16 Schwab fields, the Chain view's thirty-one, the Book
+  panel's eleven, the card's two book times, the tape's fifteen, Options Level II's five and the
+  heatmap's five proven by value on captured data: the Chain view's twenty-two /chains contract
+  fields, a leg's delta, gamma, IV, bid, ask and volume from each of Schwab's answers they come from
+  (the stream, a /quotes answer, the chain), and the contract panel's mark and two clocks; a
+  ticker's top of book, mark, two clocks and each book level's price and size; each value of the
+  program's own tied to the function that makes it; a value that is one of several origins names
+  each, joined by `|`). Left there: the 665 fields that read `untraced` (the census row), by page,
+  the levels panels next; the socket's four frame envelopes and the answers to POST /api/watchlist
+  and /api/flow-contract, which no typed record declares (rule 12); a chart bar's sixteen keys,
+  served as a map (`push.bars.ServedBar`: pycodestyle E741 refuses a field named `l`); 231 of the
+  633 field names declared in more than one record, each to be judged one meaning or several;
+  `PriceRow.spot_source`, which no page script reads. Left besides: the three stored records of ours
+  with no register row (`complete_chain_captures`, `posted_price_levels`, `total_gamma_moves`); the
+  field list's two spellings of a stream field (`streaming.LevelOneEquity.X`,
+  `streaming.content.*.X`); our names in Schwab's spelling (`greeksTime`, `PDC`, `TODAY_POC`); names
+  read through a helper or a table of names (ENF-23). Each rename of a stored or served name is the
+  operator's; each count driven to 0 becomes a failing `locks` check.
 - CENSUS (IN PROGRESS; also LINTERS): `tools/census/census.py` (`.github/workflows/census.yml`)
   counts every issue in the repository, each above its row's design target: an item at the target a
   rule sets (the one clock in `time_et.py`, the Recorder's and the loader's sqlite3, the builder's
