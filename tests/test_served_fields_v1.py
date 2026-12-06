@@ -49,7 +49,7 @@ pytestmark = pytest.mark.rail
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
 #: the fields not traced to their source yet; a change that traces a record lowers it
-UNTRACED = 1040
+UNTRACED = 975
 PRICE_ROW = "live_price_rows.PriceRow"
 EQUITY = "schwab:streaming.LevelOneEquity."
 
