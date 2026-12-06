@@ -1146,6 +1146,20 @@ class TotalGammaMoveMessage(TypedDict):
     LAST_PRICE: float | None
 
 
+def _total_gamma_row(
+    m: TotalGammaMoveMessage,
+) -> tuple[float, str, str, float, float, float | None]:
+    """Return one book's move as its total_gamma_moves row, each field under its column's name."""
+    return (
+        m["levels_ts_utc"],
+        m["ticker"],
+        m["book"],
+        m["absolute_gamma_strike_before"],
+        m["absolute_gamma_strike_after"],
+        m["LAST_PRICE"],
+    )
+
+
 #: each kind's insert and the row it binds, built from the message. The builder is handed every
 #: message of its kind as it came, one without the shape its table needs included: what it raises
 #: then is the message's own failure (ROW_FAILURES), so its parameter is not a dict by type.
@@ -1281,14 +1295,7 @@ _INSERTS: dict[str, tuple[str, Callable[[Any], tuple[Any, ...]]]] = {
     TOTAL_GAMMA: (
         "INSERT INTO total_gamma_moves(levels_ts_utc,ticker,book,absolute_gamma_strike_before,"
         "absolute_gamma_strike_after,LAST_PRICE) VALUES(?,?,?,?,?,?)",
-        lambda m: (
-            m["levels_ts_utc"],
-            m["ticker"],
-            m["book"],
-            m["absolute_gamma_strike_before"],
-            m["absolute_gamma_strike_after"],
-            m["LAST_PRICE"],
-        ),
+        _total_gamma_row,
     ),
 }
 
