@@ -89,7 +89,7 @@ function allWindow() {
         ? Object.assign({}, e, {
             expired: true,
             front: false,
-            dte_text: "EXPIRED",
+            daysToExpiration_text: "EXPIRED",
             expired_said: EXPIRED_SAID,
             expiry_text: EXPIRY_TEXT,
           })
@@ -1294,8 +1294,8 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     const stamped = allWindow();
     const unsent = stamped.expirations.findIndex((e) => !e.expired);
     stamped.expirations[unsent] = Object.assign({}, stamped.expirations[unsent], {
-      dte: null,
-      dte_text: null,
+      daysToExpiration: null,
+      daysToExpiration_text: null,
     });
     panels.surface = () => stamped;
     await page.setViewportSize({ width: 1672, height: 941 });
@@ -1306,7 +1306,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     expect(shown).toEqual(
       stamped.expirations
         .slice(0, shown.length)
-        .map((e) => (e.dte_text === null ? "-" : e.dte_text)),
+        .map((e) => (e.daysToExpiration_text === null ? "-" : e.daysToExpiration_text)),
     );
     expect(shown[unsent]).toBe("-");
   });
@@ -2018,7 +2018,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
       expirations: [
         {
           expiry: MISSING,
-          dte: 2,
+          daysToExpiration: 2,
           expired: false,
           front: false,
           expiry_text: expiryLabel(MISSING),

@@ -108,7 +108,7 @@ def test_a_column_whose_contracts_disagree_on_their_days_has_none():
     first_e1 = next(i for i, ct in enumerate(raw) if _exp_key(ct) == E1)
     raw[first_e1] = dict(raw[first_e1], daysToExpiration=next(iter(sent)) + 1)
     surface = _surface(read_chain(raw), SPOT)
-    dte = {e["expiry"]: e["dte"] for e in surface["expirations"]}
+    dte = {e["expiry"]: e["daysToExpiration"] for e in surface["expirations"]}
     assert dte[E1] is None
     assert dte[E2] == next(ct["daysToExpiration"] for ct in raw if _exp_key(ct) == E2)
 
@@ -208,7 +208,7 @@ def test_input_projection_coverage():
         )
         for exp in (E1, E2)
     }
-    assert {e["expiry"]: e["dte"] for e in surface["expirations"]} == native_dte
+    assert {e["expiry"]: e["daysToExpiration"] for e in surface["expirations"]} == native_dte
     assert surface["no_expiry"] == 0
     # every contract is given a column: its symbol is on a cell of it
     placed = [s for row in surface["cells"] for legs in row["contracts"] for s in legs["call"]]

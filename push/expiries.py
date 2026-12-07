@@ -13,9 +13,9 @@ class Expiries(TypedDict):
     """The expiries panel: each listed expiry with its dropdown texts, or why there are none."""
 
     expiries: list[str] | None
-    dte: dict[str, float | None] | None
+    daysToExpiration: dict[str, float | None] | None
     labels: dict[str, str] | None
-    dte_text: dict[str, str | None] | None
+    daysToExpiration_text: dict[str, str | None] | None
     reason: str | None
 
 
@@ -23,11 +23,11 @@ def expiries(ticker: str, now: float) -> Expiries:
     """Return the ticker's listed expiries at `now`, each with its dropdown texts.
 
     `ticker` is the levels' own key ($SPX). Each expiry's label is its date as every screen names
-    it (time_et.expiry_text, MM/DD/YYYY), and its
-    `dte_text` Schwab's daysToExpiration as sent (18DTE), None when Schwab sent none. Before the
-    ticker's first chain is priced the list is unknown (None), with the levels' own reason; a
-    chain listing none is an empty list with its reason. The page's socket sends it (live_ui,
-    server.PAGE_PANELS) when the page subscribes on the ticker and on each new chain.
+    it (time_et.expiry_text, MM/DD/YYYY), and its `daysToExpiration_text` Schwab's
+    daysToExpiration as sent (18DTE), None when it sent none. Before the ticker's first chain is
+    priced the list is unknown (None), with the levels' own reason; a chain listing none is an
+    empty list with its reason. The page's socket sends it (live_ui, server.PAGE_PANELS) when the
+    page subscribes on the ticker and on each new chain.
     """
     levels, verdict = terrain_cache_get(ticker, now)
     exps = dte = labels = dte_texts = None
@@ -39,8 +39,8 @@ def expiries(ticker: str, now: float) -> Expiries:
         reason = None if exps else "no expiry listed in the published chain"
     return {
         "expiries": exps,
-        "dte": dte,
+        "daysToExpiration": dte,
         "labels": labels,
-        "dte_text": dte_texts,
+        "daysToExpiration_text": dte_texts,
         "reason": reason,
     }

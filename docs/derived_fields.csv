@@ -134,6 +134,7 @@ cut_et_date,The Eastern Time date of a look-back checkpoint's cut,ours:app.optio
 cut_ts,A look-back checkpoint's cut: the newest receive time it applied; every option message received before it is in the checkpoint and none after,ours:app.options.order_flow.state.OrderFlowState.checkpoint
 day_ct,The status's Central Time day as the header shows it,text:ts
 day_text,The open's day as the screen shows it,derived:open_gap.open_gap_record
+daysToExpiration_text,Each expiry's days to expiration as the dropdown shows it (18DTE); by expiry; None where Schwab sent none,text:daysToExpiration
 dedup_partial,The aggregate's alone: whether a level or a quote could not be told apart between its books; None for a single book,derived:calc.order_flow.book_readout
 dedup_partial_text,What a partial dedup means as the card says it; None while there is none,text:dedup_partial
 deferred,The book measures not served; each with why,ours:calc.order_flow.compute_book_microstructure
@@ -154,7 +155,6 @@ distance,The level's price minus Schwab's last price; None with no live price,de
 distance_text,The level's price less the live price; signed; as the screen shows it; None with no live price,derived:calc.confluence_composite.distance
 dollarized,Whether the exposures are in dollars: true when the levels were computed with a price,ours:calc.terrain_engine.compute_terrain
 down,How many level crosses in the window went down,derived:push.desk.desk_events_payload
-dte_text,Each expiry's days to expiration as the dropdown shows it (18DTE); by expiry; None where Schwab sent none,text:dte
 duplicates_said,What the chain screens say when Schwab lists two contracts at one strike and side; None when it lists each once,ours:push.chain._duplicates_said
 error_ct,Our clock when the error began as the screen shows it; in Central Time; None with no error,clock:writer-error
 estimate_note,The note that says what the tape's estimate is; shown on hover,ours:app.options.order_flow.live_payload.flow_block

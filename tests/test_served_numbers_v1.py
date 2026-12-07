@@ -450,8 +450,8 @@ def test_a_day_count_is_written_by_its_one_formatter_wherever_it_is_served():
         columns = panels["surface"]["expirations"]
         assert columns, name
         for c in columns:
-            want = "EXPIRED" if c["expired"] else f"{c['dte']:g}DTE"
-            assert c["dte_text"] == want, (name, c["expiry"])
+            want = "EXPIRED" if c["expired"] else f"{c['daysToExpiration']:g}DTE"
+            assert c["daysToExpiration_text"] == want, (name, c["expiry"])
         terrain = panels["terrain"]
         assert terrain["max_pain_label"] == f"Max Pain ({terrain['max_pain_dte']:g}DTE)", name
 

@@ -59,7 +59,7 @@ class StampedColumn(SurfaceColumn):
     front: bool
     #: its day count as the screen shows it: EXPIRED, or Schwab's daysToExpiration
     #: (numeric_contract.dte_text); None when Schwab sent none
-    dte_text: str | None
+    daysToExpiration_text: str | None
     #: what the screen says of an expired column (EXPIRED_SAID); None for one that has not
     expired_said: str | None
     #: its expiry as the column's head labels it (time_et.expiry_text)
@@ -309,10 +309,10 @@ def _stamp_columns(columns: list[SurfaceColumn], front: str | None) -> list[Stam
     return [
         {
             "expiry": e["expiry"],
-            "dte": e["dte"],
+            "daysToExpiration": e["daysToExpiration"],
             "expired": (expired := front is None or e["expiry"] < front),
             "front": e["expiry"] == front,
-            "dte_text": "EXPIRED" if expired else dte_text(e["dte"]),
+            "daysToExpiration_text": "EXPIRED" if expired else dte_text(e["daysToExpiration"]),
             "expired_said": EXPIRED_SAID if expired else None,
             "expiry_text": expiry_text(e["expiry"]),
         }

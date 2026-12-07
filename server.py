@@ -1998,7 +1998,8 @@ def project_gamma_surface(
     # each column's DTE as the levels read it (expiry_days): None where its contracts disagree
     days = expiry_days(books)
     expirations: list[SurfaceColumn] = [
-        {"expiry": e, "dte": None if (d := days[e]) is None else int(d)} for e in expiries
+        {"expiry": e, "daysToExpiration": None if (d := days[e]) is None else int(d)}
+        for e in expiries
     ]
     # Each cell carries every measure its bucket already holds -- GEX, DEX, vanna (call - put,
     # the dealer convention of calc.math_exposure_core._finish_bucket), OI and volume -- so one grid

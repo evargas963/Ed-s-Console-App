@@ -20,7 +20,9 @@ const SETS = {
   AMZN: require("./fixtures/panels_amzn_two_day.json"),
 };
 const EXPS = SETS.SPY.surface.expirations.map((e) => e.expiry);
-const DTE = Object.fromEntries(SETS.SPY.surface.expirations.map((e) => [e.expiry, e.dte]));
+const DTE = Object.fromEntries(
+  SETS.SPY.surface.expirations.map((e) => [e.expiry, e.daysToExpiration]),
+);
 const PICK = EXPS[1]; // SPY's second expiry
 // the served window: every column, or the selected expiry's alone (server.py _surface_view)
 function surfaceFor(set, expiry) {

@@ -571,8 +571,8 @@ push.experimental.TodayResult,called_text,text:called,The call in words: that th
 push.experimental.TodayResult,five_text,derived:open_gap.today_open,The move of today's first five minutes as the screen shows it
 push.experimental.TodayResult,five_up,derived:open_gap.today_open,Whether today's first five minutes went up
 push.experimental.TodayResult,label,ours:push.experimental._today_served,Today with the open bar's start and end as the screen shows them; in Central Time
-push.expiries.Expiries,dte,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,Schwab's daysToExpiration as sent to every contract of the expiry; by expiry; None where they differ or Schwab sent none
-push.expiries.Expiries,dte_text,text:dte,Each expiry's days to expiration as the dropdown shows it (18DTE); by expiry; None where Schwab sent none
+push.expiries.Expiries,daysToExpiration,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,Schwab's daysToExpiration as sent to every contract of the expiry; by expiry; None where they differ or Schwab sent none
+push.expiries.Expiries,daysToExpiration_text,text:daysToExpiration,Each expiry's days to expiration as the dropdown shows it (18DTE); by expiry; None where Schwab sent none
 push.expiries.Expiries,expiries,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,Each expiry of the priced chain's contracts: the day of Schwab's expirationDate (YYYY-MM-DD); ascending; None before the ticker's first chain is priced
 push.expiries.Expiries,labels,text:expiries,Each expiry as every screen names it: MM/DD/YYYY; by expiry
 push.expiries.Expiries,reason,ours:push.expiries.expiries,Why no expiry is listed: the levels' own reason before the ticker's first chain is priced or that the chain lists none; None with expiries
@@ -898,8 +898,8 @@ push.surface.ShownCell,strike_text,text:strike,The strike as the screen shows it
 push.surface.ShownCell,text,text:gex|text:dex|text:oi|text:volume,Each measure's values as the screen shows them: GEX and DEX in dollars; open interest and volume as their totals' counts
 push.surface.ShownCell,vanna,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net vanna in each column drawn; None where not known
 push.surface.ShownCell,volume,derived:calc.math_exposure_core.strike_volume_legs,The strike's session volume in each column drawn: call and put and total; its CallPutTotal; None where not known
-push.surface.StampedColumn,dte,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,The day count Schwab sent the expiry's contracts; None when Schwab sent none
-push.surface.StampedColumn,dte_text,text:dte,The day count as the screen shows it; EXPIRED for an expired column; None when Schwab sent none
+push.surface.StampedColumn,daysToExpiration,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,The day count Schwab sent the expiry's contracts; None when Schwab sent none
+push.surface.StampedColumn,daysToExpiration_text,text:daysToExpiration,The day count as the screen shows it; EXPIRED for an expired column; None when Schwab sent none
 push.surface.StampedColumn,expired,derived:calc.terrain_engine.front_expiry,Whether the column is before the front expiry: each of its contracts has settled
 push.surface.StampedColumn,expired_said,ours:push.surface._stamp_columns,What the screen says of an expired column; None for one that has not
 push.surface.StampedColumn,expiry,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The column's expiry: the day of Schwab's expirationDate

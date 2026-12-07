@@ -4969,10 +4969,10 @@
     "expirations": [
       {
         "expiry": "2026-10-16",
-        "dte": 9,
+        "daysToExpiration": 9,
         "expired": false,
         "front": true,
-        "dte_text": "9DTE",
+        "daysToExpiration_text": "9DTE",
         "expired_said": null,
         "expiry_text": "10/16/2026"
       }

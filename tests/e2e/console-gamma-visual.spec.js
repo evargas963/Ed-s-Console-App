@@ -37,7 +37,7 @@ async function intercept(page) {
   await pushExpiries(
     page,
     EXPS.map((e) => e.expiry),
-    Object.fromEntries(EXPS.map((e) => [e.expiry, e.dte])),
+    Object.fromEntries(EXPS.map((e) => [e.expiry, e.daysToExpiration])),
     { bars: BARS, terrain: TERRAIN, strikes: STRIKES, surface: SURFACE, chain: chainAt(CHAIN) },
   );
 }
