@@ -241,10 +241,10 @@ def price_history_message(
     """
     return f"pricehistory.{ticker}.{series}", {
         "src": "schwab_pricehistory",
-        "symbol": ticker,
-        "series": series,
+        "ticker": ticker,
+        "history_series": series,
         "ts_recv": fetched_ts,
-        "answer": answer,
+        "pricehistory": answer,
     }
 
 
@@ -275,10 +275,10 @@ def markets_message(
     """Schwab's /markets answer for `day` as its bus message, as sent, with its status."""
     return f"markets.{day}", {
         "src": "schwab_markets",
-        "date": day,
+        "market_date": day,
         "ts_recv": fetched_ts,
-        "status": status,
-        "answer": answer,
+        "status_code": status,
+        "market_hours": answer,
     }
 
 
@@ -291,11 +291,11 @@ def chain_answer_message(
     """
     return f"chainanswer.{ticker}", {
         "src": "schwab_chains",
-        "symbol": ticker,
+        "ticker": ticker,
         "expiry": expiry.isoformat(),
         "ts_recv": fetched_ts,
-        "status": resp.status_code,
-        "body": resp.text,
+        "status_code": resp.status_code,
+        "chains": resp.text,
     }
 
 
@@ -308,10 +308,10 @@ def expirations_answer_message(
     """
     return f"expirationsanswer.{ticker}", {
         "src": "schwab_expirations",
-        "symbol": ticker,
+        "ticker": ticker,
         "ts_recv": fetched_ts,
-        "status": resp.status_code,
-        "body": resp.text,
+        "status_code": resp.status_code,
+        "expirationchain": resp.text,
     }
 
 
@@ -324,8 +324,8 @@ def quotes_answer_message(resp: Answer, fetched_ts: float) -> tuple[str, dict[st
     return "quotesanswer", {
         "src": "schwab_quotes",
         "ts_recv": fetched_ts,
-        "status": resp.status_code,
-        "body": resp.text,
+        "status_code": resp.status_code,
+        "quotes": resp.text,
     }
 
 
@@ -1040,7 +1040,7 @@ class ChainSweep:
                     "expiry": expiry,
                     "spot": chain.spots[expiry],
                     "contracts": cts,
-                    "chains_answer": chain.bodies.get(expiry),  # absent: not recorded
+                    "chains": chain.bodies.get(expiry),  # absent: not recorded
                 }
                 for expiry, cts in chain.by_expiry.items()
             ],

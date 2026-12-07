@@ -208,10 +208,11 @@ def _write_price_history(msg: dict[str, Any]) -> str | None:
     not kept. The ticker when the bars or candles it holds changed, else None. Runs on the bar
     writer, the one writer of state.bar_store.
     """
-    tk = ticker_storage_key(msg["symbol"])
+    tk = ticker_storage_key(msg["ticker"])
+    series = msg["history_series"]
     candles = _once_each(
         tk,
-        msg["series"],
+        series,
         [
             b
             for b in (
@@ -223,16 +224,16 @@ def _write_price_history(msg: dict[str, Any]) -> str | None:
                     c.get("close"),
                     c.get("volume"),
                 )
-                for c in msg["answer"]["candles"]
+                for c in msg["pricehistory"]["candles"]
             )
             if b is not None
         ],
     )
-    if msg["series"] not in bar_store.MINUTE_SERIES:
-        if msg["series"] in bar_store.OPEN_GAP_SERIES:  # no bars or candles: the open-gap record's
-            _take_open_gap(tk, msg["series"], candles)
+    if series not in bar_store.MINUTE_SERIES:
+        if series in bar_store.OPEN_GAP_SERIES:  # no bars or candles: the open-gap record's
+            _take_open_gap(tk, series, candles)
             return None
-        return tk if bar_store.put_series(tk, msg["series"], candles) else None
+        return tk if bar_store.put_series(tk, series, candles) else None
     held_minutes = bar_store.held_minutes(tk)
     taken = [b for b in candles if b.ts not in held_minutes]
     return tk if bar_store.take_history(tk, taken) else None
@@ -1751,7 +1752,8 @@ def _load_stored_sessions(path: Path) -> None:
     rows = stored_rows(
         path,
         "stream_markets_raw",
-        "SELECT native_json FROM stream_markets_raw WHERE status = 200 ORDER BY date, ts_recv",
+        "SELECT market_hours FROM stream_markets_raw WHERE status_code = 200 "
+        "ORDER BY market_date, ts_recv",
     )
     for (answer,) in rows:
         record_markets(json.loads(answer))
@@ -1839,15 +1841,15 @@ def _load_stored_price_history(path: Path) -> int:
     rows = stored_rows(
         path,
         "stream_pricehistory_raw",
-        "SELECT symbol, series, native_json FROM stream_pricehistory_raw AS p WHERE ts_recv = "
-        "(SELECT MAX(ts_recv) FROM stream_pricehistory_raw WHERE symbol = p.symbol AND "
-        "series = p.series) ORDER BY symbol, series",
+        "SELECT ticker, history_series, pricehistory FROM stream_pricehistory_raw AS p WHERE "
+        "ts_recv = (SELECT MAX(ts_recv) FROM stream_pricehistory_raw WHERE ticker = p.ticker AND "
+        "history_series = p.history_series) ORDER BY ticker, history_series",
     )
-    for symbol, series, answer in rows:
+    for ticker, series, answer in rows:
         streamed_bars.put(
             (
-                f"pricehistory.{symbol}.{series}",
-                {"symbol": symbol, "series": series, "answer": json.loads(answer)},
+                f"pricehistory.{ticker}.{series}",
+                {"ticker": ticker, "history_series": series, "pricehistory": json.loads(answer)},
             )
         )
     log.info("Recorded price history answers queued: %d", len(rows))

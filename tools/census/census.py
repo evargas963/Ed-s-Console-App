@@ -2410,8 +2410,8 @@ else:
             for (a,) in db.stored_rows(
                 ED,
                 "stream_markets_raw",
-                "SELECT native_json FROM stream_markets_raw WHERE status = 200 AND date <= ? "
-                "ORDER BY date, ts_recv",
+                "SELECT market_hours FROM stream_markets_raw WHERE status_code = 200 AND "
+                "market_date <= ? ORDER BY market_date, ts_recv",
                 TODAY,
             )
         ]

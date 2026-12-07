@@ -111,34 +111,35 @@ CREATE TABLE IF NOT EXISTS stream_news_raw (
 -- answer.
 CREATE TABLE IF NOT EXISTS stream_pricehistory_raw (
     ts_recv REAL NOT NULL,
-    symbol TEXT NOT NULL,
-    series TEXT NOT NULL,
-    native_json TEXT NOT NULL
+    ticker TEXT NOT NULL,
+    history_series TEXT NOT NULL,
+    pricehistory TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_sphr_sym_ts ON stream_pricehistory_raw(symbol, series, ts_recv);
+CREATE INDEX IF NOT EXISTS idx_sphr_sym_ts
+    ON stream_pricehistory_raw(ticker, history_series, ts_recv);
 -- Schwab's /chains answers (one expiry each), /quotes answers and /expirationchain answers (one
 -- ticker each), every one the chain sweep asked for, the body exactly as received,
 -- gzip-compressed (json_blob_codec.encode_text_blob), with its HTTP status; kept five sessions
 -- (KEPT_BY_TIME).
 CREATE TABLE IF NOT EXISTS rest_chains_raw (
     ts_recv REAL NOT NULL,
-    symbol TEXT NOT NULL,
+    ticker TEXT NOT NULL,
     expiry TEXT NOT NULL,
-    status INTEGER NOT NULL,
-    body BLOB NOT NULL
+    status_code INTEGER NOT NULL,
+    chains BLOB NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_rcr_ts ON rest_chains_raw(ts_recv);
 CREATE TABLE IF NOT EXISTS rest_quotes_raw (
     ts_recv REAL NOT NULL,
-    status INTEGER NOT NULL,
-    body BLOB NOT NULL
+    status_code INTEGER NOT NULL,
+    quotes BLOB NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_rqr_ts ON rest_quotes_raw(ts_recv);
 CREATE TABLE IF NOT EXISTS rest_expirations_raw (
     ts_recv REAL NOT NULL,
-    symbol TEXT NOT NULL,
-    status INTEGER NOT NULL,
-    body BLOB NOT NULL
+    ticker TEXT NOT NULL,
+    status_code INTEGER NOT NULL,
+    expirationchain BLOB NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_rer_ts ON rest_expirations_raw(ts_recv);
 -- The rows of ARCHIVED tables received before the newest five sessions, moved here by the
@@ -157,11 +158,11 @@ CREATE INDEX IF NOT EXISTS idx_sa_source_ts ON stream_archive(source, first_ts);
 -- answer.
 CREATE TABLE IF NOT EXISTS stream_markets_raw (
     ts_recv REAL NOT NULL,
-    date TEXT NOT NULL,
-    status INTEGER NOT NULL,
-    native_json TEXT NOT NULL
+    market_date TEXT NOT NULL,
+    status_code INTEGER NOT NULL,
+    market_hours TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_smkr_date_ts ON stream_markets_raw(date, ts_recv);
+CREATE INDEX IF NOT EXISTS idx_smkr_date_ts ON stream_markets_raw(market_date, ts_recv);
 -- The watchlist, the one list of tickers Schwab is asked for (written only by the daemon): one row
 -- per add or removal the console asked for -- the whole list after it, what happened to the
 -- ticker, and Schwab's /quotes answer to an add's check, as sent. The newest row is the list.
@@ -272,7 +273,7 @@ CREATE TABLE IF NOT EXISTS stream_spill_progress (
 -- per expiry, a time series (each capture time its own rows), never replaced (store_capture).
 -- `spot` is the expiry's own underlyingPrice as Schwab sent it; `chain_spot` / `chain_spot_ts`
 -- the chain's one spot (Schwab's LAST_PRICE when the chain was complete) and its trade time.
--- `chain_json` is the chain as the levels took it, compressed (json_blob_codec); `chains_answer`
+-- `chain_json` is the chain as the levels took it, compressed (json_blob_codec); `chains`
 -- Schwab's /chains answer for the expiry, the body exactly as received, absent in captures
 -- written before the column was added.
 CREATE TABLE IF NOT EXISTS complete_chain_captures (
@@ -284,7 +285,7 @@ CREATE TABLE IF NOT EXISTS complete_chain_captures (
     chain_json TEXT NOT NULL,
     chain_spot REAL,
     chain_spot_ts REAL,
-    chains_answer BLOB,
+    chains BLOB,
     PRIMARY KEY (ticker, expiry, ts_utc)
 );
 """
@@ -330,6 +331,10 @@ READ_INDEXES = {
 #:    item's `key`, the item as `content`, the frame's `timestamp`. An archive block
 #:    keeps the names its columns had when it was made (stream_archive.columns); its rows are read
 #:    by position (unarchived), which a rename keeps.
+#: 4: Schwab's REST answers' tables, as their messages carry them: each answer under its
+#:    endpoint's own name (`chains`, `quotes`, `expirationchain`, `pricehistory`, `market_hours`),
+#:    the HTTP status as `status_code` (`status` is a field of Schwab's own), the watchlist ticker
+#:    as `ticker`, and the date and series asked for as `market_date` and `history_series`.
 SCHEMA_CHANGES: tuple[tuple[str, ...], ...] = (
     (
         "DROP INDEX IF EXISTS idx_complete_chain_captures_latest",
@@ -357,6 +362,23 @@ SCHEMA_CHANGES: tuple[tuple[str, ...], ...] = (
         "ALTER TABLE stream_news_raw RENAME COLUMN symbol TO key",
         "ALTER TABLE stream_news_raw RENAME COLUMN native_json TO content",
         "ALTER TABLE stream_news_raw RENAME COLUMN schwab_ts TO timestamp",
+    ),
+    (
+        "ALTER TABLE rest_chains_raw RENAME COLUMN symbol TO ticker",
+        "ALTER TABLE rest_chains_raw RENAME COLUMN status TO status_code",
+        "ALTER TABLE rest_chains_raw RENAME COLUMN body TO chains",
+        "ALTER TABLE rest_quotes_raw RENAME COLUMN status TO status_code",
+        "ALTER TABLE rest_quotes_raw RENAME COLUMN body TO quotes",
+        "ALTER TABLE rest_expirations_raw RENAME COLUMN symbol TO ticker",
+        "ALTER TABLE rest_expirations_raw RENAME COLUMN status TO status_code",
+        "ALTER TABLE rest_expirations_raw RENAME COLUMN body TO expirationchain",
+        "ALTER TABLE stream_pricehistory_raw RENAME COLUMN symbol TO ticker",
+        "ALTER TABLE stream_pricehistory_raw RENAME COLUMN series TO history_series",
+        "ALTER TABLE stream_pricehistory_raw RENAME COLUMN native_json TO pricehistory",
+        "ALTER TABLE stream_markets_raw RENAME COLUMN date TO market_date",
+        "ALTER TABLE stream_markets_raw RENAME COLUMN status TO status_code",
+        "ALTER TABLE stream_markets_raw RENAME COLUMN native_json TO market_hours",
+        "ALTER TABLE complete_chain_captures RENAME COLUMN chains_answer TO chains",
     ),
 )
 
@@ -1233,30 +1255,38 @@ _INSERTS: dict[str, tuple[str, Callable[[Any], tuple[Any, ...]]]] = {
         _item_row,
     ),
     "pricehistory": (
-        "INSERT INTO stream_pricehistory_raw(ts_recv,symbol,series,native_json) VALUES(?,?,?,?)",
-        lambda m: (m["ts_recv"], m["symbol"], m["series"], json.dumps(m["answer"])),
+        "INSERT INTO stream_pricehistory_raw(ts_recv,ticker,history_series,pricehistory) "
+        "VALUES(?,?,?,?)",
+        lambda m: (m["ts_recv"], m["ticker"], m["history_series"], json.dumps(m["pricehistory"])),
     ),
     "chainanswer": (
-        "INSERT INTO rest_chains_raw(ts_recv,symbol,expiry,status,body) VALUES(?,?,?,?,?)",
+        "INSERT INTO rest_chains_raw(ts_recv,ticker,expiry,status_code,chains) VALUES(?,?,?,?,?)",
         lambda m: (
             m["ts_recv"],
-            m["symbol"],
+            m["ticker"],
             m["expiry"],
-            m["status"],
-            encode_text_blob(m["body"]),
+            m["status_code"],
+            encode_text_blob(m["chains"]),
         ),
     ),
     "quotesanswer": (
-        "INSERT INTO rest_quotes_raw(ts_recv,status,body) VALUES(?,?,?)",
-        lambda m: (m["ts_recv"], m["status"], encode_text_blob(m["body"])),
+        "INSERT INTO rest_quotes_raw(ts_recv,status_code,quotes) VALUES(?,?,?)",
+        lambda m: (m["ts_recv"], m["status_code"], encode_text_blob(m["quotes"])),
     ),
     "expirationsanswer": (
-        "INSERT INTO rest_expirations_raw(ts_recv,symbol,status,body) VALUES(?,?,?,?)",
-        lambda m: (m["ts_recv"], m["symbol"], m["status"], encode_text_blob(m["body"])),
+        "INSERT INTO rest_expirations_raw(ts_recv,ticker,status_code,expirationchain) "
+        "VALUES(?,?,?,?)",
+        lambda m: (
+            m["ts_recv"],
+            m["ticker"],
+            m["status_code"],
+            encode_text_blob(m["expirationchain"]),
+        ),
     ),
     "markets": (
-        "INSERT INTO stream_markets_raw(ts_recv,date,status,native_json) VALUES(?,?,?,?)",
-        lambda m: (m["ts_recv"], m["date"], m["status"], json.dumps(m["answer"])),
+        "INSERT INTO stream_markets_raw(ts_recv,market_date,status_code,market_hours) "
+        "VALUES(?,?,?,?)",
+        lambda m: (m["ts_recv"], m["market_date"], m["status_code"], json.dumps(m["market_hours"])),
     ),
     "watchlist": (
         "INSERT INTO stream_watchlist(ts_recv,symbol,op,tickers_json,status,native_json) "
@@ -1356,7 +1386,7 @@ class StoredFirst:
 CAPTURE_INSERT_SQL = (
     "INSERT INTO complete_chain_captures "
     "(ticker, expiry, ts_utc, spot, completeness_basis, chain_json, chain_spot, "
-    "chain_spot_ts, chains_answer) VALUES (?,?,?,?,?,?,?,?,?)"
+    "chain_spot_ts, chains) VALUES (?,?,?,?,?,?,?,?,?)"
 )
 
 
@@ -1371,7 +1401,7 @@ def persist_complete_chain_capture(
     ts_utc: float,
     chain_spot: float | None = None,
     chain_spot_ts: float | None = None,
-    chains_answer: str | None = None,
+    chains: str | None = None,
 ) -> bool:
     """Append one single-expiry capture; whether its row was written.
 
@@ -1397,7 +1427,7 @@ def persist_complete_chain_capture(
             encode_json_blob([dict(c) for c in contracts], default=str),
             chain_spot,
             chain_spot_ts,
-            None if chains_answer is None else encode_text_blob(chains_answer),
+            None if chains is None else encode_text_blob(chains),
         ),
     )
     return True
@@ -1444,7 +1474,7 @@ def store_capture_message(conn: sqlite3.Connection, msg: CaptureMessage) -> int:
                 ts_utc=msg["ts_utc"],
                 chain_spot=msg["chain_spot"],
                 chain_spot_ts=msg["chain_spot_ts"],
-                chains_answer=e["chains_answer"],
+                chains=e["chains"],
             )
             for e in msg["expiries"]
         ),
