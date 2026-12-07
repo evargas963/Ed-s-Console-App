@@ -46,7 +46,7 @@ class StrikeBarPanel(LevelsVerdict):
     scope: str
     reason: str | None
     method: str
-    left_out: str | None
+    left_out_said: str | None
 
 
 def strike_bar_payload(
@@ -86,7 +86,7 @@ def strike_bar_payload(
         "scope": scope,
         "reason": None if rows else "no usable strikes for this chain",
         "method": method,
-        "left_out": left_out_said(
+        "left_out_said": left_out_said(
             key, book["settled"], book["vanna_left_out" if key == "vanna" else "charm_left_out"]
         ),
     }

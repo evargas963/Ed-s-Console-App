@@ -256,7 +256,7 @@ last_trading_day_et,The last trading day Schwab sent every contract of the row a
 last_ts_recv,The latest ts_recv among an archive block's rows,ours:stream_spine.CaptureWriter._archive_part
 left,The bar's left total over the rows summed: resting bid; or the calls' volume; None when not known,derived:calc.option_book.summary
 left_on_disk,The spill files a stop or the writer's death left for the next writer,ours:stream_spine.CaptureWriter.status
-left_out_said,Which contracts the grid leaves out in sentences: ones with no expiry date and ones its GEX and DEX sums cannot price; None when none,derived:push.surface._left_out_said
+left_out_said,"Which contracts a panel's sums leave out, in sentences: the grid's with no expiry date and those its GEX and DEX sums cannot price; the strike rows' settled, unpriced or sent without open interest; None when none",derived:push.surface._left_out_said|ours:push.strike_rows.left_out_said
 left_out_text,How many rows shown the summary leaves out in words; None when it leaves none out,derived:calc.option_book.summary
 left_share,The left total's share of the two; 0 to 1; None unless both are known and their sum is above 0,derived:calc.option_book.summary
 left_share_text,The left share as the screen shows it,text:left_share

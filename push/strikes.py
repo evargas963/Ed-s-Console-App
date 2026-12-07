@@ -97,7 +97,7 @@ class MeasureWindow(TypedDict):
     rows: list[ServedValue]
     view: BarView
     max_abs_row: ServedValue | None
-    left_out: str | None
+    left_out_said: str | None
 
 
 class GexView(BarView):
@@ -110,7 +110,7 @@ class StrikesPanel(LevelsVerdict):
     """The `strikes` panel (terrain_strikes_payload): one expiry's per-strike rows, windowed.
 
     The expiry as the screen names it, the GEX window's rows and view, which contracts their sums
-    leave out (`left_out`, left_out_said; None: none), the DEX and open interest profiles by
+    leave out (`left_out_said`; None: none), the DEX and open interest profiles by
     name, the row with the largest net GEX, the day-over-day migration and the levels' moves as
     one sentence (level_moves_said), and the levels' verdict these rows carry.
     """
@@ -119,7 +119,7 @@ class StrikesPanel(LevelsVerdict):
     expiry: str | None
     expiry_text: str
     today: list[GexRow]
-    left_out: str | None
+    left_out_said: str | None
     measures: dict[str, MeasureWindow]
     view: GexView
     max_abs_row: ServedRow | None
@@ -377,7 +377,7 @@ def terrain_strikes_payload(
         # with each strike's change since the prior session (a row of every one of them)
         "today": [_with_change(served(r, "gex", marks), moved[r.strike]) for r in gex[0]],
         # the contracts the GEX sums leave out, said (None: none)
-        "left_out": left_out_said("GEX", 0, today["gex_left_out"]),
+        "left_out_said": left_out_said("GEX", 0, today["gex_left_out"]),
         # the Chart view's DEX and OI profiles: each measure's window (terrain_engine
         # _per_strike_measure_rows), its largest-magnitude row, on screen or not (the label), and
         # the contracts its sums leave out
@@ -386,7 +386,7 @@ def terrain_strikes_payload(
                 "rows": [served(r, m, marks) for r in windows[m][0]],
                 "view": windows[m][1],
                 "max_abs_row": max_abs_served(today[m], m, marks),
-                "left_out": left_out[m],
+                "left_out_said": left_out[m],
             }
             for m in ("dex", "oi")
         },

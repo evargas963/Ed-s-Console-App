@@ -362,7 +362,7 @@ def test_an_expiry_with_no_value_known_has_no_bar_and_says_so():
                 "scope": "all",
                 "reason": None,
                 "method": method,
-                "left_out": (
+                "left_out_said": (
                     f"Leaves out {unsent} contracts whose open interest Schwab did not send."
                 ),
             }, key

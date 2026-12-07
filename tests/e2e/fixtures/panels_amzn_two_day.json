@@ -150,7 +150,7 @@
         "net_gex_change_text": "\u25b2$1.32M"
       }
     ],
-    "left_out": null,
+    "left_out_said": null,
     "measures": {
       "dex": {
         "rows": [
@@ -258,7 +258,7 @@
           "text": "$2.13B",
           "marks": []
         },
-        "left_out": null
+        "left_out_said": null
       },
       "oi": {
         "rows": [
@@ -366,7 +366,7 @@
           "text": "255,572",
           "marks": []
         },
-        "left_out": null
+        "left_out_said": null
       }
     },
     "view": {
@@ -702,7 +702,7 @@
         "net_gex_change_text": "\u25bc$18.69K"
       }
     ],
-    "left_out": null,
+    "left_out_said": null,
     "measures": {
       "dex": {
         "rows": [
@@ -894,7 +894,7 @@
           "text": "$2.13B",
           "marks": []
         },
-        "left_out": null
+        "left_out_said": null
       },
       "oi": {
         "rows": [
@@ -1086,7 +1086,7 @@
           "text": "255,572",
           "marks": []
         },
-        "left_out": null
+        "left_out_said": null
       }
     },
     "view": {
@@ -1278,7 +1278,7 @@
         "net_gex_change_text": "\u25b2$158.09K"
       }
     ],
-    "left_out": null,
+    "left_out_said": null,
     "measures": {
       "dex": {
         "rows": [
@@ -1386,7 +1386,7 @@
           "text": "$39.01M",
           "marks": []
         },
-        "left_out": null
+        "left_out_said": null
       },
       "oi": {
         "rows": [
@@ -1494,7 +1494,7 @@
           "text": "6,043",
           "marks": []
         },
-        "left_out": null
+        "left_out_said": null
       }
     },
     "view": {
@@ -1550,7 +1550,7 @@
     "expiry": null,
     "expiry_text": "All Expirations",
     "today": [],
-    "left_out": null,
+    "left_out_said": null,
     "measures": {
       "dex": {
         "rows": [],
@@ -1561,7 +1561,7 @@
           "max_abs": null
         },
         "max_abs_row": null,
-        "left_out": null
+        "left_out_said": null
       },
       "oi": {
         "rows": [],
@@ -1572,7 +1572,7 @@
           "max_abs": null
         },
         "max_abs_row": null,
-        "left_out": null
+        "left_out_said": null
       }
     },
     "view": {
@@ -128120,7 +128120,7 @@
         "net_gex_change_text": null
       }
     ],
-    "left_out": null,
+    "left_out_said": null,
     "measures": {
       "dex": {
         "rows": [
@@ -128228,7 +128228,7 @@
           "text": "$2.13B",
           "marks": []
         },
-        "left_out": null
+        "left_out_said": null
       },
       "oi": {
         "rows": [
@@ -128336,7 +128336,7 @@
           "text": "255,572",
           "marks": []
         },
-        "left_out": null
+        "left_out_said": null
       }
     },
     "view": {

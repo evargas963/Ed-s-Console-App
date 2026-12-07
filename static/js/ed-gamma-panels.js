@@ -366,7 +366,7 @@
     // rows: each strike's net GEX $ (value), session volume and change since the prior session of
     // the same expiry, with their texts; the volume is a count, never coloured
     drawStrikeBars(host, rows, d.view, _gbsPan, loadGbs, {
-      leftOut: d.left_out, // served: the contracts the GEX sums leave out (null: none)
+      leftOut: d.left_out_said, // served: the contracts the GEX sums leave out (null: none)
       // a click selects the strike in the expiry these rows are (null: every expiry's)
       expiry: d.expiry,
       attrs: function (r) {
@@ -539,7 +539,10 @@
       // vanna and charm are delta-shares (per vol point, per day), not dollars: no '$'
       // the rows of the expiry served (null: every expiry's), and the served sentence saying the
       // settled contracts the sums leave out
-      drawStrikeBars(host, d.rows, d.view, pan, ask, { leftOut: d.left_out, expiry: d.expiry });
+      drawStrikeBars(host, d.rows, d.view, pan, ask, {
+        leftOut: d.left_out_said,
+        expiry: d.expiry,
+      });
     }
     function ask() {
       if (!inSub()) {

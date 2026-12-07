@@ -271,7 +271,7 @@ test.describe("Vanna and Charm by strike: the panels on the page's socket", () =
     await open(page, "vanna", (ws, req) => {
       ["vanna", "charm"].forEach((k) => {
         if (req.panels[k])
-          ws.send(frame(k, "CRWD", Object.assign({}, PANELS[k], { left_out: said[k] })));
+          ws.send(frame(k, "CRWD", Object.assign({}, PANELS[k], { left_out_said: said[k] })));
       });
     });
     await expect(page.locator("#vnBody .gbs-allexp")).toHaveText(said.vanna);

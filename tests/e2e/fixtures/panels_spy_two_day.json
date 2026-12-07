@@ -147,7 +147,7 @@
         "net_gex_change_text": "\u25bc$421.25M"
       }
     ],
-    "left_out": null,
+    "left_out_said": null,
     "measures": {
       "dex": {
         "rows": [
@@ -257,7 +257,7 @@
             }
           ]
         },
-        "left_out": null
+        "left_out_said": null
       },
       "oi": {
         "rows": [
@@ -362,7 +362,7 @@
           "text": "540,732",
           "marks": []
         },
-        "left_out": null
+        "left_out_said": null
       }
     },
     "view": {
@@ -700,7 +700,7 @@
         "net_gex_change_text": "\u25b2$12.79M"
       }
     ],
-    "left_out": null,
+    "left_out_said": null,
     "measures": {
       "dex": {
         "rows": [
@@ -894,7 +894,7 @@
             }
           ]
         },
-        "left_out": null
+        "left_out_said": null
       },
       "oi": {
         "rows": [
@@ -1083,7 +1083,7 @@
           "text": "540,732",
           "marks": []
         },
-        "left_out": null
+        "left_out_said": null
       }
     },
     "view": {
@@ -1277,7 +1277,7 @@
         "net_gex_change_text": "\u25bc$37.70M"
       }
     ],
-    "left_out": null,
+    "left_out_said": null,
     "measures": {
       "dex": {
         "rows": [
@@ -1387,7 +1387,7 @@
             }
           ]
         },
-        "left_out": null
+        "left_out_said": null
       },
       "oi": {
         "rows": [
@@ -1492,7 +1492,7 @@
           "text": "51,784",
           "marks": []
         },
-        "left_out": null
+        "left_out_said": null
       }
     },
     "view": {
@@ -1553,7 +1553,7 @@
     "expiry": null,
     "expiry_text": "All Expirations",
     "today": [],
-    "left_out": null,
+    "left_out_said": null,
     "measures": {
       "dex": {
         "rows": [],
@@ -1564,7 +1564,7 @@
           "max_abs": null
         },
         "max_abs_row": null,
-        "left_out": null
+        "left_out_said": null
       },
       "oi": {
         "rows": [],
@@ -1575,7 +1575,7 @@
           "max_abs": null
         },
         "max_abs_row": null,
-        "left_out": null
+        "left_out_said": null
       }
     },
     "view": {
@@ -87872,7 +87872,7 @@
         "net_gex_change_text": null
       }
     ],
-    "left_out": null,
+    "left_out_said": null,
     "measures": {
       "dex": {
         "rows": [
@@ -87982,7 +87982,7 @@
             }
           ]
         },
-        "left_out": null
+        "left_out_said": null
       },
       "oi": {
         "rows": [
@@ -88087,7 +88087,7 @@
           "text": "540,732",
           "marks": []
         },
-        "left_out": null
+        "left_out_said": null
       }
     },
     "view": {

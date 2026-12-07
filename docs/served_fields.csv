@@ -776,7 +776,7 @@ push.option_book.ServedSummary,summed_text,derived:calc.option_book.summary,Whic
 push.option_book.ServedSummary,volume,ours:push.option_book._served_split,The volume bar: the calls' volume today against the puts'; its ServedSplit
 push.strike_bars.StrikeBarPanel,available,ours:push.strike_bars.strike_bar_payload,Whether there is a bar to draw: the expiry has a row
 push.strike_bars.StrikeBarPanel,expiry,asked:expiry,The expiry the page chose; None for every expiry
-push.strike_bars.StrikeBarPanel,left_out,ours:push.strike_rows.left_out_said,Which contracts the sums leave out in sentences: settled ones; ones that cannot be priced; ones with no open interest sent; None when none
+push.strike_bars.StrikeBarPanel,left_out_said,ours:push.strike_rows.left_out_said,Which contracts the sums leave out in sentences: settled ones; ones that cannot be priced; ones with no open interest sent; None when none
 push.strike_bars.StrikeBarPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
 push.strike_bars.StrikeBarPanel,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
 push.strike_bars.StrikeBarPanel,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
@@ -824,7 +824,7 @@ push.strikes.GexView,centre_text,text:centre,The centre strike as the screen sho
 push.strikes.GexView,max_abs,derived:push.strike_rows.windowed,The largest magnitude of net GEX in the window: the bar and colour scale; None when no value is known
 push.strikes.GexView,max_abs_with_prior,derived:push.strikes._scale_with_prior,The largest magnitude the migration panel draws: today's and the prior day's of the strikes in the window; None when none has a value
 push.strikes.GexView,note,ours:push.strike_rows.window,Why the rows are not around the price: no live price and no pan; None when they are
-push.strikes.MeasureWindow,left_out,ours:push.strike_rows.left_out_said,Which contracts the profile's sums leave out in sentences; None when none; always None for open interest
+push.strikes.MeasureWindow,left_out_said,ours:push.strike_rows.left_out_said,Which contracts the profile's sums leave out in sentences; None when none; always None for open interest
 push.strikes.MeasureWindow,max_abs_row,derived:push.strike_rows.max_abs_served,The profile's row with the largest magnitude of every strike; on screen or not; None with none above 0
 push.strikes.MeasureWindow,rows,derived:calc.terrain_engine.strike_window,The profile's rows in the window as the page draws them; each its ServedValue
 push.strikes.MeasureWindow,view,derived:calc.terrain_engine.strike_window,The window's view; its BarView
@@ -850,7 +850,7 @@ push.strikes.ShownMigration,volume_zero_text,ours:push.strikes._shown_migration,
 push.strikes.ShownMigration,warming_said,ours:push.strikes._shown_migration,That the migration is warming up while it compares nothing; None when it compares
 push.strikes.StrikesPanel,expiry,asked:expiry,The expiry the page chose; None for every expiry
 push.strikes.StrikesPanel,expiry_text,text:expiry,The expiry as the screen names it: MM/DD/YYYY; All Expirations for every expiry
-push.strikes.StrikesPanel,left_out,ours:push.strike_rows.left_out_said,Which contracts the GEX sums leave out in sentences; None when none
+push.strikes.StrikesPanel,left_out_said,ours:push.strike_rows.left_out_said,Which contracts the GEX sums leave out in sentences; None when none
 push.strikes.StrikesPanel,level_moves_said,derived:calc.terrain_engine.level_moves,The moves of Gamma Call and Gamma Put and Gamma Flip since the prior close as one sentence; a level with a day not known left out; None with none known
 push.strikes.StrikesPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
 push.strikes.StrikesPanel,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them

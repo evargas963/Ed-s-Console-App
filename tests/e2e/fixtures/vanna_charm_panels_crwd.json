@@ -101,7 +101,7 @@
     "scope": "auto",
     "reason": null,
     "method": "the published levels' exposure book -> call_vanna - put_vanna",
-    "left_out": null
+    "left_out_said": null
   },
   "charm": {
     "ticker": "CRWD",
@@ -205,7 +205,7 @@
     "scope": "auto",
     "reason": null,
     "method": "the published levels' charm map -> call_charm - put_charm",
-    "left_out": null
+    "left_out_said": null
   },
   "vanna_stale": {
     "ticker": "CRWD",
@@ -309,7 +309,7 @@
     "scope": "auto",
     "reason": null,
     "method": "the published levels' exposure book -> call_vanna - put_vanna",
-    "left_out": null
+    "left_out_said": null
   },
   "charm_stale": {
     "ticker": "CRWD",
@@ -413,7 +413,7 @@
     "scope": "auto",
     "reason": null,
     "method": "the published levels' charm map -> call_charm - put_charm",
-    "left_out": null
+    "left_out_said": null
   },
   "strikes": {
     "ticker": "CRWD",
@@ -563,7 +563,7 @@
         "net_gex_change_text": null
       }
     ],
-    "left_out": null,
+    "left_out_said": null,
     "measures": {
       "dex": {
         "rows": [
@@ -668,7 +668,7 @@
           "text": "$99.36M",
           "marks": []
         },
-        "left_out": null
+        "left_out_said": null
       },
       "oi": {
         "rows": [
@@ -773,7 +773,7 @@
           "text": "7,116",
           "marks": []
         },
-        "left_out": null
+        "left_out_said": null
       }
     },
     "view": {
@@ -1111,7 +1111,7 @@
         "net_gex_change_text": null
       }
     ],
-    "left_out": null,
+    "left_out_said": null,
     "measures": {
       "dex": {
         "rows": [
@@ -1305,7 +1305,7 @@
           "text": "$99.36M",
           "marks": []
         },
-        "left_out": null
+        "left_out_said": null
       },
       "oi": {
         "rows": [
@@ -1499,7 +1499,7 @@
           "text": "7,116",
           "marks": []
         },
-        "left_out": null
+        "left_out_said": null
       }
     },
     "view": {
@@ -3025,7 +3025,7 @@
         "net_gex_change_text": null
       }
     ],
-    "left_out": null,
+    "left_out_said": null,
     "measures": {
       "dex": {
         "rows": [
@@ -3912,7 +3912,7 @@
           "text": "$99.36M",
           "marks": []
         },
-        "left_out": null
+        "left_out_said": null
       },
       "oi": {
         "rows": [
@@ -4799,7 +4799,7 @@
           "text": "7,116",
           "marks": []
         },
-        "left_out": null
+        "left_out_said": null
       }
     },
     "view": {

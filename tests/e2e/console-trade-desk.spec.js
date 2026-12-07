@@ -2401,12 +2401,12 @@ test.describe("Trade Desk renders served values", () => {
     page.on("pageerror", (e) => errors.push(String(e)));
     await intercept(page);
     // every captured chain prices every contract: no sentence served, none drawn
-    expect(STRIKES.left_out).toBeNull();
+    expect(STRIKES.left_out_said).toBeNull();
     // INDUCED: the sentence push.strike_rows.left_out_said serves when contracts with open
     // interest cannot be priced
     const said =
       "Leaves out 1 contract with open interest whose GEX cannot be priced from what Schwab sent (open interest 1,234).";
-    deskPanels().strikes = Object.assign({}, STRIKES, { left_out: said });
+    deskPanels().strikes = Object.assign({}, STRIKES, { left_out_said: said });
     await openView(page, "trade-desk", "right-now");
     await expect(page.locator("#tdMigration .gbs-k")).toHaveText(listed(STRIKES));
     await expect(page.locator("#tdMigration .gbs-allexp")).toHaveText(said);
