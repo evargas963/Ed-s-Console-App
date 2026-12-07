@@ -19,14 +19,14 @@ level_crosses,spot_at_cross,schwab:streaming.LevelOneEquity.LAST_PRICE,The price
 level_crosses,zone_before,ours:cross.unused,Always empty since the zones left,server._log_level_crosses
 level_crosses,zone_after,ours:cross.unused,Always empty since the zones left,server._log_level_crosses
 level_crosses,timeframe,ours:cross.timeframe,"Always ""1m""",server._log_level_crosses
-lookback_checkpoints,ts,clock:cut,The cut: every option message received before it is in the checkpoint; none after,app.options.order_flow.state.OrderFlowState.checkpoint
-lookback_checkpoints,day,ours:checkpoint.day,The cut's Eastern Time market day,app.options.order_flow.state.OrderFlowState.checkpoint
-lookback_checkpoints,prev_ts,ours:checkpoint.previous,The cut of the checkpoint this one adds to; empty for the day's first,app.options.order_flow.state.OrderFlowState.checkpoint
-lookback_checkpoints,body,ours:checkpoint.records,Each contract changed since: its look-back record and newest values; compressed JSON,app.options.order_flow.state.OrderFlowState.checkpoint
+lookback_checkpoints,cut_ts,ours:app.options.order_flow.state.OrderFlowState.checkpoint,The cut: every option message received before it is in the checkpoint; none after,app.options.order_flow.state.OrderFlowState.checkpoint
+lookback_checkpoints,cut_et_date,ours:app.options.order_flow.state.OrderFlowState.checkpoint,The cut's Eastern Time date,app.options.order_flow.state.OrderFlowState.checkpoint
+lookback_checkpoints,previous_cut_ts,ours:app.options.order_flow.state.OrderFlowState.checkpoint,The cut of the checkpoint this one adds to; empty for the day's first,app.options.order_flow.state.OrderFlowState.checkpoint
+lookback_checkpoints,look_back_changes,ours:app.options.order_flow.state.OrderFlowState.checkpoint,Each contract changed since: its look-back record and newest values; compressed JSON,app.options.order_flow.state.OrderFlowState.checkpoint
 posted_price_levels,ticker,watchlist:ticker,The watchlist ticker the snapshot is of,server._post_price_levels
-posted_price_levels,session_date,ours:posted.session,The session date of the snapshot,server._post_price_levels
+posted_price_levels,session_date,ours:calc.liquidity_value_engine.posted_snapshot,The session date of the snapshot,server._post_price_levels
 posted_price_levels,posted_ts,clock:posted,Our clock when the batch that built the snapshot began,server._post_price_levels
-posted_price_levels,body,ours:posted.snapshot,The price-level snapshot as its producer posted it; compressed JSON,server._post_price_levels
+posted_price_levels,posted_snapshot,ours:calc.liquidity_value_engine.posted_snapshot,The price-level snapshot as its producer posted it; compressed JSON,server._post_price_levels
 rest_chains_raw,ts_recv,clock:received,Our clock when Schwab's answer was read,feed.chain_sweep.chain_answer_message
 rest_chains_raw,ticker,watchlist:ticker,The watchlist ticker asked for,feed.chain_sweep.chain_answer_message
 rest_chains_raw,expiry,asked:expiry,The expiry asked for,feed.chain_sweep.chain_answer_message
@@ -39,12 +39,12 @@ rest_expirations_raw,ts_recv,clock:received,Our clock when Schwab's answer was r
 rest_expirations_raw,ticker,watchlist:ticker,The watchlist ticker asked for,feed.chain_sweep.expirations_answer_message
 rest_expirations_raw,status_code,http:status,The HTTP status of Schwab's answer,feed.chain_sweep.expirations_answer_message
 rest_expirations_raw,expirationchain,schwab:expirationchain,Schwab's /expirationchain answer exactly as received; compressed,feed.chain_sweep.expirations_answer_message
-stream_archive,source,ours:archive.table,The table the block's rows were moved from,stream_spine.CaptureWriter._archive_part
-stream_archive,first_ts,ours:archive.first,The earliest receipt time among the block's rows,stream_spine.CaptureWriter._archive_part
-stream_archive,last_ts,ours:archive.last,The latest receipt time among the block's rows,stream_spine.CaptureWriter._archive_part
-stream_archive,rows,ours:archive.rows,How many rows the block holds,stream_spine.CaptureWriter._archive_part
-stream_archive,columns,ours:archive.columns,The moved rows' column names; a JSON list,stream_spine.CaptureWriter._archive_part
-stream_archive,body,ours:archive.block,The moved rows; a JSON list per row; compressed and lossless,stream_spine.CaptureWriter._archive_part
+stream_archive,archived_table,ours:stream_spine.CaptureWriter._archive_part,The table the block's rows were moved from,stream_spine.CaptureWriter._archive_part
+stream_archive,first_ts_recv,ours:stream_spine.CaptureWriter._archive_part,The earliest ts_recv among the block's rows,stream_spine.CaptureWriter._archive_part
+stream_archive,last_ts_recv,ours:stream_spine.CaptureWriter._archive_part,The latest ts_recv among the block's rows,stream_spine.CaptureWriter._archive_part
+stream_archive,row_count,ours:stream_spine.CaptureWriter._archive_part,How many rows the block holds,stream_spine.CaptureWriter._archive_part
+stream_archive,column_names,ours:stream_spine.CaptureWriter._archive_part,The moved rows' column names; a JSON list,stream_spine.CaptureWriter._archive_part
+stream_archive,archive_block,ours:stream_spine.archive_block,The moved rows; a JSON list per row; compressed and lossless,stream_spine.CaptureWriter._archive_part
 stream_bars_raw,ts_recv,clock:received,Our clock when the reader took Schwab's frame,feed.connection._publisher
 stream_bars_raw,key,schwab:streaming.content.*.key,The item's symbol; in capitals,feed.connection._publisher
 stream_bars_raw,content,schwab:streaming.content.*,The CHART_EQUITY item as Schwab sent it,feed.connection.bus_message
@@ -80,8 +80,8 @@ stream_quotes_raw,ts_recv,clock:received,Our clock when the reader took Schwab's
 stream_quotes_raw,key,schwab:streaming.content.*.key,The item's symbol; in capitals,feed.connection._publisher
 stream_quotes_raw,content,schwab:streaming.content.*,The LEVELONE_EQUITIES item as Schwab sent it,feed.connection.bus_message
 stream_quotes_raw,timestamp,schwab:streaming.timestamp,The time Schwab put on the frame; in milliseconds,feed.connection._publisher
-stream_spill_progress,spill,ours:spill.file,A spill file's name,stream_spine.CaptureWriter._write_back
-stream_spill_progress,written_back,ours:spill.written,How many of the file's records are in the database,stream_spine.CaptureWriter._write_back
+stream_spill_progress,spill_file,ours:stream_spine.CaptureWriter._write_back,A spill file's name,stream_spine.CaptureWriter._write_back
+stream_spill_progress,written_back,ours:stream_spine.CaptureWriter._write_back,How many of the file's records are in the database,stream_spine.CaptureWriter._write_back
 stream_subscriptions,ts_recv,clock:received,Our clock when Schwab's answer was read,feed.connection.Connection.answered
 stream_subscriptions,service,asked:service,The Schwab service the request named,feed.connection.Connection.answered
 stream_subscriptions,command,asked:command,The command the request sent,feed.connection.Connection.answered
@@ -94,10 +94,10 @@ stream_watchlist,outcome,ours:app.market_data.schwab.streaming.capture.Daemon.wa
 stream_watchlist,watchlist,ours:app.market_data.schwab.streaming.capture.Daemon.watchlist_request,The whole list after it; a JSON list,app.market_data.schwab.streaming.capture.watchlist_message
 stream_watchlist,status_code,http:status,The HTTP status of Schwab's /quotes answer to an add's check,app.market_data.schwab.streaming.capture.watchlist_message
 stream_watchlist,quotes,schwab:quotes,Schwab's /quotes answer to an add's check; as sent,app.market_data.schwab.streaming.capture.watchlist_message
-stream_write_failures,ts,clock:refused,Our clock when the write was refused,stream_spine.CaptureWriter._keep
-stream_write_failures,topic,ours:failure.topic,The topic of the message the write refused,stream_spine.CaptureWriter._keep
-stream_write_failures,msg_json,ours:failure.message,The message as it was handed to the writer; JSON,stream_spine.CaptureWriter._keep
-stream_write_failures,error,ours:failure.error,The error's type and text,stream_spine.CaptureWriter._keep
+stream_write_failures,refused_ts,clock:refused,Our clock when the write was refused,stream_spine.CaptureWriter._keep
+stream_write_failures,refused_topic,ours:stream_spine.KeptFailure,The topic of the message the write refused,stream_spine.CaptureWriter._keep
+stream_write_failures,refused_message,ours:stream_spine.KeptFailure,The message as it was handed to the writer; JSON,stream_spine.CaptureWriter._keep
+stream_write_failures,write_error,ours:stream_spine.KeptFailure,The error's type and text,stream_spine.CaptureWriter._keep
 total_gamma_moves,levels_ts_utc,derived:server._publish_levels,The levels' time: the newest time Schwab put on a value they were priced with; in seconds since the epoch,server._record_total_gamma_move
 total_gamma_moves,ticker,watchlist:ticker,The watchlist ticker whose Gamma Total moved,server._record_total_gamma_move
 total_gamma_moves,book,derived:calc.terrain_engine.total_gamma_record,"Which book moved: ""Regular"" or ""0DTE""",server._record_total_gamma_move
