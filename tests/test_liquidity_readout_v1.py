@@ -37,6 +37,7 @@ from push import book as push_book
 from stream_spine import book_msg
 from tests.conftest import MARKETS_ANSWERS
 from tests.feed_live_helper import daemon_status, mark_feed_down, pushed, quote_on_the_bus
+from tests.shared_helpers import counted
 from tests.test_order_flow_book_payload_v1 import _same
 from time_et import age_text, auction, ct_label, record_markets
 
@@ -557,7 +558,7 @@ def test_crossed_withholds_the_sentence_and_locked_keeps_it():
                     assert v["sentence"] == (
                         "Equal shares bid and offered."
                         if diff == 0
-                        else f"{diff:,.0f} more shares {more}."
+                        else f"{counted(diff)} more shares {more}."
                     )
         assert card["venues"]["NASDAQ_BOOK"]["touch_flag"] is None
 
@@ -580,7 +581,7 @@ def test_the_spans_run_from_the_touch_to_the_depths_last_level():
     # prices, as the screen shows them (two decimals, no "$")
     assert (nyse["5"]["span_bid_text"], nyse["5"]["span_ask_text"]) == ("0.04", "0.19")
     assert (nyse["3"]["span_bid_text"], nyse["1"]["span_bid_text"]) == ("0.02", "0.00")
-    assert nq["5"]["span_bid_text"] == f"{767.41 - 753.40:.2f}"
+    assert nq["5"]["span_bid_text"] == "14.01"  # 767.41 - 753.40, by hand
     assert (nq["1"]["span_bid_text"], nq["1"]["span_ask_text"]) == ("0.00", "0.00")
 
 

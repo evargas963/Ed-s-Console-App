@@ -17,6 +17,7 @@ from app.options.order_flow.history import (
     book_heatmap_for_ticker,
 )
 from app.options.order_flow.state import read_book
+from tests.shared_helpers import decimals
 
 _FX = json.loads(
     (Path(__file__).resolve().parent / "fixtures" / "real_tsla_book_rows.json").read_text(
@@ -74,7 +75,7 @@ def test_each_cell_names_the_price_its_sizes_rest_at(heat):
     between two levels, so the click's place is never the cell's price.
     """
     for c in heat["cells"]:
-        assert c["price_text"] == f"{c['price']:.2f}", c
+        assert c["price_text"] == decimals(c["price"], 2), c
 
 
 def test_the_default_window_drops_the_thin_tails(heat):
