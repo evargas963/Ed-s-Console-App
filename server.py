@@ -129,6 +129,7 @@ from state.price_level_store import (
 from stream_spine import (
     CAPTURE_HELD,
     CAPTURE_STORED,
+    PriceHistory,
     StoredFirst,
     chart_fields,
     cross_ids,
@@ -199,7 +200,7 @@ def _take_open_gap(tk: str, series: str, candles: list[Candle]) -> None:
         live_ui.changed(app.state, tk, "experimental")
 
 
-def _write_price_history(msg: dict[str, Any]) -> str | None:
+def _write_price_history(msg: PriceHistory) -> str | None:
     """One series of a ticker's price history as Schwab's /pricehistory answered it.
 
     Pushed by the capture daemon: its 1-minute bars into the ticker's bars, only the minutes not
@@ -284,12 +285,13 @@ def _write_streamed_bar(tk: str, msg: dict[str, Any]) -> str | None:
     return tk
 
 
-def _write_streamed_bars(msgs: list[tuple[str, dict[str, Any]]], now: datetime) -> None:
+def _write_streamed_bars(msgs: list[tuple[str, Any]], now: datetime) -> None:
     """Write streamed bars and price histories, then tell the pages and build each ticker's levels.
 
-    Each is (topic, message) as the bus published it: a bar's topic is `bar1m.<key>`, a price
-    history's `pricehistory.<ticker>.<series>`. Everything that arrived together is written
-    before the pages are told and any level is built (a minute's bars for the whole watchlist
+    Each is (topic, message) as the bus published it, the message as the bus hands it over: a
+    bar's topic is `bar1m.<key>`, a price history's `pricehistory.<ticker>.<series>`. Everything
+    that arrived together is written before the pages are told and any level is built (a
+    minute's bars for the whole watchlist
     arrive together; a start's read-back is about 100,000 bars): then, for each ticker whose
     1-minute bars or candles were written, its pages are told once (BARS_PANELS, one hand-off to
     the pages' loop, live_ui.changed) and its price levels built for the market's session at `now`.

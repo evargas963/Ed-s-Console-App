@@ -61,9 +61,18 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-#: A message as published on the bus (MessageBus.publish): one of the stream's shapes, or a plain
-#: dict (the chain sweep's answers and chains, the watchlist, the feed status).
-type BusMessage = StreamItem | SubscriptionMessage | dict[str, Any]
+#: A message as published on the bus (MessageBus.publish): one of the stream's shapes, one of
+#: Schwab's REST answers (RestAnswer), or a plain dict (the chain sweep's chains, the watchlist,
+#: the feed status).
+type BusMessage = StreamItem | SubscriptionMessage | RestAnswer | dict[str, Any]
+#: one of Schwab's REST answers as the chain sweep publishes it, a row of its table
+type RestAnswer = (
+    PriceHistoryMessage
+    | MarketsMessage
+    | ChainAnswerMessage
+    | ExpirationsAnswerMessage
+    | QuotesAnswerMessage
+)
 #: What the writer holds: a bus message with its topic, or a message kept as sent with its error.
 #: The writer reads a message and never writes into it.
 type Item = tuple[str, Mapping[str, Any]] | KeptFailure
@@ -1203,6 +1212,106 @@ def _total_gamma_row(
     )
 
 
+class PriceHistory(TypedDict):
+    """A ticker's /pricehistory answer for one series, as the bar writer takes it.
+
+    `pricehistory` is Schwab's whole answer as sent (its candles and every other field),
+    `history_series` the series asked (feed.chain_sweep.PRICE_HISTORY).
+    """
+
+    ticker: str
+    history_series: str
+    pricehistory: dict[str, Any]
+
+
+class PriceHistoryMessage(PriceHistory):
+    """A price history as its bus message (feed.chain_sweep.price_history_message).
+
+    A row of stream_pricehistory_raw: its source beside it, and when its answer was read.
+    """
+
+    src: str
+    ts_recv: float
+
+
+class MarketsMessage(TypedDict):
+    """Schwab's /markets answer for a date as its bus message (feed.chain_sweep.markets_message).
+
+    A row of stream_markets_raw: `market_hours` the answer as sent, `status_code` its HTTP status.
+    """
+
+    src: str
+    market_date: str
+    ts_recv: float
+    status_code: int
+    market_hours: dict[str, Any]
+
+
+class ChainAnswerMessage(TypedDict):
+    """One expiry's /chains answer as its bus message (feed.chain_sweep.chain_answer_message).
+
+    A row of rest_chains_raw: `chains` the answer's body exactly as received, `status_code` its
+    HTTP status.
+    """
+
+    src: str
+    ticker: str
+    expiry: str
+    ts_recv: float
+    status_code: int
+    chains: str
+
+
+class ExpirationsAnswerMessage(TypedDict):
+    """One /expirationchain answer as its bus message (chain_sweep.expirations_answer_message).
+
+    A row of rest_expirations_raw: `expirationchain` the body exactly as received.
+    """
+
+    src: str
+    ticker: str
+    ts_recv: float
+    status_code: int
+    expirationchain: str
+
+
+class QuotesAnswerMessage(TypedDict):
+    """One /quotes answer as its bus message (feed.chain_sweep.quotes_answer_message).
+
+    A row of rest_quotes_raw: `quotes` the body exactly as received.
+    """
+
+    src: str
+    ts_recv: float
+    status_code: int
+    quotes: str
+
+
+def _price_history_row(m: PriceHistoryMessage) -> tuple[float, str, str, str]:
+    """Return one price history as its stream_pricehistory_raw row, the answer as sent."""
+    return (m["ts_recv"], m["ticker"], m["history_series"], json.dumps(m["pricehistory"]))
+
+
+def _markets_row(m: MarketsMessage) -> tuple[float, str, int, str]:
+    """Return one /markets answer as its stream_markets_raw row, the answer as sent."""
+    return (m["ts_recv"], m["market_date"], m["status_code"], json.dumps(m["market_hours"]))
+
+
+def _chain_answer_row(m: ChainAnswerMessage) -> tuple[float, str, str, int, bytes]:
+    """Return one /chains answer as its rest_chains_raw row, the body compressed losslessly."""
+    return (m["ts_recv"], m["ticker"], m["expiry"], m["status_code"], encode_text_blob(m["chains"]))
+
+
+def _expirations_answer_row(m: ExpirationsAnswerMessage) -> tuple[float, str, int, bytes]:
+    """Return one /expirationchain answer as its rest_expirations_raw row, compressed losslessly."""
+    return (m["ts_recv"], m["ticker"], m["status_code"], encode_text_blob(m["expirationchain"]))
+
+
+def _quotes_answer_row(m: QuotesAnswerMessage) -> tuple[float, int, bytes]:
+    """Return one /quotes answer as its rest_quotes_raw row, the body compressed losslessly."""
+    return (m["ts_recv"], m["status_code"], encode_text_blob(m["quotes"]))
+
+
 def _item_row(m: VerbatimMessage) -> tuple[float, str, str, int | None]:
     """Return one streamed item as its row (ts_recv, key, content, timestamp), Schwab's names."""
     return (m["ts_recv"], m["key"], json.dumps(m["content"]), m["timestamp"])
@@ -1257,36 +1366,25 @@ _INSERTS: dict[str, tuple[str, Callable[[Any], tuple[Any, ...]]]] = {
     "pricehistory": (
         "INSERT INTO stream_pricehistory_raw(ts_recv,ticker,history_series,pricehistory) "
         "VALUES(?,?,?,?)",
-        lambda m: (m["ts_recv"], m["ticker"], m["history_series"], json.dumps(m["pricehistory"])),
+        _price_history_row,
     ),
     "chainanswer": (
         "INSERT INTO rest_chains_raw(ts_recv,ticker,expiry,status_code,chains) VALUES(?,?,?,?,?)",
-        lambda m: (
-            m["ts_recv"],
-            m["ticker"],
-            m["expiry"],
-            m["status_code"],
-            encode_text_blob(m["chains"]),
-        ),
+        _chain_answer_row,
     ),
     "quotesanswer": (
         "INSERT INTO rest_quotes_raw(ts_recv,status_code,quotes) VALUES(?,?,?)",
-        lambda m: (m["ts_recv"], m["status_code"], encode_text_blob(m["quotes"])),
+        _quotes_answer_row,
     ),
     "expirationsanswer": (
         "INSERT INTO rest_expirations_raw(ts_recv,ticker,status_code,expirationchain) "
         "VALUES(?,?,?,?)",
-        lambda m: (
-            m["ts_recv"],
-            m["ticker"],
-            m["status_code"],
-            encode_text_blob(m["expirationchain"]),
-        ),
+        _expirations_answer_row,
     ),
     "markets": (
         "INSERT INTO stream_markets_raw(ts_recv,market_date,status_code,market_hours) "
         "VALUES(?,?,?,?)",
-        lambda m: (m["ts_recv"], m["market_date"], m["status_code"], json.dumps(m["market_hours"])),
+        _markets_row,
     ),
     "watchlist": (
         "INSERT INTO stream_watchlist(ts_recv,symbol,op,tickers_json,status,native_json) "
