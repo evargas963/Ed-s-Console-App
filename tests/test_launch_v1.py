@@ -575,15 +575,20 @@ def test_the_stop_asks_first_then_looks_for_what_to_wait_on(tmp_path):
     INDUCED: the request held by this test alone, as a program or a window held it that the look
     cannot find (one whose command line or folder cannot be read, launch.running). The look reads
     every process's command line, twice, seconds on a busy machine, all of which the program
-    waited before it was asked. The stop, in a runtime of its own, sets the request, and says it
-    asked and found nothing in this checkout to wait on.
+    waited before it was asked. The stop, in a runtime and a folder of its own with launch.py
+    beside it, sets the request, and says it asked and found nothing in its checkout to wait on:
+    other tests run the real program in this checkout's folder (test_console_startup_waits_v1),
+    which a stop from here would rightly find and wait on.
     """
+    home = tmp_path / "checkout"
+    home.mkdir()
+    shutil.copy(launch.ROOT / "launch.py", home)
     request = StopRequest(tmp_path / "data" / "stream_capture.db")
     try:
         done = subprocess.run(
             [sys.executable, "launch.py", "stop"],
-            cwd=launch.ROOT,
-            env={**os.environ, "ED_RUNTIME_ROOT": str(tmp_path)},
+            cwd=home,
+            env={**os.environ, "PYTHONPATH": str(launch.ROOT), "ED_RUNTIME_ROOT": str(tmp_path)},
             capture_output=True,
             text=True,
             timeout=120,
