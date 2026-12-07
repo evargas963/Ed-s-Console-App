@@ -132,6 +132,7 @@ from time_et import (
     ET,
     Session,
     ct_label,
+    et_date,
     option_close_product,
     option_market_open,
     options_closed_at,
@@ -1091,7 +1092,7 @@ def restore_look_back(db_path: str | Path, started: float, clock: Callable[[], f
     meanwhile, and are taken after (state.OrderFlowState.hold). Timed on `clock`, and logged.
     """
     began = clock()
-    day = datetime.fromtimestamp(started, ET).date().isoformat()
+    day = et_date(started).isoformat()
     restored = restore_look_back_records(
         db.each_stored_row(
             db_path,

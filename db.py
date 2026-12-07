@@ -12,7 +12,6 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import closing
 from dataclasses import dataclass
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +24,7 @@ from db_authority import (
 from instrument_identity import ticker_storage_key
 from json_blob_codec import decode_json_blob
 from option_contract import read_chain
-from time_et import ET
+from time_et import et_date
 
 
 def each_stored_row(db_path: str | Path, table: str, query: str, *args: object) -> Iterator[Any]:
@@ -77,7 +76,7 @@ def last_capture_per_day(
         tk,
         CAPTURE_BASIS,
     ):
-        day = datetime.fromtimestamp(ts, ET).date().isoformat()
+        day = et_date(ts).isoformat()
         if before_et_date is not None and day >= before_et_date:
             continue
         if picked and picked[-1][0] == day:

@@ -213,8 +213,8 @@ def test_the_days_first_print_is_its_windows_whole_pressure():
         mid = (first["BID_PRICE"] + first["ASK_PRICE"]) / 2
         assert first["LAST_PRICE"] != mid
         # the evening's quote is the one before the first print's own, and of the date before
-        assert time_et.et_date_str_from_ts_utc(evening["QUOTE_TIME_MILLIS"] / 1000) == "2026-11-10"
-        assert time_et.et_date_str_from_ts_utc(t / 1000) == "2026-11-11"
+        assert time_et.et_date(evening["QUOTE_TIME_MILLIS"] / 1000).isoformat() == "2026-11-10"
+        assert time_et.et_date(t / 1000).isoformat() == "2026-11-11"
         own[ticker] = first["QUOTE_TIME_MILLIS"] <= t
         sign = (1 if first["LAST_PRICE"] > mid else -1) if own[ticker] else None
         assert l1.compute_tape_pressure(tape, 30.0, t + 30_000) == sign

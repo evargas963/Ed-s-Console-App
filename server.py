@@ -139,7 +139,7 @@ from stream_spine import (
 from time_et import (
     ET,
     ct_label,
-    et_date_str_from_ts_utc,
+    et_date,
     et_stamp,
     market_hours,
     market_session_date,
@@ -918,7 +918,7 @@ def _closed_since(now: datetime, product: str) -> datetime | None:
     if option_market_open(now, product) is not False:
         return None
     closed = options_closed_at(now, product)
-    if options_open(now) and (closed is None or closed.date() < now.astimezone(ET).date()):
+    if options_open(now) and (closed is None or et_date(closed) < et_date(now)):
         return None
     return closed
 
@@ -1017,7 +1017,7 @@ def _prior(
     chain day: its levels are computed then, once, for all readers.
     """
     captures_key = (
-        (capture_store.newest_ts(get_db().db_path, tk), et_date_str_from_ts_utc(fetched_ts))
+        (capture_store.newest_ts(get_db().db_path, tk), et_date(fetched_ts).isoformat())
         if kept is None
         else kept.captures_key
     )
@@ -1906,7 +1906,7 @@ def _prior_capture(captures: list[StoredCapture], chain_ts: float) -> StoredCapt
     rows ARE the newest capture, so the day before is the chain's day's, not the wall clock's
     (which picks that same capture and compares it with itself). None with none captured.
     """
-    chain_day = et_date_str_from_ts_utc(float(chain_ts))
+    chain_day = et_date(float(chain_ts)).isoformat()
     return next((c for c in captures if c.et_date < chain_day), None)
 
 

@@ -24,7 +24,6 @@ import app.options.order_flow.state as ofls
 import app.options.order_flow.streaming as ofs
 import live_market_plane as lmp
 import server as srv
-import time_et
 from app.market_data.schwab.streaming.live_ui import Asked
 from feed.schwab_client import flatten_chain_contracts
 from option_contract import LISTED, read_chain
@@ -585,5 +584,5 @@ def test_a_build_reads_each_last_trading_day_schwab_sent_once():
     def build() -> None:
         push_chain.chain("TSLA", _OPEN.timestamp(), {"expiry": _TSLA_EXPIRY})
 
-    read = {"read": time_et.et_date_str_from_ts_utc.__code__}
+    read = {"read": push_chain._trading_day_et.__code__}
     assert calls(read, build)["read"] == 1
