@@ -1882,8 +1882,7 @@ def test_the_record_says_the_megabytes_beside_the_messages_they_are_the_memory_o
     assert f"held in memory: {s['held']} messages (0 waiting for the database, 0.0 MB)" in s["line"]
 
 
-@pytest.mark.parametrize("rep", range(6))
-def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path, rep):
+def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path):
     """The cap counts each held message's memory once, when it is held.
 
     INDUCED CONDITIONS: the
@@ -1935,7 +1934,9 @@ def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path, re
 
         await until(all_held, seconds=60.0)
         held_memory = tracemalloc.get_traced_memory()[0] - base
-        snaps.append(tracemalloc.take_snapshot())
+        counted = writer.status()["held_bytes"]
+        if abs(held_memory - counted) > 0.05 * held_memory:  # DIAG: only a run that fails
+            snaps.append(tracemalloc.take_snapshot())
         tracemalloc.stop()
         during = writer.status()
         holder.execute("COMMIT")
@@ -1952,8 +1953,9 @@ def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path, re
     finally:
         holder.close()
     grew = "\n".join(
-        f"{s.size:,} B {s.count:,} blocks\n    " + "\n    ".join(s.traceback.format(limit=6))
-        for s in snaps[0].statistics("traceback")[:14]
+        f"{s.size:,} B {s.count:,} blocks {s.traceback}"
+        for snap in snaps
+        for s in snap.statistics("lineno")[:20]
     )
 
     assert _spill(during)["messages"] > 0, "the cap never engaged"
@@ -1970,7 +1972,6 @@ def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path, re
     assert {t: _count(db, t) for t in _MIX_TABLES} == {
         t: 4 * c for t, c in _MIX["counts"].items() if t in _MIX_TABLES
     }
-    pytest.fail(f"DIAG rep {rep}: held {held_memory:,} counted {during['held_bytes']:,}\n{grew}")
 
 
 class _Held(dict):

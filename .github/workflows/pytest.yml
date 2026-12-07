@@ -155,7 +155,7 @@ jobs:
           # pytest-cov hands to every process a test starts; a setting in pyproject.toml reaches
           # only its own), and a side no test takes is counted by the census.
           set +e
-          python -m pytest -n "$(nproc)" --dist loadfile --durations=20 -rs -m "not alone" -v \
+          python -m pytest -n "$(nproc)" --dist loadfile --durations=20 -rs -m "not alone" \
             --cov --cov-branch --cov-context=test --cov-report=
           pytest_rc=$?
           # measured too, its data added to the workers' (--cov-append)
