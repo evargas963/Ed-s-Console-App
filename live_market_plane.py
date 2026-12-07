@@ -117,6 +117,10 @@ _SIGNED_FIELDS = ("NET_CHANGE", "NET_CHANGE_PERCENT", "REGULAR_MARKET_CHANGE_PER
 #: trading status (measured: $SPX Closed outside regular hours, stocks Closed 20:00-04:00 ET, SPY
 #: Normal on a Saturday)
 _TEXT_FIELDS = ("SECURITY_STATUS",)
+#: Schwab's EXCHANGE_NAME (field 25) for an index: its value is calculated, never a trade
+#: (measured 2026-12-07: $VIX, $SPX and $NDX "Index", EXCHANGE_ID "0"; SPY and IWM "NYSE Arca",
+#: QQQ, META and TSLA "NASDAQ")
+INDEX_EXCHANGE = "Index"
 
 
 def _read_stream_field(name: str, raw: Any) -> float | str | None:
@@ -177,8 +181,9 @@ def record_from_level_one_equity(ticker: str, item: dict[str, Any], *, received_
         built = next_built(_built.get(t), out.LAST_PRICE, trade_ts)
         if built is not None:
             _built[t] = built
-    if trade_ts is not None:
-        # the last trade Schwab streamed: the day's first one starts its pre-market (session_label)
+    if trade_ts is not None and item.get("EXCHANGE_NAME") not in (None, INDEX_EXCHANGE):
+        # a stock's last trade Schwab streamed, on the exchange Schwab names: the day's first one
+        # starts its pre-market (session_label); an index's value is no trade
         record_trade(datetime.fromtimestamp(trade_ts, ET))
     for fn in _row_listeners:
         fn(t)
