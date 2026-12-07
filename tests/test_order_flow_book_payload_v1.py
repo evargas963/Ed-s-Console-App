@@ -198,7 +198,7 @@ def test_the_closed_market_book_fixture_is_the_route_contract():
         "outside Schwab's market hours",
         "NOT LIVE",
     )
-    assert live["top_of_book"]["bid"] is not None and live["ages"]["book_stale"] is True
+    assert live["top_of_book"]["BID_PRICE"] is not None and live["ages"]["book_stale"] is True
     # the book's mark (operator 2026-12-01): its state word, then Schwab's book time
     assert live["book_said"] == f"NOT LIVE · {live['book_time_ct']}"
 
@@ -275,8 +275,8 @@ def test_the_top_of_book_keeps_each_field_schwab_sent_when_its_prices_have_none(
     assert all(last.get(f) is not None for f in ("BID_SIZE", "ASK_SIZE", "MARK")), last
     body = build_book_closed_payload(at=_RTH, quote_without=("BID_PRICE", "ASK_PRICE"))
     top = body["top_of_book"]
-    assert (top["bid"], top["ask"]) == (None, None)
-    assert (top["bid_size"], top["ask_size"], body["mark"]) == (
+    assert (top["BID_PRICE"], top["ASK_PRICE"]) == (None, None)
+    assert (top["BID_SIZE"], top["ASK_SIZE"], body["MARK"]) == (
         float(last["BID_SIZE"]),
         float(last["ASK_SIZE"]),
         float(last["MARK"]),
@@ -312,4 +312,4 @@ def test_the_feed_down_book_fixture_is_the_route_contract():
         "Schwab LEVELONE_EQUITIES feed down during CLOSED",
         "OFFLINE",
     )
-    assert live["top_of_book"]["bid"] is not None and live["ages"]["book_stale"] is True
+    assert live["top_of_book"]["BID_PRICE"] is not None and live["ages"]["book_stale"] is True

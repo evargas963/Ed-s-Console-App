@@ -881,7 +881,7 @@ def test_the_liquidity_cards_book_times_are_schwabs() -> None:
     finally:
         ofls.clear_all_live_state()
     tied = _answers(VENUE, BOOK)
-    assert set(tied) == {"book_time_ms", "book_time_ct"}, tied
+    assert set(tied) == {"BOOK_TIME", "book_time_ct"}, tied
     (aggregate,) = set(venues) - set(books)
     for field, name in tied.items():
         times = {venue: content[name] for venue, content in sent.items()}

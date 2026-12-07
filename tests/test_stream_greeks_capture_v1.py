@@ -29,16 +29,16 @@ _MIX = json.loads(
         encoding="utf-8"
     )
 )["messages"]
-#: Schwab's LEVELONE top-of-book fields (Streamer API §3.3, §3.6) by the record's names, and
-#: whether each is a count (a size)
+#: Schwab's LEVELONE top-of-book fields (Streamer API §3.3, §3.6), which the record holds under
+#: Schwab's names, and whether each is a count (a size)
 _TOP = {
-    "BID_PRICE": ("bid", False),
-    "ASK_PRICE": ("ask", False),
-    "BID_SIZE": ("bid_size", True),
-    "ASK_SIZE": ("ask_size", True),
-    "MARK": ("mark", False),
-    "QUOTE_TIME_MILLIS": ("quote_time_ms", False),
-    "MONEY_INTRINSIC_VALUE": ("money_intrinsic", False),
+    "BID_PRICE": False,
+    "ASK_PRICE": False,
+    "BID_SIZE": True,
+    "ASK_SIZE": True,
+    "MARK": False,
+    "QUOTE_TIME_MILLIS": False,
+    "MONEY_INTRINSIC_VALUE": False,
 }
 _GREEKS = ("GAMMA", "DELTA", "THETA", "VEGA", "RHO", "VOLATILITY")
 #: the quote's fields: a message that changes one replaces the quote the record held
@@ -62,7 +62,7 @@ def _as_sent(v, count: bool = False) -> float | None:
 def _top_as_sent(fields: dict) -> StreamedTop:
     """Return the top-of-book fields among `fields`, each as sent."""
     return StreamedTop(
-        **{name: _as_sent(fields[f], count) for f, (name, count) in _TOP.items() if f in fields}
+        **{f: _as_sent(fields[f], count) for f, count in _TOP.items() if f in fields}
     )
 
 

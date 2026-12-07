@@ -318,8 +318,9 @@ def test_the_charts_bars_and_the_books_prices_are_served_with_two_decimals():
                 assert [b[f"{k}_text"] for k in "ohlc"] == [price(b[k]) for k in "ohlc"]
         for venue, book in p["book"].items():
             tob = book["top_of_book"]
-            assert (tob["bid_text"], tob["ask_text"]) == (price(tob["bid"]), price(tob["ask"]))
-            for k in ("mark", "microprice", "spread_pts"):
+            for k in ("BID_PRICE", "ASK_PRICE"):
+                assert tob[f"{k}_text"] == price(tob[k]), (name, venue, k)
+            for k in ("MARK", "microprice", "spread_pts"):
                 assert book[f"{k}_text"] == price(book[k]), (name, venue, k)
             for d in book["depth"].values():
                 im = d["imbalance"]

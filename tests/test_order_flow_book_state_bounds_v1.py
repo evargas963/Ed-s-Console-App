@@ -35,8 +35,8 @@ def test_each_contract_keeps_its_newest_book_apart():
 
     first_books = list(state._book[first["symbol"]].values())
     # one book per service: the newest, never a backlog
-    assert [row.book_time_ms for row in first_books] == [base_time + 24]
-    assert all(row.book_time_ms != second_book["BOOK_TIME"] for row in first_books)
+    assert [row.BOOK_TIME for row in first_books] == [base_time + 24]
+    assert all(second_book["BOOK_TIME"] != row.BOOK_TIME for row in first_books)
     assert len(state._book[second["symbol"]]) == 1
     assert options_live_payload("MISSING", float(base_time) / 1000)["status"] == "no_book"
 
@@ -58,6 +58,6 @@ def test_a_quiet_books_newest_stands_however_many_the_other_service_sends():
         state.push_book("SPY", c, "NASDAQ_BOOK")
     nyse_book, nasdaq_book = (state.newest_book("SPY", v) for v in ("NYSE_BOOK", "NASDAQ_BOOK"))
     assert nyse_book is not None and nasdaq_book is not None, "both venues' books held"
-    assert nyse_book.book_time_ms == nyse["BOOK_TIME"]
-    assert nasdaq_book.book_time_ms == nasdaq[-1]["BOOK_TIME"]
+    assert nyse["BOOK_TIME"] == nyse_book.BOOK_TIME
+    assert nasdaq[-1]["BOOK_TIME"] == nasdaq_book.BOOK_TIME
     assert [b.service for b in state._book["SPY"].values()] == ["NYSE_BOOK", "NASDAQ_BOOK"]

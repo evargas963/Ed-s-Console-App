@@ -265,7 +265,7 @@ def test_the_composite_is_every_quote_once_its_newest_copy(name):
     assert comp.dedup_partial is False
     assert comp.books == ["NYSE_BOOK", "NASDAQ_BOOK"]
     times = [b["BOOK_TIME"] for b in books.values()]
-    assert comp.book_time_ms == min(times)  # the older book's
+    assert min(times) == comp.BOOK_TIME  # the older book's
 
 
 def test_the_newer_nsdq_quote_counts_and_the_older_copy_does_not():
@@ -973,7 +973,7 @@ def test_the_route_serves_the_readout_of_both_books_and_the_composite_live():
     ]
     assert rd["detail"] == e.READOUT_DETAIL
     # the readout served is the one the intake computed on the newest book, not a second one
-    assert rd["venues"]["COMPOSITE"]["book_time_ms"] == readout["COMPOSITE"].book_time_ms
+    assert rd["venues"]["COMPOSITE"]["BOOK_TIME"] == readout["COMPOSITE"].BOOK_TIME
     # the payload's own book fields stay the one venue asked for
     assert p["venue"] == "NYSE_BOOK" and p["provenance"]["book_source"] == "NYSE_BOOK"
 
@@ -986,9 +986,9 @@ def test_a_book_that_stops_keeps_its_last_numbers_marked_not_live():
     p = build_readout_payload(feed_down=True)
     for v, got in p["readout"]["venues"].items():
         assert (got["live"], got["feed_label"]) == (False, "OFFLINE"), v
-        age = age_text(_END - got["book_time_ms"] / 1000.0)
+        age = age_text(_END - got["BOOK_TIME"] / 1000.0)
         assert got["book_age_text"] == age
-        assert got["book_time_ct"] == ct_label(got["book_time_ms"] / 1000.0)
+        assert got["book_time_ct"] == ct_label(got["BOOK_TIME"] / 1000.0)
         assert got["views"]["5"]["pct"] is not None
         assert got["views"]["5"]["bid_total"] is not None
         assert got["source_text"].endswith(f"book {got['book_time_ct']} · {age} old · not live")

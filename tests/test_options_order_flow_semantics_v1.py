@@ -73,11 +73,7 @@ def test_every_option_and_equity_message_on_the_one_push_reaches_the_console():
         if m["service"] == "LEVELONE_OPTIONS":
             sent = want.setdefault(m["content"]["key"], {})
             sent.update(
-                {
-                    name: m["content"][f]
-                    for f, name in (("BID_PRICE", "bid"), ("ASK_PRICE", "ask"))
-                    if f in m["content"]
-                }
+                {f: m["content"][f] for f in ("BID_PRICE", "ASK_PRICE") if f in m["content"]}
             )
     want = {s: t for s, t in want.items() if t}
     newest_book = [m["content"] for m in rows if m["service"] == "OPTIONS_BOOK"][-1]
@@ -146,8 +142,8 @@ def test_a_contract_the_daemon_stops_streaming_keeps_its_last_bid():
     finally:
         ofls.clear_all_live_state()
         mark_feed_down()
-    assert held.bid == m["content"]["BID_PRICE"]
-    assert released.bid == m["content"]["BID_PRICE"]
+    assert m["content"]["BID_PRICE"] == held.BID_PRICE
+    assert m["content"]["BID_PRICE"] == released.BID_PRICE
     assert (
         ofs.get_option_contract_streaming_diagnostics(sym, time_et.now())["subscription_state"]
         == ofs.NOT_STREAMED

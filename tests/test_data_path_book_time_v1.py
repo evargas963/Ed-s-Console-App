@@ -52,7 +52,7 @@ def test_a_down_feed_keeps_schwabs_quote_time_and_book_time_on_the_book():
     finally:
         lmp._by_ticker.pop(_TK, None)
         of_state._LIVE_STATE._book.pop(_TK, None)
-    assert body["top_of_book"]["bid"] == 772.00
+    assert body["top_of_book"]["BID_PRICE"] == 772.00
     assert body["top_outage"] is not None
     assert body["quote_time_ct"] == "Fri 09/25 06:59 PM CT"
     assert body["book_time_ct"] == "Fri 09/25 06:59 PM CT"

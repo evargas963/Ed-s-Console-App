@@ -33,15 +33,16 @@ QUOTE_NUMBERS = {
     "vega": "vega",
     "rho": "rho",
 }
-#: the stream's names for the top of book, each with the reading rule 2 gives that field alone
+#: the stream's top of book, which the record holds under Schwab's names, each with the reading
+#: rule 2 gives that field alone
 STREAM_TOP = {
-    "bid": ("BID_PRICE", schwab_number),
-    "ask": ("ASK_PRICE", schwab_number),
-    "bid_size": ("BID_SIZE", schwab_count),
-    "ask_size": ("ASK_SIZE", schwab_count),
-    "mark": ("MARK", schwab_number),
-    "quote_time_ms": ("QUOTE_TIME_MILLIS", schwab_time_ms),
-    "money_intrinsic": ("MONEY_INTRINSIC_VALUE", schwab_number),
+    "BID_PRICE": schwab_number,
+    "ASK_PRICE": schwab_number,
+    "BID_SIZE": schwab_count,
+    "ASK_SIZE": schwab_count,
+    "MARK": schwab_number,
+    "QUOTE_TIME_MILLIS": schwab_time_ms,
+    "MONEY_INTRINSIC_VALUE": schwab_number,
 }
 
 
@@ -121,6 +122,6 @@ def test_every_captured_stream_records_top_of_book_is_each_its_own_field():
     assert records
     for r in [*records, untimed]:
         top = streamed_top(r)
-        for name, (field, read) in STREAM_TOP.items():
+        for field, read in STREAM_TOP.items():
             expected = read(r[field]) if field in r else None
-            assert getattr(top, name) == expected, (name, r.get("key"))
+            assert getattr(top, field) == expected, (field, r.get("key"))

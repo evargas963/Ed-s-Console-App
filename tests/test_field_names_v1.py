@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parent.parent
 STORED_UNNAMED = 18
 #: the served fields named neither way; a name of one meaning is registered once, as AIP-140 asks
 #: (docs/SOURCES.md google-aip-field-names)
-SERVED_UNNAMED = 422
+SERVED_UNNAMED = 412
 #: the fields of the product's typed records in neither dictionary
 RECORD_FIELDS_UNLISTED = 981
 #: a typed record: a class made a dataclass, or built on TypedDict or NamedTuple
@@ -65,10 +65,13 @@ def _schwab_names() -> set[str]:
 
 def named(name: str, source: str, registered: dict[str, str]) -> bool:
     """Whether a field `name` with `source` is named Schwab's way or by its registered row."""
-    # a contract's field in the chain's call map and in its put map is one field of Schwab's
-    held = {o.replace("putExpDateMap", "callExpDateMap") for o in origins(source)}
-    if len(held) == 1 and (origin := held.pop()).startswith("schwab:"):
-        return name == _schwab_name(origin)
+    # one name of Schwab's in each place Schwab sends it (a contract's field in the chain's call map
+    # and its put map; a ticker's on LEVELONE_EQUITIES and a contract's on LEVELONE_OPTIONS) is one
+    # field of Schwab's, named its own way
+    held = origins(source)
+    own = {_schwab_name(o) for o in held}
+    if all(o.startswith("schwab:") for o in held) and len(own) == 1:
+        return name == own.pop()
     return registered.get(name) == source
 
 
@@ -205,3 +208,6 @@ def test_a_schwab_field_named_its_own_way_passes_and_any_other_name_does_not() -
     sides = "schwab:chains.callExpDateMap.*.multiplier|schwab:chains.putExpDateMap.*.multiplier"
     assert named("multiplier", sides, registered), "a contract's field, whichever side"
     assert not named("size", sides, registered)
+    services = "schwab:streaming.LevelOneEquity.BID_PRICE|schwab:streaming.LevelOneOption.BID_PRICE"
+    assert named("BID_PRICE", services, registered), "a ticker's or a contract's, one field"
+    assert not named("bid", services, registered)

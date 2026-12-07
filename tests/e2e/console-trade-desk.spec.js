@@ -2249,7 +2249,10 @@ test.describe("Trade Desk renders served values", () => {
     // price row too
     // induced: each panel again with one value changed
     deskPanels().book = Object.assign({}, MICRO, {
-      top_of_book: Object.assign({}, MICRO.top_of_book, { bid: 757.0, bid_text: "757.00" }),
+      top_of_book: Object.assign({}, MICRO.top_of_book, {
+        BID_PRICE: 757.0,
+        BID_PRICE_text: "757.00",
+      }),
     });
     sock.changed("book");
     await expect(body).toContainText("757.00 × 757.07"); // DETECT's book
@@ -2301,7 +2304,10 @@ test.describe("Trade Desk renders served values", () => {
     await expect(strikes).toHaveText(listed(wider));
     for (const kind of ["strikes", "liquidity"]) sock.changed(kind); // the program sends the panels again
     deskPanels().book = Object.assign({}, MICRO, {
-      top_of_book: Object.assign({}, MICRO.top_of_book, { bid: 757.0, bid_text: "757.00" }),
+      top_of_book: Object.assign({}, MICRO.top_of_book, {
+        BID_PRICE: 757.0,
+        BID_PRICE_text: "757.00",
+      }),
     });
     sock.changed("book");
     await expect(page.locator("#tdBody")).toContainText("757.00 × 757.07"); // the push has been drawn

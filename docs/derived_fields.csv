@@ -6,6 +6,7 @@ BID_SIZE_text,Schwab's bid size as the screen shows it,text:BID_SIZE
 DELTA_text,Schwab's delta of an option as the screen shows it,text:DELTA
 LAST_PRICE_text,Schwab's last trade price as the screen shows it,text:LAST_PRICE
 LAST_SIZE_text,Schwab's last trade size as the screen shows it,text:LAST_SIZE
+MARK_text,Schwab's mark price as the screen shows it,text:MARK
 NET_CHANGE_PERCENT_text,"Schwab's change of the last price from the prior close, extended hours included, as the screen shows it, signed",text:NET_CHANGE_PERCENT
 REGULAR_MARKET_CHANGE_PERCENT_text,"Schwab's change of the regular session from the prior close as the screen shows it, signed",text:REGULAR_MARKET_CHANGE_PERCENT
 TOTAL_VOLUME_text,Schwab's volume of the day as the screen shows it,text:TOTAL_VOLUME
@@ -261,7 +262,6 @@ lost_last_ts,Our clock when the latest lost message was received; in seconds sin
 lvp,Gamma Net Positive: the strike with the most positive net GEX; None when not known,derived:calc.math_exposure_core.pick_volatility_point_strikes
 lvp_text,Gamma Net Positive as the screen shows it,text:lvp
 main,How gaps in today's direction were followed (up before any today); its GapFollowed,derived:open_gap.open_gap_record
-mark_text,The mark price as the screen shows it,text:mark
 marker,Whether the chart marks the cross: the newest cross at each level; for the newest six levels,derived:push.desk.desk_events_payload
 marker_said,The marker's words: the direction crossed,ours:push.desk._cross_items
 markers_off_chart,How many of the chart's markers have no bar to stand on: their crosses are before the chart's first bar,derived:push.desk.desk_events_payload

@@ -189,7 +189,7 @@ def test_the_consoles_stop_drops_every_book_and_readout_it_kept():
             assert book is not None
             assert book_heatmap_for_ticker(SYM, venue)["available"] is True
         # one readout per second of Schwab's newest BOOK_TIME: the first venue's, then both's
-        times = [b.book_time_ms for b in held if b is not None and b.book_time_ms]
+        times = [b.BOOK_TIME for b in held if b is not None and b.BOOK_TIME]
         assert len(LEAN.points(SYM)) == len({int(times[0] / 1000), int(max(times) / 1000)})
     finally:
         ofs.stop_order_flow_stream()

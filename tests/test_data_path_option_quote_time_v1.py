@@ -55,7 +55,7 @@ def test_a_down_feed_keeps_the_contracts_quote_time_and_book_time():
         body = push_contract.options_microstructure(_SYM, newest)
     finally:
         of_state.clear_all_live_state()
-    assert body["top_of_book"]["bid"] == 0.58
+    assert body["top_of_book"]["BID_PRICE"] == 0.58
     assert body["top_outage"] is not None
     assert body["quote_time_ct"] == "Mon 08/31 01:50 PM CT"
     assert body["book_time_ct"] == "Mon 08/31 01:50 PM CT"

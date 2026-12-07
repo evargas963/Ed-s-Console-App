@@ -416,10 +416,10 @@ def test_d5_a_feed_down_in_an_open_session_keeps_the_last_price_and_the_book():
     assert s["row"]["feed_live"] is False
     assert s["row"]["outage"] == "Schwab LEVELONE_EQUITIES feed down during REGULAR"
     assert s["spot"][0] == 767.39 and s["spot"][1] == server.SPOT_SOURCE_PLANE
-    assert s["equity_book"]["top_of_book"]["bid"] == 767.38
-    assert s["equity_book"]["top_of_book"]["ask"] == 767.40
+    assert s["equity_book"]["top_of_book"]["BID_PRICE"] == 767.38
+    assert s["equity_book"]["top_of_book"]["ASK_PRICE"] == 767.40
     assert s["equity_book"]["top_outage"] == "Schwab LEVELONE_EQUITIES feed down during REGULAR"
-    assert s["option_book"]["top_of_book"]["ask"] == _EVENTS[0]["content"]["ASK_PRICE"]
+    assert s["option_book"]["top_of_book"]["ASK_PRICE"] == _EVENTS[0]["content"]["ASK_PRICE"]
     assert s["option_book"]["top_outage"] == "Schwab LEVELONE_OPTIONS feed down during REGULAR"
     assert s["equity_book"]["top_feed_label"] == s["option_book"]["top_feed_label"] == "OFFLINE"
     assert s["equity_book"]["book_feed_label"] == "OFFLINE"
@@ -434,9 +434,9 @@ def test_d5_while_closed_a_feed_down_keeps_the_last_values_and_says_so():
     assert s["row"]["LAST_PRICE"] == 767.39
     assert s["row"]["outage"] == "Schwab LEVELONE_EQUITIES feed down during CLOSED"
     assert s["spot"][0] == 767.39
-    assert s["equity_book"]["top_of_book"]["bid"] == 767.38
+    assert s["equity_book"]["top_of_book"]["BID_PRICE"] == 767.38
     assert s["equity_book"]["top_outage"] == "Schwab LEVELONE_EQUITIES feed down during CLOSED"
-    assert s["option_book"]["top_of_book"]["ask"] == _EVENTS[0]["content"]["ASK_PRICE"]
+    assert s["option_book"]["top_of_book"]["ASK_PRICE"] == _EVENTS[0]["content"]["ASK_PRICE"]
     assert s["option_book"]["top_outage"] == "Schwab LEVELONE_OPTIONS feed down during CLOSED"
 
 
@@ -445,10 +445,9 @@ def test_d5_a_live_feed_in_an_open_session_serves_the_newest_values():
     s = _served_at(_RTH, feed_live=True)
     assert s["row"]["LAST_PRICE"] == 767.39 and s["row"]["outage"] is None
     assert s["spot"][0] == 767.39
-    assert (
-        s["equity_book"]["top_of_book"]["bid"] == 767.38 and s["equity_book"]["top_outage"] is None
-    )
-    assert s["option_book"]["top_of_book"]["ask"] == _EVENTS[0]["content"]["ASK_PRICE"]
+    assert s["equity_book"]["top_of_book"]["BID_PRICE"] == 767.38
+    assert s["equity_book"]["top_outage"] is None
+    assert s["option_book"]["top_of_book"]["ASK_PRICE"] == _EVENTS[0]["content"]["ASK_PRICE"]
     assert s["equity_book"]["top_feed_label"] == s["option_book"]["top_feed_label"] == "LIVE"
     assert s["equity_book"]["book_feed_label"] == "LIVE"
 
@@ -462,8 +461,8 @@ def test_d5_while_closed_a_live_feed_keeps_the_last_values_marked_not_live_not_o
     s = _served_at(_CLOSED, feed_live=True)
     assert (s["row"]["LAST_PRICE"], s["row"]["feed_label"]) == (767.39, "NOT LIVE")
     assert s["row"]["outage"] == "outside Schwab's market hours"
-    assert s["equity_book"]["top_of_book"]["bid"] == 767.38
-    assert s["option_book"]["top_of_book"]["ask"] == _EVENTS[0]["content"]["ASK_PRICE"]
+    assert s["equity_book"]["top_of_book"]["BID_PRICE"] == 767.38
+    assert s["option_book"]["top_of_book"]["ASK_PRICE"] == _EVENTS[0]["content"]["ASK_PRICE"]
     for book in (s["equity_book"], s["option_book"]):
         assert (book["top_feed_label"], book["top_outage"]) == (
             "NOT LIVE",

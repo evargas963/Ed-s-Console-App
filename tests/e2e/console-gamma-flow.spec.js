@@ -184,7 +184,9 @@ test.describe("D — Gamma Flow subview", () => {
     await openFlow(page, ctx); // the fixture's plane: SUBSCRIBED, NOT LIVE
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("NOT LIVE"); // 2026-08-31: no /markets answer held
     await expect(page.locator("#flowBody .fl-sym")).toHaveText(SELECTED);
-    await expect(rowV(page, "top_of_book.bid")).toHaveText(fmt(FIXTURE.top_of_book.bid, 2)); // Schwab's bid as sent
+    await expect(rowV(page, "top_of_book.BID_PRICE")).toHaveText(
+      fmt(FIXTURE.top_of_book.BID_PRICE, 2),
+    ); // Schwab's bid as sent
     await expect(page.locator("#flowBody .fl-tag.native").first()).toBeVisible(); // NATIVE/DERIVED/PROXY labels
     await expect(page.locator("#flowBody .fl-tag.derived").first()).toBeVisible();
     await expect(page.locator("#flowBody .fl-tag.proxy").first()).toBeVisible();
@@ -255,11 +257,11 @@ test.describe("D — Gamma Flow subview", () => {
     await expect(rowV(page, "flow.top_book_pressure")).toHaveText(
       fmt(FIXTURE.flow.top_book_pressure, 3),
     );
-    await expect(rowV(page, "mark")).toHaveText(fmt(FIXTURE.mark, 2));
+    await expect(rowV(page, "MARK")).toHaveText(fmt(FIXTURE.MARK, 2));
     await expect(rowV(page, "microprice")).toHaveText(fmt(FIXTURE.microprice, 2));
     await expect(rowV(page, "depth.1.imbalance")).toHaveText(fmt(FIXTURE.depth["1"].imbalance, 3));
-    await expect(rowV(page, "top_of_book.bid_size")).toHaveText(
-      String(Math.round(FIXTURE.top_of_book.bid_size)),
+    await expect(rowV(page, "top_of_book.BID_SIZE")).toHaveText(
+      String(Math.round(FIXTURE.top_of_book.BID_SIZE)),
     );
     await expect(rowV(page, "ages.book_age_sec")).toHaveText(FIXTURE.book_when_age_text);
     // No flow row fell back to the absent-value placeholder.
@@ -332,11 +334,11 @@ test.describe("D — Gamma Flow subview", () => {
     // d.classification (engine) -> book rows: exact keys, and the wildcard depth keys.
     const bc = FIXTURE.classification;
     for (const k of [
-      "top_of_book.bid",
-      "top_of_book.ask",
-      "top_of_book.bid_size",
-      "top_of_book.ask_size",
-      "mark",
+      "top_of_book.BID_PRICE",
+      "top_of_book.ASK_PRICE",
+      "top_of_book.BID_SIZE",
+      "top_of_book.ASK_SIZE",
+      "MARK",
       "microprice",
       "spread_pts",
       "ages.book_age_sec",
@@ -364,8 +366,8 @@ test.describe("D — Gamma Flow subview", () => {
     ctx.mutate = (d) => {
       d.flow.classification.tape_pressure_30s = "NATIVE"; // was PROXY
       d.flow.classification.top_book_pressure = "PROXY"; // was DERIVED
-      d.classification.mark = "PROXY"; // was NATIVE
-      d.classification["top_of_book.bid"] = "DERIVED-HEURISTIC (test)"; // an arbitrary backend string, verbatim
+      d.classification.MARK = "PROXY"; // was NATIVE
+      d.classification["top_of_book.BID_PRICE"] = "DERIVED-HEURISTIC (test)"; // an arbitrary backend string, verbatim
       delete d.flow.classification.cum_delta_slope; // served value, no classification
       delete d.flow.estimate_note; // absent => no note is made up
     };
@@ -373,8 +375,8 @@ test.describe("D — Gamma Flow subview", () => {
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("NOT LIVE"); // 2026-08-31: no /markets answer held
     await expect(rowTag(page, "flow.tape_pressure_30s")).toHaveText("NATIVE");
     await expect(rowTag(page, "flow.top_book_pressure")).toHaveText("PROXY");
-    await expect(rowTag(page, "mark")).toHaveText("PROXY");
-    await expect(rowTag(page, "top_of_book.bid")).toHaveText("DERIVED-HEURISTIC (test)");
+    await expect(rowTag(page, "MARK")).toHaveText("PROXY");
+    await expect(rowTag(page, "top_of_book.BID_PRICE")).toHaveText("DERIVED-HEURISTIC (test)");
     // served with no classification: not known, "-" (AGENTS.md rule 5), in no classified style
     await expect(rowTag(page, "flow.cum_delta_slope")).toHaveText("-");
     await expect(rowTag(page, "flow.cum_delta_slope")).not.toHaveClass(/native|derived|proxy/);
@@ -407,7 +409,9 @@ test.describe("D — Gamma Flow subview", () => {
     ctx.plane = heldPlane("OFFLINE");
     await openFlow(page, ctx);
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("OFFLINE");
-    await expect(rowV(page, "top_of_book.bid")).toHaveText(fmt(FIXTURE.top_of_book.bid, 2));
+    await expect(rowV(page, "top_of_book.BID_PRICE")).toHaveText(
+      fmt(FIXTURE.top_of_book.BID_PRICE, 2),
+    );
   });
 
   test("a held contract whose option market is closed reads NOT LIVE, not OFFLINE, and keeps the bid", async ({
@@ -418,7 +422,9 @@ test.describe("D — Gamma Flow subview", () => {
     ctx.plane = heldPlane("NOT LIVE");
     await openFlow(page, ctx);
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("NOT LIVE");
-    await expect(rowV(page, "top_of_book.bid")).toHaveText(fmt(FIXTURE.top_of_book.bid, 2));
+    await expect(rowV(page, "top_of_book.BID_PRICE")).toHaveText(
+      fmt(FIXTURE.top_of_book.BID_PRICE, 2),
+    );
   });
 
   test("an offline contract keeps Schwab's quote time and book time", async ({ page }) => {
@@ -435,7 +441,9 @@ test.describe("D — Gamma Flow subview", () => {
     await holdClock(page); // the push's silence comes only when the test moves the page's time
     await openFlow(page, ctx);
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("OFFLINE");
-    await expect(rowV(page, "top_of_book.bid")).toHaveText(fmt(FIXTURE.top_of_book.bid, 2));
+    await expect(rowV(page, "top_of_book.BID_PRICE")).toHaveText(
+      fmt(FIXTURE.top_of_book.BID_PRICE, 2),
+    );
     await expect(rowV(page, "ages.quote_age_sec")).toHaveText("Fri 09/25 06:59 PM CT · 4s");
     await expect(rowV(page, "ages.book_age_sec")).toHaveText("Fri 09/25 06:59 PM CT · 4s");
   });
