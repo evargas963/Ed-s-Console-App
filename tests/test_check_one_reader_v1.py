@@ -169,6 +169,62 @@ def test_a_read_of_a_record_imported_from_the_module_that_declares_it_is_no_read
     assert cor.fields_read(not_imported, {"key"}, declared) == {"key"}
 
 
+def test_a_record_built_on_a_record_is_a_record():
+    """INDUCED: stream_spine's BookMessage, built on its VerbatimMessage, read where it is declared.
+
+    A subclass of the module's record is a TypedDict too, and so is a subclass of a record imported
+    from the module that declares it; one built on a class that is no record is not.
+    """
+    module = (
+        "from typing import TypedDict\n\n\n"
+        "class Verbatim(TypedDict):\n    key: str\n\n\n"
+        "class Book(Verbatim):\n    content: list\n\n\n"
+        'def row(m: Book):\n    return m["key"]\n'
+    )
+    assert cor.fields_read(module, {"key"}) == set()
+    declared = cor.declared_records({"stream_spine.py": module})
+    assert declared == {"stream_spine": {"Verbatim", "Book"}}
+    built = (
+        "from stream_spine import Verbatim\n\n\n"
+        "class News(Verbatim):\n    content: dict\n\n\n"
+        'def take(m: News):\n    return m["key"]\n'
+    )
+    assert cor.fields_read(built, {"key"}, declared) == set()
+    plain = built.replace("from stream_spine import Verbatim", "class Verbatim:\n    pass")
+    assert cor.fields_read(plain, {"key"}, declared) == {"key"}
+
+
+def test_a_name_typed_as_a_union_of_records_or_annotated_in_the_function_is_a_record():
+    """INDUCED: the bus's stream items, `type StreamItem = Bar | Quote`, and a held version.
+
+    A parameter typed as a union of records (None among them), as a `type` alias of one, or a
+    name annotated as a record in the function, reads our record; a union with a plain mapping,
+    or an alias of one, does not.
+    """
+    module = (
+        "from typing import Any, TypedDict\n\n\n"
+        "class Bar(TypedDict):\n    timestamp: int\n\n\n"
+        "class Quote(TypedDict):\n    timestamp: int\n\n\n"
+        "type Item = Bar | Quote\n"
+        "type Message = Item | dict[str, Any]\n\n\n"
+    )
+    for read in (
+        'def held(m: Bar | Quote | None):\n    return m["timestamp"]\n',
+        'def held(m: Item):\n    return m["timestamp"]\n',
+        'def held(record):\n    rec: Quote = record[1]\n    return rec["timestamp"]\n',
+    ):
+        assert cor.fields_read(module + read, {"timestamp"}) == set(), read
+    for read in (
+        'def held(m: Bar | dict[str, Any]):\n    return m["timestamp"]\n',
+        'def held(m: Message):\n    return m["timestamp"]\n',
+        'def held(m: None):\n    return m["timestamp"]\n',
+    ):
+        assert cor.fields_read(module + read, {"timestamp"}) == {"timestamp"}, read
+    assert cor.declared_records({"stream_spine.py": module}) == {
+        "stream_spine": {"Bar", "Quote", "Item"}
+    }
+
+
 def test_a_literal_type_is_no_read():
     """push/desk.py's lookback is `int | Literal["session"]`: a type's value, not a mapping's."""
     source = (
