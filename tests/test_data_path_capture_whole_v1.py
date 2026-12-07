@@ -178,7 +178,9 @@ def test_a_capture_the_database_refuses_partway_is_kept_and_leaves_nothing_store
     assert published
     assert last_capture_per_day(db, "MRVL", 1) == []
     with closing(sqlite3.connect(db)) as read, read:
-        kept = read.execute("SELECT topic, msg_json FROM stream_write_failures").fetchall()
+        kept = read.execute(
+            "SELECT refused_topic, refused_message FROM stream_write_failures"
+        ).fetchall()
     assert [topic for topic, _msg in kept] == ["capture.MRVL"]
     assert json.loads(kept[0][1])["ts_utc"] == _BEGUN
 
@@ -283,7 +285,9 @@ def test_a_chain_whose_history_cannot_be_read_goes_to_the_console_and_the_failur
         sweep.deliver(_chain())
     assert {m["capture"] for topic, m in published if topic == "chain.MRVL"} == {False}
     with closing(sqlite3.connect(db)) as read, read:
-        (kept,) = read.execute("SELECT topic, msg_json, error FROM stream_write_failures")
+        (kept,) = read.execute(
+            "SELECT refused_topic, refused_message, write_error FROM stream_write_failures"
+        )
     assert (kept[0], json.loads(kept[1])["started"]) == ("chain_history.MRVL", _BEGUN)
     assert kept[2].startswith("JSONDecodeError")
     warned = [r.getMessage() for r in caplog.records]
@@ -503,7 +507,9 @@ def test_a_close_capture_refused_after_its_wait_gives_its_window_to_the_next_cha
     assert after[-1] is True and after.count(True) == 1, "the next chain, once as the capture"
     assert {c.ts_utc for c in last_capture_per_day(db, "MRVL", 1)} == {_BEGUN + 60}
     with closing(sqlite3.connect(db)) as read, read:
-        kept = read.execute("SELECT topic, msg_json FROM stream_write_failures").fetchall()
+        kept = read.execute(
+            "SELECT refused_topic, refused_message FROM stream_write_failures"
+        ).fetchall()
     assert [(topic, json.loads(msg)["ts_utc"]) for topic, msg in kept] == [("capture.MRVL", _BEGUN)]
 
 

@@ -392,7 +392,9 @@ def test_insert_failure_is_kept_as_sent_never_kills_writer(tmp_path):
     assert (w.status()["failures"], w.status()["state"]) == (1, "stopped")
     with closing(sqlite3.connect(tmp_path / "s.db")) as con:
         assert con.execute("SELECT COUNT(*) FROM stream_quotes_raw").fetchone()[0] == 1
-        assert con.execute("SELECT topic, msg_json FROM stream_write_failures").fetchall() == [
+        assert con.execute(
+            "SELECT refused_topic, refused_message FROM stream_write_failures"
+        ).fetchall() == [
             (
                 "quote.SPY",
                 json.dumps(bad, default=repr),

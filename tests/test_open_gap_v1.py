@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import replace
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -41,7 +41,7 @@ from tests.conftest import MARKETS_ANSWERS
 from tests.feed_live_helper import daemon_status, quote_on_the_bus
 from tests.page_on_socket import pages
 from tests.shared_helpers import et_ts
-from time_et import ET, Session, record_markets, session
+from time_et import Session, record_markets, session
 
 #: TSLA's two answers as Schwab sent them
 SENT = json.loads(
@@ -165,7 +165,7 @@ def test_today_s_open_is_the_record_s_own_once_its_bar_has_closed_else_why_there
     assert today_open(flat, today, prior, et_ts("2026-10-07 09:40")) == FLAT_OPEN
     # INDUCED: the day's bars before the open taken out: no pre-market, so no gap is known
     day = today.regular[0][0].date()
-    pre = [c for c in candles if c.ts < opened and datetime.fromtimestamp(c.ts, ET).date() == day]
+    pre = [c for c in candles if c.ts < opened and time_et.et_date(c.ts) == day]
     assert pre
     rest = [c for c in candles if c not in pre]
     assert today_open(rest, today, prior, et_ts("2026-10-07 09:40")) == NO_PRE_MARKET

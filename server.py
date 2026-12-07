@@ -139,7 +139,7 @@ from stream_spine import (
 from time_et import (
     ET,
     ct_label,
-    et_date_str_from_ts_utc,
+    et_date,
     et_stamp,
     market_hours,
     market_session_date,
@@ -918,7 +918,7 @@ def _closed_since(now: datetime, product: str) -> datetime | None:
     if option_market_open(now, product) is not False:
         return None
     closed = options_closed_at(now, product)
-    if options_open(now) and (closed is None or closed.date() < now.astimezone(ET).date()):
+    if options_open(now) and (closed is None or et_date(closed) < et_date(now)):
         return None
     return closed
 
@@ -1017,7 +1017,7 @@ def _prior(
     chain day: its levels are computed then, once, for all readers.
     """
     captures_key = (
-        (capture_store.newest_ts(get_db().db_path, tk), et_date_str_from_ts_utc(fetched_ts))
+        (capture_store.newest_ts(get_db().db_path, tk), et_date(fetched_ts).isoformat())
         if kept is None
         else kept.captures_key
     )
@@ -1774,12 +1774,14 @@ def _load_posted_price_levels(path: Path) -> int:
     levels show once built from the bars. Returns how many were held.
     """
     rows = stored_rows(
-        path, "posted_price_levels", "SELECT ticker, body FROM posted_price_levels ORDER BY ticker"
+        path,
+        "posted_price_levels",
+        "SELECT ticker, posted_snapshot FROM posted_price_levels ORDER BY ticker",
     )
     held = 0
-    for ticker, body in rows:
+    for ticker, posted in rows:
         try:
-            snap = snapshot_from_posted(decode_json_blob(body))
+            snap = snapshot_from_posted(decode_json_blob(posted))
         except (KeyError, TypeError, ValueError) as e:  # a shape another program posted
             log.warning(
                 "posted price levels of %s not held, shown once built from the bars: %s",
@@ -1807,13 +1809,13 @@ def _load_stored_bars(path: Path) -> int:
     error. Returns how many were queued.
     """
     archived = unarchived(
-        body
-        for (body,) in stored_rows(
+        block
+        for (block,) in stored_rows(
             path,
             "stream_archive",
-            "SELECT body FROM stream_archive WHERE source = 'stream_bars_raw' AND last_ts >= "
-            "(SELECT MAX(last_ts) FROM stream_archive WHERE source = 'stream_bars_raw') - ? "
-            "ORDER BY first_ts, rowid",
+            "SELECT archive_block FROM stream_archive WHERE archived_table = 'stream_bars_raw' "
+            "AND last_ts_recv >= (SELECT MAX(last_ts_recv) FROM stream_archive "
+            "WHERE archived_table = 'stream_bars_raw') - ? ORDER BY first_ts_recv, rowid",
             STORED_BARS_SEC,
         )
     )
@@ -1906,7 +1908,7 @@ def _prior_capture(captures: list[StoredCapture], chain_ts: float) -> StoredCapt
     rows ARE the newest capture, so the day before is the chain's day's, not the wall clock's
     (which picks that same capture and compares it with itself). None with none captured.
     """
-    chain_day = et_date_str_from_ts_utc(float(chain_ts))
+    chain_day = et_date(float(chain_ts)).isoformat()
     return next((c for c in captures if c.et_date < chain_day), None)
 
 
@@ -2317,7 +2319,7 @@ def _post_price_levels(tk: str, snap: PriceLevelSnapshot, now: datetime) -> None
         log.warning("price levels of %s not posted: no Recorder runs", tk)
         return
     daemon.writer.post(
-        {"ticker": tk, "posted_ts": now.timestamp(), "snapshot": posted_snapshot(snap)}
+        {"ticker": tk, "posted_ts": now.timestamp(), "posted_snapshot": posted_snapshot(snap)}
     )
 
 

@@ -16,7 +16,6 @@ from array import array
 from bisect import bisect_left
 from collections import defaultdict, deque
 from collections.abc import Iterable
-from datetime import datetime
 from typing import Any
 
 from app.options.order_flow import history
@@ -55,7 +54,7 @@ from stream_spine import (
     streamed_record,
     topic_key,
 )
-from time_et import ET
+from time_et import et_date
 
 # Limits to prevent unbounded growth
 MAX_TAPE_PRINTS = 500
@@ -313,7 +312,7 @@ class OrderFlowState:
         with self._lock:
             if sym not in self._records or self._records[sym].minute < minute:
                 # the ET day is read only on a new minute: one minute is one day
-                day = datetime.fromtimestamp(sent / 1000, ET).date().isoformat()
+                day = et_date(sent / 1000).isoformat()
                 if sym not in self._records or self._records[sym].day != day:
                     self._records[sym] = _Record(day)
             held = self._records[sym]
@@ -372,9 +371,9 @@ class OrderFlowState:
         minute of the cut as the last checkpoint, or with nothing changed. Each changed contract's
         minutes added since, its newest values (_Record.kept) and the version of its record it last
         took, as its look-back reads it (stream_spine.look_back_seed). It adds to the last one
-        (`prev_ts`), but for an ET day's first, which adds to none: each day's checkpoints are a
-        chain of their own, as a start reads them (restore), and a record begun that day is kept
-        from its first minute.
+        (`previous_cut_ts`), but for an ET day's first, which adds to none: each day's checkpoints
+        are a chain of their own, as a start reads them (restore), and a record begun that day is
+        kept from its first minute.
         """
         with self._lock:
             cut = self._cut
@@ -384,17 +383,17 @@ class OrderFlowState:
                 return None
             records = {sym: self._records[sym].kept() for sym in sorted(self._changed)}
             seeds = {sym: look_back_seed(self._versions[sym]) for sym in records}
-            day = datetime.fromtimestamp(cut, ET).date().isoformat()
+            day = et_date(cut).isoformat()
             prev = self._checkpointed
-            if prev is not None and datetime.fromtimestamp(prev, ET).date().isoformat() != day:
+            if prev is not None and et_date(prev).isoformat() != day:
                 prev = None
             self._checkpointed = cut
             self._changed.clear()
         return {
-            "ts": cut,
-            "day": day,
-            "prev_ts": prev,
-            "body": {"records": records, "seeds": seeds},
+            "cut_ts": cut,
+            "cut_et_date": day,
+            "previous_cut_ts": prev,
+            "look_back_changes": {"records": records, "seeds": seeds},
         }
 
     def restore(
@@ -419,24 +418,24 @@ class OrderFlowState:
         seeds: dict[str, LookBackSeed] = {}
         cut: float | None = None
         passed = 0
-        for ts, prev, stored in checkpoints:
-            if prev is not None and prev != cut:
+        for cut_ts, previous_cut_ts, stored in checkpoints:
+            if previous_cut_ts is not None and previous_cut_ts != cut:
                 passed += 1
                 continue
-            body = decode_json_blob(stored)
-            if any(s.keys() != LookBackSeed.__required_keys__ for s in body["seeds"].values()):
+            changes = decode_json_blob(stored)
+            if any(s.keys() != LookBackSeed.__required_keys__ for s in changes["seeds"].values()):
                 passed += 1
                 continue
-            if prev is None:  # a run that began with none: its records from its start
+            if previous_cut_ts is None:  # a run that began with none: its records from its start
                 records, seeds = {}, {}
-            for sym, kept in body["records"].items():
+            for sym, kept in changes["records"].items():
                 if kept[0] != day:
                     continue
                 if sym not in records:
                     records[sym] = _Record(day)
                 records[sym].add(kept)
-            seeds.update(body["seeds"])
-            cut = ts
+            seeds.update(changes["seeds"])
+            cut = cut_ts
         if passed:
             log.warning(
                 "look-back: %d checkpoints of %s passed over, each adding to one not in the "

@@ -28,7 +28,7 @@ from option_contract import read_chain
 from state import bar_store
 from stream_spine import CaptureWriter, archive_block, topic_key
 from tests.test_console_startup_waits_v1 import program_env, run_until
-from time_et import ET, INDEX_OPTIONS, sessions, valuation_instant
+from time_et import ET, INDEX_OPTIONS, et_date, sessions, valuation_instant
 
 FX = Path(__file__).parent / "fixtures"
 ROOT = Path(__file__).parent.parent
@@ -197,8 +197,8 @@ def test_a_start_reads_every_recorded_bar_from_the_archive_and_the_live_table(tm
     with closing(sqlite3.connect(path)) as conn, conn:
         for block in (older, archived):
             conn.execute(
-                "INSERT INTO stream_archive(source, first_ts, last_ts, rows, columns, body) "
-                "VALUES (?,?,?,?,?,?)",
+                "INSERT INTO stream_archive(archived_table, first_ts_recv, last_ts_recv, "
+                "row_count, column_names, archive_block) VALUES (?,?,?,?,?,?)",
                 (
                     "stream_bars_raw",
                     block[0][0],
@@ -238,8 +238,8 @@ def test_a_start_reads_every_recorded_bar_from_the_archive_and_the_live_table(tm
     assert queued == len(archived) + len(live)
     assert {b.ts: (b.open, b.high, b.low, b.close, b.volume) for b in held} == want
     assert [b.ts for b in held] == sorted(want), "every recorded minute, in time order"
-    days = {datetime.fromtimestamp(b.ts, ET).date().isoformat() for b in held}
-    sent = {datetime.fromtimestamp(t, ET).date().isoformat() for t in want}
+    days = {et_date(b.ts).isoformat() for b in held}
+    sent = {et_date(t).isoformat() for t in want}
     assert {"2026-11-10", "2026-11-24"} <= days == sent, "the archived day and the live one"
 
 

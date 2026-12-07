@@ -238,7 +238,7 @@ def test_a_message_that_cannot_be_a_row_is_kept_and_its_tables_other_rows_writte
         stored = [out for _item, out in writer.stored_all(conn, burst)]
         conn.commit()
     kept = [out for out in stored if isinstance(out, KeptFailure)]
-    assert [k.topic for k in kept] == ["optquote"]
+    assert [k.refused_topic for k in kept] == ["optquote"]
     assert _rows(tmp_path / "cap.db", "stream_write_failures") == 1
     options = sum(kind == "optquote" for kind, _m in burst)
     assert _rows(tmp_path / "cap.db", "stream_options_quotes_raw") == options - 1
