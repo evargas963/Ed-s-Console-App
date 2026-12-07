@@ -1,11 +1,11 @@
 {
- "source": "production data/stream_capture.db stream_quotes_raw, read-only (?mode=ro), 2026-11-09: two consecutive Schwab LEVELONE_EQUITIES messages for SPY (rowids 10400864 and 10400874), native_json as stored: one with LAST_PRICE and MARK, the next with MARK and no LAST_PRICE",
+ "source": "production data/stream_capture.db stream_quotes_raw, read-only (?mode=ro), 2026-11-09: two consecutive Schwab LEVELONE_EQUITIES messages for SPY (rowids 10400864 and 10400874), content as stored: one with LAST_PRICE and MARK, the next with MARK and no LAST_PRICE",
  "messages": [
   {
    "rowid": 10400864,
    "ts_recv": 1793998408.1507711,
    "received_et": "2026-11-06T15:53:28.150771-05:00",
-   "item": {
+   "content": {
     "key": "SPY",
     "52": 77,
     "53": 77,
@@ -43,7 +43,7 @@
    "rowid": 10400874,
    "ts_recv": 1793998408.3287818,
    "received_et": "2026-11-06T15:53:28.328782-05:00",
-   "item": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,

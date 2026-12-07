@@ -80,13 +80,13 @@ def build_book_closed_payload(
         for m in sorted(
             quotes, key=lambda m: m["ts_recv"]
         ):  # each change as Schwab sent it, in order
-            item = {k: v for k, v in m["item"].items() if k not in quote_without}
+            item = {k: v for k, v in m["content"].items() if k not in quote_without}
             quote_on_the_bus(item, m["ts_recv"])
         if with_book:
             pushed(
                 "book.SPY",
                 book_msg(
-                    symbol="SPY",
+                    key="SPY",
                     service="NYSE_BOOK",
                     content={k: v for k, v in book["content"].items() if k != without},
                     src="schwab_book",
@@ -121,7 +121,7 @@ def _row_after(ticker: str, messages: list, at: float) -> dict:
             daemon_status(at, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [ticker]})
         )
         for m in sorted(messages, key=lambda m: m["ts_recv"]):
-            quote_on_the_bus(m["item"], m["ts_recv"])
+            quote_on_the_bus(m["content"], m["ts_recv"])
         return json.loads(json.dumps(live_price_rows.price_row(ticker, at)))
     finally:
         lmp._by_ticker.pop(ticker, None)
@@ -142,7 +142,7 @@ def build_price_rows() -> dict:
         for m in json.loads(
             (_FX / "real_security_status_2026_10_19.json").read_text(encoding="utf-8")
         )["messages"]
-        if m["symbol"] == "$SPX" and m["item"]["SECURITY_STATUS"] == "Normal"
+        if m["key"] == "$SPX" and m["content"]["SECURITY_STATUS"] == "Normal"
     ]
     return {"SPY": _row_after("SPY", spy, _RTH), "$SPX": _row_after("$SPX", spx, _SPX_RTH)}
 
@@ -271,7 +271,7 @@ def test_the_top_of_book_keeps_each_field_schwab_sent_when_its_prices_have_none(
     ]
     last: dict = {}
     for m in sorted(quotes, key=lambda m: m["ts_recv"]):
-        last.update(m["item"])
+        last.update(m["content"])
     assert all(last.get(f) is not None for f in ("BID_SIZE", "ASK_SIZE", "MARK")), last
     body = build_book_closed_payload(at=_RTH, quote_without=("BID_PRICE", "ASK_PRICE"))
     top = body["top_of_book"]

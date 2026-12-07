@@ -86,12 +86,12 @@ def _publish(held, ticked, *, at=_AT, socket_open=True):
         pushed(
             f"optquote.{sym}",
             verbatim_msg(
-                symbol=sym,
+                key=sym,
                 content={"key": sym, "GAMMA": 0.05},
                 src="schwab_options_l1",
                 # Schwab sent it 1 s before `at`; it reached us 0.6 s later
                 ts_recv=at.timestamp() - 0.4,
-                schwab_ts=round((at.timestamp() - 1) * 1000),
+                timestamp=round((at.timestamp() - 1) * 1000),
             ),
         )
     server._publish_levels(
@@ -224,11 +224,11 @@ def test_a_cell_whose_side_two_contracts_share_names_both_and_is_live_only_with_
     pushed(
         f"optquote.{spxw}",
         verbatim_msg(
-            symbol=spxw,
+            key=spxw,
             content={"key": spxw, "GAMMA": 0.05},
             src="schwab_options_l1",
             ts_recv=_AT.timestamp() - 0.4,
-            schwab_ts=round((_AT.timestamp() - 1) * 1000),
+            timestamp=round((_AT.timestamp() - 1) * 1000),
         ),
     )
     try:

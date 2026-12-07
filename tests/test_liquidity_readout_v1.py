@@ -106,11 +106,11 @@ def build_readout_payload(
     try:
         lmp.record_feed_heartbeat(daemon_status(now, schwab_socket_open=True, held=_HELD))
         for m in sorted(quotes, key=lambda m: m["ts_recv"]):
-            quote_on_the_bus(m["item"], m["ts_recv"])
+            quote_on_the_bus(m["content"], m["ts_recv"])
         for ts, svc, content in _ROWS if rows is None else rows:
             pushed(
                 "book.SPY",
-                book_msg(symbol="SPY", service=svc, content=content, src="schwab_book", ts_recv=ts),
+                book_msg(key="SPY", service=svc, content=content, src="schwab_book", ts_recv=ts),
             )
         if held_after is not None:
             lmp.record_feed_heartbeat(daemon_status(now, schwab_socket_open=True, held=held_after))

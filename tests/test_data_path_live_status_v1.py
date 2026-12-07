@@ -65,17 +65,17 @@ _MSG = next(
     m
     for m in _MIX
     if m["service"] == "LEVELONE_OPTIONS"
-    and m["item"]["key"] in _LISTED
-    and {"GAMMA", "DELTA", "OPEN_INTEREST", "TOTAL_VOLUME"} & set(m["item"])
+    and m["content"]["key"] in _LISTED
+    and {"GAMMA", "DELTA", "OPEN_INTEREST", "TOTAL_VOLUME"} & set(m["content"])
 )
 _QUOTE = next(
     m
     for m in _MIX
     if m["service"] == "LEVELONE_EQUITIES"
-    and m["item"]["key"] == "SPY"
-    and "LAST_PRICE" in m["item"]
+    and m["content"]["key"] == "SPY"
+    and "LAST_PRICE" in m["content"]
 )
-SYM = _MSG["item"]["key"]
+SYM = _MSG["content"]["key"]
 TK = server.ticker_storage_key("SPY")
 _AT = _MSG["ts_recv"] + 1.0
 
@@ -153,7 +153,7 @@ def _priced_when_the_status_was_sent(offset: float) -> datetime:
     The daemon's status is stamped `offset` seconds from `_AT` (negative: earlier).
     """
     _beat(_AT + offset)
-    lmp.record_from_level_one_equity(TK, _QUOTE["item"], received_ts=_QUOTE["ts_recv"])
+    lmp.record_from_level_one_equity(TK, _QUOTE["content"], received_ts=_QUOTE["ts_recv"])
     row = live_price_rows.price_row(TK, _AT)
     _push()
     at = datetime.fromtimestamp(_AT, ET)
@@ -379,7 +379,7 @@ def test_a_value_is_live_only_while_its_market_trades(at, equities, options, why
     chain's, SPY's, published.
     """
     _listed()
-    lmp.record_from_level_one_equity(TK, _QUOTE["item"], received_ts=_QUOTE["ts_recv"])
+    lmp.record_from_level_one_equity(TK, _QUOTE["content"], received_ts=_QUOTE["ts_recv"])
     _all_held(at, TK)
     assert lmp.feed_live_for(TK, "LEVELONE_EQUITIES", at) is equities
     assert lmp.feed_live_for(TK, "NYSE_BOOK", at) is equities
@@ -396,7 +396,7 @@ def test_a_value_is_live_only_while_its_market_trades(at, equities, options, why
 def test_a_feed_down_in_a_trading_session_reads_offline():
     """Regular hours, the Schwab socket closed: not live, OFFLINE, and the feed is named."""
     at = _et("2026-10-07", 11)
-    lmp.record_from_level_one_equity(TK, _QUOTE["item"], received_ts=_QUOTE["ts_recv"])
+    lmp.record_from_level_one_equity(TK, _QUOTE["content"], received_ts=_QUOTE["ts_recv"])
     _beat(at, socket_open=False)
     row = live_price_rows.price_row(TK, at)
     assert (row["feed_live"], row["feed_label"]) == (False, "OFFLINE")
@@ -410,7 +410,7 @@ def test_a_symbol_the_daemon_does_not_hold_reads_not_live_not_offline():
     outage.
     """
     at = _et("2026-10-07", 11)
-    lmp.record_from_level_one_equity(TK, _QUOTE["item"], received_ts=_QUOTE["ts_recv"])
+    lmp.record_from_level_one_equity(TK, _QUOTE["content"], received_ts=_QUOTE["ts_recv"])
     _all_held(at)
     row = live_price_rows.price_row(TK, at)
     assert (row["feed_live"], row["feed_label"]) == (False, "NOT LIVE")
@@ -431,18 +431,20 @@ def test_a_symbol_schwab_marks_closed_is_not_live_in_an_open_session():
     is live at 04:30, before the 07:00 pre-market Schwab's /markets sent (operator 2026-11-11),
     and at 07:30, and is not live once the day's last window has ended.
     """
-    spx_open, spx_close = (m for m in _STATUS if m["symbol"] == "$SPX")
+    spx_open, spx_close = (m for m in _STATUS if m["key"] == "$SPX")
     nvda_closed, nvda_normal = (
-        next(m for m in _STATUS if m["symbol"] == "NVDA" and m["item"]["SECURITY_STATUS"] == s)
+        next(m for m in _STATUS if m["key"] == "NVDA" and m["content"]["SECURITY_STATUS"] == s)
         for s in ("Closed", "Normal")
     )
     try:
-        lmp.record_from_level_one_equity("$SPX", spx_open["item"], received_ts=spx_open["ts_recv"])
+        lmp.record_from_level_one_equity(
+            "$SPX", spx_open["content"], received_ts=spx_open["ts_recv"]
+        )
         at = _et("2026-10-19", 10)
         _all_held(at, "$SPX", "NVDA")
         assert lmp.feed_live_for("$SPX", "LEVELONE_EQUITIES", at) is True
         lmp.record_from_level_one_equity(
-            "$SPX", spx_close["item"], received_ts=spx_close["ts_recv"]
+            "$SPX", spx_close["content"], received_ts=spx_close["ts_recv"]
         )
         at = _et("2026-10-19", 17)
         _all_held(at, "$SPX", "NVDA")
@@ -450,13 +452,13 @@ def test_a_symbol_schwab_marks_closed_is_not_live_in_an_open_session():
         assert lmp.outage("$SPX", "LEVELONE_EQUITIES", at) == "Schwab marks SPX Closed"
         assert live_price_rows.price_row("$SPX", at)["feed_label"] == "NOT LIVE"
         lmp.record_from_level_one_equity(
-            "NVDA", nvda_closed["item"], received_ts=nvda_closed["ts_recv"]
+            "NVDA", nvda_closed["content"], received_ts=nvda_closed["ts_recv"]
         )
         at = _et("2026-10-19", 3)
         _all_held(at, "$SPX", "NVDA")
         assert lmp.outage("NVDA", "LEVELONE_EQUITIES", at) == "outside Schwab's market hours"
         lmp.record_from_level_one_equity(
-            "NVDA", nvda_normal["item"], received_ts=nvda_normal["ts_recv"]
+            "NVDA", nvda_normal["content"], received_ts=nvda_normal["ts_recv"]
         )
         at = _et("2026-10-19", 4, 30)
         _all_held(at, "$SPX", "NVDA")
@@ -484,11 +486,11 @@ def test_the_console_serves_the_daemons_verdict_on_a_price_schwab_marks_closed()
     published is not told to read its levels again for it (the not-live refresh is the levels').
     """
     spx_close = next(
-        m for m in _STATUS if m["symbol"] == "$SPX" and m["item"]["SECURITY_STATUS"] == "Closed"
+        m for m in _STATUS if m["key"] == "$SPX" and m["content"]["SECURITY_STATUS"] == "Closed"
     )
     at = _et("2026-10-19", 17)
     try:
-        quote_on_the_bus(spx_close["item"], spx_close["ts_recv"])
+        quote_on_the_bus(spx_close["content"], spx_close["ts_recv"])
         _all_held(at, "$SPX")
         row = live_price_rows.price_row("$SPX", at)
         assert (row["feed_label"], row["outage"]) == ("NOT LIVE", "Schwab marks SPX Closed")
@@ -520,7 +522,7 @@ def test_a_row_the_daemon_no_longer_holds_is_not_live_and_no_row_is_not_live():
     price of ours.
     """
     at = _et("2026-10-05", 11)
-    lmp.record_from_level_one_equity(TK, _QUOTE["item"], received_ts=_QUOTE["ts_recv"])
+    lmp.record_from_level_one_equity(TK, _QUOTE["content"], received_ts=_QUOTE["ts_recv"])
     _all_held(at, TK)
     assert live_price_rows.price_row(TK, at)["feed_label"] == "LIVE"
     _all_held(at)  # SPY no longer held
@@ -624,7 +626,7 @@ def _sym_states() -> list[str]:
 
 def _publish_chain(at: float) -> None:
     """SPY's chain delivered and priced at `at`, at the price row Schwab's quote made."""
-    lmp.record_from_level_one_equity(TK, _QUOTE["item"], received_ts=_QUOTE["ts_recv"])
+    lmp.record_from_level_one_equity(TK, _QUOTE["content"], received_ts=_QUOTE["ts_recv"])
     row = live_price_rows.price_row(TK, at)
     server._publish_levels(
         TK,
@@ -643,7 +645,7 @@ def _push() -> None:
     bus = MessageBus()
     ofls.bind_bus(bus.current)
     sent = round(_MSG["ts_recv"] * 1000)
-    ofs._ingest_pushed(*on_the_bus(bus, "LEVELONE_OPTIONS", _MSG["item"], _MSG["ts_recv"], sent))
+    ofs._ingest_pushed(*on_the_bus(bus, "LEVELONE_OPTIONS", _MSG["content"], _MSG["ts_recv"], sent))
 
 
 def test_the_reprice_a_push_queues_keeps_the_held_contracts_legs_live():

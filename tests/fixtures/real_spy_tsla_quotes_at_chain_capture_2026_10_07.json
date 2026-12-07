@@ -1,11 +1,11 @@
 {
- "source": "production data/old_stream_capture_2026-10-13/stream_capture.db stream_quotes_raw (read-only, the 5-session switch's kept file): for SPY (tests/real_chains.py SPY_0DTE, captured 2026-10-07 12:32:07 ET) and TSLA (TSLA, captured 12:32:15 ET), the last LEVELONE_EQUITIES message carrying LAST_PRICE the capture daemon received at or before that chain's capture, Schwab's item as recorded (native)",
+ "source": "production data/old_stream_capture_2026-10-13/stream_capture.db stream_quotes_raw (read-only, the 5-session switch's kept file): for SPY (tests/real_chains.py SPY_0DTE, captured 2026-10-07 12:32:07 ET) and TSLA (TSLA, captured 12:32:15 ET), the last LEVELONE_EQUITIES message carrying LAST_PRICE the capture daemon received at or before that chain's capture, Schwab's item as recorded (content)",
  "quotes": [
   {
    "ticker": "SPY",
    "ts_recv": 1791390726.860729,
    "src": "schwab_l1",
-   "native": {
+   "content": {
     "key": "SPY",
     "BID_PRICE": 776.7,
     "LAST_PRICE": 776.7,
@@ -37,7 +37,7 @@
    "ticker": "TSLA",
    "ts_recv": 1791390735.159794,
    "src": "schwab_l1",
-   "native": {
+   "content": {
     "key": "TSLA",
     "LAST_PRICE": 375.815,
     "BID_SIZE": 320,

@@ -223,9 +223,8 @@ def _publisher(
             if not isinstance(item, dict) or not isinstance(key := item.get("key"), str) or not key:
                 log.warning("%s: an item with no symbol, not taken: %.500r", service, item)
                 continue
-            sym = key.upper()
-            kind, out = bus_message(service, sym, item, timestamp, received)
-            bus.publish(f"{kind}.{sym}", out)
+            kind, out = bus_message(service, key, item, timestamp, received)
+            bus.publish(f"{kind}.{key}", out)
             published = True
         if published:
             health.beat(service, received)

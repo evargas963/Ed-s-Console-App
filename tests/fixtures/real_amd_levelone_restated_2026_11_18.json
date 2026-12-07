@@ -3,10 +3,10 @@
   "messages": [
     {
       "service": "LEVELONE_EQUITIES",
-      "symbol": "AMD",
+      "key": "AMD",
       "ts_recv": 1795002800.086597,
-      "schwab_ts": 1795002800051,
-      "item": {
+      "timestamp": 1795002800051,
+      "content": {
         "key": "AMD",
         "52": 1,
         "54": 346162.158837,
@@ -24,10 +24,10 @@
     },
     {
       "service": "LEVELONE_EQUITIES",
-      "symbol": "AMD",
+      "key": "AMD",
       "ts_recv": 1795002802.092005,
-      "schwab_ts": 1795002802058,
-      "item": {
+      "timestamp": 1795002802058,
+      "content": {
         "key": "AMD",
         "55": 40,
         "BID_PRICE": 513.07,
@@ -44,10 +44,10 @@
     },
     {
       "service": "LEVELONE_EQUITIES",
-      "symbol": "AMD",
+      "key": "AMD",
       "ts_recv": 1795002805.1014144,
-      "schwab_ts": 1795002805067,
-      "item": {
+      "timestamp": 1795002805067,
+      "content": {
         "key": "AMD",
         "ASK_PRICE": 513.85,
         "QUOTE_TIME_MILLIS": 1795002804421,
@@ -57,10 +57,10 @@
     },
     {
       "service": "LEVELONE_EQUITIES",
-      "symbol": "AMD",
+      "key": "AMD",
       "ts_recv": 1795002806.1055264,
-      "schwab_ts": 1795002806071,
-      "item": {
+      "timestamp": 1795002806071,
+      "content": {
         "key": "AMD",
         "ASK_PRICE": 513.86,
         "QUOTE_TIME_MILLIS": 1795002805403,
@@ -70,10 +70,10 @@
     },
     {
       "service": "LEVELONE_EQUITIES",
-      "symbol": "AMD",
+      "key": "AMD",
       "ts_recv": 1795002810.1197143,
-      "schwab_ts": 1795002810086,
-      "item": {
+      "timestamp": 1795002810086,
+      "content": {
         "key": "AMD",
         "55": 400,
         "BID_PRICE": 513.06,
@@ -90,10 +90,10 @@
     },
     {
       "service": "LEVELONE_EQUITIES",
-      "symbol": "AMD",
+      "key": "AMD",
       "ts_recv": 1795002812.1271973,
-      "schwab_ts": 1795002812092,
-      "item": {
+      "timestamp": 1795002812092,
+      "content": {
         "key": "AMD",
         "55": 440,
         "BID_SIZE": 440,
@@ -104,10 +104,10 @@
     },
     {
       "service": "LEVELONE_EQUITIES",
-      "symbol": "AMD",
+      "key": "AMD",
       "ts_recv": 1795002815.1360688,
-      "schwab_ts": 1795002815102,
-      "item": {
+      "timestamp": 1795002815102,
+      "content": {
         "key": "AMD",
         "55": 400,
         "ASK_PRICE": 513.9,
@@ -119,10 +119,10 @@
     },
     {
       "service": "LEVELONE_EQUITIES",
-      "symbol": "AMD",
+      "key": "AMD",
       "ts_recv": 1795002816.138723,
-      "schwab_ts": 1795002816104,
-      "item": {
+      "timestamp": 1795002816104,
+      "content": {
         "key": "AMD",
         "54": 346163.158837,
         "55": 440,
@@ -137,10 +137,10 @@
     },
     {
       "service": "LEVELONE_EQUITIES",
-      "symbol": "AMD",
+      "key": "AMD",
       "ts_recv": 1795002817.1421993,
-      "schwab_ts": 1795002817108,
-      "item": {
+      "timestamp": 1795002817108,
+      "content": {
         "key": "AMD",
         "54": 346164.158837,
         "LAST_PRICE": 513.57,
@@ -156,10 +156,10 @@
     },
     {
       "service": "LEVELONE_EQUITIES",
-      "symbol": "AMD",
+      "key": "AMD",
       "ts_recv": 1795002827.010397,
-      "schwab_ts": 1795002826862,
-      "item": {
+      "timestamp": 1795002826862,
+      "content": {
         "key": "AMD",
         "delayed": false,
         "assetMainType": "EQUITY",
@@ -225,10 +225,10 @@
     },
     {
       "service": "LEVELONE_EQUITIES",
-      "symbol": "AMD",
+      "key": "AMD",
       "ts_recv": 1795002827.9173448,
-      "schwab_ts": 1795002827869,
-      "item": {
+      "timestamp": 1795002827869,
+      "content": {
         "key": "AMD",
         "55": 40,
         "BID_PRICE": 513.13,
@@ -244,10 +244,10 @@
     },
     {
       "service": "LEVELONE_EQUITIES",
-      "symbol": "AMD",
+      "key": "AMD",
       "ts_recv": 1795002831.9509466,
-      "schwab_ts": 1795002831893,
-      "item": {
+      "timestamp": 1795002831893,
+      "content": {
         "key": "AMD",
         "55": 80,
         "BID_PRICE": 513.2,
@@ -262,10 +262,10 @@
     },
     {
       "service": "LEVELONE_EQUITIES",
-      "symbol": "AMD",
+      "key": "AMD",
       "ts_recv": 1795002832.9783437,
-      "schwab_ts": 1795002832899,
-      "item": {
+      "timestamp": 1795002832899,
+      "content": {
         "key": "AMD",
         "55": 40,
         "56": 280,
@@ -285,10 +285,10 @@
     },
     {
       "service": "LEVELONE_EQUITIES",
-      "symbol": "AMD",
+      "key": "AMD",
       "ts_recv": 1795002833.9396095,
-      "schwab_ts": 1795002833905,
-      "item": {
+      "timestamp": 1795002833905,
+      "content": {
         "key": "AMD",
         "52": 100,
         "54": 346264.158837,

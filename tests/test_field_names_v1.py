@@ -30,16 +30,13 @@ from tests.shared_helpers import defined, dictionary_rows, origins
 pytestmark = pytest.mark.rail
 
 ROOT = Path(__file__).resolve().parent.parent
-#: the database's columns named neither Schwab's way nor by a registered name (2026-12-06: 104
-#: of 105; 95 once total_gamma_moves' and the watchlist ticker's are; 90 once every name of one
-#: meaning is registered)
-STORED_UNNAMED = 90
-#: the served fields named neither way (2026-12-06: 1,141 of 1,141; 1,140 once the levels' time is;
-#: 463 once every name of one meaning is registered, as AIP-140 asks (docs/SOURCES.md
-#: google-aip-field-names), and a contract's field of either side carries Schwab's name)
+#: the database's columns named neither Schwab's way nor by a registered name
+STORED_UNNAMED = 75
+#: the served fields named neither way; a name of one meaning is registered once, as AIP-140 asks
+#: (docs/SOURCES.md google-aip-field-names)
 SERVED_UNNAMED = 463
-#: the fields of the product's typed records in neither dictionary (2026-12-06: 1,005)
-RECORD_FIELDS_UNLISTED = 1005
+#: the fields of the product's typed records in neither dictionary
+RECORD_FIELDS_UNLISTED = 1000
 #: a typed record: a class made a dataclass, or built on TypedDict or NamedTuple
 RECORD_BASES = {"TypedDict", "NamedTuple"}
 

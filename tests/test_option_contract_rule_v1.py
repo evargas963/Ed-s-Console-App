@@ -45,7 +45,7 @@ from feed.connection import SERVICES, SymbolLimit
 from feed.schwab_client import flatten_chain_contracts
 from option_contract import OptionContract, read_chain
 from state import level_store
-from stream_spine import LOG, CaptureWriter, HealthRegistry, MessageBus, held_key, quote_msg
+from stream_spine import LOG, CaptureWriter, HealthRegistry, MessageBus, held_key, verbatim_msg
 from tests.capture_store import store_capture
 from tests.feed_live_helper import on_the_bus
 from tests.real_chains import CRWD, MRVL, SPY_FULL, TSLA, strike_of, symbol_of
@@ -209,11 +209,11 @@ class _Market:
     def price(self, tk: str, last: float) -> None:
         self.bus.publish(
             f"quote.{tk}",
-            quote_msg(
-                symbol=tk,
+            verbatim_msg(
+                key=tk,
                 src="schwab_l1",
                 ts_recv=self.daemon.clock(),
-                native={"key": tk, "LAST_PRICE": last},
+                content={"key": tk, "LAST_PRICE": last},
             ),
         )
 

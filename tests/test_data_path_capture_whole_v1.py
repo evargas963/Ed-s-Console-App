@@ -44,9 +44,9 @@ from stream_spine import (
     HealthRegistry,
     MessageBus,
     StoredFirst,
-    quote_msg,
     refuses_every_write,
     store_capture_message,
+    verbatim_msg,
     writer_connection,
 )
 from tests.feed_live_helper import run_to_its_stop
@@ -196,8 +196,8 @@ def test_a_capture_sqlite_answers_full_is_refused_as_every_write_with_sqlites_ow
     """
     db = tmp_path / "stream_capture.db"
     writer = CaptureWriter(db)
-    quote = quote_msg(
-        symbol="TSLA", src="schwab_stream", ts_recv=_TSLA["ts_recv"], native=_TSLA["native"]
+    quote = verbatim_msg(
+        key="TSLA", src="schwab_stream", ts_recv=_TSLA["ts_recv"], content=_TSLA["content"]
     )
     with closing(writer_connection(db)) as conn:
         (pages,) = conn.execute("PRAGMA page_count").fetchone()
@@ -564,7 +564,10 @@ def test_a_dead_writer_refuses_the_capture_and_counts_it_not_recorded(tmp_path):
     async def go() -> tuple[str, int]:
         bus, stop = MessageBus(), asyncio.Event()
         task = asyncio.create_task(writer.run(bus.subscribe("", policy=LOG), stop=stop))
-        bus.publish("quote.TSLA", _Defect(quote_msg(symbol="TSLA", src="t", ts_recv=1.0)))
+        bus.publish(
+            "quote.TSLA",
+            _Defect(verbatim_msg(key="TSLA", src="t", ts_recv=1.0, content={"key": "TSLA"})),
+        )
         await until(lambda: writer.status()["state"] == "dead")
         before = writer.status()["unrecorded"]
         outcome = writer.store_capture(_capture()).outcome()  # told at once: nothing to wait for
@@ -594,7 +597,10 @@ def test_a_capture_held_when_the_writer_dies_is_refused_and_counted_not_recorded
         await until(lambda: writer.status()["state"] == "recording")
         stored = writer.store_capture(_capture())
         await until(lambda: writer.status()["waiting"] == 1)
-        bus.publish("quote.TSLA", _Defect(quote_msg(symbol="TSLA", src="t", ts_recv=1.0)))
+        bus.publish(
+            "quote.TSLA",
+            _Defect(verbatim_msg(key="TSLA", src="t", ts_recv=1.0, content={"key": "TSLA"})),
+        )
         await until(lambda: writer.status()["waiting"] == 2)
         release.set()
         await until(lambda: writer.status()["state"] == "dead")

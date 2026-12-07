@@ -1,5 +1,5 @@
 {
- "source": "production data/ed_console.db complete_chain_captures (read-only): SPY's 2026-10-22 expiry from the close capture the daemon began 2026-10-22 16:17:04 ET, every field as stored; and production data/stream_capture.db stream_quotes_raw (read-only): SPY's first LEVELONE_EQUITIES message carrying LAST_PRICE the daemon received from 18:00 ET that day, Schwab's item as recorded (native); and the first such message after the capture whose LAST_PRICE is more than 0.60 from the capture's price (a strike away)",
+ "source": "production data/ed_console.db complete_chain_captures (read-only): SPY's 2026-10-22 expiry from the close capture the daemon began 2026-10-22 16:17:04 ET, every field as stored; and production data/stream_capture.db stream_quotes_raw (read-only): SPY's first LEVELONE_EQUITIES message carrying LAST_PRICE the daemon received from 18:00 ET that day, Schwab's item as recorded (content); and the first such message after the capture whose LAST_PRICE is more than 0.60 from the capture's price (a strike away)",
  "ticker": "SPY",
  "ts_utc": 1792700224.3624022,
  "spot": 764.04,
@@ -21324,7 +21324,7 @@
  ],
  "after_hours_print": {
   "ts_recv": 1792706401.090255,
-  "native": {
+  "content": {
    "key": "SPY",
    "52": 0.36647,
    "54": 54007725.539225,
@@ -21353,7 +21353,7 @@
  },
  "print_a_strike_away": {
   "ts_recv": 1792701543.0707903,
-  "native": {
+  "content": {
    "key": "SPY",
    "52": 126437,
    "54": 53317885.210119,

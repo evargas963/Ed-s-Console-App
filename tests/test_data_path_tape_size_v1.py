@@ -36,15 +36,17 @@ def test_a_print_keeps_the_size_schwab_sent():
     signs +1 (each message on the bus as the daemon puts it, and its record to the live state as
     the console takes it).
     """
-    printed = l1.extract_vendor_print(_MSGS[2]["item"])
+    printed = l1.extract_vendor_print(_MSGS[2]["content"])
     assert printed is not None and printed.size == 92
-    sent = _MSGS[2]["item"]
+    sent = _MSGS[2]["content"]
     assert sent["QUOTE_TIME_MILLIS"] - sent["TRADE_TIME_MILLIS"] == 6
     bus, state = MessageBus(), OrderFlowState()
     state.current = bus.current
     for m in _MSGS[:3]:
-        apply_record(state, EQ, on_the_bus(bus, EQ, m["item"], m["ts_recv"]))
-    points = l1.iter_signed_cum_points(state.prints("SPY"), _MSGS[2]["item"]["TRADE_TIME_MILLIS"])
+        apply_record(state, EQ, on_the_bus(bus, EQ, m["content"], m["ts_recv"]))
+    points = l1.iter_signed_cum_points(
+        state.prints("SPY"), _MSGS[2]["content"]["TRADE_TIME_MILLIS"]
+    )
     assert points[-1][1] == 92
 
 
@@ -53,7 +55,7 @@ def _tape(messages: list[dict]) -> list[l1.KeptPrint]:
     bus, state = MessageBus(), OrderFlowState()
     state.current = bus.current
     for m in messages:
-        apply_record(state, EQ, on_the_bus(bus, EQ, m["item"], m["ts_recv"]))
+        apply_record(state, EQ, on_the_bus(bus, EQ, m["content"], m["ts_recv"]))
     return state.prints("SPY")
 
 
@@ -86,7 +88,12 @@ def test_the_slope_is_not_known_when_nothing_was_signed_or_every_print_has_one_t
     Two prints traded at one millisecond have no slope (a line through one instant).
     """
     unquoted = [
-        {**m, "item": {k: v for k, v in m["item"].items() if k not in ("BID_PRICE", "ASK_PRICE")}}
+        {
+            **m,
+            "content": {
+                k: v for k, v in m["content"].items() if k not in ("BID_PRICE", "ASK_PRICE")
+            },
+        }
         for m in _MSGS
     ]
     flow = OrderFlowEngine().compute(

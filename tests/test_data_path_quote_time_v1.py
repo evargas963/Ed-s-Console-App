@@ -26,7 +26,7 @@ def test_a_down_feed_keeps_schwabs_quote_time_and_trade_time():
 
     A feed that stops does not remove them.
     """
-    item, at = _SENT["item"], _SENT["ts_recv"]  # the row is read when the message was received
+    item, at = _SENT["content"], _SENT["ts_recv"]  # the row is read when the message was received
     mark_feed_live("SPY", now=at)
     lmp._by_ticker.pop("SPY", None)
     lmp.record_from_level_one_equity("SPY", item, received_ts=at)

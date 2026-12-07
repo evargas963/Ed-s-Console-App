@@ -74,7 +74,7 @@ def _load(name):
 
 def test_the_book_side_is_served_from_the_real_book():
     fx = _load("real_equity_book.json")
-    nat = fx["book"]["native"]
+    nat = fx["book"]["content"]
     bid5 = sum(r["TOTAL_VOLUME"] for r in nat["BIDS"][:5])
     ask5 = sum(r["TOTAL_VOLUME"] for r in nat["ASKS"][:5])
     book = ofls.read_book(nat, "NYSE_BOOK")  # the one reader, as the console's intake reads it
@@ -317,7 +317,7 @@ def _spy_close_at(msg) -> _SpyClose:
         ranks["call_wall"],
     )
     assert (published["put_wall"], published["call_wall"]) == (764.0, 765.0)
-    price = msg["native"]["LAST_PRICE"]
+    price = msg["content"]["LAST_PRICE"]
     out: _SpyClose = {**published, **price_relations(published, price).to_dict(), "spot": price}
     return out
 
@@ -365,7 +365,7 @@ def test_a_breached_wall_on_the_desk_carries_no_copy_of_the_price_and_follows_ea
             chain_spot=(SPY_CLOSE.spot, at),
             now=SPY_CLOSE.now,
         )
-        lmp.record_from_level_one_equity("SPY", msg["native"], received_ts=msg["ts_recv"])
+        lmp.record_from_level_one_equity("SPY", msg["content"], received_ts=msg["ts_recv"])
         levels_ts = levels_of("SPY").levels_ts_utc
         when = datetime.fromtimestamp(msg["ts_recv"], ET)
         items = {it["key"]: it for it in push_desk._terrain_items("SPY", when)}

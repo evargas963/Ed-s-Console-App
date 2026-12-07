@@ -80,7 +80,7 @@ def _hold(tk, contracts, fetched_ts, price, streamed=()):
         pushed(
             f"optquote.{sym}",
             verbatim_msg(
-                symbol=sym, content={"key": sym, **fields}, src="schwab_options_l1", ts_recv=ts
+                key=sym, content={"key": sym, **fields}, src="schwab_options_l1", ts_recv=ts
             ),
         )
     srv._publish_levels(
@@ -336,7 +336,7 @@ def _stream_after_pricing(contract, fields, socket_open=True):
     pushed(
         f"optquote.{sym}",
         verbatim_msg(
-            symbol=sym,
+            key=sym,
             content={"key": sym, **fields},
             src="schwab_options_l1",
             ts_recv=_OPEN.timestamp(),
@@ -469,7 +469,7 @@ def test_every_option_quote_sends_the_chain_panel_of_its_ticker():
         pushed(
             f"optquote.{sym}",
             verbatim_msg(
-                symbol=sym,
+                key=sym,
                 content={"key": sym, "BID_PRICE": 1.0},
                 src="schwab_options_l1",
                 ts_recv=_AT.timestamp(),
@@ -500,7 +500,7 @@ def test_a_quote_taken_on_the_loop_marks_the_pages_at_once_with_no_wake_up_write
             pushed(
                 f"optquote.{sym}",
                 verbatim_msg(
-                    symbol=sym,
+                    key=sym,
                     content={"key": sym, "BID_PRICE": _TSLA_CONTRACTS[0]["bid"]},
                     src="schwab_options_l1",
                     ts_recv=_AT.timestamp(),
@@ -535,7 +535,7 @@ def test_every_option_book_sends_the_flow_panel_of_its_ticker():
         pushed(
             f"book.{sym}",
             book_msg(
-                symbol=sym,
+                key=sym,
                 service="OPTIONS_BOOK",
                 content=book,
                 src="schwab_book",

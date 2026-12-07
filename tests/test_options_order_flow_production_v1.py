@@ -97,7 +97,7 @@ def build_flow_e2e_fixture_response() -> push_contract.ContractPanel:
                 pushed(
                     f"book.{FLOW_CONTRACT}",
                     book_msg(
-                        symbol=FLOW_CONTRACT,
+                        key=FLOW_CONTRACT,
                         service="OPTIONS_BOOK",
                         content=e["content"],
                         src="schwab_book",
@@ -108,7 +108,7 @@ def build_flow_e2e_fixture_response() -> push_contract.ContractPanel:
                 pushed(
                     f"optquote.{FLOW_CONTRACT}",
                     verbatim_msg(
-                        symbol=FLOW_CONTRACT,
+                        key=FLOW_CONTRACT,
                         content=e["content"],
                         src="schwab_options_l1",
                         ts_recv=e["ts_recv"],
@@ -149,8 +149,8 @@ def build_side_e2e_fixture_response() -> dict:
                 pushed(
                     f"optquote.{sym}",
                     verbatim_msg(
-                        symbol=sym,
-                        content=m["item"],
+                        key=sym,
+                        content=m["content"],
                         src="schwab_options_l1",
                         ts_recv=m["ts_recv"],
                     ),

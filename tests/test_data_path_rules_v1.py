@@ -344,9 +344,7 @@ def test_d4_the_one_writer_records_every_message_it_is_handed_with_every_field(t
 
     asyncio.run(go())
     con = sqlite3.connect(db)
-    rows = [
-        json.loads(r[0]) for r in con.execute("SELECT native_json FROM stream_options_quotes_raw")
-    ]
+    rows = [json.loads(r[0]) for r in con.execute("SELECT content FROM stream_options_quotes_raw")]
     con.close()
     assert len(rows) == len(_EVENTS)
     for e, row in zip(_EVENTS, rows):
@@ -1206,9 +1204,9 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
             ofs._ingest_pushed(topic, msg)
         for r in newest:
             pushed(
-                f"bar1m.{r['symbol']}",
+                f"bar1m.{r['key']}",
                 bar_msg(
-                    symbol=r["symbol"],
+                    key=r["key"],
                     bar_start_ms=r["bar_start_ms"],
                     open=r["open"],
                     high=r["high"],
@@ -1217,8 +1215,8 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
                     volume=r["volume"],
                     src=r["src"],
                     ts_recv=r["ts_recv"],
-                    native=r["native"],
-                    schwab_ts=r["schwab_ts"],
+                    content=r["content"],
+                    timestamp=r["timestamp"],
                 ),
             )
         writer = threading.Thread(target=server._bar_writer, daemon=True)
@@ -1233,7 +1231,7 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
         assert started is not None and not started.is_alive()
         assert server.SERVICES.bar_writer is None and server.streamed_bars.empty()
         for r in newest:
-            tk = r["symbol"]
+            tk = r["key"]
             candles = history[tk]["body"]["candles"]
             at = [(datetime.fromtimestamp(c["datetime"] / 1000, ET), c) for c in candles]
             monday = [
@@ -1391,7 +1389,7 @@ def test_d6_no_live_route_opens_a_database():
             (
                 "book.SPY",
                 book_msg(
-                    symbol="SPY",
+                    key="SPY",
                     service=service,
                     content=b["content"],
                     src="schwab_book",
@@ -1403,7 +1401,7 @@ def test_d6_no_live_route_opens_a_database():
         (
             f"optquote.{_CONTRACT}",
             verbatim_msg(
-                symbol=_CONTRACT,
+                key=_CONTRACT,
                 content=_EVENTS[0]["content"],
                 src="schwab_options_l1",
                 ts_recv=time_et.now(),

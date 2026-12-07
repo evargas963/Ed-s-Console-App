@@ -119,11 +119,11 @@ def _streamed(sym: str, content: dict, ts: float) -> None:
     pushed(
         f"optquote.{sym}",
         verbatim_msg(
-            symbol=sym,
+            key=sym,
             content={"key": sym, **content},
             src="schwab_options_l1",
             ts_recv=ts,
-            schwab_ts=round(ts * 1000),
+            timestamp=round(ts * 1000),
         ),
     )
 
@@ -815,8 +815,8 @@ def _real_option(with_greek: bool) -> dict:
         m
         for m in _MIX
         if m["service"] == "LEVELONE_OPTIONS"
-        and bool(used & set(m["item"])) is with_greek
-        and "BID_PRICE" in m["item"]
+        and bool(used & set(m["content"])) is with_greek
+        and "BID_PRICE" in m["content"]
     )
 
 
@@ -827,17 +827,17 @@ def test_an_option_quote_reaches_the_callback_only_when_it_moves_the_math(with_g
     ofs.FEED.on_tick = hits.append  # the console's callback, as start_order_flow_stream sets
     try:
         pushed(
-            f"optquote.{m['item']['key']}",
+            f"optquote.{m['content']['key']}",
             verbatim_msg(
-                symbol=m["item"]["key"],
-                content=m["item"],
+                key=m["content"]["key"],
+                content=m["content"],
                 src="schwab_options_l1",
                 ts_recv=m["ts_recv"],
             ),
         )
     finally:
         ofs.FEED.on_tick = None
-    assert hits == ([m["item"]["key"]] if with_greek else [])
+    assert hits == ([m["content"]["key"]] if with_greek else [])
 
 
 def test_a_delivered_chain_is_priced_at_the_pricing_jobs_own_instant():

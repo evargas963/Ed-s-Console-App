@@ -62,7 +62,7 @@ _CONTRACTS = [dict(ct) for ct in CRWD.chain]
 TK = ticker_storage_key(CRWD.ticker)
 EXPIRY = str(CRWD.chain[0]["expirationDate"])[:10]  # 2026-10-16
 PUBLISHED = CRWD.spot  # Schwab's price in the chain answer
-LIVE = _QUOTE["native"]["LAST_PRICE"]  # Schwab's last trade, as the daemon received it
+LIVE = _QUOTE["content"]["LAST_PRICE"]  # Schwab's last trade, as the daemon received it
 _AT = CRWD.now
 #: the instant CRWD's panels are read: its capture's, 40 s after the daemon received its quote
 _NOW = _AT.timestamp()
@@ -90,7 +90,7 @@ def _daemon(at: float, held_options=()):
 
     The price row for TK is made from Schwab's captured quote.
     """
-    lmp.record_from_level_one_equity(TK, _QUOTE["native"], received_ts=_QUOTE["ts_recv"])
+    lmp.record_from_level_one_equity(TK, _QUOTE["content"], received_ts=_QUOTE["ts_recv"])
     lmp.record_feed_heartbeat(
         daemon_status(
             at,
@@ -334,13 +334,13 @@ def test_the_spot_row_is_served(route):
     """
     print_ = SPY_PRINT_A_STRIKE_AWAY
     strikes = sorted({float(c["strikePrice"]) for c in SPY_CLOSE.chain})
-    live = min(strikes, key=lambda k: abs(k - print_["native"]["LAST_PRICE"]))
+    live = min(strikes, key=lambda k: abs(k - print_["content"]["LAST_PRICE"]))
     assert live != min(strikes, key=lambda k: abs(k - SPY_CLOSE.spot))
     held = SPY_CLOSE
     publish_capture(
         "SPY", held.chain, held.now.timestamp(), held.spot, held.now.date().isoformat(), held.now
     )
-    lmp.record_from_level_one_equity("SPY", print_["native"], received_ts=print_["ts_recv"])
+    lmp.record_from_level_one_equity("SPY", print_["content"], received_ts=print_["ts_recv"])
     lmp.record_feed_heartbeat(
         daemon_status(_SPY_NOW, schwab_socket_open=True, held={"LEVELONE_EQUITIES": ["SPY"]})
     )
@@ -377,12 +377,12 @@ def test_heatmap_column_state_cell_age_and_front_expiry_are_served():
     pushed(
         f"optquote.{sym}",
         verbatim_msg(
-            symbol=sym,
+            key=sym,
             content={"key": sym, "GAMMA": call["gamma"]},
             src="schwab_options_l1",
             # Schwab sent it 2 s before `_AT`; it reached us 0.6 s later
             ts_recv=_AT.timestamp() - 1.4,
-            schwab_ts=round((_AT.timestamp() - 2) * 1000),
+            timestamp=round((_AT.timestamp() - 2) * 1000),
         ),
     )
     try:

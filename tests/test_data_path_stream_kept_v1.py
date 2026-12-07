@@ -48,7 +48,6 @@ from stream_spine import (
     MessageBus,
     WriterStatus,
     book_msg,
-    quote_msg,
     unarchived,
     verbatim_msg,
 )
@@ -103,11 +102,11 @@ def test_only_the_option_contracts_traded_are_recorded_and_every_equity_message(
                 bus.publish(topic, msg)
             bus.publish(
                 f"quote.{rc.ticker}",
-                quote_msg(
-                    symbol=rc.ticker,
+                verbatim_msg(
+                    key=rc.ticker,
                     src="schwab_l1",
                     ts_recv=rc.now.timestamp(),
-                    native={"key": rc.ticker, "LAST_PRICE": rc.spot},
+                    content={"key": rc.ticker, "LAST_PRICE": rc.spot},
                 ),
             )
         await until(lambda: daemon.saved_options == frozenset(spy_kept | mrvl_kept))
@@ -116,7 +115,7 @@ def test_only_the_option_contracts_traded_are_recorded_and_every_equity_message(
             bus.publish(
                 f"optquote.{sym}",
                 verbatim_msg(
-                    symbol=sym,
+                    key=sym,
                     content={"key": sym, "MARK": 1.0},
                     src="schwab_options_l1",
                     ts_recv=daemon.clock(),
@@ -126,7 +125,7 @@ def test_only_the_option_contracts_traded_are_recorded_and_every_equity_message(
             bus.publish(
                 f"book.{sym}",
                 book_msg(
-                    symbol=sym,
+                    key=sym,
                     service="OPTIONS_BOOK",
                     content={"key": sym},
                     src="schwab_book",
@@ -135,11 +134,11 @@ def test_only_the_option_contracts_traded_are_recorded_and_every_equity_message(
             )
         bus.publish(
             "quote.SPY",
-            quote_msg(
-                symbol="SPY",
+            verbatim_msg(
+                key="SPY",
                 src="schwab_l1",
                 ts_recv=daemon.clock(),
-                native={"key": "SPY", "LAST_PRICE": 776.62},
+                content={"key": "SPY", "LAST_PRICE": 776.62},
             ),
         )
         await until(
@@ -154,12 +153,12 @@ def test_only_the_option_contracts_traded_are_recorded_and_every_equity_message(
         for tk in ("SPY", "MRVL"):  # the plane rows these prices wrote
             lmp._by_ticker.pop(tk, None)
     assert (len(spy_kept), len(mrvl_kept)) == (40, 162)  # every contract of the expiration
-    options = {s for (s,) in _rows(db, "SELECT symbol FROM stream_options_quotes_raw")}
+    options = {s for (s,) in _rows(db, "SELECT key FROM stream_options_quotes_raw")}
     assert options == spy_kept | mrvl_kept | {flow}, (
         "not exactly the kept contracts and the Flow panel's"
     )
-    assert [s for (s,) in _rows(db, "SELECT symbol FROM stream_book_raw")] == [near]
-    assert sorted(s for (s,) in _rows(db, "SELECT symbol FROM stream_quotes_raw")) == [
+    assert [s for (s,) in _rows(db, "SELECT key FROM stream_book_raw")] == [near]
+    assert sorted(s for (s,) in _rows(db, "SELECT key FROM stream_quotes_raw")) == [
         "MRVL",
         "SPY",
         "SPY",
@@ -175,7 +174,7 @@ def _recorded(bus, writer: CaptureWriter) -> None:
     for when in ("2026-09-30 15:00", "2026-10-01 09:31"):
         bus.publish(
             "quote.SPY",
-            quote_msg(symbol="SPY", src="schwab_l1", ts_recv=et_ts(when), native={"key": "SPY"}),
+            verbatim_msg(key="SPY", src="schwab_l1", ts_recv=et_ts(when), content={"key": "SPY"}),
         )
         bus.publish(
             "feedstatus.LEVELONE_EQUITIES",
@@ -193,7 +192,7 @@ def _recorded(bus, writer: CaptureWriter) -> None:
         bus.publish(
             "optquote.SPY   261007C00777000",
             verbatim_msg(
-                symbol="SPY   261007C00777000",
+                key="SPY   261007C00777000",
                 content={"key": "SPY   261007C00777000"},
                 src="schwab_options_l1",
                 ts_recv=et_ts(when),
@@ -323,7 +322,7 @@ def _publish_mix(bus: MessageBus, services: set, limit: int | None = None) -> in
     sent = [m for m in _MIX["messages"] if m["service"] in services][:limit]
     for m in sent:
         connection._publisher(m["service"], bus, health)(
-            json.loads(json.dumps({"content": [m["item"]], "timestamp": m["schwab_ts"]})),
+            json.loads(json.dumps({"content": [m["content"]], "timestamp": m["timestamp"]})),
             m["ts_recv"],
         )
     return len(sent)
@@ -897,7 +896,7 @@ def _dies_holding(db, cap: int, eleventh: dict, *, stop: bool) -> WriterStatus:
     bus = MessageBus()
     sub = bus.subscribe("", policy=LOG)
     assert _publish_mix(bus, {"LEVELONE_EQUITIES"}, limit=10) == 10
-    bus.publish(f"quote.{eleventh['symbol']}", eleventh)
+    bus.publish(f"quote.{eleventh['key']}", eleventh)
 
     async def go():
         ended = asyncio.Event()
@@ -919,8 +918,8 @@ def _dies_holding(db, cap: int, eleventh: dict, *, stop: bool) -> WriterStatus:
 def _eleventh():
     """Return the mix's eleventh equity quote as Feed makes it a bus message (bus_message)."""
     m = [m for m in _MIX["messages"] if m["service"] == "LEVELONE_EQUITIES"][10]
-    key = m["item"]["key"].upper()
-    return connection.bus_message(m["service"], key, m["item"], m["schwab_ts"], m["ts_recv"])[1]
+    key = m["content"]["key"]
+    return connection.bus_message(m["service"], key, m["content"], m["timestamp"], m["ts_recv"])[1]
 
 
 def test_a_writer_that_dies_while_spilling_counts_as_not_recorded_only_what_was_not_yet_held(
@@ -975,7 +974,7 @@ def test_a_writer_that_dies_holding_a_batch_whose_commit_was_refused_counts_all_
     bus = MessageBus()
     sub = bus.subscribe("", policy=LOG)
     assert _publish_mix(bus, {"LEVELONE_EQUITIES"}, limit=10) == 10
-    bus.publish(f"quote.{_eleventh()['symbol']}", _UnreadableQuote(_eleventh()))
+    bus.publish(f"quote.{_eleventh()['key']}", _UnreadableQuote(_eleventh()))
 
     async def go():
         ended = asyncio.Event()
@@ -1071,12 +1070,12 @@ def test_a_refused_commit_holds_every_message_counted_once_and_writes_each_once_
         0,
     )
     stored = [
-        json.loads(native)
-        for (native,) in _rows(db, "SELECT native_json FROM stream_quotes_raw ORDER BY rowid")
+        json.loads(content)
+        for (content,) in _rows(db, "SELECT content FROM stream_quotes_raw ORDER BY rowid")
     ]
-    assert stored == [m["item"] for m in _MIX["messages"] if m["service"] == "LEVELONE_EQUITIES"], (
-        "not every quote once, in arrival order"
-    )
+    assert stored == [
+        m["content"] for m in _MIX["messages"] if m["service"] == "LEVELONE_EQUITIES"
+    ], "not every quote once, in arrival order"
 
 
 def test_a_writer_that_dies_leaving_memory_on_disk_at_a_stop_counts_only_what_was_not_yet_written(
@@ -1154,9 +1153,9 @@ def test_rows_older_than_the_sessions_move_into_the_archive_exactly_every_book_w
     conn = sqlite3.connect(db)
     for shift in (-86_400.0, 0.0, 2400.0):
         for m in _MIX["messages"]:
-            key = m["item"]["key"].upper()
+            key = m["content"]["key"]
             at = m["ts_recv"] - 5 * 86_400 + shift
-            kind, msg = connection.bus_message(m["service"], key, m["item"], m["schwab_ts"], at)
+            kind, msg = connection.bus_message(m["service"], key, m["content"], m["timestamp"], at)
             writer.insert(f"{kind}.{key}", msg, conn=conn)
     conn.commit()
     before = {t: conn.execute(f"SELECT * FROM {t} ORDER BY rowid").fetchall() for t in ARCHIVED}

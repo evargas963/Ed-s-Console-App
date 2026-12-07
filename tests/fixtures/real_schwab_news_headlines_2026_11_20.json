@@ -1,13 +1,13 @@
 {
-  "source": "production data/ed.db stream_news_raw, read-only (?mode=ro), 2026-11-21: every NEWS_HEADLINE message Schwab sent in three stretches of 2026-11-20, native_json as stored, in the order received. Field 10 (the first lines of each story) is left out of every item: no reader takes it and it is the publisher's text; every other field is as Schwab sent it. 08:30:50 to 08:31:05 CT: five headlines for $SPX in two of Schwab's frames | 11:07:00 to 11:18:00 CT: ten languages; one story id sent again with another headline; stories sent again at 11:10:12 long after their own times (the stream had just reconnected); headlines carrying HTML entities | 12:41:00 to 12:48:00 CT: a story sent (status A) and withdrawn six minutes later (status D)",
+  "source": "production data/ed.db stream_news_raw, read-only (?mode=ro), 2026-11-21: every NEWS_HEADLINE message Schwab sent in three stretches of 2026-11-20, content as stored, in the order received. Field 10 (the first lines of each story) is left out of every item: no reader takes it and it is the publisher's text; every other field is as Schwab sent it. 08:30:50 to 08:31:05 CT: five headlines for $SPX in two of Schwab's frames | 11:07:00 to 11:18:00 CT: ten languages; one story id sent again with another headline; stories sent again at 11:10:12 long after their own times (the stream had just reconnected); headlines carrying HTML entities | 12:41:00 to 12:48:00 CT: a story sent (status A) and withdrawn six minutes later (status D)",
   "messages": [
     {
       "rowid": 50053,
       "ts_recv": 1795185057.666138,
       "received_ct": "2026-11-20T08:30:57.666138-06:00",
-      "symbol": "$SPX",
-      "schwab_ts": 1795185054496,
-      "item": {
+      "key": "$SPX",
+      "timestamp": 1795185054496,
+      "content": {
         "seq": 170,
         "key": "$SPX",
         "1": 1795185030000,
@@ -26,9 +26,9 @@
       "rowid": 50054,
       "ts_recv": 1795185057.666138,
       "received_ct": "2026-11-20T08:30:57.666138-06:00",
-      "symbol": "$SPX",
-      "schwab_ts": 1795185054496,
-      "item": {
+      "key": "$SPX",
+      "timestamp": 1795185054496,
+      "content": {
         "seq": 171,
         "key": "$SPX",
         "1": 1795185030000,
@@ -47,9 +47,9 @@
       "rowid": 50055,
       "ts_recv": 1795185057.8382757,
       "received_ct": "2026-11-20T08:30:57.838276-06:00",
-      "symbol": "$SPX",
-      "schwab_ts": 1795185055556,
-      "item": {
+      "key": "$SPX",
+      "timestamp": 1795185055556,
+      "content": {
         "seq": 172,
         "key": "$SPX",
         "1": 1795185030000,
@@ -68,9 +68,9 @@
       "rowid": 50056,
       "ts_recv": 1795185057.8382757,
       "received_ct": "2026-11-20T08:30:57.838276-06:00",
-      "symbol": "$SPX",
-      "schwab_ts": 1795185055556,
-      "item": {
+      "key": "$SPX",
+      "timestamp": 1795185055556,
+      "content": {
         "seq": 173,
         "key": "$SPX",
         "1": 1795185030000,
@@ -89,9 +89,9 @@
       "rowid": 50057,
       "ts_recv": 1795185057.8382757,
       "received_ct": "2026-11-20T08:30:57.838276-06:00",
-      "symbol": "$SPX",
-      "schwab_ts": 1795185055556,
-      "item": {
+      "key": "$SPX",
+      "timestamp": 1795185055556,
+      "content": {
         "seq": 174,
         "key": "$SPX",
         "1": 1795185030000,
@@ -110,9 +110,9 @@
       "rowid": 51012,
       "ts_recv": 1795194446.3949354,
       "received_ct": "2026-11-20T11:07:26.394935-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194445835,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194445835,
+      "content": {
         "seq": 2500,
         "key": "NVDA",
         "1": 1795144620000,
@@ -143,9 +143,9 @@
       "rowid": 51013,
       "ts_recv": 1795194446.3949354,
       "received_ct": "2026-11-20T11:07:26.394935-06:00",
-      "symbol": "SPCX",
-      "schwab_ts": 1795194445835,
-      "item": {
+      "key": "SPCX",
+      "timestamp": 1795194445835,
+      "content": {
         "seq": 618,
         "key": "SPCX",
         "1": 1795144620000,
@@ -176,9 +176,9 @@
       "rowid": 51014,
       "ts_recv": 1795194446.3949354,
       "received_ct": "2026-11-20T11:07:26.394935-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795194445835,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795194445835,
+      "content": {
         "seq": 134,
         "key": "AMD",
         "1": 1795144620000,
@@ -209,9 +209,9 @@
       "rowid": 51015,
       "ts_recv": 1795194505.990063,
       "received_ct": "2026-11-20T11:08:25.990063-06:00",
-      "symbol": "$SPX",
-      "schwab_ts": 1795194504149,
-      "item": {
+      "key": "$SPX",
+      "timestamp": 1795194504149,
+      "content": {
         "seq": 100,
         "key": "$SPX",
         "1": 1795194503000,
@@ -230,9 +230,9 @@
       "rowid": 51016,
       "ts_recv": 1795194524.5715559,
       "received_ct": "2026-11-20T11:08:44.571556-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194523315,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194523315,
+      "content": {
         "seq": 2501,
         "key": "NVDA",
         "1": 1795194521000,
@@ -262,9 +262,9 @@
       "rowid": 51017,
       "ts_recv": 1795194612.774338,
       "received_ct": "2026-11-20T11:10:12.774338-06:00",
-      "symbol": "QQQ",
-      "schwab_ts": 1795194612725,
-      "item": {
+      "key": "QQQ",
+      "timestamp": 1795194612725,
+      "content": {
         "seq": 58,
         "key": "QQQ",
         "1": 1795192355000,
@@ -283,9 +283,9 @@
       "rowid": 51018,
       "ts_recv": 1795194612.774338,
       "received_ct": "2026-11-20T11:10:12.774338-06:00",
-      "symbol": "$VIX",
-      "schwab_ts": 1795194612725,
-      "item": {
+      "key": "$VIX",
+      "timestamp": 1795194612725,
+      "content": {
         "seq": 8,
         "key": "$VIX",
         "1": 1795192558000,
@@ -318,9 +318,9 @@
       "rowid": 51019,
       "ts_recv": 1795194612.774338,
       "received_ct": "2026-11-20T11:10:12.774338-06:00",
-      "symbol": "META",
-      "schwab_ts": 1795194612725,
-      "item": {
+      "key": "META",
+      "timestamp": 1795194612725,
+      "content": {
         "seq": 33,
         "key": "META",
         "1": 1795191919000,
@@ -358,9 +358,9 @@
       "rowid": 51020,
       "ts_recv": 1795194612.774338,
       "received_ct": "2026-11-20T11:10:12.774338-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194612725,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194612725,
+      "content": {
         "seq": 2513,
         "key": "NVDA",
         "1": 1795194596000,
@@ -397,9 +397,9 @@
       "rowid": 51021,
       "ts_recv": 1795194612.774338,
       "received_ct": "2026-11-20T11:10:12.774338-06:00",
-      "symbol": "TSLA",
-      "schwab_ts": 1795194612725,
-      "item": {
+      "key": "TSLA",
+      "timestamp": 1795194612725,
+      "content": {
         "seq": 217,
         "key": "TSLA",
         "1": 1795192455000,
@@ -426,9 +426,9 @@
       "rowid": 51022,
       "ts_recv": 1795194612.774338,
       "received_ct": "2026-11-20T11:10:12.774338-06:00",
-      "symbol": "SPCX",
-      "schwab_ts": 1795194612725,
-      "item": {
+      "key": "SPCX",
+      "timestamp": 1795194612725,
+      "content": {
         "seq": 801,
         "key": "SPCX",
         "1": 1795144620000,
@@ -459,9 +459,9 @@
       "rowid": 51023,
       "ts_recv": 1795194612.774338,
       "received_ct": "2026-11-20T11:10:12.774338-06:00",
-      "symbol": "$SPX",
-      "schwab_ts": 1795194612725,
-      "item": {
+      "key": "$SPX",
+      "timestamp": 1795194612725,
+      "content": {
         "seq": 49,
         "key": "$SPX",
         "1": 1795194503000,
@@ -480,9 +480,9 @@
       "rowid": 51024,
       "ts_recv": 1795194612.774338,
       "received_ct": "2026-11-20T11:10:12.774338-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795194612725,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795194612725,
+      "content": {
         "seq": 112,
         "key": "AMD",
         "1": 1795144620000,
@@ -513,9 +513,9 @@
       "rowid": 51025,
       "ts_recv": 1795194612.774338,
       "received_ct": "2026-11-20T11:10:12.774338-06:00",
-      "symbol": "SPY",
-      "schwab_ts": 1795194612725,
-      "item": {
+      "key": "SPY",
+      "timestamp": 1795194612725,
+      "content": {
         "seq": 53,
         "key": "SPY",
         "1": 1795194006000,
@@ -534,9 +534,9 @@
       "rowid": 51026,
       "ts_recv": 1795194612.774338,
       "received_ct": "2026-11-20T11:10:12.774338-06:00",
-      "symbol": "AMZN",
-      "schwab_ts": 1795194612725,
-      "item": {
+      "key": "AMZN",
+      "timestamp": 1795194612725,
+      "content": {
         "seq": 47,
         "key": "AMZN",
         "1": 1795191036000,
@@ -647,9 +647,9 @@
       "rowid": 51027,
       "ts_recv": 1795194612.774338,
       "received_ct": "2026-11-20T11:10:12.774338-06:00",
-      "symbol": "$NDX",
-      "schwab_ts": 1795194612725,
-      "item": {
+      "key": "$NDX",
+      "timestamp": 1795194612725,
+      "content": {
         "seq": 39,
         "key": "$NDX",
         "1": 1795191316000,
@@ -681,9 +681,9 @@
       "rowid": 51028,
       "ts_recv": 1795194687.7236214,
       "received_ct": "2026-11-20T11:11:27.723621-06:00",
-      "symbol": "META",
-      "schwab_ts": 1795194687277,
-      "item": {
+      "key": "META",
+      "timestamp": 1795194687277,
+      "content": {
         "seq": 34,
         "key": "META",
         "1": 1795194685000,
@@ -720,9 +720,9 @@
       "rowid": 51029,
       "ts_recv": 1795194687.7236214,
       "received_ct": "2026-11-20T11:11:27.723621-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194687277,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194687277,
+      "content": {
         "seq": 2514,
         "key": "NVDA",
         "1": 1795194685000,
@@ -759,9 +759,9 @@
       "rowid": 51030,
       "ts_recv": 1795194687.7236214,
       "received_ct": "2026-11-20T11:11:27.723621-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795194687277,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795194687277,
+      "content": {
         "seq": 113,
         "key": "AMD",
         "1": 1795194685000,
@@ -798,9 +798,9 @@
       "rowid": 51031,
       "ts_recv": 1795194690.6439896,
       "received_ct": "2026-11-20T11:11:30.643990-06:00",
-      "symbol": "META",
-      "schwab_ts": 1795194689689,
-      "item": {
+      "key": "META",
+      "timestamp": 1795194689689,
+      "content": {
         "seq": 35,
         "key": "META",
         "1": 1795194685000,
@@ -839,9 +839,9 @@
       "rowid": 51032,
       "ts_recv": 1795194690.6439896,
       "received_ct": "2026-11-20T11:11:30.643990-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194689689,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194689689,
+      "content": {
         "seq": 2515,
         "key": "NVDA",
         "1": 1795194685000,
@@ -880,9 +880,9 @@
       "rowid": 51033,
       "ts_recv": 1795194690.6439896,
       "received_ct": "2026-11-20T11:11:30.643990-06:00",
-      "symbol": "SPCX",
-      "schwab_ts": 1795194689689,
-      "item": {
+      "key": "SPCX",
+      "timestamp": 1795194689689,
+      "content": {
         "seq": 802,
         "key": "SPCX",
         "1": 1795194685000,
@@ -921,9 +921,9 @@
       "rowid": 51034,
       "ts_recv": 1795194690.6439896,
       "received_ct": "2026-11-20T11:11:30.643990-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795194689689,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795194689689,
+      "content": {
         "seq": 114,
         "key": "AMD",
         "1": 1795194685000,
@@ -962,9 +962,9 @@
       "rowid": 51035,
       "ts_recv": 1795194690.6439896,
       "received_ct": "2026-11-20T11:11:30.643990-06:00",
-      "symbol": "AMZN",
-      "schwab_ts": 1795194689689,
-      "item": {
+      "key": "AMZN",
+      "timestamp": 1795194689689,
+      "content": {
         "seq": 48,
         "key": "AMZN",
         "1": 1795194685000,
@@ -1003,9 +1003,9 @@
       "rowid": 51036,
       "ts_recv": 1795194744.417326,
       "received_ct": "2026-11-20T11:12:24.417326-06:00",
-      "symbol": "META",
-      "schwab_ts": 1795194743757,
-      "item": {
+      "key": "META",
+      "timestamp": 1795194743757,
+      "content": {
         "seq": 36,
         "key": "META",
         "1": 1795194741000,
@@ -1042,9 +1042,9 @@
       "rowid": 51037,
       "ts_recv": 1795194744.417326,
       "received_ct": "2026-11-20T11:12:24.417326-06:00",
-      "symbol": "META",
-      "schwab_ts": 1795194743757,
-      "item": {
+      "key": "META",
+      "timestamp": 1795194743757,
+      "content": {
         "seq": 37,
         "key": "META",
         "1": 1795194742000,
@@ -1081,9 +1081,9 @@
       "rowid": 51038,
       "ts_recv": 1795194744.417326,
       "received_ct": "2026-11-20T11:12:24.417326-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194743757,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194743757,
+      "content": {
         "seq": 2516,
         "key": "NVDA",
         "1": 1795194741000,
@@ -1120,9 +1120,9 @@
       "rowid": 51039,
       "ts_recv": 1795194744.417326,
       "received_ct": "2026-11-20T11:12:24.417326-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194743757,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194743757,
+      "content": {
         "seq": 2517,
         "key": "NVDA",
         "1": 1795194742000,
@@ -1159,9 +1159,9 @@
       "rowid": 51040,
       "ts_recv": 1795194744.417326,
       "received_ct": "2026-11-20T11:12:24.417326-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795194743757,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795194743757,
+      "content": {
         "seq": 115,
         "key": "AMD",
         "1": 1795194741000,
@@ -1198,9 +1198,9 @@
       "rowid": 51041,
       "ts_recv": 1795194744.417326,
       "received_ct": "2026-11-20T11:12:24.417326-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795194743757,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795194743757,
+      "content": {
         "seq": 116,
         "key": "AMD",
         "1": 1795194742000,
@@ -1237,9 +1237,9 @@
       "rowid": 51042,
       "ts_recv": 1795194750.284023,
       "received_ct": "2026-11-20T11:12:30.284023-06:00",
-      "symbol": "META",
-      "schwab_ts": 1795194750106,
-      "item": {
+      "key": "META",
+      "timestamp": 1795194750106,
+      "content": {
         "seq": 38,
         "key": "META",
         "1": 1795194748000,
@@ -1276,9 +1276,9 @@
       "rowid": 51043,
       "ts_recv": 1795194750.284023,
       "received_ct": "2026-11-20T11:12:30.284023-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194750106,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194750106,
+      "content": {
         "seq": 2518,
         "key": "NVDA",
         "1": 1795194748000,
@@ -1315,9 +1315,9 @@
       "rowid": 51044,
       "ts_recv": 1795194750.284023,
       "received_ct": "2026-11-20T11:12:30.284023-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795194750106,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795194750106,
+      "content": {
         "seq": 117,
         "key": "AMD",
         "1": 1795194748000,
@@ -1354,9 +1354,9 @@
       "rowid": 51045,
       "ts_recv": 1795194751.3861494,
       "received_ct": "2026-11-20T11:12:31.386149-06:00",
-      "symbol": "META",
-      "schwab_ts": 1795194751200,
-      "item": {
+      "key": "META",
+      "timestamp": 1795194751200,
+      "content": {
         "seq": 39,
         "key": "META",
         "1": 1795194748000,
@@ -1395,9 +1395,9 @@
       "rowid": 51046,
       "ts_recv": 1795194751.3861494,
       "received_ct": "2026-11-20T11:12:31.386149-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194751200,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194751200,
+      "content": {
         "seq": 2519,
         "key": "NVDA",
         "1": 1795194748000,
@@ -1436,9 +1436,9 @@
       "rowid": 51047,
       "ts_recv": 1795194751.3861494,
       "received_ct": "2026-11-20T11:12:31.386149-06:00",
-      "symbol": "SPCX",
-      "schwab_ts": 1795194751200,
-      "item": {
+      "key": "SPCX",
+      "timestamp": 1795194751200,
+      "content": {
         "seq": 803,
         "key": "SPCX",
         "1": 1795194748000,
@@ -1477,9 +1477,9 @@
       "rowid": 51048,
       "ts_recv": 1795194751.3861494,
       "received_ct": "2026-11-20T11:12:31.386149-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795194751200,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795194751200,
+      "content": {
         "seq": 118,
         "key": "AMD",
         "1": 1795194748000,
@@ -1518,9 +1518,9 @@
       "rowid": 51049,
       "ts_recv": 1795194751.3861494,
       "received_ct": "2026-11-20T11:12:31.386149-06:00",
-      "symbol": "AMZN",
-      "schwab_ts": 1795194751200,
-      "item": {
+      "key": "AMZN",
+      "timestamp": 1795194751200,
+      "content": {
         "seq": 49,
         "key": "AMZN",
         "1": 1795194748000,
@@ -1559,9 +1559,9 @@
       "rowid": 51050,
       "ts_recv": 1795194757.1750262,
       "received_ct": "2026-11-20T11:12:37.175026-06:00",
-      "symbol": "META",
-      "schwab_ts": 1795194756541,
-      "item": {
+      "key": "META",
+      "timestamp": 1795194756541,
+      "content": {
         "seq": 40,
         "key": "META",
         "1": 1795194755000,
@@ -1598,9 +1598,9 @@
       "rowid": 51051,
       "ts_recv": 1795194757.1750262,
       "received_ct": "2026-11-20T11:12:37.175026-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194756541,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194756541,
+      "content": {
         "seq": 2520,
         "key": "NVDA",
         "1": 1795194755000,
@@ -1637,9 +1637,9 @@
       "rowid": 51052,
       "ts_recv": 1795194757.1750262,
       "received_ct": "2026-11-20T11:12:37.175026-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795194756541,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795194756541,
+      "content": {
         "seq": 119,
         "key": "AMD",
         "1": 1795194755000,
@@ -1676,9 +1676,9 @@
       "rowid": 51053,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "META",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "META",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 41,
         "key": "META",
         "1": 1795194755000,
@@ -1717,9 +1717,9 @@
       "rowid": 51054,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "META",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "META",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 42,
         "key": "META",
         "1": 1795194758000,
@@ -1756,9 +1756,9 @@
       "rowid": 51055,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "META",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "META",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 43,
         "key": "META",
         "1": 1795194758000,
@@ -1795,9 +1795,9 @@
       "rowid": 51056,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "META",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "META",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 44,
         "key": "META",
         "1": 1795194758000,
@@ -1836,9 +1836,9 @@
       "rowid": 51057,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "META",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "META",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 45,
         "key": "META",
         "1": 1795194759000,
@@ -1875,9 +1875,9 @@
       "rowid": 51058,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "META",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "META",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 46,
         "key": "META",
         "1": 1795194759000,
@@ -1914,9 +1914,9 @@
       "rowid": 51059,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "META",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "META",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 47,
         "key": "META",
         "1": 1795194758000,
@@ -1955,9 +1955,9 @@
       "rowid": 51060,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 2521,
         "key": "NVDA",
         "1": 1795194755000,
@@ -1996,9 +1996,9 @@
       "rowid": 51061,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 2522,
         "key": "NVDA",
         "1": 1795194758000,
@@ -2035,9 +2035,9 @@
       "rowid": 51062,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 2523,
         "key": "NVDA",
         "1": 1795194758000,
@@ -2074,9 +2074,9 @@
       "rowid": 51063,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 2524,
         "key": "NVDA",
         "1": 1795194758000,
@@ -2115,9 +2115,9 @@
       "rowid": 51064,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 2525,
         "key": "NVDA",
         "1": 1795194759000,
@@ -2154,9 +2154,9 @@
       "rowid": 51065,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 2526,
         "key": "NVDA",
         "1": 1795194759000,
@@ -2193,9 +2193,9 @@
       "rowid": 51066,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 2527,
         "key": "NVDA",
         "1": 1795194758000,
@@ -2234,9 +2234,9 @@
       "rowid": 51067,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "SPCX",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "SPCX",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 804,
         "key": "SPCX",
         "1": 1795194755000,
@@ -2275,9 +2275,9 @@
       "rowid": 51068,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "SPCX",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "SPCX",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 805,
         "key": "SPCX",
         "1": 1795194758000,
@@ -2316,9 +2316,9 @@
       "rowid": 51069,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "SPCX",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "SPCX",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 806,
         "key": "SPCX",
         "1": 1795194758000,
@@ -2357,9 +2357,9 @@
       "rowid": 51070,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 120,
         "key": "AMD",
         "1": 1795194755000,
@@ -2398,9 +2398,9 @@
       "rowid": 51071,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 121,
         "key": "AMD",
         "1": 1795194758000,
@@ -2437,9 +2437,9 @@
       "rowid": 51072,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 122,
         "key": "AMD",
         "1": 1795194758000,
@@ -2476,9 +2476,9 @@
       "rowid": 51073,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 123,
         "key": "AMD",
         "1": 1795194758000,
@@ -2517,9 +2517,9 @@
       "rowid": 51074,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 124,
         "key": "AMD",
         "1": 1795194759000,
@@ -2556,9 +2556,9 @@
       "rowid": 51075,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 125,
         "key": "AMD",
         "1": 1795194759000,
@@ -2595,9 +2595,9 @@
       "rowid": 51076,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 126,
         "key": "AMD",
         "1": 1795194758000,
@@ -2636,9 +2636,9 @@
       "rowid": 51077,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "AMZN",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "AMZN",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 50,
         "key": "AMZN",
         "1": 1795194755000,
@@ -2677,9 +2677,9 @@
       "rowid": 51078,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "AMZN",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "AMZN",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 51,
         "key": "AMZN",
         "1": 1795194758000,
@@ -2718,9 +2718,9 @@
       "rowid": 51079,
       "ts_recv": 1795194760.9699354,
       "received_ct": "2026-11-20T11:12:40.969935-06:00",
-      "symbol": "AMZN",
-      "schwab_ts": 1795194760787,
-      "item": {
+      "key": "AMZN",
+      "timestamp": 1795194760787,
+      "content": {
         "seq": 52,
         "key": "AMZN",
         "1": 1795194758000,
@@ -2759,9 +2759,9 @@
       "rowid": 51080,
       "ts_recv": 1795194762.2976644,
       "received_ct": "2026-11-20T11:12:42.297664-06:00",
-      "symbol": "META",
-      "schwab_ts": 1795194761879,
-      "item": {
+      "key": "META",
+      "timestamp": 1795194761879,
+      "content": {
         "seq": 48,
         "key": "META",
         "1": 1795194759000,
@@ -2800,9 +2800,9 @@
       "rowid": 51081,
       "ts_recv": 1795194762.2976644,
       "received_ct": "2026-11-20T11:12:42.297664-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194761879,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194761879,
+      "content": {
         "seq": 2528,
         "key": "NVDA",
         "1": 1795194759000,
@@ -2841,9 +2841,9 @@
       "rowid": 51082,
       "ts_recv": 1795194762.2976644,
       "received_ct": "2026-11-20T11:12:42.297664-06:00",
-      "symbol": "SPCX",
-      "schwab_ts": 1795194761879,
-      "item": {
+      "key": "SPCX",
+      "timestamp": 1795194761879,
+      "content": {
         "seq": 807,
         "key": "SPCX",
         "1": 1795194759000,
@@ -2882,9 +2882,9 @@
       "rowid": 51083,
       "ts_recv": 1795194762.2976644,
       "received_ct": "2026-11-20T11:12:42.297664-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795194761879,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795194761879,
+      "content": {
         "seq": 127,
         "key": "AMD",
         "1": 1795194759000,
@@ -2923,9 +2923,9 @@
       "rowid": 51084,
       "ts_recv": 1795194762.2976644,
       "received_ct": "2026-11-20T11:12:42.297664-06:00",
-      "symbol": "AMZN",
-      "schwab_ts": 1795194761879,
-      "item": {
+      "key": "AMZN",
+      "timestamp": 1795194761879,
+      "content": {
         "seq": 53,
         "key": "AMZN",
         "1": 1795194759000,
@@ -2964,9 +2964,9 @@
       "rowid": 51085,
       "ts_recv": 1795194763.3016436,
       "received_ct": "2026-11-20T11:12:43.301644-06:00",
-      "symbol": "META",
-      "schwab_ts": 1795194762929,
-      "item": {
+      "key": "META",
+      "timestamp": 1795194762929,
+      "content": {
         "seq": 49,
         "key": "META",
         "1": 1795194759000,
@@ -3005,9 +3005,9 @@
       "rowid": 51086,
       "ts_recv": 1795194763.3016436,
       "received_ct": "2026-11-20T11:12:43.301644-06:00",
-      "symbol": "META",
-      "schwab_ts": 1795194762929,
-      "item": {
+      "key": "META",
+      "timestamp": 1795194762929,
+      "content": {
         "seq": 50,
         "key": "META",
         "1": 1795194742000,
@@ -3046,9 +3046,9 @@
       "rowid": 51087,
       "ts_recv": 1795194763.3016436,
       "received_ct": "2026-11-20T11:12:43.301644-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194762929,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194762929,
+      "content": {
         "seq": 2529,
         "key": "NVDA",
         "1": 1795194759000,
@@ -3087,9 +3087,9 @@
       "rowid": 51088,
       "ts_recv": 1795194763.3016436,
       "received_ct": "2026-11-20T11:12:43.301644-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194762929,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194762929,
+      "content": {
         "seq": 2530,
         "key": "NVDA",
         "1": 1795194742000,
@@ -3128,9 +3128,9 @@
       "rowid": 51089,
       "ts_recv": 1795194763.3016436,
       "received_ct": "2026-11-20T11:12:43.301644-06:00",
-      "symbol": "SPCX",
-      "schwab_ts": 1795194762929,
-      "item": {
+      "key": "SPCX",
+      "timestamp": 1795194762929,
+      "content": {
         "seq": 808,
         "key": "SPCX",
         "1": 1795194759000,
@@ -3169,9 +3169,9 @@
       "rowid": 51090,
       "ts_recv": 1795194763.3016436,
       "received_ct": "2026-11-20T11:12:43.301644-06:00",
-      "symbol": "SPCX",
-      "schwab_ts": 1795194762929,
-      "item": {
+      "key": "SPCX",
+      "timestamp": 1795194762929,
+      "content": {
         "seq": 809,
         "key": "SPCX",
         "1": 1795194742000,
@@ -3210,9 +3210,9 @@
       "rowid": 51091,
       "ts_recv": 1795194763.3016436,
       "received_ct": "2026-11-20T11:12:43.301644-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795194762929,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795194762929,
+      "content": {
         "seq": 128,
         "key": "AMD",
         "1": 1795194759000,
@@ -3251,9 +3251,9 @@
       "rowid": 51092,
       "ts_recv": 1795194763.3016436,
       "received_ct": "2026-11-20T11:12:43.301644-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795194762929,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795194762929,
+      "content": {
         "seq": 129,
         "key": "AMD",
         "1": 1795194742000,
@@ -3292,9 +3292,9 @@
       "rowid": 51093,
       "ts_recv": 1795194763.3016436,
       "received_ct": "2026-11-20T11:12:43.301644-06:00",
-      "symbol": "AMZN",
-      "schwab_ts": 1795194762929,
-      "item": {
+      "key": "AMZN",
+      "timestamp": 1795194762929,
+      "content": {
         "seq": 54,
         "key": "AMZN",
         "1": 1795194759000,
@@ -3333,9 +3333,9 @@
       "rowid": 51094,
       "ts_recv": 1795194763.3016436,
       "received_ct": "2026-11-20T11:12:43.301644-06:00",
-      "symbol": "AMZN",
-      "schwab_ts": 1795194762929,
-      "item": {
+      "key": "AMZN",
+      "timestamp": 1795194762929,
+      "content": {
         "seq": 55,
         "key": "AMZN",
         "1": 1795194742000,
@@ -3374,9 +3374,9 @@
       "rowid": 51095,
       "ts_recv": 1795194764.1179411,
       "received_ct": "2026-11-20T11:12:44.117941-06:00",
-      "symbol": "META",
-      "schwab_ts": 1795194763977,
-      "item": {
+      "key": "META",
+      "timestamp": 1795194763977,
+      "content": {
         "seq": 51,
         "key": "META",
         "1": 1795194741000,
@@ -3415,9 +3415,9 @@
       "rowid": 51096,
       "ts_recv": 1795194764.1179411,
       "received_ct": "2026-11-20T11:12:44.117941-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194763977,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194763977,
+      "content": {
         "seq": 2531,
         "key": "NVDA",
         "1": 1795194741000,
@@ -3456,9 +3456,9 @@
       "rowid": 51097,
       "ts_recv": 1795194764.1179411,
       "received_ct": "2026-11-20T11:12:44.117941-06:00",
-      "symbol": "SPCX",
-      "schwab_ts": 1795194763977,
-      "item": {
+      "key": "SPCX",
+      "timestamp": 1795194763977,
+      "content": {
         "seq": 810,
         "key": "SPCX",
         "1": 1795194741000,
@@ -3497,9 +3497,9 @@
       "rowid": 51098,
       "ts_recv": 1795194764.1179411,
       "received_ct": "2026-11-20T11:12:44.117941-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795194763977,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795194763977,
+      "content": {
         "seq": 130,
         "key": "AMD",
         "1": 1795194741000,
@@ -3538,9 +3538,9 @@
       "rowid": 51099,
       "ts_recv": 1795194764.1179411,
       "received_ct": "2026-11-20T11:12:44.117941-06:00",
-      "symbol": "AMZN",
-      "schwab_ts": 1795194763977,
-      "item": {
+      "key": "AMZN",
+      "timestamp": 1795194763977,
+      "content": {
         "seq": 56,
         "key": "AMZN",
         "1": 1795194741000,
@@ -3579,9 +3579,9 @@
       "rowid": 51100,
       "ts_recv": 1795194765.2003884,
       "received_ct": "2026-11-20T11:12:45.200388-06:00",
-      "symbol": "META",
-      "schwab_ts": 1795194765028,
-      "item": {
+      "key": "META",
+      "timestamp": 1795194765028,
+      "content": {
         "seq": 52,
         "key": "META",
         "1": 1795194762000,
@@ -3618,9 +3618,9 @@
       "rowid": 51101,
       "ts_recv": 1795194765.2003884,
       "received_ct": "2026-11-20T11:12:45.200388-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194765028,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194765028,
+      "content": {
         "seq": 2532,
         "key": "NVDA",
         "1": 1795194762000,
@@ -3657,9 +3657,9 @@
       "rowid": 51102,
       "ts_recv": 1795194765.2003884,
       "received_ct": "2026-11-20T11:12:45.200388-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795194765028,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795194765028,
+      "content": {
         "seq": 131,
         "key": "AMD",
         "1": 1795194762000,
@@ -3696,9 +3696,9 @@
       "rowid": 51103,
       "ts_recv": 1795194767.3595939,
       "received_ct": "2026-11-20T11:12:47.359594-06:00",
-      "symbol": "META",
-      "schwab_ts": 1795194766076,
-      "item": {
+      "key": "META",
+      "timestamp": 1795194766076,
+      "content": {
         "seq": 53,
         "key": "META",
         "1": 1795194762000,
@@ -3737,9 +3737,9 @@
       "rowid": 51104,
       "ts_recv": 1795194767.3595939,
       "received_ct": "2026-11-20T11:12:47.359594-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795194766076,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795194766076,
+      "content": {
         "seq": 2533,
         "key": "NVDA",
         "1": 1795194762000,
@@ -3778,9 +3778,9 @@
       "rowid": 51105,
       "ts_recv": 1795194767.3595939,
       "received_ct": "2026-11-20T11:12:47.359594-06:00",
-      "symbol": "SPCX",
-      "schwab_ts": 1795194766076,
-      "item": {
+      "key": "SPCX",
+      "timestamp": 1795194766076,
+      "content": {
         "seq": 811,
         "key": "SPCX",
         "1": 1795194762000,
@@ -3819,9 +3819,9 @@
       "rowid": 51106,
       "ts_recv": 1795194767.3595939,
       "received_ct": "2026-11-20T11:12:47.359594-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795194766076,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795194766076,
+      "content": {
         "seq": 132,
         "key": "AMD",
         "1": 1795194762000,
@@ -3860,9 +3860,9 @@
       "rowid": 51107,
       "ts_recv": 1795194767.3595939,
       "received_ct": "2026-11-20T11:12:47.359594-06:00",
-      "symbol": "AMZN",
-      "schwab_ts": 1795194766076,
-      "item": {
+      "key": "AMZN",
+      "timestamp": 1795194766076,
+      "content": {
         "seq": 57,
         "key": "AMZN",
         "1": 1795194762000,
@@ -3901,9 +3901,9 @@
       "rowid": 51108,
       "ts_recv": 1795194947.6950662,
       "received_ct": "2026-11-20T11:15:47.695066-06:00",
-      "symbol": "TSLA",
-      "schwab_ts": 1795194947569,
-      "item": {
+      "key": "TSLA",
+      "timestamp": 1795194947569,
+      "content": {
         "seq": 218,
         "key": "TSLA",
         "1": 1795194946000,
@@ -3936,9 +3936,9 @@
       "rowid": 51109,
       "ts_recv": 1795194970.5430224,
       "received_ct": "2026-11-20T11:16:10.543022-06:00",
-      "symbol": "TSLA",
-      "schwab_ts": 1795194969873,
-      "item": {
+      "key": "TSLA",
+      "timestamp": 1795194969873,
+      "content": {
         "seq": 219,
         "key": "TSLA",
         "1": 1795194965000,
@@ -3971,9 +3971,9 @@
       "rowid": 51110,
       "ts_recv": 1795194970.5430224,
       "received_ct": "2026-11-20T11:16:10.543022-06:00",
-      "symbol": "TSLA",
-      "schwab_ts": 1795194969873,
-      "item": {
+      "key": "TSLA",
+      "timestamp": 1795194969873,
+      "content": {
         "seq": 220,
         "key": "TSLA",
         "1": 1795194965000,
@@ -4006,9 +4006,9 @@
       "rowid": 51111,
       "ts_recv": 1795194973.3037865,
       "received_ct": "2026-11-20T11:16:13.303787-06:00",
-      "symbol": "TSLA",
-      "schwab_ts": 1795194971974,
-      "item": {
+      "key": "TSLA",
+      "timestamp": 1795194971974,
+      "content": {
         "seq": 221,
         "key": "TSLA",
         "1": 1795194968000,
@@ -4041,9 +4041,9 @@
       "rowid": 51112,
       "ts_recv": 1795194973.501555,
       "received_ct": "2026-11-20T11:16:13.501555-06:00",
-      "symbol": "TSLA",
-      "schwab_ts": 1795194973021,
-      "item": {
+      "key": "TSLA",
+      "timestamp": 1795194973021,
+      "content": {
         "seq": 222,
         "key": "TSLA",
         "1": 1795194969000,
@@ -4076,9 +4076,9 @@
       "rowid": 51113,
       "ts_recv": 1795194975.5346422,
       "received_ct": "2026-11-20T11:16:15.534642-06:00",
-      "symbol": "TSLA",
-      "schwab_ts": 1795194975169,
-      "item": {
+      "key": "TSLA",
+      "timestamp": 1795194975169,
+      "content": {
         "seq": 223,
         "key": "TSLA",
         "1": 1795194972000,
@@ -4111,9 +4111,9 @@
       "rowid": 51114,
       "ts_recv": 1795194980.704309,
       "received_ct": "2026-11-20T11:16:20.704309-06:00",
-      "symbol": "TSLA",
-      "schwab_ts": 1795194980448,
-      "item": {
+      "key": "TSLA",
+      "timestamp": 1795194980448,
+      "content": {
         "seq": 224,
         "key": "TSLA",
         "1": 1795194975000,
@@ -4146,9 +4146,9 @@
       "rowid": 51115,
       "ts_recv": 1795194984.9636605,
       "received_ct": "2026-11-20T11:16:24.963660-06:00",
-      "symbol": "TSLA",
-      "schwab_ts": 1795194984700,
-      "item": {
+      "key": "TSLA",
+      "timestamp": 1795194984700,
+      "content": {
         "seq": 225,
         "key": "TSLA",
         "1": 1795194981000,
@@ -4181,9 +4181,9 @@
       "rowid": 51116,
       "ts_recv": 1795194987.5471785,
       "received_ct": "2026-11-20T11:16:27.547179-06:00",
-      "symbol": "TSLA",
-      "schwab_ts": 1795194986885,
-      "item": {
+      "key": "TSLA",
+      "timestamp": 1795194986885,
+      "content": {
         "seq": 226,
         "key": "TSLA",
         "1": 1795194984000,
@@ -4216,9 +4216,9 @@
       "rowid": 51117,
       "ts_recv": 1795194987.5471785,
       "received_ct": "2026-11-20T11:16:27.547179-06:00",
-      "symbol": "TSLA",
-      "schwab_ts": 1795194986885,
-      "item": {
+      "key": "TSLA",
+      "timestamp": 1795194986885,
+      "content": {
         "seq": 227,
         "key": "TSLA",
         "1": 1795194983000,
@@ -4251,9 +4251,9 @@
       "rowid": 51118,
       "ts_recv": 1795195061.8646615,
       "received_ct": "2026-11-20T11:17:41.864661-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795195061061,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795195061061,
+      "content": {
         "seq": 2534,
         "key": "NVDA",
         "1": 1795144620000,
@@ -4284,9 +4284,9 @@
       "rowid": 51119,
       "ts_recv": 1795195061.8646615,
       "received_ct": "2026-11-20T11:17:41.864661-06:00",
-      "symbol": "SPCX",
-      "schwab_ts": 1795195061061,
-      "item": {
+      "key": "SPCX",
+      "timestamp": 1795195061061,
+      "content": {
         "seq": 812,
         "key": "SPCX",
         "1": 1795144620000,
@@ -4317,9 +4317,9 @@
       "rowid": 51120,
       "ts_recv": 1795195061.8646615,
       "received_ct": "2026-11-20T11:17:41.864661-06:00",
-      "symbol": "AMD",
-      "schwab_ts": 1795195061061,
-      "item": {
+      "key": "AMD",
+      "timestamp": 1795195061061,
+      "content": {
         "seq": 133,
         "key": "AMD",
         "1": 1795144620000,
@@ -4350,9 +4350,9 @@
       "rowid": 51438,
       "ts_recv": 1795200081.322433,
       "received_ct": "2026-11-20T12:41:21.322433-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795200080580,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795200080580,
+      "content": {
         "seq": 2585,
         "key": "NVDA",
         "1": 1795200080000,
@@ -4379,9 +4379,9 @@
       "rowid": 51439,
       "ts_recv": 1795200122.114911,
       "received_ct": "2026-11-20T12:42:02.114911-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795200121696,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795200121696,
+      "content": {
         "seq": 2586,
         "key": "NVDA",
         "1": 1795200120000,
@@ -4410,9 +4410,9 @@
       "rowid": 51440,
       "ts_recv": 1795200127.3857143,
       "received_ct": "2026-11-20T12:42:07.385714-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795200126951,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795200126951,
+      "content": {
         "seq": 2587,
         "key": "NVDA",
         "1": 1795199717000,
@@ -4441,9 +4441,9 @@
       "rowid": 51441,
       "ts_recv": 1795200332.608667,
       "received_ct": "2026-11-20T12:45:32.608667-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795200332344,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795200332344,
+      "content": {
         "seq": 2588,
         "key": "NVDA",
         "1": 1795200300000,
@@ -4470,9 +4470,9 @@
       "rowid": 51442,
       "ts_recv": 1795200373.671641,
       "received_ct": "2026-11-20T12:46:13.671641-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795200372473,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795200372473,
+      "content": {
         "seq": 2589,
         "key": "NVDA",
         "1": 1795199720000,
@@ -4501,9 +4501,9 @@
       "rowid": 51443,
       "ts_recv": 1795200406.692576,
       "received_ct": "2026-11-20T12:46:46.692576-06:00",
-      "symbol": "SPCX",
-      "schwab_ts": 1795200405426,
-      "item": {
+      "key": "SPCX",
+      "timestamp": 1795200405426,
+      "content": {
         "seq": 652,
         "key": "SPCX",
         "1": 1795185775000,
@@ -4532,9 +4532,9 @@
       "rowid": 51444,
       "ts_recv": 1795200406.692576,
       "received_ct": "2026-11-20T12:46:46.692576-06:00",
-      "symbol": "SPCX",
-      "schwab_ts": 1795200405426,
-      "item": {
+      "key": "SPCX",
+      "timestamp": 1795200405426,
+      "content": {
         "seq": 653,
         "key": "SPCX",
         "1": 1795185775000,
@@ -4563,9 +4563,9 @@
       "rowid": 51445,
       "ts_recv": 1795200408.0736697,
       "received_ct": "2026-11-20T12:46:48.073670-06:00",
-      "symbol": "SPCX",
-      "schwab_ts": 1795200407567,
-      "item": {
+      "key": "SPCX",
+      "timestamp": 1795200407567,
+      "content": {
         "seq": 654,
         "key": "SPCX",
         "1": 1795185775000,
@@ -4594,9 +4594,9 @@
       "rowid": 51446,
       "ts_recv": 1795200442.8436172,
       "received_ct": "2026-11-20T12:47:22.843617-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795200442426,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795200442426,
+      "content": {
         "seq": 2590,
         "key": "NVDA",
         "1": 1795200441000,
@@ -4623,9 +4623,9 @@
       "rowid": 51447,
       "ts_recv": 1795200442.8436172,
       "received_ct": "2026-11-20T12:47:22.843617-06:00",
-      "symbol": "NVDA",
-      "schwab_ts": 1795200442426,
-      "item": {
+      "key": "NVDA",
+      "timestamp": 1795200442426,
+      "content": {
         "seq": 2591,
         "key": "NVDA",
         "1": 1795200080000,

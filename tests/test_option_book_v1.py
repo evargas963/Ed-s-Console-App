@@ -58,8 +58,8 @@ WIDER = {**AUTO, "scope": "wider"}
 #: two of the daemon's chain rounds, so the levels read STALE
 LATER = 600.0
 #: each contract's newest stored book and option quote, as Schwab sent them
-BOOKS = {b["symbol"]: b["item"] for b in REAL["books"]}
-QUOTES = {q["symbol"]: q["item"] for q in REAL["option_quotes"]}
+BOOKS = {b["key"]: b["content"] for b in REAL["books"]}
+QUOTES = {q["key"]: q["content"] for q in REAL["option_quotes"]}
 #: the chain's contracts as Schwab listed them
 LISTED = flatten_chain_contracts(REAL["chain"]["answer"])
 
@@ -95,7 +95,7 @@ def held(
         time_et.record_markets(REAL["markets"]["body"])
         if priced:
             lmp.record_from_level_one_equity(
-                TK, REAL["equity"]["item"], received_ts=REAL["equity"]["ts_recv"]
+                TK, REAL["equity"]["content"], received_ts=REAL["equity"]["ts_recv"]
             )
         lmp.record_feed_heartbeat(
             daemon_status(
@@ -111,21 +111,21 @@ def held(
         )
         for b in books:
             pushed(
-                f"book.{b['symbol']}",
+                f"book.{b['key']}",
                 book_msg(
-                    symbol=b["symbol"],
+                    key=b["key"],
                     service="OPTIONS_BOOK",
-                    content=b["item"],
+                    content=b["content"],
                     src="schwab_book",
                     ts_recv=b["ts_recv"],
                 ),
             )
         for q in REAL["option_quotes"]:
             pushed(
-                f"optquote.{q['symbol']}",
+                f"optquote.{q['key']}",
                 verbatim_msg(
-                    symbol=q["symbol"],
-                    content=q["item"],
+                    key=q["key"],
+                    content=q["content"],
                     src="schwab_options_l1",
                     ts_recv=q["ts_recv"],
                 ),
@@ -291,7 +291,7 @@ def test_a_strike_listed_on_one_side_and_a_summary_of_one_strike():
     at_736 = {c["symbol"] for c in LISTED if c["strikePrice"] == 736.0}
     with held(
         listed=[c for c in LISTED if c is not put],
-        books=[b for b in REAL["books"] if b["symbol"] in at_736],
+        books=[b for b in REAL["books"] if b["key"] in at_736],
     ):
         panel = _book(AT, AUTO)
     row = next(r for r in panel["rows"] if r["strike"] == 737.0)

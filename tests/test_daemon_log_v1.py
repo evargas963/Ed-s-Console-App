@@ -271,19 +271,20 @@ def test_a_frame_the_daemon_cannot_take_is_logged_and_the_stream_goes_on(caplog)
     sent = next(m for m in mix["messages"] if m["service"] == "LEVELONE_EQUITIES")
     bus, health = capture.MessageBus(), capture.HealthRegistry()
     handler = connection._publisher("LEVELONE_EQUITIES", bus, health)
-    nameless = {k: v for k, v in sent["item"].items() if k != "key"}
+    nameless = {k: v for k, v in sent["content"].items() if k != "key"}
     with caplog.at_level(logging.WARNING, logger="capture"):
-        handler({"timestamp": sent["schwab_ts"]}, sent["ts_recv"])
+        handler({"timestamp": sent["timestamp"]}, sent["ts_recv"])
         nothing = dict(bus.current)
         handler(
-            {"timestamp": sent["schwab_ts"], "content": [nameless, sent["item"]]}, sent["ts_recv"]
+            {"timestamp": sent["timestamp"], "content": [nameless, sent["content"]]},
+            sent["ts_recv"],
         )
     lines = [r.getMessage() for r in caplog.records]
     assert nothing == {}
     assert len(lines) == 2
     assert lines[0].startswith("LEVELONE_EQUITIES: a frame with no list of items, not taken: ")
     assert lines[1].startswith("LEVELONE_EQUITIES: an item with no symbol, not taken: ")
-    assert [topic for topic, _msg in bus.current.values()] == [f"quote.{sent['item']['key']}"]
+    assert [topic for topic, _msg in bus.current.values()] == [f"quote.{sent['content']['key']}"]
 
 
 def test_what_is_no_object_in_a_frame_costs_none_of_its_other_items(caplog):
@@ -297,11 +298,11 @@ def test_what_is_no_object_in_a_frame_costs_none_of_its_other_items(caplog):
     mix = json.loads((REPO / "tests/fixtures/real_stream_mix_2026_10_05_1400ct.json").read_text())
     quote = next(m for m in mix["messages"] if m["service"] == "LEVELONE_EQUITIES")
     book = next(m for m in mix["messages"] if m["service"] == "NYSE_BOOK")
-    damaged = json.loads(json.dumps(book["item"]))
+    damaged = json.loads(json.dumps(book["content"]))
     damaged["BIDS"] = ["no level", *damaged["BIDS"]]
     frame = {
         "data": [
-            {"service": "LEVELONE_EQUITIES", "content": [quote["item"], "no item"]},
+            {"service": "LEVELONE_EQUITIES", "content": [quote["content"], "no item"]},
             {"service": "NYSE_BOOK", "content": [damaged]},
         ]
     }
@@ -312,8 +313,8 @@ def test_what_is_no_object_in_a_frame_costs_none_of_its_other_items(caplog):
     lines = [r.getMessage() for r in caplog.records]
     assert lines == ["LEVELONE_EQUITIES: an item with no symbol, not taken: 'no item'"]
     held = {topic: msg for topic, msg in bus.current.values()}
-    assert set(held) == {f"quote.{quote['item']['key']}", f"book.{book['item']['key']}"}
-    assert held[f"book.{book['item']['key']}"]["content"]["BIDS"][1:] == book["item"]["BIDS"]
+    assert set(held) == {f"quote.{quote['content']['key']}", f"book.{book['content']['key']}"}
+    assert held[f"book.{book['content']['key']}"]["content"]["BIDS"][1:] == book["content"]["BIDS"]
 
 
 def test_the_window_shows_each_second_what_schwab_streamed(caplog):
@@ -331,7 +332,7 @@ def test_the_window_shows_each_second_what_schwab_streamed(caplog):
         window = asyncio.create_task(capture.show_stream(bus, stop, every=0.05))
         await asyncio.sleep(0)
         for m in messages:
-            frame = {"timestamp": m["schwab_ts"], "content": [m["item"]]}
+            frame = {"timestamp": m["timestamp"], "content": [m["content"]]}
             connection._publisher(m["service"], bus, health)(frame, m["ts_recv"])
         # on the bus beside them, a message that is no stream item: no line of the window's
         bus.publish("pricehistory.SPY.1d", {"symbol": "SPY", "series": "1d", "answer": {}})
@@ -357,7 +358,7 @@ def test_the_window_shows_each_second_what_schwab_streamed(caplog):
     }
     for service in {m["service"] for m in messages}:
         sent = [m for m in messages if m["service"] == service]
-        newest = sent[-1]["item"]
+        newest = sent[-1]["content"]
         fields = ", ".join(
             f"{k} [{len(v)}]" if isinstance(v, list) else f"{k} {v}"
             for k, v in newest.items()
@@ -366,8 +367,8 @@ def test_the_window_shows_each_second_what_schwab_streamed(caplog):
         assert (
             shown.count(
                 f"PUSH {service}: {len(sent)} messages, "
-                f"{len({m['item']['key'].upper() for m in sent})} symbols | "
-                f"newest {newest['key'].upper()}: {fields}"
+                f"{len({m['content']['key'] for m in sent})} symbols | "
+                f"newest {newest['key']}: {fields}"
             )
             == 1
         ), service

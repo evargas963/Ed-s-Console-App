@@ -1,8 +1,8 @@
 {
- "source": "production data/stream_capture.db stream_quotes_raw (read-only): SPY's LEVELONE_EQUITIES message with a last price the capture daemon received last before the chain capture of 2026-11-12T10:30:41.934527-05:00, Schwab's item as recorded (native)",
+ "source": "production data/stream_capture.db stream_quotes_raw (read-only): SPY's LEVELONE_EQUITIES message with a last price the capture daemon received last before the chain capture of 2026-11-12T10:30:41.934527-05:00, Schwab's item as recorded (content)",
  "ticker": "SPY",
  "ts_recv": 1794497440.7219167,
- "native": {
+ "content": {
   "key": "SPY",
   "52": 80,
   "53": 80,

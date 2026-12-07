@@ -60,8 +60,8 @@ def _as_sent(v, count: bool = False) -> float | None:
 
 
 def _fields(topic: str, rec: dict) -> dict:
-    """Return a record's merged Schwab fields: an option's `content`, an equity's `native`."""
-    return rec["content" if topic.startswith("optquote.") else "native"]
+    """Return a record's merged Schwab fields, its `content`, an option's or an equity's."""
+    return rec["content"]
 
 
 def _top_as_sent(fields: dict) -> StreamedTop:
@@ -111,15 +111,15 @@ def test_each_record_holds_its_fields_read_once_as_every_real_message_changes_it
     for m in _MIX:
         if m["service"] not in (OPT, EQ):
             continue
-        key = held_key(m["service"], m["item"]["key"].upper())
+        key = held_key(m["service"], m["content"]["key"])
         before = bus.current.get(key)
         was_held = before is not None
         held_before = streamed_record(before)
-        topic, rec = on_the_bus(bus, m["service"], m["item"], m["ts_recv"], m["schwab_ts"])
+        topic, rec = on_the_bus(bus, m["service"], m["content"], m["ts_recv"], m["timestamp"])
         assert rec["streamed"] is None  # nothing read on the message
-        brought = any(f in m["item"] for f in _TRADE)
+        brought = any(f in m["content"] for f in _TRADE)
         if before is not None:  # the version before stands: its fields are what the record held
-            held_fields, sent = _fields(*before), m["item"]
+            held_fields, sent = _fields(*before), m["content"]
             if any(f in sent and f in held_fields and sent[f] != held_fields[f] for f in _QUOTE):
                 replaced[key] = {f: held_fields[f] for f in _QUOTE if f in held_fields}
                 quotes_replaced += 1
@@ -139,7 +139,7 @@ def test_each_record_holds_its_fields_read_once_as_every_real_message_changes_it
         if before is not None:
             assert before[1] is not rec and before[1]["streamed"] is held_before
         over_held += was_held
-        greeks_over_held += was_held and any(f in m["item"] for f in (*_GREEKS, "TOTAL_VOLUME"))
+        greeks_over_held += was_held and any(f in m["content"] for f in (*_GREEKS, "TOTAL_VOLUME"))
     assert over_held == 4777  # each merged into a record it changes only in part
     assert greeks_over_held == 110  # of them, those that change a held record's Greeks or volume
     assert quotes_replaced == 4741  # and those that change a held record's quote

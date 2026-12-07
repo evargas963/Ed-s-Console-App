@@ -42,7 +42,7 @@ def test_the_bars_panel_serves_canonical_bars_shape():
     bar_store._bars.pop("SPY", None)
     try:
         for b in fx:
-            srv._write_streamed_bar({"symbol": "SPY", "bar_start_ms": b["timestamp"], **b})
+            srv._write_streamed_bar("SPY", {"bar_start_ms": b["timestamp"], **b})
         at = rows[-1][0] + 60.0
         body = push_bars.bars("SPY", at, {"tf": "1", "limit": 5})
         assert body["tf"] == "1" and len(body["bars"]) == 5

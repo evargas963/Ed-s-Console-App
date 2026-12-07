@@ -53,7 +53,15 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   names stored, every one on the list; 148 of them named nowhere in the program (kept as the
   record). The database's 101 columns are each tied to what they hold, their source and their writer
   (`docs/stored_columns.csv`, held by `tests/test_stored_columns_v1.py`: a name alone ties nothing,
-  each column names its exact Schwab field or its own maker). Left: one name per meaning in the
+  each column names its exact Schwab field or its own maker). Done 2026-12-06 (messages 23, 24):
+  every name of one meaning registered (`docs/derived_fields.csv`, 5 -> 493 rows); total_gamma_moves
+  (schema change 2) and the five streamed tables with their bus messages (change 3: `key`,
+  `content`, `timestamp`, Schwab's own) named end to end; named neither way, stored 104 -> 75,
+  served 1,141 -> 463, records' fields in neither dictionary 1,005 -> 1,000
+  (`tests/test_field_names_v1.py`, each count only falls); the tests and their captured fixtures
+  carry the same names, each fixture proven unchanged but for the labels. Next: the REST answers' and the
+  Recorder's own tables (change 4), the served names of several meanings, the records' fields, and
+  level_crosses after the operator's three decisions. Left: one name per meaning in the
   database, which that dictionary counts (7 meanings under several names: receipt time as `ts_recv`,
   `ts` and `last_data_ts`, the watchlist ticker as `symbol` and `ticker`, Schwab's /chains answer as
   `body` and `chains_answer`; 8 names with several meanings: `ts`, `ts_recv`, `ts_utc`, `body`,

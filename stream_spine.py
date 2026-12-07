@@ -327,12 +327,12 @@ READ_INDEXES = {
 #: else.
 #: 1: two indexes no statement of the program reads through, which earlier programs built
 #:    (`idx_complete_chain_captures_latest` on the primary key's own columns, `idx_snr_sym_ts`).
-#: 2: one name per meaning (operator 2026-12-06, message 23; tests/test_field_names_v1.py):
+#: 2: one name per meaning (tests/test_field_names_v1.py):
 #:    total_gamma_moves' columns named as their producer names them, and Schwab's LAST_PRICE by its
 #:    own name. A rename changes the column's name alone, never a row (docs/SOURCES.md
 #:    sqlite-rename-column).
 #: 3: the five streamed tables' columns under Schwab's own names, as the messages carry them: the
-#:    item's `key`, the item as `content`, the frame's `timestamp` (message 23). An archive block
+#:    item's `key`, the item as `content`, the frame's `timestamp`. An archive block
 #:    keeps the names its columns had when it was made (stream_archive.columns); its rows are read
 #:    by position (unarchived), which a rename keeps.
 SCHEMA_CHANGES: tuple[tuple[str, ...], ...] = (
@@ -416,7 +416,7 @@ class BarMessage(TypedDict):
     close: float | None
     volume: int | None
     src: str
-    content: dict[str, Any] | None
+    content: dict[str, Any]
 
 
 class SubscriptionMessage(TypedDict):
@@ -520,7 +520,7 @@ def bar_msg(
     volume: int | None = None,
     src: str,
     ts_recv: float,
-    content: dict[str, Any] | None = None,
+    content: dict[str, Any],
     timestamp: int | None = None,
 ) -> BarMessage:
     """bar1m.* (CHART_EQUITY). `content` is Schwab's item verbatim (SEQUENCE, CHART_DAY, ...)."""
@@ -620,10 +620,10 @@ def streamed_record(record: tuple[str, dict[str, Any]] | None) -> Streamed:
     """
     if record is None:
         return NOT_STREAMED
-    topic, rec = record
+    _, rec = record
     held: Streamed | None = rec["streamed"]
     if held is None:
-        held = read_streamed(rec[FIELD_DELTA[topic.split(".", 1)[0]]], rec["field_ts"])
+        held = read_streamed(rec["content"], rec["field_ts"])
         rec["streamed"] = held
     return held
 
@@ -718,8 +718,8 @@ def quotes_at_trade(record: tuple[str, dict[str, Any]]) -> tuple[StreamedTop, St
     NO_TOP's values for a quote not yet sent. Read when a print is kept
     (state.OrderFlowState.push_level_one), not on every message.
     """
-    topic, rec = record
-    held = rec[FIELD_DELTA[topic.split(".", 1)[0]]]
+    _, rec = record
+    held = rec["content"]
     return (
         streamed_top({q: held[q] for q in QUOTE_FIELDS if q in held}),
         streamed_top(rec["quote_before"]),
@@ -1480,8 +1480,9 @@ def cross_ids(stored: StoredFirst) -> tuple[int, ...]:
 _STORED_FIRST = {CAPTURE: _capture_written, CROSS: _crosses_written}
 
 
-#: Topics stored as Schwab's item verbatim: a message without that item is not a row.
-_VERBATIM = {"book", "optquote", "news"}
+#: Topics stored as Schwab's item verbatim (VerbatimMessage, BookMessage): a message without that
+#: item is not a row.
+_VERBATIM = {"quote", "book", "optquote", "news"}
 
 
 def _json(v: dict[str, Any] | None) -> str | None:

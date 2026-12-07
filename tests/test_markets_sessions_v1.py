@@ -235,7 +235,7 @@ def test_the_pre_market_begins_with_the_first_trade_schwab_streams_that_day():
 
     def take(messages) -> None:
         for m in messages:
-            quote_on_the_bus(m["item"], m["ts_recv"])
+            quote_on_the_bus(m["content"], m["ts_recv"])
 
     try:
         time_et.record_markets(fx["markets"])
@@ -245,7 +245,7 @@ def test_the_pre_market_begins_with_the_first_trade_schwab_streams_that_day():
             "outside Schwab's market hours"
         }
         take(first)
-        opened = min(m["item"]["TRADE_TIME_MILLIS"] for m in first) / 1000
+        opened = min(m["content"]["TRADE_TIME_MILLIS"] for m in first) / 1000
         assert time_et.HELD.first_trade["2026-11-11"] == datetime.fromtimestamp(opened, ET)
         assert label(_et("2026-11-11 04:00")) == time_et.CLOSED  # before that trade was made
         assert label(_et("2026-11-11 04:00:01")) == time_et.PRE_MARKET
@@ -503,7 +503,7 @@ def test_a_stock_quote_before_schwabs_pre_market_is_shown():
     INDUCED: the captured quote, received 10:38 ET, is received at 05:00 ET.
     """
     fx = json.loads((FX / "real_crwd_quote_2026_10_07.json").read_text(encoding="utf-8"))
-    tk, native = fx["ticker"], fx["native"]
+    tk, native = fx["ticker"], fx["content"]
     at = _et("2026-10-07 05:00").timestamp()
     try:
         lmp.record_from_level_one_equity(tk, native, received_ts=at)

@@ -235,11 +235,11 @@ def _push_held(at: float) -> None:
         pushed(
             f"optquote.{HELD}",
             verbatim_msg(
-                symbol=HELD,
+                key=HELD,
                 content={**content, "key": HELD},
                 src="schwab_options_l1",
                 ts_recv=at,
-                schwab_ts=round(at * 1000),
+                timestamp=round(at * 1000),
             ),
         )
 

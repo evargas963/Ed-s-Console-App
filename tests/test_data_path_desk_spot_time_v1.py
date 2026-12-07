@@ -29,7 +29,7 @@ def test_the_desk_spot_carries_schwabs_trade_time_when_the_feed_is_down():
     price row's (one producer, which the page draws on Right Now's head); the levels panel the
     desk reads serves no copy of either. The feed being down does not remove either.
     """
-    item = _SENT["item"]
+    item = _SENT["content"]
     at = item["TRADE_TIME_MILLIS"] / 1000
     lmp._by_ticker.pop("SPY", None)
     lmp.record_from_level_one_equity("SPY", item, received_ts=_SENT["ts_recv"])

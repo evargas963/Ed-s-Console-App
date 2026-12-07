@@ -1,9 +1,9 @@
 {
- "source": "production data/stream_capture.db stream_quotes_raw (read-only): SPY's first LEVELONE_EQUITIES message after the 2026-10-22 close capture (tests/real_chains.py SPY_CLOSE, begun 16:17:04 ET) whose LAST_PRICE is one of that capture's strikes, Schwab's item as recorded (native)",
+ "source": "production data/stream_capture.db stream_quotes_raw (read-only): SPY's first LEVELONE_EQUITIES message after the 2026-10-22 close capture (tests/real_chains.py SPY_CLOSE, begun 16:17:04 ET) whose LAST_PRICE is one of that capture's strikes, Schwab's item as recorded (content)",
  "ticker": "SPY",
  "ts_recv": 1792701207.5081868,
  "src": "schwab_l1",
- "native": {
+ "content": {
   "key": "SPY",
   "52": 44,
   "54": 53169486.531582,

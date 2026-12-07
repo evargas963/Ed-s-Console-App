@@ -1,5 +1,5 @@
 {
- "source": "production stream_capture.db stream_book_raw, SPY NYSE_BOOK and NASDAQ_BOOK as sent on 2026-11-02 09:30-16:00 ET (native_json), read only: the two books held when a venue and view of the readout first read exactly -70%, and when one read nearest inside each of the 10% and 70% lines; venue, view and the percentage it read",
+ "source": "production stream_capture.db stream_book_raw, SPY NYSE_BOOK and NASDAQ_BOOK as sent on 2026-11-02 09:30-16:00 ET (content), read only: the two books held when a venue and view of the readout first read exactly -70%, and when one read nearest inside each of the 10% and 70% lines; venue, view and the percentage it read",
  "cases": {
   "at -70": {
    "venue": "NYSE_BOOK",

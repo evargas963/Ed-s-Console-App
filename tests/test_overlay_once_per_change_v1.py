@@ -55,7 +55,7 @@ def _stream(contract: dict, bid: float) -> None:
     pushed(
         f"optquote.{sym}",
         verbatim_msg(
-            symbol=sym,
+            key=sym,
             content={"key": sym, "BID_PRICE": bid},
             src="schwab_options_l1",
             ts_recv=_OPEN.timestamp(),

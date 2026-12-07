@@ -29,11 +29,11 @@ _BOOK = next(
     r[2] for r in fixture_json("real_spy_books_2026_11_02.json")["rows"] if r[1] == "NYSE_BOOK"
 )
 _OPTION_TOP = next(
-    m["item"]
+    m["content"]
     for m in fixture_json("real_stream_mix_2026_10_05_1400ct.json")["messages"]
     if m["service"] == "LEVELONE_OPTIONS"
-    and m["item"]["key"] == "SPY   261016P00780000"
-    and {"BID_SIZE", "ASK_SIZE"} <= set(m["item"])
+    and m["content"]["key"] == "SPY   261016P00780000"
+    and {"BID_SIZE", "ASK_SIZE"} <= set(m["content"])
 )
 
 

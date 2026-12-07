@@ -45,9 +45,9 @@ def test_the_tape_holds_the_longest_pressure_window_at_the_busiest_rate_schwab_s
     for m in _MSGS:
         held.update(
             {
-                f: m["item"][f]
+                f: m["content"][f]
                 for f in ("TRADE_TIME_MILLIS", "LAST_PRICE", "LAST_SIZE")
-                if f in m["item"]
+                if f in m["content"]
             }
         )
         triple = (held.get("TRADE_TIME_MILLIS"), held.get("LAST_PRICE"), held.get("LAST_SIZE"))
@@ -113,7 +113,7 @@ def test_the_option_look_back_record_keeps_every_minute_of_the_day_it_took():
     state = replay_options(fx["messages"])
     minutes: dict[str, set[int]] = {}
     for m in fx["messages"]:
-        minutes.setdefault(m["item"]["key"], set()).add(int(m["ts_recv"] // 60))
+        minutes.setdefault(m["content"]["key"], set()).add(int(m["ts_recv"] // 60))
     assert "open" in LOOKBACKS
     for sym, took in minutes.items():
         assert len(took) >= 11

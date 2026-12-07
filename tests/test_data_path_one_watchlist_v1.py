@@ -43,7 +43,7 @@ from live_price_rows import price_row
 from option_contract import read_chain
 from push import surface as push_surface
 from state import level_store
-from stream_spine import LOG, CaptureWriter, HealthRegistry, MessageBus, quote_msg
+from stream_spine import LOG, CaptureWriter, HealthRegistry, MessageBus, verbatim_msg
 from tests.feed_live_helper import RTH_INSTANT, daemon_status, mark_feed_down
 from tests.page_on_socket import pages
 from tests.real_chains import CRWD
@@ -107,11 +107,11 @@ def _market(bus, ticker: str, contracts: list[dict], price: float, ts: float) ->
         bus.publish(topic, msg)
     bus.publish(
         f"quote.{ticker}",
-        quote_msg(
-            symbol=ticker,
+        verbatim_msg(
+            key=ticker,
             src="schwab_l1",
             ts_recv=ts,
-            native={"key": ticker, "LAST_PRICE": price},
+            content={"key": ticker, "LAST_PRICE": price},
         ),
     )
 
@@ -231,8 +231,8 @@ def test_the_daemon_subscribes_once_and_each_of_schwabs_answers_reaches_its_own_
     while not quotes.queue.empty():
         published.append(quotes.queue.get_nowait()[1])
     frame_ts = FIELD_REPLIES["level_one_equities_data"]["timestamp"]
-    [native] = [m["native"] for m in published if m["schwab_ts"] == frame_ts]  # Schwab's frame
-    assert {k: native.get(k) for k in ("52", "53", "54", "55", "56")} == {
+    [content] = [m["content"] for m in published if m["timestamp"] == frame_ts]  # Schwab's frame
+    assert {k: content.get(k) for k in ("52", "53", "54", "55", "56")} == {
         k: sent[k] for k in ("52", "53", "54", "55", "56")
     }
 
@@ -494,7 +494,7 @@ def test_the_status_line_counts_a_price_live_only_as_the_price_row_says_it():
     )
     before = server._status_line(RTH_INSTANT)
     try:
-        lmp.record_from_level_one_equity("AMZN", quote["native"], received_ts=quote["ts_recv"])
+        lmp.record_from_level_one_equity("AMZN", quote["content"], received_ts=quote["ts_recv"])
         lmp.record_feed_heartbeat(
             daemon_status(RTH_INSTANT, schwab_socket_open=False, watchlist=["AMZN"])
         )
@@ -638,7 +638,7 @@ def test_a_frame_the_daemon_cannot_take_is_logged_and_the_stream_read_on(tmp_pat
     ]
     (topic, msg), *after = [quotes.queue.get_nowait() for _ in range(quotes.queue.qsize())]
     assert (topic, after) == ("quote.SPY", [])
-    assert msg["native"]["LAST_PRICE"] == spy["3"]
+    assert msg["content"]["LAST_PRICE"] == spy["3"]
 
 
 def test_a_stream_that_goes_silent_ends_the_connection(tmp_path):

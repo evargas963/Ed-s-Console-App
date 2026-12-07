@@ -87,11 +87,11 @@ def _setup(tmp_path, schwab: LocalSchwab, now: float, on_bus: bool = False):
             daemon.bus.publish(
                 f"optquote.{HELD}",
                 verbatim_msg(
-                    symbol=HELD,
+                    key=HELD,
                     content={**e["content"], "key": HELD},
                     src="schwab_options_l1",
                     ts_recv=e["ts_recv"],
-                    schwab_ts=int(e["ts_recv"] * 1000),
+                    timestamp=int(e["ts_recv"] * 1000),
                 ),
             )
     published: list = []
@@ -433,11 +433,11 @@ def _stream_again(daemon, record: dict, content: dict) -> None:
     daemon.bus.publish(
         f"optquote.{HELD}",
         verbatim_msg(
-            symbol=HELD,
+            key=HELD,
             content=content,
             src="schwab_options_l1",
             ts_recv=record["ts_recv"] + 1,
-            schwab_ts=int((record["ts_recv"] + 1) * 1000),
+            timestamp=int((record["ts_recv"] + 1) * 1000),
         ),
     )
 
