@@ -780,8 +780,8 @@ def test_the_chart_reads_the_prior_value_area_and_the_poc_label_as_served(spy_le
     low, high = by_id["PD_VAL"], by_id["PD_VAH"]
     assert low < high
     assert body["prior_value_area"] == {
-        "low": low,
-        "high": high,
+        "pd_val": low,
+        "pd_vah": high,
         "text": f"VA {_price(low)} – {_price(high)}",
     }
     assert body["vwap_text"] == _price(by_id["VWAP"])

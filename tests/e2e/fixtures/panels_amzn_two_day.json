@@ -81054,8 +81054,8 @@
       },
       "profile_note": "Estimated volume by price: each RTH 1-minute bar's volume spread evenly over its range (not trades observed at a price)",
       "prior_value_area": {
-        "low": 265.77,
-        "high": 267.37,
+        "pd_val": 265.77,
+        "pd_vah": 267.37,
         "text": "VA 265.77 \u2013 267.37"
       },
       "tf": "1",
@@ -82933,8 +82933,8 @@
       },
       "profile_note": "Estimated volume by price: each RTH 1-minute bar's volume spread evenly over its range (not trades observed at a price)",
       "prior_value_area": {
-        "low": 265.77,
-        "high": 267.37,
+        "pd_val": 265.77,
+        "pd_vah": 267.37,
         "text": "VA 265.77 \u2013 267.37"
       },
       "tf": "5",
@@ -84803,8 +84803,8 @@
       },
       "profile_note": "Estimated volume by price: each RTH 1-minute bar's volume spread evenly over its range (not trades observed at a price)",
       "prior_value_area": {
-        "low": 265.77,
-        "high": 267.37,
+        "pd_val": 265.77,
+        "pd_vah": 267.37,
         "text": "VA 265.77 \u2013 267.37"
       },
       "tf": "15",

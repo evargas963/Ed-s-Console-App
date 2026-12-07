@@ -623,9 +623,9 @@ push.levels.LevelsPanel,vwap_series,derived:calc.liquidity_value_engine.compute_
 push.levels.LevelsPanel,vwap_text,text:vwap_series,The session's VWAP now as the screen shows it: the curve's last point; None with no VWAP
 push.levels.LevelsPanel,walls_said,ours:push.levels._walls_said,Where Gamma Put and Gamma Call sit from the price as one sentence; None unless both are placed against a live price
 push.levels.LevelsPanel,zero_dte,derived:calc.terrain_engine.same_day_levels,The 0DTE rows: each same-day level beside the whole book's of the same name; each its SameDayRow; every one served whether known or not
-push.levels.PriorValueArea,high,derived:calc.liquidity_value_engine.get_previous_day_levels,The prior session's value area high (PD_VAH)
-push.levels.PriorValueArea,low,derived:calc.liquidity_value_engine.get_previous_day_levels,The prior session's value area low (PD_VAL)
-push.levels.PriorValueArea,text,text:low|text:high,The prior session's value area in words: its low to its high
+push.levels.PriorValueArea,pd_vah,derived:calc.liquidity_value_engine.get_previous_day_levels,The prior session's value area high (PD_VAH)
+push.levels.PriorValueArea,pd_val,derived:calc.liquidity_value_engine.get_previous_day_levels,The prior session's value area low (PD_VAL)
+push.levels.PriorValueArea,text,text:pd_val|text:pd_vah,The prior session's value area in words: its low to its high
 push.levels.ProfileFields,bars,derived:calc.liquidity_value_engine.compute_volume_profile_levels,How many RTH 1-minute bars of the session the profile read
 push.levels.ProfileFields,bars_without_volume,derived:calc.liquidity_value_engine.compute_volume_profile_levels,How many of those bars sent no volume and are in neither the profile nor the VWAP
 push.levels.ProfileFields,basis,ours:push.levels._profile,How the profile is estimated in words: each RTH 1-minute bar's volume spread evenly over its range; not trades observed at a price
