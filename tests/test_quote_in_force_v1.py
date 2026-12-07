@@ -61,7 +61,7 @@ _PUT = json.loads(
     (FX / "real_spy_option_levelone_2026_11_20_1200et.json").read_text(encoding="utf-8")
 )["option"]["rows"]
 #: the put's symbol, as Schwab keys its messages
-PUT = _PUT[0]["item"]["key"]
+PUT = _PUT[0]["content"]["key"]
 #: SPY's chain of the capture daemon's full-chain capture: its 442 contracts of 2026-11-20
 _CHAIN = json.loads((FX / "real_spy_2026_11_20_chain_and_quotes.json").read_text(encoding="utf-8"))
 #: the LEVELONE messages of the 3 s, in receive order
@@ -73,14 +73,14 @@ _MIX = [
     if m["service"] in (EQ, OPT)
 ]
 #: PCG's messages of the 3 s, in receive order
-_PCG = [m for m in _MIX if m["service"] == EQ and m["item"]["key"] == "PCG"]
+_PCG = [m for m in _MIX if m["service"] == EQ and m["content"]["key"] == "PCG"]
 #: AMD's 14 messages of 2026-11-18 around a subscription's whole record, in receive order
 _AMD = json.loads((FX / "real_amd_levelone_restated_2026_11_18.json").read_text(encoding="utf-8"))[
     "messages"
 ]
 #: SPY's last print of 2026-11-10's evening, then its first of 2026-11-11
 _EVENING, _FIRST = (
-    m["item"]
+    m["content"]
     for m in json.loads(
         (FX / "real_premarket_first_prints_2026_11_11.json").read_text(encoding="utf-8")
     )["messages"]
@@ -111,7 +111,7 @@ def test_a_record_with_no_quote_time_keeps_the_quote_schwab_sent():
     quote time of 0 for an index with no market ($VIX, $NDX); for an option it is INDUCED here
     (none of its messages has sent it).
     """
-    first = _PUT[0]["item"]
+    first = _PUT[0]["content"]
     assert all(f in first for f in _QUOTE) and first["QUOTE_TIME_MILLIS"] > 0
     top = streamed_top(first)
     assert (top.bid, top.ask, top.bid_size, top.ask_size, top.quote_time_ms) == tuple(
@@ -140,11 +140,11 @@ def test_a_record_keeps_whole_the_quote_its_newest_quote_replaced():
     bus = MessageBus()
     kept, read, traded = [], [], []
     for row in _PUT[:8]:
-        record = on_the_bus(bus, OPT, row["item"], row["ts_recv"], row["schwab_ts"])
+        record = on_the_bus(bus, OPT, row["content"], row["ts_recv"], row["timestamp"])
         kept.append(record[1]["quote_before"])
         read.append(quotes_at_trade(record))
         traded.append(record[1]["brought_trade"])
-    items = [row["item"] for row in _PUT]
+    items = [row["content"] for row in _PUT]
     assert traded == [True] * 8
     assert kept[0] == {} and read[0] == (_quote(items[:1]), NO_TOP)
     assert kept[1] == {
@@ -154,7 +154,7 @@ def test_a_record_keeps_whole_the_quote_its_newest_quote_replaced():
         "ASK_SIZE": 8,
         "QUOTE_TIME_MILLIS": 1795193999808,
     }
-    assert "BID_PRICE" not in _PUT[6]["item"]
+    assert "BID_PRICE" not in _PUT[6]["content"]
     assert kept[6] == {
         "BID_PRICE": 2.6,
         "ASK_PRICE": 2.61,
@@ -184,7 +184,7 @@ def test_a_message_with_no_quote_field_leaves_the_quote_kept_before():
     before each. The fourth is the day's volume alone: it brings no quote field, and the quote
     kept before stands as it was.
     """
-    assert [[f for f in _QUOTE if f in m["item"]] for m in _PCG] == [
+    assert [[f for f in _QUOTE if f in m["content"]] for m in _PCG] == [
         ["BID_SIZE", "QUOTE_TIME_MILLIS"],
         ["ASK_SIZE", "QUOTE_TIME_MILLIS"],
         ["ASK_SIZE", "QUOTE_TIME_MILLIS"],
@@ -192,7 +192,7 @@ def test_a_message_with_no_quote_field_leaves_the_quote_kept_before():
     ]
     bus = MessageBus()
     kept = [
-        on_the_bus(bus, EQ, m["item"], m["ts_recv"], m["schwab_ts"])[1]["quote_before"]
+        on_the_bus(bus, EQ, m["content"], m["ts_recv"], m["timestamp"])[1]["quote_before"]
         for m in _PCG
     ]
     assert kept == [
@@ -211,13 +211,13 @@ def test_an_older_message_taken_late_does_not_move_the_quote_kept_before():
     is still the one the third message replaced: an older message is not the newest quote.
     """
     first, second, third, _volume = _PCG
-    assert first["schwab_ts"] < second["schwab_ts"] < third["schwab_ts"]
+    assert first["timestamp"] < second["timestamp"] < third["timestamp"]
     bus = MessageBus()
     for m in (second, third):
-        on_the_bus(bus, EQ, m["item"], m["ts_recv"], m["schwab_ts"])
-    _topic, record = on_the_bus(bus, EQ, first["item"], first["ts_recv"], first["schwab_ts"])
-    assert record["native"]["BID_SIZE"] == 11700
-    assert record["native"]["QUOTE_TIME_MILLIS"] == 1791226800538
+        on_the_bus(bus, EQ, m["content"], m["ts_recv"], m["timestamp"])
+    _topic, record = on_the_bus(bus, EQ, first["content"], first["ts_recv"], first["timestamp"])
+    assert record["content"]["BID_SIZE"] == 11700
+    assert record["content"]["QUOTE_TIME_MILLIS"] == 1791226800538
     assert record["quote_before"] == {"ASK_SIZE": 21300, "QUOTE_TIME_MILLIS": 1791226799478}
 
 
@@ -232,14 +232,14 @@ def test_a_message_delivered_twice_does_not_move_the_quote_kept_before():
     """
     bus = MessageBus()
     for row in (_PUT[0], _PUT[1]):
-        on_the_bus(bus, OPT, row["item"], row["ts_recv"], row["schwab_ts"])
+        on_the_bus(bus, OPT, row["content"], row["ts_recv"], row["timestamp"])
     again = _PUT[1]
-    record = on_the_bus(bus, OPT, again["item"], again["ts_recv"], again["schwab_ts"])
+    record = on_the_bus(bus, OPT, again["content"], again["ts_recv"], again["timestamp"])
     assert record[1]["brought_trade"]
-    assert record[1]["quote_before"] == {f: _PUT[0]["item"][f] for f in _QUOTE}
+    assert record[1]["quote_before"] == {f: _PUT[0]["content"][f] for f in _QUOTE}
     assert quotes_at_trade(record) == (
-        _quote([_PUT[0]["item"], _PUT[1]["item"]]),
-        _quote([_PUT[0]["item"]]),
+        _quote([_PUT[0]["content"], _PUT[1]["content"]]),
+        _quote([_PUT[0]["content"]]),
     )
 
 
@@ -248,7 +248,7 @@ def test_a_message_delivered_twice_does_not_move_the_quote_kept_before():
 
 def _carries_trade(m: dict) -> bool:
     """Tell whether a message as Schwab sent it carries a field of the last trade."""
-    return any(f in m["item"] for f in _TRADE)
+    return any(f in m["content"] for f in _TRADE)
 
 
 def _tapes(messages: list[dict]) -> tuple[OrderFlowState, OrderFlowState, int]:
@@ -263,7 +263,7 @@ def _tapes(messages: list[dict]) -> tuple[OrderFlowState, OrderFlowState, int]:
     every.current = late.current = bus.current
     waiting = bus.subscribe("", policy=LATEST)
     for m in messages:
-        record = on_the_bus(bus, m["service"], m["item"], m["ts_recv"], m["schwab_ts"])
+        record = on_the_bus(bus, m["service"], m["content"], m["ts_recv"], m["timestamp"])
         apply_record(every, m["service"], record)
     taken = waiting.taken(len(messages))
     for topic, record in taken:
@@ -278,7 +278,7 @@ def _taken_late(messages: list[dict]) -> int:
     is taken once more when its last message carries none (each message here is newer by
     Schwab's time than the one before it of its symbol, so each changes its record).
     """
-    last = {m["item"]["key"]: m for m in messages}
+    last = {m["content"]["key"]: m for m in messages}
     return sum(map(_carries_trade, messages)) + sum(not _carries_trade(m) for m in last.values())
 
 
@@ -308,7 +308,7 @@ def test_a_print_keeps_its_quote_in_force_however_late_the_console_takes_the_rec
     subscription's whole record, then a quote alone). That whole record restates the held trade:
     it reaches the console as its own item and is no second print.
     """
-    mix = {m["item"]["key"].upper() for m in _MIX}
+    mix = {m["content"]["key"].upper() for m in _MIX}
     every, late, taken = _tapes(_MIX)
     assert {s: _kept(late, s) for s in mix} == {s: _kept(every, s) for s in mix}
     assert sum(len(every.prints(s)) for s in mix) == 96
@@ -319,7 +319,7 @@ def test_a_print_keeps_its_quote_in_force_however_late_the_console_takes_the_rec
     every, late, taken = _tapes(_AMD)
     assert _kept(late, "AMD") == _kept(every, "AMD")
     assert taken == _taken_late(_AMD) == 5  # the four trades and the whole record restating one
-    whole = next(m["item"] for m in _AMD if "assetMainType" in m["item"])
+    whole = next(m["content"] for m in _AMD if "assetMainType" in m["content"])
     assert whole["TRADE_TIME_MILLIS"] == 1795002816236  # the third trade's, restated
     assert [p.time_millis for p in late.prints("AMD")] == [
         1795002799757,
@@ -341,7 +341,7 @@ def test_a_print_keeps_its_quote_in_force_however_late_the_console_takes_the_rec
 
 def _put_on(bus: MessageBus, row: dict) -> None:
     """Put one of the put's messages on `bus` as the daemon's stream handler puts it."""
-    on_the_bus(bus, OPT, row["item"], row["ts_recv"], row["schwab_ts"])
+    on_the_bus(bus, OPT, row["content"], row["ts_recv"], row["timestamp"])
 
 
 async def _turns() -> None:
@@ -392,7 +392,10 @@ def test_two_trades_before_the_console_takes_the_record_both_reach_the_tape():
         _put_on(bus, _PUT[0])
         _put_on(bus, _PUT[1])
 
-    assert [_PUT[n]["item"]["TRADE_TIME_MILLIS"] for n in (0, 1)] == [1795193999403, 1795194000784]
+    assert [_PUT[n]["content"]["TRADE_TIME_MILLIS"] for n in (0, 1)] == [
+        1795193999403,
+        1795194000784,
+    ]
     assert _console_reads(both) == [
         (2.46, 1.0, 1795193999403, None, None, None, None, "unknown"),
         (2.5, 4.0, 1795194000784, 2.46, 2.47, 77.0, 8.0, "outside_spread_high"),
@@ -446,16 +449,18 @@ def test_an_older_trade_put_on_the_bus_late_is_no_item_and_no_print():
     it. The tape keeps the third's trade alone.
     """
     _first, second, third, _volume = _PCG
-    assert second["schwab_ts"] < third["schwab_ts"] and set(second["item"]) <= set(third["item"])
+    assert second["timestamp"] < third["timestamp"] and set(second["content"]) <= set(
+        third["content"]
+    )
     bus, state = MessageBus(), OrderFlowState()
     reader = bus.subscribe("", policy=LATEST)
     for m in (third, second):
-        on_the_bus(bus, EQ, m["item"], m["ts_recv"], m["schwab_ts"])
+        on_the_bus(bus, EQ, m["content"], m["ts_recv"], m["timestamp"])
     taken = reader.taken(10)
     for record in taken:
         apply_record(state, EQ, record)
     assert len(taken) == 1
-    assert [p.time_millis for p in state.prints("PCG")] == [third["item"]["TRADE_TIME_MILLIS"]]
+    assert [p.time_millis for p in state.prints("PCG")] == [third["content"]["TRADE_TIME_MILLIS"]]
 
 
 # ── the quote in force: the newest Schwab timed at or before the trade, on its ET date ───────
@@ -468,7 +473,7 @@ def test_the_quote_in_force_is_the_newest_schwab_timed_at_or_before_the_trade():
     keeps one before it. The second message's quote is timed 11 ms after its trade: the quote in
     force is the first message's, which it replaced.
     """
-    items = [row["item"] for row in _PUT]
+    items = [row["content"] for row in _PUT]
     own, before = _quote(items[:40]), _quote(items[:39])
     assert own == StreamedTop(
         bid=3.1, ask=3.11, bid_size=57, ask_size=97, quote_time_ms=1795194041192
@@ -496,7 +501,7 @@ def test_no_quote_is_in_force_when_schwab_timed_none_at_or_before_the_trade():
     trade time; the first print's trade time, earlier than both quotes; and a quote with no time
     of Schwab's, which is never in force whatever it holds.
     """
-    items = [row["item"] for row in _PUT]
+    items = [row["content"] for row in _PUT]
     first = _quote(items[:1])
     made = items[0]["TRADE_TIME_MILLIS"]
     assert first.quote_time_ms - made == 405

@@ -77,7 +77,7 @@ def _take(bus: MessageBus, state: OrderFlowState, messages: list[dict]) -> None:
     reader = bus.subscribe("", policy=LATEST)
     for frame in _frames(messages):
         for m in frame:
-            on_the_bus(bus, SVC, m["item"], m["ts_recv"], m["schwab_ts"])
+            on_the_bus(bus, SVC, m["content"], m["ts_recv"], m["timestamp"])
         for record in reader.taken(len(reader.changed)):
             apply_record(state, SVC, record)
     bus.unsubscribe(reader)
@@ -93,7 +93,7 @@ def _whole_records(bus: MessageBus, at: float) -> list[dict]:
     for sym in FX["symbols"]:
         rec = bus.current[held_key(SVC, sym)][1]
         newest = max(stamp[0] for stamp in rec["field_ts"].values())
-        out.append({"item": dict(rec["content"]), "ts_recv": at, "schwab_ts": newest + 1})
+        out.append({"content": dict(rec["content"]), "ts_recv": at, "timestamp": newest + 1})
     return out
 
 
@@ -177,7 +177,7 @@ def _the_program(
             waiting = await until(lambda: [s for s in daemon.bus._subs if s.policy == LATEST], 10)
             for frame in _frames(messages):
                 for m in frame:
-                    on_the_bus(daemon.bus, SVC, m["item"], m["ts_recv"], m["schwab_ts"])
+                    on_the_bus(daemon.bus, SVC, m["content"], m["ts_recv"], m["timestamp"])
                 await asyncio.sleep(0)  # the reader's turn
                 await until(lambda: not any(s.changed for s in waiting), 10)
             every_frame.set()
@@ -203,9 +203,9 @@ def _matrix(looks: dict[str, LookBack]) -> tuple:
         CHAIN, now=datetime(2026, 11, 23, 10, 12, tzinfo=ET), sessions=sessions()
     )
     underlying = next(
-        m["item"]["UNDERLYING_PRICE"]
+        m["content"]["UNDERLYING_PRICE"]
         for m in reversed(FX["messages"])
-        if "UNDERLYING_PRICE" in m["item"]
+        if "UNDERLYING_PRICE" in m["content"]
     )
     matrix = build_matrix(book, {}, iv_by_strike(CHAIN), underlying, GAMMA, None, {}, by_strike)
     return by_strike, {k: matrix.composites[k] for k in STRIKES}
@@ -295,7 +295,7 @@ def test_each_et_days_checkpoints_are_a_chain_of_their_own(caplog):
     checkpoints: list[LookBackCheckpoint] = []
     for frame in _frames([{**m, "ts_recv": m["ts_recv"] + shift} for m in BEFORE]):
         for m in frame:
-            on_the_bus(bus, SVC, m["item"], m["ts_recv"], m["schwab_ts"])
+            on_the_bus(bus, SVC, m["content"], m["ts_recv"], m["timestamp"])
         for record in reader.taken(len(reader.changed)):
             apply_record(state, SVC, record)
         if (checkpoint := state.checkpoint()) is not None:
@@ -308,6 +308,52 @@ def test_each_et_days_checkpoints_are_a_chain_of_their_own(caplog):
         restored = OrderFlowState().restore(rows, "2026-11-24")
     assert restored is not None and restored[0] == day[-1]["ts"]
     assert "passed over" not in caplog.text
+
+
+def test_a_checkpoint_written_in_another_form_is_passed_over(caplog):
+    """INDUCED: the day's first checkpoints written by the program before this one.
+
+    Its seeds named the item's key `symbol` and Schwab's time `schwab_ts` (main at 3e75a1638), so
+    no record begins from them: a start passes them over and says so. The checkpoints the run after
+    it wrote add to none of them (its start restored none), and the newest of those is restored.
+    """
+    bus, state = MessageBus(), OrderFlowState()
+    state.current = bus.current
+    reader = bus.subscribe("", policy=LATEST)
+    checkpoints: list[LookBackCheckpoint] = []
+    for frame in _frames(BEFORE):
+        for m in frame:
+            on_the_bus(bus, SVC, m["content"], m["ts_recv"], m["timestamp"])
+        for record in reader.taken(len(reader.changed)):
+            apply_record(state, SVC, record)
+        if (checkpoint := state.checkpoint()) is not None:
+            checkpoints.append(checkpoint)
+    before = [
+        {
+            **c["body"],
+            "seeds": {
+                sym: {
+                    "symbol" if k == "key" else "schwab_ts" if k == "timestamp" else k: v
+                    for k, v in seed.items()
+                }
+                for sym, seed in c["body"]["seeds"].items()
+            },
+        }
+        for c in checkpoints[:4]
+    ]
+    rows = [
+        (c["ts"], c["prev_ts"], encode_json_blob(body, default=None))
+        for c, body in zip(checkpoints, before, strict=False)
+    ]
+    with caplog.at_level(logging.WARNING):
+        assert OrderFlowState().restore(rows, DAY) is None
+    assert "4 checkpoints of 2026-11-23 passed over" in caplog.text
+    after = [
+        (c["ts"], c["prev_ts"], encode_json_blob(c["body"], default=None)) for c in checkpoints
+    ]
+    after[4] = (after[4][0], None, after[4][2])  # its run's first: it restored none
+    restored = OrderFlowState().restore(rows + after[4:], DAY)
+    assert restored is not None and restored[0] == checkpoints[-1]["ts"]
 
 
 def test_a_checkpoint_cut_among_the_messages_received_with_it_loses_none(tmp_path):
@@ -328,7 +374,7 @@ def test_a_checkpoint_cut_among_the_messages_received_with_it_loses_none(tmp_pat
         writing = asyncio.create_task(writer.run(bus.subscribe("", policy=LOG), stop=stop))
         reader = bus.subscribe("", policy=LATEST)
         for m in BEFORE:
-            on_the_bus(bus, SVC, m["item"], m["ts_recv"], m["schwab_ts"])
+            on_the_bus(bus, SVC, m["content"], m["ts_recv"], m["timestamp"])
             for record in reader.taken(len(reader.changed)):
                 apply_record(state, SVC, record)
             if (checkpoint := state.checkpoint()) is not None:

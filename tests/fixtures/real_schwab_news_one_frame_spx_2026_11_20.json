@@ -1,12 +1,12 @@
 {
- "source": "data/ed.db stream_news_raw, read with mode=ro on 2026-11-21: every NEWS_HEADLINE item Schwab sent for $SPX in one frame at the regular open of 2026-11-20 (received 2026-11-20 09:30:57.666 ET), each item as stored (native_json), in the order received.",
- "symbol": "$SPX",
+ "source": "data/ed.db stream_news_raw, read with mode=ro on 2026-11-21: every NEWS_HEADLINE item Schwab sent for $SPX in one frame at the regular open of 2026-11-20 (received 2026-11-20 09:30:57.666 ET), each item as stored (content), in the order received.",
+ "key": "$SPX",
  "src": "schwab_news",
  "ts_recv": 1795185057.666138,
  "messages": [
   {
    "rowid": 50053,
-   "schwab_ts": 1795185054496,
+   "timestamp": 1795185054496,
    "content": {
     "seq": 170,
     "key": "$SPX",
@@ -33,7 +33,7 @@
   },
   {
    "rowid": 50054,
-   "schwab_ts": 1795185054496,
+   "timestamp": 1795185054496,
    "content": {
     "seq": 171,
     "key": "$SPX",

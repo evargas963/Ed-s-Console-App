@@ -395,7 +395,7 @@ def test_the_price_rows_schwab_fields_are_served_as_schwab_sent_them() -> None:
     proven: set[str] = set()
     try:
         for message in sent:
-            item, at = message["item"], message["ts_recv"]
+            item, at = message["content"], message["ts_recv"]
             lmp.record_feed_heartbeat(
                 daemon_status(
                     at, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [item["key"]]}
@@ -414,7 +414,7 @@ def test_the_price_rows_schwab_fields_are_served_as_schwab_sent_them() -> None:
                         proven.add(field)
     finally:
         for message in sent:
-            lmp._by_ticker.pop(message["item"]["key"], None)
+            lmp._by_ticker.pop(message["content"]["key"], None)
         mark_feed_down()
     assert proven == set(tied), sorted(set(tied) - proven)
 
@@ -696,7 +696,7 @@ def test_a_streamed_legs_six_values_are_the_newest_the_stream_sent() -> None:
     """
     tied, quoted = _answers(LEG, OPTION), _answers(LEG, QUOTES)
     assert tied and set(tied) == set(quoted), sorted(set(tied) ^ set(quoted))
-    put, at = PUT_MESSAGES[0]["item"]["key"], PUT_MESSAGES[-1]["ts_recv"]
+    put, at = PUT_MESSAGES[0]["content"]["key"], PUT_MESSAGES[-1]["ts_recv"]
     newest: dict[str, Any] = {}
     try:
         _publish_nov20()
@@ -704,13 +704,13 @@ def test_a_streamed_legs_six_values_are_the_newest_the_stream_sent() -> None:
             daemon_status(at, schwab_socket_open=True, held={"LEVELONE_OPTIONS": [put]})
         )
         for message in PUT_MESSAGES:
-            newest.update(message["item"])
+            newest.update(message["content"])
             record = on_the_bus(
                 feed_live_helper.BUS,
                 "LEVELONE_OPTIONS",
-                message["item"],
+                message["content"],
                 message["ts_recv"],
-                message["schwab_ts"],
+                message["timestamp"],
             )
             ofs._ingest_pushed(*record)
         leg = _legs("SPY", at)[put]
@@ -746,7 +746,7 @@ def test_the_flow_panels_mark_and_clocks_are_the_contracts_newest_streamed() -> 
         try:
             for event in events:
                 newest.update(event["content"])
-                sent = {"symbol": symbol, "content": event["content"], "ts_recv": event["ts_recv"]}
+                sent = {"key": symbol, "content": event["content"], "ts_recv": event["ts_recv"]}
                 if event["kind"] == "book":
                     message = book_msg(service="OPTIONS_BOOK", src="schwab_book", **sent)
                     pushed(f"book.{symbol}", message)
@@ -791,7 +791,7 @@ def test_a_tickers_book_panel_serves_schwabs_quote_clocks_and_levels_as_sent() -
         (
             m
             for m in fixture_json("real_day_change_2026_12_03_05.json")["messages"]
-            if m["item"]["key"] == "SPY"
+            if m["content"]["key"] == "SPY"
         ),
         key=lambda m: m["ts_recv"],
     )
@@ -808,10 +808,10 @@ def test_a_tickers_book_panel_serves_schwabs_quote_clocks_and_levels_as_sent() -
             )
         )
         for m in quotes:
-            newest.update(m["item"])
-            quote_on_the_bus(m["item"], m["ts_recv"])
+            newest.update(m["content"])
+            quote_on_the_bus(m["content"], m["ts_recv"])
         for venue, book in books.items():
-            sent = {"symbol": "SPY", "content": book["content"], "ts_recv": book["ts_recv"]}
+            sent = {"key": "SPY", "content": book["content"], "ts_recv": book["ts_recv"]}
             pushed("book.SPY", book_msg(service=venue, src="schwab_book", **sent))
         panels: dict[str, Mapping[str, Any]] = {
             venue: push_book.book("SPY", at, {"venue": venue}) for venue in books
@@ -864,7 +864,7 @@ def test_the_liquidity_cards_book_times_are_schwabs() -> None:
     ofls.clear_all_live_state()
     try:
         for venue, book in books.items():
-            message = {"symbol": "SPY", "content": book["content"], "ts_recv": book["ts_recv"]}
+            message = {"key": "SPY", "content": book["content"], "ts_recv": book["ts_recv"]}
             pushed("book.SPY", book_msg(service=venue, src="schwab_book", **message))
         at = max(book["ts_recv"] for book in books.values())
         venues: Mapping[str, Any] = push_book.liquidity_readout("SPY", at)["venues"]
@@ -906,7 +906,7 @@ def test_a_tape_rows_schwab_fields_are_its_prints_message_and_its_chain_record()
         )
         for symbol in listed:
             for r in capture[symbol]:
-                item = {**r["item"], "key": symbol}
+                item = {**r["content"], "key": symbol}
                 record = on_the_bus(feed_live_helper.BUS, "LEVELONE_OPTIONS", item, r["ts_recv"])
                 ofs._ingest_pushed(*record)
         day = at_close.date().isoformat()
@@ -927,7 +927,7 @@ def test_a_tape_rows_schwab_fields_are_its_prints_message_and_its_chain_record()
     quoted: set[str] = set()
     for row in rows:
         symbol = row["symbol"]
-        sent = [r["item"] for r in capture[symbol]]
+        sent = [r["content"] for r in capture[symbol]]
         last = next(
             i for i, m in enumerate(sent) if m.get("TRADE_TIME_MILLIS") == row["trade_time_ms"]
         )
@@ -1015,7 +1015,7 @@ def test_the_book_heatmaps_window_and_cells_are_schwabs_book_as_sent() -> None:
     ofls.clear_all_live_state()
     try:
         for venue, book in books.items():
-            message = {"symbol": "SPY", "content": book["content"], "ts_recv": book["ts_recv"]}
+            message = {"key": "SPY", "content": book["content"], "ts_recv": book["ts_recv"]}
             pushed("book.SPY", book_msg(service=venue, src="schwab_book", **message))
         maps: dict[str, Any] = {
             venue: push_book_heatmap.book_heatmap("SPY", {"venue": venue, "minutes": 60})
@@ -1076,7 +1076,7 @@ def test_the_prior_days_levels_are_schwabs_daily_candle_and_the_snapshots_time_i
     assert len({candle[name] for name in PRIOR_DAY.values()}) == len(PRIOR_DAY)
     for level, name in PRIOR_DAY.items():
         assert rows[level]["price"] == candle[name], level
-    newest = max(r["bar_start_ms"] for r in LEVEL_BARS if r["symbol"] == "SPY")
+    newest = max(r["bar_start_ms"] for r in LEVEL_BARS if r["key"] == "SPY")
     (stamp,) = (
         r["source"]
         for r in _rows()
@@ -1104,7 +1104,7 @@ def test_a_one_minute_chart_bar_is_schwabs_bar_as_sent() -> None:
         panel: Any = push_bars.bars("SPY", closed.timestamp(), {"tf": "1", "limit": 60})
     finally:
         forget_bars("SPY", "TSLA")
-    spy = sorted((r for r in LEVEL_BARS if r["symbol"] == "SPY"), key=lambda r: r["ts_recv"])
+    spy = sorted((r for r in LEVEL_BARS if r["key"] == "SPY"), key=lambda r: r["ts_recv"])
     sent = {r["bar_start_ms"] / 1000: r for r in spy}
     named = {r["field"]: set(origins(r["source"])) for r in _rows() if r["record"] == BARS_PANEL}
     for schwab, _ in CHART_BAR.values():

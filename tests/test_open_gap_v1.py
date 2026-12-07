@@ -317,10 +317,10 @@ def _pre_open_card(
     fx = json.loads(sent.read_text(encoding="utf-8"))
     taken = [m for m in fx["messages"] if m["ticker"] == "TSLA"]
     if change is not None:
-        taken[-1] = {**taken[-1], "item": {**taken[-1]["item"], "NET_CHANGE_PERCENT": change}}
+        taken[-1] = {**taken[-1], "content": {**taken[-1]["content"], "NET_CHANGE_PERCENT": change}}
     if untimed:
         taken = [
-            {**m, "item": {k: v for k, v in m["item"].items() if k != "TRADE_TIME_MILLIS"}}
+            {**m, "content": {k: v for k, v in m["content"].items() if k != "TRADE_TIME_MILLIS"}}
             for m in taken
         ]
     held = time_et.HELD.sessions
@@ -328,7 +328,7 @@ def _pre_open_card(
     try:
         record_markets(fx["markets"])
         for m in taken:
-            quote_on_the_bus(m["item"], m["ts_recv"])
+            quote_on_the_bus(m["content"], m["ts_recv"])
         lmp.record_feed_heartbeat(
             daemon_status(at, schwab_socket_open=socket_open, held={"LEVELONE_EQUITIES": ["TSLA"]})
         )
@@ -346,7 +346,7 @@ def test_today_s_card_before_the_open_is_schwabs_live_change_with_its_trade_time
     close), the price row's state and that trade's time in Central Time.
     """
     taken, card = _pre_open_card(socket_open=True)
-    assert taken[-1]["item"]["NET_CHANGE_PERCENT"] == 1.71415
+    assert taken[-1]["content"]["NET_CHANGE_PERCENT"] == 1.71415
     assert card == {
         "label": "Today's gap · before the open",
         "gap_text": "▲ +1.71%",

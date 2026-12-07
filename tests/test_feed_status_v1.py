@@ -37,7 +37,7 @@ def test_every_feed_gets_one_row_with_the_same_checked_at(tmp_path):
     """
     entry = {
         "service": "NEWS_HEADLINE",
-        "timestamp": _NEWS["messages"][0]["schwab_ts"],
+        "timestamp": _NEWS["messages"][0]["timestamp"],
         "command": "SUBS",
         "content": [m["content"] for m in _NEWS["messages"]],
     }
@@ -97,7 +97,7 @@ def test_a_frame_is_timed_once_and_what_it_carries_takes_that_time(tmp_path):
     """
     entry = {
         "service": "NEWS_HEADLINE",
-        "timestamp": _NEWS["messages"][0]["schwab_ts"],
+        "timestamp": _NEWS["messages"][0]["timestamp"],
         "command": "SUBS",
         "content": [m["content"] for m in _NEWS["messages"]],
     }

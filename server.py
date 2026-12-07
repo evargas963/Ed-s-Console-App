@@ -132,6 +132,7 @@ from stream_spine import (
     StoredFirst,
     chart_fields,
     cross_ids,
+    topic_key,
     unarchived,
 )
 from time_et import (
@@ -261,8 +262,8 @@ def _once_each(tk: str, series: str, candles: list[Candle]) -> list[Candle]:
     return [next(iter(alike)) for alike in copies.values() if len(alike) == 1]
 
 
-def _write_streamed_bar(msg: dict[str, Any]) -> str | None:
-    """Keep one streamed 1-minute bar with the ticker's bars; return the ticker (its key).
+def _write_streamed_bar(tk: str, msg: dict[str, Any]) -> str | None:
+    """Keep one streamed 1-minute bar with ticker `tk`'s bars (its topic's); return the ticker.
 
     The bar is Schwab CHART_EQUITY, pushed by the capture daemon, which records it. None when it
     lacks a valid field (then it is not kept).
@@ -276,35 +277,34 @@ def _write_streamed_bar(msg: dict[str, Any]) -> str | None:
         msg["volume"],
     )
     if bar is None:
-        log.warning("streamed bar for %s lacks a valid field, not kept: %s", msg["symbol"], msg)
+        log.warning("streamed bar for %s lacks a valid field, not kept: %s", tk, msg)
         return None
-    tk = ticker_storage_key(msg["symbol"])
     bar_store.keep_bar(tk, bar)  # what every live reader reads
     return tk
 
 
-def _write_streamed_bars(msgs: list[dict[str, Any]], now: datetime) -> None:
+def _write_streamed_bars(msgs: list[tuple[str, dict[str, Any]]], now: datetime) -> None:
     """Write streamed bars and price histories, then tell the pages and build each ticker's levels.
 
-    A price history is a message with a `series`. Everything that arrived together is written
+    Each is (topic, message) as the bus published it: a bar's topic is `bar1m.<key>`, a price
+    history's `pricehistory.<ticker>.<series>`. Everything that arrived together is written
     before the pages are told and any level is built (a minute's bars for the whole watchlist
     arrive together; a start's read-back is about 100,000 bars): then, for each ticker whose
     1-minute bars or candles were written, its pages are told once (BARS_PANELS, one hand-off to
     the pages' loop, live_ui.changed) and its price levels built for the market's session at `now`.
     """
     written: list[str] = []
-    for msg in msgs:
+    for topic, msg in msgs:
         try:
-            tk = _write_price_history(msg) if "series" in msg else _write_streamed_bar(msg)
+            tk = (
+                _write_price_history(msg)
+                if topic.startswith("pricehistory.")
+                else _write_streamed_bar(ticker_storage_key(topic_key(topic)), msg)
+            )
             if tk is not None:  # 1-minute bars or daily candles: both are the levels' inputs
                 written.append(tk)
         except Exception as e:  # logged; the next bar is still written
-            log.warning(
-                "streamed bar or price history for %s not written: %s",
-                msg["symbol"],
-                e,
-                exc_info=True,
-            )
+            log.warning("%s not written: %s", topic, e, exc_info=True)
     for tk in dict.fromkeys(written):
         try:
             live_ui.changed(app.state, tk, *BARS_PANELS)
@@ -338,7 +338,9 @@ def _bar_writer() -> None:
         msgs = _waiting([streamed_bars.get()])
 
 
-def _waiting(msgs: list[dict[str, Any] | None]) -> list[dict[str, Any] | None]:
+def _waiting(
+    msgs: list[tuple[str, dict[str, Any]] | None],
+) -> list[tuple[str, dict[str, Any]] | None]:
     """Return `msgs` with every message waiting behind them in the bar writer's queue."""
     while not streamed_bars.empty():
         msgs.append(streamed_bars.get_nowait())
@@ -1814,11 +1816,10 @@ def _load_stored_bars(path: Path) -> int:
     live = stored_rows(  # the table's columns, as the archive keeps each row (_archive_part)
         path,
         "stream_bars_raw",
-        "SELECT ts_recv, symbol, native_json, schwab_ts FROM stream_bars_raw "
-        "ORDER BY ts_recv, rowid",
+        "SELECT ts_recv, key, content, timestamp FROM stream_bars_raw ORDER BY ts_recv, rowid",
     )
-    for _ts_recv, symbol, native, _schwab_ts in [*archived, *live]:
-        streamed_bars.put({"symbol": symbol, **chart_fields(json.loads(native))})
+    for _ts_recv, key, content, _timestamp in [*archived, *live]:
+        streamed_bars.put((f"bar1m.{key}", {**chart_fields(json.loads(content))}))
     log.info("Recorded 1-minute bars queued: %d", len(archived) + len(live))
     return len(archived) + len(live)
 
@@ -1843,7 +1844,12 @@ def _load_stored_price_history(path: Path) -> int:
         "series = p.series) ORDER BY symbol, series",
     )
     for symbol, series, answer in rows:
-        streamed_bars.put({"symbol": symbol, "series": series, "answer": json.loads(answer)})
+        streamed_bars.put(
+            (
+                f"pricehistory.{symbol}.{series}",
+                {"symbol": symbol, "series": series, "answer": json.loads(answer)},
+            )
+        )
     log.info("Recorded price history answers queued: %d", len(rows))
     return len(rows)
 

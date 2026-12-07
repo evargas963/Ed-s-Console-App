@@ -29,7 +29,7 @@ def test_the_book_top_is_the_size_schwab_sent():
     """
     held: dict[str, float] = {}
     for m in _MSGS[:3]:
-        held.update({f: m["item"][f] for f in _FIELDS if f in m["item"]})
+        held.update({f: m["content"][f] for f in _FIELDS if f in m["content"]})
     bid, ask = held["BID_PRICE"], held["ASK_PRICE"]
     bid_size, ask_size = held["BID_SIZE"], held["ASK_SIZE"]
     assert (bid, ask, bid_size, ask_size) == (754.3, 754.32, 600, 40)

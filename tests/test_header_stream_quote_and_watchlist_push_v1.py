@@ -12,7 +12,7 @@ from pathlib import Path
 import live_market_plane as lmp
 import live_price_rows
 import server as srv
-from stream_spine import quote_msg
+from stream_spine import verbatim_msg
 from tests.feed_live_helper import daemon_status, pushed
 
 
@@ -44,14 +44,14 @@ def test_the_console_spot_is_the_daemons_price_row_and_the_console_keeps_no_copy
     fx = json.loads(
         (Path(__file__).parent / "fixtures" / "real_equity_book.json").read_text(encoding="utf-8")
     )
-    tk, native, now = fx["ticker"], fx["quote"]["native"], fx["quote"]["ts_recv"]
+    tk, native, now = fx["ticker"], fx["quote"]["content"], fx["quote"]["ts_recv"]
     lmp._by_ticker.pop(tk, None)
     lmp.record_feed_heartbeat(
         daemon_status(now, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [tk]})
     )
     try:
         # the console receives Schwab's message (its order-flow tape) and keeps no price of its own
-        pushed(f"quote.{tk}", quote_msg(symbol=tk, src="schwab_l1", ts_recv=now, native=native))
+        pushed(f"quote.{tk}", verbatim_msg(key=tk, src="schwab_l1", ts_recv=now, content=native))
         assert lmp.get_quote(tk) is lmp.NO_QUOTE and srv.resolve_spot(tk, now=now)[0] is None
         # the daemon puts the same message in its plane; the console reads the daemon's one row
         lmp.record_from_level_one_equity(tk, native, received_ts=now)

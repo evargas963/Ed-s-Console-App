@@ -49,14 +49,14 @@ def test_a_message_with_no_field_read_or_no_symbol_changes_no_row():
     """
     _forget("SPY")
     try:
-        assert lmp.record_from_level_one_equity("SPY", _SPY["item"], received_ts=_SPY["ts_recv"])
+        assert lmp.record_from_level_one_equity("SPY", _SPY["content"], received_ts=_SPY["ts_recv"])
         row = live_price_rows.price_row("SPY", _SPY["ts_recv"])
         later = _SPY["ts_recv"] + 1
         for ticker, item in (
             ("SPY", {}),
             ("SPY", {"key": "SPY"}),
-            (" ", _SPY["item"]),
-            ("$", _SPY["item"]),
+            (" ", _SPY["content"]),
+            ("$", _SPY["content"]),
         ):
             assert lmp.record_from_level_one_equity(ticker, item, received_ts=later) is False
         assert live_price_rows.price_row("SPY", _SPY["ts_recv"]) == row
@@ -77,17 +77,17 @@ def test_the_price_row_serves_schwabs_day_change_as_sent_a_flat_day_with_no_sign
     mark_feed_live("SPY", "$VIX", "ZZNEVER")
     _forget("SPY", "$VIX")
     try:
-        lmp.record_from_level_one_equity("SPY", _SPY["item"], received_ts=_SPY["ts_recv"])
+        lmp.record_from_level_one_equity("SPY", _SPY["content"], received_ts=_SPY["ts_recv"])
         assert (
             live_price_rows.price_row("SPY", _SPY["ts_recv"])["chg_pct"]
-            == _SPY["item"]["REGULAR_MARKET_CHANGE_PERCENT"]
+            == _SPY["content"]["REGULAR_MARKET_CHANGE_PERCENT"]
             == -0.509189
         )
-        assert (_VIX["item"]["NET_CHANGE_PERCENT"], _VIX["item"]["SECURITY_STATUS"]) == (
+        assert (_VIX["content"]["NET_CHANGE_PERCENT"], _VIX["content"]["SECURITY_STATUS"]) == (
             0,
             "Closed",
         )
-        lmp.record_from_level_one_equity("$VIX", _VIX["item"], received_ts=_VIX["ts_recv"])
+        lmp.record_from_level_one_equity("$VIX", _VIX["content"], received_ts=_VIX["ts_recv"])
         vix = live_price_rows.price_row("$VIX", _VIX["ts_recv"])
         assert (vix["chg_pct"], vix["chg_pct_ext"]) == (-9.013485, 0.0)
         assert (vix["chg_pct_text"], vix["chg_pct_ext_text"]) == ("-9.01%", "0.00%")
@@ -100,7 +100,7 @@ def test_the_price_row_serves_schwabs_day_change_as_sent_a_flat_day_with_no_sign
             for tk in ("SPY", "$VIX", "ZZNEVER")
         }
         assert texts == {"SPY": "-0.51%", "$VIX": "-9.01%", "ZZNEVER": None}
-        lmp.record_from_level_one_equity("SPY", at_open["item"], received_ts=at_open["ts_recv"])
+        lmp.record_from_level_one_equity("SPY", at_open["content"], received_ts=at_open["ts_recv"])
         flat = live_price_rows.price_row("SPY", at_open["ts_recv"])
         assert (flat["chg_pct"], flat["chg_pct_text"]) == (0.0, "0.00%")  # a flat day is a value
     finally:
@@ -125,9 +125,9 @@ def test_the_day_change_holds_its_last_value_until_schwab_starts_the_next_day_at
     shown: dict[str, list[tuple[str, str | None]]] = {tk: [] for tk in tickers}
     try:
         for m in _DAYS:
-            tk = m["item"]["key"]
-            _topic, rec = on_the_bus(bus, "LEVELONE_EQUITIES", m["item"], m["ts_recv"])
-            assert lmp.record_from_level_one_equity(tk, rec["native"], received_ts=rec["ts_recv"])
+            tk = m["content"]["key"]
+            _topic, rec = on_the_bus(bus, "LEVELONE_EQUITIES", m["content"], m["ts_recv"])
+            assert lmp.record_from_level_one_equity(tk, rec["content"], received_ts=rec["ts_recv"])
             row = live_price_rows.price_row(tk, m["ts_recv"])
             shown[tk].append((m["received_et"][:19], row["chg_pct_text"]))
         assert shown == {

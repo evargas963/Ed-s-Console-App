@@ -34,23 +34,23 @@ _MIX = [
 
 def test_live_state_preserves_missing_last_size_for_order_flow_consumers():
     sym = "$SPX"
-    first = next(m for m in sent(_MIX, sym) if "LAST_PRICE" in m["item"])
-    assert "LAST_SIZE" not in first["item"]
+    first = next(m for m in sent(_MIX, sym) if "LAST_PRICE" in m["content"])
+    assert "LAST_SIZE" not in first["content"]
     live_state.clear_all_live_state()
     bus = MessageBus()
     live_state.bind_bus(bus.current)
     try:
-        record = on_the_bus(bus, EQ, first["item"], first["ts_recv"])
+        record = on_the_bus(bus, EQ, first["content"], first["ts_recv"])
         apply_record(live_state._LIVE_STATE, EQ, record)
         content = live_state.prints(sym)
     finally:
         live_state.clear_all_live_state()
-    tape = [item for item in content if item.time_millis == first["item"]["TRADE_TIME_MILLIS"]]
+    tape = [item for item in content if item.time_millis == first["content"]["TRADE_TIME_MILLIS"]]
 
     assert len(tape) == 1
-    assert tape[0].price == first["item"]["LAST_PRICE"]
+    assert tape[0].price == first["content"]["LAST_PRICE"]
     assert tape[0].size is None
-    assert tape[0].time_millis == first["item"]["TRADE_TIME_MILLIS"]
+    assert tape[0].time_millis == first["content"]["TRADE_TIME_MILLIS"]
     assert l1.compute_cum_delta_proxy(content) is None
 
 
@@ -65,9 +65,9 @@ def test_live_state_present_last_size_reaches_order_flow_consumers():
     """
     sym = "SPY"
     prints = [
-        (m["item"]["LAST_PRICE"], m["item"].get("LAST_SIZE"))
+        (m["content"]["LAST_PRICE"], m["content"].get("LAST_SIZE"))
         for m in sent(_MIX, sym)
-        if "LAST_PRICE" in m["item"]
+        if "LAST_PRICE" in m["content"]
     ]
     assert prints == [(775.565, 40), (775.57, None), (775.565, 49)]
     live_state.clear_all_live_state()
@@ -75,7 +75,9 @@ def test_live_state_present_last_size_reaches_order_flow_consumers():
     live_state.bind_bus(bus.current)
     try:
         for m in sent(_MIX, sym):
-            apply_record(live_state._LIVE_STATE, EQ, on_the_bus(bus, EQ, m["item"], m["ts_recv"]))
+            apply_record(
+                live_state._LIVE_STATE, EQ, on_the_bus(bus, EQ, m["content"], m["ts_recv"])
+            )
         content = live_state.prints(sym)
     finally:
         live_state.clear_all_live_state()

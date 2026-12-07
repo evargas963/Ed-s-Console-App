@@ -70,7 +70,7 @@ from numeric_contract import compact_text, count_text, dollars_text, strike_text
 from push import chain as push_chain
 from push import verdict as push_verdict
 from state import level_store
-from stream_spine import HealthRegistry, MessageBus, QuoteMessage, quote_msg
+from stream_spine import HealthRegistry, MessageBus, VerbatimMessage, verbatim_msg
 from tests.feed_live_helper import (
     clock_from,
     daemon_status,
@@ -85,8 +85,8 @@ from tests.shared_helpers import served_paths, until
 from tests.test_live_push_channel_v1 import listener, page_socket_stats, serve_page_socket
 
 
-def _trade(sym: str, last: float, ts: float, **extra) -> QuoteMessage:
-    native = {
+def _trade(sym: str, last: float, ts: float, **extra) -> VerbatimMessage:
+    content = {
         "key": sym,
         "BID_PRICE": last - 0.01,
         "ASK_PRICE": last + 0.01,
@@ -95,7 +95,7 @@ def _trade(sym: str, last: float, ts: float, **extra) -> QuoteMessage:
         "QUOTE_TIME_MILLIS": int(ts * 1000),
         **extra,
     }
-    return quote_msg(symbol=sym, src="schwab_l1", ts_recv=ts, native=native)
+    return verbatim_msg(key=sym, src="schwab_l1", ts_recv=ts, content=content)
 
 
 class _Feed:
@@ -475,7 +475,7 @@ def test_every_page_is_sent_the_news_line_on_its_first_beat_then_only_when_it_ch
     }
     assert [i["time_ct"] for i in today["news"]["items"]] == ["08:30 AM CT"] * 5
     assert sorted(i["headline"] for i in today["news"]["items"]) == sorted(
-        m["item"]["4"] for m in sent
+        m["content"]["4"] for m in sent
     )
     assert "news" not in quiet and "news" not in still_quiet, "the unchanged line is not sent again"
     assert [i["time_ct"] for i in tomorrow["news"]["items"]] == ["Fri 11/20 08:30 AM CT"] * 5

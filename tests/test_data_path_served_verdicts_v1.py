@@ -73,7 +73,7 @@ def _publish(tk: str, chain, delivered: datetime) -> None:
     2026-11-06, ROUND_SEC).
     """
     quote = _QUOTES[tk]
-    lmp.record_from_level_one_equity(tk, quote["native"], received_ts=quote["ts_recv"])
+    lmp.record_from_level_one_equity(tk, quote["content"], received_ts=quote["ts_recv"])
     lmp.record_feed_heartbeat(
         daemon_status(
             quote["ts_recv"],

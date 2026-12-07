@@ -184,13 +184,13 @@ def test_a_request_that_names_no_expiry_is_said_by_every_panel_in_the_same_words
 def test_vanna_by_strike_matches_the_same_canonical_faucet_call_vanna_minus_put_vanna():
     _put_live_chain()
     # Schwab's CRWD quote in the daemon's plane, as the daemon takes it in: its price row
-    lmp.record_from_level_one_equity(TK, _QUOTE["native"], received_ts=_QUOTE["ts_recv"])
+    lmp.record_from_level_one_equity(TK, _QUOTE["content"], received_ts=_QUOTE["ts_recv"])
     mark_feed_live(TK, now=_AT)
 
     body = _panel("vanna", TK, _AT, ALL)
     assert body["available"] is True
     # the row marked is the live price's (the header's own); the panel serves no price beside it
-    live = _QUOTE["native"]["LAST_PRICE"]
+    live = _QUOTE["content"]["LAST_PRICE"]
     marked = [r["strike"] for r in body["rows"] if r["marks"]]
     assert marked == [min((r["strike"] for r in body["rows"]), key=lambda k: abs(k - live))]
     assert not {"spot", "priced_at_spot"} & set(body)
@@ -255,7 +255,7 @@ def build_e2e_panels() -> dict:
         # feed not live: none left by another test decides the verdict
         lmp.record_feed_heartbeat(daemon_status(at, chain_round_sec=ROUND_SEC))
         mark_feed_down()
-        lmp.record_from_level_one_equity(TK, _QUOTE["native"], received_ts=at)
+        lmp.record_from_level_one_equity(TK, _QUOTE["content"], received_ts=at)
         return json.loads(
             json.dumps(
                 {

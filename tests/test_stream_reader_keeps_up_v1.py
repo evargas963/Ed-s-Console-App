@@ -36,7 +36,7 @@ from feed import connection, stream
 from feed.chain_sweep import chain_messages
 from option_contract import read_chain, read_contract
 from state import level_store
-from stream_spine import HealthRegistry, MessageBus, quote_msg
+from stream_spine import HealthRegistry, MessageBus, verbatim_msg
 from tests.real_chains import MRVL
 from tests.schwab_rest_standin import LocalSchwab
 from tests.schwab_stream_standin import FIELD_REPLIES, LocalStreamer
@@ -84,7 +84,7 @@ def test_each_frame_is_named_as_the_daemon_stored_schwabs_items():
     stored = {svc: [n for _ts, s, n in BOOKS["rows"] if s == svc][:20] for svc in ("NYSE_BOOK",)}
     stored["NASDAQ_BOOK"] = [n for _ts, s, n in BOOKS["rows"] if s == "NASDAQ_BOOK"][:20]
     for svc in ("LEVELONE_EQUITIES", "LEVELONE_OPTIONS"):
-        stored[svc] = [m["item"] for m in _MIX["messages"] if m["service"] == svc][:200]
+        stored[svc] = [m["content"] for m in _MIX["messages"] if m["service"] == svc][:200]
     for svc, items in stored.items():
         numbered = [
             _book_numbered(i) if svc.endswith("BOOK") else _numbered(i, stream.FIELD_NAMES[svc])
@@ -144,11 +144,11 @@ def test_a_delivered_chain_is_read_once_for_the_levels_and_the_option_rule():
         try:
             bus.publish(
                 f"quote.{tk}",
-                quote_msg(
-                    symbol=tk,
+                verbatim_msg(
+                    key=tk,
                     src="schwab_l1",
                     ts_recv=now,
-                    native={"key": tk, "LAST_PRICE": MRVL.spot},
+                    content={"key": tk, "LAST_PRICE": MRVL.spot},
                 ),
             )
             delivered = await asyncio.to_thread(
@@ -304,11 +304,11 @@ def test_the_reader_keeps_up_while_spys_whole_chain_is_read_and_priced(tmp_path)
             sampler.start()
             bus.publish(
                 "quote.SPY",
-                quote_msg(
-                    symbol="SPY",
+                verbatim_msg(
+                    key="SPY",
                     src="schwab_l1",
                     ts_recv=daemon.clock(),
-                    native={"key": "SPY", "LAST_PRICE": SPY["spot"]},
+                    content={"key": "SPY", "LAST_PRICE": SPY["spot"]},
                 ),
             )
             # made on a thread of its own, as the chain sweep makes them

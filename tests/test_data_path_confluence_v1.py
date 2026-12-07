@@ -105,7 +105,7 @@ def _chain_spot(tk: str, quote: dict) -> tuple:
     (LAST_PRICE, its trade time).
     """
     at = quote["ts_recv"]
-    lmp.record_from_level_one_equity(tk, quote["native"], received_ts=at)
+    lmp.record_from_level_one_equity(tk, quote["content"], received_ts=at)
     lmp.record_feed_heartbeat(
         daemon_status(
             at,
@@ -861,7 +861,7 @@ def test_the_window_follows_the_live_price_off_the_chains_price():
     ranked at (operator 2026-10-29).
     """
     quote = SPY_PRINT_A_STRIKE_AWAY
-    live = quote["native"]["LAST_PRICE"]
+    live = quote["content"]["LAST_PRICE"]
     body = _close_then_print(quote)
     listed = _close_strikes()
     assert "priced_at_spot" not in body and "spot" not in body  # the price is the price row's
@@ -884,7 +884,7 @@ def test_a_price_on_a_strike_has_its_spot_line_there_and_a_rounded_distance_keep
     461: "a bank never shows a debit as +0.00").
     """
     quote = _SPY_PRINT_ON_A_STRIKE
-    on = quote["native"]["LAST_PRICE"]
+    on = quote["content"]["LAST_PRICE"]
     body = _close_then_print(quote)
     listed = _close_strikes()
     k = listed.index(on)
@@ -916,7 +916,7 @@ def test_a_price_above_every_listed_strike_has_no_spot_line():
     of them (LAST_PRICE 787.5169, received 2026-10-23 17:09:50 ET): no listed strike is at or
     above the price, so no row carries the spot line; every row's distance is from that price.
     """
-    held, price = SPY_0DTE, _SPY_PRINT_ABOVE["native"]["LAST_PRICE"]
+    held, price = SPY_0DTE, _SPY_PRINT_ABOVE["content"]["LAST_PRICE"]
     chain = read_chain(held.chain)
     book, _diag = compute_exposures_by_strike(
         chain, spot=held.spot, now=held.now, sessions=sessions(), product=INDEX_OPTIONS
@@ -1723,7 +1723,7 @@ def test_a_streamed_zero_before_the_next_open_does_not_replace_the_capture():
     tk = "SPY"
     after = datetime.fromtimestamp(max(m["ts_recv"] for m in messages) + 1.0, ET)
     traded = {ct["symbol"]: ct["totalVolume"] for ct in held["chain"]}
-    symbols = [m["symbol"] for m in messages]
+    symbols = [m["key"] for m in messages]
     ofls.clear_all_live_state()
     try:
         lmp.record_feed_heartbeat(
@@ -1735,9 +1735,9 @@ def test_a_streamed_zero_before_the_next_open_does_not_replace_the_capture():
         )
         for m in messages:
             pushed(
-                f"optquote.{m['symbol']}",
+                f"optquote.{m['key']}",
                 verbatim_msg(
-                    symbol=m["symbol"], content=m["native"], src=m["src"], ts_recv=m["ts_recv"]
+                    key=m["key"], content=m["content"], src=m["src"], ts_recv=m["ts_recv"]
                 ),
             )
         publish_capture(tk, held["chain"], held["ts_utc"], held["spot"], "2026-10-16", after)
@@ -1758,7 +1758,7 @@ def test_a_streamed_zero_before_the_next_open_does_not_replace_the_capture():
         _forget(tk)
     assert None not in shown, "every contract the panel shows has its symbol"
     assert overlaid == []
-    assert all(m["native"]["TOTAL_VOLUME"] == 0 for m in messages)
+    assert all(m["content"]["TOTAL_VOLUME"] == 0 for m in messages)
     assert all(traded[s] > 0 and kept[s] == traded[s] for s in symbols)
     # the chain panel shows the contracts as the levels priced them
     assert all(shown[s] == f"{traded[s]:,.0f}" for s in symbols)
@@ -1923,7 +1923,7 @@ def test_an_after_hours_print_keeps_the_close_book():
         near = min(first["rows"], key=lambda row: abs(row["strike"] - held.spot))
         close_texts = (near["net_gex_text"], near["vanna_text"], near["charm_text"])
         assert close_texts[0] is not None and close_texts[1:] == (None, None)
-        lmp.record_from_level_one_equity(tk, print_["native"], received_ts=print_["ts_recv"])
+        lmp.record_from_level_one_equity(tk, print_["content"], received_ts=print_["ts_recv"])
         lmp.record_feed_heartbeat(
             daemon_status(at.timestamp(), schwab_socket_open=True, held={"LEVELONE_EQUITIES": [tk]})
         )
@@ -1932,12 +1932,12 @@ def test_an_after_hours_print_keeps_the_close_book():
         again = min(second["rows"], key=lambda row: abs(row["strike"] - held.spot))
     finally:
         _forget(tk)
-    assert print_["native"]["LAST_PRICE"] != held.spot
+    assert print_["content"]["LAST_PRICE"] != held.spot
     assert (again["net_gex_text"], again["vanna_text"], again["charm_text"]) == close_texts
     assert second_snap is not None
     assert second_snap.spot == held.spot and "priced_at_spot" not in second
     # the distances are from the print, the live price
-    live = print_["native"]["LAST_PRICE"]
+    live = print_["content"]["LAST_PRICE"]
     rows = second["rows"]
     assert all(
         r["distance_text"] is not None
@@ -1973,8 +1973,8 @@ def test_the_matrix_shows_the_live_price():
     which the page draws (one producer): the matrix serves no copy of them.
     """
     tk, at = server.ticker_storage_key(CRWD.ticker), CRWD.now
-    live = _QUOTE["native"]["LAST_PRICE"]
-    lmp.record_from_level_one_equity(tk, _QUOTE["native"], received_ts=_QUOTE["ts_recv"])
+    live = _QUOTE["content"]["LAST_PRICE"]
+    lmp.record_from_level_one_equity(tk, _QUOTE["content"], received_ts=_QUOTE["ts_recv"])
     lmp.record_feed_heartbeat(
         daemon_status(at.timestamp(), schwab_socket_open=True, held={"LEVELONE_EQUITIES": [tk]})
     )
@@ -2019,12 +2019,12 @@ def test_the_rows_hold_while_the_price_moves_among_them_and_follow_it_out():
     listed = sorted({float(c["strikePrice"]) for c in CRWD.chain})
 
     def asked(last: float, n: int, centre: float | None) -> MatrixAnswer:
-        native = {**_QUOTE["native"], "LAST_PRICE": last}
+        native = {**_QUOTE["content"], "LAST_PRICE": last}
         lmp.record_from_level_one_equity(tk, native, received_ts=_QUOTE["ts_recv"] + n)
         params = {"expiry": expiry, "lookback": "5", "centre": centre}
         return _matrix_answer(push_confluence.confluence(tk, at, params))
 
-    live = _QUOTE["native"]["LAST_PRICE"]
+    live = _QUOTE["content"]["LAST_PRICE"]
     lmp.record_feed_heartbeat(
         daemon_status(at.timestamp(), schwab_socket_open=True, held={"LEVELONE_EQUITIES": [tk]})
     )

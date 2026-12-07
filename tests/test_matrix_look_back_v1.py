@@ -72,7 +72,7 @@ def _worked_out(start_ts: float) -> dict:
     at_start: dict[str, tuple] = {}
     sums: dict[str, list[float]] = {}
     for m in FX["messages"]:
-        item, ts = m["item"], m["ts_recv"]
+        item, ts = m["content"], m["ts_recv"]
         sym = item["key"]
         was = held.setdefault(sym, {})
         s = sums.setdefault(sym, [0.0] * 5)  # the sum of no step is 0
@@ -160,7 +160,7 @@ def test_a_console_behind_reads_each_step_by_its_own_trade():
     reader = bus.subscribe("", policy=LATEST)
     taken = 0
     for n, m in enumerate(messages, 1):
-        on_the_bus(bus, "LEVELONE_OPTIONS", m["item"], m["ts_recv"], m["schwab_ts"])
+        on_the_bus(bus, "LEVELONE_OPTIONS", m["content"], m["ts_recv"], m["timestamp"])
         if n % 50 == 0 or n == len(messages):
             for record in reader.taken(len(messages)):
                 apply_record(late, "LEVELONE_OPTIONS", record)
@@ -388,9 +388,9 @@ def test_the_at_the_money_iv_change_is_read_where_the_levels_read_the_at_the_mon
 def _underlying(before_ts: float | None) -> float:
     """Return the stock price the last item received before `before_ts` (None: of all) carried."""
     held = [
-        m["item"]["UNDERLYING_PRICE"]
+        m["content"]["UNDERLYING_PRICE"]
         for m in FX["messages"]
-        if "UNDERLYING_PRICE" in m["item"] and (before_ts is None or m["ts_recv"] < before_ts)
+        if "UNDERLYING_PRICE" in m["content"] and (before_ts is None or m["ts_recv"] < before_ts)
     ]
     return held[-1]
 

@@ -233,7 +233,7 @@ NOT_SENT = Received(None, None)
 def stamped(value: float | None, stamp: Sequence[Any]) -> Received:
     """Return a streamed field's `value` at Schwab's time of the message that brought it.
 
-    `stamp` is the field's stamp on the bus (stream_spine.MessageBus._newest): Schwab's time in
+    `stamp` is the field's stamp on the bus (stream_spine.MessageBus._merge): Schwab's time in
     milliseconds, then our receive time, which measures the delay alone (operator, message 584).
     """
     ms = schwab_time_ms(stamp[0])

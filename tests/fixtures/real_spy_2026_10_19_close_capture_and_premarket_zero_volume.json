@@ -1,5 +1,5 @@
 {
- "source": "production data/ed_console.db complete_chain_captures (read-only): SPY's 2026-10-19 expiry from the last capture of 2026-10-16 (its close), every contract as stored; and production data/stream_capture.db stream_options_quotes_raw (read-only): each of that expiry's contracts' first LEVELONE_OPTIONS message the capture daemon received 2026-10-19 between 04:00 and 09:30 ET with TOTAL_VOLUME 0, Schwab's item as recorded (native)",
+ "source": "production data/ed_console.db complete_chain_captures (read-only): SPY's 2026-10-19 expiry from the last capture of 2026-10-16 (its close), every contract as stored; and production data/stream_capture.db stream_options_quotes_raw (read-only): each of that expiry's contracts' first LEVELONE_OPTIONS message the capture daemon received 2026-10-19 between 04:00 and 09:30 ET with TOTAL_VOLUME 0, Schwab's item as recorded (content)",
  "ticker": "SPY",
  "expiry": "2026-10-19",
  "close": {
@@ -22056,10 +22056,10 @@
  },
  "zero_volume_messages": [
   {
-   "symbol": "SPY   261019P00770000",
+   "key": "SPY   261019P00770000",
    "ts_recv": 1792401118.155578,
    "src": "schwab_options_l1",
-   "native": {
+   "content": {
     "key": "SPY   261019P00770000",
     "delayed": false,
     "assetMainType": "OPTION",
@@ -22128,10 +22128,10 @@
    }
   },
   {
-   "symbol": "SPY   261019P00769000",
+   "key": "SPY   261019P00769000",
    "ts_recv": 1792401118.1562166,
    "src": "schwab_options_l1",
-   "native": {
+   "content": {
     "key": "SPY   261019P00769000",
     "delayed": false,
     "assetMainType": "OPTION",
@@ -22200,10 +22200,10 @@
    }
   },
   {
-   "symbol": "SPY   261019P00765000",
+   "key": "SPY   261019P00765000",
    "ts_recv": 1792401118.1621528,
    "src": "schwab_options_l1",
-   "native": {
+   "content": {
     "key": "SPY   261019P00765000",
     "delayed": false,
     "assetMainType": "OPTION",
@@ -22272,10 +22272,10 @@
    }
   },
   {
-   "symbol": "SPY   261019C00765000",
+   "key": "SPY   261019C00765000",
    "ts_recv": 1792401118.1643786,
    "src": "schwab_options_l1",
-   "native": {
+   "content": {
     "key": "SPY   261019C00765000",
     "delayed": false,
     "assetMainType": "OPTION",
@@ -22344,10 +22344,10 @@
    }
   },
   {
-   "symbol": "SPY   261019P00771000",
+   "key": "SPY   261019P00771000",
    "ts_recv": 1792401118.166513,
    "src": "schwab_options_l1",
-   "native": {
+   "content": {
     "key": "SPY   261019P00771000",
     "delayed": false,
     "assetMainType": "OPTION",
@@ -22416,10 +22416,10 @@
    }
   },
   {
-   "symbol": "SPY   261019C00772000",
+   "key": "SPY   261019C00772000",
    "ts_recv": 1792401118.1695745,
    "src": "schwab_options_l1",
-   "native": {
+   "content": {
     "key": "SPY   261019C00772000",
     "delayed": false,
     "assetMainType": "OPTION",
@@ -22488,10 +22488,10 @@
    }
   },
   {
-   "symbol": "SPY   261019P00766000",
+   "key": "SPY   261019P00766000",
    "ts_recv": 1792401118.1755192,
    "src": "schwab_options_l1",
-   "native": {
+   "content": {
     "key": "SPY   261019P00766000",
     "delayed": false,
     "assetMainType": "OPTION",
@@ -22560,10 +22560,10 @@
    }
   },
   {
-   "symbol": "SPY   261019C00764000",
+   "key": "SPY   261019C00764000",
    "ts_recv": 1792401118.1769068,
    "src": "schwab_options_l1",
-   "native": {
+   "content": {
     "key": "SPY   261019C00764000",
     "delayed": false,
     "assetMainType": "OPTION",
@@ -22632,10 +22632,10 @@
    }
   },
   {
-   "symbol": "SPY   261019P00762000",
+   "key": "SPY   261019P00762000",
    "ts_recv": 1792401118.1815832,
    "src": "schwab_options_l1",
-   "native": {
+   "content": {
     "key": "SPY   261019P00762000",
     "delayed": false,
     "assetMainType": "OPTION",
@@ -22704,10 +22704,10 @@
    }
   },
   {
-   "symbol": "SPY   261019C00768000",
+   "key": "SPY   261019C00768000",
    "ts_recv": 1792401118.1825633,
    "src": "schwab_options_l1",
-   "native": {
+   "content": {
     "key": "SPY   261019C00768000",
     "delayed": false,
     "assetMainType": "OPTION",
@@ -22776,10 +22776,10 @@
    }
   },
   {
-   "symbol": "SPY   261019C00771000",
+   "key": "SPY   261019C00771000",
    "ts_recv": 1792401118.1837163,
    "src": "schwab_options_l1",
-   "native": {
+   "content": {
     "key": "SPY   261019C00771000",
     "delayed": false,
     "assetMainType": "OPTION",
@@ -22848,10 +22848,10 @@
    }
   },
   {
-   "symbol": "SPY   261019C00763000",
+   "key": "SPY   261019C00763000",
    "ts_recv": 1792401118.1895723,
    "src": "schwab_options_l1",
-   "native": {
+   "content": {
     "key": "SPY   261019C00763000",
     "delayed": false,
     "assetMainType": "OPTION",
@@ -22920,10 +22920,10 @@
    }
   },
   {
-   "symbol": "SPY   261019P00767000",
+   "key": "SPY   261019P00767000",
    "ts_recv": 1792401118.1897235,
    "src": "schwab_options_l1",
-   "native": {
+   "content": {
     "key": "SPY   261019P00767000",
     "delayed": false,
     "assetMainType": "OPTION",
@@ -22992,10 +22992,10 @@
    }
   },
   {
-   "symbol": "SPY   261019P00763000",
+   "key": "SPY   261019P00763000",
    "ts_recv": 1792401118.1998231,
    "src": "schwab_options_l1",
-   "native": {
+   "content": {
     "key": "SPY   261019P00763000",
     "delayed": false,
     "assetMainType": "OPTION",
@@ -23064,10 +23064,10 @@
    }
   },
   {
-   "symbol": "SPY   261019C00767000",
+   "key": "SPY   261019C00767000",
    "ts_recv": 1792401118.2000086,
    "src": "schwab_options_l1",
-   "native": {
+   "content": {
     "key": "SPY   261019C00767000",
     "delayed": false,
     "assetMainType": "OPTION",
@@ -23136,10 +23136,10 @@
    }
   },
   {
-   "symbol": "SPY   261019C00769000",
+   "key": "SPY   261019C00769000",
    "ts_recv": 1792401118.2063076,
    "src": "schwab_options_l1",
-   "native": {
+   "content": {
     "key": "SPY   261019C00769000",
     "delayed": false,
     "assetMainType": "OPTION",
@@ -23208,10 +23208,10 @@
    }
   },
   {
-   "symbol": "SPY   261019C00770000",
+   "key": "SPY   261019C00770000",
    "ts_recv": 1792401118.2072675,
    "src": "schwab_options_l1",
-   "native": {
+   "content": {
     "key": "SPY   261019C00770000",
     "delayed": false,
     "assetMainType": "OPTION",
@@ -23280,10 +23280,10 @@
    }
   },
   {
-   "symbol": "SPY   261019C00762000",
+   "key": "SPY   261019C00762000",
    "ts_recv": 1792401118.2086027,
    "src": "schwab_options_l1",
-   "native": {
+   "content": {
     "key": "SPY   261019C00762000",
     "delayed": false,
     "assetMainType": "OPTION",
@@ -23352,10 +23352,10 @@
    }
   },
   {
-   "symbol": "SPY   261019P00768000",
+   "key": "SPY   261019P00768000",
    "ts_recv": 1792401118.2097318,
    "src": "schwab_options_l1",
-   "native": {
+   "content": {
     "key": "SPY   261019P00768000",
     "delayed": false,
     "assetMainType": "OPTION",
@@ -23424,10 +23424,10 @@
    }
   },
   {
-   "symbol": "SPY   261019C00766000",
+   "key": "SPY   261019C00766000",
    "ts_recv": 1792401118.2146971,
    "src": "schwab_options_l1",
-   "native": {
+   "content": {
     "key": "SPY   261019C00766000",
     "delayed": false,
     "assetMainType": "OPTION",
@@ -23496,10 +23496,10 @@
    }
   },
   {
-   "symbol": "SPY   261019P00764000",
+   "key": "SPY   261019P00764000",
    "ts_recv": 1792401118.2154968,
    "src": "schwab_options_l1",
-   "native": {
+   "content": {
     "key": "SPY   261019P00764000",
     "delayed": false,
     "assetMainType": "OPTION",
@@ -23568,10 +23568,10 @@
    }
   },
   {
-   "symbol": "SPY   261019P00772000",
+   "key": "SPY   261019P00772000",
    "ts_recv": 1792401118.2203476,
    "src": "schwab_options_l1",
-   "native": {
+   "content": {
     "key": "SPY   261019P00772000",
     "delayed": false,
     "assetMainType": "OPTION",

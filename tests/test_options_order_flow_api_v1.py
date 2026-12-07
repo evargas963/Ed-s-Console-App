@@ -30,7 +30,9 @@ _MIX = json.loads(
     )
 )
 BOOKS = [
-    m for m in _MIX["messages"] if m["service"] == "OPTIONS_BOOK" and m["item"]["key"] == CONTRACT
+    m
+    for m in _MIX["messages"]
+    if m["service"] == "OPTIONS_BOOK" and m["content"]["key"] == CONTRACT
 ]
 
 
@@ -64,9 +66,9 @@ def test_the_flow_panel_shows_schwabs_newest_option_book_as_sent():
             pushed(
                 f"book.{CONTRACT}",
                 book_msg(
-                    symbol=CONTRACT,
+                    key=CONTRACT,
                     service="OPTIONS_BOOK",
-                    content=m["item"],
+                    content=m["content"],
                     src="schwab_book",
                     ts_recv=m["ts_recv"],
                 ),
@@ -74,7 +76,7 @@ def test_the_flow_panel_shows_schwabs_newest_option_book_as_sent():
         body = _route()
     finally:
         ofls.clear_all_live_state()
-    newest = BOOKS[-1]["item"]
+    newest = BOOKS[-1]["content"]
     assert len(BOOKS) == 4 and body["status"] == "ok"
     assert (body["depth"]["1"]["bid_total"], body["depth"]["1"]["ask_total"]) == (
         newest["BIDS"][0]["TOTAL_VOLUME"],

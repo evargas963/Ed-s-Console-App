@@ -5,8 +5,8 @@
    {
     "rowid": 37993051,
     "ts_recv": 1792762336.785972,
-    "schwab_ts": 1792762334987,
-    "item": {
+    "timestamp": 1792762334987,
+    "content": {
      "key": "SPY   261023C00761000",
      "delayed": false,
      "assetMainType": "OPTION",
@@ -77,8 +77,8 @@
    {
     "rowid": 37993226,
     "ts_recv": 1792762337.6768777,
-    "schwab_ts": 1792762336196,
-    "item": {
+    "timestamp": 1792762336196,
+    "content": {
      "key": "SPY   261023C00761000",
      "56": 2.07,
      "58": -2.5536,
@@ -105,8 +105,8 @@
    {
     "rowid": 37993402,
     "ts_recv": 1792762338.201045,
-    "schwab_ts": 1792762337262,
-    "item": {
+    "timestamp": 1792762337262,
+    "content": {
      "key": "SPY   261023C00761000",
      "56": 2.02,
      "57": 10,
@@ -142,8 +142,8 @@
    {
     "rowid": 37993577,
     "ts_recv": 1792762339.431057,
-    "schwab_ts": 1792762338335,
-    "item": {
+    "timestamp": 1792762338335,
+    "content": {
      "key": "SPY   261023C00761000",
      "56": 2.03,
      "57": 1,
@@ -174,8 +174,8 @@
    {
     "rowid": 37993059,
     "ts_recv": 1792762336.8090143,
-    "schwab_ts": 1792762334987,
-    "item": {
+    "timestamp": 1792762334987,
+    "content": {
      "key": "SPY   261023P00762000",
      "delayed": false,
      "assetMainType": "OPTION",
@@ -246,8 +246,8 @@
    {
     "rowid": 37993234,
     "ts_recv": 1792762337.6883974,
-    "schwab_ts": 1792762336196,
-    "item": {
+    "timestamp": 1792762336196,
+    "content": {
      "key": "SPY   261023P00762000",
      "56": 3,
      "58": 1.07,
@@ -274,8 +274,8 @@
    {
     "rowid": 37993410,
     "ts_recv": 1792762338.2037156,
-    "schwab_ts": 1792762337262,
-    "item": {
+    "timestamp": 1792762337262,
+    "content": {
      "key": "SPY   261023P00762000",
      "BID_PRICE": 3.04,
      "ASK_PRICE": 3.06,
@@ -300,8 +300,8 @@
    {
     "rowid": 37993585,
     "ts_recv": 1792762339.4350789,
-    "schwab_ts": 1792762338335,
-    "item": {
+    "timestamp": 1792762338335,
+    "content": {
      "key": "SPY   261023P00762000",
      "MONEY_INTRINSIC_VALUE": 1.495,
      "BID_SIZE": 38,

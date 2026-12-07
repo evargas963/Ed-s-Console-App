@@ -17,7 +17,7 @@ from dataclasses import fields
 from pathlib import Path
 
 from option_contract import NO_GREEKS, Received, Streamed, StreamedGreeks, StreamedTop
-from stream_spine import MessageBus, held_key, quotes_at_trade, streamed_record
+from stream_spine import LevelOneVersion, MessageBus, held_key, quotes_at_trade, streamed_record
 from tests.feed_live_helper import on_the_bus
 
 SYM = "SPY   260116C00580000"
@@ -59,11 +59,6 @@ def _as_sent(v, count: bool = False) -> float | None:
     return float(v)
 
 
-def _fields(topic: str, rec: dict) -> dict:
-    """Return a record's merged Schwab fields: an option's `content`, an equity's `native`."""
-    return rec["content" if topic.startswith("optquote.") else "native"]
-
-
 def _top_as_sent(fields: dict) -> StreamedTop:
     """Return the top-of-book fields among `fields`, each as sent."""
     return StreamedTop(
@@ -71,13 +66,13 @@ def _top_as_sent(fields: dict) -> StreamedTop:
     )
 
 
-def _read_as_sent(topic: str, rec: dict) -> Streamed:
+def _read_as_sent(rec: LevelOneVersion) -> Streamed:
     """Read a record's merged fields as sent, each at Schwab's time of its own message.
 
     Each Greek, the stock's price the message carried (UNDERLYING_PRICE) and the volume; Schwab's
     time in seconds, none where the frame carried none.
     """
-    content = _fields(topic, rec)
+    content = rec["content"]
     at = {f: None if s[0] is None else s[0] / 1000 for f, s in rec["field_ts"].items()}
     greeks = {
         f.lower(): Received(_as_sent(content[f]), at[f])
@@ -111,25 +106,25 @@ def test_each_record_holds_its_fields_read_once_as_every_real_message_changes_it
     for m in _MIX:
         if m["service"] not in (OPT, EQ):
             continue
-        key = held_key(m["service"], m["item"]["key"].upper())
+        key = held_key(m["service"], m["content"]["key"])
         before = bus.current.get(key)
         was_held = before is not None
         held_before = streamed_record(before)
-        topic, rec = on_the_bus(bus, m["service"], m["item"], m["ts_recv"], m["schwab_ts"])
+        topic, rec = on_the_bus(bus, m["service"], m["content"], m["ts_recv"], m["timestamp"])
         assert rec["streamed"] is None  # nothing read on the message
-        brought = any(f in m["item"] for f in _TRADE)
+        brought = any(f in m["content"] for f in _TRADE)
         if before is not None:  # the version before stands: its fields are what the record held
-            held_fields, sent = _fields(*before), m["item"]
+            held_fields, sent = before[1]["content"], m["content"]
             if any(f in sent and f in held_fields and sent[f] != held_fields[f] for f in _QUOTE):
                 replaced[key] = {f: held_fields[f] for f in _QUOTE if f in held_fields}
                 quotes_replaced += 1
             trades += brought
         first = streamed_record((topic, rec))
-        assert first == _read_as_sent(topic, rec), m
+        assert first == _read_as_sent(rec), m
         assert rec["quote_before"] == replaced[key], m
         assert rec["brought_trade"] == brought, m
         if brought:  # the trade's own version: the quotes it holds for the trade
-            fields = _fields(topic, rec)
+            fields = rec["content"]
             quote = {f: fields[f] for f in _QUOTE if f in fields}
             assert quotes_at_trade((topic, rec)) == (
                 _top_as_sent(quote),
@@ -139,7 +134,7 @@ def test_each_record_holds_its_fields_read_once_as_every_real_message_changes_it
         if before is not None:
             assert before[1] is not rec and before[1]["streamed"] is held_before
         over_held += was_held
-        greeks_over_held += was_held and any(f in m["item"] for f in (*_GREEKS, "TOTAL_VOLUME"))
+        greeks_over_held += was_held and any(f in m["content"] for f in (*_GREEKS, "TOTAL_VOLUME"))
     assert over_held == 4777  # each merged into a record it changes only in part
     assert greeks_over_held == 110  # of them, those that change a held record's Greeks or volume
     assert quotes_replaced == 4741  # and those that change a held record's quote

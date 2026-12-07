@@ -575,18 +575,20 @@ def test_size_g_the_live_push_seam_threads_each_messages_schwab_time_into_push_l
             encoding="utf-8"
         )
     )["messages"]
-    eq = next(m for m in mix if m["service"] == "LEVELONE_EQUITIES" and "TOTAL_VOLUME" in m["item"])
-    opt = next(m for m in mix if m["service"] == "LEVELONE_OPTIONS" and "GAMMA" in m["item"])
-    eq_sym, opt_sym = eq["item"]["key"], opt["item"]["key"]
+    eq = next(
+        m for m in mix if m["service"] == "LEVELONE_EQUITIES" and "TOTAL_VOLUME" in m["content"]
+    )
+    opt = next(m for m in mix if m["service"] == "LEVELONE_OPTIONS" and "GAMMA" in m["content"])
+    eq_sym, opt_sym = eq["content"]["key"], opt["content"]["key"]
     ofls.clear_all_live_state()
     bus = MessageBus()
     ofls.bind_bus(bus.current)
     try:
-        ofs._ingest_pushed(*on_the_bus(bus, EQ, eq["item"], eq["ts_recv"], eq["schwab_ts"]))
-        ofs._ingest_pushed(*on_the_bus(bus, OPT, opt["item"], opt["ts_recv"], opt["schwab_ts"]))
+        ofs._ingest_pushed(*on_the_bus(bus, EQ, eq["content"], eq["ts_recv"], eq["timestamp"]))
+        ofs._ingest_pushed(*on_the_bus(bus, OPT, opt["content"], opt["ts_recv"], opt["timestamp"]))
         live = ofls._LIVE_STATE
-        assert live.streamed(EQ, eq_sym).greeks.total_volume.at == eq["schwab_ts"] / 1000
-        assert live.streamed(OPT, opt_sym).greeks.gamma.at == opt["schwab_ts"] / 1000
+        assert live.streamed(EQ, eq_sym).greeks.total_volume.at == eq["timestamp"] / 1000
+        assert live.streamed(OPT, opt_sym).greeks.gamma.at == opt["timestamp"] / 1000
     finally:
         ofls.clear_all_live_state()
 

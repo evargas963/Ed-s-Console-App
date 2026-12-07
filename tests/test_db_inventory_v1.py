@@ -37,7 +37,7 @@ def test_every_stream_table_the_writer_creates_is_counted_with_its_columns(tmp_p
     assert all(t.rows == 0 for t in tables.values())
     quotes = [c.name for c in tables["stream_quotes_raw"].columns]
     # Schwab's item as sent, nothing copied out of it beside it (every row checked, ONE-DB)
-    assert quotes == ["ts_recv", "symbol", "native_json", "schwab_ts"]
+    assert quotes == ["ts_recv", "key", "content", "timestamp"]
     assert "src" not in quotes  # one value in every row: dropped (ONE-DB)
     for table, index in READ_INDEXES.items():
         name = index.split()[2]
@@ -60,7 +60,7 @@ def test_a_console_row_is_counted_and_the_sqlite_clock_column_shows_its_default(
                 level_name="Call wall",
                 level_value=765.0,
                 direction=CROSSED_UP,
-                spot_at_cross=SPY_PRINT_A_STRIKE_AWAY["native"]["LAST_PRICE"],
+                spot_at_cross=SPY_PRINT_A_STRIKE_AWAY["content"]["LAST_PRICE"],
                 zone_before=None,
                 zone_after=None,
                 timeframe="1m",

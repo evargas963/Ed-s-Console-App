@@ -181,7 +181,7 @@ def test_the_consoles_stop_drops_every_book_and_readout_it_kept():
             pushed(
                 f"book.{SYM}",
                 book_msg(
-                    symbol=SYM, service=service, content=content, src="schwab_book", ts_recv=ts_recv
+                    key=SYM, service=service, content=content, src="schwab_book", ts_recv=ts_recv
                 ),
             )
         held = [state.newest_book(SYM, venue) for venue in VENUES]
@@ -346,7 +346,7 @@ def test_an_options_book_never_leaks_into_the_underlyings_heatmap():
     pushed(
         f"book.{contract['symbol']}",
         book_msg(
-            symbol=contract["symbol"],
+            key=contract["symbol"],
             service="OPTIONS_BOOK",
             content=sent["content"],
             src=sent["source"],

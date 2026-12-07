@@ -2437,7 +2437,7 @@ else:
     for sym, at, sent in db.stored_rows(
         ED,
         "stream_quotes_raw",
-        "SELECT symbol, ts_recv, schwab_ts FROM stream_quotes_raw WHERE ts_recv >= ? AND "
+        "SELECT key, ts_recv, timestamp FROM stream_quotes_raw WHERE ts_recv >= ? AND "
         "ts_recv < ? ORDER BY ts_recv",
         start,
         end,

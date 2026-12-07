@@ -61,21 +61,27 @@ MARKETS = json.loads(
 )["answers"]
 
 
-def _bar_messages(bars) -> list[dict]:
-    """Schwab's bars and daily answer as the capture daemon pushes them to the bar writer."""
-    daily = {"symbol": TK, "series": "1d", "answer": price_history("SPY", "1d")["body"]}
+def _bar_messages(bars, tk: str = TK) -> list[tuple[str, dict]]:
+    """Schwab's bars and daily answer, (topic, message), as the daemon pushes them to the writer.
+
+    For ticker `tk` (TK unless named).
+    """
+    daily = {"symbol": tk, "series": "1d", "answer": price_history("SPY", "1d")["body"]}
     return [
-        daily,
+        (f"pricehistory.{tk}.1d", daily),
         *(
-            {
-                "symbol": TK,
-                "bar_start_ms": b["timestamp"],
-                "open": b["open"],
-                "high": b["high"],
-                "low": b["low"],
-                "close": b["close"],
-                "volume": b["volume"],
-            }
+            (
+                f"bar1m.{tk}",
+                {
+                    "key": tk,
+                    "bar_start_ms": b["timestamp"],
+                    "open": b["open"],
+                    "high": b["high"],
+                    "low": b["low"],
+                    "close": b["close"],
+                    "volume": b["volume"],
+                },
+            )
             for b in bars
         ),
     ]
@@ -290,9 +296,7 @@ def test_a_ticker_whose_levels_cannot_be_posted_costs_no_other_ticker_its_levels
     db.write_bytes(b"not a database" * 100)
     try:
         with caplog.at_level("WARNING", logger="ed_server"):
-            server._write_streamed_bars(
-                [*messages, *({**m, "symbol": other} for m in messages)], FRIDAY
-            )
+            server._write_streamed_bars([*messages, *_bar_messages(friday_bars(), other)], FRIDAY)
         built = canonical_price_level_snapshot(other, FRIDAY)
     finally:
         ofs.bind_daemon(None)

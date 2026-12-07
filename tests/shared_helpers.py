@@ -177,7 +177,7 @@ def node_json(script: str, cwd: Path, env: dict[str, str]):
 
 def sent(messages: list[dict], key: str) -> list[dict]:
     """`key`'s messages among the stream's `messages`, in receive order."""
-    return [m for m in messages if m["item"]["key"] == key]
+    return [m for m in messages if m["content"]["key"] == key]
 
 
 def rail_levels(body: dict) -> list[dict]:

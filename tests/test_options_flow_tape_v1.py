@@ -64,7 +64,7 @@ LISTED = {
 def _sent(contract: str) -> list[tuple[float, dict]]:
     """Return Schwab's first four records of `contract`, each with the time it was received."""
     rows = fixture_json("real_spy_option_contract_type_2026_10_23.json")["contracts"][contract]
-    return [(r["ts_recv"], r["item"]) for r in rows]
+    return [(r["ts_recv"], r["content"]) for r in rows]
 
 
 def _fed(contract: str, rows: list[tuple[float, dict]]) -> OrderFlowState:
@@ -323,12 +323,12 @@ def test_classification_at_bid_at_ask_and_outside_spread_are_mechanical_not_aggr
         for m in fixture_json("real_spy_2026_10_19_close_capture_and_premarket_zero_volume.json")[
             "zero_volume_messages"
         ]
-        if m["symbol"] == INSIDE
+        if m["key"] == INSIDE
     )
     prints = (
         _tape(CALL, _sent(CALL))
         + _tape(PUT, _sent(PUT))
-        + _tape(INSIDE, [(whole["ts_recv"], whole["native"])])
+        + _tape(INSIDE, [(whole["ts_recv"], whole["content"])])
     )
     landed = {(r.bid, r.price, r.ask): r.landed for r in prints}
     assert landed[(2.03, 2.03, 2.04)] == "at_bid"
@@ -382,7 +382,7 @@ def _placed(rows: list[dict]) -> list[tuple]:
     before: dict = {}
     out, last = [], None
     for row in rows:
-        item = row["item"]
+        item = row["content"]
         if any(f in item and f in held and item[f] != held[f] for f in _QUOTE):
             before = {f: held[f] for f in _QUOTE if f in held}
         held.update(item)
@@ -412,9 +412,12 @@ def test_a_print_is_placed_against_the_quote_in_force_when_it_traded():
     """
     rows = FAST["rows"]
     want = _placed(rows)
-    tape = _tape(FAST["symbol"], [(r["ts_recv"], r["item"]) for r in rows])[::-1]  # oldest first
+    tape = _tape(FAST["symbol"], [(r["ts_recv"], r["content"]) for r in rows])[::-1]  # oldest first
     assert len(want) == 45
-    assert sum(r["item"]["QUOTE_TIME_MILLIS"] > r["item"]["TRADE_TIME_MILLIS"] for r in rows) == 44
+    assert (
+        sum(r["content"]["QUOTE_TIME_MILLIS"] > r["content"]["TRADE_TIME_MILLIS"] for r in rows)
+        == 44
+    )
     got = [(r.price, r.size, r.bid, r.ask, r.landed) for r in tape]
     assert got == [w[:5] for w in want]
     # placed by hand from the messages: no quote before the first; the second's 2.50 against the
@@ -439,7 +442,7 @@ def test_where_a_print_landed_is_served_in_the_tapes_words():
     """
     nov20 = fixture_json("real_spy_2026_11_20_chain_and_quotes.json")
     contract = read_contract(next(c for c in nov20["chain"] if c["symbol"] == FAST["symbol"]))
-    kept = _tape(FAST["symbol"], [(r["ts_recv"], r["item"]) for r in FAST["rows"]])
+    kept = _tape(FAST["symbol"], [(r["ts_recv"], r["content"]) for r in FAST["rows"]])
     shown = [tape_row(FAST["symbol"], p, contract) for p in kept]
     assert {(r["classification"], r["classification_text"]) for r in shown} == {
         ("at_bid", "at bid"),
@@ -465,7 +468,7 @@ def test_the_tape_panel_shows_its_newest_rows_and_a_print_with_no_trade_time_las
     other = next(c["symbol"] for c in nov20["chain"] if c["symbol"] != fast)
     captured = datetime.fromtimestamp(nov20["capture_ts_utc"], ET)
     at = rows[-1]["ts_recv"] + 120.0
-    times = [r["item"]["TRADE_TIME_MILLIS"] for r in rows]
+    times = [r["content"]["TRADE_TIME_MILLIS"] for r in rows]
     assert times == sorted(set(times)) and times[-1] - times[0] < 60_000
     state.clear_all_live_state()
     forget_streamed()
@@ -483,19 +486,19 @@ def test_the_tape_panel_shows_its_newest_rows_and_a_print_with_no_trade_time_las
             daemon_status(at, schwab_socket_open=True, held={OPT: [fast, other]})
         )
         for r in rows:
-            sent = {**r["item"], "key": fast}
-            _ingest_pushed(*on_the_bus(bus, OPT, sent, r["ts_recv"], r["schwab_ts"]))
-        untimed = {k: v for k, v in rows[0]["item"].items() if k != "TRADE_TIME_MILLIS"}
+            sent = {**r["content"], "key": fast}
+            _ingest_pushed(*on_the_bus(bus, OPT, sent, r["ts_recv"], r["timestamp"]))
+        untimed = {k: v for k, v in rows[0]["content"].items() if k != "TRADE_TIME_MILLIS"}
         _ingest_pushed(*on_the_bus(bus, OPT, {**untimed, "key": other}, rows[-1]["ts_recv"] + 1.0))
         few = push_tape.tape("SPY", at)["rows"]
         for later in (60_000, 120_000):
             for r in rows:
-                sent = {**r["item"], "key": fast}
+                sent = {**r["content"], "key": fast}
                 for clock in ("TRADE_TIME_MILLIS", "QUOTE_TIME_MILLIS"):
                     if clock in sent:
                         sent[clock] += later
                 received = r["ts_recv"] + later / 1000
-                _ingest_pushed(*on_the_bus(bus, OPT, sent, received, r["schwab_ts"] + later))
+                _ingest_pushed(*on_the_bus(bus, OPT, sent, received, r["timestamp"] + later))
         many = push_tape.tape("SPY", at)["rows"]
     finally:
         with level_store._lock:

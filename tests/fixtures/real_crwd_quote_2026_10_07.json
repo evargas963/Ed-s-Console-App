@@ -1,8 +1,8 @@
 {
- "source": "production data/stream_capture.db stream_quotes_raw (read-only): CRWD's LEVELONE_EQUITIES message the capture daemon received 2026-10-07 10:38:00 ET, Schwab's item as recorded (native)",
+ "source": "production data/stream_capture.db stream_quotes_raw (read-only): CRWD's LEVELONE_EQUITIES message the capture daemon received 2026-10-07 10:38:00 ET, Schwab's item as recorded (content)",
  "ticker": "CRWD",
  "ts_recv": 1791383880.6528268,
- "native": {
+ "content": {
   "key": "CRWD",
   "BID_PRICE": 269.25,
   "LAST_PRICE": 269.395,

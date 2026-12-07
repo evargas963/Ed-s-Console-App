@@ -61,6 +61,7 @@ from stream_spine import (
     CAPTURE_REFUSED,
     CAPTURE_STORED,
     CaptureWriter,
+    LevelOneRecord,
     StoredFirst,
     streamed_record,
 )
@@ -436,7 +437,7 @@ class ChainSweep:
         clock: Callable[[], float] = time_et.now,
         *,
         failures: CaptureWriter,
-        streamed: Callable[[str], tuple[str, dict[str, Any]] | None],
+        streamed: Callable[[str], LevelOneRecord | None],
         shown: Callable[[], list[str]] = list,
         capture_wait_sec: float = CAPTURE_WAIT_SEC,
     ) -> None:
