@@ -24,6 +24,7 @@ import server
 import time_et
 from calc.liquidity_value_engine import wilson_interval
 from calc.micro_structure import Candle
+from feed.chain_sweep import price_history_message
 from open_gap import (
     FLAT_OPEN,
     NO_PRE_MARKET,
@@ -35,6 +36,7 @@ from open_gap import (
 from push import experimental as push_experimental
 from push.experimental import ExperimentalTab, TodayCard
 from state import bar_store
+from stream_spine import PriceHistoryMessage
 from tests.conftest import MARKETS_ANSWERS
 from tests.feed_live_helper import daemon_status, quote_on_the_bus
 from tests.page_on_socket import pages
@@ -169,15 +171,9 @@ def test_today_s_open_is_the_record_s_own_once_its_bar_has_closed_else_why_there
     assert today_open(rest, today, prior, et_ts("2026-10-07 09:40")) == NO_PRE_MARKET
 
 
-def answer(series: str, candles: list) -> dict:
+def answer(series: str, candles: list) -> PriceHistoryMessage:
     """TSLA's /pricehistory answer of `series` as the daemon publishes it."""
-    return {
-        "src": "schwab_pricehistory",
-        "ticker": "TSLA",
-        "history_series": series,
-        "ts_recv": 1794806000.0,
-        "pricehistory": {"candles": candles},
-    }
+    return price_history_message("TSLA", series, {"candles": candles}, 1794806000.0)[1]
 
 
 def _forget_tsla() -> None:

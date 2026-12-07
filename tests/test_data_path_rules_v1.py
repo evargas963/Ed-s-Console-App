@@ -1772,7 +1772,7 @@ def test_the_daemon_builds_one_schwab_client_and_a_failed_refresh_never_rebuilds
     sweep = ChainSweep(
         tmp_path / "ed_console.db",
         ["AAA", "BBB", "CCC", "DDD", "EEE"],
-        lambda _topic, msg: failed.append(msg["failed"]),
+        lambda _topic, msg: failed.append(msg["failed"]) if "failed" in msg else None,
         failures=CaptureWriter(tmp_path / "ed_console.db"),  # the daemon's one database
         streamed=lambda _symbol: None,
     )

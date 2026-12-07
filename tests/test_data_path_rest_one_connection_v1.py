@@ -43,6 +43,7 @@ from json_blob_codec import decode_text_blob
 from option_contract import QUOTE_TIMES, newest_time, quote_values
 from stream_spine import (
     LOG,
+    BusMessage,
     CaptureWriter,
     HealthRegistry,
     LevelOneVersion,
@@ -103,7 +104,7 @@ def _setup(tmp_path, schwab: LocalSchwab, now: float, on_bus: bool = False):
             )
     published: list = []
 
-    def publish(topic: str, msg: dict) -> None:
+    def publish(topic: str, msg: BusMessage) -> None:
         published.append((topic, msg))
         if on_bus:
             daemon.bus.publish(topic, msg)

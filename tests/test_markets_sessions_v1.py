@@ -19,6 +19,7 @@ import json
 import sqlite3
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import live_market_plane as lmp
 import server
@@ -129,7 +130,7 @@ def test_the_sweep_holds_each_200_answer_never_a_400_and_the_console_writes_none
     2026-10-07's sessions are taken out first, so each writer's own write is seen.
     """
     held = time_et.HELD.sessions
-    published: list[tuple[str, dict]] = []
+    published: list[tuple[str, Any]] = []  # (topic, message) as the bus hands it over
     schwab = LocalSchwab()
     sweep = ChainSweep(
         tmp_path / "ed_console.db",

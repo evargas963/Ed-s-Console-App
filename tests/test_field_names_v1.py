@@ -23,6 +23,7 @@ import ast
 import inspect
 import re
 import subprocess
+import types
 from pathlib import Path
 from typing import get_type_hints, is_typeddict
 
@@ -128,7 +129,7 @@ def _stored() -> set[tuple[str, str]]:
                 for f in record.__annotations__
                 if f in columns and (table, f) in listed
             }
-            records += getattr(record, "__orig_bases__", [])
+            records += types.get_original_bases(record)
     return out
 
 

@@ -342,8 +342,8 @@ def _bar_writer() -> None:
 
 
 def _waiting(
-    msgs: list[tuple[str, dict[str, Any]] | None],
-) -> list[tuple[str, dict[str, Any]] | None]:
+    msgs: list[tuple[str, Any] | None],
+) -> list[tuple[str, Any] | None]:
     """Return `msgs` with every message waiting behind them in the bar writer's queue."""
     while not streamed_bars.empty():
         msgs.append(streamed_bars.get_nowait())
@@ -1851,7 +1851,7 @@ def _load_stored_price_history(path: Path) -> int:
         streamed_bars.put(
             (
                 f"pricehistory.{ticker}.{series}",
-                {"ticker": ticker, "history_series": series, "pricehistory": json.loads(answer)},
+                PriceHistory(ticker=ticker, history_series=series, pricehistory=json.loads(answer)),
             )
         )
     log.info("Recorded price history answers queued: %d", len(rows))
