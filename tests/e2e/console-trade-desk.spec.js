@@ -2532,7 +2532,7 @@ test.describe("Trade Desk renders served values", () => {
     await expect(migration.locator(".mig-row")).toHaveCount(FIRST.today.length);
     // why nothing is compared, the program's two sentences; no prior day's bar or change
     await expect(migration.locator(".mig-coach")).toHaveText(
-      FIRST.migration.warming_said + FIRST.migration.note,
+      FIRST.migration.warming_said + FIRST.migration.migration_note,
     );
     await expect(migration.locator(".mig-ghost")).toHaveCount(0);
     // the session's volume of 0, said as the levels are live

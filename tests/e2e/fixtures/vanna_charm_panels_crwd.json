@@ -803,7 +803,7 @@
       "moved_said": null,
       "busiest_said": "Heaviest option trading at 275\u2013300",
       "busiest_where_said": "That is ABOVE Gamma Call.",
-      "note": "The first day-over-day comparison lands after the next wide morning capture.",
+      "migration_note": "The first day-over-day comparison lands after the next wide morning capture.",
       "volume_zero_text": null
     },
     "level_moves_said": null,
@@ -1529,7 +1529,7 @@
       "moved_said": null,
       "busiest_said": "Heaviest option trading at 275\u2013300",
       "busiest_where_said": "That is ABOVE Gamma Call.",
-      "note": "The first day-over-day comparison lands after the next wide morning capture.",
+      "migration_note": "The first day-over-day comparison lands after the next wide morning capture.",
       "volume_zero_text": null
     },
     "level_moves_said": null,
@@ -4829,7 +4829,7 @@
       "moved_said": null,
       "busiest_said": "Heaviest option trading at 275\u2013300",
       "busiest_where_said": "That is ABOVE Gamma Call.",
-      "note": "The first day-over-day comparison lands after the next wide morning capture.",
+      "migration_note": "The first day-over-day comparison lands after the next wide morning capture.",
       "volume_zero_text": null
     },
     "level_moves_said": null,

@@ -120,7 +120,7 @@ class CarriedLevelRow(Placement):
     evidence_tier: str
     provenance: CarriedProvenance
     staleness: LevelStamp
-    note: str | None
+    pin_note: str | None
 
 
 class SameDayRow(TypedDict):
@@ -129,7 +129,7 @@ class SameDayRow(TypedDict):
     id: str
     label: str
     price: float | None
-    note: str | None
+    same_day_note: str | None
     carried: float | None
     price_text: str | None
     carried_text: str | None
@@ -391,7 +391,7 @@ def _carried_rows(published: PublishedLevels, price: float | None) -> list[Carri
             "evidence_tier": "DERIVED",
             "provenance": {"producer": "calc.terrain_engine.compute_terrain", "carried": True},
             "staleness": stamp.copy(),
-            "note": pin_note(published.snap) if gid == "pin_candidate" else None,
+            "pin_note": pin_note(published.snap) if gid == "pin_candidate" else None,
             **_placed(level, "gamma", price),
         }
         for gid, label in OPTION_LEVELS
@@ -411,7 +411,7 @@ def _same_day_rows(published: PublishedLevels | None) -> list[SameDayRow]:
                 "id": gid,
                 "label": label,
                 "price": None,
-                "note": None,
+                "same_day_note": None,
                 "carried": None,
                 "price_text": None,
                 "carried_text": None,
@@ -425,7 +425,7 @@ def _same_day_rows(published: PublishedLevels | None) -> list[SameDayRow]:
             "id": gid,
             "label": label,
             "price": snap.same_day[gid],
-            "note": same_day_note(snap),
+            "same_day_note": same_day_note(snap),
             "carried": snap.level(gid),
             "price_text": price_text(snap.same_day[gid]),
             "carried_text": price_text(snap.level(gid)),

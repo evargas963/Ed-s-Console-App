@@ -190,11 +190,11 @@ test.describe("D — Gamma Levels view", () => {
     // SPY's levels panel during its session: its expiry closes that day with time left, so it has
     // that strike (after the close it has no time left and no value)
     const pin = SERVED.levels.find((r) => r.id === "pin_candidate");
-    expect(pin.note).toContain("expected moves");
+    expect(pin.pin_note).toContain("expected moves");
     panels.levels = SERVED;
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const row = page.locator("#levelsBody .lv-row", { hasText: "OI Pin" });
-    await expect(row).toHaveAttribute("title", pin.note);
+    await expect(row).toHaveAttribute("title", pin.pin_note);
     await expect(row.locator(".lv-px").nth(0)).toContainText(decimals(pin.price, 2));
   });
 
@@ -225,7 +225,7 @@ test.describe("D — Gamma Levels view", () => {
         carried: null,
         price_text: null,
         carried_text: null,
-        note: null,
+        same_day_note: null,
         staleness: { as_of_time_ct: null },
       }),
     );

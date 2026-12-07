@@ -329,7 +329,12 @@
     var out = "";
     if (!m.compared) {
       // served: why no strike is compared (no prior day yet, or the prior day lacks this expiry)
-      out += '<div class="mig-coach"><b>' + esc(m.warming_said) + "</b>" + esc(m.note) + "</div>";
+      out +=
+        '<div class="mig-coach"><b>' +
+        esc(m.warming_said) +
+        "</b>" +
+        esc(m.migration_note) +
+        "</div>";
     } else {
       out +=
         '<div class="mig-coach">' +

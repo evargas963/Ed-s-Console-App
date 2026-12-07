@@ -584,7 +584,7 @@ push.levels.CarriedLevelRow,family,ours:push.levels._carried_rows,Always gamma: 
 push.levels.CarriedLevelRow,from_spot_text,text:distance,The distance and side in words as the screen shows them; None with no live price
 push.levels.CarriedLevelRow,id,ours:push.levels._carried_rows,The level's id among the terrain's option levels (call_wall; put_wall; gamma_flip and the rest)
 push.levels.CarriedLevelRow,label,ours:push.levels._carried_rows,The level's industry name as the screen shows it
-push.levels.CarriedLevelRow,note,derived:push.levels.pin_note,The OI Pin's hover note: what it is and the price's distance from it; None for every other level and without that strike
+push.levels.CarriedLevelRow,pin_note,derived:push.levels.pin_note,The OI Pin's hover note: what it is and the price's distance from it; None for every other level and without that strike
 push.levels.CarriedLevelRow,price,derived:calc.terrain_engine.compute_terrain,The level's price as the terrain computed it from Schwab's option values; a level not known has no row
 push.levels.CarriedLevelRow,price_text,text:price,The level's price as the screen shows it
 push.levels.CarriedLevelRow,provenance,ours:push.levels._carried_rows,Where the level comes from; its CarriedProvenance
@@ -641,7 +641,7 @@ push.levels.SameDayRow,carried,derived:calc.terrain_engine.compute_terrain,The w
 push.levels.SameDayRow,carried_text,text:carried,The whole book's level as the screen shows it
 push.levels.SameDayRow,id,ours:push.levels._same_day_rows,The level's id among the same-day levels
 push.levels.SameDayRow,label,ours:push.levels._same_day_rows,The level's industry name as the screen shows it
-push.levels.SameDayRow,note,ours:push.levels.same_day_note,The same-day levels' hover note: that they are modeled from the next expiry when none expires today; and which contracts could not be priced; None with neither
+push.levels.SameDayRow,same_day_note,ours:push.levels.same_day_note,The same-day levels' hover note: that they are modeled from the next expiry when none expires today; and which contracts could not be priced; None with neither
 push.levels.SameDayRow,price,derived:calc.terrain_engine.same_day_levels,The level on the 0DTE basis: from the nearest listed expiry's contracts alone; None when not known or before any levels
 push.levels.SameDayRow,price_text,text:price,The 0DTE level as the screen shows it
 push.levels.SameDayRow,staleness,ours:push.levels._stamp,The terrain's own time; its LevelStamp
@@ -843,7 +843,7 @@ push.strikes.ShownMigration,busiest_where_said,text:busiest_vs_walls,Where the b
 push.strikes.ShownMigration,compared,derived:calc.terrain_engine.positioning_migration,Whether any strike has a net GEX on both days
 push.strikes.ShownMigration,grew,derived:calc.terrain_engine.positioning_migration,The two strikes whose net GEX grew most since the prior session
 push.strikes.ShownMigration,moved_said,text:grew|text:shrank,Where gamma grew and shrank most as one sentence; None while nothing is compared
-push.strikes.ShownMigration,note,ours:push.strikes._not_compared,Why the migration compares no strike: no prior day held; the prior chain not listing the expiry; or no strike on both days; None when it compares
+push.strikes.ShownMigration,migration_note,ours:push.strikes._not_compared,Why the migration compares no strike: no prior day held; the prior chain not listing the expiry; or no strike on both days; None when it compares
 push.strikes.ShownMigration,shrank,derived:calc.terrain_engine.positioning_migration,The two strikes whose net GEX shrank most since the prior session
 push.strikes.ShownMigration,volume_total,derived:calc.terrain_engine.positioning_migration,The session's option volume over every strike; None when not known
 push.strikes.ShownMigration,volume_zero_text,ours:push.strikes._shown_migration,What a session volume of 0 means in words: by whether the levels are stale; None unless the volume is 0

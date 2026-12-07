@@ -397,7 +397,7 @@
       "moved_said": "Gamma grew most at 775/770; shrank most at 756/760.",
       "busiest_said": "Heaviest option trading at 757\u2013760",
       "busiest_where_said": "That is across Gamma Put.",
-      "note": null,
+      "migration_note": null,
       "volume_zero_text": null
     },
     "level_moves_said": "Levels since the prior close: Gamma Call 760 \u2192 775 (+15) \u00b7 Gamma Put 760 \u2192 760 (unchanged) \u00b7 Gamma Flip 760.77 \u2192 761.22 (+0.45)",
@@ -1118,7 +1118,7 @@
       "moved_said": "Gamma grew most at 775/770; shrank most at 756/760.",
       "busiest_said": "Heaviest option trading at 757\u2013760",
       "busiest_where_said": "That is across Gamma Put.",
-      "note": null,
+      "migration_note": null,
       "volume_zero_text": null
     },
     "level_moves_said": "Levels since the prior close: Gamma Call 760 \u2192 775 (+15) \u00b7 Gamma Put 760 \u2192 760 (unchanged) \u00b7 Gamma Flip 760.77 \u2192 761.22 (+0.45)",
@@ -1527,7 +1527,7 @@
       "moved_said": "Gamma grew most at 766/740; shrank most at 760/755.",
       "busiest_said": "Heaviest option trading at 756\u2013757",
       "busiest_where_said": "That is BELOW Gamma Put.",
-      "note": null,
+      "migration_note": null,
       "volume_zero_text": null
     },
     "level_moves_said": "Levels since the prior close: Gamma Call 760 \u2192 775 (+15) \u00b7 Gamma Put 760 \u2192 760 (unchanged) \u00b7 Gamma Flip 760.77 \u2192 761.22 (+0.45)",
@@ -1597,7 +1597,7 @@
       "moved_said": null,
       "busiest_said": null,
       "busiest_where_said": null,
-      "note": "The first day-over-day comparison lands after the next wide morning capture.",
+      "migration_note": "The first day-over-day comparison lands after the next wide morning capture.",
       "volume_zero_text": null
     },
     "level_moves_said": null,
@@ -1632,7 +1632,7 @@
         "id": "call_wall",
         "label": "Gamma Call",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1644,7 +1644,7 @@
         "id": "put_wall",
         "label": "Gamma Put",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1656,7 +1656,7 @@
         "id": "gamma_flip",
         "label": "Gamma Flip",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1668,7 +1668,7 @@
         "id": "absolute_gamma_strike",
         "label": "Gamma Total",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1680,7 +1680,7 @@
         "id": "gsf",
         "label": "GSF",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1692,7 +1692,7 @@
         "id": "grc",
         "label": "GRC",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1704,7 +1704,7 @@
         "id": "hvp",
         "label": "Gamma Net Negative",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1716,7 +1716,7 @@
         "id": "lvp",
         "label": "Gamma Net Positive",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1728,7 +1728,7 @@
         "id": "key_delta_strike",
         "label": "Delta Total",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1740,7 +1740,7 @@
         "id": "call_delta_wall",
         "label": "Delta Call",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1752,7 +1752,7 @@
         "id": "put_delta_wall",
         "label": "Delta Put",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1764,7 +1764,7 @@
         "id": "call_charm_wall",
         "label": "Charm Call",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1776,7 +1776,7 @@
         "id": "put_charm_wall",
         "label": "Charm Put",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -38395,7 +38395,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 17.924999999999955,
           "side": "ABOVE",
           "from_spot_text": "17.92 above spot",
@@ -38416,7 +38416,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 17.924999999999955,
           "side": "ABOVE",
           "from_spot_text": "17.92 above spot",
@@ -38437,7 +38437,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 17.924999999999955,
           "side": "ABOVE",
           "from_spot_text": "17.92 above spot",
@@ -38458,7 +38458,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 7.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "7.92 above spot",
@@ -38527,7 +38527,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 4.147505563218829,
           "side": "ABOVE",
           "from_spot_text": "4.15 above spot",
@@ -38596,7 +38596,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 2.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "2.92 above spot",
@@ -38617,7 +38617,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 2.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "2.92 above spot",
@@ -38638,7 +38638,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 2.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "2.92 above spot",
@@ -38755,7 +38755,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -0.07500000000004547,
           "side": "BELOW",
           "from_spot_text": "0.08 below spot",
@@ -38848,7 +38848,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
+          "pin_note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
           "distance": -1.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "1.08 below spot",
@@ -38965,7 +38965,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -7.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "7.08 below spot",
@@ -38986,7 +38986,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -7.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "7.08 below spot",
@@ -39007,7 +39007,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -7.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "7.08 below spot",
@@ -39054,7 +39054,7 @@
           "id": "call_wall",
           "label": "Gamma Call",
           "price": 759.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 775.0,
           "price_text": "759.00",
           "carried_text": "775.00",
@@ -39066,7 +39066,7 @@
           "id": "put_wall",
           "label": "Gamma Put",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 760.0,
           "price_text": "756.00",
           "carried_text": "760.00",
@@ -39078,7 +39078,7 @@
           "id": "gamma_flip",
           "label": "Gamma Flip",
           "price": 759.8723887322883,
-          "note": null,
+          "same_day_note": null,
           "carried": 761.2225055632189,
           "price_text": "759.87",
           "carried_text": "761.22",
@@ -39090,7 +39090,7 @@
           "id": "absolute_gamma_strike",
           "label": "Gamma Total",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 760.0,
           "price_text": "756.00",
           "carried_text": "760.00",
@@ -39102,7 +39102,7 @@
           "id": "gsf",
           "label": "GSF",
           "price": null,
-          "note": null,
+          "same_day_note": null,
           "carried": null,
           "price_text": null,
           "carried_text": null,
@@ -39114,7 +39114,7 @@
           "id": "grc",
           "label": "GRC",
           "price": null,
-          "note": null,
+          "same_day_note": null,
           "carried": null,
           "price_text": null,
           "carried_text": null,
@@ -39126,7 +39126,7 @@
           "id": "hvp",
           "label": "Gamma Net Negative",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 750.0,
           "price_text": "756.00",
           "carried_text": "750.00",
@@ -39138,7 +39138,7 @@
           "id": "lvp",
           "label": "Gamma Net Positive",
           "price": 761.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 775.0,
           "price_text": "761.00",
           "carried_text": "775.00",
@@ -39150,7 +39150,7 @@
           "id": "key_delta_strike",
           "label": "Delta Total",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 750.0,
           "price_text": "756.00",
           "carried_text": "750.00",
@@ -39162,7 +39162,7 @@
           "id": "call_delta_wall",
           "label": "Delta Call",
           "price": 754.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 775.0,
           "price_text": "754.00",
           "carried_text": "775.00",
@@ -39174,7 +39174,7 @@
           "id": "put_delta_wall",
           "label": "Delta Put",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 760.0,
           "price_text": "756.00",
           "carried_text": "760.00",
@@ -39186,7 +39186,7 @@
           "id": "call_charm_wall",
           "label": "Charm Call",
           "price": 765.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 765.0,
           "price_text": "765.00",
           "carried_text": "765.00",
@@ -39198,7 +39198,7 @@
           "id": "put_charm_wall",
           "label": "Charm Put",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 750.0,
           "price_text": "756.00",
           "carried_text": "750.00",
@@ -39414,7 +39414,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -0.07500000000004547,
           "side": "BELOW",
           "from_spot_text": "0.08 below spot",
@@ -39507,7 +39507,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
+          "pin_note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
           "distance": -1.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "1.08 below spot",
@@ -40257,7 +40257,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 17.924999999999955,
           "side": "ABOVE",
           "from_spot_text": "17.92 above spot",
@@ -40278,7 +40278,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 17.924999999999955,
           "side": "ABOVE",
           "from_spot_text": "17.92 above spot",
@@ -40299,7 +40299,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 17.924999999999955,
           "side": "ABOVE",
           "from_spot_text": "17.92 above spot",
@@ -40320,7 +40320,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 7.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "7.92 above spot",
@@ -40389,7 +40389,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 4.147505563218829,
           "side": "ABOVE",
           "from_spot_text": "4.15 above spot",
@@ -40458,7 +40458,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 2.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "2.92 above spot",
@@ -40479,7 +40479,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 2.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "2.92 above spot",
@@ -40500,7 +40500,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 2.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "2.92 above spot",
@@ -40617,7 +40617,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -0.07500000000004547,
           "side": "BELOW",
           "from_spot_text": "0.08 below spot",
@@ -40710,7 +40710,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
+          "pin_note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
           "distance": -1.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "1.08 below spot",
@@ -40827,7 +40827,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -7.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "7.08 below spot",
@@ -40848,7 +40848,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -7.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "7.08 below spot",
@@ -40869,7 +40869,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -7.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "7.08 below spot",
@@ -40916,7 +40916,7 @@
           "id": "call_wall",
           "label": "Gamma Call",
           "price": 759.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 775.0,
           "price_text": "759.00",
           "carried_text": "775.00",
@@ -40928,7 +40928,7 @@
           "id": "put_wall",
           "label": "Gamma Put",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 760.0,
           "price_text": "756.00",
           "carried_text": "760.00",
@@ -40940,7 +40940,7 @@
           "id": "gamma_flip",
           "label": "Gamma Flip",
           "price": 759.8723887322883,
-          "note": null,
+          "same_day_note": null,
           "carried": 761.2225055632189,
           "price_text": "759.87",
           "carried_text": "761.22",
@@ -40952,7 +40952,7 @@
           "id": "absolute_gamma_strike",
           "label": "Gamma Total",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 760.0,
           "price_text": "756.00",
           "carried_text": "760.00",
@@ -40964,7 +40964,7 @@
           "id": "gsf",
           "label": "GSF",
           "price": null,
-          "note": null,
+          "same_day_note": null,
           "carried": null,
           "price_text": null,
           "carried_text": null,
@@ -40976,7 +40976,7 @@
           "id": "grc",
           "label": "GRC",
           "price": null,
-          "note": null,
+          "same_day_note": null,
           "carried": null,
           "price_text": null,
           "carried_text": null,
@@ -40988,7 +40988,7 @@
           "id": "hvp",
           "label": "Gamma Net Negative",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 750.0,
           "price_text": "756.00",
           "carried_text": "750.00",
@@ -41000,7 +41000,7 @@
           "id": "lvp",
           "label": "Gamma Net Positive",
           "price": 761.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 775.0,
           "price_text": "761.00",
           "carried_text": "775.00",
@@ -41012,7 +41012,7 @@
           "id": "key_delta_strike",
           "label": "Delta Total",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 750.0,
           "price_text": "756.00",
           "carried_text": "750.00",
@@ -41024,7 +41024,7 @@
           "id": "call_delta_wall",
           "label": "Delta Call",
           "price": 754.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 775.0,
           "price_text": "754.00",
           "carried_text": "775.00",
@@ -41036,7 +41036,7 @@
           "id": "put_delta_wall",
           "label": "Delta Put",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 760.0,
           "price_text": "756.00",
           "carried_text": "760.00",
@@ -41048,7 +41048,7 @@
           "id": "call_charm_wall",
           "label": "Charm Call",
           "price": 765.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 765.0,
           "price_text": "765.00",
           "carried_text": "765.00",
@@ -41060,7 +41060,7 @@
           "id": "put_charm_wall",
           "label": "Charm Put",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 750.0,
           "price_text": "756.00",
           "carried_text": "750.00",
@@ -41276,7 +41276,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -0.07500000000004547,
           "side": "BELOW",
           "from_spot_text": "0.08 below spot",
@@ -41369,7 +41369,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
+          "pin_note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
           "distance": -1.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "1.08 below spot",
@@ -42071,7 +42071,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 17.924999999999955,
           "side": "ABOVE",
           "from_spot_text": "17.92 above spot",
@@ -42092,7 +42092,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 17.924999999999955,
           "side": "ABOVE",
           "from_spot_text": "17.92 above spot",
@@ -42113,7 +42113,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 17.924999999999955,
           "side": "ABOVE",
           "from_spot_text": "17.92 above spot",
@@ -42134,7 +42134,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 7.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "7.92 above spot",
@@ -42203,7 +42203,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 4.147505563218829,
           "side": "ABOVE",
           "from_spot_text": "4.15 above spot",
@@ -42272,7 +42272,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 2.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "2.92 above spot",
@@ -42293,7 +42293,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 2.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "2.92 above spot",
@@ -42314,7 +42314,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 2.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "2.92 above spot",
@@ -42431,7 +42431,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -0.07500000000004547,
           "side": "BELOW",
           "from_spot_text": "0.08 below spot",
@@ -42524,7 +42524,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
+          "pin_note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
           "distance": -1.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "1.08 below spot",
@@ -42641,7 +42641,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -7.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "7.08 below spot",
@@ -42662,7 +42662,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -7.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "7.08 below spot",
@@ -42683,7 +42683,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -7.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "7.08 below spot",
@@ -42730,7 +42730,7 @@
           "id": "call_wall",
           "label": "Gamma Call",
           "price": 759.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 775.0,
           "price_text": "759.00",
           "carried_text": "775.00",
@@ -42742,7 +42742,7 @@
           "id": "put_wall",
           "label": "Gamma Put",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 760.0,
           "price_text": "756.00",
           "carried_text": "760.00",
@@ -42754,7 +42754,7 @@
           "id": "gamma_flip",
           "label": "Gamma Flip",
           "price": 759.8723887322883,
-          "note": null,
+          "same_day_note": null,
           "carried": 761.2225055632189,
           "price_text": "759.87",
           "carried_text": "761.22",
@@ -42766,7 +42766,7 @@
           "id": "absolute_gamma_strike",
           "label": "Gamma Total",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 760.0,
           "price_text": "756.00",
           "carried_text": "760.00",
@@ -42778,7 +42778,7 @@
           "id": "gsf",
           "label": "GSF",
           "price": null,
-          "note": null,
+          "same_day_note": null,
           "carried": null,
           "price_text": null,
           "carried_text": null,
@@ -42790,7 +42790,7 @@
           "id": "grc",
           "label": "GRC",
           "price": null,
-          "note": null,
+          "same_day_note": null,
           "carried": null,
           "price_text": null,
           "carried_text": null,
@@ -42802,7 +42802,7 @@
           "id": "hvp",
           "label": "Gamma Net Negative",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 750.0,
           "price_text": "756.00",
           "carried_text": "750.00",
@@ -42814,7 +42814,7 @@
           "id": "lvp",
           "label": "Gamma Net Positive",
           "price": 761.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 775.0,
           "price_text": "761.00",
           "carried_text": "775.00",
@@ -42826,7 +42826,7 @@
           "id": "key_delta_strike",
           "label": "Delta Total",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 750.0,
           "price_text": "756.00",
           "carried_text": "750.00",
@@ -42838,7 +42838,7 @@
           "id": "call_delta_wall",
           "label": "Delta Call",
           "price": 754.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 775.0,
           "price_text": "754.00",
           "carried_text": "775.00",
@@ -42850,7 +42850,7 @@
           "id": "put_delta_wall",
           "label": "Delta Put",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 760.0,
           "price_text": "756.00",
           "carried_text": "760.00",
@@ -42862,7 +42862,7 @@
           "id": "call_charm_wall",
           "label": "Charm Call",
           "price": 765.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 765.0,
           "price_text": "765.00",
           "carried_text": "765.00",
@@ -42874,7 +42874,7 @@
           "id": "put_charm_wall",
           "label": "Charm Put",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 750.0,
           "price_text": "756.00",
           "carried_text": "750.00",
@@ -43090,7 +43090,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -0.07500000000004547,
           "side": "BELOW",
           "from_spot_text": "0.08 below spot",
@@ -43183,7 +43183,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
+          "pin_note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
           "distance": -1.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "1.08 below spot",
@@ -88122,7 +88122,7 @@
       "moved_said": null,
       "busiest_said": null,
       "busiest_where_said": null,
-      "note": "The first day-over-day comparison lands after the next wide morning capture.",
+      "migration_note": "The first day-over-day comparison lands after the next wide morning capture.",
       "volume_zero_text": "no option volume yet this session \u2014 the counter resets at the new session and fills from the open"
     },
     "level_moves_said": null,

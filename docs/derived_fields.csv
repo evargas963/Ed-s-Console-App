@@ -306,6 +306,7 @@ method,"How a view's rows or grid are built; in words",ours:app.options.order_fl
 microprice,The weighted mid of the ticker's bid and ask: each price weighted by the other side's size; None without both prices and both sizes,derived:calc.order_flow.compute_microprice
 microprice_text,The weighted mid as the screen shows it,text:microprice
 migration,The day-over-day migration as the screen shows it; its ShownMigration,derived:calc.terrain_engine.positioning_migration
+migration_note,"Why the migration compares no strike: no prior day held; the prior chain not listing the expiry; or no strike on both days; None when it compares",ours:push.strikes._not_compared
 missing_expiry,The expiry the page selected when the surface does not list it; None otherwise,asked:expiry
 missing_said,What the heatmap says when the selected expiry is not in the surface; None while it is,ours:push.surface.gamma_surface_payload
 moved_said,Where gamma grew and shrank most as one sentence; None while nothing is compared,text:grew|text:shrank
@@ -329,6 +330,7 @@ no_number_head,The card's heading for a venue with no number: its book's state i
 no_number_text,The card's line for a venue with no number: why; None when it has one,ours:push.book._no_number
 no_zones_text,What the map's zone list says when the levels make no zone; None with zones,ours:push.liquidity.liquidity_snapshot
 none_said,What a screen says with nothing to draw: no bar; no chain row; no queue item; no level near the price; no per-strike row; no surface; None with something to draw,ours:push.bars._no_bars_said|ours:push.chain.chain|ours:push.desk.desk_events_payload|ours:push.levels.levels_payload|ours:push.strikes._no_rows_said|ours:push.surface._no_surface
+note,"Why a strike window's rows are not around the price: no live price and no pan; None when they are",ours:push.strike_rows.window
 notes,What the rows leave out in words: the window's note and the contracts the gamma could not price and those each exposure sum leaves out; none when nothing is,ours:push.confluence._matrix
 oi_change,The open interest less the prior day's at this strike; None when not known or the strike is new,derived:calc.confluence_composite.readings
 oi_change_hover,The change by leg: calls and puts; shown on hover,derived:calc.confluence_composite.readings
@@ -366,6 +368,7 @@ peaks,Each shaded column's largest size over the expiry: what a cell is shaded a
 pending,How many of them the daemon holds with no tick landed yet,derived:push.surface._stream_coverage
 pin_candidate,OI Pin: the strike with the most open interest within one expected move; of the expiry settling at today's close; None when not known,derived:calc.terrain_engine.pin_by_open_interest
 pin_candidate_text,OI Pin as the screen shows it,text:pin_candidate
+pin_note,The OI Pin's hover note: what it is and the price's distance from it; None for every other level and without that strike,derived:push.levels.pin_note
 poc,The point of control: the price with the most estimated volume,derived:calc.liquidity_value_engine.compute_volume_profile_levels
 poc_label,The point of control's mark on the chart: its short name and its price,text:poc
 posted_snapshot,A ticker's price-level snapshot as its producer posted it,ours:calc.liquidity_value_engine.posted_snapshot
@@ -419,6 +422,7 @@ rows_scanned,How many books of the venue the window holds,derived:app.options.or
 rows_written,How many rows the writer has committed to the database since the program started,ours:stream_spine.CaptureWriter.status
 running_commit,The commit the running program loaded; read once at its start; None when it could not be read,ours:server.checkout_head
 same_day,Each same-day (0DTE) level by its id: from the nearest listed expiry's contracts alone; None for one not known,derived:calc.terrain_engine.same_day_levels
+same_day_note,"The same-day levels' hover note: that they are modeled from the next expiry when none expires today; and which contracts could not be priced; None with neither",ours:push.levels.same_day_note
 same_day_text,Each same-day level as the screen shows it,text:same_day
 scales,Each bar's full length: its BarScales,ours:push.option_book.option_book
 schwab,AVAILABLE while the daemon's heartbeat is current and its Schwab socket is open; UNAVAILABLE otherwise,ours:server.health

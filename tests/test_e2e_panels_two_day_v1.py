@@ -403,7 +403,7 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
     # the first day before the first option trade: rows, nothing compared and why, the 0 said
     first = panels["strikes_first_day"]
     assert first["today"] and first["levels_state"] == "LIVE"
-    assert (first["migration"]["compared"], first["migration"]["note"]) == (
+    assert (first["migration"]["compared"], first["migration"]["migration_note"]) == (
         False,
         push_strikes.NO_PRIOR_DAY,
     )

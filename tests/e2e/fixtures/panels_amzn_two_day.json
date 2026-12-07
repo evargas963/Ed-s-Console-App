@@ -396,7 +396,7 @@
       "moved_said": "Gamma grew most at 275/270; shrank most at 255/260.",
       "busiest_said": "Heaviest option trading at 275\u2013280",
       "busiest_where_said": "That is ABOVE Gamma Call.",
-      "note": null,
+      "migration_note": null,
       "volume_zero_text": null
     },
     "level_moves_said": "Levels since the prior close: Gamma Call 270 \u2192 270 (unchanged) \u00b7 Gamma Put 265 \u2192 270 (+5) \u00b7 Gamma Flip 243.24 \u2192 243.91 (+0.68)",
@@ -1116,7 +1116,7 @@
       "moved_said": "Gamma grew most at 275/270; shrank most at 255/260.",
       "busiest_said": "Heaviest option trading at 275\u2013280",
       "busiest_where_said": "That is ABOVE Gamma Call.",
-      "note": null,
+      "migration_note": null,
       "volume_zero_text": null
     },
     "level_moves_said": "Levels since the prior close: Gamma Call 270 \u2192 270 (unchanged) \u00b7 Gamma Put 265 \u2192 270 (+5) \u00b7 Gamma Flip 243.24 \u2192 243.91 (+0.68)",
@@ -1524,7 +1524,7 @@
       "moved_said": "Gamma grew most at 275/270; shrank most at 272.5/265.",
       "busiest_said": "Heaviest option trading at 270\u2013275",
       "busiest_where_said": "That is across Gamma Call.",
-      "note": null,
+      "migration_note": null,
       "volume_zero_text": null
     },
     "level_moves_said": "Levels since the prior close: Gamma Call 270 \u2192 270 (unchanged) \u00b7 Gamma Put 265 \u2192 270 (+5) \u00b7 Gamma Flip 243.24 \u2192 243.91 (+0.68)",
@@ -1594,7 +1594,7 @@
       "moved_said": null,
       "busiest_said": null,
       "busiest_where_said": null,
-      "note": "The first day-over-day comparison lands after the next wide morning capture.",
+      "migration_note": "The first day-over-day comparison lands after the next wide morning capture.",
       "volume_zero_text": null
     },
     "level_moves_said": null,
@@ -1629,7 +1629,7 @@
         "id": "call_wall",
         "label": "Gamma Call",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1641,7 +1641,7 @@
         "id": "put_wall",
         "label": "Gamma Put",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1653,7 +1653,7 @@
         "id": "gamma_flip",
         "label": "Gamma Flip",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1665,7 +1665,7 @@
         "id": "absolute_gamma_strike",
         "label": "Gamma Total",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1677,7 +1677,7 @@
         "id": "gsf",
         "label": "GSF",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1689,7 +1689,7 @@
         "id": "grc",
         "label": "GRC",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1701,7 +1701,7 @@
         "id": "hvp",
         "label": "Gamma Net Negative",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1713,7 +1713,7 @@
         "id": "lvp",
         "label": "Gamma Net Positive",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1725,7 +1725,7 @@
         "id": "key_delta_strike",
         "label": "Delta Total",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1737,7 +1737,7 @@
         "id": "call_delta_wall",
         "label": "Delta Call",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1749,7 +1749,7 @@
         "id": "put_delta_wall",
         "label": "Delta Put",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1761,7 +1761,7 @@
         "id": "call_charm_wall",
         "label": "Charm Call",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1773,7 +1773,7 @@
         "id": "put_charm_wall",
         "label": "Charm Put",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -79165,7 +79165,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 111.17614725715435,
           "side": "ABOVE",
           "from_spot_text": "111.18 above spot",
@@ -79186,7 +79186,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 5.574999999999989,
           "side": "ABOVE",
           "from_spot_text": "5.57 above spot",
@@ -79207,7 +79207,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 5.574999999999989,
           "side": "ABOVE",
           "from_spot_text": "5.57 above spot",
@@ -79396,7 +79396,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 0.5749999999999886,
           "side": "ABOVE",
           "from_spot_text": "0.57 above spot",
@@ -79417,7 +79417,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 0.5749999999999886,
           "side": "ABOVE",
           "from_spot_text": "0.57 above spot",
@@ -79438,7 +79438,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 0.5749999999999886,
           "side": "ABOVE",
           "from_spot_text": "0.57 above spot",
@@ -79459,7 +79459,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 0.5749999999999886,
           "side": "ABOVE",
           "from_spot_text": "0.57 above spot",
@@ -79672,7 +79672,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -9.425000000000011,
           "side": "BELOW",
           "from_spot_text": "9.43 below spot",
@@ -79693,7 +79693,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -9.425000000000011,
           "side": "BELOW",
           "from_spot_text": "9.43 below spot",
@@ -79714,7 +79714,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -10.099691544661994,
           "side": "BELOW",
           "from_spot_text": "10.10 below spot",
@@ -79735,7 +79735,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -19.42500000000001,
           "side": "BELOW",
           "from_spot_text": "19.43 below spot",
@@ -79756,7 +79756,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -19.42500000000001,
           "side": "BELOW",
           "from_spot_text": "19.43 below spot",
@@ -79777,7 +79777,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -25.51088186260668,
           "side": "BELOW",
           "from_spot_text": "25.51 below spot",
@@ -79798,7 +79798,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -29.42500000000001,
           "side": "BELOW",
           "from_spot_text": "29.43 below spot",
@@ -79853,7 +79853,7 @@
           "id": "call_wall",
           "label": "Gamma Call",
           "price": 270.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 270.0,
           "price_text": "270.00",
           "carried_text": "270.00",
@@ -79865,7 +79865,7 @@
           "id": "put_wall",
           "label": "Gamma Put",
           "price": 270.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 270.0,
           "price_text": "270.00",
           "carried_text": "270.00",
@@ -79877,7 +79877,7 @@
           "id": "gamma_flip",
           "label": "Gamma Flip",
           "price": 258.54662635929026,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 243.91411813739333,
           "price_text": "258.55",
           "carried_text": "243.91",
@@ -79889,7 +79889,7 @@
           "id": "absolute_gamma_strike",
           "label": "Gamma Total",
           "price": 270.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 270.0,
           "price_text": "270.00",
           "carried_text": "270.00",
@@ -79901,7 +79901,7 @@
           "id": "gsf",
           "label": "GSF",
           "price": 265.4466874835757,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 259.325308455338,
           "price_text": "265.45",
           "carried_text": "259.33",
@@ -79913,7 +79913,7 @@
           "id": "grc",
           "label": "GRC",
           "price": 292.6345962144246,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 380.60114725715437,
           "price_text": "292.63",
           "carried_text": "380.60",
@@ -79925,7 +79925,7 @@
           "id": "hvp",
           "label": "Gamma Net Negative",
           "price": 262.5,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 240.0,
           "price_text": "262.50",
           "carried_text": "240.00",
@@ -79937,7 +79937,7 @@
           "id": "lvp",
           "label": "Gamma Net Positive",
           "price": 270.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 275.0,
           "price_text": "270.00",
           "carried_text": "275.00",
@@ -79949,7 +79949,7 @@
           "id": "key_delta_strike",
           "label": "Delta Total",
           "price": 260.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 250.0,
           "price_text": "260.00",
           "carried_text": "250.00",
@@ -79961,7 +79961,7 @@
           "id": "call_delta_wall",
           "label": "Delta Call",
           "price": 260.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 250.0,
           "price_text": "260.00",
           "carried_text": "250.00",
@@ -79973,7 +79973,7 @@
           "id": "put_delta_wall",
           "label": "Delta Put",
           "price": 270.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 270.0,
           "price_text": "270.00",
           "carried_text": "270.00",
@@ -79985,7 +79985,7 @@
           "id": "call_charm_wall",
           "label": "Charm Call",
           "price": 265.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 275.0,
           "price_text": "265.00",
           "carried_text": "275.00",
@@ -79997,7 +79997,7 @@
           "id": "put_charm_wall",
           "label": "Charm Put",
           "price": 265.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 260.0,
           "price_text": "265.00",
           "carried_text": "260.00",
@@ -80381,7 +80381,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -9.425000000000011,
           "side": "BELOW",
           "from_spot_text": "9.43 below spot",
@@ -81099,7 +81099,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 111.17614725715435,
           "side": "ABOVE",
           "from_spot_text": "111.18 above spot",
@@ -81120,7 +81120,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 5.574999999999989,
           "side": "ABOVE",
           "from_spot_text": "5.57 above spot",
@@ -81141,7 +81141,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 5.574999999999989,
           "side": "ABOVE",
           "from_spot_text": "5.57 above spot",
@@ -81330,7 +81330,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 0.5749999999999886,
           "side": "ABOVE",
           "from_spot_text": "0.57 above spot",
@@ -81351,7 +81351,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 0.5749999999999886,
           "side": "ABOVE",
           "from_spot_text": "0.57 above spot",
@@ -81372,7 +81372,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 0.5749999999999886,
           "side": "ABOVE",
           "from_spot_text": "0.57 above spot",
@@ -81393,7 +81393,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 0.5749999999999886,
           "side": "ABOVE",
           "from_spot_text": "0.57 above spot",
@@ -81606,7 +81606,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -9.425000000000011,
           "side": "BELOW",
           "from_spot_text": "9.43 below spot",
@@ -81627,7 +81627,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -9.425000000000011,
           "side": "BELOW",
           "from_spot_text": "9.43 below spot",
@@ -81648,7 +81648,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -10.099691544661994,
           "side": "BELOW",
           "from_spot_text": "10.10 below spot",
@@ -81669,7 +81669,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -19.42500000000001,
           "side": "BELOW",
           "from_spot_text": "19.43 below spot",
@@ -81690,7 +81690,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -19.42500000000001,
           "side": "BELOW",
           "from_spot_text": "19.43 below spot",
@@ -81711,7 +81711,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -25.51088186260668,
           "side": "BELOW",
           "from_spot_text": "25.51 below spot",
@@ -81732,7 +81732,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -29.42500000000001,
           "side": "BELOW",
           "from_spot_text": "29.43 below spot",
@@ -81787,7 +81787,7 @@
           "id": "call_wall",
           "label": "Gamma Call",
           "price": 270.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 270.0,
           "price_text": "270.00",
           "carried_text": "270.00",
@@ -81799,7 +81799,7 @@
           "id": "put_wall",
           "label": "Gamma Put",
           "price": 270.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 270.0,
           "price_text": "270.00",
           "carried_text": "270.00",
@@ -81811,7 +81811,7 @@
           "id": "gamma_flip",
           "label": "Gamma Flip",
           "price": 258.54662635929026,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 243.91411813739333,
           "price_text": "258.55",
           "carried_text": "243.91",
@@ -81823,7 +81823,7 @@
           "id": "absolute_gamma_strike",
           "label": "Gamma Total",
           "price": 270.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 270.0,
           "price_text": "270.00",
           "carried_text": "270.00",
@@ -81835,7 +81835,7 @@
           "id": "gsf",
           "label": "GSF",
           "price": 265.4466874835757,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 259.325308455338,
           "price_text": "265.45",
           "carried_text": "259.33",
@@ -81847,7 +81847,7 @@
           "id": "grc",
           "label": "GRC",
           "price": 292.6345962144246,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 380.60114725715437,
           "price_text": "292.63",
           "carried_text": "380.60",
@@ -81859,7 +81859,7 @@
           "id": "hvp",
           "label": "Gamma Net Negative",
           "price": 262.5,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 240.0,
           "price_text": "262.50",
           "carried_text": "240.00",
@@ -81871,7 +81871,7 @@
           "id": "lvp",
           "label": "Gamma Net Positive",
           "price": 270.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 275.0,
           "price_text": "270.00",
           "carried_text": "275.00",
@@ -81883,7 +81883,7 @@
           "id": "key_delta_strike",
           "label": "Delta Total",
           "price": 260.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 250.0,
           "price_text": "260.00",
           "carried_text": "250.00",
@@ -81895,7 +81895,7 @@
           "id": "call_delta_wall",
           "label": "Delta Call",
           "price": 260.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 250.0,
           "price_text": "260.00",
           "carried_text": "250.00",
@@ -81907,7 +81907,7 @@
           "id": "put_delta_wall",
           "label": "Delta Put",
           "price": 270.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 270.0,
           "price_text": "270.00",
           "carried_text": "270.00",
@@ -81919,7 +81919,7 @@
           "id": "call_charm_wall",
           "label": "Charm Call",
           "price": 265.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 275.0,
           "price_text": "265.00",
           "carried_text": "275.00",
@@ -81931,7 +81931,7 @@
           "id": "put_charm_wall",
           "label": "Charm Put",
           "price": 265.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 260.0,
           "price_text": "265.00",
           "carried_text": "260.00",
@@ -82315,7 +82315,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -9.425000000000011,
           "side": "BELOW",
           "from_spot_text": "9.43 below spot",
@@ -82978,7 +82978,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 111.17614725715435,
           "side": "ABOVE",
           "from_spot_text": "111.18 above spot",
@@ -82999,7 +82999,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 5.574999999999989,
           "side": "ABOVE",
           "from_spot_text": "5.57 above spot",
@@ -83020,7 +83020,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 5.574999999999989,
           "side": "ABOVE",
           "from_spot_text": "5.57 above spot",
@@ -83209,7 +83209,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 0.5749999999999886,
           "side": "ABOVE",
           "from_spot_text": "0.57 above spot",
@@ -83230,7 +83230,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 0.5749999999999886,
           "side": "ABOVE",
           "from_spot_text": "0.57 above spot",
@@ -83251,7 +83251,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 0.5749999999999886,
           "side": "ABOVE",
           "from_spot_text": "0.57 above spot",
@@ -83272,7 +83272,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 0.5749999999999886,
           "side": "ABOVE",
           "from_spot_text": "0.57 above spot",
@@ -83485,7 +83485,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -9.425000000000011,
           "side": "BELOW",
           "from_spot_text": "9.43 below spot",
@@ -83506,7 +83506,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -9.425000000000011,
           "side": "BELOW",
           "from_spot_text": "9.43 below spot",
@@ -83527,7 +83527,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -10.099691544661994,
           "side": "BELOW",
           "from_spot_text": "10.10 below spot",
@@ -83548,7 +83548,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -19.42500000000001,
           "side": "BELOW",
           "from_spot_text": "19.43 below spot",
@@ -83569,7 +83569,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -19.42500000000001,
           "side": "BELOW",
           "from_spot_text": "19.43 below spot",
@@ -83590,7 +83590,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -25.51088186260668,
           "side": "BELOW",
           "from_spot_text": "25.51 below spot",
@@ -83611,7 +83611,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -29.42500000000001,
           "side": "BELOW",
           "from_spot_text": "29.43 below spot",
@@ -83666,7 +83666,7 @@
           "id": "call_wall",
           "label": "Gamma Call",
           "price": 270.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 270.0,
           "price_text": "270.00",
           "carried_text": "270.00",
@@ -83678,7 +83678,7 @@
           "id": "put_wall",
           "label": "Gamma Put",
           "price": 270.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 270.0,
           "price_text": "270.00",
           "carried_text": "270.00",
@@ -83690,7 +83690,7 @@
           "id": "gamma_flip",
           "label": "Gamma Flip",
           "price": 258.54662635929026,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 243.91411813739333,
           "price_text": "258.55",
           "carried_text": "243.91",
@@ -83702,7 +83702,7 @@
           "id": "absolute_gamma_strike",
           "label": "Gamma Total",
           "price": 270.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 270.0,
           "price_text": "270.00",
           "carried_text": "270.00",
@@ -83714,7 +83714,7 @@
           "id": "gsf",
           "label": "GSF",
           "price": 265.4466874835757,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 259.325308455338,
           "price_text": "265.45",
           "carried_text": "259.33",
@@ -83726,7 +83726,7 @@
           "id": "grc",
           "label": "GRC",
           "price": 292.6345962144246,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 380.60114725715437,
           "price_text": "292.63",
           "carried_text": "380.60",
@@ -83738,7 +83738,7 @@
           "id": "hvp",
           "label": "Gamma Net Negative",
           "price": 262.5,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 240.0,
           "price_text": "262.50",
           "carried_text": "240.00",
@@ -83750,7 +83750,7 @@
           "id": "lvp",
           "label": "Gamma Net Positive",
           "price": 270.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 275.0,
           "price_text": "270.00",
           "carried_text": "275.00",
@@ -83762,7 +83762,7 @@
           "id": "key_delta_strike",
           "label": "Delta Total",
           "price": 260.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 250.0,
           "price_text": "260.00",
           "carried_text": "250.00",
@@ -83774,7 +83774,7 @@
           "id": "call_delta_wall",
           "label": "Delta Call",
           "price": 260.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 250.0,
           "price_text": "260.00",
           "carried_text": "250.00",
@@ -83786,7 +83786,7 @@
           "id": "put_delta_wall",
           "label": "Delta Put",
           "price": 270.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 270.0,
           "price_text": "270.00",
           "carried_text": "270.00",
@@ -83798,7 +83798,7 @@
           "id": "call_charm_wall",
           "label": "Charm Call",
           "price": 265.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 275.0,
           "price_text": "265.00",
           "carried_text": "275.00",
@@ -83810,7 +83810,7 @@
           "id": "put_charm_wall",
           "label": "Charm Put",
           "price": 265.0,
-          "note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
+          "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
           "carried": 260.0,
           "price_text": "265.00",
           "carried_text": "260.00",
@@ -84194,7 +84194,7 @@
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -9.425000000000011,
           "side": "BELOW",
           "from_spot_text": "9.43 below spot",
@@ -128366,7 +128366,7 @@
       "moved_said": null,
       "busiest_said": null,
       "busiest_where_said": null,
-      "note": "The first day-over-day comparison lands after the next wide morning capture.",
+      "migration_note": "The first day-over-day comparison lands after the next wide morning capture.",
       "volume_zero_text": "no option volume yet this session \u2014 the counter resets at the new session and fills from the open"
     },
     "level_moves_said": null,

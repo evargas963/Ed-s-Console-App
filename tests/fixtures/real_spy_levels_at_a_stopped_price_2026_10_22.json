@@ -8,7 +8,7 @@
    "from_spot_text": "2.13 below spot",
    "id": "max_pain",
    "label": "Max Pain",
-   "note": null,
+   "pin_note": null,
    "price": 771.0,
    "price_text": "771.00",
    "provenance": {
@@ -68,7 +68,7 @@
    "from_spot_text": "2.87 above spot",
    "id": "lvp",
    "label": "Gamma Net Positive",
-   "note": null,
+   "pin_note": null,
    "price": 776.0,
    "price_text": "776.00",
    "provenance": {
@@ -89,7 +89,7 @@
    "from_spot_text": "1.13 below spot",
    "id": "key_delta_strike",
    "label": "Delta Total",
-   "note": null,
+   "pin_note": null,
    "price": 772.0,
    "price_text": "772.00",
    "provenance": {
@@ -110,7 +110,7 @@
    "from_spot_text": "1.13 below spot",
    "id": "put_delta_wall",
    "label": "Delta Put",
-   "note": null,
+   "pin_note": null,
    "price": 772.0,
    "price_text": "772.00",
    "provenance": {
@@ -131,7 +131,7 @@
    "from_spot_text": "2.13 below spot",
    "id": "max_pain",
    "label": "Max Pain",
-   "note": null,
+   "pin_note": null,
    "price": 771.0,
    "price_text": "771.00",
    "provenance": {
@@ -152,7 +152,7 @@
    "from_spot_text": "8.13 below spot",
    "id": "call_wall",
    "label": "Gamma Call",
-   "note": null,
+   "pin_note": null,
    "price": 765.0,
    "price_text": "765.00",
    "provenance": {
@@ -173,7 +173,7 @@
    "from_spot_text": "8.13 below spot",
    "id": "absolute_gamma_strike",
    "label": "Gamma Total",
-   "note": null,
+   "pin_note": null,
    "price": 765.0,
    "price_text": "765.00",
    "provenance": {
@@ -194,7 +194,7 @@
    "from_spot_text": "9.13 below spot",
    "id": "put_wall",
    "label": "Gamma Put",
-   "note": null,
+   "pin_note": null,
    "price": 764.0,
    "price_text": "764.00",
    "provenance": {
@@ -215,7 +215,7 @@
    "from_spot_text": "9.13 below spot",
    "id": "hvp",
    "label": "Gamma Net Negative",
-   "note": null,
+   "pin_note": null,
    "price": 764.0,
    "price_text": "764.00",
    "provenance": {
@@ -236,7 +236,7 @@
    "from_spot_text": "10.13 below spot",
    "id": "call_delta_wall",
    "label": "Delta Call",
-   "note": null,
+   "pin_note": null,
    "price": 763.0,
    "price_text": "763.00",
    "provenance": {
@@ -277,9 +277,9 @@
    "carried_text": "765.00",
    "id": "call_wall",
    "label": "Gamma Call",
-   "note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "price": 765.0,
    "price_text": "765.00",
+   "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
     "as_of_time_ct": "Thu 10/22 03:15 PM CT"
    }
@@ -289,9 +289,9 @@
    "carried_text": "764.00",
    "id": "put_wall",
    "label": "Gamma Put",
-   "note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "price": 764.0,
    "price_text": "764.00",
+   "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
     "as_of_time_ct": "Thu 10/22 03:15 PM CT"
    }
@@ -301,9 +301,9 @@
    "carried_text": null,
    "id": "gamma_flip",
    "label": "Gamma Flip",
-   "note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "price": null,
    "price_text": null,
+   "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
     "as_of_time_ct": "Thu 10/22 03:15 PM CT"
    }
@@ -313,9 +313,9 @@
    "carried_text": "765.00",
    "id": "absolute_gamma_strike",
    "label": "Gamma Total",
-   "note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "price": 765.0,
    "price_text": "765.00",
+   "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
     "as_of_time_ct": "Thu 10/22 03:15 PM CT"
    }
@@ -325,9 +325,9 @@
    "carried_text": null,
    "id": "gsf",
    "label": "GSF",
-   "note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "price": null,
    "price_text": null,
+   "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
     "as_of_time_ct": "Thu 10/22 03:15 PM CT"
    }
@@ -337,9 +337,9 @@
    "carried_text": null,
    "id": "grc",
    "label": "GRC",
-   "note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "price": null,
    "price_text": null,
+   "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
     "as_of_time_ct": "Thu 10/22 03:15 PM CT"
    }
@@ -349,9 +349,9 @@
    "carried_text": "764.00",
    "id": "hvp",
    "label": "Gamma Net Negative",
-   "note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "price": 764.0,
    "price_text": "764.00",
+   "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
     "as_of_time_ct": "Thu 10/22 03:15 PM CT"
    }
@@ -361,9 +361,9 @@
    "carried_text": "776.00",
    "id": "lvp",
    "label": "Gamma Net Positive",
-   "note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "price": 776.0,
    "price_text": "776.00",
+   "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
     "as_of_time_ct": "Thu 10/22 03:15 PM CT"
    }
@@ -373,9 +373,9 @@
    "carried_text": "772.00",
    "id": "key_delta_strike",
    "label": "Delta Total",
-   "note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "price": 772.0,
    "price_text": "772.00",
+   "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
     "as_of_time_ct": "Thu 10/22 03:15 PM CT"
    }
@@ -385,9 +385,9 @@
    "carried_text": "763.00",
    "id": "call_delta_wall",
    "label": "Delta Call",
-   "note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "price": 763.0,
    "price_text": "763.00",
+   "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
     "as_of_time_ct": "Thu 10/22 03:15 PM CT"
    }
@@ -397,9 +397,9 @@
    "carried_text": "772.00",
    "id": "put_delta_wall",
    "label": "Delta Put",
-   "note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "price": 772.0,
    "price_text": "772.00",
+   "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
     "as_of_time_ct": "Thu 10/22 03:15 PM CT"
    }
@@ -409,9 +409,9 @@
    "carried_text": null,
    "id": "call_charm_wall",
    "label": "Charm Call",
-   "note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "price": null,
    "price_text": null,
+   "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
     "as_of_time_ct": "Thu 10/22 03:15 PM CT"
    }
@@ -421,9 +421,9 @@
    "carried_text": null,
    "id": "put_charm_wall",
    "label": "Charm Put",
-   "note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "price": null,
    "price_text": null,
+   "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
     "as_of_time_ct": "Thu 10/22 03:15 PM CT"
    }

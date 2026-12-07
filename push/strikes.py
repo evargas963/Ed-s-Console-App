@@ -82,7 +82,7 @@ class ShownMigration(TypedDict):
     moved_said: str | None
     busiest_said: str | None
     busiest_where_said: str | None
-    note: str | None
+    migration_note: str | None
     volume_zero_text: str | None
 
 
@@ -278,7 +278,7 @@ def _shown_migration(
         "busiest_where_said": (
             None if where is None else f"That is {BUSIEST_VS_WALLS_TEXT[where]}."
         ),
-        "note": note,
+        "migration_note": note,
         "volume_zero_text": zero,
     }
 
