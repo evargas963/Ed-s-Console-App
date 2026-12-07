@@ -1906,12 +1906,13 @@ def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path):
 
         # each symbol's current record on the bus exists before the hold, traced, so the records
         # that replace it during the hold count only their difference
-        tracemalloc.start()
+        tracemalloc.start(6)
         await publish()
         await until(lambda: _mix_rows(db) == n, seconds=30.0)
         # the writer's thread lets go of a round after its commit: the base is read once it has
         await until(lambda: writer.status()["rows_written"] == n and not writer._round, 30.0)
         holder.execute("BEGIN IMMEDIATE")
+        snaps.append(tracemalloc.take_snapshot())
         base = tracemalloc.get_traced_memory()[0]
         for _ in range(3):
             await publish()
@@ -1926,6 +1927,7 @@ def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path):
 
         await until(all_held, seconds=60.0)
         held_memory = tracemalloc.get_traced_memory()[0] - base
+        snaps.append(tracemalloc.take_snapshot())
         tracemalloc.stop()
         during = writer.status()
         holder.execute("COMMIT")
@@ -1936,17 +1938,24 @@ def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path):
         await task
         return held_memory, during
 
+    snaps: list[tracemalloc.Snapshot] = []
     try:
         held_memory, during = asyncio.run(go())
     finally:
         holder.close()
+    grew = "\n".join(
+        f"{d.size_diff:+,} B {d.count_diff:+,} blocks\n    "
+        + "\n    ".join(d.traceback.format(limit=6))
+        for d in snaps[1].compare_to(snaps[0], "traceback")[:12]
+    )
+    print("DIAG held", held_memory, "counted", during["held_bytes"], "grew:\n" + grew)
 
     assert _spill(during)["messages"] > 0, "the cap never engaged"
     assert 0.95 * memory <= during["held_bytes"] <= memory, (
         "the hold stopped short of its cap, or passed it"
     )
     assert abs(held_memory - during["held_bytes"]) <= 0.05 * held_memory, (
-        f"the hold took {held_memory:,} bytes; the writer counted {during['held_bytes']:,}"
+        f"the hold took {held_memory:,} bytes; the writer counted {during['held_bytes']:,}\n{grew}"
     )
     assert (
         f"({during['waiting']} waiting for the database, {during['held_bytes'] / 1e6:.1f} MB)"
