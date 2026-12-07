@@ -218,6 +218,7 @@ hvp_text,Gamma Net Negative as the screen shows it,text:hvp
 imbalance,The bid total less the ask total over their sum; None when a side has no level,derived:calc.order_flow._views
 imbalance_text,The imbalance as the screen shows it: three decimals,text:imbalance
 interpretation_notes,The zone's note in words: which levels it holds,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones
+iv,The strike's volatility: the blend of Schwab's volatility over its calls and puts; in percent; None when not known,derived:calc.confluence_composite.iv_by_strike
 iv_change,The strike's volatility blend now less at the look-back's start; in vol points; None when not known,derived:calc.option_window.strike_look_back
 iv_change_hover,What the volatility change is and that it moves with the price too; shown on hover,ours:calc.confluence_composite._look_cells
 iv_change_reason,Why the volatility change is a dash; None when known,ours:calc.confluence_composite._look_cells
@@ -267,6 +268,7 @@ marker_said,The marker's words: the direction crossed,ours:push.desk._cross_item
 markers_off_chart,How many of the chart's markers have no bar to stand on: their crosses are before the chart's first bar,derived:push.desk.desk_events_payload
 markers_off_chart_text,The markers not drawn in words with why; empty when every marker has a bar,text:markers_off_chart
 market_date,The market date Schwab's /markets was asked for; a date,asked:date
+market_hours,"Whether now is in market hours, when production is not restarted; None while Schwab's answer for today is not held",derived:time_et.market_hours
 max_abs_row,The profile's row with the largest magnitude of every strike; on screen or not; None with none above 0,derived:push.strike_rows.max_abs_served
 max_abs_with_prior,The largest magnitude the migration panel draws: today's and the prior day's of the strikes in the window; None when none has a value,derived:push.strikes._scale_with_prior
 max_pain,Max Pain: the strike where the front expiry's open interest pays out least; None when not known,derived:calc.math_levels.compute_max_pain
@@ -391,6 +393,7 @@ schwab_socket_open,Whether a Schwab stream exists and Schwab sent a frame within
 seconds,The sparkline's window; in seconds,ours:calc.order_flow.readout_card
 semantic_scope,The hours the level is read over: prior_rth_session or overnight_window or session_rth,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict
 sentence,How many more shares one side shows than the other at this depth; in words; the crossed-book sentence while the book is crossed; None when a side has no total,derived:calc.order_flow.readout_card
+series,A ladder row's contract-level fields; each once for its call and put,ours:push.chain._series
 server_received_ts,Our clock at the instant the panel is built for; in seconds since the epoch,clock:answer
 session_date,The session date of a posted price-level snapshot,ours:calc.liquidity_value_engine.posted_snapshot
 session_scope,The trading-session character of the hours the level is read over,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict
@@ -405,13 +408,16 @@ since_ct,The window's start as the screen shows it; in Central Time,text:since_t
 snapshot_age_text,The age of the snapshot's time at the panel's instant as the screen shows it; None with no snapshot,derived:time_et.age_text
 snapshot_said,The snapshot's time with its age as one phrase; None with no snapshot,text:snapshot_time_ct
 snapshot_state,The snapshot's state: whole or degraded (degraded names the input) or none published yet,ours:push.levels._snapshot
+snapshot_time_ct,Schwab's time of the newest 1-minute bar the price-level snapshot was built from as the screen shows it; in Central Time; None with no snapshot,schwab:streaming.ChartEquity.CHART_TIME_MILLIS|schwab:pricehistory.candles.*.datetime
 source_levels,The levels the zone is clustered from; each its ShownSourceLevel,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones
 source_said,Where the bars come from in words; None with no bar to draw,ours:push.bars.bars
 source_text,The card's source line for the venue: Schwab's book; then why it has no number; or live; or its time and age and not live,ours:push.book._source_text
 span_ask_text,How far this view's ask levels reach in price as the screen shows it; None with no span,derived:calc.order_flow._views
 span_bid_text,How far this view's bid levels reach in price as the screen shows it; None with no span,derived:calc.order_flow._views
+spill,The spill file being written back to the database; None when there is none,ours:stream_spine.CaptureWriter.status
 spill_file,A spill file's name,ours:stream_spine.CaptureWriter._write_back
 spills_after,The spill files after it in order; the last takes new messages,ours:stream_spine.CaptureWriter.status
+spot,Whether a row is of the listed strike nearest the live price,derived:calc.terrain_engine.nearest_strike
 spot_line,Whether the live price sits under this strike: where the spot line is drawn,ours:calc.confluence_composite.at_price
 spot_source,The word streaming_plane while the row holds a price; None with no price,ours:live_price_rows.price_row
 spread_pts,The ticker's ask less its bid; in points; None without both,derived:calc.order_flow.compute_book_microstructure

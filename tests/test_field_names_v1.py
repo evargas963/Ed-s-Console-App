@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parent.parent
 STORED_UNNAMED = 18
 #: the served fields named neither way; a name of one meaning is registered once, as AIP-140 asks
 #: (docs/SOURCES.md google-aip-field-names)
-SERVED_UNNAMED = 412
+SERVED_UNNAMED = 404
 #: the fields of the product's typed records in neither dictionary
 RECORD_FIELDS_UNLISTED = 981
 #: a typed record: a class made a dataclass, or built on TypedDict or NamedTuple
@@ -57,9 +57,15 @@ def _registered() -> dict[str, str]:
 
 
 def _schwab_names() -> set[str]:
-    """Return every Schwab field's own name on Schwab's list."""
+    """Return every Schwab field's own name on Schwab's list.
+
+    A row with no dot is an endpoint's whole answer under the inventory's label for the endpoint
+    (market_hours for /markets), a name of ours that Schwab never sends, so it names no field.
+    """
     return {
-        _schwab_name("schwab:" + r["canonical_field"]) for r in dictionary_rows("schwab_fields.csv")
+        _schwab_name("schwab:" + r["canonical_field"])
+        for r in dictionary_rows("schwab_fields.csv")
+        if "." in r["canonical_field"]
     }
 
 
