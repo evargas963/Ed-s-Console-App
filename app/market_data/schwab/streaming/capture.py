@@ -123,6 +123,7 @@ from stream_spine import (
     MessageBus,
     NewsMessage,
     VerbatimMessage,
+    WatchlistMessage,
     held_key,
     seeded,
     topic_key,
@@ -221,7 +222,7 @@ def watchlist_message(
     handled_ts: float,
     status_code: int | None = None,
     quotes: Any = None,
-) -> tuple[str, dict[str, Any]]:
+) -> tuple[str, WatchlistMessage]:
     """Return the watchlist after one request as its bus record, made at `handled_ts`.
 
     The record holds the whole list, what happened to `ticker` (`outcome`), the console's

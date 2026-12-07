@@ -36,12 +36,12 @@ pytestmark = pytest.mark.rail
 
 ROOT = Path(__file__).resolve().parent.parent
 #: the database's columns named neither Schwab's way nor by a registered name
-STORED_UNNAMED = 34
+STORED_UNNAMED = 36
 #: the served fields named neither way; a name of one meaning is registered once, as AIP-140 asks
 #: (docs/SOURCES.md google-aip-field-names)
 SERVED_UNNAMED = 459
 #: the fields of the product's typed records in neither dictionary
-RECORD_FIELDS_UNLISTED = 985
+RECORD_FIELDS_UNLISTED = 988
 #: a typed record: a class made a dataclass, or built on TypedDict or NamedTuple
 RECORD_BASES = {"TypedDict", "NamedTuple"}
 

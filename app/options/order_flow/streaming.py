@@ -56,6 +56,7 @@ from stream_spine import (
     LevelOneVersion,
     LookBackCheckpoint,
     MessageBus,
+    WatchlistMessage,
     brought,
     topic_key,
 )
@@ -380,7 +381,7 @@ def _apply_rest_quotes(msg: dict[str, Any]) -> None:
         _tick(sym)
 
 
-def _answer_watchlist_request(msg: dict[str, Any]) -> None:
+def _answer_watchlist_request(msg: WatchlistMessage) -> None:
     """Resolve the watchlist request the daemon's record answers, while it still waits.
 
     A record whose request no longer waits (it waited WATCHLIST_ANSWER_SEC, and the page was

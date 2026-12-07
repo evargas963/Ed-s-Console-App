@@ -83,8 +83,8 @@ stream_quotes_raw,timestamp,schwab:streaming.timestamp,The time Schwab put on th
 stream_spill_progress,spill,ours:spill.file,A spill file's name,stream_spine.CaptureWriter._write_back
 stream_spill_progress,written_back,ours:spill.written,How many of the file's records are in the database,stream_spine.CaptureWriter._write_back
 stream_subscriptions,ts_recv,clock:received,Our clock when Schwab's answer was read,feed.connection.Connection.answered
-stream_subscriptions,service,schwab:streaming.response.service,The Schwab service Schwab's answer names,feed.connection.Connection.answered
-stream_subscriptions,command,schwab:streaming.response.command,The command Schwab's answer names,feed.connection.Connection.answered
+stream_subscriptions,service,asked:service,The Schwab service the request named,feed.connection.Connection.answered
+stream_subscriptions,command,asked:command,The command the request sent,feed.connection.Connection.answered
 stream_subscriptions,symbols_json,asked:keys,The symbols the request named; a JSON list,feed.connection.Connection.answered
 stream_subscriptions,code,schwab:streaming.response.content.code,Schwab's answer code; 0 is accepted,feed.connection.Connection.answered
 stream_subscriptions,msg,schwab:streaming.response.content.msg,Schwab's answer text,feed.connection.Connection.answered

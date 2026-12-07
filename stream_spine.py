@@ -64,7 +64,7 @@ log = logging.getLogger(__name__)
 #: A message as published on the bus (MessageBus.publish): one of the stream's shapes, one of
 #: Schwab's REST answers (RestAnswer), or a plain dict (the chain sweep's chains, the watchlist,
 #: the feed status).
-type BusMessage = StreamItem | SubscriptionMessage | RestAnswer | dict[str, Any]
+type BusMessage = StreamItem | SubscriptionMessage | WatchlistMessage | RestAnswer | dict[str, Any]
 #: one of Schwab's REST answers as the chain sweep publishes it, a row of its table
 type RestAnswer = (
     PriceHistoryMessage
@@ -185,7 +185,7 @@ CREATE TABLE IF NOT EXISTS stream_watchlist (
 );
 -- Every subscribe/unsubscribe the daemon sent and Schwab's answer. With it, a gap in the
 -- data tables can be told apart: "we were not subscribed" versus "subscribed, nothing
--- changed". Schwab's answer as sent: its service, command, code (0 = accepted) and msg.
+-- changed". The request's service and command; Schwab's answer's code (0 = accepted) and msg.
 CREATE TABLE IF NOT EXISTS stream_subscriptions (
     ts_recv REAL NOT NULL,
     service TEXT NOT NULL,
@@ -470,6 +470,20 @@ class SubscriptionMessage(TypedDict):
     msg: str
 
 
+class WatchlistMessage(TypedDict):
+    """watchlist as capture.watchlist_message builds it: the list after one add or removal."""
+
+    src: str
+    handled_ts: float
+    watchlist: list[str]
+    outcome: str
+    ticker: str
+    request_id: Any
+    status_code: int | None
+    quotes: Any  # Schwab's /quotes answer to an add's check, as sent; or why none was made
+    text: str
+
+
 #: an item of Schwab's stream as Feed builds it (feed.connection.bus_message): each carries the
 #: `timestamp` of the frame that delivered it, by which the bus orders it (MessageBus._newest)
 type StreamItem = BarMessage | VerbatimMessage | BookMessage | NewsMessage
@@ -593,10 +607,10 @@ def subscription_msg(
     msg: str,
     ts_recv: float,
 ) -> SubscriptionMessage:
-    """sub.* -- one request the daemon sent (`symbols`) and Schwab's answer to it.
+    """sub.* -- one request the daemon sent (`service`, `command`, `symbols`) and Schwab's answer.
 
-    `service`, `command`, `code` and `msg` are the answer's own fields as Schwab sent them
-    (`response[].service`, `.command`, `.content.code`, `.content.msg`), read at `ts_recv`.
+    `code` and `msg` are the answer's own fields as Schwab sent them (`response[].content.code`,
+    `.content.msg`), read at `ts_recv`.
     """
     return {
         "ts_recv": ts_recv,
@@ -1357,6 +1371,18 @@ def _subscription_row(m: SubscriptionMessage) -> tuple[float, str, str, str, int
     )
 
 
+def _watchlist_row(m: WatchlistMessage) -> tuple[float, str, str, str, int | None, str]:
+    """Return the watchlist after one add or removal as its stream_watchlist row."""
+    return (
+        m["handled_ts"],
+        m["ticker"],
+        m["outcome"],
+        json.dumps(m["watchlist"]),
+        m["status_code"],
+        json.dumps(m["quotes"]),
+    )
+
+
 #: each kind's insert and the row it binds, built from the message. The builder is handed every
 #: message of its kind as it came, one without the shape its table needs included: what it raises
 #: then is the message's own failure (ROW_FAILURES), so its parameter is not a dict by type.
@@ -1419,14 +1445,7 @@ _INSERTS: dict[str, tuple[str, Callable[[Any], tuple[Any, ...]]]] = {
     "watchlist": (
         "INSERT INTO stream_watchlist(handled_ts,ticker,outcome,watchlist,status_code,quotes) "
         "VALUES(?,?,?,?,?,?)",
-        lambda m: (
-            m["handled_ts"],
-            m["ticker"],
-            m["outcome"],
-            json.dumps(m["watchlist"]),
-            m["status_code"],
-            json.dumps(m["quotes"]),
-        ),
+        _watchlist_row,
     ),
     "sub": (
         "INSERT INTO stream_subscriptions(ts_recv,service,command,symbols_json,code,msg) "

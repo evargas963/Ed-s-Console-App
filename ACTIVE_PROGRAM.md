@@ -67,10 +67,12 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   record: stored named neither way 75 -> 48, served 463 -> 459, records' fields 1,000 -> 990 (a
   field its table keeps as a listed column is held), second readers 41 -> 38. The stream's own
   records (change 5): the watchlist (`handled_ts`, `ticker`, `outcome`, `watchlist`, `status_code`,
-  `quotes`), Schwab's answers to subscriptions (`ts_recv`; `service`, `command`, `code`, `msg` read
-  from the answer and added to Schwab's field list from the streamer guide) and the feeds' status
+  `quotes`, a typed record), Schwab's answers to subscriptions (`ts_recv`, `code`, `msg`; the
+  answer's fields added to Schwab's field list from the streamer guide) and the feeds' status
   (`checked_ts`, `feed_service`, `schwab_socket_open`, `symbols_held`): stored named neither way 48
-  -> 34, records' fields 990 -> 985. Next: the Recorder's own tables, the served names of several
+  -> 36, records' fields 990 -> 988. Left there: a subscription's `service` and `command` are read
+  from our request, not Schwab's answer, until the one-reader judge tells Schwab's `command` from
+  the hooks' `tool_input["command"]`. Next: the Recorder's own tables, the served names of several
   meanings, the records' fields (a record built on a record is not yet counted), and level_crosses
   after the operator's three decisions. Left: one name per meaning in the database, which that
   dictionary counts (names with several meanings: `ts`, `ts_utc`, `body`, `spot`);
