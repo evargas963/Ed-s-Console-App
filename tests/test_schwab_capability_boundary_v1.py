@@ -159,6 +159,6 @@ def test_health_reports_the_daemons_schwab_socket_and_the_app_stays_ok():
     payload = server.health()
     assert payload["status"] == "ok"
     assert payload["capabilities"] == {"schwab": "AVAILABLE"}
-    assert set(payload) == {"status", "session", "market_hours", "capabilities"}, (
+    assert set(payload) == {"status", "market_session", "market_hours", "capabilities"}, (
         "health serves nothing no reader reads (the session and the market hours: the hooks)"
     )

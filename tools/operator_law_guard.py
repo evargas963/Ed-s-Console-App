@@ -39,7 +39,7 @@ nothing runs are data.
     program word, PowerShell `& $x` / `. $x` / `& (...)`, a script block made from text), text piped
     into a shell, cmd or node, a PowerShell -EncodedCommand, and Invoke-Expression.
   * A TEST SUITE IN A MARKET SESSION. A parallel or whole test run starves the program on this
-    machine. While the running program says a session is not closed (`session` on its
+    machine. While the running program says a session is not closed (`market_session` on its
     /api/health: Schwab's /markets answer), pytest with workers (-n, --numprocesses, --dist) or
     with no test file named, Playwright's runner and npm's test runs (and the scripts they run)
     are refused; one test file at a time passes. With no program answering, or Closed, they pass.
@@ -708,7 +708,7 @@ def _market_session() -> str | None:
     session is Closed.
     """
     health = program_health()
-    return health.get("session") if isinstance(health, dict) else health
+    return health.get("market_session") if isinstance(health, dict) else health
 
 
 def bash_violations(cmd: str, powershell: bool = False) -> list[str]:

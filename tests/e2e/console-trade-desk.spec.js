@@ -1034,7 +1034,7 @@ test.describe("Trade Desk renders served values", () => {
     const pva = LEVELS.prior_value_area;
     const chart = () => page.evaluate(() => window.EdTradeDeskMap.state().chart);
     await expect.poll(chart).not.toBeNull(); // made as the Desk first draws: none before it
-    await expect.poll(async () => (await chart()).valueArea).toEqual([pva.low, pva.high]);
+    await expect.poll(async () => (await chart()).valueArea).toEqual([pva.pd_val, pva.pd_vah]);
     expect((await chart()).volumeProfileMark).toBe(LEVELS.volume_profile.poc_label);
     await expect(page.locator('#tdmFamilies [data-famv="prior_day"]')).toHaveText(pva.text);
     await expect(page.locator('#tdmFamilies [data-famv="vwap"]')).toHaveText(LEVELS.vwap_text);

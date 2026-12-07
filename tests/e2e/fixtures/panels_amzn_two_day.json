@@ -2054,217 +2054,217 @@
     "expirations": [
       {
         "expiry": "2026-11-13",
-        "dte": 1,
+        "daysToExpiration": 1,
         "expired": false,
         "front": true,
-        "dte_text": "1DTE",
+        "daysToExpiration_text": "1DTE",
         "expired_said": null,
         "expiry_text": "11/13/2026"
       },
       {
         "expiry": "2026-11-16",
-        "dte": 4,
+        "daysToExpiration": 4,
         "expired": false,
         "front": false,
-        "dte_text": "4DTE",
+        "daysToExpiration_text": "4DTE",
         "expired_said": null,
         "expiry_text": "11/16/2026"
       },
       {
         "expiry": "2026-11-18",
-        "dte": 6,
+        "daysToExpiration": 6,
         "expired": false,
         "front": false,
-        "dte_text": "6DTE",
+        "daysToExpiration_text": "6DTE",
         "expired_said": null,
         "expiry_text": "11/18/2026"
       },
       {
         "expiry": "2026-11-20",
-        "dte": 8,
+        "daysToExpiration": 8,
         "expired": false,
         "front": false,
-        "dte_text": "8DTE",
+        "daysToExpiration_text": "8DTE",
         "expired_said": null,
         "expiry_text": "11/20/2026"
       },
       {
         "expiry": "2026-11-23",
-        "dte": 11,
+        "daysToExpiration": 11,
         "expired": false,
         "front": false,
-        "dte_text": "11DTE",
+        "daysToExpiration_text": "11DTE",
         "expired_said": null,
         "expiry_text": "11/23/2026"
       },
       {
         "expiry": "2026-11-25",
-        "dte": 13,
+        "daysToExpiration": 13,
         "expired": false,
         "front": false,
-        "dte_text": "13DTE",
+        "daysToExpiration_text": "13DTE",
         "expired_said": null,
         "expiry_text": "11/25/2026"
       },
       {
         "expiry": "2026-11-27",
-        "dte": 15,
+        "daysToExpiration": 15,
         "expired": false,
         "front": false,
-        "dte_text": "15DTE",
+        "daysToExpiration_text": "15DTE",
         "expired_said": null,
         "expiry_text": "11/27/2026"
       },
       {
         "expiry": "2026-12-04",
-        "dte": 22,
+        "daysToExpiration": 22,
         "expired": false,
         "front": false,
-        "dte_text": "22DTE",
+        "daysToExpiration_text": "22DTE",
         "expired_said": null,
         "expiry_text": "12/04/2026"
       },
       {
         "expiry": "2026-12-11",
-        "dte": 29,
+        "daysToExpiration": 29,
         "expired": false,
         "front": false,
-        "dte_text": "29DTE",
+        "daysToExpiration_text": "29DTE",
         "expired_said": null,
         "expiry_text": "12/11/2026"
       },
       {
         "expiry": "2026-12-18",
-        "dte": 36,
+        "daysToExpiration": 36,
         "expired": false,
         "front": false,
-        "dte_text": "36DTE",
+        "daysToExpiration_text": "36DTE",
         "expired_said": null,
         "expiry_text": "12/18/2026"
       },
       {
         "expiry": "2026-12-24",
-        "dte": 42,
+        "daysToExpiration": 42,
         "expired": false,
         "front": false,
-        "dte_text": "42DTE",
+        "daysToExpiration_text": "42DTE",
         "expired_said": null,
         "expiry_text": "12/24/2026"
       },
       {
         "expiry": "2026-12-31",
-        "dte": 49,
+        "daysToExpiration": 49,
         "expired": false,
         "front": false,
-        "dte_text": "49DTE",
+        "daysToExpiration_text": "49DTE",
         "expired_said": null,
         "expiry_text": "12/31/2026"
       },
       {
         "expiry": "2027-01-15",
-        "dte": 64,
+        "daysToExpiration": 64,
         "expired": false,
         "front": false,
-        "dte_text": "64DTE",
+        "daysToExpiration_text": "64DTE",
         "expired_said": null,
         "expiry_text": "01/15/2027"
       },
       {
         "expiry": "2027-02-19",
-        "dte": 99,
+        "daysToExpiration": 99,
         "expired": false,
         "front": false,
-        "dte_text": "99DTE",
+        "daysToExpiration_text": "99DTE",
         "expired_said": null,
         "expiry_text": "02/19/2027"
       },
       {
         "expiry": "2027-03-19",
-        "dte": 127,
+        "daysToExpiration": 127,
         "expired": false,
         "front": false,
-        "dte_text": "127DTE",
+        "daysToExpiration_text": "127DTE",
         "expired_said": null,
         "expiry_text": "03/19/2027"
       },
       {
         "expiry": "2027-04-16",
-        "dte": 155,
+        "daysToExpiration": 155,
         "expired": false,
         "front": false,
-        "dte_text": "155DTE",
+        "daysToExpiration_text": "155DTE",
         "expired_said": null,
         "expiry_text": "04/16/2027"
       },
       {
         "expiry": "2027-06-17",
-        "dte": 217,
+        "daysToExpiration": 217,
         "expired": false,
         "front": false,
-        "dte_text": "217DTE",
+        "daysToExpiration_text": "217DTE",
         "expired_said": null,
         "expiry_text": "06/17/2027"
       },
       {
         "expiry": "2027-07-16",
-        "dte": 246,
+        "daysToExpiration": 246,
         "expired": false,
         "front": false,
-        "dte_text": "246DTE",
+        "daysToExpiration_text": "246DTE",
         "expired_said": null,
         "expiry_text": "07/16/2027"
       },
       {
         "expiry": "2027-09-17",
-        "dte": 309,
+        "daysToExpiration": 309,
         "expired": false,
         "front": false,
-        "dte_text": "309DTE",
+        "daysToExpiration_text": "309DTE",
         "expired_said": null,
         "expiry_text": "09/17/2027"
       },
       {
         "expiry": "2027-12-17",
-        "dte": 400,
+        "daysToExpiration": 400,
         "expired": false,
         "front": false,
-        "dte_text": "400DTE",
+        "daysToExpiration_text": "400DTE",
         "expired_said": null,
         "expiry_text": "12/17/2027"
       },
       {
         "expiry": "2028-01-21",
-        "dte": 435,
+        "daysToExpiration": 435,
         "expired": false,
         "front": false,
-        "dte_text": "435DTE",
+        "daysToExpiration_text": "435DTE",
         "expired_said": null,
         "expiry_text": "01/21/2028"
       },
       {
         "expiry": "2028-06-16",
-        "dte": 582,
+        "daysToExpiration": 582,
         "expired": false,
         "front": false,
-        "dte_text": "582DTE",
+        "daysToExpiration_text": "582DTE",
         "expired_said": null,
         "expiry_text": "06/16/2028"
       },
       {
         "expiry": "2028-12-15",
-        "dte": 764,
+        "daysToExpiration": 764,
         "expired": false,
         "front": false,
-        "dte_text": "764DTE",
+        "daysToExpiration_text": "764DTE",
         "expired_said": null,
         "expiry_text": "12/15/2028"
       },
       {
         "expiry": "2029-01-19",
-        "dte": 799,
+        "daysToExpiration": 799,
         "expired": false,
         "front": false,
-        "dte_text": "799DTE",
+        "daysToExpiration_text": "799DTE",
         "expired_said": null,
         "expiry_text": "01/19/2029"
       }
@@ -9698,10 +9698,10 @@
     "expirations": [
       {
         "expiry": "2026-11-16",
-        "dte": 4,
+        "daysToExpiration": 4,
         "expired": false,
         "front": false,
-        "dte_text": "4DTE",
+        "daysToExpiration_text": "4DTE",
         "expired_said": null,
         "expiry_text": "11/16/2026"
       }
@@ -10329,217 +10329,217 @@
     "expirations": [
       {
         "expiry": "2026-11-13",
-        "dte": 1,
+        "daysToExpiration": 1,
         "expired": false,
         "front": true,
-        "dte_text": "1DTE",
+        "daysToExpiration_text": "1DTE",
         "expired_said": null,
         "expiry_text": "11/13/2026"
       },
       {
         "expiry": "2026-11-16",
-        "dte": 4,
+        "daysToExpiration": 4,
         "expired": false,
         "front": false,
-        "dte_text": "4DTE",
+        "daysToExpiration_text": "4DTE",
         "expired_said": null,
         "expiry_text": "11/16/2026"
       },
       {
         "expiry": "2026-11-18",
-        "dte": 6,
+        "daysToExpiration": 6,
         "expired": false,
         "front": false,
-        "dte_text": "6DTE",
+        "daysToExpiration_text": "6DTE",
         "expired_said": null,
         "expiry_text": "11/18/2026"
       },
       {
         "expiry": "2026-11-20",
-        "dte": 8,
+        "daysToExpiration": 8,
         "expired": false,
         "front": false,
-        "dte_text": "8DTE",
+        "daysToExpiration_text": "8DTE",
         "expired_said": null,
         "expiry_text": "11/20/2026"
       },
       {
         "expiry": "2026-11-23",
-        "dte": 11,
+        "daysToExpiration": 11,
         "expired": false,
         "front": false,
-        "dte_text": "11DTE",
+        "daysToExpiration_text": "11DTE",
         "expired_said": null,
         "expiry_text": "11/23/2026"
       },
       {
         "expiry": "2026-11-25",
-        "dte": 13,
+        "daysToExpiration": 13,
         "expired": false,
         "front": false,
-        "dte_text": "13DTE",
+        "daysToExpiration_text": "13DTE",
         "expired_said": null,
         "expiry_text": "11/25/2026"
       },
       {
         "expiry": "2026-11-27",
-        "dte": 15,
+        "daysToExpiration": 15,
         "expired": false,
         "front": false,
-        "dte_text": "15DTE",
+        "daysToExpiration_text": "15DTE",
         "expired_said": null,
         "expiry_text": "11/27/2026"
       },
       {
         "expiry": "2026-12-04",
-        "dte": 22,
+        "daysToExpiration": 22,
         "expired": false,
         "front": false,
-        "dte_text": "22DTE",
+        "daysToExpiration_text": "22DTE",
         "expired_said": null,
         "expiry_text": "12/04/2026"
       },
       {
         "expiry": "2026-12-11",
-        "dte": 29,
+        "daysToExpiration": 29,
         "expired": false,
         "front": false,
-        "dte_text": "29DTE",
+        "daysToExpiration_text": "29DTE",
         "expired_said": null,
         "expiry_text": "12/11/2026"
       },
       {
         "expiry": "2026-12-18",
-        "dte": 36,
+        "daysToExpiration": 36,
         "expired": false,
         "front": false,
-        "dte_text": "36DTE",
+        "daysToExpiration_text": "36DTE",
         "expired_said": null,
         "expiry_text": "12/18/2026"
       },
       {
         "expiry": "2026-12-24",
-        "dte": 42,
+        "daysToExpiration": 42,
         "expired": false,
         "front": false,
-        "dte_text": "42DTE",
+        "daysToExpiration_text": "42DTE",
         "expired_said": null,
         "expiry_text": "12/24/2026"
       },
       {
         "expiry": "2026-12-31",
-        "dte": 49,
+        "daysToExpiration": 49,
         "expired": false,
         "front": false,
-        "dte_text": "49DTE",
+        "daysToExpiration_text": "49DTE",
         "expired_said": null,
         "expiry_text": "12/31/2026"
       },
       {
         "expiry": "2027-01-15",
-        "dte": 64,
+        "daysToExpiration": 64,
         "expired": false,
         "front": false,
-        "dte_text": "64DTE",
+        "daysToExpiration_text": "64DTE",
         "expired_said": null,
         "expiry_text": "01/15/2027"
       },
       {
         "expiry": "2027-02-19",
-        "dte": 99,
+        "daysToExpiration": 99,
         "expired": false,
         "front": false,
-        "dte_text": "99DTE",
+        "daysToExpiration_text": "99DTE",
         "expired_said": null,
         "expiry_text": "02/19/2027"
       },
       {
         "expiry": "2027-03-19",
-        "dte": 127,
+        "daysToExpiration": 127,
         "expired": false,
         "front": false,
-        "dte_text": "127DTE",
+        "daysToExpiration_text": "127DTE",
         "expired_said": null,
         "expiry_text": "03/19/2027"
       },
       {
         "expiry": "2027-04-16",
-        "dte": 155,
+        "daysToExpiration": 155,
         "expired": false,
         "front": false,
-        "dte_text": "155DTE",
+        "daysToExpiration_text": "155DTE",
         "expired_said": null,
         "expiry_text": "04/16/2027"
       },
       {
         "expiry": "2027-06-17",
-        "dte": 217,
+        "daysToExpiration": 217,
         "expired": false,
         "front": false,
-        "dte_text": "217DTE",
+        "daysToExpiration_text": "217DTE",
         "expired_said": null,
         "expiry_text": "06/17/2027"
       },
       {
         "expiry": "2027-07-16",
-        "dte": 246,
+        "daysToExpiration": 246,
         "expired": false,
         "front": false,
-        "dte_text": "246DTE",
+        "daysToExpiration_text": "246DTE",
         "expired_said": null,
         "expiry_text": "07/16/2027"
       },
       {
         "expiry": "2027-09-17",
-        "dte": 309,
+        "daysToExpiration": 309,
         "expired": false,
         "front": false,
-        "dte_text": "309DTE",
+        "daysToExpiration_text": "309DTE",
         "expired_said": null,
         "expiry_text": "09/17/2027"
       },
       {
         "expiry": "2027-12-17",
-        "dte": 400,
+        "daysToExpiration": 400,
         "expired": false,
         "front": false,
-        "dte_text": "400DTE",
+        "daysToExpiration_text": "400DTE",
         "expired_said": null,
         "expiry_text": "12/17/2027"
       },
       {
         "expiry": "2028-01-21",
-        "dte": 435,
+        "daysToExpiration": 435,
         "expired": false,
         "front": false,
-        "dte_text": "435DTE",
+        "daysToExpiration_text": "435DTE",
         "expired_said": null,
         "expiry_text": "01/21/2028"
       },
       {
         "expiry": "2028-06-16",
-        "dte": 582,
+        "daysToExpiration": 582,
         "expired": false,
         "front": false,
-        "dte_text": "582DTE",
+        "daysToExpiration_text": "582DTE",
         "expired_said": null,
         "expiry_text": "06/16/2028"
       },
       {
         "expiry": "2028-12-15",
-        "dte": 764,
+        "daysToExpiration": 764,
         "expired": false,
         "front": false,
-        "dte_text": "764DTE",
+        "daysToExpiration_text": "764DTE",
         "expired_said": null,
         "expiry_text": "12/15/2028"
       },
       {
         "expiry": "2029-01-19",
-        "dte": 799,
+        "daysToExpiration": 799,
         "expired": false,
         "front": false,
-        "dte_text": "799DTE",
+        "daysToExpiration_text": "799DTE",
         "expired_said": null,
         "expiry_text": "01/19/2029"
       }
@@ -81054,8 +81054,8 @@
       },
       "profile_note": "Estimated volume by price: each RTH 1-minute bar's volume spread evenly over its range (not trades observed at a price)",
       "prior_value_area": {
-        "low": 265.77,
-        "high": 267.37,
+        "pd_val": 265.77,
+        "pd_vah": 267.37,
         "text": "VA 265.77 \u2013 267.37"
       },
       "tf": "1",
@@ -82933,8 +82933,8 @@
       },
       "profile_note": "Estimated volume by price: each RTH 1-minute bar's volume spread evenly over its range (not trades observed at a price)",
       "prior_value_area": {
-        "low": 265.77,
-        "high": 267.37,
+        "pd_val": 265.77,
+        "pd_vah": 267.37,
         "text": "VA 265.77 \u2013 267.37"
       },
       "tf": "5",
@@ -84803,8 +84803,8 @@
       },
       "profile_note": "Estimated volume by price: each RTH 1-minute bar's volume spread evenly over its range (not trades observed at a price)",
       "prior_value_area": {
-        "low": 265.77,
-        "high": 267.37,
+        "pd_val": 265.77,
+        "pd_vah": 267.37,
         "text": "VA 265.77 \u2013 267.37"
       },
       "tf": "15",

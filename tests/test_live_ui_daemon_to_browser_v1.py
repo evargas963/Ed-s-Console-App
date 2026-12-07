@@ -820,11 +820,13 @@ async def _next_list(ws) -> dict:
 def _assert_list(frame, ticker, real) -> None:
     exps, dte = _expected(real.chain)
     assert frame["ticker"] == ticker
-    assert frame["expiries"] == exps and frame["dte"] == dte and frame["reason"] is None
+    assert (
+        frame["expiries"] == exps and frame["daysToExpiration"] == dte and frame["reason"] is None
+    )
     for e in exps:
         y, m, d = e.split("-")
         assert frame["labels"][e] == f"{m}/{d}/{y}"
-        assert frame["dte_text"][e] == f"{dte[e]:g}DTE"
+        assert frame["daysToExpiration_text"][e] == f"{dte[e]:g}DTE"
 
 
 @pytest.mark.usefixtures("no_levels")
@@ -850,7 +852,7 @@ def test_a_ticker_with_no_chain_yet_reads_unknown_with_the_levels_reason():
                 "levels_stale_reason"
             ]
             assert frame["ticker"] == A and frame["expiries"] is None and frame["labels"] is None
-            assert frame["dte"] is None and frame["dte_text"] is None
+            assert frame["daysToExpiration"] is None and frame["daysToExpiration_text"] is None
             assert frame["reason"] == reason and reason
 
     asyncio.run(_serve_panels(body))

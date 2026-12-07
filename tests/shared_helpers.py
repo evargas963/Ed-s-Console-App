@@ -61,7 +61,7 @@ def serving_health(session: str | None, status: int = 200, **fields: object) -> 
             bound.bind(("127.0.0.1", 0))
             yield bound.getsockname()[1]
         return
-    answer = {"status": "ok", "session": session, **fields}
+    answer = {"status": "ok", "market_session": session, **fields}
     body = json.dumps(answer).encode() if status == 200 else b"Internal Server Error"
 
     class Health(BaseHTTPRequestHandler):

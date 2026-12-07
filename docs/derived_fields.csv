@@ -134,6 +134,7 @@ cut_et_date,The Eastern Time date of a look-back checkpoint's cut,ours:app.optio
 cut_ts,A look-back checkpoint's cut: the newest receive time it applied; every option message received before it is in the checkpoint and none after,ours:app.options.order_flow.state.OrderFlowState.checkpoint
 day_ct,The status's Central Time day as the header shows it,text:ts
 day_text,The open's day as the screen shows it,derived:open_gap.open_gap_record
+daysToExpiration_text,Each expiry's days to expiration as the dropdown shows it (18DTE); by expiry; None where Schwab sent none,text:daysToExpiration
 dedup_partial,The aggregate's alone: whether a level or a quote could not be told apart between its books; None for a single book,derived:calc.order_flow.book_readout
 dedup_partial_text,What a partial dedup means as the card says it; None while there is none,text:dedup_partial
 deferred,The book measures not served; each with why,ours:calc.order_flow.compute_book_microstructure
@@ -154,14 +155,13 @@ distance,The level's price minus Schwab's last price; None with no live price,de
 distance_text,The level's price less the live price; signed; as the screen shows it; None with no live price,derived:calc.confluence_composite.distance
 dollarized,Whether the exposures are in dollars: true when the levels were computed with a price,ours:calc.terrain_engine.compute_terrain
 down,How many level crosses in the window went down,derived:push.desk.desk_events_payload
-dte_text,Each expiry's days to expiration as the dropdown shows it (18DTE); by expiry; None where Schwab sent none,text:dte
 duplicates_said,What the chain screens say when Schwab lists two contracts at one strike and side; None when it lists each once,ours:push.chain._duplicates_said
 error_ct,Our clock when the error began as the screen shows it; in Central Time; None with no error,clock:writer-error
 estimate_note,The note that says what the tape's estimate is; shown on hover,ours:app.options.order_flow.live_payload.flow_block
 estimate_said,The word beside the kind of move that says it is an estimate; None with no kind of move,ours:push.confluence._headline
 expirations,The columns drawn: the selected expiry alone; else the nearest unexpired the page fits; each its StampedColumn,ours:push.surface._surface_view
 expired,Whether the column is before the front expiry: each of its contracts has settled,derived:calc.terrain_engine.front_expiry
-expired_said,What the screen says of an expired column; None for one that has not,ours:push.surface._stamp_columns
+expired_said,What the screen says of an expired column; None for one that has not,ours:push.surface._stamp_column
 expiry,The option expiration date Schwab was asked for; a date,asked:expiry
 expiry_text,The expiry as the tape labels it,text:expiry
 failures,How many messages a write refused; each is kept as sent in stream_write_failures,ours:stream_spine.CaptureWriter.status
@@ -233,7 +233,8 @@ last_bar,The newest completed minute the console holds; its LastBar; None with n
 last_data_ts,Our clock when this feed last carried data,clock:received
 last_failure,The last refused write's topic and error; None when no write was refused,ours:stream_spine.CaptureWriter.status
 last_failure_ct,Our clock at the last refused write as the screen shows it; in Central Time; None when no write was refused,clock:write-refused
-last_title,The last opens' heading: how many and how many the gap called,text:last
+last_opens,The open-gap record's last opens newest first; each its OpenRow,derived:open_gap.open_gap_record
+last_opens_title,The last opens' heading: how many and how many the gap called,text:last_opens
 last_ts_recv,The latest ts_recv among an archive block's rows,ours:stream_spine.CaptureWriter._archive_part
 left,The bar's left total over the rows summed: resting bid; or the calls' volume; None when not known,derived:calc.option_book.summary
 left_on_disk,The spill files a stop or the writer's death left for the next writer,ours:stream_spine.CaptureWriter.status
@@ -268,6 +269,8 @@ markers_off_chart,How many of the chart's markers have no bar to stand on: their
 markers_off_chart_text,The markers not drawn in words with why; empty when every marker has a bar,text:markers_off_chart
 market_date,The market date Schwab's /markets was asked for; a date,asked:date
 market_hours,"Whether now is in market hours, when production is not restarted; None while Schwab's answer for today is not held",derived:time_et.market_hours
+market_session,"The stock market's session: Pre-Market, RTH, After-Hours, Closed or Unknown (not Schwab's session, an order's)",derived:time_et.session_label
+market_session_word,"The market session as the header words it: PRE-MARKET, REGULAR, POST-MARKET, CLOSED or UNKNOWN",text:market_session
 max_abs_row,The profile's row with the largest magnitude of every strike; on screen or not; None with none above 0,derived:push.strike_rows.max_abs_served
 max_abs_with_prior,The largest magnitude the migration panel draws: today's and the prior day's of the strikes in the window; None when none has a value,derived:push.strikes._scale_with_prior
 max_pain,Max Pain: the strike where the front expiry's open interest pays out least; None when not known,derived:calc.math_levels.compute_max_pain
@@ -330,6 +333,8 @@ pcr_none_said,What the screen says of the put/call series with no expiry in it; 
 pcr_text,The put/call open interest ratio of the asked expiry as the screen shows it; of every expiry with none asked,text:pcr_all|text:pcr_by_expiry
 pcr_volume_text,The put/call volume ratio of the asked expiry as the screen shows it; of every expiry with none asked; None when a contract did not report its volume or no call traded,derived:calc.math_exposure_core.put_call_volume_ratio
 pct_text,The headline as the screen shows it,text:pct
+pd_vah,"The prior session's value area high (PD_VAH: Market Profile's value area, 70% of the session's volume)",derived:calc.liquidity_value_engine.get_previous_day_levels
+pd_val,"The prior session's value area low (PD_VAL: Market Profile's value area, 70% of the session's volume)",derived:calc.liquidity_value_engine.get_previous_day_levels
 peaks,Each shaded column's largest size over the expiry: what a cell is shaded against,derived:calc.confluence_composite.build_matrix
 pending,How many of them the daemon holds with no tick landed yet,derived:push.surface._stream_coverage
 pin_candidate,OI Pin: the strike with the most open interest within one expected move; of the expiry settling at today's close; None when not known,derived:calc.terrain_engine.pin_by_open_interest
@@ -345,7 +350,7 @@ price_text,The price as the screen shows it,text:price
 prior,The strike's net GEX the prior session; None when that day holds none for it,derived:calc.terrain_engine.positioning_migration
 prior_value_area,The prior session's value area the chart shades; its PriorValueArea; None when it is absent,derived:calc.liquidity_value_engine.get_previous_day_levels
 profile_note,The chart foot's sentence for the volume profile: its basis with the RTH bars that sent no volume and are not in it; or why none is drawn,derived:push.levels._profile_note
-put_call_text,The side as the Flow panel's header says it: Call or Put,text:put_call
+putCall_text,Schwab's side of an option contract as the Flow panel's header says it: Call or Put,text:putCall
 put_charm_wall,Charm Put: the strike with the largest put charm; None when not known,derived:calc.math_levels.pick_charm_wall_strikes
 put_charm_wall_text,Charm Put as the screen shows it,text:put_charm_wall
 put_delta_wall,Delta Put: the strike with the largest put delta; None when not known,derived:calc.math_exposure_core.pick_delta_wall_strikes
@@ -398,7 +403,7 @@ series,A ladder row's contract-level fields; each once for its call and put,ours
 server_received_ts,Our clock at the instant the panel is built for; in seconds since the epoch,clock:answer
 session_date,The session date of a posted price-level snapshot,ours:calc.liquidity_value_engine.posted_snapshot
 session_scope,The trading-session character of the hours the level is read over,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict
-session_word,"The session as the header words it: PRE-MARKET, REGULAR, POST-MARKET, CLOSED or UNKNOWN",text:session
+share_pct,Where a gap direction's share is marked on its bar: the share in percent of the bar's width,derived:open_gap.open_gap_record
 share_text,The share of that direction's opens whose first 5 minutes followed the gap as the screen shows it,derived:open_gap.open_gap_record
 shrank,The two strikes whose net GEX shrank most since the prior session,derived:calc.terrain_engine.positioning_migration
 side_word,The tilt as the card's headline says it: BUY-HEAVY or NEUTRAL or SELL-HEAVY; the book's state in words where that is why it has no tilt; None with neither,derived:calc.order_flow.readout_card

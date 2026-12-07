@@ -23,7 +23,7 @@ class SurfaceColumn(TypedDict):
     """One expiration column of the heatmap grid: its expiry and Schwab's daysToExpiration."""
 
     expiry: str
-    dte: int | None
+    daysToExpiration: int | None
 
 
 class CallPutTotal(TypedDict):

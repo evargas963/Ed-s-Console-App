@@ -136,7 +136,10 @@ def _confluence_expiries(snap: TerrainSnapshot) -> list[dict[str, Any]]:
     expiry's contracts were sent different counts, never one of them picked.
     """
     found = {exp: snap.expiry_dte[exp] for exp in snap.expiries}
-    return [{"expiry": exp, "dte": dte} for exp, dte in sorted(found.items(), key=_expiry_order)]
+    return [
+        {"expiry": exp, "daysToExpiration": dte}
+        for exp, dte in sorted(found.items(), key=_expiry_order)
+    ]
 
 
 #: The matrix's key levels: only those institutions have a mechanical reason to trade at

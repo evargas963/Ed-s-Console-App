@@ -278,9 +278,9 @@ def test_a_record_is_pushed_to_the_pages_showing_its_ticker_and_served_as_design
     (down,) = rec["others"]
     assert down["line"] == "Down gaps, for reference: down 42 of 65 (65%, range 52%-75%)"
     assert [
-        (o["day_text"], o["gap_text"], o["five_text"], o["called"]) for o in rec["last"]
+        (o["day_text"], o["gap_text"], o["five_text"], o["called"]) for o in rec["last_opens"]
     ] == LAST_10
-    assert rec["last_title"] == "Last 10 opens · the gap called 5 of 10"
+    assert rec["last_opens_title"] == "Last 10 opens · the gap called 5 of 10"
     assert spy["records"] == [] and spy["ticker"] == "SPY"  # each ticker its own
 
 
