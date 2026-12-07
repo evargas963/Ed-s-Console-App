@@ -8,9 +8,11 @@ dictionary gives each element one name and one definition (ISO/IEC 11179; BCBS 2
 record the page is served (`docs/served_fields.csv`) is named one of two ways:
 
 - Schwab's: its source is one Schwab field and its name is that field's own name, the last part of
-  its row of `docs/schwab_fields.csv` (`schwab:chains.underlyingPrice` is `underlyingPrice`);
-- ours: its name is a row of `docs/derived_fields.csv`, and its source is that row's, word for word.
-  A name has one row, so one source: two producers under one name cannot both be listed.
+  its row of `docs/schwab_fields.csv` (`schwab:chains.underlyingPrice` is `underlyingPrice`), or
+  the name a row registers as that field's text (`book_time_ct`, `text:BOOK_TIME`);
+- ours: its name is a row of `docs/derived_fields.csv`, and each of its origins is one that row
+  lists (a ticker the operator listed or one the page asked for: `watchlist:ticker|asked:ticker`).
+  A name has one row, so one list of origins: a producer the row does not list cannot pass.
 
 No name of ours is spelled as a Schwab field's own name, so a reader tells Schwab's value from ours
 by its name. The fields named neither way are counted, and each count only falls; so does the count
