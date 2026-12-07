@@ -415,8 +415,8 @@ class Connection:
                 command=sent.command,
                 symbols=sent.symbols,
                 code=code,
-                reason=msg,
-                ts=received,
+                msg=msg,
+                ts_recv=received,
             ),
         )
         svc = sent.service

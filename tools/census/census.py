@@ -2421,7 +2421,7 @@ else:
     ((listed,),) = db.stored_rows(
         ED,
         "stream_watchlist",
-        "SELECT tickers_json FROM stream_watchlist WHERE ts_recv <= ? ORDER BY ts_recv DESC "
+        "SELECT watchlist FROM stream_watchlist WHERE handled_ts <= ? ORDER BY handled_ts DESC "
         "LIMIT 1",
         end,
     )

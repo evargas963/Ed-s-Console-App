@@ -54,11 +54,11 @@ stream_book_raw,key,schwab:streaming.content.*.key,The item's symbol; in capital
 stream_book_raw,service,schwab:streaming.service,The book's Schwab service,feed.connection.bus_message
 stream_book_raw,content,schwab:streaming.content.*,The book item as Schwab sent it,feed.connection.bus_message
 stream_book_raw,timestamp,schwab:streaming.timestamp,The time Schwab put on the frame; in milliseconds,feed.connection._publisher
-stream_feed_status,ts,clock:checked,Our clock at the check; the same for every feed of a round,app.market_data.schwab.streaming.capture.record_feed_status
-stream_feed_status,service,asked:service,The Schwab service the row is about,app.market_data.schwab.streaming.capture.record_feed_status
-stream_feed_status,socket_open,ours:status.socket,Whether the stream's socket was open,app.market_data.schwab.streaming.capture.record_feed_status
+stream_feed_status,checked_ts,clock:checked,Our clock at the check; the same for every feed of a round,app.market_data.schwab.streaming.capture.record_feed_status
+stream_feed_status,feed_service,asked:service,The Schwab service the row is about,app.market_data.schwab.streaming.capture.record_feed_status
+stream_feed_status,schwab_socket_open,ours:feed.connection.Connection.socket_open,Whether the stream's socket was open,app.market_data.schwab.streaming.capture.record_feed_status
 stream_feed_status,schwab_last_frame_ts,clock:any-frame,Our clock when the reader last took any frame from Schwab,app.market_data.schwab.streaming.capture.record_feed_status
-stream_feed_status,held,ours:status.subscribed,How many symbols the feed is subscribed to,app.market_data.schwab.streaming.capture.record_feed_status
+stream_feed_status,symbols_held,ours:app.market_data.schwab.streaming.capture.record_feed_status,How many symbols the feed is subscribed to,app.market_data.schwab.streaming.capture.record_feed_status
 stream_feed_status,last_data_ts,clock:received,Our clock when this feed last carried data,app.market_data.schwab.streaming.capture.record_feed_status
 stream_markets_raw,ts_recv,clock:received,Our clock when Schwab's answer was read,feed.chain_sweep.markets_message
 stream_markets_raw,market_date,asked:date,The market date asked for,feed.chain_sweep.markets_message
@@ -82,18 +82,18 @@ stream_quotes_raw,content,schwab:streaming.content.*,The LEVELONE_EQUITIES item 
 stream_quotes_raw,timestamp,schwab:streaming.timestamp,The time Schwab put on the frame; in milliseconds,feed.connection._publisher
 stream_spill_progress,spill,ours:spill.file,A spill file's name,stream_spine.CaptureWriter._write_back
 stream_spill_progress,written_back,ours:spill.written,How many of the file's records are in the database,stream_spine.CaptureWriter._write_back
-stream_subscriptions,ts,clock:received,Our clock when Schwab's answer was read,feed.connection.Connection.answered
+stream_subscriptions,ts_recv,clock:received,Our clock when Schwab's answer was read,feed.connection.Connection.answered
 stream_subscriptions,service,asked:service,The Schwab service the request named,feed.connection.Connection.answered
 stream_subscriptions,command,asked:command,The command the request sent,feed.connection.Connection.answered
 stream_subscriptions,symbols_json,asked:keys,The symbols the request named; a JSON list,feed.connection.Connection.answered
-stream_subscriptions,code,unlisted:response.content.code,Schwab's answer code; 0 is accepted,feed.connection.Connection.answered
-stream_subscriptions,reason,unlisted:response.content.msg,Schwab's answer text,feed.connection.Connection.answered
-stream_watchlist,ts_recv,clock:handled,Our clock when the add or removal was handled,app.market_data.schwab.streaming.capture.watchlist_message
-stream_watchlist,symbol,watchlist:ticker,The ticker the console asked to add or remove,app.market_data.schwab.streaming.capture.watchlist_message
-stream_watchlist,op,ours:watchlist.outcome,What happened to the ticker,app.market_data.schwab.streaming.capture.watchlist_message
-stream_watchlist,tickers_json,ours:watchlist.list,The whole list after it; a JSON list,app.market_data.schwab.streaming.capture.watchlist_message
-stream_watchlist,status,http:status,The HTTP status of Schwab's /quotes answer to an add's check,app.market_data.schwab.streaming.capture.watchlist_message
-stream_watchlist,native_json,schwab:quotes,Schwab's /quotes answer to an add's check; as sent,app.market_data.schwab.streaming.capture.watchlist_message
+stream_subscriptions,code,schwab:streaming.response.content.code,Schwab's answer code; 0 is accepted,feed.connection.Connection.answered
+stream_subscriptions,msg,schwab:streaming.response.content.msg,Schwab's answer text,feed.connection.Connection.answered
+stream_watchlist,handled_ts,clock:handled,Our clock when the add or removal was handled,app.market_data.schwab.streaming.capture.watchlist_message
+stream_watchlist,ticker,watchlist:ticker,The ticker the console asked to add or remove,app.market_data.schwab.streaming.capture.watchlist_message
+stream_watchlist,outcome,ours:app.market_data.schwab.streaming.capture.Daemon.watchlist_request,What happened to the ticker,app.market_data.schwab.streaming.capture.watchlist_message
+stream_watchlist,watchlist,ours:app.market_data.schwab.streaming.capture.Daemon.watchlist_request,The whole list after it; a JSON list,app.market_data.schwab.streaming.capture.watchlist_message
+stream_watchlist,status_code,http:status,The HTTP status of Schwab's /quotes answer to an add's check,app.market_data.schwab.streaming.capture.watchlist_message
+stream_watchlist,quotes,schwab:quotes,Schwab's /quotes answer to an add's check; as sent,app.market_data.schwab.streaming.capture.watchlist_message
 stream_write_failures,ts,clock:refused,Our clock when the write was refused,stream_spine.CaptureWriter._keep
 stream_write_failures,topic,ours:failure.topic,The topic of the message the write refused,stream_spine.CaptureWriter._keep
 stream_write_failures,msg_json,ours:failure.message,The message as it was handed to the writer; JSON,stream_spine.CaptureWriter._keep
