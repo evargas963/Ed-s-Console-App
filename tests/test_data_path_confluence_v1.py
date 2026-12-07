@@ -76,6 +76,7 @@ from time_et import (
     INDEX_OPTIONS,
     age_text,
     ct_label,
+    et_date,
     option_close_product,
     record_markets,
     sessions,
@@ -689,9 +690,7 @@ def test_the_prior_close_has_no_hold_rate_while_a_start_holds_the_posted_levels(
         if t["abbrev"] == "PDC"
     ]
     prior_close = [  # the newest candle before the session: 2026-10-21's
-        c
-        for c in daily["candles"]
-        if datetime.fromtimestamp(c["datetime"] / 1000, ET).date() < SPY_CLOSE.now.date()
+        c for c in daily["candles"] if et_date(c["datetime"] / 1000) < SPY_CLOSE.now.date()
     ][-1]
     assert held == 1
     assert [t["price"] for t in tags] == [prior_close["close"]]

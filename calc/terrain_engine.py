@@ -69,9 +69,9 @@ from numeric_contract import (
 )
 from option_contract import OptionContract
 from time_et import (
-    ET,
     SETTLEMENT_AM,
     Session,
+    et_date,
     option_close_product,
     settles_at,
     time_to_expiry_years,
@@ -1191,7 +1191,7 @@ def pin_by_open_interest(
     when no expiry settles at today's close, the close has passed, or no strike with known open
     interest and volatility is that near. It says nothing about where the price will close.
     """
-    today = now.astimezone(ET).date().isoformat()
+    today = et_date(now).isoformat()
     t_close = time_to_expiry_years(today, now, sessions=sessions, product=product)
     if not t_close or spot <= 0:
         return None
@@ -1359,7 +1359,7 @@ def same_day_levels(
         "same_day_repriced_from": None,
         "same_day_left_out": None,
     }
-    today = now.astimezone(ET).date().isoformat()
+    today = et_date(now).isoformat()
     front = min((e for e in expiry_rows if e is not None and e >= today), default=None)
     if front is None:
         return blank

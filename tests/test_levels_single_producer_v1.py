@@ -28,7 +28,7 @@ from tests.feed_live_helper import (
 )
 from tests.page_on_socket import pages
 from tests.real_chains import SPY_0DTE as C
-from time_et import ET, ct_label
+from time_et import ET, ct_label, et_date
 
 #: Schwab's SPY and TSLA bars as the capture daemon recorded them, Thu 2026-10-01 and Fri 10-02
 #: (sessions Schwab's /markets answers; tests/conftest.py)
@@ -41,7 +41,7 @@ def _sent_daily(tk: str, day: str) -> dict:
     (candle,) = [
         c
         for c in price_history(tk, "1d")["body"]["candles"]
-        if _dt.fromtimestamp(c["datetime"] / 1000, ET).date().isoformat() == day
+        if et_date(c["datetime"] / 1000).isoformat() == day
     ]
     return candle
 

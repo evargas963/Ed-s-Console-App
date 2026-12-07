@@ -38,7 +38,7 @@ from push import liquidity as push_liquidity
 from state import bar_store, price_level_store
 from tests.feed_live_helper import price_history
 from tests.shared_helpers import signed
-from time_et import ET, session, sessions
+from time_et import ET, et_date, session, sessions
 
 #: after the 2026-10-06 close and before the 2026-10-07 open: every captured day but the 7th closed
 EVENING = datetime(2026, 10, 7, 8, 0, tzinfo=ET)
@@ -133,11 +133,7 @@ def _one_day(rth: list[dict], level: float, start: datetime, minutes: int) -> tu
 
 
 def _prior_daily(symbol: str, d: date, field: str) -> float | None:
-    before = [
-        c
-        for c in _answer(symbol, "1d")["candles"]
-        if datetime.fromtimestamp(c["datetime"] / 1000, ET).date() < d
-    ]
+    before = [c for c in _answer(symbol, "1d")["candles"] if et_date(c["datetime"] / 1000) < d]
     return max(before, key=lambda c: c["datetime"])[field] if before else None
 
 
@@ -248,9 +244,7 @@ def test_the_counts_are_counted_once_per_input_and_a_bar_of_the_open_session_is_
         assert at_close is not first, "once the session closes its bars are counted"
         assert at_close == hold_counts(bars, daily, closed, sessions=held)
         edited = list(before)
-        at = next(
-            i for i, c in enumerate(edited) if datetime.fromtimestamp(c.ts, ET).date() < newest
-        )
+        at = next(i for i, c in enumerate(edited) if et_date(c.ts) < newest)
         edited[at] = replace(edited[at], high=edited[at].high + 50.0)  # a closed session's bar
         recounted = price_level_store.materialize_hold_counts(tk, edited, daily=daily, now=later)
         assert recounted is not first
@@ -390,10 +384,7 @@ def test_a_level_hit_often_enough_shows_how_often_it_held_against_random_levels(
     )
     orb = counted.levels["ORB_HIGH"]
     # the sessions Schwab's 1-minute answer holds, by its own candles' dates: 34, under the 60
-    days = {
-        datetime.fromtimestamp(c["datetime"] / 1000, ET).date()
-        for c in _SPY_34["answers"]["1m60"]["answer"]["candles"]
-    }
+    days = {et_date(c["datetime"] / 1000) for c in _SPY_34["answers"]["1m60"]["answer"]["candles"]}
 
     def said(c: HoldCount) -> str:
         rate, base = c.holds / c.touches, c.baseline_holds / c.baseline_touches
