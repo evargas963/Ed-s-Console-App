@@ -451,15 +451,13 @@ def test_a_symbol_schwab_marks_closed_is_not_live_in_an_open_session():
         assert lmp.feed_live_for("$SPX", "LEVELONE_EQUITIES", at) is False
         assert lmp.outage("$SPX", "LEVELONE_EQUITIES", at) == "Schwab marks SPX Closed"
         assert live_price_rows.price_row("$SPX", at)["feed_label"] == "NOT LIVE"
-        lmp.record_from_level_one_equity(
-            "NVDA", nvda_closed["content"], received_ts=nvda_closed["ts_recv"]
-        )
+        # on the bus, as the daemon takes them: a symbol's record is its full refresh merged with
+        # each change after it (the change alone carries no EXCHANGE_NAME)
+        quote_on_the_bus(nvda_closed["content"], nvda_closed["ts_recv"])
         at = _et("2026-10-19", 3)
         _all_held(at, "$SPX", "NVDA")
         assert lmp.outage("NVDA", "LEVELONE_EQUITIES", at) == "outside Schwab's market hours"
-        lmp.record_from_level_one_equity(
-            "NVDA", nvda_normal["content"], received_ts=nvda_normal["ts_recv"]
-        )
+        quote_on_the_bus(nvda_normal["content"], nvda_normal["ts_recv"])
         at = _et("2026-10-19", 4, 30)
         _all_held(at, "$SPX", "NVDA")
         assert lmp.outage("NVDA", "LEVELONE_EQUITIES", at) is None
