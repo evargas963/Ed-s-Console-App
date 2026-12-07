@@ -32,7 +32,7 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import IO, TYPE_CHECKING, Any, TypedDict, cast, override
+from typing import IO, TYPE_CHECKING, Any, TypedDict, TypeIs, cast, override
 
 import time_et
 from calc.l1_trade_observation import PRINT_FIELDS
@@ -63,12 +63,7 @@ log = logging.getLogger(__name__)
 
 #: A message as published on the bus (MessageBus.publish): one of the stream's shapes, or a plain
 #: dict (the chain sweep's answers and chains, the watchlist, the feed status).
-type BusMessage = (
-    BarMessage | VerbatimMessage | BookMessage | NewsMessage | SubscriptionMessage | dict[str, Any]
-)
-#: A bus message as a reader may find it: the dict its builder made, or, read back from a spill
-#: file or handed in by a test, any JSON value. Code that reads one checks it is a dict first.
-type Payload = dict[str, Any] | list[Any] | str | float | None
+type BusMessage = StreamItem | SubscriptionMessage | dict[str, Any]
 #: What the writer holds: a bus message with its topic, or a message kept as sent with its error.
 #: The writer reads a message and never writes into it.
 type Item = tuple[str, Mapping[str, Any]] | KeptFailure
@@ -430,6 +425,11 @@ class SubscriptionMessage(TypedDict):
     reason: str
 
 
+#: an item of Schwab's stream as Feed builds it (feed.connection.bus_message): each carries the
+#: `timestamp` of the frame that delivered it, by which the bus orders it (MessageBus._newest)
+type StreamItem = BarMessage | VerbatimMessage | BookMessage | NewsMessage
+
+
 def topic_key(topic: str) -> str:
     """Return the item's key a stream topic names: `optquote.<key>` (Feed publishes it so)."""
     return topic.partition(".")[2]
@@ -610,12 +610,12 @@ def read_streamed(content: dict[str, Any], stamps: dict[str, tuple[Any, Any]]) -
     return Streamed(streamed_top(content), greeks)
 
 
-def streamed_record(record: tuple[str, dict[str, Any]] | None) -> Streamed:
+def streamed_record(record: LevelOneRecord | None) -> Streamed:
     """Return what the stream holds of a LEVELONE record on the bus, (topic, record).
 
     Its fields read on the first read of this version of the record (read_streamed) and held in
     it as `streamed`; NOT_STREAMED when the bus holds no record. A version is never changed: a
-    message makes a new record (MessageBus._newest), so a read on any thread reads one version
+    message makes a new record (MessageBus._merge), so a read on any thread reads one version
     whole, and two first reads at once read the same fields and hold equal values.
     """
     if record is None:
@@ -634,7 +634,7 @@ def brought(
     """Tell whether a version of a LEVELONE record holds one of `fields` its reader has not taken.
 
     One the version `before` it (the one the reader took last) did not hold with the same stamp:
-    a message merged into it brought the field, however many came after it (MessageBus._newest
+    a message merged into it brought the field, however many came after it (MessageBus._merge
     keeps each field's newest by Schwab's time). To a reader that took none (`before` None), every
     field it holds is new. Never by a receive time: a reader that fell behind takes one version
     for several messages, whose newest may bring none.
@@ -676,14 +676,22 @@ class LookBackSeed(TypedDict):
     quote_before: dict[str, Any]
 
 
-class SeededVersion(LookBackSeed):
-    """The version of a LEVELONE_OPTIONS record a seed begins (seeded): unread, no trade brought."""
+class LevelOneVersion(LookBackSeed):
+    """A version of a LEVELONE record as the bus holds it (MessageBus._merge), or a seed begins it.
+
+    `streamed` is its fields once read (streamed_record), `brought_trade` whether the message that
+    made it took a field of the last trade. A seed's version (seeded) is unread and brought none.
+    """
 
     streamed: Streamed | None
     brought_trade: bool
 
 
-def look_back_seed(version: dict[str, Any]) -> LookBackSeed:
+#: a LEVELONE record on the bus as a reader takes it: its topic and the version
+type LevelOneRecord = tuple[str, LevelOneVersion]
+
+
+def look_back_seed(version: LevelOneVersion) -> LookBackSeed:
     """Return a LEVELONE_OPTIONS record's version as its contract's look-back reads it: its seed.
 
     Its LOOK_BACK_FIELDS it holds, each with its stamp, the quote its newest replaced, and its own
@@ -704,12 +712,12 @@ def look_back_seed(version: dict[str, Any]) -> LookBackSeed:
     }
 
 
-def seeded(seed: LookBackSeed) -> SeededVersion:
+def seeded(seed: LookBackSeed) -> LevelOneVersion:
     """Return the version of a LEVELONE_OPTIONS record a `seed` (look_back_seed) begins, unread."""
-    return SeededVersion(**seed, streamed=None, brought_trade=False)
+    return LevelOneVersion(**seed, streamed=None, brought_trade=False)
 
 
-def quotes_at_trade(record: tuple[str, dict[str, Any]]) -> tuple[StreamedTop, StreamedTop]:
+def quotes_at_trade(record: LevelOneRecord) -> tuple[StreamedTop, StreamedTop]:
     """Return the quotes a version of a LEVELONE record held when it came, read as its top is.
 
     `record` is the version a message that brought a trade made (MessageBus.publish: the trade's
@@ -818,6 +826,20 @@ def held_key(service: str, sym: str) -> str:
 def _older(t: float | None, than: float | None) -> bool:
     """`t` is older than `than` by Schwab's time; a message without one cannot be compared."""
     return t is not None and than is not None and t < than
+
+
+#: the sources of Schwab's stream items (SERVICE_TOPIC), each built by feed.connection.bus_message
+STREAM_SOURCES = frozenset(src for _, src in SERVICE_TOPIC.values())
+
+
+def _streamed(msg: BusMessage) -> TypeIs[StreamItem]:
+    """Tell whether `msg` is an item of Schwab's stream (StreamItem), by its source."""
+    return msg.get("src") in STREAM_SOURCES
+
+
+def _came_before(msg: StreamItem, held: StreamItem | None) -> bool:
+    """Tell whether `msg` is older by Schwab's time than the item of its key the bus holds."""
+    return held is not None and _older(msg["timestamp"], held["timestamp"])
 
 
 def _own(topic: str) -> bool:
@@ -976,28 +998,35 @@ class MessageBus:
     def _newest(self, key: str, topic: str, msg: BusMessage) -> str:
         """Make `msg` part of its topic's current record where it is the newest by Schwab's time.
 
-        Returns what it made of the record: KEPT, NEWER, or TRADE.
+        Returns what it made of the record: KEPT, NEWER, or TRADE. A LEVELONE item's fields are
+        merged into its record (_merge); another stream item replaces the one held unless it is
+        older; any other message carries no time of Schwab's, so the one taken last is the newest.
         """
-        held = self.current.get(key)
-        t: int | None = msg.get("timestamp")
-        delta = topic.split(".", 1)[0] in FIELD_DELTA
-        body: Payload = msg.get("content") if delta else None
-        if not isinstance(body, dict):  # a whole record: replaced whole
-            if held is not None and _older(t, held[1].get("timestamp")):
-                return KEPT
-            self.current[key] = (topic, msg)
-            return NEWER
-        stamp = (t, msg.get("ts_recv"))
+        held = self.current[key][1] if key in self.current else None
+        if _streamed(msg) and topic.split(".", 1)[0] in FIELD_DELTA:
+            return self._merge(key, topic, msg, held)
+        if _streamed(msg) and _came_before(msg, held):
+            return KEPT
+        self.current[key] = (topic, msg)
+        return NEWER
+
+    def _merge(self, key: str, topic: str, msg: StreamItem, rec: LevelOneVersion | None) -> str:
+        """Merge a LEVELONE item's fields into its record `rec`, each where it is the newest.
+
+        By Schwab's time; returns KEPT (it brought no field newer than the record's), NEWER, or
+        TRADE.
+        """
+        t, body = msg["timestamp"], msg["content"]
+        stamp = (t, msg["ts_recv"])
         before: dict[str, Any] = {}
         # a message that brings a field of the last trade, among those it takes, is a trade: the
         # version it makes holds the trade with the quotes in force then (quotes_at_trade).
         # Whether it is a new trade or the held one restated is the tape's to read, by
         # calc.l1_trade_observation.is_adjacent_restatement
-        if held is None:  # every field it brings is taken
+        if rec is None:  # every field it brings is taken
             merged, stamps, top = dict(body), dict.fromkeys(body, stamp), msg
             traded = not body.keys().isdisjoint(PRINT_FIELDS)
         else:
-            rec = held[1]
             merged, stamps = dict(rec["content"]), dict(rec["field_ts"])
             took = [f for f in body if f not in stamps or not _older(t, stamps[f][0])]
             if not took:
@@ -1012,7 +1041,7 @@ class MessageBus:
                     break
             for f in took:
                 merged[f], stamps[f] = body[f], stamp
-            top = rec if _older(t, rec.get("timestamp")) else msg  # the record's own time
+            top = rec if _older(t, rec["timestamp"]) else msg  # the record's own time
             traded = not PRINT_FIELDS.isdisjoint(took)
         # a new version of the record, whose fields are read on its first read (streamed_record)
         version: dict[str, Any] = {

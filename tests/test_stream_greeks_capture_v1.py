@@ -17,7 +17,7 @@ from dataclasses import fields
 from pathlib import Path
 
 from option_contract import NO_GREEKS, Received, Streamed, StreamedGreeks, StreamedTop
-from stream_spine import MessageBus, held_key, quotes_at_trade, streamed_record
+from stream_spine import LevelOneVersion, MessageBus, held_key, quotes_at_trade, streamed_record
 from tests.feed_live_helper import on_the_bus
 
 SYM = "SPY   260116C00580000"
@@ -59,7 +59,7 @@ def _as_sent(v, count: bool = False) -> float | None:
     return float(v)
 
 
-def _fields(topic: str, rec: dict) -> dict:
+def _fields(topic: str, rec: LevelOneVersion) -> dict:
     """Return a record's merged Schwab fields, its `content`, an option's or an equity's."""
     return rec["content"]
 
@@ -71,7 +71,7 @@ def _top_as_sent(fields: dict) -> StreamedTop:
     )
 
 
-def _read_as_sent(topic: str, rec: dict) -> Streamed:
+def _read_as_sent(topic: str, rec: LevelOneVersion) -> Streamed:
     """Read a record's merged fields as sent, each at Schwab's time of its own message.
 
     Each Greek, the stock's price the message carried (UNDERLYING_PRICE) and the volume; Schwab's

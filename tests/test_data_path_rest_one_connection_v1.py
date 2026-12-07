@@ -30,7 +30,6 @@ import time
 from contextlib import closing
 from dataclasses import replace
 from datetime import datetime
-from typing import Any
 from urllib.parse import urlencode
 
 import app.options.order_flow.state as ofls
@@ -42,7 +41,15 @@ from feed import schwab_client as sc
 from feed.chain_sweep import REFUSED_WAITS_SEC, ChainSweep
 from json_blob_codec import decode_text_blob
 from option_contract import QUOTE_TIMES, newest_time, quote_values
-from stream_spine import LOG, CaptureWriter, HealthRegistry, MessageBus, held_key, verbatim_msg
+from stream_spine import (
+    LOG,
+    CaptureWriter,
+    HealthRegistry,
+    LevelOneVersion,
+    MessageBus,
+    held_key,
+    verbatim_msg,
+)
 from tests.schwab_rest_standin import (
     CHAIN,
     CHAINS,
@@ -421,14 +428,14 @@ def test_every_answer_read_is_freed_with_no_full_collection(tmp_path):
     assert "Response" not in found, found
 
 
-def _held_record(daemon: capture.Daemon) -> dict[str, Any]:
+def _held_record(daemon: capture.Daemon) -> LevelOneVersion:
     """HELD's LEVELONE_OPTIONS record on the bus: the daemon holds HELD and its Greeks came."""
     held = daemon.option_record(HELD)
     assert held is not None
     return held[1]
 
 
-def _stream_again(daemon, record: dict, content: dict) -> None:
+def _stream_again(daemon, record: LevelOneVersion, content: dict) -> None:
     """Publish HELD's stream `record` again with `content`, a second after it was received."""
     daemon.bus.publish(
         f"optquote.{HELD}",

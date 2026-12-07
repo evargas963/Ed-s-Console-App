@@ -50,7 +50,15 @@ from app.options.order_flow.state import (
 )
 from calc.order_flow import BOOK_VENUES, book_readout
 from instrument_identity import ticker_storage_key
-from stream_spine import LATEST, LookBackCheckpoint, MessageBus, brought, topic_key
+from stream_spine import (
+    LATEST,
+    BookMessage,
+    LevelOneVersion,
+    LookBackCheckpoint,
+    MessageBus,
+    brought,
+    topic_key,
+)
 
 if TYPE_CHECKING:
     from app.market_data.schwab.streaming.capture import Daemon
@@ -312,8 +320,11 @@ def _service_feed(symbol: str, service: str, now: float) -> ServiceFeed:
 _REPRICE_FIELDS = ("TOTAL_VOLUME", "GAMMA", "DELTA", "THETA", "VEGA", "RHO", "VOLATILITY")
 
 
-def _ingest_pushed(topic: str, msg: dict[str, Any]) -> None:
+def _ingest_pushed(topic: str, msg: Any) -> None:
     """Apply ONE daemon-pushed Schwab stream message to the live planes.
+
+    `msg` is the record as the bus hands it over (stream_spine.Subscription.get), of the kind its
+    topic names: each applier below takes its kind's record, typed (a LEVELONE version, a book).
 
     Every timestamp written is the message's own `ts_recv` -- the daemon's receive time for
     it -- never the time this console processed it (a delayed message must not read as
@@ -398,7 +409,7 @@ def _answer_watchlist_request(msg: dict[str, Any]) -> None:
         )
 
 
-def _apply_quote(topic: str, msg: dict[str, Any]) -> None:
+def _apply_quote(topic: str, msg: LevelOneVersion) -> None:
     """Apply a version of a LEVELONE_EQUITIES record: the order-flow state, then the tick.
 
     A version that brought a trade is a print, kept with the bid and ask in force when it traded
@@ -409,7 +420,7 @@ def _apply_quote(topic: str, msg: dict[str, Any]) -> None:
     _tick(topic_key(topic))
 
 
-def _apply_book(topic: str, msg: dict[str, Any]) -> None:
+def _apply_book(topic: str, msg: BookMessage) -> None:
     """Apply a book message: an option contract's, or an equity venue's with its readout.
 
     Either one sends the panels that show it (the flow callback).
@@ -426,7 +437,7 @@ def _apply_book(topic: str, msg: dict[str, Any]) -> None:
     _flow(sym)
 
 
-def _apply_option_quote(topic: str, msg: dict[str, Any]) -> None:
+def _apply_option_quote(topic: str, msg: LevelOneVersion) -> None:
     """Apply a version of a LEVELONE_OPTIONS record: the contract's tape and look-back.
 
     A version that brought a trade is a print, kept with the bid and ask in force when it traded
@@ -442,8 +453,13 @@ def _apply_option_quote(topic: str, msg: dict[str, Any]) -> None:
         _tick(sym)
 
 
-#: each symbol's message, by its topic's kind, and what applies it (_ingest_pushed)
-_APPLY_BY_KIND = {"quote": _apply_quote, "book": _apply_book, "optquote": _apply_option_quote}
+#: each symbol's message, by its topic's kind, and what applies it (_ingest_pushed): each takes its
+#: kind's record (a LEVELONE version, a book), as the bus hands it over untyped
+_APPLY_BY_KIND: dict[str, Callable[[str, Any], None]] = {
+    "quote": _apply_quote,
+    "book": _apply_book,
+    "optquote": _apply_option_quote,
+}
 #: a whole-topic message (no one symbol), and what applies it (_ingest_pushed)
 _APPLY_BY_TOPIC = {"watchlist": _answer_watchlist_request, "optquotes": _apply_rest_quotes}
 #: the records the console applies in one turn of its loop (_bus_loop): about 4 ms of work at
@@ -452,7 +468,7 @@ _APPLY_BY_TOPIC = {"watchlist": _answer_watchlist_request, "optquotes": _apply_r
 RECORDS_PER_TURN = 200
 
 
-def _apply(topic: str, msg: dict[str, Any]) -> None:
+def _apply(topic: str, msg: Any) -> None:
     """Apply one bus record (_ingest_pushed); a failure is counted and logged, never raised."""
     try:
         _ingest_pushed(topic, msg)

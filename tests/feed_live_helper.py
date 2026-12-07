@@ -37,6 +37,7 @@ from stream_spine import (
     BusMessage,
     CaptureWriter,
     HealthRegistry,
+    LevelOneRecord,
     MessageBus,
     Subscription,
     cross_ids,
@@ -179,7 +180,7 @@ def legs_listing(surface: GammaSurface | SurfacePanel, symbol: str) -> list[Stre
 
 def on_the_bus(
     bus: MessageBus, service: str, item: dict, ts_recv: float, timestamp: int | None = None
-) -> tuple[str, dict]:
+) -> LevelOneRecord:
     """Put one Schwab LEVELONE `item` on `bus` as the daemon's stream handler does.
 
     The item goes in a frame Schwab stamped `timestamp`, received at `ts_recv`
@@ -202,7 +203,7 @@ def quote_on_the_bus(item: dict, ts_recv: float) -> bool:
     return lmp.record_from_level_one_equity(item["key"], rec["content"], received_ts=rec["ts_recv"])
 
 
-def apply_record(state: OrderFlowState, service: str, record: tuple[str, dict]) -> None:
+def apply_record(state: OrderFlowState, service: str, record: LevelOneRecord) -> None:
     """Apply a symbol's record on the bus (on_the_bus) to `state`, as the console applies it.
 
     That is app.options.order_flow.streaming._ingest_pushed, for an OrderFlowState of a test's

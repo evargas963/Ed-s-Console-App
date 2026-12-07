@@ -119,6 +119,7 @@ from stream_spine import (
     LOG,
     CaptureWriter,
     HealthRegistry,
+    LevelOneRecord,
     MessageBus,
     NewsMessage,
     VerbatimMessage,
@@ -785,7 +786,7 @@ class Daemon:
         told(op, status=status, answer=answer)
         watchlist_changed(server.app.state)  # the pages' beat carries the list now
 
-    def option_record(self, symbol: str) -> tuple[str, dict[str, Any]] | None:
+    def option_record(self, symbol: str) -> LevelOneRecord | None:
         """Return `symbol`'s current LEVELONE_OPTIONS record on the bus, (topic, record).
 
         It is returned while this connection holds the contract on LEVELONE_OPTIONS and every
