@@ -409,7 +409,9 @@ class OrderFlowState:
         checkpoint not in the record (a row the database refused, kept as sent in
         stream_write_failures) is passed over, as is each that adds to it, and said in the log:
         the start replays every message since the last one it adds to, so no minute is missing.
-        Returns the newest such checkpoint's cut and each contract's seed as of it
+        So is one whose seeds do not hold LookBackSeed's fields, each its own: a program before
+        this one wrote it in another form, which this one cannot begin a record from. Returns the
+        newest such checkpoint's cut and each contract's seed as of it
         (stream_spine.look_back_seed), from which a start replays the messages recorded since; None
         when `day` has none.
         """
@@ -422,6 +424,9 @@ class OrderFlowState:
                 passed += 1
                 continue
             body = decode_json_blob(stored)
+            if any(s.keys() != LookBackSeed.__required_keys__ for s in body["seeds"].values()):
+                passed += 1
+                continue
             if prev is None:  # a run that began with none: its records from its start
                 records, seeds = {}, {}
             for sym, kept in body["records"].items():
@@ -435,7 +440,8 @@ class OrderFlowState:
         if passed:
             log.warning(
                 "look-back: %d checkpoints of %s passed over, each adding to one not in the "
-                "record; the messages since the last whole one are replayed",
+                "record or written in another form; the start replays from the newest one kept, "
+                "or with none kept begins the records with its run",
                 passed,
                 day,
             )

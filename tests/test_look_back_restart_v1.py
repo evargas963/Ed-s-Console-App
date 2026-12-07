@@ -310,6 +310,52 @@ def test_each_et_days_checkpoints_are_a_chain_of_their_own(caplog):
     assert "passed over" not in caplog.text
 
 
+def test_a_checkpoint_written_in_another_form_is_passed_over(caplog):
+    """INDUCED: the day's first checkpoints written by the program before this one.
+
+    Its seeds named the item's key `symbol` and Schwab's time `schwab_ts` (main at 3e75a1638), so
+    no record begins from them: a start passes them over and says so. The checkpoints the run after
+    it wrote add to none of them (its start restored none), and the newest of those is restored.
+    """
+    bus, state = MessageBus(), OrderFlowState()
+    state.current = bus.current
+    reader = bus.subscribe("", policy=LATEST)
+    checkpoints: list[LookBackCheckpoint] = []
+    for frame in _frames(BEFORE):
+        for m in frame:
+            on_the_bus(bus, SVC, m["content"], m["ts_recv"], m["timestamp"])
+        for record in reader.taken(len(reader.changed)):
+            apply_record(state, SVC, record)
+        if (checkpoint := state.checkpoint()) is not None:
+            checkpoints.append(checkpoint)
+    before = [
+        {
+            **c["body"],
+            "seeds": {
+                sym: {
+                    "symbol" if k == "key" else "schwab_ts" if k == "timestamp" else k: v
+                    for k, v in seed.items()
+                }
+                for sym, seed in c["body"]["seeds"].items()
+            },
+        }
+        for c in checkpoints[:4]
+    ]
+    rows = [
+        (c["ts"], c["prev_ts"], encode_json_blob(body, default=None))
+        for c, body in zip(checkpoints, before, strict=False)
+    ]
+    with caplog.at_level(logging.WARNING):
+        assert OrderFlowState().restore(rows, DAY) is None
+    assert "4 checkpoints of 2026-11-23 passed over" in caplog.text
+    after = [
+        (c["ts"], c["prev_ts"], encode_json_blob(c["body"], default=None)) for c in checkpoints
+    ]
+    after[4] = (after[4][0], None, after[4][2])  # its run's first: it restored none
+    restored = OrderFlowState().restore(rows + after[4:], DAY)
+    assert restored is not None and restored[0] == checkpoints[-1]["ts"]
+
+
 def test_a_checkpoint_cut_among_the_messages_received_with_it_loses_none(tmp_path):
     """INDUCED: a checkpoint after every message, so a cut falls inside one of Schwab's frames.
 
