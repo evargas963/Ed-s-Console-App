@@ -4536,6 +4536,10 @@ streaming.content.*.cusip,streaming,string,LEVELONE_EQUITIES,2026-09-28,2026-12-
 streaming.content.*.delayed,streaming,bool,LEVELONE_EQUITIES;LEVELONE_OPTIONS,2026-09-28,2026-12-03,,
 streaming.content.*.key,streaming,string,BOOK;CHART_EQUITY;LEVELONE_EQUITIES;LEVELONE_OPTIONS;NEWS,2026-09-28,2026-12-03,,
 streaming.content.*.seq,streaming,number,CHART_EQUITY;NEWS,2026-09-28,2026-12-03,,
+streaming.response.command,streaming,string,CHART_EQUITY;LEVELONE_EQUITIES;LEVELONE_OPTIONS;NASDAQ_BOOK;NEWS_HEADLINE;NYSE_BOOK;OPTIONS_BOOK,2026-11-30,2026-12-06,"Streamer guide, the response of a request: command (docs/schwab/schwab_streamer_guide_2026_12_03.json)",ADD
+streaming.response.content.code,streaming,number,CHART_EQUITY;LEVELONE_EQUITIES;LEVELONE_OPTIONS;NASDAQ_BOOK;NEWS_HEADLINE;NYSE_BOOK;OPTIONS_BOOK,2026-11-30,2026-12-06,"Streamer guide, Response Codes: content.code, 0 success (docs/schwab/schwab_streamer_guide_2026_12_03.json)",19
+streaming.response.content.msg,streaming,string,CHART_EQUITY;LEVELONE_EQUITIES;LEVELONE_OPTIONS;NASDAQ_BOOK;NEWS_HEADLINE;NYSE_BOOK;OPTIONS_BOOK,2026-11-30,2026-12-06,"Streamer guide, Response Codes: content.msg (docs/schwab/schwab_streamer_guide_2026_12_03.json)",SUBS command succeeded
+streaming.response.service,streaming,string,CHART_EQUITY;LEVELONE_EQUITIES;LEVELONE_OPTIONS;NASDAQ_BOOK;NEWS_HEADLINE;NYSE_BOOK;OPTIONS_BOOK,2026-11-30,2026-12-06,"Streamer guide, the response of a request: service (docs/schwab/schwab_streamer_guide_2026_12_03.json)",LEVELONE_OPTIONS
 streaming.service,streaming,,,,,,
 streaming.timestamp,streaming,,,,,,
 transactions,transactions,array,one year,2026-09-28,2026-12-03,,

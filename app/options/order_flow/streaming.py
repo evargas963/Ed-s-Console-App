@@ -56,6 +56,7 @@ from stream_spine import (
     LevelOneVersion,
     LookBackCheckpoint,
     MessageBus,
+    WatchlistMessage,
     brought,
     topic_key,
 )
@@ -380,7 +381,7 @@ def _apply_rest_quotes(msg: dict[str, Any]) -> None:
         _tick(sym)
 
 
-def _answer_watchlist_request(msg: dict[str, Any]) -> None:
+def _answer_watchlist_request(msg: WatchlistMessage) -> None:
     """Resolve the watchlist request the daemon's record answers, while it still waits.
 
     A record whose request no longer waits (it waited WATCHLIST_ANSWER_SEC, and the page was
@@ -392,18 +393,18 @@ def _answer_watchlist_request(msg: dict[str, Any]) -> None:
         log.warning(
             "watchlist: the daemon's record for request %s came when none waited: %s %s",
             msg["request_id"],
-            msg["op"],
+            msg["outcome"],
             msg["ticker"],
         )
     else:
         answer.set_result(
             WatchlistAnswer(
-                op=msg["op"],
+                op=msg["outcome"],
                 ticker=msg["ticker"],
-                on_list=msg["ticker"] in msg["tickers"],
+                on_list=msg["ticker"] in msg["watchlist"],
                 request_id=msg["request_id"],
-                status=msg["status"],
-                answer=msg["answer"],
+                status=msg["status_code"],
+                answer=msg["quotes"],
                 text=msg["text"],
             )
         )

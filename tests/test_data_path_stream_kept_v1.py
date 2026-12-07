@@ -178,7 +178,12 @@ def _recorded(bus, writer: CaptureWriter) -> None:
         )
         bus.publish(
             "feedstatus.LEVELONE_EQUITIES",
-            {"ts": et_ts(when), "service": "LEVELONE_EQUITIES", "socket_open": True, "held": 1},
+            {
+                "checked_ts": et_ts(when),
+                "feed_service": "LEVELONE_EQUITIES",
+                "schwab_socket_open": True,
+                "symbols_held": 1,
+            },
         )
         writer.checkpoint(
             {
@@ -201,7 +206,7 @@ def _recorded(bus, writer: CaptureWriter) -> None:
     for when in ("2026-09-29 12:00", "2026-09-30 12:00"):  # both before; the newest stays
         bus.publish(
             *capture.watchlist_message(
-                ["SPY"], op="added", ticker="SPY", request_id=when, ts_recv=et_ts(when)
+                ["SPY"], outcome="added", ticker="SPY", request_id=when, handled_ts=et_ts(when)
             )
         )
 
@@ -250,7 +255,7 @@ def _kept_at(tmp_path, clock: str, wait: float) -> str:
         )
     )
     newest = datetime.fromtimestamp(
-        _rows(db, "SELECT MAX(ts_recv) FROM stream_watchlist")[0][0], ET
+        _rows(db, "SELECT MAX(handled_ts) FROM stream_watchlist")[0][0], ET
     )
     return f"{counts} newest-watchlist:{newest:%m-%d %H:%M}"
 
@@ -823,10 +828,10 @@ def test_a_keep_part_that_fails_for_its_own_reason_is_kept_as_sent_and_the_write
         writer.insert(
             "feedstatus.LEVELONE_EQUITIES",
             {
-                "ts": et_ts("2026-09-28 13:00"),
-                "service": "LEVELONE_EQUITIES",
-                "socket_open": True,
-                "held": 1,
+                "checked_ts": et_ts("2026-09-28 13:00"),
+                "feed_service": "LEVELONE_EQUITIES",
+                "schwab_socket_open": True,
+                "symbols_held": 1,
             },
             conn=conn,
         )

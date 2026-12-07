@@ -101,8 +101,8 @@ def test_news_and_every_subscription_answer_are_written(tmp_path):
                 command="ADD",
                 symbols=["SPY"],
                 code=19,
-                reason="limit",
-                ts=RTH_INSTANT,
+                msg="limit",
+                ts_recv=RTH_INSTANT,
             ),
         )
     )

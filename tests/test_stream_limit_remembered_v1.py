@@ -46,8 +46,8 @@ def _record(db: Path, answers: list[dict]) -> None:
                     command=a["command"],
                     symbols=[str(n) for n in range(a["symbols"])],
                     code=a["code"],
-                    reason=a["reason"],
-                    ts=a["ts"],
+                    msg=a["msg"],
+                    ts_recv=a["ts_recv"],
                 ),
             )
         )
@@ -69,11 +69,13 @@ def test_a_start_reads_each_limit_schwab_last_stated_from_its_recorded_answers(t
     read = capture.stored_limits(db)
     assert _pairs(read) == [(L1, 3000), (BOOK, 100)]
     assert [s.stated_at for s in read] == [
-        max(a["ts"] for a in ANSWERS if a["service"] == s.service and a["code"] == SYMBOL_LIMIT)
+        max(
+            a["ts_recv"] for a in ANSWERS if a["service"] == s.service and a["code"] == SYMBOL_LIMIT
+        )
         for s in read
     ], "each stated when its newest refusal was received, as recorded"
     stated = [
-        (a["code"], stated_limit(a["service"], a["code"], a["reason"], a["ts"])) for a in ANSWERS
+        (a["code"], stated_limit(a["service"], a["code"], a["msg"], a["ts_recv"])) for a in ANSWERS
     ]
     assert [code for code, limit in stated if limit is not None] == [SYMBOL_LIMIT] * 11
     assert {(s.service, s.limit) for _code, s in stated if s is not None} == {
@@ -121,13 +123,13 @@ def test_the_newest_statement_is_the_limit_and_a_refusal_that_states_none_leaves
     Schwab has not sent). The newest statement by the answer's time is the service's limit,
     whatever order the rows were written in, and a refusal that states nothing changes nothing.
     """
-    last = max(a["ts"] for a in ANSWERS)
+    last = max(a["ts_recv"] for a in ANSWERS)
     no_number = "You've reached the maximum number of symbols allowed."
     later = [
-        {"ts": last + 1, "service": BOOK, "command": "ADD", "symbols": 44, "code": 19}
-        | {"reason": refusal(BOOK, 60, 40)},
-        {"ts": last + 2, "service": BOOK, "command": "ADD", "symbols": 44, "code": 19}
-        | {"reason": no_number},
+        {"ts_recv": last + 1, "service": BOOK, "command": "ADD", "symbols": 44, "code": 19}
+        | {"msg": refusal(BOOK, 60, 40)},
+        {"ts_recv": last + 2, "service": BOOK, "command": "ADD", "symbols": 44, "code": 19}
+        | {"msg": no_number},
     ]
     db = tmp_path / "ed.db"
     _record(db, [*later, *ANSWERS])
@@ -181,5 +183,5 @@ def test_the_local_streamer_answers_a_request_past_its_limit_as_schwab_did(servi
             ]
     finally:
         streamer.close()
-    assert got == [(a["code"], a["reason"]) for a in recorded]
+    assert got == [(a["code"], a["msg"]) for a in recorded]
     assert len(streamer.held[service]) == SCHWAB_LIMITS[service]
