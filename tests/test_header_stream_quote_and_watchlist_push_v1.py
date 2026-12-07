@@ -30,7 +30,7 @@ def test_a_symbol_the_daemon_does_not_hold_keeps_the_last_price_and_is_not_live(
             "ZZNOTHELD", {"LAST_PRICE": 9.0, "BID_PRICE": 8.9}, received_ts=now
         )
         row = live_price_rows.price_row("ZZNOTHELD", now)
-        assert (row["spot"], row["bid"], row["feed_live"]) == (9.0, 8.9, False)
+        assert (row["LAST_PRICE"], row["BID_PRICE"], row["feed_live"]) == (9.0, 8.9, False)
         assert row["outage"] is not None
 
 
@@ -57,11 +57,11 @@ def test_the_console_spot_is_the_daemons_price_row_and_the_console_keeps_no_copy
         lmp.record_from_level_one_equity(tk, native, received_ts=now)
         row = live_price_rows.price_row(tk, now)
         assert row == live_price_rows.price_row(tk, now)
-        assert row["spot"] == native["LAST_PRICE"]
+        assert row["LAST_PRICE"] == native["LAST_PRICE"]
         assert srv.resolve_spot(tk, now=now) == (
-            row["spot"],
+            row["LAST_PRICE"],
             srv.SPOT_SOURCE_PLANE,
-            row["trade_ts"],
+            native["TRADE_TIME_MILLIS"] / 1000,
         )
     finally:
         lmp._by_ticker.pop(tk, None)

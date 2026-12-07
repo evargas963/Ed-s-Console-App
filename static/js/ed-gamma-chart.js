@@ -66,8 +66,8 @@
   function liveSpot() {
     // the row whose served key is the selected instrument's (EdShell state.key)
     var q = _liveQuote;
-    return q && q.ticker === window.EdShell.getState().key && q.spot != null
-      ? Number(q.spot)
+    return q && q.ticker === window.EdShell.getState().key && q.LAST_PRICE != null
+      ? Number(q.LAST_PRICE)
       : null;
   }
   function ensureChart() {

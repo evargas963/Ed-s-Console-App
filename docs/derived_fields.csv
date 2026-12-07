@@ -1,4 +1,11 @@
 name,holds,source
+ASK_PRICE_text,Schwab's ask price as the screen shows it,text:ASK_PRICE
+BID_PRICE_text,Schwab's bid price as the screen shows it,text:BID_PRICE
+LAST_PRICE_text,Schwab's last trade price as the screen shows it,text:LAST_PRICE
+LAST_SIZE_text,Schwab's last trade size as the screen shows it,text:LAST_SIZE
+NET_CHANGE_PERCENT_text,"Schwab's change of the last price from the prior close, extended hours included, as the screen shows it, signed",text:NET_CHANGE_PERCENT
+REGULAR_MARKET_CHANGE_PERCENT_text,"Schwab's change of the regular session from the prior close as the screen shows it, signed",text:REGULAR_MARKET_CHANGE_PERCENT
+TOTAL_VOLUME_text,Schwab's volume of the day as the screen shows it,text:TOTAL_VOLUME
 abbrev,The level's tag: its short name,ours:push.confluence._confluence_markers
 absolute_gamma_strike,Gamma Total: the strike with the largest total gamma; None when not known,derived:calc.math_exposure_core.pick_absolute_gamma_strike
 absolute_gamma_strike_after,Gamma Total's strike after a move: the book's largest total gamma strike now,derived:calc.terrain_engine.total_gamma_record
@@ -94,8 +101,6 @@ charm_reason,Why the charm is a dash; None when known,ours:calc.confluence_compo
 charm_text,The charm as the screen shows it,text:charm
 checked_ts,Our clock at the feed status check; the same for every feed of a round,clock:checked
 checkout_commit,The checkout's HEAD commit now; None when it cannot be read,ours:server.checkout_head
-chg_pct_ext_text,"The last price's change as the screen shows it, signed",text:chg_pct_ext
-chg_pct_text,"The regular session's change as the screen shows it, signed",text:chg_pct
 choices,The look-backs the page offers; each its LookbackChoice,ours:push.confluence._lookback
 chosen,The look-back the page chose; the default with none or one not offered,asked:lookback
 classification_text,Where the print landed in the words of the tape's vs Market column,text:classification
@@ -161,6 +166,7 @@ families_absent,Each level family with no levels and why; each its AbsentFamily;
 families_said,What each level family the Desk chart switches holds in words; None for a family the panel holds none of,ours:push.levels._families_said
 feed_health,The contract's three feeds; its FeedHealth,ours:app.options.order_flow.streaming.get_option_contract_streaming_diagnostics
 feed_service,The Schwab service a feed status row is about,asked:service
+feed_label,"The word of a value's state: LIVE, OFFLINE or NOT LIVE",derived:live_market_plane.live_state
 feed_live,Whether the row's values are updating now: the feed delivering them and their market trading,derived:live_market_plane.live_state
 first,Whether the row is the first of its strike: a second contract at one strike and side has a row of its own,derived:calc.terrain_engine.chain_ladder
 first_ts_recv,The earliest ts_recv among an archive block's rows,ours:stream_spine.CaptureWriter._archive_part
@@ -222,7 +228,6 @@ last_bar,The newest completed minute the console holds; its LastBar; None with n
 last_data_ts,Our clock when this feed last carried data,clock:received
 last_failure,The last refused write's topic and error; None when no write was refused,ours:stream_spine.CaptureWriter.status
 last_failure_ct,Our clock at the last refused write as the screen shows it; in Central Time; None when no write was refused,clock:write-refused
-last_size_text,The last trade's size as the screen shows it,text:last_size
 last_title,The last opens' heading: how many and how many the gap called,text:last
 last_ts_recv,The latest ts_recv among an archive block's rows,ours:stream_spine.CaptureWriter._archive_part
 left,The bar's left total over the rows summed: resting bid; or the calls' volume; None when not known,derived:calc.option_book.summary
@@ -346,6 +351,7 @@ puts_text,The puts' reading as the screen shows it: signed; to two decimals,text
 python_version,The version of Python the process runs,ours:server.build_answer
 queue_depth,How many messages wait in the writer's queue,ours:stream_spine.CaptureWriter.status
 quote_age_sec,The panel's instant less Schwab's quote time; in seconds; None with no quote time,derived:calc.order_flow.compute_book_microstructure
+quote_time_ct,"Schwab's time of the quote as the screen shows it, in Central Time",text:QUOTE_TIME_MILLIS
 quote_when_age_text,The quote's time with its age as the screen shows them; either alone when the other is missing; None with neither,text:quote_time_ct
 range_text,The share's 95% interval as the screen shows it,derived:open_gap.open_gap_record
 readout,The Desk Liquidity card's readout whatever the venue: both Schwab books and their aggregate; each with every word the card shows,ours:push.book.liquidity_readout
@@ -402,7 +408,6 @@ span_ask_text,How far this view's ask levels reach in price as the screen shows 
 span_bid_text,How far this view's bid levels reach in price as the screen shows it; None with no span,derived:calc.order_flow._views
 spill_file,A spill file's name,ours:stream_spine.CaptureWriter._write_back
 spills_after,The spill files after it in order; the last takes new messages,ours:stream_spine.CaptureWriter.status
-spot_disp,The last trade's price as the screen shows it,text:spot
 spot_line,Whether the live price sits under this strike: where the spot line is drawn,ours:calc.confluence_composite.at_price
 spot_source,The word streaming_plane while the row holds a price; None with no price,ours:live_price_rows.price_row
 spread_pts,The ticker's ask less its bid; in points; None without both,derived:calc.order_flow.compute_book_microstructure
@@ -453,13 +458,13 @@ top_outage,Why the ticker's top of book is not live in words; None while it is l
 total,The call's and the put's values summed,derived:calc.math_exposure_core.strike_oi_legs|derived:calc.math_exposure_core.strike_volume_legs
 total_depth,The bid total plus the ask total; in shares; None when a side has no level,derived:calc.order_flow._views
 total_text,The total as the screen shows it,text:total_depth
-total_volume_text,The day's volume as the screen shows it,text:total_volume
 touch_flag,The touch state as the card flags it; None with neither,text:touch_state
 touch_pct,The order book imbalance of each side's best level alone; in percent; None when a side has none,derived:calc.order_flow._views
 touch_state,CROSSED when the best bid is above the best ask; LOCKED when they are equal; None otherwise or with a side missing,derived:calc.order_flow._readout
 touch_text,The touch percentage as the screen shows it,text:touch_pct
 trade_age_text,"The age of the last trade's time at the row's instant, as the screen shows it",derived:time_et.age_text
-trade_said,"The last trade's time in a phrase; ""no trade sent"" while Schwab has sent no trade time",text:trade_ts
+trade_said,"The last trade's time in a phrase; ""no trade sent"" while Schwab has sent no trade time",text:TRADE_TIME_MILLIS
+trade_time_ct,"Schwab's time of the last trade as the screen shows it, in Central Time",text:TRADE_TIME_MILLIS
 trade_text,The trade price as the screen shows it,text:trade
 ts_recv,Our clock when Schwab's message or answer was read; the delay's measure alone,clock:received
 unavailable,How many of them the daemon does not stream,derived:push.surface._stream_coverage

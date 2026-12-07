@@ -174,13 +174,13 @@ def test_the_price_row_carries_feed_state_and_trade_age_and_no_bar():
     ev = live_price_rows.price_row("ZZQF", now)
     assert (
         ev["feed_live"] is True
-        and ev["spot"] == SPY_SENT["LAST_PRICE"]
+        and ev["LAST_PRICE"] == SPY_SENT["LAST_PRICE"]
         and ev["spot_source"] == srv.SPOT_SOURCE_PLANE
     )
     assert ev["trade_age_text"] == "7s"  # the trade 7 s before `now`, by the one age formatter
     assert "forming_1m" not in ev
     held_no_trade = live_price_rows.price_row("ZZNOTRADE", now)
-    assert held_no_trade["spot"] is None
+    assert held_no_trade["LAST_PRICE"] is None
 
 
 def test_a_tick_queues_a_reprice_only_for_a_ticker_a_page_shows():

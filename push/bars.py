@@ -68,7 +68,8 @@ def _traded_since(row: lmp.QuoteRow, opened: float) -> bool:
     By Schwab's REGULAR_MARKET_TRADE_MILLIS, the time of REGULAR_MARKET_LAST_PRICE itself, never
     an extended hours trade's.
     """
-    return row.regular_trade_ts is not None and row.regular_trade_ts >= opened
+    traded = row.REGULAR_MARKET_TRADE_MILLIS
+    return traded is not None and traded / 1000.0 >= opened
 
 
 def todays_candles(tk: str, now: datetime) -> list[Candle]:
@@ -89,10 +90,10 @@ def todays_candles(tk: str, now: datetime) -> list[Candle]:
         return []
     if not _traded_since(row, s.regular[0][0].timestamp()):  # the day values are an earlier day's
         return []
-    o, h, lo, c = row.open_price, row.high_price, row.low_price, row.regular_last
+    o, h, lo, c = row.OPEN_PRICE, row.HIGH_PRICE, row.LOW_PRICE, row.REGULAR_MARKET_LAST_PRICE
     if o is None or h is None or lo is None or c is None or o == 0:
         return []
-    return [Candle(s.regular[0][0].timestamp(), o, h, lo, c, row.total_volume)]
+    return [Candle(s.regular[0][0].timestamp(), o, h, lo, c, row.TOTAL_VOLUME)]
 
 
 def daily_candles(tk: str, now: datetime) -> list[Candle]:

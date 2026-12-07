@@ -904,7 +904,7 @@ def test_after_the_close_the_levels_are_measured_from_schwabs_last_trade():
     body = push_levels.levels_payload(DESK, "1", FRIDAY_CLOSE)
     row = live_price_rows.price_row(DESK, at)
     priced = [r for r in body["levels"] if r["price"] is not None]
-    assert len(priced) > 5 and row["spot"] == 769.5
+    assert len(priced) > 5 and row["LAST_PRICE"] == 769.5
     assert row["trade_time_ct"] == "Fri 10/02 06:30 PM CT"  # Schwab's TRADE_TIME_MILLIS
     assert body["by_distance"] == [
         r["id"] for r in sorted(priced, key=lambda r: abs(r["price"] - 769.5))

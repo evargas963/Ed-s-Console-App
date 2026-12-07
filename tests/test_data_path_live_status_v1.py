@@ -154,14 +154,14 @@ def _priced_when_the_status_was_sent(offset: float) -> datetime:
     """
     _beat(_AT + offset)
     lmp.record_from_level_one_equity(TK, _QUOTE["content"], received_ts=_QUOTE["ts_recv"])
-    row = live_price_rows.price_row(TK, _AT)
+    spot, _source, traded = server.resolve_spot(TK, now=_AT)
     _push()
     at = datetime.fromtimestamp(_AT, ET)
     server._publish_levels(
         TK,
         read_chain(_CAPTURE["chain"]),
         _CAPTURE["capture_ts_utc"],
-        chain_spot=(row["spot"], row["trade_ts"]),
+        chain_spot=(spot, traded),
         now=at,
     )
     return at
@@ -451,15 +451,13 @@ def test_a_symbol_schwab_marks_closed_is_not_live_in_an_open_session():
         assert lmp.feed_live_for("$SPX", "LEVELONE_EQUITIES", at) is False
         assert lmp.outage("$SPX", "LEVELONE_EQUITIES", at) == "Schwab marks SPX Closed"
         assert live_price_rows.price_row("$SPX", at)["feed_label"] == "NOT LIVE"
-        lmp.record_from_level_one_equity(
-            "NVDA", nvda_closed["content"], received_ts=nvda_closed["ts_recv"]
-        )
+        # on the bus, as the daemon takes them: a symbol's record is its full refresh merged with
+        # each change after it (the change alone carries no EXCHANGE_NAME)
+        quote_on_the_bus(nvda_closed["content"], nvda_closed["ts_recv"])
         at = _et("2026-10-19", 3)
         _all_held(at, "$SPX", "NVDA")
         assert lmp.outage("NVDA", "LEVELONE_EQUITIES", at) == "outside Schwab's market hours"
-        lmp.record_from_level_one_equity(
-            "NVDA", nvda_normal["content"], received_ts=nvda_normal["ts_recv"]
-        )
+        quote_on_the_bus(nvda_normal["content"], nvda_normal["ts_recv"])
         at = _et("2026-10-19", 4, 30)
         _all_held(at, "$SPX", "NVDA")
         assert lmp.outage("NVDA", "LEVELONE_EQUITIES", at) is None
@@ -507,7 +505,7 @@ def test_the_console_serves_the_daemons_verdict_on_a_price_schwab_marks_closed()
             server.refresh_not_live_pages(at)
             assert served.told(page, 0.3) == set()
         quote_on_the_bus({"key": "$SPX", "LAST_PRICE": -999.0}, spx_close["ts_recv"])
-        assert live_price_rows.price_row("$SPX", at)["spot"] is None
+        assert live_price_rows.price_row("$SPX", at)["LAST_PRICE"] is None
         assert server.resolve_spot("$SPX", now=at) == (None, "Schwab marks SPX Closed", None)
     finally:
         lmp._by_ticker.pop("$SPX", None)
@@ -538,7 +536,7 @@ def test_a_row_the_daemon_no_longer_holds_is_not_live_and_no_row_is_not_live():
     _all_held(at, TK)
     lmp._by_ticker.pop(TK, None)  # held, no quote from Schwab yet
     assert ofs.price_state(TK, at) == ("LIVE", None)
-    assert live_price_rows.price_row(TK, at)["spot"] is None
+    assert live_price_rows.price_row(TK, at)["LAST_PRICE"] is None
     assert live_price_rows.price_row(TK, at)["feed_label"] == "LIVE"
     assert server.resolve_spot(TK, now=at) == (None, server.SPOT_SOURCE_NONE, None)
 
@@ -627,12 +625,12 @@ def _sym_states() -> list[str]:
 def _publish_chain(at: float) -> None:
     """SPY's chain delivered and priced at `at`, at the price row Schwab's quote made."""
     lmp.record_from_level_one_equity(TK, _QUOTE["content"], received_ts=_QUOTE["ts_recv"])
-    row = live_price_rows.price_row(TK, at)
+    spot, _source, traded = server.resolve_spot(TK, now=at)
     server._publish_levels(
         TK,
         read_chain(_CAPTURE["chain"]),
         _CAPTURE["capture_ts_utc"],
-        chain_spot=(row["spot"], row["trade_ts"]),
+        chain_spot=(spot, traded),
         now=datetime.fromtimestamp(at, ET),
     )
 

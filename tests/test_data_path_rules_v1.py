@@ -412,7 +412,7 @@ def _served_at(now: float, feed_live: bool) -> dict:
 def test_d5_a_feed_down_in_an_open_session_keeps_the_last_price_and_the_book():
     """RTH, the feed down: the last price and both tops of book stand, marked not live."""
     s = _served_at(_RTH, feed_live=False)
-    assert s["row"]["spot"] == 767.39 and s["row"]["bid"] == 767.38
+    assert s["row"]["LAST_PRICE"] == 767.39 and s["row"]["BID_PRICE"] == 767.38
     assert s["row"]["feed_live"] is False
     assert s["row"]["outage"] == "Schwab LEVELONE_EQUITIES feed down during REGULAR"
     assert s["spot"][0] == 767.39 and s["spot"][1] == server.SPOT_SOURCE_PLANE
@@ -431,7 +431,7 @@ def test_d5_while_closed_a_feed_down_keeps_the_last_values_and_says_so():
     The panels say the feed is down. A closed market is the same stop as any other.
     """
     s = _served_at(_CLOSED, feed_live=False)
-    assert s["row"]["spot"] == 767.39
+    assert s["row"]["LAST_PRICE"] == 767.39
     assert s["row"]["outage"] == "Schwab LEVELONE_EQUITIES feed down during CLOSED"
     assert s["spot"][0] == 767.39
     assert s["equity_book"]["top_of_book"]["bid"] == 767.38
@@ -443,7 +443,7 @@ def test_d5_while_closed_a_feed_down_keeps_the_last_values_and_says_so():
 def test_d5_a_live_feed_in_an_open_session_serves_the_newest_values():
     """RTH, the feed live: the newest price and tops of book Schwab sent are served."""
     s = _served_at(_RTH, feed_live=True)
-    assert s["row"]["spot"] == 767.39 and s["row"]["outage"] is None
+    assert s["row"]["LAST_PRICE"] == 767.39 and s["row"]["outage"] is None
     assert s["spot"][0] == 767.39
     assert (
         s["equity_book"]["top_of_book"]["bid"] == 767.38 and s["equity_book"]["top_outage"] is None
@@ -460,7 +460,7 @@ def test_d5_while_closed_a_live_feed_keeps_the_last_values_marked_not_live_not_o
     -- not OFFLINE, which is a feed outage.
     """
     s = _served_at(_CLOSED, feed_live=True)
-    assert (s["row"]["spot"], s["row"]["feed_label"]) == (767.39, "NOT LIVE")
+    assert (s["row"]["LAST_PRICE"], s["row"]["feed_label"]) == (767.39, "NOT LIVE")
     assert s["row"]["outage"] == "outside Schwab's market hours"
     assert s["equity_book"]["top_of_book"]["bid"] == 767.38
     assert s["option_book"]["top_of_book"]["ask"] == _EVENTS[0]["content"]["ASK_PRICE"]
@@ -1124,7 +1124,7 @@ def test_d5_the_levels_spot_is_judged_at_the_time_they_are_served_for():
         finally:
             lmp._by_ticker.pop("SPY", None)
             mark_feed_down()
-        served[live] = (row["spot"], row["spot_source"], row["trade_time_ct"])
+        served[live] = (row["LAST_PRICE"], row["spot_source"], row["trade_time_ct"])
         priced = [r for r in body["levels"] if r["price"] is not None]
         assert all(r["distance"] == r["price"] - 767.39 for r in priced), live
         assert not {"spot", "spot_text", "spot_time_ct", "spot_source"} & body.keys(), live

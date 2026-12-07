@@ -1,0 +1,171 @@
+{
+  "source": "production ed.db, read 2026-12-07 02:55 CT, read-only: stream_markets_raw (GET /markets for 2026-12-07, status 200) and stream_quotes_raw ($VIX LEVELONE_EQUITIES messages as recorded: its newest full refresh, which carries EXCHANGE_NAME, and its first message of 2026-12-07 ET carrying TRADE_TIME_MILLIS)",
+  "markets": {
+    "option": {
+      "EQO": {
+        "date": "2026-12-07",
+        "marketType": "OPTION",
+        "product": "EQO",
+        "productName": "equity option",
+        "isOpen": true,
+        "sessionHours": {
+          "preMarket": [
+            {
+              "start": "2026-12-07T07:30:00-05:00",
+              "end": "2026-12-07T09:25:00-05:00"
+            }
+          ],
+          "regularMarket": [
+            {
+              "start": "2026-12-07T09:30:00-05:00",
+              "end": "2026-12-07T16:00:00-05:00"
+            }
+          ],
+          "postMarket": [
+            {
+              "start": "2026-12-07T16:00:00-05:00",
+              "end": "2026-12-07T16:15:00-05:00"
+            }
+          ]
+        }
+      },
+      "IND": {
+        "date": "2026-12-07",
+        "marketType": "OPTION",
+        "product": "IND",
+        "productName": "index option",
+        "isOpen": true,
+        "sessionHours": {
+          "preMarket": [
+            {
+              "start": "2026-12-07T07:30:00-05:00",
+              "end": "2026-12-07T09:25:00-05:00"
+            }
+          ],
+          "regularMarket": [
+            {
+              "start": "2026-12-07T09:30:00-05:00",
+              "end": "2026-12-07T16:15:00-05:00"
+            }
+          ]
+        }
+      }
+    },
+    "equity": {
+      "EQ": {
+        "date": "2026-12-07",
+        "marketType": "EQUITY",
+        "product": "EQ",
+        "productName": "equity",
+        "isOpen": true,
+        "sessionHours": {
+          "preMarket": [
+            {
+              "start": "2026-12-07T07:00:00-05:00",
+              "end": "2026-12-07T09:30:00-05:00"
+            }
+          ],
+          "regularMarket": [
+            {
+              "start": "2026-12-07T09:30:00-05:00",
+              "end": "2026-12-07T16:00:00-05:00"
+            }
+          ],
+          "postMarket": [
+            {
+              "start": "2026-12-07T16:00:00-05:00",
+              "end": "2026-12-07T20:00:00-05:00"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "refresh": {
+    "ts_recv": 1796611292.8328438,
+    "timestamp": 1796611292725,
+    "content": {
+      "key": "$VIX",
+      "delayed": false,
+      "assetMainType": "INDEX",
+      "cusip": "12497K100",
+      "52": 0,
+      "53": 0,
+      "54": 0,
+      "55": 0,
+      "56": 0,
+      "BID_PRICE": 0,
+      "ASK_PRICE": 0,
+      "LAST_PRICE": 21.67,
+      "BID_SIZE": 0,
+      "ASK_SIZE": 0,
+      "ASK_ID": "\u0000",
+      "BID_ID": "\u0000",
+      "TOTAL_VOLUME": 0,
+      "LAST_SIZE": 0,
+      "HIGH_PRICE": 22.42,
+      "LOW_PRICE": 18.98,
+      "CLOSE_PRICE": 21.67,
+      "EXCHANGE_ID": "0",
+      "MARGINABLE": false,
+      "DESCRIPTION": "CBOE MARKET VOLATILITY         MKT VLTILITY",
+      "LAST_ID": "\u0000",
+      "OPEN_PRICE": 21.49,
+      "NET_CHANGE": 0,
+      "HIGH_PRICE_52_WEEK": 40.03,
+      "LOW_PRICE_52_WEEK": 13.38,
+      "PE_RATIO": 0,
+      "DIVIDEND_AMOUNT": 0,
+      "DIVIDEND_YIELD": 0,
+      "NAV": 0,
+      "EXCHANGE_NAME": "Index",
+      "DIVIDEND_DATE": "",
+      "REGULAR_MARKET_QUOTE": true,
+      "REGULAR_MARKET_TRADE": true,
+      "REGULAR_MARKET_LAST_PRICE": 21.67,
+      "REGULAR_MARKET_LAST_SIZE": 0,
+      "REGULAR_MARKET_NET_CHANGE": 3.21,
+      "SECURITY_STATUS": "Closed",
+      "MARK": 21.67,
+      "QUOTE_TIME_MILLIS": 0,
+      "TRADE_TIME_MILLIS": 1796418901326,
+      "REGULAR_MARKET_TRADE_MILLIS": 1796418901326,
+      "BID_TIME_MILLIS": 0,
+      "ASK_TIME_MILLIS": 0,
+      "ASK_MIC_ID": " ",
+      "BID_MIC_ID": " ",
+      "LAST_MIC_ID": " ",
+      "NET_CHANGE_PERCENT": 0,
+      "REGULAR_MARKET_CHANGE_PERCENT": 17.388949,
+      "MARK_CHANGE": 0,
+      "MARK_CHANGE_PERCENT": 0,
+      "HTB_QUANTITY": -1,
+      "HTB_RATE": null,
+      "HARD_TO_BORROW": -1,
+      "IS_SHORTABLE": -1,
+      "POST_MARKET_NET_CHANGE": 0,
+      "POST_MARKET_NET_CHANGE_PERCENT": 0
+    }
+  },
+  "first_index_update": {
+    "ts_recv": 1796631302.5433455,
+    "timestamp": 1796631302518,
+    "content": {
+      "key": "$VIX",
+      "LAST_PRICE": 22.24,
+      "HIGH_PRICE": 22.24,
+      "LOW_PRICE": 22.24,
+      "OPEN_PRICE": 22.24,
+      "NET_CHANGE": 0.57,
+      "REGULAR_MARKET_LAST_PRICE": 22.24,
+      "REGULAR_MARKET_NET_CHANGE": 0.57,
+      "MARK": 22.24,
+      "TRADE_TIME_MILLIS": 1796631301400,
+      "REGULAR_MARKET_TRADE_MILLIS": 1796631301400,
+      "NET_CHANGE_PERCENT": 2.630365,
+      "REGULAR_MARKET_CHANGE_PERCENT": 2.630365,
+      "MARK_CHANGE": 0.57,
+      "MARK_CHANGE_PERCENT": 2.630365
+    }
+  }
+}

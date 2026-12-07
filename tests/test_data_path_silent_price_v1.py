@@ -217,13 +217,13 @@ def test_a_silent_daemon_keeps_the_last_price():
         assert not web.server_state.connections  # the console reads the bus: no socket client
         bus.publish("quote.SPY", _spy_trade(SPY_LAST, time_et.now()))
         assert await until(
-            lambda: live_price_rows.price_row("SPY", time_et.now())["spot"] == SPY_LAST
+            lambda: live_price_rows.price_row("SPY", time_et.now())["LAST_PRICE"] == SPY_LAST
         )
         assert await until(lambda: lmp.daemon_status(time_et.now()) is not None)  # a beat taken
         now = time_et.now()
         for at in (now, now + lmp.FEED_HEARTBEAT_MAX_AGE_SEC + live_ui.HEARTBEAT_SEC):
             row = live_price_rows.price_row("SPY", at)
-            if row["spot"] != SPY_LAST:
+            if row["LAST_PRICE"] != SPY_LAST:
                 missing.append(row)
             if not lmp.feed_live_for("SPY", "LEVELONE_EQUITIES", at):
                 quiet.append(at)
