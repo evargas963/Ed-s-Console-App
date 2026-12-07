@@ -2898,6 +2898,7 @@ class CaptureWriter:
                         self._admitting = deque(incoming)
                 del incoming  # the round is held by _round, or by _admitting until each is held
                 self._admit()
+                refused = None
                 try:
                     if conn is None:
                         conn, analyzed = writer_connection(self.db_path, self.timeout_sec), False
@@ -2937,21 +2938,24 @@ class CaptureWriter:
                     if conn is not None:
                         conn.close()  # its open transaction is rolled back
                     conn = None
-                    self._refused(e, holding, stopping)
+                    refused = f"{type(e).__name__}: {e}"
+                # held and waited out once the refusal is gone: its traceback holds the frames
+                # of the try (stored_all's round, _many's rows) while it lives
+                if refused is not None:
+                    self._refused(refused, holding, stopping)
                 with self._lock:  # a finished round's messages are not kept
                     self._round, self._stored = [], 0
         finally:
             if conn is not None:
                 conn.close()
 
-    def _refused(self, error: BaseException, holding: bool, stopping: bool) -> None:
-        """Handle the database's refusal of a write.
+    def _refused(self, reason: str, holding: bool, stopping: bool) -> None:
+        """Handle the database's refusal of a write, `reason` its type and text.
 
         The open batch is rolled back and what is unwritten (its messages and the ones not yet
         written, in order; spill records stay in their file) is written again after `retry_sec`.
         At the stop what is held is left on disk.
         """
-        reason = f"{type(error).__name__}: {error}"
         with self._lock:  # rolled back: none of the round is stored
             unwritten = self._unwritten()
             held = len(unwritten)

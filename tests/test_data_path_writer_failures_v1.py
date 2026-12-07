@@ -27,6 +27,7 @@ import subprocess
 import sys
 import threading
 import tracemalloc
+import weakref
 from collections.abc import Buffer
 from contextlib import closing
 from datetime import timedelta
@@ -1954,6 +1955,79 @@ def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path):
     assert {t: _count(db, t) for t in _MIX_TABLES} == {
         t: 4 * c for t, c in _MIX["counts"].items() if t in _MIX_TABLES
     }
+
+
+class _Held(dict):
+    """A bus message the writer reads as the dict it is, which a test can hold weakly."""
+
+
+def test_a_message_spilled_to_disk_leaves_memory_as_it_is_spilled(tmp_path):
+    """A held message is in memory only while the writer holds it there, never after its spill.
+
+    INDUCED CONDITIONS: the production mix (_MIX), each frame decoded as the stream decodes it
+    and published on the bus, is queued for the writer before its thread starts, so its first
+    round is the whole mix; another connection holds the write lock, and the writer waits 30 s
+    (retry_sec, an input) before it tries again. Its cap (100 kB, an input) holds the first
+    messages in memory and spills the rest. During that wait each spilled message is freed (a
+    weak reference to it reads None) and each held in memory is alive; once the lock is
+    released, every message reaches the database once.
+    """
+    frames = _mix_frames()
+    n = len(frames)
+    db = tmp_path / "stream_capture.db"
+    writer = CaptureWriter(
+        db, batch_rows=n, timeout_sec=0.05, retry_sec=30.0, hold_cap_bytes=100_000
+    )
+    holder = sqlite3.connect(db, isolation_level=None, check_same_thread=False)
+
+    async def go() -> tuple[list[bool], WriterStatus]:
+        bus, health, stop = MessageBus(), HealthRegistry(), asyncio.Event()
+        published = bus.subscribe("", policy=LOG)
+        handlers = {s: connection._publisher(s, bus, health) for s in {s for s, _f, _t in frames}}
+        for service, frame, at in frames:
+            handlers[service](json.loads(frame), at)
+
+        def queued(topic: str, msg: dict[str, Any]) -> weakref.ref[_Held]:
+            """Queue a copy of `msg` for the writer, whose queue holds its only reference."""
+            held = _Held(msg)
+            writer._q.put((topic, held))
+            return weakref.ref(held)
+
+        refs: list[weakref.ref[_Held]] = []
+        for _ in range(n):
+            topic, msg = await published.get()
+            refs.append(queued(topic, msg))
+        holder.execute("BEGIN IMMEDIATE")
+        task = asyncio.create_task(writer.run(MessageBus().subscribe("", policy=LOG), stop=stop))
+
+        def all_held() -> bool:
+            s = writer.status()
+            return (
+                s["state"] == "blocked"
+                and s["spill"] is not None
+                and s["spill"]["messages"] + s["waiting"] == n
+            )
+
+        await until(all_held, seconds=30.0)
+        during = writer.status()
+        alive = [r() is not None for r in refs]
+        holder.execute("COMMIT")
+        stop.set()  # the stop ends the wait; what is held is written first
+        await task
+        return alive, during
+
+    try:
+        alive, during = asyncio.run(go())
+    finally:
+        holder.close()
+
+    in_memory, spilled = during["waiting"], _spill(during)["messages"]
+    assert in_memory > 0 and spilled > 0 and in_memory + spilled == n
+    assert alive[:in_memory] == [True] * in_memory, "a message held in memory was lost"
+    assert alive[in_memory:] == [False] * spilled, (
+        f"{sum(alive[in_memory:])} of {spilled} messages on disk were still in memory"
+    )
+    assert _mix_rows(db) == n
 
 
 class _ArmedDefect(dict):
