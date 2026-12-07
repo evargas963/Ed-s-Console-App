@@ -414,6 +414,7 @@ right_share,The right total's share of the two; 0 to 1; None unless both are kno
 right_share_text,The right share as the screen shows it,text:right_share
 right_text,The right total as the screen shows it,text:right
 row_count,How many rows an archive block holds,ours:stream_spine.CaptureWriter._archive_part
+rows,"A panel's rows as the page draws them: the matrix's strikes; the window's strikes; the option book's strikes; the tape's prints; none with nothing to draw",derived:calc.confluence_composite.build_matrix|derived:calc.terrain_engine.strike_window|derived:push.tape.tape|ours:push.option_book._served_row|ours:push.tape._no_tape
 rows_scanned,How many books of the venue the window holds,derived:app.options.order_flow.history.book_heatmap_for_ticker
 rows_written,How many rows the writer has committed to the database since the program started,ours:stream_spine.CaptureWriter.status
 running_commit,The commit the running program loaded; read once at its start; None when it could not be read,ours:server.checkout_head
@@ -497,6 +498,7 @@ tape_unsigned_30s,The share of the last 30 seconds' traded size that no side cou
 tape_unsigned_30s_text,The 30-second unsigned share as the screen shows it: to two decimals,text:tape_unsigned_30s
 tape_unsigned_5m,The share of the last 5 minutes' traded size that no side could be given to; None with no print in the window,derived:calc.l1_trade_observation.unsigned_share
 tape_unsigned_5m_text,The 5-minute unsigned share as the screen shows it: to two decimals,text:tape_unsigned_5m
+text,"A record's words as the screen shows them: its value; its price; its state with its age; its family's vote; its headline; its look-back; its bounce frequency; its prior value area",derived:calc.confluence_composite.family_votes|derived:calc.liquidity_value_engine.hold_counts|derived:push.confluence._headline|ours:push.confluence._lookback|text:dex|text:gex|text:oi|text:pd_vah|text:pd_val|text:price|text:state|text:value|text:volume
 tf,The chart timeframe the page asked for,asked:tf
 tick_failures,How many reprices the console's tick failed since the program started,ours:app.options.order_flow.streaming._tick
 ticker,A ticker as Schwab's symbol (SPX is $SPX): one the operator listed or one the page asked for,watchlist:ticker|asked:ticker
@@ -538,6 +540,7 @@ vanna_text,The vanna as the screen shows it,text:vanna
 vendor_basis,Which of Schwab's data the level was read from in words: its daily candle as sent or its 1-minute bars,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict
 venue,The Schwab book the page asked for: NYSE_BOOK or NASDAQ_BOOK; the two are never merged,asked:venue
 venues,Each venue on the card: both Schwab books and their aggregate; each its ServedVenue,ours:push.book.liquidity_readout
+view,"A strike window's view: the strike its rows are centred on; and why they are not around the price",derived:calc.terrain_engine.strike_window|ours:push.confluence._held_window|ours:push.surface._surface_view
 views,The venue's views by depth: each its CardView; or its NoView with no end second,ours:calc.order_flow.readout_card
 visits,Today's hits at the strike in the regular session so far; the cell shades by it; None before the session has begun,derived:calc.liquidity_value_engine.visits
 visits_hover,Today's hits and bounces with what a hit and a bounce are; shown on hover; None when not counted,derived:calc.liquidity_value_engine.visits
@@ -550,6 +553,7 @@ volume_hover,The look-back's volume by leg and the day's by leg; shown on hover,
 volume_profile,The session's volume profile the value area is read from; its ProfileFields; None without one,derived:calc.liquidity_value_engine.compute_volume_profile_levels
 volume_reason,Why the look-back's volume is a dash; None when known,ours:calc.confluence_composite._look_cells
 volume_total,The session's option volume over every strike; None when not known,derived:calc.terrain_engine.positioning_migration
+volume_text,"A volume as the screen shows it: whole; with separators; a contract's as Schwab sent it (the stream's or its /quotes answer's, whichever Schwab timed newest; /chains' with neither) or a level's, a strike's or a reading's",schwab:chains.callExpDateMap.*.totalVolume|schwab:chains.putExpDateMap.*.totalVolume|schwab:quotes.quote.totalVolume|schwab:streaming.LevelOneOption.TOTAL_VOLUME|text:volume
 volume_zero_text,What a session volume of 0 means in words: by whether the levels are stale; None unless the volume is 0,ours:push.strikes._shown_migration
 vwap_relation,Where VWAP sits against today's value area: above or below or inside; by its id; None when not known,derived:calc.liquidity_value_engine.vwap_against_value
 vwap_relation_text,VWAP's relation as the Desk's agreement strip says it,text:vwap_relation
