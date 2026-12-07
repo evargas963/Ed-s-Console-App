@@ -113,7 +113,9 @@ def _failures(db) -> list:
             "SELECT 1 FROM sqlite_master WHERE name='stream_write_failures'"
         ).fetchone():
             return []
-        return conn.execute("SELECT topic, msg_json, error FROM stream_write_failures").fetchall()
+        return conn.execute(
+            "SELECT refused_topic, refused_message, write_error FROM stream_write_failures"
+        ).fetchall()
 
 
 def _count(db, table: str) -> int:
@@ -967,7 +969,7 @@ def test_price_levels_posted_while_the_writer_spills_come_back_as_the_tickers_ne
         _bus, _health, _daemon, task, during = await _spilled(writer, stop)
         spilled = _spill(during)["messages"]
         for snap, at in ((first, FRIDAY), (newer, later)):
-            writer.post({"ticker": POSTED_TK, "posted_ts": at.timestamp(), "snapshot": snap})
+            writer.post({"ticker": POSTED_TK, "posted_ts": at.timestamp(), "posted_snapshot": snap})
         await until(lambda: _spill(writer.status())["messages"] == spilled + 2, state=writer.status)
         holder.execute("COMMIT")
         await until(lambda: writer.status()["spill"] is None, state=writer.status)
@@ -979,8 +981,10 @@ def test_price_levels_posted_while_the_writer_spills_come_back_as_the_tickers_ne
     finally:
         holder.close()
     with closing(sqlite3.connect(db)) as conn:
-        rows = conn.execute("SELECT ticker, posted_ts, body FROM posted_price_levels").fetchall()
-    assert [(tk, ts) for tk, ts, _body in rows] == [(POSTED_TK, later.timestamp())]
+        rows = conn.execute(
+            "SELECT ticker, posted_ts, posted_snapshot FROM posted_price_levels"
+        ).fetchall()
+    assert [(tk, ts) for tk, ts, _posted in rows] == [(POSTED_TK, later.timestamp())]
     assert decode_json_blob(rows[0][2]) == json.loads(json.dumps(newer))
     assert _stored_quotes(db) == [e["content"] for e in _EVENTS]
 
@@ -1014,7 +1018,8 @@ def test_a_database_refusing_writes_at_start_never_stops_the_writer_starting(tmp
     spill.write_bytes(len(record).to_bytes(4, "big") + record)
     with closing(sqlite3.connect(db)) as conn, conn:
         conn.execute(
-            "INSERT INTO stream_spill_progress(spill, written_back) VALUES(?, 1)", (spill.name,)
+            "INSERT INTO stream_spill_progress(spill_file, written_back) VALUES(?, 1)",
+            (spill.name,),
         )
     os.chmod(db, stat.S_IREAD)
     try:
@@ -1219,7 +1224,7 @@ def test_a_spill_file_is_resumed_after_its_committed_part_and_a_crash_cut_record
     newer.write_bytes(b"".join(len(r).to_bytes(4, "big") + r for r in records[:2]))
     with closing(sqlite3.connect(db)) as conn, conn:
         conn.executemany(
-            "INSERT INTO stream_spill_progress(spill, written_back) VALUES(?,?)",
+            "INSERT INTO stream_spill_progress(spill_file, written_back) VALUES(?,?)",
             [(older.name, 4), (newer.name, 2)],
         )
 
@@ -1233,7 +1238,9 @@ def test_a_spill_file_is_resumed_after_its_committed_part_and_a_crash_cut_record
             )
         ]
         progress = conn.execute("SELECT COUNT(*) FROM stream_spill_progress").fetchone()[0]
-        kept = conn.execute("SELECT topic, msg_json, error FROM stream_write_failures").fetchall()
+        kept = conn.execute(
+            "SELECT refused_topic, refused_message, write_error FROM stream_write_failures"
+        ).fetchall()
     assert stored == [1790863200.0 + i for i in range(4, len(_EVENTS))], (
         "not the uncommitted records once, in order"
     )
@@ -1248,8 +1255,8 @@ def test_a_spill_file_is_resumed_after_its_committed_part_and_a_crash_cut_record
 @pytest.mark.parametrize(
     ("statement", "sent"),
     [
-        ("INSERT", lambda name: {"spill": name, "written_back": len(_EVENTS)}),
-        ("DELETE", lambda name: {"spill": name}),
+        ("INSERT", lambda name: {"spill_file": name, "written_back": len(_EVENTS)}),
+        ("DELETE", lambda name: {"spill_file": name}),
     ],
 )
 def test_a_spill_progress_statement_that_fails_for_its_own_reason_is_kept_and_the_writer_goes_on(
@@ -1372,7 +1379,8 @@ def test_a_found_spill_whose_cut_bytes_were_kept_is_deleted_without_keeping_them
     spill.write_bytes(len(record).to_bytes(4, "big") + record + b"\x00\x00\x01")
     with closing(sqlite3.connect(db)) as conn, conn:
         conn.execute(
-            "INSERT INTO stream_spill_progress(spill, written_back) VALUES(?, 2)", (spill.name,)
+            "INSERT INTO stream_spill_progress(spill_file, written_back) VALUES(?, 2)",
+            (spill.name,),
         )
     _run_until_no_spill(CaptureWriter(db, batch_rows=1, batch_sec=0.01))
     with closing(sqlite3.connect(db)) as conn, conn:
@@ -1410,7 +1418,7 @@ def test_a_damaged_length_found_at_start_keeps_every_byte_after_it(tmp_path):
         ]
         kept = [
             json.loads(m).encode("latin-1")
-            for (m,) in conn.execute("SELECT msg_json FROM stream_write_failures")
+            for (m,) in conn.execute("SELECT refused_message FROM stream_write_failures")
         ]
     assert stored == [1790863200.0]
     assert kept == [rest], "the bytes after the damaged length are not all kept, exactly"
@@ -2135,7 +2143,9 @@ def test_a_damaged_spill_record_is_kept_as_sent_and_every_record_after_it_is_wri
     path = Path(during["spill"]["path"])
     stored = _stored_quotes(db)
     with closing(sqlite3.connect(db)) as conn, conn:
-        kept = conn.execute("SELECT topic, error FROM stream_write_failures").fetchall()
+        kept = conn.execute(
+            "SELECT refused_topic, write_error FROM stream_write_failures"
+        ).fetchall()
     assert stored == [e["content"] for e in _EVENTS[:-1]] + [_EVENTS[0]["content"]], (
         "not every good record, in order, the one received after the damaged record included"
     )

@@ -1774,12 +1774,14 @@ def _load_posted_price_levels(path: Path) -> int:
     levels show once built from the bars. Returns how many were held.
     """
     rows = stored_rows(
-        path, "posted_price_levels", "SELECT ticker, body FROM posted_price_levels ORDER BY ticker"
+        path,
+        "posted_price_levels",
+        "SELECT ticker, posted_snapshot FROM posted_price_levels ORDER BY ticker",
     )
     held = 0
-    for ticker, body in rows:
+    for ticker, posted in rows:
         try:
-            snap = snapshot_from_posted(decode_json_blob(body))
+            snap = snapshot_from_posted(decode_json_blob(posted))
         except (KeyError, TypeError, ValueError) as e:  # a shape another program posted
             log.warning(
                 "posted price levels of %s not held, shown once built from the bars: %s",
@@ -1807,13 +1809,13 @@ def _load_stored_bars(path: Path) -> int:
     error. Returns how many were queued.
     """
     archived = unarchived(
-        body
-        for (body,) in stored_rows(
+        block
+        for (block,) in stored_rows(
             path,
             "stream_archive",
-            "SELECT body FROM stream_archive WHERE source = 'stream_bars_raw' AND last_ts >= "
-            "(SELECT MAX(last_ts) FROM stream_archive WHERE source = 'stream_bars_raw') - ? "
-            "ORDER BY first_ts, rowid",
+            "SELECT archive_block FROM stream_archive WHERE archived_table = 'stream_bars_raw' "
+            "AND last_ts_recv >= (SELECT MAX(last_ts_recv) FROM stream_archive "
+            "WHERE archived_table = 'stream_bars_raw') - ? ORDER BY first_ts_recv, rowid",
             STORED_BARS_SEC,
         )
     )
@@ -2317,7 +2319,7 @@ def _post_price_levels(tk: str, snap: PriceLevelSnapshot, now: datetime) -> None
         log.warning("price levels of %s not posted: no Recorder runs", tk)
         return
     daemon.writer.post(
-        {"ticker": tk, "posted_ts": now.timestamp(), "snapshot": posted_snapshot(snap)}
+        {"ticker": tk, "posted_ts": now.timestamp(), "posted_snapshot": posted_snapshot(snap)}
     )
 
 
