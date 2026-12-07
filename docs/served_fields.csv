@@ -491,8 +491,8 @@ push.contract.ContractPanel,flow,ours:app.options.order_flow.live_payload.flow_b
 push.contract.ContractPanel,microprice,derived:calc.order_flow.compute_microprice,The weighted mid of the contract's bid and ask: each price weighted by the other side's size; None without both prices and both sizes
 push.contract.ContractPanel,microprice_text,text:microprice,The weighted mid as the screen shows it
 push.contract.ContractPanel,provenance,ours:calc.order_flow.compute_book_microstructure,Where the book's numbers come from: Schwab's book and quote clocks; how many levels each side holds; the book's service; our clock at the answer
-push.contract.ContractPanel,put_call,schwab:chains.callExpDateMap.*.putCall|schwab:chains.putExpDateMap.*.putCall,The contract's side as Schwab sent it: CALL or PUT; None while no chain the console holds lists it or for any other putCall
-push.contract.ContractPanel,put_call_text,text:put_call,The side as the Flow panel's header says it: Call or Put
+push.contract.ContractPanel,putCall,schwab:chains.callExpDateMap.*.putCall|schwab:chains.putExpDateMap.*.putCall,The contract's side as Schwab sent it: CALL or PUT; None while no chain the console holds lists it or for any other putCall
+push.contract.ContractPanel,putCall_text,text:putCall,The side as the Flow panel's header says it: Call or Put
 push.contract.ContractPanel,quote_time_ct,schwab:streaming.LevelOneOption.QUOTE_TIME_MILLIS,Schwab's time of the contract's streamed quote as the screen shows it; in Central Time; None until the stream sends one
 push.contract.ContractPanel,quote_when_age_text,text:quote_time_ct,The quote's time with its age as the screen shows them; either alone when the other is missing; None with neither
 push.contract.ContractPanel,spread_pts,derived:calc.order_flow.compute_book_microstructure,The contract's ask less its bid; in points; None without both

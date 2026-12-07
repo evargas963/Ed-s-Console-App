@@ -348,7 +348,7 @@ price_text,The price as the screen shows it,text:price
 prior,The strike's net GEX the prior session; None when that day holds none for it,derived:calc.terrain_engine.positioning_migration
 prior_value_area,The prior session's value area the chart shades; its PriorValueArea; None when it is absent,derived:calc.liquidity_value_engine.get_previous_day_levels
 profile_note,The chart foot's sentence for the volume profile: its basis with the RTH bars that sent no volume and are not in it; or why none is drawn,derived:push.levels._profile_note
-put_call_text,The side as the Flow panel's header says it: Call or Put,text:put_call
+putCall_text,Schwab's side of an option contract as the Flow panel's header says it: Call or Put,text:putCall
 put_charm_wall,Charm Put: the strike with the largest put charm; None when not known,derived:calc.math_levels.pick_charm_wall_strikes
 put_charm_wall_text,Charm Put as the screen shows it,text:put_charm_wall
 put_delta_wall,Delta Put: the strike with the largest put delta; None when not known,derived:calc.math_exposure_core.pick_delta_wall_strikes

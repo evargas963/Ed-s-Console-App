@@ -133,9 +133,9 @@ test.describe("D — Gamma Flow subview", () => {
   test("the header shows the side Schwab sent: Call for the call, Put for the put, - when not sent", async ({
     page,
   }) => {
-    expect(FIXTURE.put_call).toBeNull(); // no chain held lists the TSLA contract
-    expect(FIXTURE.put_call_text).toBeNull();
-    expect([SIDES[SPY_CALL].put_call, SIDES[SPY_PUT].put_call]).toEqual(["CALL", "PUT"]);
+    expect(FIXTURE.putCall).toBeNull(); // no chain held lists the TSLA contract
+    expect(FIXTURE.putCall_text).toBeNull();
+    expect([SIDES[SPY_CALL].putCall, SIDES[SPY_PUT].putCall]).toEqual(["CALL", "PUT"]);
     // the side as the header says it, served beside it: the page picks no words
     expect([SIDES[SPY_CALL].put_call_text, SIDES[SPY_PUT].put_call_text]).toEqual(["Call", "Put"]);
     const ctx = makeContext();
@@ -488,8 +488,8 @@ test.describe("D — Gamma Flow subview", () => {
     const ctx = makeContext();
     ctx.plane = { subscription_active: true, subscription_text: "A BADGE ONLY THE SERVER KNOWS" };
     ctx.mutate = (d) => {
-      d.put_call = "A_SIDE_ONLY_THE_SERVER_KNOWS";
-      d.put_call_text = "A side only the server knows";
+      d.putCall = "A_SIDE_ONLY_THE_SERVER_KNOWS";
+      d.putCall_text = "A side only the server knows";
     };
     await openFlow(page, ctx);
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("A BADGE ONLY THE SERVER KNOWS");

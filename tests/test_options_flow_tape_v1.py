@@ -265,7 +265,7 @@ def test_the_tape_panel_and_the_flow_panel_show_the_chain_records_terms():
                 _ingest_pushed(*on_the_bus(feed_live_helper.BUS, OPT, {**item, "key": sym}, ts))
         unlisted = (
             push_tape.tape("SPY", at),
-            [push_contract.options_microstructure(sym, at)["put_call"] for sym in (CALL, PUT)],
+            [push_contract.options_microstructure(sym, at)["putCall"] for sym in (CALL, PUT)],
         )
         publish_capture(
             "SPY",
@@ -276,7 +276,7 @@ def test_the_tape_panel_and_the_flow_panel_show_the_chain_records_terms():
             at_close,
         )
         body = push_tape.tape("SPY", at)
-        sides = [push_contract.options_microstructure(sym, at)["put_call"] for sym in (CALL, PUT)]
+        sides = [push_contract.options_microstructure(sym, at)["putCall"] for sym in (CALL, PUT)]
     finally:
         with level_store._lock:
             level_store._levels.pop("SPY", None)

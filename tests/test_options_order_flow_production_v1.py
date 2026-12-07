@@ -298,7 +298,7 @@ def test_side_e2e_fixture_is_the_route_contract():
     assert _same(fixture, build_side_e2e_fixture_response()["sides"]), (
         "E2E side fixture drifted from the route; regenerate with write_flow_e2e_fixture()"
     )
-    assert {k: (v["put_call"], v["put_call_text"]) for k, v in fixture.items()} == {
+    assert {k: (v["putCall"], v["putCall_text"]) for k, v in fixture.items()} == {
         "SPY   261023C00761000": ("CALL", "Call"),
         "SPY   261023P00762000": ("PUT", "Put"),
     }
@@ -354,7 +354,7 @@ def test_the_flow_header_is_served_from_the_contracts_chain_record():
     """
     served = build_side_e2e_fixture_response()["sides"]
     assert {
-        k: (v["put_call"], v["put_call_text"], v["strike_text"], v["expiry"])
+        k: (v["putCall"], v["putCall_text"], v["strike_text"], v["expiry"])
         for k, v in served.items()
     } == {
         "SPY   261023C00761000": ("CALL", "Call", "761", "2026-10-23"),
