@@ -1,7 +1,7 @@
 {
   "type": "experimental",
   "ticker": "TSLA",
-  "today": {
+  "today_open": {
     "label": "Today's gap · at the open",
     "gap_text": "▼ -0.58%",
     "gap_up": false,

@@ -743,14 +743,14 @@
       '<div class="xp-view"><div class="xp-head"><span class="xp-sym">' +
       esc(d.ticker) +
       '</span><span class="xp-lab">Open gap</span></div><div class="xp-top">' +
-      todayCard(d.today) +
+      todayCard(d.today_open) +
       d.records
         .map(function (rec) {
           return followedCard(rec.main, rec.others);
         })
         .join("") +
       "</div>" +
-      d.today.results.map(resultRow).join("") +
+      d.today_open.results.map(resultRow).join("") +
       d.records.map(lastTable).join("") +
       "</div>";
   }

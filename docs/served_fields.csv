@@ -542,7 +542,7 @@ push.desk.QueueItem,ts,derived:server._publish_levels,The levels' time: the even
 push.desk.QueueItem,warn,ours:push.desk._terrain_items,Whether the item is a warning: true for stale levels
 push.experimental.ExperimentalTab,records,derived:open_gap.open_gap_record,The ticker's open-gap record as the tab shows it; one GapRecord; none until Schwab's two bar answers have arrived with an open that counts
 push.experimental.ExperimentalTab,ticker,asked:ticker,The ticker the page selected; as its storage key (SPX is $SPX)
-push.experimental.ExperimentalTab,today,ours:push.experimental._today_served,Today's card; its TodayCard
+push.experimental.ExperimentalTab,today_open,ours:push.experimental._today_served,Today's card; its TodayCard
 push.experimental.GapFollowed,band_left,derived:open_gap.open_gap_record,The interval's low end; in percent of the bar's width
 push.experimental.GapFollowed,band_width,derived:open_gap.open_gap_record,The interval's width; in percent of the bar's width
 push.experimental.GapFollowed,count_text,derived:open_gap.open_gap_record,How many of that direction's opens followed the gap; of how many; in words

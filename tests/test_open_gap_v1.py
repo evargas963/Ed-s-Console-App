@@ -246,7 +246,7 @@ def test_the_browser_tests_experimental_panel_is_the_producers_own():
     assert stored == {"type": "experimental", **experimental_after_the_open()}, (
         "the browser test's file drifted from the server; regenerate with write_experimental_e2e()"
     )
-    assert stored["today"]["gap_text"] == "▼ -0.58%" and len(stored["records"]) == 1
+    assert stored["today_open"]["gap_text"] == "▼ -0.58%" and len(stored["records"]) == 1
 
 
 def test_a_record_is_pushed_to_the_pages_showing_its_ticker_and_served_as_designed():
@@ -269,8 +269,8 @@ def test_a_record_is_pushed_to_the_pages_showing_its_ticker_and_served_as_design
     finally:
         _forget_tsla()
     assert server.PAGE_PANELS["experimental"]
-    assert weekend["today"]["when_text"] == "no regular session today in Schwab's market hours"
-    assert before_open["today"]["label"] == "Today's gap · before the open"
+    assert weekend["today_open"]["when_text"] == "no regular session today in Schwab's market hours"
+    assert before_open["today_open"]["label"] == "Today's gap · before the open"
     (rec,) = before_open["records"]
     # no gap yet today: up gaps first, down gaps for reference
     assert (rec["main"]["share_text"], rec["main"]["count_text"]) == ("58%", "43 of 74 opens")
@@ -328,7 +328,7 @@ def _pre_open_card(
         lmp.record_feed_heartbeat(
             daemon_status(at, schwab_socket_open=socket_open, held={"LEVELONE_EQUITIES": ["TSLA"]})
         )
-        return taken, push_experimental.experimental("TSLA", at)["today"]
+        return taken, push_experimental.experimental("TSLA", at)["today_open"]
     finally:
         time_et.HELD.sessions = held
         time_et.HELD.first_trade = {}
@@ -397,8 +397,8 @@ def test_today_s_card_after_the_open_waits_for_the_bar_then_serves_its_result():
         closed = push_experimental.experimental("TSLA", et_ts("2026-10-07 09:40"))
     finally:
         bar_store._series.pop(("TSLA", "5m"), None)
-    assert waiting["today"]["when_text"] == "waiting for Schwab's open bar to close"
-    today = closed["today"]
+    assert waiting["today_open"]["when_text"] == "waiting for Schwab's open bar to close"
+    today = closed["today_open"]
     assert (today["gap_text"], today["gap_up"]) == ("▼ -0.58%", False)
     (result,) = today["results"]
     assert result["label"] == "Today 08:30 AM CT–08:35 AM CT"  # the 09:30 ET bar, as shown
@@ -416,7 +416,7 @@ def test_today_s_card_with_an_open_bar_that_did_not_move_says_so_never_that_it_w
     flat = [replace(c, close=c.open) if c.ts == opened else c for c in TSLA["extended"]]
     try:
         bar_store.put_series("TSLA", "5m", flat)
-        card = push_experimental.experimental("TSLA", et_ts("2026-10-07 09:40"))["today"]
+        card = push_experimental.experimental("TSLA", et_ts("2026-10-07 09:40"))["today_open"]
     finally:
         bar_store._series.pop(("TSLA", "5m"), None)
     assert (card["gap_text"], card["results"]) == (None, [])

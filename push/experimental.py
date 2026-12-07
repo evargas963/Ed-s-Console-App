@@ -89,7 +89,7 @@ class ExperimentalTab(TypedDict):
     """The `experimental` panel: the ticker's card for today and its record (none until held)."""
 
     ticker: str
-    today: TodayCard
+    today_open: TodayCard
     records: list[GapRecord]
 
 
@@ -231,7 +231,7 @@ def experimental(tk: str, now: float) -> ExperimentalTab:
     record = bar_store.open_gap(key)
     return {
         "ticker": key,
-        "today": today,
+        "today_open": today,
         "records": [
             _record_served(r, down_first=today["gap_up"] is False)
             for r in [record]

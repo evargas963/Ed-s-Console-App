@@ -499,6 +499,8 @@ tick_failures,How many reprices the console's tick failed since the program star
 ticker,A ticker as Schwab's symbol (SPX is $SPX): one the operator listed or one the page asked for,watchlist:ticker|asked:ticker
 tilt,"The headline's tilt: BALANCED within the tilt threshold; else BID_HEAVY or OFFER_HEAVY; None with no end second",derived:calc.order_flow.readout_card|ours:calc.order_flow.readout_card
 tilt_text,The side word as running text says it: in lower case,text:side_word
+today,"The Strikes panel's GEX rows in the window; each with its strike's change since the prior session; each its GexRow",derived:calc.terrain_engine.strike_window
+today_open,"Today's open-gap card on the Experimental tab: today's gap; how it was followed; today's result once Schwab's open bar has closed; its TodayCard",ours:push.experimental._today_served
 top_book_pressure,The top-of-book size pressure: bid size less ask size over their sum; from Schwab's streamed sizes alone; not a depth imbalance; None when a size is missing,derived:calc.order_flow.compute_top_book_pressure
 top_book_pressure_text,The top-of-book pressure as the screen shows it: to three decimals,text:top_book_pressure
 top_feed_label,The state of the ticker's top of book on its price row: LIVE or OFFLINE or NOT LIVE,derived:live_market_plane.live_state

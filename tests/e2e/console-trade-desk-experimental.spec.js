@@ -21,10 +21,10 @@ test("today's card, the record and the last 10 opens are drawn as served", async
   });
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const body = page.locator("#xpBody");
-  await expect(body.locator(".xp-big").first()).toHaveText(EXPERIMENTAL.today.gap_text);
+  await expect(body.locator(".xp-big").first()).toHaveText(EXPERIMENTAL.today_open.gap_text);
   const rec = EXPERIMENTAL.records[0];
   await expect(body).toContainText(rec.main.count_text);
-  await expect(body).toContainText(EXPERIMENTAL.today.results[0].five_text);
+  await expect(body).toContainText(EXPERIMENTAL.today_open.results[0].five_text);
   await expect(body).toContainText(rec.last_opens_title);
   expect(errs).toEqual([]);
 });
@@ -51,13 +51,13 @@ test("an index typed bare draws its panel, and a ticker switch leaves nothing of
   });
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const body = page.locator("#xpBody");
-  await expect(body.locator(".xp-big").first()).toHaveText(EXPERIMENTAL.today.gap_text);
+  await expect(body.locator(".xp-big").first()).toHaveText(EXPERIMENTAL.today_open.gap_text);
   await page.evaluate(() => window.EdShell.setTicker("SPX"));
   const loading = await page.evaluate(() => window.EdShell.pageWords.loading_text);
   await expect(body).toHaveText(loading); // nothing of TSLA's card
   sendSpx = true;
   sock.changed("experimental");
-  await expect(body.locator(".xp-big").first()).toHaveText(EXPERIMENTAL.today.gap_text);
+  await expect(body.locator(".xp-big").first()).toHaveText(EXPERIMENTAL.today_open.gap_text);
   expect(errs).toEqual([]);
 });
 
