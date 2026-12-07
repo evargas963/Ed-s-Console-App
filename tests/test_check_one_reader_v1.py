@@ -255,6 +255,35 @@ def test_a_generic_record_given_its_type_arguments_is_a_record():
     }
 
 
+def test_a_name_that_runs_over_a_list_of_records_is_a_record():
+    """INDUCED: the matrix's strikes, `[row["strikePrice"] for row in rows]`, rows a list of rows.
+
+    A name a comprehension or a loop binds from a name typed as a list, sequence or iterable of
+    records (a parameter or a name annotated in the function) is the record: it reads our row,
+    as Python's own typing reads it (PEP 484). One bound from a list of plain mappings, from a
+    name typed as no container, or from an expression the judge cannot type is not.
+    """
+    module = (
+        "from collections.abc import Iterable, Sequence\n"
+        "from typing import Any, TypedDict\n\n\n"
+        "class Row(TypedDict):\n    strikePrice: float\n\n\n"
+    )
+    for read in (
+        'def take(rows: list[Row]):\n    return [r["strikePrice"] for r in rows]\n',
+        'def take(rows: Sequence[Row]):\n    return {r["strikePrice"] for r in rows}\n',
+        'def take(rows: Iterable[Row]):\n    for r in rows:\n        print(r["strikePrice"])\n',
+        'def take(got):\n    rows: list[Row] = got\n    return [r["strikePrice"] for r in rows]\n',
+    ):
+        assert cor.fields_read(module + read, {"strikePrice"}) == set(), read
+    for read in (
+        'def take(rows: list[dict[str, Any]]):\n    return [r["strikePrice"] for r in rows]\n',
+        'def take(rows):\n    return [r["strikePrice"] for r in rows]\n',
+        'def take(rows: Row):\n    return [r["strikePrice"] for r in rows]\n',
+        'def take(rows: list[Row]):\n    return [r["strikePrice"] for r in reversed(rows)]\n',
+    ):
+        assert cor.fields_read(module + read, {"strikePrice"}) == {"strikePrice"}, read
+
+
 def test_a_literal_type_is_no_read():
     """push/desk.py's lookback is `int | Literal["session"]`: a type's value, not a mapping's."""
     source = (
