@@ -167,11 +167,11 @@ live_market_plane.Beat,day_ct,text:ts,The status's Central Time day as the heade
 live_market_plane.Beat,health,ours:stream_spine.HealthRegistry.report,How long ago each Schwab service last carried data; by Schwab service
 live_market_plane.Beat,held,ours:feed.connection.Connection.answered,The symbols Schwab confirmed it holds; by Schwab service
 live_market_plane.Beat,left_out,ours:app.market_data.schwab.streaming.live_ui.left_out_line,The header's count of what the program left out; None when nothing was
+live_market_plane.Beat,market_session,derived:time_et.session_label,"The stock market's session at the status: Pre-Market, RTH, After-Hours, Closed or Unknown"
+live_market_plane.Beat,market_session_word,text:market_session,"The session as the header words it: PRE-MARKET, REGULAR, POST-MARKET, CLOSED or UNKNOWN"
 live_market_plane.Beat,page_socket,ours:app.market_data.schwab.streaming.live_ui.LiveUiServer.beat,The page socket's counts by name: pages connected; rows sent; beats a page did not take; page frames refused
 live_market_plane.Beat,schwab_down,ours:feed.connection.Connection.run,"Why the Schwab socket is not open: connecting, or not connected since when with the connection's error; None while it is open"
 live_market_plane.Beat,schwab_socket_open,ours:feed.connection.Connection.socket_open,Whether a Schwab stream exists and Schwab sent a frame within the dead-socket limit of the status
-live_market_plane.Beat,session,derived:time_et.session_label,"The stock market's session at the status: Pre-Market, RTH, After-Hours, Closed or Unknown"
-live_market_plane.Beat,session_word,text:session,"The session as the header words it: PRE-MARKET, REGULAR, POST-MARKET, CLOSED or UNKNOWN"
 live_market_plane.Beat,sign_in,ours:app.market_data.schwab.streaming.capture.sign_in_line,The header's Schwab sign-in; None while the daemon has no chain sweep
 live_market_plane.Beat,tick_failures,ours:app.options.order_flow.streaming._tick,How many reprices the console's tick failed since the program started
 live_market_plane.Beat,ts,clock:status,Our clock when the daemon took the status; in seconds since the epoch
@@ -1098,7 +1098,7 @@ server.BuildAnswer,python_version,ours:server.build_answer,The version of Python
 server.BuildAnswer,running_commit,ours:server.checkout_head,The commit the running program loaded; read once at its start; None when it could not be read
 server.HealthAnswer,capabilities,ours:server.health,Schwab's state as the daemon's heartbeat says it
 server.HealthAnswer,market_hours,derived:time_et.market_hours,"Whether now is in market hours, when production is not restarted; None while Schwab's answer for today is not held"
-server.HealthAnswer,session,derived:time_et.session_label,"The stock market's session now: Pre-Market, RTH, After-Hours, Closed or Unknown"
+server.HealthAnswer,market_session,derived:time_et.session_label,"The stock market's session now: Pre-Market, RTH, After-Hours, Closed or Unknown"
 server.HealthAnswer,status,ours:server.health,Always ok: the program answered
 server.SchwabCapability,schwab,ours:server.health,AVAILABLE while the daemon's heartbeat is current and its Schwab socket is open; UNAVAILABLE otherwise
 server.SchwabCapability,schwab_reason,ours:server.health,Why Schwab is UNAVAILABLE: no current heartbeat or the daemon's own reason; absent while AVAILABLE

@@ -311,8 +311,11 @@ def test_every_beat_to_the_page_carries_the_session_at_that_beat():
         record_heartbeat=recorded.append,
         clock=lambda: next(clock),
     )
-    assert [ui.beat()["session"], ui.beat()["session"]] == [time_et.CLOSED, time_et.PRE_MARKET]
-    assert [hb["session"] for hb in recorded] == [time_et.CLOSED, time_et.PRE_MARKET]
+    assert [ui.beat()["market_session"], ui.beat()["market_session"]] == [
+        time_et.CLOSED,
+        time_et.PRE_MARKET,
+    ]
+    assert [hb["market_session"] for hb in recorded] == [time_et.CLOSED, time_et.PRE_MARKET]
 
 
 def test_the_option_sessions_are_the_windows_schwab_sent():

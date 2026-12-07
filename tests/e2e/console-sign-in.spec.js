@@ -22,8 +22,8 @@ async function programSocket(page) {
         feed: {
           ts: Date.now() / 1000,
           watchlist: [],
-          session: "Unknown",
-          session_word: "UNKNOWN",
+          market_session: "Unknown",
+          market_session_word: "UNKNOWN",
           ...program.status,
         },
         rows: [],

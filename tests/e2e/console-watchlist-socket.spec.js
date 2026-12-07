@@ -13,7 +13,10 @@ const { watchRequests, holdClock } = require("./fixtures/settled");
 function feed(list, ts = Date.now() / 1000, session = "Unknown", word = "UNKNOWN") {
   return JSON.stringify({
     type: "feed",
-    feed: list === null ? null : { ts: ts, watchlist: list, session: session, session_word: word },
+    feed:
+      list === null
+        ? null
+        : { ts: ts, watchlist: list, market_session: session, market_session_word: word },
   });
 }
 
@@ -71,8 +74,8 @@ test("the header clock is the beat time the program sends, drawn as sent", async
     clock_ct: "19:00:03 CT",
     day_ct: "Fri, Sep 25",
     watchlist: ["SPY"],
-    session: "Closed",
-    session_word: "CLOSED",
+    market_session: "Closed",
+    market_session_word: "CLOSED",
   };
   await page.routeWebSocket(/\/ws$/, (ws) => {
     socket = ws;
@@ -85,7 +88,12 @@ test("the header clock is the beat time the program sends, drawn as sent", async
   socket.send(
     JSON.stringify({
       type: "feed",
-      feed: { ts: 1790380804, watchlist: ["SPY"], session: "Closed", session_word: "CLOSED" },
+      feed: {
+        ts: 1790380804,
+        watchlist: ["SPY"],
+        market_session: "Closed",
+        market_session_word: "CLOSED",
+      },
     }),
   );
   await expect(page.locator("#hClock")).toHaveText("-");
