@@ -26,12 +26,16 @@ def test_the_console_and_the_daemon_hold_one_watchlist(tmp_path):
     writer = CaptureWriter(db)
     writer._write_alone(
         capture.watchlist_message(
-            ["SPY", "TSLA"], op=capture.ADDED, ticker="TSLA", request_id=1, ts_recv=now
+            ["SPY", "TSLA"], outcome=capture.ADDED, ticker="TSLA", request_id=1, handled_ts=now
         )
     )
     writer._write_alone(
         capture.watchlist_message(
-            ["SPY", "TSLA", "$SPX"], op=capture.ADDED, ticker="$SPX", request_id=2, ts_recv=now
+            ["SPY", "TSLA", "$SPX"],
+            outcome=capture.ADDED,
+            ticker="$SPX",
+            request_id=2,
+            handled_ts=now,
         )
     )
     d = capture.Daemon(MessageBus(), HealthRegistry(), capture.stored_watchlist(db))

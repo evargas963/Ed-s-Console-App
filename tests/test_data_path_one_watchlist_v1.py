@@ -94,7 +94,7 @@ def _answers(log) -> list[tuple[str, str, int, str]]:
     while not log.queue.empty():
         topic, msg = log.queue.get_nowait()
         if topic.startswith("sub."):
-            out.append((msg["service"], msg["command"], msg["code"], msg["reason"]))
+            out.append((msg["service"], msg["command"], msg["code"], msg["msg"]))
     return out
 
 
@@ -804,7 +804,7 @@ def test_an_added_ticker_is_checked_once_asked_for_everywhere_and_a_removed_one_
     # the add and the removal, and not by the add Schwab refused, which changed nothing
     assert [b["watchlist"] for b in beats] == [["SPY"], ["SPY", "TSLA"], ["SPY"]]
     assert beat_now == [True, False, True]
-    assert [r["op"] for r in sent] == ["added", "invalid", "removed"]
+    assert [r["outcome"] for r in sent] == ["added", "invalid", "removed"]
     assert added == {
         "ok": True,
         "op": "added",
@@ -1055,18 +1055,18 @@ def test_a_repeated_add_an_unlisted_removal_and_an_add_with_no_sign_in_change_no
         return [answers.queue.get_nowait()[1] for _ in range(answers.queue.qsize())]
 
     got = asyncio.run(go())
-    assert [(m["request_id"], m["op"], m["ticker"], m["tickers"]) for m in got] == [
+    assert [(m["request_id"], m["outcome"], m["ticker"], m["watchlist"]) for m in got] == [
         ("r1", capture.ON_LIST, "SPY", ["SPY"]),
         ("r2", capture.NOT_ON_LIST, "QQQ", ["SPY"]),
         ("r3", capture.NOT_CHECKED, "QQQ", ["SPY"]),
     ]
-    assert got[2]["answer"].startswith("ConnectionError: no Schwab client ("), got[2]["answer"]
+    assert got[2]["quotes"].startswith("ConnectionError: no Schwab client ("), got[2]["quotes"]
     assert [m["text"] for m in got] == [
         "SPY is already on the watchlist",
         "QQQ is not on the watchlist",
-        f"QQQ is not added: it was not checked with Schwab ({json.dumps(got[2]['answer'])})",
+        f"QQQ is not added: it was not checked with Schwab ({json.dumps(got[2]['quotes'])})",
     ]
-    assert (got[0]["status"], got[0]["answer"], got[1]["status"], got[1]["answer"]) == (
+    assert (got[0]["status_code"], got[0]["quotes"], got[1]["status_code"], got[1]["quotes"]) == (
         None,
         None,
         None,
@@ -1106,10 +1106,10 @@ def test_an_add_schwab_refuses_is_sent_again_and_added(tmp_path):
     schwab.throttle_quotes = 2
     got, sent = _add_checked(schwab, tmp_path, "TSLA")
     assert len(sent) == 3
-    assert [(m["op"], m["status"], m["tickers"]) for m in got] == [
+    assert [(m["outcome"], m["status_code"], m["watchlist"]) for m in got] == [
         (capture.ADDED, 200, ["SPY", "TSLA"])
     ]
-    assert got[0]["answer"] == CHECKS["TSLA"]["body"]
+    assert got[0]["quotes"] == CHECKS["TSLA"]["body"]
 
 
 def test_an_add_schwab_never_answers_is_not_called_a_ticker_schwab_does_not_quote(tmp_path):
@@ -1139,7 +1139,11 @@ def test_an_add_schwab_never_answers_is_not_called_a_ticker_schwab_does_not_quot
     finally:
         schwab.close()
     assert len([q for q in schwab.asked(QUOTES) if q["symbols"] == "TSLA"]) == 1
-    assert (told["op"], told["status"], told["tickers"]) == (capture.NOT_ANSWERED, 503, ["SPY"])
+    assert (told["outcome"], told["status_code"], told["watchlist"]) == (
+        capture.NOT_ANSWERED,
+        503,
+        ["SPY"],
+    )
     assert told["text"] == f"TSLA is not added: Schwab answered its check 503 ({json.dumps({})})"
     assert "does not quote" not in told["text"]
 
@@ -1160,7 +1164,7 @@ def test_an_add_asked_before_the_schwab_connection_starts_is_answered_not_checke
         return [answers.queue.get_nowait()[1] for _ in range(answers.queue.qsize())]
 
     got = asyncio.run(go())
-    assert [(m["request_id"], m["op"], m["ticker"], m["answer"]) for m in got] == [
+    assert [(m["request_id"], m["outcome"], m["ticker"], m["quotes"]) for m in got] == [
         (
             "r1",
             capture.NOT_CHECKED,
@@ -1206,7 +1210,7 @@ def test_the_same_ticker_added_twice_at_once_is_added_once(tmp_path, caplog):
     finally:
         schwab.close()
     logged = [m for r in caplog.records if re.search(r"REQUEST|watchlist", m := r.getMessage())]
-    assert sorted(m["op"] for m in got) == sorted([capture.ADDED, capture.ON_LIST])
+    assert sorted(m["outcome"] for m in got) == sorted([capture.ADDED, capture.ON_LIST])
     assert {m["request_id"] for m in got} == {"r1", "r2"}
     assert daemon.watchlist == ["SPY", "TSLA"]
     assert [q["symbols"] for q in schwab.asked(QUOTES)] == ["TSLA", "TSLA"], (
@@ -1287,7 +1291,7 @@ def test_a_watchlist_record_no_request_waits_for_is_logged_with_what_it_says(cap
     record of an add (capture.watchlist_message), for a request no one waits on.
     """
     _topic, late = capture.watchlist_message(
-        ["SPY", "QQQ"], op=capture.ADDED, ticker="QQQ", request_id=-1, ts_recv=0.0
+        ["SPY", "QQQ"], outcome=capture.ADDED, ticker="QQQ", request_id=-1, handled_ts=0.0
     )
     with caplog.at_level(logging.WARNING, logger=ofs.log.name):
         ofs._answer_watchlist_request(late)

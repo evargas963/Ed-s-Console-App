@@ -244,9 +244,9 @@ def test_a_clean_stop_ends_the_process_once_everything_is_written(tmp_path):
     recorded = stored_rows(
         tmp_path / "data" / "ed.db",
         "stream_feed_status",
-        "SELECT DISTINCT service FROM stream_feed_status",
+        "SELECT DISTINCT feed_service FROM stream_feed_status",
     )
-    assert sorted(service for (service,) in recorded) == sorted(SERVICES)
+    assert sorted(feed_service for (feed_service,) in recorded) == sorted(SERVICES)
     assert not teardown.exists(), "the interpreter tore down what the program held, after its end"
 
 

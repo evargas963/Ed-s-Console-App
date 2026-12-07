@@ -176,34 +176,34 @@ CREATE INDEX IF NOT EXISTS idx_smkr_date_ts ON stream_markets_raw(market_date, t
 -- per add or removal the console asked for -- the whole list after it, what happened to the
 -- ticker, and Schwab's /quotes answer to an add's check, as sent. The newest row is the list.
 CREATE TABLE IF NOT EXISTS stream_watchlist (
-    ts_recv REAL NOT NULL,
-    symbol TEXT NOT NULL,
-    op TEXT NOT NULL,
-    tickers_json TEXT NOT NULL,
-    status INTEGER,
-    native_json TEXT
+    handled_ts REAL NOT NULL,
+    ticker TEXT NOT NULL,
+    outcome TEXT NOT NULL,
+    watchlist TEXT NOT NULL,
+    status_code INTEGER,
+    quotes TEXT
 );
 -- Every subscribe/unsubscribe the daemon sent and Schwab's answer. With it, a gap in the
 -- data tables can be told apart: "we were not subscribed" versus "subscribed, nothing
--- changed". code 0 = accepted; anything else carries Schwab's reason.
+-- changed". Schwab's answer as sent: its service, command, code (0 = accepted) and msg.
 CREATE TABLE IF NOT EXISTS stream_subscriptions (
-    ts REAL NOT NULL,
+    ts_recv REAL NOT NULL,
     service TEXT NOT NULL,
     command TEXT NOT NULL,
     symbols_json TEXT NOT NULL,
     code INTEGER,
-    reason TEXT
+    msg TEXT
 );
-CREATE INDEX IF NOT EXISTS idx_ssub_ts ON stream_subscriptions(ts);
+CREATE INDEX IF NOT EXISTS idx_ssub_ts ON stream_subscriptions(ts_recv);
 CREATE TABLE IF NOT EXISTS stream_feed_status (
-    ts REAL NOT NULL,
-    service TEXT NOT NULL,
-    socket_open INTEGER NOT NULL,
+    checked_ts REAL NOT NULL,
+    feed_service TEXT NOT NULL,
+    schwab_socket_open INTEGER NOT NULL,
     schwab_last_frame_ts REAL,
-    held INTEGER NOT NULL,
+    symbols_held INTEGER NOT NULL,
     last_data_ts REAL
 );
-CREATE INDEX IF NOT EXISTS idx_sfs_ts ON stream_feed_status(ts);
+CREATE INDEX IF NOT EXISTS idx_sfs_ts ON stream_feed_status(checked_ts);
 -- Every message a write refused, kept as sent: when it failed, its topic (a bus topic,
 -- chain_history.<TICKER> for a chain whose history write failed, keep.<table> or
 -- stream_spill_progress for a statement of the writer's own), the message as JSON, and the
@@ -314,8 +314,8 @@ READ_INDEXES = {
     "stream_bars_raw": "CREATE INDEX idx_sbr_ts ON stream_bars_raw(ts_recv)",
     "stream_news_raw": "CREATE INDEX idx_snr_ts ON stream_news_raw(ts_recv)",
     "stream_pricehistory_raw": "CREATE INDEX idx_sphr_ts ON stream_pricehistory_raw(ts_recv)",
-    "stream_watchlist": "CREATE INDEX idx_swl_ts ON stream_watchlist(ts_recv)",
-    "stream_subscriptions": "CREATE INDEX idx_ssub_code_ts ON stream_subscriptions(code, ts)",
+    "stream_watchlist": "CREATE INDEX idx_swl_ts ON stream_watchlist(handled_ts)",
+    "stream_subscriptions": "CREATE INDEX idx_ssub_code_ts ON stream_subscriptions(code, ts_recv)",
     "complete_chain_captures": "CREATE INDEX idx_ccc_ticker_basis_ts "
     "ON complete_chain_captures(ticker, completeness_basis, ts_utc, expiry)",
 }
@@ -389,6 +389,20 @@ SCHEMA_CHANGES: tuple[tuple[str, ...], ...] = (
         "ALTER TABLE stream_markets_raw RENAME COLUMN native_json TO market_hours",
         "ALTER TABLE complete_chain_captures RENAME COLUMN chains_answer TO chains",
     ),
+    (
+        "ALTER TABLE stream_watchlist RENAME COLUMN ts_recv TO handled_ts",
+        "ALTER TABLE stream_watchlist RENAME COLUMN symbol TO ticker",
+        "ALTER TABLE stream_watchlist RENAME COLUMN op TO outcome",
+        "ALTER TABLE stream_watchlist RENAME COLUMN tickers_json TO watchlist",
+        "ALTER TABLE stream_watchlist RENAME COLUMN status TO status_code",
+        "ALTER TABLE stream_watchlist RENAME COLUMN native_json TO quotes",
+        "ALTER TABLE stream_subscriptions RENAME COLUMN ts TO ts_recv",
+        "ALTER TABLE stream_subscriptions RENAME COLUMN reason TO msg",
+        "ALTER TABLE stream_feed_status RENAME COLUMN ts TO checked_ts",
+        "ALTER TABLE stream_feed_status RENAME COLUMN service TO feed_service",
+        "ALTER TABLE stream_feed_status RENAME COLUMN socket_open TO schwab_socket_open",
+        "ALTER TABLE stream_feed_status RENAME COLUMN held TO symbols_held",
+    ),
 )
 
 WAL_SIZE_LIMIT_BYTES = 256 * 1024 * 1024
@@ -448,12 +462,12 @@ class BarMessage(TypedDict):
 class SubscriptionMessage(TypedDict):
     """sub.* as subscription_msg builds it: one request the daemon sent and Schwab's answer."""
 
-    ts: float
+    ts_recv: float
     service: str
     command: str
     symbols: list[str]
     code: int | None
-    reason: str
+    msg: str
 
 
 #: an item of Schwab's stream as Feed builds it (feed.connection.bus_message): each carries the
@@ -576,17 +590,21 @@ def subscription_msg(
     command: str,
     symbols: list[str],
     code: int | None,
-    reason: str,
-    ts: float,
+    msg: str,
+    ts_recv: float,
 ) -> SubscriptionMessage:
-    """sub.* -- one request the daemon sent and Schwab's answer."""
+    """sub.* -- one request the daemon sent (`symbols`) and Schwab's answer to it.
+
+    `service`, `command`, `code` and `msg` are the answer's own fields as Schwab sent them
+    (`response[].service`, `.command`, `.content.code`, `.content.msg`), read at `ts_recv`.
+    """
     return {
-        "ts": ts,
+        "ts_recv": ts_recv,
         "service": service,
         "command": command,
         "symbols": list(symbols),
         "code": code,
-        "reason": reason,
+        "msg": msg,
     }
 
 
@@ -1327,19 +1345,31 @@ def _bar_row(m: BarMessage) -> tuple[float, str, str, int | None]:
     return (m["ts_recv"], m["key"], json.dumps(m["content"]), m["timestamp"])
 
 
+def _subscription_row(m: SubscriptionMessage) -> tuple[float, str, str, str, int | None, str]:
+    """Return one answer of Schwab's to a request as its stream_subscriptions row."""
+    return (
+        m["ts_recv"],
+        m["service"],
+        m["command"],
+        json.dumps(m["symbols"]),
+        m["code"],
+        m["msg"],
+    )
+
+
 #: each kind's insert and the row it binds, built from the message. The builder is handed every
 #: message of its kind as it came, one without the shape its table needs included: what it raises
 #: then is the message's own failure (ROW_FAILURES), so its parameter is not a dict by type.
 _INSERTS: dict[str, tuple[str, Callable[[Any], tuple[Any, ...]]]] = {
     "feedstatus": (
-        "INSERT INTO stream_feed_status(ts,service,socket_open,schwab_last_frame_ts,"
-        "held,last_data_ts) VALUES(?,?,?,?,?,?)",
+        "INSERT INTO stream_feed_status(checked_ts,feed_service,schwab_socket_open,"
+        "schwab_last_frame_ts,symbols_held,last_data_ts) VALUES(?,?,?,?,?,?)",
         lambda m: (
-            m["ts"],
-            m["service"],
-            int(m["socket_open"]),
+            m["checked_ts"],
+            m["feed_service"],
+            int(m["schwab_socket_open"]),
             m.get("schwab_last_frame_ts"),
-            m["held"],
+            m["symbols_held"],
             m.get("last_data_ts"),
         ),
     ),
@@ -1387,28 +1417,21 @@ _INSERTS: dict[str, tuple[str, Callable[[Any], tuple[Any, ...]]]] = {
         _markets_row,
     ),
     "watchlist": (
-        "INSERT INTO stream_watchlist(ts_recv,symbol,op,tickers_json,status,native_json) "
+        "INSERT INTO stream_watchlist(handled_ts,ticker,outcome,watchlist,status_code,quotes) "
         "VALUES(?,?,?,?,?,?)",
         lambda m: (
-            m["ts_recv"],
+            m["handled_ts"],
             m["ticker"],
-            m["op"],
-            json.dumps(m["tickers"]),
-            m["status"],
-            json.dumps(m["answer"]),
+            m["outcome"],
+            json.dumps(m["watchlist"]),
+            m["status_code"],
+            json.dumps(m["quotes"]),
         ),
     ),
     "sub": (
-        "INSERT INTO stream_subscriptions(ts,service,command,symbols_json,code,reason) "
+        "INSERT INTO stream_subscriptions(ts_recv,service,command,symbols_json,code,msg) "
         "VALUES(?,?,?,?,?,?)",
-        lambda m: (
-            m["ts"],
-            m["service"],
-            m["command"],
-            json.dumps(m["symbols"]),
-            m["code"],
-            m["reason"],
-        ),
+        _subscription_row,
     ),
     # the ticker's one row, replaced (CaptureWriter.post): a statement's later row for a ticker
     # replaces its earlier one, so the newest posted stands
@@ -1718,8 +1741,8 @@ KEPT_BY_TIME = (
     ("rest_chains_raw", "ts_recv"),
     ("rest_quotes_raw", "ts_recv"),
     ("rest_expirations_raw", "ts_recv"),
-    ("stream_subscriptions", "ts"),
-    ("stream_feed_status", "ts"),
+    ("stream_subscriptions", "ts_recv"),
+    ("stream_feed_status", "checked_ts"),
     ("stream_write_failures", "ts"),
     ("lookback_checkpoints", "ts"),
 )

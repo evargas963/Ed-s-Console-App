@@ -411,12 +411,12 @@ class Connection:
         self.bus.publish(
             f"sub.{sent.service}",
             subscription_msg(
-                service=sent.service,
-                command=sent.command,
+                service=response["service"],
+                command=response["command"],
                 symbols=sent.symbols,
                 code=code,
-                reason=msg,
-                ts=received,
+                msg=msg,
+                ts_recv=received,
             ),
         )
         svc = sent.service

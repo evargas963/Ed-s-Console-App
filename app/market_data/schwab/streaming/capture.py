@@ -169,9 +169,9 @@ ADDED, REMOVED, INVALID, NOT_ANSWERED, NOT_CHECKED, ON_LIST, NOT_ON_LIST = (
 WATCHLIST_TEXT = {
     ADDED: "{ticker} is added to the watchlist",
     REMOVED: "{ticker} is removed from the watchlist",
-    INVALID: "{ticker} is not added: Schwab does not quote it ({answer})",
-    NOT_ANSWERED: "{ticker} is not added: Schwab answered its check {status} ({answer})",
-    NOT_CHECKED: "{ticker} is not added: it was not checked with Schwab ({answer})",
+    INVALID: "{ticker} is not added: Schwab does not quote it ({quotes})",
+    NOT_ANSWERED: "{ticker} is not added: Schwab answered its check {status_code} ({quotes})",
+    NOT_CHECKED: "{ticker} is not added: it was not checked with Schwab ({quotes})",
     ON_LIST: "{ticker} is already on the watchlist",
     NOT_ON_LIST: "{ticker} is not on the watchlist",
 }
@@ -186,9 +186,9 @@ def stored_watchlist(db_path: str | Path) -> list[str]:
     rows = db.stored_rows(
         db_path,
         "stream_watchlist",
-        "SELECT tickers_json FROM stream_watchlist ORDER BY rowid DESC LIMIT 1",
+        "SELECT watchlist FROM stream_watchlist ORDER BY rowid DESC LIMIT 1",
     )
-    return [t for (tickers,) in rows for t in json.loads(tickers)]
+    return [t for (watchlist,) in rows for t in json.loads(watchlist)]
 
 
 def stored_limits(db_path: str | Path) -> list[SymbolLimit]:
@@ -204,39 +204,42 @@ def stored_limits(db_path: str | Path) -> list[SymbolLimit]:
     rows = db.stored_rows(
         db_path,
         "stream_subscriptions",
-        "SELECT ts, service, code, reason FROM stream_subscriptions WHERE code = ? ORDER BY ts",
+        "SELECT ts_recv, service, code, msg FROM stream_subscriptions WHERE code = ? "
+        "ORDER BY ts_recv",
         SYMBOL_LIMIT,
     )
-    stated = (stated_limit(service, code, reason, ts) for ts, service, code, reason in rows)
+    stated = (stated_limit(service, code, msg, ts) for ts, service, code, msg in rows)
     return list({limit.service: limit for limit in stated if limit is not None}.values())
 
 
 def watchlist_message(
-    tickers: list[str],
+    watchlist: list[str],
     *,
-    op: str,
+    outcome: str,
     ticker: str,
     request_id: Any,
-    ts_recv: float,
-    status: int | None = None,
-    answer: Any = None,
+    handled_ts: float,
+    status_code: int | None = None,
+    quotes: Any = None,
 ) -> tuple[str, dict[str, Any]]:
-    """Return the watchlist after one request as its bus record, made at `ts_recv`.
+    """Return the watchlist after one request as its bus record, made at `handled_ts`.
 
-    The record holds the whole list, what happened to `ticker` (`op`), the console's request
-    id, and Schwab's /quotes answer to the check (an add) with its HTTP status, as sent, and the
-    sentence the screen shows for it (WATCHLIST_TEXT).
+    The record holds the whole list, what happened to `ticker` (`outcome`), the console's
+    request id, and Schwab's /quotes answer to the check (an add) with its HTTP status, as sent,
+    and the sentence the screen shows for it (WATCHLIST_TEXT).
     """
     return WATCHLIST_TOPIC, {
         "src": WATCHLIST_SRC,
-        "ts_recv": ts_recv,
-        "tickers": list(tickers),
-        "op": op,
+        "handled_ts": handled_ts,
+        "watchlist": list(watchlist),
+        "outcome": outcome,
         "ticker": ticker,
         "request_id": request_id,
-        "status": status,
-        "answer": answer,
-        "text": WATCHLIST_TEXT[op].format(ticker=ticker, status=status, answer=json.dumps(answer)),
+        "status_code": status_code,
+        "quotes": quotes,
+        "text": WATCHLIST_TEXT[outcome].format(
+            ticker=ticker, status_code=status_code, quotes=json.dumps(quotes)
+        ),
     }
 
 
@@ -721,16 +724,16 @@ class Daemon:
         change of the list is sent to every page at once, in its beat (live_ui.watchlist_changed).
         """
         ticker, rid = ticker_storage_key(str(req["ticker"])), req["id"]
-        status = answer = None
+        status_code = quotes = None
 
-        def told(op: str, **answered: Any) -> None:  # the list now, and what happened, at once
+        def told(outcome: str, **answered: Any) -> None:  # the list now, what happened, at once
             self.bus.publish(
                 *watchlist_message(
                     self.watchlist,
-                    op=op,
+                    outcome=outcome,
                     ticker=ticker,
                     request_id=rid,
-                    ts_recv=self.clock(),
+                    handled_ts=self.clock(),
                     **answered,
                 )
             )
@@ -739,7 +742,7 @@ class Daemon:
             if ticker not in self.watchlist:
                 told(NOT_ON_LIST)
                 return
-            self.watchlist, op = [t for t in self.watchlist if t != ticker], REMOVED
+            self.watchlist, outcome = [t for t in self.watchlist if t != ticker], REMOVED
             for held in (self._chains, self._ranked, self._ladders, self._windows):
                 held.pop(ticker, None)  # added again, it waits for its next chain
             self._keep_options()
@@ -757,33 +760,33 @@ class Daemon:
                     client.feed_session.ending,
                     not_answered,
                 )
-                quoted, status, answer = check_ticker(resp, ticker)
+                quoted, status_code, quotes = check_ticker(resp, ticker)
             except Exception as e:  # the check could not be made: not added, and why
                 log.warning(
                     "watchlist: %s not checked: %s: %s", ticker, type(e).__name__, e, exc_info=True
                 )
-                told(NOT_CHECKED, answer=f"{type(e).__name__}: {e}")
+                told(NOT_CHECKED, quotes=f"{type(e).__name__}: {e}")
                 return
             if not quoted:
                 log.warning(
                     "watchlist: %s not added: Schwab's /quotes answered %s: %s",
                     ticker,
-                    status,
-                    json.dumps(answer),
+                    status_code,
+                    json.dumps(quotes),
                 )
-                said = INVALID if status == HTTPStatus.OK else NOT_ANSWERED
-                told(said, status=status, answer=answer)
+                said = INVALID if status_code == HTTPStatus.OK else NOT_ANSWERED
+                told(said, status_code=status_code, quotes=quotes)
                 return
             if ticker in self.watchlist:  # added by another request during the check
                 told(ON_LIST)
                 return
-            self.watchlist, op = [*self.watchlist, ticker], ADDED
-        log.info("watchlist: %s %s; the list: %s", ticker, op, ",".join(self.watchlist))
+            self.watchlist, outcome = [*self.watchlist, ticker], ADDED
+        log.info("watchlist: %s %s; the list: %s", ticker, outcome, ",".join(self.watchlist))
         if self.chains is not None:
             self.chains.watchlist = list(self.watchlist)
         self.pick_options()  # every ticker's share changes with the list
         self.connection.ask()
-        told(op, status=status, answer=answer)
+        told(outcome, status_code=status_code, quotes=quotes)
         watchlist_changed(server.app.state)  # the pages' beat carries the list now
 
     def option_record(self, symbol: str) -> LevelOneRecord | None:
@@ -1020,11 +1023,11 @@ async def record_feed_status(
                 daemon.bus.publish(
                     f"feedstatus.{svc}",
                     {
-                        "ts": now,
-                        "service": svc,
-                        "socket_open": st["schwab_socket_open"],
+                        "checked_ts": now,
+                        "feed_service": svc,
+                        "schwab_socket_open": st["schwab_socket_open"],
                         "schwab_last_frame_ts": last_frame,
-                        "held": len(daemon.connection.held[svc]),
+                        "symbols_held": len(daemon.connection.held[svc]),
                         "last_data_ts": daemon.health.last(svc),
                     },
                 )
