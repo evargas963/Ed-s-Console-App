@@ -105,20 +105,43 @@ markers = [
 
 # Mutation testing (mutmut, https://github.com/boxed/mutmut): how many deliberate mistakes in the
 # code the tests catch. Run by .github/workflows/mutation.yml on Linux (mutmut needs fork). The
-# code it mutates; everything else the tests read is copied beside it.
+# code it mutates; every other tracked file and folder of the repository is copied beside it, so a
+# test reads in the copy what it reads in the checkout (tests/test_check_mutation_copy_v1.py).
 [tool.mutmut]
+# each mutant's tests run in a process forked from one that has imported the tests and run none
+# (docs/SOURCES.md mutmut-process-isolation). Forked from the process that ran the suite, mutmut's
+# default, a mutant's process holds the program's chain-pricing pool with its one thread gone, so
+# every test's setup waits out its 120 s on that pool and fails (tests/conftest.py), which mutmut
+# counts as a kill: run 47655255680 checked 1,742 mutants and tested none
+process_isolation = "forkserver"
 source_paths = ["calc/"]
 also_copy = [
+  ".claude/",
+  ".cursor/",
+  ".github/",
   "app/",
   "calibration/",
   "docs/",
   "feed/",
   "push/",
+  "scripts/",
   "state/",
   "static/",
   "tests/",
   "tools/",
   "typings/",
+  ".env.example",
+  ".gitattributes",
+  ".gitignore",
+  ".gitleaks.toml",
+  ".node-version",
+  ".pre-commit-config.yaml",
+  ".prettierrc.json",
+  ".python-version",
+  "ACTIVE_PROGRAM.md",
+  "AGENTS.md",
+  "CLAUDE.md",
+  "README.md",
   "config.py",
   "db.py",
   "db_authority.py",
@@ -127,27 +150,34 @@ also_copy = [
   "launch.py",
   "live_market_plane.py",
   "live_price_rows.py",
+  "locks.imports.toml",
+  "locks.ruff.toml",
   "numeric_contract.py",
   "open_gap.py",
   "option_contract.py",
+  "package-lock.json",
+  "package.json",
+  "playwright.config.mjs",
+  "pyproject.toml",
+  "reauth_schwab.py",
+  "requirements-dev.in",
+  "requirements-dev.txt",
+  "requirements.in",
+  "requirements.txt",
   "runtime_layout.py",
+  "schwab_token.json.example",
   "server.py",
+  "start_capture_daemon.cmd",
+  "start_ed_console.cmd",
   "stream_spine.py",
   "time_et.py",
-  "AGENTS.md",
-  "ACTIVE_PROGRAM.md",
-  "CLAUDE.md",
-  "locks.imports.toml",
-  "locks.ruff.toml",
-  "pyproject.toml",
-  "requirements.txt",
-  "requirements-dev.txt",
 ]
 # every test of the app; the tests of the check tools and guards (tools/) reach no line of it
 pytest_add_cli_args_test_selection = [
   "tests/",
   "--ignore=tests/e2e",
   "--ignore-glob=tests/test_check_*",
+  "--ignore-glob=tests/test_every_checker_covers_every_file_*",
   "--ignore-glob=tests/test_census_*",
   "--ignore-glob=tests/test_operator_*",
   "--ignore-glob=tests/test_operating_process_lock_*",
@@ -166,12 +196,14 @@ pytest_add_cli_args_test_selection = [
   "--ignore-glob=tests/test_e2e_stream_db_isolation_*",
   # tests that read the code itself, which mutmut's instrumented copy changes: the source's
   # imports and text, the calls made (each function runs through mutmut's trampoline) and the
-  # thread a function runs on
+  # thread a function runs on; and the one that reads the program's SQL from the files git
+  # tracks, of which the copy has none
   "--ignore-glob=tests/test_data_path_only_feed_*",
+  "--ignore-glob=tests/test_sql_plans_*",
   "--deselect=tests/test_gamma_flip_schwab_rate_v1.py::test_no_product_file_reads_the_stock_streams_dividend_yield",
   "--deselect=tests/test_stream_reader_keeps_up_v1.py::test_the_reader_keeps_up_while_spys_whole_chain_is_read_and_priced",
   "--deselect=tests/test_terrain_one_calculation_v1.py::test_each_value_is_computed_once_and_nothing_unread_is_computed",
-  "--deselect=tests/test_data_path_same_day_levels_v1.py::test_a_same_day_expiry_reads_the_charm_map_already_priced",
+  "--deselect=tests/test_data_path_same_day_levels_v1.py::test_a_same_day_expiry_reads_the_charm_every_contract_was_priced_with_once",
   # a program started in a folder of its own reads mutmut's settings from that folder, where
   # there are none (mutmut 3.8.1, configuration._config_reader)
   "--deselect=tests/test_data_path_startup_v1.py::test_the_stop_ends_the_real_daemon_and_says_when_it_could_not_ask",
