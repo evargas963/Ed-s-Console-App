@@ -10,6 +10,7 @@ const path = require("path");
 const { routeWatchlist } = require("./fixtures/watchlist");
 const { mockPriceSocket } = require("./fixtures/price_socket");
 const { holdClock } = require("./fixtures/settled");
+const { decimals } = require("./fixtures/numbers");
 
 const HEAT = require(path.join(__dirname, "fixtures", "book_heatmap_payload.json"));
 
@@ -193,7 +194,7 @@ test("a book whose age is not known has its state drawn '-'", async ({ page }) =
 test("a feed down keeps the last bid and the panel says OFFLINE", async ({ page }) => {
   await openBook(page, OFFLINE_BOOK);
   await expect(page.locator("#obBody")).toContainText(
-    OFFLINE_BOOK.top_of_book.BID_PRICE.toFixed(2),
+    decimals(OFFLINE_BOOK.top_of_book.BID_PRICE, 2),
   );
   await expect(page.locator("#obBody")).toContainText("Top of book · OFFLINE");
   await expect(page.locator("#obBody .fl-badge")).toHaveText("OFFLINE");
@@ -204,7 +205,9 @@ test("a closed market keeps the last bid and the panel says NOT LIVE, not OFFLIN
   page,
 }) => {
   await openBook(page, CLOSED_BOOK);
-  await expect(page.locator("#obBody")).toContainText(CLOSED_BOOK.top_of_book.BID_PRICE.toFixed(2));
+  await expect(page.locator("#obBody")).toContainText(
+    decimals(CLOSED_BOOK.top_of_book.BID_PRICE, 2),
+  );
   await expect(page.locator("#obBody")).toContainText("Top of book · NOT LIVE");
   await expect(page.locator("#obBody .fl-badge")).toHaveText("NOT LIVE"); // the book's served word
   await expect(page.locator("#obBody")).not.toContainText("OFFLINE");
@@ -226,7 +229,7 @@ test("while the push is down the book keeps Schwab's times with no age and says 
 test("an offline book keeps Schwab's quote time and book time", async ({ page }) => {
   await openBook(page, OFFLINE_BOOK);
   await expect(page.locator("#obBody")).toContainText(
-    OFFLINE_BOOK.top_of_book.BID_PRICE.toFixed(2),
+    decimals(OFFLINE_BOOK.top_of_book.BID_PRICE, 2),
   );
   await expect(page.locator("#obBody")).toContainText("OFFLINE");
   // each time with its age, as served (push.book._when_age, the one age formatter)

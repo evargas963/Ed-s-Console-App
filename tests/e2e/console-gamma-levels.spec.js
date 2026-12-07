@@ -9,6 +9,7 @@
  * not-live mark. Offline.
  */
 const { test, expect } = require("./fixtures/test");
+const { decimals } = require("./fixtures/numbers");
 const { pushExpiries } = require("./fixtures/expiries");
 const { priceRow } = require("./fixtures/price_socket");
 const { routeWatchlist } = require("./fixtures/watchlist");
@@ -194,7 +195,7 @@ test.describe("D — Gamma Levels view", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const row = page.locator("#levelsBody .lv-row", { hasText: "OI Pin" });
     await expect(row).toHaveAttribute("title", pin.note);
-    await expect(row.locator(".lv-px").nth(0)).toContainText(pin.price.toFixed(2));
+    await expect(row.locator(".lv-px").nth(0)).toContainText(decimals(pin.price, 2));
   });
 
   test("the 0DTE table still shows when the canonical list is empty", async ({ page }) => {
