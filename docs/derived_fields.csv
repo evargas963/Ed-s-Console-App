@@ -233,7 +233,8 @@ last_bar,The newest completed minute the console holds; its LastBar; None with n
 last_data_ts,Our clock when this feed last carried data,clock:received
 last_failure,The last refused write's topic and error; None when no write was refused,ours:stream_spine.CaptureWriter.status
 last_failure_ct,Our clock at the last refused write as the screen shows it; in Central Time; None when no write was refused,clock:write-refused
-last_title,The last opens' heading: how many and how many the gap called,text:last
+last_opens,The open-gap record's last opens newest first; each its OpenRow,derived:open_gap.open_gap_record
+last_opens_title,The last opens' heading: how many and how many the gap called,text:last_opens
 last_ts_recv,The latest ts_recv among an archive block's rows,ours:stream_spine.CaptureWriter._archive_part
 left,The bar's left total over the rows summed: resting bid; or the calls' volume; None when not known,derived:calc.option_book.summary
 left_on_disk,The spill files a stop or the writer's death left for the next writer,ours:stream_spine.CaptureWriter.status
@@ -400,6 +401,7 @@ series,A ladder row's contract-level fields; each once for its call and put,ours
 server_received_ts,Our clock at the instant the panel is built for; in seconds since the epoch,clock:answer
 session_date,The session date of a posted price-level snapshot,ours:calc.liquidity_value_engine.posted_snapshot
 session_scope,The trading-session character of the hours the level is read over,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict
+share_pct,Where a gap direction's share is marked on its bar: the share in percent of the bar's width,derived:open_gap.open_gap_record
 share_text,The share of that direction's opens whose first 5 minutes followed the gap as the screen shows it,derived:open_gap.open_gap_record
 shrank,The two strikes whose net GEX shrank most since the prior session,derived:calc.terrain_engine.positioning_migration
 side_word,The tilt as the card's headline says it: BUY-HEAVY or NEUTRAL or SELL-HEAVY; the book's state in words where that is why it has no tilt; None with neither,derived:calc.order_flow.readout_card

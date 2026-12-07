@@ -29,7 +29,7 @@ from time_et import Session, ct_dated, day_text, et_date, sessions
 class GapFollowed(TypedDict):
     """How one gap direction was followed, as the tab shows it.
 
-    Its words, then the bar's band and its mark, in percent of the bar's width.
+    Its words, then the bar's band and where its share is marked, in percent of the bar's width.
     """
 
     title: str
@@ -39,7 +39,7 @@ class GapFollowed(TypedDict):
     line: str
     band_left: float
     band_width: float
-    mark: float
+    share_pct: float
 
 
 class OpenRow(TypedDict):
@@ -80,8 +80,8 @@ class GapRecord(TypedDict):
 
     main: GapFollowed
     others: list[GapFollowed]
-    last: list[OpenRow]
-    last_title: str
+    last_opens: list[OpenRow]
+    last_opens_title: str
     footer: str
 
 
@@ -123,10 +123,10 @@ def _followed_served(direction: str, f: Followed) -> GapFollowed:
             f"of {count_text(f.opens)} ({share_text(share)}, range {share_text(f.low)}-"
             f"{share_text(f.high)})"
         ),
-        # the bar's band and its mark, in percent of its width
+        # the bar's band and where its share is marked, in percent of its width
         "band_left": f.low * 100,
         "band_width": (f.high - f.low) * 100,
-        "mark": share * 100,
+        "share_pct": share * 100,
     }
 
 
@@ -250,8 +250,8 @@ def _record_served(record: OpenGapRecord, *, down_first: bool) -> GapRecord:
     return {
         "main": blocks[0],
         "others": blocks[1:],
-        "last": [_open_served(o) for o in last],
-        "last_title": (
+        "last_opens": [_open_served(o) for o in last],
+        "last_opens_title": (
             f"Last {count_text(len(last))} opens · the gap called "
             f"{count_text(sum(o.called for o in last))} of {count_text(len(last))}"
         ),

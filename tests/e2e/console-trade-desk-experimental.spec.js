@@ -25,7 +25,7 @@ test("today's card, the record and the last 10 opens are drawn as served", async
   const rec = EXPERIMENTAL.records[0];
   await expect(body).toContainText(rec.main.count_text);
   await expect(body).toContainText(EXPERIMENTAL.today.results[0].five_text);
-  await expect(body).toContainText(rec.last_title);
+  await expect(body).toContainText(rec.last_opens_title);
   expect(errs).toEqual([]);
 });
 
@@ -82,12 +82,12 @@ test("the last opens' calls are drawn with their served marks", async ({ page })
   await expect(body).toHaveText(loading);
   const rec = EXPERIMENTAL.records[0];
   panels.experimental = Object.assign({}, EXPERIMENTAL, {
-    records: [Object.assign({}, rec, { last: rec.last.map(marked) })].concat(
+    records: [Object.assign({}, rec, { last_opens: rec.last_opens.map(marked) })].concat(
       EXPERIMENTAL.records.slice(1),
     ),
   });
   sock.changed("experimental");
-  for (const o of rec.last.map(marked))
+  for (const o of rec.last_opens.map(marked))
     await expect(body.locator("tr", { hasText: o.day_text }).first()).toContainText(o.called_mark);
   expect(errs).toEqual([]);
 });

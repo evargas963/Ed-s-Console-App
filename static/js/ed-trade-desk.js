@@ -666,7 +666,7 @@
       "%;width:" +
       m.band_width +
       '%"></div><div class="xp-half"></div><div class="xp-mark" style="left:' +
-      m.mark +
+      m.share_pct +
       '%"></div></div><div class="xp-scale"><span>' +
       esc(m.range_text) +
       "</span><span>coin flip at 50%</span></div>" +
@@ -698,10 +698,10 @@
   function lastTable(rec) {
     return (
       '<div style="margin-top:14px"><div class="xp-lab">' +
-      esc(rec.last_title) +
+      esc(rec.last_opens_title) +
       '</div><table class="xp-last"><tr><th>Day</th><th>Gap</th><th>First 5 min</th>' +
       '<th class="r">Called</th></tr>' +
-      rec.last
+      rec.last_opens
         .map(function (o) {
           return (
             "<tr><td>" +

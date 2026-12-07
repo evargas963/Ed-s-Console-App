@@ -545,13 +545,13 @@ push.experimental.GapFollowed,band_left,derived:open_gap.open_gap_record,The int
 push.experimental.GapFollowed,band_width,derived:open_gap.open_gap_record,The interval's width; in percent of the bar's width
 push.experimental.GapFollowed,count_text,derived:open_gap.open_gap_record,How many of that direction's opens followed the gap; of how many; in words
 push.experimental.GapFollowed,line,derived:open_gap.open_gap_record,The same count and share and interval as the one line the other direction is shown by
-push.experimental.GapFollowed,mark,derived:open_gap.open_gap_record,The share; in percent of the bar's width
 push.experimental.GapFollowed,range_text,derived:open_gap.open_gap_record,The share's 95% interval as the screen shows it
+push.experimental.GapFollowed,share_pct,derived:open_gap.open_gap_record,The share; in percent of the bar's width
 push.experimental.GapFollowed,share_text,derived:open_gap.open_gap_record,The share of that direction's opens whose first 5 minutes followed the gap as the screen shows it
 push.experimental.GapFollowed,title,ours:push.experimental._followed_served,The block's heading: the gap's direction and that the first 5 minutes went the same way
 push.experimental.GapRecord,footer,ours:push.experimental._record_served,What the record is built from in words: Schwab's 5-minute bars; its first and last day and its count of opens; and what it does not say
-push.experimental.GapRecord,last,derived:open_gap.open_gap_record,The record's last opens newest first; each its OpenRow
-push.experimental.GapRecord,last_title,text:last,The last opens' heading: how many and how many the gap called
+push.experimental.GapRecord,last_opens,derived:open_gap.open_gap_record,The record's last opens newest first; each its OpenRow
+push.experimental.GapRecord,last_opens_title,text:last_opens,The last opens' heading: how many and how many the gap called
 push.experimental.GapRecord,main,derived:open_gap.open_gap_record,How gaps in today's direction were followed (up before any today); its GapFollowed
 push.experimental.GapRecord,others,derived:open_gap.open_gap_record,The other direction for reference; each its GapFollowed; none when no open gapped that way
 push.experimental.OpenRow,called,derived:open_gap.open_gap_record,Whether the first five minutes went the way the gap pointed
