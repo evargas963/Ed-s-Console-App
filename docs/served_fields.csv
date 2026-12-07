@@ -704,7 +704,7 @@ push.news.NewsItem,time_ct,schwab:streaming.content.*.1,"The story's own time as
 push.news.NewsLine,items,derived:state.news_store.take,"The stories the line holds, newest first"
 push.news.NewsLine,left_out,derived:state.news_store.take,"The line's rule and the count of messages it left out since the program started, in a sentence"
 push.option_book.BarScales,resting,derived:calc.option_book.scales,The largest resting size of the rows shown: the full length of a resting bar; None when no row has one
-push.option_book.BarScales,volume,derived:calc.option_book.scales,The largest volume of the rows shown: the full length of a volume bar; None when no row has one
+push.option_book.BarScales,max_volume,derived:calc.option_book.scales,The largest volume of the rows shown: the full length of a volume bar; None when no row has one
 push.option_book.NoOptionBook,available,ours:push.option_book.option_book,Always false: the expiry has no contract to show
 push.option_book.NoOptionBook,expiry,asked:expiry|derived:calc.terrain_engine.front_expiry,The expiry asked for; else the chain's front expiry; None with neither
 push.option_book.NoOptionBook,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
@@ -741,26 +741,26 @@ push.option_book.ServedBookRow,put,ours:push.option_book._served_leg,The put lis
 push.option_book.ServedBookRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price: its call's and its put's strikePrice as sent
 push.option_book.ServedBookRow,strikePrice_text,text:strikePrice,The strike as the screen shows it: to the cent with no trailing zeros
 push.option_book.ServedBookRow,summed,derived:calc.option_book.summary,Whether the row is in the summary: its call and its put both have a book
-push.option_book.ServedLean,calls,derived:calc.option_book.lean,The calls' reading: resting bid less resting ask over their sum; -1 to +1; None when not known
-push.option_book.ServedLean,calls_text,text:calls,The calls' reading as the screen shows it: signed; to two decimals
+push.option_book.ServedLean,calls_reading,derived:calc.option_book.lean,The calls' reading: resting bid less resting ask over their sum; -1 to +1; None when not known
+push.option_book.ServedLean,calls_reading_text,text:calls_reading,The calls' reading as the screen shows it: signed; to two decimals
 push.option_book.ServedLean,needle_deg,derived:calc.option_book.lean,The gauge needle's angle from upright; in degrees; positive to the right; None with no lean
-push.option_book.ServedLean,puts,derived:calc.option_book.lean,The puts' reading: resting ask less resting bid over their sum; put buyers waiting read as defensive; -1 to +1; None when not known
-push.option_book.ServedLean,puts_text,text:puts,The puts' reading as the screen shows it: signed; to two decimals
+push.option_book.ServedLean,puts_reading,derived:calc.option_book.lean,The puts' reading: resting ask less resting bid over their sum; put buyers waiting read as defensive; -1 to +1; None when not known
+push.option_book.ServedLean,puts_reading_text,text:puts_reading,The puts' reading as the screen shows it: signed; to two decimals
 push.option_book.ServedLean,value,derived:calc.option_book.lean,The options lean: the plain average of its three readings; -1 to +1; None unless all three are known
 push.option_book.ServedLean,value_text,text:value,The lean as the screen shows it: signed; to two decimals
-push.option_book.ServedLean,volume,derived:calc.option_book.lean,The volume reading: the calls' volume today less the puts' over their sum; -1 to +1; None when not known
-push.option_book.ServedLean,volume_text,text:volume,The volume reading as the screen shows it: signed; to two decimals
+push.option_book.ServedLean,volume_reading,derived:calc.option_book.lean,The volume reading: the calls' volume today less the puts' over their sum; -1 to +1; None when not known
+push.option_book.ServedLean,volume_reading_text,text:volume_reading,The volume reading as the screen shows it: signed; to two decimals
 push.option_book.ServedLean,zone,derived:calc.option_book.lean,The lean's zone by name; None with no lean
 push.option_book.ServedLean,zone_index,derived:calc.option_book.lean,The zone's place among the panel's zones; None with no lean
-push.option_book.ServedLeg,ask,derived:calc.option_book.leg,The contract's resting ask: the sum of TOTAL_VOLUME over every ask level of its newest OPTIONS_BOOK; 0 with no ask level; None while no book is held
-push.option_book.ServedLeg,ask_text,text:ask,The resting ask as the screen shows it
-push.option_book.ServedLeg,bid,derived:calc.option_book.leg,The contract's resting bid: the sum of TOTAL_VOLUME over every bid level of its newest OPTIONS_BOOK; 0 with no bid level; None while no book is held
-push.option_book.ServedLeg,bid_text,text:bid,The resting bid as the screen shows it
 push.option_book.ServedLeg,book_live,derived:live_market_plane.live_state,Whether the contract's book is live by the one live rule; None while no book is held
 push.option_book.ServedLeg,book_when_text,schwab:streaming.Book.BOOK_TIME|derived:time_et.age_text,The time of the contract's newest book as Schwab sent it; in Central Time; with its age; None with no book or no time sent
+push.option_book.ServedLeg,contract_volume,schwab:chains.callExpDateMap.*.totalVolume|schwab:chains.putExpDateMap.*.totalVolume|schwab:quotes.quote.totalVolume|schwab:streaming.LevelOneOption.TOTAL_VOLUME,The contract's volume today as the chain screens show it: the stream's or its /quotes answer's; whichever Schwab timed newest; /chains' until one has a value; None with none
+push.option_book.ServedLeg,contract_volume_text,text:contract_volume,The volume as the screen shows it
+push.option_book.ServedLeg,resting_ask,derived:calc.option_book.leg,The contract's resting ask: the sum of TOTAL_VOLUME over every ask level of its newest OPTIONS_BOOK; 0 with no ask level; None while no book is held
+push.option_book.ServedLeg,resting_ask_text,text:resting_ask,The resting ask as the screen shows it
+push.option_book.ServedLeg,resting_bid,derived:calc.option_book.leg,The contract's resting bid: the sum of TOTAL_VOLUME over every bid level of its newest OPTIONS_BOOK; 0 with no bid level; None while no book is held
+push.option_book.ServedLeg,resting_bid_text,text:resting_bid,The resting bid as the screen shows it
 push.option_book.ServedLeg,symbol,schwab:chains.callExpDateMap.*.symbol|schwab:chains.putExpDateMap.*.symbol,The contract's option symbol as Schwab listed it
-push.option_book.ServedLeg,volume,schwab:chains.callExpDateMap.*.totalVolume|schwab:chains.putExpDateMap.*.totalVolume|schwab:quotes.quote.totalVolume|schwab:streaming.LevelOneOption.TOTAL_VOLUME,The contract's volume today as the chain screens show it: the stream's or its /quotes answer's; whichever Schwab timed newest; /chains' until one has a value; None with none
-push.option_book.ServedLeg,volume_text,text:volume,The volume as the screen shows it
 push.option_book.ServedSplit,left,derived:calc.option_book.summary,The bar's left total over the rows summed: resting bid; or the calls' volume; None when not known
 push.option_book.ServedSplit,left_share,derived:calc.option_book.summary,The left total's share of the two; 0 to 1; None unless both are known and their sum is above 0
 push.option_book.ServedSplit,left_share_text,text:left_share,The left share as the screen shows it
@@ -769,11 +769,11 @@ push.option_book.ServedSplit,right,derived:calc.option_book.summary,The bar's ri
 push.option_book.ServedSplit,right_share,derived:calc.option_book.summary,The right total's share of the two; 0 to 1; None unless both are known and their sum is above 0
 push.option_book.ServedSplit,right_share_text,text:right_share,The right share as the screen shows it
 push.option_book.ServedSplit,right_text,text:right,The right total as the screen shows it
-push.option_book.ServedSummary,calls,ours:push.option_book._served_split,The calls' bar: resting bid against resting ask; its ServedSplit
+push.option_book.ServedSummary,calls_bar,ours:push.option_book._served_split,The calls' bar: resting bid against resting ask; its ServedSplit
 push.option_book.ServedSummary,left_out_text,derived:calc.option_book.summary,How many rows shown the summary leaves out in words; None when it leaves none out
-push.option_book.ServedSummary,puts,ours:push.option_book._served_split,The puts' bar: resting bid against resting ask; its ServedSplit
+push.option_book.ServedSummary,puts_bar,ours:push.option_book._served_split,The puts' bar: resting bid against resting ask; its ServedSplit
 push.option_book.ServedSummary,summed_text,derived:calc.option_book.summary,Which strikes the summary sums in words: those whose call and put both have a Schwab book
-push.option_book.ServedSummary,volume,ours:push.option_book._served_split,The volume bar: the calls' volume today against the puts'; its ServedSplit
+push.option_book.ServedSummary,volume_bar,ours:push.option_book._served_split,The volume bar: the calls' volume today against the puts'; its ServedSplit
 push.strike_bars.StrikeBarPanel,available,ours:push.strike_bars.strike_bar_payload,Whether there is a bar to draw: the expiry has a row
 push.strike_bars.StrikeBarPanel,expiry,asked:expiry,The expiry the page chose; None for every expiry
 push.strike_bars.StrikeBarPanel,left_out_said,ours:push.strike_rows.left_out_said,Which contracts the sums leave out in sentences: settled ones; ones that cannot be priced; ones with no open interest sent; None when none

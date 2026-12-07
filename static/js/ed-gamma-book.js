@@ -21,13 +21,13 @@
   function obCell(leg, key, scale, cls) {
     var v = leg ? leg[key] : null,
       w = window.EdDraw.barWidth(v, scale);
-    var stale = leg && leg.book_live === false && key !== "volume";
+    var stale = leg && leg.book_live === false && key !== "contract_volume";
     return (
       '<td class="ob-n ' +
       cls +
       (stale ? " nl" : "") +
       '"' +
-      (leg && leg.book_when_text && key !== "volume"
+      (leg && leg.book_when_text && key !== "contract_volume"
         ? ' title="Schwab book ' + esc(leg.book_when_text) + '"'
         : "") +
       ">" +
@@ -104,9 +104,9 @@
           '" data-strike="' +
           r.strikePrice +
           '">' +
-          obCell(r.call, "bid", sc.resting, "c bid") +
-          obCell(r.call, "ask", sc.resting, "c ask") +
-          obCell(r.call, "volume", sc.volume, "c vol") +
+          obCell(r.call, "resting_bid", sc.resting, "c bid") +
+          obCell(r.call, "resting_ask", sc.resting, "c ask") +
+          obCell(r.call, "contract_volume", sc.max_volume, "c vol") +
           '<td class="ob-k">' +
           esc(r.strikePrice_text) +
           r.marks
@@ -115,9 +115,9 @@
             })
             .join("") +
           "</td>" +
-          obCell(r.put, "bid", sc.resting, "p bid") +
-          obCell(r.put, "ask", sc.resting, "p ask") +
-          obCell(r.put, "volume", sc.volume, "p vol") +
+          obCell(r.put, "resting_bid", sc.resting, "p bid") +
+          obCell(r.put, "resting_ask", sc.resting, "p ask") +
+          obCell(r.put, "contract_volume", sc.max_volume, "p vol") +
           "</tr>"
         );
       })
@@ -134,9 +134,9 @@
       rows +
       "</tbody></table></div>" +
       '<div class="ob-foot"><section class="ob-sum"><div class="ob-h">Summary of the strikes shown</div>' +
-      obSplit("Calls resting", s.calls, "Bid", "Ask", "rest") +
-      obSplit("Puts resting", s.puts, "Bid", "Ask", "rest") +
-      obSplit("Volume today", s.volume, "Calls", "Puts", "vol") +
+      obSplit("Calls resting", s.calls_bar, "Bid", "Ask", "rest") +
+      obSplit("Puts resting", s.puts_bar, "Bid", "Ask", "rest") +
+      obSplit("Volume today", s.volume_bar, "Calls", "Puts", "vol") +
       '<div class="ob-note">' +
       esc(s.summed_text) +
       (s.left_out_text ? "<br>" + esc(s.left_out_text) : "") +

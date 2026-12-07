@@ -24,12 +24,12 @@ const AUTO = { scope: "auto", centre: null, shift: 0, expiry: null };
 const BOOK_PANE = '[data-ws-pane="options"] .sub-pane[data-sub-pane="book"]';
 // the cells of a row, in the order the Book draws them: [side, field]
 const CELLS = [
-  ["call", "bid"],
-  ["call", "ask"],
-  ["call", "volume"],
-  ["put", "bid"],
-  ["put", "ask"],
-  ["put", "volume"],
+  ["call", "resting_bid"],
+  ["call", "resting_ask"],
+  ["call", "contract_volume"],
+  ["put", "resting_bid"],
+  ["put", "resting_ask"],
+  ["put", "contract_volume"],
 ];
 
 // the page on Options · Book for SPY, the program answering each of SPY's windows with its own
@@ -77,7 +77,7 @@ function expected(panel) {
     cells: CELLS.map(([side, field]) => {
       const leg = r[side];
       const v = leg ? leg[field] : null;
-      const scale = field === "volume" ? panel.scales.volume : panel.scales.resting;
+      const scale = field === "contract_volume" ? panel.scales.max_volume : panel.scales.resting;
       return [
         leg && leg[field + "_text"] != null ? leg[field + "_text"] : "-",
         v == null ? null : pct(Math.min(1, v / scale)),
@@ -109,7 +109,7 @@ test.describe("Options Level II: the panel on the page's socket", () => {
     const s = panel.summary;
     const splits = page.locator("#opbBody .ob-split");
     await expect(splits).toHaveCount(3);
-    for (const [i, key] of ["calls", "puts", "volume"].entries()) {
+    for (const [i, key] of ["calls_bar", "puts_bar", "volume_bar"].entries()) {
       const one = splits.nth(i);
       await expect(one.locator(".ob-split-n")).toContainText(s[key].left_text);
       await expect(one.locator(".ob-split-n")).toContainText(s[key].right_share_text);
@@ -129,11 +129,11 @@ test.describe("Options Level II: the panel on the page's socket", () => {
     await expect(page.locator("#opbBody .olg-z")).toHaveClass("olg-z z" + lean.zone_index);
     await expect(page.locator("#opbBody .olg-parts")).toHaveText(
       "Calls resting " +
-        lean.calls_text +
+        lean.calls_reading_text +
         "Puts resting " +
-        lean.puts_text +
+        lean.puts_reading_text +
         "Volume " +
-        lean.volume_text,
+        lean.volume_reading_text,
     );
     await expect(page.locator("#opbBody .olg-ends")).toHaveText(panel.zones[0] + panel.zones[4]);
     await page.locator(BOOK_PANE + " > .panel").screenshot({
@@ -321,7 +321,9 @@ test.describe("Trade Desk: the Options Positioning card's options lean", () => {
     expect(await card.locator(".olg-dial .needle").getAttribute("transform")).toBe(
       "rotate(" + lean.needle_deg.toFixed(2) + " 100 100)",
     );
-    await expect(card.locator(".olg-parts")).toContainText("Puts resting " + lean.puts_text);
+    await expect(card.locator(".olg-parts")).toContainText(
+      "Puts resting " + lean.puts_reading_text,
+    );
     // the books' badge as the Book tab draws it, the served state; the oldest book's time and age
     // on hover
     await expect(card.locator(".tdm-lean-h")).toHaveText(

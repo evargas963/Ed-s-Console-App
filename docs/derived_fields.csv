@@ -94,7 +94,9 @@ call_wall_text,Gamma Call as the screen shows it,text:call_wall
 called,"Whether an open's first five minutes went the way its gap pointed: a recorded open's or today's",derived:open_gap.open_gap_record|derived:open_gap.today_open
 called_mark,The call as the tab marks it: a check or a cross,text:called
 called_text,The call in words: that the open went the way the gap pointed; or which way each went,text:called
-calls_text,The calls' reading as the screen shows it: signed; to two decimals,text:calls
+calls_bar,The options book summary's calls bar: resting bid against resting ask; its ServedSplit,ours:push.option_book._served_split
+calls_reading,The options lean's calls reading: resting bid less resting ask over their sum; -1 to +1; None when not known,derived:calc.option_book.lean
+calls_reading_text,The calls' reading as the screen shows it: signed; to two decimals,text:calls_reading
 capabilities,Schwab's state as the daemon's heartbeat says it,ours:server.health
 cards,The summary's cards; each its Card,ours:push.confluence._cards
 carried_text,The whole book's level as the screen shows it,text:carried
@@ -126,6 +128,8 @@ composite_text,The Composite as the cell shows it: the gamma's sign in a word an
 computed_ts_utc,Our clock when the chain the levels were computed from was received; in seconds since the epoch; a reprice on a kept chain does not move it; None before any levels,clock:chain-received
 confluence_score,How many levels the zone holds,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones
 contract,The option contract the page asked for; as its symbol,asked:contract
+contract_volume,"A contract's volume today as the chain screens show it: the stream's or its /quotes answer's, whichever Schwab timed newest; /chains' until one has a value; None with none",schwab:chains.callExpDateMap.*.totalVolume|schwab:chains.putExpDateMap.*.totalVolume|schwab:quotes.quote.totalVolume|schwab:streaming.LevelOneOption.TOTAL_VOLUME|derived:calc.math_exposure_core.overlay_contract
+contract_volume_text,A contract's volume today as the screen shows it,text:contract_volume
 contracts_used,How many contracts the exposures were computed from,derived:calc.math_exposure_core.compute_exposures_by_strike
 contracts_used_text,The contracts used as the screen shows the count,text:contracts_used
 coverage,How many of the cells on screen stream; its Coverage,derived:push.surface._stream_coverage
@@ -309,6 +313,7 @@ max_pain_dte,"The day count Schwab sent for the front expiry (its daysToExpirati
 max_pain_label,Max Pain's name with its expiry's day count: Max Pain (3DTE); its name alone with no day count,text:max_pain_dte
 max_pain_text,Max Pain as the screen shows it,text:max_pain
 max_size,The largest size any cell shows: the top of the colour scale,derived:app.options.order_flow.history.book_heatmap_for_ticker
+max_volume,"The largest volume drawn: a scale's full length; the book ladder's largest level size, the volume profile's largest bin, the options book's largest contract volume of the rows shown; None with none",derived:calc.order_flow.compute_book_microstructure|derived:push.levels._profile|derived:calc.option_book.scales
 measures,The Chart view's DEX and open interest profiles by name; each its MeasureWindow,ours:push.strikes.terrain_strikes_payload
 messages,How many messages the spill file holds,ours:stream_spine._Spill.status
 method,"How a view's rows or grid are built; in words",ours:app.options.order_flow.history.book_heatmap_for_ticker|ours:push.strike_bars.strike_bar_payload
@@ -401,7 +406,9 @@ put_wall,Gamma Put: the strike with the largest put gamma; None when not known,d
 put_wall_lean,Gamma Put's label on the chart when breached: where the price is from it; None while it contains and without both,derived:calc.terrain_engine.price_relations
 put_wall_state,Whether Gamma Put is where its label claims: containing (below the live price) or breached (the price at or through it); None without both,derived:calc.terrain_engine.price_relations
 put_wall_text,Gamma Put as the screen shows it,text:put_wall
-puts_text,The puts' reading as the screen shows it: signed; to two decimals,text:puts
+puts_bar,The options book summary's puts bar: resting bid against resting ask; its ServedSplit,ours:push.option_book._served_split
+puts_reading,The options lean's puts reading: resting ask less resting bid over their sum; put buyers waiting read as defensive; -1 to +1; None when not known,derived:calc.option_book.lean
+puts_reading_text,The puts' reading as the screen shows it: signed; to two decimals,text:puts_reading
 python_version,The version of Python the process runs,ours:server.build_answer
 queue_depth,How many messages wait in the writer's queue,ours:stream_spine.CaptureWriter.status
 quote_age_sec,The panel's instant less Schwab's quote time; in seconds; None with no quote time,derived:calc.order_flow.compute_book_microstructure
@@ -421,6 +428,10 @@ regime_text,The regime as the screen says it,text:regime
 replay,The console's own reader of the program's messages in a word: healthy or stale or not connected,ours:app.options.order_flow.streaming.get_option_contract_streaming_diagnostics
 requested,Whether a page shows the ticker,ours:push.surface._no_surface
 resting,The largest resting size of the rows shown: the full length of a resting bar; None when no row has one,derived:calc.option_book.scales
+resting_ask,A contract's resting ask: the sum of TOTAL_VOLUME over every ask level of its newest OPTIONS_BOOK; 0 with no ask level; None while no book is held,derived:calc.option_book.leg
+resting_ask_text,The resting ask as the screen shows it,text:resting_ask
+resting_bid,A contract's resting bid: the sum of TOTAL_VOLUME over every bid level of its newest OPTIONS_BOOK; 0 with no bid level; None while no book is held,derived:calc.option_book.leg
+resting_bid_text,The resting bid as the screen shows it,text:resting_bid
 results,Today's result once Schwab's open bar has closed; one TodayResult; none before,derived:open_gap.today_open
 right,The bar's right total over the rows summed: resting ask; or the puts' volume; None when not known,derived:calc.option_book.summary
 right_share,The right total's share of the two; 0 to 1; None unless both are known and their sum is above 0,derived:calc.option_book.summary
@@ -567,11 +578,14 @@ visits_text,Today's bounces of hits at the strike as the screen shows them; none
 vol_oi,The day's volume over the open interest at the strike; None with no open interest or no volume,derived:calc.confluence_composite.readings
 vol_oi_reason,Why volume over open interest is a dash; None when known,ours:calc.confluence_composite._row
 vol_oi_text,Volume over open interest as the screen shows it,text:vol_oi
+volume_bar,The options book summary's volume bar: the calls' volume today against the puts'; its ServedSplit,ours:push.option_book._served_split
 volume_hover,The look-back's volume by leg and the day's by leg; shown on hover,derived:calc.option_window.strike_look_back|derived:calc.math_exposure_core.strike_volume_legs
 volume_profile,The session's volume profile the value area is read from; its ProfileFields; None without one,derived:calc.liquidity_value_engine.compute_volume_profile_levels
+volume_reading,The options lean's volume reading: the calls' volume today less the puts' over their sum; -1 to +1; None when not known,derived:calc.option_book.lean
+volume_reading_text,The volume reading as the screen shows it: signed; to two decimals,text:volume_reading
 volume_reason,Why the look-back's volume is a dash; None when known,ours:calc.confluence_composite._look_cells
 volume_total,The session's option volume over every strike; None when not known,derived:calc.terrain_engine.positioning_migration
-volume_text,"A volume as the screen shows it: whole; with separators; a contract's as Schwab sent it (the stream's or its /quotes answer's, whichever Schwab timed newest; /chains' with neither) or a level's, a strike's or a reading's",schwab:chains.callExpDateMap.*.totalVolume|schwab:chains.putExpDateMap.*.totalVolume|schwab:quotes.quote.totalVolume|schwab:streaming.LevelOneOption.TOTAL_VOLUME|text:volume
+volume_text,"A volume as the screen shows it: whole; with separators; a contract's as Schwab sent it (the stream's or its /quotes answer's, whichever Schwab timed newest; /chains' with neither) or a level's or a strike's",schwab:chains.callExpDateMap.*.totalVolume|schwab:chains.putExpDateMap.*.totalVolume|schwab:quotes.quote.totalVolume|schwab:streaming.LevelOneOption.TOTAL_VOLUME|text:volume
 volume_zero_text,What a session volume of 0 means in words: by whether the levels are stale; None unless the volume is 0,ours:push.strikes._shown_migration
 vwap_relation,Where VWAP sits against today's value area: above or below or inside; by its id; None when not known,derived:calc.liquidity_value_engine.vwap_against_value
 vwap_relation_text,VWAP's relation as the Desk's agreement strip says it,text:vwap_relation
