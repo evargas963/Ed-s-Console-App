@@ -161,7 +161,7 @@ estimate_note,The note that says what the tape's estimate is; shown on hover,our
 estimate_said,The word beside the kind of move that says it is an estimate; None with no kind of move,ours:push.confluence._headline
 expirations,The columns drawn: the selected expiry alone; else the nearest unexpired the page fits; each its StampedColumn,ours:push.surface._surface_view
 expired,Whether the column is before the front expiry: each of its contracts has settled,derived:calc.terrain_engine.front_expiry
-expired_said,What the screen says of an expired column; None for one that has not,ours:push.surface._stamp_columns
+expired_said,What the screen says of an expired column; None for one that has not,ours:push.surface._stamp_column
 expiry,The option expiration date Schwab was asked for; a date,asked:expiry
 expiry_text,The expiry as the tape labels it,text:expiry
 failures,How many messages a write refused; each is kept as sent in stream_write_failures,ours:stream_spine.CaptureWriter.status

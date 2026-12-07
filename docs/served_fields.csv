@@ -901,7 +901,7 @@ push.surface.ShownCell,volume,derived:calc.math_exposure_core.strike_volume_legs
 push.surface.StampedColumn,daysToExpiration,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,The day count Schwab sent the expiry's contracts; None when Schwab sent none
 push.surface.StampedColumn,daysToExpiration_text,text:daysToExpiration,The day count as the screen shows it; EXPIRED for an expired column; None when Schwab sent none
 push.surface.StampedColumn,expired,derived:calc.terrain_engine.front_expiry,Whether the column is before the front expiry: each of its contracts has settled
-push.surface.StampedColumn,expired_said,ours:push.surface._stamp_columns,What the screen says of an expired column; None for one that has not
+push.surface.StampedColumn,expired_said,ours:push.surface._stamp_column,What the screen says of an expired column; None for one that has not
 push.surface.StampedColumn,expiry,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The column's expiry: the day of Schwab's expirationDate
 push.surface.StampedColumn,expiry_text,text:expiry,The expiry as the column's head labels it: MM/DD/YYYY
 push.surface.StampedColumn,front,derived:calc.terrain_engine.front_expiry,Whether the column is the front expiry
