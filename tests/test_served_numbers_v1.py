@@ -491,12 +491,14 @@ def _half_cents() -> list[float]:
     bid, ask and last from /chains, and its mark, bid, ask and last price from /quotes.
     """
     nov20 = fixture_json("real_spy_2026_11_20_chain_and_quotes.json")
-    sent = [c.get(k) for c in nov20["chain"] for k in ("mark", "bid", "ask", "last")]
+    sent = [c[k] for c in nov20["chain"] for k in ("mark", "bid", "ask", "last") if k in c]
     sent += [
-        e.get("quote", {}).get(k)
+        e["quote"][k]
         for q in nov20["quotes"]
         for e in q["reply"].values()
+        if "quote" in e
         for k in ("mark", "bidPrice", "askPrice", "lastPrice")
+        if k in e["quote"]
     ]
     return [float(v) for v in sent if type(v) in (int, float) and repr(float(v)).endswith("5")]
 

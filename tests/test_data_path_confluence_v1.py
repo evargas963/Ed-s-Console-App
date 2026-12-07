@@ -1104,13 +1104,13 @@ def test_the_matrix_reads_the_expiry_volatility_blend_and_does_not_rebuild_it():
     finally:
         level_store._levels.pop("SPY", None)
     differ = [
-        r
+        (r, put)
         for r in body["rows"]
-        if r["strike"] in puts
-        and r["strike"] in whole
-        and decimals(puts[r["strike"]], 2) != decimals(whole[r["strike"]], 2)
+        if (put := puts.get(r["strike"])) is not None
+        and (each := whole.get(r["strike"])) is not None
+        and decimals(put, 2) != decimals(each, 2)
     ]
-    assert differ and all(r["iv_text"] == decimals(puts[r["strike"]], 2) for r in differ)
+    assert differ and all(r["iv_text"] == decimals(put, 2) for r, put in differ)
 
 
 def test_a_strike_whose_volatilities_differ_and_a_weight_is_not_known_has_no_blend():
@@ -1257,7 +1257,8 @@ def test_a_chain_delivered_after_the_close_still_fills_the_matrix():
         read_chain([ct for ct in held.chain if str(ct.get("expirationDate"))[:10] == expiry])
     )
     shown = next(r for r in body["rows"] if blend.get(r["strike"]) is not None)
-    assert shown["iv_text"] == decimals(blend[shown["strike"]], 2)
+    iv = blend[shown["strike"]]
+    assert iv is not None and shown["iv_text"] == decimals(iv, 2)
 
 
 def test_an_expiry_settled_at_the_close_keeps_its_last_known_values_with_their_time():

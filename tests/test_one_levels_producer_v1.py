@@ -228,9 +228,12 @@ def test_the_terrain_panel_serves_the_put_call_ratios_of_the_expiry_asked_and_on
     first = sorted(snap.pcr_by_expiry)[0]
     every = push_terrain.terrain(TK, _T)
     one = push_terrain.terrain(TK, _T, first)
-    assert (every["pcr_expiry"], every["pcr_text"]) == (None, decimals(snap.pcr_all, 2))
-    assert (one["pcr_expiry"], one["pcr_text"]) == (first, decimals(snap.pcr_by_expiry[first], 2))
-    assert one["pcr_volume_text"] == decimals(snap.pcr_volume_by_expiry[first], 2)
+    every_pcr, one_pcr = snap.pcr_all, snap.pcr_by_expiry[first]
+    one_volume_pcr = snap.pcr_volume_by_expiry[first]
+    assert every_pcr is not None and one_pcr is not None and one_volume_pcr is not None
+    assert (every["pcr_expiry"], every["pcr_text"]) == (None, decimals(every_pcr, 2))
+    assert (one["pcr_expiry"], one["pcr_text"]) == (first, decimals(one_pcr, 2))
+    assert one["pcr_volume_text"] == decimals(one_volume_pcr, 2)
     unlisted = push_terrain.terrain(TK, _T, "2099-01-16")
     assert (unlisted["pcr_text"], unlisted["pcr_volume_text"]) == (None, None)
     # the panel as the page asks it: that answer, or why the ask names no expiry
