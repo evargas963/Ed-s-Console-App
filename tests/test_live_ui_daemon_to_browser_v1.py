@@ -949,9 +949,9 @@ def _published_rows(tk, key) -> list:
     marks = _marks(tk, [r.strike for r in rows])
     return [
         {
-            "strike": r.strike,
+            "strikePrice": r.strike,
             "value": r.value,
-            "strike_text": strike_text(r.strike),
+            "strikePrice_text": strike_text(r.strike),
             "text": compact_text(r.value),
             "marks": marks(r.strike),
         }
@@ -1006,7 +1006,7 @@ def test_the_panel_is_drawn_in_the_window_its_subscribe_asks():
     """The operator's pan: 11 rows (Auto) centred two rows past the strike the drag began on."""
     _publish(MRVL)
     rows = _published_rows(B, "vanna")
-    strikes = [r["strike"] for r in rows]
+    strikes = [r["strikePrice"] for r in rows]
     assert len(strikes) > 30
     asked = {"scope": "auto", "centre": strikes[10], "shift": 2, "expiry": None}
 
@@ -1336,10 +1336,10 @@ def _per_strike(tk) -> list:
     marks = _marks(tk, [r.strike for r in rows], call=snap.call_wall, put=snap.put_wall)
     return [
         {
-            "strike": r.strike,
+            "strikePrice": r.strike,
             "value": r.value,
             "volume": r.volume,
-            "strike_text": strike_text(r.strike),
+            "strikePrice_text": strike_text(r.strike),
             "text": dollars_text(r.value),
             "volume_text": count_text(r.volume),
             "marks": marks(r.strike),

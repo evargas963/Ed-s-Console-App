@@ -237,8 +237,8 @@ def test_the_summary_and_the_lean_are_the_books_worked_out_from_the_raw_messages
     panel = build_option_book_panels()["auto"]
     rows = panel["rows"]
     # Auto: 11 strikes around 737, the listed strike nearest SPY's 736.695, marked; high to low
-    assert [r["strike"] for r in rows] == [float(k) for k in range(742, 731, -1)]
-    assert [r["strike"] for r in rows if r["marks"]] == [737.0]
+    assert [r["strikePrice"] for r in rows] == [float(k) for k in range(742, 731, -1)]
+    assert [r["strikePrice"] for r in rows if r["marks"]] == [737.0]
     calls = [r["call"]["symbol"] for r in rows]
     puts = [r["put"]["symbol"] for r in rows]
     call_bid = sum(_resting(s, "BIDS") for s in calls)
@@ -294,7 +294,7 @@ def test_a_strike_listed_on_one_side_and_a_summary_of_one_strike():
         books=[b for b in REAL["books"] if b["key"] in at_736],
     ):
         panel = _book(AT, AUTO)
-    row = next(r for r in panel["rows"] if r["strike"] == 737.0)
+    row = next(r for r in panel["rows"] if r["strikePrice"] == 737.0)
     call = row["call"]
     assert row["put"] is None and call is not None and call["symbol"] in QUOTES
     assert panel["summary"]["summed_text"] == (
@@ -361,7 +361,7 @@ def test_a_chain_no_longer_delivered_stands_marked_stale_with_its_time_and_age()
 
     def stands(panel: dict) -> list:
         return [
-            (r["strike"], x["symbol"], x["bid"], x["ask"], x["volume"])
+            (r["strikePrice"], x["symbol"], x["bid"], x["ask"], x["volume"])
             for r in panel["rows"]
             for x in (r["call"], r["put"])
         ]
@@ -392,7 +392,7 @@ def test_with_no_live_price_the_window_is_the_chains_middle_and_says_so():
         "centre_text": "740",
         "note": strike_rows.WINDOW_NO_PRICE,
     }
-    assert [r["strike"] for r in panel["rows"]] == [middle + n for n in range(5, -6, -1)]
+    assert [r["strikePrice"] for r in panel["rows"]] == [middle + n for n in range(5, -6, -1)]
     assert not [r for r in panel["rows"] if r["marks"]]
 
 

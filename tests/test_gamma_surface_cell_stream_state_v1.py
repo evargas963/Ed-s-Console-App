@@ -241,7 +241,7 @@ def test_a_cell_whose_side_two_contracts_share_names_both_and_is_live_only_with_
             level_store._levels.pop(tk, None)
         server._gamma_surface_seq.pop(tk, None)
     j = [e["expiry"] for e in surface["expirations"]].index("2026-10-16")
-    cell = next(r for r in surface["cells"] if r["strike"] == 7685.0)
+    cell = next(r for r in surface["cells"] if r["strikePrice"] == 7685.0)
     calls = sorted(
         c.symbol
         for c in contracts

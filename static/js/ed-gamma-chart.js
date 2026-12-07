@@ -165,7 +165,7 @@
     c.setProfile(
       win.map(function (r) {
         return {
-          price: r.strike,
+          price: r.strikePrice,
           value: r.value,
           color: !prof.signed ? P.accent : window.EdDraw.bySign(r.value, P.up, P.down, P.accent),
         };
@@ -249,7 +249,7 @@
       // the price as every surface draws it, from the one row (EdShell.paintLivePrice)
       "<span>spot <span data-live-price></span> · <span data-live-price-when></span></span>" +
       (top
-        ? "<span>largest |" + n + "| " + esc(top.strike_text) + " · " + esc(shown) + "</span>"
+        ? "<span>largest |" + n + "| " + esc(top.strikePrice_text) + " · " + esc(shown) + "</span>"
         : "") +
       "</div>" +
       // the contracts the profile's sums leave out, in the served sentence

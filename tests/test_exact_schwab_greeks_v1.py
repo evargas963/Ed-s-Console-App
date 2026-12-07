@@ -78,7 +78,9 @@ def _column(records: list[OptionContract]) -> dict:
     by_k = {}
     for ct in records:
         by_k.setdefault(ct.strike, []).append(ct)
-    return {row["strike"]: (row["gex"][j], by_k[row["strike"]]) for row in surface["cells"]}
+    return {
+        row["strikePrice"]: (row["gex"][j], by_k[row["strikePrice"]]) for row in surface["cells"]
+    }
 
 
 def test_the_875_call_cell_is_its_exact_quote_gamma_times_open_interest(fetched):

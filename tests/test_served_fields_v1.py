@@ -543,7 +543,7 @@ def test_a_chain_rows_contract_fields_are_served_as_schwab_sent_them() -> None:
                     proven.add(field)
             for field, names in series.items():
                 value = _row_value(field, {c.get(names[side]) for side, c in on_row})
-                assert shared[field] == value, (row["strike"], field)
+                assert shared[field] == value, (row["strikePrice"], field)
                 if value is not None:
                     proven.add(f"series.{field}")
     finally:
@@ -565,7 +565,7 @@ def test_a_field_a_rows_call_and_put_were_sent_differently_is_served_as_none() -
         ladder = push_chain.chain(TSLA.ticker, at.timestamp(), {"expiry": None})["ladder"]
     finally:
         forget_listing(TSLA.ticker)
-    at_strike = [r for r in ladder if r["strike"] == turned["strikePrice"]]
+    at_strike = [r for r in ladder if r["strikePrice"] == turned["strikePrice"]]
     legs = [(leg.get("pennyPilot") for leg in (r["call"], r["put"]) if leg) for r in at_strike]
     assert [tuple(sides) for sides in legs] == [(True, False)]
     assert [r["series"]["pennyPilot"] for r in at_strike] == [None]
@@ -1179,8 +1179,8 @@ def test_a_per_strike_rows_strike_is_schwabs_strike_price() -> None:
     """
     for record in (STRIKE_ROW, STRIKE_VALUE, GEX_ROW):
         tied = _contract_fields(record)
-        assert set(tied) == {"strike"}, (record, sorted(tied))
-        assert set(tied["strike"].values()) == {"strikePrice"}, tied
+        assert set(tied) == {"strikePrice"}, (record, sorted(tied))
+        assert set(tied["strikePrice"].values()) == {"strikePrice"}, tied
     sent = sorted({contract["strikePrice"] for contract in MRVL.chain})
     at = MRVL.now
     try:
@@ -1205,7 +1205,7 @@ def test_a_per_strike_rows_strike_is_schwabs_strike_price() -> None:
     }
     assert set(drawn) == {"gex", "dex", "oi", "vanna", "charm"} and len(sent) > 2
     for name, rows in drawn.items():
-        assert [row["strike"] for row in rows] == sent, name
+        assert [row["strikePrice"] for row in rows] == sent, name
 
 
 def test_a_matrix_rows_strike_is_schwabs_strike_price_of_the_expiry_read() -> None:
@@ -1218,7 +1218,7 @@ def test_a_matrix_rows_strike_is_schwabs_strike_price_of_the_expiry_read() -> No
     is read here, never changed (AGENTS.md rule 21).
     """
     tied = _contract_fields(TAGGED_ROW)
-    assert set(tied) == {"strike"}, tied
+    assert set(tied) == {"strikePrice"}, tied
     at = MRVL.now
     try:
         publish_capture(
@@ -1229,11 +1229,11 @@ def test_a_matrix_rows_strike_is_schwabs_strike_price_of_the_expiry_read() -> No
         forget_listing(MRVL.ticker)
     assert panel["available"] is True, panel["reason"]
     listed = {
-        contract[tied["strike"][contract["putCall"]]]
+        contract[tied["strikePrice"][contract["putCall"]]]
         for contract in MRVL.chain
         if AS_TEXT["expiry"](contract["expirationDate"]) == panel["expiry"]
     }
-    shown = [row["strike"] for row in panel["rows"]]
+    shown = [row["strikePrice"] for row in panel["rows"]]
     assert len(shown) > 2 and shown == sorted(set(shown), reverse=True)
     assert set(shown) <= listed, set(shown) - listed
 
@@ -1286,7 +1286,7 @@ def test_the_heatmaps_strikes_columns_and_contracts_are_schwabs_chain() -> None:
     the symbols Schwab listed at that strike, expiry and side: every contract in one cell.
     """
     tied = {record: _contract_fields(record) for record in (SHOWN_CELL, COLUMN)}
-    assert set(tied[SHOWN_CELL]) == {"strike", "contracts"}, tied[SHOWN_CELL]
+    assert set(tied[SHOWN_CELL]) == {"strikePrice", "contracts"}, tied[SHOWN_CELL]
     assert set(tied[COLUMN]) == {"expiry", "daysToExpiration"}, tied[COLUMN]
     listed: dict[tuple[float, str, str], list[str]] = {}
     days: dict[str, set[object]] = {}
@@ -1294,7 +1294,7 @@ def test_the_heatmaps_strikes_columns_and_contracts_are_schwabs_chain() -> None:
         side = contract["putCall"]
         day = AS_TEXT["expiry"](contract[tied[COLUMN]["expiry"][side]])
         days.setdefault(day, set()).add(contract.get(tied[COLUMN]["daysToExpiration"][side]))
-        strike = contract[tied[SHOWN_CELL]["strike"][side]]
+        strike = contract[tied[SHOWN_CELL]["strikePrice"][side]]
         symbol = contract[tied[SHOWN_CELL]["contracts"][side]]
         listed.setdefault((strike, day, side.lower()), []).append(symbol)
     at = MRVL.now
@@ -1320,5 +1320,5 @@ def test_the_heatmaps_strikes_columns_and_contracts_are_schwabs_chain() -> None:
         for day, contracts in zip(columns, cell["contracts"], strict=True):
             for side, symbols in contracts.items():
                 if symbols:
-                    drawn[cell["strike"], day, side] = sorted(symbols)
+                    drawn[cell["strikePrice"], day, side] = sorted(symbols)
     assert drawn == {key: sorted(symbols) for key, symbols in listed.items()}

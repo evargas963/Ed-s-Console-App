@@ -72,7 +72,7 @@ function drawn(page) {
 // value's share of its served scale
 function expected(panel) {
   return panel.rows.map((r) => ({
-    strike: r.strike,
+    strike: r.strikePrice,
     spot: r.marks.length > 0,
     cells: CELLS.map(([side, field]) => {
       const leg = r[side];

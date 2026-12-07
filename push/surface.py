@@ -78,7 +78,7 @@ class ShownCell(GridCell):
     """
 
     spot: bool
-    strike_text: str
+    strikePrice_text: str
     text: dict[str, list[str | None]]
 
 
@@ -266,7 +266,7 @@ def _surface_view(
             drawn[m] += values[m]
         cells.append(
             {
-                "strike": cell["strike"],
+                "strikePrice": cell["strikePrice"],
                 "gex": values["gex"],
                 "dex": values["dex"],
                 "vanna": [cell["vanna"][j] for j in picked],
@@ -274,9 +274,9 @@ def _surface_view(
                 "volume": volume,
                 "contracts": [cell["contracts"][j] for j in picked],
                 "stream": [cell["stream"][j] for j in picked],
-                "spot": cell["strike"] == spot_strike,
+                "spot": cell["strikePrice"] == spot_strike,
                 # its strike and each measure's values as the screen shows them
-                "strike_text": strike_text(cell["strike"]),
+                "strikePrice_text": strike_text(cell["strikePrice"]),
                 "text": {m: [HEAT_TEXT[m](v) for v in values[m]] for m in HEAT_MEASURES},
             }
         )

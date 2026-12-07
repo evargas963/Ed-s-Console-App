@@ -350,8 +350,8 @@ push.chain.ServedLadderRow,put,ours:push.chain._shown,The put Schwab lists at th
 push.chain.ServedLadderRow,put_itm,derived:calc.terrain_engine.chain_ladder,Whether the row's put is in the money: its money intrinsic value above 0; None with no put or no value sent
 push.chain.ServedLadderRow,series,ours:push.chain._series,The row's contract-level fields; each once for its call and put
 push.chain.ServedLadderRow,spot,derived:calc.terrain_engine.nearest_strike,Whether the row is the first row of the listed strike nearest the live price
-push.chain.ServedLadderRow,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price: its call's and its put's strikePrice as sent
-push.chain.ServedLadderRow,strike_text,text:strike,The strike as the screen shows it: to the cent with no trailing zeros
+push.chain.ServedLadderRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price: its call's and its put's strikePrice as sent
+push.chain.ServedLadderRow,strikePrice_text,text:strikePrice,The strike as the screen shows it: to the cent with no trailing zeros
 push.confluence.Card,hover,ours:push.confluence._cards,What the card's value is and what is known of it; shown on hover; None on the SPOT card and with no pin
 push.confluence.Card,label,ours:push.confluence._cards,The card's label: SPOT or GAMMA REGIME or GAMMA FLIP or OI PIN (EXPIRY DAY) or AT-THE-MONEY IV with the expiry
 push.confluence.Card,live_price,ours:push.confluence._cards,True on the SPOT card alone: the page draws the price row there; absent on the others
@@ -457,8 +457,8 @@ push.confluence.TaggedRow,pc_vol_text,derived:calc.math_exposure_core.put_call_v
 push.confluence.TaggedRow,sigma,derived:calc.confluence_composite.distance,The strike's distance from the live price in the expiry's implied moves; None when not known
 push.confluence.TaggedRow,sigma_text,text:sigma,That distance as the screen shows it
 push.confluence.TaggedRow,spot_line,ours:calc.confluence_composite.at_price,Whether the live price sits under this strike: where the spot line is drawn
-push.confluence.TaggedRow,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike: Schwab's strike price of its contracts
-push.confluence.TaggedRow,strike_text,text:strike,The strike as the screen shows it
+push.confluence.TaggedRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike: Schwab's strike price of its contracts
+push.confluence.TaggedRow,strikePrice_text,text:strikePrice,The strike as the screen shows it
 push.confluence.TaggedRow,tags,derived:push.confluence._tags,The key levels whose price is nearest this strike; each its Level with its own price
 push.confluence.TaggedRow,vanna,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net vanna of the expiry; in dollars at the book's price; None when not known
 push.confluence.TaggedRow,vanna_reason,ours:calc.confluence_composite._row,Why the vanna is a dash; None when known
@@ -736,8 +736,8 @@ push.option_book.OptionBookPanel,zones,ours:push.option_book.option_book,The lea
 push.option_book.ServedBookRow,call,ours:push.option_book._served_leg,The call listed at the strike: its ServedLeg; None when none is listed
 push.option_book.ServedBookRow,marks,ours:push.option_book._served_row,The row's marks: the spot mark on the row at the listed strike nearest the live price; else none
 push.option_book.ServedBookRow,put,ours:push.option_book._served_leg,The put listed at the strike: its ServedLeg; None when none is listed
-push.option_book.ServedBookRow,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price: its call's and its put's strikePrice as sent
-push.option_book.ServedBookRow,strike_text,text:strike,The strike as the screen shows it: to the cent with no trailing zeros
+push.option_book.ServedBookRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price: its call's and its put's strikePrice as sent
+push.option_book.ServedBookRow,strikePrice_text,text:strikePrice,The strike as the screen shows it: to the cent with no trailing zeros
 push.option_book.ServedBookRow,summed,derived:calc.option_book.summary,Whether the row is in the summary: its call and its put both have a book
 push.option_book.ServedLean,calls,derived:calc.option_book.lean,The calls' reading: resting bid less resting ask over their sum; -1 to +1; None when not known
 push.option_book.ServedLean,calls_text,text:calls,The calls' reading as the screen shows it: signed; to two decimals
@@ -793,15 +793,15 @@ push.strike_rows.BarView,note,ours:push.strike_rows.window,Why the rows are not 
 push.strike_rows.Mark,kind,ours:push.strike_rows.served,The mark's kind: spot (the listed strike nearest the live price) or call or put (the levels' Gamma Call and Gamma Put)
 push.strike_rows.Mark,label,ours:push.strike_rows.served,The mark as the screen names it: SPOT or the level's industry name
 push.strike_rows.ServedRow,marks,ours:push.strike_rows.served,The marks the row carries: each kind whose strike is the row's; each its Mark
-push.strike_rows.ServedRow,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price as Schwab listed it
-push.strike_rows.ServedRow,strike_text,text:strike,The strike as the screen shows it
+push.strike_rows.ServedRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price as Schwab listed it
+push.strike_rows.ServedRow,strikePrice_text,text:strikePrice,The strike as the screen shows it
 push.strike_rows.ServedRow,text,text:value,The net GEX as the screen shows it; in dollars; None when not known
 push.strike_rows.ServedRow,value,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net gamma exposure; in dollars per 1% move; None when not known
 push.strike_rows.ServedRow,volume,derived:calc.math_exposure_core.strike_total_volume,The strike's option volume this session: its calls' and puts' as Schwab sent them summed; None when one is not known
 push.strike_rows.ServedRow,volume_text,text:volume,The volume as the screen shows it
 push.strike_rows.ServedValue,marks,ours:push.strike_rows.served,The marks the row carries: each kind whose strike is the row's; each its Mark
-push.strike_rows.ServedValue,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price as Schwab listed it
-push.strike_rows.ServedValue,strike_text,text:strike,The strike as the screen shows it
+push.strike_rows.ServedValue,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price as Schwab listed it
+push.strike_rows.ServedValue,strikePrice_text,text:strikePrice,The strike as the screen shows it
 push.strike_rows.ServedValue,text,text:value,The value as the screen shows it: dollars for DEX; a count for open interest; compact for vanna and charm; None when not known
 push.strike_rows.ServedValue,value,derived:calc.math_exposure_core.compute_exposures_by_strike|derived:calc.math_exposure_core.strike_total_oi|derived:calc.math_levels.compute_charm_by_strike,The strike's value of the panel's measure: net DEX in dollars or net vanna (the exposure book's); total open interest; or net charm; None when not known
 push.strike_rows.WindowView,centre,derived:calc.terrain_engine.strike_window,The strike the window's rows are centred on: the one the page panned to; else the listed strike nearest the live price; None with no strike
@@ -811,8 +811,8 @@ push.strikes.GexRow,marks,ours:push.strike_rows.served,The marks the row carries
 push.strikes.GexRow,net_gex_change,derived:calc.terrain_engine.positioning_migration,Today's net GEX less the prior session's; None when either day has no value
 push.strikes.GexRow,net_gex_change_text,text:net_gex_change,The change as the screen shows it: grew or shrank with its dollars; or unchanged; None when either day has no value
 push.strikes.GexRow,prior,derived:calc.terrain_engine.positioning_migration,The strike's net GEX the prior session; None when that day holds none for it
-push.strikes.GexRow,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price as Schwab listed it
-push.strikes.GexRow,strike_text,text:strike,The strike as the screen shows it
+push.strikes.GexRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price as Schwab listed it
+push.strikes.GexRow,strikePrice_text,text:strikePrice,The strike as the screen shows it
 push.strikes.GexRow,text,text:value,The net GEX as the screen shows it; in dollars; None when not known
 push.strikes.GexRow,value,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net gamma exposure; in dollars per 1% move; None when not known
 push.strikes.GexRow,volume,derived:calc.math_exposure_core.strike_total_volume,The strike's option volume this session: its calls' and puts' as Schwab sent them summed; None when one is not known
@@ -893,8 +893,8 @@ push.surface.ShownCell,gex,derived:calc.math_exposure_core.compute_exposures_by_
 push.surface.ShownCell,oi,derived:calc.math_exposure_core.strike_oi_legs,The strike's open interest in each column drawn: call and put and total; its CallPutTotal; None where not known
 push.surface.ShownCell,spot,derived:calc.terrain_engine.nearest_strike,Whether the row is the listed strike nearest the live price
 push.surface.ShownCell,stream,derived:server._stamp_gamma_surface_cell_stream_state,The cell's stream state in each column drawn; its CellStream; None where the expiry lists no contract at the strike
-push.surface.ShownCell,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price as Schwab listed it
-push.surface.ShownCell,strike_text,text:strike,The strike as the screen shows it
+push.surface.ShownCell,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price as Schwab listed it
+push.surface.ShownCell,strikePrice_text,text:strikePrice,The strike as the screen shows it
 push.surface.ShownCell,text,text:gex|text:dex|text:oi|text:volume,Each measure's values as the screen shows them: GEX and DEX in dollars; open interest and volume as their totals' counts
 push.surface.ShownCell,vanna,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net vanna in each column drawn; None where not known
 push.surface.ShownCell,volume,derived:calc.math_exposure_core.strike_volume_legs,The strike's session volume in each column drawn: call and put and total; its CallPutTotal; None where not known

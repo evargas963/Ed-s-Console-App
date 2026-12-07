@@ -164,7 +164,7 @@
       "|" +
       rows
         .map(function (r) {
-          return [r.strike, r.first, r.spot, sym(r.call), sym(r.put), r.call_itm, r.put_itm];
+          return [r.strikePrice, r.first, r.spot, sym(r.call), sym(r.put), r.call_itm, r.put_itm];
         })
         .join(";");
     var drawn = host.querySelector(".chn-bodytbl");
@@ -200,7 +200,7 @@
     rows.forEach(function (r) {
       var c = r.call,
         p = r.put,
-        k = r.strike;
+        k = r.strikePrice;
       h +=
         "<tr" +
         (r.spot ? ' class="spot"' : "") +
@@ -212,7 +212,7 @@
         ">" +
         side(c, "chn-call", r.call_itm, CALL) +
         '<td class="k">' +
-        (r.first ? r.strike_text : "·") +
+        (r.first ? r.strikePrice_text : "·") +
         "</td>" +
         side(p, "chn-put", r.put_itm, PUT) +
         "</tr>";

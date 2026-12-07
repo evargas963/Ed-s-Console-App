@@ -44,23 +44,23 @@ def test_a_strikes_net_gex_in_an_expiry_reads_the_same_on_every_screen():
         columns = [c["expiry"] for c in surface["expirations"]]
         for expiry in columns[:2]:
             j = columns.index(expiry)
-            heat = {cell["strike"]: cell["text"]["gex"][j] for cell in surface["cells"]}
+            heat = {cell["strikePrice"]: cell["text"]["gex"][j] for cell in surface["cells"]}
             ladder = push_chain.chain(tk, at, {"expiry": expiry})["ladder"]
-            detail = {row["strike"]: row["net_gex_text"] for row in ladder}
+            detail = {row["strikePrice"]: row["net_gex_text"] for row in ladder}
             strikes = push_strikes.strikes(tk, at, {**EVERY, "expiry": expiry})
             assert "today" in strikes, strikes
-            panel = {row["strike"]: row["text"] for row in strikes["today"]}
+            panel = {row["strikePrice"]: row["text"] for row in strikes["today"]}
             matrix = push_confluence.confluence_payload(tk, expiry, SPY.now)
             assert "rows" in matrix, matrix
             shown += [
                 (
                     expiry,
-                    row["strike"],
+                    row["strikePrice"],
                     (
                         row["net_gex_text"],
-                        heat[row["strike"]],
-                        detail[row["strike"]],
-                        panel[row["strike"]],
+                        heat[row["strikePrice"]],
+                        detail[row["strikePrice"]],
+                        panel[row["strikePrice"]],
                     ),
                 )
                 for row in matrix["rows"]
@@ -103,5 +103,5 @@ def test_each_option_level_is_at_one_price_on_every_screen_that_marks_it():
     tagged = {lv["abbrev"]: lv["price"] for lv in shown if lv["abbrev"] in names}
     assert [name for name, price in named if price is not None], named
     assert {name: price for name, price in named if price is not None} == tagged
-    marked = {m["kind"]: row["strike"] for row in panel["today"] for m in row["marks"]}
+    marked = {m["kind"]: row["strikePrice"] for row in panel["today"] for m in row["marks"]}
     assert (marked.get("call"), marked.get("put")) == (levels["call_wall"], levels["put_wall"])

@@ -43,7 +43,13 @@
       cls: "comp edge",
       th: "edge",
     },
-    { head: "Strike", unit: "", title: "Listed strike.", text: "strike_text", cls: "plain strike" },
+    {
+      head: "Strike",
+      unit: "",
+      title: "Listed strike.",
+      text: "strikePrice_text",
+      cls: "plain strike",
+    },
     {
       head: "Δ pts",
       unit: "points",
@@ -314,7 +320,7 @@
     wrap.querySelectorAll("tr[data-i]").forEach(function (tr) {
       var row = lastRows[Number(tr.getAttribute("data-i"))];
       points.push({
-        price: row.strike,
+        price: row.strikePrice,
         y: window.EdDraw.middleY(tr.getBoundingClientRect(), within),
       });
     });
@@ -444,7 +450,7 @@
     if (!row) return;
     var picked = lastRows[Number(row.getAttribute("data-i"))];
     if (!picked) return;
-    selectedStrike = picked.strike;
+    selectedStrike = picked.strikePrice;
     box.querySelectorAll("tr[data-i]").forEach(function (other) {
       other.classList.toggle("selected", other === row);
     });
@@ -551,14 +557,14 @@
   function keptRow(rows) {
     var kept = null;
     rows.forEach(function (r) {
-      if (r.strike === selectedStrike) kept = r;
+      if (r.strikePrice === selectedStrike) kept = r;
     });
     if (kept == null) {
       rows.forEach(function (r) {
         if (r.spot_line && kept == null) kept = r;
       });
       if (kept == null && rows.length) kept = rows[0];
-      selectedStrike = kept == null ? null : kept.strike;
+      selectedStrike = kept == null ? null : kept.strikePrice;
     }
     return kept;
   }
@@ -597,7 +603,7 @@
     rows.forEach(function (row, i) {
       bodyRows +=
         '<tr tabindex="0" class="data-row' +
-        (row.strike === selectedStrike ? " selected" : "") +
+        (row.strikePrice === selectedStrike ? " selected" : "") +
         '" data-i="' +
         i +
         '">' +

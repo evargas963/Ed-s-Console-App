@@ -60,11 +60,11 @@ def test_a_field_schwab_did_not_send_is_not_on_the_chain_row():
 def test_every_contract_on_one_row_strikes_high_to_low():
     rows, unplaced = chain_ladder(FX["chain"], FX["spot"])
     assert unplaced == 0
-    ks = [r["strike"] for r in rows]
+    ks = [r["strikePrice"] for r in rows]
     assert ks == sorted(ks, reverse=True)
     symbols = Counter(leg.get("symbol") for leg in placed(rows))
     assert symbols == Counter(c["symbol"] for c in FX["chain"])
-    assert len({r["strike"] for r in rows}) == FX["n_strikes"]
+    assert len({r["strikePrice"] for r in rows}) == FX["n_strikes"]
 
 
 def test_in_the_money_is_schwabs_and_one_spot_row():
@@ -98,7 +98,7 @@ def test_in_the_money_is_schwabs_and_one_spot_row():
         c["symbol"]: SPY_QUOTES[c["symbol"]]["moneyIntrinsicValue"] > 0 for c in SPY["chain"]
     }
     (s,) = [r for r in rows if r["spot"]]
-    assert s["strike"] == min({r["strike"] for r in rows}, key=lambda k: abs(k - spot))
+    assert s["strikePrice"] == min({r["strikePrice"] for r in rows}, key=lambda k: abs(k - spot))
 
 
 def test_without_a_value_from_schwab_nothing_is_marked():
@@ -155,7 +155,7 @@ def test_a_second_contract_at_one_strike_and_side_gets_its_own_row():
     rows = [
         r
         for r in chain_ladder(chain, FX["spot"])[0]
-        if r["strike"] == FX["chain"][0]["strikePrice"]
+        if r["strikePrice"] == FX["chain"][0]["strikePrice"]
     ]
     assert [r["first"] for r in rows] == [True, False]
 
@@ -175,5 +175,7 @@ def test_a_number_schwab_did_not_send_is_absent_and_an_unknown_side_is_not_a_cal
         for leg in (r["call"], r["put"])
         if leg is not None and leg.get("symbol") == first["symbol"]
     )
-    assert "delta" in shown and shown["delta"] is None and row["strike"] == first["strikePrice"]
+    assert (
+        "delta" in shown and shown["delta"] is None and row["strikePrice"] == first["strikePrice"]
+    )
     assert unplaced == 1 and all(leg.get("symbol") != "CRWD-ODD" for leg in placed(rows))

@@ -189,7 +189,7 @@ def test_where_the_busiest_strikes_sit_is_served_in_the_screens_words(two_days):
 
 def _prior_gex(body: push_strikes.StrikesPanel) -> dict[float, float]:
     """Return the prior day's net GEX each drawn GEX row was compared with, by strike."""
-    return {r["strike"]: r["prior"] for r in body["today"] if r["prior"] is not None}
+    return {r["strikePrice"]: r["prior"] for r in body["today"] if r["prior"] is not None}
 
 
 def _gex(per_strike: PerStrikeView) -> dict[float, float]:
@@ -257,7 +257,7 @@ def test_on_a_closed_market_the_prior_day_is_the_day_before_the_chains_own(two_d
     (thursday, _), (friday, _) = two_days  # the captures of 2026-09-24 and 2026-09-25
     # each drawn row compared with Thursday's net GEX at its strike
     today_rows = body["today"]
-    drawn = {r["strike"] for r in today_rows}
+    drawn = {r["strikePrice"] for r in today_rows}
     thursday_drawn = {k: v for k, v in _gex(thursday).items() if k in drawn}
     assert _prior_gex(body) == pytest.approx(thursday_drawn)
     m = body["migration"]

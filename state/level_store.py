@@ -74,10 +74,11 @@ class CellStream(StreamLegs):
 class ProjectedCell(TypedDict):
     """One strike's row of the heatmap grid: each measure's value in every expiration column.
 
-    A value not known is None; `contracts` names each column's call and put.
+    A value not known is None; `contracts` names each column's call and put; `strikePrice` is
+    Schwab's, under its name.
     """
 
-    strike: float
+    strikePrice: float
     gex: list[float | None]
     dex: list[float | None]
     vanna: list[float | None]

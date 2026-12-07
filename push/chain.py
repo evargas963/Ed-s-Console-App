@@ -95,7 +95,7 @@ class ServedLadderRow(LadderRow[ChainLeg]):
     value at the strike) with that as text, and its contract-level fields.
     """
 
-    strike_text: str
+    strikePrice_text: str
     net_gex: float | None
     net_gex_text: str | None
     series: Series
@@ -160,7 +160,7 @@ def _net_gex_column(surf: GammaSurface | None, expiry: str) -> dict[float, float
     if surf is None:
         return None
     col = [e["expiry"] for e in surf["expirations"]].index(expiry)
-    return {c["strike"]: c["gex"][col] for c in surf["cells"]}
+    return {c["strikePrice"]: c["gex"][col] for c in surf["cells"]}
 
 
 def _net_gex_at(column: dict[float, float | None] | None, strike: float) -> float | None:
@@ -264,11 +264,11 @@ def _served_ladder(
     days = {day: _trading_day_et(day) for day in sent}
     served: list[ServedLadderRow] = []
     for row in ladder:
-        gex = _net_gex_at(column, row["strike"])
+        gex = _net_gex_at(column, row["strikePrice"])
         served.append(
             {
                 **row,
-                "strike_text": strike_text(row["strike"]),
+                "strikePrice_text": strike_text(row["strikePrice"]),
                 "net_gex": gex,
                 "net_gex_text": dollars_text(gex),
                 "series": _series(row, days),
@@ -404,7 +404,7 @@ def chain(ticker: str, now: float, params: dict[str, Any]) -> ChainPanel | NoCha
         **verdict,
         "status": CHAIN_OK,
         "ladder": served,
-        "n_strikes": len({r["strike"] for r in ladder}),
+        "n_strikes": len({r["strikePrice"] for r in ladder}),
         "scope": {
             "kind": COMPLETE_SINGLE_EXPIRY,
             "kind_text": SCOPE_TEXT[COMPLETE_SINGLE_EXPIRY],

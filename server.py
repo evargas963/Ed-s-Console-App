@@ -2026,7 +2026,7 @@ def project_gamma_surface(
             contracts_row.append(contracts)
         cells.append(
             {
-                "strike": k,
+                "strikePrice": k,
                 "gex": row,
                 "dex": dex_row,
                 "vanna": vanna_row,

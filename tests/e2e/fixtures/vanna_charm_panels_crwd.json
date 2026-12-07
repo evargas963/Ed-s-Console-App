@@ -10,44 +10,44 @@
     "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT",
     "rows": [
       {
-        "strike": 257.5,
+        "strikePrice": 257.5,
         "value": -36.66299391684396,
-        "strike_text": "257.5",
+        "strikePrice_text": "257.5",
         "text": "-37",
         "marks": []
       },
       {
-        "strike": 260.0,
+        "strikePrice": 260.0,
         "value": -767.6186834491689,
-        "strike_text": "260",
+        "strikePrice_text": "260",
         "text": "-768",
         "marks": []
       },
       {
-        "strike": 262.5,
+        "strikePrice": 262.5,
         "value": 5.232990787044514,
-        "strike_text": "262.5",
+        "strikePrice_text": "262.5",
         "text": "5",
         "marks": []
       },
       {
-        "strike": 265.0,
+        "strikePrice": 265.0,
         "value": -39.58207143301394,
-        "strike_text": "265",
+        "strikePrice_text": "265",
         "text": "-40",
         "marks": []
       },
       {
-        "strike": 267.5,
+        "strikePrice": 267.5,
         "value": -12.785340696334345,
-        "strike_text": "267.5",
+        "strikePrice_text": "267.5",
         "text": "-13",
         "marks": []
       },
       {
-        "strike": 270.0,
+        "strikePrice": 270.0,
         "value": 85.66144366021244,
-        "strike_text": "270",
+        "strikePrice_text": "270",
         "text": "86",
         "marks": [
           {
@@ -57,37 +57,37 @@
         ]
       },
       {
-        "strike": 272.5,
+        "strikePrice": 272.5,
         "value": 108.19712194988712,
-        "strike_text": "272.5",
+        "strikePrice_text": "272.5",
         "text": "108",
         "marks": []
       },
       {
-        "strike": 275.0,
+        "strikePrice": 275.0,
         "value": 234.1146484523618,
-        "strike_text": "275",
+        "strikePrice_text": "275",
         "text": "234",
         "marks": []
       },
       {
-        "strike": 277.5,
+        "strikePrice": 277.5,
         "value": 179.54165920143828,
-        "strike_text": "277.5",
+        "strikePrice_text": "277.5",
         "text": "180",
         "marks": []
       },
       {
-        "strike": 280.0,
+        "strikePrice": 280.0,
         "value": 754.1187901636961,
-        "strike_text": "280",
+        "strikePrice_text": "280",
         "text": "754",
         "marks": []
       },
       {
-        "strike": 282.5,
+        "strikePrice": 282.5,
         "value": 238.51379201755063,
-        "strike_text": "282.5",
+        "strikePrice_text": "282.5",
         "text": "239",
         "marks": []
       }
@@ -114,44 +114,44 @@
     "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT",
     "rows": [
       {
-        "strike": 257.5,
+        "strikePrice": 257.5,
         "value": 88.34527657847713,
-        "strike_text": "257.5",
+        "strikePrice_text": "257.5",
         "text": "88",
         "marks": []
       },
       {
-        "strike": 260.0,
+        "strikePrice": 260.0,
         "value": 1815.4814792529362,
-        "strike_text": "260",
+        "strikePrice_text": "260",
         "text": "1.82K",
         "marks": []
       },
       {
-        "strike": 262.5,
+        "strikePrice": 262.5,
         "value": -11.96444251800446,
-        "strike_text": "262.5",
+        "strikePrice_text": "262.5",
         "text": "-12",
         "marks": []
       },
       {
-        "strike": 265.0,
+        "strikePrice": 265.0,
         "value": 83.88802387542643,
-        "strike_text": "265",
+        "strikePrice_text": "265",
         "text": "84",
         "marks": []
       },
       {
-        "strike": 267.5,
+        "strikePrice": 267.5,
         "value": 15.9411965885839,
-        "strike_text": "267.5",
+        "strikePrice_text": "267.5",
         "text": "16",
         "marks": []
       },
       {
-        "strike": 270.0,
+        "strikePrice": 270.0,
         "value": -305.0185341435,
-        "strike_text": "270",
+        "strikePrice_text": "270",
         "text": "-305",
         "marks": [
           {
@@ -161,37 +161,37 @@
         ]
       },
       {
-        "strike": 272.5,
+        "strikePrice": 272.5,
         "value": -316.5538272763643,
-        "strike_text": "272.5",
+        "strikePrice_text": "272.5",
         "text": "-317",
         "marks": []
       },
       {
-        "strike": 275.0,
+        "strikePrice": 275.0,
         "value": -654.1933347806855,
-        "strike_text": "275",
+        "strikePrice_text": "275",
         "text": "-654",
         "marks": []
       },
       {
-        "strike": 277.5,
+        "strikePrice": 277.5,
         "value": -491.13101698276057,
-        "strike_text": "277.5",
+        "strikePrice_text": "277.5",
         "text": "-491",
         "marks": []
       },
       {
-        "strike": 280.0,
+        "strikePrice": 280.0,
         "value": -2036.4132729955295,
-        "strike_text": "280",
+        "strikePrice_text": "280",
         "text": "-2.04K",
         "marks": []
       },
       {
-        "strike": 282.5,
+        "strikePrice": 282.5,
         "value": -638.5754683111031,
-        "strike_text": "282.5",
+        "strikePrice_text": "282.5",
         "text": "-639",
         "marks": []
       }
@@ -218,44 +218,44 @@
     "levels_said": "STALE \u00b7 Wed 10/07 09:38 AM CT",
     "rows": [
       {
-        "strike": 257.5,
+        "strikePrice": 257.5,
         "value": -36.66299391684396,
-        "strike_text": "257.5",
+        "strikePrice_text": "257.5",
         "text": "-37",
         "marks": []
       },
       {
-        "strike": 260.0,
+        "strikePrice": 260.0,
         "value": -767.6186834491689,
-        "strike_text": "260",
+        "strikePrice_text": "260",
         "text": "-768",
         "marks": []
       },
       {
-        "strike": 262.5,
+        "strikePrice": 262.5,
         "value": 5.232990787044514,
-        "strike_text": "262.5",
+        "strikePrice_text": "262.5",
         "text": "5",
         "marks": []
       },
       {
-        "strike": 265.0,
+        "strikePrice": 265.0,
         "value": -39.58207143301394,
-        "strike_text": "265",
+        "strikePrice_text": "265",
         "text": "-40",
         "marks": []
       },
       {
-        "strike": 267.5,
+        "strikePrice": 267.5,
         "value": -12.785340696334345,
-        "strike_text": "267.5",
+        "strikePrice_text": "267.5",
         "text": "-13",
         "marks": []
       },
       {
-        "strike": 270.0,
+        "strikePrice": 270.0,
         "value": 85.66144366021244,
-        "strike_text": "270",
+        "strikePrice_text": "270",
         "text": "86",
         "marks": [
           {
@@ -265,37 +265,37 @@
         ]
       },
       {
-        "strike": 272.5,
+        "strikePrice": 272.5,
         "value": 108.19712194988712,
-        "strike_text": "272.5",
+        "strikePrice_text": "272.5",
         "text": "108",
         "marks": []
       },
       {
-        "strike": 275.0,
+        "strikePrice": 275.0,
         "value": 234.1146484523618,
-        "strike_text": "275",
+        "strikePrice_text": "275",
         "text": "234",
         "marks": []
       },
       {
-        "strike": 277.5,
+        "strikePrice": 277.5,
         "value": 179.54165920143828,
-        "strike_text": "277.5",
+        "strikePrice_text": "277.5",
         "text": "180",
         "marks": []
       },
       {
-        "strike": 280.0,
+        "strikePrice": 280.0,
         "value": 754.1187901636961,
-        "strike_text": "280",
+        "strikePrice_text": "280",
         "text": "754",
         "marks": []
       },
       {
-        "strike": 282.5,
+        "strikePrice": 282.5,
         "value": 238.51379201755063,
-        "strike_text": "282.5",
+        "strikePrice_text": "282.5",
         "text": "239",
         "marks": []
       }
@@ -322,44 +322,44 @@
     "levels_said": "STALE \u00b7 Wed 10/07 09:38 AM CT",
     "rows": [
       {
-        "strike": 257.5,
+        "strikePrice": 257.5,
         "value": 88.34527657847713,
-        "strike_text": "257.5",
+        "strikePrice_text": "257.5",
         "text": "88",
         "marks": []
       },
       {
-        "strike": 260.0,
+        "strikePrice": 260.0,
         "value": 1815.4814792529362,
-        "strike_text": "260",
+        "strikePrice_text": "260",
         "text": "1.82K",
         "marks": []
       },
       {
-        "strike": 262.5,
+        "strikePrice": 262.5,
         "value": -11.96444251800446,
-        "strike_text": "262.5",
+        "strikePrice_text": "262.5",
         "text": "-12",
         "marks": []
       },
       {
-        "strike": 265.0,
+        "strikePrice": 265.0,
         "value": 83.88802387542643,
-        "strike_text": "265",
+        "strikePrice_text": "265",
         "text": "84",
         "marks": []
       },
       {
-        "strike": 267.5,
+        "strikePrice": 267.5,
         "value": 15.9411965885839,
-        "strike_text": "267.5",
+        "strikePrice_text": "267.5",
         "text": "16",
         "marks": []
       },
       {
-        "strike": 270.0,
+        "strikePrice": 270.0,
         "value": -305.0185341435,
-        "strike_text": "270",
+        "strikePrice_text": "270",
         "text": "-305",
         "marks": [
           {
@@ -369,37 +369,37 @@
         ]
       },
       {
-        "strike": 272.5,
+        "strikePrice": 272.5,
         "value": -316.5538272763643,
-        "strike_text": "272.5",
+        "strikePrice_text": "272.5",
         "text": "-317",
         "marks": []
       },
       {
-        "strike": 275.0,
+        "strikePrice": 275.0,
         "value": -654.1933347806855,
-        "strike_text": "275",
+        "strikePrice_text": "275",
         "text": "-654",
         "marks": []
       },
       {
-        "strike": 277.5,
+        "strikePrice": 277.5,
         "value": -491.13101698276057,
-        "strike_text": "277.5",
+        "strikePrice_text": "277.5",
         "text": "-491",
         "marks": []
       },
       {
-        "strike": 280.0,
+        "strikePrice": 280.0,
         "value": -2036.4132729955295,
-        "strike_text": "280",
+        "strikePrice_text": "280",
         "text": "-2.04K",
         "marks": []
       },
       {
-        "strike": 282.5,
+        "strikePrice": 282.5,
         "value": -638.5754683111031,
-        "strike_text": "282.5",
+        "strikePrice_text": "282.5",
         "text": "-639",
         "marks": []
       }
@@ -421,10 +421,10 @@
     "expiry_text": "All Expirations",
     "today": [
       {
-        "strike": 257.5,
+        "strikePrice": 257.5,
         "value": 109491.72595772782,
         "volume": 193.0,
-        "strike_text": "257.5",
+        "strikePrice_text": "257.5",
         "text": "$109.49K",
         "marks": [],
         "volume_text": "193",
@@ -433,10 +433,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 260.0,
+        "strikePrice": 260.0,
         "value": 2968878.0308898254,
         "volume": 419.0,
-        "strike_text": "260",
+        "strikePrice_text": "260",
         "text": "$2.97M",
         "marks": [
           {
@@ -450,10 +450,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 262.5,
+        "strikePrice": 262.5,
         "value": -29147.259441742324,
         "volume": 52.0,
-        "strike_text": "262.5",
+        "strikePrice_text": "262.5",
         "text": "-$29.15K",
         "marks": [],
         "volume_text": "52",
@@ -462,10 +462,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 265.0,
+        "strikePrice": 265.0,
         "value": 363903.58842066233,
         "volume": 305.0,
-        "strike_text": "265",
+        "strikePrice_text": "265",
         "text": "$363.90K",
         "marks": [],
         "volume_text": "305",
@@ -474,10 +474,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 267.5,
+        "strikePrice": 267.5,
         "value": 390499.2879743572,
         "volume": 56.0,
-        "strike_text": "267.5",
+        "strikePrice_text": "267.5",
         "text": "$390.50K",
         "marks": [],
         "volume_text": "56",
@@ -486,10 +486,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 270.0,
+        "strikePrice": 270.0,
         "value": 2025417.5967300977,
         "volume": 233.0,
-        "strike_text": "270",
+        "strikePrice_text": "270",
         "text": "$2.03M",
         "marks": [
           {
@@ -503,10 +503,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 272.5,
+        "strikePrice": 272.5,
         "value": 944406.3383617238,
         "volume": 102.0,
-        "strike_text": "272.5",
+        "strikePrice_text": "272.5",
         "text": "$944.41K",
         "marks": [],
         "volume_text": "102",
@@ -515,10 +515,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 275.0,
+        "strikePrice": 275.0,
         "value": 1257750.6522048865,
         "volume": 651.0,
-        "strike_text": "275",
+        "strikePrice_text": "275",
         "text": "$1.26M",
         "marks": [],
         "volume_text": "651",
@@ -527,10 +527,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 277.5,
+        "strikePrice": 277.5,
         "value": 698612.962857821,
         "volume": 110.0,
-        "strike_text": "277.5",
+        "strikePrice_text": "277.5",
         "text": "$698.61K",
         "marks": [],
         "volume_text": "110",
@@ -539,10 +539,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 280.0,
+        "strikePrice": 280.0,
         "value": 2303349.6717287567,
         "volume": 323.0,
-        "strike_text": "280",
+        "strikePrice_text": "280",
         "text": "$2.30M",
         "marks": [],
         "volume_text": "323",
@@ -551,10 +551,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 282.5,
+        "strikePrice": 282.5,
         "value": 600091.5984657092,
         "volume": 60.0,
-        "strike_text": "282.5",
+        "strikePrice_text": "282.5",
         "text": "$600.09K",
         "marks": [],
         "volume_text": "60",
@@ -568,16 +568,16 @@
       "dex": {
         "rows": [
           {
-            "strike": 257.5,
+            "strikePrice": 257.5,
             "value": 6111897.028478641,
-            "strike_text": "257.5",
+            "strikePrice_text": "257.5",
             "text": "$6.11M",
             "marks": []
           },
           {
-            "strike": 260.0,
+            "strikePrice": 260.0,
             "value": 56603803.914109185,
-            "strike_text": "260",
+            "strikePrice_text": "260",
             "text": "$56.60M",
             "marks": [
               {
@@ -587,30 +587,30 @@
             ]
           },
           {
-            "strike": 262.5,
+            "strikePrice": 262.5,
             "value": 2920112.7634922396,
-            "strike_text": "262.5",
+            "strikePrice_text": "262.5",
             "text": "$2.92M",
             "marks": []
           },
           {
-            "strike": 265.0,
+            "strikePrice": 265.0,
             "value": 7684471.337184959,
-            "strike_text": "265",
+            "strikePrice_text": "265",
             "text": "$7.68M",
             "marks": []
           },
           {
-            "strike": 267.5,
+            "strikePrice": 267.5,
             "value": 4285350.669252479,
-            "strike_text": "267.5",
+            "strikePrice_text": "267.5",
             "text": "$4.29M",
             "marks": []
           },
           {
-            "strike": 270.0,
+            "strikePrice": 270.0,
             "value": 19298774.31948384,
-            "strike_text": "270",
+            "strikePrice_text": "270",
             "text": "$19.30M",
             "marks": [
               {
@@ -620,37 +620,37 @@
             ]
           },
           {
-            "strike": 272.5,
+            "strikePrice": 272.5,
             "value": 7830946.69295472,
-            "strike_text": "272.5",
+            "strikePrice_text": "272.5",
             "text": "$7.83M",
             "marks": []
           },
           {
-            "strike": 275.0,
+            "strikePrice": 275.0,
             "value": 8185950.622525681,
-            "strike_text": "275",
+            "strikePrice_text": "275",
             "text": "$8.19M",
             "marks": []
           },
           {
-            "strike": 277.5,
+            "strikePrice": 277.5,
             "value": 4093267.5203150418,
-            "strike_text": "277.5",
+            "strikePrice_text": "277.5",
             "text": "$4.09M",
             "marks": []
           },
           {
-            "strike": 280.0,
+            "strikePrice": 280.0,
             "value": 13137584.748058803,
-            "strike_text": "280",
+            "strikePrice_text": "280",
             "text": "$13.14M",
             "marks": []
           },
           {
-            "strike": 282.5,
+            "strikePrice": 282.5,
             "value": 2146403.909944801,
-            "strike_text": "282.5",
+            "strikePrice_text": "282.5",
             "text": "$2.15M",
             "marks": []
           }
@@ -662,9 +662,9 @@
           "max_abs": 56603803.914109185
         },
         "max_abs_row": {
-          "strike": 117.5,
+          "strikePrice": 117.5,
           "value": 99355165.17963216,
-          "strike_text": "117.5",
+          "strikePrice_text": "117.5",
           "text": "$99.36M",
           "marks": []
         },
@@ -673,16 +673,16 @@
       "oi": {
         "rows": [
           {
-            "strike": 257.5,
+            "strikePrice": 257.5,
             "value": 759.0,
-            "strike_text": "257.5",
+            "strikePrice_text": "257.5",
             "text": "759",
             "marks": []
           },
           {
-            "strike": 260.0,
+            "strikePrice": 260.0,
             "value": 4827.0,
-            "strike_text": "260",
+            "strikePrice_text": "260",
             "text": "4,827",
             "marks": [
               {
@@ -692,30 +692,30 @@
             ]
           },
           {
-            "strike": 262.5,
+            "strikePrice": 262.5,
             "value": 803.0,
-            "strike_text": "262.5",
+            "strikePrice_text": "262.5",
             "text": "803",
             "marks": []
           },
           {
-            "strike": 265.0,
+            "strikePrice": 265.0,
             "value": 1575.0,
-            "strike_text": "265",
+            "strikePrice_text": "265",
             "text": "1,575",
             "marks": []
           },
           {
-            "strike": 267.5,
+            "strikePrice": 267.5,
             "value": 499.0,
-            "strike_text": "267.5",
+            "strikePrice_text": "267.5",
             "text": "499",
             "marks": []
           },
           {
-            "strike": 270.0,
+            "strikePrice": 270.0,
             "value": 3080.0,
-            "strike_text": "270",
+            "strikePrice_text": "270",
             "text": "3,080",
             "marks": [
               {
@@ -725,37 +725,37 @@
             ]
           },
           {
-            "strike": 272.5,
+            "strikePrice": 272.5,
             "value": 871.0,
-            "strike_text": "272.5",
+            "strikePrice_text": "272.5",
             "text": "871",
             "marks": []
           },
           {
-            "strike": 275.0,
+            "strikePrice": 275.0,
             "value": 1573.0,
-            "strike_text": "275",
+            "strikePrice_text": "275",
             "text": "1,573",
             "marks": []
           },
           {
-            "strike": 277.5,
+            "strikePrice": 277.5,
             "value": 779.0,
-            "strike_text": "277.5",
+            "strikePrice_text": "277.5",
             "text": "779",
             "marks": []
           },
           {
-            "strike": 280.0,
+            "strikePrice": 280.0,
             "value": 2277.0,
-            "strike_text": "280",
+            "strikePrice_text": "280",
             "text": "2,277",
             "marks": []
           },
           {
-            "strike": 282.5,
+            "strikePrice": 282.5,
             "value": 765.0,
-            "strike_text": "282.5",
+            "strikePrice_text": "282.5",
             "text": "765",
             "marks": []
           }
@@ -767,9 +767,9 @@
           "max_abs": 4827.0
         },
         "max_abs_row": {
-          "strike": 300.0,
+          "strikePrice": 300.0,
           "value": 7116.0,
-          "strike_text": "300",
+          "strikePrice_text": "300",
           "text": "7,116",
           "marks": []
         },
@@ -784,10 +784,10 @@
       "max_abs_with_prior": 2968878.0308898254
     },
     "max_abs_row": {
-      "strike": 300.0,
+      "strikePrice": 300.0,
       "value": 3846829.14087629,
       "volume": 1060.0,
-      "strike_text": "300",
+      "strikePrice_text": "300",
       "text": "$3.85M",
       "marks": [],
       "volume_text": "1,060"
@@ -820,10 +820,10 @@
     "expiry_text": "All Expirations",
     "today": [
       {
-        "strike": 242.5,
+        "strikePrice": 242.5,
         "value": 257213.70880564675,
         "volume": 20.0,
-        "strike_text": "242.5",
+        "strikePrice_text": "242.5",
         "text": "$257.21K",
         "marks": [],
         "volume_text": "20",
@@ -832,10 +832,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 245.0,
+        "strikePrice": 245.0,
         "value": 808466.7859989788,
         "volume": 320.0,
-        "strike_text": "245",
+        "strikePrice_text": "245",
         "text": "$808.47K",
         "marks": [],
         "volume_text": "320",
@@ -844,10 +844,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 247.5,
+        "strikePrice": 247.5,
         "value": 49268.69276972138,
         "volume": 57.0,
-        "strike_text": "247.5",
+        "strikePrice_text": "247.5",
         "text": "$49.27K",
         "marks": [],
         "volume_text": "57",
@@ -856,10 +856,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 250.0,
+        "strikePrice": 250.0,
         "value": -954219.2679395205,
         "volume": 312.0,
-        "strike_text": "250",
+        "strikePrice_text": "250",
         "text": "-$954.22K",
         "marks": [
           {
@@ -873,10 +873,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 252.5,
+        "strikePrice": 252.5,
         "value": -580640.3447716713,
         "volume": 34.0,
-        "strike_text": "252.5",
+        "strikePrice_text": "252.5",
         "text": "-$580.64K",
         "marks": [],
         "volume_text": "34",
@@ -885,10 +885,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 255.0,
+        "strikePrice": 255.0,
         "value": 293891.6146701687,
         "volume": 132.0,
-        "strike_text": "255",
+        "strikePrice_text": "255",
         "text": "$293.89K",
         "marks": [],
         "volume_text": "132",
@@ -897,10 +897,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 257.5,
+        "strikePrice": 257.5,
         "value": 109491.72595772782,
         "volume": 193.0,
-        "strike_text": "257.5",
+        "strikePrice_text": "257.5",
         "text": "$109.49K",
         "marks": [],
         "volume_text": "193",
@@ -909,10 +909,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 260.0,
+        "strikePrice": 260.0,
         "value": 2968878.0308898254,
         "volume": 419.0,
-        "strike_text": "260",
+        "strikePrice_text": "260",
         "text": "$2.97M",
         "marks": [
           {
@@ -926,10 +926,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 262.5,
+        "strikePrice": 262.5,
         "value": -29147.259441742324,
         "volume": 52.0,
-        "strike_text": "262.5",
+        "strikePrice_text": "262.5",
         "text": "-$29.15K",
         "marks": [],
         "volume_text": "52",
@@ -938,10 +938,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 265.0,
+        "strikePrice": 265.0,
         "value": 363903.58842066233,
         "volume": 305.0,
-        "strike_text": "265",
+        "strikePrice_text": "265",
         "text": "$363.90K",
         "marks": [],
         "volume_text": "305",
@@ -950,10 +950,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 267.5,
+        "strikePrice": 267.5,
         "value": 390499.2879743572,
         "volume": 56.0,
-        "strike_text": "267.5",
+        "strikePrice_text": "267.5",
         "text": "$390.50K",
         "marks": [],
         "volume_text": "56",
@@ -962,10 +962,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 270.0,
+        "strikePrice": 270.0,
         "value": 2025417.5967300977,
         "volume": 233.0,
-        "strike_text": "270",
+        "strikePrice_text": "270",
         "text": "$2.03M",
         "marks": [
           {
@@ -979,10 +979,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 272.5,
+        "strikePrice": 272.5,
         "value": 944406.3383617238,
         "volume": 102.0,
-        "strike_text": "272.5",
+        "strikePrice_text": "272.5",
         "text": "$944.41K",
         "marks": [],
         "volume_text": "102",
@@ -991,10 +991,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 275.0,
+        "strikePrice": 275.0,
         "value": 1257750.6522048865,
         "volume": 651.0,
-        "strike_text": "275",
+        "strikePrice_text": "275",
         "text": "$1.26M",
         "marks": [],
         "volume_text": "651",
@@ -1003,10 +1003,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 277.5,
+        "strikePrice": 277.5,
         "value": 698612.962857821,
         "volume": 110.0,
-        "strike_text": "277.5",
+        "strikePrice_text": "277.5",
         "text": "$698.61K",
         "marks": [],
         "volume_text": "110",
@@ -1015,10 +1015,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 280.0,
+        "strikePrice": 280.0,
         "value": 2303349.6717287567,
         "volume": 323.0,
-        "strike_text": "280",
+        "strikePrice_text": "280",
         "text": "$2.30M",
         "marks": [],
         "volume_text": "323",
@@ -1027,10 +1027,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 282.5,
+        "strikePrice": 282.5,
         "value": 600091.5984657092,
         "volume": 60.0,
-        "strike_text": "282.5",
+        "strikePrice_text": "282.5",
         "text": "$600.09K",
         "marks": [],
         "volume_text": "60",
@@ -1039,10 +1039,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 285.0,
+        "strikePrice": 285.0,
         "value": 1368862.2041749193,
         "volume": 94.0,
-        "strike_text": "285",
+        "strikePrice_text": "285",
         "text": "$1.37M",
         "marks": [],
         "volume_text": "94",
@@ -1051,10 +1051,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 287.5,
+        "strikePrice": 287.5,
         "value": 989554.3557019006,
         "volume": 23.0,
-        "strike_text": "287.5",
+        "strikePrice_text": "287.5",
         "text": "$989.55K",
         "marks": [],
         "volume_text": "23",
@@ -1063,10 +1063,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 290.0,
+        "strikePrice": 290.0,
         "value": 2415510.1036189655,
         "volume": 201.0,
-        "strike_text": "290",
+        "strikePrice_text": "290",
         "text": "$2.42M",
         "marks": [],
         "volume_text": "201",
@@ -1075,10 +1075,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 292.5,
+        "strikePrice": 292.5,
         "value": 221754.1281728907,
         "volume": 6.0,
-        "strike_text": "292.5",
+        "strikePrice_text": "292.5",
         "text": "$221.75K",
         "marks": [],
         "volume_text": "6",
@@ -1087,10 +1087,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 295.0,
+        "strikePrice": 295.0,
         "value": 404459.6759623406,
         "volume": 228.0,
-        "strike_text": "295",
+        "strikePrice_text": "295",
         "text": "$404.46K",
         "marks": [],
         "volume_text": "228",
@@ -1099,10 +1099,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 297.5,
+        "strikePrice": 297.5,
         "value": 0.0,
         "volume": 15.0,
-        "strike_text": "297.5",
+        "strikePrice_text": "297.5",
         "text": "$0",
         "marks": [],
         "volume_text": "15",
@@ -1116,30 +1116,30 @@
       "dex": {
         "rows": [
           {
-            "strike": 242.5,
+            "strikePrice": 242.5,
             "value": 28347695.166536886,
-            "strike_text": "242.5",
+            "strikePrice_text": "242.5",
             "text": "$28.35M",
             "marks": []
           },
           {
-            "strike": 245.0,
+            "strikePrice": 245.0,
             "value": 45161808.51562248,
-            "strike_text": "245",
+            "strikePrice_text": "245",
             "text": "$45.16M",
             "marks": []
           },
           {
-            "strike": 247.5,
+            "strikePrice": 247.5,
             "value": 6584439.68783208,
-            "strike_text": "247.5",
+            "strikePrice_text": "247.5",
             "text": "$6.58M",
             "marks": []
           },
           {
-            "strike": 250.0,
+            "strikePrice": 250.0,
             "value": 42066785.939721115,
-            "strike_text": "250",
+            "strikePrice_text": "250",
             "text": "$42.07M",
             "marks": [
               {
@@ -1149,30 +1149,30 @@
             ]
           },
           {
-            "strike": 252.5,
+            "strikePrice": 252.5,
             "value": 4143099.44837448,
-            "strike_text": "252.5",
+            "strikePrice_text": "252.5",
             "text": "$4.14M",
             "marks": []
           },
           {
-            "strike": 255.0,
+            "strikePrice": 255.0,
             "value": 12327204.389509201,
-            "strike_text": "255",
+            "strikePrice_text": "255",
             "text": "$12.33M",
             "marks": []
           },
           {
-            "strike": 257.5,
+            "strikePrice": 257.5,
             "value": 6111897.028478641,
-            "strike_text": "257.5",
+            "strikePrice_text": "257.5",
             "text": "$6.11M",
             "marks": []
           },
           {
-            "strike": 260.0,
+            "strikePrice": 260.0,
             "value": 56603803.914109185,
-            "strike_text": "260",
+            "strikePrice_text": "260",
             "text": "$56.60M",
             "marks": [
               {
@@ -1182,30 +1182,30 @@
             ]
           },
           {
-            "strike": 262.5,
+            "strikePrice": 262.5,
             "value": 2920112.7634922396,
-            "strike_text": "262.5",
+            "strikePrice_text": "262.5",
             "text": "$2.92M",
             "marks": []
           },
           {
-            "strike": 265.0,
+            "strikePrice": 265.0,
             "value": 7684471.337184959,
-            "strike_text": "265",
+            "strikePrice_text": "265",
             "text": "$7.68M",
             "marks": []
           },
           {
-            "strike": 267.5,
+            "strikePrice": 267.5,
             "value": 4285350.669252479,
-            "strike_text": "267.5",
+            "strikePrice_text": "267.5",
             "text": "$4.29M",
             "marks": []
           },
           {
-            "strike": 270.0,
+            "strikePrice": 270.0,
             "value": 19298774.31948384,
-            "strike_text": "270",
+            "strikePrice_text": "270",
             "text": "$19.30M",
             "marks": [
               {
@@ -1215,79 +1215,79 @@
             ]
           },
           {
-            "strike": 272.5,
+            "strikePrice": 272.5,
             "value": 7830946.69295472,
-            "strike_text": "272.5",
+            "strikePrice_text": "272.5",
             "text": "$7.83M",
             "marks": []
           },
           {
-            "strike": 275.0,
+            "strikePrice": 275.0,
             "value": 8185950.622525681,
-            "strike_text": "275",
+            "strikePrice_text": "275",
             "text": "$8.19M",
             "marks": []
           },
           {
-            "strike": 277.5,
+            "strikePrice": 277.5,
             "value": 4093267.5203150418,
-            "strike_text": "277.5",
+            "strikePrice_text": "277.5",
             "text": "$4.09M",
             "marks": []
           },
           {
-            "strike": 280.0,
+            "strikePrice": 280.0,
             "value": 13137584.748058803,
-            "strike_text": "280",
+            "strikePrice_text": "280",
             "text": "$13.14M",
             "marks": []
           },
           {
-            "strike": 282.5,
+            "strikePrice": 282.5,
             "value": 2146403.909944801,
-            "strike_text": "282.5",
+            "strikePrice_text": "282.5",
             "text": "$2.15M",
             "marks": []
           },
           {
-            "strike": 285.0,
+            "strikePrice": 285.0,
             "value": 6831377.375465522,
-            "strike_text": "285",
+            "strikePrice_text": "285",
             "text": "$6.83M",
             "marks": []
           },
           {
-            "strike": 287.5,
+            "strikePrice": 287.5,
             "value": 5232813.2278207205,
-            "strike_text": "287.5",
+            "strikePrice_text": "287.5",
             "text": "$5.23M",
             "marks": []
           },
           {
-            "strike": 290.0,
+            "strikePrice": 290.0,
             "value": 11047022.74634592,
-            "strike_text": "290",
+            "strikePrice_text": "290",
             "text": "$11.05M",
             "marks": []
           },
           {
-            "strike": 292.5,
+            "strikePrice": 292.5,
             "value": 1038793.84501752,
-            "strike_text": "292.5",
+            "strikePrice_text": "292.5",
             "text": "$1.04M",
             "marks": []
           },
           {
-            "strike": 295.0,
+            "strikePrice": 295.0,
             "value": 1723470.65351448,
-            "strike_text": "295",
+            "strikePrice_text": "295",
             "text": "$1.72M",
             "marks": []
           },
           {
-            "strike": 297.5,
+            "strikePrice": 297.5,
             "value": 0.0,
-            "strike_text": "297.5",
+            "strikePrice_text": "297.5",
             "text": "$0",
             "marks": []
           }
@@ -1299,9 +1299,9 @@
           "max_abs": 56603803.914109185
         },
         "max_abs_row": {
-          "strike": 117.5,
+          "strikePrice": 117.5,
           "value": 99355165.17963216,
-          "strike_text": "117.5",
+          "strikePrice_text": "117.5",
           "text": "$99.36M",
           "marks": []
         },
@@ -1310,30 +1310,30 @@
       "oi": {
         "rows": [
           {
-            "strike": 242.5,
+            "strikePrice": 242.5,
             "value": 1959.0,
-            "strike_text": "242.5",
+            "strikePrice_text": "242.5",
             "text": "1,959",
             "marks": []
           },
           {
-            "strike": 245.0,
+            "strikePrice": 245.0,
             "value": 2627.0,
-            "strike_text": "245",
+            "strikePrice_text": "245",
             "text": "2,627",
             "marks": []
           },
           {
-            "strike": 247.5,
+            "strikePrice": 247.5,
             "value": 569.0,
-            "strike_text": "247.5",
+            "strikePrice_text": "247.5",
             "text": "569",
             "marks": []
           },
           {
-            "strike": 250.0,
+            "strikePrice": 250.0,
             "value": 6191.0,
-            "strike_text": "250",
+            "strikePrice_text": "250",
             "text": "6,191",
             "marks": [
               {
@@ -1343,30 +1343,30 @@
             ]
           },
           {
-            "strike": 252.5,
+            "strikePrice": 252.5,
             "value": 1463.0,
-            "strike_text": "252.5",
+            "strikePrice_text": "252.5",
             "text": "1,463",
             "marks": []
           },
           {
-            "strike": 255.0,
+            "strikePrice": 255.0,
             "value": 1161.0,
-            "strike_text": "255",
+            "strikePrice_text": "255",
             "text": "1,161",
             "marks": []
           },
           {
-            "strike": 257.5,
+            "strikePrice": 257.5,
             "value": 759.0,
-            "strike_text": "257.5",
+            "strikePrice_text": "257.5",
             "text": "759",
             "marks": []
           },
           {
-            "strike": 260.0,
+            "strikePrice": 260.0,
             "value": 4827.0,
-            "strike_text": "260",
+            "strikePrice_text": "260",
             "text": "4,827",
             "marks": [
               {
@@ -1376,30 +1376,30 @@
             ]
           },
           {
-            "strike": 262.5,
+            "strikePrice": 262.5,
             "value": 803.0,
-            "strike_text": "262.5",
+            "strikePrice_text": "262.5",
             "text": "803",
             "marks": []
           },
           {
-            "strike": 265.0,
+            "strikePrice": 265.0,
             "value": 1575.0,
-            "strike_text": "265",
+            "strikePrice_text": "265",
             "text": "1,575",
             "marks": []
           },
           {
-            "strike": 267.5,
+            "strikePrice": 267.5,
             "value": 499.0,
-            "strike_text": "267.5",
+            "strikePrice_text": "267.5",
             "text": "499",
             "marks": []
           },
           {
-            "strike": 270.0,
+            "strikePrice": 270.0,
             "value": 3080.0,
-            "strike_text": "270",
+            "strikePrice_text": "270",
             "text": "3,080",
             "marks": [
               {
@@ -1409,79 +1409,79 @@
             ]
           },
           {
-            "strike": 272.5,
+            "strikePrice": 272.5,
             "value": 871.0,
-            "strike_text": "272.5",
+            "strikePrice_text": "272.5",
             "text": "871",
             "marks": []
           },
           {
-            "strike": 275.0,
+            "strikePrice": 275.0,
             "value": 1573.0,
-            "strike_text": "275",
+            "strikePrice_text": "275",
             "text": "1,573",
             "marks": []
           },
           {
-            "strike": 277.5,
+            "strikePrice": 277.5,
             "value": 779.0,
-            "strike_text": "277.5",
+            "strikePrice_text": "277.5",
             "text": "779",
             "marks": []
           },
           {
-            "strike": 280.0,
+            "strikePrice": 280.0,
             "value": 2277.0,
-            "strike_text": "280",
+            "strikePrice_text": "280",
             "text": "2,277",
             "marks": []
           },
           {
-            "strike": 282.5,
+            "strikePrice": 282.5,
             "value": 765.0,
-            "strike_text": "282.5",
+            "strikePrice_text": "282.5",
             "text": "765",
             "marks": []
           },
           {
-            "strike": 285.0,
+            "strikePrice": 285.0,
             "value": 1392.0,
-            "strike_text": "285",
+            "strikePrice_text": "285",
             "text": "1,392",
             "marks": []
           },
           {
-            "strike": 287.5,
+            "strikePrice": 287.5,
             "value": 999.0,
-            "strike_text": "287.5",
+            "strikePrice_text": "287.5",
             "text": "999",
             "marks": []
           },
           {
-            "strike": 290.0,
+            "strikePrice": 290.0,
             "value": 2805.0,
-            "strike_text": "290",
+            "strikePrice_text": "290",
             "text": "2,805",
             "marks": []
           },
           {
-            "strike": 292.5,
+            "strikePrice": 292.5,
             "value": 277.0,
-            "strike_text": "292.5",
+            "strikePrice_text": "292.5",
             "text": "277",
             "marks": []
           },
           {
-            "strike": 295.0,
+            "strikePrice": 295.0,
             "value": 577.0,
-            "strike_text": "295",
+            "strikePrice_text": "295",
             "text": "577",
             "marks": []
           },
           {
-            "strike": 297.5,
+            "strikePrice": 297.5,
             "value": 0.0,
-            "strike_text": "297.5",
+            "strikePrice_text": "297.5",
             "text": "0",
             "marks": []
           }
@@ -1493,9 +1493,9 @@
           "max_abs": 6191.0
         },
         "max_abs_row": {
-          "strike": 300.0,
+          "strikePrice": 300.0,
           "value": 7116.0,
-          "strike_text": "300",
+          "strikePrice_text": "300",
           "text": "7,116",
           "marks": []
         },
@@ -1510,10 +1510,10 @@
       "max_abs_with_prior": 2968878.0308898254
     },
     "max_abs_row": {
-      "strike": 300.0,
+      "strikePrice": 300.0,
       "value": 3846829.14087629,
       "volume": 1060.0,
-      "strike_text": "300",
+      "strikePrice_text": "300",
       "text": "$3.85M",
       "marks": [],
       "volume_text": "1,060"
@@ -1546,10 +1546,10 @@
     "expiry_text": "All Expirations",
     "today": [
       {
-        "strike": 45.0,
+        "strikePrice": 45.0,
         "value": -890.4533998492805,
         "volume": 0.0,
-        "strike_text": "45",
+        "strikePrice_text": "45",
         "text": "-$890",
         "marks": [],
         "volume_text": "0",
@@ -1558,10 +1558,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 46.25,
+        "strikePrice": 46.25,
         "value": -30.562795920384,
         "volume": 0.0,
-        "strike_text": "46.25",
+        "strikePrice_text": "46.25",
         "text": "-$31",
         "marks": [],
         "volume_text": "0",
@@ -1570,10 +1570,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 47.5,
+        "strikePrice": 47.5,
         "value": -92.39049822067201,
         "volume": 2.0,
-        "strike_text": "47.5",
+        "strikePrice_text": "47.5",
         "text": "-$92",
         "marks": [],
         "volume_text": "2",
@@ -1582,10 +1582,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 48.75,
+        "strikePrice": 48.75,
         "value": -183.76329818764805,
         "volume": 2.0,
-        "strike_text": "48.75",
+        "strikePrice_text": "48.75",
         "text": "-$184",
         "marks": [],
         "volume_text": "2",
@@ -1594,10 +1594,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 50.0,
+        "strikePrice": 50.0,
         "value": -1473.2709493455363,
         "volume": 0.0,
-        "strike_text": "50",
+        "strikePrice_text": "50",
         "text": "-$1.47K",
         "marks": [],
         "volume_text": "0",
@@ -1606,10 +1606,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 52.5,
+        "strikePrice": 52.5,
         "value": -944.2155177676801,
         "volume": 0.0,
-        "strike_text": "52.5",
+        "strikePrice_text": "52.5",
         "text": "-$944",
         "marks": [],
         "volume_text": "0",
@@ -1618,10 +1618,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 55.0,
+        "strikePrice": 55.0,
         "value": -642.305124873216,
         "volume": 0.0,
-        "strike_text": "55",
+        "strikePrice_text": "55",
         "text": "-$642",
         "marks": [],
         "volume_text": "0",
@@ -1630,10 +1630,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 57.5,
+        "strikePrice": 57.5,
         "value": -276.48168923116805,
         "volume": 0.0,
-        "strike_text": "57.5",
+        "strikePrice_text": "57.5",
         "text": "-$276",
         "marks": [],
         "volume_text": "0",
@@ -1642,10 +1642,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 60.0,
+        "strikePrice": 60.0,
         "value": -106.53693824217606,
         "volume": 1.0,
-        "strike_text": "60",
+        "strikePrice_text": "60",
         "text": "-$107",
         "marks": [],
         "volume_text": "1",
@@ -1654,10 +1654,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 62.5,
+        "strikePrice": 62.5,
         "value": -2749.0946847949435,
         "volume": 1.0,
-        "strike_text": "62.5",
+        "strikePrice_text": "62.5",
         "text": "-$2.75K",
         "marks": [],
         "volume_text": "1",
@@ -1666,10 +1666,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 65.0,
+        "strikePrice": 65.0,
         "value": 3941.124070288897,
         "volume": 0.0,
-        "strike_text": "65",
+        "strikePrice_text": "65",
         "text": "$3.94K",
         "marks": [],
         "volume_text": "0",
@@ -1678,10 +1678,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 67.5,
+        "strikePrice": 67.5,
         "value": -857.9210755161603,
         "volume": 0.0,
-        "strike_text": "67.5",
+        "strikePrice_text": "67.5",
         "text": "-$858",
         "marks": [],
         "volume_text": "0",
@@ -1690,10 +1690,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 70.0,
+        "strikePrice": 70.0,
         "value": -451.233363479616,
         "volume": 0.0,
-        "strike_text": "70",
+        "strikePrice_text": "70",
         "text": "-$451",
         "marks": [],
         "volume_text": "0",
@@ -1702,10 +1702,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 72.5,
+        "strikePrice": 72.5,
         "value": -5995.395044013312,
         "volume": 0.0,
-        "strike_text": "72.5",
+        "strikePrice_text": "72.5",
         "text": "-$6.00K",
         "marks": [],
         "volume_text": "0",
@@ -1714,10 +1714,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 75.0,
+        "strikePrice": 75.0,
         "value": -5358.334032830016,
         "volume": 0.0,
-        "strike_text": "75",
+        "strikePrice_text": "75",
         "text": "-$5.36K",
         "marks": [],
         "volume_text": "0",
@@ -1726,10 +1726,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 77.5,
+        "strikePrice": 77.5,
         "value": -10755.915316521985,
         "volume": 0.0,
-        "strike_text": "77.5",
+        "strikePrice_text": "77.5",
         "text": "-$10.76K",
         "marks": [],
         "volume_text": "0",
@@ -1738,10 +1738,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 80.0,
+        "strikePrice": 80.0,
         "value": -14001.880544665348,
         "volume": 0.0,
-        "strike_text": "80",
+        "strikePrice_text": "80",
         "text": "-$14.00K",
         "marks": [],
         "volume_text": "0",
@@ -1750,10 +1750,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 82.5,
+        "strikePrice": 82.5,
         "value": -983.50113136608,
         "volume": 0.0,
-        "strike_text": "82.5",
+        "strikePrice_text": "82.5",
         "text": "-$984",
         "marks": [],
         "volume_text": "0",
@@ -1762,10 +1762,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 85.0,
+        "strikePrice": 85.0,
         "value": -14679.532950136703,
         "volume": 0.0,
-        "strike_text": "85",
+        "strikePrice_text": "85",
         "text": "-$14.68K",
         "marks": [],
         "volume_text": "0",
@@ -1774,10 +1774,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 87.5,
+        "strikePrice": 87.5,
         "value": -4727.723751971713,
         "volume": 2.0,
-        "strike_text": "87.5",
+        "strikePrice_text": "87.5",
         "text": "-$4.73K",
         "marks": [],
         "volume_text": "2",
@@ -1786,10 +1786,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 90.0,
+        "strikePrice": 90.0,
         "value": 74.90577630297639,
         "volume": 2.0,
-        "strike_text": "90",
+        "strikePrice_text": "90",
         "text": "$75",
         "marks": [],
         "volume_text": "2",
@@ -1798,10 +1798,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 92.5,
+        "strikePrice": 92.5,
         "value": -1758.0447802512003,
         "volume": 0.0,
-        "strike_text": "92.5",
+        "strikePrice_text": "92.5",
         "text": "-$1.76K",
         "marks": [],
         "volume_text": "0",
@@ -1810,10 +1810,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 95.0,
+        "strikePrice": 95.0,
         "value": -8893.884358089794,
         "volume": 0.0,
-        "strike_text": "95",
+        "strikePrice_text": "95",
         "text": "-$8.89K",
         "marks": [],
         "volume_text": "0",
@@ -1822,10 +1822,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 97.5,
+        "strikePrice": 97.5,
         "value": 5112.422377771394,
         "volume": 0.0,
-        "strike_text": "97.5",
+        "strikePrice_text": "97.5",
         "text": "$5.11K",
         "marks": [],
         "volume_text": "0",
@@ -1834,10 +1834,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 100.0,
+        "strikePrice": 100.0,
         "value": -952.7313214339201,
         "volume": 0.0,
-        "strike_text": "100",
+        "strikePrice_text": "100",
         "text": "-$953",
         "marks": [],
         "volume_text": "0",
@@ -1846,10 +1846,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 102.5,
+        "strikePrice": 102.5,
         "value": -1310.3697415334402,
         "volume": 0.0,
-        "strike_text": "102.5",
+        "strikePrice_text": "102.5",
         "text": "-$1.31K",
         "marks": [],
         "volume_text": "0",
@@ -1858,10 +1858,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 105.0,
+        "strikePrice": 105.0,
         "value": -7733.467315079427,
         "volume": 2.0,
-        "strike_text": "105",
+        "strikePrice_text": "105",
         "text": "-$7.73K",
         "marks": [],
         "volume_text": "2",
@@ -1870,10 +1870,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 107.5,
+        "strikePrice": 107.5,
         "value": -3168.591207853822,
         "volume": 2.0,
-        "strike_text": "107.5",
+        "strikePrice_text": "107.5",
         "text": "-$3.17K",
         "marks": [],
         "volume_text": "2",
@@ -1882,10 +1882,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 110.0,
+        "strikePrice": 110.0,
         "value": -803.0435429399039,
         "volume": 2.0,
-        "strike_text": "110",
+        "strikePrice_text": "110",
         "text": "-$803",
         "marks": [],
         "volume_text": "2",
@@ -1894,10 +1894,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 112.5,
+        "strikePrice": 112.5,
         "value": 1880.0592730871047,
         "volume": 2.0,
-        "strike_text": "112.5",
+        "strikePrice_text": "112.5",
         "text": "$1.88K",
         "marks": [],
         "volume_text": "2",
@@ -1906,10 +1906,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 115.0,
+        "strikePrice": 115.0,
         "value": 1175.673830913216,
         "volume": 2.0,
-        "strike_text": "115",
+        "strikePrice_text": "115",
         "text": "$1.18K",
         "marks": [],
         "volume_text": "2",
@@ -1918,10 +1918,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 117.5,
+        "strikePrice": 117.5,
         "value": 20700.707753043076,
         "volume": 2.0,
-        "strike_text": "117.5",
+        "strikePrice_text": "117.5",
         "text": "$20.70K",
         "marks": [],
         "volume_text": "2",
@@ -1930,10 +1930,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 120.0,
+        "strikePrice": 120.0,
         "value": -7262.915780409986,
         "volume": 0.0,
-        "strike_text": "120",
+        "strikePrice_text": "120",
         "text": "-$7.26K",
         "marks": [],
         "volume_text": "0",
@@ -1942,10 +1942,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 122.5,
+        "strikePrice": 122.5,
         "value": -504.6625217986559,
         "volume": 1.0,
-        "strike_text": "122.5",
+        "strikePrice_text": "122.5",
         "text": "-$505",
         "marks": [],
         "volume_text": "1",
@@ -1954,10 +1954,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 125.0,
+        "strikePrice": 125.0,
         "value": -360.54023539046466,
         "volume": 0.0,
-        "strike_text": "125",
+        "strikePrice_text": "125",
         "text": "-$361",
         "marks": [],
         "volume_text": "0",
@@ -1966,10 +1966,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 127.5,
+        "strikePrice": 127.5,
         "value": -1274.933430433728,
         "volume": 0.0,
-        "strike_text": "127.5",
+        "strikePrice_text": "127.5",
         "text": "-$1.27K",
         "marks": [],
         "volume_text": "0",
@@ -1978,10 +1978,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 130.0,
+        "strikePrice": 130.0,
         "value": -2770.6682953578247,
         "volume": 0.0,
-        "strike_text": "130",
+        "strikePrice_text": "130",
         "text": "-$2.77K",
         "marks": [],
         "volume_text": "0",
@@ -1990,10 +1990,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 132.5,
+        "strikePrice": 132.5,
         "value": 2201.883545324161,
         "volume": 0.0,
-        "strike_text": "132.5",
+        "strikePrice_text": "132.5",
         "text": "$2.20K",
         "marks": [],
         "volume_text": "0",
@@ -2002,10 +2002,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 135.0,
+        "strikePrice": 135.0,
         "value": -17681.938231348224,
         "volume": 0.0,
-        "strike_text": "135",
+        "strikePrice_text": "135",
         "text": "-$17.68K",
         "marks": [],
         "volume_text": "0",
@@ -2014,10 +2014,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 137.5,
+        "strikePrice": 137.5,
         "value": -463.61656527494415,
         "volume": 0.0,
-        "strike_text": "137.5",
+        "strikePrice_text": "137.5",
         "text": "-$464",
         "marks": [],
         "volume_text": "0",
@@ -2026,10 +2026,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 140.0,
+        "strikePrice": 140.0,
         "value": -10138.545970339965,
         "volume": 0.0,
-        "strike_text": "140",
+        "strikePrice_text": "140",
         "text": "-$10.14K",
         "marks": [],
         "volume_text": "0",
@@ -2038,10 +2038,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 142.5,
+        "strikePrice": 142.5,
         "value": -7090.720656824447,
         "volume": 0.0,
-        "strike_text": "142.5",
+        "strikePrice_text": "142.5",
         "text": "-$7.09K",
         "marks": [],
         "volume_text": "0",
@@ -2050,10 +2050,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 145.0,
+        "strikePrice": 145.0,
         "value": -3315.406124065539,
         "volume": 4.0,
-        "strike_text": "145",
+        "strikePrice_text": "145",
         "text": "-$3.32K",
         "marks": [],
         "volume_text": "4",
@@ -2062,10 +2062,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 147.5,
+        "strikePrice": 147.5,
         "value": -15392.033920632386,
         "volume": 1.0,
-        "strike_text": "147.5",
+        "strikePrice_text": "147.5",
         "text": "-$15.39K",
         "marks": [],
         "volume_text": "1",
@@ -2074,10 +2074,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 150.0,
+        "strikePrice": 150.0,
         "value": -54353.17911328128,
         "volume": 4.0,
-        "strike_text": "150",
+        "strikePrice_text": "150",
         "text": "-$54.35K",
         "marks": [],
         "volume_text": "4",
@@ -2086,10 +2086,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 152.5,
+        "strikePrice": 152.5,
         "value": -653.9847685585922,
         "volume": 0.0,
-        "strike_text": "152.5",
+        "strikePrice_text": "152.5",
         "text": "-$654",
         "marks": [],
         "volume_text": "0",
@@ -2098,10 +2098,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 155.0,
+        "strikePrice": 155.0,
         "value": -5350.424070869569,
         "volume": 0.0,
-        "strike_text": "155",
+        "strikePrice_text": "155",
         "text": "-$5.35K",
         "marks": [],
         "volume_text": "0",
@@ -2110,10 +2110,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 157.5,
+        "strikePrice": 157.5,
         "value": -7753.126407945983,
         "volume": 0.0,
-        "strike_text": "157.5",
+        "strikePrice_text": "157.5",
         "text": "-$7.75K",
         "marks": [],
         "volume_text": "0",
@@ -2122,10 +2122,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 160.0,
+        "strikePrice": 160.0,
         "value": -7423.97123392128,
         "volume": 0.0,
-        "strike_text": "160",
+        "strikePrice_text": "160",
         "text": "-$7.42K",
         "marks": [],
         "volume_text": "0",
@@ -2134,10 +2134,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 162.5,
+        "strikePrice": 162.5,
         "value": -1208.0042080110716,
         "volume": 0.0,
-        "strike_text": "162.5",
+        "strikePrice_text": "162.5",
         "text": "-$1.21K",
         "marks": [],
         "volume_text": "0",
@@ -2146,10 +2146,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 165.0,
+        "strikePrice": 165.0,
         "value": -11949.977927047681,
         "volume": 2.0,
-        "strike_text": "165",
+        "strikePrice_text": "165",
         "text": "-$11.95K",
         "marks": [],
         "volume_text": "2",
@@ -2158,10 +2158,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 167.5,
+        "strikePrice": 167.5,
         "value": -27999.392804152132,
         "volume": 0.0,
-        "strike_text": "167.5",
+        "strikePrice_text": "167.5",
         "text": "-$28.00K",
         "marks": [],
         "volume_text": "0",
@@ -2170,10 +2170,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 170.0,
+        "strikePrice": 170.0,
         "value": -6972.296337059908,
         "volume": 2.0,
-        "strike_text": "170",
+        "strikePrice_text": "170",
         "text": "-$6.97K",
         "marks": [],
         "volume_text": "2",
@@ -2182,10 +2182,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 172.5,
+        "strikePrice": 172.5,
         "value": -8496.215508244604,
         "volume": 0.0,
-        "strike_text": "172.5",
+        "strikePrice_text": "172.5",
         "text": "-$8.50K",
         "marks": [],
         "volume_text": "0",
@@ -2194,10 +2194,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 175.0,
+        "strikePrice": 175.0,
         "value": -11813.811203588548,
         "volume": 3.0,
-        "strike_text": "175",
+        "strikePrice_text": "175",
         "text": "-$11.81K",
         "marks": [],
         "volume_text": "3",
@@ -2206,10 +2206,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 177.5,
+        "strikePrice": 177.5,
         "value": -30607.288732586312,
         "volume": 0.0,
-        "strike_text": "177.5",
+        "strikePrice_text": "177.5",
         "text": "-$30.61K",
         "marks": [],
         "volume_text": "0",
@@ -2218,10 +2218,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 180.0,
+        "strikePrice": 180.0,
         "value": -13843.189828134728,
         "volume": 24.0,
-        "strike_text": "180",
+        "strikePrice_text": "180",
         "text": "-$13.84K",
         "marks": [],
         "volume_text": "24",
@@ -2230,10 +2230,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 182.5,
+        "strikePrice": 182.5,
         "value": -3816.5240737814383,
         "volume": 0.0,
-        "strike_text": "182.5",
+        "strikePrice_text": "182.5",
         "text": "-$3.82K",
         "marks": [],
         "volume_text": "0",
@@ -2242,10 +2242,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 185.0,
+        "strikePrice": 185.0,
         "value": -7399.037626705734,
         "volume": 20.0,
-        "strike_text": "185",
+        "strikePrice_text": "185",
         "text": "-$7.40K",
         "marks": [],
         "volume_text": "20",
@@ -2254,10 +2254,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 187.5,
+        "strikePrice": 187.5,
         "value": -14269.200778137612,
         "volume": 0.0,
-        "strike_text": "187.5",
+        "strikePrice_text": "187.5",
         "text": "-$14.27K",
         "marks": [],
         "volume_text": "0",
@@ -2266,10 +2266,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 190.0,
+        "strikePrice": 190.0,
         "value": -41091.40985197596,
         "volume": 175.0,
-        "strike_text": "190",
+        "strikePrice_text": "190",
         "text": "-$41.09K",
         "marks": [],
         "volume_text": "175",
@@ -2278,10 +2278,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 192.5,
+        "strikePrice": 192.5,
         "value": -17906.880669899332,
         "volume": 8.0,
-        "strike_text": "192.5",
+        "strikePrice_text": "192.5",
         "text": "-$17.91K",
         "marks": [],
         "volume_text": "8",
@@ -2290,10 +2290,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 195.0,
+        "strikePrice": 195.0,
         "value": -17821.635774211012,
         "volume": 12.0,
-        "strike_text": "195",
+        "strikePrice_text": "195",
         "text": "-$17.82K",
         "marks": [],
         "volume_text": "12",
@@ -2302,10 +2302,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 197.5,
+        "strikePrice": 197.5,
         "value": -10412.654960513097,
         "volume": 0.0,
-        "strike_text": "197.5",
+        "strikePrice_text": "197.5",
         "text": "-$10.41K",
         "marks": [],
         "volume_text": "0",
@@ -2314,10 +2314,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 200.0,
+        "strikePrice": 200.0,
         "value": -39543.52772319033,
         "volume": 33.0,
-        "strike_text": "200",
+        "strikePrice_text": "200",
         "text": "-$39.54K",
         "marks": [],
         "volume_text": "33",
@@ -2326,10 +2326,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 202.5,
+        "strikePrice": 202.5,
         "value": 2115.5818648204768,
         "volume": 0.0,
-        "strike_text": "202.5",
+        "strikePrice_text": "202.5",
         "text": "$2.12K",
         "marks": [],
         "volume_text": "0",
@@ -2338,10 +2338,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 205.0,
+        "strikePrice": 205.0,
         "value": -99734.79511776732,
         "volume": 4.0,
-        "strike_text": "205",
+        "strikePrice_text": "205",
         "text": "-$99.73K",
         "marks": [],
         "volume_text": "4",
@@ -2350,10 +2350,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 207.5,
+        "strikePrice": 207.5,
         "value": -4588.311396244032,
         "volume": 1.0,
-        "strike_text": "207.5",
+        "strikePrice_text": "207.5",
         "text": "-$4.59K",
         "marks": [],
         "volume_text": "1",
@@ -2362,10 +2362,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 210.0,
+        "strikePrice": 210.0,
         "value": -32324.653088047882,
         "volume": 17.0,
-        "strike_text": "210",
+        "strikePrice_text": "210",
         "text": "-$32.32K",
         "marks": [],
         "volume_text": "17",
@@ -2374,10 +2374,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 212.5,
+        "strikePrice": 212.5,
         "value": 14789.549316192188,
         "volume": 1.0,
-        "strike_text": "212.5",
+        "strikePrice_text": "212.5",
         "text": "$14.79K",
         "marks": [],
         "volume_text": "1",
@@ -2386,10 +2386,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 215.0,
+        "strikePrice": 215.0,
         "value": 73358.36248910516,
         "volume": 4.0,
-        "strike_text": "215",
+        "strikePrice_text": "215",
         "text": "$73.36K",
         "marks": [],
         "volume_text": "4",
@@ -2398,10 +2398,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 217.5,
+        "strikePrice": 217.5,
         "value": 21674.592866414605,
         "volume": 2.0,
-        "strike_text": "217.5",
+        "strikePrice_text": "217.5",
         "text": "$21.67K",
         "marks": [],
         "volume_text": "2",
@@ -2410,10 +2410,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 220.0,
+        "strikePrice": 220.0,
         "value": -124660.06676213187,
         "volume": 20.0,
-        "strike_text": "220",
+        "strikePrice_text": "220",
         "text": "-$124.66K",
         "marks": [],
         "volume_text": "20",
@@ -2422,10 +2422,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 222.5,
+        "strikePrice": 222.5,
         "value": -18536.10699694463,
         "volume": 1.0,
-        "strike_text": "222.5",
+        "strikePrice_text": "222.5",
         "text": "-$18.54K",
         "marks": [],
         "volume_text": "1",
@@ -2434,10 +2434,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 225.0,
+        "strikePrice": 225.0,
         "value": 72242.78207527466,
         "volume": 21.0,
-        "strike_text": "225",
+        "strikePrice_text": "225",
         "text": "$72.24K",
         "marks": [],
         "volume_text": "21",
@@ -2446,10 +2446,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 227.5,
+        "strikePrice": 227.5,
         "value": -3556.696878945222,
         "volume": 4.0,
-        "strike_text": "227.5",
+        "strikePrice_text": "227.5",
         "text": "-$3.56K",
         "marks": [],
         "volume_text": "4",
@@ -2458,10 +2458,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 230.0,
+        "strikePrice": 230.0,
         "value": -239371.49902349612,
         "volume": 54.0,
-        "strike_text": "230",
+        "strikePrice_text": "230",
         "text": "-$239.37K",
         "marks": [],
         "volume_text": "54",
@@ -2470,10 +2470,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 232.5,
+        "strikePrice": 232.5,
         "value": 138588.66868957985,
         "volume": 450.0,
-        "strike_text": "232.5",
+        "strikePrice_text": "232.5",
         "text": "$138.59K",
         "marks": [],
         "volume_text": "450",
@@ -2482,10 +2482,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 235.0,
+        "strikePrice": 235.0,
         "value": -162033.4629807484,
         "volume": 23.0,
-        "strike_text": "235",
+        "strikePrice_text": "235",
         "text": "-$162.03K",
         "marks": [],
         "volume_text": "23",
@@ -2494,10 +2494,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 237.5,
+        "strikePrice": 237.5,
         "value": -98648.80250729129,
         "volume": 256.0,
-        "strike_text": "237.5",
+        "strikePrice_text": "237.5",
         "text": "-$98.65K",
         "marks": [],
         "volume_text": "256",
@@ -2506,10 +2506,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 240.0,
+        "strikePrice": 240.0,
         "value": -14968.235704314779,
         "volume": 103.0,
-        "strike_text": "240",
+        "strikePrice_text": "240",
         "text": "-$14.97K",
         "marks": [],
         "volume_text": "103",
@@ -2518,10 +2518,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 242.5,
+        "strikePrice": 242.5,
         "value": 257213.70880564675,
         "volume": 20.0,
-        "strike_text": "242.5",
+        "strikePrice_text": "242.5",
         "text": "$257.21K",
         "marks": [],
         "volume_text": "20",
@@ -2530,10 +2530,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 245.0,
+        "strikePrice": 245.0,
         "value": 808466.7859989788,
         "volume": 320.0,
-        "strike_text": "245",
+        "strikePrice_text": "245",
         "text": "$808.47K",
         "marks": [],
         "volume_text": "320",
@@ -2542,10 +2542,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 247.5,
+        "strikePrice": 247.5,
         "value": 49268.69276972138,
         "volume": 57.0,
-        "strike_text": "247.5",
+        "strikePrice_text": "247.5",
         "text": "$49.27K",
         "marks": [],
         "volume_text": "57",
@@ -2554,10 +2554,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 250.0,
+        "strikePrice": 250.0,
         "value": -954219.2679395205,
         "volume": 312.0,
-        "strike_text": "250",
+        "strikePrice_text": "250",
         "text": "-$954.22K",
         "marks": [
           {
@@ -2571,10 +2571,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 252.5,
+        "strikePrice": 252.5,
         "value": -580640.3447716713,
         "volume": 34.0,
-        "strike_text": "252.5",
+        "strikePrice_text": "252.5",
         "text": "-$580.64K",
         "marks": [],
         "volume_text": "34",
@@ -2583,10 +2583,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 255.0,
+        "strikePrice": 255.0,
         "value": 293891.6146701687,
         "volume": 132.0,
-        "strike_text": "255",
+        "strikePrice_text": "255",
         "text": "$293.89K",
         "marks": [],
         "volume_text": "132",
@@ -2595,10 +2595,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 257.5,
+        "strikePrice": 257.5,
         "value": 109491.72595772782,
         "volume": 193.0,
-        "strike_text": "257.5",
+        "strikePrice_text": "257.5",
         "text": "$109.49K",
         "marks": [],
         "volume_text": "193",
@@ -2607,10 +2607,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 260.0,
+        "strikePrice": 260.0,
         "value": 2968878.0308898254,
         "volume": 419.0,
-        "strike_text": "260",
+        "strikePrice_text": "260",
         "text": "$2.97M",
         "marks": [
           {
@@ -2624,10 +2624,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 262.5,
+        "strikePrice": 262.5,
         "value": -29147.259441742324,
         "volume": 52.0,
-        "strike_text": "262.5",
+        "strikePrice_text": "262.5",
         "text": "-$29.15K",
         "marks": [],
         "volume_text": "52",
@@ -2636,10 +2636,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 265.0,
+        "strikePrice": 265.0,
         "value": 363903.58842066233,
         "volume": 305.0,
-        "strike_text": "265",
+        "strikePrice_text": "265",
         "text": "$363.90K",
         "marks": [],
         "volume_text": "305",
@@ -2648,10 +2648,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 267.5,
+        "strikePrice": 267.5,
         "value": 390499.2879743572,
         "volume": 56.0,
-        "strike_text": "267.5",
+        "strikePrice_text": "267.5",
         "text": "$390.50K",
         "marks": [],
         "volume_text": "56",
@@ -2660,10 +2660,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 270.0,
+        "strikePrice": 270.0,
         "value": 2025417.5967300977,
         "volume": 233.0,
-        "strike_text": "270",
+        "strikePrice_text": "270",
         "text": "$2.03M",
         "marks": [
           {
@@ -2677,10 +2677,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 272.5,
+        "strikePrice": 272.5,
         "value": 944406.3383617238,
         "volume": 102.0,
-        "strike_text": "272.5",
+        "strikePrice_text": "272.5",
         "text": "$944.41K",
         "marks": [],
         "volume_text": "102",
@@ -2689,10 +2689,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 275.0,
+        "strikePrice": 275.0,
         "value": 1257750.6522048865,
         "volume": 651.0,
-        "strike_text": "275",
+        "strikePrice_text": "275",
         "text": "$1.26M",
         "marks": [],
         "volume_text": "651",
@@ -2701,10 +2701,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 277.5,
+        "strikePrice": 277.5,
         "value": 698612.962857821,
         "volume": 110.0,
-        "strike_text": "277.5",
+        "strikePrice_text": "277.5",
         "text": "$698.61K",
         "marks": [],
         "volume_text": "110",
@@ -2713,10 +2713,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 280.0,
+        "strikePrice": 280.0,
         "value": 2303349.6717287567,
         "volume": 323.0,
-        "strike_text": "280",
+        "strikePrice_text": "280",
         "text": "$2.30M",
         "marks": [],
         "volume_text": "323",
@@ -2725,10 +2725,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 282.5,
+        "strikePrice": 282.5,
         "value": 600091.5984657092,
         "volume": 60.0,
-        "strike_text": "282.5",
+        "strikePrice_text": "282.5",
         "text": "$600.09K",
         "marks": [],
         "volume_text": "60",
@@ -2737,10 +2737,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 285.0,
+        "strikePrice": 285.0,
         "value": 1368862.2041749193,
         "volume": 94.0,
-        "strike_text": "285",
+        "strikePrice_text": "285",
         "text": "$1.37M",
         "marks": [],
         "volume_text": "94",
@@ -2749,10 +2749,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 287.5,
+        "strikePrice": 287.5,
         "value": 989554.3557019006,
         "volume": 23.0,
-        "strike_text": "287.5",
+        "strikePrice_text": "287.5",
         "text": "$989.55K",
         "marks": [],
         "volume_text": "23",
@@ -2761,10 +2761,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 290.0,
+        "strikePrice": 290.0,
         "value": 2415510.1036189655,
         "volume": 201.0,
-        "strike_text": "290",
+        "strikePrice_text": "290",
         "text": "$2.42M",
         "marks": [],
         "volume_text": "201",
@@ -2773,10 +2773,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 292.5,
+        "strikePrice": 292.5,
         "value": 221754.1281728907,
         "volume": 6.0,
-        "strike_text": "292.5",
+        "strikePrice_text": "292.5",
         "text": "$221.75K",
         "marks": [],
         "volume_text": "6",
@@ -2785,10 +2785,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 295.0,
+        "strikePrice": 295.0,
         "value": 404459.6759623406,
         "volume": 228.0,
-        "strike_text": "295",
+        "strikePrice_text": "295",
         "text": "$404.46K",
         "marks": [],
         "volume_text": "228",
@@ -2797,10 +2797,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 297.5,
+        "strikePrice": 297.5,
         "value": 0.0,
         "volume": 15.0,
-        "strike_text": "297.5",
+        "strikePrice_text": "297.5",
         "text": "$0",
         "marks": [],
         "volume_text": "15",
@@ -2809,10 +2809,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 300.0,
+        "strikePrice": 300.0,
         "value": 3846829.14087629,
         "volume": 1060.0,
-        "strike_text": "300",
+        "strikePrice_text": "300",
         "text": "$3.85M",
         "marks": [],
         "volume_text": "1,060",
@@ -2821,10 +2821,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 302.5,
+        "strikePrice": 302.5,
         "value": 0.0,
         "volume": 10.0,
-        "strike_text": "302.5",
+        "strikePrice_text": "302.5",
         "text": "$0",
         "marks": [],
         "volume_text": "10",
@@ -2833,10 +2833,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 305.0,
+        "strikePrice": 305.0,
         "value": 210705.2236092615,
         "volume": 32.0,
-        "strike_text": "305",
+        "strikePrice_text": "305",
         "text": "$210.71K",
         "marks": [],
         "volume_text": "32",
@@ -2845,10 +2845,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 307.5,
+        "strikePrice": 307.5,
         "value": 0.0,
         "volume": 62.0,
-        "strike_text": "307.5",
+        "strikePrice_text": "307.5",
         "text": "$0",
         "marks": [],
         "volume_text": "62",
@@ -2857,10 +2857,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 310.0,
+        "strikePrice": 310.0,
         "value": 389218.16873362765,
         "volume": 94.0,
-        "strike_text": "310",
+        "strikePrice_text": "310",
         "text": "$389.22K",
         "marks": [],
         "volume_text": "94",
@@ -2869,10 +2869,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 312.5,
+        "strikePrice": 312.5,
         "value": 0.0,
         "volume": 0.0,
-        "strike_text": "312.5",
+        "strikePrice_text": "312.5",
         "text": "$0",
         "marks": [],
         "volume_text": "0",
@@ -2881,10 +2881,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 315.0,
+        "strikePrice": 315.0,
         "value": 14184.356881618947,
         "volume": 32.0,
-        "strike_text": "315",
+        "strikePrice_text": "315",
         "text": "$14.18K",
         "marks": [],
         "volume_text": "32",
@@ -2893,10 +2893,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 317.5,
+        "strikePrice": 317.5,
         "value": 0.0,
         "volume": 1.0,
-        "strike_text": "317.5",
+        "strikePrice_text": "317.5",
         "text": "$0",
         "marks": [],
         "volume_text": "1",
@@ -2905,10 +2905,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 320.0,
+        "strikePrice": 320.0,
         "value": 105204.56855702747,
         "volume": 47.0,
-        "strike_text": "320",
+        "strikePrice_text": "320",
         "text": "$105.20K",
         "marks": [],
         "volume_text": "47",
@@ -2917,10 +2917,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 322.5,
+        "strikePrice": 322.5,
         "value": 0.0,
         "volume": 0.0,
-        "strike_text": "322.5",
+        "strikePrice_text": "322.5",
         "text": "$0",
         "marks": [],
         "volume_text": "0",
@@ -2929,10 +2929,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 325.0,
+        "strikePrice": 325.0,
         "value": 74657.61282767041,
         "volume": 6.0,
-        "strike_text": "325",
+        "strikePrice_text": "325",
         "text": "$74.66K",
         "marks": [],
         "volume_text": "6",
@@ -2941,10 +2941,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 327.5,
+        "strikePrice": 327.5,
         "value": 0.0,
         "volume": 0.0,
-        "strike_text": "327.5",
+        "strikePrice_text": "327.5",
         "text": "$0",
         "marks": [],
         "volume_text": "0",
@@ -2953,10 +2953,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 330.0,
+        "strikePrice": 330.0,
         "value": 58973.38803914401,
         "volume": 39.0,
-        "strike_text": "330",
+        "strikePrice_text": "330",
         "text": "$58.97K",
         "marks": [],
         "volume_text": "39",
@@ -2965,10 +2965,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 332.5,
+        "strikePrice": 332.5,
         "value": 0.0,
         "volume": 0.0,
-        "strike_text": "332.5",
+        "strikePrice_text": "332.5",
         "text": "$0",
         "marks": [],
         "volume_text": "0",
@@ -2977,10 +2977,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 335.0,
+        "strikePrice": 335.0,
         "value": 460.97170793568006,
         "volume": 0.0,
-        "strike_text": "335",
+        "strikePrice_text": "335",
         "text": "$461",
         "marks": [],
         "volume_text": "0",
@@ -2989,10 +2989,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 337.5,
+        "strikePrice": 337.5,
         "value": 0.0,
         "volume": 0.0,
-        "strike_text": "337.5",
+        "strikePrice_text": "337.5",
         "text": "$0",
         "marks": [],
         "volume_text": "0",
@@ -3001,10 +3001,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 340.0,
+        "strikePrice": 340.0,
         "value": 2745.30980274048,
         "volume": 0.0,
-        "strike_text": "340",
+        "strikePrice_text": "340",
         "text": "$2.75K",
         "marks": [],
         "volume_text": "0",
@@ -3013,10 +3013,10 @@
         "net_gex_change_text": null
       },
       {
-        "strike": 350.0,
+        "strikePrice": 350.0,
         "value": 53347.60855107938,
         "volume": 14.0,
-        "strike_text": "350",
+        "strikePrice_text": "350",
         "text": "$53.35K",
         "marks": [],
         "volume_text": "14",
@@ -3030,597 +3030,597 @@
       "dex": {
         "rows": [
           {
-            "strike": 45.0,
+            "strikePrice": 45.0,
             "value": 203283.27310680004,
-            "strike_text": "45",
+            "strikePrice_text": "45",
             "text": "$203.28K",
             "marks": []
           },
           {
-            "strike": 46.25,
+            "strikePrice": 46.25,
             "value": -407.95934208,
-            "strike_text": "46.25",
+            "strikePrice_text": "46.25",
             "text": "-$408",
             "marks": []
           },
           {
-            "strike": 47.5,
+            "strikePrice": 47.5,
             "value": 106140.21121248,
-            "strike_text": "47.5",
+            "strikePrice_text": "47.5",
             "text": "$106.14K",
             "marks": []
           },
           {
-            "strike": 48.75,
+            "strikePrice": 48.75,
             "value": -3310.17426504,
-            "strike_text": "48.75",
+            "strikePrice_text": "48.75",
             "text": "-$3.31K",
             "marks": []
           },
           {
-            "strike": 50.0,
+            "strikePrice": 50.0,
             "value": 45162.75150432,
-            "strike_text": "50",
+            "strikePrice_text": "50",
             "text": "$45.16K",
             "marks": []
           },
           {
-            "strike": 52.5,
+            "strikePrice": 52.5,
             "value": 67250.01215904001,
-            "strike_text": "52.5",
+            "strikePrice_text": "52.5",
             "text": "$67.25K",
             "marks": []
           },
           {
-            "strike": 55.0,
+            "strikePrice": 55.0,
             "value": 308380.669944,
-            "strike_text": "55",
+            "strikePrice_text": "55",
             "text": "$308.38K",
             "marks": []
           },
           {
-            "strike": 57.5,
+            "strikePrice": 57.5,
             "value": 208611.22638672002,
-            "strike_text": "57.5",
+            "strikePrice_text": "57.5",
             "text": "$208.61K",
             "marks": []
           },
           {
-            "strike": 60.0,
+            "strikePrice": 60.0,
             "value": 1714759.2305951999,
-            "strike_text": "60",
+            "strikePrice_text": "60",
             "text": "$1.71M",
             "marks": []
           },
           {
-            "strike": 62.5,
+            "strikePrice": 62.5,
             "value": 2194894.4866214404,
-            "strike_text": "62.5",
+            "strikePrice_text": "62.5",
             "text": "$2.19M",
             "marks": []
           },
           {
-            "strike": 65.0,
+            "strikePrice": 65.0,
             "value": 21442188.390599042,
-            "strike_text": "65",
+            "strikePrice_text": "65",
             "text": "$21.44M",
             "marks": []
           },
           {
-            "strike": 67.5,
+            "strikePrice": 67.5,
             "value": 301680.55589664006,
-            "strike_text": "67.5",
+            "strikePrice_text": "67.5",
             "text": "$301.68K",
             "marks": []
           },
           {
-            "strike": 70.0,
+            "strikePrice": 70.0,
             "value": 237537.32833632,
-            "strike_text": "70",
+            "strikePrice_text": "70",
             "text": "$237.54K",
             "marks": []
           },
           {
-            "strike": 72.5,
+            "strikePrice": 72.5,
             "value": 216209.78713824003,
-            "strike_text": "72.5",
+            "strikePrice_text": "72.5",
             "text": "$216.21K",
             "marks": []
           },
           {
-            "strike": 75.0,
+            "strikePrice": 75.0,
             "value": 936915.5553648002,
-            "strike_text": "75",
+            "strikePrice_text": "75",
             "text": "$936.92K",
             "marks": []
           },
           {
-            "strike": 77.5,
+            "strikePrice": 77.5,
             "value": 2134500.81277368,
-            "strike_text": "77.5",
+            "strikePrice_text": "77.5",
             "text": "$2.13M",
             "marks": []
           },
           {
-            "strike": 80.0,
+            "strikePrice": 80.0,
             "value": 725042.4643425602,
-            "strike_text": "80",
+            "strikePrice_text": "80",
             "text": "$725.04K",
             "marks": []
           },
           {
-            "strike": 82.5,
+            "strikePrice": 82.5,
             "value": 587111.42240784,
-            "strike_text": "82.5",
+            "strikePrice_text": "82.5",
             "text": "$587.11K",
             "marks": []
           },
           {
-            "strike": 85.0,
+            "strikePrice": 85.0,
             "value": 1309192.7700931202,
-            "strike_text": "85",
+            "strikePrice_text": "85",
             "text": "$1.31M",
             "marks": []
           },
           {
-            "strike": 87.5,
+            "strikePrice": 87.5,
             "value": 3833997.10930104,
-            "strike_text": "87.5",
+            "strikePrice_text": "87.5",
             "text": "$3.83M",
             "marks": []
           },
           {
-            "strike": 90.0,
+            "strikePrice": 90.0,
             "value": 14420263.32186768,
-            "strike_text": "90",
+            "strikePrice_text": "90",
             "text": "$14.42M",
             "marks": []
           },
           {
-            "strike": 92.5,
+            "strikePrice": 92.5,
             "value": 2916943.3711332,
-            "strike_text": "92.5",
+            "strikePrice_text": "92.5",
             "text": "$2.92M",
             "marks": []
           },
           {
-            "strike": 95.0,
+            "strikePrice": 95.0,
             "value": 2768501.9100542404,
-            "strike_text": "95",
+            "strikePrice_text": "95",
             "text": "$2.77M",
             "marks": []
           },
           {
-            "strike": 97.5,
+            "strikePrice": 97.5,
             "value": 8808561.413682243,
-            "strike_text": "97.5",
+            "strikePrice_text": "97.5",
             "text": "$8.81M",
             "marks": []
           },
           {
-            "strike": 100.0,
+            "strikePrice": 100.0,
             "value": 4524788.54619024,
-            "strike_text": "100",
+            "strikePrice_text": "100",
             "text": "$4.52M",
             "marks": []
           },
           {
-            "strike": 102.5,
+            "strikePrice": 102.5,
             "value": 5609348.487242401,
-            "strike_text": "102.5",
+            "strikePrice_text": "102.5",
             "text": "$5.61M",
             "marks": []
           },
           {
-            "strike": 105.0,
+            "strikePrice": 105.0,
             "value": 4700819.46926448,
-            "strike_text": "105",
+            "strikePrice_text": "105",
             "text": "$4.70M",
             "marks": []
           },
           {
-            "strike": 107.5,
+            "strikePrice": 107.5,
             "value": 17577843.676106885,
-            "strike_text": "107.5",
+            "strikePrice_text": "107.5",
             "text": "$17.58M",
             "marks": []
           },
           {
-            "strike": 110.0,
+            "strikePrice": 110.0,
             "value": 3930426.588601201,
-            "strike_text": "110",
+            "strikePrice_text": "110",
             "text": "$3.93M",
             "marks": []
           },
           {
-            "strike": 112.5,
+            "strikePrice": 112.5,
             "value": 10288392.429809758,
-            "strike_text": "112.5",
+            "strikePrice_text": "112.5",
             "text": "$10.29M",
             "marks": []
           },
           {
-            "strike": 115.0,
+            "strikePrice": 115.0,
             "value": 17902194.22415088,
-            "strike_text": "115",
+            "strikePrice_text": "115",
             "text": "$17.90M",
             "marks": []
           },
           {
-            "strike": 117.5,
+            "strikePrice": 117.5,
             "value": 99355165.17963216,
-            "strike_text": "117.5",
+            "strikePrice_text": "117.5",
             "text": "$99.36M",
             "marks": []
           },
           {
-            "strike": 120.0,
+            "strikePrice": 120.0,
             "value": 9957695.183505122,
-            "strike_text": "120",
+            "strikePrice_text": "120",
             "text": "$9.96M",
             "marks": []
           },
           {
-            "strike": 122.5,
+            "strikePrice": 122.5,
             "value": 5419834.3687111195,
-            "strike_text": "122.5",
+            "strikePrice_text": "122.5",
             "text": "$5.42M",
             "marks": []
           },
           {
-            "strike": 125.0,
+            "strikePrice": 125.0,
             "value": 9158601.07743816,
-            "strike_text": "125",
+            "strikePrice_text": "125",
             "text": "$9.16M",
             "marks": []
           },
           {
-            "strike": 127.5,
+            "strikePrice": 127.5,
             "value": 3551178.8716660812,
-            "strike_text": "127.5",
+            "strikePrice_text": "127.5",
             "text": "$3.55M",
             "marks": []
           },
           {
-            "strike": 130.0,
+            "strikePrice": 130.0,
             "value": 8075372.939539201,
-            "strike_text": "130",
+            "strikePrice_text": "130",
             "text": "$8.08M",
             "marks": []
           },
           {
-            "strike": 132.5,
+            "strikePrice": 132.5,
             "value": 6154751.009456401,
-            "strike_text": "132.5",
+            "strikePrice_text": "132.5",
             "text": "$6.15M",
             "marks": []
           },
           {
-            "strike": 135.0,
+            "strikePrice": 135.0,
             "value": 5372200.805771521,
-            "strike_text": "135",
+            "strikePrice_text": "135",
             "text": "$5.37M",
             "marks": []
           },
           {
-            "strike": 137.5,
+            "strikePrice": 137.5,
             "value": 7880950.4840352,
-            "strike_text": "137.5",
+            "strikePrice_text": "137.5",
             "text": "$7.88M",
             "marks": []
           },
           {
-            "strike": 140.0,
+            "strikePrice": 140.0,
             "value": 4575043.84420296,
-            "strike_text": "140",
+            "strikePrice_text": "140",
             "text": "$4.58M",
             "marks": []
           },
           {
-            "strike": 142.5,
+            "strikePrice": 142.5,
             "value": 1644534.2760823204,
-            "strike_text": "142.5",
+            "strikePrice_text": "142.5",
             "text": "$1.64M",
             "marks": []
           },
           {
-            "strike": 145.0,
+            "strikePrice": 145.0,
             "value": 12675344.561452802,
-            "strike_text": "145",
+            "strikePrice_text": "145",
             "text": "$12.68M",
             "marks": []
           },
           {
-            "strike": 147.5,
+            "strikePrice": 147.5,
             "value": 626036.6219510399,
-            "strike_text": "147.5",
+            "strikePrice_text": "147.5",
             "text": "$626.04K",
             "marks": []
           },
           {
-            "strike": 150.0,
+            "strikePrice": 150.0,
             "value": 11447529.268794721,
-            "strike_text": "150",
+            "strikePrice_text": "150",
             "text": "$11.45M",
             "marks": []
           },
           {
-            "strike": 152.5,
+            "strikePrice": 152.5,
             "value": 992273.4366921601,
-            "strike_text": "152.5",
+            "strikePrice_text": "152.5",
             "text": "$992.27K",
             "marks": []
           },
           {
-            "strike": 155.0,
+            "strikePrice": 155.0,
             "value": 4833732.638357041,
-            "strike_text": "155",
+            "strikePrice_text": "155",
             "text": "$4.83M",
             "marks": []
           },
           {
-            "strike": 157.5,
+            "strikePrice": 157.5,
             "value": 1456741.1954004,
-            "strike_text": "157.5",
+            "strikePrice_text": "157.5",
             "text": "$1.46M",
             "marks": []
           },
           {
-            "strike": 160.0,
+            "strikePrice": 160.0,
             "value": 4922061.9433944,
-            "strike_text": "160",
+            "strikePrice_text": "160",
             "text": "$4.92M",
             "marks": []
           },
           {
-            "strike": 162.5,
+            "strikePrice": 162.5,
             "value": 7320984.778732081,
-            "strike_text": "162.5",
+            "strikePrice_text": "162.5",
             "text": "$7.32M",
             "marks": []
           },
           {
-            "strike": 165.0,
+            "strikePrice": 165.0,
             "value": 7393651.38155136,
-            "strike_text": "165",
+            "strikePrice_text": "165",
             "text": "$7.39M",
             "marks": []
           },
           {
-            "strike": 167.5,
+            "strikePrice": 167.5,
             "value": 4714925.427751921,
-            "strike_text": "167.5",
+            "strikePrice_text": "167.5",
             "text": "$4.71M",
             "marks": []
           },
           {
-            "strike": 170.0,
+            "strikePrice": 170.0,
             "value": 38535126.083093286,
-            "strike_text": "170",
+            "strikePrice_text": "170",
             "text": "$38.54M",
             "marks": []
           },
           {
-            "strike": 172.5,
+            "strikePrice": 172.5,
             "value": 7031903.32567944,
-            "strike_text": "172.5",
+            "strikePrice_text": "172.5",
             "text": "$7.03M",
             "marks": []
           },
           {
-            "strike": 175.0,
+            "strikePrice": 175.0,
             "value": 12510683.456568483,
-            "strike_text": "175",
+            "strikePrice_text": "175",
             "text": "$12.51M",
             "marks": []
           },
           {
-            "strike": 177.5,
+            "strikePrice": 177.5,
             "value": 4459809.9496989595,
-            "strike_text": "177.5",
+            "strikePrice_text": "177.5",
             "text": "$4.46M",
             "marks": []
           },
           {
-            "strike": 180.0,
+            "strikePrice": 180.0,
             "value": 8980703.9306928,
-            "strike_text": "180",
+            "strikePrice_text": "180",
             "text": "$8.98M",
             "marks": []
           },
           {
-            "strike": 182.5,
+            "strikePrice": 182.5,
             "value": 18065057.06513712,
-            "strike_text": "182.5",
+            "strikePrice_text": "182.5",
             "text": "$18.07M",
             "marks": []
           },
           {
-            "strike": 185.0,
+            "strikePrice": 185.0,
             "value": 13085987.907375842,
-            "strike_text": "185",
+            "strikePrice_text": "185",
             "text": "$13.09M",
             "marks": []
           },
           {
-            "strike": 187.5,
+            "strikePrice": 187.5,
             "value": 11880582.80516064,
-            "strike_text": "187.5",
+            "strikePrice_text": "187.5",
             "text": "$11.88M",
             "marks": []
           },
           {
-            "strike": 190.0,
+            "strikePrice": 190.0,
             "value": 18122475.12537624,
-            "strike_text": "190",
+            "strikePrice_text": "190",
             "text": "$18.12M",
             "marks": []
           },
           {
-            "strike": 192.5,
+            "strikePrice": 192.5,
             "value": 6571025.089503841,
-            "strike_text": "192.5",
+            "strikePrice_text": "192.5",
             "text": "$6.57M",
             "marks": []
           },
           {
-            "strike": 195.0,
+            "strikePrice": 195.0,
             "value": 19076029.47353112,
-            "strike_text": "195",
+            "strikePrice_text": "195",
             "text": "$19.08M",
             "marks": []
           },
           {
-            "strike": 197.5,
+            "strikePrice": 197.5,
             "value": 5236128.795799681,
-            "strike_text": "197.5",
+            "strikePrice_text": "197.5",
             "text": "$5.24M",
             "marks": []
           },
           {
-            "strike": 200.0,
+            "strikePrice": 200.0,
             "value": 32325361.728969123,
-            "strike_text": "200",
+            "strikePrice_text": "200",
             "text": "$32.33M",
             "marks": []
           },
           {
-            "strike": 202.5,
+            "strikePrice": 202.5,
             "value": 5954636.389117681,
-            "strike_text": "202.5",
+            "strikePrice_text": "202.5",
             "text": "$5.95M",
             "marks": []
           },
           {
-            "strike": 205.0,
+            "strikePrice": 205.0,
             "value": 13308465.36469608,
-            "strike_text": "205",
+            "strikePrice_text": "205",
             "text": "$13.31M",
             "marks": []
           },
           {
-            "strike": 207.5,
+            "strikePrice": 207.5,
             "value": 4332870.8756856,
-            "strike_text": "207.5",
+            "strikePrice_text": "207.5",
             "text": "$4.33M",
             "marks": []
           },
           {
-            "strike": 210.0,
+            "strikePrice": 210.0,
             "value": 19991596.917168483,
-            "strike_text": "210",
+            "strikePrice_text": "210",
             "text": "$19.99M",
             "marks": []
           },
           {
-            "strike": 212.5,
+            "strikePrice": 212.5,
             "value": 9232182.15609576,
-            "strike_text": "212.5",
+            "strikePrice_text": "212.5",
             "text": "$9.23M",
             "marks": []
           },
           {
-            "strike": 215.0,
+            "strikePrice": 215.0,
             "value": 57542297.51579185,
-            "strike_text": "215",
+            "strikePrice_text": "215",
             "text": "$57.54M",
             "marks": []
           },
           {
-            "strike": 217.5,
+            "strikePrice": 217.5,
             "value": 21554807.06079792,
-            "strike_text": "217.5",
+            "strikePrice_text": "217.5",
             "text": "$21.55M",
             "marks": []
           },
           {
-            "strike": 220.0,
+            "strikePrice": 220.0,
             "value": 37473898.6782804,
-            "strike_text": "220",
+            "strikePrice_text": "220",
             "text": "$37.47M",
             "marks": []
           },
           {
-            "strike": 222.5,
+            "strikePrice": 222.5,
             "value": 4290406.026361681,
-            "strike_text": "222.5",
+            "strikePrice_text": "222.5",
             "text": "$4.29M",
             "marks": []
           },
           {
-            "strike": 225.0,
+            "strikePrice": 225.0,
             "value": 33386759.17863072,
-            "strike_text": "225",
+            "strikePrice_text": "225",
             "text": "$33.39M",
             "marks": []
           },
           {
-            "strike": 227.5,
+            "strikePrice": 227.5,
             "value": 11020945.58294232,
-            "strike_text": "227.5",
+            "strikePrice_text": "227.5",
             "text": "$11.02M",
             "marks": []
           },
           {
-            "strike": 230.0,
+            "strikePrice": 230.0,
             "value": 34587910.947312005,
-            "strike_text": "230",
+            "strikePrice_text": "230",
             "text": "$34.59M",
             "marks": []
           },
           {
-            "strike": 232.5,
+            "strikePrice": 232.5,
             "value": 27172275.56346504,
-            "strike_text": "232.5",
+            "strikePrice_text": "232.5",
             "text": "$27.17M",
             "marks": []
           },
           {
-            "strike": 235.0,
+            "strikePrice": 235.0,
             "value": 13416189.99255552,
-            "strike_text": "235",
+            "strikePrice_text": "235",
             "text": "$13.42M",
             "marks": []
           },
           {
-            "strike": 237.5,
+            "strikePrice": 237.5,
             "value": 10366614.420756241,
-            "strike_text": "237.5",
+            "strikePrice_text": "237.5",
             "text": "$10.37M",
             "marks": []
           },
           {
-            "strike": 240.0,
+            "strikePrice": 240.0,
             "value": 35898898.54485528,
-            "strike_text": "240",
+            "strikePrice_text": "240",
             "text": "$35.90M",
             "marks": []
           },
           {
-            "strike": 242.5,
+            "strikePrice": 242.5,
             "value": 28347695.166536886,
-            "strike_text": "242.5",
+            "strikePrice_text": "242.5",
             "text": "$28.35M",
             "marks": []
           },
           {
-            "strike": 245.0,
+            "strikePrice": 245.0,
             "value": 45161808.51562248,
-            "strike_text": "245",
+            "strikePrice_text": "245",
             "text": "$45.16M",
             "marks": []
           },
           {
-            "strike": 247.5,
+            "strikePrice": 247.5,
             "value": 6584439.68783208,
-            "strike_text": "247.5",
+            "strikePrice_text": "247.5",
             "text": "$6.58M",
             "marks": []
           },
           {
-            "strike": 250.0,
+            "strikePrice": 250.0,
             "value": 42066785.939721115,
-            "strike_text": "250",
+            "strikePrice_text": "250",
             "text": "$42.07M",
             "marks": [
               {
@@ -3630,30 +3630,30 @@
             ]
           },
           {
-            "strike": 252.5,
+            "strikePrice": 252.5,
             "value": 4143099.44837448,
-            "strike_text": "252.5",
+            "strikePrice_text": "252.5",
             "text": "$4.14M",
             "marks": []
           },
           {
-            "strike": 255.0,
+            "strikePrice": 255.0,
             "value": 12327204.389509201,
-            "strike_text": "255",
+            "strikePrice_text": "255",
             "text": "$12.33M",
             "marks": []
           },
           {
-            "strike": 257.5,
+            "strikePrice": 257.5,
             "value": 6111897.028478641,
-            "strike_text": "257.5",
+            "strikePrice_text": "257.5",
             "text": "$6.11M",
             "marks": []
           },
           {
-            "strike": 260.0,
+            "strikePrice": 260.0,
             "value": 56603803.914109185,
-            "strike_text": "260",
+            "strikePrice_text": "260",
             "text": "$56.60M",
             "marks": [
               {
@@ -3663,30 +3663,30 @@
             ]
           },
           {
-            "strike": 262.5,
+            "strikePrice": 262.5,
             "value": 2920112.7634922396,
-            "strike_text": "262.5",
+            "strikePrice_text": "262.5",
             "text": "$2.92M",
             "marks": []
           },
           {
-            "strike": 265.0,
+            "strikePrice": 265.0,
             "value": 7684471.337184959,
-            "strike_text": "265",
+            "strikePrice_text": "265",
             "text": "$7.68M",
             "marks": []
           },
           {
-            "strike": 267.5,
+            "strikePrice": 267.5,
             "value": 4285350.669252479,
-            "strike_text": "267.5",
+            "strikePrice_text": "267.5",
             "text": "$4.29M",
             "marks": []
           },
           {
-            "strike": 270.0,
+            "strikePrice": 270.0,
             "value": 19298774.31948384,
-            "strike_text": "270",
+            "strikePrice_text": "270",
             "text": "$19.30M",
             "marks": [
               {
@@ -3696,205 +3696,205 @@
             ]
           },
           {
-            "strike": 272.5,
+            "strikePrice": 272.5,
             "value": 7830946.69295472,
-            "strike_text": "272.5",
+            "strikePrice_text": "272.5",
             "text": "$7.83M",
             "marks": []
           },
           {
-            "strike": 275.0,
+            "strikePrice": 275.0,
             "value": 8185950.622525681,
-            "strike_text": "275",
+            "strikePrice_text": "275",
             "text": "$8.19M",
             "marks": []
           },
           {
-            "strike": 277.5,
+            "strikePrice": 277.5,
             "value": 4093267.5203150418,
-            "strike_text": "277.5",
+            "strikePrice_text": "277.5",
             "text": "$4.09M",
             "marks": []
           },
           {
-            "strike": 280.0,
+            "strikePrice": 280.0,
             "value": 13137584.748058803,
-            "strike_text": "280",
+            "strikePrice_text": "280",
             "text": "$13.14M",
             "marks": []
           },
           {
-            "strike": 282.5,
+            "strikePrice": 282.5,
             "value": 2146403.909944801,
-            "strike_text": "282.5",
+            "strikePrice_text": "282.5",
             "text": "$2.15M",
             "marks": []
           },
           {
-            "strike": 285.0,
+            "strikePrice": 285.0,
             "value": 6831377.375465522,
-            "strike_text": "285",
+            "strikePrice_text": "285",
             "text": "$6.83M",
             "marks": []
           },
           {
-            "strike": 287.5,
+            "strikePrice": 287.5,
             "value": 5232813.2278207205,
-            "strike_text": "287.5",
+            "strikePrice_text": "287.5",
             "text": "$5.23M",
             "marks": []
           },
           {
-            "strike": 290.0,
+            "strikePrice": 290.0,
             "value": 11047022.74634592,
-            "strike_text": "290",
+            "strikePrice_text": "290",
             "text": "$11.05M",
             "marks": []
           },
           {
-            "strike": 292.5,
+            "strikePrice": 292.5,
             "value": 1038793.84501752,
-            "strike_text": "292.5",
+            "strikePrice_text": "292.5",
             "text": "$1.04M",
             "marks": []
           },
           {
-            "strike": 295.0,
+            "strikePrice": 295.0,
             "value": 1723470.65351448,
-            "strike_text": "295",
+            "strikePrice_text": "295",
             "text": "$1.72M",
             "marks": []
           },
           {
-            "strike": 297.5,
+            "strikePrice": 297.5,
             "value": 0.0,
-            "strike_text": "297.5",
+            "strikePrice_text": "297.5",
             "text": "$0",
             "marks": []
           },
           {
-            "strike": 300.0,
+            "strikePrice": 300.0,
             "value": 14633523.724106884,
-            "strike_text": "300",
+            "strikePrice_text": "300",
             "text": "$14.63M",
             "marks": []
           },
           {
-            "strike": 302.5,
+            "strikePrice": 302.5,
             "value": 0.0,
-            "strike_text": "302.5",
+            "strikePrice_text": "302.5",
             "text": "$0",
             "marks": []
           },
           {
-            "strike": 305.0,
+            "strikePrice": 305.0,
             "value": 542033.29689744,
-            "strike_text": "305",
+            "strikePrice_text": "305",
             "text": "$542.03K",
             "marks": []
           },
           {
-            "strike": 307.5,
+            "strikePrice": 307.5,
             "value": 0.0,
-            "strike_text": "307.5",
+            "strikePrice_text": "307.5",
             "text": "$0",
             "marks": []
           },
           {
-            "strike": 310.0,
+            "strikePrice": 310.0,
             "value": 1460723.9613252,
-            "strike_text": "310",
+            "strikePrice_text": "310",
             "text": "$1.46M",
             "marks": []
           },
           {
-            "strike": 312.5,
+            "strikePrice": 312.5,
             "value": 0.0,
-            "strike_text": "312.5",
+            "strikePrice_text": "312.5",
             "text": "$0",
             "marks": []
           },
           {
-            "strike": 315.0,
+            "strikePrice": 315.0,
             "value": 57183.62228064,
-            "strike_text": "315",
+            "strikePrice_text": "315",
             "text": "$57.18K",
             "marks": []
           },
           {
-            "strike": 317.5,
+            "strikePrice": 317.5,
             "value": 0.0,
-            "strike_text": "317.5",
+            "strikePrice_text": "317.5",
             "text": "$0",
             "marks": []
           },
           {
-            "strike": 320.0,
+            "strikePrice": 320.0,
             "value": 327644.95252944005,
-            "strike_text": "320",
+            "strikePrice_text": "320",
             "text": "$327.64K",
             "marks": []
           },
           {
-            "strike": 322.5,
+            "strikePrice": 322.5,
             "value": 0.0,
-            "strike_text": "322.5",
+            "strikePrice_text": "322.5",
             "text": "$0",
             "marks": []
           },
           {
-            "strike": 325.0,
+            "strikePrice": 325.0,
             "value": 267132.963768,
-            "strike_text": "325",
+            "strikePrice_text": "325",
             "text": "$267.13K",
             "marks": []
           },
           {
-            "strike": 327.5,
+            "strikePrice": 327.5,
             "value": 0.0,
-            "strike_text": "327.5",
+            "strikePrice_text": "327.5",
             "text": "$0",
             "marks": []
           },
           {
-            "strike": 330.0,
+            "strikePrice": 330.0,
             "value": -115836.086736,
-            "strike_text": "330",
+            "strikePrice_text": "330",
             "text": "-$115.84K",
             "marks": []
           },
           {
-            "strike": 332.5,
+            "strikePrice": 332.5,
             "value": 0.0,
-            "strike_text": "332.5",
+            "strikePrice_text": "332.5",
             "text": "$0",
             "marks": []
           },
           {
-            "strike": 335.0,
+            "strikePrice": 335.0,
             "value": 1707.6964248000002,
-            "strike_text": "335",
+            "strikePrice_text": "335",
             "text": "$1.71K",
             "marks": []
           },
           {
-            "strike": 337.5,
+            "strikePrice": 337.5,
             "value": 0.0,
-            "strike_text": "337.5",
+            "strikePrice_text": "337.5",
             "text": "$0",
             "marks": []
           },
           {
-            "strike": 340.0,
+            "strikePrice": 340.0,
             "value": 11116.124769600001,
-            "strike_text": "340",
+            "strikePrice_text": "340",
             "text": "$11.12K",
             "marks": []
           },
           {
-            "strike": 350.0,
+            "strikePrice": 350.0,
             "value": 187587.447222,
-            "strike_text": "350",
+            "strikePrice_text": "350",
             "text": "$187.59K",
             "marks": []
           }
@@ -3906,9 +3906,9 @@
           "max_abs": 99355165.17963216
         },
         "max_abs_row": {
-          "strike": 117.5,
+          "strikePrice": 117.5,
           "value": 99355165.17963216,
-          "strike_text": "117.5",
+          "strikePrice_text": "117.5",
           "text": "$99.36M",
           "marks": []
         },
@@ -3917,597 +3917,597 @@
       "oi": {
         "rows": [
           {
-            "strike": 45.0,
+            "strikePrice": 45.0,
             "value": 3501.0,
-            "strike_text": "45",
+            "strikePrice_text": "45",
             "text": "3,501",
             "marks": []
           },
           {
-            "strike": 46.25,
+            "strikePrice": 46.25,
             "value": 116.0,
-            "strike_text": "46.25",
+            "strikePrice_text": "46.25",
             "text": "116",
             "marks": []
           },
           {
-            "strike": 47.5,
+            "strikePrice": 47.5,
             "value": 134.0,
-            "strike_text": "47.5",
+            "strikePrice_text": "47.5",
             "text": "134",
             "marks": []
           },
           {
-            "strike": 48.75,
+            "strikePrice": 48.75,
             "value": 131.0,
-            "strike_text": "48.75",
+            "strikePrice_text": "48.75",
             "text": "131",
             "marks": []
           },
           {
-            "strike": 50.0,
+            "strikePrice": 50.0,
             "value": 154.0,
-            "strike_text": "50",
+            "strikePrice_text": "50",
             "text": "154",
             "marks": []
           },
           {
-            "strike": 52.5,
+            "strikePrice": 52.5,
             "value": 96.0,
-            "strike_text": "52.5",
+            "strikePrice_text": "52.5",
             "text": "96",
             "marks": []
           },
           {
-            "strike": 55.0,
+            "strikePrice": 55.0,
             "value": 224.0,
-            "strike_text": "55",
+            "strikePrice_text": "55",
             "text": "224",
             "marks": []
           },
           {
-            "strike": 57.5,
+            "strikePrice": 57.5,
             "value": 93.0,
-            "strike_text": "57.5",
+            "strikePrice_text": "57.5",
             "text": "93",
             "marks": []
           },
           {
-            "strike": 60.0,
+            "strikePrice": 60.0,
             "value": 166.0,
-            "strike_text": "60",
+            "strikePrice_text": "60",
             "text": "166",
             "marks": []
           },
           {
-            "strike": 62.5,
+            "strikePrice": 62.5,
             "value": 993.0,
-            "strike_text": "62.5",
+            "strikePrice_text": "62.5",
             "text": "993",
             "marks": []
           },
           {
-            "strike": 65.0,
+            "strikePrice": 65.0,
             "value": 872.0,
-            "strike_text": "65",
+            "strikePrice_text": "65",
             "text": "872",
             "marks": []
           },
           {
-            "strike": 67.5,
+            "strikePrice": 67.5,
             "value": 157.0,
-            "strike_text": "67.5",
+            "strikePrice_text": "67.5",
             "text": "157",
             "marks": []
           },
           {
-            "strike": 70.0,
+            "strikePrice": 70.0,
             "value": 1030.0,
-            "strike_text": "70",
+            "strikePrice_text": "70",
             "text": "1,030",
             "marks": []
           },
           {
-            "strike": 72.5,
+            "strikePrice": 72.5,
             "value": 394.0,
-            "strike_text": "72.5",
+            "strikePrice_text": "72.5",
             "text": "394",
             "marks": []
           },
           {
-            "strike": 75.0,
+            "strikePrice": 75.0,
             "value": 394.0,
-            "strike_text": "75",
+            "strikePrice_text": "75",
             "text": "394",
             "marks": []
           },
           {
-            "strike": 77.5,
+            "strikePrice": 77.5,
             "value": 781.0,
-            "strike_text": "77.5",
+            "strikePrice_text": "77.5",
             "text": "781",
             "marks": []
           },
           {
-            "strike": 80.0,
+            "strikePrice": 80.0,
             "value": 821.0,
-            "strike_text": "80",
+            "strikePrice_text": "80",
             "text": "821",
             "marks": []
           },
           {
-            "strike": 82.5,
+            "strikePrice": 82.5,
             "value": 97.0,
-            "strike_text": "82.5",
+            "strikePrice_text": "82.5",
             "text": "97",
             "marks": []
           },
           {
-            "strike": 85.0,
+            "strikePrice": 85.0,
             "value": 834.0,
-            "strike_text": "85",
+            "strikePrice_text": "85",
             "text": "834",
             "marks": []
           },
           {
-            "strike": 87.5,
+            "strikePrice": 87.5,
             "value": 1794.0,
-            "strike_text": "87.5",
+            "strikePrice_text": "87.5",
             "text": "1,794",
             "marks": []
           },
           {
-            "strike": 90.0,
+            "strikePrice": 90.0,
             "value": 1060.0,
-            "strike_text": "90",
+            "strikePrice_text": "90",
             "text": "1,060",
             "marks": []
           },
           {
-            "strike": 92.5,
+            "strikePrice": 92.5,
             "value": 305.0,
-            "strike_text": "92.5",
+            "strikePrice_text": "92.5",
             "text": "305",
             "marks": []
           },
           {
-            "strike": 95.0,
+            "strikePrice": 95.0,
             "value": 589.0,
-            "strike_text": "95",
+            "strikePrice_text": "95",
             "text": "589",
             "marks": []
           },
           {
-            "strike": 97.5,
+            "strikePrice": 97.5,
             "value": 486.0,
-            "strike_text": "97.5",
+            "strikePrice_text": "97.5",
             "text": "486",
             "marks": []
           },
           {
-            "strike": 100.0,
+            "strikePrice": 100.0,
             "value": 579.0,
-            "strike_text": "100",
+            "strikePrice_text": "100",
             "text": "579",
             "marks": []
           },
           {
-            "strike": 102.5,
+            "strikePrice": 102.5,
             "value": 646.0,
-            "strike_text": "102.5",
+            "strikePrice_text": "102.5",
             "text": "646",
             "marks": []
           },
           {
-            "strike": 105.0,
+            "strikePrice": 105.0,
             "value": 1037.0,
-            "strike_text": "105",
+            "strikePrice_text": "105",
             "text": "1,037",
             "marks": []
           },
           {
-            "strike": 107.5,
+            "strikePrice": 107.5,
             "value": 1572.0,
-            "strike_text": "107.5",
+            "strikePrice_text": "107.5",
             "text": "1,572",
             "marks": []
           },
           {
-            "strike": 110.0,
+            "strikePrice": 110.0,
             "value": 430.0,
-            "strike_text": "110",
+            "strikePrice_text": "110",
             "text": "430",
             "marks": []
           },
           {
-            "strike": 112.5,
+            "strikePrice": 112.5,
             "value": 538.0,
-            "strike_text": "112.5",
+            "strikePrice_text": "112.5",
             "text": "538",
             "marks": []
           },
           {
-            "strike": 115.0,
+            "strikePrice": 115.0,
             "value": 1109.0,
-            "strike_text": "115",
+            "strikePrice_text": "115",
             "text": "1,109",
             "marks": []
           },
           {
-            "strike": 117.5,
+            "strikePrice": 117.5,
             "value": 4964.0,
-            "strike_text": "117.5",
+            "strikePrice_text": "117.5",
             "text": "4,964",
             "marks": []
           },
           {
-            "strike": 120.0,
+            "strikePrice": 120.0,
             "value": 1942.0,
-            "strike_text": "120",
+            "strikePrice_text": "120",
             "text": "1,942",
             "marks": []
           },
           {
-            "strike": 122.5,
+            "strikePrice": 122.5,
             "value": 459.0,
-            "strike_text": "122.5",
+            "strikePrice_text": "122.5",
             "text": "459",
             "marks": []
           },
           {
-            "strike": 125.0,
+            "strikePrice": 125.0,
             "value": 779.0,
-            "strike_text": "125",
+            "strikePrice_text": "125",
             "text": "779",
             "marks": []
           },
           {
-            "strike": 127.5,
+            "strikePrice": 127.5,
             "value": 315.0,
-            "strike_text": "127.5",
+            "strikePrice_text": "127.5",
             "text": "315",
             "marks": []
           },
           {
-            "strike": 130.0,
+            "strikePrice": 130.0,
             "value": 1034.0,
-            "strike_text": "130",
+            "strikePrice_text": "130",
             "text": "1,034",
             "marks": []
           },
           {
-            "strike": 132.5,
+            "strikePrice": 132.5,
             "value": 444.0,
-            "strike_text": "132.5",
+            "strikePrice_text": "132.5",
             "text": "444",
             "marks": []
           },
           {
-            "strike": 135.0,
+            "strikePrice": 135.0,
             "value": 1259.0,
-            "strike_text": "135",
+            "strikePrice_text": "135",
             "text": "1,259",
             "marks": []
           },
           {
-            "strike": 137.5,
+            "strikePrice": 137.5,
             "value": 655.0,
-            "strike_text": "137.5",
+            "strikePrice_text": "137.5",
             "text": "655",
             "marks": []
           },
           {
-            "strike": 140.0,
+            "strikePrice": 140.0,
             "value": 765.0,
-            "strike_text": "140",
+            "strikePrice_text": "140",
             "text": "765",
             "marks": []
           },
           {
-            "strike": 142.5,
+            "strikePrice": 142.5,
             "value": 269.0,
-            "strike_text": "142.5",
+            "strikePrice_text": "142.5",
             "text": "269",
             "marks": []
           },
           {
-            "strike": 145.0,
+            "strikePrice": 145.0,
             "value": 1088.0,
-            "strike_text": "145",
+            "strikePrice_text": "145",
             "text": "1,088",
             "marks": []
           },
           {
-            "strike": 147.5,
+            "strikePrice": 147.5,
             "value": 323.0,
-            "strike_text": "147.5",
+            "strikePrice_text": "147.5",
             "text": "323",
             "marks": []
           },
           {
-            "strike": 150.0,
+            "strikePrice": 150.0,
             "value": 1854.0,
-            "strike_text": "150",
+            "strikePrice_text": "150",
             "text": "1,854",
             "marks": []
           },
           {
-            "strike": 152.5,
+            "strikePrice": 152.5,
             "value": 369.0,
-            "strike_text": "152.5",
+            "strikePrice_text": "152.5",
             "text": "369",
             "marks": []
           },
           {
-            "strike": 155.0,
+            "strikePrice": 155.0,
             "value": 1417.0,
-            "strike_text": "155",
+            "strikePrice_text": "155",
             "text": "1,417",
             "marks": []
           },
           {
-            "strike": 157.5,
+            "strikePrice": 157.5,
             "value": 236.0,
-            "strike_text": "157.5",
+            "strikePrice_text": "157.5",
             "text": "236",
             "marks": []
           },
           {
-            "strike": 160.0,
+            "strikePrice": 160.0,
             "value": 1305.0,
-            "strike_text": "160",
+            "strikePrice_text": "160",
             "text": "1,305",
             "marks": []
           },
           {
-            "strike": 162.5,
+            "strikePrice": 162.5,
             "value": 635.0,
-            "strike_text": "162.5",
+            "strikePrice_text": "162.5",
             "text": "635",
             "marks": []
           },
           {
-            "strike": 165.0,
+            "strikePrice": 165.0,
             "value": 1902.0,
-            "strike_text": "165",
+            "strikePrice_text": "165",
             "text": "1,902",
             "marks": []
           },
           {
-            "strike": 167.5,
+            "strikePrice": 167.5,
             "value": 925.0,
-            "strike_text": "167.5",
+            "strikePrice_text": "167.5",
             "text": "925",
             "marks": []
           },
           {
-            "strike": 170.0,
+            "strikePrice": 170.0,
             "value": 3692.0,
-            "strike_text": "170",
+            "strikePrice_text": "170",
             "text": "3,692",
             "marks": []
           },
           {
-            "strike": 172.5,
+            "strikePrice": 172.5,
             "value": 707.0,
-            "strike_text": "172.5",
+            "strikePrice_text": "172.5",
             "text": "707",
             "marks": []
           },
           {
-            "strike": 175.0,
+            "strikePrice": 175.0,
             "value": 1365.0,
-            "strike_text": "175",
+            "strikePrice_text": "175",
             "text": "1,365",
             "marks": []
           },
           {
-            "strike": 177.5,
+            "strikePrice": 177.5,
             "value": 1163.0,
-            "strike_text": "177.5",
+            "strikePrice_text": "177.5",
             "text": "1,163",
             "marks": []
           },
           {
-            "strike": 180.0,
+            "strikePrice": 180.0,
             "value": 1967.0,
-            "strike_text": "180",
+            "strikePrice_text": "180",
             "text": "1,967",
             "marks": []
           },
           {
-            "strike": 182.5,
+            "strikePrice": 182.5,
             "value": 1459.0,
-            "strike_text": "182.5",
+            "strikePrice_text": "182.5",
             "text": "1,459",
             "marks": []
           },
           {
-            "strike": 185.0,
+            "strikePrice": 185.0,
             "value": 1588.0,
-            "strike_text": "185",
+            "strikePrice_text": "185",
             "text": "1,588",
             "marks": []
           },
           {
-            "strike": 187.5,
+            "strikePrice": 187.5,
             "value": 1188.0,
-            "strike_text": "187.5",
+            "strikePrice_text": "187.5",
             "text": "1,188",
             "marks": []
           },
           {
-            "strike": 190.0,
+            "strikePrice": 190.0,
             "value": 3449.0,
-            "strike_text": "190",
+            "strikePrice_text": "190",
             "text": "3,449",
             "marks": []
           },
           {
-            "strike": 192.5,
+            "strikePrice": 192.5,
             "value": 813.0,
-            "strike_text": "192.5",
+            "strikePrice_text": "192.5",
             "text": "813",
             "marks": []
           },
           {
-            "strike": 195.0,
+            "strikePrice": 195.0,
             "value": 2007.0,
-            "strike_text": "195",
+            "strikePrice_text": "195",
             "text": "2,007",
             "marks": []
           },
           {
-            "strike": 197.5,
+            "strikePrice": 197.5,
             "value": 587.0,
-            "strike_text": "197.5",
+            "strikePrice_text": "197.5",
             "text": "587",
             "marks": []
           },
           {
-            "strike": 200.0,
+            "strikePrice": 200.0,
             "value": 3958.0,
-            "strike_text": "200",
+            "strikePrice_text": "200",
             "text": "3,958",
             "marks": []
           },
           {
-            "strike": 202.5,
+            "strikePrice": 202.5,
             "value": 429.0,
-            "strike_text": "202.5",
+            "strikePrice_text": "202.5",
             "text": "429",
             "marks": []
           },
           {
-            "strike": 205.0,
+            "strikePrice": 205.0,
             "value": 3144.0,
-            "strike_text": "205",
+            "strikePrice_text": "205",
             "text": "3,144",
             "marks": []
           },
           {
-            "strike": 207.5,
+            "strikePrice": 207.5,
             "value": 457.0,
-            "strike_text": "207.5",
+            "strikePrice_text": "207.5",
             "text": "457",
             "marks": []
           },
           {
-            "strike": 210.0,
+            "strikePrice": 210.0,
             "value": 2218.0,
-            "strike_text": "210",
+            "strikePrice_text": "210",
             "text": "2,218",
             "marks": []
           },
           {
-            "strike": 212.5,
+            "strikePrice": 212.5,
             "value": 571.0,
-            "strike_text": "212.5",
+            "strikePrice_text": "212.5",
             "text": "571",
             "marks": []
           },
           {
-            "strike": 215.0,
+            "strikePrice": 215.0,
             "value": 3457.0,
-            "strike_text": "215",
+            "strikePrice_text": "215",
             "text": "3,457",
             "marks": []
           },
           {
-            "strike": 217.5,
+            "strikePrice": 217.5,
             "value": 1404.0,
-            "strike_text": "217.5",
+            "strikePrice_text": "217.5",
             "text": "1,404",
             "marks": []
           },
           {
-            "strike": 220.0,
+            "strikePrice": 220.0,
             "value": 4109.0,
-            "strike_text": "220",
+            "strikePrice_text": "220",
             "text": "4,109",
             "marks": []
           },
           {
-            "strike": 222.5,
+            "strikePrice": 222.5,
             "value": 471.0,
-            "strike_text": "222.5",
+            "strikePrice_text": "222.5",
             "text": "471",
             "marks": []
           },
           {
-            "strike": 225.0,
+            "strikePrice": 225.0,
             "value": 2081.0,
-            "strike_text": "225",
+            "strikePrice_text": "225",
             "text": "2,081",
             "marks": []
           },
           {
-            "strike": 227.5,
+            "strikePrice": 227.5,
             "value": 882.0,
-            "strike_text": "227.5",
+            "strikePrice_text": "227.5",
             "text": "882",
             "marks": []
           },
           {
-            "strike": 230.0,
+            "strikePrice": 230.0,
             "value": 3925.0,
-            "strike_text": "230",
+            "strikePrice_text": "230",
             "text": "3,925",
             "marks": []
           },
           {
-            "strike": 232.5,
+            "strikePrice": 232.5,
             "value": 1593.0,
-            "strike_text": "232.5",
+            "strikePrice_text": "232.5",
             "text": "1,593",
             "marks": []
           },
           {
-            "strike": 235.0,
+            "strikePrice": 235.0,
             "value": 1680.0,
-            "strike_text": "235",
+            "strikePrice_text": "235",
             "text": "1,680",
             "marks": []
           },
           {
-            "strike": 237.5,
+            "strikePrice": 237.5,
             "value": 1169.0,
-            "strike_text": "237.5",
+            "strikePrice_text": "237.5",
             "text": "1,169",
             "marks": []
           },
           {
-            "strike": 240.0,
+            "strikePrice": 240.0,
             "value": 3135.0,
-            "strike_text": "240",
+            "strikePrice_text": "240",
             "text": "3,135",
             "marks": []
           },
           {
-            "strike": 242.5,
+            "strikePrice": 242.5,
             "value": 1959.0,
-            "strike_text": "242.5",
+            "strikePrice_text": "242.5",
             "text": "1,959",
             "marks": []
           },
           {
-            "strike": 245.0,
+            "strikePrice": 245.0,
             "value": 2627.0,
-            "strike_text": "245",
+            "strikePrice_text": "245",
             "text": "2,627",
             "marks": []
           },
           {
-            "strike": 247.5,
+            "strikePrice": 247.5,
             "value": 569.0,
-            "strike_text": "247.5",
+            "strikePrice_text": "247.5",
             "text": "569",
             "marks": []
           },
           {
-            "strike": 250.0,
+            "strikePrice": 250.0,
             "value": 6191.0,
-            "strike_text": "250",
+            "strikePrice_text": "250",
             "text": "6,191",
             "marks": [
               {
@@ -4517,30 +4517,30 @@
             ]
           },
           {
-            "strike": 252.5,
+            "strikePrice": 252.5,
             "value": 1463.0,
-            "strike_text": "252.5",
+            "strikePrice_text": "252.5",
             "text": "1,463",
             "marks": []
           },
           {
-            "strike": 255.0,
+            "strikePrice": 255.0,
             "value": 1161.0,
-            "strike_text": "255",
+            "strikePrice_text": "255",
             "text": "1,161",
             "marks": []
           },
           {
-            "strike": 257.5,
+            "strikePrice": 257.5,
             "value": 759.0,
-            "strike_text": "257.5",
+            "strikePrice_text": "257.5",
             "text": "759",
             "marks": []
           },
           {
-            "strike": 260.0,
+            "strikePrice": 260.0,
             "value": 4827.0,
-            "strike_text": "260",
+            "strikePrice_text": "260",
             "text": "4,827",
             "marks": [
               {
@@ -4550,30 +4550,30 @@
             ]
           },
           {
-            "strike": 262.5,
+            "strikePrice": 262.5,
             "value": 803.0,
-            "strike_text": "262.5",
+            "strikePrice_text": "262.5",
             "text": "803",
             "marks": []
           },
           {
-            "strike": 265.0,
+            "strikePrice": 265.0,
             "value": 1575.0,
-            "strike_text": "265",
+            "strikePrice_text": "265",
             "text": "1,575",
             "marks": []
           },
           {
-            "strike": 267.5,
+            "strikePrice": 267.5,
             "value": 499.0,
-            "strike_text": "267.5",
+            "strikePrice_text": "267.5",
             "text": "499",
             "marks": []
           },
           {
-            "strike": 270.0,
+            "strikePrice": 270.0,
             "value": 3080.0,
-            "strike_text": "270",
+            "strikePrice_text": "270",
             "text": "3,080",
             "marks": [
               {
@@ -4583,205 +4583,205 @@
             ]
           },
           {
-            "strike": 272.5,
+            "strikePrice": 272.5,
             "value": 871.0,
-            "strike_text": "272.5",
+            "strikePrice_text": "272.5",
             "text": "871",
             "marks": []
           },
           {
-            "strike": 275.0,
+            "strikePrice": 275.0,
             "value": 1573.0,
-            "strike_text": "275",
+            "strikePrice_text": "275",
             "text": "1,573",
             "marks": []
           },
           {
-            "strike": 277.5,
+            "strikePrice": 277.5,
             "value": 779.0,
-            "strike_text": "277.5",
+            "strikePrice_text": "277.5",
             "text": "779",
             "marks": []
           },
           {
-            "strike": 280.0,
+            "strikePrice": 280.0,
             "value": 2277.0,
-            "strike_text": "280",
+            "strikePrice_text": "280",
             "text": "2,277",
             "marks": []
           },
           {
-            "strike": 282.5,
+            "strikePrice": 282.5,
             "value": 765.0,
-            "strike_text": "282.5",
+            "strikePrice_text": "282.5",
             "text": "765",
             "marks": []
           },
           {
-            "strike": 285.0,
+            "strikePrice": 285.0,
             "value": 1392.0,
-            "strike_text": "285",
+            "strikePrice_text": "285",
             "text": "1,392",
             "marks": []
           },
           {
-            "strike": 287.5,
+            "strikePrice": 287.5,
             "value": 999.0,
-            "strike_text": "287.5",
+            "strikePrice_text": "287.5",
             "text": "999",
             "marks": []
           },
           {
-            "strike": 290.0,
+            "strikePrice": 290.0,
             "value": 2805.0,
-            "strike_text": "290",
+            "strikePrice_text": "290",
             "text": "2,805",
             "marks": []
           },
           {
-            "strike": 292.5,
+            "strikePrice": 292.5,
             "value": 277.0,
-            "strike_text": "292.5",
+            "strikePrice_text": "292.5",
             "text": "277",
             "marks": []
           },
           {
-            "strike": 295.0,
+            "strikePrice": 295.0,
             "value": 577.0,
-            "strike_text": "295",
+            "strikePrice_text": "295",
             "text": "577",
             "marks": []
           },
           {
-            "strike": 297.5,
+            "strikePrice": 297.5,
             "value": 0.0,
-            "strike_text": "297.5",
+            "strikePrice_text": "297.5",
             "text": "0",
             "marks": []
           },
           {
-            "strike": 300.0,
+            "strikePrice": 300.0,
             "value": 7116.0,
-            "strike_text": "300",
+            "strikePrice_text": "300",
             "text": "7,116",
             "marks": []
           },
           {
-            "strike": 302.5,
+            "strikePrice": 302.5,
             "value": 0.0,
-            "strike_text": "302.5",
+            "strikePrice_text": "302.5",
             "text": "0",
             "marks": []
           },
           {
-            "strike": 305.0,
+            "strikePrice": 305.0,
             "value": 526.0,
-            "strike_text": "305",
+            "strikePrice_text": "305",
             "text": "526",
             "marks": []
           },
           {
-            "strike": 307.5,
+            "strikePrice": 307.5,
             "value": 0.0,
-            "strike_text": "307.5",
+            "strikePrice_text": "307.5",
             "text": "0",
             "marks": []
           },
           {
-            "strike": 310.0,
+            "strikePrice": 310.0,
             "value": 1233.0,
-            "strike_text": "310",
+            "strikePrice_text": "310",
             "text": "1,233",
             "marks": []
           },
           {
-            "strike": 312.5,
+            "strikePrice": 312.5,
             "value": 0.0,
-            "strike_text": "312.5",
+            "strikePrice_text": "312.5",
             "text": "0",
             "marks": []
           },
           {
-            "strike": 315.0,
+            "strikePrice": 315.0,
             "value": 54.0,
-            "strike_text": "315",
+            "strikePrice_text": "315",
             "text": "54",
             "marks": []
           },
           {
-            "strike": 317.5,
+            "strikePrice": 317.5,
             "value": 0.0,
-            "strike_text": "317.5",
+            "strikePrice_text": "317.5",
             "text": "0",
             "marks": []
           },
           {
-            "strike": 320.0,
+            "strikePrice": 320.0,
             "value": 596.0,
-            "strike_text": "320",
+            "strikePrice_text": "320",
             "text": "596",
             "marks": []
           },
           {
-            "strike": 322.5,
+            "strikePrice": 322.5,
             "value": 0.0,
-            "strike_text": "322.5",
+            "strikePrice_text": "322.5",
             "text": "0",
             "marks": []
           },
           {
-            "strike": 325.0,
+            "strikePrice": 325.0,
             "value": 550.0,
-            "strike_text": "325",
+            "strikePrice_text": "325",
             "text": "550",
             "marks": []
           },
           {
-            "strike": 327.5,
+            "strikePrice": 327.5,
             "value": 0.0,
-            "strike_text": "327.5",
+            "strikePrice_text": "327.5",
             "text": "0",
             "marks": []
           },
           {
-            "strike": 330.0,
+            "strikePrice": 330.0,
             "value": 587.0,
-            "strike_text": "330",
+            "strikePrice_text": "330",
             "text": "587",
             "marks": []
           },
           {
-            "strike": 332.5,
+            "strikePrice": 332.5,
             "value": 0.0,
-            "strike_text": "332.5",
+            "strikePrice_text": "332.5",
             "text": "0",
             "marks": []
           },
           {
-            "strike": 335.0,
+            "strikePrice": 335.0,
             "value": 5.0,
-            "strike_text": "335",
+            "strikePrice_text": "335",
             "text": "5",
             "marks": []
           },
           {
-            "strike": 337.5,
+            "strikePrice": 337.5,
             "value": 0.0,
-            "strike_text": "337.5",
+            "strikePrice_text": "337.5",
             "text": "0",
             "marks": []
           },
           {
-            "strike": 340.0,
+            "strikePrice": 340.0,
             "value": 30.0,
-            "strike_text": "340",
+            "strikePrice_text": "340",
             "text": "30",
             "marks": []
           },
           {
-            "strike": 350.0,
+            "strikePrice": 350.0,
             "value": 1295.0,
-            "strike_text": "350",
+            "strikePrice_text": "350",
             "text": "1,295",
             "marks": []
           }
@@ -4793,9 +4793,9 @@
           "max_abs": 7116.0
         },
         "max_abs_row": {
-          "strike": 300.0,
+          "strikePrice": 300.0,
           "value": 7116.0,
-          "strike_text": "300",
+          "strikePrice_text": "300",
           "text": "7,116",
           "marks": []
         },
@@ -4810,10 +4810,10 @@
       "max_abs_with_prior": 3846829.14087629
     },
     "max_abs_row": {
-      "strike": 300.0,
+      "strikePrice": 300.0,
       "value": 3846829.14087629,
       "volume": 1060.0,
-      "strike_text": "300",
+      "strikePrice_text": "300",
       "text": "$3.85M",
       "marks": [],
       "volume_text": "1,060"
@@ -4980,7 +4980,7 @@
     "strikes": [257.5, 260.0, 262.5, 265.0, 267.5, 270.0, 272.5, 275.0, 277.5, 280.0, 282.5],
     "cells": [
       {
-        "strike": 257.5,
+        "strikePrice": 257.5,
         "gex": [109491.72595772782],
         "dex": [6111897.028478641],
         "vanna": [-36.66299391684396],
@@ -5021,7 +5021,7 @@
           }
         ],
         "spot": false,
-        "strike_text": "257.5",
+        "strikePrice_text": "257.5",
         "text": {
           "gex": ["$109.49K"],
           "dex": ["$6.11M"],
@@ -5030,7 +5030,7 @@
         }
       },
       {
-        "strike": 260.0,
+        "strikePrice": 260.0,
         "gex": [2968878.0308898254],
         "dex": [56603803.914109185],
         "vanna": [-767.6186834491689],
@@ -5071,7 +5071,7 @@
           }
         ],
         "spot": false,
-        "strike_text": "260",
+        "strikePrice_text": "260",
         "text": {
           "gex": ["$2.97M"],
           "dex": ["$56.60M"],
@@ -5080,7 +5080,7 @@
         }
       },
       {
-        "strike": 262.5,
+        "strikePrice": 262.5,
         "gex": [-29147.259441742324],
         "dex": [2920112.7634922396],
         "vanna": [5.232990787044514],
@@ -5121,7 +5121,7 @@
           }
         ],
         "spot": false,
-        "strike_text": "262.5",
+        "strikePrice_text": "262.5",
         "text": {
           "gex": ["-$29.15K"],
           "dex": ["$2.92M"],
@@ -5130,7 +5130,7 @@
         }
       },
       {
-        "strike": 265.0,
+        "strikePrice": 265.0,
         "gex": [363903.58842066233],
         "dex": [7684471.337184959],
         "vanna": [-39.58207143301394],
@@ -5171,7 +5171,7 @@
           }
         ],
         "spot": false,
-        "strike_text": "265",
+        "strikePrice_text": "265",
         "text": {
           "gex": ["$363.90K"],
           "dex": ["$7.68M"],
@@ -5180,7 +5180,7 @@
         }
       },
       {
-        "strike": 267.5,
+        "strikePrice": 267.5,
         "gex": [390499.2879743572],
         "dex": [4285350.669252479],
         "vanna": [-12.785340696334345],
@@ -5221,7 +5221,7 @@
           }
         ],
         "spot": false,
-        "strike_text": "267.5",
+        "strikePrice_text": "267.5",
         "text": {
           "gex": ["$390.50K"],
           "dex": ["$4.29M"],
@@ -5230,7 +5230,7 @@
         }
       },
       {
-        "strike": 270.0,
+        "strikePrice": 270.0,
         "gex": [2025417.5967300977],
         "dex": [19298774.31948384],
         "vanna": [85.66144366021244],
@@ -5271,7 +5271,7 @@
           }
         ],
         "spot": true,
-        "strike_text": "270",
+        "strikePrice_text": "270",
         "text": {
           "gex": ["$2.03M"],
           "dex": ["$19.30M"],
@@ -5280,7 +5280,7 @@
         }
       },
       {
-        "strike": 272.5,
+        "strikePrice": 272.5,
         "gex": [944406.3383617238],
         "dex": [7830946.69295472],
         "vanna": [108.19712194988712],
@@ -5321,7 +5321,7 @@
           }
         ],
         "spot": false,
-        "strike_text": "272.5",
+        "strikePrice_text": "272.5",
         "text": {
           "gex": ["$944.41K"],
           "dex": ["$7.83M"],
@@ -5330,7 +5330,7 @@
         }
       },
       {
-        "strike": 275.0,
+        "strikePrice": 275.0,
         "gex": [1257750.6522048865],
         "dex": [8185950.622525681],
         "vanna": [234.1146484523618],
@@ -5371,7 +5371,7 @@
           }
         ],
         "spot": false,
-        "strike_text": "275",
+        "strikePrice_text": "275",
         "text": {
           "gex": ["$1.26M"],
           "dex": ["$8.19M"],
@@ -5380,7 +5380,7 @@
         }
       },
       {
-        "strike": 277.5,
+        "strikePrice": 277.5,
         "gex": [698612.962857821],
         "dex": [4093267.5203150418],
         "vanna": [179.54165920143828],
@@ -5421,7 +5421,7 @@
           }
         ],
         "spot": false,
-        "strike_text": "277.5",
+        "strikePrice_text": "277.5",
         "text": {
           "gex": ["$698.61K"],
           "dex": ["$4.09M"],
@@ -5430,7 +5430,7 @@
         }
       },
       {
-        "strike": 280.0,
+        "strikePrice": 280.0,
         "gex": [2303349.6717287567],
         "dex": [13137584.748058803],
         "vanna": [754.1187901636961],
@@ -5471,7 +5471,7 @@
           }
         ],
         "spot": false,
-        "strike_text": "280",
+        "strikePrice_text": "280",
         "text": {
           "gex": ["$2.30M"],
           "dex": ["$13.14M"],
@@ -5480,7 +5480,7 @@
         }
       },
       {
-        "strike": 282.5,
+        "strikePrice": 282.5,
         "gex": [600091.5984657092],
         "dex": [2146403.909944801],
         "vanna": [238.51379201755063],
@@ -5521,7 +5521,7 @@
           }
         ],
         "spot": false,
-        "strike_text": "282.5",
+        "strikePrice_text": "282.5",
         "text": {
           "gex": ["$600.09K"],
           "dex": ["$2.15M"],

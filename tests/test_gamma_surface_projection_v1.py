@@ -89,7 +89,7 @@ def _surface(chain: list[OptionContract], spot: float) -> ProjectedSurface:
 def _column(surface, expiry) -> dict:
     """Return the expiry's cells by strike, one for each row the surface holds."""
     (col,) = [i for i, e in enumerate(surface["expirations"]) if e["expiry"] == expiry]
-    return {r["strike"]: r["gex"][col] for r in surface["cells"]}
+    return {r["strikePrice"]: r["gex"][col] for r in surface["cells"]}
 
 
 def _cell(surface, strike, expiry):
@@ -275,7 +275,7 @@ def test_cell_carries_the_real_vendor_symbols_for_its_strike_and_expiry():
     chain = _chain()
     surface = _surface(chain, SPOT)
     col1 = [i for i, e in enumerate(surface["expirations"]) if e["expiry"] == E1][0]
-    row = [r for r in surface["cells"] if r["strike"] == 280.0][0]
+    row = [r for r in surface["cells"] if r["strikePrice"] == 280.0][0]
     assert row["contracts"][col1] == {
         "call": ["MRVL  261009C00280000"],
         "put": ["MRVL  261009P00280000"],
@@ -296,7 +296,7 @@ def test_a_side_with_no_real_contract_names_none_not_a_fabricated_symbol():
     probe["symbol"] = "MRVL  261009C" + str(int(lonely_strike * 1000)).zfill(8)
     probe["putCall"] = "CALL"
     surface = _surface(read_chain([probe]), SPOT)
-    row = [r for r in surface["cells"] if r["strike"] == lonely_strike][0]
+    row = [r for r in surface["cells"] if r["strikePrice"] == lonely_strike][0]
     assert row["contracts"][0]["call"] == [probe["symbol"]]
     assert row["contracts"][0]["put"] == []
 
@@ -312,7 +312,7 @@ def test_negative_control_a_missing_symbol_field_names_none_not_a_stale_or_wrong
     no_symbol.pop("symbol", None)
     surface = _surface(read_chain([no_symbol]), SPOT)
     k = float(probe["strikePrice"])
-    row = [r for r in surface["cells"] if r["strike"] == k][0]
+    row = [r for r in surface["cells"] if r["strikePrice"] == k][0]
     side = "call" if probe["putCall"] == "CALL" else "put"
     assert row["contracts"][0][side] == []
 
@@ -332,7 +332,7 @@ def _cells_and_buckets():
         )
         col = [i for i, e in enumerate(surface["expirations"]) if e["expiry"] == exp][0]
         for k, bucket in exposures_e.items():
-            row = [r for r in surface["cells"] if r["strike"] == float(k)][0]
+            row = [r for r in surface["cells"] if r["strikePrice"] == float(k)][0]
             yield row, col, bucket
 
 
@@ -393,7 +393,7 @@ def test_a_strike_absent_from_one_expirys_own_slice_reports_null_there_not_zero(
     assert e2_only_strikes, (
         "the two real expiries must not share every strike, or this proves nothing"
     )
-    row = [r for r in surface["cells"] if r["strike"] == e2_only_strikes[0]][0]
+    row = [r for r in surface["cells"] if r["strikePrice"] == e2_only_strikes[0]][0]
     assert row["gex"][e1_col] is None
     assert row["dex"][e1_col] is None
     assert row["vanna"][e1_col] is None
@@ -454,7 +454,7 @@ def test_the_chart_draws_the_heatmaps_own_dex_and_oi_per_strike():
     cols = len(surface["expirations"])
     for m, cell_value in (("dex", lambda c: c), ("oi", lambda c: c["total"])):
         for served in measures[m]["rows"]:
-            strike, value = served["strike"], _known(served["value"])
-            row = [r for r in surface["cells"] if r["strike"] == strike][0]
+            strike, value = served["strikePrice"], _known(served["value"])
+            row = [r for r in surface["cells"] if r["strikePrice"] == strike][0]
             cells = [cell_value(c) for c in row[m] if c is not None and cell_value(c) is not None]
             assert cells and abs(sum(cells) - value) <= 0.5 * cols + 0.1, (m, strike, value, cells)

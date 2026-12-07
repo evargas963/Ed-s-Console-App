@@ -235,7 +235,7 @@
           '><th class="hstrike' +
           (row.spot ? " spot" : "") +
           '">' +
-          escapeHtml(orDash(row.strike_text)) + // served
+          escapeHtml(orDash(row.strikePrice_text)) + // served
           "</th>";
         exps.forEach(function (e, j) {
           var v = mrow[j],
@@ -256,7 +256,7 @@
             (liveState ? 'data-cell-state="' + liveState + '" ' : "") +
             (stateTitle ? 'title="' + escapeHtml(stateTitle) + '" ' : "") +
             'data-strike="' +
-            row.strike +
+            row.strikePrice +
             '" data-expiry="' +
             escapeHtml(e.expiry) +
             '" data-gex="' +
@@ -304,7 +304,7 @@
     })[0];
     if (window.EdShell.getState().selStrike == null && spotRow) {
       window.EdShell.setStrike(
-        spotRow.strike,
+        spotRow.strikePrice,
         window.EdShell.getExpiry() || (front ? front.expiry : null),
       );
     }

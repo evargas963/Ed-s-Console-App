@@ -25,7 +25,7 @@ function strikesFor(scope) {
   return BY_SCOPE[scope];
 }
 // the strike at the price: the row the server marks as the price's
-const SPOT = REAL.strikes.today.find((r) => r.marks.some((m) => m.kind === "spot")).strike;
+const SPOT = REAL.strikes.today.find((r) => r.marks.some((m) => m.kind === "spot")).strikePrice;
 const TERRAIN = REAL.terrain;
 const BARS = {
   ticker: "SPY",
@@ -87,7 +87,7 @@ test.describe("the Gamma presentation scope", () => {
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     // induced: the real rows with the GEX and volume of the strike at the price not known
-    const rows = WINDOW.auto.map((r) => (r.strike === SPOT ? strikeNotKnown(r) : r));
+    const rows = WINDOW.auto.map((r) => (r.strikePrice === SPOT ? strikeNotKnown(r) : r));
     panels.strikes = Object.assign({}, strikesFor("auto"), { today: rows });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const row = page.locator('#gbsBody .gbs-row[data-strike="' + SPOT + '"]');
@@ -123,7 +123,7 @@ test.describe("the Gamma presentation scope", () => {
     await expect(page.locator("#gbsBody .gbs-row")).toHaveCount(served.today.length);
     const widths = [];
     for (const r of served.today) {
-      const row = page.locator('#gbsBody .gbs-row[data-strike="' + r.strike + '"]');
+      const row = page.locator('#gbsBody .gbs-row[data-strike="' + r.strikePrice + '"]');
       await expect(row.locator(".gbs-v")).toHaveText(r.text);
       const width = parseFloat(await row.locator(".gbs-bar").evaluate((el) => el.style.width));
       expect(width).toBeCloseTo((Math.abs(r.value) / served.view.max_abs) * 100, 1);
@@ -147,10 +147,10 @@ test.describe("the Gamma presentation scope", () => {
       const rows = WINDOW[scope];
       await expect(gbs.locator(".gbs-row")).toHaveCount(rows.length);
       await expect(gbs.locator(".gbs-row").first().locator(".gbs-k")).toHaveText(
-        rows[rows.length - 1].strike_text,
+        rows[rows.length - 1].strikePrice_text,
       );
       await expect(gbs.locator(".gbs-row").last().locator(".gbs-k")).toHaveText(
-        rows[0].strike_text,
+        rows[0].strikePrice_text,
       );
       // rows keep a legible height at every count (never shrunk to fit)
       const rowH = await gbs
@@ -249,8 +249,8 @@ test.describe("the Gamma presentation scope", () => {
     });
     // a pan is answered as the server answers it: the window around the strike panned to
     const today = REAL.strikes.today;
-    const to = today[today.findIndex((r) => r.strike === SPOT) + 3];
-    let centre = { centre: to.strike, centre_text: to.strike_text };
+    const to = today[today.findIndex((r) => r.strikePrice === SPOT) + 3];
+    let centre = { centre: to.strikePrice, centre_text: to.strikePrice_text };
     panels.strikes = (key, params) => {
       const body = strikesFor(params.scope);
       if (params.centre == null) return body;
@@ -271,7 +271,7 @@ test.describe("the Gamma presentation scope", () => {
     for (let i = 1; i <= 3; i++)
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + i * rowH);
     await page.mouse.up();
-    await expect(note).toHaveText("SERVED PAN " + to.strike_text);
+    await expect(note).toHaveText("SERVED PAN " + to.strikePrice_text);
     centre = { centre: null, centre_text: null };
     sock.changed("strikes");
     await expect(note).toHaveCount(0);

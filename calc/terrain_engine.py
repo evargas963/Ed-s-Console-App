@@ -734,10 +734,10 @@ def strike_window(
 class LadderRow[L](TypedDict):
     """One row of the chain ladder: a strike, and the call and put listed at it (chain_ladder).
 
-    `L` is a listed contract as the caller shows it.
+    `L` is a listed contract as the caller shows it; `strikePrice` is Schwab's, under its name.
     """
 
-    strike: float
+    strikePrice: float
     first: bool
     spot: bool
     call: L | None
@@ -779,7 +779,7 @@ def chain_ladder[L](
         g = by_k[k]
         rows.extend(
             {
-                "strike": k,
+                "strikePrice": k,
                 "first": i == 0,
                 "spot": i == 0 and k == spot_k,
                 "call": leg(g["call"], i),

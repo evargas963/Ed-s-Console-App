@@ -120,9 +120,9 @@ def test_each_scope_serves_its_rows_around_the_price_and_all_serves_every_strike
     at_price = min(every, key=lambda k: abs(k - _SPOT))
     for scope, n in SCOPE_ROWS.items():
         d = _heat(scope=scope)
-        assert len(d["cells"]) == n and d["strikes"] == [c["strike"] for c in d["cells"]]
+        assert len(d["cells"]) == n and d["strikes"] == [c["strikePrice"] for c in d["cells"]]
         assert d["view"]["centre"] == at_price
-        assert [c["strike"] for c in d["cells"] if c["spot"]] == [at_price]
+        assert [c["strikePrice"] for c in d["cells"] if c["spot"]] == [at_price]
         i = d["strikes"].index(at_price)
         assert i == (n - 1) // 2  # the price row in the middle
     assert len(_heat(scope="all")["cells"]) == len(every) > SCOPE_ROWS["wider"]
@@ -179,7 +179,7 @@ def test_a_new_publication_serves_the_new_number():
 
     def oi(d):
         col = [e["expiry"] for e in d["expirations"]].index("2026-11-20")
-        return next(c for c in d["cells"] if c["strike"] == k)["oi"][col]["total"]
+        return next(c for c in d["cells"] if c["strikePrice"] == k)["oi"][col]["total"]
 
     chain = copy.deepcopy(_CHAIN)
     next(c for c in chain if c["symbol"] == target["symbol"])["openInterest"] += 1000
@@ -275,11 +275,13 @@ def test_every_per_strike_panel_is_served_its_window_and_scale():
             return body
 
         d = bars("auto")
-        rows = [r["strike"] for r in d["rows"]]
+        rows = [r["strikePrice"] for r in d["rows"]]
         assert [r for r in d["rows"] if r["marks"]]  # around the price: its row in the window
         centre = d["view"]["centre"]
         assert centre is not None, key
         panned = bars("auto", centre=centre, shift=2)
-        every = [r["strike"] for r in bars("all")["rows"]]
+        every = [r["strikePrice"] for r in bars("all")["rows"]]
         assert panned["view"]["centre"] == every[every.index(centre) + 2]
-        assert [r["strike"] for r in panned["rows"]] != rows and len(panned["rows"]) == len(rows)
+        assert [r["strikePrice"] for r in panned["rows"]] != rows and len(panned["rows"]) == len(
+            rows
+        )

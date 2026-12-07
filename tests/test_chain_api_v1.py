@@ -216,7 +216,7 @@ def test_every_contract_of_the_expiry_is_served_exactly_as_schwab_sent_it():
         c
         for r in body["ladder"]
         for c in (r["call"], r["put"])
-        if c and r["strike"] != int(r["strike"])
+        if c and r["strikePrice"] != int(r["strikePrice"])
     ]
     assert len(fractional) == _TSLA["n_fractional_strikes"]
 

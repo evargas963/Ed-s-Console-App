@@ -33,7 +33,7 @@ const AT_SPOT = FRONT.ladder[SPOT_ROW];
 const UNDER_SPOT = FRONT.ladder[SPOT_ROW + 1];
 const TOP = FRONT.ladder[0];
 // each row's strike as the ladder draws it
-const strikes = (panel) => panel.ladder.map((r) => r.strike_text);
+const strikes = (panel) => panel.ladder.map((r) => r.strikePrice_text);
 // the 761 call's volume as a panel serves it
 const volume761 = (panel) => panel.ladder.find((r) => r.call.symbol === CALL_761).call.volume_text;
 // the 761 call's volume cell on the drawn ladder
@@ -106,9 +106,11 @@ test.describe("D — Gamma Chain subview", () => {
     await expect(page.locator('.sub-pane[data-sub-pane="gamma"]')).toBeHidden();
     await expect(page.locator("#chainBody tbody tr")).toHaveCount(FRONT.ladder.length);
     await expect(page.locator("#chainBody tbody tr").first().locator("td.k")).toHaveText(
-      TOP.strike_text,
+      TOP.strikePrice_text,
     );
-    await expect(page.locator("#chainBody tbody tr.spot td.k")).toHaveText(AT_SPOT.strike_text);
+    await expect(page.locator("#chainBody tbody tr.spot td.k")).toHaveText(
+      AT_SPOT.strikePrice_text,
+    );
     // each Greek drawn as served (every digit Schwab sent, never in exponent form): the call's
     // delta and gamma, then the put's gamma and delta, either side of the strike
     const cells = page.locator("#chainBody tbody tr.spot td");
@@ -165,7 +167,7 @@ test.describe("D — Gamma Chain subview", () => {
     await expect.poll(() => flowPosts).toEqual([call, put]);
     // shared strike/expiry context follows the selection
     const s = await page.evaluate(() => window.EdShell.getState());
-    expect(s.selStrike).toBe(UNDER_SPOT.strike);
+    expect(s.selStrike).toBe(UNDER_SPOT.strikePrice);
   });
 
   test("the Chain draws and selects with the Flow view's file not loaded", async ({ page }) => {
@@ -186,8 +188,8 @@ test.describe("D — Gamma Chain subview", () => {
   test("the centre Strike selects ONLY the shared strike (no contract)", async ({ page }) => {
     flowPosts.length = 0;
     await toChain(page);
-    await page.locator('#chainBody tr[data-strike="' + TOP.strike + '"] td.k').click();
-    expect(await page.evaluate(() => window.EdShell.getState().selStrike)).toBe(TOP.strike);
+    await page.locator('#chainBody tr[data-strike="' + TOP.strikePrice + '"] td.k').click();
+    expect(await page.evaluate(() => window.EdShell.getState().selStrike)).toBe(TOP.strikePrice);
     expect(await page.evaluate(() => window.EdShell.contract())).toBeNull(); // no contract chosen
     expect(flowPosts).toEqual([]);
   });

@@ -33,8 +33,8 @@
    "status_text": "LIVE \u00b7 chain as of Wed 10/07 09:31 AM CT, 0s old",
    "rows": [
     {
-     "strike": 275.0,
-     "strike_text": "275.00",
+     "strikePrice": 275.0,
+     "strikePrice_text": "275.00",
      "gamma_here": 30051017.960182354,
      "net_gex": 3262072.5032647783,
      "oi": 4282.0,
@@ -103,8 +103,8 @@
      "tags": []
     },
     {
-     "strike": 272.5,
-     "strike_text": "272.50",
+     "strikePrice": 272.5,
+     "strikePrice_text": "272.50",
      "gamma_here": 23606600.310668923,
      "net_gex": 385146.86559118354,
      "oi": 2153.0,
@@ -173,8 +173,8 @@
      "tags": []
     },
     {
-     "strike": 270.0,
-     "strike_text": "270.00",
+     "strikePrice": 270.0,
+     "strikePrice_text": "270.00",
      "gamma_here": 17110051.38160773,
      "net_gex": 1400802.9694942525,
      "oi": 5456.0,
@@ -256,8 +256,8 @@
      ]
     },
     {
-     "strike": 267.5,
-     "strike_text": "267.50",
+     "strikePrice": 267.5,
+     "strikePrice_text": "267.50",
      "gamma_here": 10756532.745921817,
      "net_gex": -93535.10468989715,
      "oi": 1091.0,
@@ -326,8 +326,8 @@
      "tags": []
     },
     {
-     "strike": 265.0,
-     "strike_text": "265.00",
+     "strikePrice": 265.0,
+     "strikePrice_text": "265.00",
      "gamma_here": 4729855.369158234,
      "net_gex": -797574.206355342,
      "oi": 3786.0,
@@ -396,8 +396,8 @@
      "tags": []
     },
     {
-     "strike": 262.5,
-     "strike_text": "262.50",
+     "strikePrice": 262.5,
+     "strikePrice_text": "262.50",
      "gamma_here": -810404.4231374599,
      "net_gex": -754544.1675501767,
      "oi": 2125.0,
@@ -466,8 +466,8 @@
      "tags": []
     },
     {
-     "strike": 260.0,
-     "strike_text": "260.00",
+     "strikePrice": 260.0,
+     "strikePrice_text": "260.00",
      "gamma_here": -5739296.74214367,
      "net_gex": -1009699.0102170778,
      "oi": 4490.0,
@@ -536,8 +536,8 @@
      "tags": []
     },
     {
-     "strike": 257.5,
-     "strike_text": "257.50",
+     "strikePrice": 257.5,
+     "strikePrice_text": "257.50",
      "gamma_here": -9973154.729119906,
      "net_gex": -306877.75359238434,
      "oi": 1089.0,
@@ -606,8 +606,8 @@
      "tags": []
     },
     {
-     "strike": 255.0,
-     "strike_text": "255.00",
+     "strikePrice": 255.0,
+     "strikePrice_text": "255.00",
      "gamma_here": -13471840.649155196,
      "net_gex": -396323.1836123497,
      "oi": 2063.0,
@@ -676,8 +676,8 @@
      "tags": []
     },
     {
-     "strike": 252.5,
-     "strike_text": "252.50",
+     "strikePrice": 252.5,
+     "strikePrice_text": "252.50",
      "gamma_here": -16236591.797144292,
      "net_gex": -217048.89881120189,
      "oi": 1261.0,
@@ -746,8 +746,8 @@
      "tags": []
     },
     {
-     "strike": 250.0,
-     "strike_text": "250.00",
+     "strikePrice": 250.0,
+     "strikePrice_text": "250.00",
      "gamma_here": -18304137.73964304,
      "net_gex": -715774.0078857461,
      "oi": 3681.0,
@@ -999,8 +999,8 @@
    "status_text": "LIVE \u00b7 chain as of Wed 10/07 09:31 AM CT, 0s old",
    "rows": [
     {
-     "strike": 315.0,
-     "strike_text": "315.00",
+     "strikePrice": 315.0,
+     "strikePrice_text": "315.00",
      "gamma_here": 68033995.01282495,
      "net_gex": 451710.5224821685,
      "oi": 679.0,
@@ -1069,8 +1069,8 @@
      "tags": []
     },
     {
-     "strike": 312.5,
-     "strike_text": "312.50",
+     "strikePrice": 312.5,
+     "strikePrice_text": "312.50",
      "gamma_here": 68529563.54632995,
      "net_gex": 0.0,
      "oi": 0.0,
@@ -1139,8 +1139,8 @@
      "tags": []
     },
     {
-     "strike": 310.0,
-     "strike_text": "310.00",
+     "strikePrice": 310.0,
+     "strikePrice_text": "310.00",
      "gamma_here": 68802842.97987863,
      "net_gex": 4022315.2533842535,
      "oi": 5277.0,
@@ -1209,8 +1209,8 @@
      "tags": []
     },
     {
-     "strike": 307.5,
-     "strike_text": "307.50",
+     "strikePrice": 307.5,
+     "strikePrice_text": "307.50",
      "gamma_here": 68837438.74416995,
      "net_gex": 0.0,
      "oi": 0.0,
@@ -1279,8 +1279,8 @@
      "tags": []
     },
     {
-     "strike": 305.0,
-     "strike_text": "305.00",
+     "strikePrice": 305.0,
+     "strikePrice_text": "305.00",
      "gamma_here": 68618694.19554159,
      "net_gex": 857768.95390736,
      "oi": 1069.0,
@@ -1349,8 +1349,8 @@
      "tags": []
     },
     {
-     "strike": 302.5,
-     "strike_text": "302.50",
+     "strikePrice": 302.5,
+     "strikePrice_text": "302.50",
      "gamma_here": 68134145.27273247,
      "net_gex": 0.0,
      "oi": 0.0,
@@ -1419,8 +1419,8 @@
      "tags": []
     },
     {
-     "strike": 300.0,
-     "strike_text": "300.00",
+     "strikePrice": 300.0,
+     "strikePrice_text": "300.00",
      "gamma_here": 67373972.40166548,
      "net_gex": 15483688.809180344,
      "oi": 18385.0,
@@ -1514,8 +1514,8 @@
      ]
     },
     {
-     "strike": 297.5,
-     "strike_text": "297.50",
+     "strikePrice": 297.5,
+     "strikePrice_text": "297.50",
      "gamma_here": 66331432.241901085,
      "net_gex": 2017667.8979899199,
      "oi": 2006.0,
@@ -1584,8 +1584,8 @@
      "tags": []
     },
     {
-     "strike": 295.0,
-     "strike_text": "295.00",
+     "strikePrice": 295.0,
+     "strikePrice_text": "295.00",
      "gamma_here": 65003249.993122764,
      "net_gex": 2190803.018534391,
      "oi": 2547.0,
@@ -1654,8 +1654,8 @@
      "tags": []
     },
     {
-     "strike": 292.5,
-     "strike_text": "292.50",
+     "strikePrice": 292.5,
+     "strikePrice_text": "292.50",
      "gamma_here": 63389951.917167224,
      "net_gex": 109449.55156356766,
      "oi": 418.0,
@@ -1724,8 +1724,8 @@
      "tags": []
     },
     {
-     "strike": 290.0,
-     "strike_text": "290.00",
+     "strikePrice": 290.0,
+     "strikePrice_text": "290.00",
      "gamma_here": 61496117.69982501,
      "net_gex": 7076915.846977435,
      "oi": 8624.0,
