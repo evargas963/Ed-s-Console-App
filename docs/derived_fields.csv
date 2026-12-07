@@ -377,6 +377,7 @@ posted_ts,Our clock when the batch that built the snapshot began,clock:posted
 premium,The print's premium: its price times its size times the contract's multiplier; in dollars; None without a size or a multiplier,derived:app.options.order_flow.history.tape_row
 premium_text,The premium as the screen shows it,text:premium
 previous_cut_ts,The cut of the look-back checkpoint this one adds to; None for the day's first,ours:app.options.order_flow.state.OrderFlowState.checkpoint
+price,"The price an item stands at: a book level's as Schwab sent it (a bid level's BID_PRICE; an ask level's ASK_PRICE); a key level's as its producer computed it (the prior day's high, low and close as Schwab's daily candle sent them); the level crossed; None when not known",derived:calc.liquidity_value_engine.compute_opening_range|derived:calc.liquidity_value_engine.compute_session_vwap_series|derived:calc.liquidity_value_engine.compute_volume_profile_levels|derived:calc.liquidity_value_engine.get_overnight_levels|derived:calc.liquidity_value_engine.get_previous_day_levels|derived:calc.terrain_engine.compute_terrain|derived:calc.terrain_engine.same_day_levels|derived:calc.terrain_read.crossed|schwab:pricehistory.candles.*.close|schwab:pricehistory.candles.*.high|schwab:pricehistory.candles.*.low|schwab:streaming.content.*.ASKS.*.ASK_PRICE|schwab:streaming.content.*.BIDS.*.BID_PRICE
 price_text,The price as the screen shows it,text:price
 prior,The strike's net GEX the prior session; None when that day holds none for it,derived:calc.terrain_engine.positioning_migration
 prior_value_area,The prior session's value area the chart shades; its PriorValueArea; None when it is absent,derived:calc.liquidity_value_engine.get_previous_day_levels
@@ -471,7 +472,9 @@ src,"Where a Desk item comes from: level_crosses or gamma levels",ours:push.desk
 stale,How many of them have streamed but are not delivered now,derived:push.surface._stream_coverage
 staleness,The terrain's own time; its LevelStamp,ours:push.levels._stamp
 start_text,The window's first minute as the screen shows it; in Central Time; None with no window,derived:push.confluence._window_start
+state,"A thing's state in a word: a service's by the one live rule (LIVE, OFFLINE or NOT LIVE); the heatmap chip's, a cell's or a side's stream state; the Recorder's writer's (not_started, recording, blocked, dead or stopped)",derived:live_market_plane.live_state|derived:push.surface._stream_coverage|derived:server._stamp_gamma_surface_cell_stream_state|ours:stream_spine.CaptureWriter.status
 state_word,The book's state as every screen says it when that state is why it has nothing to show; None while it has levels,ours:push.book.order_flow_microstructure
+status,"An answer's status in a word: ok when it holds what was asked; else why not: no_book with no book held; one_sided or empty for a readout's sides; unavailable with no chain",derived:calc.order_flow._readout|derived:calc.order_flow.book_readout|ours:calc.order_flow.compute_book_microstructure|ours:push.chain.chain|ours:server.health
 status_code,The HTTP status of Schwab's answer (RFC 9110 section 15),http:status
 status_text,The levels' verdict with the newest of Schwab's times on the values priced and its age; and why when not LIVE or CLOSE,derived:push.verdict.terrain_staleness
 step,The seconds between two of the sparkline's values,ours:calc.order_flow.readout_card
