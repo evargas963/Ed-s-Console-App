@@ -2053,9 +2053,10 @@ def _received(item: Item) -> float | None:
 def _spill_record(item: Item) -> bytes:
     """Return a held message as one spill record's JSON.
 
-    The topic and the message as sent (a kept failure with its error and time, under its
-    fields' names).
+    The bus item as it is held, [topic, message], the message as sent (a kept failure with its
+    error and time, under its fields' names).
     """
+    rec: object
     if isinstance(item, KeptFailure):
         rec = {
             "kept": {
@@ -2066,15 +2067,16 @@ def _spill_record(item: Item) -> bytes:
             }
         }
     else:
-        rec = {"topic": item[0], "msg": item[1]}
+        rec = list(item)
     return json.dumps(rec, default=repr, separators=(",", ":")).encode("utf-8")
 
 
 def _from_spill(raw: bytes) -> Item:
     rec = json.loads(raw)
-    if "kept" in rec:
+    if isinstance(rec, dict):
         return KeptFailure(**rec["kept"])
-    return rec["topic"], rec["msg"]
+    topic, message = rec
+    return topic, message
 
 
 def _spill_order(path: Path) -> tuple[int, ...]:
