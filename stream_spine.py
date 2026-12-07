@@ -47,9 +47,11 @@ from option_contract import (
     GREEK_FIELDS,
     NO_GREEKS,
     NO_TOP,
+    NOT_SENT,
     QUOTE_FIELDS,
     Streamed,
     StreamedTop,
+    stamped,
     streamed_greeks,
     streamed_top,
 )
@@ -687,11 +689,14 @@ def read_streamed(content: dict[str, Any], stamps: dict[str, tuple[Any, Any]]) -
     Its top of book (option_contract.streamed_top), and its Greeks, volatility, volume and the
     stock's price it carries (option_contract.streamed_greeks), each under Schwab's name at
     Schwab's time of the message that brought it (a message carries only the fields that
-    changed); a Greek Schwab sends as -999 is no value, and TOTAL_VOLUME is a count as sent (a
-    reported 0 is 0, AGENTS.md rule 2). Read once per version of the record, on its first read
+    changed); a Greek Schwab sends as -999 is no value. TOTAL_VOLUME is read here, its one
+    reader, which reads a book level's too: a count as sent (a reported 0 is 0, AGENTS.md rule
+    2), one that is not a count not held. Read once per version of the record, on its first read
     (streamed_record).
     """
-    return Streamed(streamed_top(content), streamed_greeks(content, stamps))
+    count = schwab_count(content.get("TOTAL_VOLUME"))
+    volume = NOT_SENT if count is None else stamped(count, stamps["TOTAL_VOLUME"])
+    return Streamed(streamed_top(content), streamed_greeks(content, stamps, volume))
 
 
 def streamed_record(record: LevelOneRecord | None) -> Streamed:

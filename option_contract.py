@@ -120,25 +120,23 @@ STREAMED_NUMBERS = ("GAMMA", "DELTA", "THETA", "VEGA", "RHO", "VOLATILITY", "UND
 
 
 def streamed_greeks(
-    content: Mapping[str, Any], stamps: Mapping[str, tuple[Any, Any]]
+    content: Mapping[str, Any], stamps: Mapping[str, tuple[Any, Any]], volume: Received
 ) -> StreamedGreeks:
-    """Return the Greeks, volume and stock price a LEVELONE record carries, each with its time.
+    """Return the Greeks and stock price a LEVELONE record carries, each with its time.
 
     The one reader of those stream fields (stream_spine.read_streamed, for the chain sweep and
-    the console's order-flow state and history). A field the record does not carry is NOT_SENT
-    (on Change delivery a message carries only what changed); one it carries is as Schwab sent
-    it, read from that field alone, at Schwab's time of its `stamps` (stamped): a Greek Schwab
-    sends as -999 is no value at its time, and a TOTAL_VOLUME that is not a count is not held.
+    the console's order-flow state and history), with the record's TOTAL_VOLUME as its one
+    reader read it (`volume`). A field the record does not carry is NOT_SENT (on Change delivery
+    a message carries only what changed); one it carries is as Schwab sent it, read from that
+    field alone, at Schwab's time of its `stamps` (stamped): a Greek Schwab sends as -999 is no
+    value at its time.
     """
     held = {
         field: stamped(schwab_number(content[field]), stamps[field])
         for field in STREAMED_NUMBERS
         if content.get(field) is not None
     }
-    volume = schwab_count(content.get("TOTAL_VOLUME"))
-    if volume is not None:
-        held["TOTAL_VOLUME"] = stamped(volume, stamps["TOTAL_VOLUME"])
-    return StreamedGreeks(**held)
+    return StreamedGreeks(**held, TOTAL_VOLUME=volume)
 
 
 class GreekSet(TypedDict, total=False):
