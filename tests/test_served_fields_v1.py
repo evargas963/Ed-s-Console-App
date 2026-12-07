@@ -361,16 +361,26 @@ def test_every_text_source_is_a_field_of_its_record() -> None:
     assert not off, off
 
 
-def _as_sent(schwab: str, sent: float) -> float | None:
-    """Return what the row serves of `sent`, a number in Schwab's field `schwab` (rule 2).
+def _schwabs(schwab: str, sent: float) -> float | None:
+    """Return the value of `sent`, a number in Schwab's field `schwab`, as Schwab sent it (rule 2).
 
-    The number itself. A time, which Schwab sends in milliseconds, is served in seconds, and a
-    time of 0 is none: Schwab sends 0 where no event has occurred, as an index's quote time
-    (numeric_contract.schwab_time_ms).
+    The number itself, a time in milliseconds; a time of 0 is none: Schwab sends 0 where no event
+    has occurred, as an index's quote time (numeric_contract.schwab_time_ms).
     """
     if schwab.endswith("_MILLIS"):
-        return sent / 1000 if sent > 0 else None
+        return sent if sent > 0 else None
     return sent
+
+
+def _as_sent(schwab: str, sent: float) -> float | None:
+    """Return what a record of ours serves of `sent` in seconds (_schwabs; a time over 1000).
+
+    The records not yet named Schwab's way (docs/served_fields.csv): their times are seconds.
+    """
+    value = _schwabs(schwab, sent)
+    if schwab.endswith("_MILLIS") and value is not None:
+        return value / 1000
+    return value
 
 
 def test_the_price_rows_schwab_fields_are_served_as_schwab_sent_them() -> None:
@@ -379,7 +389,7 @@ def test_the_price_rows_schwab_fields_are_served_as_schwab_sent_them() -> None:
     Real data (tests/fixtures/real_day_change_2026_12_03_05.json): thirteen LEVELONE_EQUITIES
     messages for SPY, $SPX, $NDX and $VIX, 2026-12-03 to 12-05, each as Schwab sent it. After each
     message the symbol's row is built by the program's own code, and every field the message
-    carries is served as sent (_as_sent); each tied field is met with a value at least once.
+    carries is served as sent (_schwabs); each tied field is met with a value at least once.
     """
     tied = {
         r["field"]: r["source"].removeprefix(EQUITY)
@@ -405,7 +415,7 @@ def test_the_price_rows_schwab_fields_are_served_as_schwab_sent_them() -> None:
             row = live_price_rows.price_row(item["key"], at)
             for field, schwab in tied.items():
                 if schwab in item:
-                    assert row[field] == _as_sent(schwab, item[schwab]), (
+                    assert row[field] == _schwabs(schwab, item[schwab]), (
                         item["key"],
                         field,
                         schwab,

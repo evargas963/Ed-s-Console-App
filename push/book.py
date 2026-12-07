@@ -167,6 +167,7 @@ def order_flow_microstructure(ticker: str, venue: str, now: float) -> BookPanel:
     # top_outage says why and top_feed_label is the page's word for it (docs/DATA_FLOW.md §2 D5)
     top_label, top_outage = price_state(t, now)
     _row = price_row(t, now)
+    quoted = _row["QUOTE_TIME_MILLIS"]
     # the venue's book: the same verdict on its own service (price_state), its word served
     book_label, book_outage = price_state(t, now, venue)
     data = FlowInput(
@@ -174,14 +175,14 @@ def order_flow_microstructure(ticker: str, venue: str, now: float) -> BookPanel:
         # each field as the price row holds it, None where Schwab sent none: none is dropped
         # because another has no value
         top=StreamedTop(
-            bid=_row["bid"],
-            ask=_row["ask"],
-            bid_size=_row["bid_size"],
-            ask_size=_row["ask_size"],
-            mark=_row["mark"],
+            bid=_row["BID_PRICE"],
+            ask=_row["ASK_PRICE"],
+            bid_size=_row["BID_SIZE"],
+            ask_size=_row["ASK_SIZE"],
+            mark=_row["MARK"],
         ),
         book_live=book_label == lmp.LIVE,
-        exchange_quote_ts=_row["quote_ts"],
+        exchange_quote_ts=None if quoted is None else quoted / 1000.0,
     )
     micro = compute_book_microstructure(data, now_ts=now)
     times = book_times(micro["provenance"], micro["ages"])

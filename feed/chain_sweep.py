@@ -944,8 +944,10 @@ class ChainSweep:
         """
         now = self.clock()
         row = price_row(chain.ticker, now)
-        if row["spot"] is not None:  # a trade time without its price is no spot
-            chain.spot, chain.spot_ts = row["spot"], row["trade_ts"]
+        traded = row["TRADE_TIME_MILLIS"]
+        if row["LAST_PRICE"] is not None:  # a trade time without its price is no spot
+            chain.spot = row["LAST_PRICE"]
+            chain.spot_ts = None if traded is None else traded / 1000.0
         contracts = chain.contracts()
         captured = False  # a chain whose history is not stored is no capture
         try:

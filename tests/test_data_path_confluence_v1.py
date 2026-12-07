@@ -12,7 +12,6 @@ import pytest
 import app.options.order_flow.state as ofls
 import app.options.order_flow.streaming as ofs
 import live_market_plane as lmp
-import live_price_rows
 import server
 from calc.confluence_composite import (
     COMPOSITE_PEAK,
@@ -101,8 +100,8 @@ def _chain_spot(tk: str, quote: dict) -> tuple:
     """Return the spot the daemon sends with a chain completed when `quote` was its last message.
 
     `quote` is Schwab's LEVELONE_EQUITIES message, the last it had: that message taken in by the
-    daemon's plane at its receipt time, and the price row the daemon's own function makes then.
-    (LAST_PRICE, its trade time).
+    daemon's plane at its receipt time, and the price row's LAST_PRICE and trade time (epoch s)
+    then, as the program's one reader of the pair gives them (server.resolve_spot).
     """
     at = quote["ts_recv"]
     lmp.record_from_level_one_equity(tk, quote["content"], received_ts=at)
@@ -114,8 +113,8 @@ def _chain_spot(tk: str, quote: dict) -> tuple:
             chain_round_sec=ROUND_SEC,  # a running daemon reports its round of the watchlist
         )
     )
-    row = live_price_rows.price_row(tk, at)
-    return row["spot"], row["trade_ts"]
+    spot, _source, traded = server.resolve_spot(tk, now=at)
+    return spot, traded
 
 
 def _forget(tk: str) -> None:

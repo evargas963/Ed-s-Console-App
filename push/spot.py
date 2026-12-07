@@ -26,8 +26,9 @@ def resolve_spot(ticker: str, *, now: float) -> tuple[float | None, str, float |
     (None, the outage reason or SPOT_SOURCE_NONE, None) until Schwab has sent one.
     """
     row = price_row(ticker, now)
-    if row["spot"] is not None:
-        return row["spot"], SPOT_SOURCE_PLANE, row["trade_ts"]
+    traded = row["TRADE_TIME_MILLIS"]
+    if row["LAST_PRICE"] is not None:
+        return row["LAST_PRICE"], SPOT_SOURCE_PLANE, None if traded is None else traded / 1000.0
     outage = price_state(ticker, now)[1]
     if outage is None:
         return None, SPOT_SOURCE_NONE, None

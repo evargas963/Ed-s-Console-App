@@ -178,7 +178,7 @@ def _today_served(tk: str, now: float) -> TodayCard:
         row = price_row(tk, now)
         # before the open the day's change still holds the last session's; the gap is the last
         # price's change, extended hours included (NET_CHANGE_PERCENT)
-        live = row["chg_pct_ext"]
+        live = row["NET_CHANGE_PERCENT"]
         if live is None:
             return _today_card(label, None, "no trade from Schwab yet", [])
         # the price row's own state and its trade time, left out when Schwab sent none

@@ -467,8 +467,9 @@ def test_relations_from_a_stopped_price_stand_marked_not_live_with_its_time_and_
     _forget()
     _publish_close(now=clock())
     lmp.record_from_level_one_equity("SPY", msg["content"], received_ts=msg["ts_recv"])
-    trade_ts = live_price_rows.price_row("SPY", clock())["trade_ts"]
-    assert trade_ts is not None, "the print carries its trade time"
+    traded = live_price_rows.price_row("SPY", clock())["TRADE_TIME_MILLIS"]
+    assert traded is not None, "the print carries its trade time"
+    trade_ts = traded / 1000
     try:
         live = push_terrain.terrain("SPY", clock())
         live_row = live_price_rows.price_row("SPY", clock())
@@ -487,7 +488,7 @@ def test_relations_from_a_stopped_price_stand_marked_not_live_with_its_time_and_
     # the price's mark is the price row's: live while the feed delivers it, then not live with
     # the print's trade time and its age at that moment
     assert live_row["feed_live"] is True and down_row["feed_live"] is False
-    assert down_row["spot"] == live_row["spot"] == STRIKE_AWAY
+    assert down_row["LAST_PRICE"] == live_row["LAST_PRICE"] == STRIKE_AWAY
     assert down_row["trade_time_ct"] == ct_label(trade_ts)
     assert at > trade_ts and down_row["trade_age_text"] == age_text(at - trade_ts)
     copies = {"spot_text", "spot_time_ct", "spot_not_live_text"}

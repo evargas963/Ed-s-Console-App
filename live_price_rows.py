@@ -39,39 +39,41 @@ class BarChange(TypedDict):
 class PriceRow(TypedDict):
     """The finished row the screen paints for one symbol (price_row), each key as served.
 
-    A value is None until Schwab sends it, and when the one it sent is not a number; a text is
-    None with its value. The times are epoch seconds.
+    Each Schwab field under Schwab's own name (Streamer API §3.1), as sent, the times in
+    milliseconds since the epoch; `<name>_text` that field as the screen shows it. A value is
+    None until Schwab sends it, and when the one it sent is not a number; a text is None with
+    its value. `ts_recv` is epoch seconds.
     """
 
     ticker: str
-    spot: float | None
-    spot_disp: str | None
+    LAST_PRICE: float | None
+    LAST_PRICE_text: str | None
     spot_source: str | None
     feed_live: bool
     feed_label: str
     outage: str | None
-    bid: float | None
-    ask: float | None
-    bid_text: str | None
-    ask_text: str | None
-    bid_size: float | None
-    ask_size: float | None
-    mark: float | None
-    quote_ts: float | None
+    BID_PRICE: float | None
+    ASK_PRICE: float | None
+    BID_PRICE_text: str | None
+    ASK_PRICE_text: str | None
+    BID_SIZE: float | None
+    ASK_SIZE: float | None
+    MARK: float | None
+    QUOTE_TIME_MILLIS: float | None
     quote_time_ct: str | None
-    last_size: float | None
-    total_volume: float | None
-    last_size_text: str | None
-    total_volume_text: str | None
-    chg_pct: float | None
-    chg_pct_ext: float | None
-    chg_pct_text: str | None
-    chg_pct_ext_text: str | None
-    net_change: float | None
-    open_price: float | None
-    high_price: float | None
-    low_price: float | None
-    trade_ts: float | None
+    LAST_SIZE: float | None
+    TOTAL_VOLUME: float | None
+    LAST_SIZE_text: str | None
+    TOTAL_VOLUME_text: str | None
+    REGULAR_MARKET_CHANGE_PERCENT: float | None
+    NET_CHANGE_PERCENT: float | None
+    REGULAR_MARKET_CHANGE_PERCENT_text: str | None
+    NET_CHANGE_PERCENT_text: str | None
+    NET_CHANGE: float | None
+    OPEN_PRICE: float | None
+    HIGH_PRICE: float | None
+    LOW_PRICE: float | None
+    TRADE_TIME_MILLIS: float | None
     trade_time_ct: str | None
     trade_age_text: str | None
     trade_said: str
@@ -94,21 +96,13 @@ def bar_change(bar_open: float, bar_close: float) -> BarChange:
     return {"chg": chg, "chg_pct": pct, "chg_text": text}
 
 
-def _trade_age_text(trade_ts: float | None, now: float) -> str | None:
-    """Return the age of Schwab's trade time as the screen shows it (time_et.age_text).
-
-    None when no trade is known (never a 0).
-    """
-    return None if trade_ts is None else age_text(now - trade_ts)
-
-
 def spot(ticker: str) -> float | None:
-    """`ticker`'s live price, the price row's own (price_row's `spot`): Schwab's LAST_PRICE.
+    """`ticker`'s live price, the price row's own (price_row's LAST_PRICE), as Schwab sent it.
 
     For a reader that needs only the price: the capture daemon's option rule. None while the
     row has none (never received, or sent as not a number).
     """
-    return lmp.get_quote(ticker_storage_key(ticker)).spot
+    return lmp.get_quote(ticker_storage_key(ticker)).LAST_PRICE
 
 
 def price_row(ticker: str, now: float) -> PriceRow:
@@ -120,49 +114,51 @@ def price_row(ticker: str, now: float) -> PriceRow:
     tk = ticker_storage_key(ticker)
     label, outage = lmp.live_state(tk, "LEVELONE_EQUITIES", now)
     row = lmp.get_quote(tk)
-    spot = row.spot
-    trade_ts = row.trade_ts
-    trade_ct = ct_label(trade_ts) if trade_ts is not None else None
-    quote_ts = row.exchange_quote_ts
+    traded = row.TRADE_TIME_MILLIS
+    quoted = row.QUOTE_TIME_MILLIS
+    trade_ct = None if traded is None else ct_label(traded / 1000.0)
     return {
         "ticker": tk,
-        "spot": spot,
-        "spot_disp": price_text(spot),
-        "spot_source": SPOT_SOURCE if spot is not None else None,
+        "LAST_PRICE": row.LAST_PRICE,
+        "LAST_PRICE_text": price_text(row.LAST_PRICE),
+        "spot_source": SPOT_SOURCE if row.LAST_PRICE is not None else None,
         # whether the values are updating now (the feed delivering them, their market trading),
         # the word for that state, and why they are not
         "feed_live": label == lmp.LIVE,
         "feed_label": label,
         "outage": outage,
-        "bid": row.bid,
-        "ask": row.ask,
-        "bid_text": price_text(row.bid),
-        "ask_text": price_text(row.ask),
-        "bid_size": row.bid_size,
-        "ask_size": row.ask_size,
-        "mark": row.mark,  # Schwab MARK
-        "quote_ts": quote_ts,  # Schwab QUOTE_TIME (epoch s)
-        "quote_time_ct": ct_label(quote_ts) if quote_ts is not None else None,
-        "last_size": row.last_size,
-        "total_volume": row.total_volume,
-        "last_size_text": count_text(row.last_size),
-        "total_volume_text": count_text(row.total_volume),
+        "BID_PRICE": row.BID_PRICE,
+        "ASK_PRICE": row.ASK_PRICE,
+        "BID_PRICE_text": price_text(row.BID_PRICE),
+        "ASK_PRICE_text": price_text(row.ASK_PRICE),
+        "BID_SIZE": row.BID_SIZE,
+        "ASK_SIZE": row.ASK_SIZE,
+        "MARK": row.MARK,
+        "QUOTE_TIME_MILLIS": quoted,
+        "quote_time_ct": None if quoted is None else ct_label(quoted / 1000.0),
+        "LAST_SIZE": row.LAST_SIZE,
+        "TOTAL_VOLUME": row.TOTAL_VOLUME,
+        "LAST_SIZE_text": count_text(row.LAST_SIZE),
+        "TOTAL_VOLUME_text": count_text(row.TOTAL_VOLUME),
         # Schwab's own percent changes vs the prior close: the day's change, every screen's, is
         # REGULAR_MARKET_CHANGE_PERCENT; the last price's, extended hours included, is
         # NET_CHANGE_PERCENT
-        "chg_pct": row.chg_pct,
-        "chg_pct_ext": row.chg_pct_ext,
+        "REGULAR_MARKET_CHANGE_PERCENT": row.REGULAR_MARKET_CHANGE_PERCENT,
+        "NET_CHANGE_PERCENT": row.NET_CHANGE_PERCENT,
         # each as the screen shows it, signed with two decimals
-        "chg_pct_text": change_percent_text(row.chg_pct),
-        "chg_pct_ext_text": change_percent_text(row.chg_pct_ext),
-        "net_change": row.net_change,
-        "open_price": row.open_price,
-        "high_price": row.high_price,
-        "low_price": row.low_price,
-        "trade_ts": trade_ts,  # Schwab TRADE_TIME (epoch s)
+        "REGULAR_MARKET_CHANGE_PERCENT_text": change_percent_text(
+            row.REGULAR_MARKET_CHANGE_PERCENT
+        ),
+        "NET_CHANGE_PERCENT_text": change_percent_text(row.NET_CHANGE_PERCENT),
+        "NET_CHANGE": row.NET_CHANGE,
+        "OPEN_PRICE": row.OPEN_PRICE,
+        "HIGH_PRICE": row.HIGH_PRICE,
+        "LOW_PRICE": row.LOW_PRICE,
+        "TRADE_TIME_MILLIS": traded,
         "trade_time_ct": trade_ct,
-        "trade_age_text": _trade_age_text(trade_ts, now),
+        # the age of Schwab's trade time at `now` as the screen shows it; None with no trade
+        "trade_age_text": None if traded is None else age_text(now - traded / 1000.0),
         # the trade's state as every surface says it, one whole phrase (AGENTS.md rule 4)
         "trade_said": f"last trade {trade_ct}" if trade_ct is not None else NO_TRADE,
-        "ts_recv": row.server_received_ts,
+        "ts_recv": row.ts_recv,
     }
