@@ -26,7 +26,7 @@
         "line": "Down gaps, for reference: down 42 of 65 (65%, range 52%-75%)",
         "band_left": 52.47510601023302,
         "band_width": 22.64943552548122,
-        "mark": 64.61538461538461
+        "share_pct": 64.61538461538461
       },
       "others": [
         {
@@ -37,10 +37,10 @@
           "line": "Up gaps, for reference: up 43 of 74 (58%, range 47%-69%)",
           "band_left": 46.740284450779704,
           "band_width": 21.93538062174243,
-          "mark": 58.108108108108105
+          "share_pct": 58.108108108108105
         }
       ],
-      "last": [
+      "last_opens": [
         {
           "day_text": "Fri Nov 13",
           "gap_text": "▲ +1.10%",
@@ -132,7 +132,7 @@
           "called_mark": "✓"
         }
       ],
-      "last_title": "Last 10 opens · the gap called 5 of 10",
+      "last_opens_title": "Last 10 opens · the gap called 5 of 10",
       "footer": "Schwab's 5-minute bars, Wed Apr 29 – Fri Nov 13 (139 opens). Says how often the gap called the open, not where today's will go."
     }
   ]

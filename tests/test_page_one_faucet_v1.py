@@ -257,11 +257,11 @@ def test_days_to_expiry_are_schwabs_as_sent():
     """
     body = push_expiries.expiries(TK, _NOW)
     assert body["expiries"] == [EXPIRY]
-    assert body["dte"] == {EXPIRY: _CONTRACTS[0]["daysToExpiration"]}
+    assert body["daysToExpiration"] == {EXPIRY: _CONTRACTS[0]["daysToExpiration"]}
     # the dropdown's texts are served (the page reformatted the date itself)
     y, m, d = EXPIRY.split("-")
     assert body["labels"] == {EXPIRY: f"{m}/{d}/{y}"}
-    assert body["dte_text"] == {EXPIRY: f"{_CONTRACTS[0]['daysToExpiration']:g}DTE"}
+    assert body["daysToExpiration_text"] == {EXPIRY: f"{_CONTRACTS[0]['daysToExpiration']:g}DTE"}
 
 
 def test_with_no_published_levels_the_expiries_carry_the_levels_reason():

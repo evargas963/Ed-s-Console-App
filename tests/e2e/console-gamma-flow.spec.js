@@ -5,7 +5,7 @@
  * panel on the page's socket. The
  * badge is served (streaming_plane.subscription_text, with subscription_active): ACTIVE while the
  * daemon streams the contract live, its feed's state (OFFLINE, NOT LIVE) while it streams it not
- * live, NOT STREAMED otherwise; the header's side is served in words (put_call_text); every
+ * live, NOT STREAMED otherwise; the header's side is served in words (putCall_text); every
  * NATIVE/DERIVED/PROXY tag is the backend's own classification;
  * native_aggressor_available=false => no signed flow.
  *
@@ -134,11 +134,11 @@ test.describe("D — Gamma Flow subview", () => {
   test("the header shows the side Schwab sent: Call for the call, Put for the put, - when not sent", async ({
     page,
   }) => {
-    expect(FIXTURE.put_call).toBeNull(); // no chain held lists the TSLA contract
-    expect(FIXTURE.put_call_text).toBeNull();
-    expect([SIDES[SPY_CALL].put_call, SIDES[SPY_PUT].put_call]).toEqual(["CALL", "PUT"]);
+    expect(FIXTURE.putCall).toBeNull(); // no chain held lists the TSLA contract
+    expect(FIXTURE.putCall_text).toBeNull();
+    expect([SIDES[SPY_CALL].putCall, SIDES[SPY_PUT].putCall]).toEqual(["CALL", "PUT"]);
     // the side as the header says it, served beside it: the page picks no words
-    expect([SIDES[SPY_CALL].put_call_text, SIDES[SPY_PUT].put_call_text]).toEqual(["Call", "Put"]);
+    expect([SIDES[SPY_CALL].putCall_text, SIDES[SPY_PUT].putCall_text]).toEqual(["Call", "Put"]);
     const ctx = makeContext();
     ctx.sides = true;
     await setup(page, ctx);
@@ -486,13 +486,13 @@ test.describe("D — Gamma Flow subview", () => {
     page,
   }) => {
     // INDUCED: a side and a badge no table on the page could hold. The page draws the words the
-    // program serves (put_call_text, streaming_plane.subscription_text) and picks the badge's
+    // program serves (putCall_text, streaming_plane.subscription_text) and picks the badge's
     // class and the receding from the served subscription_active alone.
     const ctx = makeContext();
     ctx.plane = { subscription_active: true, subscription_text: "A BADGE ONLY THE SERVER KNOWS" };
     ctx.mutate = (d) => {
-      d.put_call = "A_SIDE_ONLY_THE_SERVER_KNOWS";
-      d.put_call_text = "A side only the server knows";
+      d.putCall = "A_SIDE_ONLY_THE_SERVER_KNOWS";
+      d.putCall_text = "A side only the server knows";
     };
     await openFlow(page, ctx);
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("A BADGE ONLY THE SERVER KNOWS");

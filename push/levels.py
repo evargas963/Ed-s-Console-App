@@ -153,8 +153,8 @@ class ProfileFields(TypedDict):
 class PriorValueArea(TypedDict):
     """The prior session's value area the chart shades: its VAL and VAH, and its words."""
 
-    low: float
-    high: float
+    pd_val: float
+    pd_vah: float
     text: str
 
 
@@ -331,7 +331,7 @@ def _prior_value_area(snap: PriceLevelSnapshot) -> PriorValueArea | None:
     low, high = snap.price("PD_VAL"), snap.price("PD_VAH")
     if low is None or high is None:
         return None
-    return {"low": low, "high": high, "text": f"VA {price_text(low)} – {price_text(high)}"}
+    return {"pd_val": low, "pd_vah": high, "text": f"VA {price_text(low)} – {price_text(high)}"}
 
 
 def _session_rows(snap: PriceLevelSnapshot, price: float | None) -> list[SessionLevelRow]:

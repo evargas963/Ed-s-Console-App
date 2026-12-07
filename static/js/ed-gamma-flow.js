@@ -213,7 +213,7 @@
 
   function header(desired, plane, d) {
     // the chain record's side in words, strike and expiry, as the contract panel serves them
-    var side = d && d.put_call_text,
+    var side = d && d.putCall_text,
       strike = d && d.strike_text,
       expiry = d && d.expiry;
     return (

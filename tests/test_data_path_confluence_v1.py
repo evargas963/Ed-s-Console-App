@@ -249,7 +249,9 @@ def test_an_expiry_sent_two_day_counts_has_no_count_in_the_matrix_list():
     )
     expiry = str(NFLX.chain[0]["expirationDate"])[:10]
     assert snap.expiry_dte[expiry] is None
-    listed = {e["expiry"]: e["dte"] for e in push_confluence._confluence_expiries(snap)}
+    listed = {
+        e["expiry"]: e["daysToExpiration"] for e in push_confluence._confluence_expiries(snap)
+    }
     assert listed[expiry] is None
     assert listed == snap.expiry_dte
 

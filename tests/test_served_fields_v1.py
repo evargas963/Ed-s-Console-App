@@ -613,13 +613,13 @@ def test_the_expiry_list_and_each_expirys_days_are_schwabs() -> None:
     one daysToExpiration its contracts were sent, None where they differ (_row_value).
     """
     tied = _contract_fields("push.expiries.Expiries")
-    assert set(tied) == {"expiries", "dte"}, sorted(tied)
+    assert set(tied) == {"expiries", "daysToExpiration"}, sorted(tied)
     assert all(set(names) == set(SIDES.values()) for names in tied.values()), tied
     sent: dict[str, set[object]] = {}
     for contract in MRVL.chain:
         side = contract["putCall"]
         day = AS_TEXT["expiry"](contract[tied["expiries"][side]])
-        sent.setdefault(day, set()).add(contract.get(tied["dte"][side]))
+        sent.setdefault(day, set()).add(contract.get(tied["daysToExpiration"][side]))
     at = MRVL.now
     try:
         publish_capture(
@@ -629,7 +629,9 @@ def test_the_expiry_list_and_each_expirys_days_are_schwabs() -> None:
     finally:
         forget_listing(MRVL.ticker)
     assert len(sent) > 1 and panel["expiries"] == sorted(sent)
-    assert panel["dte"] == {day: _row_value("dte", days) for day, days in sent.items()}
+    assert panel["daysToExpiration"] == {
+        day: _row_value("daysToExpiration", days) for day, days in sent.items()
+    }
     assert None not in sent[min(sent)], "the front expiry's contracts carry no daysToExpiration"
 
 
@@ -1285,13 +1287,13 @@ def test_the_heatmaps_strikes_columns_and_contracts_are_schwabs_chain() -> None:
     """
     tied = {record: _contract_fields(record) for record in (SHOWN_CELL, COLUMN)}
     assert set(tied[SHOWN_CELL]) == {"strike", "contracts"}, tied[SHOWN_CELL]
-    assert set(tied[COLUMN]) == {"expiry", "dte"}, tied[COLUMN]
+    assert set(tied[COLUMN]) == {"expiry", "daysToExpiration"}, tied[COLUMN]
     listed: dict[tuple[float, str, str], list[str]] = {}
     days: dict[str, set[object]] = {}
     for contract in MRVL.chain:
         side = contract["putCall"]
         day = AS_TEXT["expiry"](contract[tied[COLUMN]["expiry"][side]])
-        days.setdefault(day, set()).add(contract.get(tied[COLUMN]["dte"][side]))
+        days.setdefault(day, set()).add(contract.get(tied[COLUMN]["daysToExpiration"][side]))
         strike = contract[tied[SHOWN_CELL]["strike"][side]]
         symbol = contract[tied[SHOWN_CELL]["contracts"][side]]
         listed.setdefault((strike, day, side.lower()), []).append(symbol)
@@ -1309,7 +1311,9 @@ def test_the_heatmaps_strikes_columns_and_contracts_are_schwabs_chain() -> None:
     columns = [column["expiry"] for column in panel["expirations"]]
     assert len(days) > 1 and columns == sorted(days)
     for column in panel["expirations"]:
-        assert column["dte"] == _row_value("dte", days[column["expiry"]]), column["expiry"]
+        assert column["daysToExpiration"] == _row_value(
+            "daysToExpiration", days[column["expiry"]]
+        ), column["expiry"]
     assert panel["strikes"] == sorted({strike for strike, _day, _side in listed})
     drawn: dict[tuple[float, str, str], list[str]] = {}
     for cell in panel["cells"]:

@@ -30,8 +30,8 @@ class ContractPanel(ContractFlow, BookTimes):
     """
 
     contract: str
-    put_call: str | None
-    put_call_text: str | None
+    putCall: str | None
+    putCall_text: str | None
     strike_text: str | None
     expiry: str | None
     streaming_plane: StreamingPlane
@@ -65,8 +65,8 @@ def options_microstructure(c: str, now: float) -> ContractPanel:
     return {
         **live,
         "contract": c,
-        "put_call": None if record is None else record.side,
-        "put_call_text": None if record is None else SIDE_TEXT[record.side],
+        "putCall": None if record is None else record.side,
+        "putCall_text": None if record is None else SIDE_TEXT[record.side],
         "strike_text": None if record is None else strike_text(record.strike),
         "expiry": None if record is None else record.expiry,
         # whether the daemon streams this contract (the option rule) and is receiving it

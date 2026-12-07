@@ -387,7 +387,7 @@
     S.chart.setLevels(levelList());
     // the band is yesterday's value area as served, as the reference draws it; today's are lines
     var pd = S.fam.prior_day !== 0 && S.levels && S.levels.prior_value_area;
-    S.chart.setValueArea(pd ? pd.low : null, pd ? pd.high : null);
+    S.chart.setValueArea(pd ? pd.pd_val : null, pd ? pd.pd_vah : null);
     // the session volume profile on the left edge: value-area bins brighter (the served flag), its
     // served POC marked across it
     var vp = S.fam.volume_profile !== 0 && S.levels && S.levels.volume_profile;
