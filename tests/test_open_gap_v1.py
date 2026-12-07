@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import replace
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +24,7 @@ import server
 import time_et
 from calc.liquidity_value_engine import wilson_interval
 from calc.micro_structure import Candle
+from feed.chain_sweep import price_history_message
 from open_gap import (
     FLAT_OPEN,
     NO_PRE_MARKET,
@@ -35,11 +36,12 @@ from open_gap import (
 from push import experimental as push_experimental
 from push.experimental import ExperimentalTab, TodayCard
 from state import bar_store
+from stream_spine import PriceHistoryMessage
 from tests.conftest import MARKETS_ANSWERS
 from tests.feed_live_helper import daemon_status, quote_on_the_bus
 from tests.page_on_socket import pages
 from tests.shared_helpers import et_ts
-from time_et import ET, Session, record_markets, session
+from time_et import Session, record_markets, session
 
 #: TSLA's two answers as Schwab sent them
 SENT = json.loads(
@@ -163,21 +165,15 @@ def test_today_s_open_is_the_record_s_own_once_its_bar_has_closed_else_why_there
     assert today_open(flat, today, prior, et_ts("2026-10-07 09:40")) == FLAT_OPEN
     # INDUCED: the day's bars before the open taken out: no pre-market, so no gap is known
     day = today.regular[0][0].date()
-    pre = [c for c in candles if c.ts < opened and datetime.fromtimestamp(c.ts, ET).date() == day]
+    pre = [c for c in candles if c.ts < opened and time_et.et_date(c.ts) == day]
     assert pre
     rest = [c for c in candles if c not in pre]
     assert today_open(rest, today, prior, et_ts("2026-10-07 09:40")) == NO_PRE_MARKET
 
 
-def answer(series: str, candles: list) -> dict:
+def answer(series: str, candles: list) -> PriceHistoryMessage:
     """TSLA's /pricehistory answer of `series` as the daemon publishes it."""
-    return {
-        "src": "schwab_pricehistory",
-        "symbol": "TSLA",
-        "series": series,
-        "ts_recv": 1794806000.0,
-        "answer": {"candles": candles},
-    }
+    return price_history_message("TSLA", series, {"candles": candles}, 1794806000.0)[1]
 
 
 def _forget_tsla() -> None:
@@ -317,10 +313,10 @@ def _pre_open_card(
     fx = json.loads(sent.read_text(encoding="utf-8"))
     taken = [m for m in fx["messages"] if m["ticker"] == "TSLA"]
     if change is not None:
-        taken[-1] = {**taken[-1], "item": {**taken[-1]["item"], "NET_CHANGE_PERCENT": change}}
+        taken[-1] = {**taken[-1], "content": {**taken[-1]["content"], "NET_CHANGE_PERCENT": change}}
     if untimed:
         taken = [
-            {**m, "item": {k: v for k, v in m["item"].items() if k != "TRADE_TIME_MILLIS"}}
+            {**m, "content": {k: v for k, v in m["content"].items() if k != "TRADE_TIME_MILLIS"}}
             for m in taken
         ]
     held = time_et.HELD.sessions
@@ -328,7 +324,7 @@ def _pre_open_card(
     try:
         record_markets(fx["markets"])
         for m in taken:
-            quote_on_the_bus(m["item"], m["ts_recv"])
+            quote_on_the_bus(m["content"], m["ts_recv"])
         lmp.record_feed_heartbeat(
             daemon_status(at, schwab_socket_open=socket_open, held={"LEVELONE_EQUITIES": ["TSLA"]})
         )
@@ -346,7 +342,7 @@ def test_today_s_card_before_the_open_is_schwabs_live_change_with_its_trade_time
     close), the price row's state and that trade's time in Central Time.
     """
     taken, card = _pre_open_card(socket_open=True)
-    assert taken[-1]["item"]["NET_CHANGE_PERCENT"] == 1.71415
+    assert taken[-1]["content"]["NET_CHANGE_PERCENT"] == 1.71415
     assert card == {
         "label": "Today's gap · before the open",
         "gap_text": "▲ +1.71%",

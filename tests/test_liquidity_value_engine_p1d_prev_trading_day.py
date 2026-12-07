@@ -26,7 +26,7 @@ from calc.liquidity_value_engine import (
 )
 from calc.micro_structure import Candle
 from state import bar_store, price_level_store
-from time_et import ET, Windows, session, sessions
+from time_et import ET, Windows, et_date, session, sessions
 
 _FX = json.loads(
     (Path(__file__).parent / "fixtures" / "real_pricehistory_spy_tsla_2026_10_07.json").read_text(
@@ -40,7 +40,7 @@ def _held(symbol: str) -> tuple[list, list]:
     for a in _FX["answers"]:
         if a["symbol"] == symbol and a["series"] in ("1m", "1d"):
             server._write_price_history(
-                {"symbol": symbol, "series": a["series"], "answer": a["body"]}
+                {"ticker": symbol, "history_series": a["series"], "pricehistory": a["body"]}
             )
     try:
         return list(bar_store._series[(symbol, "1d")]), list(bar_store._bars[symbol])
@@ -56,7 +56,7 @@ def _sent(symbol: str, day: date) -> dict:
         for a in _FX["answers"]
         if a["symbol"] == symbol and a["params"]["frequencyType"] == "daily"
         for c in a["body"]["candles"]
-        if datetime.fromtimestamp(c["datetime"] / 1000, ET).date() == day
+        if et_date(c["datetime"] / 1000) == day
     ]
     return candle
 
@@ -107,7 +107,7 @@ def test_the_prior_close_is_schwabs_official_close_not_the_last_minutes():
 def test_monday_s_prior_session_is_friday_schwab_sends_no_weekend_candle():
     daily, _minutes = _held("SPY")
     prior = _prior(daily, date(2026, 10, 5))
-    assert datetime.fromtimestamp(prior.ts, ET).date() == date(2026, 10, 2)
+    assert et_date(prior.ts) == date(2026, 10, 2)
 
 
 def test_a_prior_session_whose_candle_is_not_held_is_absent_never_an_older_one():
@@ -117,7 +117,7 @@ def test_a_prior_session_whose_candle_is_not_held_is_absent_never_an_older_one()
     its candle not held, the prior day is absent, never 10-02's labelled as 10-06's prior.
     """
     daily, _minutes = _held("SPY")
-    gap = [c for c in daily if datetime.fromtimestamp(c.ts, ET).date() != date(2026, 10, 5)]
+    gap = [c for c in daily if et_date(c.ts) != date(2026, 10, 5)]
     assert len(gap) == len(daily) - 1
     assert prior_session(gap, date(2026, 10, 6), sessions()) is None
     assert prior_session(daily, date(2026, 10, 6), sessions()) is not None
@@ -125,7 +125,7 @@ def test_a_prior_session_whose_candle_is_not_held_is_absent_never_an_older_one()
 
 def test_no_daily_candle_of_the_prior_session_leaves_the_prior_day_absent():
     daily, minutes = _held("SPY")
-    first = min(datetime.fromtimestamp(c.ts, ET).date() for c in daily)
+    first = min(et_date(c.ts) for c in daily)
     assert prior_session(daily, first, sessions()) is None
     snap = build_price_level_snapshot(
         first,
@@ -164,11 +164,11 @@ def test_the_overnight_range_runs_from_the_prior_close_itself_to_the_open():
     """
     for symbol in ("SPY", "TSLA"):
         daily, minutes = _held(symbol)
-        days = {datetime.fromtimestamp(m.ts, ET).date() for m in minutes}
+        days = {et_date(m.ts) for m in minutes}
         for day in sorted(d for d in days if d >= date(2026, 10, 1) and _regular(d)):
             prior = prior_session(daily, day, sessions())
             assert prior is not None
-            prev = datetime.fromtimestamp(prior.ts, ET).date()
+            prev = et_date(prior.ts)
             start = _regular(prev)[-1][1].timestamp()
             end = _regular(day)[0][0].timestamp()
             window = [m for m in minutes if start <= m.ts < end]
@@ -276,7 +276,7 @@ def test_a_prior_session_whose_bars_do_not_cover_its_regular_window_is_a_partial
     none of its bars its value area is absent, with why. Tuesday's own bars are all kept.
     """
     daily, minutes = _held("SPY")
-    tuesday = [m for m in minutes if datetime.fromtimestamp(m.ts, ET).date() == TUESDAY]
+    tuesday = [m for m in minutes if et_date(m.ts) == TUESDAY]
     snap = build_price_level_snapshot(
         TUESDAY,
         bars_from_candles(_regular_bars(minutes, MONDAY)[:kept] + tuesday),
@@ -316,7 +316,7 @@ def test_the_levels_read_every_held_bar_from_the_prior_sessions_regular_open():
     for a in _FX["answers"]:
         if a["symbol"] == "SPY" and a["series"] in ("1m", "1d"):
             server._write_price_history(
-                {"symbol": "SPY", "series": a["series"], "answer": a["body"]}
+                {"ticker": "SPY", "history_series": a["series"], "pricehistory": a["body"]}
             )
     now = datetime(2026, 10, 6, 19, 59, tzinfo=ET)
     try:

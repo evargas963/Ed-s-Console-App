@@ -48,7 +48,6 @@ from stream_spine import (
     MessageBus,
     WriterStatus,
     book_msg,
-    quote_msg,
     unarchived,
     verbatim_msg,
 )
@@ -103,11 +102,11 @@ def test_only_the_option_contracts_traded_are_recorded_and_every_equity_message(
                 bus.publish(topic, msg)
             bus.publish(
                 f"quote.{rc.ticker}",
-                quote_msg(
-                    symbol=rc.ticker,
+                verbatim_msg(
+                    key=rc.ticker,
                     src="schwab_l1",
                     ts_recv=rc.now.timestamp(),
-                    native={"key": rc.ticker, "LAST_PRICE": rc.spot},
+                    content={"key": rc.ticker, "LAST_PRICE": rc.spot},
                 ),
             )
         await until(lambda: daemon.saved_options == frozenset(spy_kept | mrvl_kept))
@@ -116,7 +115,7 @@ def test_only_the_option_contracts_traded_are_recorded_and_every_equity_message(
             bus.publish(
                 f"optquote.{sym}",
                 verbatim_msg(
-                    symbol=sym,
+                    key=sym,
                     content={"key": sym, "MARK": 1.0},
                     src="schwab_options_l1",
                     ts_recv=daemon.clock(),
@@ -126,7 +125,7 @@ def test_only_the_option_contracts_traded_are_recorded_and_every_equity_message(
             bus.publish(
                 f"book.{sym}",
                 book_msg(
-                    symbol=sym,
+                    key=sym,
                     service="OPTIONS_BOOK",
                     content={"key": sym},
                     src="schwab_book",
@@ -135,11 +134,11 @@ def test_only_the_option_contracts_traded_are_recorded_and_every_equity_message(
             )
         bus.publish(
             "quote.SPY",
-            quote_msg(
-                symbol="SPY",
+            verbatim_msg(
+                key="SPY",
                 src="schwab_l1",
                 ts_recv=daemon.clock(),
-                native={"key": "SPY", "LAST_PRICE": 776.62},
+                content={"key": "SPY", "LAST_PRICE": 776.62},
             ),
         )
         await until(
@@ -154,12 +153,12 @@ def test_only_the_option_contracts_traded_are_recorded_and_every_equity_message(
         for tk in ("SPY", "MRVL"):  # the plane rows these prices wrote
             lmp._by_ticker.pop(tk, None)
     assert (len(spy_kept), len(mrvl_kept)) == (40, 162)  # every contract of the expiration
-    options = {s for (s,) in _rows(db, "SELECT symbol FROM stream_options_quotes_raw")}
+    options = {s for (s,) in _rows(db, "SELECT key FROM stream_options_quotes_raw")}
     assert options == spy_kept | mrvl_kept | {flow}, (
         "not exactly the kept contracts and the Flow panel's"
     )
-    assert [s for (s,) in _rows(db, "SELECT symbol FROM stream_book_raw")] == [near]
-    assert sorted(s for (s,) in _rows(db, "SELECT symbol FROM stream_quotes_raw")) == [
+    assert [s for (s,) in _rows(db, "SELECT key FROM stream_book_raw")] == [near]
+    assert sorted(s for (s,) in _rows(db, "SELECT key FROM stream_quotes_raw")) == [
         "MRVL",
         "SPY",
         "SPY",
@@ -175,25 +174,30 @@ def _recorded(bus, writer: CaptureWriter) -> None:
     for when in ("2026-09-30 15:00", "2026-10-01 09:31"):
         bus.publish(
             "quote.SPY",
-            quote_msg(symbol="SPY", src="schwab_l1", ts_recv=et_ts(when), native={"key": "SPY"}),
+            verbatim_msg(key="SPY", src="schwab_l1", ts_recv=et_ts(when), content={"key": "SPY"}),
         )
         bus.publish(
             "feedstatus.LEVELONE_EQUITIES",
-            {"ts": et_ts(when), "service": "LEVELONE_EQUITIES", "socket_open": True, "held": 1},
+            {
+                "checked_ts": et_ts(when),
+                "feed_service": "LEVELONE_EQUITIES",
+                "schwab_socket_open": True,
+                "symbols_held": 1,
+            },
         )
         writer.checkpoint(
             {
-                "ts": et_ts(when),
-                "day": when[:10],
-                "prev_ts": None,
-                "body": {"records": {}, "seeds": {}},
+                "cut_ts": et_ts(when),
+                "cut_et_date": when[:10],
+                "previous_cut_ts": None,
+                "look_back_changes": {"records": {}, "seeds": {}},
             }
         )
     for when in ("2026-09-30 15:00", "2026-10-07 15:00"):
         bus.publish(
             "optquote.SPY   261007C00777000",
             verbatim_msg(
-                symbol="SPY   261007C00777000",
+                key="SPY   261007C00777000",
                 content={"key": "SPY   261007C00777000"},
                 src="schwab_options_l1",
                 ts_recv=et_ts(when),
@@ -202,7 +206,7 @@ def _recorded(bus, writer: CaptureWriter) -> None:
     for when in ("2026-09-29 12:00", "2026-09-30 12:00"):  # both before; the newest stays
         bus.publish(
             *capture.watchlist_message(
-                ["SPY"], op="added", ticker="SPY", request_id=when, ts_recv=et_ts(when)
+                ["SPY"], outcome="added", ticker="SPY", request_id=when, handled_ts=et_ts(when)
             )
         )
 
@@ -251,7 +255,7 @@ def _kept_at(tmp_path, clock: str, wait: float) -> str:
         )
     )
     newest = datetime.fromtimestamp(
-        _rows(db, "SELECT MAX(ts_recv) FROM stream_watchlist")[0][0], ET
+        _rows(db, "SELECT MAX(handled_ts) FROM stream_watchlist")[0][0], ET
     )
     return f"{counts} newest-watchlist:{newest:%m-%d %H:%M}"
 
@@ -303,8 +307,8 @@ def _old_file(tmp_path_factory) -> Path:
                 {
                     "src": "schwab_quotes",
                     "ts_recv": start - 60.0 * copy,
-                    "status": 200,
-                    "body": json.dumps({symbol: entry}),
+                    "status_code": 200,
+                    "quotes": json.dumps({symbol: entry}),
                 },
             )
             writer.insert(topic, msg, conn=conn)
@@ -323,7 +327,7 @@ def _publish_mix(bus: MessageBus, services: set, limit: int | None = None) -> in
     sent = [m for m in _MIX["messages"] if m["service"] in services][:limit]
     for m in sent:
         connection._publisher(m["service"], bus, health)(
-            json.loads(json.dumps({"content": [m["item"]], "timestamp": m["schwab_ts"]})),
+            json.loads(json.dumps({"content": [m["content"]], "timestamp": m["timestamp"]})),
             m["ts_recv"],
         )
     return len(sent)
@@ -669,8 +673,8 @@ def _old_quotes_answer(writer: CaptureWriter, conn: sqlite3.Connection) -> None:
     old = {
         "src": "schwab_quotes",
         "ts_recv": et_ts("2026-09-28 13:00"),
-        "status": 200,
-        "body": json.dumps({symbol: entry}),
+        "status_code": 200,
+        "quotes": json.dumps({symbol: entry}),
     }
     writer.insert("quotesanswer", old, conn=conn)
 
@@ -824,10 +828,10 @@ def test_a_keep_part_that_fails_for_its_own_reason_is_kept_as_sent_and_the_write
         writer.insert(
             "feedstatus.LEVELONE_EQUITIES",
             {
-                "ts": et_ts("2026-09-28 13:00"),
-                "service": "LEVELONE_EQUITIES",
-                "socket_open": True,
-                "held": 1,
+                "checked_ts": et_ts("2026-09-28 13:00"),
+                "feed_service": "LEVELONE_EQUITIES",
+                "schwab_socket_open": True,
+                "symbols_held": 1,
             },
             conn=conn,
         )
@@ -857,7 +861,9 @@ def test_a_keep_part_that_fails_for_its_own_reason_is_kept_as_sent_and_the_write
     asyncio.run(go())
     assert _rows(db, "SELECT COUNT(*) FROM rest_quotes_raw")[0][0] == 1
     assert _rows(db, "SELECT COUNT(*) FROM stream_quotes_raw")[0][0] == 10
-    ((topic, sent, error),) = _rows(db, "SELECT topic, msg_json, error FROM stream_write_failures")
+    ((topic, sent, error),) = _rows(
+        db, "SELECT refused_topic, refused_message, write_error FROM stream_write_failures"
+    )
     assert (topic, json.loads(sent), error) == (
         "keep.rest_quotes_raw",
         {"table": "rest_quotes_raw", "column": "ts_recv", "before": before},
@@ -897,7 +903,7 @@ def _dies_holding(db, cap: int, eleventh: dict, *, stop: bool) -> WriterStatus:
     bus = MessageBus()
     sub = bus.subscribe("", policy=LOG)
     assert _publish_mix(bus, {"LEVELONE_EQUITIES"}, limit=10) == 10
-    bus.publish(f"quote.{eleventh['symbol']}", eleventh)
+    bus.publish(f"quote.{eleventh['key']}", eleventh)
 
     async def go():
         ended = asyncio.Event()
@@ -919,8 +925,8 @@ def _dies_holding(db, cap: int, eleventh: dict, *, stop: bool) -> WriterStatus:
 def _eleventh():
     """Return the mix's eleventh equity quote as Feed makes it a bus message (bus_message)."""
     m = [m for m in _MIX["messages"] if m["service"] == "LEVELONE_EQUITIES"][10]
-    key = m["item"]["key"].upper()
-    return connection.bus_message(m["service"], key, m["item"], m["schwab_ts"], m["ts_recv"])[1]
+    key = m["content"]["key"]
+    return connection.bus_message(m["service"], key, m["content"], m["timestamp"], m["ts_recv"])[1]
 
 
 def test_a_writer_that_dies_while_spilling_counts_as_not_recorded_only_what_was_not_yet_held(
@@ -975,7 +981,7 @@ def test_a_writer_that_dies_holding_a_batch_whose_commit_was_refused_counts_all_
     bus = MessageBus()
     sub = bus.subscribe("", policy=LOG)
     assert _publish_mix(bus, {"LEVELONE_EQUITIES"}, limit=10) == 10
-    bus.publish(f"quote.{_eleventh()['symbol']}", _UnreadableQuote(_eleventh()))
+    bus.publish(f"quote.{_eleventh()['key']}", _UnreadableQuote(_eleventh()))
 
     async def go():
         ended = asyncio.Event()
@@ -1071,12 +1077,12 @@ def test_a_refused_commit_holds_every_message_counted_once_and_writes_each_once_
         0,
     )
     stored = [
-        json.loads(native)
-        for (native,) in _rows(db, "SELECT native_json FROM stream_quotes_raw ORDER BY rowid")
+        json.loads(content)
+        for (content,) in _rows(db, "SELECT content FROM stream_quotes_raw ORDER BY rowid")
     ]
-    assert stored == [m["item"] for m in _MIX["messages"] if m["service"] == "LEVELONE_EQUITIES"], (
-        "not every quote once, in arrival order"
-    )
+    assert stored == [
+        m["content"] for m in _MIX["messages"] if m["service"] == "LEVELONE_EQUITIES"
+    ], "not every quote once, in arrival order"
 
 
 def test_a_writer_that_dies_leaving_memory_on_disk_at_a_stop_counts_only_what_was_not_yet_written(
@@ -1154,9 +1160,9 @@ def test_rows_older_than_the_sessions_move_into_the_archive_exactly_every_book_w
     conn = sqlite3.connect(db)
     for shift in (-86_400.0, 0.0, 2400.0):
         for m in _MIX["messages"]:
-            key = m["item"]["key"].upper()
+            key = m["content"]["key"]
             at = m["ts_recv"] - 5 * 86_400 + shift
-            kind, msg = connection.bus_message(m["service"], key, m["item"], m["schwab_ts"], at)
+            kind, msg = connection.bus_message(m["service"], key, m["content"], m["timestamp"], at)
             writer.insert(f"{kind}.{key}", msg, conn=conn)
     conn.commit()
     before = {t: conn.execute(f"SELECT * FROM {t} ORDER BY rowid").fetchall() for t in ARCHIVED}
@@ -1174,8 +1180,13 @@ def test_rows_older_than_the_sessions_move_into_the_archive_exactly_every_book_w
 
     asyncio.run(go())
     with closing(sqlite3.connect(db)) as read, read:
-        blocks = "SELECT body FROM stream_archive WHERE source = ? ORDER BY first_ts, rowid"
-        archived = {t: unarchived(body for (body,) in read.execute(blocks, (t,))) for t in ARCHIVED}
+        blocks = (
+            "SELECT archive_block FROM stream_archive WHERE archived_table = ? "
+            "ORDER BY first_ts_recv, rowid"
+        )
+        archived = {
+            t: unarchived(block for (block,) in read.execute(blocks, (t,))) for t in ARCHIVED
+        }
     day, close_window = et_ts("2026-09-30 00:00"), et_ts("2026-09-30 15:30")
     assert archived["stream_book_raw"] == before["stream_book_raw"]
     midday = [r for r in archived["stream_book_raw"] if day <= r[0] < close_window]

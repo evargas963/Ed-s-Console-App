@@ -4,6 +4,7 @@
 // ({type:'quotes'}). Stand-in for instrument_identity: an index root is keyed with '$'
 // (tests/test_live_ui_identity_v1.py holds the daemon's real answer). Its beat carries the
 // watchlist routeWatchlist keeps for the page (fixtures/watchlist.js), as the program's does.
+const { decimals } = require("./numbers");
 const { beat, socketed } = require("./watchlist");
 const INDEX_ROOTS = new Set(["SPX", "NDX", "VIX", "DJI", "COMPX", "RUT"]);
 function served(s) {
@@ -12,14 +13,14 @@ function served(s) {
   return { requested: s, key: key, display: key.replace(/^\$/, "") };
 }
 // STAND-IN for live_price_rows.price_row: its trade_said and trade_age_text as the producer makes
-// them from the row's trade time, an age only beside a trade time (_trade_age_text: none when
-// Schwab sent no trade time) (tests/test_live_ui_daemon_to_browser_v1.py holds the producer's own)
+// them from the row's trade time, an age only beside a trade time (none when Schwab sent no trade
+// time) (tests/test_live_ui_daemon_to_browser_v1.py holds the producer's own)
 function priceRow(ticker, spot, extra = {}) {
   const row = Object.assign(
     {
       ticker: ticker,
-      spot: spot,
-      spot_disp: spot.toFixed(2),
+      LAST_PRICE: spot,
+      LAST_PRICE_text: decimals(spot, 2),
       feed_live: true,
       feed_label: "LIVE",
       spot_source: "streaming_plane",
@@ -126,8 +127,8 @@ function strikeNotKnown(row) {
     text: null,
     volume: null,
     volume_text: null,
-    change: null,
-    change_text: null,
+    net_gex_change: null,
+    net_gex_change_text: null,
   });
 }
 module.exports = {

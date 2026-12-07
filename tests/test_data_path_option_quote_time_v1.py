@@ -38,7 +38,7 @@ def test_a_down_feed_keeps_the_contracts_quote_time_and_book_time():
         for e in sorted(events, key=lambda e: e["ts_recv"]):
             if e["kind"] == "book":
                 msg = book_msg(
-                    symbol=_SYM,
+                    key=_SYM,
                     service="OPTIONS_BOOK",
                     content=e["content"],
                     src="schwab_book",
@@ -47,7 +47,7 @@ def test_a_down_feed_keeps_the_contracts_quote_time_and_book_time():
                 pushed(f"book.{_SYM}", msg)
             else:
                 msg = verbatim_msg(
-                    symbol=_SYM, content=e["content"], src="schwab_options_l1", ts_recv=e["ts_recv"]
+                    key=_SYM, content=e["content"], src="schwab_options_l1", ts_recv=e["ts_recv"]
                 )
                 pushed(f"optquote.{_SYM}", msg)
         mark_feed_down()
@@ -55,7 +55,7 @@ def test_a_down_feed_keeps_the_contracts_quote_time_and_book_time():
         body = push_contract.options_microstructure(_SYM, newest)
     finally:
         of_state.clear_all_live_state()
-    assert body["top_of_book"]["bid"] == 0.58
+    assert body["top_of_book"]["BID_PRICE"] == 0.58
     assert body["top_outage"] is not None
     assert body["quote_time_ct"] == "Mon 08/31 01:50 PM CT"
     assert body["book_time_ct"] == "Mon 08/31 01:50 PM CT"

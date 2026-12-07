@@ -191,7 +191,7 @@ const BARS = {
   ticker: "AMZN",
   n: 8,
   bars: [-0.8, -0.5, -0.3, -0.6, -0.1, 0.1, -0.2, 0].map(function (d, i) {
-    const c = REAL.price_row.spot + d;
+    const c = REAL.price_row.LAST_PRICE + d;
     return { t: 1757000000 + i * 60, o: c - 0.1, h: c + 0.2, l: c - 0.2, c: c, v: 1000 + i };
   }),
 };
@@ -211,6 +211,7 @@ const {
 const { routeWatchlist } = require("./fixtures/watchlist");
 // The page's requests, watched until its work runs out (tests/e2e/fixtures/settled.js).
 const { watchRequests, holdClock } = require("./fixtures/settled");
+const { decimals } = require("./fixtures/numbers");
 
 // The panels the page's socket sends this test (a test sets its own before the page opens), and
 // the program's side of that socket: `sock.changed(kind)` sends the kind's panels again, as the
@@ -1419,14 +1420,14 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     // (live_price_rows.price_row) straight to the page; the console is not in the path.
     await socketWith(page, [
       priceRow("SPY", 601.23, {
-        bid: 601.2,
-        ask: 601.25,
-        bid_text: "601.20",
-        ask_text: "601.25",
-        chg_pct: 0.4,
-        chg_pct_ext: 0.5,
-        chg_pct_text: "+0.40%",
-        chg_pct_ext_text: "+0.50%",
+        BID_PRICE: 601.2,
+        ASK_PRICE: 601.25,
+        BID_PRICE_text: "601.20",
+        ASK_PRICE_text: "601.25",
+        REGULAR_MARKET_CHANGE_PERCENT: 0.4,
+        NET_CHANGE_PERCENT: 0.5,
+        REGULAR_MARKET_CHANGE_PERCENT_text: "+0.40%",
+        NET_CHANGE_PERCENT_text: "+0.50%",
       }),
     ]);
     await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -1444,10 +1445,10 @@ test.describe("Ed Console shell + gamma heatmap", () => {
   }) => {
     await socketWith(page, [
       priceRow("SPY", 601.23, {
-        chg_pct: null,
-        chg_pct_ext: -0.495313,
-        chg_pct_text: null,
-        chg_pct_ext_text: "-0.50%",
+        REGULAR_MARKET_CHANGE_PERCENT: null,
+        NET_CHANGE_PERCENT: -0.495313,
+        REGULAR_MARKET_CHANGE_PERCENT_text: null,
+        NET_CHANGE_PERCENT_text: "-0.50%",
       }),
     ]);
     await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -1521,8 +1522,8 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await socketWith(page, [
       priceRow("SPY", 601.23),
       priceRow("AMD", 150.5, {
-        chg_pct: -1.25,
-        chg_pct_text: "-1.25%",
+        REGULAR_MARKET_CHANGE_PERCENT: -1.25,
+        REGULAR_MARKET_CHANGE_PERCENT_text: "-1.25%",
         trade_time_ct: "14:00:01 CT",
       }),
     ]);
@@ -1552,11 +1553,11 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.evaluate(() => window.EdShell.addSymbol("SPX"));
     const cell = page.locator('.wl-px[data-wlpx="SPX"]');
-    await expect(cell).toHaveText(live.spot_disp);
+    await expect(cell).toHaveText(live.LAST_PRICE_text);
     await expect(cell).toHaveAttribute("title", live.trade_said + " · " + live.trade_age_text);
     await expect(cell).not.toHaveClass(/stale/);
     sock.quotes([closed]);
-    await expect(cell).toHaveText(closed.spot_disp);
+    await expect(cell).toHaveText(closed.LAST_PRICE_text);
     await expect(cell).toHaveClass(/stale/);
     await expect(cell).toHaveAttribute(
       "title",
@@ -1579,7 +1580,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await socketWith(page, [
       priceRow("SPY", 601.23),
       // no trade sent: no time and no age (live_price_rows.price_row)
-      priceRow("AMD", 0, { spot: null, spot_disp: null, trade_age_text: null }),
+      priceRow("AMD", 0, { LAST_PRICE: null, LAST_PRICE_text: null, trade_age_text: null }),
     ]);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.evaluate(() => window.EdShell.addSymbol("AMD"));
@@ -2153,7 +2154,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
       put_delta_wall: 562.5,
     };
     const sameDayText = {};
-    for (const [k, v] of Object.entries(sameDay)) sameDayText[k] = v.toFixed(2);
+    for (const [k, v] of Object.entries(sameDay)) sameDayText[k] = decimals(v, 2);
     panels.terrain = Object.assign({}, TERRAIN, { same_day: sameDay, same_day_text: sameDayText });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#klBody .kl-pairs .h").nth(0)).toHaveText("Regular");

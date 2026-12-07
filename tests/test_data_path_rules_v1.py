@@ -344,9 +344,7 @@ def test_d4_the_one_writer_records_every_message_it_is_handed_with_every_field(t
 
     asyncio.run(go())
     con = sqlite3.connect(db)
-    rows = [
-        json.loads(r[0]) for r in con.execute("SELECT native_json FROM stream_options_quotes_raw")
-    ]
+    rows = [json.loads(r[0]) for r in con.execute("SELECT content FROM stream_options_quotes_raw")]
     con.close()
     assert len(rows) == len(_EVENTS)
     for e, row in zip(_EVENTS, rows):
@@ -414,14 +412,14 @@ def _served_at(now: float, feed_live: bool) -> dict:
 def test_d5_a_feed_down_in_an_open_session_keeps_the_last_price_and_the_book():
     """RTH, the feed down: the last price and both tops of book stand, marked not live."""
     s = _served_at(_RTH, feed_live=False)
-    assert s["row"]["spot"] == 767.39 and s["row"]["bid"] == 767.38
+    assert s["row"]["LAST_PRICE"] == 767.39 and s["row"]["BID_PRICE"] == 767.38
     assert s["row"]["feed_live"] is False
     assert s["row"]["outage"] == "Schwab LEVELONE_EQUITIES feed down during REGULAR"
     assert s["spot"][0] == 767.39 and s["spot"][1] == server.SPOT_SOURCE_PLANE
-    assert s["equity_book"]["top_of_book"]["bid"] == 767.38
-    assert s["equity_book"]["top_of_book"]["ask"] == 767.40
+    assert s["equity_book"]["top_of_book"]["BID_PRICE"] == 767.38
+    assert s["equity_book"]["top_of_book"]["ASK_PRICE"] == 767.40
     assert s["equity_book"]["top_outage"] == "Schwab LEVELONE_EQUITIES feed down during REGULAR"
-    assert s["option_book"]["top_of_book"]["ask"] == _EVENTS[0]["content"]["ASK_PRICE"]
+    assert s["option_book"]["top_of_book"]["ASK_PRICE"] == _EVENTS[0]["content"]["ASK_PRICE"]
     assert s["option_book"]["top_outage"] == "Schwab LEVELONE_OPTIONS feed down during REGULAR"
     assert s["equity_book"]["top_feed_label"] == s["option_book"]["top_feed_label"] == "OFFLINE"
     assert s["equity_book"]["book_feed_label"] == "OFFLINE"
@@ -433,24 +431,23 @@ def test_d5_while_closed_a_feed_down_keeps_the_last_values_and_says_so():
     The panels say the feed is down. A closed market is the same stop as any other.
     """
     s = _served_at(_CLOSED, feed_live=False)
-    assert s["row"]["spot"] == 767.39
+    assert s["row"]["LAST_PRICE"] == 767.39
     assert s["row"]["outage"] == "Schwab LEVELONE_EQUITIES feed down during CLOSED"
     assert s["spot"][0] == 767.39
-    assert s["equity_book"]["top_of_book"]["bid"] == 767.38
+    assert s["equity_book"]["top_of_book"]["BID_PRICE"] == 767.38
     assert s["equity_book"]["top_outage"] == "Schwab LEVELONE_EQUITIES feed down during CLOSED"
-    assert s["option_book"]["top_of_book"]["ask"] == _EVENTS[0]["content"]["ASK_PRICE"]
+    assert s["option_book"]["top_of_book"]["ASK_PRICE"] == _EVENTS[0]["content"]["ASK_PRICE"]
     assert s["option_book"]["top_outage"] == "Schwab LEVELONE_OPTIONS feed down during CLOSED"
 
 
 def test_d5_a_live_feed_in_an_open_session_serves_the_newest_values():
     """RTH, the feed live: the newest price and tops of book Schwab sent are served."""
     s = _served_at(_RTH, feed_live=True)
-    assert s["row"]["spot"] == 767.39 and s["row"]["outage"] is None
+    assert s["row"]["LAST_PRICE"] == 767.39 and s["row"]["outage"] is None
     assert s["spot"][0] == 767.39
-    assert (
-        s["equity_book"]["top_of_book"]["bid"] == 767.38 and s["equity_book"]["top_outage"] is None
-    )
-    assert s["option_book"]["top_of_book"]["ask"] == _EVENTS[0]["content"]["ASK_PRICE"]
+    assert s["equity_book"]["top_of_book"]["BID_PRICE"] == 767.38
+    assert s["equity_book"]["top_outage"] is None
+    assert s["option_book"]["top_of_book"]["ASK_PRICE"] == _EVENTS[0]["content"]["ASK_PRICE"]
     assert s["equity_book"]["top_feed_label"] == s["option_book"]["top_feed_label"] == "LIVE"
     assert s["equity_book"]["book_feed_label"] == "LIVE"
 
@@ -462,10 +459,10 @@ def test_d5_while_closed_a_live_feed_keeps_the_last_values_marked_not_live_not_o
     -- not OFFLINE, which is a feed outage.
     """
     s = _served_at(_CLOSED, feed_live=True)
-    assert (s["row"]["spot"], s["row"]["feed_label"]) == (767.39, "NOT LIVE")
+    assert (s["row"]["LAST_PRICE"], s["row"]["feed_label"]) == (767.39, "NOT LIVE")
     assert s["row"]["outage"] == "outside Schwab's market hours"
-    assert s["equity_book"]["top_of_book"]["bid"] == 767.38
-    assert s["option_book"]["top_of_book"]["ask"] == _EVENTS[0]["content"]["ASK_PRICE"]
+    assert s["equity_book"]["top_of_book"]["BID_PRICE"] == 767.38
+    assert s["option_book"]["top_of_book"]["ASK_PRICE"] == _EVENTS[0]["content"]["ASK_PRICE"]
     for book in (s["equity_book"], s["option_book"]):
         assert (book["top_feed_label"], book["top_outage"]) == (
             "NOT LIVE",
@@ -1126,7 +1123,7 @@ def test_d5_the_levels_spot_is_judged_at_the_time_they_are_served_for():
         finally:
             lmp._by_ticker.pop("SPY", None)
             mark_feed_down()
-        served[live] = (row["spot"], row["spot_source"], row["trade_time_ct"])
+        served[live] = (row["LAST_PRICE"], row["spot_source"], row["trade_time_ct"])
         priced = [r for r in body["levels"] if r["price"] is not None]
         assert all(r["distance"] == r["price"] - 767.39 for r in priced), live
         assert not {"spot", "spot_text", "spot_time_ct", "spot_source"} & body.keys(), live
@@ -1206,9 +1203,9 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
             ofs._ingest_pushed(topic, msg)
         for r in newest:
             pushed(
-                f"bar1m.{r['symbol']}",
+                f"bar1m.{r['key']}",
                 bar_msg(
-                    symbol=r["symbol"],
+                    key=r["key"],
                     bar_start_ms=r["bar_start_ms"],
                     open=r["open"],
                     high=r["high"],
@@ -1217,8 +1214,8 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
                     volume=r["volume"],
                     src=r["src"],
                     ts_recv=r["ts_recv"],
-                    native=r["native"],
-                    schwab_ts=r["schwab_ts"],
+                    content=r["content"],
+                    timestamp=r["timestamp"],
                 ),
             )
         writer = threading.Thread(target=server._bar_writer, daemon=True)
@@ -1233,7 +1230,7 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
         assert started is not None and not started.is_alive()
         assert server.SERVICES.bar_writer is None and server.streamed_bars.empty()
         for r in newest:
-            tk = r["symbol"]
+            tk = r["key"]
             candles = history[tk]["body"]["candles"]
             at = [(datetime.fromtimestamp(c["datetime"] / 1000, ET), c) for c in candles]
             monday = [
@@ -1391,7 +1388,7 @@ def test_d6_no_live_route_opens_a_database():
             (
                 "book.SPY",
                 book_msg(
-                    symbol="SPY",
+                    key="SPY",
                     service=service,
                     content=b["content"],
                     src="schwab_book",
@@ -1403,7 +1400,7 @@ def test_d6_no_live_route_opens_a_database():
         (
             f"optquote.{_CONTRACT}",
             verbatim_msg(
-                symbol=_CONTRACT,
+                key=_CONTRACT,
                 content=_EVENTS[0]["content"],
                 src="schwab_options_l1",
                 ts_recv=time_et.now(),
@@ -1774,7 +1771,7 @@ def test_the_daemon_builds_one_schwab_client_and_a_failed_refresh_never_rebuilds
     sweep = ChainSweep(
         tmp_path / "ed_console.db",
         ["AAA", "BBB", "CCC", "DDD", "EEE"],
-        lambda _topic, msg: failed.append(msg["failed"]),
+        lambda _topic, msg: failed.append(msg["failed"]) if "failed" in msg else None,
         failures=CaptureWriter(tmp_path / "ed_console.db"),  # the daemon's one database
         streamed=lambda _symbol: None,
     )
@@ -1819,8 +1816,8 @@ def test_a_403_from_schwabs_edge_reaches_the_console_and_the_next_ticker_is_aske
     finally:
         schwab.close()
     answers = [m for m in published if m["src"] == "schwab_expirations"]
-    assert [(m["symbol"], m["status"]) for m in answers] == [("AAA", 403), ("BBB", 403)]
-    assert all("<" in m["body"] for m in answers), "the edge's page itself is the record"
+    assert [(m["ticker"], m["status_code"]) for m in answers] == [("AAA", 403), ("BBB", 403)]
+    assert all("<" in m["expirationchain"] for m in answers), "the edge's page itself is the record"
     failed = [m for m in published if m not in answers]
     assert [(m["ticker"], m["failed"]) for m in failed] == [
         ("AAA", "expiration chain returned HTTP 403"),

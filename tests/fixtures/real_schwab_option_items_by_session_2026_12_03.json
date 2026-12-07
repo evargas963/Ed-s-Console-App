@@ -2,9 +2,9 @@
   "source": "data/ed.db stream_options_quotes_raw, 2026-12-03, read-only",
   "regular_hours": {
     "ts_recv": 1796313600.483763,
-    "schwab_ts": 1796313600398,
-    "symbol": "QQQ   261203P00668000",
-    "item": {
+    "timestamp": 1796313600398,
+    "key": "QQQ   261203P00668000",
+    "content": {
       "key": "QQQ   261203P00668000",
       "56": 1,
       "57": 4,
@@ -32,9 +32,9 @@
   },
   "before_the_open": {
     "ts_recv": 1796299200.8725445,
-    "schwab_ts": 1796299200833,
-    "symbol": "SPXW  261203P07285000",
-    "item": {
+    "timestamp": 1796299200833,
+    "key": "SPXW  261203P07285000",
+    "content": {
       "key": "SPXW  261203P07285000",
       "61": 11.15,
       "62": 543.90243902,

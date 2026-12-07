@@ -33,7 +33,7 @@ _MESSAGES = json.loads(
         encoding="utf-8"
     )
 )["messages"]
-_SENT = next(m["item"] for m in _MESSAGES if m["ticker"] == "SPY")
+_SENT = next(m["content"] for m in _MESSAGES if m["ticker"] == "SPY")
 #: SPY's last price in that message: every case's prices are it and a tick or two from it
 P = _SENT["LAST_PRICE"]
 
@@ -116,14 +116,14 @@ def test_schwabs_whole_record_restating_the_held_trade_is_no_second_print():
             Path(__file__).parent / "fixtures" / "real_amd_levelone_restated_2026_11_18.json"
         ).read_text(encoding="utf-8")
     )["messages"]
-    trades = [m["item"] for m in sent if "TRADE_TIME_MILLIS" in m["item"]]
-    whole = [m["item"] for m in sent if "assetMainType" in m["item"]]
+    trades = [m["content"] for m in sent if "TRADE_TIME_MILLIS" in m["content"]]
+    whole = [m["content"] for m in sent if "assetMainType" in m["content"]]
     assert len(whole) == 1 and whole[0] in trades
     volumes = [t["TOTAL_VOLUME"] for t in trades if t is not whole[0]]
     bus, state = MessageBus(), OrderFlowState()
     state.current = bus.current
     for m in sent:
-        apply_record(state, EQ, on_the_bus(bus, EQ, m["item"], m["ts_recv"], m["schwab_ts"]))
+        apply_record(state, EQ, on_the_bus(bus, EQ, m["content"], m["ts_recv"], m["timestamp"]))
     tape = state.prints("AMD")
     assert [(p.time_millis, p.price, p.size) for p in tape] == [
         (1795002799757, 513.5, 1),
@@ -205,16 +205,16 @@ def test_the_days_first_print_is_its_windows_whole_pressure():
         bus, state = MessageBus(), OrderFlowState()
         state.current = bus.current
         for m in msgs:
-            apply_record(state, EQ, on_the_bus(bus, EQ, m["item"], m["ts_recv"]))
+            apply_record(state, EQ, on_the_bus(bus, EQ, m["content"], m["ts_recv"]))
         tape = state.prints(ticker)
-        evening, first = msgs[0]["item"], msgs[-1]["item"]
+        evening, first = msgs[0]["content"], msgs[-1]["content"]
         t = first["TRADE_TIME_MILLIS"]
         assert evening["TRADE_TIME_MILLIS"] < t - 30_000
         mid = (first["BID_PRICE"] + first["ASK_PRICE"]) / 2
         assert first["LAST_PRICE"] != mid
         # the evening's quote is the one before the first print's own, and of the date before
-        assert time_et.et_date_str_from_ts_utc(evening["QUOTE_TIME_MILLIS"] / 1000) == "2026-11-10"
-        assert time_et.et_date_str_from_ts_utc(t / 1000) == "2026-11-11"
+        assert time_et.et_date(evening["QUOTE_TIME_MILLIS"] / 1000).isoformat() == "2026-11-10"
+        assert time_et.et_date(t / 1000).isoformat() == "2026-11-11"
         own[ticker] = first["QUOTE_TIME_MILLIS"] <= t
         sign = (1 if first["LAST_PRICE"] > mid else -1) if own[ticker] else None
         assert l1.compute_tape_pressure(tape, 30.0, t + 30_000) == sign

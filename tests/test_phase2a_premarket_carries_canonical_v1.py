@@ -21,7 +21,7 @@ from calc.liquidity_value_engine import (
 )
 from calc.micro_structure import Candle
 from tests.conftest import MARKETS_DAY
-from time_et import ET, sessions
+from time_et import ET, et_date, sessions
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -54,7 +54,7 @@ def _bars(session: date, n: int = 120) -> list:
 
 def _canonical(session: date, bars: list):
     prior_day = session - timedelta(days=1)
-    held = [b for b in bars if datetime.fromtimestamp(b.ts, ET).date() == prior_day]
+    held = [b for b in bars if et_date(b.ts) == prior_day]
     # the prior session's daily candle as Schwab dates it (midnight ET), of the bars placed in it
     prior = Candle(
         ts=datetime(prior_day.year, prior_day.month, prior_day.day, tzinfo=ET).timestamp(),

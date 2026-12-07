@@ -42,7 +42,6 @@ from stream_spine import (
     CAPTURE_HELD,
     CAPTURE_REFUSED,
     CAPTURE_STORED,
-    STREAM_SCHEMA_SQL,
     CaptureWriter,
     HealthRegistry,
     MessageBus,
@@ -69,12 +68,13 @@ from tests.real_chains import (
     SPY_PRINT_A_STRIKE_AWAY,
     SPY_PRINT_ON_A_STRIKE,
 )
+from tests.shared_helpers import decimals
 from tests.test_data_path_capture_whole_v1 import _running, _until_counted
 from time_et import ET, age_text, ct_label
 
-ON_A_STRIKE = SPY_PRINT_ON_A_STRIKE["native"]["LAST_PRICE"]
-STRIKE_AWAY = SPY_PRINT_A_STRIKE_AWAY["native"]["LAST_PRICE"]
-AFTER_HOURS = SPY_AFTER_HOURS_PRINT["native"]["LAST_PRICE"]
+ON_A_STRIKE = SPY_PRINT_ON_A_STRIKE["content"]["LAST_PRICE"]
+STRIKE_AWAY = SPY_PRINT_A_STRIKE_AWAY["content"]["LAST_PRICE"]
+AFTER_HOURS = SPY_AFTER_HOURS_PRINT["content"]["LAST_PRICE"]
 #: the watched levels between 764.00 and 773.1269: the largest call gamma strike and the largest
 #: total gamma strike, both 765 (the largest put gamma strike is at 764.00 itself). The close
 #: capture holds only the 2026-10-22 expiry, settled at that close: no time left, so no gamma
@@ -132,7 +132,7 @@ def _print(msg: dict, tk: str = "SPY") -> list:
     time, as the pricing job runs one at its own instant. Returns the crosses it stored (on the
     pricing thread).
     """
-    lmp.record_from_level_one_equity(tk, msg["native"], received_ts=msg["ts_recv"])
+    lmp.record_from_level_one_equity(tk, msg["content"], received_ts=msg["ts_recv"])
     before = {c.cross_id for c in _stored(tk)}
     gate = threading.Event()
     server.chain_pricing.submit(gate.wait, 10)  # the queued reprice waits to be taken here
@@ -405,8 +405,8 @@ def test_crosses_no_recorder_stores_are_logged_and_none_held(tk, recorder_runs, 
     _forget(tk)
     _publish_close(tk)
     if recorder_runs:
+        CaptureWriter(db)  # the database as the Recorder makes it at its start
         with closing(sqlite3.connect(db)) as conn, conn:
-            conn.executescript(STREAM_SCHEMA_SQL)
             conn.execute(
                 f"CREATE TRIGGER refuse_{tk} BEFORE INSERT ON level_crosses "
                 f"WHEN NEW.ticker = '{tk}' BEGIN SELECT RAISE(ABORT, 'refused'); END"
@@ -444,7 +444,7 @@ def test_the_levels_side_of_a_print_on_a_level_is_at():
     _forget()
     _publish_close()
     lmp.record_from_level_one_equity(
-        "SPY", SPY_PRINT_ON_A_STRIKE["native"], received_ts=SPY_PRINT_ON_A_STRIKE["ts_recv"]
+        "SPY", SPY_PRINT_ON_A_STRIKE["content"], received_ts=SPY_PRINT_ON_A_STRIKE["ts_recv"]
     )
     try:
         body = push_levels.levels_payload("SPY", "1", SPY_CLOSE.now)
@@ -467,9 +467,10 @@ def test_relations_from_a_stopped_price_stand_marked_not_live_with_its_time_and_
     clock = clock_from(msg["ts_recv"])
     _forget()
     _publish_close(now=clock())
-    lmp.record_from_level_one_equity("SPY", msg["native"], received_ts=msg["ts_recv"])
-    trade_ts = live_price_rows.price_row("SPY", clock())["trade_ts"]
-    assert trade_ts is not None, "the print carries its trade time"
+    lmp.record_from_level_one_equity("SPY", msg["content"], received_ts=msg["ts_recv"])
+    traded = live_price_rows.price_row("SPY", clock())["TRADE_TIME_MILLIS"]
+    assert traded is not None, "the print carries its trade time"
+    trade_ts = traded / 1000
     try:
         live = push_terrain.terrain("SPY", clock())
         live_row = live_price_rows.price_row("SPY", clock())
@@ -488,7 +489,7 @@ def test_relations_from_a_stopped_price_stand_marked_not_live_with_its_time_and_
     # the price's mark is the price row's: live while the feed delivers it, then not live with
     # the print's trade time and its age at that moment
     assert live_row["feed_live"] is True and down_row["feed_live"] is False
-    assert down_row["spot"] == live_row["spot"] == STRIKE_AWAY
+    assert down_row["LAST_PRICE"] == live_row["LAST_PRICE"] == STRIKE_AWAY
     assert down_row["trade_time_ct"] == ct_label(trade_ts)
     assert at > trade_ts and down_row["trade_age_text"] == age_text(at - trade_ts)
     copies = {"spot_text", "spot_time_ct", "spot_not_live_text"}
@@ -496,7 +497,7 @@ def test_relations_from_a_stopped_price_stand_marked_not_live_with_its_time_and_
         assert not copies & body.keys(), copies & body.keys()
     assert live["call_wall_lean"] == down["call_wall_lean"] == "BREACHED — spot above"
     call = next(r for r in levels["levels"] if r["id"] == "call_wall")
-    assert call["from_spot_text"] == f"{STRIKE_AWAY - 765.0:.2f} below spot"
+    assert call["from_spot_text"] == f"{decimals(STRIKE_AWAY - 765.0, 2)} below spot"
 
 
 def test_a_page_whose_price_has_stopped_is_told_each_minute_to_read_its_levels_again():
@@ -512,7 +513,7 @@ def test_a_page_whose_price_has_stopped_is_told_each_minute_to_read_its_levels_a
     clock = clock_from(msg["ts_recv"])
     _forget()
     _publish_close(now=clock())
-    lmp.record_from_level_one_equity("SPY", msg["native"], received_ts=msg["ts_recv"])
+    lmp.record_from_level_one_equity("SPY", msg["content"], received_ts=msg["ts_recv"])
 
     seen = []
     try:
@@ -559,7 +560,7 @@ def stopped_price_answers() -> dict:
     lmp.record_feed_heartbeat(
         daemon_status(msg["ts_recv"], schwab_socket_open=True, held={"LEVELONE_EQUITIES": ["SPY"]})
     )
-    lmp.record_from_level_one_equity("SPY", msg["native"], received_ts=msg["ts_recv"])
+    lmp.record_from_level_one_equity("SPY", msg["content"], received_ts=msg["ts_recv"])
     mark_feed_down()
     at = datetime.fromtimestamp(SPY_AFTER_HOURS_PRINT["ts_recv"], ET)
     try:
@@ -663,7 +664,7 @@ def test_before_the_recorders_first_start_no_cross_is_stored(tmp_path: Path) -> 
     edb = EdDB(tmp_path / "level_crosses.db")
     assert edb.get_recent_crosses("SPY", within_sec=cross_store.CROSSES_HELD_SEC) == []
     with closing(sqlite3.connect(tmp_path / "level_crosses.db")) as conn:
-        conn.execute("CREATE TABLE stream_write_failures (topic TEXT)")
+        conn.execute("CREATE TABLE stream_write_failures (refused_topic TEXT)")
     assert edb.get_recent_crosses("SPY", within_sec=cross_store.CROSSES_HELD_SEC) == []
 
 
@@ -714,7 +715,9 @@ def test_the_crosses_of_one_price_are_stored_together_or_not_at_all(tmp_path: Pa
     assert (told.outcome(10.0), cross_ids(told)) == (CAPTURE_REFUSED, ())
     assert edb.get_recent_crosses("SPY", within_sec=cross_store.CROSSES_HELD_SEC) == []
     with closing(sqlite3.connect(tmp_path / "level_crosses.db")) as conn:
-        (kept,) = conn.execute("SELECT topic, error FROM stream_write_failures").fetchall()
+        (kept,) = conn.execute(
+            "SELECT refused_topic, write_error FROM stream_write_failures"
+        ).fetchall()
     assert kept[0] == "cross.SPY" and kept[1].startswith("IntegrityError")
 
 

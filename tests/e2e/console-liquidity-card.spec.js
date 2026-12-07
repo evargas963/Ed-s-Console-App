@@ -91,8 +91,8 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
         if (rows)
           for (const row of rows)
             await expect(page.locator("#tdmIdx" + row.ticker.replace(/^\$/, ""))).toContainText(
-              row.spot_disp +
-                row.chg_pct_text +
+              row.LAST_PRICE_text +
+                row.REGULAR_MARKET_CHANGE_PERCENT_text +
                 (row.feed_live ? "" : " · " + row.feed_label) +
                 " · last trade " +
                 row.trade_time_ct +

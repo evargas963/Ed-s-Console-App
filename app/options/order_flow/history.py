@@ -82,38 +82,38 @@ class TapeRow(TypedDict):
     screen shows it: where it landed in the "vs Market" column's words (LANDED_TEXT).
     """
 
-    trade_time_ms: int | None
+    TRADE_TIME_MILLIS: int | None
     trade_time_ct: str | None
     symbol: str
-    bid: float | None
-    bid_size: float | None
-    ask: float | None
-    ask_size: float | None
-    trade: float
-    size: float | None
-    volume: float | None
-    iv: float | None
-    delta: float | None
+    BID_PRICE: float | None
+    BID_SIZE: float | None
+    ASK_PRICE: float | None
+    ASK_SIZE: float | None
+    LAST_PRICE: float
+    LAST_SIZE: float | None
+    TOTAL_VOLUME: float | None
+    VOLATILITY: float | None
+    DELTA: float | None
     classification: str
     expiry: str | None
     #: the expiry as the tape labels it (time_et.expiry_text); None without one
     expiry_text: str | None
-    type: str | None
-    strike: float | None
-    oi: float | None
+    putCall: str | None
+    strikePrice: float | None
+    openInterest: float | None
     premium: float | None
-    strike_text: str | None
-    bid_text: str | None
-    ask_text: str | None
-    trade_text: str | None
-    delta_text: str | None
+    strikePrice_text: str | None
+    BID_PRICE_text: str | None
+    ASK_PRICE_text: str | None
+    LAST_PRICE_text: str | None
+    DELTA_text: str | None
     premium_text: str | None
-    bid_size_text: str | None
-    ask_size_text: str | None
-    size_text: str | None
-    volume_text: str | None
-    oi_text: str | None
-    iv_text: str | None
+    BID_SIZE_text: str | None
+    ASK_SIZE_text: str | None
+    LAST_SIZE_text: str | None
+    TOTAL_VOLUME_text: str | None
+    openInterest_text: str | None
+    VOLATILITY_text: str | None
     classification_text: str | None
 
 
@@ -157,7 +157,7 @@ def quoted(
     when no quote in force is known, or it is crossed (its bid above its ask: no one place
     lies between them, and a price can be under the bid and over the ask at once).
     """
-    bid, ask = top.bid, top.ask
+    bid, ask = top.BID_PRICE, top.ASK_PRICE
     landed = NO_QUOTE
     if bid is not None and ask is not None and bid <= ask:
         if trade.price <= bid:
@@ -172,12 +172,12 @@ def quoted(
         time_millis=trade.time_millis,
         server_received_ts=received,
         bid=bid,
-        bid_size=top.bid_size,
+        bid_size=top.BID_SIZE,
         ask=ask,
-        ask_size=top.ask_size,
-        volume=streamed.total_volume.value,
-        iv=streamed.volatility.value,
-        delta=streamed.delta.value,
+        ask_size=top.ASK_SIZE,
+        volume=streamed.TOTAL_VOLUME.value,
+        iv=streamed.VOLATILITY.value,
+        delta=streamed.DELTA.value,
         landed=landed,
     )
 
@@ -186,47 +186,48 @@ def tape_row(symbol: str, kept: KeptPrint, contract: OptionContract) -> TapeRow:
     """Return a print the live state kept of contract `symbol` as Options Time & Sales shows it.
 
     With its contract's terms: expiry, side, strike and open interest are the chain record's
-    (option_contract.read_contract, the one reader of them); premium = trade x size x that
-    record's multiplier, unknown without a size or a multiplier. Its time is Schwab's
+    (option_contract.read_contract, the one reader of them); premium = LAST_PRICE x LAST_SIZE x
+    that record's multiplier, unknown without a size or a multiplier. Each Schwab value is served
+    under Schwab's name, its text under that name and `_text`. Its time is Schwab's
     TRADE_TIME_MILLIS as sent (None: the message carried none), and `trade_time_ct` that time as
     the screen shows it (time_et.ct_clock); the receive time is not served.
     """
     size, mult, ms = kept.size, contract.multiplier, kept.time_millis
     premium = None if size is None or mult is None else kept.price * size * mult
     return {
-        "trade_time_ms": ms,
+        "TRADE_TIME_MILLIS": ms,
         "trade_time_ct": None if ms is None else ct_clock(ms / 1000),
         "symbol": symbol,
-        "bid": kept.bid,
-        "bid_size": kept.bid_size,
-        "ask": kept.ask,
-        "ask_size": kept.ask_size,
-        "trade": kept.price,
-        "size": size,
-        "volume": kept.volume,
-        "iv": kept.iv,
-        "delta": kept.delta,
+        "BID_PRICE": kept.bid,
+        "BID_SIZE": kept.bid_size,
+        "ASK_PRICE": kept.ask,
+        "ASK_SIZE": kept.ask_size,
+        "LAST_PRICE": kept.price,
+        "LAST_SIZE": size,
+        "TOTAL_VOLUME": kept.volume,
+        "VOLATILITY": kept.iv,
+        "DELTA": kept.delta,
         "classification": kept.landed,
         "expiry": contract.expiry,
         "expiry_text": None if contract.expiry is None else expiry_text(contract.expiry),
-        "type": contract.side,
-        "strike": contract.strike,
-        "oi": contract.open_interest,
+        "putCall": contract.side,
+        "strikePrice": contract.strike,
+        "openInterest": contract.open_interest,
         "premium": premium,
         # the strike, the prices, the premium, the sizes, the day's volume, open interest, IV and
         # delta as the screen shows them
-        "strike_text": strike_text(contract.strike),
-        "bid_text": price_text(kept.bid),
-        "ask_text": price_text(kept.ask),
-        "trade_text": price_text(kept.price),
-        "delta_text": greek_text(kept.delta),
+        "strikePrice_text": strike_text(contract.strike),
+        "BID_PRICE_text": price_text(kept.bid),
+        "ASK_PRICE_text": price_text(kept.ask),
+        "LAST_PRICE_text": price_text(kept.price),
+        "DELTA_text": greek_text(kept.delta),
         "premium_text": dollars_text(premium),
-        "bid_size_text": count_text(kept.bid_size),
-        "ask_size_text": count_text(kept.ask_size),
-        "size_text": count_text(size),
-        "volume_text": count_text(kept.volume),
-        "oi_text": count_text(contract.open_interest),
-        "iv_text": iv_text(kept.iv),
+        "BID_SIZE_text": count_text(kept.bid_size),
+        "ASK_SIZE_text": count_text(kept.ask_size),
+        "LAST_SIZE_text": count_text(size),
+        "TOTAL_VOLUME_text": count_text(kept.volume),
+        "openInterest_text": count_text(contract.open_interest),
+        "VOLATILITY_text": iv_text(kept.iv),
         "classification_text": LANDED_TEXT[kept.landed],
     }
 
@@ -288,16 +289,16 @@ class RecentBooks:
             return
         with self._lock:
             held = self._books.setdefault((sym, venue), deque())
-            if book.book_time_ms is None or (held and book.book_time_ms / 1000.0 < held[-1][0]):
+            if book.BOOK_TIME is None or (held and held[-1][0] > book.BOOK_TIME / 1000.0):
                 log.warning(
                     "%s %s book not placed on the heatmap: BOOK_TIME %s, newest kept %s",
                     sym,
                     venue,
-                    book.book_time_ms,
+                    book.BOOK_TIME,
                     held[-1][0] if held else None,
                 )
                 return
-            kept = (book.book_time_ms / 1000.0, bids, asks)
+            kept = (book.BOOK_TIME / 1000.0, bids, asks)
             if held and int(held[-1][0]) == int(kept[0]):
                 held[-1] = kept
             else:

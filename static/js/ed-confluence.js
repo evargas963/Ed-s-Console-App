@@ -318,7 +318,8 @@
         y: window.EdDraw.middleY(tr.getBoundingClientRect(), within),
       });
     });
-    var y = quote && quote.spot != null ? window.EdDraw.priceY(quote.spot, points) : null;
+    var y =
+      quote && quote.LAST_PRICE != null ? window.EdDraw.priceY(quote.LAST_PRICE, points) : null;
     line.hidden = y == null;
     if (y != null) line.style.top = y + "px";
   }

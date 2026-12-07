@@ -43,7 +43,7 @@ def test_only_the_one_reader_takes_the_last_trades_fields_out_of_a_message():
 
 
 def test_the_price_row_and_the_tape_hold_the_same_last_trade_as_schwab_sent_it():
-    tickers = sorted({m["item"]["key"] for m in MESSAGES})
+    tickers = sorted({m["content"]["key"] for m in MESSAGES})
     sent: dict[str, dict] = {tk: {} for tk in tickers}
     prints: dict[str, list] = {tk: [] for tk in tickers}
     assert len(MESSAGES) > 100
@@ -51,7 +51,7 @@ def test_the_price_row_and_the_tape_hold_the_same_last_trade_as_schwab_sent_it()
     live.current = bus.current
     try:
         for m in MESSAGES:
-            item, tk = m["item"], m["item"]["key"]
+            item, tk = m["content"], m["content"]["key"]
             quote_on_the_bus(item, m["ts_recv"])
             apply_record(live, EQ, on_the_bus(bus, EQ, item, m["ts_recv"]))
             sent[tk].update({f: item[f] for f in PRINT_FIELDS if f in item})
@@ -64,10 +64,9 @@ def test_the_price_row_and_the_tape_hold_the_same_last_trade_as_schwab_sent_it()
                     prints[tk].append(triple)
         for tk in tickers:
             row, last = lmp.get_quote(tk), sent[tk]
-            millis = last.get("TRADE_TIME_MILLIS")
-            assert row.spot == last.get("LAST_PRICE")
-            assert row.last_size == last.get("LAST_SIZE")
-            assert row.trade_ts == (None if millis is None else millis / 1000)
+            assert last.get("LAST_PRICE") == row.LAST_PRICE
+            assert last.get("LAST_SIZE") == row.LAST_SIZE
+            assert last.get("TRADE_TIME_MILLIS") == row.TRADE_TIME_MILLIS
             tape = live.prints(tk)
             assert [(p.time_millis, p.price, p.size) for p in tape] == prints[tk]
         assert any(prints.values())
@@ -77,7 +76,7 @@ def test_the_price_row_and_the_tape_hold_the_same_last_trade_as_schwab_sent_it()
 
 
 def test_a_last_price_schwab_sends_as_no_number_clears_the_price_and_makes_no_print():
-    item = next(m["item"] for m in MESSAGES if set(m["item"]) >= PRINT_FIELDS)
+    item = next(m["content"] for m in MESSAGES if set(m["content"]) >= PRINT_FIELDS)
     assert l1.last_print({**item, "LAST_PRICE": -999}) == {
         "LAST_PRICE": None,
         "LAST_SIZE": item["LAST_SIZE"],

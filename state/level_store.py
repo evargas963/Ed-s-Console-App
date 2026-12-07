@@ -138,11 +138,12 @@ class ServedLevels(TerrainFields):
     """A ticker's published levels as the terrain panel sends them (PublishedLevels.served).
 
     The snapshot's fields with the chain's time as `computed_ts_utc` and the newest option
-    value's as `levels_ts_utc`. Not the price they were computed at, its source or its time: the
-    price on every screen is the price row's alone (one producer).
+    value's as `levels_ts_utc` (None: a chain of no contract, so no time of Schwab's). Not the
+    price they were computed at, its source or its time: the price on every screen is the price
+    row's alone (one producer).
     """
 
-    levels_ts_utc: float
+    levels_ts_utc: float | None
     chain_basis: str
 
 
@@ -161,8 +162,9 @@ class PublishedLevels:
     snap: TerrainSnapshot
     #: when the chain was fetched: a reprice on a kept chain does not make the chain newer
     computed_ts_utc: float
-    #: the newest Schwab option value in them: the chain, or a value pushed since
-    levels_ts_utc: float
+    #: the newest Schwab time on an option value in them: the chain's, or a value pushed since;
+    #: None for a chain of no contract, which holds no value and so no time of Schwab's
+    levels_ts_utc: float | None
     #: Schwab's label of the chain's completeness (CAPTURE_BASIS, or a capture's own)
     chain_basis: str
     #: the price the levels were computed at, its source and its time

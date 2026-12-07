@@ -119,14 +119,20 @@ from stream_spine import (
     LOG,
     CaptureWriter,
     HealthRegistry,
+    LevelOneRecord,
     MessageBus,
+    NewsMessage,
+    VerbatimMessage,
+    WatchlistMessage,
     held_key,
     seeded,
+    topic_key,
 )
 from time_et import (
     ET,
     Session,
     ct_label,
+    et_date,
     option_close_product,
     option_market_open,
     options_closed_at,
@@ -165,9 +171,9 @@ ADDED, REMOVED, INVALID, NOT_ANSWERED, NOT_CHECKED, ON_LIST, NOT_ON_LIST = (
 WATCHLIST_TEXT = {
     ADDED: "{ticker} is added to the watchlist",
     REMOVED: "{ticker} is removed from the watchlist",
-    INVALID: "{ticker} is not added: Schwab does not quote it ({answer})",
-    NOT_ANSWERED: "{ticker} is not added: Schwab answered its check {status} ({answer})",
-    NOT_CHECKED: "{ticker} is not added: it was not checked with Schwab ({answer})",
+    INVALID: "{ticker} is not added: Schwab does not quote it ({quotes})",
+    NOT_ANSWERED: "{ticker} is not added: Schwab answered its check {status_code} ({quotes})",
+    NOT_CHECKED: "{ticker} is not added: it was not checked with Schwab ({quotes})",
     ON_LIST: "{ticker} is already on the watchlist",
     NOT_ON_LIST: "{ticker} is not on the watchlist",
 }
@@ -182,9 +188,9 @@ def stored_watchlist(db_path: str | Path) -> list[str]:
     rows = db.stored_rows(
         db_path,
         "stream_watchlist",
-        "SELECT tickers_json FROM stream_watchlist ORDER BY rowid DESC LIMIT 1",
+        "SELECT watchlist FROM stream_watchlist ORDER BY rowid DESC LIMIT 1",
     )
-    return [t for (tickers,) in rows for t in json.loads(tickers)]
+    return [t for (watchlist,) in rows for t in json.loads(watchlist)]
 
 
 def stored_limits(db_path: str | Path) -> list[SymbolLimit]:
@@ -200,39 +206,42 @@ def stored_limits(db_path: str | Path) -> list[SymbolLimit]:
     rows = db.stored_rows(
         db_path,
         "stream_subscriptions",
-        "SELECT ts, service, code, reason FROM stream_subscriptions WHERE code = ? ORDER BY ts",
+        "SELECT ts_recv, service, code, msg FROM stream_subscriptions WHERE code = ? "
+        "ORDER BY ts_recv",
         SYMBOL_LIMIT,
     )
-    stated = (stated_limit(service, code, reason, ts) for ts, service, code, reason in rows)
+    stated = (stated_limit(service, code, msg, ts) for ts, service, code, msg in rows)
     return list({limit.service: limit for limit in stated if limit is not None}.values())
 
 
 def watchlist_message(
-    tickers: list[str],
+    watchlist: list[str],
     *,
-    op: str,
+    outcome: str,
     ticker: str,
     request_id: Any,
-    ts_recv: float,
-    status: int | None = None,
-    answer: Any = None,
-) -> tuple[str, dict[str, Any]]:
-    """Return the watchlist after one request as its bus record, made at `ts_recv`.
+    handled_ts: float,
+    status_code: int | None = None,
+    quotes: Any = None,
+) -> tuple[str, WatchlistMessage]:
+    """Return the watchlist after one request as its bus record, made at `handled_ts`.
 
-    The record holds the whole list, what happened to `ticker` (`op`), the console's request
-    id, and Schwab's /quotes answer to the check (an add) with its HTTP status, as sent, and the
-    sentence the screen shows for it (WATCHLIST_TEXT).
+    The record holds the whole list, what happened to `ticker` (`outcome`), the console's
+    request id, and Schwab's /quotes answer to the check (an add) with its HTTP status, as sent,
+    and the sentence the screen shows for it (WATCHLIST_TEXT).
     """
     return WATCHLIST_TOPIC, {
         "src": WATCHLIST_SRC,
-        "ts_recv": ts_recv,
-        "tickers": list(tickers),
-        "op": op,
+        "handled_ts": handled_ts,
+        "watchlist": list(watchlist),
+        "outcome": outcome,
         "ticker": ticker,
         "request_id": request_id,
-        "status": status,
-        "answer": answer,
-        "text": WATCHLIST_TEXT[op].format(ticker=ticker, status=status, answer=json.dumps(answer)),
+        "status_code": status_code,
+        "quotes": quotes,
+        "text": WATCHLIST_TEXT[outcome].format(
+            ticker=ticker, status_code=status_code, quotes=json.dumps(quotes)
+        ),
     }
 
 
@@ -546,7 +555,7 @@ class Daemon:
         option = topic.startswith("optquote.") or (
             topic.startswith("book.") and msg["service"] == "OPTIONS_BOOK"
         )
-        return not option or msg["symbol"] in self.saved_options
+        return not option or topic_key(topic) in self.saved_options
 
     async def _rank(self, ticker: str, now: float) -> None:
         """Put `ticker`'s waiting chain in the rule's order (shown_first) and redo the pick.
@@ -573,12 +582,12 @@ class Daemon:
                 self._ranked[ticker] = ranked
                 self.pick_options()
 
-    async def _took_quote(self, sym: str, msg: dict[str, Any]) -> None:
+    async def _took_quote(self, sym: str, msg: VerbatimMessage) -> None:
         """Take one equity quote's current record on the bus into the plane.
 
         Its price row goes to the option rule (_took_row).
         """
-        if lmp.record_from_level_one_equity(sym, msg["native"], received_ts=msg["ts_recv"]):
+        if lmp.record_from_level_one_equity(sym, msg["content"], received_ts=msg["ts_recv"]):
             await self._took_row(ticker_storage_key(sym))
 
     async def _took_row(self, ticker: str) -> None:
@@ -642,7 +651,7 @@ class Daemon:
             if held:
                 await self._take_chain(ticker, held[0].contracts, held[0].ts_utc)
 
-    async def _took_news(self, sym: str, msg: dict[str, Any]) -> None:
+    async def _took_news(self, sym: str, msg: NewsMessage) -> None:
         """Take one news message Schwab sent for `sym` into the header's news line.
 
         The bus hands this reader every news message, once, in the order published: a story is
@@ -651,7 +660,7 @@ class Daemon:
         carries beside it (`headline`, feed.connection.news_headline). The pages are sent the
         line when it changed.
         """
-        if news_store.take(sym, msg["headline"], msg["schwab_ts"]):
+        if news_store.take(sym, msg["headline"], msg["timestamp"]):
             news_changed(server.app.state)
 
     async def follow_market(self, stop: asyncio.Event) -> None:
@@ -717,16 +726,16 @@ class Daemon:
         change of the list is sent to every page at once, in its beat (live_ui.watchlist_changed).
         """
         ticker, rid = ticker_storage_key(str(req["ticker"])), req["id"]
-        status = answer = None
+        status_code = quotes = None
 
-        def told(op: str, **answered: Any) -> None:  # the list now, and what happened, at once
+        def told(outcome: str, **answered: Any) -> None:  # the list now, what happened, at once
             self.bus.publish(
                 *watchlist_message(
                     self.watchlist,
-                    op=op,
+                    outcome=outcome,
                     ticker=ticker,
                     request_id=rid,
-                    ts_recv=self.clock(),
+                    handled_ts=self.clock(),
                     **answered,
                 )
             )
@@ -735,7 +744,7 @@ class Daemon:
             if ticker not in self.watchlist:
                 told(NOT_ON_LIST)
                 return
-            self.watchlist, op = [t for t in self.watchlist if t != ticker], REMOVED
+            self.watchlist, outcome = [t for t in self.watchlist if t != ticker], REMOVED
             for held in (self._chains, self._ranked, self._ladders, self._windows):
                 held.pop(ticker, None)  # added again, it waits for its next chain
             self._keep_options()
@@ -753,36 +762,36 @@ class Daemon:
                     client.feed_session.ending,
                     not_answered,
                 )
-                quoted, status, answer = check_ticker(resp, ticker)
+                quoted, status_code, quotes = check_ticker(resp, ticker)
             except Exception as e:  # the check could not be made: not added, and why
                 log.warning(
                     "watchlist: %s not checked: %s: %s", ticker, type(e).__name__, e, exc_info=True
                 )
-                told(NOT_CHECKED, answer=f"{type(e).__name__}: {e}")
+                told(NOT_CHECKED, quotes=f"{type(e).__name__}: {e}")
                 return
             if not quoted:
                 log.warning(
                     "watchlist: %s not added: Schwab's /quotes answered %s: %s",
                     ticker,
-                    status,
-                    json.dumps(answer),
+                    status_code,
+                    json.dumps(quotes),
                 )
-                said = INVALID if status == HTTPStatus.OK else NOT_ANSWERED
-                told(said, status=status, answer=answer)
+                said = INVALID if status_code == HTTPStatus.OK else NOT_ANSWERED
+                told(said, status_code=status_code, quotes=quotes)
                 return
             if ticker in self.watchlist:  # added by another request during the check
                 told(ON_LIST)
                 return
-            self.watchlist, op = [*self.watchlist, ticker], ADDED
-        log.info("watchlist: %s %s; the list: %s", ticker, op, ",".join(self.watchlist))
+            self.watchlist, outcome = [*self.watchlist, ticker], ADDED
+        log.info("watchlist: %s %s; the list: %s", ticker, outcome, ",".join(self.watchlist))
         if self.chains is not None:
             self.chains.watchlist = list(self.watchlist)
         self.pick_options()  # every ticker's share changes with the list
         self.connection.ask()
-        told(op, status=status, answer=answer)
+        told(outcome, status_code=status_code, quotes=quotes)
         watchlist_changed(server.app.state)  # the pages' beat carries the list now
 
-    def option_record(self, symbol: str) -> tuple[str, dict[str, Any]] | None:
+    def option_record(self, symbol: str) -> LevelOneRecord | None:
         """Return `symbol`'s current LEVELONE_OPTIONS record on the bus, (topic, record).
 
         It is returned while this connection holds the contract on LEVELONE_OPTIONS and every
@@ -1016,11 +1025,11 @@ async def record_feed_status(
                 daemon.bus.publish(
                     f"feedstatus.{svc}",
                     {
-                        "ts": now,
-                        "service": svc,
-                        "socket_open": st["schwab_socket_open"],
+                        "checked_ts": now,
+                        "feed_service": svc,
+                        "schwab_socket_open": st["schwab_socket_open"],
                         "schwab_last_frame_ts": last_frame,
-                        "held": len(daemon.connection.held[svc]),
+                        "symbols_held": len(daemon.connection.held[svc]),
                         "last_data_ts": daemon.health.last(svc),
                     },
                 )
@@ -1083,12 +1092,13 @@ def restore_look_back(db_path: str | Path, started: float, clock: Callable[[], f
     meanwhile, and are taken after (state.OrderFlowState.hold). Timed on `clock`, and logged.
     """
     began = clock()
-    day = datetime.fromtimestamp(started, ET).date().isoformat()
+    day = et_date(started).isoformat()
     restored = restore_look_back_records(
         db.each_stored_row(
             db_path,
             "lookback_checkpoints",
-            "SELECT ts, prev_ts, body FROM lookback_checkpoints WHERE day = ? ORDER BY ts",
+            "SELECT cut_ts, previous_cut_ts, look_back_changes FROM lookback_checkpoints "
+            "WHERE cut_et_date = ? ORDER BY cut_ts",
             day,
         ),
         day,
@@ -1102,16 +1112,16 @@ def restore_look_back(db_path: str | Path, started: float, clock: Callable[[], f
     for sym, seed in seeds.items():
         bus.current[held_key("LEVELONE_OPTIONS", sym)] = (f"optquote.{sym}", seeded(seed))
     replayed = 0
-    for ts_recv, sym, native, schwab_ts in db.each_stored_row(
+    for ts_recv, key, content, timestamp in db.each_stored_row(
         db_path,
         "stream_options_quotes_raw",
-        "SELECT ts_recv, symbol, native_json, schwab_ts FROM stream_options_quotes_raw "
+        "SELECT ts_recv, key, content, timestamp FROM stream_options_quotes_raw "
         "WHERE ts_recv >= ? AND ts_recv < ? ORDER BY ts_recv, rowid",
         cut,
         started,
     ):
-        kind, msg = bus_message("LEVELONE_OPTIONS", sym, json.loads(native), schwab_ts, ts_recv)
-        bus.publish(f"{kind}.{sym}", msg)
+        kind, msg = bus_message("LEVELONE_OPTIONS", key, json.loads(content), timestamp, ts_recv)
+        bus.publish(f"{kind}.{key}", msg)
         for record in reader.taken(len(reader.changed)):
             take_look_back(record)
         replayed += 1
@@ -1160,14 +1170,14 @@ async def serve_console(
 #: the daemon's window alone (_start_log), never its log file
 WINDOW_ONLY = logging.getLogger("capture.window")
 
-#: each streamed bus topic kind -> the Schwab service it is (a book message names its own) and
-#: the key holding Schwab's item as sent
+#: each streamed bus topic kind -> the Schwab service it is (a book message names its own); each
+#: message holds Schwab's item as sent as its `content`
 STREAM_ITEM = {
-    "quote": ("LEVELONE_EQUITIES", "native"),
-    "bar1m": ("CHART_EQUITY", "native"),
-    "optquote": ("LEVELONE_OPTIONS", "content"),
-    "news": ("NEWS_HEADLINE", "content"),
-    "book": (None, "content"),
+    "quote": "LEVELONE_EQUITIES",
+    "bar1m": "CHART_EQUITY",
+    "optquote": "LEVELONE_OPTIONS",
+    "news": "NEWS_HEADLINE",
+    "book": None,
 }
 
 
@@ -1199,18 +1209,18 @@ async def show_stream(bus: MessageBus, stop: asyncio.Event, every: float = 1.0) 
             seen: dict[str, list[Any]] = {}
             while not sub.queue.empty():
                 topic, msg = sub.queue.get_nowait()
-                kind = topic.split(".", 1)[0]
+                kind, key = topic.partition(".")[0], topic_key(topic)
                 if kind not in STREAM_ITEM:
                     continue
-                service, item = STREAM_ITEM[kind]
+                service = STREAM_ITEM[kind]
                 if service is None:
                     service = msg["service"]
                 if service not in seen:
                     seen[service] = [0, set(), None]
                 entry = seen[service]
                 entry[0] += 1
-                entry[1].add(msg["symbol"])
-                entry[2] = (msg["symbol"], msg[item])
+                entry[1].add(key)
+                entry[2] = (key, msg["content"])
             for service, (n, symbols, (symbol, item)) in sorted(seen.items()):
                 WINDOW_ONLY.info(
                     "PUSH %s: %d messages, %d symbols | newest %s: %s",

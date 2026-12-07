@@ -1,11 +1,11 @@
 {
- "source": "production data/stream_capture.db stream_quotes_raw, read-only (?mode=ro), 2026-11-09: the Schwab LEVELONE_EQUITIES message for $VIX whose NET_CHANGE_PERCENT Schwab sent as 0 (rowids 10461075), native_json as stored",
+ "source": "production data/stream_capture.db stream_quotes_raw, read-only (?mode=ro), 2026-11-09: the Schwab LEVELONE_EQUITIES message for $VIX whose NET_CHANGE_PERCENT Schwab sent as 0 (rowids 10461075), content as stored",
  "messages": [
   {
    "rowid": 10461075,
    "ts_recv": 1794110737.2886486,
    "received_et": "2026-11-07T23:05:37.288649-05:00",
-   "item": {
+   "content": {
     "key": "$VIX",
     "delayed": false,
     "assetMainType": "INDEX",

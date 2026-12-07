@@ -49,35 +49,50 @@ import app.options.order_flow.streaming as ofs
 import live_market_plane as lmp
 import live_price_rows
 import server
+from push import bars as push_bars
 from push import book as push_book
+from push import book_heatmap as push_book_heatmap
 from push import chain as push_chain
+from push import confluence as push_confluence
 from push import contract as push_contract
 from push import expiries as push_expiries
+from push import levels as push_levels
+from push import liquidity as push_liquidity
+from push import option_book as push_option_book
+from push import strike_bars as push_strike_bars
+from push import strikes as push_strikes
+from push import surface as push_surface
 from push import tape as push_tape
+from push import terrain as push_terrain
 from push.news import NewsLine
 from stream_spine import book_msg, verbatim_msg
 from tests import feed_live_helper
 from tests import test_option_book_v1 as option_book
 from tests.feed_live_helper import (
+    daemon_bars,
     daemon_status,
+    forget_bars,
     forget_listing,
     forget_streamed,
+    hold_schwab_daily,
     mark_feed_down,
     on_the_bus,
+    price_history,
     publish_capture,
     pushed,
     quote_on_the_bus,
+    stream_daemon_bars,
 )
 from tests.real_chains import MRVL, TSLA
-from tests.shared_helpers import defined, dictionary_rows, fixture_json, origins
-from time_et import CT, ET
+from tests.shared_helpers import counted, decimals, defined, dictionary_rows, fixture_json, origins
+from time_et import CT, ET, et_date
 
 pytestmark = pytest.mark.rail
 
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
-#: the fields not traced to their source yet; a change that traces a record lowers it
-UNTRACED = 793
+#: the fields not traced to their source yet: none, so a field served with no source fails
+UNTRACED = 0
 PRICE_ROW = "live_price_rows.PriceRow"
 LEG = "push.chain.ChainLeg"
 PANEL = "push.contract.ContractPanel"
@@ -99,6 +114,44 @@ CLOCKS = "calc.order_flow.BookProvenance"
 VENUE = "push.book.ServedVenue"
 #: a print of the option tape
 TAPE = "app.options.order_flow.history.TapeRow"
+#: a row of Options Level II and one contract's cells in it
+BOOK_ROW = "push.option_book.ServedBookRow"
+BOOK_LEG = "push.option_book.ServedLeg"
+#: the book heatmap and one cell of its grid
+HEATMAP = "app.options.order_flow.history.BookHeatmap"
+CELL = "app.options.order_flow.history.Cell"
+#: the levels panel and one of its session levels
+LEVELS_PANEL = "push.levels.LevelsPanel"
+BARS_PANEL = "push.bars.BarsPanel"
+TAGGED_ROW = "push.confluence.TaggedRow"
+KEY_LEVEL = "push.confluence.Level"
+LAST_BAR = "push.bars.LastBar"
+SESSION = "push.levels.SessionLevelRow"
+#: the terrain panel with levels published, and before a ticker's first
+TERRAIN = "push.terrain.TerrainPanel"
+NOT_READY = "push.terrain.TerrainNotReady"
+#: a per-strike row as the page draws it: a GEX row, a bar's row, and a GEX row with its change
+STRIKE_ROW = "push.strike_rows.ServedRow"
+STRIKE_VALUE = "push.strike_rows.ServedValue"
+GEX_ROW = "push.strikes.GexRow"
+#: a row of the gamma heatmap and one of its expiration columns
+SHOWN_CELL = "push.surface.ShownCell"
+COLUMN = "push.surface.StampedColumn"
+#: Schwab's daily candle on the field list, and the prior day's levels with the field each is
+CANDLE = "schwab:pricehistory.candles.*."
+PRIOR_DAY = {"PDH": "high", "PDL": "low", "PDC": "close"}
+#: the time of a 1-minute bar as Schwab sends it: streamed, and in a /pricehistory answer
+BAR_TIMES = {"schwab:streaming.ChartEquity.CHART_TIME_MILLIS", CANDLE + "datetime"}
+#: a chart bar's key as served -> Schwab's CHART_EQUITY field, and the daemon's name for it
+CHART_BAR = {
+    "o": ("OPEN_PRICE", "open"),
+    "h": ("HIGH_PRICE", "high"),
+    "l": ("LOW_PRICE", "low"),
+    "c": ("CLOSE_PRICE", "close"),
+    "v": ("VOLUME", "volume"),
+}
+#: SPY's and TSLA's streamed bars of 2026-10-01 and 10-02, as the daemon received them
+LEVEL_BARS = daemon_bars("real_daemon_bars_spy_tsla_2026_10_01_02.json")
 #: a book message's two sides on Schwab's field list, each with the side of the ladder it draws
 LEVELS = {"schwab:streaming.content.*.BIDS.*.": "bid", "schwab:streaming.content.*.ASKS.*.": "ask"}
 
@@ -110,15 +163,15 @@ def _ct(ms: float) -> str:
 
 #: a Schwab field served as text, and the text's definition: open interest and volume whole, with
 #: separators (operator 2026-11-16); an IV, a bid and an ask to two decimals; a strike to the cent,
-#: no trailing zeros; an expiry, the day of Schwab's expirationDate; a time, to the minute in
-#: Central Time (AGENTS.md rule 8)
+#: no trailing zeros, each a half rounded up (operator, message 28); an expiry, the day of
+#: Schwab's expirationDate; a time, to the minute in Central Time (AGENTS.md rule 8)
 AS_TEXT: dict[str, Callable[[Any], str]] = {
-    "oi_text": "{:,.0f}".format,
-    "volume_text": "{:,.0f}".format,
-    "iv_text": "{:.2f}".format,
-    "bid_text": "{:.2f}".format,
-    "ask_text": "{:.2f}".format,
-    "strike_text": lambda sent: f"{sent:.2f}".rstrip("0").rstrip("."),
+    "oi_text": counted,
+    "volume_text": counted,
+    "iv_text": lambda sent: decimals(sent, 2),
+    "bid_text": lambda sent: decimals(sent, 2),
+    "ask_text": lambda sent: decimals(sent, 2),
+    "strike_text": lambda sent: decimals(sent, 2).rstrip("0").rstrip("."),
     "expiry": lambda sent: sent[:10],
     "quote_time_ct": _ct,
     "book_time_ct": _ct,
@@ -308,16 +361,26 @@ def test_every_text_source_is_a_field_of_its_record() -> None:
     assert not off, off
 
 
-def _as_sent(schwab: str, sent: float) -> float | None:
-    """Return what the row serves of `sent`, a number in Schwab's field `schwab` (rule 2).
+def _schwabs(schwab: str, sent: float) -> float | None:
+    """Return the value of `sent`, a number in Schwab's field `schwab`, as Schwab sent it (rule 2).
 
-    The number itself. A time, which Schwab sends in milliseconds, is served in seconds, and a
-    time of 0 is none: Schwab sends 0 where no event has occurred, as an index's quote time
-    (numeric_contract.schwab_time_ms).
+    The number itself, a time in milliseconds; a time of 0 is none: Schwab sends 0 where no event
+    has occurred, as an index's quote time (numeric_contract.schwab_time_ms).
     """
     if schwab.endswith("_MILLIS"):
-        return sent / 1000 if sent > 0 else None
+        return sent if sent > 0 else None
     return sent
+
+
+def _as_sent(schwab: str, sent: float) -> float | None:
+    """Return what a record of ours serves of `sent` in seconds (_schwabs; a time over 1000).
+
+    The records not yet named Schwab's way (docs/served_fields.csv): their times are seconds.
+    """
+    value = _schwabs(schwab, sent)
+    if schwab.endswith("_MILLIS") and value is not None:
+        return value / 1000
+    return value
 
 
 def test_the_price_rows_schwab_fields_are_served_as_schwab_sent_them() -> None:
@@ -326,7 +389,7 @@ def test_the_price_rows_schwab_fields_are_served_as_schwab_sent_them() -> None:
     Real data (tests/fixtures/real_day_change_2026_12_03_05.json): thirteen LEVELONE_EQUITIES
     messages for SPY, $SPX, $NDX and $VIX, 2026-12-03 to 12-05, each as Schwab sent it. After each
     message the symbol's row is built by the program's own code, and every field the message
-    carries is served as sent (_as_sent); each tied field is met with a value at least once.
+    carries is served as sent (_schwabs); each tied field is met with a value at least once.
     """
     tied = {
         r["field"]: r["source"].removeprefix(EQUITY)
@@ -342,7 +405,7 @@ def test_the_price_rows_schwab_fields_are_served_as_schwab_sent_them() -> None:
     proven: set[str] = set()
     try:
         for message in sent:
-            item, at = message["item"], message["ts_recv"]
+            item, at = message["content"], message["ts_recv"]
             lmp.record_feed_heartbeat(
                 daemon_status(
                     at, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [item["key"]]}
@@ -352,7 +415,7 @@ def test_the_price_rows_schwab_fields_are_served_as_schwab_sent_them() -> None:
             row = live_price_rows.price_row(item["key"], at)
             for field, schwab in tied.items():
                 if schwab in item:
-                    assert row[field] == _as_sent(schwab, item[schwab]), (
+                    assert row[field] == _schwabs(schwab, item[schwab]), (
                         item["key"],
                         field,
                         schwab,
@@ -361,7 +424,7 @@ def test_the_price_rows_schwab_fields_are_served_as_schwab_sent_them() -> None:
                         proven.add(field)
     finally:
         for message in sent:
-            lmp._by_ticker.pop(message["item"]["key"], None)
+            lmp._by_ticker.pop(message["content"]["key"], None)
         mark_feed_down()
     assert proven == set(tied), sorted(set(tied) - proven)
 
@@ -419,7 +482,7 @@ def _row_value(field: str, sent: set[object]) -> object:
         return None
     (value,) = sent
     if field == "last_trading_day_et" and isinstance(value, int):
-        return datetime.fromtimestamp(value / 1000, tz=ET).date().isoformat()
+        return et_date(value / 1000).isoformat()
     return value
 
 
@@ -643,7 +706,7 @@ def test_a_streamed_legs_six_values_are_the_newest_the_stream_sent() -> None:
     """
     tied, quoted = _answers(LEG, OPTION), _answers(LEG, QUOTES)
     assert tied and set(tied) == set(quoted), sorted(set(tied) ^ set(quoted))
-    put, at = PUT_MESSAGES[0]["item"]["key"], PUT_MESSAGES[-1]["ts_recv"]
+    put, at = PUT_MESSAGES[0]["content"]["key"], PUT_MESSAGES[-1]["ts_recv"]
     newest: dict[str, Any] = {}
     try:
         _publish_nov20()
@@ -651,13 +714,13 @@ def test_a_streamed_legs_six_values_are_the_newest_the_stream_sent() -> None:
             daemon_status(at, schwab_socket_open=True, held={"LEVELONE_OPTIONS": [put]})
         )
         for message in PUT_MESSAGES:
-            newest.update(message["item"])
+            newest.update(message["content"])
             record = on_the_bus(
                 feed_live_helper.BUS,
                 "LEVELONE_OPTIONS",
-                message["item"],
+                message["content"],
                 message["ts_recv"],
-                message["schwab_ts"],
+                message["timestamp"],
             )
             ofs._ingest_pushed(*record)
         leg = _legs("SPY", at)[put]
@@ -693,7 +756,7 @@ def test_the_flow_panels_mark_and_clocks_are_the_contracts_newest_streamed() -> 
         try:
             for event in events:
                 newest.update(event["content"])
-                sent = {"symbol": symbol, "content": event["content"], "ts_recv": event["ts_recv"]}
+                sent = {"key": symbol, "content": event["content"], "ts_recv": event["ts_recv"]}
                 if event["kind"] == "book":
                     message = book_msg(service="OPTIONS_BOOK", src="schwab_book", **sent)
                     pushed(f"book.{symbol}", message)
@@ -738,7 +801,7 @@ def test_a_tickers_book_panel_serves_schwabs_quote_clocks_and_levels_as_sent() -
         (
             m
             for m in fixture_json("real_day_change_2026_12_03_05.json")["messages"]
-            if m["item"]["key"] == "SPY"
+            if m["content"]["key"] == "SPY"
         ),
         key=lambda m: m["ts_recv"],
     )
@@ -755,10 +818,10 @@ def test_a_tickers_book_panel_serves_schwabs_quote_clocks_and_levels_as_sent() -
             )
         )
         for m in quotes:
-            newest.update(m["item"])
-            quote_on_the_bus(m["item"], m["ts_recv"])
+            newest.update(m["content"])
+            quote_on_the_bus(m["content"], m["ts_recv"])
         for venue, book in books.items():
-            sent = {"symbol": "SPY", "content": book["content"], "ts_recv": book["ts_recv"]}
+            sent = {"key": "SPY", "content": book["content"], "ts_recv": book["ts_recv"]}
             pushed("book.SPY", book_msg(service=venue, src="schwab_book", **sent))
         panels: dict[str, Mapping[str, Any]] = {
             venue: push_book.book("SPY", at, {"venue": venue}) for venue in books
@@ -811,14 +874,14 @@ def test_the_liquidity_cards_book_times_are_schwabs() -> None:
     ofls.clear_all_live_state()
     try:
         for venue, book in books.items():
-            message = {"symbol": "SPY", "content": book["content"], "ts_recv": book["ts_recv"]}
+            message = {"key": "SPY", "content": book["content"], "ts_recv": book["ts_recv"]}
             pushed("book.SPY", book_msg(service=venue, src="schwab_book", **message))
         at = max(book["ts_recv"] for book in books.values())
         venues: Mapping[str, Any] = push_book.liquidity_readout("SPY", at)["venues"]
     finally:
         ofls.clear_all_live_state()
     tied = _answers(VENUE, BOOK)
-    assert set(tied) == {"book_time_ms", "book_time_ct"}, tied
+    assert set(tied) == {"BOOK_TIME", "book_time_ct"}, tied
     (aggregate,) = set(venues) - set(books)
     for field, name in tied.items():
         times = {venue: content[name] for venue, content in sent.items()}
@@ -853,7 +916,7 @@ def test_a_tape_rows_schwab_fields_are_its_prints_message_and_its_chain_record()
         )
         for symbol in listed:
             for r in capture[symbol]:
-                item = {**r["item"], "key": symbol}
+                item = {**r["content"], "key": symbol}
                 record = on_the_bus(feed_live_helper.BUS, "LEVELONE_OPTIONS", item, r["ts_recv"])
                 ofs._ingest_pushed(*record)
         day = at_close.date().isoformat()
@@ -874,9 +937,9 @@ def test_a_tape_rows_schwab_fields_are_its_prints_message_and_its_chain_record()
     quoted: set[str] = set()
     for row in rows:
         symbol = row["symbol"]
-        sent = [r["item"] for r in capture[symbol]]
+        sent = [r["content"] for r in capture[symbol]]
         last = next(
-            i for i, m in enumerate(sent) if m.get("TRADE_TIME_MILLIS") == row["trade_time_ms"]
+            i for i, m in enumerate(sent) if m.get("TRADE_TIME_MILLIS") == row["TRADE_TIME_MILLIS"]
         )
         newest: dict[str, Any] = {}
         for message in sent[: last + 1]:
@@ -891,8 +954,367 @@ def test_a_tape_rows_schwab_fields_are_its_prints_message_and_its_chain_record()
         contract = listed[symbol]
         (prefix,) = (p for p, side in SIDES.items() if side == contract["putCall"])
         tied = _answers(TAPE, prefix)
-        assert set(tied) == {"expiry", "type", "strike", "oi"}, tied
+        assert set(tied) == {"expiry", "putCall", "strikePrice", "openInterest"}, tied
         for field, name in tied.items():
             assert row[field] == _as_served(field, contract[name]), (symbol, field)
-        assert row["oi"] != newest["OPEN_INTEREST"], symbol
+        assert row["openInterest"] != newest["OPEN_INTEREST"], symbol
     assert quoted == in_force, sorted(in_force - quoted)
+
+
+def test_options_level_ii_serves_each_contracts_strike_symbol_volume_and_book_time() -> None:
+    """Options Level II's Schwab fields are the contract's chain record, stream and book.
+
+    Real data (tests/test_option_book_v1.py `held`): SPY's /chains answer for its 2026-11-19
+    expiry with the newest LEVELONE_OPTIONS and OPTIONS_BOOK message of each contract Schwab
+    streamed by 10:01:50 ET that day, each through the console's own intake; the panel at its
+    wider window, built by the program's own code. Each row's strike and each contract's symbol
+    are its /chains record's; its volume the stream's where its message carries one, else
+    /chains'; its book's time the BOOK_TIME of its OPTIONS_BOOK message, and the panel's oldest
+    book the oldest of those. Contracts with a streamed volume and without, and with a book and
+    without, are all met.
+    """
+    with option_book.held():
+        panel: Any = push_option_book.option_book(option_book.TK, option_book.AT, option_book.WIDER)
+    assert panel["available"] is True
+    listed = {c["symbol"]: c for c in option_book.LISTED}
+    streamed = _answers(BOOK_LEG, OPTION)
+    assert streamed and _answers(BOOK_LEG, BOOK) == {"book_when_text": "BOOK_TIME"}
+    met: set[str] = set()
+    times: list[int] = []
+    for row in panel["rows"]:
+        for cells in (row["call"], row["put"]):
+            if cells is None:
+                continue
+            symbol = cells["symbol"]
+            contract, message = listed[symbol], option_book.QUOTES.get(symbol)
+            (prefix,) = (p for p, side in SIDES.items() if side == contract["putCall"])
+            assert _answers(BOOK_ROW, prefix), prefix
+            for field, name in _answers(BOOK_ROW, prefix).items():
+                assert row[field] == contract[name], (symbol, field)
+            for field, name in _answers(BOOK_LEG, prefix).items():
+                sent = contract[name]
+                if message is not None and streamed.get(field) in message:
+                    sent = message[streamed[field]]
+                    met.add("streamed" if sent != contract[name] else "the same")
+                elif field in streamed:
+                    met.add("listed alone")
+                assert cells[field] == sent, (symbol, field)
+            book = option_book.BOOKS.get(symbol)
+            if book is None:
+                assert cells["book_when_text"] is None, symbol
+                met.add("no book")
+            else:
+                assert cells["book_when_text"].startswith(_ct(book["BOOK_TIME"]) + " · "), symbol
+                times.append(book["BOOK_TIME"])
+                met.add("a book")
+    assert met >= {"streamed", "listed alone", "no book", "a book"}, sorted(met)
+    assert len(set(times)) > 1 and panel["book_oldest_text"] == f"oldest book {_ct(min(times))}"
+
+
+def test_the_book_heatmaps_window_and_cells_are_schwabs_book_as_sent() -> None:
+    """The book heatmap's window is Schwab's book time and its cells its levels' prices and sizes.
+
+    Real data: SPY's NYSE_BOOK and NASDAQ_BOOK messages of 2026-09-25
+    (real_spy_nyse_nasdaq_books.json), each as Schwab sent it, through the console's own intake;
+    each venue's heatmap built by the program's own code. With one book of a venue held, the
+    window starts and ends at its BOOK_TIME, and the grid holds one cell per price Schwab sent a
+    level at: its bid the TOTAL_VOLUME of the bid level there, its ask the ask level's, a side
+    with no level there None. The two venues' times and books differ, so each is told apart.
+    """
+    books = fixture_json("real_spy_nyse_nasdaq_books.json")["books"]
+    ofls.clear_all_live_state()
+    try:
+        for venue, book in books.items():
+            message = {"key": "SPY", "content": book["content"], "ts_recv": book["ts_recv"]}
+            pushed("book.SPY", book_msg(service=venue, src="schwab_book", **message))
+        maps: dict[str, Any] = {
+            venue: push_book_heatmap.book_heatmap("SPY", {"venue": venue, "minutes": 60})
+            for venue in books
+        }
+    finally:
+        ofls.clear_all_live_state()
+    window = _answers(HEATMAP, BOOK)
+    assert set(window) == {"since_ts", "until_ts"}, window
+    assert len({book["content"]["BOOK_TIME"] for book in books.values()}) == len(books)
+    for venue, heatmap in maps.items():
+        content = books[venue]["content"]
+        for field, name in window.items():
+            assert heatmap[field] == content[name] / 1000, (venue, field)
+        sent: dict[float, dict[str, object]] = {}
+        for prefix, side in LEVELS.items():
+            tied = {f: n for f, n in _answers(CELL, prefix).items() if f != "price"}
+            assert tied == {side: "TOTAL_VOLUME"}, (prefix, tied)
+            price = _answers(CELL, prefix)["price"]
+            for level in content[prefix.split(".")[-3]]:
+                sent.setdefault(level[price], {"bid": None, "ask": None})[side] = level[tied[side]]
+        drawn = {c["price"]: {"bid": c["bid"], "ask": c["ask"]} for c in heatmap["cells"]}
+        assert len(drawn) == len(heatmap["cells"]) > 2 and drawn == sent, venue
+
+
+def test_the_prior_days_levels_are_schwabs_daily_candle_and_the_snapshots_time_its_bars() -> None:
+    """The levels panel's Schwab fields: the prior day's three levels and the snapshot's time.
+
+    Real data: SPY's CHART_EQUITY bars of 2026-10-01 and 10-02 as the daemon received them
+    (real_daemon_bars_spy_tsla_2026_10_01_02.json) and Schwab's /pricehistory daily answer of
+    2026-10-07 (real_pricehistory_spy_tsla_2026_10_07.json), each through the console's own
+    writer; the panel on Saturday 2026-10-03 12:00 ET, built by the program's own code. The prior
+    day's high, low and close are the high, low and close of Schwab's daily candle of the prior
+    session (Thursday 10-01), as sent; the three differ, so each is told apart. The snapshot's
+    time, and each session level's, is the time of the newest bar Schwab sent.
+    """
+    closed = datetime(2026, 10, 3, 12, 0, tzinfo=ET)
+    forget_bars("SPY", "TSLA")
+    try:
+        stream_daemon_bars(LEVEL_BARS)
+        hold_schwab_daily("SPY")
+        server._publish_price_levels("SPY", closed)
+        panel: Any = push_levels.levels_payload("SPY", "1", closed)
+        zones: Any = push_liquidity.liquidity_snapshot("SPY", closed)
+    finally:
+        forget_bars("SPY", "TSLA")
+    (prices,) = (r["source"] for r in _rows() if (r["record"], r["field"]) == (SESSION, "price"))
+    candle_fields = {o.removeprefix(CANDLE) for o in origins(prices) if o.startswith(CANDLE)}
+    assert candle_fields == set(PRIOR_DAY.values()), candle_fields
+    rows = {r["id"]: r for r in panel["levels"]}
+    (candle,) = (
+        c
+        for c in price_history("SPY", "1d")["body"]["candles"]
+        if rows["PDH"]["provenance"]["window"].startswith(et_date(c["datetime"] / 1000).isoformat())
+    )
+    assert len({candle[name] for name in PRIOR_DAY.values()}) == len(PRIOR_DAY)
+    for level, name in PRIOR_DAY.items():
+        assert rows[level]["price"] == candle[name], level
+    newest = max(r["bar_start_ms"] for r in LEVEL_BARS if r["key"] == "SPY")
+    (stamp,) = (
+        r["source"]
+        for r in _rows()
+        if (r["record"], r["field"]) == (LEVELS_PANEL, "snapshot_time_ct")
+    )
+    assert set(origins(stamp)) == BAR_TIMES, stamp
+    assert panel["snapshot_time_ct"] == zones["snapshot_time_ct"] == _ct(newest)
+    assert zones["zones"], "the liquidity panel is built from the same snapshot"
+    assert rows["VWAP"]["staleness"] == {"as_of_time_ct": _ct(newest)}
+
+
+def test_a_one_minute_chart_bar_is_schwabs_bar_as_sent() -> None:
+    """The chart's 1-minute bars are Schwab's CHART_EQUITY bars, and the last bar's time its start.
+
+    Real data: SPY's CHART_EQUITY bars of 2026-10-01 and 10-02 as the daemon received them
+    (real_daemon_bars_spy_tsla_2026_10_01_02.json), through the console's own writer; the `bars`
+    panel at one minute on Saturday 2026-10-03 12:00 ET, built by the program's own code. Each
+    bar served is the newest bar Schwab sent for its minute: its start, open, high, low, close
+    and volume as sent. A bar among them has five different values, so each is told apart.
+    """
+    closed = datetime(2026, 10, 3, 12, 0, tzinfo=ET)
+    forget_bars("SPY", "TSLA")
+    try:
+        stream_daemon_bars(LEVEL_BARS)
+        panel: Any = push_bars.bars("SPY", closed.timestamp(), {"tf": "1", "limit": 60})
+    finally:
+        forget_bars("SPY", "TSLA")
+    spy = sorted((r for r in LEVEL_BARS if r["key"] == "SPY"), key=lambda r: r["ts_recv"])
+    sent = {r["bar_start_ms"] / 1000: r for r in spy}
+    named = {r["field"]: set(origins(r["source"])) for r in _rows() if r["record"] == BARS_PANEL}
+    for schwab, _ in CHART_BAR.values():
+        assert f"schwab:streaming.ChartEquity.{schwab}" in named["bars"], schwab
+    assert len(panel["bars"]) == 60
+    for bar in panel["bars"]:
+        for key, (_, ours) in CHART_BAR.items():
+            assert bar[key] == sent[bar["t"]][ours], (bar["t"], key)
+    newest = sent[max(sent)]
+    apart = [b for b in panel["bars"] if len({b[key] for key in CHART_BAR}) == len(CHART_BAR)]
+    assert apart, "no bar held tells its five values apart"
+    (stamp,) = (r["source"] for r in _rows() if (r["record"], r["field"]) == (LAST_BAR, "t"))
+    assert set(origins(stamp)) == BAR_TIMES, stamp
+    assert panel["bars"][-1]["t"] == panel["last_bar"]["t"] == max(sent)
+    assert panel["last_bar"]["label"] == _ct(newest["bar_start_ms"])
+
+
+def test_the_terrains_expiries_and_max_pains_day_count_are_schwabs() -> None:
+    """The terrain panel's expiries are Schwab's expirationDate, max pain's days its count.
+
+    Real data (tests/real_chains.py MRVL): MRVL's full chain, every expiry, as Schwab sent it on
+    2026-10-07, published and the panel built by the program's own code. The expiries are the
+    days of the chain's expirationDate, in date order; max pain's day count is the
+    daysToExpiration Schwab sent the front expiry's contracts, the least of the chain's, and its
+    label says that count. Before any chain the panel lists no expiry and no count.
+    """
+    tied = _contract_fields(TERRAIN)
+    assert set(tied) == {"expiries", "max_pain_dte"}, sorted(tied)
+    assert all(set(names) == set(SIDES.values()) for names in tied.values()), tied
+    assert not _contract_fields(NOT_READY), "before a chain, nothing is Schwab's contract field"
+    sent: dict[str, set[int]] = {}
+    for contract in MRVL.chain:
+        side = contract["putCall"]
+        day = AS_TEXT["expiry"](contract[tied["expiries"][side]])
+        sent.setdefault(day, set()).add(contract.get(tied["max_pain_dte"][side]))
+    at = MRVL.now
+    forget_listing(MRVL.ticker)
+    before: Any = push_terrain.terrain(MRVL.ticker, at.timestamp())
+    try:
+        publish_capture(
+            MRVL.ticker, MRVL.chain, at.timestamp(), MRVL.spot, at.date().isoformat(), at
+        )
+        panel: Any = push_terrain.terrain(MRVL.ticker, at.timestamp())
+    finally:
+        forget_listing(MRVL.ticker)
+    assert before["expiries"] == [] and before["max_pain_dte"] is None and before["error"]
+    assert len(sent) > 1 and panel["expiries"] == sorted(sent)
+    (front,) = sent[min(sent)]
+    assert isinstance(front, int) and front == min(d for days in sent.values() for d in days)
+    assert panel["max_pain_dte"] == front and panel["max_pain"] is not None
+    assert panel["max_pain_label"] == f"Max Pain ({front}DTE)"
+
+
+def test_a_per_strike_rows_strike_is_schwabs_strike_price() -> None:
+    """Every per-strike panel's rows are at the strikes Schwab listed, each as sent.
+
+    Real data (tests/real_chains.py MRVL): MRVL's full chain, every expiry, as Schwab sent it on
+    2026-10-07, published and each panel built by the program's own code at its widest window
+    (every strike) for every expiry. The GEX rows, the DEX and open interest profiles and the
+    Vanna and Charm bars each hold one row per strikePrice the chain lists, in order, and no
+    other strike.
+    """
+    for record in (STRIKE_ROW, STRIKE_VALUE, GEX_ROW):
+        tied = _contract_fields(record)
+        assert set(tied) == {"strike"}, (record, sorted(tied))
+        assert set(tied["strike"].values()) == {"strikePrice"}, tied
+    sent = sorted({contract["strikePrice"] for contract in MRVL.chain})
+    at = MRVL.now
+    try:
+        publish_capture(
+            MRVL.ticker, MRVL.chain, at.timestamp(), MRVL.spot, at.date().isoformat(), at
+        )
+        panel: Any = push_strikes.terrain_strikes_payload(
+            MRVL.ticker, "all", None, 0, None, at.timestamp()
+        )
+        bars: dict[str, Any] = {
+            key: push_strike_bars.strike_bar_payload(
+                MRVL.ticker, key, "all", None, 0, None, at.timestamp()
+            )
+            for key in push_strike_bars.STRIKE_BAR_METHODS
+        }
+    finally:
+        forget_listing(MRVL.ticker)
+    drawn = {
+        "gex": panel["today"],
+        **{name: window["rows"] for name, window in panel["measures"].items()},
+        **{key: bar["rows"] for key, bar in bars.items()},
+    }
+    assert set(drawn) == {"gex", "dex", "oi", "vanna", "charm"} and len(sent) > 2
+    for name, rows in drawn.items():
+        assert [row["strike"] for row in rows] == sent, name
+
+
+def test_a_matrix_rows_strike_is_schwabs_strike_price_of_the_expiry_read() -> None:
+    """The Confluence matrix's rows are strikes Schwab listed for the expiry it reads.
+
+    Real data (tests/real_chains.py MRVL): MRVL's full chain, every expiry, as Schwab sent it on
+    2026-10-07, published and the matrix built by the program's own code with All Expirations.
+    The expiry it reads is one of the chain's expirationDate days, and each row's strike a
+    strikePrice Schwab sent for a contract of that expiry, highest first, none twice. The matrix
+    is read here, never changed (AGENTS.md rule 21).
+    """
+    tied = _contract_fields(TAGGED_ROW)
+    assert set(tied) == {"strike"}, tied
+    at = MRVL.now
+    try:
+        publish_capture(
+            MRVL.ticker, MRVL.chain, at.timestamp(), MRVL.spot, at.date().isoformat(), at
+        )
+        panel: Any = push_confluence.confluence_payload(MRVL.ticker, None, at)
+    finally:
+        forget_listing(MRVL.ticker)
+    assert panel["available"] is True, panel["reason"]
+    listed = {
+        contract[tied["strike"][contract["putCall"]]]
+        for contract in MRVL.chain
+        if AS_TEXT["expiry"](contract["expirationDate"]) == panel["expiry"]
+    }
+    shown = [row["strike"] for row in panel["rows"]]
+    assert len(shown) > 2 and shown == sorted(set(shown), reverse=True)
+    assert set(shown) <= listed, set(shown) - listed
+
+
+def test_the_matrixs_prior_close_is_the_close_of_schwabs_daily_candle() -> None:
+    """The Confluence matrix's Prior day close level is Schwab's daily candle's close, as sent.
+
+    Real data: TSLA's CHART_EQUITY bars of 2026-10-01 and 10-02, Schwab's /pricehistory daily
+    answer of 2026-10-07 and TSLA's chain of 2026-10-07 12:32 ET (tests/real_chains.py TSLA),
+    each through the console's own writers; the matrix built by the program's own code at the
+    chain's instant. Its PDC level is at the close of the newest daily candle before that day
+    (Tuesday 10-06), which differs from the day before's. Read here, never changed (rule 21).
+    """
+    (prices,) = (r["source"] for r in _rows() if (r["record"], r["field"]) == (KEY_LEVEL, "price"))
+    assert CANDLE + "close" in origins(prices), prices
+    at = TSLA.now
+    forget_bars("SPY", "TSLA")
+    try:
+        stream_daemon_bars(LEVEL_BARS)
+        hold_schwab_daily("TSLA")
+        server._publish_price_levels("TSLA", at)
+        publish_capture(
+            TSLA.ticker, TSLA.chain, at.timestamp(), TSLA.spot, at.date().isoformat(), at
+        )
+        panel: Any = push_confluence.confluence_payload(TSLA.ticker, None, at)
+    finally:
+        forget_listing(TSLA.ticker)
+        forget_bars("SPY", "TSLA")
+    assert panel["available"] is True, panel["reason"]
+    tagged = [tag for row in panel["rows"] for tag in row["tags"]]
+    (level,) = (
+        lv for lv in panel["levels_above"] + panel["levels_below"] + tagged if lv["abbrev"] == "PDC"
+    )
+    before = [
+        c["close"]
+        for c in price_history("TSLA", "1d")["body"]["candles"]
+        if et_date(c["datetime"] / 1000) < at.date()
+    ]
+    assert before[-1] != before[-2]
+    assert level["price"] == before[-1] and level["lane"] == "session"
+
+
+def test_the_heatmaps_strikes_columns_and_contracts_are_schwabs_chain() -> None:
+    """The gamma heatmap's rows, columns and contracts are the chain's own, each as sent.
+
+    Real data (tests/real_chains.py MRVL): MRVL's full chain, every expiry, as Schwab sent it on
+    2026-10-07, published and the heatmap built by the program's own code at its widest window
+    with every column. Its strikes are the chain's strikePrice values, its columns the days of
+    expirationDate with the daysToExpiration their contracts were sent, and each cell's contracts
+    the symbols Schwab listed at that strike, expiry and side: every contract in one cell.
+    """
+    tied = {record: _contract_fields(record) for record in (SHOWN_CELL, COLUMN)}
+    assert set(tied[SHOWN_CELL]) == {"strike", "contracts"}, tied[SHOWN_CELL]
+    assert set(tied[COLUMN]) == {"expiry", "dte"}, tied[COLUMN]
+    listed: dict[tuple[float, str, str], list[str]] = {}
+    days: dict[str, set[object]] = {}
+    for contract in MRVL.chain:
+        side = contract["putCall"]
+        day = AS_TEXT["expiry"](contract[tied[COLUMN]["expiry"][side]])
+        days.setdefault(day, set()).add(contract.get(tied[COLUMN]["dte"][side]))
+        strike = contract[tied[SHOWN_CELL]["strike"][side]]
+        symbol = contract[tied[SHOWN_CELL]["contracts"][side]]
+        listed.setdefault((strike, day, side.lower()), []).append(symbol)
+    at = MRVL.now
+    try:
+        publish_capture(
+            MRVL.ticker, MRVL.chain, at.timestamp(), MRVL.spot, at.date().isoformat(), at
+        )
+        panel: Any = push_surface.gamma_surface_payload(
+            MRVL.ticker, "all", None, 0, None, None, at, requested=True
+        )
+    finally:
+        forget_listing(MRVL.ticker)
+    assert panel["available"] is True
+    columns = [column["expiry"] for column in panel["expirations"]]
+    assert len(days) > 1 and columns == sorted(days)
+    for column in panel["expirations"]:
+        assert column["dte"] == _row_value("dte", days[column["expiry"]]), column["expiry"]
+    assert panel["strikes"] == sorted({strike for strike, _day, _side in listed})
+    drawn: dict[tuple[float, str, str], list[str]] = {}
+    for cell in panel["cells"]:
+        for day, contracts in zip(columns, cell["contracts"], strict=True):
+            for side, symbols in contracts.items():
+                if symbols:
+                    drawn[cell["strike"], day, side] = sorted(symbols)
+    assert drawn == {key: sorted(symbols) for key, symbols in listed.items()}

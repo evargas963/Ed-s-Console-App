@@ -52,6 +52,7 @@ from state import bar_store, cross_store, level_store, price_level_store
 from stream_spine import book_msg
 from tests.capture_store import store_capture
 from tests.feed_live_helper import ROUND_SEC, daemon_status, mark_feed_down, pushed
+from tests.shared_helpers import decimals
 from tests.test_order_flow_book_payload_v1 import _same
 
 _FX = Path(__file__).resolve().parent / "fixtures"
@@ -192,7 +193,7 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
         for answer in _MARKETS:
             time_et.record_markets(answer)
         lmp.record_from_level_one_equity(
-            tk, real.quote["native"], received_ts=real.quote["ts_recv"]
+            tk, real.quote["content"], received_ts=real.quote["ts_recv"]
         )
         lmp.record_feed_heartbeat(
             daemon_status(
@@ -206,9 +207,9 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
             pushed(
                 f"book.{tk}",
                 book_msg(
-                    symbol=tk,
+                    key=tk,
                     service=row["service"],
-                    content=row["native"],
+                    content=row["content"],
                     src=row["src"],
                     ts_recv=row["ts_recv"],
                 ),
@@ -216,16 +217,19 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
         # the bar writer's own entry: Schwab's price histories, then the day's streamed bars
         server._write_streamed_bars(
             [
-                {
-                    "src": row["src"],
-                    "symbol": tk,
-                    "series": row["series"],
-                    "ts_recv": row["ts_recv"],
-                    "answer": row["native"],
-                }
+                (
+                    f"pricehistory.{tk}.{row['history_series']}",
+                    {
+                        "src": row["src"],
+                        "ticker": tk,
+                        "history_series": row["history_series"],
+                        "ts_recv": row["ts_recv"],
+                        "pricehistory": row["pricehistory"],
+                    },
+                )
                 for row in real.desk["pricehistory"]
             ]
-            + real.desk["bars"],
+            + [(f"bar1m.{row['key']}", row) for row in real.desk["bars"]],
             now,
         )
         # the day's level crosses as recorded, oldest first, as cross_store.load holds them: each
@@ -383,10 +387,10 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
     assert {panels[name]["levels_state"] for name in gamma} == {"LIVE"}
     # the put/call ratios as Key Levels asks them: every expiry's, and each expiry's own
     terrain = panels["terrain"]
-    assert (terrain["pcr_expiry"], terrain["pcr_text"]) == (None, f"{terrain['pcr_all']:.2f}")
+    assert (terrain["pcr_expiry"], terrain["pcr_text"]) == (None, decimals(terrain["pcr_all"], 2))
     for expiry, changed in panels["terrain_expiry"].items():
         assert changed["pcr_expiry"] == expiry
-        assert changed["pcr_text"] == f"{terrain['pcr_by_expiry'][expiry]:.2f}"
+        assert changed["pcr_text"] == decimals(terrain["pcr_by_expiry"][expiry], 2)
     # two expiries, each its own contracts
     second = panels["chain_second_expiry"]
     assert second["status"] == "ok" and second["expiry"] != panels["chain"]["expiry"]
@@ -424,7 +428,7 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
     assert "today" not in panels["strikes_missing_expiry"]
     # the price the page draws is the price row's (one producer): Schwab's last trade the panels
     # were made with; no panel carries a copy
-    assert panels["price_row"]["spot"] == real.quote["native"]["LAST_PRICE"]
+    assert panels["price_row"]["LAST_PRICE"] == real.quote["content"]["LAST_PRICE"]
     assert "spot" not in panels["terrain"]
     # the regime as the screen says it, served beside it (AMZN's net GEX at the price is positive
     # that morning, SPY's negative)

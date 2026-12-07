@@ -40,7 +40,7 @@ _NVDA_ZERO = next(
     for m in json.loads((_FX / "real_security_status_2026_10_19.json").read_text(encoding="utf-8"))[
         "messages"
     ]
-    if m["symbol"] == "NVDA" and m["item"]["LAST_SIZE"] == 0
+    if m["key"] == "NVDA" and m["content"]["LAST_SIZE"] == 0
 )
 
 
@@ -48,7 +48,7 @@ def _prints(key: str) -> list[tuple]:
     """(LAST_PRICE, LAST_SIZE or None, TRADE_TIME_MILLIS) of each message of `key` with a price."""
     return [
         (i["LAST_PRICE"], i.get("LAST_SIZE"), i["TRADE_TIME_MILLIS"])
-        for i in (m["item"] for m in sent(_MIX, key))
+        for i in (m["content"] for m in sent(_MIX, key))
         if "LAST_PRICE" in i
     ]
 
@@ -62,8 +62,8 @@ def _data(messages: list[dict]) -> ofe.FlowInput:
     bus, state = MessageBus(), OrderFlowState()
     state.current = bus.current
     for m in messages:
-        apply_record(state, EQ, on_the_bus(bus, EQ, m["item"], m["ts_recv"]))
-    (key,) = {m["item"]["key"] for m in messages}
+        apply_record(state, EQ, on_the_bus(bus, EQ, m["content"], m["ts_recv"]))
+    (key,) = {m["content"]["key"] for m in messages}
     return ofe.FlowInput(book=None, prints=state.prints(key))  # LEVELONE messages: no book
 
 
@@ -117,7 +117,7 @@ def test_a_tape_of_zero_size_prints_sums_to_zero_and_serves_its_window():
     Operator 2026-10-01: "shouldn't be a dash should be 0". The window it sums is served beside
     it -- no clock resets it. NVDA traded 2026-10-19 at 04:00:01 ET, 03:00 AM CT.
     """
-    t0 = _NVDA_ZERO["item"]["TRADE_TIME_MILLIS"]
+    t0 = _NVDA_ZERO["content"]["TRADE_TIME_MILLIS"]
     data = _data([_NVDA_ZERO])
     assert l1.compute_cum_delta_proxy(data.prints) == 0.0
     flow = ofe.OrderFlowEngine().compute(data, now=t0 / 1000 + 61)

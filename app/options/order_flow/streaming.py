@@ -50,7 +50,16 @@ from app.options.order_flow.state import (
 )
 from calc.order_flow import BOOK_VENUES, book_readout
 from instrument_identity import ticker_storage_key
-from stream_spine import LATEST, LookBackCheckpoint, MessageBus, brought
+from stream_spine import (
+    LATEST,
+    BookMessage,
+    LevelOneVersion,
+    LookBackCheckpoint,
+    MessageBus,
+    WatchlistMessage,
+    brought,
+    topic_key,
+)
 
 if TYPE_CHECKING:
     from app.market_data.schwab.streaming.capture import Daemon
@@ -170,9 +179,10 @@ async def select_flow_contract(contract: str | None) -> None:
         FEED.daemon.console_frame({"op": "flow_contract", "contract": contract})
 
 
-#: Every streamed 1-minute bar (bar1m.SYM, Schwab CHART_EQUITY), for server._bar_writer to write;
-#: None is server.stop_bar_writer's stop.
-streamed_bars: queue.SimpleQueue[dict[str, Any] | None] = queue.SimpleQueue()
+#: Every streamed 1-minute bar (bar1m.<key>, Schwab CHART_EQUITY) and price history
+#: (pricehistory.<ticker>), (topic, message) as the bus published it, for server._bar_writer to
+#: write; None is server.stop_bar_writer's stop.
+streamed_bars: queue.SimpleQueue[tuple[str, Any] | None] = queue.SimpleQueue()
 #: ticker -> the chain being received: {"ts", "parts", "got": {part: contracts}}
 _chain_parts: dict[str, dict[str, Any]] = {}
 
@@ -311,8 +321,11 @@ def _service_feed(symbol: str, service: str, now: float) -> ServiceFeed:
 _REPRICE_FIELDS = ("TOTAL_VOLUME", "GAMMA", "DELTA", "THETA", "VEGA", "RHO", "VOLATILITY")
 
 
-def _ingest_pushed(topic: str, msg: dict[str, Any]) -> None:
+def _ingest_pushed(topic: str, msg: Any) -> None:
     """Apply ONE daemon-pushed Schwab stream message to the live planes.
+
+    `msg` is the record as the bus hands it over (stream_spine.Subscription.get), of the kind its
+    topic names: each applier below takes its kind's record, typed (a LEVELONE version, a book).
 
     Every timestamp written is the message's own `ts_recv` -- the daemon's receive time for
     it -- never the time this console processed it (a delayed message must not read as
@@ -332,7 +345,7 @@ def _ingest_pushed(topic: str, msg: dict[str, Any]) -> None:
 
     Every equity quote, every option quote carrying a _REPRICE_FIELDS value, and every contract
     of a /quotes answer, is passed to the tick callback. Each message is the daemon's own
-    constructor's (stream_spine.quote_msg, book_msg, verbatim_msg, bar_msg; chain_sweep's), so
+    constructor's (stream_spine.verbatim_msg, book_msg, bar_msg; chain_sweep's), so
     its symbol, receive time and Schwab payload are there; a message that fails to apply raises,
     and _bus_loop counts it (Feed.apply_failures).
     """
@@ -346,7 +359,7 @@ def _ingest_pushed(topic: str, msg: dict[str, Any]) -> None:
         return
     kind = topic.split(".", 1)[0]
     if kind in ("bar1m", "pricehistory"):  # the bar writer's: a streamed bar, a price history
-        streamed_bars.put(msg)
+        streamed_bars.put((topic, msg))
         return
     _APPLY_BY_KIND[kind](topic, msg)
 
@@ -368,7 +381,7 @@ def _apply_rest_quotes(msg: dict[str, Any]) -> None:
         _tick(sym)
 
 
-def _answer_watchlist_request(msg: dict[str, Any]) -> None:
+def _answer_watchlist_request(msg: WatchlistMessage) -> None:
     """Resolve the watchlist request the daemon's record answers, while it still waits.
 
     A record whose request no longer waits (it waited WATCHLIST_ANSWER_SEC, and the page was
@@ -380,52 +393,52 @@ def _answer_watchlist_request(msg: dict[str, Any]) -> None:
         log.warning(
             "watchlist: the daemon's record for request %s came when none waited: %s %s",
             msg["request_id"],
-            msg["op"],
+            msg["outcome"],
             msg["ticker"],
         )
     else:
         answer.set_result(
             WatchlistAnswer(
-                op=msg["op"],
+                op=msg["outcome"],
                 ticker=msg["ticker"],
-                on_list=msg["ticker"] in msg["tickers"],
+                on_list=msg["ticker"] in msg["watchlist"],
                 request_id=msg["request_id"],
-                status=msg["status"],
-                answer=msg["answer"],
+                status=msg["status_code"],
+                answer=msg["quotes"],
                 text=msg["text"],
             )
         )
 
 
-def _apply_quote(topic: str, msg: dict[str, Any]) -> None:
+def _apply_quote(topic: str, msg: LevelOneVersion) -> None:
     """Apply a version of a LEVELONE_EQUITIES record: the order-flow state, then the tick.
 
     A version that brought a trade is a print, kept with the bid and ask in force when it traded
     (state.push_level_one).
     """
     push_level_one("LEVELONE_EQUITIES", (topic, msg))
-    _flow(msg["symbol"])
-    _tick(msg["symbol"])
+    _flow(topic_key(topic))
+    _tick(topic_key(topic))
 
 
-def _apply_book(_topic: str, msg: dict[str, Any]) -> None:
+def _apply_book(topic: str, msg: BookMessage) -> None:
     """Apply a book message: an option contract's, or an equity venue's with its readout.
 
     Either one sends the panels that show it (the flow callback).
     """
-    sym = msg["symbol"]
+    sym = topic_key(topic)
     book = push_book(sym, msg["content"], msg["service"])
     if msg["service"] != "OPTIONS_BOOK":
         if book is not None:
             recent.BOOKS.record(sym, msg["service"], book)
         # at the newest BOOK_TIME of the books it reads (Schwab's, milliseconds): never our receipt
         books = {v: newest_book(sym, v) for v in BOOK_VENUES}
-        times = [b.book_time_ms for b in books.values() if b is not None and b.book_time_ms]
+        times = [b.BOOK_TIME for b in books.values() if b is not None and b.BOOK_TIME]
         recent.LEAN.record(sym, max(times) / 1000 if times else None, book_readout(books))
     _flow(sym)
 
 
-def _apply_option_quote(topic: str, msg: dict[str, Any]) -> None:
+def _apply_option_quote(topic: str, msg: LevelOneVersion) -> None:
     """Apply a version of a LEVELONE_OPTIONS record: the contract's tape and look-back.
 
     A version that brought a trade is a print, kept with the bid and ask in force when it traded
@@ -433,7 +446,7 @@ def _apply_option_quote(topic: str, msg: dict[str, Any]) -> None:
     a tick when it holds a value the levels use that the version taken before it did not
     (stream_spine.brought: one a message merged into it brought, however many came after).
     """
-    sym = msg["symbol"]
+    sym = topic_key(topic)
     before = taken_version(sym)
     push_level_one("LEVELONE_OPTIONS", (topic, msg))
     _flow(sym)
@@ -441,8 +454,13 @@ def _apply_option_quote(topic: str, msg: dict[str, Any]) -> None:
         _tick(sym)
 
 
-#: each symbol's message, by its topic's kind, and what applies it (_ingest_pushed)
-_APPLY_BY_KIND = {"quote": _apply_quote, "book": _apply_book, "optquote": _apply_option_quote}
+#: each symbol's message, by its topic's kind, and what applies it (_ingest_pushed): each takes its
+#: kind's record (a LEVELONE version, a book), as the bus hands it over untyped
+_APPLY_BY_KIND: dict[str, Callable[[str, Any], None]] = {
+    "quote": _apply_quote,
+    "book": _apply_book,
+    "optquote": _apply_option_quote,
+}
 #: a whole-topic message (no one symbol), and what applies it (_ingest_pushed)
 _APPLY_BY_TOPIC = {"watchlist": _answer_watchlist_request, "optquotes": _apply_rest_quotes}
 #: the records the console applies in one turn of its loop (_bus_loop): about 4 ms of work at
@@ -451,7 +469,7 @@ _APPLY_BY_TOPIC = {"watchlist": _answer_watchlist_request, "optquotes": _apply_r
 RECORDS_PER_TURN = 200
 
 
-def _apply(topic: str, msg: dict[str, Any]) -> None:
+def _apply(topic: str, msg: Any) -> None:
     """Apply one bus record (_ingest_pushed); a failure is counted and logged, never raised."""
     try:
         _ingest_pushed(topic, msg)

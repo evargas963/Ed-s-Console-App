@@ -1,13 +1,13 @@
 {
-  "source": "production data/ed.db stream_quotes_raw, read-only (?mode=ro), 2026-11-21: Schwab's full LEVELONE_EQUITIES messages for $VIX, $SPX and $NDX of 2026-11-20 at two instants, native_json as stored (rowids 3814534, 3814539, 3814543, then 4046808, 4046813, 4046817): the first three in regular hours (09:33:41 ET, SECURITY_STATUS Normal), the last three at 16:28:26 ET, after Schwab sent SECURITY_STATUS Closed for the indexes (16:00:03 ET for $VIX, rowid 4032431)",
+  "source": "production data/ed.db stream_quotes_raw, read-only (?mode=ro), 2026-11-21: Schwab's full LEVELONE_EQUITIES messages for $VIX, $SPX and $NDX of 2026-11-20 at two instants, content as stored (rowids 3814534, 3814539, 3814543, then 4046808, 4046813, 4046817): the first three in regular hours (09:33:41 ET, SECURITY_STATUS Normal), the last three at 16:28:26 ET, after Schwab sent SECURITY_STATUS Closed for the indexes (16:00:03 ET for $VIX, rowid 4032431)",
   "messages": [
     {
       "rowid": 3814534,
       "ts_recv": 1795185221.6501322,
       "received_et": "2026-11-20T09:33:41.650132-05:00",
-      "symbol": "$VIX",
-      "schwab_ts": 1795185218584,
-      "item": {
+      "key": "$VIX",
+      "timestamp": 1795185218584,
+      "content": {
         "key": "$VIX",
         "delayed": false,
         "assetMainType": "INDEX",
@@ -74,9 +74,9 @@
       "rowid": 3814539,
       "ts_recv": 1795185221.6501322,
       "received_et": "2026-11-20T09:33:41.650132-05:00",
-      "symbol": "$SPX",
-      "schwab_ts": 1795185218584,
-      "item": {
+      "key": "$SPX",
+      "timestamp": 1795185218584,
+      "content": {
         "key": "$SPX",
         "delayed": false,
         "assetMainType": "INDEX",
@@ -143,9 +143,9 @@
       "rowid": 3814543,
       "ts_recv": 1795185221.6501322,
       "received_et": "2026-11-20T09:33:41.650132-05:00",
-      "symbol": "$NDX",
-      "schwab_ts": 1795185218584,
-      "item": {
+      "key": "$NDX",
+      "timestamp": 1795185218584,
+      "content": {
         "key": "$NDX",
         "delayed": false,
         "assetMainType": "INDEX",
@@ -212,9 +212,9 @@
       "rowid": 4046808,
       "ts_recv": 1795210106.795131,
       "received_et": "2026-11-20T16:28:26.795131-05:00",
-      "symbol": "$VIX",
-      "schwab_ts": 1795210106699,
-      "item": {
+      "key": "$VIX",
+      "timestamp": 1795210106699,
+      "content": {
         "key": "$VIX",
         "delayed": false,
         "assetMainType": "INDEX",
@@ -281,9 +281,9 @@
       "rowid": 4046813,
       "ts_recv": 1795210106.795131,
       "received_et": "2026-11-20T16:28:26.795131-05:00",
-      "symbol": "$SPX",
-      "schwab_ts": 1795210106699,
-      "item": {
+      "key": "$SPX",
+      "timestamp": 1795210106699,
+      "content": {
         "key": "$SPX",
         "delayed": false,
         "assetMainType": "INDEX",
@@ -350,9 +350,9 @@
       "rowid": 4046817,
       "ts_recv": 1795210106.795131,
       "received_et": "2026-11-20T16:28:26.795131-05:00",
-      "symbol": "$NDX",
-      "schwab_ts": 1795210106699,
-      "item": {
+      "key": "$NDX",
+      "timestamp": 1795210106699,
+      "content": {
         "key": "$NDX",
         "delayed": false,
         "assetMainType": "INDEX",

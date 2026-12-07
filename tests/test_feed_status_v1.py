@@ -37,7 +37,7 @@ def test_every_feed_gets_one_row_with_the_same_checked_at(tmp_path):
     """
     entry = {
         "service": "NEWS_HEADLINE",
-        "timestamp": _NEWS["messages"][0]["schwab_ts"],
+        "timestamp": _NEWS["messages"][0]["timestamp"],
         "command": "SUBS",
         "content": [m["content"] for m in _NEWS["messages"]],
     }
@@ -69,8 +69,8 @@ def test_every_feed_gets_one_row_with_the_same_checked_at(tmp_path):
         writer._write_alone(log.queue.get_nowait())
     with closing(sqlite3.connect(db)) as c, c:
         rows = c.execute(
-            "SELECT ts, service, schwab_last_frame_ts, last_data_ts "
-            "FROM stream_feed_status ORDER BY service"
+            "SELECT checked_ts, feed_service, schwab_last_frame_ts, last_data_ts "
+            "FROM stream_feed_status ORDER BY feed_service"
         ).fetchall()
     news_at = health.last("NEWS_HEADLINE")
     assert news_at is not None
@@ -97,7 +97,7 @@ def test_a_frame_is_timed_once_and_what_it_carries_takes_that_time(tmp_path):
     """
     entry = {
         "service": "NEWS_HEADLINE",
-        "timestamp": _NEWS["messages"][0]["schwab_ts"],
+        "timestamp": _NEWS["messages"][0]["timestamp"],
         "command": "SUBS",
         "content": [m["content"] for m in _NEWS["messages"]],
     }
@@ -135,7 +135,7 @@ def test_a_frame_is_timed_once_and_what_it_carries_takes_that_time(tmp_path):
     assert read["frame"] is not None
     assert len(news) == 2 and {m["ts_recv"] for m in news} == {read["frame"]}
     assert health.last("NEWS_HEADLINE") == read["frame"]
-    assert len(answers) == 1 and answers[0]["ts"] == read["hold"]
+    assert len(answers) == 1 and answers[0]["ts_recv"] == read["hold"]
 
 
 def test_the_console_reports_the_recorders_own_line(tmp_path):
@@ -150,11 +150,11 @@ def test_the_console_reports_the_recorders_own_line(tmp_path):
         (
             "feedstatus.NEWS_HEADLINE",
             {
-                "ts": now,
-                "service": "NEWS_HEADLINE",
-                "socket_open": True,
+                "checked_ts": now,
+                "feed_service": "NEWS_HEADLINE",
+                "schwab_socket_open": True,
                 "schwab_last_frame_ts": None,
-                "held": 1,
+                "symbols_held": 1,
                 "last_data_ts": None,
             },
         )

@@ -128,8 +128,8 @@
     var rows = [
       [
         "Bid × Ask",
-        orDash(tob.bid_text) + " × " + orDash(tob.ask_text),
-        classOf(cls, "top_of_book.bid"),
+        orDash(tob.BID_PRICE_text) + " × " + orDash(tob.ASK_PRICE_text),
+        classOf(cls, "top_of_book.BID_PRICE"),
       ],
       ["Spread (pts)", orDash(d.spread_pts_text), classOf(cls, "spread_pts")],
       [
@@ -401,7 +401,7 @@
         "</div></div></div>"
       );
     }
-    // served: the day-over-day verdicts; each row its own prior, change and change_text
+    // served: the day-over-day verdicts; each row its own prior, net_gex_change and its text
     var mig = strikesD.migration;
     var view = strikesD.view;
     window.EdShell.panServed(_migPan, view.centre);
@@ -435,14 +435,14 @@
           window.EdDraw.pct(window.EdDraw.barWidth(gy, maxAbs)) +
           '"></i>'
         : "";
-      var delta = r.change; // served change
+      var delta = r.net_gex_change; // served change
       var deltaHtml =
         delta == null
           ? '<span class="mig-delta">-</span>'
           : '<span class="mig-delta ' +
             window.EdDraw.bySign(delta, "pos", "neg", "") +
             '">' +
-            esc(r.change_text) + // served: "▲$1.23M" / "▼$1.23M"
+            esc(r.net_gex_change_text) + // served: "▲$1.23M" / "▼$1.23M"
             "</span>";
       rows +=
         '<div class="gbs-row mig-row' +

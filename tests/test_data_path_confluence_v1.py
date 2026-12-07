@@ -12,7 +12,6 @@ import pytest
 import app.options.order_flow.state as ofls
 import app.options.order_flow.streaming as ofs
 import live_market_plane as lmp
-import live_price_rows
 import server
 from calc.confluence_composite import (
     COMPOSITE_PEAK,
@@ -68,7 +67,7 @@ from tests.real_chains import (
     TSLA,
     gamma_here_worked_out,
 )
-from tests.shared_helpers import fixture_json, rail_levels, signed
+from tests.shared_helpers import counted, decimals, fixture_json, rail_levels, signed
 from tests.test_order_flow_book_payload_v1 import _same
 from tests.test_served_numbers_v1 import screen_text
 from time_et import (
@@ -76,6 +75,7 @@ from time_et import (
     INDEX_OPTIONS,
     age_text,
     ct_label,
+    et_date,
     option_close_product,
     record_markets,
     sessions,
@@ -101,11 +101,11 @@ def _chain_spot(tk: str, quote: dict) -> tuple:
     """Return the spot the daemon sends with a chain completed when `quote` was its last message.
 
     `quote` is Schwab's LEVELONE_EQUITIES message, the last it had: that message taken in by the
-    daemon's plane at its receipt time, and the price row the daemon's own function makes then.
-    (LAST_PRICE, its trade time).
+    daemon's plane at its receipt time, and the price row's LAST_PRICE and trade time (epoch s)
+    then, as the program's one reader of the pair gives them (server.resolve_spot).
     """
     at = quote["ts_recv"]
-    lmp.record_from_level_one_equity(tk, quote["native"], received_ts=at)
+    lmp.record_from_level_one_equity(tk, quote["content"], received_ts=at)
     lmp.record_feed_heartbeat(
         daemon_status(
             at,
@@ -114,8 +114,8 @@ def _chain_spot(tk: str, quote: dict) -> tuple:
             chain_round_sec=ROUND_SEC,  # a running daemon reports its round of the watchlist
         )
     )
-    row = live_price_rows.price_row(tk, at)
-    return row["spot"], row["trade_ts"]
+    spot, _source, traded = server.resolve_spot(tk, now=at)
+    return spot, traded
 
 
 def _forget(tk: str) -> None:
@@ -132,6 +132,7 @@ def _schwab_time(tk: str, chain: list[dict]) -> float:
     assert published is not None
     sent = [t for c in chain if (t := sent_at(c)) is not None]
     assert published.levels_ts_utc == max(sent)  # Schwab's times on the chain, never our fetch
+    assert published.levels_ts_utc is not None
     return published.levels_ts_utc
 
 
@@ -409,7 +410,7 @@ def test_the_composite_is_the_sign_there_and_the_families_equal_vote():
         strength = 100.0 * abs(net) / peak
         sign = _sign(gamma[row["strike"]])
         assert row["composite"] == pytest.approx(sign * strength / 100.0, rel=1e-9)
-        assert row["composite_text"] == f"{_GAMMA_SHORT[sign]} {strength:.0f}"
+        assert row["composite_text"] == f"{_GAMMA_SHORT[sign]} {decimals(strength, 0)}"
         assert row["composite_hover"] is not None, row["strike"]
         assert "1 of 4 families measured here (positioning)" in row["composite_hover"]
         assert row["composite_reason"] is None
@@ -667,7 +668,9 @@ def test_the_prior_close_has_no_hold_rate_while_a_start_holds_the_posted_levels(
     daily = fixture_json("real_spy_day_fields_and_daily_candles_2026_11_10.json")["daily"]
     recorder(tmp_path / "ed.db")
     try:
-        server._write_price_history({"symbol": "SPY", "series": "1d", "answer": daily})
+        server._write_price_history(
+            {"ticker": "SPY", "history_series": "1d", "pricehistory": daily}
+        )
         server._publish_price_levels("SPY", SPY_CLOSE.now)  # posted to the Recorder
         forget_bars("SPY")  # the restart: nothing held
         held = server._load_posted_price_levels(tmp_path / "ed.db")
@@ -686,9 +689,7 @@ def test_the_prior_close_has_no_hold_rate_while_a_start_holds_the_posted_levels(
         if t["abbrev"] == "PDC"
     ]
     prior_close = [  # the newest candle before the session: 2026-10-21's
-        c
-        for c in daily["candles"]
-        if datetime.fromtimestamp(c["datetime"] / 1000, ET).date() < SPY_CLOSE.now.date()
+        c for c in daily["candles"] if et_date(c["datetime"] / 1000) < SPY_CLOSE.now.date()
     ][-1]
     assert held == 1
     assert [t["price"] for t in tags] == [prior_close["close"]]
@@ -860,7 +861,7 @@ def test_the_window_follows_the_live_price_off_the_chains_price():
     ranked at (operator 2026-10-29).
     """
     quote = SPY_PRINT_A_STRIKE_AWAY
-    live = quote["native"]["LAST_PRICE"]
+    live = quote["content"]["LAST_PRICE"]
     body = _close_then_print(quote)
     listed = _close_strikes()
     assert "priced_at_spot" not in body and "spot" not in body  # the price is the price row's
@@ -883,7 +884,7 @@ def test_a_price_on_a_strike_has_its_spot_line_there_and_a_rounded_distance_keep
     461: "a bank never shows a debit as +0.00").
     """
     quote = _SPY_PRINT_ON_A_STRIKE
-    on = quote["native"]["LAST_PRICE"]
+    on = quote["content"]["LAST_PRICE"]
     body = _close_then_print(quote)
     listed = _close_strikes()
     k = listed.index(on)
@@ -891,7 +892,7 @@ def test_a_price_on_a_strike_has_its_spot_line_there_and_a_rounded_distance_keep
     assert sorted(r["strike"] for r in body["rows"]) == listed[k - 5 : k + 6]
     assert [r["strike"] for r in body["rows"] if r["spot_line"]] == [on]
     assert [r["distance_text"] for r in body["rows"]] == [
-        "0.00" if r["strike"] == on else f"{r['strike'] - on:+.2f}" for r in body["rows"]
+        signed(r["strike"] - on, 2) for r in body["rows"]
     ]
     # each row's heading, whole: its strike and its distance (AGENTS.md rule 4)
     assert [r["heading_said"] for r in body["rows"]] == [
@@ -902,9 +903,8 @@ def test_a_price_on_a_strike_has_its_spot_line_there_and_a_rounded_distance_keep
     assert [r["heading_said"] for r in unpriced] == [r["strike_text"] for r in unpriced]
     above = on + 0.004  # INDUCED: a LAST_PRICE a rounding above the strike (four decimals sent)
     nudged = at_price(body["rows"], listed, above, None)
-    assert [r["distance_text"] for r in nudged] == [
-        "-0.00" if r["strike"] == on else f"{r['strike'] - above:+.2f}" for r in nudged
-    ]
+    assert [r["distance_text"] for r in nudged] == [signed(r["strike"] - above, 2) for r in nudged]
+    assert next(r for r in nudged if r["strike"] == on)["distance_text"] == "-0.00"
     assert [r["strike"] for r in nudged if r["spot_line"]] == [listed[k + 1]]
 
 
@@ -915,7 +915,7 @@ def test_a_price_above_every_listed_strike_has_no_spot_line():
     of them (LAST_PRICE 787.5169, received 2026-10-23 17:09:50 ET): no listed strike is at or
     above the price, so no row carries the spot line; every row's distance is from that price.
     """
-    held, price = SPY_0DTE, _SPY_PRINT_ABOVE["native"]["LAST_PRICE"]
+    held, price = SPY_0DTE, _SPY_PRINT_ABOVE["content"]["LAST_PRICE"]
     chain = read_chain(held.chain)
     book, _diag = compute_exposures_by_strike(
         chain, spot=held.spot, now=held.now, sessions=sessions(), product=INDEX_OPTIONS
@@ -1104,13 +1104,13 @@ def test_the_matrix_reads_the_expiry_volatility_blend_and_does_not_rebuild_it():
     finally:
         level_store._levels.pop("SPY", None)
     differ = [
-        r
+        (r, put)
         for r in body["rows"]
-        if r["strike"] in puts
-        and r["strike"] in whole
-        and f"{puts[r['strike']]:.2f}" != f"{whole[r['strike']]:.2f}"
+        if (put := puts.get(r["strike"])) is not None
+        and (each := whole.get(r["strike"])) is not None
+        and decimals(put, 2) != decimals(each, 2)
     ]
-    assert differ and all(r["iv_text"] == f"{puts[r['strike']]:.2f}" for r in differ)
+    assert differ and all(r["iv_text"] == decimals(put, 2) for r, put in differ)
 
 
 def test_a_strike_whose_volatilities_differ_and_a_weight_is_not_known_has_no_blend():
@@ -1257,7 +1257,8 @@ def test_a_chain_delivered_after_the_close_still_fills_the_matrix():
         read_chain([ct for ct in held.chain if str(ct.get("expirationDate"))[:10] == expiry])
     )
     shown = next(r for r in body["rows"] if blend.get(r["strike"]) is not None)
-    assert shown["iv_text"] == f"{blend[shown['strike']]:.2f}"
+    iv = blend[shown["strike"]]
+    assert iv is not None and shown["iv_text"] == decimals(iv, 2)
 
 
 def test_an_expiry_settled_at_the_close_keeps_its_last_known_values_with_their_time():
@@ -1722,7 +1723,7 @@ def test_a_streamed_zero_before_the_next_open_does_not_replace_the_capture():
     tk = "SPY"
     after = datetime.fromtimestamp(max(m["ts_recv"] for m in messages) + 1.0, ET)
     traded = {ct["symbol"]: ct["totalVolume"] for ct in held["chain"]}
-    symbols = [m["symbol"] for m in messages]
+    symbols = [m["key"] for m in messages]
     ofls.clear_all_live_state()
     try:
         lmp.record_feed_heartbeat(
@@ -1734,9 +1735,9 @@ def test_a_streamed_zero_before_the_next_open_does_not_replace_the_capture():
         )
         for m in messages:
             pushed(
-                f"optquote.{m['symbol']}",
+                f"optquote.{m['key']}",
                 verbatim_msg(
-                    symbol=m["symbol"], content=m["native"], src=m["src"], ts_recv=m["ts_recv"]
+                    key=m["key"], content=m["content"], src=m["src"], ts_recv=m["ts_recv"]
                 ),
             )
         publish_capture(tk, held["chain"], held["ts_utc"], held["spot"], "2026-10-16", after)
@@ -1757,10 +1758,10 @@ def test_a_streamed_zero_before_the_next_open_does_not_replace_the_capture():
         _forget(tk)
     assert None not in shown, "every contract the panel shows has its symbol"
     assert overlaid == []
-    assert all(m["native"]["TOTAL_VOLUME"] == 0 for m in messages)
+    assert all(m["content"]["TOTAL_VOLUME"] == 0 for m in messages)
     assert all(traded[s] > 0 and kept[s] == traded[s] for s in symbols)
     # the chain panel shows the contracts as the levels priced them
-    assert all(shown[s] == f"{traded[s]:,.0f}" for s in symbols)
+    assert all(shown[s] == counted(traded[s]) for s in symbols)
 
 
 def _drop_counts(chain):
@@ -1922,7 +1923,7 @@ def test_an_after_hours_print_keeps_the_close_book():
         near = min(first["rows"], key=lambda row: abs(row["strike"] - held.spot))
         close_texts = (near["net_gex_text"], near["vanna_text"], near["charm_text"])
         assert close_texts[0] is not None and close_texts[1:] == (None, None)
-        lmp.record_from_level_one_equity(tk, print_["native"], received_ts=print_["ts_recv"])
+        lmp.record_from_level_one_equity(tk, print_["content"], received_ts=print_["ts_recv"])
         lmp.record_feed_heartbeat(
             daemon_status(at.timestamp(), schwab_socket_open=True, held={"LEVELONE_EQUITIES": [tk]})
         )
@@ -1931,12 +1932,12 @@ def test_an_after_hours_print_keeps_the_close_book():
         again = min(second["rows"], key=lambda row: abs(row["strike"] - held.spot))
     finally:
         _forget(tk)
-    assert print_["native"]["LAST_PRICE"] != held.spot
+    assert print_["content"]["LAST_PRICE"] != held.spot
     assert (again["net_gex_text"], again["vanna_text"], again["charm_text"]) == close_texts
     assert second_snap is not None
     assert second_snap.spot == held.spot and "priced_at_spot" not in second
     # the distances are from the print, the live price
-    live = print_["native"]["LAST_PRICE"]
+    live = print_["content"]["LAST_PRICE"]
     rows = second["rows"]
     assert all(
         r["distance_text"] is not None
@@ -1972,8 +1973,8 @@ def test_the_matrix_shows_the_live_price():
     which the page draws (one producer): the matrix serves no copy of them.
     """
     tk, at = server.ticker_storage_key(CRWD.ticker), CRWD.now
-    live = _QUOTE["native"]["LAST_PRICE"]
-    lmp.record_from_level_one_equity(tk, _QUOTE["native"], received_ts=_QUOTE["ts_recv"])
+    live = _QUOTE["content"]["LAST_PRICE"]
+    lmp.record_from_level_one_equity(tk, _QUOTE["content"], received_ts=_QUOTE["ts_recv"])
     lmp.record_feed_heartbeat(
         daemon_status(at.timestamp(), schwab_socket_open=True, held={"LEVELONE_EQUITIES": [tk]})
     )
@@ -2018,12 +2019,12 @@ def test_the_rows_hold_while_the_price_moves_among_them_and_follow_it_out():
     listed = sorted({float(c["strikePrice"]) for c in CRWD.chain})
 
     def asked(last: float, n: int, centre: float | None) -> MatrixAnswer:
-        native = {**_QUOTE["native"], "LAST_PRICE": last}
+        native = {**_QUOTE["content"], "LAST_PRICE": last}
         lmp.record_from_level_one_equity(tk, native, received_ts=_QUOTE["ts_recv"] + n)
         params = {"expiry": expiry, "lookback": "5", "centre": centre}
         return _matrix_answer(push_confluence.confluence(tk, at, params))
 
-    live = _QUOTE["native"]["LAST_PRICE"]
+    live = _QUOTE["content"]["LAST_PRICE"]
     lmp.record_feed_heartbeat(
         daemon_status(at.timestamp(), schwab_socket_open=True, held={"LEVELONE_EQUITIES": [tk]})
     )

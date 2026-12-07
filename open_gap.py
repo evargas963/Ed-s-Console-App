@@ -24,11 +24,11 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
 
 from calc.liquidity_value_engine import wilson_interval
 from calc.micro_structure import Candle
-from time_et import ET, Session
+from time_et import Session, et_date
 
 #: the opens the track record shows, newest first
 LAST_OPENS = 10
@@ -78,7 +78,7 @@ def _followed(opens: Sequence[Open]) -> Followed | None:
 def _by_day(candles: Iterable[Candle]) -> dict[date, list[Candle]]:
     days: dict[date, list[Candle]] = defaultdict(list)
     for c in sorted(candles, key=lambda c: c.ts):
-        days[datetime.fromtimestamp(c.ts, ET).date()].append(c)
+        days[et_date(c.ts)].append(c)
     return days
 
 
@@ -137,11 +137,7 @@ def today_open(candles: Sequence[Candle], today: Session, prior: Session, now: f
     opened = opened_at.timestamp()
     prior_start, prior_end = prior.regular[0][0].timestamp(), prior.regular[-1][1].timestamp()
     first = [c for c in candles if c.ts == opened]
-    pre = [
-        c
-        for c in candles
-        if c.ts < opened and datetime.fromtimestamp(c.ts, ET).date() == opened_at.date()
-    ]
+    pre = [c for c in candles if c.ts < opened and et_date(c.ts) == opened_at.date()]
     before = [c for c in candles if prior_start <= c.ts < prior_end]
     missing = [
         (now < opened + BAR_SECONDS, OPEN_BAR_NOT_CLOSED),

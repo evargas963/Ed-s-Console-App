@@ -8,16 +8,21 @@ base and from the pull request, so removing a row does not take a field out.
 A module reads a field raw when its code takes it out of a mapping by that name: `x["NAME"]`,
 `x.get("NAME")`, `x.pop("NAME")` or `"NAME" in x` / `not in x`, the name written as text or as a
 module-level constant holding it (`K = "LAST_PRICE"` ... `x.get(K)`). A write (`x["NAME"] = v`) and
-a type (`Literal["NAME"]`) are not reads. For each field, the Python modules of every folder but
-`tests/` that read it are found at the merge base and on the pull request, and the pull request is
-refused when a module that did not read the field at the merge base reads it and the field is then
-read by more than one module. Moving a field's one reader and bringing readers into one parser
-pass; renaming one of several readers is refused like a new one. Reads through a helper, a constant
-imported from another module, a loop over a table of names, `getattr`, `itemgetter` or a `match`
-pattern are not seen. A field is keyed by its last name, so two Schwab fields that share one (a
-quote's BID_PRICE and a book level's) count together, and a module reading a key of the same name
-counts as a reader: our own record kept in Schwab's name (a record crossing modules is a typed
-record, rule 12) or another program's answer (Claude Code's hook `command`). `--list` names each
+a type (`Literal["NAME"]`) are not reads, and neither is `m["NAME"]` where `m` is a parameter or a
+name annotated in the function as a TypedDict the same module declares or imports by name from a
+module of the repository that declares it, a class built on one, a union of them (`A | None`) or a
+`type` alias of such a union: our record, whose field carries Schwab's name (rule 3), not Schwab's
+message (a record imported from a module the repository does not hold is not seen as one). For each
+field,
+the Python modules of every folder but `tests/` that read it are found at the merge base and on
+the pull request, and the pull request is refused when a module that did not read the field at the
+merge base reads it and the field is then read by more than one module. Moving a field's one
+reader and bringing readers into one parser pass; renaming one of several readers is refused like
+a new one. Reads through a helper, a constant imported from another module, a loop over a table of
+names, `getattr`, `itemgetter` or a `match` pattern are not seen. A field is keyed by its last
+name, so two Schwab fields that share one (a quote's BID_PRICE and a book level's) count together,
+and a module reading a key of the same name from any other mapping counts as a reader: our own
+record read untyped, or another program's answer (Claude Code's hook `command`). `--list` names each
 field read by name in more than one module: the candidates to check, each one either a second
 reader to remove or one of those cases.
 
@@ -36,9 +41,13 @@ import csv
 import io
 import subprocess
 import sys
+from collections.abc import Mapping, Set
 from pathlib import Path
+from types import MappingProxyType
 
 FIELDS_CSV = "docs/schwab_fields.csv"
+#: no module's records: one module's source judged alone (the census's keys_read, the tests)
+NO_MODULES: Mapping[str, set[str]] = MappingProxyType({})
 
 
 class ToolError(Exception):
@@ -83,12 +92,127 @@ def _constants(tree: ast.Module) -> dict[str, str]:
     return out
 
 
-def fields_read(src: str, fields: set[str]) -> set[str]:
-    """Return the Schwab fields this module takes out of a mapping by name."""
-    return keys_read(src) & fields
+def _records(tree: ast.Module, known: Set[str] = frozenset()) -> set[str]:
+    """Return the TypedDict classes the module declares: records of ours, never Schwab's message.
+
+    A class built on TypedDict, or on a record (one declared before it, as Python requires, or
+    one of `known`), is a record: `class BookMessage(VerbatimMessage)` is a TypedDict too. So is a
+    `type` alias of a union of records declared before it (`type Item = Bar | Quote`).
+    """
+    out: set[str] = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.ClassDef) and any(
+            _base_name(b) in {"TypedDict", *known, *out} for b in n.bases
+        ):
+            out.add(n.name)
+        elif isinstance(n, ast.TypeAlias) and _of_records(n.value, {*known, *out}):
+            out.add(n.name.id)
+    return out
 
 
-def keys_read(src: str) -> set[str]:
+def _of_records(annotation: ast.expr, records: Set[str]) -> bool:
+    """Whether `annotation` names a record of `records`, or a union of them (None among them)."""
+    if isinstance(annotation, ast.BinOp) and isinstance(annotation.op, ast.BitOr):
+        sides = [
+            s
+            for s in (annotation.left, annotation.right)
+            if not (isinstance(s, ast.Constant) and s.value is None)
+        ]
+        return bool(sides) and all(_of_records(s, records) for s in sides)
+    origin = _origin(annotation)
+    return isinstance(origin, ast.Name) and origin.id in records
+
+
+def _origin(node: ast.expr) -> ast.expr:
+    """Return a parameterized generic's origin (`LadderRow` of `LadderRow[ChainLeg]`), else `node`.
+
+    A generic record given its type arguments is still the record (PEP 695, PEP 589); a generic
+    container of records (`list[Quote]`) is not one, its origin being no record.
+    """
+    return node.value if isinstance(node, ast.Subscript) else node
+
+
+def _base_name(base: ast.expr) -> str | None:
+    """Return the name a class's base is written with (`TypedDict`, `typing.TypedDict`), or None."""
+    origin = _origin(base)
+    if isinstance(origin, ast.Name):
+        return origin.id
+    return origin.attr if isinstance(origin, ast.Attribute) else None
+
+
+def declared_records(sources: dict[str, str]) -> dict[str, set[str]]:
+    """Map each module of `sources` (path -> text) by its dotted name to the records it declares."""
+    return {
+        path.removesuffix(".py").removesuffix("/__init__").replace("/", "."): _records(
+            ast.parse(src)
+        )
+        for path, src in sources.items()
+    }
+
+
+def _imported_records(tree: ast.Module, declared: Mapping[str, set[str]]) -> set[str]:
+    """Return the names a module binds, by `from m import R`, to a record module `m` declares."""
+    return {
+        a.asname or a.name
+        for n in tree.body
+        if isinstance(n, ast.ImportFrom)
+        and n.level == 0
+        and n.module is not None
+        and n.module in declared
+        for a in n.names
+        if a.name in declared[n.module]
+    }
+
+
+def _record_reads(tree: ast.Module, declared: Mapping[str, set[str]]) -> set[int]:
+    """Return the id of each subscript reading a name a function types as a record of ours.
+
+    A parameter, or a name annotated in the function (`rec: Version = record[1]`), typed as a
+    record the module declares or imports from the module of the repository that declares it
+    (`declared`), or a union of them: `def row(m: TotalGammaMoveMessage): m["LAST_PRICE"]` reads
+    our record, whose field carries Schwab's name (AGENTS.md rule 3), not Schwab's message.
+    """
+    imported = _imported_records(tree, declared)
+    records = _records(tree, imported) | imported
+    out: set[int] = set()
+    for f in ast.walk(tree):
+        if not isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        args = (*f.args.posonlyargs, *f.args.args, *f.args.kwonlyargs)
+        typed = [
+            *((a.arg, a.annotation) for a in args),
+            *(
+                (n.target.id, n.annotation)
+                for n in ast.walk(f)
+                if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name)
+            ),
+        ]
+        names = {
+            name
+            for name, annotation in typed
+            if annotation is not None and _of_records(annotation, records)
+        }
+        out |= {
+            id(n)
+            for n in ast.walk(f)
+            if isinstance(n, ast.Subscript)
+            and isinstance(n.value, ast.Name)
+            and n.value.id in names
+        }
+    return out
+
+
+def fields_read(
+    src: str, fields: set[str], declared: Mapping[str, set[str]] = NO_MODULES
+) -> set[str]:
+    """Return the Schwab fields this module takes out of a mapping by name.
+
+    `declared` maps each module of the repository to the records it declares (declared_records).
+    """
+    return keys_read(src, declared) & fields
+
+
+def keys_read(src: str, declared: Mapping[str, set[str]] = NO_MODULES) -> set[str]:
     """Return every key this module reads out of a mapping: a text, or a name bound to one."""
     tree = ast.parse(src)
     named = _constants(tree)
@@ -106,9 +230,12 @@ def keys_read(src: str) -> set[str]:
             isinstance(node, ast.Attribute) and node.attr == "Literal"
         )
 
+    ours = _record_reads(tree, declared)
     found = set()
     for n in ast.walk(tree):
         if isinstance(n, ast.Subscript) and isinstance(n.ctx, ast.Load) and not literal(n.value):
+            if id(n) in ours:
+                continue
             k = key(n.slice)
         elif (
             isinstance(n, ast.Call)
@@ -136,15 +263,20 @@ def readers(root: Path, rev: str, fields: set[str]) -> dict[str, set[str]]:
     Every Python file but the tests, which read Schwab's captured answers themselves to check the
     code on its own terms, independent of it.
     """
-    out: dict[str, set[str]] = {}
-    for path in _git(root, "ls-tree", "-r", "--name-only", rev).splitlines():
-        if not path.endswith(".py") or path.startswith("tests/"):
-            continue
+    sources = {
+        path: _git(root, "show", f"{rev}:{path}")
+        for path in _git(root, "ls-tree", "-r", "--name-only", rev).splitlines()
+        if path.endswith(".py") and not path.startswith("tests/")
+    }
+    for path, src in sources.items():
         try:
-            names = fields_read(_git(root, "show", f"{rev}:{path}"), fields)
+            ast.parse(src)
         except SyntaxError as e:
             raise ToolError(f"{rev}:{path} does not parse: {e}") from e
-        for name in names:
+    declared = declared_records(sources)
+    out: dict[str, set[str]] = {}
+    for path, src in sources.items():
+        for name in fields_read(src, fields, declared):
             out.setdefault(name, set()).add(path)
     return out
 

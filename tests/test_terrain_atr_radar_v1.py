@@ -21,6 +21,7 @@ from push import bars as push_bars
 from push import strikes as push_strikes
 from state import bar_store
 from tests.feed_live_helper import RTH_INSTANT
+from tests.shared_helpers import decimals
 
 
 def test_the_bars_panel_serves_canonical_bars_shape():
@@ -42,7 +43,7 @@ def test_the_bars_panel_serves_canonical_bars_shape():
     bar_store._bars.pop("SPY", None)
     try:
         for b in fx:
-            srv._write_streamed_bar({"symbol": "SPY", "bar_start_ms": b["timestamp"], **b})
+            srv._write_streamed_bar("SPY", {"bar_start_ms": b["timestamp"], **b})
         at = rows[-1][0] + 60.0
         body = push_bars.bars("SPY", at, {"tf": "1", "limit": 5})
         assert body["tf"] == "1" and len(body["bars"]) == 5
@@ -55,7 +56,7 @@ def test_the_bars_panel_serves_canonical_bars_shape():
             *("time_ct", "ticks", "v_text", "o_text", "h_text", "l_text", "c_text"),
         }
         assert row["v_text"] == count_text(row["v"])
-        assert row["c_text"] == f"{rows[-1][4]:.2f}"
+        assert row["c_text"] == decimals(rows[-1][4], 2)
         assert (row["t"], row["c"]) == (rows[-1][0], rows[-1][4])
         ts = [b["t"] for b in body["bars"]]
         assert ts == sorted(ts), "bars must be newest-last (ascending time)"
@@ -84,4 +85,4 @@ def test_terrain_strikes_endpoint_shape_and_scopes():
         ks = [x["strike"] for x in rows]
         assert ks == sorted(ks), "strikes must be ascending"
         # each row carries its own change since the prior capture, so no reader joins by strike
-        assert all({"prior", "change", "change_text"} <= set(r) for r in rows)
+        assert all({"prior", "net_gex_change", "net_gex_change_text"} <= set(r) for r in rows)

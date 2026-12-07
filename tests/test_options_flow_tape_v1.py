@@ -64,7 +64,7 @@ LISTED = {
 def _sent(contract: str) -> list[tuple[float, dict]]:
     """Return Schwab's first four records of `contract`, each with the time it was received."""
     rows = fixture_json("real_spy_option_contract_type_2026_10_23.json")["contracts"][contract]
-    return [(r["ts_recv"], r["item"]) for r in rows]
+    return [(r["ts_recv"], r["content"]) for r in rows]
 
 
 def _fed(contract: str, rows: list[tuple[float, dict]]) -> OrderFlowState:
@@ -104,61 +104,67 @@ def test_a_genuine_trade_print_is_shaped_to_the_operators_exact_schema():
     assert sent[0][1]["OPEN_INTEREST"] == 1888
     r = tape_row(CALL, rows[0], LISTED[CALL])
     assert r["symbol"] == CALL
-    assert r["expiry"] == "2026-10-23" and r["type"] == "CALL" and r["strike"] == 761
+    assert r["expiry"] == "2026-10-23" and r["putCall"] == "CALL" and r["strikePrice"] == 761
     # the expiry as every screen names it, its year with it (time_et.expiry_text)
     assert r["expiry_text"] == "10/23/2026"
-    assert r["bid"] == 2.03 and r["bid_size"] == 56
-    assert r["ask"] == 2.04 and r["ask_size"] == 34
-    assert r["trade"] == 2.03 and r["size"] == 1
+    assert r["BID_PRICE"] == 2.03 and r["BID_SIZE"] == 56
+    assert r["ASK_PRICE"] == 2.04 and r["ASK_SIZE"] == 34
+    assert r["LAST_PRICE"] == 2.03 and r["LAST_SIZE"] == 1
     assert r["premium"] == 2.03 * 1 * 100
-    assert r["volume"] == 4423 and r["oi"] == 843
-    assert r["iv"] == 27.03127864 and r["delta"] == 0.4662257
+    assert r["TOTAL_VOLUME"] == 4423 and r["openInterest"] == 843
+    assert r["VOLATILITY"] == 27.03127864 and r["DELTA"] == 0.4662257
     assert (r["classification"], r["classification_text"]) == ("at_bid", "at bid")
     assert sent[3][1]["QUOTE_TIME_MILLIS"] > sent[3][1]["TRADE_TIME_MILLIS"]
-    assert r["trade_time_ms"] == sent[3][1]["TRADE_TIME_MILLIS"] == 1792762337329  # Schwab's own
+    assert r["TRADE_TIME_MILLIS"] == sent[3][1]["TRADE_TIME_MILLIS"] == 1792762337329  # as sent
     # 13:32:17.329 UTC on 2026-10-23 is 08:32:17.329 in Chicago (CDT, UTC-5)
     assert r["trade_time_ct"] == "08:32:17.329 CT"
-    assert set(r) == {"trade_time_ms", "symbol", "expiry", "type", "strike", "bid", "bid_size"} | {
+    assert set(r) == {"TRADE_TIME_MILLIS", "symbol", "expiry", "putCall", "strikePrice"} | {
+        "BID_PRICE",
+        "BID_SIZE",
         "expiry_text",
         "classification_text",
         "trade_time_ct",
-        "ask",
-        "ask_size",
-        "trade",
-        "size",
+        "ASK_PRICE",
+        "ASK_SIZE",
+        "LAST_PRICE",
+        "LAST_SIZE",
         "premium",
-        "volume",
-        "strike_text",
-        "bid_text",
-        "ask_text",
-        "trade_text",
-        "delta_text",
+        "TOTAL_VOLUME",
+        "strikePrice_text",
+        "BID_PRICE_text",
+        "ASK_PRICE_text",
+        "LAST_PRICE_text",
+        "DELTA_text",
         "premium_text",
-        "bid_size_text",
-        "ask_size_text",
-        "size_text",
-        "volume_text",
-        "oi_text",
-        "iv_text",
-        "oi",
-        "iv",
-        "delta",
+        "BID_SIZE_text",
+        "ASK_SIZE_text",
+        "LAST_SIZE_text",
+        "TOTAL_VOLUME_text",
+        "openInterest_text",
+        "VOLATILITY_text",
+        "openInterest",
+        "VOLATILITY",
+        "DELTA",
         "classification",
     }
     # the premium in dollars; the sizes, the day's volume and open interest whole; the IV two
     # decimals, as the screen shows them (operator 2026-11-16)
-    assert (r["premium_text"], r["volume_text"], r["iv_text"]) == ("$203", "4,423", "27.03")
-    assert (r["bid_size_text"], r["ask_size_text"], r["size_text"]) == ("56", "34", "1")
-    assert r["oi_text"] == "843"
+    assert (r["premium_text"], r["TOTAL_VOLUME_text"], r["VOLATILITY_text"]) == (
+        "$203",
+        "4,423",
+        "27.03",
+    )
+    assert (r["BID_SIZE_text"], r["ASK_SIZE_text"], r["LAST_SIZE_text"]) == ("56", "34", "1")
+    assert r["openInterest_text"] == "843"
     # the strike as listed, the prices two decimals, the delta with every digit Schwab sent, as
     # the chain shows the same contract's (AGENTS.md rule 13)
-    assert (r["strike_text"], r["bid_text"], r["ask_text"], r["trade_text"]) == (
+    assert (r["strikePrice_text"], r["BID_PRICE_text"], r["ASK_PRICE_text"]) == (
         "761",
         "2.03",
         "2.04",
-        "2.03",
     )
-    assert r["delta_text"] == "0.4662257"
+    assert r["LAST_PRICE_text"] == "2.03"
+    assert r["DELTA_text"] == "0.4662257"
 
 
 def test_a_re_emitted_duplicate_of_the_same_trade_is_not_counted_twice():
@@ -214,9 +220,9 @@ def test_context_is_carried_forward_from_the_most_recent_full_tick():
     rows = _tape(CALL, sent)
     assert len(rows) == 3
     newest = tape_row(CALL, rows[0], LISTED[CALL])  # newest-first
-    assert newest["trade"] == 2.02 and newest["size"] == 10
-    assert newest["expiry"] == "2026-10-23" and newest["type"] == "CALL"
-    assert newest["strike"] == 761 and newest["premium"] == 2.02 * 10 * 100
+    assert newest["LAST_PRICE"] == 2.02 and newest["LAST_SIZE"] == 10
+    assert newest["expiry"] == "2026-10-23" and newest["putCall"] == "CALL"
+    assert newest["strikePrice"] == 761 and newest["premium"] == 2.02 * 10 * 100
 
 
 def test_a_print_without_a_size_or_a_multiplier_has_no_premium():
@@ -293,15 +299,18 @@ def test_the_tape_panel_and_the_flow_panel_show_the_chain_records_terms():
     )
     assert [sym for sym, _ in newest_first] != [sym for _, sym in received_first]
     assert len(body["rows"]) == 6 and [
-        (r["symbol"], r["trade"], r["trade_time_ms"]) for r in body["rows"]
+        (r["symbol"], r["LAST_PRICE"], r["TRADE_TIME_MILLIS"]) for r in body["rows"]
     ] == [(sym, item["LAST_PRICE"], item["TRADE_TIME_MILLIS"]) for sym, item in newest_first]
     assert all("ts_recv" not in r for r in body["rows"])
-    terms = {(r["symbol"], r["expiry"], r["type"], r["strike"], r["oi"]) for r in body["rows"]}
+    terms = {
+        (r["symbol"], r["expiry"], r["putCall"], r["strikePrice"], r["openInterest"])
+        for r in body["rows"]
+    }
     assert terms == {
         (CALL, "2026-10-23", "CALL", 761.0, 843),
         (PUT, "2026-10-23", "PUT", 762.0, 8898),
     }
-    by_trade = {(r["symbol"], r["trade"]): r["premium"] for r in body["rows"]}
+    by_trade = {(r["symbol"], r["LAST_PRICE"]): r["premium"] for r in body["rows"]}
     # 2.07 came with no LAST_SIZE: on Change delivery its size is the record's, the first's 1
     assert by_trade[(CALL, 2.02)] == 2.02 * 10 * 100 and by_trade[(CALL, 2.07)] == 2.07 * 1 * 100
     assert by_trade[(PUT, 3.04)] == 3.04 * 1 * 100
@@ -323,12 +332,12 @@ def test_classification_at_bid_at_ask_and_outside_spread_are_mechanical_not_aggr
         for m in fixture_json("real_spy_2026_10_19_close_capture_and_premarket_zero_volume.json")[
             "zero_volume_messages"
         ]
-        if m["symbol"] == INSIDE
+        if m["key"] == INSIDE
     )
     prints = (
         _tape(CALL, _sent(CALL))
         + _tape(PUT, _sent(PUT))
-        + _tape(INSIDE, [(whole["ts_recv"], whole["native"])])
+        + _tape(INSIDE, [(whole["ts_recv"], whole["content"])])
     )
     landed = {(r.bid, r.price, r.ask): r.landed for r in prints}
     assert landed[(2.03, 2.03, 2.04)] == "at_bid"
@@ -348,8 +357,8 @@ def test_a_print_against_a_crossed_quote_has_no_place():
     """
     (trade,) = [r for r in _tape(CALL, _sent(CALL)) if r.price == 2.03]
     print_ = TradePrint(price=trade.price, size=trade.size, time_millis=trade.time_millis)
-    crossed = quoted(print_, 0.0, StreamedTop(bid=2.05, ask=2.04), NO_GREEKS)
-    locked = quoted(print_, 0.0, StreamedTop(bid=2.03, ask=2.03), NO_GREEKS)
+    crossed = quoted(print_, 0.0, StreamedTop(BID_PRICE=2.05, ASK_PRICE=2.04), NO_GREEKS)
+    locked = quoted(print_, 0.0, StreamedTop(BID_PRICE=2.03, ASK_PRICE=2.03), NO_GREEKS)
     assert (crossed.landed, locked.landed) == ("unknown", "at_bid")
 
 
@@ -382,7 +391,7 @@ def _placed(rows: list[dict]) -> list[tuple]:
     before: dict = {}
     out, last = [], None
     for row in rows:
-        item = row["item"]
+        item = row["content"]
         if any(f in item and f in held and item[f] != held[f] for f in _QUOTE):
             before = {f: held[f] for f in _QUOTE if f in held}
         held.update(item)
@@ -412,9 +421,12 @@ def test_a_print_is_placed_against_the_quote_in_force_when_it_traded():
     """
     rows = FAST["rows"]
     want = _placed(rows)
-    tape = _tape(FAST["symbol"], [(r["ts_recv"], r["item"]) for r in rows])[::-1]  # oldest first
+    tape = _tape(FAST["symbol"], [(r["ts_recv"], r["content"]) for r in rows])[::-1]  # oldest first
     assert len(want) == 45
-    assert sum(r["item"]["QUOTE_TIME_MILLIS"] > r["item"]["TRADE_TIME_MILLIS"] for r in rows) == 44
+    assert (
+        sum(r["content"]["QUOTE_TIME_MILLIS"] > r["content"]["TRADE_TIME_MILLIS"] for r in rows)
+        == 44
+    )
     got = [(r.price, r.size, r.bid, r.ask, r.landed) for r in tape]
     assert got == [w[:5] for w in want]
     # placed by hand from the messages: no quote before the first; the second's 2.50 against the
@@ -439,7 +451,7 @@ def test_where_a_print_landed_is_served_in_the_tapes_words():
     """
     nov20 = fixture_json("real_spy_2026_11_20_chain_and_quotes.json")
     contract = read_contract(next(c for c in nov20["chain"] if c["symbol"] == FAST["symbol"]))
-    kept = _tape(FAST["symbol"], [(r["ts_recv"], r["item"]) for r in FAST["rows"]])
+    kept = _tape(FAST["symbol"], [(r["ts_recv"], r["content"]) for r in FAST["rows"]])
     shown = [tape_row(FAST["symbol"], p, contract) for p in kept]
     assert {(r["classification"], r["classification_text"]) for r in shown} == {
         ("at_bid", "at bid"),
@@ -465,7 +477,7 @@ def test_the_tape_panel_shows_its_newest_rows_and_a_print_with_no_trade_time_las
     other = next(c["symbol"] for c in nov20["chain"] if c["symbol"] != fast)
     captured = datetime.fromtimestamp(nov20["capture_ts_utc"], ET)
     at = rows[-1]["ts_recv"] + 120.0
-    times = [r["item"]["TRADE_TIME_MILLIS"] for r in rows]
+    times = [r["content"]["TRADE_TIME_MILLIS"] for r in rows]
     assert times == sorted(set(times)) and times[-1] - times[0] < 60_000
     state.clear_all_live_state()
     forget_streamed()
@@ -483,32 +495,32 @@ def test_the_tape_panel_shows_its_newest_rows_and_a_print_with_no_trade_time_las
             daemon_status(at, schwab_socket_open=True, held={OPT: [fast, other]})
         )
         for r in rows:
-            sent = {**r["item"], "key": fast}
-            _ingest_pushed(*on_the_bus(bus, OPT, sent, r["ts_recv"], r["schwab_ts"]))
-        untimed = {k: v for k, v in rows[0]["item"].items() if k != "TRADE_TIME_MILLIS"}
+            sent = {**r["content"], "key": fast}
+            _ingest_pushed(*on_the_bus(bus, OPT, sent, r["ts_recv"], r["timestamp"]))
+        untimed = {k: v for k, v in rows[0]["content"].items() if k != "TRADE_TIME_MILLIS"}
         _ingest_pushed(*on_the_bus(bus, OPT, {**untimed, "key": other}, rows[-1]["ts_recv"] + 1.0))
         few = push_tape.tape("SPY", at)["rows"]
         for later in (60_000, 120_000):
             for r in rows:
-                sent = {**r["item"], "key": fast}
+                sent = {**r["content"], "key": fast}
                 for clock in ("TRADE_TIME_MILLIS", "QUOTE_TIME_MILLIS"):
                     if clock in sent:
                         sent[clock] += later
                 received = r["ts_recv"] + later / 1000
-                _ingest_pushed(*on_the_bus(bus, OPT, sent, received, r["schwab_ts"] + later))
+                _ingest_pushed(*on_the_bus(bus, OPT, sent, received, r["timestamp"] + later))
         many = push_tape.tape("SPY", at)["rows"]
     finally:
         with level_store._lock:
             level_store._levels.pop("SPY", None)
         state.clear_all_live_state()
         forget_streamed()
-    assert [(r["symbol"], r["trade_time_ms"]) for r in few] == [
+    assert [(r["symbol"], r["TRADE_TIME_MILLIS"]) for r in few] == [
         *((fast, t) for t in times[::-1]),
         (other, None),
     ]
     every = sorted((t + later for later in (0, 60_000, 120_000) for t in times), reverse=True)
     assert len(every) == 135 > push_tape.TAPE_ROWS == len(many)
-    assert [(r["symbol"], r["trade_time_ms"]) for r in many] == [
+    assert [(r["symbol"], r["TRADE_TIME_MILLIS"]) for r in many] == [
         (fast, t) for t in every[: push_tape.TAPE_ROWS]
     ]
 

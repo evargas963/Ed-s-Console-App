@@ -1,8 +1,8 @@
 {
- "source": "production data/stream_capture.db stream_quotes_raw (read-only): AMZN's LEVELONE_EQUITIES message with a last price the capture daemon received last before the chain capture of 2026-11-12T10:39:18.223641-05:00, Schwab's item as recorded (native)",
+ "source": "production data/stream_capture.db stream_quotes_raw (read-only): AMZN's LEVELONE_EQUITIES message with a last price the capture daemon received last before the chain capture of 2026-11-12T10:39:18.223641-05:00, Schwab's item as recorded (content)",
  "ticker": "AMZN",
  "ts_recv": 1794497956.9643304,
- "native": {
+ "content": {
   "key": "AMZN",
   "52": 100,
   "53": 100,

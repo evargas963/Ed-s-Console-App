@@ -29,7 +29,7 @@ def test_the_desk_spot_carries_schwabs_trade_time_when_the_feed_is_down():
     price row's (one producer, which the page draws on Right Now's head); the levels panel the
     desk reads serves no copy of either. The feed being down does not remove either.
     """
-    item = _SENT["item"]
+    item = _SENT["content"]
     at = item["TRADE_TIME_MILLIS"] / 1000
     lmp._by_ticker.pop("SPY", None)
     lmp.record_from_level_one_equity("SPY", item, received_ts=_SENT["ts_recv"])
@@ -38,7 +38,7 @@ def test_the_desk_spot_carries_schwabs_trade_time_when_the_feed_is_down():
         row = live_price_rows.price_row("SPY", _SENT["ts_recv"])
     finally:
         lmp._by_ticker.pop("SPY", None)
-    assert row["spot"] == item["LAST_PRICE"] == 760.07 and row["feed_live"] is False
+    assert row["LAST_PRICE"] == item["LAST_PRICE"] == 760.07 and row["feed_live"] is False
     assert row["trade_time_ct"] == ct_label(at) == "Fri 10/23 02:59 PM CT"
     copies = {"spot", "spot_text", "spot_time_ct", "spot_not_live_text", "spot_as_of_ts_utc"}
     assert not copies & body.keys(), copies & body.keys()

@@ -604,8 +604,8 @@
         q && q.feed_live && !down ? "" : "warn",
       );
       c.querySelector(".tdm-hero").innerHTML =
-        q && q.total_volume_text != null
-          ? esc(q.total_volume_text) + " <small>shares, Schwab TOTAL_VOLUME</small>"
+        q && q.TOTAL_VOLUME_text != null
+          ? esc(q.TOTAL_VOLUME_text) + " <small>shares, Schwab TOTAL_VOLUME</small>"
           : "";
       // Schwab's trade time stands when the feed is down; OFFLINE is the card's state, and the
       // outage stays beside the time instead of replacing it.
@@ -623,10 +623,10 @@
           (tradeWhen && tradeWhy ? tradeWhen + " · " + tradeWhy : tradeWhen || tradeWhy),
       );
       c.querySelector(".tdm-rows").innerHTML =
-        row("Last trade size", orDash(q && q.last_size_text)) +
+        row("Last trade size", orDash(q && q.LAST_SIZE_text)) +
         row(
           "Top of book",
-          tob ? orDash(tob.bid_size_text) + " × " + orDash(tob.ask_size_text) : "-",
+          tob ? orDash(tob.BID_SIZE_text) + " × " + orDash(tob.ASK_SIZE_text) : "-",
         ) +
         row(
           "Crosses (" + esc(windowLabel()) + ")",
@@ -1278,9 +1278,13 @@
   function vixText(m) {
     if (!m) return "-";
     return (
-      esc(orDash(m.row.spot_disp)) +
+      esc(orDash(m.row.LAST_PRICE_text)) +
       " (" +
-      esc(m.row.chg_pct != null ? orDash(m.row.chg_pct_text) : "-") + // served; not sent: "-"
+      esc(
+        m.row.REGULAR_MARKET_CHANGE_PERCENT != null
+          ? orDash(m.row.REGULAR_MARKET_CHANGE_PERCENT_text)
+          : "-",
+      ) + // served; not sent: "-"
       ")" +
       esc(idxTail(m))
     );
@@ -1298,14 +1302,18 @@
         "<span>" +
         c.display +
         "</span><b>" +
-        esc(orDash(r && r.spot_disp)) + // served: "7425.50"
+        esc(orDash(r && r.LAST_PRICE_text)) + // served: "7425.50"
         "</b>" +
         // the change, served ("+0.57%"); a row without one: "-"
         (r
           ? '<em class="' +
-            window.EdDraw.bySign(r.chg_pct, "up", "dn", "") +
+            window.EdDraw.bySign(r.REGULAR_MARKET_CHANGE_PERCENT, "up", "dn", "") +
             '">' +
-            esc(r.chg_pct != null ? orDash(r.chg_pct_text) : "-") +
+            esc(
+              r.REGULAR_MARKET_CHANGE_PERCENT != null
+                ? orDash(r.REGULAR_MARKET_CHANGE_PERCENT_text)
+                : "-",
+            ) +
             "</em>"
           : "") +
         (tail
@@ -1357,7 +1365,7 @@
     document.addEventListener("ed:price_push_down", function () {
       if (onDesk()) {
         var q = S.quotes[window.EdShell.getState().key];
-        if (S.chart && q) S.chart.setLivePrice(q.spot, window.EdShell.livePriceSaid());
+        if (S.chart && q) S.chart.setLivePrice(q.LAST_PRICE, window.EdShell.livePriceSaid());
         paintTrust();
         paintCards();
         markLevels();
@@ -1378,7 +1386,7 @@
       if (!onDesk()) return;
       if (q.ticker === window.EdShell.getState().key) {
         paintTrust();
-        if (S.chart) S.chart.setLivePrice(q.spot, window.EdShell.livePriceSaid());
+        if (S.chart) S.chart.setLivePrice(q.LAST_PRICE, window.EdShell.livePriceSaid());
         paintCards(); // the Order Flow card's Schwab fields, on every row
         markLevels();
       }

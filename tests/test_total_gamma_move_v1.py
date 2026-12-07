@@ -114,7 +114,7 @@ def published(tmp_path):
 
 
 def test_the_first_levels_announce_nothing_and_the_next_days_announce_the_move(published):
-    """The 0DTE column moved 760 → 756 and the regular one stood: one move, at the levels' time."""
+    """The 0DTE book moved 760 → 756 and the regular one stood: one move, at the levels' time."""
     (first, first_panel), (second, second_panel) = published
     was, now = (_worked_out(capture) for capture in TWO_DAYS["captures"])
     assert (was, now) == ((760.0, 760.0), (760.0, 756.0))
@@ -139,12 +139,12 @@ def test_the_same_levels_again_move_nothing_and_the_last_move_stands(published):
     # the first strikes known move nothing, with no levels published before or none known in them
     for first in (None, TotalGammaRecord()):
         assert total_gamma_record(first, snap, at) == TotalGammaRecord(record.known)
-    # INDUCED: neither column known (as with no price): the strikes last known stand, no move
+    # INDUCED: neither book's strike known (as with no price): the strikes last known stand, no move
     unknown = replace(
         snap, absolute_gamma_strike=None, same_day={**snap.same_day, "absolute_gamma_strike": None}
     )
     assert total_gamma_record(record, unknown, at) == record
-    # INDUCED: the regular column one strike higher, the 0DTE column still not known
+    # INDUCED: the regular book one strike higher, the 0DTE book's still not known
     higher = replace(unknown, absolute_gamma_strike=761.0)
     assert total_gamma_record(record, higher, at) == TotalGammaRecord(
         (761.0, 756.0), TotalGammaMove((TotalGammaChange("Regular", 760.0, 761.0),), at)
@@ -168,7 +168,8 @@ def _moves(path: Path) -> list[tuple]:
     return stored_rows(
         path,
         "total_gamma_moves",
-        "SELECT ts, ticker, book, strike_before, strike_after, spot FROM total_gamma_moves",
+        "SELECT levels_ts_utc, ticker, book, absolute_gamma_strike_before,"
+        " absolute_gamma_strike_after, LAST_PRICE FROM total_gamma_moves",
     )
 
 

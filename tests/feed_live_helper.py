@@ -26,6 +26,7 @@ from calc.micro_structure import Candle
 from calibration.complete_chain_capture import StoredCapture
 from db import LevelCrossEvent, StoredCross
 from feed import connection
+from instrument_identity import ticker_storage_key
 from option_contract import read_chain
 from push.surface import SurfacePanel
 from state import bar_store, level_store, news_store, price_level_store
@@ -36,6 +37,7 @@ from stream_spine import (
     BusMessage,
     CaptureWriter,
     HealthRegistry,
+    LevelOneRecord,
     MessageBus,
     Subscription,
     cross_ids,
@@ -177,17 +179,17 @@ def legs_listing(surface: GammaSurface | SurfacePanel, symbol: str) -> list[Stre
 
 
 def on_the_bus(
-    bus: MessageBus, service: str, item: dict, ts_recv: float, schwab_ts: int | None = None
-) -> tuple[str, dict]:
+    bus: MessageBus, service: str, item: dict, ts_recv: float, timestamp: int | None = None
+) -> LevelOneRecord:
     """Put one Schwab LEVELONE `item` on `bus` as the daemon's stream handler does.
 
-    The item goes in a frame Schwab stamped `schwab_ts`, received at `ts_recv`
+    The item goes in a frame Schwab stamped `timestamp`, received at `ts_recv`
     (feed.connection._publisher); the bus merges it into its symbol's record. Returns that record,
     (topic, record), as the console takes it.
     """
-    frame = {"timestamp": schwab_ts, "content": [item]}
+    frame = {"timestamp": timestamp, "content": [item]}
     connection._publisher(service, bus, HealthRegistry())(frame, ts_recv)
-    return bus.current[held_key(service, item["key"].upper())]
+    return bus.current[held_key(service, item["key"])]
 
 
 def quote_on_the_bus(item: dict, ts_recv: float) -> bool:
@@ -198,10 +200,10 @@ def quote_on_the_bus(item: dict, ts_recv: float) -> bool:
     published.
     """
     _topic, rec = on_the_bus(BUS, "LEVELONE_EQUITIES", item, ts_recv)
-    return lmp.record_from_level_one_equity(item["key"], rec["native"], received_ts=rec["ts_recv"])
+    return lmp.record_from_level_one_equity(item["key"], rec["content"], received_ts=rec["ts_recv"])
 
 
-def apply_record(state: OrderFlowState, service: str, record: tuple[str, dict]) -> None:
+def apply_record(state: OrderFlowState, service: str, record: LevelOneRecord) -> None:
     """Apply a symbol's record on the bus (on_the_bus) to `state`, as the console applies it.
 
     That is app.options.order_flow.streaming._ingest_pushed, for an OrderFlowState of a test's
@@ -213,14 +215,14 @@ def apply_record(state: OrderFlowState, service: str, record: tuple[str, dict]) 
 def replay_options(messages: list[dict]) -> OrderFlowState:
     """Return an order-flow state of a test's own after recorded LEVELONE_OPTIONS `messages`.
 
-    Each ({ts_recv, schwab_ts, item}) put on a bus of its own as the daemon puts it (on_the_bus)
+    Each ({ts_recv, timestamp, content}) put on a bus of its own as the daemon puts it (on_the_bus)
     and applied as the console applies it (apply_record), in order.
     """
     bus = MessageBus()
     state = OrderFlowState()
     state.current = bus.current
     for m in messages:
-        record = on_the_bus(bus, "LEVELONE_OPTIONS", m["item"], m["ts_recv"], m["schwab_ts"])
+        record = on_the_bus(bus, "LEVELONE_OPTIONS", m["content"], m["ts_recv"], m["timestamp"])
         apply_record(state, "LEVELONE_OPTIONS", record)
     return state
 
@@ -232,14 +234,14 @@ def daemon_bars(name: str, *symbols: str) -> list[dict]:
     (every symbol when none is named).
     """
     rows = json.loads((_FIXTURES / name).read_text(encoding="utf-8"))["rows"]
-    return [r for r in rows if not symbols or r["symbol"] in symbols]
+    return [r for r in rows if not symbols or r["key"] in symbols]
 
 
 def newest_bars(rows: list[dict], tk: str) -> list[dict]:
     """Schwab's newest receipt of each minute of `tk`, in time order."""
     out = {}
     for r in sorted(rows, key=lambda r: r["ts_recv"]):
-        if r["symbol"] == tk:
+        if r["key"] == tk:
             out[r["bar_start_ms"]] = r
     return [out[ms] for ms in sorted(out)]
 
@@ -281,9 +283,9 @@ def news_on_the_bus(bus: MessageBus, messages: list[dict]) -> None:
     Each of Schwab's frames (the messages of one frame time, in the order sent) goes through
     feed.connection._publisher, received at its first message's receive time.
     """
-    for schwab_ts, group in groupby(messages, key=lambda m: m["schwab_ts"]):
+    for timestamp, group in groupby(messages, key=lambda m: m["timestamp"]):
         sent = list(group)
-        frame = {"timestamp": schwab_ts, "content": [m["item"] for m in sent]}
+        frame = {"timestamp": timestamp, "content": [m["content"] for m in sent]}
         connection._publisher("NEWS_HEADLINE", bus, HealthRegistry())(frame, sent[0]["ts_recv"])
 
 
@@ -306,11 +308,11 @@ def stream_daemon_bars(rows: list[dict]) -> None:
     """Push Schwab's bars as the capture daemon does.
 
     Each captured receipt goes, in the order the daemon received them, through the console's own
-    streamed-bar writer (server._write_streamed_bar), so each minute holds Schwab's newest bar for
-    it.
+    streamed-bar writer (server._write_streamed_bar), under its row's ticker as the writer keys
+    its topic's, so each minute holds Schwab's newest bar for it.
     """
     for r in sorted(rows, key=lambda r: r["ts_recv"]):
-        server._write_streamed_bar(r)
+        server._write_streamed_bar(ticker_storage_key(r["key"]), r)
 
 
 def price_history(symbol: str, series: str) -> dict:
@@ -337,10 +339,12 @@ def hold_schwab_daily(symbol: str, under: str | None = None) -> None:
     if symbol == "$SPX":
         sent = json.loads(
             (_FIXTURES / "real_schwab_daily_spx_2026_10.json").read_text(encoding="utf-8")
-        )["message"]
+        )["pricehistory"]
     else:
         sent = price_history(symbol, "1d")["body"]
-    server._write_price_history({"symbol": under or symbol, "series": "1d", "answer": sent})
+    server._write_price_history(
+        {"ticker": under or symbol, "history_series": "1d", "pricehistory": sent}
+    )
 
 
 def schwab_daily(symbol: str) -> list:

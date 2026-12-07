@@ -43,9 +43,9 @@ def _at(h: int, m: int, s: float = 0) -> float:
 
 def _take(msg: dict[str, Any]) -> None:
     """Take one fixture message through the program's own intake."""
-    n = msg["native"]
+    n = msg["content"]
     if msg["service"] == "CHART_EQUITY":
-        server._write_streamed_bar({"symbol": TK, **chart_fields(n)})
+        server._write_streamed_bar(TK, {**chart_fields(n)})
     else:
         lmp.record_from_level_one_equity(TK, n, received_ts=msg["ts_recv"])
 
@@ -64,8 +64,8 @@ def _held(until: float) -> list[dict[str, Any]]:
         if msg["ts_recv"] > until or msg["service"] != "LEVELONE_EQUITIES":
             continue
         for f in ("LAST_PRICE", "TRADE_TIME_MILLIS"):
-            if f in msg["native"]:
-                held[f] = msg["native"][f]
+            if f in msg["content"]:
+                held[f] = msg["content"][f]
         out.append(dict(held))
     return out
 
@@ -93,9 +93,9 @@ def _expected(until: float) -> dict[float, dict[str, Any]]:
 def _schwab(minute: float) -> dict[str, Any]:
     """Schwab's CHART_EQUITY bar for `minute` as the fixture holds it."""
     n = next(
-        m["native"]
+        m["content"]
         for m in _MSGS
-        if m["service"] == "CHART_EQUITY" and m["native"]["CHART_TIME_MILLIS"] == minute * 1000
+        if m["service"] == "CHART_EQUITY" and m["content"]["CHART_TIME_MILLIS"] == minute * 1000
     )
     return {
         "t": minute,
@@ -112,7 +112,7 @@ def _bar_arrived(minute: float) -> float:
     return next(
         m["ts_recv"]
         for m in _MSGS
-        if m["service"] == "CHART_EQUITY" and m["native"]["CHART_TIME_MILLIS"] == minute * 1000
+        if m["service"] == "CHART_EQUITY" and m["content"]["CHART_TIME_MILLIS"] == minute * 1000
     )
 
 
@@ -122,8 +122,8 @@ def _first_trade_in(minute: float) -> float:
         m["ts_recv"]
         for m in _MSGS
         if m["service"] == "LEVELONE_EQUITIES"
-        and "TRADE_TIME_MILLIS" in m["native"]
-        and m["native"]["TRADE_TIME_MILLIS"] >= minute * 1000
+        and "TRADE_TIME_MILLIS" in m["content"]
+        and m["content"]["TRADE_TIME_MILLIS"] >= minute * 1000
     )
 
 
@@ -219,12 +219,12 @@ def test_a_message_without_a_trade_or_a_price_changes_nothing():
     _replay(now)
     before = _forming(now)
     assert before["bars"]
-    sent = next(m["native"] for m in _MSGS if m["ts_recv"] > now)
+    sent = next(m["content"] for m in _MSGS if m["ts_recv"] > now)
     quote = {k: sent[k] for k in ("key", "BID_PRICE", "ASK_PRICE") if k in sent}
     assert lmp.record_from_level_one_equity(TK, quote, received_ts=now)
     assert _forming(now) == before
     lmp.record_from_level_one_equity(TK, {"key": TK, "LAST_PRICE": -999}, received_ts=now)
-    assert lmp.get_quote(TK).spot is None
+    assert lmp.get_quote(TK).LAST_PRICE is None
     assert _forming(now) == before
 
 
@@ -278,8 +278,8 @@ def test_the_daily_chart_s_forming_bar_is_today_s_pushed_candle():
     held: dict[str, Any] = {}
     for q in _DAY["quotes"]:
         if q["ts_recv"] <= now.timestamp():
-            quote_on_the_bus(q["native"], q["ts_recv"])
-            held.update(q["native"])
+            quote_on_the_bus(q["content"], q["ts_recv"])
+            held.update(q["content"])
     assert _forming(early.timestamp(), "D")["bars"] == []
     (bar,) = _forming(now.timestamp(), "D")["bars"]
     assert (bar["o"], bar["h"], bar["l"], bar["c"]) == (

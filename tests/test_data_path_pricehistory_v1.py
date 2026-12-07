@@ -172,13 +172,13 @@ def test_the_daemon_asks_each_series_as_schwab_documents_it_and_publishes_it_as_
     for series in PRICE_HISTORY:
         topic, msg = next((t, m) for t, m in history if t == f"pricehistory.SPY.{series}")
         sent = HISTORY[("SPY", *_SERIES[series])]["body"]
-        assert msg["answer"] == sent and msg["src"] == "schwab_pricehistory", series
+        assert msg["pricehistory"] == sent and msg["src"] == "schwab_pricehistory", series
         assert msg == {  # the bus message is what the console receives: nothing else on it
             "src": "schwab_pricehistory",
-            "symbol": "SPY",
-            "series": series,
+            "ticker": "SPY",
+            "history_series": series,
             "ts_recv": et_ts("2026-10-01 09:05"),
-            "answer": sent,
+            "pricehistory": sent,
         }, (topic, series)
 
 
@@ -202,8 +202,8 @@ def _wilder_atr(candles: list[dict]) -> float:
 _SENT = ("weekly", "monthly")
 
 
-def _taken() -> dict[str, Any]:
-    """Return the bar writer's next message: the answer the intake queued, never its stop."""
+def _taken() -> tuple[str, dict[str, Any]]:
+    """Return the bar writer's next (topic, answer) the intake queued, never its stop."""
     msg = ofs.streamed_bars.get_nowait()
     assert msg is not None, "no stop is queued"
     return msg
@@ -268,7 +268,7 @@ def test_a_ticker_removed_from_the_watchlist_while_its_history_waits_is_not_aske
         schwab.close()
     assert {q["symbol"] for q in schwab.asked(PRICEHISTORY)} == {"SPY"}
     assert len(schwab.asked(PRICEHISTORY)) == len(PRICE_HISTORY)
-    assert {msg["symbol"] for _topic, msg in published} == {"SPY"}
+    assert {msg["ticker"] for _topic, msg in published} == {"SPY"}
 
 
 def test_an_earlier_day_s_pushed_candle_is_never_today_s():
@@ -281,7 +281,7 @@ def test_an_earlier_day_s_pushed_candle_is_never_today_s():
     """
     tk = "SPY"
     for q in _DAY["quotes"]:
-        quote_on_the_bus(q["native"], q["ts_recv"])
+        quote_on_the_bus(q["content"], q["ts_recv"])
     assert push_bars.todays_candles(tk, datetime(2026, 11, 10, 16, 30, tzinfo=ET))
     assert push_bars.todays_candles(tk, datetime(2026, 11, 11, 10, 0, tzinfo=ET)) == []
 
@@ -303,7 +303,7 @@ def test_today_s_candle_is_the_one_schwab_pushes():
     def pushed(until: datetime) -> None:
         for q in _DAY["quotes"]:
             if q["ts_recv"] <= until.timestamp():
-                quote_on_the_bus(q["native"], q["ts_recv"])
+                quote_on_the_bus(q["content"], q["ts_recv"])
 
     def series(candles: list) -> None:
         topic, msg = price_history_message(
@@ -378,7 +378,7 @@ def test_the_atr_and_the_daily_chart_read_one_candle_for_today():
     bar_store._series.pop((tk, "1d"), None)
     try:
         for q in day["quotes"]:
-            quote_on_the_bus(q["native"], q["ts_recv"])
+            quote_on_the_bus(q["content"], q["ts_recv"])
         series(sent[:-1])
         pushed = dict(sent[-1], low=495)
         assert push_bars.chart_bars(tk, "D", [], after)[-1].low == 495 != sent[-1]["low"]
@@ -499,7 +499,7 @@ def test_a_price_history_the_console_cannot_take_is_logged_and_the_next_is_writt
     with caplog.at_level(logging.WARNING, logger=server.log.name):
         server._write_streamed_bars(taken, datetime.fromtimestamp(minute["answered_utc"], ET))
     assert [r.getMessage() for r in caplog.records if "not written" in r.getMessage()] == [
-        "streamed bar or price history for TSLA not written: 'candles'"
+        "pricehistory.TSLA.1d not written: 'candles'"
     ]
     assert len(bar_store.bars_1m("SPY", bar_store.BARS_KEPT)) == len(minute["body"]["candles"])
 
@@ -589,10 +589,10 @@ import server
 from state import bar_store, price_level_store
 from tests.schwab_rest_standin import HISTORY
 from time_et import ET
-msgs = [{"src": "schwab_pricehistory", "symbol": tk, "series": "1m", """
-    """"ts_recv": a["answered_utc"], "answer": a["body"]}
+msgs = [(f"pricehistory.{tk}.1m", {"src": "schwab_pricehistory", "ticker": tk, """
+    """"history_series": "1m", "ts_recv": a["answered_utc"], "pricehistory": a["body"]})
         for tk, a in ((tk, HISTORY[(tk, "minute", "1")]) for tk in ("SPY", "TSLA"))]
-now = datetime.fromtimestamp(msgs[0]["ts_recv"], ET)
+now = datetime.fromtimestamp(msgs[0][1]["ts_recv"], ET)
 before = set(sys.modules)
 server._write_streamed_bars(msgs, now)
 print(json.dumps({"loaded": sorted(set(sys.modules) - before),
@@ -658,7 +658,8 @@ def test_the_daemons_writer_records_every_answer_as_schwab_sent_it(tmp_path):
             ).fetchone():
                 return []
             return con.execute(
-                "SELECT symbol, series, native_json FROM stream_pricehistory_raw ORDER BY rowid"
+                "SELECT ticker, history_series, pricehistory FROM stream_pricehistory_raw "
+                "ORDER BY rowid"
             ).fetchall()
         finally:
             con.close()
@@ -684,15 +685,15 @@ def test_the_daemons_writer_records_every_answer_as_schwab_sent_it(tmp_path):
     finally:
         schwab.close()
     recorded = rows()[:5]
-    assert [(symbol, series) for symbol, series, _n in recorded] == [
+    assert [(ticker, series) for ticker, series, _n in recorded] == [
         ("SPY", "1m"),
         ("SPY", "1m60"),
         ("SPY", "5m"),
         ("SPY", "15m"),
         ("SPY", "30m"),
     ]
-    for _s, series, native in recorded:
-        assert json.loads(native) == HISTORY[("SPY", *_SERIES[series])]["body"], (
+    for _t, series, pricehistory in recorded:
+        assert json.loads(pricehistory) == HISTORY[("SPY", *_SERIES[series])]["body"], (
             f"{series}: recorded as sent"
         )
 

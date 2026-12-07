@@ -122,6 +122,139 @@ def test_a_read_through_an_annotated_module_constant_is_a_read():
     assert cor.fields_read(source, {"LAST_PRICE", "LAST_SIZE"}) == {"LAST_PRICE"}
 
 
+def test_a_read_of_a_record_the_module_declares_is_no_read_of_schwabs_field():
+    """INDUCED: stream_spine's Gamma Total row, its record's price in Schwab's name LAST_PRICE.
+
+    Read from a parameter typed as the module's own TypedDict (its base written `TypedDict` or
+    `typing.TypedDict`), it is our record, not Schwab's message. The same key read untyped (a
+    lambda), from a record another module declares, or from an untyped parameter beside a typed
+    one, is still a read.
+    """
+    record = (
+        "from typing import TypedDict\n\n\n"
+        "class Move(TypedDict):\n    LAST_PRICE: float | None\n\n\n"
+        'def row(m: Move):\n    return (m["LAST_PRICE"],)\n'
+    )
+    assert cor.fields_read(record, {"LAST_PRICE"}) == set()
+    dotted = record.replace("from typing import TypedDict", "import typing").replace(
+        "(TypedDict)", "(typing.TypedDict)"
+    )
+    assert cor.fields_read(dotted, {"LAST_PRICE"}) == set()
+    untyped = record + '\n\nROW = lambda m: (m["LAST_PRICE"],)\n'
+    assert cor.fields_read(untyped, {"LAST_PRICE"}) == {"LAST_PRICE"}
+    imported = 'from elsewhere import Move\n\n\ndef row(m: Move):\n    return (m["LAST_PRICE"],)\n'
+    assert cor.fields_read(imported, {"LAST_PRICE"}) == {"LAST_PRICE"}
+    other = record + '\n\ndef spot(item, m: Move):\n    return item["LAST_PRICE"]\n'
+    assert cor.fields_read(other, {"LAST_PRICE"}) == {"LAST_PRICE"}
+
+
+def test_a_read_of_a_record_imported_from_the_module_that_declares_it_is_no_read():
+    """INDUCED: a bus message's consumer, its parameter typed as stream_spine's record.
+
+    Imported by name from the repository's module that declares it, the record is ours; the same
+    name from a module that declares no such record, or a record of the module's not imported, is
+    still a read.
+    """
+    declared = cor.declared_records(
+        {
+            "stream_spine.py": (
+                "from typing import TypedDict\n\n\n"
+                "class Quote(TypedDict):\n    key: str\n\n\n"
+                "class Other(TypedDict):\n    key: str\n"
+            ),
+            "push/__init__.py": "",
+        }
+    )
+    assert declared == {"stream_spine": {"Quote", "Other"}, "push": set()}
+    consumer = 'from stream_spine import Quote as Q\n\n\ndef take(m: Q):\n    return m["key"]\n'
+    assert cor.fields_read(consumer, {"key"}, declared) == set()
+    elsewhere = consumer.replace("stream_spine", "push")
+    assert cor.fields_read(elsewhere, {"key"}, declared) == {"key"}
+    not_imported = 'import stream_spine\n\n\ndef take(m: Quote):\n    return m["key"]\n'
+    assert cor.fields_read(not_imported, {"key"}, declared) == {"key"}
+
+
+def test_a_record_built_on_a_record_is_a_record():
+    """INDUCED: stream_spine's BookMessage, built on its VerbatimMessage, read where it is declared.
+
+    A subclass of the module's record is a TypedDict too, and so is a subclass of a record imported
+    from the module that declares it; one built on a class that is no record is not.
+    """
+    module = (
+        "from typing import TypedDict\n\n\n"
+        "class Verbatim(TypedDict):\n    key: str\n\n\n"
+        "class Book(Verbatim):\n    content: list\n\n\n"
+        'def row(m: Book):\n    return m["key"]\n'
+    )
+    assert cor.fields_read(module, {"key"}) == set()
+    declared = cor.declared_records({"stream_spine.py": module})
+    assert declared == {"stream_spine": {"Verbatim", "Book"}}
+    built = (
+        "from stream_spine import Verbatim\n\n\n"
+        "class News(Verbatim):\n    content: dict\n\n\n"
+        'def take(m: News):\n    return m["key"]\n'
+    )
+    assert cor.fields_read(built, {"key"}, declared) == set()
+    plain = built.replace("from stream_spine import Verbatim", "class Verbatim:\n    pass")
+    assert cor.fields_read(plain, {"key"}, declared) == {"key"}
+
+
+def test_a_name_typed_as_a_union_of_records_or_annotated_in_the_function_is_a_record():
+    """INDUCED: the bus's stream items, `type StreamItem = Bar | Quote`, and a held version.
+
+    A parameter typed as a union of records (None among them), as a `type` alias of one, or a
+    name annotated as a record in the function, reads our record; a union with a plain mapping,
+    or an alias of one, does not.
+    """
+    module = (
+        "from typing import Any, TypedDict\n\n\n"
+        "class Bar(TypedDict):\n    timestamp: int\n\n\n"
+        "class Quote(TypedDict):\n    timestamp: int\n\n\n"
+        "type Item = Bar | Quote\n"
+        "type Message = Item | dict[str, Any]\n\n\n"
+    )
+    for read in (
+        'def held(m: Bar | Quote | None):\n    return m["timestamp"]\n',
+        'def held(m: Item):\n    return m["timestamp"]\n',
+        'def held(record):\n    rec: Quote = record[1]\n    return rec["timestamp"]\n',
+    ):
+        assert cor.fields_read(module + read, {"timestamp"}) == set(), read
+    for read in (
+        'def held(m: Bar | dict[str, Any]):\n    return m["timestamp"]\n',
+        'def held(m: Message):\n    return m["timestamp"]\n',
+        'def held(m: None):\n    return m["timestamp"]\n',
+    ):
+        assert cor.fields_read(module + read, {"timestamp"}) == {"timestamp"}, read
+    assert cor.declared_records({"stream_spine.py": module}) == {
+        "stream_spine": {"Bar", "Quote", "Item"}
+    }
+
+
+def test_a_generic_record_given_its_type_arguments_is_a_record():
+    """INDUCED: the chain ladder's row, `class LadderRow[L](TypedDict)`, read as LadderRow[Leg].
+
+    A generic record with its type arguments, as a base or an annotation, is the record: a name
+    typed so reads our record, and a class built on it is a record. A container of records
+    (`list[Row]`) is not one: a name typed so reads no record.
+    """
+    module = (
+        "from typing import TypedDict\n\n\n"
+        "class Row[L](TypedDict):\n    strikePrice: float\n    call: L | None\n\n\n"
+        "class Served(Row[str]):\n    strikePrice_text: str\n\n\n"
+    )
+    for read in (
+        'def take(r: Row[str]):\n    return r["strikePrice"]\n',
+        'def take(rows):\n    r: Row[str] = rows[0]\n    return r["strikePrice"]\n',
+        'def take(r: Served):\n    return r["strikePrice"]\n',
+    ):
+        assert cor.fields_read(module + read, {"strikePrice"}) == set(), read
+    whole = 'def take(rows: list[Row[str]]):\n    return rows["strikePrice"]\n'
+    assert cor.fields_read(module + whole, {"strikePrice"}) == {"strikePrice"}
+    assert cor.declared_records({"calc/terrain_engine.py": module}) == {
+        "calc.terrain_engine": {"Row", "Served"}
+    }
+
+
 def test_a_literal_type_is_no_read():
     """push/desk.py's lookback is `int | Literal["session"]`: a type's value, not a mapping's."""
     source = (

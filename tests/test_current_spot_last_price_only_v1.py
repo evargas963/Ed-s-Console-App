@@ -26,9 +26,9 @@ _AMZN_MARK_ONLY = next(
         (_FX / "real_stream_mix_2026_10_05_1400ct.json").read_text(encoding="utf-8")
     )["messages"]
     if m["service"] == "LEVELONE_EQUITIES"
-    and m["item"]["key"] == "AMZN"
-    and "MARK" in m["item"]
-    and "LAST_PRICE" not in m["item"]
+    and m["content"]["key"] == "AMZN"
+    and "MARK" in m["content"]
+    and "LAST_PRICE" not in m["content"]
 )
 _SPY_LAST, _SPY_MARK_ONLY = json.loads(
     (_FX / "real_spy_mark_after_last_price_2026_11_06.json").read_text(encoding="utf-8")
@@ -53,10 +53,10 @@ def test_plane_mark_only_tick_never_creates_current_spot() -> None:
     lmp._by_ticker.pop("AMZN", None)
     try:
         ok = lmp.record_from_level_one_equity(
-            "AMZN", _AMZN_MARK_ONLY["item"], received_ts=_AMZN_MARK_ONLY["ts_recv"]
+            "AMZN", _AMZN_MARK_ONLY["content"], received_ts=_AMZN_MARK_ONLY["ts_recv"]
         )
         assert ok is True  # the quote Schwab sent is published
-        assert lmp.get_quote("AMZN").spot is None  # MARK never stands in for the spot
+        assert lmp.get_quote("AMZN").LAST_PRICE is None  # MARK never stands in for the spot
         spot, source, _ts = server.resolve_spot("AMZN", now=RTH_INSTANT)
     finally:
         lmp._by_ticker.pop("AMZN", None)
@@ -68,12 +68,12 @@ def test_plane_mark_cannot_replace_prior_last_price() -> None:
     lmp._by_ticker.pop("SPY", None)
     try:
         # consecutive messages: the bus merges the second into the record the first made
-        assert quote_on_the_bus(_SPY_LAST["item"], _SPY_LAST["ts_recv"])
-        assert quote_on_the_bus(_SPY_MARK_ONLY["item"], _SPY_MARK_ONLY["ts_recv"])
+        assert quote_on_the_bus(_SPY_LAST["content"], _SPY_LAST["ts_recv"])
+        assert quote_on_the_bus(_SPY_MARK_ONLY["content"], _SPY_MARK_ONLY["ts_recv"])
         row = lmp.get_quote("SPY")
     finally:
         lmp._by_ticker.pop("SPY", None)
     assert row is not lmp.NO_QUOTE
-    assert row.spot == _SPY_LAST["item"]["LAST_PRICE"] == 735.89
+    assert row.LAST_PRICE == _SPY_LAST["content"]["LAST_PRICE"] == 735.89
     # Schwab's MARK is its own field, never the price
-    assert row.mark == _SPY_MARK_ONLY["item"]["MARK"] == 735.86
+    assert row.MARK == _SPY_MARK_ONLY["content"]["MARK"] == 735.86

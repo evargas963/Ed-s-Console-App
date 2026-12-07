@@ -33,7 +33,7 @@ import calc.l1_trade_observation as l1
 from app.options.order_flow import history
 from calc import order_flow as ofe
 from option_contract import NO_GREEKS, NO_TOP
-from stream_spine import SERVICE_TOPIC, MessageBus, held_key, quote_msg
+from stream_spine import SERVICE_TOPIC, MessageBus, held_key, verbatim_msg
 
 _MSGS = json.loads(
     (Path(__file__).parent / "fixtures" / "real_spy_levelone_2026_11_13_1000et.json").read_text(
@@ -60,7 +60,7 @@ def _walked() -> list[dict]:
     before: dict[str, float] = {}
     out, last_triple, prev, last_tick = [], None, None, None
     for m in _MSGS:
-        item = m["item"]
+        item = m["content"]
         if any(f in item and f in held and item[f] != held[f] for f in _QUOTE):
             before = {f: held[f] for f in _QUOTE if f in held}
         held.update({f: item[f] for f in (*_FIELDS, *_QUOTE) if f in item})
@@ -133,7 +133,7 @@ def _expected_prints() -> list[tuple[float, float, float | None, int]]:
     held: dict[str, object] = {}
     out, last = [], None
     for m in _MSGS:
-        held.update({f: m["item"][f] for f in _FIELDS if f in m["item"]})
+        held.update({f: m["content"][f] for f in _FIELDS if f in m["content"]})
         if "LAST_PRICE" not in held:
             continue
         triple = (held["TRADE_TIME_MILLIS"], held["LAST_PRICE"], held.get("LAST_SIZE"))
@@ -154,7 +154,7 @@ def _tape() -> list:
         for m in _MSGS:
             bus.publish(
                 "quote.SPY",
-                quote_msg(symbol="SPY", src=src, native=m["item"], ts_recv=m["ts_recv"]),
+                verbatim_msg(key="SPY", src=src, content=m["content"], ts_recv=m["ts_recv"]),
             )
             ofs._ingest_pushed("quote.SPY", bus.current[key][1])
         return state.prints("SPY")
@@ -170,7 +170,7 @@ def test_every_trade_is_a_print_received_when_its_message_was():
     unchanged = [
         m["ts_recv"]
         for m in _MSGS
-        if "TRADE_TIME_MILLIS" in m["item"] and "LAST_PRICE" not in m["item"]
+        if "TRADE_TIME_MILLIS" in m["content"] and "LAST_PRICE" not in m["content"]
     ]
     assert len(unchanged) == 4
     # each trade at an unchanged price is a print, stamped with its own message's receive time

@@ -7,13 +7,12 @@ checked periodically". Checked: every source names what it settles, a file that 
 the date it was read and the date it is read again by, and that date has not passed.
 """
 
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 
 import pytest
 
 import time_et
-from time_et import ET
 
 #: the register of source documents and its dates: no Schwab value reaches it
 pytestmark = pytest.mark.no_schwab_value
@@ -69,7 +68,7 @@ def test_the_options_that_close_at_the_index_close_are_the_sources_list():
 
 
 def test_no_source_is_past_the_date_it_is_read_again_by():
-    today = datetime.fromtimestamp(time_et.now(), ET).date()
+    today = time_et.et_date(time_et.now())
     overdue = [r["id"] for r in _rows() if date.fromisoformat(r["again by"]) < today]
     assert not overdue, (
         f"read these sources again and give each its new dates in docs/SOURCES.md: {overdue}"

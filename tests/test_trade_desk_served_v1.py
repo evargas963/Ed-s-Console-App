@@ -62,7 +62,7 @@ from tests.real_chains import (
     SPY_PRINT_ON_A_STRIKE,
     book_ranks,
 )
-from tests.shared_helpers import signed
+from tests.shared_helpers import decimals, signed
 from time_et import ET
 
 _FX = Path(__file__).resolve().parent / "fixtures"
@@ -74,7 +74,7 @@ def _load(name):
 
 def test_the_book_side_is_served_from_the_real_book():
     fx = _load("real_equity_book.json")
-    nat = fx["book"]["native"]
+    nat = fx["book"]["content"]
     bid5 = sum(r["TOTAL_VOLUME"] for r in nat["BIDS"][:5])
     ask5 = sum(r["TOTAL_VOLUME"] for r in nat["ASKS"][:5])
     book = ofls.read_book(nat, "NYSE_BOOK")  # the one reader, as the console's intake reads it
@@ -174,9 +174,7 @@ def test_a_marker_before_the_charts_first_bar_is_counted_and_worded():
     tk = "ZZDESKOFF"
     minutes = _load("real_spy_1m_bars_2026_09_24_25.json")["bars"]
     friday = [
-        b
-        for b in minutes
-        if datetime.fromtimestamp(b["timestamp"] / 1000, ET).date().isoformat() == "2026-09-25"
+        b for b in minutes if time_et.et_date(b["timestamp"] / 1000).isoformat() == "2026-09-25"
     ]
     keep_candles(tk, minutes)
     try:
@@ -317,7 +315,7 @@ def _spy_close_at(msg) -> _SpyClose:
         ranks["call_wall"],
     )
     assert (published["put_wall"], published["call_wall"]) == (764.0, 765.0)
-    price = msg["native"]["LAST_PRICE"]
+    price = msg["content"]["LAST_PRICE"]
     out: _SpyClose = {**published, **price_relations(published, price).to_dict(), "spot": price}
     return out
 
@@ -365,7 +363,7 @@ def test_a_breached_wall_on_the_desk_carries_no_copy_of_the_price_and_follows_ea
             chain_spot=(SPY_CLOSE.spot, at),
             now=SPY_CLOSE.now,
         )
-        lmp.record_from_level_one_equity("SPY", msg["native"], received_ts=msg["ts_recv"])
+        lmp.record_from_level_one_equity("SPY", msg["content"], received_ts=msg["ts_recv"])
         levels_ts = levels_of("SPY").levels_ts_utc
         when = datetime.fromtimestamp(msg["ts_recv"], ET)
         items = {it["key"]: it for it in push_desk._terrain_items("SPY", when)}
@@ -418,7 +416,7 @@ def _spy_bars() -> list:
             "volume": c["volume"],
         }
         for c in price_history("SPY", "1m")["body"]["candles"]
-        if datetime.fromtimestamp(c["datetime"] / 1000, time_et.ET).date().isoformat() in days
+        if time_et.et_date(c["datetime"] / 1000).isoformat() in days
     ]
 
 
@@ -497,7 +495,7 @@ def test_levels_carry_the_gamma_family_into_the_one_distance_order(spy_levels):
 def _from_spot(level: float, spot: float) -> str:
     """Return a level's distance from the price in words, worked out here (never at it here)."""
     assert level != spot
-    return f"{abs(level - spot):.2f} {'above' if level > spot else 'below'} spot"
+    return f"{decimals(abs(level - spot), 2)} {'above' if level > spot else 'below'} spot"
 
 
 def test_the_largest_gamma_strikes_are_said_from_the_price_in_one_sentence(spy_levels):
@@ -761,7 +759,7 @@ def test_the_profile_note_counts_the_rth_bars_that_sent_no_volume():
 
 def _price(value):
     """Return a price as the operator's format shows it, two decimals, worked apart from code."""
-    return f"{value:.2f}"
+    return decimals(value, 2)
 
 
 def test_the_chart_reads_the_prior_value_area_and_the_poc_label_as_served(spy_levels):
@@ -906,7 +904,7 @@ def test_after_the_close_the_levels_are_measured_from_schwabs_last_trade():
     body = push_levels.levels_payload(DESK, "1", FRIDAY_CLOSE)
     row = live_price_rows.price_row(DESK, at)
     priced = [r for r in body["levels"] if r["price"] is not None]
-    assert len(priced) > 5 and row["spot"] == 769.5
+    assert len(priced) > 5 and row["LAST_PRICE"] == 769.5
     assert row["trade_time_ct"] == "Fri 10/02 06:30 PM CT"  # Schwab's TRADE_TIME_MILLIS
     assert body["by_distance"] == [
         r["id"] for r in sorted(priced, key=lambda r: abs(r["price"] - 769.5))

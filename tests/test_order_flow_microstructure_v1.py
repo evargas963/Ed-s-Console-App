@@ -91,7 +91,7 @@ def _micro(data: dict, **kw) -> ofe.BookMicrostructure:
 
 
 def _l1_top() -> StreamedTop:
-    return StreamedTop(bid=712.47, ask=712.49, bid_size=300, ask_size=500)
+    return StreamedTop(BID_PRICE=712.47, ASK_PRICE=712.49, BID_SIZE=300, ASK_SIZE=500)
 
 
 def _data() -> dict:
@@ -103,23 +103,23 @@ def test_top_of_book_is_native():
     assert m["status"] == "ok"
     tob = m["top_of_book"]
     assert tob == {
-        "bid": 712.47,
-        "ask": 712.49,
-        "bid_size": 300,
-        "ask_size": 500,
-        "bid_size_text": "300",
-        "ask_size_text": "500",
-        "bid_text": "712.47",
-        "ask_text": "712.49",
+        "BID_PRICE": 712.47,
+        "ASK_PRICE": 712.49,
+        "BID_SIZE": 300,
+        "ASK_SIZE": 500,
+        "BID_SIZE_text": "300",
+        "ASK_SIZE_text": "500",
+        "BID_PRICE_text": "712.47",
+        "ASK_PRICE_text": "712.49",
     }
-    for k in ("top_of_book.bid", "top_of_book.ask", "top_of_book.bid_size", "top_of_book.ask_size"):
-        assert m["classification"][k] == "NATIVE"
+    for k in ("BID_PRICE", "ASK_PRICE", "BID_SIZE", "ASK_SIZE"):
+        assert m["classification"][f"top_of_book.{k}"] == "NATIVE"
 
 
 def test_derived_scalars():
     m = _micro(_data(), now_ts=1787233772.0)
     # the mark is Schwab's MARK as the top holds it (none here: "-"), never computed from bid/ask
-    assert "mid" not in m and m["mark"] is None and m["classification"]["mark"] == "NATIVE"
+    assert "mid" not in m and m["MARK"] is None and m["classification"]["MARK"] == "NATIVE"
     # microprice weights each price by the OPPOSITE size: (712.47*500 + 712.49*300)/800.
     micro = m["microprice"]
     assert micro is not None and abs(micro - 712.4775) < 1e-6
@@ -129,8 +129,8 @@ def test_derived_scalars():
 
 def test_a_mark_of_zero_schwab_sent_is_zero():
     """A reported 0 is 0 (AGENTS.md rule 2): the MARK is served as 0, never "-"."""
-    m = _micro({**_data(), "top": replace(_l1_top(), mark=0.0)}, now_ts=1787233772.0)
-    assert m["mark"] == 0.0
+    m = _micro({**_data(), "top": replace(_l1_top(), MARK=0.0)}, now_ts=1787233772.0)
+    assert m["MARK"] == 0.0
 
 
 def test_depth_totals_values():
@@ -169,7 +169,7 @@ def test_ages_from_native_timestamps():
     m = _micro(_data(), now_ts=1787233772.0)
     assert m["ages"]["book_age_sec"] == 1787233772.0 - 1787233769563.0 / 1000.0  # in full
     assert m["ages"]["quote_age_sec"] == 3.0
-    assert m["provenance"]["book_time_ms"] == 1787233769563.0
+    assert m["provenance"]["BOOK_TIME"] == 1787233769563.0
     assert m["provenance"]["exchange_quote_ts"] == 1787233769.0
 
 
@@ -231,7 +231,7 @@ def test_every_emitted_metric_is_classified():
     # by the metric's entry, which must exist.
     meta = {"classification", "deferred", "status"}
     metrics = {key.removesuffix("_text") for key in m}
-    assert {f"{k}_text" for k in ("mark", "microprice", "spread_pts")} <= set(m)
+    assert {f"{k}_text" for k in ("MARK", "microprice", "spread_pts")} <= set(m)
     unclassified = [
         key
         for key in metrics
@@ -276,7 +276,7 @@ def _unsorted_data() -> dict:
                 "BOOK_TIME": 1,
             }
         ],
-        "top": StreamedTop(bid=712.47, ask=712.49, bid_size=300, ask_size=500),
+        "top": StreamedTop(BID_PRICE=712.47, ASK_PRICE=712.49, BID_SIZE=300, ASK_SIZE=500),
     }
 
 
@@ -287,8 +287,8 @@ def test_unsorted_book_is_canonicalized_before_topn():
     regardless of input order.
     """
     m = _micro(_unsorted_data(), now_ts=2.0)
-    assert m["top_of_book"]["bid"] == 712.47  # highest bid, not the 712.43 that arrived first
-    assert m["top_of_book"]["ask"] == 712.49  # lowest ask, not the 712.53 that arrived first
+    assert m["top_of_book"]["BID_PRICE"] == 712.47  # highest bid, not the 712.43 that came first
+    assert m["top_of_book"]["ASK_PRICE"] == 712.49  # lowest ask, not the 712.53 that came first
     # depth-pressure is cumulative BEST-FIRST after sorting: 712.47(1000),712.45(40),712.43(200)
     assert [round(x["cum"], 1) for x in m["depth_pressure"]["bid"]] == [1000.0, 1040.0, 1240.0]
     # ask cumulative best-first: 712.49(960),712.51(710),712.53(320)
@@ -325,8 +325,8 @@ def test_invalid_sizes_are_rejected():
     # only the two valid bid levels (1000 + 80) survive into the depth total
     assert m["depth"]["3"]["bid_total"] == 1080.0
     # a negative L1 bid size is withheld, not published as a real size
-    assert m["top_of_book"]["bid_size"] is None
-    assert m["top_of_book"]["ask_size"] == 500
+    assert m["top_of_book"]["BID_SIZE"] is None
+    assert m["top_of_book"]["ASK_SIZE"] == 500
 
 
 def test_a_crossed_book_computes_microprice_and_says_it_is_crossed():
@@ -343,11 +343,11 @@ def test_a_crossed_book_computes_microprice_and_says_it_is_crossed():
                 "BOOK_TIME": 1,
             }
         ],
-        "top": StreamedTop(bid=712.60, ask=712.49, bid_size=300, ask_size=500),
+        "top": StreamedTop(BID_PRICE=712.60, ASK_PRICE=712.49, BID_SIZE=300, ASK_SIZE=500),
     }
     m = _micro(crossed, now_ts=2.0)
     assert m["crossed"] is True
-    assert m["mark"] is None, "Schwab's MARK as sent; none in this top"
+    assert m["MARK"] is None, "Schwab's MARK as sent; none in this top"
     assert m["microprice"] == (712.60 * 500 + 712.49 * 300) / 800
     assert m["classification"]["microprice"] == "DERIVED"
 
@@ -361,7 +361,7 @@ def test_one_sided_book_fails_closed():
         "content": [
             {"BIDS": [], "ASKS": [{"ASK_PRICE": 712.49, "TOTAL_VOLUME": 960}], "BOOK_TIME": 1}
         ],
-        "top": StreamedTop(ask=712.49, ask_size=500),
+        "top": StreamedTop(ASK_PRICE=712.49, ASK_SIZE=500),
     }
     m = _micro(one, now_ts=2.0)
     for n in ("1", "3", "5"):
@@ -420,7 +420,9 @@ def test_changed_ladder_under_same_book_time_is_not_served_stale():
                     "BOOK_TIME": book_time,
                 }
             ],
-            "top": StreamedTop(bid=bids[0][0], ask=asks[0][0], bid_size=100, ask_size=100),
+            "top": StreamedTop(
+                BID_PRICE=bids[0][0], ASK_PRICE=asks[0][0], BID_SIZE=100, ASK_SIZE=100
+            ),
         }
 
     # v1: heavy bid book, its largest size at the bid touch.
@@ -438,7 +440,7 @@ def test_changed_ladder_under_same_book_time_is_not_served_stale():
     m2 = _micro(v2, now_ts=2.0)
 
     # Both snapshots genuinely carry the identical BOOK_TIME...
-    assert m1["provenance"]["book_time_ms"] == m2["provenance"]["book_time_ms"] == float(book_time)
+    assert m1["provenance"]["BOOK_TIME"] == m2["provenance"]["BOOK_TIME"] == float(book_time)
     # ...yet the second read reflects the NEW ladder, not the cached first one.
     assert m1["depth"]["5"]["bid_total"] == 1360.0
     assert m2["depth"]["5"]["bid_total"] == 220.0  # not the stale 1360
@@ -452,8 +454,8 @@ def test_changed_ladder_under_same_book_time_is_not_served_stale():
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Top of book is carried, not resolved: the engine reads data["top"] (bid, ask, bid_size,
-# ask_size, mark), supplied by the caller as Schwab last sent it -- the equity's price row, or
+# Top of book is carried, not resolved: the engine reads data["top"] (BID_PRICE, ASK_PRICE,
+# BID_SIZE, ASK_SIZE, MARK), supplied by the caller as Schwab last sent it -- the price row, or
 # an option contract's record on the bus (state.option_top). Per-field merge of Schwab's
 # changed-fields-only ticks is the bus's job (the contract's record below; live_market_plane for
 # equities).
@@ -461,29 +463,31 @@ def test_changed_ladder_under_same_book_time_is_not_served_stale():
 
 
 def test_top_prices_and_sizes_are_carried_exactly():
-    data = _read({"content": [], "top": StreamedTop(bid=0.58, ask=0.59, bid_size=11, ask_size=23)})
+    top = StreamedTop(BID_PRICE=0.58, ASK_PRICE=0.59, BID_SIZE=11, ASK_SIZE=23)
+    data = _read({"content": [], "top": top})
     cb = ofe.extract_canonical_book(data)  # the one book read: its bid and ask as Schwab sent them
-    bid, ask = cb.bid, cb.ask
+    bid, ask = cb.BID_PRICE, cb.ASK_PRICE
     assert (bid, ask) == (0.58, 0.59)
-    assert ofe.extract_canonical_book(data).mark is None
+    assert ofe.extract_canonical_book(data).MARK is None
     assert ofe.compute_top_book_pressure(data) == (11 - 23) / (11 + 23)
     cb = ofe.extract_canonical_book(data)
-    assert (cb.bid_size, cb.ask_size) == (11, 23)
+    assert (cb.BID_SIZE, cb.ASK_SIZE) == (11, 23)
 
 
 def test_zero_size_is_a_real_value_not_a_fallback_trigger():
     data = {
         "content": [_book_snapshot()],
-        "top": StreamedTop(bid=0.10, ask=0.12, bid_size=0, ask_size=5),
+        "top": StreamedTop(BID_PRICE=0.10, ASK_PRICE=0.12, BID_SIZE=0, ASK_SIZE=5),
     }
     assert ofe.compute_top_book_pressure(_read(data)) == (0 - 5) / (0 + 5), (
         "a real BID_SIZE=0 is not missing"
     )
-    assert ofe.extract_canonical_book(_read(data)).bid_size == 0
-    assert _micro(data, now_ts=1787233772.0)["top_of_book"]["bid_size"] == 0
+    assert ofe.extract_canonical_book(_read(data)).BID_SIZE == 0
+    assert _micro(data, now_ts=1787233772.0)["top_of_book"]["BID_SIZE"] == 0
     # INDUCED: no size on either side. Each 0 is a value, and 0 against 0 is no share of
     # anything: the pressure is not a number, so "-"
-    both = _read({**data, "top": StreamedTop(bid=0.10, ask=0.12, bid_size=0, ask_size=0)})
+    none = StreamedTop(BID_PRICE=0.10, ASK_PRICE=0.12, BID_SIZE=0, ASK_SIZE=0)
+    both = _read({**data, "top": none})
     flow = ofe.OrderFlowEngine().compute(both, now=1787233772.0)
     assert flow["top_book_pressure"] is None
 
@@ -491,7 +495,7 @@ def test_zero_size_is_a_real_value_not_a_fallback_trigger():
 def test_no_top_resolves_to_none():
     data = _read({"content": [{"LAST_PRICE": 0.55, "LAST_SIZE": 3}], "top": NO_TOP})  # print only
     cb = ofe.extract_canonical_book(data)
-    assert (cb.bid, cb.ask) == (None, None)
+    assert (cb.BID_PRICE, cb.ASK_PRICE) == (None, None)
     assert ofe.compute_top_book_pressure(data) is None
 
 
@@ -518,26 +522,26 @@ def test_a_contracts_record_merges_real_partial_ticks_per_field():
         top(tsla["symbol"], tick)
     assert "BID_PRICE" not in tsla_l1[3] and "ASK_PRICE" not in tsla_l1[3]
     assert top(tsla["symbol"]) == StreamedTop(
-        bid=0.56,
-        ask=0.59,
-        bid_size=83,
-        ask_size=57,
-        mark=0.575,
-        quote_time_ms=tsla_l1[3]["QUOTE_TIME_MILLIS"],
-        money_intrinsic=tsla_l1[3]["MONEY_INTRINSIC_VALUE"],
+        BID_PRICE=0.56,
+        ASK_PRICE=0.59,
+        BID_SIZE=83,
+        ASK_SIZE=57,
+        MARK=0.575,
+        QUOTE_TIME_MILLIS=tsla_l1[3]["QUOTE_TIME_MILLIS"],
+        MONEY_INTRINSIC_VALUE=tsla_l1[3]["MONEY_INTRINSIC_VALUE"],
     )
     assert tsla_l1[3]["MONEY_INTRINSIC_VALUE"] == -1.65
 
-    assert top(tsla["symbol"], dict(tsla_l1[3], BID_SIZE=0)).bid_size == 0
+    assert top(tsla["symbol"], dict(tsla_l1[3], BID_SIZE=0)).BID_SIZE == 0
 
     cleared = top(tsla["symbol"], {"ASK_PRICE": -999})
-    assert cleared.ask is None and cleared.bid == 0.56
+    assert cleared.ASK_PRICE is None and cleared.BID_PRICE == 0.56
 
     qqq_first = next(e["content"] for e in qqq["events"] if e["kind"] == "l1")
     assert top(qqq["symbol"], qqq_first) == StreamedTop(
-        bid_size=272, ask_size=29, quote_time_ms=qqq_first["QUOTE_TIME_MILLIS"]
+        BID_SIZE=272, ASK_SIZE=29, QUOTE_TIME_MILLIS=qqq_first["QUOTE_TIME_MILLIS"]
     )
-    assert top(tsla["symbol"]).bid == 0.56
+    assert top(tsla["symbol"]).BID_PRICE == 0.56
 
 
 def test_an_equity_l1_quote_is_not_stored_a_second_time_in_order_flow_state():
@@ -575,18 +579,20 @@ def test_size_g_the_live_push_seam_threads_each_messages_schwab_time_into_push_l
             encoding="utf-8"
         )
     )["messages"]
-    eq = next(m for m in mix if m["service"] == "LEVELONE_EQUITIES" and "TOTAL_VOLUME" in m["item"])
-    opt = next(m for m in mix if m["service"] == "LEVELONE_OPTIONS" and "GAMMA" in m["item"])
-    eq_sym, opt_sym = eq["item"]["key"], opt["item"]["key"]
+    eq = next(
+        m for m in mix if m["service"] == "LEVELONE_EQUITIES" and "TOTAL_VOLUME" in m["content"]
+    )
+    opt = next(m for m in mix if m["service"] == "LEVELONE_OPTIONS" and "GAMMA" in m["content"])
+    eq_sym, opt_sym = eq["content"]["key"], opt["content"]["key"]
     ofls.clear_all_live_state()
     bus = MessageBus()
     ofls.bind_bus(bus.current)
     try:
-        ofs._ingest_pushed(*on_the_bus(bus, EQ, eq["item"], eq["ts_recv"], eq["schwab_ts"]))
-        ofs._ingest_pushed(*on_the_bus(bus, OPT, opt["item"], opt["ts_recv"], opt["schwab_ts"]))
+        ofs._ingest_pushed(*on_the_bus(bus, EQ, eq["content"], eq["ts_recv"], eq["timestamp"]))
+        ofs._ingest_pushed(*on_the_bus(bus, OPT, opt["content"], opt["ts_recv"], opt["timestamp"]))
         live = ofls._LIVE_STATE
-        assert live.streamed(EQ, eq_sym).greeks.total_volume.at == eq["schwab_ts"] / 1000
-        assert live.streamed(OPT, opt_sym).greeks.gamma.at == opt["schwab_ts"] / 1000
+        assert live.streamed(EQ, eq_sym).greeks.TOTAL_VOLUME.at == eq["timestamp"] / 1000
+        assert live.streamed(OPT, opt_sym).greeks.GAMMA.at == opt["timestamp"] / 1000
     finally:
         ofls.clear_all_live_state()
 
@@ -604,8 +610,8 @@ def test_book_top_never_stands_in_for_a_missing_l1_price():
             "BOOK_TIME": 1,
         }
     ]
-    cb = ofe.extract_canonical_book(_read({"content": items, "top": StreamedTop(ask_size=12)}))
-    bid, ask = cb.bid, cb.ask
+    cb = ofe.extract_canonical_book(_read({"content": items, "top": StreamedTop(ASK_SIZE=12)}))
+    bid, ask = cb.BID_PRICE, cb.ASK_PRICE
     assert (bid, ask) == (None, None)
 
 
@@ -633,8 +639,8 @@ def test_an_option_contracts_top_is_what_schwab_sent_on_a_live_feed():
         # the option's price between bid and ask is Schwab's MARK as sent (LEVELONE_OPTIONS
         # field 37, the newest one sent); nothing computes a mid beside it
         sent = [ev["content"]["MARK"] for ev in c["events"][:4] if "MARK" in ev["content"]]
-        assert sent and payload["mark"] == sent[-1]
-        assert payload["classification"]["mark"] == "NATIVE" and "mid" not in payload
+        assert sent and payload["MARK"] == sent[-1]
+        assert payload["classification"]["MARK"] == "NATIVE" and "mid" not in payload
     finally:
         forget_listing(listed)
         ofls.clear_all_live_state()
@@ -664,8 +670,8 @@ def test_the_equity_book_reads_the_daemons_price_row_for_its_top_of_book():
         )
         body = push_book.order_flow_microstructure("ZZTB", "NYSE_BOOK", now)
         top = body["top_of_book"]
-        assert (top["bid_size"], top["ask_size"]) == (3, 5) and body["top_outage"] is None
+        assert (top["BID_SIZE"], top["ASK_SIZE"]) == (3, 5) and body["top_outage"] is None
         # the equity's MARK is served as the price row holds it; no mid is computed beside it
-        assert body["mark"] == 10.01 and "mid" not in body
+        assert body["MARK"] == 10.01 and "mid" not in body
     finally:
         lmp._by_ticker.pop("ZZTB", None)

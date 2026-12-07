@@ -24,8 +24,8 @@ from push import levels as push_levels
 from tests.real_chains import CRWD, MRVL, NFLX, SPY_0DTE, SPY_CLOSE, SPY_FULL, TSLA, charm_walls
 from time_et import (
     EQUITY_OPTIONS,
-    ET,
     INDEX_OPTIONS,
+    et_date,
     option_close_product,
     sessions,
     time_to_expiry_years,
@@ -46,7 +46,7 @@ def test_the_option_close_follows_the_ticker():
     assert option_close_product("$SPX") == INDEX_OPTIONS
     assert option_close_product("DELL") == EQUITY_OPTIONS
     assert option_close_product("MRVL") == EQUITY_OPTIONS
-    day = SPY_0DTE.now.astimezone(ET).date().isoformat()
+    day = et_date(SPY_0DTE.now).isoformat()
     held = sessions()
     spy_left = time_to_expiry_years(
         day, SPY_0DTE.now, sessions=held, product=option_close_product("SPY")
@@ -152,7 +152,7 @@ def _at_todays_close(contract: dict, book) -> tuple[float, float]:
     Black-Scholes-Merton (Hull, ch. 19) on Schwab's volatility, rate and dividend yield as sent,
     each a percent.
     """
-    day = book.now.astimezone(ET).date().isoformat()
+    day = et_date(book.now).isoformat()
     t = time_to_expiry_years(
         day, book.now, sessions=sessions(), product=option_close_product(book.ticker)
     )
@@ -179,7 +179,7 @@ def _front_walls(book, greeks) -> dict[str, float]:
     one call and one put at every strike, and Schwab sent every field read here as a value: none
     absent, none -999.
     """
-    day = book.now.astimezone(ET).date().isoformat()
+    day = et_date(book.now).isoformat()
     front = min(c["expirationDate"][:10] for c in book.chain if c["expirationDate"][:10] >= day)
     gex, dex = {}, {}
     for c in book.chain:

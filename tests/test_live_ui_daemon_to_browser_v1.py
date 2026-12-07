@@ -70,7 +70,7 @@ from numeric_contract import compact_text, count_text, dollars_text, strike_text
 from push import chain as push_chain
 from push import verdict as push_verdict
 from state import level_store
-from stream_spine import HealthRegistry, MessageBus, QuoteMessage, quote_msg
+from stream_spine import HealthRegistry, MessageBus, VerbatimMessage, verbatim_msg
 from tests.feed_live_helper import (
     clock_from,
     daemon_status,
@@ -85,8 +85,8 @@ from tests.shared_helpers import served_paths, until
 from tests.test_live_push_channel_v1 import listener, page_socket_stats, serve_page_socket
 
 
-def _trade(sym: str, last: float, ts: float, **extra) -> QuoteMessage:
-    native = {
+def _trade(sym: str, last: float, ts: float, **extra) -> VerbatimMessage:
+    content = {
         "key": sym,
         "BID_PRICE": last - 0.01,
         "ASK_PRICE": last + 0.01,
@@ -95,7 +95,7 @@ def _trade(sym: str, last: float, ts: float, **extra) -> QuoteMessage:
         "QUOTE_TIME_MILLIS": int(ts * 1000),
         **extra,
     }
-    return quote_msg(symbol=sym, src="schwab_l1", ts_recv=ts, native=native)
+    return verbatim_msg(key=sym, src="schwab_l1", ts_recv=ts, content=content)
 
 
 class _Feed:
@@ -159,14 +159,15 @@ def test_a_schwab_trade_reaches_the_browser_as_a_finished_live_row():
         await ws.send(json.dumps({"op": "subscribe", "symbols": ["spy"]}))
         now = clock()
         bus.publish("quote.SPY", _trade("SPY", 583.41, now))
-        msg, row = await _next_row(ws, "SPY", lambda r: r["spot"] == 583.41)
-        assert row["spot_disp"] == "583.41" and row["trade_time_ct"] is not None
+        msg, row = await _next_row(ws, "SPY", lambda r: r["LAST_PRICE"] == 583.41)
+        assert row["LAST_PRICE_text"] == "583.41" and row["trade_time_ct"] is not None
         assert row["feed_live"] is True and row["spot_source"] == "streaming_plane"
-        assert row["bid"] == pytest.approx(583.40) and row["ask"] == pytest.approx(583.42)
+        assert row["BID_PRICE"] == pytest.approx(583.40)
+        assert row["ASK_PRICE"] == pytest.approx(583.42)
         # the header's bid × ask as the screen shows them, two decimals
-        assert (row["bid_text"], row["ask_text"]) == ("583.40", "583.42")
-        # epoch SECONDS: Schwab's TRADE_TIME_MILLIS as sent, over 1000
-        assert row["trade_ts"] == int(now * 1000) / 1000
+        assert (row["BID_PRICE_text"], row["ASK_PRICE_text"]) == ("583.40", "583.42")
+        # epoch milliseconds: Schwab's TRADE_TIME_MILLIS as sent
+        assert row["TRADE_TIME_MILLIS"] == int(now * 1000)
         assert row["trade_age_text"] in ("0s", "1s")
         # the trade's state as every surface says it, one phrase from the producer
         assert row["trade_said"] == "last trade " + row["trade_time_ct"]
@@ -174,9 +175,9 @@ def test_a_schwab_trade_reaches_the_browser_as_a_finished_live_row():
         # the next trade moves it, pushed on its own: a "quotes" frame, never left to the beat
         then = clock()
         bus.publish("quote.SPY", _trade("SPY", 583.90, then))
-        _, row = await _next_row(ws, "SPY", lambda r: r["spot"] == 583.90, kind="quotes")
-        assert row["spot_disp"] == "583.90"
-        assert row["trade_ts"] == int(then * 1000) / 1000
+        _, row = await _next_row(ws, "SPY", lambda r: r["LAST_PRICE"] == 583.90, kind="quotes")
+        assert row["LAST_PRICE_text"] == "583.90"
+        assert row["TRADE_TIME_MILLIS"] == int(then * 1000)
 
     asyncio.run(_run(body, feed=_Feed(clock=clock)))
 
@@ -214,7 +215,7 @@ def test_resubscribing_sends_the_new_symbols_current_rows_at_once():
     async def body(bus, ws, _feed, _stats):
         traded = time_et.now()
         bus.publish("quote.AAPL", _trade("AAPL", 230.5, traded))
-        await until(lambda: live_price_rows.price_row("AAPL", traded)["spot"] == 230.5, 5)
+        await until(lambda: live_price_rows.price_row("AAPL", traded)["LAST_PRICE"] == 230.5, 5)
         await ws.send(json.dumps({"op": "subscribe", "symbols": ["SPY"]}))
         await ws.send(json.dumps({"op": "subscribe", "symbols": ["SPY", "AAPL"]}))
         rows: list = []
@@ -222,7 +223,7 @@ def test_resubscribing_sends_the_new_symbols_current_rows_at_once():
             msg = json.loads(await asyncio.wait_for(ws.recv(), 5))
             if msg["type"] == "quotes":
                 rows = [r for r in msg["rows"] if r["ticker"] == "AAPL"]
-        assert [r["spot"] for r in rows] == [230.5]
+        assert [r["LAST_PRICE"] for r in rows] == [230.5]
 
     asyncio.run(_run(body))
 
@@ -306,7 +307,7 @@ def test_an_index_typed_bare_is_served_under_its_storage_key():
     async def body(bus, ws, _feed, _stats):
         await ws.send(json.dumps({"op": "subscribe", "symbols": ["SPX"]}))
         bus.publish("quote.$SPX", _trade("$SPX", 6512.25, clock()))
-        _, row = await _next_row(ws, "$SPX", lambda r: r["spot"] == 6512.25)
+        _, row = await _next_row(ws, "$SPX", lambda r: r["LAST_PRICE"] == 6512.25)
         assert row["feed_live"] is True
 
     asyncio.run(_run(body, feed=_Feed(held=("$SPX",), clock=clock)))
@@ -330,13 +331,13 @@ def test_a_closed_schwab_socket_reads_feed_down_within_one_beat(start):
     async def body(bus, ws, feed, _stats):
         await ws.send(json.dumps({"op": "subscribe", "symbols": ["SPY"]}))
         bus.publish("quote.SPY", _trade("SPY", 583.41, clock()))
-        _, row = await _next_row(ws, "SPY", lambda r: r["spot"] == 583.41)
+        _, row = await _next_row(ws, "SPY", lambda r: r["LAST_PRICE"] == 583.41)
         assert row["feed_label"] == ("LIVE" if start == _RTH else "NOT LIVE")
         feed.open = False
         async with asyncio.timeout(1.5 * live_ui.HEARTBEAT_SEC):  # the next beat
             msg, row = await _next_row(ws, "SPY", lambda r: r["feed_label"] == "OFFLINE")
         assert msg["type"] == "feed" and msg["feed"]["schwab_socket_open"] is False
-        assert row["spot"] == 583.41 and row["bid"] == pytest.approx(583.40)
+        assert row["LAST_PRICE"] == 583.41 and row["BID_PRICE"] == pytest.approx(583.40)
         assert row["feed_live"] is False and row["outage"].startswith(
             "Schwab LEVELONE_EQUITIES feed down during "
         )
@@ -350,7 +351,7 @@ def test_a_symbol_the_daemon_does_not_hold_reads_feed_not_live():
     async def body(bus, ws, _feed, _stats):
         await ws.send(json.dumps({"op": "subscribe", "symbols": ["TSLA"]}))
         bus.publish("quote.TSLA", _trade("TSLA", 400.0, clock()))
-        msg, row = await _next_row(ws, "TSLA", lambda r: r["spot"] == 400.0)
+        msg, row = await _next_row(ws, "TSLA", lambda r: r["LAST_PRICE"] == 400.0)
         assert row["feed_live"] is False
 
     asyncio.run(_run(body, feed=_Feed(clock=clock)))
@@ -475,7 +476,7 @@ def test_every_page_is_sent_the_news_line_on_its_first_beat_then_only_when_it_ch
     }
     assert [i["time_ct"] for i in today["news"]["items"]] == ["08:30 AM CT"] * 5
     assert sorted(i["headline"] for i in today["news"]["items"]) == sorted(
-        m["item"]["4"] for m in sent
+        m["content"]["4"] for m in sent
     )
     assert "news" not in quiet and "news" not in still_quiet, "the unchanged line is not sent again"
     assert [i["time_ct"] for i in tomorrow["news"]["items"]] == ["Fri 11/20 08:30 AM CT"] * 5
@@ -498,8 +499,8 @@ def test_a_burst_is_conflated_to_the_newest_row_per_symbol():
             now = time_et.now()
             bus.publish("quote.SPY", _trade("SPY", 500 + i / 100, now))
             bus.publish("quote.AAPL", _trade("AAPL", 200 + i / 100, now))
-        await _next_row(ws, "SPY", lambda r: r["spot"] == pytest.approx(504.99))
-        await _next_row(ws, "AAPL", lambda r: r["spot"] == pytest.approx(204.99))
+        await _next_row(ws, "SPY", lambda r: r["LAST_PRICE"] == pytest.approx(504.99))
+        await _next_row(ws, "AAPL", lambda r: r["LAST_PRICE"] == pytest.approx(204.99))
         # 1000 messages, far fewer frames: the browser was never handed the backlog
         assert stats["rows_sent"] < 200, stats
 
@@ -527,13 +528,22 @@ def test_a_page_before_the_first_schwab_quote_reads_no_price_until_one_comes():
         await ws.send(json.dumps({"op": "subscribe", "symbols": ["SPY"]}))
         assert json.loads(await asyncio.wait_for(ws.recv(), 2))["type"] == "symbols"
         _, row = await _next_row(ws, "SPY", kind="quotes")  # the subscribe's own row
-        assert (row["trade_ts"], row["trade_time_ct"], row["trade_age_text"]) == (None, None, None)
+        assert (row["TRADE_TIME_MILLIS"], row["trade_time_ct"], row["trade_age_text"]) == (
+            None,
+            None,
+            None,
+        )
         assert row["trade_said"] == "no trade sent"  # said by the producer, not the page
-        assert (row["spot"], row["spot_disp"], row["bid"], row["ask"]) == (None, None, None, None)
-        assert (row["bid_text"], row["ask_text"]) == (None, None)  # nothing sent: no text
+        assert (
+            row["LAST_PRICE"],
+            row["LAST_PRICE_text"],
+            row["BID_PRICE"],
+            row["ASK_PRICE"],
+        ) == (None, None, None, None)
+        assert (row["BID_PRICE_text"], row["ASK_PRICE_text"]) == (None, None)  # nothing sent
         bus.publish("quote.SPY", _trade("SPY", 583.41, time_et.now()))
-        _, row = await _next_row(ws, "SPY", lambda r: r["spot"] == 583.41)
-        assert row["spot_disp"] == "583.41"
+        _, row = await _next_row(ws, "SPY", lambda r: r["LAST_PRICE"] == 583.41)
+        assert row["LAST_PRICE_text"] == "583.41"
 
     asyncio.run(_run(body))
 
@@ -557,7 +567,7 @@ def test_a_page_that_goes_away_mid_send_ends_only_its_own_connection():
             if i == 100:
                 gone.transport.abort()  # the page's side of the connection cut mid-burst
             await asyncio.sleep(0)
-        _, row = await _next_row(ws, "SPY", lambda r: r["spot"] == pytest.approx(501.99))
+        _, row = await _next_row(ws, "SPY", lambda r: r["LAST_PRICE"] == pytest.approx(501.99))
         await until(lambda: stats["clients"] == 1, 5, state=lambda: stats)
         assert stats["clients"] == 1
         async with asyncio.timeout(2 * live_ui.HEARTBEAT_SEC):
@@ -952,7 +962,7 @@ def _marks(tk, listed, **walls):
 
     The listed strike nearest the live price, then the `walls` given (call, put).
     """
-    live = lmp.get_quote(tk).spot  # Schwab's last trade as the daemon holds it
+    live = lmp.get_quote(tk).LAST_PRICE  # Schwab's last trade as the daemon holds it
     spot = None if live is None else min(listed, key=lambda k: abs(k - live))
     at = {"spot": spot, **walls}
     labels = {
@@ -1332,8 +1342,8 @@ def _per_strike(tk) -> list:
             "volume_text": count_text(r.volume),
             "marks": marks(r.strike),
             "prior": None,
-            "change": None,
-            "change_text": None,
+            "net_gex_change": None,
+            "net_gex_change_text": None,
         }
         for r in rows
     ]

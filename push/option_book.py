@@ -173,7 +173,7 @@ class NoOptionBook(LevelsVerdict):
 
 def _book_when(book: Book | None, now: float) -> str | None:
     """Return a book's time, as Schwab sent BOOK_TIME, with its age; None with no time sent."""
-    ms = None if book is None else book.book_time_ms
+    ms = None if book is None else book.BOOK_TIME
     return None if ms is None else when_age(ct_label(ms / 1000.0), book_age_sec(ms, now))
 
 
@@ -279,7 +279,7 @@ def _book_state(
     label, outage = (
         (lmp.LIVE, None) if stopped is None else lmp.live_state(stopped, OPTIONS_BOOK, now)
     )
-    times = [b.book_time_ms for b in books.values() if b.book_time_ms is not None]
+    times = [b.BOOK_TIME for b in books.values() if b.BOOK_TIME is not None]
     oldest = min(times, default=None)
     age = book_age_sec(oldest, now)  # the one book age (calc.order_flow)
     if oldest is None or age is None:

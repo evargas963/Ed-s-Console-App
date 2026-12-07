@@ -86,7 +86,7 @@
    "ticker": "SPY",
    "which": "last print of the evening",
    "ts_recv": 1794384828.6740015,
-   "item": {
+   "content": {
     "key": "SPY",
     "delayed": false,
     "assetMainType": "EQUITY",
@@ -154,7 +154,7 @@
    "ticker": "SPY",
    "which": "first print of the day",
    "ts_recv": 1794387601.165446,
-   "item": {
+   "content": {
     "key": "SPY",
     "52": 1,
     "54": 212.351268,
@@ -185,7 +185,7 @@
    "ticker": "TSLA",
    "which": "last print of the evening",
    "ts_recv": 1794384828.6739438,
-   "item": {
+   "content": {
     "key": "TSLA",
     "delayed": false,
     "assetMainType": "EQUITY",
@@ -253,7 +253,7 @@
    "ticker": "TSLA",
    "which": "first print of the day",
    "ts_recv": 1794387601.165406,
-   "item": {
+   "content": {
     "key": "TSLA",
     "52": 1,
     "54": 3174,
@@ -289,7 +289,7 @@
    "ticker": "IWM",
    "which": "last print of the evening",
    "ts_recv": 1794384828.674018,
-   "item": {
+   "content": {
     "key": "IWM",
     "delayed": false,
     "assetMainType": "EQUITY",
@@ -357,7 +357,7 @@
    "ticker": "IWM",
    "which": "first print of the day",
    "ts_recv": 1794387600.1479406,
-   "item": {
+   "content": {
     "key": "IWM",
     "52": 40,
     "54": 143,

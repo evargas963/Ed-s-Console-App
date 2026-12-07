@@ -28,7 +28,7 @@ from tests.feed_live_helper import (
 )
 from tests.page_on_socket import pages
 from tests.real_chains import SPY_0DTE as C
-from time_et import ET, ct_label
+from time_et import ET, ct_label, et_date
 
 #: Schwab's SPY and TSLA bars as the capture daemon recorded them, Thu 2026-10-01 and Fri 10-02
 #: (sessions Schwab's /markets answers; tests/conftest.py)
@@ -41,7 +41,7 @@ def _sent_daily(tk: str, day: str) -> dict:
     (candle,) = [
         c
         for c in price_history(tk, "1d")["body"]["candles"]
-        if _dt.fromtimestamp(c["datetime"] / 1000, ET).date().isoformat() == day
+        if et_date(c["datetime"] / 1000).isoformat() == day
     ]
     return candle
 
@@ -97,7 +97,9 @@ def test_api_levels_b1_contract_single_session_prior_day():
     forget_bars(tk)
     try:
         keep_candles(tk, tape)
-        srv._write_price_history({"symbol": tk, "series": "1d", "answer": {"candles": daily}})
+        srv._write_price_history(
+            {"ticker": tk, "history_series": "1d", "pricehistory": {"candles": daily}}
+        )
         srv._publish_price_levels(tk, now)  # as the bar writer does
         payload = push_levels.levels_payload(tk, "1", now)
     finally:
@@ -259,7 +261,7 @@ def test_the_bar_writer_publishes_the_levels_and_the_route_only_serves_them():
         with pages() as served:
             shown = {t: served.open(t, "liquidity", "levels") for t in (tk, other)}
             elsewhere = served.open("ZZELSE", "liquidity", "levels")
-            srv._write_streamed_bars([pushed[t] for t in (tk, other)], now)
+            srv._write_streamed_bars([(f"bar1m.{t}", pushed[t]) for t in (tk, other)], now)
             told = {t: served.told(page, 5) for t, page in shown.items()}
             assert served.told(elsewhere) == set(), "a page on another ticker is told nothing"
         assert told == {tk: {"liquidity", "levels"}, other: {"liquidity", "levels"}}

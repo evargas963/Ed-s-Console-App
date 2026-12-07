@@ -24,6 +24,7 @@ from push import liquidity as push_liquidity
 from server import _schwab_bar
 from state import bar_store, price_level_store
 from state.price_level_store import materialize_price_level_snapshot
+from stream_spine import PriceHistory
 from tests.feed_live_helper import daemon_bars, schwab_daily
 from time_et import ET, sessions
 
@@ -74,9 +75,11 @@ _DAILY_SENT = [
 ]
 
 
-def _daily_msg(tk: str) -> dict:
+def _daily_msg(tk: str) -> PriceHistory:
     """Return the tape's daily candles as the daemon pushes a /pricehistory daily answer."""
-    return {"symbol": tk, "series": "1d", "answer": {"symbol": tk, "candles": _DAILY_SENT}}
+    return PriceHistory(
+        ticker=tk, history_series="1d", pricehistory={"symbol": tk, "candles": _DAILY_SENT}
+    )
 
 
 def _daily(tk: str) -> list:

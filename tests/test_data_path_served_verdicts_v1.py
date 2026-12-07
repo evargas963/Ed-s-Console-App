@@ -5,7 +5,7 @@ Each is judged by the ticker's own option market (docs/DATA_FLOW.md §2 D5).
 Real data: TSLA's (stock options, whose market Schwab's /markets answer closes at 16:00 ET) and
 SPY's 0DTE (index-close options, 16:15 ET) chains captured 2026-10-07, a date the held /markets
 answers cover (tests/conftest.py), each published by the levels producer (server._publish_levels)
-at the price Schwab's LEVELONE_EQUITIES quote at that capture gave (live_price_rows.price_row).
+at the price Schwab's LEVELONE_EQUITIES quote at that capture gave (server.resolve_spot).
 STAND-IN (named): each chain delivered at the instant a test names rather than its capture's, its
 Schwab times moved so the newest is that instant (tests.real_chains.sent_at_moved), and the
 daemon's status typed in its shape (none is captured).
@@ -22,7 +22,6 @@ from pathlib import Path
 import pytest
 
 import live_market_plane as lmp
-import live_price_rows
 import server
 from calibration.complete_chain_capture import CAPTURE_BASIS
 from option_contract import read_chain
@@ -73,7 +72,7 @@ def _publish(tk: str, chain, delivered: datetime) -> None:
     2026-11-06, ROUND_SEC).
     """
     quote = _QUOTES[tk]
-    lmp.record_from_level_one_equity(tk, quote["native"], received_ts=quote["ts_recv"])
+    lmp.record_from_level_one_equity(tk, quote["content"], received_ts=quote["ts_recv"])
     lmp.record_feed_heartbeat(
         daemon_status(
             quote["ts_recv"],
@@ -82,12 +81,12 @@ def _publish(tk: str, chain, delivered: datetime) -> None:
             chain_round_sec=ROUND_SEC,
         )
     )
-    row = live_price_rows.price_row(tk, quote["ts_recv"])
+    spot, _source, traded = server.resolve_spot(tk, now=quote["ts_recv"])
     server._publish_levels(
         tk,
         read_chain(sent_at_moved(chain.chain, delivered.timestamp())),
         delivered.timestamp(),
-        chain_spot=(row["spot"], row["trade_ts"]),
+        chain_spot=(spot, traded),
         now=delivered,
     )
 

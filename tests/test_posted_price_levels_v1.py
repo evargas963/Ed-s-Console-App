@@ -30,6 +30,7 @@ from calc.liquidity_value_engine import (
 )
 from calc.micro_structure import Candle
 from db import stored_rows
+from feed.chain_sweep import markets_message
 from json_blob_codec import decode_json_blob, encode_json_blob
 from push import levels as push_levels
 from push import liquidity as push_liquidity
@@ -61,21 +62,31 @@ MARKETS = json.loads(
 )["answers"]
 
 
-def _bar_messages(bars) -> list[dict]:
-    """Schwab's bars and daily answer as the capture daemon pushes them to the bar writer."""
-    daily = {"symbol": TK, "series": "1d", "answer": price_history("SPY", "1d")["body"]}
+def _bar_messages(bars, tk: str = TK) -> list[tuple[str, dict]]:
+    """Schwab's bars and daily answer, (topic, message), as the daemon pushes them to the writer.
+
+    For ticker `tk` (TK unless named).
+    """
+    daily = {
+        "ticker": tk,
+        "history_series": "1d",
+        "pricehistory": price_history("SPY", "1d")["body"],
+    }
     return [
-        daily,
+        (f"pricehistory.{tk}.1d", daily),
         *(
-            {
-                "symbol": TK,
-                "bar_start_ms": b["timestamp"],
-                "open": b["open"],
-                "high": b["high"],
-                "low": b["low"],
-                "close": b["close"],
-                "volume": b["volume"],
-            }
+            (
+                f"bar1m.{tk}",
+                {
+                    "key": tk,
+                    "bar_start_ms": b["timestamp"],
+                    "open": b["open"],
+                    "high": b["high"],
+                    "low": b["low"],
+                    "close": b["close"],
+                    "volume": b["volume"],
+                },
+            )
             for b in bars
         ),
     ]
@@ -121,7 +132,7 @@ def _rows(path: Path) -> list[tuple]:
     return stored_rows(
         path,
         "posted_price_levels",
-        "SELECT ticker, session_date, posted_ts, body FROM posted_price_levels",
+        "SELECT ticker, session_date, posted_ts, posted_snapshot FROM posted_price_levels",
     )
 
 
@@ -176,7 +187,10 @@ def test_each_new_snapshot_replaces_the_tickers_one_row(tmp_path):
     batch = tmp_path / "batch.db"
     writer = CaptureWriter(batch)
     items: list[Item] = [
-        (f"postedlevels.{TK}", {"ticker": TK, "posted_ts": t, "snapshot": posted_snapshot(s)})
+        (
+            f"postedlevels.{TK}",
+            {"ticker": TK, "posted_ts": t, "posted_snapshot": posted_snapshot(s)},
+        )
         for s, t in ((first, FRIDAY.timestamp()), (newer, later.timestamp()))
     ]
     with closing(writer_connection(batch)) as conn, conn:
@@ -247,7 +261,7 @@ def test_a_row_posted_in_another_shape_is_not_held_and_the_rest_are(tmp_path, ca
     try:
         built = _build(friday_bars(), FRIDAY)
         older = {k: v for k, v in posted_snapshot(built).items() if k != "bars_used"}
-        writer.post({"ticker": "ZZOLDER", "posted_ts": 1.0, "snapshot": older})
+        writer.post({"ticker": "ZZOLDER", "posted_ts": 1.0, "posted_snapshot": older})
         forget_bars(TK)
         with caplog.at_level("WARNING", logger="ed_server"):
             held = server._load_posted_price_levels(path)
@@ -290,9 +304,7 @@ def test_a_ticker_whose_levels_cannot_be_posted_costs_no_other_ticker_its_levels
     db.write_bytes(b"not a database" * 100)
     try:
         with caplog.at_level("WARNING", logger="ed_server"):
-            server._write_streamed_bars(
-                [*messages, *({**m, "symbol": other} for m in messages)], FRIDAY
-            )
+            server._write_streamed_bars([*messages, *_bar_messages(friday_bars(), other)], FRIDAY)
         built = canonical_price_level_snapshot(other, FRIDAY)
     finally:
         ofs.bind_daemon(None)
@@ -376,8 +388,7 @@ def test_a_fresh_program_shows_the_posted_levels_at_once_for_their_own_session_a
     writer = recorder(path)
     for n, (day, a) in enumerate(MARKETS.items()):  # as the daemon's Recorder writes each answer
         if a["status"] == 200:
-            sent = {"ts_recv": n + 1.0, "date": day, "status": 200, "answer": json.loads(a["body"])}
-            writer._write_alone((f"markets.{day}", sent))
+            writer._write_alone(markets_message(day, 200, json.loads(a["body"]), n + 1.0))
     forget_bars(TK)
     try:
         _build(friday_bars(), FRIDAY)

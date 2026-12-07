@@ -40,7 +40,7 @@
     {
       "verdict": "ok",
       "category": "ruff TID251 (locks",
-      "pattern": "^tests/test_(source_register|markets_sessions)_v1\\.py:\\d+: `time_et\\.now` is banned[^|]*\\| today = datetime\\.fromtimestamp\\(time_et\\.now\\(\\), ET\\)\\.date\\(\\) in ",
+      "pattern": "^tests/test_(source_register|markets_sessions)_v1\\.py:\\d+: `time_et\\.now` is banned[^|]*\\| today = time_et\\.et_date\\(time_et\\.now\\(\\)\\) in ",
       "reason": "the date the test is about is today: a source's read-again date, the sessions the daemon asks /markets for today"
     },
     {
@@ -448,13 +448,19 @@
     {
       "verdict": "ok",
       "category": "dict reads with .get by a field's name",
+      "pattern": "^live_market_plane\\.py:\\d+: (snapshot\\.get\\('SECURITY_STATUS'\\)|item\\.get\\('EXCHANGE_NAME'\\))$",
+      "reason": "Schwab's LEVELONE_EQUITIES record of a symbol as the bus merges it (Schwab sends changes only), each text field read by the plane, its one reader: a field Schwab has not sent is none, never a stand-in"
+    },
+    {
+      "verdict": "ok",
+      "category": "dict reads with .get by a field's name",
       "pattern": "^(server\\.py:\\d+: c\\.get\\('(datetime|open|high|low|close|volume)'\\)|calc/liquidity_models\\.py:\\d+: b\\.get\\('(high|low|volume)'\\))$",
       "reason": "Schwab's /pricehistory candle as received, each field checked by its reader (_schwab_bar, schwab_number): a field not sent is none"
     },
     {
       "verdict": "ok",
       "category": "dict reads with .get by a field's name",
-      "pattern": "^(stream_spine\\.py:\\d+: (msg|held\\[1\\]|rec|m)|app/market_data/schwab/streaming/live_push\\.py:\\d+: (msg|first))\\.get\\('(schwab_ts|ts_recv|ts|src|service|content|schwab_last_frame_ts|last_data_ts)'\\)$",
+      "pattern": "^(stream_spine\\.py:\\d+: (msg|item\\[1\\]|rec|m)|app/market_data/schwab/streaming/live_push\\.py:\\d+: (msg|first))\\.get\\('(schwab_ts|ts_recv|ts|src|service|content|schwab_last_frame_ts|last_data_ts)'\\)$",
       "reason": "a bus message as any JSON value (stream_spine.Payload: one of the stream's kinds, or read back from a spill file), a field some kinds do not carry, checked where it is read"
     },
     {
@@ -834,6 +840,12 @@
       "category": "public functions returning a plain dict, not a typed record",
       "pattern": "^calc/terrain_engine\\.py:\\d+ expiry_days -> dict\\[str, float \\| None\\]$",
       "reason": "rule 12 types a record of named fields; this is a map keyed by data, each expiry date (as the census's own note says of a map keyed by strike or expiry), typed by its key and value, dict[str, float | None], which pyright strict checks"
+    },
+    {
+      "verdict": "ok",
+      "category": "complexity, McCabe, tools: functions over 10",
+      "pattern": "^tools/check_one_reader\\.py:\\d+ keys_read \\(11\\)$",
+      "reason": "one job: every key a module reads out of a mapping, one branch for each shape a read takes (a subscript, .get or .pop, an `in` test) and one for a read of our own typed record, which is not a read of Schwab's (AGENTS.md, Fix what you find)"
     }
   ]
 }

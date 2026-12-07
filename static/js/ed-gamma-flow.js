@@ -4,8 +4,9 @@
    which contracts stream is the daemon's option rule, never the page's — this view never POSTs,
    never constructs a symbol, never recomputes book/flow semantics.
    ONE canonical payload contract (app/options/order_flow/live_payload.py over engine.py):
-     d.top_of_book / d.mark / d.microprice / d.spread_pts / d.depth / d.ages — book microstructure,
-       classified by d.classification (engine keys, e.g. "top_of_book.bid", "mark", "depth.*.imbalance");
+     d.top_of_book / d.MARK / d.microprice / d.spread_pts / d.depth / d.ages — book microstructure,
+       classified by d.classification (engine keys, e.g. "top_of_book.BID_PRICE", "MARK",
+       "depth.*.imbalance"); each Schwab field under Schwab's own name;
      d.flow.{tape_pressure_30s,tape_pressure_2m,tape_pressure_5m,cum_delta_proxy,cum_delta_slope,
        top_book_pressure} — classified by d.flow.classification; d.flow.estimate_note, what the
        estimated flow is, on hover;
@@ -92,13 +93,13 @@
     // row = [label, displayed value, canonical key (data-k), backend classification | null]
     // The depth ladder is classified by the engine under its own wildcard keys ("depth.*.<leaf>").
     var rowsTob = [
-      ["Bid", orDash(tob.bid_text), "top_of_book.bid", bk("top_of_book.bid")],
-      ["Ask", orDash(tob.ask_text), "top_of_book.ask", bk("top_of_book.ask")],
-      ["Bid size", orDash(tob.bid_size_text), "top_of_book.bid_size", bk("top_of_book.bid_size")],
-      ["Ask size", orDash(tob.ask_size_text), "top_of_book.ask_size", bk("top_of_book.ask_size")],
+      ["Bid", orDash(tob.BID_PRICE_text), "top_of_book.BID_PRICE", bk("top_of_book.BID_PRICE")],
+      ["Ask", orDash(tob.ASK_PRICE_text), "top_of_book.ASK_PRICE", bk("top_of_book.ASK_PRICE")],
+      ["Bid size", orDash(tob.BID_SIZE_text), "top_of_book.BID_SIZE", bk("top_of_book.BID_SIZE")],
+      ["Ask size", orDash(tob.ASK_SIZE_text), "top_of_book.ASK_SIZE", bk("top_of_book.ASK_SIZE")],
     ];
     var rowsBook = [
-      ["Mark", orDash(d.mark_text), "mark", bk("mark")],
+      ["Mark", orDash(d.MARK_text), "MARK", bk("MARK")],
       ["Weighted mid", orDash(d.microprice_text), "microprice", bk("microprice")],
       ["Spread (pts)", orDash(d.spread_pts_text), "spread_pts", bk("spread_pts")],
       [

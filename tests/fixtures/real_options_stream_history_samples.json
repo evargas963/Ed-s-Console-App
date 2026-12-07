@@ -1,5 +1,5 @@
 {
-  "source": "read-only production stream_capture.db; unmodified Schwab native_json rows",
+  "source": "read-only production stream_capture.db; unmodified Schwab content rows",
   "selection": "latest 12 LEVELONE_OPTIONS and latest 4 OPTIONS_BOOK rows per contract as observed 2026-09-05",
   "contracts": [
     {

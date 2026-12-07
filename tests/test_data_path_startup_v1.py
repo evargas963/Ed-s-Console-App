@@ -45,7 +45,7 @@ from feed.chain_sweep import chain_messages
 from feed.schwab_client import build_client_from_token
 from option_contract import read_chain
 from state import level_store, price_level_store
-from stream_spine import CaptureWriter, HealthRegistry, MessageBus, quote_msg
+from stream_spine import CaptureWriter, HealthRegistry, MessageBus, verbatim_msg
 from tests.call_count import calls
 from tests.capture_store import store_capture
 from tests.feed_live_helper import daemon_status
@@ -245,11 +245,11 @@ def test_a_contract_with_no_side_is_left_out_of_the_option_rule_on_a_price():
         await until(lambda: "SPY" in daemon._ladders or task.done())  # the chain is taken first
         bus.publish(
             "quote.SPY",
-            quote_msg(
-                symbol="SPY",
+            verbatim_msg(
+                key="SPY",
                 src="schwab_l1",
                 ts_recv=now,
-                native={"key": "SPY", "LAST_PRICE": fixture["spot"]},
+                content={"key": "SPY", "LAST_PRICE": fixture["spot"]},
             ),
         )
         await until(lambda: "SPY" in daemon._ranked or task.done(), 5)
@@ -286,11 +286,11 @@ def test_a_plane_row_listener_that_fails_ends_the_market_follower():
         await asyncio.sleep(0)
         bus.publish(
             "quote.SPY",
-            quote_msg(
-                symbol="SPY",
+            verbatim_msg(
+                key="SPY",
                 src="schwab_l1",
                 ts_recv=fixture["ts_utc"],
-                native={"key": "SPY", "LAST_PRICE": fixture["spot"]},
+                content={"key": "SPY", "LAST_PRICE": fixture["spot"]},
             ),
         )
         await asyncio.wait_for(task, timeout=10)

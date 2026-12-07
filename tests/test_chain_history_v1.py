@@ -32,7 +32,13 @@ from feed import schwab_client as sc
 from json_blob_codec import decode_json_blob, decode_text_blob
 from option_contract import OptionContract, read_chain
 from state import level_store
-from stream_spine import LATEST, STREAM_SCHEMA_SQL, CaptureWriter, HealthRegistry, MessageBus
+from stream_spine import (
+    LATEST,
+    SCHEMA_CHANGES,
+    CaptureWriter,
+    HealthRegistry,
+    MessageBus,
+)
 from tests.capture_store import store_capture
 from tests.schwab_rest_standin import CHAIN, EXPIRATIONS, QUOTES, SPY_QUOTES, LocalSchwab
 from tests.shared_helpers import et_ts
@@ -210,8 +216,8 @@ def test_every_chains_and_quotes_answer_is_recorded_as_received(tmp_path, schwab
     The operator, 2026-11-15 and 2026-12-06. The sweep publishes each answer's body as received;
     the daemon's writer stores it (rest_chains_raw, rest_quotes_raw, rest_expirations_raw), and
     the capture keeps the expiry's /chains answer beside
-    the chain the levels took (chains_answer). Each stored body decodes to the published text
-    exactly, and that text is the stand-in host's answer: its contracts are the chain's.
+    the chain the levels took (chains). Each stored body decodes to the published text exactly,
+    and that text is the stand-in host's answer: its contracts are the chain's.
     """
     # after SPY's option close (16:15 ET): the chain is the day's close capture
     sweep, published, client = _sweep(tmp_path, schwab, lambda: et_ts("2026-09-30 16:16:00"))
@@ -222,23 +228,30 @@ def test_every_chains_and_quotes_answer_is_recorded_as_received(tmp_path, schwab
     for item in answers:
         writer._write_alone(item)
     with closing(sqlite3.connect(tmp_path / "stream_capture.db")) as c, c:
-        chains = c.execute("SELECT symbol, expiry, status, body FROM rest_chains_raw").fetchall()
-        quotes = c.execute("SELECT status, body FROM rest_quotes_raw").fetchall()
-        listed = c.execute("SELECT symbol, status, body FROM rest_expirations_raw").fetchall()
+        chains = c.execute(
+            "SELECT ticker, expiry, status_code, chains FROM rest_chains_raw"
+        ).fetchall()
+        quotes = c.execute("SELECT status_code, quotes FROM rest_quotes_raw").fetchall()
+        listed = c.execute(
+            "SELECT ticker, status_code, expirationchain FROM rest_expirations_raw"
+        ).fetchall()
     # the expiration list, asked once before the chain: Schwab's own answer, every expiry in it
     (expirations,) = [m for t, m in answers if t == "expirationsanswer.SPY"]
     assert [(s, st, decode_text_blob(b)) for s, st, b in listed] == [
-        ("SPY", 200, expirations["body"])
+        ("SPY", 200, expirations["expirationchain"])
     ]
-    assert json.loads(expirations["body"]) == schwab.answer(EXPIRATIONS, {"symbol": "SPY"})[1]
+    assert (
+        json.loads(expirations["expirationchain"])
+        == schwab.answer(EXPIRATIONS, {"symbol": "SPY"})[1]
+    )
     with closing(sqlite3.connect(tmp_path / "ed_console.db")) as c, c:
-        (kept,) = c.execute("SELECT chains_answer FROM complete_chain_captures").fetchall()
-    sent = {m["expiry"]: m["body"] for t, m in answers if t == "chainanswer.SPY"}
+        (kept,) = c.execute("SELECT chains FROM complete_chain_captures").fetchall()
+    sent = {m["expiry"]: m["chains"] for t, m in answers if t == "chainanswer.SPY"}
     assert [(s, e, st, decode_text_blob(b)) for s, e, st, b in chains] == [
         ("SPY", e, 200, body) for e, body in sent.items()
     ]
     assert [(st, decode_text_blob(b)) for st, b in quotes] == [
-        (m["status"], m["body"]) for t, m in answers if t == "quotesanswer"
+        (m["status_code"], m["quotes"]) for t, m in answers if t == "quotesanswer"
     ] and quotes, "the /quotes answers are recorded"
     assert decode_text_blob(kept[0]) == sent["2026-11-20"]
     stored = {c["symbol"] for c in decode_json_blob(_stored_chain(tmp_path))}
@@ -511,6 +524,7 @@ def test_a_failed_history_write_is_not_a_failed_chain_and_the_day_tries_again(tm
             "completeness_basis TEXT NOT NULL, chain_json TEXT NOT NULL, source TEXT NOT NULL, "
             "created_at TEXT, refused TEXT NOT NULL, PRIMARY KEY (ticker, expiry, ts_utc))"
         )
+        conn.execute(f"PRAGMA user_version = {len(SCHEMA_CHANGES)}")  # its one table is current
     clock = {"now": et_ts("2026-09-30 16:16:00")}  # after SPY's option close
     sweep, published, client = _sweep(tmp_path, schwab, lambda: clock["now"])
     assert _rotate(sweep, client) == {"SPY"}
@@ -520,7 +534,7 @@ def test_a_failed_history_write_is_not_a_failed_chain_and_the_day_tries_again(tm
     assert capture is False, "a chain whose history was not stored is no capture"
     with closing(sqlite3.connect(db)) as conn, conn:  # the table takes writes again
         conn.execute("DROP TABLE complete_chain_captures")
-        conn.executescript(STREAM_SCHEMA_SQL)
+    CaptureWriter(db)  # the Recorder's start makes it again, in the newest form
     clock["now"] += 120  # the daemon restarts: its first chain is the day's next after the close
     sweep, published, client = _sweep(tmp_path, schwab, lambda: clock["now"])
     assert _rotate(sweep, client) == {"SPY"}

@@ -30,7 +30,6 @@ import time
 from contextlib import closing
 from dataclasses import replace
 from datetime import datetime
-from typing import Any
 from urllib.parse import urlencode
 
 import app.options.order_flow.state as ofls
@@ -42,7 +41,16 @@ from feed import schwab_client as sc
 from feed.chain_sweep import REFUSED_WAITS_SEC, ChainSweep
 from json_blob_codec import decode_text_blob
 from option_contract import QUOTE_TIMES, newest_time, quote_values
-from stream_spine import LOG, CaptureWriter, HealthRegistry, MessageBus, held_key, verbatim_msg
+from stream_spine import (
+    LOG,
+    BusMessage,
+    CaptureWriter,
+    HealthRegistry,
+    LevelOneVersion,
+    MessageBus,
+    held_key,
+    verbatim_msg,
+)
 from tests.schwab_rest_standin import (
     CHAIN,
     CHAINS,
@@ -87,16 +95,16 @@ def _setup(tmp_path, schwab: LocalSchwab, now: float, on_bus: bool = False):
             daemon.bus.publish(
                 f"optquote.{HELD}",
                 verbatim_msg(
-                    symbol=HELD,
+                    key=HELD,
                     content={**e["content"], "key": HELD},
                     src="schwab_options_l1",
                     ts_recv=e["ts_recv"],
-                    schwab_ts=int(e["ts_recv"] * 1000),
+                    timestamp=int(e["ts_recv"] * 1000),
                 ),
             )
     published: list = []
 
-    def publish(topic: str, msg: dict) -> None:
+    def publish(topic: str, msg: BusMessage) -> None:
         published.append((topic, msg))
         if on_bus:
             daemon.bus.publish(topic, msg)
@@ -143,7 +151,7 @@ def test_a_markets_answer_schwab_throttled_is_published_and_the_date_asked_again
     finally:
         schwab.close()
     assert [q["date"] for path, q, *_ in schwab.requests if path == MARKETS] == ["2026-10-09"] * 2
-    assert [(topic, msg["status"]) for topic, msg in published] == [
+    assert [(topic, msg["status_code"]) for topic, msg in published] == [
         ("markets.2026-10-09", 429),
         ("markets.2026-10-09", 200),
     ]
@@ -162,7 +170,9 @@ def test_market_hours_are_asked_to_the_last_day_schwab_answered(tmp_path):
     finally:
         schwab.close()
     assert [q["date"] for path, q, *_ in schwab.requests if path == MARKETS] == ["2027-10-07"]
-    assert [(topic, msg["status"]) for topic, msg in published] == [("markets.2027-10-07", 200)]
+    assert [(topic, msg["status_code"]) for topic, msg in published] == [
+        ("markets.2027-10-07", 200)
+    ]
 
 
 def test_a_rotation_asks_schwab_as_documented_one_request_at_a_time_with_exact_greeks(
@@ -345,12 +355,12 @@ def test_every_quotes_answer_of_a_rotation_reaches_the_console_and_the_record(tm
     assert set(held) == {ct["symbol"] for ct in SPY["chain"]} - {HELD}
     with closing(sqlite3.connect(db)) as conn:
         stored = [
-            json.loads(decode_text_blob(body))
-            for (body,) in conn.execute("SELECT body FROM rest_quotes_raw ORDER BY rowid")
+            json.loads(decode_text_blob(quotes))
+            for (quotes,) in conn.execute("SELECT quotes FROM rest_quotes_raw ORDER BY rowid")
         ]
     assert [{s: e["quote"] for s, e in body.items()} for body in stored] == answers
     assert stored == [
-        json.loads(msg["body"]) for topic, msg in published if topic == "quotesanswer"
+        json.loads(msg["quotes"]) for topic, msg in published if topic == "quotesanswer"
     ], "each answer's body, as received"
 
 
@@ -421,23 +431,23 @@ def test_every_answer_read_is_freed_with_no_full_collection(tmp_path):
     assert "Response" not in found, found
 
 
-def _held_record(daemon: capture.Daemon) -> dict[str, Any]:
+def _held_record(daemon: capture.Daemon) -> LevelOneVersion:
     """HELD's LEVELONE_OPTIONS record on the bus: the daemon holds HELD and its Greeks came."""
     held = daemon.option_record(HELD)
     assert held is not None
     return held[1]
 
 
-def _stream_again(daemon, record: dict, content: dict) -> None:
+def _stream_again(daemon, record: LevelOneVersion, content: dict) -> None:
     """Publish HELD's stream `record` again with `content`, a second after it was received."""
     daemon.bus.publish(
         f"optquote.{HELD}",
         verbatim_msg(
-            symbol=HELD,
+            key=HELD,
             content=content,
             src="schwab_options_l1",
             ts_recv=record["ts_recv"] + 1,
-            schwab_ts=int((record["ts_recv"] + 1) * 1000),
+            timestamp=int((record["ts_recv"] + 1) * 1000),
         ),
     )
 

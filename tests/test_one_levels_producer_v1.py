@@ -49,6 +49,7 @@ from tests.feed_live_helper import (
 )
 from tests.page_on_socket import Pages
 from tests.real_chains import CRWD
+from tests.shared_helpers import decimals
 from time_et import ET
 
 _FX = Path(__file__).resolve().parent / "fixtures"
@@ -119,11 +120,11 @@ def _streamed(sym: str, content: dict, ts: float) -> None:
     pushed(
         f"optquote.{sym}",
         verbatim_msg(
-            symbol=sym,
+            key=sym,
             content={"key": sym, **content},
             src="schwab_options_l1",
             ts_recv=ts,
-            schwab_ts=round(ts * 1000),
+            timestamp=round(ts * 1000),
         ),
     )
 
@@ -227,9 +228,12 @@ def test_the_terrain_panel_serves_the_put_call_ratios_of_the_expiry_asked_and_on
     first = sorted(snap.pcr_by_expiry)[0]
     every = push_terrain.terrain(TK, _T)
     one = push_terrain.terrain(TK, _T, first)
-    assert (every["pcr_expiry"], every["pcr_text"]) == (None, f"{snap.pcr_all:.2f}")
-    assert (one["pcr_expiry"], one["pcr_text"]) == (first, f"{snap.pcr_by_expiry[first]:.2f}")
-    assert one["pcr_volume_text"] == f"{snap.pcr_volume_by_expiry[first]:.2f}"
+    every_pcr, one_pcr = snap.pcr_all, snap.pcr_by_expiry[first]
+    one_volume_pcr = snap.pcr_volume_by_expiry[first]
+    assert every_pcr is not None and one_pcr is not None and one_volume_pcr is not None
+    assert (every["pcr_expiry"], every["pcr_text"]) == (None, decimals(every_pcr, 2))
+    assert (one["pcr_expiry"], one["pcr_text"]) == (first, decimals(one_pcr, 2))
+    assert one["pcr_volume_text"] == decimals(one_volume_pcr, 2)
     unlisted = push_terrain.terrain(TK, _T, "2099-01-16")
     assert (unlisted["pcr_text"], unlisted["pcr_volume_text"]) == (None, None)
     # the panel as the page asks it: that answer, or why the ask names no expiry
@@ -815,8 +819,8 @@ def _real_option(with_greek: bool) -> dict:
         m
         for m in _MIX
         if m["service"] == "LEVELONE_OPTIONS"
-        and bool(used & set(m["item"])) is with_greek
-        and "BID_PRICE" in m["item"]
+        and bool(used & set(m["content"])) is with_greek
+        and "BID_PRICE" in m["content"]
     )
 
 
@@ -827,17 +831,17 @@ def test_an_option_quote_reaches_the_callback_only_when_it_moves_the_math(with_g
     ofs.FEED.on_tick = hits.append  # the console's callback, as start_order_flow_stream sets
     try:
         pushed(
-            f"optquote.{m['item']['key']}",
+            f"optquote.{m['content']['key']}",
             verbatim_msg(
-                symbol=m["item"]["key"],
-                content=m["item"],
+                key=m["content"]["key"],
+                content=m["content"],
                 src="schwab_options_l1",
                 ts_recv=m["ts_recv"],
             ),
         )
     finally:
         ofs.FEED.on_tick = None
-    assert hits == ([m["item"]["key"]] if with_greek else [])
+    assert hits == ([m["content"]["key"]] if with_greek else [])
 
 
 def test_a_delivered_chain_is_priced_at_the_pricing_jobs_own_instant():

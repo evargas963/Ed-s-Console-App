@@ -19,10 +19,10 @@ def test_plane_extended_change_percent_is_schwab_net_change_percent():
         {"key": "NCPX", "LAST_PRICE": 101.0, "NET_CHANGE": 1.0, "NET_CHANGE_PERCENT": 1.0}, 100.0
     )
     row = lmp.get_quote("NCPX")
-    assert row.chg_pct_ext == 1.0 and row.net_change == 1.0
-    assert row.chg_pct is None  # the day's change is its own field, not sent here
+    assert row.NET_CHANGE_PERCENT == 1.0 and row.NET_CHANGE == 1.0
+    assert row.REGULAR_MARKET_CHANGE_PERCENT is None  # the day's change: its own field, not sent
     quote_on_the_bus({"key": "NCPX", "BID_PRICE": 100.9}, 105.0)
-    assert lmp.get_quote("NCPX").chg_pct_ext == 1.0  # unchanged field stands
+    assert lmp.get_quote("NCPX").NET_CHANGE_PERCENT == 1.0  # unchanged field stands
 
 
 def test_a_quote_an_earlier_test_recorded_is_not_held_for_the_next():
@@ -47,7 +47,7 @@ def test_the_regular_session_percent_is_its_own_field_absent_until_schwab_sends_
         received_ts=100.0,
     )
     row = lmp.get_quote("ZZREG")
-    assert (row.chg_pct, row.chg_pct_ext) == (None, -0.495313)
+    assert (row.REGULAR_MARKET_CHANGE_PERCENT, row.NET_CHANGE_PERCENT) == (None, -0.495313)
     lmp.record_from_level_one_equity(
         "ZZREG",
         {
@@ -59,10 +59,10 @@ def test_the_regular_session_percent_is_its_own_field_absent_until_schwab_sends_
         received_ts=105.0,
     )
     row = lmp.get_quote("ZZREG")
-    assert (row.chg_pct, row.chg_pct_ext) == (-0.928243, -0.928243)
+    assert (row.REGULAR_MARKET_CHANGE_PERCENT, row.NET_CHANGE_PERCENT) == (-0.928243, -0.928243)
 
 
 def test_mark_is_the_streamed_mark_only():
-    top = StreamedTop(mark=10.05, bid_size=5)
-    assert extract_canonical_book(FlowInput(book=None, top=top)).mark == 10.05
-    assert extract_canonical_book(FlowInput(book=None)).mark is None, "no top of book: no mark"
+    top = StreamedTop(MARK=10.05, BID_SIZE=5)
+    assert extract_canonical_book(FlowInput(book=None, top=top)).MARK == 10.05
+    assert extract_canonical_book(FlowInput(book=None)).MARK is None, "no top of book: no mark"

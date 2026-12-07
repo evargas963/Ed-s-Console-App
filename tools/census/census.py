@@ -104,7 +104,7 @@ def git(*a):
 
 SHA = git("rev-parse", "--short", "HEAD").strip()
 NOW = time_et.now()
-TODAY = dt.datetime.fromtimestamp(NOW, time_et.ET).date().isoformat()
+TODAY = time_et.et_date(NOW).isoformat()
 blobs = {}
 for row in git("ls-files", "-s").splitlines():
     meta, path = row.split("\t", 1)
@@ -2410,8 +2410,8 @@ else:
             for (a,) in db.stored_rows(
                 ED,
                 "stream_markets_raw",
-                "SELECT native_json FROM stream_markets_raw WHERE status = 200 AND date <= ? "
-                "ORDER BY date, ts_recv",
+                "SELECT market_hours FROM stream_markets_raw WHERE status_code = 200 AND "
+                "market_date <= ? ORDER BY market_date, ts_recv",
                 TODAY,
             )
         ]
@@ -2421,7 +2421,7 @@ else:
     ((listed,),) = db.stored_rows(
         ED,
         "stream_watchlist",
-        "SELECT tickers_json FROM stream_watchlist WHERE ts_recv <= ? ORDER BY ts_recv DESC "
+        "SELECT watchlist FROM stream_watchlist WHERE handled_ts <= ? ORDER BY handled_ts DESC "
         "LIMIT 1",
         end,
     )
@@ -2437,7 +2437,7 @@ else:
     for sym, at, sent in db.stored_rows(
         ED,
         "stream_quotes_raw",
-        "SELECT symbol, ts_recv, schwab_ts FROM stream_quotes_raw WHERE ts_recv >= ? AND "
+        "SELECT key, ts_recv, timestamp FROM stream_quotes_raw WHERE ts_recv >= ? AND "
         "ts_recv < ? ORDER BY ts_recv",
         start,
         end,

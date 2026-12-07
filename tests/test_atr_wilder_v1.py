@@ -10,14 +10,13 @@ SPY and TSLA to 2026-10-06 and $SPX's 500 days; the weekly and monthly of SPY an
 from __future__ import annotations
 
 import json
-from datetime import datetime
 from pathlib import Path
 
 import pytest
 
 from calc.micro_structure import Candle
 from calc.terrain_atr import compute_atrs
-from time_et import ET
+from time_et import et_date
 
 _FX = Path(__file__).resolve().parent / "fixtures"
 
@@ -34,7 +33,7 @@ def _daily() -> dict[str, list[Candle]]:
         if a["series"] == "1d"
     }
     spx = json.loads((_FX / "real_schwab_daily_spx_2026_10.json").read_text())
-    out["$SPX"] = _candles(spx["message"]["candles"])
+    out["$SPX"] = _candles(spx["pricehistory"]["candles"])
     return out
 
 
@@ -42,7 +41,7 @@ def _period_candles(daily: list[Candle], key) -> list[tuple[float, float, float]
     """(high, low, close) of each period, by `key` of each candle's ET date, oldest first."""
     groups: dict = {}
     for c in daily:
-        groups.setdefault(key(datetime.fromtimestamp(c.ts, ET).date()), []).append(c)
+        groups.setdefault(key(et_date(c.ts)), []).append(c)
     return [(max(c.high for c in g), min(c.low for c in g), g[-1].close) for g in groups.values()]
 
 

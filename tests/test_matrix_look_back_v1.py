@@ -39,7 +39,7 @@ from stream_spine import LATEST, MessageBus
 from tests.feed_live_helper import apply_record, on_the_bus, replay_options
 from tests.real_chains import quoted, strike_of, symbol_of
 from tests.shared_helpers import fixture_json
-from time_et import ET, sessions
+from time_et import ET, et_date, sessions
 
 FX = fixture_json("real_spy_option_stream_two_strikes_2026_11_23.json")
 DAY = "2026-11-23"
@@ -72,7 +72,7 @@ def _worked_out(start_ts: float) -> dict:
     at_start: dict[str, tuple] = {}
     sums: dict[str, list[float]] = {}
     for m in FX["messages"]:
-        item, ts = m["item"], m["ts_recv"]
+        item, ts = m["content"], m["ts_recv"]
         sym = item["key"]
         was = held.setdefault(sym, {})
         s = sums.setdefault(sym, [0.0] * 5)  # the sum of no step is 0
@@ -95,8 +95,7 @@ def _worked_out(start_ts: float) -> dict:
             if (
                 t is not None
                 and trade_ms is not None
-                and datetime.fromtimestamp(t / 1000, ET).date()
-                == datetime.fromtimestamp(trade_ms / 1000, ET).date()
+                and et_date(t / 1000) == et_date(trade_ms / 1000)
                 and t <= trade_ms
             ):
                 bid, ask = _number(q.get("BID_PRICE")), _number(q.get("ASK_PRICE"))
@@ -160,7 +159,7 @@ def test_a_console_behind_reads_each_step_by_its_own_trade():
     reader = bus.subscribe("", policy=LATEST)
     taken = 0
     for n, m in enumerate(messages, 1):
-        on_the_bus(bus, "LEVELONE_OPTIONS", m["item"], m["ts_recv"], m["schwab_ts"])
+        on_the_bus(bus, "LEVELONE_OPTIONS", m["content"], m["ts_recv"], m["timestamp"])
         if n % 50 == 0 or n == len(messages):
             for record in reader.taken(len(messages)):
                 apply_record(late, "LEVELONE_OPTIONS", record)
@@ -388,9 +387,9 @@ def test_the_at_the_money_iv_change_is_read_where_the_levels_read_the_at_the_mon
 def _underlying(before_ts: float | None) -> float:
     """Return the stock price the last item received before `before_ts` (None: of all) carried."""
     held = [
-        m["item"]["UNDERLYING_PRICE"]
+        m["content"]["UNDERLYING_PRICE"]
         for m in FX["messages"]
-        if "UNDERLYING_PRICE" in m["item"] and (before_ts is None or m["ts_recv"] < before_ts)
+        if "UNDERLYING_PRICE" in m["content"] and (before_ts is None or m["ts_recv"] < before_ts)
     ]
     return held[-1]
 

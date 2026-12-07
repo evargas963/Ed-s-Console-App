@@ -378,7 +378,7 @@
           esc(orDash(r.volume_text)) +
           "</span>" +
           '<span class="gbs-chg" title="net GEX change vs the previous session">' +
-          esc(orDash(r.change_text)) +
+          esc(orDash(r.net_gex_change_text)) +
           "</span>"
         );
       },
@@ -704,41 +704,41 @@
           esc(orDash(r.expiry_text)) + // served: the expiry as the tape labels it
           "</td>" +
           "<td>" +
-          esc(orDash(r.type)) +
+          esc(orDash(r.putCall)) +
           "</td>" +
           "<td>" +
-          esc(orDash(r.strike_text)) +
+          esc(orDash(r.strikePrice_text)) +
           "</td>" +
           "<td>" +
-          esc(orDash(r.bid_text)) +
+          esc(orDash(r.BID_PRICE_text)) +
           "×" +
-          esc(orDash(r.bid_size_text)) +
+          esc(orDash(r.BID_SIZE_text)) +
           "</td>" +
           "<td>" +
-          esc(orDash(r.ask_text)) +
+          esc(orDash(r.ASK_PRICE_text)) +
           "×" +
-          esc(orDash(r.ask_size_text)) +
+          esc(orDash(r.ASK_SIZE_text)) +
           "</td>" +
           "<td>" +
-          esc(orDash(r.trade_text)) +
+          esc(orDash(r.LAST_PRICE_text)) +
           "</td>" +
           "<td>" +
-          esc(orDash(r.size_text)) +
+          esc(orDash(r.LAST_SIZE_text)) +
           "</td>" +
           "<td>" +
           esc(orDash(r.premium_text)) +
           "</td>" +
           "<td>" +
-          esc(orDash(r.volume_text)) +
+          esc(orDash(r.TOTAL_VOLUME_text)) +
           "</td>" +
           "<td>" +
-          esc(orDash(r.oi_text)) +
+          esc(orDash(r.openInterest_text)) +
           "</td>" +
           "<td>" +
-          esc(orDash(r.iv_text)) +
+          esc(orDash(r.VOLATILITY_text)) +
           "</td>" +
           "<td>" +
-          esc(orDash(r.delta_text)) +
+          esc(orDash(r.DELTA_text)) +
           "</td>" +
           '<td><span class="of-cls ' +
           esc(r.classification) + // always served: where it landed, NO_QUOTE when not known

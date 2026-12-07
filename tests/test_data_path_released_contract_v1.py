@@ -25,8 +25,8 @@ _MIX = json.loads(
         encoding="utf-8"
     )
 )["messages"]
-_MSG = next(m for m in _MIX if m["service"] == "LEVELONE_OPTIONS" and "BID_PRICE" in m["item"])
-_SYM = _MSG["item"]["key"]
+_MSG = next(m for m in _MIX if m["service"] == "LEVELONE_OPTIONS" and "BID_PRICE" in m["content"])
+_SYM = _MSG["content"]["key"]
 _AT = _MSG["ts_recv"] + 1.0
 
 
@@ -48,7 +48,7 @@ def test_a_released_contract_keeps_its_last_bid_and_is_not_streamed():
         pushed(
             f"optquote.{_SYM}",
             verbatim_msg(
-                symbol=_SYM, content=_MSG["item"], src="schwab_options_l1", ts_recv=_MSG["ts_recv"]
+                key=_SYM, content=_MSG["content"], src="schwab_options_l1", ts_recv=_MSG["ts_recv"]
             ),
         )
         lmp.record_feed_heartbeat(
@@ -61,6 +61,6 @@ def test_a_released_contract_keeps_its_last_bid_and_is_not_streamed():
         body = push_contract.options_microstructure(_SYM, _AT)
     finally:
         ofls.clear_all_live_state()
-    assert body["top_of_book"]["bid"] == _MSG["item"]["BID_PRICE"]
+    assert body["top_of_book"]["BID_PRICE"] == _MSG["content"]["BID_PRICE"]
     assert body["streaming_plane"]["subscription_state"] == ofs.NOT_STREAMED
     assert body["top_outage"]

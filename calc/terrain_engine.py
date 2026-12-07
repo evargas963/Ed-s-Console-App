@@ -69,9 +69,9 @@ from numeric_contract import (
 )
 from option_contract import OptionContract
 from time_et import (
-    ET,
     SETTLEMENT_AM,
     Session,
+    et_date,
     option_close_product,
     settles_at,
     time_to_expiry_years,
@@ -105,12 +105,15 @@ class StrikeRow(NamedTuple):
 
 
 class MigrationRow(NamedTuple):
-    """A strike's net GEX today against the prior session's; a value not known is None."""
+    """A strike's net GEX today against the prior session's; a value not known is None.
+
+    net_gex_change is today's less the prior's (not Schwab's change, an underlying's net change).
+    """
 
     strike: float
     value: float | None
     prior: float | None
-    change: float | None
+    net_gex_change: float | None
 
 
 class MeasureRows(TypedDict):
@@ -520,12 +523,12 @@ LEVELS_COMPARED = ("call_wall", "put_wall", "gamma_flip")
 
 @dataclass(frozen=True)
 class LevelMove:
-    """One level today against the prior day's: change = today - prior, None without both."""
+    """One level today against the prior day's: strike_change = today - prior, None without both."""
 
     level: str
     prior: float | None
     today: float | None
-    change: float | None
+    strike_change: float | None
 
 
 def level_moves(today: TerrainSnapshot | None, prior: TerrainSnapshot | None) -> list[LevelMove]:
@@ -537,8 +540,8 @@ def level_moves(today: TerrainSnapshot | None, prior: TerrainSnapshot | None) ->
     for name in LEVELS_COMPARED:
         was = None if prior is None else getattr(prior, name)
         now = None if today is None else getattr(today, name)
-        change = None if was is None or now is None else now - was
-        moves.append(LevelMove(level=name, prior=was, today=now, change=change))
+        moved = None if was is None or now is None else now - was
+        moves.append(LevelMove(level=name, prior=was, today=now, strike_change=moved))
     return moves
 
 
@@ -551,19 +554,19 @@ TOTAL_GAMMA_COLUMNS = ("Regular", "0DTE")
 
 @dataclass(frozen=True)
 class TotalGammaChange:
-    """The largest total gamma strike of one column, as it was and as it is."""
+    """The largest total gamma strike of one book, as it was and as it is."""
 
-    column: str
-    before: float
-    after: float
+    book: str
+    absolute_gamma_strike_before: float
+    absolute_gamma_strike_after: float
 
 
 @dataclass(frozen=True)
 class TotalGammaMove:
-    """The columns one publication moved the largest total gamma strike in, and its levels' time."""
+    """The books one publication moved the largest total gamma strike in, and its levels' time."""
 
     changes: tuple[TotalGammaChange, ...]
-    at: float
+    levels_ts_utc: float
 
 
 @dataclass(frozen=True)
@@ -594,8 +597,8 @@ def total_gamma_record(
     now = total_gamma_strikes(snap)
     known = tuple(n if n is not None else w for w, n in zip(was.known, now, strict=True))
     changes = tuple(
-        TotalGammaChange(column, w, n)
-        for column, w, n in zip(TOTAL_GAMMA_COLUMNS, was.known, now, strict=True)
+        TotalGammaChange(book, w, n)
+        for book, w, n in zip(TOTAL_GAMMA_COLUMNS, was.known, now, strict=True)
         if w is not None and n is not None and n != w
     )
     move = TotalGammaMove(changes, at) if changes else was.move
@@ -626,7 +629,7 @@ def positioning_migration(
         rows.append(MigrationRow(r.strike, r.value, gy, change))
     # each strike with a known change, largest gain first
     changes = sorted(
-        ((r.strike, r.change) for r in rows if r.change is not None),
+        ((r.strike, r.net_gex_change) for r in rows if r.net_gex_change is not None),
         key=lambda kc: kc[1],
         reverse=True,
     )
@@ -1191,7 +1194,7 @@ def pin_by_open_interest(
     when no expiry settles at today's close, the close has passed, or no strike with known open
     interest and volatility is that near. It says nothing about where the price will close.
     """
-    today = now.astimezone(ET).date().isoformat()
+    today = et_date(now).isoformat()
     t_close = time_to_expiry_years(today, now, sessions=sessions, product=product)
     if not t_close or spot <= 0:
         return None
@@ -1359,7 +1362,7 @@ def same_day_levels(
         "same_day_repriced_from": None,
         "same_day_left_out": None,
     }
-    today = now.astimezone(ET).date().isoformat()
+    today = et_date(now).isoformat()
     front = min((e for e in expiry_rows if e is not None and e >= today), default=None)
     if front is None:
         return blank

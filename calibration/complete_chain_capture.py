@@ -12,12 +12,11 @@ back (db.last_capture_per_day) as StoredCapture records.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
 from typing import Any, TypedDict
 
 from instrument_identity import ticker_storage_key
 from option_contract import OptionContract
-from time_et import ET
+from time_et import et_date
 
 #: why the daemon's captures are complete: every listed expiry, every strike. The daemon writes
 #: only this basis, and rows of any other are not read. The basis is stored before the chain
@@ -33,13 +32,13 @@ BASIS_TEXT = {CAPTURE_BASIS: "every listed expiry, every strike"}
 class CaptureExpiry(TypedDict):
     """One expiry of a capture: its underlyingPrice, contracts and /chains answer as received.
 
-    `chains_answer` None: not recorded.
+    `chains` None: not recorded.
     """
 
     expiry: str
     spot: float | None
     contracts: list[dict[str, Any]]
-    chains_answer: str | None
+    chains: str | None
 
 
 class CaptureMessage(TypedDict):
@@ -101,7 +100,7 @@ class StoredCapture:
     ) -> StoredCapture:
         """Return the capture of a chain begun at `ts_utc`, on its ET date; `spot` (price, time)."""
         return cls(
-            et_date=datetime.fromtimestamp(ts_utc, ET).date().isoformat(),
+            et_date=et_date(ts_utc).isoformat(),
             ts_utc=ts_utc,
             spot=spot[0],
             spot_ts=None if spot[0] is None else spot[1],  # a trade time without its price

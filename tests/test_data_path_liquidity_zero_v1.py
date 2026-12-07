@@ -28,7 +28,7 @@ from tests.feed_live_helper import daemon_status, levels_of, price_history, publ
 from tests.liquidity_friday import FRIDAY, TK, friday_bars
 from tests.page_on_socket import pages
 from tests.real_chains import SPY_CLOSE
-from time_et import ET
+from time_et import ET, et_date
 
 BEFORE_OPEN = FRIDAY.replace(hour=8)
 DRAWN = Path(__file__).parent / "e2e/fixtures/standin_liquidity_with_a_session_at_zero.json"
@@ -59,9 +59,11 @@ def _snapshot(
         if datetime.fromtimestamp(c["datetime"] / 1000, ET).day in zero_days
         else c
         for c in price_history("SPY", "1d")["body"]["candles"]
-        if datetime.fromtimestamp(c["datetime"] / 1000, ET).date() < at.date()
+        if et_date(c["datetime"] / 1000) < at.date()
     ]
-    srv._write_price_history({"symbol": TK, "series": "1d", "answer": {"candles": sent}})
+    srv._write_price_history(
+        {"ticker": TK, "history_series": "1d", "pricehistory": {"candles": sent}}
+    )
     srv._publish_price_levels(TK, at)
     body = push_liquidity.liquidity_snapshot(TK, at)
     assert "hold_rates" in body, body  # the price levels just published: the panel answers

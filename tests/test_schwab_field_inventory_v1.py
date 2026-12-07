@@ -134,7 +134,7 @@ def test_a_field_sent_in_one_session_is_found_under_any_number_of_newer_messages
                 own,
                 [
                     connection.bus_message(
-                        "LEVELONE_OPTIONS", m["symbol"], m["item"], m["schwab_ts"], m["ts_recv"]
+                        "LEVELONE_OPTIONS", m["key"], m["content"], m["timestamp"], m["ts_recv"]
                     )
                     for m in [regular, *later]
                 ],
@@ -143,10 +143,10 @@ def test_a_field_sent_in_one_session_is_found_under_any_number_of_newer_messages
         own.close()
     now = later[-1]["ts_recv"] + 1
     found = {p for p, _t in inventory.captured_stream_paths(writer.db_path, now)}
-    sent = {*regular["item"], *before_open["item"]} - {"key"}
+    sent = {*regular["content"], *before_open["content"]} - {"key"}
     assert {f"streaming.content.*.{k}" for k in sent} <= found
-    assert {"56", "57", "58", "59", "60"} <= set(regular["item"])
-    assert {"61", "62"} <= set(before_open["item"])
+    assert {"56", "57", "58", "59", "60"} <= set(regular["content"])
+    assert {"61", "62"} <= set(before_open["content"])
     # the week before `now` is read, nothing older
     week_after = later[-1]["ts_recv"] + inventory.HOURS_READ * 3600 + 1
     assert inventory.captured_stream_paths(writer.db_path, week_after) == {}

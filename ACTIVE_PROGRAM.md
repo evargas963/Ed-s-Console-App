@@ -21,7 +21,7 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   the check tools under STANDARD-CHECKS. `tools/check_locks.py` reports every part's size on every
   pull request.
 - ONE-DB (IN PROGRESS): one database, `data/ed.db` (`db_authority.canonical_db_path`), every column
-  tied to its writer, reader and Schwab field. Left: `stream_feed_status`'s `socket_open` and
+  tied to its writer, reader and Schwab field. Left: `stream_feed_status`'s `schwab_socket_open` and
   `schwab_last_frame_ts` (the same in every service's row of a round); `level_crosses`' `ts_et`,
   `timeframe` (always "1m") and `zone_before`/`zone_after` (None since the zones left); the chain
   rows stored as plain text and the codec's plain-text branch. Schwab's `/expirationchain` answer,
@@ -31,16 +31,19 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   copy), none between the archive and the live tables, none of a /quotes or /chains answer while the
   market is closed, and production's 20 tables and 101 columns were the code's. Stored more than
   once, each judged that day and kept as the record: Schwab's /chains answer, byte for byte in
-  `rest_chains_raw.body` and `complete_chain_captures.chains_answer` (43 MB, the round's journal
-  beside the capture kept for good; the five-session keep bounds it); /pricehistory's candles
-  (9,241,103 stored in nine series, 20,905 different, about 2.1 GB, bounded by the same keep: each
-  answer replaces its series whole, `server._write_price_history`, so each is recorded whole);
-  /markets (16,617 rows hold 164 different answers, 18.5 MB, read at a start in 0.18 s: a date is
-  asked again each day because its session can change). The writer has never refused a row or
-  spilled (0 rows in `stream_write_failures`, none in the kept logs), so its settings stand. Left to
-  the operator: two indexes in production's file that no code creates
+  `rest_chains_raw.chains` and `complete_chain_captures.chains` (43 MB, the round's journal beside
+  the capture kept for good; the five-session keep bounds it); /pricehistory's candles (9,241,103
+  stored in nine series, 20,905 different, about 2.1 GB, bounded by the same keep: each answer
+  replaces its series whole, `server._write_price_history`, so each is recorded whole); /markets
+  (16,617 rows hold 164 different answers, 18.5 MB, read at a start in 0.18 s: a date is asked again
+  each day because its session can change). The writer has never refused a row or spilled (0 rows in
+  `stream_write_failures`, none in the kept logs), so its settings stand. The schema is changed by
+  numbered changes the Recorder runs at a start (`stream_spine.SCHEMA_CHANGES`, the file's
+  `user_version`); change 1 drops the two indexes in production's file that no code creates
   (`idx_complete_chain_captures_latest`, on the primary key's own columns, and `idx_snr_sym_ts`; 1.3
-  MB), dropped by a command he runs. Every step that deletes data is planned to the operator and run
+  MB). Next (operator 2026-12-06, "all field names throughout the repo including db, test, code,
+  etc. etc. must all tie together"): one name per meaning in the database, as numbered changes,
+  every reader in the same change. Every step that deletes data is planned to the operator and run
   by him.
 - FIELD-DICT (IN PROGRESS): one data dictionary the whole repository ties to (operator 2026-12-06:
   "this is our chance for a complete canonical derived and schwab fields list. the entire repo need
@@ -50,36 +53,73 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   names stored, every one on the list; 148 of them named nowhere in the program (kept as the
   record). The database's 101 columns are each tied to what they hold, their source and their writer
   (`docs/stored_columns.csv`, held by `tests/test_stored_columns_v1.py`: a name alone ties nothing,
-  each column names its exact Schwab field or its own maker). Left: one name per meaning in the
-  database, which that dictionary counts (7 meanings under several names: receipt time as `ts_recv`,
-  `ts` and `last_data_ts`, the watchlist ticker as `symbol` and `ticker`, Schwab's /chains answer as
-  `body` and `chains_answer`; 8 names with several meanings: `ts`, `ts_recv`, `ts_utc`, `body`,
-  `native_json`, `symbol`, `spot`, `service`); `stream_feed_status.schwab_last_frame_ts`, our clock
-  under Schwab's name; Schwab's answer to a subscription (`code`, `msg`), stored and not on the
-  field list. The served half is `docs/served_fields.csv`: each of the 1,141 fields of the 115 typed
-  records the program serves (read from the producers of `server.PAGE_PANELS`, the price row, the
-  beat and the news line, all sent to the page, and from /api/health and /api/build, which the
-  launcher, the command guards and a deploy read and no page script does), held both ways by
+  each column names its exact Schwab field or its own maker). Done 2026-12-06 (messages 23, 24):
+  every name of one meaning registered (`docs/derived_fields.csv`, 5 -> 493 rows); total_gamma_moves
+  (schema change 2) and the five streamed tables with their bus messages (change 3: `key`,
+  `content`, `timestamp`, Schwab's own) named end to end; named neither way, stored 104 -> 75,
+  served 1,141 -> 463, records' fields in neither dictionary 1,005 -> 1,000
+  (`tests/test_field_names_v1.py`, each count only falls); the tests and their captured fixtures
+  carry the same names, each fixture proven unchanged but for the labels; the bus reads Schwab's
+  time only off typed records (a stream item, a LEVELONE version), second readers 45 -> 41. Schwab's
+  REST answers' tables and messages (change 4: each answer under its endpoint's name, `chains`,
+  `quotes`, `expirationchain`, `pricehistory`, `market_hours`; its HTTP status `status_code`; the
+  ticker, series and date asked `ticker`, `history_series`, `market_date`), each message a typed
+  record: stored named neither way 75 -> 48, served 463 -> 459, records' fields 1,000 -> 990 (a
+  field its table keeps as a listed column is held), second readers 41 -> 38. The stream's own
+  records (change 5): the watchlist (`handled_ts`, `ticker`, `outcome`, `watchlist`, `status_code`,
+  `quotes`, a typed record), Schwab's answers to subscriptions (`ts_recv`, `code`, `msg`; the
+  answer's fields added to Schwab's field list from the streamer guide) and the feeds' status
+  (`checked_ts`, `feed_service`, `schwab_socket_open`, `symbols_held`): stored named neither way 48
+  -> 36, records' fields 990 -> 988. Left there: a subscription's `service` and `command` are read
+  from our request, not Schwab's answer, until the one-reader judge tells Schwab's `command` from
+  the hooks' `tool_input["command"]`. The Recorder's own tables (change 6): the archive
+  (`archived_table`, `first_ts_recv`, `last_ts_recv`, `row_count`, `column_names`, `archive_block`),
+  the refused writes (`refused_ts`, `refused_topic`, `refused_message`, `write_error`, the record
+  `KeptFailure` under the same names), the posted levels' `posted_snapshot`, the look-back
+  checkpoints (`cut_ts`, `cut_et_date`, `previous_cut_ts`, `look_back_changes`) and the spill
+  write-back (`spill_file`; `written_back` counted once, by `CaptureWriter._write_back`): stored
+  named neither way 36 -> 18, served 459 -> 458, records' fields 988 -> 981. Next: the served names
+  of several meanings, the records' fields, and level_crosses after the operator's three decisions.
+  Left: one name per meaning in the database, which that dictionary counts (names with several
+  meanings: `ts`, `ts_utc`, `body`, `spot`); `stream_feed_status.schwab_last_frame_ts`, our clock
+  under Schwab's name. The served half is `docs/served_fields.csv`: each of the 1,141 fields of the
+  115 typed records the program serves (read from the producers of `server.PAGE_PANELS`, the price
+  row, the beat and the news line, all sent to the page, and from /api/health and /api/build, which
+  the launcher, the command guards and a deploy read and no page script does), held both ways by
   `tests/test_served_fields_v1.py`. Traced: the price row, the news line, the status beat, the two
-  HTTP answers, the Chain view's 99 fields, the Book panel's 62, the Liquidity card's 54 and the
-  option tape's 32 (348 fields; the row's 16 Schwab fields, the Chain view's thirty-one, the Book
-  panel's eleven, the card's two book times and the tape's fifteen proven by value on captured data:
-  the Chain view's twenty-two /chains contract fields, a leg's delta, gamma, IV, bid, ask and volume
-  from each of Schwab's answers they come from (the stream, a /quotes answer, the chain), and the
-  contract panel's mark and two clocks; a ticker's top of book, mark, two clocks and each book
-  level's price and size; each value of the program's own tied to the function that makes it; a
-  value that is one of several origins names each, joined by `|`). Left there: the 793 fields that
-  read `untraced` (the census row), by page, the rest of the Flow page next; the socket's four frame
-  envelopes and the answers to POST /api/watchlist and /api/flow-contract, which no typed record
-  declares (rule 12); a chart bar's sixteen keys, served as a map (`push.bars.ServedBar`:
+  HTTP answers, the Chain view's 99 fields, the Book panel's 62, the Liquidity card's 54, the option
+  tape's 32 and its panel's 7, a contract's flow block (23), Options Level II's 71, the book
+  heatmap's 27, the levels panel's 89, the terrain panel's 160, the per-strike panels' 93, the gamma
+  heatmap's 75, the liquidity panel's 38, the Trade Desk queue's 35, the chart bars' 11, a
+  contract's stream status (9), the Experimental tab's 33 and the Confluence matrix's 122 (all 1,141
+  fields: none reads `untraced`, and one served with no source fails; the row's 16 Schwab fields,
+  the Chain view's thirty-one, the Book panel's eleven, the card's two book times, the tape's
+  fifteen, Options Level II's five, the heatmap's five, the levels panel's prior-day high, low and
+  close and its snapshot's time, the terrain's expiries and max pain's day count, every per-strike
+  row's and matrix row's strike, the matrix's prior close, the gamma heatmap's strikes, columns and
+  contracts, and a 1-minute chart bar's start, open, high, low, close and volume proven by value on
+  captured data: the Chain view's twenty-two /chains contract fields, a leg's delta, gamma, IV, bid,
+  ask and volume from each of Schwab's answers they come from (the stream, a /quotes answer, the
+  chain), and the contract panel's mark and two clocks; a ticker's top of book, mark, two clocks and
+  each book level's price and size; each value of the program's own tied to the function that makes
+  it; a value that is one of several origins names each, joined by `|`). Left there: the socket's
+  four frame envelopes and the answers to POST /api/watchlist and /api/flow-contract, which no typed
+  record declares (rule 12); a chart bar's sixteen keys, served as a map (`push.bars.ServedBar`:
   pycodestyle E741 refuses a field named `l`); 231 of the 633 field names declared in more than one
   record, each to be judged one meaning or several; `PriceRow.spot_source`, which no page script
   reads. Left besides: the three stored records of ours with no register row
   (`complete_chain_captures`, `posted_price_levels`, `total_gamma_moves`); the field list's two
   spellings of a stream field (`streaming.LevelOneEquity.X`, `streaming.content.*.X`); our names in
   Schwab's spelling (`greeksTime`, `PDC`, `TODAY_POC`); names read through a helper or a table of
-  names (ENF-23). Each rename of a stored or served name is the operator's; each count driven to 0
-  becomes a failing `locks` check.
+  names (ENF-23). Names (operator 2026-12-06, message 23: "all field names throughout the repo
+  including db, test, code, etc. etc. must all tie together"; message 24: the fields outside the
+  database too): every stored, served and record field carries Schwab's own name for a Schwab value,
+  or a name of `docs/derived_fields.csv` with its one source, so one name has one producer
+  (`tests/test_field_names_v1.py`). Measured 2026-12-06: 104 of the 105 stored columns, all 1,141
+  served fields and 1,005 fields of the product's typed records outside both dictionaries are named
+  neither way; each count only falls, group by group: the database (as numbered schema changes,
+  every reader in the same change), the served records with the page's reads, the program's own
+  records. Each count driven to 0 becomes a failing `locks` check.
 - CENSUS (IN PROGRESS; also LINTERS): `tools/census/census.py` (`.github/workflows/census.yml`)
   counts every issue in the repository, each above its row's design target: an item at the target a
   rule sets (the one clock in `time_et.py`, the Recorder's and the loader's sqlite3, the builder's

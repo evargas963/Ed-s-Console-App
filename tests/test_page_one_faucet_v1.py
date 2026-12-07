@@ -50,7 +50,7 @@ from tests.feed_live_helper import (
 )
 from tests.real_chains import CRWD, SPY_CLOSE, SPY_PRINT_A_STRIKE_AWAY
 from tests.shared_helpers import et_ts
-from time_et import ET
+from time_et import ET, et_date
 
 _QUOTE = json.loads(
     (Path(__file__).resolve().parent / "fixtures" / "real_crwd_quote_2026_10_07.json").read_text(
@@ -62,7 +62,7 @@ _CONTRACTS = [dict(ct) for ct in CRWD.chain]
 TK = ticker_storage_key(CRWD.ticker)
 EXPIRY = str(CRWD.chain[0]["expirationDate"])[:10]  # 2026-10-16
 PUBLISHED = CRWD.spot  # Schwab's price in the chain answer
-LIVE = _QUOTE["native"]["LAST_PRICE"]  # Schwab's last trade, as the daemon received it
+LIVE = _QUOTE["content"]["LAST_PRICE"]  # Schwab's last trade, as the daemon received it
 _AT = CRWD.now
 #: the instant CRWD's panels are read: its capture's, 40 s after the daemon received its quote
 _NOW = _AT.timestamp()
@@ -90,7 +90,7 @@ def _daemon(at: float, held_options=()):
 
     The price row for TK is made from Schwab's captured quote.
     """
-    lmp.record_from_level_one_equity(TK, _QUOTE["native"], received_ts=_QUOTE["ts_recv"])
+    lmp.record_from_level_one_equity(TK, _QUOTE["content"], received_ts=_QUOTE["ts_recv"])
     lmp.record_feed_heartbeat(
         daemon_status(
             at,
@@ -334,13 +334,13 @@ def test_the_spot_row_is_served(route):
     """
     print_ = SPY_PRINT_A_STRIKE_AWAY
     strikes = sorted({float(c["strikePrice"]) for c in SPY_CLOSE.chain})
-    live = min(strikes, key=lambda k: abs(k - print_["native"]["LAST_PRICE"]))
+    live = min(strikes, key=lambda k: abs(k - print_["content"]["LAST_PRICE"]))
     assert live != min(strikes, key=lambda k: abs(k - SPY_CLOSE.spot))
     held = SPY_CLOSE
     publish_capture(
         "SPY", held.chain, held.now.timestamp(), held.spot, held.now.date().isoformat(), held.now
     )
-    lmp.record_from_level_one_equity("SPY", print_["native"], received_ts=print_["ts_recv"])
+    lmp.record_from_level_one_equity("SPY", print_["content"], received_ts=print_["ts_recv"])
     lmp.record_feed_heartbeat(
         daemon_status(_SPY_NOW, schwab_socket_open=True, held={"LEVELONE_EQUITIES": ["SPY"]})
     )
@@ -377,12 +377,12 @@ def test_heatmap_column_state_cell_age_and_front_expiry_are_served():
     pushed(
         f"optquote.{sym}",
         verbatim_msg(
-            symbol=sym,
+            key=sym,
             content={"key": sym, "GAMMA": call["gamma"]},
             src="schwab_options_l1",
             # Schwab sent it 2 s before `_AT`; it reached us 0.6 s later
             ts_recv=_AT.timestamp() - 1.4,
-            schwab_ts=round((_AT.timestamp() - 2) * 1000),
+            timestamp=round((_AT.timestamp() - 2) * 1000),
         ),
     )
     try:
@@ -463,7 +463,7 @@ def _spx_chain(contracts):
 
 
 def _et_day(ms):
-    return datetime.fromtimestamp(ms / 1000, tz=ET).date().isoformat()
+    return et_date(ms / 1000).isoformat()
 
 
 def test_each_ladder_row_serves_its_listings_contract_fields_once():
@@ -593,7 +593,7 @@ def test_at_any_hour_the_price_is_schwabs_last_trade_with_schwabs_trade_time():
         spot = server.resolve_spot("SPY", now=sunday)
     finally:
         lmp._by_ticker.pop("SPY", None)
-    assert (row["spot"], row["spot_disp"], row["trade_time_ct"]) == (
+    assert (row["LAST_PRICE"], row["LAST_PRICE_text"], row["trade_time_ct"]) == (
         772.04,
         "772.04",
         "Fri 09/25 06:59 PM CT",

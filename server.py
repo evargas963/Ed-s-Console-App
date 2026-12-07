@@ -60,6 +60,7 @@ from calc.terrain_engine import (
     ExpiryKey,
     TerrainSnapshot,
     TotalGammaMove,
+    TotalGammaRecord,
     compute_terrain,
     dex_left_out,
     expiry_book,
@@ -128,15 +129,17 @@ from state.price_level_store import (
 from stream_spine import (
     CAPTURE_HELD,
     CAPTURE_STORED,
+    PriceHistory,
     StoredFirst,
     chart_fields,
     cross_ids,
+    topic_key,
     unarchived,
 )
 from time_et import (
     ET,
     ct_label,
-    et_date_str_from_ts_utc,
+    et_date,
     et_stamp,
     market_hours,
     market_session_date,
@@ -197,7 +200,7 @@ def _take_open_gap(tk: str, series: str, candles: list[Candle]) -> None:
         live_ui.changed(app.state, tk, "experimental")
 
 
-def _write_price_history(msg: dict[str, Any]) -> str | None:
+def _write_price_history(msg: PriceHistory) -> str | None:
     """One series of a ticker's price history as Schwab's /pricehistory answered it.
 
     Pushed by the capture daemon: its 1-minute bars into the ticker's bars, only the minutes not
@@ -206,10 +209,11 @@ def _write_price_history(msg: dict[str, Any]) -> str | None:
     not kept. The ticker when the bars or candles it holds changed, else None. Runs on the bar
     writer, the one writer of state.bar_store.
     """
-    tk = ticker_storage_key(msg["symbol"])
+    tk = ticker_storage_key(msg["ticker"])
+    series = msg["history_series"]
     candles = _once_each(
         tk,
-        msg["series"],
+        series,
         [
             b
             for b in (
@@ -221,16 +225,16 @@ def _write_price_history(msg: dict[str, Any]) -> str | None:
                     c.get("close"),
                     c.get("volume"),
                 )
-                for c in msg["answer"]["candles"]
+                for c in msg["pricehistory"]["candles"]
             )
             if b is not None
         ],
     )
-    if msg["series"] not in bar_store.MINUTE_SERIES:
-        if msg["series"] in bar_store.OPEN_GAP_SERIES:  # no bars or candles: the open-gap record's
-            _take_open_gap(tk, msg["series"], candles)
+    if series not in bar_store.MINUTE_SERIES:
+        if series in bar_store.OPEN_GAP_SERIES:  # no bars or candles: the open-gap record's
+            _take_open_gap(tk, series, candles)
             return None
-        return tk if bar_store.put_series(tk, msg["series"], candles) else None
+        return tk if bar_store.put_series(tk, series, candles) else None
     held_minutes = bar_store.held_minutes(tk)
     taken = [b for b in candles if b.ts not in held_minutes]
     return tk if bar_store.take_history(tk, taken) else None
@@ -260,8 +264,8 @@ def _once_each(tk: str, series: str, candles: list[Candle]) -> list[Candle]:
     return [next(iter(alike)) for alike in copies.values() if len(alike) == 1]
 
 
-def _write_streamed_bar(msg: dict[str, Any]) -> str | None:
-    """Keep one streamed 1-minute bar with the ticker's bars; return the ticker (its key).
+def _write_streamed_bar(tk: str, msg: dict[str, Any]) -> str | None:
+    """Keep one streamed 1-minute bar with ticker `tk`'s bars (its topic's); return the ticker.
 
     The bar is Schwab CHART_EQUITY, pushed by the capture daemon, which records it. None when it
     lacks a valid field (then it is not kept).
@@ -275,35 +279,35 @@ def _write_streamed_bar(msg: dict[str, Any]) -> str | None:
         msg["volume"],
     )
     if bar is None:
-        log.warning("streamed bar for %s lacks a valid field, not kept: %s", msg["symbol"], msg)
+        log.warning("streamed bar for %s lacks a valid field, not kept: %s", tk, msg)
         return None
-    tk = ticker_storage_key(msg["symbol"])
     bar_store.keep_bar(tk, bar)  # what every live reader reads
     return tk
 
 
-def _write_streamed_bars(msgs: list[dict[str, Any]], now: datetime) -> None:
+def _write_streamed_bars(msgs: list[tuple[str, Any]], now: datetime) -> None:
     """Write streamed bars and price histories, then tell the pages and build each ticker's levels.
 
-    A price history is a message with a `series`. Everything that arrived together is written
-    before the pages are told and any level is built (a minute's bars for the whole watchlist
+    Each is (topic, message) as the bus published it, the message as the bus hands it over: a
+    bar's topic is `bar1m.<key>`, a price history's `pricehistory.<ticker>.<series>`. Everything
+    that arrived together is written before the pages are told and any level is built (a
+    minute's bars for the whole watchlist
     arrive together; a start's read-back is about 100,000 bars): then, for each ticker whose
     1-minute bars or candles were written, its pages are told once (BARS_PANELS, one hand-off to
     the pages' loop, live_ui.changed) and its price levels built for the market's session at `now`.
     """
     written: list[str] = []
-    for msg in msgs:
+    for topic, msg in msgs:
         try:
-            tk = _write_price_history(msg) if "series" in msg else _write_streamed_bar(msg)
+            tk = (
+                _write_price_history(msg)
+                if topic.startswith("pricehistory.")
+                else _write_streamed_bar(ticker_storage_key(topic_key(topic)), msg)
+            )
             if tk is not None:  # 1-minute bars or daily candles: both are the levels' inputs
                 written.append(tk)
         except Exception as e:  # logged; the next bar is still written
-            log.warning(
-                "streamed bar or price history for %s not written: %s",
-                msg["symbol"],
-                e,
-                exc_info=True,
-            )
+            log.warning("%s not written: %s", topic, e, exc_info=True)
     for tk in dict.fromkeys(written):
         try:
             live_ui.changed(app.state, tk, *BARS_PANELS)
@@ -337,7 +341,9 @@ def _bar_writer() -> None:
         msgs = _waiting([streamed_bars.get()])
 
 
-def _waiting(msgs: list[dict[str, Any] | None]) -> list[dict[str, Any] | None]:
+def _waiting(
+    msgs: list[tuple[str, Any] | None],
+) -> list[tuple[str, Any] | None]:
     """Return `msgs` with every message waiting behind them in the bar writer's queue."""
     while not streamed_bars.empty():
         msgs.append(streamed_bars.get_nowait())
@@ -912,7 +918,7 @@ def _closed_since(now: datetime, product: str) -> datetime | None:
     if option_market_open(now, product) is not False:
         return None
     closed = options_closed_at(now, product)
-    if options_open(now) and (closed is None or closed.date() < now.astimezone(ET).date()):
+    if options_open(now) and (closed is None or et_date(closed) < et_date(now)):
         return None
     return closed
 
@@ -1011,7 +1017,7 @@ def _prior(
     chain day: its levels are computed then, once, for all readers.
     """
     captures_key = (
-        (capture_store.newest_ts(get_db().db_path, tk), et_date_str_from_ts_utc(fetched_ts))
+        (capture_store.newest_ts(get_db().db_path, tk), et_date(fetched_ts).isoformat())
         if kept is None
         else kept.captures_key
     )
@@ -1109,10 +1115,13 @@ def _publish_levels(
     surface, surface_symbols = None, frozenset[str]()
     if spot is not None and snap.books:
         surface, surface_symbols = _published_surface(tk, p, snap, now)
+    last_total_gamma = previous and previous.total_gamma
     if p.received:
-        levels_ts = max(p.received)
-    elif not chain:  # Schwab answered with no contract: no value to date, the answer when received
-        levels_ts = fetched_ts
+        levels_ts: float | None = max(p.received)
+        total_gamma = total_gamma_record(last_total_gamma, snap, levels_ts)
+    elif not chain:  # Schwab answered with no contract: no value, so no time of Schwab's ("-");
+        # no strike is known, so Gamma Total's record stands as it was
+        levels_ts, total_gamma = None, last_total_gamma or TotalGammaRecord()
     else:  # values with no time of Schwab's: the levels cannot be dated
         log.warning("%s levels not published: no value priced carries a time of Schwab's", tk)
         return previous and previous.snap
@@ -1133,7 +1142,7 @@ def _publish_levels(
         contracts=listed,
         prior_day=prior,
         captures_key=captures_key,
-        total_gamma=total_gamma_record(previous and previous.total_gamma, snap, levels_ts),
+        total_gamma=total_gamma,
     )
     level_store.publish(tk, levels)
     if (move := levels.total_gamma.move) is not (previous and previous.total_gamma.move):
@@ -1159,12 +1168,12 @@ def _record_total_gamma_move(tk: str, move: TotalGammaMove | None, spot: float |
     for change in move.changes:
         daemon.writer.total_gamma(
             {
-                "ts": move.at,
+                "levels_ts_utc": move.levels_ts_utc,
                 "ticker": tk,
-                "book": change.column,
-                "strike_before": change.before,
-                "strike_after": change.after,
-                "spot": spot,
+                "book": change.book,
+                "absolute_gamma_strike_before": change.absolute_gamma_strike_before,
+                "absolute_gamma_strike_after": change.absolute_gamma_strike_after,
+                "LAST_PRICE": spot,
             }
         )
 
@@ -1597,7 +1606,11 @@ def _status_line(now: float) -> str:
         prices = f"live prices: {live} of {len(watchlist)} watchlist tickers"
     else:  # no list has arrived: the list is unknown
         prices = "live prices: WATCHLIST UNKNOWN (no current daemon heartbeat)"
-    as_of = [levels.levels_ts_utc for _, levels in level_store.every_published()]
+    as_of = [
+        levels.levels_ts_utc
+        for _, levels in level_store.every_published()
+        if levels.levels_ts_utc is not None  # a chain of no contract has no time of Schwab's
+    ]
     newest = ct_label(max(as_of)) if as_of else "none"
     round_sec = None if st is None else st["chain_round_sec"]
     chains = (
@@ -1741,7 +1754,8 @@ def _load_stored_sessions(path: Path) -> None:
     rows = stored_rows(
         path,
         "stream_markets_raw",
-        "SELECT native_json FROM stream_markets_raw WHERE status = 200 ORDER BY date, ts_recv",
+        "SELECT market_hours FROM stream_markets_raw WHERE status_code = 200 "
+        "ORDER BY market_date, ts_recv",
     )
     for (answer,) in rows:
         record_markets(json.loads(answer))
@@ -1760,12 +1774,14 @@ def _load_posted_price_levels(path: Path) -> int:
     levels show once built from the bars. Returns how many were held.
     """
     rows = stored_rows(
-        path, "posted_price_levels", "SELECT ticker, body FROM posted_price_levels ORDER BY ticker"
+        path,
+        "posted_price_levels",
+        "SELECT ticker, posted_snapshot FROM posted_price_levels ORDER BY ticker",
     )
     held = 0
-    for ticker, body in rows:
+    for ticker, posted in rows:
         try:
-            snap = snapshot_from_posted(decode_json_blob(body))
+            snap = snapshot_from_posted(decode_json_blob(posted))
         except (KeyError, TypeError, ValueError) as e:  # a shape another program posted
             log.warning(
                 "posted price levels of %s not held, shown once built from the bars: %s",
@@ -1793,24 +1809,23 @@ def _load_stored_bars(path: Path) -> int:
     error. Returns how many were queued.
     """
     archived = unarchived(
-        body
-        for (body,) in stored_rows(
+        block
+        for (block,) in stored_rows(
             path,
             "stream_archive",
-            "SELECT body FROM stream_archive WHERE source = 'stream_bars_raw' AND last_ts >= "
-            "(SELECT MAX(last_ts) FROM stream_archive WHERE source = 'stream_bars_raw') - ? "
-            "ORDER BY first_ts, rowid",
+            "SELECT archive_block FROM stream_archive WHERE archived_table = 'stream_bars_raw' "
+            "AND last_ts_recv >= (SELECT MAX(last_ts_recv) FROM stream_archive "
+            "WHERE archived_table = 'stream_bars_raw') - ? ORDER BY first_ts_recv, rowid",
             STORED_BARS_SEC,
         )
     )
     live = stored_rows(  # the table's columns, as the archive keeps each row (_archive_part)
         path,
         "stream_bars_raw",
-        "SELECT ts_recv, symbol, native_json, schwab_ts FROM stream_bars_raw "
-        "ORDER BY ts_recv, rowid",
+        "SELECT ts_recv, key, content, timestamp FROM stream_bars_raw ORDER BY ts_recv, rowid",
     )
-    for _ts_recv, symbol, native, _schwab_ts in [*archived, *live]:
-        streamed_bars.put({"symbol": symbol, **chart_fields(json.loads(native))})
+    for _ts_recv, key, content, _timestamp in [*archived, *live]:
+        streamed_bars.put((f"bar1m.{key}", {**chart_fields(json.loads(content))}))
     log.info("Recorded 1-minute bars queued: %d", len(archived) + len(live))
     return len(archived) + len(live)
 
@@ -1830,12 +1845,17 @@ def _load_stored_price_history(path: Path) -> int:
     rows = stored_rows(
         path,
         "stream_pricehistory_raw",
-        "SELECT symbol, series, native_json FROM stream_pricehistory_raw AS p WHERE ts_recv = "
-        "(SELECT MAX(ts_recv) FROM stream_pricehistory_raw WHERE symbol = p.symbol AND "
-        "series = p.series) ORDER BY symbol, series",
+        "SELECT ticker, history_series, pricehistory FROM stream_pricehistory_raw AS p WHERE "
+        "ts_recv = (SELECT MAX(ts_recv) FROM stream_pricehistory_raw WHERE ticker = p.ticker AND "
+        "history_series = p.history_series) ORDER BY ticker, history_series",
     )
-    for symbol, series, answer in rows:
-        streamed_bars.put({"symbol": symbol, "series": series, "answer": json.loads(answer)})
+    for ticker, series, answer in rows:
+        streamed_bars.put(
+            (
+                f"pricehistory.{ticker}.{series}",
+                PriceHistory(ticker=ticker, history_series=series, pricehistory=json.loads(answer)),
+            )
+        )
     log.info("Recorded price history answers queued: %d", len(rows))
     return len(rows)
 
@@ -1888,7 +1908,7 @@ def _prior_capture(captures: list[StoredCapture], chain_ts: float) -> StoredCapt
     rows ARE the newest capture, so the day before is the chain's day's, not the wall clock's
     (which picks that same capture and compares it with itself). None with none captured.
     """
-    chain_day = et_date_str_from_ts_utc(float(chain_ts))
+    chain_day = et_date(float(chain_ts)).isoformat()
     return next((c for c in captures if c.et_date < chain_day), None)
 
 
@@ -2299,7 +2319,7 @@ def _post_price_levels(tk: str, snap: PriceLevelSnapshot, now: datetime) -> None
         log.warning("price levels of %s not posted: no Recorder runs", tk)
         return
     daemon.writer.post(
-        {"ticker": tk, "posted_ts": now.timestamp(), "snapshot": posted_snapshot(snap)}
+        {"ticker": tk, "posted_ts": now.timestamp(), "posted_snapshot": posted_snapshot(snap)}
     )
 
 

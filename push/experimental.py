@@ -8,7 +8,6 @@ and its price row (live_price_rows).
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import TypedDict, overload
 
 from instrument_identity import ticker_storage_key
@@ -24,7 +23,7 @@ from open_gap import (
     today_open,
 )
 from state import bar_store
-from time_et import ET, Session, ct_dated, day_text, sessions
+from time_et import Session, ct_dated, day_text, et_date, sessions
 
 
 class GapFollowed(TypedDict):
@@ -168,7 +167,7 @@ def _today_served(tk: str, now: float) -> TodayCard:
 
     `results` holds today's 9:30-9:35 result once Schwab's open bar has closed.
     """
-    day = datetime.fromtimestamp(now, ET).date().isoformat()
+    day = et_date(now).isoformat()
     held = sessions()
     if day not in held or not held[day].regular:
         return _today_card("Today", None, "no regular session today in Schwab's market hours", [])
@@ -178,7 +177,7 @@ def _today_served(tk: str, now: float) -> TodayCard:
         row = price_row(tk, now)
         # before the open the day's change still holds the last session's; the gap is the last
         # price's change, extended hours included (NET_CHANGE_PERCENT)
-        live = row["chg_pct_ext"]
+        live = row["NET_CHANGE_PERCENT"]
         if live is None:
             return _today_card(label, None, "no trade from Schwab yet", [])
         # the price row's own state and its trade time, left out when Schwab sent none

@@ -40,14 +40,13 @@ from stream_spine import (
     CAPTURE_REFUSED,
     CAPTURE_STORED,
     LOG,
-    STREAM_SCHEMA_SQL,
     CaptureWriter,
     HealthRegistry,
     MessageBus,
     StoredFirst,
-    quote_msg,
     refuses_every_write,
     store_capture_message,
+    verbatim_msg,
     writer_connection,
 )
 from tests.feed_live_helper import run_to_its_stop
@@ -155,8 +154,8 @@ def _stored(db) -> list:
 
 def _refuse(db, expiry: str) -> None:
     """Induced test condition: a trigger refuses this expiry, as a locked or full database would."""
+    CaptureWriter(db)  # the database as the Recorder makes it at its start
     conn = sqlite3.connect(db)
-    conn.executescript(STREAM_SCHEMA_SQL)
     conn.execute(
         "CREATE TRIGGER refuse BEFORE INSERT ON complete_chain_captures "
         f"WHEN NEW.expiry = '{expiry}' BEGIN SELECT RAISE(ABORT, 'refused'); END"
@@ -179,7 +178,9 @@ def test_a_capture_the_database_refuses_partway_is_kept_and_leaves_nothing_store
     assert published
     assert last_capture_per_day(db, "MRVL", 1) == []
     with closing(sqlite3.connect(db)) as read, read:
-        kept = read.execute("SELECT topic, msg_json FROM stream_write_failures").fetchall()
+        kept = read.execute(
+            "SELECT refused_topic, refused_message FROM stream_write_failures"
+        ).fetchall()
     assert [topic for topic, _msg in kept] == ["capture.MRVL"]
     assert json.loads(kept[0][1])["ts_utc"] == _BEGUN
 
@@ -197,8 +198,8 @@ def test_a_capture_sqlite_answers_full_is_refused_as_every_write_with_sqlites_ow
     """
     db = tmp_path / "stream_capture.db"
     writer = CaptureWriter(db)
-    quote = quote_msg(
-        symbol="TSLA", src="schwab_stream", ts_recv=_TSLA["ts_recv"], native=_TSLA["native"]
+    quote = verbatim_msg(
+        key="TSLA", src="schwab_stream", ts_recv=_TSLA["ts_recv"], content=_TSLA["content"]
     )
     with closing(writer_connection(db)) as conn:
         (pages,) = conn.execute("PRAGMA page_count").fetchone()
@@ -271,8 +272,8 @@ def test_a_chain_whose_history_cannot_be_read_goes_to_the_console_and_the_failur
     did not take is logged and kept by the Recorder with its error, as sent.
     """
     db = tmp_path / "ed_console.db"
+    CaptureWriter(db)  # the database as the Recorder makes it at its start
     with closing(sqlite3.connect(db)) as conn, conn:
-        conn.executescript(STREAM_SCHEMA_SQL)
         conn.execute(
             "INSERT INTO complete_chain_captures (ticker, expiry, ts_utc, completeness_basis, "
             "chain_json) VALUES ('MRVL', '2026-10-02', ?, ?, 'not json')",
@@ -284,7 +285,9 @@ def test_a_chain_whose_history_cannot_be_read_goes_to_the_console_and_the_failur
         sweep.deliver(_chain())
     assert {m["capture"] for topic, m in published if topic == "chain.MRVL"} == {False}
     with closing(sqlite3.connect(db)) as read, read:
-        (kept,) = read.execute("SELECT topic, msg_json, error FROM stream_write_failures")
+        (kept,) = read.execute(
+            "SELECT refused_topic, refused_message, write_error FROM stream_write_failures"
+        )
     assert (kept[0], json.loads(kept[1])["started"]) == ("chain_history.MRVL", _BEGUN)
     assert kept[2].startswith("JSONDecodeError")
     warned = [r.getMessage() for r in caplog.records]
@@ -300,7 +303,7 @@ def _capture(started: float = _BEGUN) -> cch.CaptureMessage:
         started,
         (None, None),
         [
-            {"expiry": e, "spot": None, "contracts": cts, "chains_answer": None}
+            {"expiry": e, "spot": None, "contracts": cts, "chains": None}
             for e, cts in _chain().by_expiry.items()
         ],
     )
@@ -504,7 +507,9 @@ def test_a_close_capture_refused_after_its_wait_gives_its_window_to_the_next_cha
     assert after[-1] is True and after.count(True) == 1, "the next chain, once as the capture"
     assert {c.ts_utc for c in last_capture_per_day(db, "MRVL", 1)} == {_BEGUN + 60}
     with closing(sqlite3.connect(db)) as read, read:
-        kept = read.execute("SELECT topic, msg_json FROM stream_write_failures").fetchall()
+        kept = read.execute(
+            "SELECT refused_topic, refused_message FROM stream_write_failures"
+        ).fetchall()
     assert [(topic, json.loads(msg)["ts_utc"]) for topic, msg in kept] == [("capture.MRVL", _BEGUN)]
 
 
@@ -565,7 +570,10 @@ def test_a_dead_writer_refuses_the_capture_and_counts_it_not_recorded(tmp_path):
     async def go() -> tuple[str, int]:
         bus, stop = MessageBus(), asyncio.Event()
         task = asyncio.create_task(writer.run(bus.subscribe("", policy=LOG), stop=stop))
-        bus.publish("quote.TSLA", _Defect(quote_msg(symbol="TSLA", src="t", ts_recv=1.0)))
+        bus.publish(
+            "quote.TSLA",
+            _Defect(verbatim_msg(key="TSLA", src="t", ts_recv=1.0, content={"key": "TSLA"})),
+        )
         await until(lambda: writer.status()["state"] == "dead")
         before = writer.status()["unrecorded"]
         outcome = writer.store_capture(_capture()).outcome()  # told at once: nothing to wait for
@@ -595,7 +603,10 @@ def test_a_capture_held_when_the_writer_dies_is_refused_and_counted_not_recorded
         await until(lambda: writer.status()["state"] == "recording")
         stored = writer.store_capture(_capture())
         await until(lambda: writer.status()["waiting"] == 1)
-        bus.publish("quote.TSLA", _Defect(quote_msg(symbol="TSLA", src="t", ts_recv=1.0)))
+        bus.publish(
+            "quote.TSLA",
+            _Defect(verbatim_msg(key="TSLA", src="t", ts_recv=1.0, content={"key": "TSLA"})),
+        )
         await until(lambda: writer.status()["waiting"] == 2)
         release.set()
         await until(lambda: writer.status()["state"] == "dead")

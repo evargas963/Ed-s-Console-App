@@ -46,7 +46,7 @@ from feed.schwab_client import (
     safe_get_chain,
     safe_get_quotes,
 )
-from live_price_rows import price_row
+from live_price_rows import PriceRow, price_row
 from numeric_contract import schwab_number
 from option_contract import (
     GREEK_FIELDS,
@@ -60,7 +60,14 @@ from stream_spine import (
     CAPTURE_HELD,
     CAPTURE_REFUSED,
     CAPTURE_STORED,
+    BusMessage,
     CaptureWriter,
+    ChainAnswerMessage,
+    ExpirationsAnswerMessage,
+    LevelOneRecord,
+    MarketsMessage,
+    PriceHistoryMessage,
+    QuotesAnswerMessage,
     StoredFirst,
     streamed_record,
 )
@@ -68,6 +75,7 @@ from time_et import (
     CLOSED,
     ET,
     ct_label,
+    et_date,
     option_close_product,
     options_closed_at,
     options_open,
@@ -95,7 +103,7 @@ def capture_slot(now_ts: float, ticker: str) -> float | None:
     levels read (a closed market's balance, the next day's prior day and its forces). None before
     it, and on a day with no regular option session or no answer: nothing is written.
     """
-    today = session(datetime.fromtimestamp(now_ts, ET).date().isoformat())
+    today = session(et_date(now_ts).isoformat())
     if today is None:
         return None
     product = option_close_product(ticker)
@@ -232,7 +240,7 @@ DAILY_ONCE = ("1m", "1m60", "5m365", "5m365r")
 
 def price_history_message(
     ticker: str, series: str, answer: dict[str, Any], fetched_ts: float
-) -> tuple[str, dict[str, Any]]:
+) -> tuple[str, PriceHistoryMessage]:
     """One series of a ticker's price history as its bus message.
 
     It is Schwab's whole answer as sent (its candles and every other field), recorded by the
@@ -240,10 +248,10 @@ def price_history_message(
     """
     return f"pricehistory.{ticker}.{series}", {
         "src": "schwab_pricehistory",
-        "symbol": ticker,
-        "series": series,
+        "ticker": ticker,
+        "history_series": series,
         "ts_recv": fetched_ts,
-        "answer": answer,
+        "pricehistory": answer,
     }
 
 
@@ -270,51 +278,51 @@ MARKETS_ANSWERED = (200, 400)
 
 def markets_message(
     day: str, status: int, answer: dict[str, Any], fetched_ts: float
-) -> tuple[str, dict[str, Any]]:
+) -> tuple[str, MarketsMessage]:
     """Schwab's /markets answer for `day` as its bus message, as sent, with its status."""
     return f"markets.{day}", {
         "src": "schwab_markets",
-        "date": day,
+        "market_date": day,
         "ts_recv": fetched_ts,
-        "status": status,
-        "answer": answer,
+        "status_code": status,
+        "market_hours": answer,
     }
 
 
 def chain_answer_message(
     ticker: str, expiry: date, resp: Answer, fetched_ts: float
-) -> tuple[str, dict[str, Any]]:
+) -> tuple[str, ChainAnswerMessage]:
     """One expiry's /chains answer as its bus message: the body exactly as received, its status.
 
     Recorded by the daemon's writer (rest_chains_raw); no screen reads it.
     """
     return f"chainanswer.{ticker}", {
         "src": "schwab_chains",
-        "symbol": ticker,
+        "ticker": ticker,
         "expiry": expiry.isoformat(),
         "ts_recv": fetched_ts,
-        "status": resp.status_code,
-        "body": resp.text,
+        "status_code": resp.status_code,
+        "chains": resp.text,
     }
 
 
 def expirations_answer_message(
     ticker: str, resp: Answer, fetched_ts: float
-) -> tuple[str, dict[str, Any]]:
+) -> tuple[str, ExpirationsAnswerMessage]:
     """One /expirationchain answer as its bus message: the body exactly as received, its status.
 
     Recorded by the daemon's writer (rest_expirations_raw); no screen reads it.
     """
     return f"expirationsanswer.{ticker}", {
         "src": "schwab_expirations",
-        "symbol": ticker,
+        "ticker": ticker,
         "ts_recv": fetched_ts,
-        "status": resp.status_code,
-        "body": resp.text,
+        "status_code": resp.status_code,
+        "expirationchain": resp.text,
     }
 
 
-def quotes_answer_message(resp: Answer, fetched_ts: float) -> tuple[str, dict[str, Any]]:
+def quotes_answer_message(resp: Answer, fetched_ts: float) -> tuple[str, QuotesAnswerMessage]:
     """One /quotes answer as its bus message: the body exactly as received, its status.
 
     Recorded by the daemon's writer (rest_quotes_raw); the console takes the quotes from
@@ -323,8 +331,8 @@ def quotes_answer_message(resp: Answer, fetched_ts: float) -> tuple[str, dict[st
     return "quotesanswer", {
         "src": "schwab_quotes",
         "ts_recv": fetched_ts,
-        "status": resp.status_code,
-        "body": resp.text,
+        "status_code": resp.status_code,
+        "quotes": resp.text,
     }
 
 
@@ -432,11 +440,11 @@ class ChainSweep:
         self,
         db_path: Path | str,
         watchlist: list[str],
-        publish: Callable[[str, dict[str, Any]], object],
+        publish: Callable[[str, BusMessage], object],
         clock: Callable[[], float] = time_et.now,
         *,
         failures: CaptureWriter,
-        streamed: Callable[[str], tuple[str, dict[str, Any]] | None],
+        streamed: Callable[[str], LevelOneRecord | None],
         shown: Callable[[], list[str]] = list,
         capture_wait_sec: float = CAPTURE_WAIT_SEC,
     ) -> None:
@@ -486,7 +494,7 @@ class ChainSweep:
         """One pass of `work`: whether it asked for any price history or chain."""
         if self.waits(schwab_client) is not None or not self.watchlist:
             return False
-        today = datetime.fromtimestamp(self.clock(), ET).date()
+        today = et_date(self.clock())
         self.fetch_markets(
             schwab_client,
             [(today - timedelta(days=n)).isoformat() for n in range(MARKETS_DAYS_BACK, -1, -1)],
@@ -552,7 +560,7 @@ class ChainSweep:
                 CLOSED,
             )
             return now.timestamp() // span > asked // span and in_session
-        if datetime.fromtimestamp(asked, ET).date() < now.date():
+        if et_date(asked) < now.date():
             return True
         if series in DAILY_ONCE:
             return False
@@ -571,10 +579,7 @@ class ChainSweep:
         once per ET date.
         """
         if ticker not in self._optioned:
-            return (
-                ticker not in self._fetched
-                or datetime.fromtimestamp(self._fetched[ticker], ET).date() < now.date()
-            )
+            return ticker not in self._fetched or et_date(self._fetched[ticker]) < now.date()
         if options_open(now) is not False:
             return True
         closed = options_closed_at(now)
@@ -591,7 +596,7 @@ class ChainSweep:
         the daemon's writer to record and the console to take. An answer not in MARKETS_ANSWERED
         (log_request has it), or none, is asked again the next time.
         """
-        today = datetime.fromtimestamp(self.clock(), ET).date()
+        today = et_date(self.clock())
         for day in days:
             if self._markets_day.get(day) == today:
                 continue
@@ -743,7 +748,7 @@ class ChainSweep:
         chain = _Chain(ticker, self.clock())
         try:
             client = schwab_client()
-            today = datetime.fromtimestamp(chain.started, ET).date()
+            today = et_date(chain.started)
             listed, resp = option_expiries(client, ticker, today)
             self.publish(*expirations_answer_message(ticker, resp, self.clock()))
             if listed is None:
@@ -936,9 +941,11 @@ class ChainSweep:
         daemon's price row holds it now that the chain is complete.
         """
         now = self.clock()
-        row = price_row(chain.ticker, now)
-        if row["spot"] is not None:  # a trade time without its price is no spot
-            chain.spot, chain.spot_ts = row["spot"], row["trade_ts"]
+        row: PriceRow = price_row(chain.ticker, now)
+        traded = row["TRADE_TIME_MILLIS"]
+        if row["LAST_PRICE"] is not None:  # a trade time without its price is no spot
+            chain.spot = row["LAST_PRICE"]
+            chain.spot_ts = None if traded is None else traded / 1000.0
         contracts = chain.contracts()
         captured = False  # a chain whose history is not stored is no capture
         try:
@@ -1039,7 +1046,7 @@ class ChainSweep:
                     "expiry": expiry,
                     "spot": chain.spots[expiry],
                     "contracts": cts,
-                    "chains_answer": chain.bodies.get(expiry),  # absent: not recorded
+                    "chains": chain.bodies.get(expiry),  # absent: not recorded
                 }
                 for expiry, cts in chain.by_expiry.items()
             ],

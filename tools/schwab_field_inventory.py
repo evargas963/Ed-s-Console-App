@@ -383,8 +383,8 @@ def captured_stream_paths(db: Path, now: float) -> dict[tuple[str, str], set[str
             for hour in range(1, HOURS_READ + 1):
                 start = now - hour * 3600
                 for (raw,) in con.execute(
-                    f"SELECT native_json FROM {table} WHERE ts_recv >= ? AND ts_recv < ? "
-                    "AND native_json IS NOT NULL LIMIT ?",
+                    f"SELECT content FROM {table} WHERE ts_recv >= ? AND ts_recv < ? "
+                    "AND content IS NOT NULL LIMIT ?",
                     (start, start + 3600, MESSAGES_PER_HOUR),
                 ):
                     found: dict[str, str] = {}

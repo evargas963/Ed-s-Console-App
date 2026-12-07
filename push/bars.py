@@ -17,7 +17,7 @@ from live_price_rows import bar_change
 from numeric_contract import count_text, price_text
 from push.asked import tf_asked
 from state import bar_store
-from time_et import ET, ct_label, ct_ticks, session
+from time_et import ET, ct_label, ct_ticks, et_date, session
 
 #: the most 1-minute bars one `bars` panel spans
 BARS_LIMIT_MAX = 12000
@@ -68,7 +68,8 @@ def _traded_since(row: lmp.QuoteRow, opened: float) -> bool:
     By Schwab's REGULAR_MARKET_TRADE_MILLIS, the time of REGULAR_MARKET_LAST_PRICE itself, never
     an extended hours trade's.
     """
-    return row.regular_trade_ts is not None and row.regular_trade_ts >= opened
+    traded = row.REGULAR_MARKET_TRADE_MILLIS
+    return traded is not None and traded / 1000.0 >= opened
 
 
 def todays_candles(tk: str, now: datetime) -> list[Candle]:
@@ -83,16 +84,16 @@ def todays_candles(tk: str, now: datetime) -> list[Candle]:
     REGULAR_MARKET_TRADE_MILLIS) is before today's open, its values an earlier day's. Its time is
     the session's open.
     """
-    s = session(now.astimezone(ET).date().isoformat())
+    s = session(et_date(now).isoformat())
     row = lmp.get_quote(tk)
     if s is None or not s.regular or now < s.regular[0][0]:
         return []
     if not _traded_since(row, s.regular[0][0].timestamp()):  # the day values are an earlier day's
         return []
-    o, h, lo, c = row.open_price, row.high_price, row.low_price, row.regular_last
+    o, h, lo, c = row.OPEN_PRICE, row.HIGH_PRICE, row.LOW_PRICE, row.REGULAR_MARKET_LAST_PRICE
     if o is None or h is None or lo is None or c is None or o == 0:
         return []
-    return [Candle(s.regular[0][0].timestamp(), o, h, lo, c, row.total_volume)]
+    return [Candle(s.regular[0][0].timestamp(), o, h, lo, c, row.TOTAL_VOLUME)]
 
 
 def daily_candles(tk: str, now: datetime) -> list[Candle]:
@@ -102,16 +103,16 @@ def daily_candles(tk: str, now: datetime) -> list[Candle]:
     yet: none held), today's candle of it once Schwab's regular window for today has ended and
     Schwab has sent it. Until then today's is the one Schwab pushes (todays_candles).
     """
-    today = now.astimezone(ET).date()
+    today = et_date(now)
     s = session(today.isoformat())
     ended = s is not None and bool(s.regular) and now >= s.regular[-1][1]
     sent = bar_store.series(tk, "1d")
     daily = [
         c
-        for day, c in ((datetime.fromtimestamp(c.ts, ET).date(), c) for c in sent)
+        for day, c in ((et_date(c.ts), c) for c in sent)
         if day < today or (ended and day == today)
     ]
-    if daily and datetime.fromtimestamp(daily[-1].ts, ET).date() == today:
+    if daily and et_date(daily[-1].ts) == today:
         return daily
     return daily + todays_candles(tk, now)
 
@@ -190,7 +191,7 @@ def forming(ticker: str, now: float, params: dict[str, Any]) -> FormingPanel:
     at = datetime.fromtimestamp(now, ET)
     if tf == "D":
         daily = daily_candles(ticker, at)
-        today = [c for c in daily[-1:] if datetime.fromtimestamp(c.ts, ET).date() == at.date()]
+        today = [c for c in daily[-1:] if et_date(c.ts) == at.date()]
         return {"tf": tf, "bars": [_served(c) for c in today], "trade_time_ct": None}
     newest = bar_store.bars_1m(ticker, int(tf))
     built = [m for m in lmp.built_minutes(ticker) if not newest or m.ts > newest[-1].ts]
@@ -224,7 +225,7 @@ def _tf_bucket_key(t: float, tf: str) -> date | float:
     the time of that bar, as Schwab stamps its own.
     """
     if tf == "D":
-        return datetime.fromtimestamp(t, ET).date()
+        return et_date(t)
     step = int(tf) * 60
     return float(t // step * step)
 
@@ -260,11 +261,9 @@ def chart_bars(tk: str, tf: str, minutes: list[Candle], now: datetime) -> list[C
     up from the 1-minute bars. The daily bars are always daily_candles', the ATR's own.
     """
     if tf == "D":
-        first_day = datetime.fromtimestamp(minutes[0].ts, ET).date() if minutes else None
+        first_day = et_date(minutes[0].ts) if minutes else None
         return [
-            c
-            for c in daily_candles(tk, now)
-            if first_day is None or first_day <= datetime.fromtimestamp(c.ts, ET).date()
+            c for c in daily_candles(tk, now) if first_day is None or first_day <= et_date(c.ts)
         ]
     sent = bar_store.series(tk, SCHWAB_SERIES[tf]) if tf in SCHWAB_SERIES else []
     if not sent:

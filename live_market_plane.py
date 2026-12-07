@@ -50,35 +50,33 @@ LIVE, OFFLINE, NOT_LIVE = "LIVE", "OFFLINE", "NOT LIVE"
 class QuoteRow:
     """A symbol's LEVELONE_EQUITIES row: each field the last value Schwab sent for it.
 
-    None until Schwab sends one, and when the one it sent is not a number (rule 2). `spot` is
-    LAST_PRICE; `regular_last` the regular session's last trade; `chg_pct` the day's change,
-    Schwab's REGULAR_MARKET_CHANGE_PERCENT, and `chg_pct_ext` its NET_CHANGE_PERCENT;
-    `exchange_quote_ts`, `trade_ts` and `regular_trade_ts` QUOTE_TIME, TRADE_TIME and
-    REGULAR_MARKET_TRADE_MILLIS, the regular session's last trade's time (epoch s);
-    `server_received_ts` the daemon's receive time of the row's newest message.
+    Each field carries Schwab's own name (Streamer API §3.1) and its value as sent, the times in
+    milliseconds since the epoch; None until Schwab sends one, and when the one it sent is not a
+    number (rule 2). `ticker` is the symbol's storage key; `ts_recv` the daemon's receive time of
+    the row's newest message (epoch s).
     """
 
     ticker: str = ""
-    spot: float | None = None
-    bid: float | None = None
-    ask: float | None = None
-    mark: float | None = None
-    bid_size: float | None = None
-    ask_size: float | None = None
-    last_size: float | None = None
-    total_volume: float | None = None
-    open_price: float | None = None
-    high_price: float | None = None
-    low_price: float | None = None
-    regular_last: float | None = None
-    chg_pct: float | None = None
-    chg_pct_ext: float | None = None
-    net_change: float | None = None
-    exchange_quote_ts: float | None = None
-    trade_ts: float | None = None
-    regular_trade_ts: float | None = None
-    security_status: str | None = None
-    server_received_ts: float | None = None
+    LAST_PRICE: float | None = None
+    BID_PRICE: float | None = None
+    ASK_PRICE: float | None = None
+    MARK: float | None = None
+    BID_SIZE: float | None = None
+    ASK_SIZE: float | None = None
+    LAST_SIZE: float | None = None
+    TOTAL_VOLUME: float | None = None
+    OPEN_PRICE: float | None = None
+    HIGH_PRICE: float | None = None
+    LOW_PRICE: float | None = None
+    REGULAR_MARKET_LAST_PRICE: float | None = None
+    REGULAR_MARKET_CHANGE_PERCENT: float | None = None
+    NET_CHANGE_PERCENT: float | None = None
+    NET_CHANGE: float | None = None
+    QUOTE_TIME_MILLIS: float | None = None
+    TRADE_TIME_MILLIS: float | None = None
+    REGULAR_MARKET_TRADE_MILLIS: float | None = None
+    SECURITY_STATUS: str | None = None
+    ts_recv: float | None = None
 
 
 #: a symbol no LEVELONE_EQUITIES message has reached: every field unknown
@@ -119,6 +117,10 @@ _SIGNED_FIELDS = ("NET_CHANGE", "NET_CHANGE_PERCENT", "REGULAR_MARKET_CHANGE_PER
 #: trading status (measured: $SPX Closed outside regular hours, stocks Closed 20:00-04:00 ET, SPY
 #: Normal on a Saturday)
 _TEXT_FIELDS = ("SECURITY_STATUS",)
+#: Schwab's EXCHANGE_NAME (field 25) for an index: its value is calculated, never a trade
+#: (measured 2026-12-07: $VIX, $SPX and $NDX "Index", EXCHANGE_ID "0"; SPY and IWM "NYSE Arca",
+#: QQQ, META and TSLA "NASDAQ")
+INDEX_EXCHANGE = "Index"
 
 
 def _read_stream_field(name: str, raw: Any) -> float | str | None:
@@ -128,8 +130,7 @@ def _read_stream_field(name: str, raw: Any) -> float | str | None:
     if name in _COUNT_FIELDS:
         return schwab_count(raw)
     if name in _CLOCK_FIELDS:
-        t = schwab_time_ms(raw)
-        return None if t is None else t / 1000.0
+        return schwab_time_ms(raw)
     return schwab_number(raw)
 
 
@@ -173,70 +174,64 @@ def record_from_level_one_equity(ticker: str, item: dict[str, Any], *, received_
     if not sent:  # no field the plane reads, an empty message's none among them
         return False
     held = {name: v for name, v in sent.items() if v is not None}
-    out, trade_ts = _plane_row(t, held, rts)
+    out = _plane_row(t, held, rts)
+    trade_ts = None if out.TRADE_TIME_MILLIS is None else out.TRADE_TIME_MILLIS / 1000.0
     with _lock:
         _by_ticker[t] = out
-        built = next_built(_built.get(t), out.spot, trade_ts)
+        built = next_built(_built.get(t), out.LAST_PRICE, trade_ts)
         if built is not None:
             _built[t] = built
-    if trade_ts is not None:
-        # the last trade Schwab streamed: the day's first one starts its pre-market (session_label)
+    if trade_ts is not None and item.get("EXCHANGE_NAME") not in (None, INDEX_EXCHANGE):
+        # a stock's last trade Schwab streamed, on the exchange Schwab names: the day's first one
+        # starts its pre-market (session_label); an index's value is no trade
         record_trade(datetime.fromtimestamp(trade_ts, ET))
     for fn in _row_listeners:
         fn(t)
     return True
 
 
-def _plane_row(
-    t: str, snapshot: dict[str, float | str], rts: float
-) -> tuple[QuoteRow, float | None]:
-    """Return the plane's row of `t` and its trade time (epoch s; None: none held).
-
-    Each field of the row is the last one Schwab sent (`snapshot`).
-    """
+def _plane_row(t: str, snapshot: dict[str, float | str], rts: float) -> QuoteRow:
+    """Return the plane's row of `t`: each field the last one Schwab sent (`snapshot`)."""
 
     def number(name: str) -> float | None:
         """Return a number field's value (a price, a count, a clock); None when not held."""
         v = snapshot.get(name)
         return v if isinstance(v, float | int) else None
 
-    trade_ms = number(VENDOR_TRADE_TIME)
-    trade_ts = None if trade_ms is None else trade_ms / 1000.0
     status = snapshot.get("SECURITY_STATUS")
-    row = QuoteRow(
+    return QuoteRow(
         ticker=t,
-        spot=number(VENDOR_LAST_PRICE),
-        bid=number("BID_PRICE"),
-        ask=number("ASK_PRICE"),
-        mark=number("MARK"),
-        bid_size=number("BID_SIZE"),
-        ask_size=number("ASK_SIZE"),
-        last_size=number(VENDOR_LAST_SIZE),
-        total_volume=number("TOTAL_VOLUME"),
-        open_price=number("OPEN_PRICE"),
-        high_price=number("HIGH_PRICE"),
-        low_price=number("LOW_PRICE"),
+        LAST_PRICE=number(VENDOR_LAST_PRICE),
+        BID_PRICE=number("BID_PRICE"),
+        ASK_PRICE=number("ASK_PRICE"),
+        MARK=number("MARK"),
+        BID_SIZE=number("BID_SIZE"),
+        ASK_SIZE=number("ASK_SIZE"),
+        LAST_SIZE=number(VENDOR_LAST_SIZE),
+        TOTAL_VOLUME=number("TOTAL_VOLUME"),
+        OPEN_PRICE=number("OPEN_PRICE"),
+        HIGH_PRICE=number("HIGH_PRICE"),
+        LOW_PRICE=number("LOW_PRICE"),
         # the regular session's last trade: it stands from that session's close, while LAST_PRICE
         # goes on with the extended hours' trades (today's daily candle closes on it)
-        regular_last=number("REGULAR_MARKET_LAST_PRICE"),
+        REGULAR_MARKET_LAST_PRICE=number("REGULAR_MARKET_LAST_PRICE"),
         # the day's change, Schwab's own (0 hops): REGULAR_MARKET_CHANGE_PERCENT is the regular
         # session's vs the prior close; Schwab sets it to 0 at the open and holds the session's
         # last value until the next open (recorded 2026-12-03/04: SPY +0.04331 from Thursday's
         # close through Friday's 07:40 ET refresh, 0 at 09:29:58 ET). NET_CHANGE_PERCENT is the
         # last price's, extended hours included, against a CLOSE_PRICE Schwab moves to the day's
         # close after it: an index, which trades no extended hours, reads 0 from then on
-        chg_pct=number("REGULAR_MARKET_CHANGE_PERCENT"),
-        chg_pct_ext=number("NET_CHANGE_PERCENT"),
-        net_change=number("NET_CHANGE"),
-        exchange_quote_ts=number("QUOTE_TIME_MILLIS"),  # TRADE_TIME never stands in
+        REGULAR_MARKET_CHANGE_PERCENT=number("REGULAR_MARKET_CHANGE_PERCENT"),
+        NET_CHANGE_PERCENT=number("NET_CHANGE_PERCENT"),
+        NET_CHANGE=number("NET_CHANGE"),
+        QUOTE_TIME_MILLIS=number("QUOTE_TIME_MILLIS"),  # TRADE_TIME_MILLIS never stands in
         # the exchange time of the last trade: the clock a LAST_PRICE tick belongs to (candles)
-        trade_ts=trade_ts,
-        # Schwab's time of the regular session's last trade: regular_last's own time
-        regular_trade_ts=number("REGULAR_MARKET_TRADE_MILLIS"),
-        security_status=status if isinstance(status, str) else None,
-        server_received_ts=rts,
+        TRADE_TIME_MILLIS=number(VENDOR_TRADE_TIME),
+        # the time of the regular session's last trade: REGULAR_MARKET_LAST_PRICE's own
+        REGULAR_MARKET_TRADE_MILLIS=number("REGULAR_MARKET_TRADE_MILLIS"),
+        SECURITY_STATUS=status if isinstance(status, str) else None,
+        ts_recv=rts,
     )
-    return row, trade_ts
 
 
 #: callables told the ticker of every published row, in the process that owns this plane: the
@@ -461,7 +456,7 @@ def not_trading(symbol: str, service: str, now: float, market: str | None) -> st
     if service in OPTION_SERVICES:
         return _OPTION_HOURS_WHY[None if market is None else options_open(at, market)]
     t = ticker_storage_key(symbol)
-    status = get_quote(t).security_status
+    status = get_quote(t).SECURITY_STATUS
     return f"Schwab marks {display_symbol(t)} {status}" if status in ("Closed", "Halted") else None
 
 

@@ -43,10 +43,9 @@ from stream_spine import (
     LATEST,
     HealthRegistry,
     MessageBus,
-    QuoteMessage,
+    VerbatimMessage,
     book_msg,
     current_key,
-    quote_msg,
     verbatim_msg,
 )
 from tests.feed_live_helper import RTH_INSTANT, clock_from, daemon_status
@@ -59,7 +58,7 @@ _CONTRACT = "SPY   260918C00500000"
 #: SPY's LEVELONE_EQUITIES message of 2026-11-11 as Schwab sent it, the base of every SPY trade
 #: here (tests/fixtures/real_premarket_first_prints_2026_11_11.json)
 SPY_SENT = next(
-    m["item"]
+    m["content"]
     for m in json.loads(
         (
             Path(__file__).parent / "fixtures" / "real_premarket_first_prints_2026_11_11.json"
@@ -71,9 +70,9 @@ SPY_SENT = next(
 SPY_LAST = SPY_SENT["LAST_PRICE"]
 
 
-def _spy_trade(last: float, ts: float) -> QuoteMessage:
+def _spy_trade(last: float, ts: float) -> VerbatimMessage:
     """SPY's real message with a trade at `last` and `ts` (INDUCED: a cent's spread round it)."""
-    native = {
+    content = {
         **SPY_SENT,
         "BID_PRICE": last - 0.01,
         "ASK_PRICE": last + 0.01,
@@ -81,7 +80,7 @@ def _spy_trade(last: float, ts: float) -> QuoteMessage:
         "QUOTE_TIME_MILLIS": int(ts * 1000),
         "TRADE_TIME_MILLIS": int(ts * 1000),
     }
-    return quote_msg(symbol="SPY", src="schwab_l1", ts_recv=ts, native=native)
+    return verbatim_msg(key="SPY", src="schwab_l1", ts_recv=ts, content=content)
 
 
 def listener() -> tuple[socket.socket, str]:
@@ -315,11 +314,16 @@ def test_a_non_schwab_message_on_the_same_topic_is_never_forwarded():
         assert not web.server_state.connections  # the console reads the bus: no copy over a socket
         bus.publish(
             "quote.SPY",
-            quote_msg(
-                symbol="SPY",
+            verbatim_msg(
+                key="SPY",
                 src="not_schwab",
                 ts_recv=time_et.now(),
-                native={"BID_PRICE": 1.0, "ASK_PRICE": 1.1, "LAST_PRICE": 1.05, "CLOSE_PRICE": 1.0},
+                content={
+                    "BID_PRICE": 1.0,
+                    "ASK_PRICE": 1.1,
+                    "LAST_PRICE": 1.05,
+                    "CLOSE_PRICE": 1.0,
+                },
             ),
         )
         ts = time_et.now()
@@ -336,10 +340,10 @@ def test_a_non_schwab_message_on_the_same_topic_is_never_forwarded():
                     break
         finally:
             bus.unsubscribe(sub)
-        assert record["native"]["CLOSE_PRICE"] == SPY_SENT["CLOSE_PRICE"], (
+        assert record["content"]["CLOSE_PRICE"] == SPY_SENT["CLOSE_PRICE"], (
             "a non-Schwab value was forwarded as Schwab's"
         )
-        assert record["native"]["LAST_PRICE"] == SPY_LAST + 0.01
+        assert record["content"]["LAST_PRICE"] == SPY_LAST + 0.01
 
     asyncio.run(_run(body))
 
@@ -356,17 +360,17 @@ def test_option_l1_and_book_update_the_contract_and_report_greeks():
         bus.publish(
             f"optquote.{_CONTRACT}",
             verbatim_msg(
-                symbol=_CONTRACT,
+                key=_CONTRACT,
                 content={"key": _CONTRACT, "BID_PRICE": 1.2, "ASK_PRICE": 1.3, "TOTAL_VOLUME": 5},
                 src="schwab_options_l1",
                 ts_recv=ts,
-                schwab_ts=sent,
+                timestamp=sent,
             ),
         )
         bus.publish(
             f"book.{_CONTRACT}",
             book_msg(
-                symbol=_CONTRACT,
+                key=_CONTRACT,
                 service="OPTIONS_BOOK",
                 src="schwab_book",
                 ts_recv=ts,
@@ -375,8 +379,8 @@ def test_option_l1_and_book_update_the_contract_and_report_greeks():
         )
         assert await until(lambda: _CONTRACT in seen)
         assert seen.count(_CONTRACT) == 1
-        assert ofls.streamed_values([_CONTRACT])[_CONTRACT].greeks.total_volume.at == sent / 1000
-        assert ofls.option_top(_CONTRACT) == StreamedTop(bid=1.2, ask=1.3)
+        assert ofls.streamed_values([_CONTRACT])[_CONTRACT].greeks.TOTAL_VOLUME.at == sent / 1000
+        assert ofls.option_top(_CONTRACT) == StreamedTop(BID_PRICE=1.2, ASK_PRICE=1.3)
 
     asyncio.run(_run(body, on_tick=seen.append))
 
@@ -493,8 +497,9 @@ def test_no_daemon_serves_nothing_and_the_feed_starts_once_one_is_bound(caplog):
 def test_a_message_missing_its_receive_time_is_dropped_whole(caplog):
     """A record that fails to apply is counted and logged, and the console's loop goes on.
 
-    INDUCED: SPY's real quote with no receive time, on topics of their own (ZZZNOPE0, ...), which
-    the daemon's constructor (stream_spine.quote_msg) never makes. Each fails to apply: its trade
+    INDUCED: SPY's real quote with no receive time (`ts_recv` None), on topics of their own
+    (ZZZNOPE0, ...), which the daemon's constructor (stream_spine.verbatim_msg) never makes. The bus
+    takes it, as it takes any stream item of the one shape. Each fails to apply: its trade
     has no receive time to be stamped with (each field's is none), so nothing of it reaches a
     tape, each is counted (Feed.apply_failures) and the daemon's status beat carries the count,
     the failure the count reaches a power of two at is logged with its traceback, the one before
@@ -508,9 +513,9 @@ def test_a_message_missing_its_receive_time_is_dropped_whole(caplog):
 
     async def body(bus, _web):
         for sym in bad:
-            msg: dict[str, Any] = dict(_spy_trade(SPY_LAST, clock()))  # INDUCED: another shape
-            msg["symbol"] = sym
-            del msg["ts_recv"]
+            msg: dict[str, Any] = dict(_spy_trade(SPY_LAST, clock()))  # INDUCED: no receive time
+            msg["key"] = sym
+            msg["ts_recv"] = None
             bus.publish(f"quote.{sym}", msg)
         ts = clock()
         bus.publish("quote.SPY", _spy_trade(SPY_LAST, ts))
@@ -536,7 +541,9 @@ def test_a_message_missing_its_receive_time_is_dropped_whole(caplog):
 #: production's stream of 2026-10-05 14:00:00-14:00:03 CT (RTH): every LEVELONE_OPTIONS item
 #: Schwab sent, in receive order, as stored, as the daemon publishes each
 _OPTION_BURST = [
-    connection.bus_message(m["service"], m["item"]["key"], m["item"], m["schwab_ts"], m["ts_recv"])
+    connection.bus_message(
+        m["service"], m["content"]["key"], m["content"], m["timestamp"], m["ts_recv"]
+    )
     for m in json.loads(
         (Path(__file__).parent / "fixtures" / "real_stream_mix_2026_10_05_1400ct.json").read_text(
             encoding="utf-8"
@@ -548,7 +555,7 @@ _OPTION_BURST = [
 
 def _has_bid(symbol: str, bid: float) -> bool:
     """Whether the console's top of book for `symbol` holds `bid`."""
-    return ofls.option_top(symbol).bid == bid
+    return bid == ofls.option_top(symbol).BID_PRICE
 
 
 @pytest.mark.usefixtures("feed")
@@ -565,13 +572,13 @@ def test_the_console_takes_its_records_many_to_a_turn_of_its_loop():
     for _kind, msg in _OPTION_BURST:
         assert "content" in msg, "an option record carries what Schwab sent"
         if "BID_PRICE" in msg["content"]:
-            newest[msg["symbol"]] = msg["content"]["BID_PRICE"]
+            newest[msg["key"]] = msg["content"]["BID_PRICE"]
 
     async def run():
         bus = MessageBus()
         ofs.bind_daemon(capture.Daemon(bus, HealthRegistry(), []))
         for kind, msg in _OPTION_BURST:
-            bus.publish(f"{kind}.{msg['symbol']}", msg)
+            bus.publish(f"{kind}.{msg['key']}", msg)
         turns = 0
 
         async def count():
@@ -592,7 +599,7 @@ def test_the_console_takes_its_records_many_to_a_turn_of_its_loop():
         return turns
 
     turns = asyncio.run(run())
-    contracts = len({msg["symbol"] for _kind, msg in _OPTION_BURST})
+    contracts = len({msg["key"] for _kind, msg in _OPTION_BURST})
     assert len(newest) > 2 * ofs.RECORDS_PER_TURN, "a burst of several turns' records"
     assert turns <= 2 * (contracts // ofs.RECORDS_PER_TURN + 1), (
         f"{turns} turns of the loop for {contracts} contracts' records"
@@ -617,21 +624,21 @@ def test_a_late_console_gets_the_current_record_with_each_fields_own_time():
         t_quote = time_et.now() - 1.0
         bus.publish(
             "quote.SPY",
-            quote_msg(
-                symbol="SPY",
+            verbatim_msg(
+                key="SPY",
                 src="schwab_l1",
                 ts_recv=t_trade,
                 # the real message's trade fields alone, as Schwab sends a change
-                native={k: SPY_SENT[k] for k in ("key", "LAST_PRICE", "CLOSE_PRICE")},
+                content={k: SPY_SENT[k] for k in ("key", "LAST_PRICE", "CLOSE_PRICE")},
             ),
         )
         bus.publish(
             "quote.SPY",
-            quote_msg(
-                symbol="SPY",
+            verbatim_msg(
+                key="SPY",
                 src="schwab_l1",
                 ts_recv=t_quote,
-                native={k: SPY_SENT[k] for k in ("key", "BID_PRICE", "ASK_PRICE")},
+                content={k: SPY_SENT[k] for k in ("key", "BID_PRICE", "ASK_PRICE")},
             ),
         )  # publish is synchronous: both are the bus's current record now
         assert ofs.start_order_flow_stream()

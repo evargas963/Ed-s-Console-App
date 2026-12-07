@@ -1,11 +1,11 @@
 {
- "source": "production stream_capture.db stream_quotes_raw, read-only, 2026-10-24: Schwab LEVELONE_EQUITIES messages carrying SECURITY_STATUS (field 32), native_json as stored",
+ "source": "production stream_capture.db stream_quotes_raw, read-only, 2026-10-24: Schwab LEVELONE_EQUITIES messages carrying SECURITY_STATUS (field 32), content as stored",
  "messages": [
   {
    "ts_recv": 1792416601.4951808,
    "received_et": "2026-10-19T09:30:01.495181-04:00",
-   "symbol": "$SPX",
-   "item": {
+   "key": "$SPX",
+   "content": {
     "key": "$SPX",
     "BID_PRICE": 7673.82,
     "ASK_PRICE": 7724.54,
@@ -31,8 +31,8 @@
   {
    "ts_recv": 1792440000.5607588,
    "received_et": "2026-10-19T16:00:00.560759-04:00",
-   "symbol": "$SPX",
-   "item": {
+   "key": "$SPX",
+   "content": {
     "key": "$SPX",
     "BID_PRICE": 7690.03,
     "ASK_PRICE": 7692.23,
@@ -55,8 +55,8 @@
   {
    "ts_recv": 1792816690.3800025,
    "received_et": "2026-10-24T00:38:10.380002-04:00",
-   "symbol": "SPY",
-   "item": {
+   "key": "SPY",
+   "content": {
     "key": "SPY",
     "delayed": false,
     "assetMainType": "EQUITY",
@@ -123,8 +123,8 @@
   {
    "ts_recv": 1792386134.7022157,
    "received_et": "2026-10-19T01:02:14.702216-04:00",
-   "symbol": "NVDA",
-   "item": {
+   "key": "NVDA",
+   "content": {
     "key": "NVDA",
     "delayed": false,
     "assetMainType": "EQUITY",
@@ -191,8 +191,8 @@
   {
    "ts_recv": 1792396801.1729183,
    "received_et": "2026-10-19T04:00:01.172918-04:00",
-   "symbol": "NVDA",
-   "item": {
+   "key": "NVDA",
+   "content": {
     "key": "NVDA",
     "52": 0.004593,
     "54": 6991.185552,

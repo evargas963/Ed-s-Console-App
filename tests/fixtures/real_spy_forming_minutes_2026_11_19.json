@@ -5,7 +5,7 @@
   {
    "ts_recv": 1795100163.6182451,
    "service": "CHART_EQUITY",
-   "native": {
+   "content": {
     "seq": 944,
     "key": "SPY",
     "SEQUENCE": 175,
@@ -21,7 +21,7 @@
   {
    "ts_recv": 1795100223.4408686,
    "service": "CHART_EQUITY",
-   "native": {
+   "content": {
     "seq": 945,
     "key": "SPY",
     "SEQUENCE": 176,
@@ -37,7 +37,7 @@
   {
    "ts_recv": 1795100283.4001482,
    "service": "CHART_EQUITY",
-   "native": {
+   "content": {
     "seq": 946,
     "key": "SPY",
     "SEQUENCE": 177,
@@ -53,7 +53,7 @@
   {
    "ts_recv": 1795100352.6073215,
    "service": "CHART_EQUITY",
-   "native": {
+   "content": {
     "seq": 947,
     "key": "SPY",
     "SEQUENCE": 178,
@@ -69,7 +69,7 @@
   {
    "ts_recv": 1795100402.683256,
    "service": "CHART_EQUITY",
-   "native": {
+   "content": {
     "seq": 948,
     "key": "SPY",
     "SEQUENCE": 179,
@@ -85,7 +85,7 @@
   {
    "ts_recv": 1795100430.0458443,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -117,7 +117,7 @@
   {
    "ts_recv": 1795100430.8560371,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 6978483.003531,
     "55": 40,
@@ -150,7 +150,7 @@
   {
    "ts_recv": 1795100431.9899132,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -187,7 +187,7 @@
   {
    "ts_recv": 1795100433.1598778,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -226,7 +226,7 @@
   {
    "ts_recv": 1795100434.3818047,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 160,
     "53": 160,
@@ -263,7 +263,7 @@
   {
    "ts_recv": 1795100435.1191666,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 227,
     "53": 227,
@@ -302,7 +302,7 @@
   {
    "ts_recv": 1795100436.5920708,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -341,7 +341,7 @@
   {
    "ts_recv": 1795100437.541425,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -378,7 +378,7 @@
   {
    "ts_recv": 1795100438.7574272,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7016963.611868,
     "55": 200,
@@ -412,7 +412,7 @@
   {
    "ts_recv": 1795100439.4280646,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -451,7 +451,7 @@
   {
    "ts_recv": 1795100440.508619,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -490,7 +490,7 @@
   {
    "ts_recv": 1795100441.5135136,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7027185.169791,
     "55": 80,
@@ -523,7 +523,7 @@
   {
    "ts_recv": 1795100442.6665223,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 120,
     "53": 120,
@@ -556,7 +556,7 @@
   {
    "ts_recv": 1795100443.7179096,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -584,7 +584,7 @@
   {
    "ts_recv": 1795100444.9060476,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7045755.011905,
     "56": 40,
@@ -617,7 +617,7 @@
   {
    "ts_recv": 1795100445.8742034,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 2540,
     "53": 2540,
@@ -654,7 +654,7 @@
   {
    "ts_recv": 1795100447.037226,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -693,7 +693,7 @@
   {
    "ts_recv": 1795100448.0740728,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -732,7 +732,7 @@
   {
    "ts_recv": 1795100449.1190786,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7101945.728843,
     "55": 120,
@@ -767,7 +767,7 @@
   {
    "ts_recv": 1795100450.4614744,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -806,7 +806,7 @@
   {
    "ts_recv": 1795100451.3019905,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 59,
     "53": 59,
@@ -843,7 +843,7 @@
   {
    "ts_recv": 1795100452.0552053,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 60,
     "53": 60,
@@ -881,7 +881,7 @@
   {
    "ts_recv": 1795100453.2474945,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 58,
     "53": 58,
@@ -918,7 +918,7 @@
   {
    "ts_recv": 1795100454.5268135,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -957,7 +957,7 @@
   {
    "ts_recv": 1795100455.3546596,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 160,
     "53": 160,
@@ -992,7 +992,7 @@
   {
    "ts_recv": 1795100456.4797041,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -1027,7 +1027,7 @@
   {
    "ts_recv": 1795100457.8805854,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 160,
     "53": 160,
@@ -1060,7 +1060,7 @@
   {
    "ts_recv": 1795100458.6097975,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -1094,7 +1094,7 @@
   {
    "ts_recv": 1795100459.8536372,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7128558.993818,
     "55": 40,
@@ -1125,7 +1125,7 @@
   {
    "ts_recv": 1795100461.1420648,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -1162,7 +1162,7 @@
   {
    "ts_recv": 1795100461.860669,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -1192,7 +1192,7 @@
   {
    "ts_recv": 1795100462.674343,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 60,
     "53": 60,
@@ -1229,7 +1229,7 @@
   {
    "ts_recv": 1795100462.713885,
    "service": "CHART_EQUITY",
-   "native": {
+   "content": {
     "seq": 949,
     "key": "SPY",
     "SEQUENCE": 180,
@@ -1245,7 +1245,7 @@
   {
    "ts_recv": 1795100464.172299,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -1284,7 +1284,7 @@
   {
    "ts_recv": 1795100465.172465,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7139215.642102,
     "55": 40,
@@ -1317,7 +1317,7 @@
   {
    "ts_recv": 1795100465.9893165,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7140027.536065,
     "55": 200,
@@ -1350,7 +1350,7 @@
   {
    "ts_recv": 1795100467.0414715,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -1389,7 +1389,7 @@
   {
    "ts_recv": 1795100468.1106596,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7143940.753138,
     "55": 40,
@@ -1424,7 +1424,7 @@
   {
    "ts_recv": 1795100469.573745,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 120,
     "53": 120,
@@ -1461,7 +1461,7 @@
   {
    "ts_recv": 1795100470.0688145,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -1496,7 +1496,7 @@
   {
    "ts_recv": 1795100471.819333,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 150,
     "53": 150,
@@ -1533,7 +1533,7 @@
   {
    "ts_recv": 1795100472.4434657,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -1568,7 +1568,7 @@
   {
    "ts_recv": 1795100473.520264,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -1601,7 +1601,7 @@
   {
    "ts_recv": 1795100474.6096914,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -1637,7 +1637,7 @@
   {
    "ts_recv": 1795100476.0019443,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 195,
     "53": 195,
@@ -1674,7 +1674,7 @@
   {
    "ts_recv": 1795100476.9238977,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -1713,7 +1713,7 @@
   {
    "ts_recv": 1795100477.9183266,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 120,
     "53": 120,
@@ -1749,7 +1749,7 @@
   {
    "ts_recv": 1795100478.896447,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 89,
     "53": 89,
@@ -1780,7 +1780,7 @@
   {
    "ts_recv": 1795100479.7297473,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -1809,7 +1809,7 @@
   {
    "ts_recv": 1795100480.7887523,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -1842,7 +1842,7 @@
   {
    "ts_recv": 1795100482.0814488,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 172,
     "53": 172,
@@ -1881,7 +1881,7 @@
   {
    "ts_recv": 1795100483.8288896,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 50,
     "53": 50,
@@ -1918,7 +1918,7 @@
   {
    "ts_recv": 1795100483.9462936,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 110,
     "53": 110,
@@ -1955,7 +1955,7 @@
   {
    "ts_recv": 1795100485.2570934,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 120,
     "53": 120,
@@ -1993,7 +1993,7 @@
   {
    "ts_recv": 1795100486.124203,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 2000,
     "53": 2000,
@@ -2032,7 +2032,7 @@
   {
    "ts_recv": 1795100487.3831415,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -2071,7 +2071,7 @@
   {
    "ts_recv": 1795100488.6251328,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7181278.287362,
     "55": 560,
@@ -2104,7 +2104,7 @@
   {
    "ts_recv": 1795100489.4590259,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -2141,7 +2141,7 @@
   {
    "ts_recv": 1795100490.5570943,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 1000,
     "53": 1000,
@@ -2174,7 +2174,7 @@
   {
    "ts_recv": 1795100491.5659502,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 53,
     "53": 53,
@@ -2211,7 +2211,7 @@
   {
    "ts_recv": 1795100492.5961492,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -2248,7 +2248,7 @@
   {
    "ts_recv": 1795100493.6016877,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -2283,7 +2283,7 @@
   {
    "ts_recv": 1795100494.611444,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 500,
     "53": 500,
@@ -2318,7 +2318,7 @@
   {
    "ts_recv": 1795100495.9446104,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -2353,7 +2353,7 @@
   {
    "ts_recv": 1795100496.9957497,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 90,
     "53": 90,
@@ -2390,7 +2390,7 @@
   {
    "ts_recv": 1795100498.4749107,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 56,
     "53": 56,
@@ -2429,7 +2429,7 @@
   {
    "ts_recv": 1795100499.1511824,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 120,
     "53": 120,
@@ -2466,7 +2466,7 @@
   {
    "ts_recv": 1795100499.9956892,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 60,
     "53": 60,
@@ -2505,7 +2505,7 @@
   {
    "ts_recv": 1795100501.0602229,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 145,
     "53": 145,
@@ -2540,7 +2540,7 @@
   {
    "ts_recv": 1795100502.0319524,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 160,
     "53": 160,
@@ -2575,7 +2575,7 @@
   {
    "ts_recv": 1795100503.259714,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7236297.607889,
     "55": 200,
@@ -2610,7 +2610,7 @@
   {
    "ts_recv": 1795100504.5551674,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7240812.607889,
     "55": 240,
@@ -2638,7 +2638,7 @@
   {
    "ts_recv": 1795100505.6258593,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -2677,7 +2677,7 @@
   {
    "ts_recv": 1795100506.6023018,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 200,
     "53": 200,
@@ -2716,7 +2716,7 @@
   {
    "ts_recv": 1795100507.567285,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -2751,7 +2751,7 @@
   {
    "ts_recv": 1795100508.6873627,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 160,
     "53": 160,
@@ -2790,7 +2790,7 @@
   {
    "ts_recv": 1795100509.7220302,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 152,
     "53": 152,
@@ -2827,7 +2827,7 @@
   {
    "ts_recv": 1795100510.9505098,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -2862,7 +2862,7 @@
   {
    "ts_recv": 1795100511.8380175,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -2896,7 +2896,7 @@
   {
    "ts_recv": 1795100513.2945316,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7258935.112019,
     "55": 40,
@@ -2925,7 +2925,7 @@
   {
    "ts_recv": 1795100514.004201,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7259994.159543,
     "55": 240,
@@ -2956,7 +2956,7 @@
   {
    "ts_recv": 1795100515.0526626,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 45,
     "53": 45,
@@ -2993,7 +2993,7 @@
   {
    "ts_recv": 1795100516.0928018,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -3030,7 +3030,7 @@
   {
    "ts_recv": 1795100517.2761183,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 85,
     "53": 85,
@@ -3065,7 +3065,7 @@
   {
    "ts_recv": 1795100518.4705932,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 60,
     "53": 60,
@@ -3104,7 +3104,7 @@
   {
    "ts_recv": 1795100519.3646865,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -3139,7 +3139,7 @@
   {
    "ts_recv": 1795100520.3128033,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -3174,7 +3174,7 @@
   {
    "ts_recv": 1795100522.0041337,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -3211,7 +3211,7 @@
   {
    "ts_recv": 1795100522.5346649,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 60,
     "53": 60,
@@ -3243,7 +3243,7 @@
   {
    "ts_recv": 1795100522.6310263,
    "service": "CHART_EQUITY",
-   "native": {
+   "content": {
     "seq": 950,
     "key": "SPY",
     "SEQUENCE": 181,
@@ -3259,7 +3259,7 @@
   {
    "ts_recv": 1795100523.5508518,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -3296,7 +3296,7 @@
   {
    "ts_recv": 1795100524.6571443,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -3335,7 +3335,7 @@
   {
    "ts_recv": 1795100526.8884325,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7326817.149151,
     "55": 120,
@@ -3370,7 +3370,7 @@
   {
    "ts_recv": 1795100526.9924576,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 41,
     "53": 41,
@@ -3407,7 +3407,7 @@
   {
    "ts_recv": 1795100528.0891182,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 117,
     "53": 117,
@@ -3442,7 +3442,7 @@
   {
    "ts_recv": 1795100528.7382774,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 120,
     "53": 120,
@@ -3477,7 +3477,7 @@
   {
    "ts_recv": 1795100529.7074263,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 400,
     "53": 400,
@@ -3514,7 +3514,7 @@
   {
    "ts_recv": 1795100530.860622,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -3551,7 +3551,7 @@
   {
    "ts_recv": 1795100531.7971416,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 60,
     "53": 60,
@@ -3588,7 +3588,7 @@
   {
    "ts_recv": 1795100533.3960443,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -3621,7 +3621,7 @@
   {
    "ts_recv": 1795100534.0717955,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 68,
     "53": 68,
@@ -3656,7 +3656,7 @@
   {
    "ts_recv": 1795100535.180514,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -3693,7 +3693,7 @@
   {
    "ts_recv": 1795100536.8464384,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7346833.087051,
     "55": 200,
@@ -3728,7 +3728,7 @@
   {
    "ts_recv": 1795100537.3931892,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7352769.31809,
     "55": 240,
@@ -3761,7 +3761,7 @@
   {
    "ts_recv": 1795100538.7296762,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 160,
     "53": 160,
@@ -3794,7 +3794,7 @@
   {
    "ts_recv": 1795100539.4141188,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 61,
     "53": 61,
@@ -3831,7 +3831,7 @@
   {
    "ts_recv": 1795100540.6840162,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -3868,7 +3868,7 @@
   {
    "ts_recv": 1795100541.864407,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -3901,7 +3901,7 @@
   {
    "ts_recv": 1795100542.7773106,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 160,
     "53": 160,
@@ -3938,7 +3938,7 @@
   {
    "ts_recv": 1795100543.767606,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 280,
     "53": 280,
@@ -3973,7 +3973,7 @@
   {
    "ts_recv": 1795100545.0826056,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -4000,7 +4000,7 @@
   {
    "ts_recv": 1795100545.8599699,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -4037,7 +4037,7 @@
   {
    "ts_recv": 1795100546.9831963,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -4068,7 +4068,7 @@
   {
    "ts_recv": 1795100548.0610237,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 50,
     "53": 50,
@@ -4093,7 +4093,7 @@
   {
    "ts_recv": 1795100548.935444,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7362337.246548,
     "55": 760,
@@ -4124,7 +4124,7 @@
   {
    "ts_recv": 1795100550.7453632,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -4161,7 +4161,7 @@
   {
    "ts_recv": 1795100551.1251938,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 500,
     "53": 500,
@@ -4194,7 +4194,7 @@
   {
    "ts_recv": 1795100552.1266334,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -4225,7 +4225,7 @@
   {
    "ts_recv": 1795100554.0810716,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 150,
     "53": 150,
@@ -4264,7 +4264,7 @@
   {
    "ts_recv": 1795100554.4423225,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -4301,7 +4301,7 @@
   {
    "ts_recv": 1795100555.275518,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7367920.171358,
     "55": 200,
@@ -4324,7 +4324,7 @@
   {
    "ts_recv": 1795100556.3775995,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -4360,7 +4360,7 @@
   {
    "ts_recv": 1795100557.8062944,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 160,
     "53": 160,
@@ -4397,7 +4397,7 @@
   {
    "ts_recv": 1795100558.4074864,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -4434,7 +4434,7 @@
   {
    "ts_recv": 1795100559.9204974,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7380397.806264,
     "55": 560,
@@ -4469,7 +4469,7 @@
   {
    "ts_recv": 1795100560.749404,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -4504,7 +4504,7 @@
   {
    "ts_recv": 1795100561.8379192,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -4541,7 +4541,7 @@
   {
    "ts_recv": 1795100562.7629578,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -4580,7 +4580,7 @@
   {
    "ts_recv": 1795100563.7367756,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 50,
     "53": 50,
@@ -4619,7 +4619,7 @@
   {
    "ts_recv": 1795100564.7537937,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -4658,7 +4658,7 @@
   {
    "ts_recv": 1795100565.8199053,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 70,
     "53": 70,
@@ -4694,7 +4694,7 @@
   {
    "ts_recv": 1795100566.8979235,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 78,
     "53": 78,
@@ -4733,7 +4733,7 @@
   {
    "ts_recv": 1795100567.9697788,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 210,
     "53": 210,
@@ -4772,7 +4772,7 @@
   {
    "ts_recv": 1795100569.379488,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -4811,7 +4811,7 @@
   {
    "ts_recv": 1795100570.2259429,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 210,
     "53": 210,
@@ -4848,7 +4848,7 @@
   {
    "ts_recv": 1795100571.434186,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 110,
     "53": 110,
@@ -4886,7 +4886,7 @@
   {
    "ts_recv": 1795100572.162165,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -4921,7 +4921,7 @@
   {
    "ts_recv": 1795100573.2771654,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 120,
     "53": 120,
@@ -4956,7 +4956,7 @@
   {
    "ts_recv": 1795100574.527247,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -4993,7 +4993,7 @@
   {
    "ts_recv": 1795100575.5119395,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 71,
     "53": 71,
@@ -5027,7 +5027,7 @@
   {
    "ts_recv": 1795100576.726286,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 114,
     "53": 114,
@@ -5064,7 +5064,7 @@
   {
    "ts_recv": 1795100577.8452208,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -5101,7 +5101,7 @@
   {
    "ts_recv": 1795100578.8269167,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7398382.390326,
     "55": 520,
@@ -5134,7 +5134,7 @@
   {
    "ts_recv": 1795100579.9935963,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7400235.666009,
     "55": 40,
@@ -5166,7 +5166,7 @@
   {
    "ts_recv": 1795100581.3990266,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7400901.675509,
     "55": 240,
@@ -5199,7 +5199,7 @@
   {
    "ts_recv": 1795100581.8411014,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 58,
     "53": 58,
@@ -5234,7 +5234,7 @@
   {
    "ts_recv": 1795100583.139797,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -5269,7 +5269,7 @@
   {
    "ts_recv": 1795100583.2965145,
    "service": "CHART_EQUITY",
-   "native": {
+   "content": {
     "seq": 951,
     "key": "SPY",
     "SEQUENCE": 182,
@@ -5285,7 +5285,7 @@
   {
    "ts_recv": 1795100584.1971898,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -5322,7 +5322,7 @@
   {
    "ts_recv": 1795100585.2377422,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7401917.18696,
     "56": 760,
@@ -5353,7 +5353,7 @@
   {
    "ts_recv": 1795100585.9469528,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 73,
     "53": 73,
@@ -5390,7 +5390,7 @@
   {
    "ts_recv": 1795100587.2326741,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 120,
     "53": 120,
@@ -5425,7 +5425,7 @@
   {
    "ts_recv": 1795100588.7305887,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -5460,7 +5460,7 @@
   {
    "ts_recv": 1795100589.228206,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7407693.437754,
     "55": 200,
@@ -5491,7 +5491,7 @@
   {
    "ts_recv": 1795100590.2545922,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7410865.465035,
     "55": 120,
@@ -5526,7 +5526,7 @@
   {
    "ts_recv": 1795100591.3087432,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -5563,7 +5563,7 @@
   {
    "ts_recv": 1795100592.3274007,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -5596,7 +5596,7 @@
   {
    "ts_recv": 1795100593.5650806,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -5631,7 +5631,7 @@
   {
    "ts_recv": 1795100594.4414332,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 400,
     "53": 400,
@@ -5668,7 +5668,7 @@
   {
    "ts_recv": 1795100595.474874,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -5705,7 +5705,7 @@
   {
    "ts_recv": 1795100596.7074826,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7417528.693905,
     "55": 80,
@@ -5722,7 +5722,7 @@
   {
    "ts_recv": 1795100597.6710103,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -5755,7 +5755,7 @@
   {
    "ts_recv": 1795100598.6804016,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -5792,7 +5792,7 @@
   {
    "ts_recv": 1795100599.7793877,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -5818,7 +5818,7 @@
   {
    "ts_recv": 1795100601.117885,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -5857,7 +5857,7 @@
   {
    "ts_recv": 1795100602.137342,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -5896,7 +5896,7 @@
   {
    "ts_recv": 1795100603.1827025,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -5922,7 +5922,7 @@
   {
    "ts_recv": 1795100604.8959904,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -5952,7 +5952,7 @@
   {
    "ts_recv": 1795100605.3139007,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7423786.454257,
     "55": 200,
@@ -5975,7 +5975,7 @@
   {
    "ts_recv": 1795100606.3390946,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -6012,7 +6012,7 @@
   {
    "ts_recv": 1795100607.262488,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 197,
     "53": 197,
@@ -6047,7 +6047,7 @@
   {
    "ts_recv": 1795100608.4622731,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -6082,7 +6082,7 @@
   {
    "ts_recv": 1795100609.5993803,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7434410.04637,
     "55": 120,
@@ -6117,7 +6117,7 @@
   {
    "ts_recv": 1795100610.510015,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7434536.68685,
     "55": 720,
@@ -6136,7 +6136,7 @@
   {
    "ts_recv": 1795100611.7627482,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 120,
     "53": 120,
@@ -6171,7 +6171,7 @@
   {
    "ts_recv": 1795100612.603912,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7435380.711739,
     "55": 120,
@@ -6204,7 +6204,7 @@
   {
    "ts_recv": 1795100613.538858,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -6241,7 +6241,7 @@
   {
    "ts_recv": 1795100614.645939,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7437305.820739,
     "55": 1080,
@@ -6276,7 +6276,7 @@
   {
    "ts_recv": 1795100615.6251462,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7437908.320739,
     "55": 160,
@@ -6309,7 +6309,7 @@
   {
    "ts_recv": 1795100616.8328958,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 70,
     "53": 70,
@@ -6345,7 +6345,7 @@
   {
    "ts_recv": 1795100618.5169094,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -6380,7 +6380,7 @@
   {
    "ts_recv": 1795100618.9611945,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7438644.002646,
     "55": 200,
@@ -6398,7 +6398,7 @@
   {
    "ts_recv": 1795100620.3113549,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 160,
     "53": 160,
@@ -6435,7 +6435,7 @@
   {
    "ts_recv": 1795100621.9258106,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -6471,7 +6471,7 @@
   {
    "ts_recv": 1795100622.511403,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -6509,7 +6509,7 @@
   {
    "ts_recv": 1795100624.2031047,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -6546,7 +6546,7 @@
   {
    "ts_recv": 1795100624.4621634,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 53,
     "53": 53,
@@ -6585,7 +6585,7 @@
   {
    "ts_recv": 1795100625.4551013,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 117,
     "53": 117,
@@ -6620,7 +6620,7 @@
   {
    "ts_recv": 1795100626.9428508,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -6659,7 +6659,7 @@
   {
    "ts_recv": 1795100627.3880076,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 240,
     "53": 240,
@@ -6698,7 +6698,7 @@
   {
    "ts_recv": 1795100628.75763,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -6733,7 +6733,7 @@
   {
    "ts_recv": 1795100629.486481,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -6767,7 +6767,7 @@
   {
    "ts_recv": 1795100630.80721,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -6804,7 +6804,7 @@
   {
    "ts_recv": 1795100632.1053205,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -6841,7 +6841,7 @@
   {
    "ts_recv": 1795100633.0510209,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -6876,7 +6876,7 @@
   {
    "ts_recv": 1795100635.3790214,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 58,
     "53": 58,
@@ -6909,7 +6909,7 @@
   {
    "ts_recv": 1795100635.5801775,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7462849.224634,
     "55": 800,
@@ -6930,7 +6930,7 @@
   {
    "ts_recv": 1795100636.117567,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 60,
     "53": 60,
@@ -6967,7 +6967,7 @@
   {
    "ts_recv": 1795100637.1783943,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -7000,7 +7000,7 @@
   {
    "ts_recv": 1795100638.2823524,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 73,
     "53": 73,
@@ -7035,7 +7035,7 @@
   {
    "ts_recv": 1795100639.226128,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -7072,7 +7072,7 @@
   {
    "ts_recv": 1795100640.3463697,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 315,
     "53": 315,
@@ -7109,7 +7109,7 @@
   {
    "ts_recv": 1795100641.0737188,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 280,
     "53": 280,
@@ -7148,7 +7148,7 @@
   {
    "ts_recv": 1795100642.3347194,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 320,
     "53": 320,
@@ -7181,7 +7181,7 @@
   {
    "ts_recv": 1795100642.414249,
    "service": "CHART_EQUITY",
-   "native": {
+   "content": {
     "seq": 952,
     "key": "SPY",
     "SEQUENCE": 183,
@@ -7197,7 +7197,7 @@
   {
    "ts_recv": 1795100643.2531297,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7474482.415271,
     "55": 200,
@@ -7229,7 +7229,7 @@
   {
    "ts_recv": 1795100644.7048368,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -7266,7 +7266,7 @@
   {
    "ts_recv": 1795100645.4248102,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 120,
     "53": 120,
@@ -7298,7 +7298,7 @@
   {
    "ts_recv": 1795100647.161147,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -7335,7 +7335,7 @@
   {
    "ts_recv": 1795100647.5683107,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7479142.157033,
     "55": 760,
@@ -7366,7 +7366,7 @@
   {
    "ts_recv": 1795100648.7484438,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7480628.191468,
     "55": 120,
@@ -7397,7 +7397,7 @@
   {
    "ts_recv": 1795100650.3683689,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 156,
     "53": 156,
@@ -7434,7 +7434,7 @@
   {
    "ts_recv": 1795100650.805775,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -7469,7 +7469,7 @@
   {
    "ts_recv": 1795100652.5442202,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 200,
     "53": 200,
@@ -7504,7 +7504,7 @@
   {
    "ts_recv": 1795100653.4837787,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -7541,7 +7541,7 @@
   {
    "ts_recv": 1795100655.2064507,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 120,
     "53": 120,
@@ -7578,7 +7578,7 @@
   {
    "ts_recv": 1795100655.477385,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -7609,7 +7609,7 @@
   {
    "ts_recv": 1795100656.369339,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -7646,7 +7646,7 @@
   {
    "ts_recv": 1795100657.1959248,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 50,
     "53": 50,
@@ -7683,7 +7683,7 @@
   {
    "ts_recv": 1795100658.2913635,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 67,
     "53": 67,
@@ -7718,7 +7718,7 @@
   {
    "ts_recv": 1795100659.550313,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -7751,7 +7751,7 @@
   {
    "ts_recv": 1795100660.7112627,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7505713.516675,
     "55": 640,
@@ -7786,7 +7786,7 @@
   {
    "ts_recv": 1795100661.8840384,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -7824,7 +7824,7 @@
   {
    "ts_recv": 1795100662.6938903,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -7859,7 +7859,7 @@
   {
    "ts_recv": 1795100663.883142,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 43,
     "53": 43,
@@ -7894,7 +7894,7 @@
   {
    "ts_recv": 1795100664.7085938,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7508122.04551,
     "55": 120,
@@ -7919,7 +7919,7 @@
   {
    "ts_recv": 1795100665.944764,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -7958,7 +7958,7 @@
   {
    "ts_recv": 1795100666.7684455,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 50,
     "53": 50,
@@ -7995,7 +7995,7 @@
   {
    "ts_recv": 1795100667.6363614,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 440,
     "53": 440,
@@ -8026,7 +8026,7 @@
   {
    "ts_recv": 1795100668.8512614,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 253,
     "53": 253,
@@ -8061,7 +8061,7 @@
   {
    "ts_recv": 1795100669.7666638,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 63,
     "53": 63,
@@ -8098,7 +8098,7 @@
   {
    "ts_recv": 1795100671.2419693,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -8133,7 +8133,7 @@
   {
    "ts_recv": 1795100672.1289158,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7518227.547319,
     "55": 40,
@@ -8164,7 +8164,7 @@
   {
    "ts_recv": 1795100673.1636097,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7518345.140638,
     "55": 160,
@@ -8197,7 +8197,7 @@
   {
    "ts_recv": 1795100674.2242043,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7518649.456717,
     "55": 640,
@@ -8228,7 +8228,7 @@
   {
    "ts_recv": 1795100675.2054036,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7518913.456717,
     "55": 200,
@@ -8263,7 +8263,7 @@
   {
    "ts_recv": 1795100676.3192413,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 67,
     "53": 67,
@@ -8292,7 +8292,7 @@
   {
    "ts_recv": 1795100677.7422912,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -8329,7 +8329,7 @@
   {
    "ts_recv": 1795100678.8493516,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 179,
     "53": 179,
@@ -8362,7 +8362,7 @@
   {
    "ts_recv": 1795100679.631207,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -8401,7 +8401,7 @@
   {
    "ts_recv": 1795100680.848907,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7521697.48328,
     "55": 160,
@@ -8434,7 +8434,7 @@
   {
    "ts_recv": 1795100681.6626644,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7522904.75328,
     "BID_PRICE": 736.88,
@@ -8459,7 +8459,7 @@
   {
    "ts_recv": 1795100682.7853537,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -8494,7 +8494,7 @@
   {
    "ts_recv": 1795100683.9769397,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 120,
     "53": 120,
@@ -8533,7 +8533,7 @@
   {
    "ts_recv": 1795100684.706067,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 280,
     "53": 280,
@@ -8570,7 +8570,7 @@
   {
    "ts_recv": 1795100685.8166277,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -8603,7 +8603,7 @@
   {
    "ts_recv": 1795100686.9812431,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 1000,
     "53": 1000,
@@ -8640,7 +8640,7 @@
   {
    "ts_recv": 1795100688.366121,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -8677,7 +8677,7 @@
   {
    "ts_recv": 1795100690.4805517,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -8714,7 +8714,7 @@
   {
    "ts_recv": 1795100690.5508673,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 209,
     "53": 209,
@@ -8747,7 +8747,7 @@
   {
    "ts_recv": 1795100691.1834695,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -8786,7 +8786,7 @@
   {
    "ts_recv": 1795100692.2123227,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7541360.524494,
     "55": 640,
@@ -8809,7 +8809,7 @@
   {
    "ts_recv": 1795100693.2957387,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7543245.29074,
     "55": 120,
@@ -8839,7 +8839,7 @@
   {
    "ts_recv": 1795100694.549137,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7543815.04674,
     "55": 1080,
@@ -8872,7 +8872,7 @@
   {
    "ts_recv": 1795100695.41768,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7551706.04674,
     "55": 440,
@@ -8903,7 +8903,7 @@
   {
    "ts_recv": 1795100696.3630466,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 60,
     "53": 60,
@@ -8940,7 +8940,7 @@
   {
    "ts_recv": 1795100697.298813,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 55,
     "53": 55,
@@ -8977,7 +8977,7 @@
   {
    "ts_recv": 1795100698.504101,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -9012,7 +9012,7 @@
   {
    "ts_recv": 1795100699.9056342,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -9046,7 +9046,7 @@
   {
    "ts_recv": 1795100700.4692972,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7555828.301967,
     "55": 400,
@@ -9077,7 +9077,7 @@
   {
    "ts_recv": 1795100701.524299,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -9114,7 +9114,7 @@
   {
    "ts_recv": 1795100703.3954642,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 80,
     "53": 80,
@@ -9153,7 +9153,7 @@
   {
    "ts_recv": 1795100703.4574144,
    "service": "CHART_EQUITY",
-   "native": {
+   "content": {
     "seq": 953,
     "key": "SPY",
     "SEQUENCE": 184,
@@ -9169,7 +9169,7 @@
   {
    "ts_recv": 1795100703.91652,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 100,
     "53": 100,
@@ -9208,7 +9208,7 @@
   {
    "ts_recv": 1795100704.7673187,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "52": 40,
     "53": 40,
@@ -9243,7 +9243,7 @@
   {
    "ts_recv": 1795100705.7796497,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7560740.686532,
     "55": 40,
@@ -9274,7 +9274,7 @@
   {
    "ts_recv": 1795100706.8343782,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7561598.762826,
     "55": 160,
@@ -9305,7 +9305,7 @@
   {
    "ts_recv": 1795100708.1528947,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7562181.764682,
     "55": 120,
@@ -9339,7 +9339,7 @@
   {
    "ts_recv": 1795100709.2320836,
    "service": "LEVELONE_EQUITIES",
-   "native": {
+   "content": {
     "key": "SPY",
     "54": 7565858.034682,
     "BID_PRICE": 737.28,

@@ -1,5 +1,5 @@
 {
- "source": "production stream_capture.db stream_book_raw, SPY NYSE_BOOK and NASDAQ_BOOK as sent on 2026-11-02 (native_json), read only; for each of the first moments from 10:00 ET that the composite (NSDQ from NYSE_BOOK) is LOCKED and CROSSED, the two books then held, as [receive time, service, content]",
+ "source": "production stream_capture.db stream_book_raw, SPY NYSE_BOOK and NASDAQ_BOOK as sent on 2026-11-02 (content), read only; for each of the first moments from 10:00 ET that the composite (NSDQ from NYSE_BOOK) is LOCKED and CROSSED, the two books then held, as [receive time, service, content]",
  "LOCKED": [
   [
    1793632097.4373055,

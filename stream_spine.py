@@ -24,14 +24,15 @@ import json
 import logging
 import os
 import queue
+import re
 import sqlite3
 import sys
 import threading
-from collections import Counter
+from collections import Counter, deque
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import IO, TYPE_CHECKING, Any, TypedDict, cast, override
+from typing import IO, TYPE_CHECKING, Any, TypedDict, TypeIs, cast, override
 
 import time_et
 from calc.l1_trade_observation import PRINT_FIELDS
@@ -46,6 +47,7 @@ from option_contract import (
     GREEK_FIELDS,
     NO_GREEKS,
     NO_TOP,
+    NOT_SENT,
     QUOTE_FIELDS,
     Streamed,
     StreamedTop,
@@ -60,20 +62,18 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-#: A message as published on the bus (MessageBus.publish): one of the stream's shapes, or a plain
-#: dict (the chain sweep's answers and chains, the watchlist, the feed status).
-type BusMessage = (
-    QuoteMessage
-    | BarMessage
-    | VerbatimMessage
-    | BookMessage
-    | NewsMessage
-    | SubscriptionMessage
-    | dict[str, Any]
+#: A message as published on the bus (MessageBus.publish): one of the stream's shapes, one of
+#: Schwab's REST answers (RestAnswer), or a plain dict (the chain sweep's chains, the watchlist,
+#: the feed status).
+type BusMessage = StreamItem | SubscriptionMessage | WatchlistMessage | RestAnswer | dict[str, Any]
+#: one of Schwab's REST answers as the chain sweep publishes it, a row of its table
+type RestAnswer = (
+    PriceHistoryMessage
+    | MarketsMessage
+    | ChainAnswerMessage
+    | ExpirationsAnswerMessage
+    | QuotesAnswerMessage
 )
-#: A bus message as a reader may find it: the dict its builder made, or, read back from a spill
-#: file or handed in by a test, any JSON value. Code that reads one checks it is a dict first.
-type Payload = dict[str, Any] | list[Any] | str | float | None
 #: What the writer holds: a bus message with its topic, or a message kept as sent with its error.
 #: The writer reads a message and never writes into it.
 type Item = tuple[str, Mapping[str, Any]] | KeptFailure
@@ -82,137 +82,140 @@ type Outcome = RowWritten | KeptFailure | None
 
 
 STREAM_SCHEMA_SQL = """
+-- Each streamed item as Schwab sent it, under Schwab's own names: its `key` (the symbol), the
+-- item itself as `content` (JSON) and the frame's `timestamp` (ms), with our receipt time.
 CREATE TABLE IF NOT EXISTS stream_quotes_raw (
     ts_recv REAL NOT NULL,
-    symbol TEXT NOT NULL,
-    native_json TEXT,
-    schwab_ts INTEGER
+    key TEXT NOT NULL,
+    content TEXT,
+    timestamp INTEGER
 );
 CREATE TABLE IF NOT EXISTS stream_book_raw (
     ts_recv REAL NOT NULL,
-    symbol TEXT NOT NULL,
+    key TEXT NOT NULL,
     service TEXT NOT NULL,
-    native_json TEXT NOT NULL,
-    schwab_ts INTEGER
+    content TEXT NOT NULL,
+    timestamp INTEGER
 );
 CREATE TABLE IF NOT EXISTS stream_options_quotes_raw (
     ts_recv REAL NOT NULL,
-    symbol TEXT NOT NULL,
-    native_json TEXT NOT NULL,
-    schwab_ts INTEGER
+    key TEXT NOT NULL,
+    content TEXT NOT NULL,
+    timestamp INTEGER
 );
 CREATE TABLE IF NOT EXISTS stream_bars_raw (
     ts_recv REAL NOT NULL,
-    symbol TEXT NOT NULL,
-    native_json TEXT,
-    schwab_ts INTEGER
+    key TEXT NOT NULL,
+    content TEXT,
+    timestamp INTEGER
 );
 -- NEWS_HEADLINE items, verbatim (not in Schwab's Streamer API,
 -- docs/schwab/schwab_streamer_api.pdf §1.1 "Services available"; answers code 0).
 CREATE TABLE IF NOT EXISTS stream_news_raw (
     ts_recv REAL NOT NULL,
-    symbol TEXT NOT NULL,
-    native_json TEXT NOT NULL,
-    schwab_ts INTEGER
+    key TEXT NOT NULL,
+    content TEXT NOT NULL,
+    timestamp INTEGER
 );
 -- Schwab's /pricehistory answers, verbatim: one row per series asked (PRICE_HISTORY), the whole
 -- answer.
 CREATE TABLE IF NOT EXISTS stream_pricehistory_raw (
     ts_recv REAL NOT NULL,
-    symbol TEXT NOT NULL,
-    series TEXT NOT NULL,
-    native_json TEXT NOT NULL
+    ticker TEXT NOT NULL,
+    history_series TEXT NOT NULL,
+    pricehistory TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_sphr_sym_ts ON stream_pricehistory_raw(symbol, series, ts_recv);
+CREATE INDEX IF NOT EXISTS idx_sphr_sym_ts
+    ON stream_pricehistory_raw(ticker, history_series, ts_recv);
 -- Schwab's /chains answers (one expiry each), /quotes answers and /expirationchain answers (one
 -- ticker each), every one the chain sweep asked for, the body exactly as received,
 -- gzip-compressed (json_blob_codec.encode_text_blob), with its HTTP status; kept five sessions
 -- (KEPT_BY_TIME).
 CREATE TABLE IF NOT EXISTS rest_chains_raw (
     ts_recv REAL NOT NULL,
-    symbol TEXT NOT NULL,
+    ticker TEXT NOT NULL,
     expiry TEXT NOT NULL,
-    status INTEGER NOT NULL,
-    body BLOB NOT NULL
+    status_code INTEGER NOT NULL,
+    chains BLOB NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_rcr_ts ON rest_chains_raw(ts_recv);
 CREATE TABLE IF NOT EXISTS rest_quotes_raw (
     ts_recv REAL NOT NULL,
-    status INTEGER NOT NULL,
-    body BLOB NOT NULL
+    status_code INTEGER NOT NULL,
+    quotes BLOB NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_rqr_ts ON rest_quotes_raw(ts_recv);
 CREATE TABLE IF NOT EXISTS rest_expirations_raw (
     ts_recv REAL NOT NULL,
-    symbol TEXT NOT NULL,
-    status INTEGER NOT NULL,
-    body BLOB NOT NULL
+    ticker TEXT NOT NULL,
+    status_code INTEGER NOT NULL,
+    expirationchain BLOB NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_rer_ts ON rest_expirations_raw(ts_recv);
 -- The rows of ARCHIVED tables received before the newest five sessions, moved here by the
 -- nightly keep in blocks: their table, the first and last receipt time, how many, the column
 -- names, and the rows (archive_block: a JSON list per row, gzip-compressed, lossless).
 CREATE TABLE IF NOT EXISTS stream_archive (
-    source TEXT NOT NULL,
-    first_ts REAL NOT NULL,
-    last_ts REAL NOT NULL,
-    rows INTEGER NOT NULL,
-    columns TEXT NOT NULL,
-    body BLOB NOT NULL
+    archived_table TEXT NOT NULL,
+    first_ts_recv REAL NOT NULL,
+    last_ts_recv REAL NOT NULL,
+    row_count INTEGER NOT NULL,
+    column_names TEXT NOT NULL,
+    archive_block BLOB NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_sa_source_ts ON stream_archive(source, first_ts);
+CREATE INDEX IF NOT EXISTS idx_sa_source_ts ON stream_archive(archived_table, first_ts_recv);
 -- Schwab's /markets answers, verbatim: one row per market date asked, its status and the whole
 -- answer.
 CREATE TABLE IF NOT EXISTS stream_markets_raw (
     ts_recv REAL NOT NULL,
-    date TEXT NOT NULL,
-    status INTEGER NOT NULL,
-    native_json TEXT NOT NULL
+    market_date TEXT NOT NULL,
+    status_code INTEGER NOT NULL,
+    market_hours TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_smkr_date_ts ON stream_markets_raw(date, ts_recv);
+CREATE INDEX IF NOT EXISTS idx_smkr_date_ts ON stream_markets_raw(market_date, ts_recv);
 -- The watchlist, the one list of tickers Schwab is asked for (written only by the daemon): one row
 -- per add or removal the console asked for -- the whole list after it, what happened to the
 -- ticker, and Schwab's /quotes answer to an add's check, as sent. The newest row is the list.
 CREATE TABLE IF NOT EXISTS stream_watchlist (
-    ts_recv REAL NOT NULL,
-    symbol TEXT NOT NULL,
-    op TEXT NOT NULL,
-    tickers_json TEXT NOT NULL,
-    status INTEGER,
-    native_json TEXT
+    handled_ts REAL NOT NULL,
+    ticker TEXT NOT NULL,
+    outcome TEXT NOT NULL,
+    watchlist TEXT NOT NULL,
+    status_code INTEGER,
+    quotes TEXT
 );
 -- Every subscribe/unsubscribe the daemon sent and Schwab's answer. With it, a gap in the
 -- data tables can be told apart: "we were not subscribed" versus "subscribed, nothing
--- changed". code 0 = accepted; anything else carries Schwab's reason.
+-- changed". The request's service and command; Schwab's answer's code (0 = accepted) and msg.
 CREATE TABLE IF NOT EXISTS stream_subscriptions (
-    ts REAL NOT NULL,
+    ts_recv REAL NOT NULL,
     service TEXT NOT NULL,
     command TEXT NOT NULL,
     symbols_json TEXT NOT NULL,
     code INTEGER,
-    reason TEXT
+    msg TEXT
 );
-CREATE INDEX IF NOT EXISTS idx_ssub_ts ON stream_subscriptions(ts);
+CREATE INDEX IF NOT EXISTS idx_ssub_ts ON stream_subscriptions(ts_recv);
 CREATE TABLE IF NOT EXISTS stream_feed_status (
-    ts REAL NOT NULL,
-    service TEXT NOT NULL,
-    socket_open INTEGER NOT NULL,
+    checked_ts REAL NOT NULL,
+    feed_service TEXT NOT NULL,
+    schwab_socket_open INTEGER NOT NULL,
     schwab_last_frame_ts REAL,
-    held INTEGER NOT NULL,
+    symbols_held INTEGER NOT NULL,
     last_data_ts REAL
 );
-CREATE INDEX IF NOT EXISTS idx_sfs_ts ON stream_feed_status(ts);
+CREATE INDEX IF NOT EXISTS idx_sfs_ts ON stream_feed_status(checked_ts);
 -- Every message a write refused, kept as sent: when it failed, its topic (a bus topic,
 -- chain_history.<TICKER> for a chain whose history write failed, keep.<table> or
 -- stream_spill_progress for a statement of the writer's own), the message as JSON, and the
 -- error (type and text). Nothing here is a correction; each row is what could not be stored.
 CREATE TABLE IF NOT EXISTS stream_write_failures (
-    ts REAL NOT NULL,
-    topic TEXT NOT NULL,
-    msg_json TEXT NOT NULL,
-    error TEXT NOT NULL
+    refused_ts REAL NOT NULL,
+    refused_topic TEXT NOT NULL,
+    refused_message TEXT NOT NULL,
+    write_error TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_swf_ts ON stream_write_failures(ts);
+CREATE INDEX IF NOT EXISTS idx_swf_ts ON stream_write_failures(refused_ts);
 -- Every level a price reached or passed, one row per cross, each price's crosses written together
 -- (store_first: the console holds a cross only once it is here).
 CREATE TABLE IF NOT EXISTS level_crosses (
@@ -231,56 +234,57 @@ CREATE TABLE IF NOT EXISTS level_crosses (
 CREATE INDEX IF NOT EXISTS idx_cross_ticker_ts ON level_crosses(ticker, ts_utc);
 -- Every move of Gamma Total (the largest total gamma strike) the console published, one row per
 -- book moved: the whole book's ("Regular") and the same-day book's ("0DTE"), as
--- calc.terrain_engine.total_gamma_record found it (server._publish_levels), at the levels' time,
--- with the price they were computed at: the record of what the screen showed (operator, message
--- 579). Kept whole, never pruned.
+-- calc.terrain_engine.total_gamma_record found it (server._publish_levels), at the levels' time
+-- (the newest time Schwab put on a value they hold), with Schwab's LAST_PRICE they were computed
+-- at: the record of what the screen showed (operator, message 579). Kept whole, never pruned.
 CREATE TABLE IF NOT EXISTS total_gamma_moves (
-    ts              REAL NOT NULL,
-    ticker          TEXT NOT NULL,
-    book            TEXT NOT NULL,
-    strike_before   REAL NOT NULL,
-    strike_after    REAL NOT NULL,
-    spot            REAL
+    levels_ts_utc                   REAL NOT NULL,
+    ticker                          TEXT NOT NULL,
+    book                            TEXT NOT NULL,
+    absolute_gamma_strike_before    REAL NOT NULL,
+    absolute_gamma_strike_after     REAL NOT NULL,
+    LAST_PRICE                      REAL
 );
 -- Each ticker's price-level snapshot as its producer last posted it (server._publish_price_levels),
 -- one row per ticker, replaced at each posting: the balance a start shows at once, until the first
 -- build from the bars replaces it. It is the program's own, never Schwab's, whose records stay
--- append-only. `body` is calc.liquidity_value_engine.posted_snapshot's, gzip-compressed JSON
--- (json_blob_codec.encode_json_blob); `posted_ts` the producer's `now` for it (the bar writer's:
--- when the batch that built it began).
+-- append-only. `posted_snapshot` is calc.liquidity_value_engine.posted_snapshot's, gzip-compressed
+-- JSON (json_blob_codec.encode_json_blob), and `session_date` its session; `posted_ts` the
+-- producer's `now` for it (the bar writer's: when the batch that built it began).
 CREATE TABLE IF NOT EXISTS posted_price_levels (
     ticker TEXT PRIMARY KEY,
     session_date TEXT NOT NULL,
     posted_ts REAL NOT NULL,
-    body BLOB NOT NULL
+    posted_snapshot BLOB NOT NULL
 );
 -- The option contracts' look-back records (app.options.order_flow.state), checkpointed each
--- minute (OrderFlowState.checkpoint): `ts` the cut (every LEVELONE_OPTIONS message received before
--- it was applied, none after; a start replays from it on), `day` its ET market day, `prev_ts` the
--- checkpoint this one adds to (NULL: none, the day's first of its run), `body` each contract
--- changed since, its minutes added, its newest values and its record's fields the look-back reads
--- (look_back_seed), compressed JSON (json_blob_codec). A start reads its day's back (AGENTS.md
--- rule 6's one live read): the program's own, never Schwab's, whose records stay append-only.
--- Kept five sessions by the daily keep (KEPT_BY_TIME, by `ts`; the operator's yes, message 542).
+-- minute (OrderFlowState.checkpoint): `cut_ts` the cut (every LEVELONE_OPTIONS message received
+-- before it was applied, none after; a start replays from it on), `cut_et_date` its ET date,
+-- `previous_cut_ts` the cut of the checkpoint this one adds to (NULL: none, the day's first of its
+-- run), `look_back_changes` each contract changed since, its minutes added, its newest values and
+-- its record's fields the look-back reads (look_back_seed), compressed JSON (json_blob_codec). A
+-- start reads its day's back (AGENTS.md rule 6's one live read): the program's own, never
+-- Schwab's, whose records stay append-only. Kept five sessions by the daily keep (KEPT_BY_TIME, by
+-- `cut_ts`; the operator's yes, message 542).
 CREATE TABLE IF NOT EXISTS lookback_checkpoints (
-    ts REAL NOT NULL,
-    day TEXT NOT NULL,
-    prev_ts REAL,
-    body BLOB NOT NULL
+    cut_ts REAL NOT NULL,
+    cut_et_date TEXT NOT NULL,
+    previous_cut_ts REAL,
+    look_back_changes BLOB NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_lbc_day ON lookback_checkpoints(day, ts);
-CREATE INDEX IF NOT EXISTS idx_lbc_ts ON lookback_checkpoints(ts);
+CREATE INDEX IF NOT EXISTS idx_lbc_day ON lookback_checkpoints(cut_et_date, cut_ts);
+CREATE INDEX IF NOT EXISTS idx_lbc_ts ON lookback_checkpoints(cut_ts);
 -- How far each spill file's write-back got, written in the same transaction as each part it
 -- wrote: how many of its records are in the database.
 CREATE TABLE IF NOT EXISTS stream_spill_progress (
-    spill TEXT PRIMARY KEY,
+    spill_file TEXT PRIMARY KEY,
     written_back INTEGER NOT NULL
 );
 -- The chain history (DATA_FLOW decisions 1 and 7): each capture the chain sweep takes, one row
 -- per expiry, a time series (each capture time its own rows), never replaced (store_capture).
 -- `spot` is the expiry's own underlyingPrice as Schwab sent it; `chain_spot` / `chain_spot_ts`
 -- the chain's one spot (Schwab's LAST_PRICE when the chain was complete) and its trade time.
--- `chain_json` is the chain as the levels took it, compressed (json_blob_codec); `chains_answer`
+-- `chain_json` is the chain as the levels took it, compressed (json_blob_codec); `chains`
 -- Schwab's /chains answer for the expiry, the body exactly as received, absent in captures
 -- written before the column was added.
 CREATE TABLE IF NOT EXISTS complete_chain_captures (
@@ -292,10 +296,12 @@ CREATE TABLE IF NOT EXISTS complete_chain_captures (
     chain_json TEXT NOT NULL,
     chain_spot REAL,
     chain_spot_ts REAL,
-    chains_answer BLOB,
+    chains BLOB,
     PRIMARY KEY (ticker, expiry, ts_utc)
 );
 """
+#: the tables STREAM_SCHEMA_SQL makes: a database that holds none of them is new to the Recorder
+SCHEMA_TABLES = frozenset(re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)", STREAM_SCHEMA_SQL))
 
 #: The index each statement the program runs reads through (tests/test_sql_plans_v1.py), built at
 #: every start the database lacks it, before the writer writes (_prepared), so no database runs
@@ -310,11 +316,124 @@ READ_INDEXES = {
     "stream_bars_raw": "CREATE INDEX idx_sbr_ts ON stream_bars_raw(ts_recv)",
     "stream_news_raw": "CREATE INDEX idx_snr_ts ON stream_news_raw(ts_recv)",
     "stream_pricehistory_raw": "CREATE INDEX idx_sphr_ts ON stream_pricehistory_raw(ts_recv)",
-    "stream_watchlist": "CREATE INDEX idx_swl_ts ON stream_watchlist(ts_recv)",
-    "stream_subscriptions": "CREATE INDEX idx_ssub_code_ts ON stream_subscriptions(code, ts)",
+    "stream_watchlist": "CREATE INDEX idx_swl_ts ON stream_watchlist(handled_ts)",
+    "stream_subscriptions": "CREATE INDEX idx_ssub_code_ts ON stream_subscriptions(code, ts_recv)",
     "complete_chain_captures": "CREATE INDEX idx_ccc_ticker_basis_ts "
     "ON complete_chain_captures(ticker, completeness_basis, ts_utc, expiry)",
 }
+
+#: The schema's changes since its first form, oldest first, each the statements of one change. A
+#: database's `PRAGMA user_version` is how many of them it holds (docs/SOURCES.md
+#: sqlite-user-version): a start runs each change it lacks, the change's statements and its number
+#: in one transaction, so a start that ends inside a change leaves the database as it was before
+#: that change (_schema_brought_current). Each change takes a database in the form the change
+#: before it left, every table of it there, and runs before STREAM_SCHEMA_SQL, whose statements
+#: then add only what the newest form has and the database lacks. A database made new is made in
+#: the newest form (STREAM_SCHEMA_SQL) and holds every change. A change is added at the end and
+#: never edited: its number is what each database remembers of it. The schema is changed nowhere
+#: else.
+#: 1: two indexes no statement of the program reads through, which earlier programs built
+#:    (`idx_complete_chain_captures_latest` on the primary key's own columns, `idx_snr_sym_ts`).
+#: 2: one name per meaning (tests/test_field_names_v1.py):
+#:    total_gamma_moves' columns named as their producer names them, and Schwab's LAST_PRICE by its
+#:    own name. A rename changes the column's name alone, never a row (docs/SOURCES.md
+#:    sqlite-rename-column).
+#: 3: the five streamed tables' columns under Schwab's own names, as the messages carry them: the
+#:    item's `key`, the item as `content`, the frame's `timestamp`. An archive block
+#:    keeps the names its columns had when it was made (its column_names); its rows are read
+#:    by position (unarchived), which a rename keeps.
+#: 4: Schwab's REST answers' tables, as their messages carry them: each answer under its
+#:    endpoint's own name (`chains`, `quotes`, `expirationchain`, `pricehistory`, `market_hours`),
+#:    the HTTP status as `status_code` (`status` is a field of Schwab's own), the watchlist ticker
+#:    as `ticker`, and the date and series asked for as `market_date` and `history_series`.
+#: 5: the stream's own records, as their messages carry them: the watchlist's (`handled_ts`,
+#:    `ticker`, `outcome`, `watchlist`, `status_code`, Schwab's `/quotes` answer as `quotes`),
+#:    Schwab's answers to subscriptions (`ts_recv`, Schwab's `msg`) and the feeds' status
+#:    (`checked_ts`, `feed_service`, `schwab_socket_open`, `symbols_held`).
+#: 6: the Recorder's own tables, each column named for what it holds, as its record carries it:
+#:    the archive's (`archived_table`, `first_ts_recv`, `last_ts_recv`, `row_count`,
+#:    `column_names`, `archive_block`), the refused writes' (`refused_ts`, `refused_topic`,
+#:    `refused_message`, `write_error`), the posted levels' `posted_snapshot`, the look-back
+#:    checkpoints' (`cut_ts`, `cut_et_date`, `previous_cut_ts`, `look_back_changes`) and the spill
+#:    write-back's `spill_file`.
+SCHEMA_CHANGES: tuple[tuple[str, ...], ...] = (
+    (
+        "DROP INDEX IF EXISTS idx_complete_chain_captures_latest",
+        "DROP INDEX IF EXISTS idx_snr_sym_ts",
+    ),
+    (
+        "ALTER TABLE total_gamma_moves RENAME COLUMN ts TO levels_ts_utc",
+        "ALTER TABLE total_gamma_moves RENAME COLUMN strike_before TO absolute_gamma_strike_before",
+        "ALTER TABLE total_gamma_moves RENAME COLUMN strike_after TO absolute_gamma_strike_after",
+        "ALTER TABLE total_gamma_moves RENAME COLUMN spot TO LAST_PRICE",
+    ),
+    (
+        "ALTER TABLE stream_quotes_raw RENAME COLUMN symbol TO key",
+        "ALTER TABLE stream_quotes_raw RENAME COLUMN native_json TO content",
+        "ALTER TABLE stream_quotes_raw RENAME COLUMN schwab_ts TO timestamp",
+        "ALTER TABLE stream_book_raw RENAME COLUMN symbol TO key",
+        "ALTER TABLE stream_book_raw RENAME COLUMN native_json TO content",
+        "ALTER TABLE stream_book_raw RENAME COLUMN schwab_ts TO timestamp",
+        "ALTER TABLE stream_options_quotes_raw RENAME COLUMN symbol TO key",
+        "ALTER TABLE stream_options_quotes_raw RENAME COLUMN native_json TO content",
+        "ALTER TABLE stream_options_quotes_raw RENAME COLUMN schwab_ts TO timestamp",
+        "ALTER TABLE stream_bars_raw RENAME COLUMN symbol TO key",
+        "ALTER TABLE stream_bars_raw RENAME COLUMN native_json TO content",
+        "ALTER TABLE stream_bars_raw RENAME COLUMN schwab_ts TO timestamp",
+        "ALTER TABLE stream_news_raw RENAME COLUMN symbol TO key",
+        "ALTER TABLE stream_news_raw RENAME COLUMN native_json TO content",
+        "ALTER TABLE stream_news_raw RENAME COLUMN schwab_ts TO timestamp",
+    ),
+    (
+        "ALTER TABLE rest_chains_raw RENAME COLUMN symbol TO ticker",
+        "ALTER TABLE rest_chains_raw RENAME COLUMN status TO status_code",
+        "ALTER TABLE rest_chains_raw RENAME COLUMN body TO chains",
+        "ALTER TABLE rest_quotes_raw RENAME COLUMN status TO status_code",
+        "ALTER TABLE rest_quotes_raw RENAME COLUMN body TO quotes",
+        "ALTER TABLE rest_expirations_raw RENAME COLUMN symbol TO ticker",
+        "ALTER TABLE rest_expirations_raw RENAME COLUMN status TO status_code",
+        "ALTER TABLE rest_expirations_raw RENAME COLUMN body TO expirationchain",
+        "ALTER TABLE stream_pricehistory_raw RENAME COLUMN symbol TO ticker",
+        "ALTER TABLE stream_pricehistory_raw RENAME COLUMN series TO history_series",
+        "ALTER TABLE stream_pricehistory_raw RENAME COLUMN native_json TO pricehistory",
+        "ALTER TABLE stream_markets_raw RENAME COLUMN date TO market_date",
+        "ALTER TABLE stream_markets_raw RENAME COLUMN status TO status_code",
+        "ALTER TABLE stream_markets_raw RENAME COLUMN native_json TO market_hours",
+        "ALTER TABLE complete_chain_captures RENAME COLUMN chains_answer TO chains",
+    ),
+    (
+        "ALTER TABLE stream_watchlist RENAME COLUMN ts_recv TO handled_ts",
+        "ALTER TABLE stream_watchlist RENAME COLUMN symbol TO ticker",
+        "ALTER TABLE stream_watchlist RENAME COLUMN op TO outcome",
+        "ALTER TABLE stream_watchlist RENAME COLUMN tickers_json TO watchlist",
+        "ALTER TABLE stream_watchlist RENAME COLUMN status TO status_code",
+        "ALTER TABLE stream_watchlist RENAME COLUMN native_json TO quotes",
+        "ALTER TABLE stream_subscriptions RENAME COLUMN ts TO ts_recv",
+        "ALTER TABLE stream_subscriptions RENAME COLUMN reason TO msg",
+        "ALTER TABLE stream_feed_status RENAME COLUMN ts TO checked_ts",
+        "ALTER TABLE stream_feed_status RENAME COLUMN service TO feed_service",
+        "ALTER TABLE stream_feed_status RENAME COLUMN socket_open TO schwab_socket_open",
+        "ALTER TABLE stream_feed_status RENAME COLUMN held TO symbols_held",
+    ),
+    (
+        "ALTER TABLE stream_archive RENAME COLUMN source TO archived_table",
+        "ALTER TABLE stream_archive RENAME COLUMN first_ts TO first_ts_recv",
+        "ALTER TABLE stream_archive RENAME COLUMN last_ts TO last_ts_recv",
+        "ALTER TABLE stream_archive RENAME COLUMN rows TO row_count",
+        "ALTER TABLE stream_archive RENAME COLUMN columns TO column_names",
+        "ALTER TABLE stream_archive RENAME COLUMN body TO archive_block",
+        "ALTER TABLE stream_write_failures RENAME COLUMN ts TO refused_ts",
+        "ALTER TABLE stream_write_failures RENAME COLUMN topic TO refused_topic",
+        "ALTER TABLE stream_write_failures RENAME COLUMN msg_json TO refused_message",
+        "ALTER TABLE stream_write_failures RENAME COLUMN error TO write_error",
+        "ALTER TABLE posted_price_levels RENAME COLUMN body TO posted_snapshot",
+        "ALTER TABLE lookback_checkpoints RENAME COLUMN ts TO cut_ts",
+        "ALTER TABLE lookback_checkpoints RENAME COLUMN day TO cut_et_date",
+        "ALTER TABLE lookback_checkpoints RENAME COLUMN prev_ts TO previous_cut_ts",
+        "ALTER TABLE lookback_checkpoints RENAME COLUMN body TO look_back_changes",
+        "ALTER TABLE stream_spill_progress RENAME COLUMN spill TO spill_file",
+    ),
+)
 
 WAL_SIZE_LIMIT_BYTES = 256 * 1024 * 1024
 
@@ -323,26 +442,17 @@ WAL_SIZE_LIMIT_BYTES = 256 * 1024 * 1024
 # The one shape per topic; the daemon builds through these and the writer reads them.
 
 
-#: Every Schwab message carries `schwab_ts`: the timestamp (ms) Schwab put on the frame that
-#: delivered it. Which value is current is decided by it (docs/DATA_FLOW.md §2 D1).
-
-
-class QuoteMessage(TypedDict):
-    """quote.* (LEVELONE_EQUITIES) as quote_msg builds it: Schwab's item as `native`."""
-
-    ts_recv: float
-    schwab_ts: int | None
-    symbol: str
-    src: str
-    native: dict[str, Any] | None
+#: Every Schwab message carries, under Schwab's own names, the frame's `timestamp` (ms) that
+#: delivered it, the item's `key` (its symbol) and the item itself as `content`, as the Recorder's
+#: columns hold them. Which value is current is decided by `timestamp` (docs/DATA_FLOW.md §2 D1).
 
 
 class VerbatimMessage(TypedDict):
-    """optquote.* (LEVELONE_OPTIONS) as verbatim_msg builds it: Schwab's item as `content`."""
+    """quote.* (LEVELONE_EQUITIES), optquote.* (LEVELONE_OPTIONS): Schwab's item as `content`."""
 
     ts_recv: float
-    schwab_ts: int | None
-    symbol: str
+    timestamp: int | None
+    key: str
     content: dict[str, Any]
     src: str
 
@@ -364,11 +474,11 @@ class NewsMessage(VerbatimMessage):
 
 
 class BarMessage(TypedDict):
-    """bar1m.* (CHART_EQUITY) as bar_msg builds it: the flat columns and `native`."""
+    """bar1m.* (CHART_EQUITY) as bar_msg builds it: the flat columns and Schwab's `content`."""
 
     ts_recv: float
-    schwab_ts: int | None
-    symbol: str
+    timestamp: int | None
+    key: str
     bar_start_ms: int | None
     open: float | None
     high: float | None
@@ -376,76 +486,79 @@ class BarMessage(TypedDict):
     close: float | None
     volume: int | None
     src: str
-    native: dict[str, Any] | None
+    content: dict[str, Any]
 
 
 class SubscriptionMessage(TypedDict):
     """sub.* as subscription_msg builds it: one request the daemon sent and Schwab's answer."""
 
-    ts: float
+    ts_recv: float
     service: str
     command: str
     symbols: list[str]
     code: int | None
-    reason: str
+    msg: str
 
 
-def quote_msg(
-    *,
-    symbol: str,
-    src: str,
-    ts_recv: float,
-    native: dict[str, Any] | None = None,
-    schwab_ts: int | None = None,
-) -> QuoteMessage:
-    """quote.* (LEVELONE_EQUITIES): Schwab's item verbatim as `native`, every field it sent.
+class WatchlistMessage(TypedDict):
+    """watchlist as capture.watchlist_message builds it: the list after one add or removal."""
 
-    Each field is read once, where it is read (live_market_plane.record_from_level_one_equity).
-    """
-    return {
-        "ts_recv": ts_recv,
-        "schwab_ts": schwab_ts,
-        "symbol": symbol,
-        "src": src,
-        "native": native,
-    }
+    src: str
+    handled_ts: float
+    watchlist: list[str]
+    outcome: str
+    ticker: str
+    request_id: Any
+    status_code: int | None
+    quotes: Any  # Schwab's /quotes answer to an add's check, as sent; or why none was made
+    text: str
+
+
+#: an item of Schwab's stream as Feed builds it (feed.connection.bus_message): each carries the
+#: `timestamp` of the frame that delivered it, by which the bus orders it (MessageBus._newest)
+type StreamItem = BarMessage | VerbatimMessage | BookMessage | NewsMessage
+
+
+def topic_key(topic: str) -> str:
+    """Return the item's key a stream topic names: `optquote.<key>` (Feed publishes it so)."""
+    return topic.partition(".")[2]
 
 
 def book_msg(
     *,
-    symbol: str,
+    key: str,
     service: str,
     content: dict[str, Any],
     src: str,
     ts_recv: float,
-    schwab_ts: int | None = None,
+    timestamp: int | None = None,
 ) -> BookMessage:
     """book.* (NYSE_BOOK / NASDAQ_BOOK / OPTIONS_BOOK), Schwab's item verbatim, and its service."""
     return {
-        **verbatim_msg(
-            symbol=symbol, content=content, src=src, ts_recv=ts_recv, schwab_ts=schwab_ts
-        ),
+        **verbatim_msg(key=key, content=content, src=src, ts_recv=ts_recv, timestamp=timestamp),
         "service": service,
     }
 
 
 def verbatim_msg(
     *,
-    symbol: str,
+    key: str,
     content: dict[str, Any],
     src: str,
     ts_recv: float,
-    schwab_ts: int | None = None,
+    timestamp: int | None = None,
 ) -> VerbatimMessage:
-    """optquote.* (LEVELONE_OPTIONS) and news.* (NEWS_HEADLINE), Schwab's item verbatim.
+    """quote.*, optquote.* and news.* (LEVELONE_EQUITIES, _OPTIONS, NEWS_HEADLINE), as sent.
 
-    A news message carries one thing more: Feed's read of the item's fields, `headline`
-    (feed.connection.news_headline), which the header's news line takes.
+    Every field Schwab sent in the item, each read once, where it is read (for a quote,
+    live_market_plane.record_from_level_one_equity). A news message carries one thing more:
+    Feed's read of the item's fields, `headline` (feed.connection.news_headline), which the
+    header's news line takes.
     """
     return {
         "ts_recv": ts_recv,
-        "schwab_ts": schwab_ts,
-        "symbol": symbol,
+        "timestamp": timestamp,
+        "key": key,
         "content": content,
         "src": src,
     }
@@ -478,16 +591,16 @@ def chart_fields(item: dict[str, Any]) -> BarFields:
     )
 
 
-def unarchived(bodies: Iterable[bytes]) -> list[tuple[Any, ...]]:
-    """Return the rows of archive blocks `bodies`, in order, as their columns held them."""
+def unarchived(blocks: Iterable[bytes]) -> list[tuple[Any, ...]]:
+    """Return the rows of archive blocks `blocks`, in order, as their columns held them."""
     return [
-        tuple(json.loads(line)) for body in bodies for line in decode_text_blob(body).split("\n")
+        tuple(json.loads(line)) for block in blocks for line in decode_text_blob(block).split("\n")
     ]
 
 
 def bar_msg(
     *,
-    symbol: str,
+    key: str,
     bar_start_ms: int | None = None,
     open: float | None = None,
     high: float | None = None,
@@ -496,14 +609,14 @@ def bar_msg(
     volume: int | None = None,
     src: str,
     ts_recv: float,
-    native: dict[str, Any] | None = None,
-    schwab_ts: int | None = None,
+    content: dict[str, Any],
+    timestamp: int | None = None,
 ) -> BarMessage:
-    """bar1m.* (CHART_EQUITY). `native` is Schwab's item verbatim (SEQUENCE, CHART_DAY, ...)."""
+    """bar1m.* (CHART_EQUITY). `content` is Schwab's item verbatim (SEQUENCE, CHART_DAY, ...)."""
     return {
         "ts_recv": ts_recv,
-        "schwab_ts": schwab_ts,
-        "symbol": symbol,
+        "timestamp": timestamp,
+        "key": key,
         "bar_start_ms": bar_start_ms,
         "open": open,
         "high": high,
@@ -511,7 +624,7 @@ def bar_msg(
         "close": close,
         "volume": volume,
         "src": src,
-        "native": native,
+        "content": content,
     }
 
 
@@ -521,17 +634,21 @@ def subscription_msg(
     command: str,
     symbols: list[str],
     code: int | None,
-    reason: str,
-    ts: float,
+    msg: str,
+    ts_recv: float,
 ) -> SubscriptionMessage:
-    """sub.* -- one request the daemon sent and Schwab's answer."""
+    """sub.* -- one request the daemon sent (`service`, `command`, `symbols`) and Schwab's answer.
+
+    `code` and `msg` are the answer's own fields as Schwab sent them (`response[].content.code`,
+    `.content.msg`), read at `ts_recv`.
+    """
     return {
-        "ts": ts,
+        "ts_recv": ts_recv,
         "service": service,
         "command": command,
         "symbols": list(symbols),
         "code": code,
-        "reason": reason,
+        "msg": msg,
     }
 
 
@@ -554,9 +671,9 @@ LOG, LATEST = "log", "latest"
 VERSIONED = frozenset({"quote", "optquote", "book", "chain", "pricehistory", "markets"})
 #: the end of a LOG reader's messages, put in its queue once the stop is set (_end_at): no topic
 LOG_END: tuple[str, Any] = ("", None)
-#: the topics whose messages carry only the fields that changed (Schwab's LEVELONE services),
-#: by the key of the Schwab item in the message: their current record merges field by field
-FIELD_DELTA = {"quote": "native", "optquote": "content"}
+#: the topics whose messages carry only the fields that changed (Schwab's LEVELONE services):
+#: their current record merges Schwab's item, `content`, field by field
+FIELD_DELTA = frozenset({"quote", "optquote"})
 #: what a message makes of its topic's current record (MessageBus._newest, _chain): nothing new
 #: (it is older, or every field it carries is); a newer version; or a newer version of a LEVELONE
 #: record that took a field of the last trade (calc.l1_trade_observation.PRINT_FIELDS), which is
@@ -569,37 +686,33 @@ NOT_STREAMED = Streamed(NO_TOP, NO_GREEKS)
 def read_streamed(content: dict[str, Any], stamps: dict[str, tuple[Any, Any]]) -> Streamed:
     """Read a LEVELONE record's fields (`content`, each stamped as `stamps` holds it).
 
-    Its top of book, and its Greeks, volatility, volume and the stock's price it carries, each
-    at Schwab's time of the message that brought it (a message carries only the fields that
-    changed; option_contract.stamped); a
-    Greek Schwab sends as -999 is no value, and TOTAL_VOLUME is a count as sent (a reported 0 is
-    0, AGENTS.md rule 2). Read once per version of the record, on its first read
+    Its top of book (option_contract.streamed_top), and its Greeks, volatility, volume and the
+    stock's price it carries (option_contract.streamed_greeks), each under Schwab's name at
+    Schwab's time of the message that brought it (a message carries only the fields that
+    changed); a Greek Schwab sends as -999 is no value. TOTAL_VOLUME is read here, its one
+    reader, which reads a book level's too: a count as sent (a reported 0 is 0, AGENTS.md rule
+    2), one that is not a count not held. Read once per version of the record, on its first read
     (streamed_record).
     """
-    greeks = streamed_greeks(content, stamps)
-    volume = schwab_count(content.get("TOTAL_VOLUME"))
-    if volume is not None:
-        greeks = replace(greeks, total_volume=stamped(volume, stamps["TOTAL_VOLUME"]))
-    if "UNDERLYING_PRICE" in content:
-        underlying = schwab_number(content["UNDERLYING_PRICE"])
-        greeks = replace(greeks, underlying_price=stamped(underlying, stamps["UNDERLYING_PRICE"]))
-    return Streamed(streamed_top(content), greeks)
+    count = schwab_count(content.get("TOTAL_VOLUME"))
+    volume = NOT_SENT if count is None else stamped(count, stamps["TOTAL_VOLUME"])
+    return Streamed(streamed_top(content), streamed_greeks(content, stamps, volume))
 
 
-def streamed_record(record: tuple[str, dict[str, Any]] | None) -> Streamed:
+def streamed_record(record: LevelOneRecord | None) -> Streamed:
     """Return what the stream holds of a LEVELONE record on the bus, (topic, record).
 
     Its fields read on the first read of this version of the record (read_streamed) and held in
     it as `streamed`; NOT_STREAMED when the bus holds no record. A version is never changed: a
-    message makes a new record (MessageBus._newest), so a read on any thread reads one version
+    message makes a new record (MessageBus._merge), so a read on any thread reads one version
     whole, and two first reads at once read the same fields and hold equal values.
     """
     if record is None:
         return NOT_STREAMED
-    topic, rec = record
+    _, rec = record
     held: Streamed | None = rec["streamed"]
     if held is None:
-        held = read_streamed(rec[FIELD_DELTA[topic.split(".", 1)[0]]], rec["field_ts"])
+        held = read_streamed(rec["content"], rec["field_ts"])
         rec["streamed"] = held
     return held
 
@@ -610,7 +723,7 @@ def brought(
     """Tell whether a version of a LEVELONE record holds one of `fields` its reader has not taken.
 
     One the version `before` it (the one the reader took last) did not hold with the same stamp:
-    a message merged into it brought the field, however many came after it (MessageBus._newest
+    a message merged into it brought the field, however many came after it (MessageBus._merge
     keeps each field's newest by Schwab's time). To a reader that took none (`before` None), every
     field it holds is new. Never by a receive time: a reader that fell behind takes one version
     for several messages, whose newest may bring none.
@@ -643,49 +756,57 @@ class LookBackSeed(TypedDict):
     time; a list once read back from a checkpoint), `quote_before` the quote its newest replaced.
     """
 
-    symbol: str
+    key: str
     src: str
     ts_recv: float
-    schwab_ts: int | None
+    timestamp: int | None
     content: dict[str, Any]
     field_ts: dict[str, Any]
     quote_before: dict[str, Any]
 
 
-class SeededVersion(LookBackSeed):
-    """The version of a LEVELONE_OPTIONS record a seed begins (seeded): unread, no trade brought."""
+class LevelOneVersion(LookBackSeed):
+    """A version of a LEVELONE record as the bus holds it (MessageBus._merge), or a seed begins it.
+
+    `streamed` is its fields once read (streamed_record), `brought_trade` whether the message that
+    made it took a field of the last trade. A seed's version (seeded) is unread and brought none.
+    """
 
     streamed: Streamed | None
     brought_trade: bool
 
 
-def look_back_seed(version: dict[str, Any]) -> LookBackSeed:
+#: a LEVELONE record on the bus as a reader takes it: its topic and the version
+type LevelOneRecord = tuple[str, LevelOneVersion]
+
+
+def look_back_seed(version: LevelOneVersion) -> LookBackSeed:
     """Return a LEVELONE_OPTIONS record's version as its contract's look-back reads it: its seed.
 
     Its LOOK_BACK_FIELDS it holds, each with its stamp, the quote its newest replaced, and its own
-    symbol and times. A checkpoint keeps it (state.OrderFlowState.checkpoint), and a start's
+    key and times. A checkpoint keeps it (state.OrderFlowState.checkpoint), and a start's
     replay begins the record from it (seeded), so each message replayed merges into the record
     and is read as it was when it came live.
     """
     content, stamps = version["content"], version["field_ts"]
     held = [f for f in content if f in LOOK_BACK_FIELDS]
     return {
-        "symbol": version["symbol"],
+        "key": version["key"],
         "src": version["src"],
         "ts_recv": version["ts_recv"],
-        "schwab_ts": version["schwab_ts"],
+        "timestamp": version["timestamp"],
         "content": {f: content[f] for f in held},
         "field_ts": {f: stamps[f] for f in held},
         "quote_before": version["quote_before"],
     }
 
 
-def seeded(seed: LookBackSeed) -> SeededVersion:
+def seeded(seed: LookBackSeed) -> LevelOneVersion:
     """Return the version of a LEVELONE_OPTIONS record a `seed` (look_back_seed) begins, unread."""
-    return SeededVersion(**seed, streamed=None, brought_trade=False)
+    return LevelOneVersion(**seed, streamed=None, brought_trade=False)
 
 
-def quotes_at_trade(record: tuple[str, dict[str, Any]]) -> tuple[StreamedTop, StreamedTop]:
+def quotes_at_trade(record: LevelOneRecord) -> tuple[StreamedTop, StreamedTop]:
     """Return the quotes a version of a LEVELONE record held when it came, read as its top is.
 
     `record` is the version a message that brought a trade made (MessageBus.publish: the trade's
@@ -694,8 +815,8 @@ def quotes_at_trade(record: tuple[str, dict[str, Any]]) -> tuple[StreamedTop, St
     NO_TOP's values for a quote not yet sent. Read when a print is kept
     (state.OrderFlowState.push_level_one), not on every message.
     """
-    topic, rec = record
-    held = rec[FIELD_DELTA[topic.split(".", 1)[0]]]
+    _, rec = record
+    held = rec["content"]
     return (
         streamed_top({q: held[q] for q in QUOTE_FIELDS if q in held}),
         streamed_top(rec["quote_before"]),
@@ -796,6 +917,20 @@ def _older(t: float | None, than: float | None) -> bool:
     return t is not None and than is not None and t < than
 
 
+#: the sources of Schwab's stream items (SERVICE_TOPIC), each built by feed.connection.bus_message
+STREAM_SOURCES = frozenset(src for _, src in SERVICE_TOPIC.values())
+
+
+def _streamed(msg: BusMessage) -> TypeIs[StreamItem]:
+    """Tell whether `msg` is an item of Schwab's stream (StreamItem), by its source."""
+    return msg.get("src") in STREAM_SOURCES
+
+
+def _came_before(msg: StreamItem, held: StreamItem | None) -> bool:
+    """Tell whether `msg` is older by Schwab's time than the item of its key the bus holds."""
+    return held is not None and _older(msg["timestamp"], held["timestamp"])
+
+
 def _own(topic: str) -> bool:
     """Tell whether a topic's message is its own item, no version of the one before (VERSIONED)."""
     return topic.split(".", 1)[0] not in VERSIONED
@@ -881,8 +1016,8 @@ async def _end_at(stop: asyncio.Event, sub: Subscription) -> None:
 class MessageBus:
     """Every Schwab message is published once.
 
-    It becomes its topic's current record -- the newest by Schwab's time (`schwab_ts`, the
-    frame's timestamp; a chain by its fetch time): a LEVELONE message merged field by field, its
+    It becomes its topic's current record -- the newest by Schwab's time (the frame's
+    `timestamp`; a chain by its fetch time): a LEVELONE message merged field by field, its
     fields read on the first read of each version (streamed_record), a book, bar or news item whole,
     a chain whole once all its parts are in -- and each reader takes it by its policy (LOG or
     LATEST). A message that is its own item (a topic not VERSIONED) is also handed to each LATEST
@@ -952,29 +1087,36 @@ class MessageBus:
     def _newest(self, key: str, topic: str, msg: BusMessage) -> str:
         """Make `msg` part of its topic's current record where it is the newest by Schwab's time.
 
-        Returns what it made of the record: KEPT, NEWER, or TRADE.
+        Returns what it made of the record: KEPT, NEWER, or TRADE. A LEVELONE item's fields are
+        merged into its record (_merge); another stream item replaces the one held unless it is
+        older; any other message carries no time of Schwab's, so the one taken last is the newest.
         """
-        held = self.current.get(key)
-        t: int | None = msg.get("schwab_ts")
-        body_key = FIELD_DELTA.get(topic.split(".", 1)[0])
-        body: Payload = msg.get(body_key) if body_key is not None else None
-        if body_key is None or not isinstance(body, dict):  # a whole record: replaced whole
-            if held is not None and _older(t, held[1].get("schwab_ts")):
-                return KEPT
-            self.current[key] = (topic, msg)
-            return NEWER
-        stamp = (t, msg.get("ts_recv"))
+        held = self.current[key][1] if key in self.current else None
+        if _streamed(msg) and topic.split(".", 1)[0] in FIELD_DELTA:
+            return self._merge(key, topic, msg, held)
+        if _streamed(msg) and _came_before(msg, held):
+            return KEPT
+        self.current[key] = (topic, msg)
+        return NEWER
+
+    def _merge(self, key: str, topic: str, msg: StreamItem, rec: LevelOneVersion | None) -> str:
+        """Merge a LEVELONE item's fields into its record `rec`, each where it is the newest.
+
+        By Schwab's time; returns KEPT (it brought no field newer than the record's), NEWER, or
+        TRADE.
+        """
+        t, body = msg["timestamp"], msg["content"]
+        stamp = (t, msg["ts_recv"])
         before: dict[str, Any] = {}
         # a message that brings a field of the last trade, among those it takes, is a trade: the
         # version it makes holds the trade with the quotes in force then (quotes_at_trade).
         # Whether it is a new trade or the held one restated is the tape's to read, by
         # calc.l1_trade_observation.is_adjacent_restatement
-        if held is None:  # every field it brings is taken
+        if rec is None:  # every field it brings is taken
             merged, stamps, top = dict(body), dict.fromkeys(body, stamp), msg
             traded = not body.keys().isdisjoint(PRINT_FIELDS)
         else:
-            rec = held[1]
-            merged, stamps = dict(rec[body_key]), dict(rec["field_ts"])
+            merged, stamps = dict(rec["content"]), dict(rec["field_ts"])
             took = [f for f in body if f not in stamps or not _older(t, stamps[f][0])]
             if not took:
                 return KEPT
@@ -988,12 +1130,12 @@ class MessageBus:
                     break
             for f in took:
                 merged[f], stamps[f] = body[f], stamp
-            top = rec if _older(t, rec.get("schwab_ts")) else msg  # the record's own time
+            top = rec if _older(t, rec["timestamp"]) else msg  # the record's own time
             traded = not PRINT_FIELDS.isdisjoint(took)
         # a new version of the record, whose fields are read on its first read (streamed_record)
         version: dict[str, Any] = {
             **top,
-            body_key: merged,
+            "content": merged,
             "field_ts": stamps,
             "streamed": None,
             "quote_before": before,
@@ -1072,7 +1214,7 @@ class PostedLevelsMessage(TypedDict):
 
     ticker: str
     posted_ts: float
-    snapshot: PostedSnapshot
+    posted_snapshot: PostedSnapshot
 
 
 #: the topic kind of the option contracts' look-back checkpoint (LookBackCheckpoint), the
@@ -1081,16 +1223,17 @@ LOOK_BACK = "lookback"
 
 
 class LookBackCheckpoint(TypedDict):
-    """The option contracts' look-back records at the cut `ts`, a row of lookback_checkpoints.
+    """The option contracts' look-back records at the cut `cut_ts`, a row of lookback_checkpoints.
 
-    `body`: each contract changed since the checkpoint `prev_ts` (None: none before it), as
-    state.OrderFlowState.checkpoint writes it and restore reads it back.
+    `look_back_changes`: each contract changed since the checkpoint cut at `previous_cut_ts`
+    (None: none before it), as state.OrderFlowState.checkpoint writes it and restore reads it
+    back; `cut_et_date`: the cut's ET date.
     """
 
-    ts: float
-    day: str
-    prev_ts: float | None
-    body: dict[str, Any]
+    cut_ts: float
+    cut_et_date: str
+    previous_cut_ts: float | None
+    look_back_changes: dict[str, Any]
 
 
 #: the topic kind of a move of Gamma Total (TotalGammaMoveMessage), the console's own
@@ -1099,18 +1242,192 @@ TOTAL_GAMMA = "totalgamma"
 
 
 class TotalGammaMoveMessage(TypedDict):
-    """One book's move of Gamma Total published at `ts`, a row of total_gamma_moves.
+    """One book's move of Gamma Total at the levels' time, a row of total_gamma_moves.
 
-    `book` is the column calc.terrain_engine.TotalGammaChange names ("Regular" or "0DTE");
-    `spot` the price the levels were computed at (None: not known).
+    Each field is named as calc.terrain_engine.TotalGammaChange and TotalGammaMove name it (`book`:
+    "Regular" or "0DTE"); `LAST_PRICE` is Schwab's, the price the levels were computed at (None:
+    not known; server._priced_at).
     """
 
-    ts: float
+    levels_ts_utc: float
     ticker: str
     book: str
-    strike_before: float
-    strike_after: float
-    spot: float | None
+    absolute_gamma_strike_before: float
+    absolute_gamma_strike_after: float
+    LAST_PRICE: float | None
+
+
+def _total_gamma_row(
+    m: TotalGammaMoveMessage,
+) -> tuple[float, str, str, float, float, float | None]:
+    """Return one book's move as its total_gamma_moves row, each field under its column's name."""
+    return (
+        m["levels_ts_utc"],
+        m["ticker"],
+        m["book"],
+        m["absolute_gamma_strike_before"],
+        m["absolute_gamma_strike_after"],
+        m["LAST_PRICE"],
+    )
+
+
+class PriceHistory(TypedDict):
+    """A ticker's /pricehistory answer for one series, as the bar writer takes it.
+
+    `pricehistory` is Schwab's whole answer as sent (its candles and every other field),
+    `history_series` the series asked (feed.chain_sweep.PRICE_HISTORY).
+    """
+
+    ticker: str
+    history_series: str
+    pricehistory: dict[str, Any]
+
+
+class PriceHistoryMessage(PriceHistory):
+    """A price history as its bus message (feed.chain_sweep.price_history_message).
+
+    A row of stream_pricehistory_raw: its source beside it, and when its answer was read.
+    """
+
+    src: str
+    ts_recv: float
+
+
+class MarketsMessage(TypedDict):
+    """Schwab's /markets answer for a date as its bus message (feed.chain_sweep.markets_message).
+
+    A row of stream_markets_raw: `market_hours` the answer as sent, `status_code` its HTTP status.
+    """
+
+    src: str
+    market_date: str
+    ts_recv: float
+    status_code: int
+    market_hours: dict[str, Any]
+
+
+class ChainAnswerMessage(TypedDict):
+    """One expiry's /chains answer as its bus message (feed.chain_sweep.chain_answer_message).
+
+    A row of rest_chains_raw: `chains` the answer's body exactly as received, `status_code` its
+    HTTP status.
+    """
+
+    src: str
+    ticker: str
+    expiry: str
+    ts_recv: float
+    status_code: int
+    chains: str
+
+
+class ExpirationsAnswerMessage(TypedDict):
+    """One /expirationchain answer as its bus message (chain_sweep.expirations_answer_message).
+
+    A row of rest_expirations_raw: `expirationchain` the body exactly as received.
+    """
+
+    src: str
+    ticker: str
+    ts_recv: float
+    status_code: int
+    expirationchain: str
+
+
+class QuotesAnswerMessage(TypedDict):
+    """One /quotes answer as its bus message (feed.chain_sweep.quotes_answer_message).
+
+    A row of rest_quotes_raw: `quotes` the body exactly as received.
+    """
+
+    src: str
+    ts_recv: float
+    status_code: int
+    quotes: str
+
+
+def _price_history_row(m: PriceHistoryMessage) -> tuple[float, str, str, str]:
+    """Return one price history as its stream_pricehistory_raw row, the answer as sent."""
+    return (m["ts_recv"], m["ticker"], m["history_series"], json.dumps(m["pricehistory"]))
+
+
+def _markets_row(m: MarketsMessage) -> tuple[float, str, int, str]:
+    """Return one /markets answer as its stream_markets_raw row, the answer as sent."""
+    return (m["ts_recv"], m["market_date"], m["status_code"], json.dumps(m["market_hours"]))
+
+
+def _chain_answer_row(m: ChainAnswerMessage) -> tuple[float, str, str, int, bytes]:
+    """Return one /chains answer as its rest_chains_raw row, the body compressed losslessly."""
+    return (m["ts_recv"], m["ticker"], m["expiry"], m["status_code"], encode_text_blob(m["chains"]))
+
+
+def _expirations_answer_row(m: ExpirationsAnswerMessage) -> tuple[float, str, int, bytes]:
+    """Return one /expirationchain answer as its rest_expirations_raw row, compressed losslessly."""
+    return (m["ts_recv"], m["ticker"], m["status_code"], encode_text_blob(m["expirationchain"]))
+
+
+def _quotes_answer_row(m: QuotesAnswerMessage) -> tuple[float, int, bytes]:
+    """Return one /quotes answer as its rest_quotes_raw row, the body compressed losslessly."""
+    return (m["ts_recv"], m["status_code"], encode_text_blob(m["quotes"]))
+
+
+def _item_row(m: VerbatimMessage) -> tuple[float, str, str, int | None]:
+    """Return one streamed item as its row (ts_recv, key, content, timestamp), Schwab's names."""
+    return (m["ts_recv"], m["key"], json.dumps(m["content"]), m["timestamp"])
+
+
+def _book_row(m: BookMessage) -> tuple[float, str, str, str, int | None]:
+    """Return one book as its stream_book_raw row, its service beside Schwab's item."""
+    return (m["ts_recv"], m["key"], m["service"], json.dumps(m["content"]), m["timestamp"])
+
+
+def _bar_row(m: BarMessage) -> tuple[float, str, str, int | None]:
+    """Return one CHART_EQUITY bar as its stream_bars_raw row, Schwab's item as sent."""
+    return (m["ts_recv"], m["key"], json.dumps(m["content"]), m["timestamp"])
+
+
+def _subscription_row(m: SubscriptionMessage) -> tuple[float, str, str, str, int | None, str]:
+    """Return one answer of Schwab's to a request as its stream_subscriptions row."""
+    return (
+        m["ts_recv"],
+        m["service"],
+        m["command"],
+        json.dumps(m["symbols"]),
+        m["code"],
+        m["msg"],
+    )
+
+
+def _watchlist_row(m: WatchlistMessage) -> tuple[float, str, str, str, int | None, str]:
+    """Return the watchlist after one add or removal as its stream_watchlist row."""
+    return (
+        m["handled_ts"],
+        m["ticker"],
+        m["outcome"],
+        json.dumps(m["watchlist"]),
+        m["status_code"],
+        json.dumps(m["quotes"]),
+    )
+
+
+def _posted_levels_row(m: PostedLevelsMessage) -> tuple[str, str, float, bytes]:
+    """Return a ticker's price levels as posted as its posted_price_levels row."""
+    return (
+        m["ticker"],
+        m["posted_snapshot"]["session_date"],
+        m["posted_ts"],
+        encode_json_blob(m["posted_snapshot"], default=None),
+    )
+
+
+def _look_back_row(m: LookBackCheckpoint) -> tuple[float, str, float | None, bytes]:
+    """Return a look-back checkpoint as its lookback_checkpoints row."""
+    return (
+        m["cut_ts"],
+        m["cut_et_date"],
+        m["previous_cut_ts"],
+        encode_json_blob(m["look_back_changes"], default=None),
+    )
 
 
 #: each kind's insert and the row it binds, built from the message. The builder is handed every
@@ -1118,144 +1435,88 @@ class TotalGammaMoveMessage(TypedDict):
 #: then is the message's own failure (ROW_FAILURES), so its parameter is not a dict by type.
 _INSERTS: dict[str, tuple[str, Callable[[Any], tuple[Any, ...]]]] = {
     "feedstatus": (
-        "INSERT INTO stream_feed_status(ts,service,socket_open,schwab_last_frame_ts,"
-        "held,last_data_ts) VALUES(?,?,?,?,?,?)",
+        "INSERT INTO stream_feed_status(checked_ts,feed_service,schwab_socket_open,"
+        "schwab_last_frame_ts,symbols_held,last_data_ts) VALUES(?,?,?,?,?,?)",
         lambda m: (
-            m["ts"],
-            m["service"],
-            int(m["socket_open"]),
+            m["checked_ts"],
+            m["feed_service"],
+            int(m["schwab_socket_open"]),
             m.get("schwab_last_frame_ts"),
-            m["held"],
+            m["symbols_held"],
             m.get("last_data_ts"),
         ),
     ),
     "quote": (
-        "INSERT INTO stream_quotes_raw(ts_recv,symbol,native_json,schwab_ts) VALUES(?,?,?,?)",
-        lambda m: (
-            m["ts_recv"],
-            m["symbol"],
-            _json(m["native"]),
-            m["schwab_ts"],
-        ),
+        "INSERT INTO stream_quotes_raw(ts_recv,key,content,timestamp) VALUES(?,?,?,?)",
+        _item_row,
     ),
     "book": (
-        "INSERT INTO stream_book_raw(ts_recv,symbol,service,native_json,schwab_ts) "
-        "VALUES(?,?,?,?,?)",
-        lambda m: (
-            m["ts_recv"],
-            m["symbol"],
-            m["service"],
-            json.dumps(m["content"]),
-            m["schwab_ts"],
-        ),
+        "INSERT INTO stream_book_raw(ts_recv,key,service,content,timestamp) VALUES(?,?,?,?,?)",
+        _book_row,
     ),
     "optquote": (
-        "INSERT INTO stream_options_quotes_raw(ts_recv,symbol,native_json,schwab_ts) "
-        "VALUES(?,?,?,?)",
-        lambda m: (
-            m["ts_recv"],
-            m["symbol"],
-            json.dumps(m["content"]),
-            m["schwab_ts"],
-        ),
+        "INSERT INTO stream_options_quotes_raw(ts_recv,key,content,timestamp) VALUES(?,?,?,?)",
+        _item_row,
     ),
     "bar1m": (
-        "INSERT INTO stream_bars_raw(ts_recv,symbol,native_json,schwab_ts) VALUES(?,?,?,?)",
-        lambda m: (
-            m["ts_recv"],
-            m["symbol"],
-            _json(m["native"]),
-            m["schwab_ts"],
-        ),
+        "INSERT INTO stream_bars_raw(ts_recv,key,content,timestamp) VALUES(?,?,?,?)",
+        _bar_row,
     ),
     "news": (
-        "INSERT INTO stream_news_raw(ts_recv,symbol,native_json,schwab_ts) VALUES(?,?,?,?)",
-        lambda m: (
-            m["ts_recv"],
-            m["symbol"],
-            json.dumps(m["content"]),
-            m["schwab_ts"],
-        ),
+        "INSERT INTO stream_news_raw(ts_recv,key,content,timestamp) VALUES(?,?,?,?)",
+        _item_row,
     ),
     "pricehistory": (
-        "INSERT INTO stream_pricehistory_raw(ts_recv,symbol,series,native_json) VALUES(?,?,?,?)",
-        lambda m: (m["ts_recv"], m["symbol"], m["series"], json.dumps(m["answer"])),
+        "INSERT INTO stream_pricehistory_raw(ts_recv,ticker,history_series,pricehistory) "
+        "VALUES(?,?,?,?)",
+        _price_history_row,
     ),
     "chainanswer": (
-        "INSERT INTO rest_chains_raw(ts_recv,symbol,expiry,status,body) VALUES(?,?,?,?,?)",
-        lambda m: (
-            m["ts_recv"],
-            m["symbol"],
-            m["expiry"],
-            m["status"],
-            encode_text_blob(m["body"]),
-        ),
+        "INSERT INTO rest_chains_raw(ts_recv,ticker,expiry,status_code,chains) VALUES(?,?,?,?,?)",
+        _chain_answer_row,
     ),
     "quotesanswer": (
-        "INSERT INTO rest_quotes_raw(ts_recv,status,body) VALUES(?,?,?)",
-        lambda m: (m["ts_recv"], m["status"], encode_text_blob(m["body"])),
+        "INSERT INTO rest_quotes_raw(ts_recv,status_code,quotes) VALUES(?,?,?)",
+        _quotes_answer_row,
     ),
     "expirationsanswer": (
-        "INSERT INTO rest_expirations_raw(ts_recv,symbol,status,body) VALUES(?,?,?,?)",
-        lambda m: (m["ts_recv"], m["symbol"], m["status"], encode_text_blob(m["body"])),
+        "INSERT INTO rest_expirations_raw(ts_recv,ticker,status_code,expirationchain) "
+        "VALUES(?,?,?,?)",
+        _expirations_answer_row,
     ),
     "markets": (
-        "INSERT INTO stream_markets_raw(ts_recv,date,status,native_json) VALUES(?,?,?,?)",
-        lambda m: (m["ts_recv"], m["date"], m["status"], json.dumps(m["answer"])),
+        "INSERT INTO stream_markets_raw(ts_recv,market_date,status_code,market_hours) "
+        "VALUES(?,?,?,?)",
+        _markets_row,
     ),
     "watchlist": (
-        "INSERT INTO stream_watchlist(ts_recv,symbol,op,tickers_json,status,native_json) "
+        "INSERT INTO stream_watchlist(handled_ts,ticker,outcome,watchlist,status_code,quotes) "
         "VALUES(?,?,?,?,?,?)",
-        lambda m: (
-            m["ts_recv"],
-            m["ticker"],
-            m["op"],
-            json.dumps(m["tickers"]),
-            m["status"],
-            json.dumps(m["answer"]),
-        ),
+        _watchlist_row,
     ),
     "sub": (
-        "INSERT INTO stream_subscriptions(ts,service,command,symbols_json,code,reason) "
+        "INSERT INTO stream_subscriptions(ts_recv,service,command,symbols_json,code,msg) "
         "VALUES(?,?,?,?,?,?)",
-        lambda m: (
-            m["ts"],
-            m["service"],
-            m["command"],
-            json.dumps(m["symbols"]),
-            m["code"],
-            m["reason"],
-        ),
+        _subscription_row,
     ),
     # the ticker's one row, replaced (CaptureWriter.post): a statement's later row for a ticker
     # replaces its earlier one, so the newest posted stands
     POSTED_LEVELS: (
-        "INSERT OR REPLACE INTO posted_price_levels(ticker,session_date,posted_ts,body) "
-        "VALUES(?,?,?,?)",
-        lambda m: (
-            m["ticker"],
-            m["snapshot"]["session_date"],
-            m["posted_ts"],
-            encode_json_blob(m["snapshot"], default=None),
-        ),
+        "INSERT OR REPLACE INTO posted_price_levels(ticker,session_date,posted_ts,"
+        "posted_snapshot) VALUES(?,?,?,?)",
+        _posted_levels_row,
     ),
     # one row a checkpoint, whole or not written (CaptureWriter.checkpoint)
     LOOK_BACK: (
-        "INSERT INTO lookback_checkpoints(ts,day,prev_ts,body) VALUES(?,?,?,?)",
-        lambda m: (m["ts"], m["day"], m["prev_ts"], encode_json_blob(m["body"], default=None)),
+        "INSERT INTO lookback_checkpoints(cut_ts,cut_et_date,previous_cut_ts,look_back_changes) "
+        "VALUES(?,?,?,?)",
+        _look_back_row,
     ),
     # one row a book's move (CaptureWriter.total_gamma)
     TOTAL_GAMMA: (
-        "INSERT INTO total_gamma_moves(ts,ticker,book,strike_before,strike_after,spot) "
-        "VALUES(?,?,?,?,?,?)",
-        lambda m: (
-            m["ts"],
-            m["ticker"],
-            m["book"],
-            m["strike_before"],
-            m["strike_after"],
-            m["spot"],
-        ),
+        "INSERT INTO total_gamma_moves(levels_ts_utc,ticker,book,absolute_gamma_strike_before,"
+        "absolute_gamma_strike_after,LAST_PRICE) VALUES(?,?,?,?,?,?)",
+        _total_gamma_row,
     ),
 }
 
@@ -1308,7 +1569,7 @@ class StoredFirst:
 CAPTURE_INSERT_SQL = (
     "INSERT INTO complete_chain_captures "
     "(ticker, expiry, ts_utc, spot, completeness_basis, chain_json, chain_spot, "
-    "chain_spot_ts, chains_answer) VALUES (?,?,?,?,?,?,?,?,?)"
+    "chain_spot_ts, chains) VALUES (?,?,?,?,?,?,?,?,?)"
 )
 
 
@@ -1323,7 +1584,7 @@ def persist_complete_chain_capture(
     ts_utc: float,
     chain_spot: float | None = None,
     chain_spot_ts: float | None = None,
-    chains_answer: str | None = None,
+    chains: str | None = None,
 ) -> bool:
     """Append one single-expiry capture; whether its row was written.
 
@@ -1349,7 +1610,7 @@ def persist_complete_chain_capture(
             encode_json_blob([dict(c) for c in contracts], default=str),
             chain_spot,
             chain_spot_ts,
-            None if chains_answer is None else encode_text_blob(chains_answer),
+            None if chains is None else encode_text_blob(chains),
         ),
     )
     return True
@@ -1396,7 +1657,7 @@ def store_capture_message(conn: sqlite3.Connection, msg: CaptureMessage) -> int:
                 ts_utc=msg["ts_utc"],
                 chain_spot=msg["chain_spot"],
                 chain_spot_ts=msg["chain_spot_ts"],
-                chains_answer=e["chains_answer"],
+                chains=e["chains"],
             )
             for e in msg["expiries"]
         ),
@@ -1461,12 +1722,9 @@ def cross_ids(stored: StoredFirst) -> tuple[int, ...]:
 _STORED_FIRST = {CAPTURE: _capture_written, CROSS: _crosses_written}
 
 
-#: Topics stored as Schwab's item verbatim: a message without that item is not a row.
-_VERBATIM = {"book", "optquote", "news"}
-
-
-def _json(v: dict[str, Any] | None) -> str | None:
-    return json.dumps(v) if v is not None else None
+#: Topics stored as Schwab's item verbatim (VerbatimMessage, BookMessage): a message without that
+#: item is not a row.
+_VERBATIM = {"quote", "book", "optquote", "news"}
 
 
 #: what one message's row can raise while it is built and written: the row refused by the
@@ -1545,10 +1803,10 @@ KEPT_BY_TIME = (
     ("rest_chains_raw", "ts_recv"),
     ("rest_quotes_raw", "ts_recv"),
     ("rest_expirations_raw", "ts_recv"),
-    ("stream_subscriptions", "ts"),
-    ("stream_feed_status", "ts"),
-    ("stream_write_failures", "ts"),
-    ("lookback_checkpoints", "ts"),
+    ("stream_subscriptions", "ts_recv"),
+    ("stream_feed_status", "checked_ts"),
+    ("stream_write_failures", "refused_ts"),
+    ("lookback_checkpoints", "cut_ts"),
 )
 #: rows removed in one transaction, so a live write never waits behind a long delete
 PRUNE_ROWS = 20000
@@ -1603,15 +1861,15 @@ class RowWritten:
 
 @dataclass(frozen=True)
 class KeptFailure:
-    """A message kept as sent in stream_write_failures.
+    """A message kept as sent in stream_write_failures, its row's values under its columns' names.
 
     Its topic, the message, the error (type and text) and when the write failed.
     """
 
-    topic: str
-    msg: Any
-    error: str
-    ts: float
+    refused_topic: str
+    refused_message: Any
+    write_error: str
+    refused_ts: float
 
 
 class SpillStatus(TypedDict):
@@ -1767,7 +2025,8 @@ def _held_size(item: Item) -> int:
     seen: set[int] = set()
     if isinstance(item, KeptFailure):
         return sys.getsizeof(item) + sum(
-            _object_bytes(v, seen) for v in (item.topic, item.msg, item.error)
+            _object_bytes(v, seen)
+            for v in (item.refused_topic, item.refused_message, item.write_error)
         )
     topic, msg = item
     total = sys.getsizeof(item) + _object_bytes(topic, seen) + sys.getsizeof(msg)
@@ -1778,33 +2037,43 @@ def _held_size(item: Item) -> int:
 
 
 def _received(item: Item) -> float | None:
-    """When the daemon received a message.
+    """When the daemon received a message: its `ts_recv`, or a kept failure's time.
 
-    Its `ts_recv` (`ts` for a status or a subscription answer; a kept failure's time).
+    None for a record of the program's own (a feed status, a watchlist change, posted levels, a
+    checkpoint, a move of Gamma Total), which was made, not received.
     """
     if isinstance(item, KeptFailure):
-        return item.ts
-    msg = item[1]
-    return msg["ts_recv"] if msg.get("ts_recv") is not None else msg.get("ts")
+        return item.refused_ts
+    return item[1].get("ts_recv")
 
 
 def _spill_record(item: Item) -> bytes:
     """Return a held message as one spill record's JSON.
 
-    The topic and the message as sent (a kept failure with its error and time).
+    The bus item as it is held, [topic, message], the message as sent (a kept failure with its
+    error and time, under its fields' names).
     """
+    rec: object
     if isinstance(item, KeptFailure):
-        rec = {"kept": {"topic": item.topic, "msg": item.msg, "error": item.error, "ts": item.ts}}
+        rec = {
+            "kept": {
+                "refused_topic": item.refused_topic,
+                "refused_message": item.refused_message,
+                "write_error": item.write_error,
+                "refused_ts": item.refused_ts,
+            }
+        }
     else:
-        rec = {"topic": item[0], "msg": item[1]}
+        rec = list(item)
     return json.dumps(rec, default=repr, separators=(",", ":")).encode("utf-8")
 
 
 def _from_spill(raw: bytes) -> Item:
     rec = json.loads(raw)
-    if "kept" in rec:
-        return KeptFailure(**rec["kept"])
-    return rec["topic"], rec["msg"]
+    if isinstance(rec, list):  # a held message: the bus item, [topic, message]
+        topic, message = cast("list[Any]", rec)
+        return topic, message
+    return KeptFailure(**rec["kept"])
 
 
 def _spill_order(path: Path) -> tuple[int, ...]:
@@ -1874,12 +2143,13 @@ class _Spill:
             now,
         )
 
-    def committed(self, records: int, end: int) -> None:
-        """Record that a written-back part of `records` records is in the database.
+    def committed(self, written_back: int, end: int) -> None:
+        """Record that `written_back` of the file's records are in the database, as committed.
 
-        The next starts at `end`.
+        The count its stream_spill_progress row holds (CaptureWriter._write_back); the next part
+        starts at `end`.
         """
-        self.written_back += records
+        self.written_back = written_back
         self.read_at = end
 
     @classmethod
@@ -2028,10 +2298,57 @@ def writer_connection(path: Path, timeout_sec: float = 5.0) -> sqlite3.Connectio
     return conn
 
 
+class SchemaNewerError(RuntimeError):
+    """The database holds schema changes this program does not know: a newer program wrote it."""
+
+
+def _schema_brought_current(
+    conn: sqlite3.Connection, new: bool, changes: tuple[tuple[str, ...], ...] = SCHEMA_CHANGES
+) -> list[int]:
+    """Bring the schema of `conn`'s database to the newest of `changes`; return the numbers run.
+
+    The database's `PRAGMA user_version` is how many changes it holds. A `new` database was made
+    in the newest form and is marked as holding them all, none run. Any other runs each change it
+    lacks, oldest first, each in its own transaction with its number: a change that fails, or a
+    start that ends inside one, leaves the database as it was before that change, and the error
+    is raised as SQLite raised it. The changes are the one place a drop is allowed
+    (writer_connection's authorizer is lifted for them and set again). A database holding more
+    changes than `changes` has was written by a newer program, whose names this one does not
+    know: SchemaNewerError, nothing changed.
+    """
+    (held,) = conn.execute("PRAGMA user_version").fetchone()
+    if held > len(changes):
+        raise SchemaNewerError(
+            f"the database holds schema change {held}; this program knows {len(changes)}"
+        )
+    if new:
+        conn.execute(f"PRAGMA user_version = {len(changes)}")
+        return []
+    run: list[int] = []
+    conn.set_authorizer(None)
+    try:
+        for number in range(held + 1, len(changes) + 1):
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                for statement in changes[number - 1]:
+                    conn.execute(statement)
+                conn.execute(f"PRAGMA user_version = {number}")
+            except BaseException:
+                conn.rollback()
+                raise
+            conn.commit()
+            run.append(number)
+    finally:
+        conn.set_authorizer(_no_drop)
+    return run
+
+
 def _prepared(p: Path) -> list[_Spill]:
     """Prepare the database at `p` for the writer, and return the spill files found beside it.
 
-    WAL, the tables (the chain history's captures among them) and every index the program's
+    WAL, each schema change the database lacks (SCHEMA_CHANGES, named in the log as it is run; a
+    database holding none of SCHEMA_TABLES is new and holds them all), the tables it lacks in
+    their newest form (the chain history's captures among them), and every index the program's
     statements are planned on (READ_INDEXES) the database lacks, built before the writer writes:
     one a table made before lacks is logged with its statement as it is built and named once
     built (the two lines' times are how long it took); the writer's connection, opened next,
@@ -2052,6 +2369,8 @@ def _prepared(p: Path) -> list[_Spill]:
         indexes = {
             name for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type='index'")
         }
+        for number in _schema_brought_current(conn, new=not tables & SCHEMA_TABLES):
+            log.info("stream writer: schema change %d run", number)
         conn.executescript(STREAM_SCHEMA_SQL)
         built: list[str] = []
         for table, index in READ_INDEXES.items():
@@ -2068,7 +2387,7 @@ def _prepared(p: Path) -> list[_Spill]:
         conn.commit()
         if built:
             log.info("stream writer: indexes built: %s", ", ".join(built))
-        progress = dict(conn.execute("SELECT spill, written_back FROM stream_spill_progress"))
+        progress = dict(conn.execute("SELECT spill_file, written_back FROM stream_spill_progress"))
         return [
             _Spill.found(f, progress[f.name] if f.name in progress else 0)
             for f in sorted(p.parent.glob(f"{p.stem}.*.spill"), key=_spill_order)
@@ -2136,8 +2455,9 @@ class CaptureWriter:
         self.lost_last_ts: float | None = None
         self._round: list[Item] = []  # the messages the writer is writing now, in order
         self._stored = 0  # how many of them are in the open batch
-        self._admitting: list[Item] = []  # the messages _admit or the stop's spill is holding now
-        self._admitted = 0  # how many of them are held (in memory, on disk or lost)
+        #: the messages _admit or the stop's spill has still to hold, in order: each leaves as it
+        #: is held (in memory, on disk or lost), so one written to disk is freed then
+        self._admitting: deque[Item] = deque()
         #: log line kind -> [minute last logged, count since]
         self._logged: dict[tuple[str, str], tuple[int, int]] = {}  # kind -> (minute, more since)
         self.state = WRITER_NOT_STARTED
@@ -2250,7 +2570,7 @@ class CaptureWriter:
         no commit: a checkpoint not written is no part of the next start, which reads the one
         before it and replays the messages since (capture.restore_look_back).
         """
-        self._take((f"{LOOK_BACK}.{msg['day']}", dict(msg)))
+        self._take((f"{LOOK_BACK}.{msg['cut_et_date']}", dict(msg)))
 
     def _take(self, item: Item) -> None:
         """Take `item` from another thread, as the one writer.
@@ -2329,13 +2649,16 @@ class CaptureWriter:
         The message as JSON (Python's repr when it is not JSON).
         """
         try:
-            sent = json.dumps(kept.msg, default=repr)
+            sent = json.dumps(kept.refused_message, default=repr)
         except (ValueError, TypeError, RecursionError) as e:
-            log.warning("stream writer: %s is not JSON (%s), kept as its repr", kept.topic, e)
-            sent = repr(kept.msg)
+            log.warning(
+                "stream writer: %s is not JSON (%s), kept as its repr", kept.refused_topic, e
+            )
+            sent = repr(kept.refused_message)
         conn.execute(
-            "INSERT INTO stream_write_failures(ts,topic,msg_json,error) VALUES(?,?,?,?)",
-            (kept.ts, kept.topic, sent, kept.error),
+            "INSERT INTO stream_write_failures(refused_ts,refused_topic,refused_message,"
+            "write_error) VALUES(?,?,?,?)",
+            (kept.refused_ts, kept.refused_topic, sent, kept.write_error),
         )
         return kept
 
@@ -2349,7 +2672,8 @@ class CaptureWriter:
                 self.rows_written += 1
             elif isinstance(out, KeptFailure):
                 self.failures += 1
-                self.last_failure, self.last_failure_ts = f"{out.topic}: {out.error}", out.ts
+                self.last_failure = f"{out.refused_topic}: {out.write_error}"
+                self.last_failure_ts = out.refused_ts
             self._tell(item, out)
         if self.state == WRITER_BLOCKED:
             self.state, self.error, self.error_ts = WRITER_RECORDING, None, None
@@ -2397,8 +2721,7 @@ class CaptureWriter:
                     + len(self._round)
                     - self._stored,
                 )
-                + len(self._admitting)
-                - self._admitted,
+                + len(self._admitting),
                 "held_bytes": self._waiting_bytes,
                 "spill": self._spills[0].status() if self._spills else None,
                 "spills_after": [s.status() for s in self._spills[1:]],
@@ -2477,12 +2800,10 @@ class CaptureWriter:
                 # ended the thread first; a retry's round holds its batch and what was waiting),
                 # those _admit had not yet held, and the queue. A spill file's messages are on
                 # disk: the file stays, listed as left
-                self._unrecorded(
-                    self._unwritten() + self._admitting[self._admitted :] + self._drained(q)
-                )
+                self._unrecorded(self._unwritten() + list(self._admitting) + self._drained(q))
                 self._leave_spills()
                 self._batch, self._waiting, self._round, self._stored = [], [], [], 0
-                self._admitting, self._admitted = [], 0
+                self._admitting = deque()
                 self._batch_spilled = False
             raise
 
@@ -2628,9 +2949,11 @@ class CaptureWriter:
                 holding = bool(self._waiting) or bool(self._spills)
                 with self._lock:
                     self._round, self._stored = self._waiting if holding else incoming, 0
-                if holding:  # the round's messages join the held ones, in order
-                    self._admit(incoming)
-                del incoming  # the round is held by _round only; what was spilled, on disk only
+                    if holding:  # the round's messages join the held ones, in order
+                        self._admitting = deque(incoming)
+                del incoming  # the round is held by _round, or by _admitting until each is held
+                self._admit()
+                refused = None
                 try:
                     if conn is None:
                         conn, analyzed = writer_connection(self.db_path, self.timeout_sec), False
@@ -2670,72 +2993,69 @@ class CaptureWriter:
                     if conn is not None:
                         conn.close()  # its open transaction is rolled back
                     conn = None
-                    self._refused(e, self._unwritten(), holding, stopping)
+                    refused = f"{type(e).__name__}: {e}"
+                # held and waited out once the refusal is gone: its traceback holds the frames
+                # of the try (stored_all's round, _many's rows) while it lives
+                if refused is not None:
+                    self._refused(refused, holding, stopping)
                 with self._lock:  # a finished round's messages are not kept
                     self._round, self._stored = [], 0
         finally:
             if conn is not None:
                 conn.close()
 
-    def _refused(
-        self, error: BaseException, held: list[Item], holding: bool, stopping: bool
-    ) -> None:
-        """Handle the database's refusal of a write.
+    def _refused(self, reason: str, holding: bool, stopping: bool) -> None:
+        """Handle the database's refusal of a write, `reason` its type and text.
 
-        The open batch is rolled back and `held` (its messages and the ones not yet written, in
-        order; spill records stay in their file) is written again after `retry_sec`. At the stop
-        what is held is left on disk.
+        The open batch is rolled back and what is unwritten (its messages and the ones not yet
+        written, in order; spill records stay in their file) is written again after `retry_sec`.
+        At the stop what is held is left on disk.
         """
-        reason = f"{type(error).__name__}: {error}"
-        self._log_once_a_minute(
-            ("refused", reason),
-            "stream writer: the database refused a write, %d messages held: %s",
-            len(held),
-            reason,
-        )
         with self._lock:  # rolled back: none of the round is stored
+            unwritten = self._unwritten()
+            held = len(unwritten)
             self._batch, self._batch_spilled, self._stored = [], False, 0
             if self.state != WRITER_BLOCKED:
                 self.error_ts = self.clock()
             self.state, self.error = WRITER_BLOCKED, reason
             if not holding:  # held now: in memory up to the cap, then spilled
                 self._waiting, self._waiting_bytes = [], 0
-                self._admitting, self._admitted = held, 0
+                self._admitting = deque(unwritten)
             self._round = (
                 self._waiting
             )  # the round is what memory holds (a commit may have emptied it)
-        if not holding:
-            self._admit(held)
+        del unwritten  # each is held by _waiting, or by _admitting until it is held
+        self._log_once_a_minute(
+            ("refused", reason),
+            "stream writer: the database refused a write, %d messages held: %s",
+            held,
+            reason,
+        )
+        self._admit()
         if stopping:
             self._leave_on_disk()
             return
         self._stop_asked.wait(self.retry_sec)  # the stop, taken from the queue next, ends it
 
-    def _admit(self, items: list[Item]) -> None:
-        """Hold `items`, in order.
+    def _admit(self) -> None:
+        """Hold the messages of _admitting, in order, each taken from it as it is held.
 
         While no spill file is open, in memory while the held bytes stay within the cap; then,
         and for every newer message, in the newest spill file. Those not yet held are counted
         held (status) and, if the writer dies, not recorded.
         """
-        with self._lock:
-            self._admitting, self._admitted = items, 0
-        for item in items:
-            if not self._spills:
-                size = _held_size(item)
-                if self._waiting_bytes + size <= self.hold_cap_bytes:
-                    with self._lock:
-                        self._waiting.append(item)
-                        self._waiting_bytes += size
-                        self._admitted += 1
-                    continue
+        while self._admitting:
+            size = 0 if self._spills else _held_size(self._admitting[0])
+            if not self._spills and self._waiting_bytes + size <= self.hold_cap_bytes:
+                with self._lock:
+                    self._waiting.append(self._admitting.popleft())
+                    self._waiting_bytes += size
+                continue
             try:
                 held: _NewSpill | OSError = self._tail()
             except OSError as e:
                 held = e
-            self._spill(item, held)
-        with self._lock:
-            self._admitting, self._admitted = [], 0
+            self._spill(held)
 
     def _tail(self) -> _NewSpill:
         """Return the spill file new messages go to.
@@ -2763,14 +3083,15 @@ class CaptureWriter:
             self.left_on_disk.append(spill.status())
         self._spills = []
 
-    def _spill(self, item: Item, held: _NewSpill | OSError) -> None:
-        """Append one message of _admit or the stop's spill to the spill file `held`.
+    def _spill(self, held: _NewSpill | OSError) -> None:
+        """Append the first message of _admitting (_admit's or the stop's spill) to `held`.
 
-        It is counted in one locked section with its being held (_admitted): in `held`, or,
-        refused by the disk (`held` is the refusal when no spill file could be opened), lost
-        (neither the database nor a spill file holds it), with when it was received, a message
-        stored first told so (_tell).
+        It is counted in one locked section with its leaving _admitting: in `held`, or, refused
+        by the disk (`held` is the refusal when no spill file could be opened), lost (neither
+        the database nor a spill file holds it), with when it was received, a message stored
+        first told so (_tell).
         """
+        item = self._admitting[0]
         if isinstance(held, _NewSpill):
             try:
                 held.append(_spill_record(item))
@@ -2779,6 +3100,7 @@ class CaptureWriter:
         refused = held if isinstance(held, OSError) else None
         ts = _received(item) if refused is not None else None
         with self._lock:
+            self._admitting.popleft()
             if isinstance(held, _NewSpill):
                 held.messages += 1
             else:
@@ -2791,7 +3113,6 @@ class CaptureWriter:
                     self.lost_last_ts = (
                         ts if self.lost_last_ts is None else max(self.lost_last_ts, ts)
                     )
-            self._admitted += 1
         if refused is not None:
             self._log_once_a_minute(
                 ("lost", type(refused).__name__),
@@ -2865,8 +3186,8 @@ class CaptureWriter:
         kept = [r[1:] for r in taken]
         if kept:
             conn.execute(
-                "INSERT INTO stream_archive(source, first_ts, last_ts, rows, columns, body) "
-                "VALUES (?,?,?,?,?,?)",
+                "INSERT INTO stream_archive(archived_table, first_ts_recv, last_ts_recv, "
+                "row_count, column_names, archive_block) VALUES (?,?,?,?,?,?)",
                 (
                     table,
                     min(r[at] for r in kept),
@@ -2891,11 +3212,12 @@ class CaptureWriter:
             self._batch_spilled = True
             self._batch += self.stored_all(conn, [item for item, _end in records])
             end = records[-1][1]
-            progress = {"spill": spill.path.name, "written_back": spill.written_back + len(records)}
+            written_back = spill.written_back + len(records)
+            progress = {"spill_file": spill.path.name, "written_back": written_back}
             try:
                 conn.execute(
-                    "INSERT INTO stream_spill_progress(spill, written_back) VALUES(?,?) "
-                    "ON CONFLICT(spill) DO UPDATE SET written_back=excluded.written_back",
+                    "INSERT INTO stream_spill_progress(spill_file, written_back) VALUES(?,?) "
+                    "ON CONFLICT(spill_file) DO UPDATE SET written_back=excluded.written_back",
                     tuple(progress.values()),
                 )
             except (*ROW_FAILURES, *DATABASE_REFUSALS) as e:
@@ -2906,7 +3228,7 @@ class CaptureWriter:
             with self._lock:
                 self._committed(self._batch)
                 self._batch, self._batch_spilled = [], False
-                spill.committed(len(records), end)
+                spill.committed(written_back, end)
         if spill.read_at == spill.size:
             with self._lock:
                 self._spills.pop(0)
@@ -2933,11 +3255,13 @@ class CaptureWriter:
                 self.left_on_disk.append(spill.status())
             return
         try:
-            conn.execute("DELETE FROM stream_spill_progress WHERE spill = ?", (spill.path.name,))
+            conn.execute(
+                "DELETE FROM stream_spill_progress WHERE spill_file = ?", (spill.path.name,)
+            )
         except (*ROW_FAILURES, *DATABASE_REFUSALS) as e:
             if not _its_own(e):
                 raise
-            self._own_failure(conn, e, "stream_spill_progress", {"spill": spill.path.name})
+            self._own_failure(conn, e, "stream_spill_progress", {"spill_file": spill.path.name})
         conn.commit()
         log.info(
             "stream writer: %s written back (%d messages); deleted", spill.path, spill.messages
@@ -2951,10 +3275,9 @@ class CaptureWriter:
         Those not yet in it are counted as _admit's are (held; not recorded if the writer dies).
         """
         with self._lock:
-            items, self._waiting, self._waiting_bytes = self._waiting, [], 0
+            self._admitting, self._waiting, self._waiting_bytes = deque(self._waiting), [], 0
             self._round, self._stored = self._waiting, 0
-            self._admitting, self._admitted = items, 0
-        if items:
+        if self._admitting:
             began = self.error_ts if self.error_ts is not None else self.clock()
             try:
                 held: _NewSpill | OSError = _NewSpill.new(self.db_path, int(began * 1000), 0)
@@ -2963,8 +3286,7 @@ class CaptureWriter:
             else:
                 with self._lock:
                     self._spills.insert(0, held)
-            for item in items:
-                self._spill(item, held)
+            while self._admitting:
+                self._spill(held)
         with self._lock:
             self._leave_spills()
-            self._admitting, self._admitted = [], 0

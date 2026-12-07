@@ -80,13 +80,13 @@ def build_book_closed_payload(
         for m in sorted(
             quotes, key=lambda m: m["ts_recv"]
         ):  # each change as Schwab sent it, in order
-            item = {k: v for k, v in m["item"].items() if k not in quote_without}
+            item = {k: v for k, v in m["content"].items() if k not in quote_without}
             quote_on_the_bus(item, m["ts_recv"])
         if with_book:
             pushed(
                 "book.SPY",
                 book_msg(
-                    symbol="SPY",
+                    key="SPY",
                     service="NYSE_BOOK",
                     content={k: v for k, v in book["content"].items() if k != without},
                     src="schwab_book",
@@ -121,7 +121,7 @@ def _row_after(ticker: str, messages: list, at: float) -> dict:
             daemon_status(at, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [ticker]})
         )
         for m in sorted(messages, key=lambda m: m["ts_recv"]):
-            quote_on_the_bus(m["item"], m["ts_recv"])
+            quote_on_the_bus(m["content"], m["ts_recv"])
         return json.loads(json.dumps(live_price_rows.price_row(ticker, at)))
     finally:
         lmp._by_ticker.pop(ticker, None)
@@ -142,7 +142,7 @@ def build_price_rows() -> dict:
         for m in json.loads(
             (_FX / "real_security_status_2026_10_19.json").read_text(encoding="utf-8")
         )["messages"]
-        if m["symbol"] == "$SPX" and m["item"]["SECURITY_STATUS"] == "Normal"
+        if m["key"] == "$SPX" and m["content"]["SECURITY_STATUS"] == "Normal"
     ]
     return {"SPY": _row_after("SPY", spy, _RTH), "$SPX": _row_after("$SPX", spx, _SPX_RTH)}
 
@@ -198,7 +198,7 @@ def test_the_closed_market_book_fixture_is_the_route_contract():
         "outside Schwab's market hours",
         "NOT LIVE",
     )
-    assert live["top_of_book"]["bid"] is not None and live["ages"]["book_stale"] is True
+    assert live["top_of_book"]["BID_PRICE"] is not None and live["ages"]["book_stale"] is True
     # the book's mark (operator 2026-12-01): its state word, then Schwab's book time
     assert live["book_said"] == f"NOT LIVE · {live['book_time_ct']}"
 
@@ -217,7 +217,7 @@ def test_the_live_price_rows_fixture_is_the_daemons_rows():
         ("SPY", "LIVE", None),
         ("$SPX", "LIVE", None),
     ]
-    assert live["SPY"]["spot"] is not None and live["SPY"]["trade_time_ct"] is not None
+    assert live["SPY"]["LAST_PRICE"] is not None and live["SPY"]["trade_time_ct"] is not None
 
 
 def test_with_no_book_held_the_panel_says_why_by_its_cause():
@@ -271,12 +271,12 @@ def test_the_top_of_book_keeps_each_field_schwab_sent_when_its_prices_have_none(
     ]
     last: dict = {}
     for m in sorted(quotes, key=lambda m: m["ts_recv"]):
-        last.update(m["item"])
+        last.update(m["content"])
     assert all(last.get(f) is not None for f in ("BID_SIZE", "ASK_SIZE", "MARK")), last
     body = build_book_closed_payload(at=_RTH, quote_without=("BID_PRICE", "ASK_PRICE"))
     top = body["top_of_book"]
-    assert (top["bid"], top["ask"]) == (None, None)
-    assert (top["bid_size"], top["ask_size"], body["mark"]) == (
+    assert (top["BID_PRICE"], top["ASK_PRICE"]) == (None, None)
+    assert (top["BID_SIZE"], top["ASK_SIZE"], body["MARK"]) == (
         float(last["BID_SIZE"]),
         float(last["ASK_SIZE"]),
         float(last["MARK"]),
@@ -312,4 +312,4 @@ def test_the_feed_down_book_fixture_is_the_route_contract():
         "Schwab LEVELONE_EQUITIES feed down during CLOSED",
         "OFFLINE",
     )
-    assert live["top_of_book"]["bid"] is not None and live["ages"]["book_stale"] is True
+    assert live["top_of_book"]["BID_PRICE"] is not None and live["ages"]["book_stale"] is True

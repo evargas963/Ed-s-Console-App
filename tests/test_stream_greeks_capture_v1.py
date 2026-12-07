@@ -17,7 +17,7 @@ from dataclasses import fields
 from pathlib import Path
 
 from option_contract import NO_GREEKS, Received, Streamed, StreamedGreeks, StreamedTop
-from stream_spine import MessageBus, held_key, quotes_at_trade, streamed_record
+from stream_spine import LevelOneVersion, MessageBus, held_key, quotes_at_trade, streamed_record
 from tests.feed_live_helper import on_the_bus
 
 SYM = "SPY   260116C00580000"
@@ -29,16 +29,16 @@ _MIX = json.loads(
         encoding="utf-8"
     )
 )["messages"]
-#: Schwab's LEVELONE top-of-book fields (Streamer API §3.3, §3.6) by the record's names, and
-#: whether each is a count (a size)
+#: Schwab's LEVELONE top-of-book fields (Streamer API §3.3, §3.6), which the record holds under
+#: Schwab's names, and whether each is a count (a size)
 _TOP = {
-    "BID_PRICE": ("bid", False),
-    "ASK_PRICE": ("ask", False),
-    "BID_SIZE": ("bid_size", True),
-    "ASK_SIZE": ("ask_size", True),
-    "MARK": ("mark", False),
-    "QUOTE_TIME_MILLIS": ("quote_time_ms", False),
-    "MONEY_INTRINSIC_VALUE": ("money_intrinsic", False),
+    "BID_PRICE": False,
+    "ASK_PRICE": False,
+    "BID_SIZE": True,
+    "ASK_SIZE": True,
+    "MARK": False,
+    "QUOTE_TIME_MILLIS": False,
+    "MONEY_INTRINSIC_VALUE": False,
 }
 _GREEKS = ("GAMMA", "DELTA", "THETA", "VEGA", "RHO", "VOLATILITY")
 #: the quote's fields: a message that changes one replaces the quote the record held
@@ -59,34 +59,29 @@ def _as_sent(v, count: bool = False) -> float | None:
     return float(v)
 
 
-def _fields(topic: str, rec: dict) -> dict:
-    """Return a record's merged Schwab fields: an option's `content`, an equity's `native`."""
-    return rec["content" if topic.startswith("optquote.") else "native"]
-
-
 def _top_as_sent(fields: dict) -> StreamedTop:
     """Return the top-of-book fields among `fields`, each as sent."""
     return StreamedTop(
-        **{name: _as_sent(fields[f], count) for f, (name, count) in _TOP.items() if f in fields}
+        **{f: _as_sent(fields[f], count) for f, count in _TOP.items() if f in fields}
     )
 
 
-def _read_as_sent(topic: str, rec: dict) -> Streamed:
+def _read_as_sent(rec: LevelOneVersion) -> Streamed:
     """Read a record's merged fields as sent, each at Schwab's time of its own message.
 
     Each Greek, the stock's price the message carried (UNDERLYING_PRICE) and the volume; Schwab's
     time in seconds, none where the frame carried none.
     """
-    content = _fields(topic, rec)
+    content = rec["content"]
     at = {f: None if s[0] is None else s[0] / 1000 for f, s in rec["field_ts"].items()}
     greeks = {
-        f.lower(): Received(_as_sent(content[f]), at[f])
+        f: Received(_as_sent(content[f]), at[f])
         for f in (*_GREEKS, "UNDERLYING_PRICE")
         if f in content
     }
     volume = _as_sent(content.get("TOTAL_VOLUME"), count=True)
     if volume is not None:
-        greeks["total_volume"] = Received(volume, at["TOTAL_VOLUME"])
+        greeks["TOTAL_VOLUME"] = Received(volume, at["TOTAL_VOLUME"])
     return Streamed(_top_as_sent(content), StreamedGreeks(**greeks))
 
 
@@ -111,25 +106,25 @@ def test_each_record_holds_its_fields_read_once_as_every_real_message_changes_it
     for m in _MIX:
         if m["service"] not in (OPT, EQ):
             continue
-        key = held_key(m["service"], m["item"]["key"].upper())
+        key = held_key(m["service"], m["content"]["key"])
         before = bus.current.get(key)
         was_held = before is not None
         held_before = streamed_record(before)
-        topic, rec = on_the_bus(bus, m["service"], m["item"], m["ts_recv"], m["schwab_ts"])
+        topic, rec = on_the_bus(bus, m["service"], m["content"], m["ts_recv"], m["timestamp"])
         assert rec["streamed"] is None  # nothing read on the message
-        brought = any(f in m["item"] for f in _TRADE)
+        brought = any(f in m["content"] for f in _TRADE)
         if before is not None:  # the version before stands: its fields are what the record held
-            held_fields, sent = _fields(*before), m["item"]
+            held_fields, sent = before[1]["content"], m["content"]
             if any(f in sent and f in held_fields and sent[f] != held_fields[f] for f in _QUOTE):
                 replaced[key] = {f: held_fields[f] for f in _QUOTE if f in held_fields}
                 quotes_replaced += 1
             trades += brought
         first = streamed_record((topic, rec))
-        assert first == _read_as_sent(topic, rec), m
+        assert first == _read_as_sent(rec), m
         assert rec["quote_before"] == replaced[key], m
         assert rec["brought_trade"] == brought, m
         if brought:  # the trade's own version: the quotes it holds for the trade
-            fields = _fields(topic, rec)
+            fields = rec["content"]
             quote = {f: fields[f] for f in _QUOTE if f in fields}
             assert quotes_at_trade((topic, rec)) == (
                 _top_as_sent(quote),
@@ -139,7 +134,7 @@ def test_each_record_holds_its_fields_read_once_as_every_real_message_changes_it
         if before is not None:
             assert before[1] is not rec and before[1]["streamed"] is held_before
         over_held += was_held
-        greeks_over_held += was_held and any(f in m["item"] for f in (*_GREEKS, "TOTAL_VOLUME"))
+        greeks_over_held += was_held and any(f in m["content"] for f in (*_GREEKS, "TOTAL_VOLUME"))
     assert over_held == 4777  # each merged into a record it changes only in part
     assert greeks_over_held == 110  # of them, those that change a held record's Greeks or volume
     assert quotes_replaced == 4741  # and those that change a held record's quote
@@ -164,22 +159,22 @@ def test_total_volume_is_captured_alongside_the_greeks():
     bus = MessageBus()
     _sent(bus, {"TOTAL_VOLUME": 12345}, 500.0)
     g = _greeks(bus)
-    assert g.total_volume.value == 12345.0
-    assert g.total_volume.at == 500.0
+    assert g.TOTAL_VOLUME.value == 12345.0
+    assert g.TOTAL_VOLUME.at == 500.0
 
 
 def test_a_volume_only_tick_alone_is_captured_without_any_greek_present():
     bus = MessageBus()
     _sent(bus, {"TOTAL_VOLUME": 777}, 100.0)
     g = _greeks(bus)
-    assert g == StreamedGreeks(total_volume=Received(777.0, g.total_volume.at))
+    assert g == StreamedGreeks(TOTAL_VOLUME=Received(777.0, g.TOTAL_VOLUME.at))
 
 
 def test_a_genuine_zero_volume_is_captured_not_dropped():
     bus = MessageBus()
     _sent(bus, {"TOTAL_VOLUME": 0}, 100.0)
     g = _greeks(bus)
-    assert g.total_volume.value == 0.0
+    assert g.TOTAL_VOLUME.value == 0.0
 
 
 def test_a_negative_volume_is_rejected_not_stored_in_greeks_either():
@@ -193,8 +188,8 @@ def test_a_gamma_only_tick_does_not_blank_a_previously_observed_volume():
     _sent(bus, {"TOTAL_VOLUME": 500}, 100.0)
     _sent(bus, {"GAMMA": 0.02}, 105.0)
     g = _greeks(bus)
-    assert g.total_volume.value == 500.0
-    assert g.gamma.value == 0.02
+    assert g.TOTAL_VOLUME.value == 500.0
+    assert g.GAMMA.value == 0.02
 
 
 def test_never_observed_symbol_returns_none_not_a_dict_of_nones():
@@ -210,8 +205,8 @@ def test_a_bid_ask_only_tick_does_not_blank_a_previously_observed_gamma():
     _sent(bus, {"GAMMA": 0.0123, "DELTA": 0.45, "OPEN_INTEREST": 4200}, 100.0)
     _sent(bus, {"BID_PRICE": 12.30, "ASK_PRICE": 12.35}, 105.0)
     g = _greeks(bus)
-    assert g.gamma.value == 0.0123, "gamma must survive a tick that does not mention it"
-    assert g.delta.value == 0.45
+    assert g.GAMMA.value == 0.0123, "gamma must survive a tick that does not mention it"
+    assert g.DELTA.value == 0.45
     assert "open_interest" not in {f.name for f in fields(g)}, (
         "a contract's open interest is the chain's"
     )
@@ -222,8 +217,8 @@ def test_each_field_is_independently_updatable():
     _sent(bus, {"GAMMA": 0.01, "DELTA": 0.40, "OPEN_INTEREST": 100}, 100.0)
     _sent(bus, {"GAMMA": 0.02}, 105.0)
     g = _greeks(bus)
-    assert g.gamma.value == 0.02, "gamma updates independently"
-    assert g.delta.value == 0.40, "delta from the earlier tick is untouched"
+    assert g.GAMMA.value == 0.02, "gamma updates independently"
+    assert g.DELTA.value == 0.40, "delta from the earlier tick is untouched"
     assert "open_interest" not in {f.name for f in fields(g)}, (
         "a contract's open interest is the chain's"
     )
@@ -252,7 +247,7 @@ def test_a_non_finite_gamma_is_rejected_not_stored():
     bus = MessageBus()
     _sent(bus, {"GAMMA": 0.01}, 100.0)
     _sent(bus, {"GAMMA": float("nan")}, 105.0)
-    assert _greeks(bus).gamma.value is None, (
+    assert _greeks(bus).GAMMA.value is None, (
         "a gamma sent as no number is no value, never the last one kept"
     )
 
@@ -262,13 +257,13 @@ def test_each_field_carries_schwabs_time_of_its_own_message():
     _sent(bus, {"GAMMA": 0.01}, 100.0)
     _sent(bus, {"DELTA": 0.40}, 105.0)
     g = _greeks(bus)
-    assert g.gamma.at == 100.0, "an untouched field keeps its OWN last-update time"
-    assert g.delta.at == 105.0
+    assert g.GAMMA.at == 100.0, "an untouched field keeps its OWN last-update time"
+    assert g.DELTA.at == 105.0
 
 
 def test_greeks_are_symbol_scoped_not_cross_contaminated():
     bus = MessageBus()
     _sent(bus, {"GAMMA": 0.01}, 100.0)
     _sent(bus, {"GAMMA": 0.02}, 100.0, sym="SPY   260116P00580000")
-    assert _greeks(bus).gamma.value == 0.01
-    assert _greeks(bus, "SPY   260116P00580000").gamma.value == 0.02
+    assert _greeks(bus).GAMMA.value == 0.01
+    assert _greeks(bus, "SPY   260116P00580000").GAMMA.value == 0.02

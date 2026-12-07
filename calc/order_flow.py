@@ -67,7 +67,7 @@ class Book:
     """
 
     service: str
-    book_time_ms: float | None
+    BOOK_TIME: float | None
     bids: tuple[Level, ...]
     asks: tuple[Level, ...]
 
@@ -132,17 +132,7 @@ def imbalance(bid_total: float | None, ask_total: float | None) -> float | None:
 
 def compute_top_book_pressure(data: FlowInput) -> float | None:
     """Top-of-book pressure: (bid_size - ask_size) / (bid_size + ask_size), streamed sizes."""
-    return imbalance(data.top.bid_size, data.top.ask_size)
-
-
-def _resolve_bid_ask_prices(data: FlowInput) -> tuple[float | None, float | None]:
-    """Level-one BID_PRICE / ASK_PRICE as Schwab sent them."""
-    return data.top.bid, data.top.ask
-
-
-def _resolve_quote_mark(data: FlowInput) -> float | None:
-    """Level-one MARK as Schwab sent it, a ticker's or a contract's; a reported 0 is 0."""
-    return data.top.mark
+    return imbalance(data.top.BID_SIZE, data.top.ASK_SIZE)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -187,14 +177,14 @@ class CanonicalBook(NamedTuple):
 
     has_book: bool
     venue: str | None
-    bid: float | None
-    ask: float | None
-    bid_size: float | None
-    ask_size: float | None
+    BID_PRICE: float | None
+    ASK_PRICE: float | None
+    BID_SIZE: float | None
+    ASK_SIZE: float | None
     bid_levels: Levels
     ask_levels: Levels
-    book_time_ms: float | None
-    mark: float | None
+    BOOK_TIME: float | None
+    MARK: float | None
 
 
 def extract_canonical_book(data: FlowInput) -> CanonicalBook:
@@ -206,23 +196,20 @@ def extract_canonical_book(data: FlowInput) -> CanonicalBook:
     nothing else re-walks the raw book.
     """
     snapshot = data.book
-    bid, ask = _resolve_bid_ask_prices(data)
-    bid_size, ask_size = data.top.bid_size, data.top.ask_size  # read once, as they came in
-
+    top = data.top  # each field as Schwab last sent it, a ticker's or a contract's; a 0 is 0
     bid_levels = _sorted_valid_levels(snapshot.pairs("BIDS"), descending=True) if snapshot else []
     ask_levels = _sorted_valid_levels(snapshot.pairs("ASKS"), descending=False) if snapshot else []
-    mark = _resolve_quote_mark(data)
     return CanonicalBook(
         has_book=snapshot is not None,
         venue=snapshot.service if snapshot else None,
-        bid=bid,
-        ask=ask,
-        bid_size=bid_size,
-        ask_size=ask_size,
+        BID_PRICE=top.BID_PRICE,
+        ASK_PRICE=top.ASK_PRICE,
+        BID_SIZE=top.BID_SIZE,
+        ASK_SIZE=top.ASK_SIZE,
         bid_levels=bid_levels,
         ask_levels=ask_levels,
-        book_time_ms=snapshot.book_time_ms if snapshot else None,
-        mark=mark,
+        BOOK_TIME=snapshot.BOOK_TIME if snapshot else None,
+        MARK=top.MARK,
     )
 
 
@@ -280,11 +267,11 @@ def _book_pressure_curve(levels: Levels, max_levels: int) -> list[PressureLevel]
 
 #: each served book field's kind: NATIVE (Schwab's as sent) or DERIVED (computed here)
 _BOOK_CLASSIFICATION = {
-    "top_of_book.bid": "NATIVE",
-    "top_of_book.ask": "NATIVE",
-    "top_of_book.bid_size": "NATIVE",
-    "top_of_book.ask_size": "NATIVE",
-    "mark": "NATIVE",
+    "top_of_book.BID_PRICE": "NATIVE",
+    "top_of_book.ASK_PRICE": "NATIVE",
+    "top_of_book.BID_SIZE": "NATIVE",
+    "top_of_book.ASK_SIZE": "NATIVE",
+    "MARK": "NATIVE",
     "microprice": "DERIVED",
     "crossed": "DERIVED",
     "spread_pts": "DERIVED",
@@ -295,7 +282,7 @@ _BOOK_CLASSIFICATION = {
     "ages.book_age_sec": "DERIVED",
     "ages.quote_age_sec": "DERIVED",
     "ages.book_stale": "DERIVED",
-    "provenance.book_time_ms": "NATIVE",
+    "provenance.BOOK_TIME": "NATIVE",
     "provenance.exchange_quote_ts": "NATIVE",
     "provenance.server_received_ts": "DERIVED",
 }
@@ -313,14 +300,14 @@ _BOOK_DEFERRED = (
 class TopOfBook(TypedDict):
     """The top of book as Schwab last sent it, each price and size with its text."""
 
-    bid: float | None
-    ask: float | None
-    bid_size: float | None
-    ask_size: float | None
-    bid_size_text: str | None
-    ask_size_text: str | None
-    bid_text: str | None
-    ask_text: str | None
+    BID_PRICE: float | None
+    ASK_PRICE: float | None
+    BID_SIZE: float | None
+    ASK_SIZE: float | None
+    BID_SIZE_text: str | None
+    ASK_SIZE_text: str | None
+    BID_PRICE_text: str | None
+    ASK_PRICE_text: str | None
 
 
 class DepthTotals(TypedDict):
@@ -348,7 +335,7 @@ class DepthPressure(TypedDict):
 class BookProvenance(TypedDict):
     """Where a book's numbers come from: Schwab's clocks, the levels held and the book's service."""
 
-    book_time_ms: float | None
+    BOOK_TIME: float | None
     n_bid_levels: int
     n_ask_levels: int
     book_source: str | None
@@ -370,10 +357,10 @@ class BookMicrostructure(TypedDict):
     status: str
     top_of_book: TopOfBook
     crossed: bool | None
-    mark: float | None
+    MARK: float | None
     microprice: float | None
     spread_pts: float | None
-    mark_text: str | None
+    MARK_text: str | None
     microprice_text: str | None
     spread_pts_text: str | None
     depth: dict[str, DepthTotals]
@@ -405,9 +392,9 @@ def _depth_ladder(bid_levels: Levels, ask_levels: Levels) -> dict[str, DepthTota
     return depth
 
 
-def book_age_sec(book_time_ms: float | None, now: float) -> float | None:
-    """Seconds from Schwab's BOOK_TIME to `now`; None with no book time."""
-    return None if book_time_ms is None else now - book_time_ms / 1000.0
+def book_age_sec(book_time: float | None, now: float) -> float | None:
+    """Seconds from Schwab's BOOK_TIME (in milliseconds, as sent) to `now`; None with no time."""
+    return None if book_time is None else now - book_time / 1000.0
 
 
 def compute_book_microstructure(data: FlowInput, *, now_ts: float) -> BookMicrostructure:
@@ -424,34 +411,33 @@ def compute_book_microstructure(data: FlowInput, *, now_ts: float) -> BookMicros
     """
     now = now_ts
     cb = extract_canonical_book(data)
-    bid, ask = cb.bid, cb.ask
-    bid_size, ask_size = cb.bid_size, cb.ask_size
+    bid, ask = cb.BID_PRICE, cb.ASK_PRICE
+    bid_size, ask_size = cb.BID_SIZE, cb.ASK_SIZE
     bid_levels, ask_levels = cb.bid_levels, cb.ask_levels
     # unknown without both quotes
     crossed = None if bid is None or ask is None else bid > ask
 
     microprice = compute_microprice(bid, ask, bid_size, ask_size)
     spread_pts = None if bid is None or ask is None else ask - bid
-    mark = cb.mark
     exch_ts = data.exchange_quote_ts
-    age = book_age_sec(cb.book_time_ms, now)
+    age = book_age_sec(cb.BOOK_TIME, now)
     return {
         "status": "ok" if cb.has_book else "no_book",
         "top_of_book": {
-            "bid": bid,
-            "ask": ask,
-            "bid_size": bid_size,
-            "ask_size": ask_size,
-            "bid_size_text": count_text(bid_size),
-            "ask_size_text": count_text(ask_size),
-            "bid_text": price_text(bid),
-            "ask_text": price_text(ask),
+            "BID_PRICE": bid,
+            "ASK_PRICE": ask,
+            "BID_SIZE": bid_size,
+            "ASK_SIZE": ask_size,
+            "BID_SIZE_text": count_text(bid_size),
+            "ASK_SIZE_text": count_text(ask_size),
+            "BID_PRICE_text": price_text(bid),
+            "ASK_PRICE_text": price_text(ask),
         },
         "crossed": crossed,
-        "mark": mark,
+        "MARK": cb.MARK,
         "microprice": microprice,
         "spread_pts": spread_pts,
-        "mark_text": price_text(mark),
+        "MARK_text": price_text(cb.MARK),
         "microprice_text": price_text(microprice),
         "spread_pts_text": price_text(spread_pts),
         "depth": _depth_ladder(bid_levels, ask_levels),
@@ -467,7 +453,7 @@ def compute_book_microstructure(data: FlowInput, *, now_ts: float) -> BookMicros
         "classification": dict(_BOOK_CLASSIFICATION),
         "deferred": list(_BOOK_DEFERRED),
         "provenance": {
-            "book_time_ms": cb.book_time_ms,
+            "BOOK_TIME": cb.BOOK_TIME,
             "n_bid_levels": len(bid_levels),
             "n_ask_levels": len(ask_levels),
             "book_source": cb.venue if cb.has_book else "unavailable",
@@ -648,7 +634,7 @@ class Readout(NamedTuple):
     """
 
     status: str
-    book_time_ms: float | None
+    BOOK_TIME: float | None
     views: Mapping[str, ReadoutView]
     touch_state: str | None = None
     one_sided_text: str | None = None
@@ -686,7 +672,7 @@ def _views(bids: Levels, asks: Levels) -> dict[str, ReadoutView]:
     return views
 
 
-def _readout(bids: Levels, asks: Levels, book_time_ms: float | None) -> Readout:
+def _readout(bids: Levels, asks: Levels, book_time: float | None) -> Readout:
     """Return one book's readout: its views, its touch and the count of its levels."""
     touch = None
     if bids and asks:
@@ -696,7 +682,7 @@ def _readout(bids: Levels, asks: Levels, book_time_ms: float | None) -> Readout:
     status = "ok" if bids and asks else "one_sided" if bids or asks else "empty"
     return Readout(
         status=status,
-        book_time_ms=book_time_ms,
+        BOOK_TIME=book_time,
         views=_views(bids, asks),
         touch_state=touch,
         one_sided_text=_ONE_SIDED["BIDS" if bids else "ASKS"] if status == "one_sided" else None,
@@ -721,11 +707,11 @@ def book_readout(books: Mapping[str, Book | None]) -> Mapping[str, Readout]:
         held[v] = book
         bids = _sorted_valid_levels(book.pairs("BIDS"), descending=True)
         asks = _sorted_valid_levels(book.pairs("ASKS"), descending=False)
-        out[v] = _readout(bids, asks, book.book_time_ms)
+        out[v] = _readout(bids, asks, book.BOOK_TIME)
     if not held:
         out[COMPOSITE] = Readout("no_book", None, _NO_VIEWS, books=list(BOOK_VENUES))
         return out
-    times = [t for b in held.values() if (t := b.book_time_ms) is not None]
+    times = [t for b in held.values() if (t := b.BOOK_TIME) is not None]
     (bids, bid_partial), (asks, ask_partial) = (_composite_side(held, s) for s in ("BIDS", "ASKS"))
     # its time is its older book's; a book with no time leaves it none
     composite = _readout(bids, asks, min(times) if len(times) == len(held) else None)
@@ -884,7 +870,7 @@ class VenueCard(TypedDict):
     """One venue on the Liquidity card (readout_card): its readout's state, and its views."""
 
     status: str
-    book_time_ms: float | None
+    BOOK_TIME: float | None
     touch_state: str | None
     one_sided_text: str | None
     books: list[str] | None
@@ -984,7 +970,7 @@ def readout_card(
         touch = r.views["1"].pct
         venues[v] = {
             "status": r.status,
-            "book_time_ms": r.book_time_ms,
+            "BOOK_TIME": r.BOOK_TIME,
             "touch_state": r.touch_state,
             "one_sided_text": r.one_sided_text,
             "books": r.books,

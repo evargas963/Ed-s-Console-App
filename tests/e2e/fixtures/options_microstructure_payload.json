@@ -1,4 +1,6 @@
 {
+  "MARK": 0.595,
+  "MARK_text": "0.60",
   "ages": {
     "book_age_sec": 0.28710508346557617,
     "book_stale": true,
@@ -8,6 +10,7 @@
   "book_time_ct": "Mon 08/31 01:50 PM CT",
   "book_when_age_text": "Mon 08/31 01:50 PM CT \u00b7 0s",
   "classification": {
+    "MARK": "NATIVE",
     "ages.book_age_sec": "DERIVED",
     "ages.book_stale": "DERIVED",
     "ages.quote_age_sec": "DERIVED",
@@ -16,16 +19,15 @@
     "depth.*.bid_total": "DERIVED",
     "depth.*.imbalance": "DERIVED",
     "depth_pressure": "DERIVED",
-    "mark": "NATIVE",
     "microprice": "DERIVED",
-    "provenance.book_time_ms": "NATIVE",
+    "provenance.BOOK_TIME": "NATIVE",
     "provenance.exchange_quote_ts": "NATIVE",
     "provenance.server_received_ts": "DERIVED",
     "spread_pts": "DERIVED",
-    "top_of_book.ask": "NATIVE",
-    "top_of_book.ask_size": "NATIVE",
-    "top_of_book.bid": "NATIVE",
-    "top_of_book.bid_size": "NATIVE"
+    "top_of_book.ASK_PRICE": "NATIVE",
+    "top_of_book.ASK_SIZE": "NATIVE",
+    "top_of_book.BID_PRICE": "NATIVE",
+    "top_of_book.BID_SIZE": "NATIVE"
   },
   "contract": "TSLA  260831C00367500",
   "crossed": false,
@@ -136,13 +138,11 @@
     "top_book_pressure": 0.5942028985507246,
     "top_book_pressure_text": "0.594"
   },
-  "mark": 0.595,
-  "mark_text": "0.59",
   "microprice": 0.6039130434782608,
   "microprice_text": "0.60",
   "provenance": {
+    "BOOK_TIME": 1788202221430.0,
     "book_source": "OPTIONS_BOOK",
-    "book_time_ms": 1788202221430.0,
     "exchange_quote_ts": 1788202221.274,
     "n_ask_levels": 3,
     "n_bid_levels": 2,
@@ -174,14 +174,14 @@
   "strike_text": null,
   "top_feed_label": "NOT LIVE",
   "top_of_book": {
-    "ask": 0.61,
-    "ask_size": 14.0,
-    "ask_size_text": "14",
-    "ask_text": "0.61",
-    "bid": 0.58,
-    "bid_size": 55.0,
-    "bid_size_text": "55",
-    "bid_text": "0.58"
+    "ASK_PRICE": 0.61,
+    "ASK_PRICE_text": "0.61",
+    "ASK_SIZE": 14.0,
+    "ASK_SIZE_text": "14",
+    "BID_PRICE": 0.58,
+    "BID_PRICE_text": "0.58",
+    "BID_SIZE": 55.0,
+    "BID_SIZE_text": "55"
   },
   "top_outage": "the market session is unknown"
 }

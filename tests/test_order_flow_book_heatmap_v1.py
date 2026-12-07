@@ -181,7 +181,7 @@ def test_the_consoles_stop_drops_every_book_and_readout_it_kept():
             pushed(
                 f"book.{SYM}",
                 book_msg(
-                    symbol=SYM, service=service, content=content, src="schwab_book", ts_recv=ts_recv
+                    key=SYM, service=service, content=content, src="schwab_book", ts_recv=ts_recv
                 ),
             )
         held = [state.newest_book(SYM, venue) for venue in VENUES]
@@ -189,7 +189,7 @@ def test_the_consoles_stop_drops_every_book_and_readout_it_kept():
             assert book is not None
             assert book_heatmap_for_ticker(SYM, venue)["available"] is True
         # one readout per second of Schwab's newest BOOK_TIME: the first venue's, then both's
-        times = [b.book_time_ms for b in held if b is not None and b.book_time_ms]
+        times = [b.BOOK_TIME for b in held if b is not None and b.BOOK_TIME]
         assert len(LEAN.points(SYM)) == len({int(times[0] / 1000), int(max(times) / 1000)})
     finally:
         ofs.stop_order_flow_stream()
@@ -346,7 +346,7 @@ def test_an_options_book_never_leaks_into_the_underlyings_heatmap():
     pushed(
         f"book.{contract['symbol']}",
         book_msg(
-            symbol=contract["symbol"],
+            key=contract["symbol"],
             service="OPTIONS_BOOK",
             content=sent["content"],
             src=sent["source"],

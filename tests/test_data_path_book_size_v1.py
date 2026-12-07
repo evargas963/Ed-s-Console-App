@@ -29,17 +29,15 @@ def test_the_book_top_is_the_size_schwab_sent():
     """
     held: dict[str, float] = {}
     for m in _MSGS[:3]:
-        held.update({f: m["item"][f] for f in _FIELDS if f in m["item"]})
+        held.update({f: m["content"][f] for f in _FIELDS if f in m["content"]})
     bid, ask = held["BID_PRICE"], held["ASK_PRICE"]
     bid_size, ask_size = held["BID_SIZE"], held["ASK_SIZE"]
     assert (bid, ask, bid_size, ask_size) == (754.3, 754.32, 600, 40)
     m = ofe.compute_book_microstructure(
-        ofe.FlowInput(
-            book=None, top=StreamedTop(bid=bid, ask=ask, bid_size=bid_size, ask_size=ask_size)
-        ),
+        ofe.FlowInput(book=None, top=StreamedTop(**held)),
         now_ts=1.0,
     )
     top = m["top_of_book"]
-    assert top["bid_size"] == bid_size
-    assert top["ask_size"] == ask_size
+    assert top["BID_SIZE"] == bid_size
+    assert top["ASK_SIZE"] == ask_size
     assert m["microprice"] == (bid * ask_size + ask * bid_size) / (bid_size + ask_size)

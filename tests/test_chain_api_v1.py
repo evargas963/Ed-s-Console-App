@@ -24,7 +24,6 @@ import app.options.order_flow.state as ofls
 import app.options.order_flow.streaming as ofs
 import live_market_plane as lmp
 import server as srv
-import time_et
 from app.market_data.schwab.streaming.live_ui import Asked
 from feed.schwab_client import flatten_chain_contracts
 from option_contract import LISTED, read_chain
@@ -34,7 +33,7 @@ from stream_spine import book_msg, verbatim_msg
 from tests.call_count import calls
 from tests.feed_live_helper import daemon_status, levels_of, pushed, repriced
 from tests.page_on_socket import Pages
-from tests.shared_helpers import served_paths
+from tests.shared_helpers import counted, decimals, served_paths
 from time_et import ET
 
 _FIXTURES = Path(__file__).parent / "fixtures"
@@ -80,7 +79,7 @@ def _hold(tk, contracts, fetched_ts, price, streamed=()):
         pushed(
             f"optquote.{sym}",
             verbatim_msg(
-                symbol=sym, content={"key": sym, **fields}, src="schwab_options_l1", ts_recv=ts
+                key=sym, content={"key": sym, **fields}, src="schwab_options_l1", ts_recv=ts
             ),
         )
     srv._publish_levels(
@@ -108,11 +107,11 @@ def _as_shown(contracts):
     /quotes'); these captures carry no /quotes answer, so they show none. Open interest and
     volume are served whole with separators, the IV with two decimals (operator 2026-11-16), and
     delta and gamma with every digit Schwab sent, never in exponent form (operator 2026-11-24),
-    worked here by numpy's own positional formatter.
+    worked here by numpy's own positional formatter; each a half rounded up (operator, message 28).
     """
 
-    def text(v, fmt):
-        return None if v is None else format(v, fmt)
+    def text(v, shown):
+        return None if v is None else shown(v)
 
     def greek(v):
         return None if v is None else np.format_float_positional(v, trim="-")
@@ -120,9 +119,9 @@ def _as_shown(contracts):
     return [
         {
             **{k: c[k] for k in _SHOWN if k in c},
-            "oi_text": text(c.get("openInterest"), ",.0f"),
-            "volume_text": text(c.get("totalVolume"), ",.0f"),
-            "iv_text": text(c.get("volatility"), ".2f"),
+            "oi_text": text(c.get("openInterest"), counted),
+            "volume_text": text(c.get("totalVolume"), counted),
+            "iv_text": text(c.get("volatility"), lambda v: decimals(v, 2)),
             "bid_text": None,
             "ask_text": None,
             "delta_text": greek(c.get("delta")),
@@ -172,6 +171,23 @@ def test_a_chain_the_levels_could_not_price_says_the_levels_own_reason():
     assert _get(ticker="TSLA")["none_said"] == "chain unavailable — no spot price"
     srv._publish_levels("TSLA", [], _AT.timestamp(), chain_spot=(None, None), now=_AT)
     assert _get(ticker="TSLA")["none_said"] == "chain unavailable — no option chain"
+
+
+def test_the_levels_of_a_chain_of_no_contract_have_no_time_of_schwabs():
+    """INDUCED: Schwab answers TSLA's chain with no contract, after a priced chain.
+
+    The levels hold no value, so no time Schwab put on one: their time is not known ("-"), never
+    the answer's receipt by our clock under the name of Schwab's time (AGENTS.md rule 8). No
+    strike is known, so Gamma Total's record stands as it was.
+    """
+    _hold("TSLA", _TSLA_CONTRACTS, _AT.timestamp(), 330.0)
+    priced = levels_of("TSLA")
+    assert priced is not None and priced.levels_ts_utc is not None
+    srv._publish_levels("TSLA", [], _AT.timestamp() + 60, chain_spot=(None, None), now=_AT)
+    levels = levels_of("TSLA")
+    assert levels is not None
+    assert (levels.levels_ts_utc, levels.served()["levels_ts_utc"]) == (None, None)
+    assert levels.total_gamma is priced.total_gamma
 
 
 def test_levels_priced_from_contracts_with_no_expiration_date_list_no_expiry_and_say_so():
@@ -259,7 +275,7 @@ def test_a_streamed_volume_newer_than_the_chain_is_overlaid():
     body = _get(ticker="TSLA")
     overlaid = _served(body)[target["symbol"]]
     assert repriced(levels_of("TSLA")) == [target["symbol"]]
-    assert overlaid["volume_text"] == f"{streamed:,.0f}"  # the streamed volume, as shown
+    assert overlaid["volume_text"] == counted(streamed)  # the streamed volume, as shown
     assert all(overlaid[k] == v for k, v in _as_shown([target])[0].items() if k != "volume_text")
     others = {s: c for s, c in _served(body).items() if s != target["symbol"]}
     assert others == _by_symbol(_as_shown(_TSLA_CONTRACTS[1:]))
@@ -285,7 +301,7 @@ def test_a_streamed_contracts_bid_and_ask_are_the_streams_never_the_chains():
     )
     shown = _served(_get(ticker="TSLA"))
     sent, quiet = shown[pushed["symbol"]], shown[silent["symbol"]]
-    assert (sent["bid_text"], sent["ask_text"]) == (f"{bid:.2f}", f"{ask:.2f}")
+    assert (sent["bid_text"], sent["ask_text"]) == (decimals(bid, 2), decimals(ask, 2))
     assert (quiet["bid_text"], quiet["ask_text"]) == (None, None)
 
 
@@ -311,9 +327,9 @@ def test_a_later_streamed_gamma_is_the_streams():
     )
     body = _get(ticker="TSLA")
     overlaid = _served(body)[target["symbol"]]
-    assert overlaid["volume_text"] == f"{volume:,.0f}" and overlaid.get("gamma") == gamma
+    assert overlaid["volume_text"] == counted(volume) and overlaid.get("gamma") == gamma
     assert "gamma" in overlaid and overlaid["gamma"] != target["gamma"]
-    assert overlaid["oi_text"] == f"{target['openInterest']:,.0f}"  # the chain's
+    assert overlaid["oi_text"] == counted(target["openInterest"])  # the chain's
     assert repriced(levels_of("TSLA")) == [target["symbol"]]
 
 
@@ -336,7 +352,7 @@ def _stream_after_pricing(contract, fields, socket_open=True):
     pushed(
         f"optquote.{sym}",
         verbatim_msg(
-            symbol=sym,
+            key=sym,
             content={"key": sym, **fields},
             src="schwab_options_l1",
             ts_recv=_OPEN.timestamp(),
@@ -360,9 +376,9 @@ def test_a_quote_streamed_after_the_last_pricing_is_shown_when_it_arrives():
     shown = _stream_after_pricing(
         target, {"BID_PRICE": bid, "ASK_PRICE": ask, "TOTAL_VOLUME": volume}
     )
-    assert (shown["bid_text"], shown["ask_text"]) == (f"{bid:.2f}", f"{ask:.2f}")
-    assert shown["volume_text"] == f"{volume:,.0f}"
-    assert shown["oi_text"] == f"{target['openInterest']:,.0f}"  # the chain's (rule 3)
+    assert (shown["bid_text"], shown["ask_text"]) == (decimals(bid, 2), decimals(ask, 2))
+    assert shown["volume_text"] == counted(volume)
+    assert shown["oi_text"] == counted(target["openInterest"])  # the chain's (rule 3)
 
 
 def test_a_contract_not_live_keeps_the_values_last_priced():
@@ -372,8 +388,8 @@ def test_a_contract_not_live_keeps_the_values_last_priced():
         target, {"BID_PRICE": target["bid"] + 0.07, "TOTAL_VOLUME": 5}, socket_open=False
     )
     assert (shown["bid_text"], shown["ask_text"], shown["volume_text"]) == (
-        f"{target['bid']:.2f}",
-        f"{target['ask']:.2f}",
+        decimals(target["bid"], 2),
+        decimals(target["ask"], 2),
         "1",
     )
 
@@ -436,8 +452,8 @@ def test_a_contract_not_live_keeps_its_streamed_values_over_an_older_quotes_answ
     _priced_from_its_stream(target)
     shown = _shown_not_live(target, when, socket_open)
     assert (shown["bid_text"], shown["ask_text"], shown["volume_text"]) == (
-        f"{target['bid']:.2f}",
-        f"{target['ask']:.2f}",
+        decimals(target["bid"], 2),
+        decimals(target["ask"], 2),
         "1",
     )
 
@@ -453,8 +469,8 @@ def test_a_contract_not_live_shows_a_quotes_answer_newer_than_its_stream():
     _answered(target, _AT.timestamp() + 60)
     shown = _shown_not_live(target, _OPEN, socket_open=False)
     assert (shown["bid_text"], shown["ask_text"], shown["volume_text"]) == (
-        f"{target['bid'] - 1.0:.2f}",
-        f"{target['ask'] - 1.0:.2f}",
+        decimals(target["bid"] - 1.0, 2),
+        decimals(target["ask"] - 1.0, 2),
         "0",
     )
 
@@ -469,7 +485,7 @@ def test_every_option_quote_sends_the_chain_panel_of_its_ticker():
         pushed(
             f"optquote.{sym}",
             verbatim_msg(
-                symbol=sym,
+                key=sym,
                 content={"key": sym, "BID_PRICE": 1.0},
                 src="schwab_options_l1",
                 ts_recv=_AT.timestamp(),
@@ -500,7 +516,7 @@ def test_a_quote_taken_on_the_loop_marks_the_pages_at_once_with_no_wake_up_write
             pushed(
                 f"optquote.{sym}",
                 verbatim_msg(
-                    symbol=sym,
+                    key=sym,
                     content={"key": sym, "BID_PRICE": _TSLA_CONTRACTS[0]["bid"]},
                     src="schwab_options_l1",
                     ts_recv=_AT.timestamp(),
@@ -535,7 +551,7 @@ def test_every_option_book_sends_the_flow_panel_of_its_ticker():
         pushed(
             f"book.{sym}",
             book_msg(
-                symbol=sym,
+                key=sym,
                 service="OPTIONS_BOOK",
                 content=book,
                 src="schwab_book",
@@ -568,5 +584,5 @@ def test_a_build_reads_each_last_trading_day_schwab_sent_once():
     def build() -> None:
         push_chain.chain("TSLA", _OPEN.timestamp(), {"expiry": _TSLA_EXPIRY})
 
-    read = {"read": time_et.et_date_str_from_ts_utc.__code__}
+    read = {"read": push_chain._trading_day_et.__code__}
     assert calls(read, build)["read"] == 1

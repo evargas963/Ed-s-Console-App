@@ -1122,8 +1122,8 @@
     var px = document.getElementById("hPx"),
       chg = document.getElementById("hChg"),
       ba = document.getElementById("hBidAsk");
-    if (px) px.textContent = q.spot_disp == null ? "-" : q.spot_disp;
-    _live.price = q.spot_disp == null ? "-" : q.spot_disp; // painted with the feed's words below
+    if (px) px.textContent = q.LAST_PRICE_text == null ? "-" : q.LAST_PRICE_text;
+    _live.price = q.LAST_PRICE_text == null ? "-" : q.LAST_PRICE_text; // painted with the feed's words below
     if (ba) {
       ba.textContent = orDash(q.bidText) + " × " + orDash(q.askText); // served
       ba.title = q.quoteTime ? "quote " + q.quoteTime : "";
@@ -1193,9 +1193,11 @@
           };
     m.cell.className = mark ? m.base + " stale" : m.base;
     m.cell.title = mark ? mark.why : "";
-    parts[1].textContent = orDash(q.spot_disp);
-    parts[2].textContent = q.chg_pct != null ? orDash(q.chg_pct_text) : "-"; // not sent: "-"
-    parts[2].className = "mc " + window.EdDraw.bySign(q.chg_pct, "pos", "neg", "");
+    parts[1].textContent = orDash(q.LAST_PRICE_text);
+    parts[2].textContent =
+      q.REGULAR_MARKET_CHANGE_PERCENT != null ? orDash(q.REGULAR_MARKET_CHANGE_PERCENT_text) : "-"; // not sent: "-"
+    parts[2].className =
+      "mc " + window.EdDraw.bySign(q.REGULAR_MARKET_CHANGE_PERCENT, "pos", "neg", "");
     parts[3].textContent = mark && mark.when != null ? mark.when : "";
     window.dispatchEvent(new CustomEvent("ed:market_row", { detail: { row: q, mark: mark } }));
   }
@@ -1329,16 +1331,17 @@
       var said = [q.trade_said, q.trade_age_text].filter(Boolean).join(" · ");
       paintPrice(
         pe,
-        orDash(q.spot_disp), // served: "740.65"; never received: "-"
+        orDash(q.LAST_PRICE_text), // served: "740.65"; never received: "-"
         !q.feed_live,
         priceWords(!q.feed_live, q.feed_label, q.outage, said),
       );
     }
     var ce = document.querySelector('.wl-chg[data-wlchg="' + sym + '"]');
     if (ce) {
-      if (q.chg_pct != null) {
-        ce.textContent = orDash(q.chg_pct_text); // served: "+0.57%"
-        ce.className = "wl-chg " + window.EdDraw.bySign(q.chg_pct, "pos", "neg", "");
+      if (q.REGULAR_MARKET_CHANGE_PERCENT != null) {
+        ce.textContent = orDash(q.REGULAR_MARKET_CHANGE_PERCENT_text); // served: "+0.57%"
+        ce.className =
+          "wl-chg " + window.EdDraw.bySign(q.REGULAR_MARKET_CHANGE_PERCENT, "pos", "neg", "");
       } else {
         ce.textContent = "-";
         ce.className = "wl-chg";
@@ -1604,13 +1607,13 @@
       _tradeShown = _tradeCell != null ? q.trade_said : null;
       var trade = tradeWhen(q, true);
       paintQuote({
-        spot_disp: q.spot_disp,
-        bidText: q.bid_text,
-        askText: q.ask_text,
-        chgPct: q.chg_pct,
-        chgPctExt: q.chg_pct_ext,
-        chgPctText: q.chg_pct_text,
-        chgPctExtText: q.chg_pct_ext_text,
+        LAST_PRICE_text: q.LAST_PRICE_text,
+        bidText: q.BID_PRICE_text,
+        askText: q.ASK_PRICE_text,
+        chgPct: q.REGULAR_MARKET_CHANGE_PERCENT,
+        chgPctExt: q.NET_CHANGE_PERCENT,
+        chgPctText: q.REGULAR_MARKET_CHANGE_PERCENT_text,
+        chgPctExtText: q.NET_CHANGE_PERCENT_text,
         quoteTime: q.quote_time_ct,
         feedCls: q.feed_live ? "" : "stale",
         feedLabel: q.feed_label,
@@ -1687,7 +1690,7 @@
       setFeed("stale", label, _tradeCell != null ? _tradeCell : age, null, _tradeShown);
     else
       paintQuote({
-        spot_disp: null,
+        LAST_PRICE_text: null,
         bidText: null,
         askText: null,
         chgPct: null,

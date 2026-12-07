@@ -185,7 +185,7 @@
     _quote = null; // the selected ticker's price row, the header's own (one producer)
   // the chart's live price line: the price row's price, with the price's one verdict
   function livePrice(c) {
-    c.setLivePrice(_quote ? _quote.spot : null, window.EdShell.livePriceSaid());
+    c.setLivePrice(_quote ? _quote.LAST_PRICE : null, window.EdShell.livePriceSaid());
   }
   function load() {
     var on = isMap(),

@@ -1,5 +1,7 @@
 {
   "SPY   261023C00761000": {
+    "MARK": 2.025,
+    "MARK_text": "2.03",
     "ages": {
       "book_age_sec": null,
       "book_stale": null,
@@ -9,6 +11,7 @@
     "book_time_ct": null,
     "book_when_age_text": null,
     "classification": {
+      "MARK": "NATIVE",
       "ages.book_age_sec": "DERIVED",
       "ages.book_stale": "DERIVED",
       "ages.quote_age_sec": "DERIVED",
@@ -17,16 +20,15 @@
       "depth.*.bid_total": "DERIVED",
       "depth.*.imbalance": "DERIVED",
       "depth_pressure": "DERIVED",
-      "mark": "NATIVE",
       "microprice": "DERIVED",
-      "provenance.book_time_ms": "NATIVE",
+      "provenance.BOOK_TIME": "NATIVE",
       "provenance.exchange_quote_ts": "NATIVE",
       "provenance.server_received_ts": "DERIVED",
       "spread_pts": "DERIVED",
-      "top_of_book.ask": "NATIVE",
-      "top_of_book.ask_size": "NATIVE",
-      "top_of_book.bid": "NATIVE",
-      "top_of_book.bid_size": "NATIVE"
+      "top_of_book.ASK_PRICE": "NATIVE",
+      "top_of_book.ASK_SIZE": "NATIVE",
+      "top_of_book.BID_PRICE": "NATIVE",
+      "top_of_book.BID_SIZE": "NATIVE"
     },
     "contract": "SPY   261023C00761000",
     "crossed": false,
@@ -100,13 +102,11 @@
       "top_book_pressure": -0.6631578947368421,
       "top_book_pressure_text": "-0.663"
     },
-    "mark": 2.025,
-    "mark_text": "2.02",
     "microprice": 2.021684210526316,
     "microprice_text": "2.02",
     "provenance": {
+      "BOOK_TIME": null,
       "book_source": "unavailable",
-      "book_time_ms": null,
       "exchange_quote_ts": 1792762338.021,
       "n_ask_levels": 0,
       "n_bid_levels": 0,
@@ -138,18 +138,20 @@
     "strike_text": "761",
     "top_feed_label": "LIVE",
     "top_of_book": {
-      "ask": 2.03,
-      "ask_size": 79.0,
-      "ask_size_text": "79",
-      "ask_text": "2.03",
-      "bid": 2.02,
-      "bid_size": 16.0,
-      "bid_size_text": "16",
-      "bid_text": "2.02"
+      "ASK_PRICE": 2.03,
+      "ASK_PRICE_text": "2.03",
+      "ASK_SIZE": 79.0,
+      "ASK_SIZE_text": "79",
+      "BID_PRICE": 2.02,
+      "BID_PRICE_text": "2.02",
+      "BID_SIZE": 16.0,
+      "BID_SIZE_text": "16"
     },
     "top_outage": null
   },
   "SPY   261023P00762000": {
+    "MARK": 3.05,
+    "MARK_text": "3.05",
     "ages": {
       "book_age_sec": null,
       "book_stale": null,
@@ -159,6 +161,7 @@
     "book_time_ct": null,
     "book_when_age_text": null,
     "classification": {
+      "MARK": "NATIVE",
       "ages.book_age_sec": "DERIVED",
       "ages.book_stale": "DERIVED",
       "ages.quote_age_sec": "DERIVED",
@@ -167,16 +170,15 @@
       "depth.*.bid_total": "DERIVED",
       "depth.*.imbalance": "DERIVED",
       "depth_pressure": "DERIVED",
-      "mark": "NATIVE",
       "microprice": "DERIVED",
-      "provenance.book_time_ms": "NATIVE",
+      "provenance.BOOK_TIME": "NATIVE",
       "provenance.exchange_quote_ts": "NATIVE",
       "provenance.server_received_ts": "DERIVED",
       "spread_pts": "DERIVED",
-      "top_of_book.ask": "NATIVE",
-      "top_of_book.ask_size": "NATIVE",
-      "top_of_book.bid": "NATIVE",
-      "top_of_book.bid_size": "NATIVE"
+      "top_of_book.ASK_PRICE": "NATIVE",
+      "top_of_book.ASK_SIZE": "NATIVE",
+      "top_of_book.BID_PRICE": "NATIVE",
+      "top_of_book.BID_SIZE": "NATIVE"
     },
     "contract": "SPY   261023P00762000",
     "crossed": false,
@@ -250,13 +252,11 @@
       "top_book_pressure": -0.2,
       "top_book_pressure_text": "-0.200"
     },
-    "mark": 3.05,
-    "mark_text": "3.05",
     "microprice": 3.048,
     "microprice_text": "3.05",
     "provenance": {
+      "BOOK_TIME": null,
       "book_source": "unavailable",
-      "book_time_ms": null,
       "exchange_quote_ts": 1792762338.025,
       "n_ask_levels": 0,
       "n_bid_levels": 0,
@@ -288,14 +288,14 @@
     "strike_text": "762",
     "top_feed_label": "LIVE",
     "top_of_book": {
-      "ask": 3.06,
-      "ask_size": 57.0,
-      "ask_size_text": "57",
-      "ask_text": "3.06",
-      "bid": 3.04,
-      "bid_size": 38.0,
-      "bid_size_text": "38",
-      "bid_text": "3.04"
+      "ASK_PRICE": 3.06,
+      "ASK_PRICE_text": "3.06",
+      "ASK_SIZE": 57.0,
+      "ASK_SIZE_text": "57",
+      "BID_PRICE": 3.04,
+      "BID_PRICE_text": "3.04",
+      "BID_SIZE": 38.0,
+      "BID_SIZE_text": "38"
     },
     "top_outage": null
   }

@@ -56,8 +56,8 @@ class GexRow(ServedRow):
     """
 
     prior: float | None
-    change: float | None
-    change_text: str | None
+    net_gex_change: float | None
+    net_gex_change_text: str | None
 
 
 class ShownMigration(TypedDict):
@@ -159,8 +159,8 @@ def _with_change(row: ServedRow, moved: MigrationRow) -> GexRow:
     return {
         **row,
         "prior": moved.prior,
-        "change": moved.change,
-        "change_text": migration_change_text(moved.change),
+        "net_gex_change": moved.net_gex_change,
+        "net_gex_change_text": migration_change_text(moved.net_gex_change),
     }
 
 
@@ -174,9 +174,9 @@ def level_moves_said(moves: list[LevelMove]) -> str | None:
     """
     known = [
         f"{LEVEL_TEXT[m.level]} {strike_text(m.prior)} → {strike_text(m.today)}"
-        f" ({level_change_text(m.change)})"
+        f" ({level_change_text(m.strike_change)})"
         for m in moves
-        if m.change is not None
+        if m.strike_change is not None
     ]
     return "Levels since the prior close: " + " · ".join(known) if known else None
 

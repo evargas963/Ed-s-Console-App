@@ -5,7 +5,7 @@ It has zero Schwab connection of its own.
 This is the seam that used to be a second `schwab.streaming.StreamClient`. Since 2026-09-23
 the daemon publishes each message on its bus, which the console in the same program reads
 (order_flow_streaming._bus_loop); these tests drive the REAL message constructors the daemon
-publishes with (stream_spine.quote_msg / book_msg) through the REAL ingest
+publishes with (stream_spine.verbatim_msg / book_msg) through the REAL ingest
 (order_flow_streaming._ingest_pushed), each by way of its record on the bus
 (feed_live_helper.pushed). The bus end to end is tests/test_live_push_channel_v1.py.
 """
@@ -21,7 +21,7 @@ import live_market_plane as lmp
 from app.options.order_flow import history as recent
 from app.options.order_flow.state import read_book
 from push import book as push_book
-from stream_spine import book_msg, quote_msg
+from stream_spine import book_msg, verbatim_msg
 from tests.feed_live_helper import RTH_INSTANT, Staged, daemon_status, mark_feed_down, pushed
 
 
@@ -31,14 +31,14 @@ def _reset(tmp_path):
     return tmp_path / "stream_capture.db"
 
 
-def _push_l1(symbol, native, ts_recv):
+def _push_l1(symbol, content, ts_recv):
     pushed(
         f"quote.{symbol}",
-        quote_msg(
-            symbol=symbol,
+        verbatim_msg(
+            key=symbol,
             src="schwab_l1",
             ts_recv=ts_recv,
-            native=native,
+            content=content,
         ),
     )
 
@@ -47,7 +47,7 @@ def _push_book(symbol, content, ts_recv):
     pushed(
         f"book.{symbol}",
         book_msg(
-            symbol=symbol,
+            key=symbol,
             service="NASDAQ_BOOK",
             content=content,
             src="schwab_book",
@@ -70,7 +70,7 @@ def _push_real_spy_books() -> dict:
         pushed(
             "book.SPY",
             book_msg(
-                symbol="SPY",
+                key="SPY",
                 service=svc,
                 content=fx[svc]["content"],
                 src="schwab_book",
@@ -83,7 +83,7 @@ def _push_real_spy_books() -> dict:
 def test_l1_message_lands_in_the_tape_and_the_console_keeps_no_price(tmp_path):
     _reset(tmp_path)
     lmp._by_ticker.pop("SPY", None)  # a plane row an earlier test wrote
-    native = {
+    content = {
         "key": "SPY",
         "BID_PRICE": 449.98,
         "ASK_PRICE": 450.02,
@@ -92,7 +92,7 @@ def test_l1_message_lands_in_the_tape_and_the_console_keeps_no_price(tmp_path):
         "TRADE_TIME_MILLIS": 1000,
         "TOTAL_VOLUME": 5000,
     }
-    _push_l1("SPY", native, ts_recv=RTH_INSTANT)
+    _push_l1("SPY", content, ts_recv=RTH_INSTANT)
 
     assert any(item.price == 450.0 for item in ofls.prints("SPY"))
     assert lmp.get_quote("SPY") is lmp.NO_QUOTE  # the price is the daemon's row, not a copy here
@@ -166,7 +166,7 @@ def test_each_venue_serves_only_its_own_book(tmp_path):
         prov = body["provenance"]
         assert (body["venue"], prov["book_source"]) == (svc, svc)
         assert prov["n_bid_levels"] == len(fx[svc]["content"]["BIDS"])
-        assert prov["book_time_ms"] == fx[svc]["content"]["BOOK_TIME"]
+        assert prov["BOOK_TIME"] == fx[svc]["content"]["BOOK_TIME"]
 
 
 def test_a_book_is_live_by_the_one_rule_on_its_venue_not_by_its_book_time(tmp_path):

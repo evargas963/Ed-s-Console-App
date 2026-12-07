@@ -11,6 +11,8 @@ what it holds, the function that makes its value, and where the value comes from
 - `asked:<what>`: what the program asked Schwab for;
 - `watchlist:ticker`: the watchlist ticker the row is about;
 - `clock:<event>`: our clock's reading at that event (AGENTS.md rule 8);
+- `derived:<producer>`: a value of `docs/derived_register.md`, computed by that producer, which the
+  register names, as the served half says it;
 - `ours:<what>`: made by the program, by the row's writer.
 
 A name alone ties nothing: `day` is a field of Schwab's /chains answer and the Eastern Time day of
@@ -22,6 +24,7 @@ the served one, `docs/served_fields.csv`) and a writer that does not exist each 
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 import pytest
 
@@ -30,7 +33,8 @@ from tests.shared_helpers import defined, dictionary_rows, off_schwabs_list, ori
 
 pytestmark = pytest.mark.rail
 
-KINDS = ("schwab", "unlisted", "http", "asked", "watchlist", "clock", "ours")
+ROOT = Path(__file__).resolve().parent.parent
+KINDS = ("schwab", "unlisted", "http", "asked", "watchlist", "clock", "derived", "ours")
 TABLE = re.compile(r"CREATE TABLE IF NOT EXISTS (\w+) \((.*?)\n\);", re.DOTALL)
 COLUMN = re.compile(r"^\s+(\w+)\s+(?:TEXT|REAL|INTEGER|BLOB)\b", re.MULTILINE)
 
@@ -75,3 +79,17 @@ def test_every_writer_is_a_function_the_repository_holds() -> None:
     """Each row's writer names a function or method that exists."""
     gone = sorted({r["writer"] for r in _rows() if not defined(r["writer"])})
     assert not gone, gone
+
+
+def test_every_derived_source_is_a_producer_the_register_names() -> None:
+    """A `derived:` source is a function the repository holds, named in the derived register."""
+    register = (ROOT / "docs" / "derived_register.md").read_text(encoding="utf-8")
+    named = set(re.findall(r"`([^`]+)`", register))
+    producers = {
+        o.removeprefix("derived:")
+        for r in _rows()
+        for o in origins(r["source"])
+        if o.startswith("derived:")
+    }
+    off = sorted(p for p in producers if p not in named or not defined(p))
+    assert not off, off

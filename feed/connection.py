@@ -44,7 +44,7 @@ from schwab.streaming import UnparsableMessage
 
 import time_et
 from feed.schwab_client import Json
-from feed.stream import TimedStream, label, sent_at
+from feed.stream import TimedStream, answer_code, label, sent_at
 from numeric_contract import fixed_text, schwab_number
 from state.news_store import NewsHeadline
 from stream_spine import (
@@ -54,12 +54,10 @@ from stream_spine import (
     HealthRegistry,
     MessageBus,
     NewsMessage,
-    QuoteMessage,
     VerbatimMessage,
     bar_msg,
     book_msg,
     chart_fields,
-    quote_msg,
     subscription_msg,
     verbatim_msg,
 )
@@ -184,25 +182,23 @@ def news_headline(item: dict[str, Any]) -> NewsHeadline:
 
 
 def bus_message(
-    service: str, sym: str, item: dict[str, Any], schwab_ts: int | None, ts_recv: float
-) -> tuple[str, QuoteMessage | BarMessage | VerbatimMessage | NewsMessage | BookMessage]:
-    """Return (topic kind, bus message) for one Schwab item.
+    service: str, key: str, item: dict[str, Any], timestamp: int | None, ts_recv: float
+) -> tuple[str, BarMessage | VerbatimMessage | NewsMessage | BookMessage]:
+    """Return (topic kind, bus message) for one Schwab item, its `key` and its frame's `timestamp`.
 
     The message carries the timestamp of Schwab's frame and the time it was received; a news
     message, beside Schwab's item, its fields read once (`headline`, news_headline).
     """
     kind, src = SERVICE_TOPIC[service]
-    at: dict[str, Any] = {"src": src, "schwab_ts": schwab_ts, "ts_recv": ts_recv}
-    if service == "LEVELONE_EQUITIES":
-        return kind, quote_msg(symbol=sym, native=item, **at)
+    at: dict[str, Any] = {"src": src, "timestamp": timestamp, "ts_recv": ts_recv}
     if service == "CHART_EQUITY":
-        return kind, bar_msg(symbol=sym, native=item, **at, **chart_fields(item))
-    if service == "LEVELONE_OPTIONS":
-        return kind, verbatim_msg(symbol=sym, content=item, **at)
+        return kind, bar_msg(key=key, content=item, **at, **chart_fields(item))
+    if service in ("LEVELONE_EQUITIES", "LEVELONE_OPTIONS"):
+        return kind, verbatim_msg(key=key, content=item, **at)
     if service == "NEWS_HEADLINE":
-        news = verbatim_msg(symbol=sym, content=item, **at)
+        news = verbatim_msg(key=key, content=item, **at)
         return kind, {**news, "headline": news_headline(item)}
-    return kind, book_msg(symbol=sym, service=service, content=item, **at)
+    return kind, book_msg(key=key, service=service, content=item, **at)
 
 
 def _publisher(
@@ -218,7 +214,7 @@ def _publisher(
 
     def handler(msg: dict[str, Any], received: float) -> None:
         published = False
-        schwab_ts = sent_at(msg)
+        timestamp = sent_at(msg)
         content = msg.get("content")
         if not isinstance(content, list):
             log.warning("%s: a frame with no list of items, not taken: %.500r", service, msg)
@@ -227,9 +223,8 @@ def _publisher(
             if not isinstance(item, dict) or not isinstance(key := item.get("key"), str) or not key:
                 log.warning("%s: an item with no symbol, not taken: %.500r", service, item)
                 continue
-            sym = key.upper()
-            kind, out = bus_message(service, sym, item, schwab_ts, received)
-            bus.publish(f"{kind}.{sym}", out)
+            kind, out = bus_message(service, key, item, timestamp, received)
+            bus.publish(f"{kind}.{key}", out)
             published = True
         if published:
             health.beat(service, received)
@@ -402,7 +397,7 @@ class Connection:
             )
             return
         sent.answers += 1
-        code, msg = response["content"]["code"], response["content"]["msg"]
+        code, msg = answer_code(response)
         log.log(
             logging.INFO if code == 0 else logging.WARNING,
             "%s %s answer %d (%d symbols, requestid %d): %s",
@@ -420,8 +415,8 @@ class Connection:
                 command=sent.command,
                 symbols=sent.symbols,
                 code=code,
-                reason=msg,
-                ts=received,
+                msg=msg,
+                ts_recv=received,
             ),
         )
         svc = sent.service

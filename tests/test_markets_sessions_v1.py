@@ -19,6 +19,7 @@ import json
 import sqlite3
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import live_market_plane as lmp
 import server
@@ -61,7 +62,7 @@ def test_the_daemon_asks_each_date_once_and_records_every_answer_as_sent(tmp_pat
     db = tmp_path / "stream_capture.db"
     schwab = LocalSchwab()
     client = schwab.client(tmp_path)
-    today = datetime.fromtimestamp(time_et.now(), ET).date()
+    today = time_et.et_date(time_et.now())
     # an expiry that has passed is left out of the chain (schwab_client.option_expiries), so it is
     # not a markets date. Schwab answers /markets only 7 days back.
     wanted = {(today - timedelta(days=n)).isoformat() for n in range(8)} | {
@@ -78,7 +79,8 @@ def test_the_daemon_asks_each_date_once_and_records_every_answer_as_sent(tmp_pat
             ).fetchone():
                 return []
             return con.execute(
-                "SELECT date, status, native_json FROM stream_markets_raw ORDER BY rowid"
+                "SELECT market_date, status_code, market_hours FROM stream_markets_raw "
+                "ORDER BY rowid"
             ).fetchall()
         finally:
             con.close()
@@ -112,11 +114,11 @@ def test_the_daemon_asks_each_date_once_and_records_every_answer_as_sent(tmp_pat
     assert all(q["markets"] == "equity,option" for q in schwab.asked(MARKETS))
     recorded = rows()
     assert sorted(r[0] for r in recorded) == sorted(wanted)
-    for day, status, native in recorded:
+    for day, status, hours in recorded:
         sent = MARKETS_ANSWERS[day] if day in MARKETS_ANSWERS else None
         assert status is not None, day
         if sent is not None:
-            assert (status, json.loads(native)) == (sent["status"], json.loads(sent["body"])), day
+            assert (status, json.loads(hours)) == (sent["status"], json.loads(sent["body"])), day
 
 
 def test_the_sweep_holds_each_200_answer_never_a_400_and_the_console_writes_none_again(tmp_path):
@@ -128,7 +130,7 @@ def test_the_sweep_holds_each_200_answer_never_a_400_and_the_console_writes_none
     2026-10-07's sessions are taken out first, so each writer's own write is seen.
     """
     held = time_et.HELD.sessions
-    published: list[tuple[str, dict]] = []
+    published: list[tuple[str, Any]] = []  # (topic, message) as the bus hands it over
     schwab = LocalSchwab()
     sweep = ChainSweep(
         tmp_path / "ed_console.db",
@@ -150,7 +152,7 @@ def test_the_sweep_holds_each_200_answer_never_a_400_and_the_console_writes_none
     finally:
         schwab.close()
         time_et.HELD.sessions = held
-    assert [(topic, msg["status"]) for topic, msg in published] == [
+    assert [(topic, msg["status_code"]) for topic, msg in published] == [
         ("markets.2026-09-29", MARKETS_ANSWERS["2026-09-29"]["status"]),
         ("markets.2026-10-07", 200),
     ]
@@ -235,7 +237,7 @@ def test_the_pre_market_begins_with_the_first_trade_schwab_streams_that_day():
 
     def take(messages) -> None:
         for m in messages:
-            quote_on_the_bus(m["item"], m["ts_recv"])
+            quote_on_the_bus(m["content"], m["ts_recv"])
 
     try:
         time_et.record_markets(fx["markets"])
@@ -245,7 +247,7 @@ def test_the_pre_market_begins_with_the_first_trade_schwab_streams_that_day():
             "outside Schwab's market hours"
         }
         take(first)
-        opened = min(m["item"]["TRADE_TIME_MILLIS"] for m in first) / 1000
+        opened = min(m["content"]["TRADE_TIME_MILLIS"] for m in first) / 1000
         assert time_et.HELD.first_trade["2026-11-11"] == datetime.fromtimestamp(opened, ET)
         assert label(_et("2026-11-11 04:00")) == time_et.CLOSED  # before that trade was made
         assert label(_et("2026-11-11 04:00:01")) == time_et.PRE_MARKET
@@ -264,6 +266,34 @@ def test_the_pre_market_begins_with_the_first_trade_schwab_streams_that_day():
         time_et.HELD.first_trade = {}
         for tk in tickers:
             lmp._by_ticker.pop(tk, None)
+
+
+def test_an_index_update_before_the_first_stock_trade_leaves_the_session_closed():
+    """Schwab's own messages of 2026-12-07: $VIX's value at 03:15 ET is no stock trade.
+
+    tests/fixtures/real_index_update_before_premarket_2026_12_07.json: /markets for that date as
+    sent, $VIX's full refresh (EXCHANGE_NAME "Index", Schwab's name for an index's exchange) and
+    its first update of the day, which carries TRADE_TIME_MILLIS 03:15:01 ET. The pre-market
+    begins with the day's first stock trade (operator 2026-11-11), so the label stays Closed and no
+    first trade is held for the day. The production header read PRE-MARKET at 03:2x ET that night.
+    """
+    fx = json.loads(
+        (FX / "real_index_update_before_premarket_2026_12_07.json").read_text(encoding="utf-8")
+    )
+    first = fx["first_index_update"]
+    held, held_first = time_et.HELD.sessions, time_et.HELD.first_trade
+    try:
+        time_et.record_markets(fx["markets"])
+        time_et.HELD.first_trade = {}
+        assert fx["refresh"]["content"]["EXCHANGE_NAME"] == "Index"
+        quote_on_the_bus(fx["refresh"]["content"], fx["refresh"]["ts_recv"])
+        assert quote_on_the_bus(first["content"], first["ts_recv"])  # its row is published
+        assert first["content"]["TRADE_TIME_MILLIS"] == lmp.get_quote("$VIX").TRADE_TIME_MILLIS
+        assert "2026-12-07" not in time_et.HELD.first_trade
+        assert time_et.session_label(_et("2026-12-07 03:20")) == time_et.CLOSED
+    finally:
+        time_et.HELD.sessions, time_et.HELD.first_trade = held, held_first
+        lmp._by_ticker.pop("$VIX", None)
 
 
 def test_every_beat_to_the_page_carries_the_session_at_that_beat():
@@ -503,7 +533,7 @@ def test_a_stock_quote_before_schwabs_pre_market_is_shown():
     INDUCED: the captured quote, received 10:38 ET, is received at 05:00 ET.
     """
     fx = json.loads((FX / "real_crwd_quote_2026_10_07.json").read_text(encoding="utf-8"))
-    tk, native = fx["ticker"], fx["native"]
+    tk, native = fx["ticker"], fx["content"]
     at = _et("2026-10-07 05:00").timestamp()
     try:
         lmp.record_from_level_one_equity(tk, native, received_ts=at)

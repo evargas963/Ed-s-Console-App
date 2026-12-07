@@ -45,7 +45,7 @@ from feed.connection import SERVICES, SymbolLimit
 from feed.schwab_client import flatten_chain_contracts
 from option_contract import OptionContract, read_chain
 from state import level_store
-from stream_spine import LOG, CaptureWriter, HealthRegistry, MessageBus, held_key, quote_msg
+from stream_spine import LOG, CaptureWriter, HealthRegistry, MessageBus, held_key, verbatim_msg
 from tests.capture_store import store_capture
 from tests.feed_live_helper import on_the_bus
 from tests.real_chains import CRWD, MRVL, SPY_FULL, TSLA, strike_of, symbol_of
@@ -209,11 +209,11 @@ class _Market:
     def price(self, tk: str, last: float) -> None:
         self.bus.publish(
             f"quote.{tk}",
-            quote_msg(
-                symbol=tk,
+            verbatim_msg(
+                key=tk,
                 src="schwab_l1",
                 ts_recv=self.daemon.clock(),
-                native={"key": tk, "LAST_PRICE": last},
+                content={"key": tk, "LAST_PRICE": last},
             ),
         )
 
@@ -865,6 +865,19 @@ def _read_clock(at: list[float]) -> tuple[list[float], Callable[[], float]]:
     return reads, clock
 
 
+async def _order_waits(m: _Market, gate: threading.Event) -> None:
+    """MRVL's chain waits for its price; the price comes and asks the ordering thread its order.
+
+    INDUCED: the ordering thread (capture.chain_ordering) is held by the test's own job until
+    `gate` is set, as while another ticker's chain is ordered, so the order waits its turn.
+    """
+    m.chain("MRVL")
+    await until(lambda: "MRVL" in m.daemon._chains)  # it waits for its price
+    capture.chain_ordering.submit(gate.wait, 60)
+    m.price("MRVL", PRICES["MRVL"])
+    await until(lambda: "MRVL" not in m.daemon._chains)  # the price asked for its order
+
+
 def test_a_tickers_newest_chain_is_ordered_last_and_its_order_stands(tmp_path):
     """MRVL's chain waits for its price; the price comes, and MRVL's next chain right behind it.
 
@@ -885,11 +898,7 @@ def test_a_tickers_newest_chain_is_ordered_last_and_its_order_stands(tmp_path):
     seen: dict = {}
 
     async def steps(m):
-        m.chain("MRVL")
-        await until(lambda: "MRVL" in m.daemon._chains)  # it waits for its price
-        capture.chain_ordering.submit(gate.wait, 60)
-        m.price("MRVL", PRICES["MRVL"])
-        await until(lambda: "MRVL" not in m.daemon._chains)  # the price asked for its order
+        await _order_waits(m, gate)
         at[0] = after
         m.chain("MRVL", after)
         await until(lambda: after in reads)  # the next chain is taken: its layout is asked
@@ -1001,6 +1010,35 @@ def test_a_ticker_removed_while_its_chain_is_laid_out_keeps_none_of_it(tmp_path)
         gate.set()
         capture.chain_ordering.submit(lambda: None).result(timeout=60)
     assert seen["kept"] == (False, False)
+
+
+def test_a_ticker_removed_while_its_chain_is_ordered_keeps_no_order(tmp_path):
+    """MRVL is removed from the watchlist while its chain's order waits on the ordering thread.
+
+    INDUCED: MRVL's chain waits for its price; the ordering thread is held by the test's own
+    job, as while another ticker's chain is ordered, from before the price comes until after
+    MRVL's removal. Released, the order finds MRVL gone: none is kept, and no contract of a
+    ticker off the list is asked of Schwab.
+    """
+    market = _Market(tmp_path, ["MRVL", "SPY"], lambda: CAPTURED)
+    gate = threading.Event()
+    seen: dict = {}
+
+    async def steps(m):
+        await _order_waits(m, gate)
+        m.daemon.console_frame({"op": "watchlist", "action": "remove", "ticker": "MRVL", "id": 1})
+        await until(lambda: "MRVL" not in m.daemon.watchlist)
+        gate.set()
+        await asyncio.to_thread(capture.chain_ordering.submit(lambda: None).result, 60)
+        await m.taken()
+        seen["kept"] = ("MRVL" in m.daemon._ranked, m.daemon.option_order)
+
+    try:
+        market.run(steps)
+    finally:
+        gate.set()
+        capture.chain_ordering.submit(lambda: None).result(timeout=60)
+    assert seen["kept"] == (False, ())
 
 
 def test_a_watchlist_change_splits_schwabs_limits_again(tmp_path):

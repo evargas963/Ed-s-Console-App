@@ -11,6 +11,7 @@ const path = require("path");
 const { mockPriceSocket, priceRow, strikeNotKnown } = require("./fixtures/price_socket");
 const { routeWatchlist } = require("./fixtures/watchlist");
 const { watchRequests, holdClock } = require("./fixtures/settled");
+const { decimals } = require("./fixtures/numbers");
 
 const {
   REAL,
@@ -481,8 +482,8 @@ test("Desk: an offline price keeps its last trade time on the map", async ({ pag
     }),
     priceRow("$VIX", 16.4, {
       trade_time_ct: "14:00:02 CT",
-      chg_pct: 1.2,
-      chg_pct_text: "+1.20%",
+      REGULAR_MARKET_CHANGE_PERCENT: 1.2,
+      REGULAR_MARKET_CHANGE_PERCENT_text: "+1.20%",
       feed_live: false,
       feed_label: "OFFLINE",
       outage: "Schwab LEVELONE_EQUITIES feed down during RTH",
@@ -492,7 +493,7 @@ test("Desk: an offline price keeps its last trade time on the map", async ({ pag
       feed_live: false,
       feed_label: "OFFLINE",
       outage: "Schwab LEVELONE_EQUITIES feed down during RTH",
-      total_volume: 1000,
+      TOTAL_VOLUME: 1000,
     }),
   ]);
   await openView(page, "trade-desk", "desk");
@@ -538,14 +539,22 @@ test("Desk: an index that stops stands marked on the Volatility card and the foo
     for (const row of rows) {
       const cell = page.locator("#tdmIdx" + name(row));
       const words = tail(row, word, aged);
-      await expect(cell).toHaveText(name(row) + row.spot_disp + row.chg_pct_text + words);
+      await expect(cell).toHaveText(
+        name(row) + row.LAST_PRICE_text + row.REGULAR_MARKET_CHANGE_PERCENT_text + words,
+      );
       await expect(cell).toHaveAttribute("title", why(row));
       await expect(cell.locator(".tdm-stopped")).toHaveText(word ? [words] : []);
     }
     const vix = rows.filter((r) => r.ticker === MARKET.live.ticker)[0];
     const onCard = page.locator("#tdmVolIdx");
     await expect(onCard).toHaveText(
-      name(vix) + " " + vix.spot_disp + " (" + vix.chg_pct_text + ")" + tail(vix, word, aged),
+      name(vix) +
+        " " +
+        vix.LAST_PRICE_text +
+        " (" +
+        vix.REGULAR_MARKET_CHANGE_PERCENT_text +
+        ")" +
+        tail(vix, word, aged),
     );
     await expect(onCard).toHaveAttribute("title", why(vix));
     await expect(onCard.locator("b")).toHaveClass(word ? "tdm-stopped" : "");
@@ -594,9 +603,9 @@ test("Desk: an index that stops stands marked on the Volatility card and the foo
   await expect(page.locator("#tdmVolIdx")).toHaveText(
     name(MARKET.closed) +
       " " +
-      MARKET.closed.spot_disp +
+      MARKET.closed.LAST_PRICE_text +
       " (" +
-      MARKET.closed.chg_pct_text +
+      MARKET.closed.REGULAR_MARKET_CHANGE_PERCENT_text +
       ")" +
       tail(MARKET.closed, "NOT LIVE", true),
   );
@@ -873,9 +882,9 @@ test("Right Now: the spot keeps its last trade time", async ({ page }) => {
   deskPanels().levels = levelsAt(LEVELS);
   await openView(page, "trade-desk", "right-now");
   await expect(page.locator("#tdBody .fl-meta")).toHaveText(
-    "spot " + SPOT.toFixed(2) + " · last trade Fri 10/02 10:00 AM CT · 1s",
+    "spot " + decimals(SPOT, 2) + " · last trade Fri 10/02 10:00 AM CT · 1s",
   );
-  await expect(page.locator("#hPx")).toHaveText(SPOT.toFixed(2));
+  await expect(page.locator("#hPx")).toHaveText(decimals(SPOT, 2));
 });
 
 test.describe("Trade Desk renders served values", () => {
@@ -1580,11 +1589,11 @@ test.describe("Trade Desk renders served values", () => {
     await expect.poll(async () => (await chartState()).livePrice).toBeCloseTo(SPOT + 0.02, 6);
     expect((await chartState()).liveTitle).toBe("LAST · last trade 14:00:01 CT · 1s");
     expect((await chartState()).bars).toBe(BARS.bars.length); // the candles are untouched
-    // Schwab sent no price (the row's spot absent, no trade time or age)
+    // Schwab sent no price (the row's LAST_PRICE absent, no trade time or age)
     sock.quotes([
       priceRow("SPY", SPOT, {
-        spot: null,
-        spot_disp: null,
+        LAST_PRICE: null,
+        LAST_PRICE_text: null,
         feed_live: false,
         feed_label: "OFFLINE",
         trade_age_text: null,
@@ -2241,7 +2250,10 @@ test.describe("Trade Desk renders served values", () => {
     // price row too
     // induced: each panel again with one value changed
     deskPanels().book = Object.assign({}, MICRO, {
-      top_of_book: Object.assign({}, MICRO.top_of_book, { bid: 757.0, bid_text: "757.00" }),
+      top_of_book: Object.assign({}, MICRO.top_of_book, {
+        BID_PRICE: 757.0,
+        BID_PRICE_text: "757.00",
+      }),
     });
     sock.changed("book");
     await expect(body).toContainText("757.00 × 757.07"); // DETECT's book
@@ -2293,7 +2305,10 @@ test.describe("Trade Desk renders served values", () => {
     await expect(strikes).toHaveText(listed(wider));
     for (const kind of ["strikes", "liquidity"]) sock.changed(kind); // the program sends the panels again
     deskPanels().book = Object.assign({}, MICRO, {
-      top_of_book: Object.assign({}, MICRO.top_of_book, { bid: 757.0, bid_text: "757.00" }),
+      top_of_book: Object.assign({}, MICRO.top_of_book, {
+        BID_PRICE: 757.0,
+        BID_PRICE_text: "757.00",
+      }),
     });
     sock.changed("book");
     await expect(page.locator("#tdBody")).toContainText("757.00 × 757.07"); // the push has been drawn
@@ -2472,7 +2487,7 @@ test.describe("Trade Desk renders served values", () => {
     await expect(panel.locator(".mig-exp")).toHaveText(ONE.expiry_text);
     // that expiry's own rows, and each one's change against the same expiry on the prior day
     await expect(panel.locator(".gbs-v")).toHaveText(drawn(ONE.today, "text"));
-    await expect(panel.locator(".mig-delta")).toHaveText(drawn(ONE.today, "change_text"));
+    await expect(panel.locator(".mig-delta")).toHaveText(drawn(ONE.today, "net_gex_change_text"));
     // an expiry the chain does not list: the program's words, never another expiry's rows
     await page.evaluate((e) => window.EdShell.setExpiry(e), MISSING_DATE);
     await expect(panel).toContainText(MISSING.reason);
@@ -2576,7 +2591,7 @@ test.describe("Trade Desk renders served values", () => {
     const wide =
       listed(REAL.strikes_wider).join(",") +
       " | spot " +
-      SPOT.toFixed(2) +
+      decimals(SPOT, 2) +
       " · last trade Thu 11/12 09:30 AM CT · 1s";
     await page.addInitScript(() => {
       localStorage.setItem("ed_ticker", "SPY");

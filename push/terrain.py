@@ -94,10 +94,13 @@ def total_gamma_text(tk: str, move: TotalGammaMove | None) -> TotalGammaMoveText
     if move is None:
         return None
     moved = " · ".join(
-        f"{c.column} {price_text(c.before)} → {price_text(c.after)}" for c in move.changes
+        f"{c.book} {price_text(c.absolute_gamma_strike_before)} → "
+        f"{price_text(c.absolute_gamma_strike_after)}"
+        for c in move.changes
     )
     text = f"{dict(OPTION_LEVELS)['absolute_gamma_strike']} · {moved}"
-    return {"id": f"{move.at!r} {text}", "said": f"{tk} · {text} · {ct_label(move.at)}"}
+    at = move.levels_ts_utc
+    return {"id": f"{at!r} {text}", "said": f"{tk} · {text} · {ct_label(at)}"}
 
 
 class TerrainPanel(ServedLevels, BesideTheLevels):

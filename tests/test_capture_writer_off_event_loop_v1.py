@@ -22,9 +22,9 @@ from stream_spine import (
     CaptureWriter,
     KeptFailure,
     MessageBus,
-    QuoteMessage,
     RowWritten,
-    quote_msg,
+    VerbatimMessage,
+    verbatim_msg,
 )
 from tests.feed_live_helper import run_to_its_stop
 from tests.shared_helpers import TimerCountingLoop, until
@@ -37,7 +37,9 @@ _MIX = json.loads(
     )
 )
 _BURST = [
-    connection.bus_message(m["service"], m["item"]["key"], m["item"], m["schwab_ts"], m["ts_recv"])
+    connection.bus_message(
+        m["service"], m["content"]["key"], m["content"], m["timestamp"], m["ts_recv"]
+    )
     for m in _MIX["messages"]
     if m["service"] in ("LEVELONE_EQUITIES", "LEVELONE_OPTIONS")
 ]
@@ -70,12 +72,12 @@ def test_the_writer_takes_each_message_with_no_timer_and_writes_all_delivered_be
         await asyncio.sleep(0)  # the writer waits on its first message
         before = loop.timers
         for kind, msg in _BURST:
-            bus.publish(f"{kind}.{msg['symbol']}", msg)
+            bus.publish(f"{kind}.{msg['key']}", msg)
         while not sub.queue.empty():
             await asyncio.sleep(0)  # the writer takes the burst
         scheduled = loop.timers - before
         for kind, msg in _BURST:  # a second burst, the stop set as it is delivered
-            bus.publish(f"{kind}.{msg['symbol']}", msg)
+            bus.publish(f"{kind}.{msg['key']}", msg)
         stop.set()
         await task
         return scheduled
@@ -90,12 +92,12 @@ def test_the_writer_takes_each_message_with_no_timer_and_writes_all_delivered_be
     assert _rows(tmp_path / "cap.db", "stream_options_quotes_raw") == 2 * (len(_BURST) - quotes)
 
 
-def _quote(i: int) -> QuoteMessage:
-    return quote_msg(
-        symbol="SPY",
+def _quote(i: int) -> VerbatimMessage:
+    return verbatim_msg(
+        key="SPY",
         ts_recv=1000.0 + i,
         src="schwab_l1",
-        native={"key": "SPY", "BID_PRICE": 1.0, "ASK_PRICE": 1.1, "LAST_PRICE": 1.05},
+        content={"key": "SPY", "BID_PRICE": 1.0, "ASK_PRICE": 1.1, "LAST_PRICE": 1.05},
     )
 
 
@@ -230,13 +232,13 @@ def test_a_message_that_cannot_be_a_row_is_kept_and_its_tables_other_rows_writte
     burst = _BURST[: writer.batch_rows]
     bad = next(i for i, (kind, _m) in enumerate(burst) if kind == "optquote")
     kind, msg = burst[bad]
-    burst = [*burst[:bad], (kind, {k: v for k, v in msg.items() if k != "schwab_ts"})]
+    burst = [*burst[:bad], (kind, {k: v for k, v in msg.items() if k != "timestamp"})]
     burst += _BURST[bad + 1 : writer.batch_rows]
     with closing(sqlite3.connect(str(tmp_path / "cap.db"))) as conn:
         stored = [out for _item, out in writer.stored_all(conn, burst)]
         conn.commit()
     kept = [out for out in stored if isinstance(out, KeptFailure)]
-    assert [k.topic for k in kept] == ["optquote"]
+    assert [k.refused_topic for k in kept] == ["optquote"]
     assert _rows(tmp_path / "cap.db", "stream_write_failures") == 1
     options = sum(kind == "optquote" for kind, _m in burst)
     assert _rows(tmp_path / "cap.db", "stream_options_quotes_raw") == options - 1

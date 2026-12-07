@@ -37,8 +37,8 @@ from calc.micro_structure import Candle
 from push import liquidity as push_liquidity
 from state import bar_store, price_level_store
 from tests.feed_live_helper import price_history
-from tests.shared_helpers import signed
-from time_et import ET, session, sessions
+from tests.shared_helpers import decimals, signed
+from time_et import ET, et_date, session, sessions
 
 #: after the 2026-10-06 close and before the 2026-10-07 open: every captured day but the 7th closed
 EVENING = datetime(2026, 10, 7, 8, 0, tzinfo=ET)
@@ -133,11 +133,7 @@ def _one_day(rth: list[dict], level: float, start: datetime, minutes: int) -> tu
 
 
 def _prior_daily(symbol: str, d: date, field: str) -> float | None:
-    before = [
-        c
-        for c in _answer(symbol, "1d")["candles"]
-        if datetime.fromtimestamp(c["datetime"] / 1000, ET).date() < d
-    ]
+    before = [c for c in _answer(symbol, "1d")["candles"] if et_date(c["datetime"] / 1000) < d]
     return max(before, key=lambda c: c["datetime"])[field] if before else None
 
 
@@ -248,9 +244,7 @@ def test_the_counts_are_counted_once_per_input_and_a_bar_of_the_open_session_is_
         assert at_close is not first, "once the session closes its bars are counted"
         assert at_close == hold_counts(bars, daily, closed, sessions=held)
         edited = list(before)
-        at = next(
-            i for i, c in enumerate(edited) if datetime.fromtimestamp(c.ts, ET).date() < newest
-        )
+        at = next(i for i, c in enumerate(edited) if et_date(c.ts) < newest)
         edited[at] = replace(edited[at], high=edited[at].high + 50.0)  # a closed session's bar
         recounted = price_level_store.materialize_hold_counts(tk, edited, daily=daily, now=later)
         assert recounted is not first
@@ -341,7 +335,7 @@ def test_the_liquidity_panel_serves_each_level_types_rate_with_its_note():
     """The console holds Schwab's 1-minute history and daily candles as the daemon pushes them."""
     for series in ("1m", "1d"):
         server._write_price_history(
-            {"symbol": "SPY", "series": series, "answer": _answer("SPY", series)}
+            {"ticker": "SPY", "history_series": series, "pricehistory": _answer("SPY", series)}
         )
     held = push_liquidity.held_counts("SPY", EVENING)
     assert held is not None, "SPY's bars are held"
@@ -379,7 +373,9 @@ def test_a_level_hit_often_enough_shows_how_often_it_held_against_random_levels(
     """
     tk, now = "ZZHOLD", datetime(2026, 11, 28, 6, 0, tzinfo=ET)  # every session closed
     for series, sent in _SPY_34["answers"].items():
-        server._write_price_history({"symbol": tk, "series": series, "answer": sent["answer"]})
+        server._write_price_history(
+            {"ticker": tk, "history_series": series, "pricehistory": sent["answer"]}
+        )
     counted = hold_counts(
         bars_from_candles(bar_store.bars_1m(tk, bar_store.BARS_KEPT)),
         bar_store.series(tk, "1d"),
@@ -388,17 +384,15 @@ def test_a_level_hit_often_enough_shows_how_often_it_held_against_random_levels(
     )
     orb = counted.levels["ORB_HIGH"]
     # the sessions Schwab's 1-minute answer holds, by its own candles' dates: 34, under the 60
-    days = {
-        datetime.fromtimestamp(c["datetime"] / 1000, ET).date()
-        for c in _SPY_34["answers"]["1m60"]["answer"]["candles"]
-    }
+    days = {et_date(c["datetime"] / 1000) for c in _SPY_34["answers"]["1m60"]["answer"]["candles"]}
 
     def said(c: HoldCount) -> str:
         rate, base = c.holds / c.touches, c.baseline_holds / c.baseline_touches
         lo, hi = wilson_interval(c.holds, c.touches)
         return (
-            f"bounced {rate:.0%} of {c.touches} hits; random {base:.0%}; "
-            f"{signed((rate - base) * 100, 0)} points (95%: {lo:.0%} to {hi:.0%})"
+            f"bounced {decimals(rate, 0, 2)}% of {c.touches} hits; random {decimals(base, 0, 2)}%; "
+            f"{signed((rate - base) * 100, 0)} points "
+            f"(95%: {decimals(lo, 0, 2)}% to {decimals(hi, 0, 2)}%)"
         )
 
     assert orb[15].touches >= HOLD_MIN_TOUCHES and orb[30].touches >= HOLD_MIN_TOUCHES

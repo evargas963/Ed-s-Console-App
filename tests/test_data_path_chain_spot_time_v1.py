@@ -38,7 +38,7 @@ def test_the_chain_spot_carries_schwabs_trade_time():
             level_store._levels.pop(tk, None)
         lmp._by_ticker.pop(tk, None)
     # Schwab's last trade and its time are the price row's, as the texts the page shows
-    assert (row["spot_disp"], row["trade_time_ct"]) == ("601.23", "Fri 09/25 06:59 PM CT")
+    assert (row["LAST_PRICE_text"], row["trade_time_ct"]) == ("601.23", "Fri 09/25 06:59 PM CT")
     copies = {"spot", "spot_text", "spot_time_ct", "spot_strike", "spot_as_of_ts_utc"}
     assert not copies & set(body), copies & set(body)
     # levels with no surface: this expiry's net GEX is unknown, not an empty list

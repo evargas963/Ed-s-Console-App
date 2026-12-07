@@ -2,8 +2,8 @@
 
 `complete_chain_captures.chain_json`: gzip bytes, or, for a row written before compression, its
 plain JSON text; the read tells the two apart by gzip's own magic bytes (0x1f 0x8b), so both
-kinds are read. Schwab's REST answers (`rest_chains_raw`, `rest_quotes_raw`,
-`rest_expirations_raw` and each capture's `chains_answer`): the body's text exactly as received,
+kinds are read. Schwab's REST answers (`rest_chains_raw.chains`, `rest_quotes_raw.quotes`,
+`rest_expirations_raw.expirationchain` and each capture's `chains`): the text exactly as received,
 gzip-compressed (lossless).
 """
 

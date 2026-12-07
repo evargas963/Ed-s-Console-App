@@ -60,7 +60,7 @@ def _no_news_before_or_after():
 def _published(m: dict) -> NewsMessage:
     """Return the bus message Feed makes of one captured item (feed.connection.bus_message)."""
     kind, msg = connection.bus_message(
-        "NEWS_HEADLINE", m["symbol"], m["item"], m["schwab_ts"], m["ts_recv"]
+        "NEWS_HEADLINE", m["key"], m["content"], m["timestamp"], m["ts_recv"]
     )
     assert kind == "news"
     assert "headline" in msg, "a news message carries Feed's read of the headline"
@@ -75,19 +75,19 @@ def _take(messages: list[dict]) -> list[bool]:
     taken = []
     for m in messages:
         msg = _published(m)
-        taken.append(news_store.take(m["symbol"], msg["headline"], msg["schwab_ts"]))
+        taken.append(news_store.take(m["key"], msg["headline"], msg["timestamp"]))
     return taken
 
 
 def _english(messages: list[dict]) -> list[dict]:
-    return [m for m in messages if m["item"]["11"] == _ENGLISH and m["item"]["3"] != "D"]
+    return [m for m in messages if m["content"]["11"] == _ENGLISH and m["content"]["3"] != "D"]
 
 
 def _expected_order(messages: list[dict]) -> list[str]:
     """Each English story's id, newest first by its newest message's own time, as sent."""
     newest: dict[str, int] = {}
     for m in _english(messages):
-        newest[m["item"]["2"]] = m["item"]["1"]
+        newest[m["content"]["2"]] = m["content"]["1"]
     return sorted(newest, key=lambda i: -newest[i])
 
 
@@ -100,8 +100,8 @@ def test_feed_reads_each_item_once_as_sent_and_the_bus_carries_it_beside_schwabs
     time in text, a headline as a number), is absent in the record, never a default.
     """
     for m in _MSGS:
-        msg, item = _published(m), m["item"]
-        assert msg["content"] is item and msg["schwab_ts"] == m["schwab_ts"]
+        msg, item = _published(m), m["content"]
+        assert msg["content"] is item and msg["timestamp"] == m["timestamp"]
         assert msg["headline"] == news_store.NewsHeadline(
             story_ms=item["1"],
             headline_id=item["2"],
@@ -111,14 +111,14 @@ def test_feed_reads_each_item_once_as_sent_and_the_bus_carries_it_beside_schwabs
             language=item["11"],
         )
     sent = _OPEN[0]
-    bare = {k: v for k, v in sent["item"].items() if k in ("key", "seq")}
-    assert _published({**sent, "item": bare})["headline"] == news_store.NewsHeadline(
+    bare = {k: v for k, v in sent["content"].items() if k in ("key", "seq")}
+    assert _published({**sent, "content": bare})["headline"] == news_store.NewsHeadline(
         story_ms=None, headline_id=None, status=None, headline=None, source=None, language=None
     )
-    other = {**sent["item"], "1": str(sent["item"]["1"]), "4": 7, "9": ["Reuters"]}
-    read = _published({**sent, "item": other})["headline"]
+    other = {**sent["content"], "1": str(sent["content"]["1"]), "4": 7, "9": ["Reuters"]}
+    read = _published({**sent, "content": other})["headline"]
     assert (read.story_ms, read.headline, read.source) == (None, None, None)
-    assert (read.headline_id, read.language) == (sent["item"]["2"], _ENGLISH)
+    assert (read.headline_id, read.language) == (sent["content"]["2"], _ENGLISH)
 
 
 def test_each_story_is_held_once_with_its_newest_wording_and_every_symbol_it_came_under():
@@ -133,7 +133,7 @@ def test_each_story_is_held_once_with_its_newest_wording_and_every_symbol_it_cam
     held = news_store.stories()
     assert len(sent) == 114 and len(_english(sent)) == 30
     assert [s.headline_id for s in held] == _expected_order(sent) and len(held) == 15
-    wordings = [m["item"]["4"] for m in sent if m["item"]["2"] == _AP]
+    wordings = [m["content"]["4"] for m in sent if m["content"]["2"] == _AP]
     assert len(wordings) == 8 and len(set(wordings)) == 2 and wordings[0] != wordings[-1]
     ap = next(s for s in held if s.headline_id == _AP)
     assert (
@@ -175,7 +175,7 @@ def test_the_line_is_served_newest_first_by_each_storys_own_time_with_its_texts(
         *["08:30 AM CT"] * 5,
         "Thu 11/19 09:17 PM CT",
     ]
-    received = [m["item"]["2"] for m in _english(sent)]
+    received = [m["content"]["2"] for m in _english(sent)]
     assert received.index(held[4].headline_id) > received.index(held[2].headline_id), (
         "it came later"
     )
@@ -191,7 +191,7 @@ def test_the_line_is_served_newest_first_by_each_storys_own_time_with_its_texts(
         "Associated Press",
     )
     assert items[2]["symbols_text"] == "SPX"
-    as_sent = [m["item"]["4"] for m in sent if m["symbol"] == "SPY"]
+    as_sent = [m["content"]["4"] for m in sent if m["key"] == "SPY"]
     assert as_sent == [
         "S&amp;P 500 slips into correction territory, with 10% drawdown from October 6 closing high"
     ]
@@ -203,14 +203,14 @@ def test_only_english_is_shown_by_schwabs_own_field_and_the_rest_is_counted():
     """Ten languages arrived; the line holds the English stories and counts the other messages."""
     sent = _OPEN + _MORNING
     _take(sent)
-    languages = {m["item"]["11"] for m in sent}
+    languages = {m["content"]["11"] for m in sent}
     assert len(languages) == 10 and _ENGLISH in languages
-    others = [m for m in sent if m["item"]["11"] != _ENGLISH]
+    others = [m for m in sent if m["content"]["11"] != _ENGLISH]
     assert news_store.left_out() == news_store.LeftOut(other_languages=len(others), unreadable=0)
     assert len(others) == 84
-    english_ids = {m["item"]["2"] for m in _english(sent)}
+    english_ids = {m["content"]["2"] for m in _english(sent)}
     assert {s.headline_id for s in news_store.stories()} == english_ids
-    assert not english_ids & {m["item"]["2"] for m in others}
+    assert not english_ids & {m["content"]["2"] for m in others}
 
 
 def test_a_story_schwab_withdraws_leaves_the_line():
@@ -221,14 +221,14 @@ def test_a_story_schwab_withdraws_leaves_the_line():
     """
     _take(_OPEN + _MORNING)
     first, last = _WITHDRAWN[0], _WITHDRAWN[-1]
-    assert (first["item"]["3"], last["item"]["3"]) == ("A", "D")
-    assert first["item"]["2"] == last["item"]["2"] and last["item"]["11"] == _ENGLISH
+    assert (first["content"]["3"], last["content"]["3"]) == ("A", "D")
+    assert first["content"]["2"] == last["content"]["2"] and last["content"]["11"] == _ENGLISH
     assert _take([first]) == [True]
-    assert news_store.stories()[0].headline_id == first["item"]["2"]
+    assert news_store.stories()[0].headline_id == first["content"]["2"]
     changed = _take(_WITHDRAWN[1:])
     assert changed[-1] is True
     held = news_store.stories()
-    assert first["item"]["2"] not in {s.headline_id for s in held}
+    assert first["content"]["2"] not in {s.headline_id for s in held}
     assert held[0].headline.startswith("CORRECTED-US SENATOR TIM SCOTT'S AIDE")
     assert _take([last]) == [False], "a withdrawal of a story not held changes nothing"
     assert news_store.left_out().other_languages == 85
@@ -247,12 +247,12 @@ def test_a_message_arriving_twice_changes_nothing_and_an_older_frame_never_rewor
     assert not any(_take(sent))
     assert news_store.stories() == before
     forget_news()
-    ap = [m for m in sent if m["item"]["2"] == _AP]
+    ap = [m for m in sent if m["content"]["2"] == _AP]
     newer, older = ap[-1], ap[0]
-    assert older["schwab_ts"] < newer["schwab_ts"] and older["symbol"] != newer["symbol"]
+    assert older["timestamp"] < newer["timestamp"] and older["key"] != newer["key"]
     assert _take([newer, older]) == [True, True]
     (held,) = news_store.stories()
-    assert held.headline == newer["item"]["4"] and held.symbols == ("AMD", "NVDA")
+    assert held.headline == newer["content"]["4"] and held.symbols == ("AMD", "NVDA")
 
 
 def test_the_line_holds_the_newest_fifteen_and_lets_the_oldest_go():
@@ -268,7 +268,7 @@ def test_the_line_holds_the_newest_fifteen_and_lets_the_oldest_go():
     assert _take(_WITHDRAWN[:1]) == [True]
     held = news_store.stories()
     assert len(held) == 15 and _AP not in {s.headline_id for s in held}
-    again = next(m for m in reversed(_MORNING) if m["item"]["2"] == _AP)
+    again = next(m for m in reversed(_MORNING) if m["content"]["2"] == _AP)
     assert _take([again]) == [False] and news_store.stories() == held
 
 
@@ -282,17 +282,17 @@ def test_no_story_received_serves_no_item_and_a_message_it_cannot_place_is_count
     sent = _OPEN[0]
     now = sent["ts_recv"]
     assert push_news.news(now) == {"items": [], "left_out": _LEFT_OUT.format(0, 0)}
-    item = {k: v for k, v in sent["item"].items() if k != "4"}
-    assert _take([{**sent, "item": item}]) == [False]
+    item = {k: v for k, v in sent["content"].items() if k != "4"}
+    assert _take([{**sent, "content": item}]) == [False]
     assert news_store.stories() == []
     assert news_store.left_out() == news_store.LeftOut(other_languages=0, unreadable=1)
     cannot_place = [
-        {**sent["item"], "4": ""},
-        {k: v for k, v in sent["item"].items() if k != "2"},
-        {**sent["item"], "1": str(sent["item"]["1"])},
-        {**sent["item"], "1": float("nan")},
+        {**sent["content"], "4": ""},
+        {k: v for k, v in sent["content"].items() if k != "2"},
+        {**sent["content"], "1": str(sent["content"]["1"])},
+        {**sent["content"], "1": float("nan")},
     ]
-    assert _take([{**sent, "item": i} for i in cannot_place]) == [False] * 4
+    assert _take([{**sent, "content": i} for i in cannot_place]) == [False] * 4
     assert news_store.stories() == []
     assert news_store.left_out() == news_store.LeftOut(other_languages=0, unreadable=5)
 
@@ -300,8 +300,8 @@ def test_no_story_received_serves_no_item_and_a_message_it_cannot_place_is_count
 def _frames(messages: list[dict]) -> list[dict]:
     """Return the messages as Schwab framed them: one frame per frame time, its items in order."""
     return [
-        {"timestamp": ts, "content": [m["item"] for m in group]}
-        for ts, group in groupby(messages, key=lambda m: m["schwab_ts"])
+        {"timestamp": ts, "content": [m["content"] for m in group]}
+        for ts, group in groupby(messages, key=lambda m: m["timestamp"])
     ]
 
 
@@ -311,7 +311,7 @@ def test_every_headline_reaches_the_line_though_the_bus_holds_one_record_per_sym
     The bus keeps one current record per topic, so a reader of the newest alone would hold one
     of the five; the daemon's follower takes every message, and the line holds all five.
     """
-    assert {m["symbol"] for m in _OPEN} == {"$SPX"} and len(_frames(_OPEN)) == 2
+    assert {m["key"] for m in _OPEN} == {"$SPX"} and len(_frames(_OPEN)) == 2
 
     async def go() -> list[news_store.Story]:
         bus, stop = MessageBus(), asyncio.Event()
@@ -323,13 +323,13 @@ def test_every_headline_reaches_the_line_though_the_bus_holds_one_record_per_sym
         news_on_the_bus(bus, _OPEN)
         await until(lambda: len(news_store.stories()) >= 5, 5)
         current = bus.current[held_key("NEWS_HEADLINE", "$SPX")][1]
-        assert current["content"] == _OPEN[-1]["item"]
+        assert current["content"] == _OPEN[-1]["content"]
         stop.set()
         await asyncio.wait_for(follower, 5)
         return news_store.stories()
 
     held = asyncio.run(go())
-    assert sorted(s.headline for s in held) == sorted(m["item"]["4"] for m in _OPEN)
+    assert sorted(s.headline for s in held) == sorted(m["content"]["4"] for m in _OPEN)
     assert all(s.symbols == ("$SPX",) for s in held)
 
 

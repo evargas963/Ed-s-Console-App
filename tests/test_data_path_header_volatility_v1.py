@@ -59,7 +59,7 @@ _WEEKEND = [
     for m in json.loads((_FX / "real_day_change_2026_12_03_05.json").read_text(encoding="utf-8"))[
         "messages"
     ]
-    if m["item"]["key"] in MARKET_CONTEXT and m["received_et"].startswith("2026-12-05")
+    if m["content"]["key"] in MARKET_CONTEXT and m["received_et"].startswith("2026-12-05")
 ]
 #: Schwab's five headlines of the open, the rows the writer of the beats has written
 _HEADLINES = json.loads(
@@ -95,7 +95,7 @@ def _rows_after(messages: list[dict], socket_open: bool = True) -> list[dict]:
             )
         )
         for m in messages:
-            quote_on_the_bus(m["item"], m["ts_recv"])
+            quote_on_the_bus(m["content"], m["ts_recv"])
         return json.loads(json.dumps([live_price_rows.price_row(k, at) for k in MARKET_CONTEXT]))
     finally:
         for key in MARKET_CONTEXT:
@@ -112,13 +112,13 @@ def _recording(folder: Path) -> WriterStatus:
         task = asyncio.create_task(writer.run(bus.subscribe("", policy=LOG), stop=stop))
         for m in _HEADLINES:
             bus.publish(
-                f"news.{m['symbol']}",
+                f"news.{m['key']}",
                 verbatim_msg(
-                    symbol=m["symbol"],
-                    content=m["item"],
+                    key=m["key"],
+                    content=m["content"],
                     src="schwab_news",
                     ts_recv=m["ts_recv"],
-                    schwab_ts=m["schwab_ts"],
+                    timestamp=m["timestamp"],
                 ),
             )
         async with asyncio.timeout(10):
@@ -214,12 +214,24 @@ def test_the_header_fixture_is_the_daemons_rows_for_schwabs_vix_messages():
     # each session as the header says it, the program's word (AGENTS.md rule 4)
     assert (beat["session_word"], late["session_word"]) == ("REGULAR", "POST-MARKET")
     assert (live["feed_label"], live["outage"]) == ("LIVE", None)
-    assert (live["spot"], live["spot_disp"]) == (_OPEN["item"]["LAST_PRICE"], "29.43")
-    assert (live["chg_pct"], live["chg_pct_text"]) == (3.481013, "+3.48%")
+    assert (live["LAST_PRICE"], live["LAST_PRICE_text"]) == (
+        _OPEN["content"]["LAST_PRICE"],
+        "29.43",
+    )
+    assert (
+        live["REGULAR_MARKET_CHANGE_PERCENT"],
+        live["REGULAR_MARKET_CHANGE_PERCENT_text"],
+    ) == (3.481013, "+3.48%")
     assert (live["trade_time_ct"], live["trade_age_text"]) == ("Fri 11/20 08:33 AM CT", "10s")
     assert (closed["feed_label"], closed["outage"]) == ("NOT LIVE", "Schwab marks VIX Closed")
-    assert (closed["spot"], closed["spot_disp"]) == (_CLOSED["item"]["LAST_PRICE"], "35.89")
-    assert (closed["chg_pct"], closed["chg_pct_text"]) == (26.195499, "+26.20%")
+    assert (closed["LAST_PRICE"], closed["LAST_PRICE_text"]) == (
+        _CLOSED["content"]["LAST_PRICE"],
+        "35.89",
+    )
+    assert (
+        closed["REGULAR_MARKET_CHANGE_PERCENT"],
+        closed["REGULAR_MARKET_CHANGE_PERCENT_text"],
+    ) == (26.195499, "+26.20%")
     assert (closed["trade_time_ct"], closed["trade_age_text"]) == ("Fri 11/20 03:15 PM CT", "13m")
 
 
@@ -231,20 +243,26 @@ def test_the_market_context_rows_are_schwabs_three_indexes_as_sent():
     standing, and the row says why.
     """
     served = build()
-    assert [m["symbol"] for m in _AT_OPEN] == [m["symbol"] for m in _AT_CLOSE]
-    assert sorted(m["symbol"] for m in _AT_OPEN) == sorted(MARKET_CONTEXT)
-    sent = {m["symbol"]: m["item"] for m in _AT_OPEN}
+    assert [m["key"] for m in _AT_OPEN] == [m["key"] for m in _AT_CLOSE]
+    assert sorted(m["key"] for m in _AT_OPEN) == sorted(MARKET_CONTEXT)
+    sent = {m["key"]: m["content"] for m in _AT_OPEN}
     live = {r["ticker"]: r for r in served["market_live"]}
     assert [r["ticker"] for r in served["market_live"]] == list(MARKET_CONTEXT)
     assert all(
-        r["feed_label"] == "LIVE" and r["spot"] == sent[k]["LAST_PRICE"] for k, r in live.items()
+        r["feed_label"] == "LIVE" and r["LAST_PRICE"] == sent[k]["LAST_PRICE"]
+        for k, r in live.items()
     )
-    assert {k: (r["spot_disp"], r["chg_pct_text"]) for k, r in live.items()} == {
+    assert {
+        k: (r["LAST_PRICE_text"], r["REGULAR_MARKET_CHANGE_PERCENT_text"]) for k, r in live.items()
+    } == {
         "$SPX": ("7138.12", "-0.53%"),
         "$NDX": ("26126.19", "-1.47%"),
         "$VIX": ("29.43", "+3.48%"),
     }
-    assert all(r["chg_pct"] == sent[k]["NET_CHANGE_PERCENT"] for k, r in live.items())
+    assert all(
+        r["REGULAR_MARKET_CHANGE_PERCENT"] == sent[k]["REGULAR_MARKET_CHANGE_PERCENT"]
+        for k, r in live.items()
+    )
     # Schwab's quote time is the last time a bid or ask updated (Streamer API §3.1, field 34). An
     # index with neither, $VIX and $NDX here, is sent 0: no time, so none is served (the page draws
     # "-"); $SPX's is its own, 08:33:38 CT
@@ -256,15 +274,20 @@ def test_the_market_context_rows_are_schwabs_three_indexes_as_sent():
     # each field is read on its own: the quote time of 0 is no time, and the bid, ask and sizes
     # beside it are as Schwab sent them, $NDX's and $VIX's 0 included (operator 2026-11-29: "we
     # don't limit because of another issue, we take everything scwhab gives us")
-    quote = ("bid", "ask", "bid_size", "ask_size")
+    quote = ("BID_PRICE", "ASK_PRICE", "BID_SIZE", "ASK_SIZE")
     assert {k: tuple(r[f] for f in quote) for k, r in live.items()} == {
-        k: tuple(float(sent[k][f]) for f in ("BID_PRICE", "ASK_PRICE", "BID_SIZE", "ASK_SIZE"))
-        for k in live
+        k: tuple(float(sent[k][f]) for f in quote) for k in live
     }
     assert {sent[k][f] for k in ("$NDX", "$VIX") for f in ("BID_PRICE", "ASK_PRICE")} == {0}
-    assert {live[k][f] for k in ("$NDX", "$VIX") for f in ("bid", "ask")} == {0.0}
+    assert {live[k][f] for k in ("$NDX", "$VIX") for f in ("BID_PRICE", "ASK_PRICE")} == {0.0}
     closed = {r["ticker"]: r for r in served["market_closed"]}
-    shown = ("feed_label", "spot_disp", "chg_pct_text", "trade_time_ct", "trade_age_text")
+    shown = (
+        "feed_label",
+        "LAST_PRICE_text",
+        "REGULAR_MARKET_CHANGE_PERCENT_text",
+        "trade_time_ct",
+        "trade_age_text",
+    )
     assert {k: tuple(r[f] for f in shown) for k, r in closed.items()} == {
         "$SPX": ("NOT LIVE", "6910.39", "-3.70%", "Fri 11/20 03:20 PM CT", "8m"),
         "$NDX": ("NOT LIVE", "25028.98", "-5.61%", "Fri 11/20 03:28 PM CT", "1s"),
@@ -275,19 +298,20 @@ def test_the_market_context_rows_are_schwabs_three_indexes_as_sent():
     }
     down = {r["ticker"]: r for r in served["market_down"]}
     assert all(
-        (r["feed_live"], r["feed_label"], r["outage"], r["spot_disp"])
+        (r["feed_live"], r["feed_label"], r["outage"], r["LAST_PRICE_text"])
         == (
             False,
             "OFFLINE",
             "Schwab LEVELONE_EQUITIES feed down during REGULAR",
-            live[k]["spot_disp"],
+            live[k]["LAST_PRICE_text"],
         )
         for k, r in down.items()
     )
     # Saturday 2026-12-05: each index's day's change is Friday's, its change since Friday's close
     # 0 (operator, message 593: the change for the day, its last value until a new one comes)
     weekend = {
-        r["ticker"]: (r["chg_pct_text"], r["chg_pct_ext_text"]) for r in served["market_weekend"]
+        r["ticker"]: (r["REGULAR_MARKET_CHANGE_PERCENT_text"], r["NET_CHANGE_PERCENT_text"])
+        for r in served["market_weekend"]
     }
     assert weekend == {
         "$SPX": ("-1.47%", "0.00%"),

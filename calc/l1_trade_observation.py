@@ -28,7 +28,7 @@ from typing import Any, Final, NamedTuple, TypedDict
 
 from numeric_contract import schwab_count, schwab_number, schwab_time_ms
 from option_contract import NO_TOP, StreamedTop
-from time_et import et_date_str_from_ts_utc
+from time_et import et_date
 
 #: what the tape's pressure and cumulative delta are, shown on hover beside them
 TAPE_NOTE = (
@@ -156,12 +156,12 @@ def quote_in_force(trade_ms: int | None, top: StreamedTop, before: StreamedTop) 
     known, and a later one is never used.
     """
     if trade_ms is not None:
-        day = et_date_str_from_ts_utc(trade_ms / 1000.0)
+        day = et_date(trade_ms / 1000.0)
         for quote in (top, before):
-            timed = quote.quote_time_ms
+            timed = quote.QUOTE_TIME_MILLIS
             if timed is None or timed > trade_ms:
                 continue
-            if et_date_str_from_ts_utc(timed / 1000.0) == day:
+            if et_date(timed / 1000.0) == day:
                 return quote
     return NO_TOP
 

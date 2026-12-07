@@ -62,10 +62,9 @@ from state import bar_store
 from state.level_store import PublishedLevels, published_levels
 from state.price_level_store import canonical_price_level_snapshot
 from time_et import (
-    ET,
     age_text,
     ct_label,
-    et_date_str_from_ts_utc,
+    et_date,
     option_close_product,
     sessions,
     time_to_expiry_years,
@@ -118,9 +117,7 @@ def _looks(
     for c in contracts:
         if c.strike is not None and c.symbol:
             by_strike.setdefault(float(c.strike), []).append(c)
-    held = look_back(
-        [c.symbol for c in contracts if c.symbol], now.astimezone(ET).date().isoformat(), start
-    )
+    held = look_back([c.symbol for c in contracts if c.symbol], et_date(now).isoformat(), start)
     return {s: strike_look_back(cs, held) for s, cs in by_strike.items()}
 
 
@@ -698,10 +695,16 @@ def confluence_payload(
     published = published_levels(tk)
     priced_at = None if published is None else published.snap.spot
     valued_at = None if published is None else published.snap.valued_at
-    if published is None or not published.snap.books or priced_at is None or valued_at is None:
+    if (
+        published is None
+        or not published.snap.books
+        or published.levels_ts_utc is None  # a chain of no contract: no value priced
+        or priced_at is None
+        or valued_at is None
+    ):
         return _unavailable(tk, "no priced chain is held for this ticker")
     live = published.snap
-    today = et_date_str_from_ts_utc(now.timestamp())
+    today = et_date(now).isoformat()
     listed = [e for e in _confluence_expiries(live) if e["expiry"] >= today]
     if not listed:
         return _unavailable(tk, "no expiry on this chain is still open")

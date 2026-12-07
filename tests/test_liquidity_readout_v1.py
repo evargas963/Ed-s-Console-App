@@ -37,6 +37,7 @@ from push import book as push_book
 from stream_spine import book_msg
 from tests.conftest import MARKETS_ANSWERS
 from tests.feed_live_helper import daemon_status, mark_feed_down, pushed, quote_on_the_bus
+from tests.shared_helpers import counted
 from tests.test_order_flow_book_payload_v1 import _same
 from time_et import age_text, auction, ct_label, record_markets
 
@@ -106,11 +107,11 @@ def build_readout_payload(
     try:
         lmp.record_feed_heartbeat(daemon_status(now, schwab_socket_open=True, held=_HELD))
         for m in sorted(quotes, key=lambda m: m["ts_recv"]):
-            quote_on_the_bus(m["item"], m["ts_recv"])
+            quote_on_the_bus(m["content"], m["ts_recv"])
         for ts, svc, content in _ROWS if rows is None else rows:
             pushed(
                 "book.SPY",
-                book_msg(symbol="SPY", service=svc, content=content, src="schwab_book", ts_recv=ts),
+                book_msg(key="SPY", service=svc, content=content, src="schwab_book", ts_recv=ts),
             )
         if held_after is not None:
             lmp.record_feed_heartbeat(daemon_status(now, schwab_socket_open=True, held=held_after))
@@ -265,7 +266,7 @@ def test_the_composite_is_every_quote_once_its_newest_copy(name):
     assert comp.dedup_partial is False
     assert comp.books == ["NYSE_BOOK", "NASDAQ_BOOK"]
     times = [b["BOOK_TIME"] for b in books.values()]
-    assert comp.book_time_ms == min(times)  # the older book's
+    assert min(times) == comp.BOOK_TIME  # the older book's
 
 
 def test_the_newer_nsdq_quote_counts_and_the_older_copy_does_not():
@@ -557,7 +558,7 @@ def test_crossed_withholds_the_sentence_and_locked_keeps_it():
                     assert v["sentence"] == (
                         "Equal shares bid and offered."
                         if diff == 0
-                        else f"{diff:,.0f} more shares {more}."
+                        else f"{counted(diff)} more shares {more}."
                     )
         assert card["venues"]["NASDAQ_BOOK"]["touch_flag"] is None
 
@@ -580,7 +581,7 @@ def test_the_spans_run_from_the_touch_to_the_depths_last_level():
     # prices, as the screen shows them (two decimals, no "$")
     assert (nyse["5"]["span_bid_text"], nyse["5"]["span_ask_text"]) == ("0.04", "0.19")
     assert (nyse["3"]["span_bid_text"], nyse["1"]["span_bid_text"]) == ("0.02", "0.00")
-    assert nq["5"]["span_bid_text"] == f"{767.41 - 753.40:.2f}"
+    assert nq["5"]["span_bid_text"] == "14.01"  # 767.41 - 753.40, by hand
     assert (nq["1"]["span_bid_text"], nq["1"]["span_ask_text"]) == ("0.00", "0.00")
 
 
@@ -973,7 +974,7 @@ def test_the_route_serves_the_readout_of_both_books_and_the_composite_live():
     ]
     assert rd["detail"] == e.READOUT_DETAIL
     # the readout served is the one the intake computed on the newest book, not a second one
-    assert rd["venues"]["COMPOSITE"]["book_time_ms"] == readout["COMPOSITE"].book_time_ms
+    assert rd["venues"]["COMPOSITE"]["BOOK_TIME"] == readout["COMPOSITE"].BOOK_TIME
     # the payload's own book fields stay the one venue asked for
     assert p["venue"] == "NYSE_BOOK" and p["provenance"]["book_source"] == "NYSE_BOOK"
 
@@ -986,9 +987,9 @@ def test_a_book_that_stops_keeps_its_last_numbers_marked_not_live():
     p = build_readout_payload(feed_down=True)
     for v, got in p["readout"]["venues"].items():
         assert (got["live"], got["feed_label"]) == (False, "OFFLINE"), v
-        age = age_text(_END - got["book_time_ms"] / 1000.0)
+        age = age_text(_END - got["BOOK_TIME"] / 1000.0)
         assert got["book_age_text"] == age
-        assert got["book_time_ct"] == ct_label(got["book_time_ms"] / 1000.0)
+        assert got["book_time_ct"] == ct_label(got["BOOK_TIME"] / 1000.0)
         assert got["views"]["5"]["pct"] is not None
         assert got["views"]["5"]["bid_total"] is not None
         assert got["source_text"].endswith(f"book {got['book_time_ct']} · {age} old · not live")

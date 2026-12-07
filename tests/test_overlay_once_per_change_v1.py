@@ -29,6 +29,7 @@ from state import level_store
 from stream_spine import verbatim_msg
 from tests.call_count import calls
 from tests.feed_live_helper import daemon_status, pushed
+from tests.shared_helpers import decimals
 from tests.test_chain_api_v1 import _AT, _OPEN, _TSLA_CONTRACTS, _TSLA_EXPIRY, _hold
 from tests.test_rest_quotes_reach_the_levels_v1 import _BEGUN as _RQ_BEGUN
 from tests.test_rest_quotes_reach_the_levels_v1 import TK as _RQ_TK
@@ -55,7 +56,7 @@ def _stream(contract: dict, bid: float) -> None:
     pushed(
         f"optquote.{sym}",
         verbatim_msg(
-            symbol=sym,
+            key=sym,
             content={"key": sym, "BID_PRICE": bid},
             src="schwab_options_l1",
             ts_recv=_OPEN.timestamp(),
@@ -101,19 +102,19 @@ def test_a_contract_is_overlaid_once_per_new_value_never_once_per_build():
         srv._publish_levels("TSLA", now=_OPEN)
 
     assert calls(OVERLAID, build("first"))["overlaid"] == 2
-    assert bids("first") == [f"{c['bid'] + 0.07:.2f}" for c in LIVE]
+    assert bids("first") == [decimals(c["bid"] + 0.07, 2) for c in LIVE]
     assert calls(OVERLAID, build("again"))["overlaid"] == 0, "a build with nothing new overlays"
     assert built["again"] == built["first"]
     _stream(LIVE[0], LIVE[0]["bid"] + 0.09)
     assert calls(OVERLAID, build("after"))["overlaid"] == 1
-    assert bids("after") == [f"{LIVE[0]['bid'] + 0.09:.2f}", f"{LIVE[1]['bid'] + 0.07:.2f}"]
+    assert bids("after") == [decimals(LIVE[0]["bid"] + 0.09, 2), decimals(LIVE[1]["bid"] + 0.07, 2)]
     assert calls(OVERLAID, reprice)["overlaid"] == 2, "both are new since the last pricing"
     assert calls(OVERLAID, build("repriced"))["overlaid"] == 0, "both are as priced"
     assert bids("repriced") == bids("after")
     _stream(LIVE[1], LIVE[1]["bid"] + 0.11)
     assert calls(OVERLAID, reprice)["overlaid"] == 1, "one record is new since the reprice"
     assert calls(OVERLAID, build("last"))["overlaid"] == 0
-    assert bids("last") == [f"{LIVE[0]['bid'] + 0.09:.2f}", f"{LIVE[1]['bid'] + 0.11:.2f}"]
+    assert bids("last") == [decimals(LIVE[0]["bid"] + 0.09, 2), decimals(LIVE[1]["bid"] + 0.11, 2)]
 
 
 class _Walked(list):

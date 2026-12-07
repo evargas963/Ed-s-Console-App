@@ -32,7 +32,7 @@ from push.strike_rows import expiry_unreadable
 from push.verdict import LevelsVerdict, terrain_cache_get
 from state import level_store, overlay_store
 from state.level_store import GammaSurface, PublishedLevels
-from time_et import ET, et_date_str_from_ts_utc, expiry_text, option_close_product, sessions
+from time_et import ET, et_date, expiry_text, option_close_product, sessions
 
 # the program's one log (capture._start_log: the day's file and the window)
 log = logging.getLogger("ed_server")
@@ -212,7 +212,7 @@ def _shown(contracts: list[OptionContract]) -> list[ChainLeg]:
 def _trading_day_et(sent: object) -> str | None:
     """Return a lastTradingDay Schwab sent (epoch milliseconds) as its date in ET; None: none."""
     ms = schwab_time_ms(sent)
-    return None if ms is None else et_date_str_from_ts_utc(ms / 1000.0)
+    return None if ms is None else et_date(ms / 1000.0).isoformat()
 
 
 def _only[T](values: set[T]) -> T | None:

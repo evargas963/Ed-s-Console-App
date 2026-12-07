@@ -27,6 +27,7 @@ import subprocess
 import sys
 import threading
 import tracemalloc
+import weakref
 from collections.abc import Buffer
 from contextlib import closing
 from datetime import timedelta
@@ -55,14 +56,17 @@ from option_contract import read_chain
 from stream_spine import (
     LOG,
     READ_INDEXES,
+    SCHEMA_CHANGES,
     CaptureWriter,
     HealthRegistry,
     MessageBus,
+    SchemaNewerError,
     SpillStatus,
     WriterStatus,
-    quote_msg,
+    _schema_brought_current,
     refuses_every_write,
     verbatim_msg,
+    writer_connection,
 )
 from tests.feed_live_helper import forget_bars, mark_feed_down, run_to_its_stop
 from tests.liquidity_friday import FRIDAY, friday_bars
@@ -110,7 +114,9 @@ def _failures(db) -> list:
             "SELECT 1 FROM sqlite_master WHERE name='stream_write_failures'"
         ).fetchone():
             return []
-        return conn.execute("SELECT topic, msg_json, error FROM stream_write_failures").fetchall()
+        return conn.execute(
+            "SELECT refused_topic, refused_message, write_error FROM stream_write_failures"
+        ).fetchall()
 
 
 def _count(db, table: str) -> int:
@@ -178,11 +184,11 @@ def test_a_writer_whose_thread_is_not_running_records_on_connections_it_closes(t
     code = (
         "import gc, json, sys\n"
         "from pathlib import Path\n"
-        "from stream_spine import CaptureWriter, quote_msg\n"
-        "native = json.loads(Path(sys.argv[2]).read_text(encoding='utf-8'))['quote']['native']\n"
+        "from stream_spine import CaptureWriter, verbatim_msg\n"
+        "native = json.loads(Path(sys.argv[2]).read_text(encoding='utf-8'))['quote']['content']\n"
         "writer = CaptureWriter(sys.argv[1])\n"
         "writer._write_alone(('quote.TSLA', "
-        "quote_msg(symbol='TSLA', src='schwab_stream', ts_recv=1.0, native=native)))\n"
+        "verbatim_msg(key='TSLA', src='schwab_stream', ts_recv=1.0, content=native)))\n"
         "writer.keep_failure('chain.TSLA', {'native': native}, OSError('disk full'), 2.0)\n"
         "gc.collect()\n"
     )
@@ -210,20 +216,20 @@ def test_a_writer_whose_thread_is_not_running_records_on_connections_it_closes(t
 def test_a_message_the_writer_cannot_store_is_kept_as_sent_and_its_error_reaches_the_heartbeat(
     tmp_path,
 ):
-    """INDUCED CONDITION: one captured option quote published with no symbol.
+    """INDUCED CONDITION: one captured option quote published with no key.
 
-    So the NOT NULL symbol column refuses its row.
+    So the NOT NULL key column refuses its row.
     """
     db = tmp_path / "stream_capture.db"
     bad: dict[str, Any] = {
         **verbatim_msg(
-            symbol=_CONTRACT,
+            key=_CONTRACT,
             content=_EVENTS[0]["content"],
             src="schwab_stream",
             ts_recv=_EVENTS[0]["ts_recv"],
-            schwab_ts=_EVENTS[0]["content"].get("QUOTE_TIME_MILLIS"),
+            timestamp=_EVENTS[0]["content"].get("QUOTE_TIME_MILLIS"),
         ),
-        "symbol": None,
+        "key": None,
     }
 
     async def go():
@@ -268,12 +274,12 @@ def test_a_message_the_writer_cannot_store_is_kept_as_sent_and_its_error_reaches
 def test_one_value_the_database_cannot_hold_is_kept_and_the_writer_goes_on(tmp_path):
     """INDUCED CONDITION: the captured TSLA quote's frame timestamp set to 2**64.
 
-    That is more than SQLite's 64-bit INTEGER holds (OverflowError while binding `schwab_ts`).
+    That is more than SQLite's 64-bit INTEGER holds (OverflowError while binding `timestamp`).
     Schwab's item itself is stored as its JSON text, whatever a number in it holds. The captured
     quote after it is stored.
     """
     db = tmp_path / "stream_capture.db"
-    big = dict(_TSLA["native"])
+    big = dict(_TSLA["content"])
 
     async def go():
         bus, health, stop = MessageBus(), HealthRegistry(), asyncio.Event()
@@ -282,7 +288,7 @@ def test_one_value_the_database_cannot_hold_is_kept_and_the_writer_goes_on(tmp_p
         h = connection._publisher("LEVELONE_EQUITIES", bus, health)
         h({"content": [big], "timestamp": 2**64}, _TSLA["ts_recv"])
         await until(lambda: writer.status()["failures"] >= 1)  # kept as sent
-        h({"content": [_TSLA["native"]], "timestamp": 2}, _TSLA["ts_recv"])
+        h({"content": [_TSLA["content"]], "timestamp": 2}, _TSLA["ts_recv"])
         await until(lambda: writer.status()["rows_written"] >= 1)  # and the writer goes on
         stop.set()
         await task
@@ -291,7 +297,7 @@ def test_one_value_the_database_cannot_hold_is_kept_and_the_writer_goes_on(tmp_p
 
     assert _count(db, "stream_quotes_raw") == 1, "the writer stopped after one oversized value"
     ((topic, kept, error),) = _failures(db)
-    assert topic == "quote.TSLA" and json.loads(kept)["native"] == big
+    assert topic == "quote.TSLA" and json.loads(kept)["content"] == big
     assert error.startswith("OverflowError")
 
 
@@ -439,7 +445,7 @@ class _Defect(dict):
     """
 
     def __getitem__(self, key):
-        if key == "native":
+        if key == "content":
             raise RuntimeError("a defect in the writer")
         return dict.__getitem__(self, key)
 
@@ -447,13 +453,13 @@ class _Defect(dict):
 def _tsla_quotes(bus, health, n: int) -> None:
     h = connection._publisher("LEVELONE_EQUITIES", bus, health)
     for i in range(n):
-        h({"content": [dict(_TSLA["native"])], "timestamp": i}, _TSLA["ts_recv"])
+        h({"content": [dict(_TSLA["content"])], "timestamp": i}, _TSLA["ts_recv"])
 
 
 def _defect() -> _Defect:
     return _Defect(
-        quote_msg(
-            symbol="TSLA", src="schwab_stream", ts_recv=_TSLA["ts_recv"], native=_TSLA["native"]
+        verbatim_msg(
+            key="TSLA", src="schwab_stream", ts_recv=_TSLA["ts_recv"], content=_TSLA["content"]
         )
     )
 
@@ -570,8 +576,8 @@ def test_a_writer_that_dies_counts_what_still_waited_for_it_not_recorded(tmp_pat
     """
     db = tmp_path / "stream_capture.db"
     writer = CaptureWriter(db, batch_rows=1, batch_sec=60.0)
-    quote = quote_msg(
-        symbol="TSLA", src="schwab_stream", ts_recv=_TSLA["ts_recv"], native=_TSLA["native"]
+    quote = verbatim_msg(
+        key="TSLA", src="schwab_stream", ts_recv=_TSLA["ts_recv"], content=_TSLA["content"]
     )
     writer._hand(("quote.TSLA", _defect()))
     for _ in range(4):
@@ -595,14 +601,14 @@ def test_a_failure_kept_while_the_writer_runs_is_written_in_turn_even_one_json_c
     """
     db = tmp_path / "stream_capture.db"
     writer = CaptureWriter(db, batch_rows=1, batch_sec=0.01)
-    looped: dict = {"native": _TSLA["native"]}
+    looped: dict = {"native": _TSLA["content"]}
     looped["self"] = looped
 
     async def go():
         bus, stop = MessageBus(), asyncio.Event()
         task = asyncio.create_task(writer.run(bus.subscribe("", policy=LOG), stop=stop))
         await until(lambda: writer.status()["state"] == "recording", state=writer.status)
-        writer.keep_failure("chain.TSLA", {"native": _TSLA["native"]}, OSError("disk full"), 2.0)
+        writer.keep_failure("chain.TSLA", {"native": _TSLA["content"]}, OSError("disk full"), 2.0)
         writer.keep_failure("chain.TSLA", looped, OSError("disk full"), 3.0)
         await until(lambda: len(_failures(db)) == 2, state=writer.status)
         stop.set()
@@ -610,7 +616,7 @@ def test_a_failure_kept_while_the_writer_runs_is_written_in_turn_even_one_json_c
 
     asyncio.run(go())
     (sent, error), (held, _error) = [(m, e) for _t, m, e in _failures(db)]
-    assert json.loads(sent) == {"native": _TSLA["native"]} and error == "OSError: disk full"
+    assert json.loads(sent) == {"native": _TSLA["content"]} and error == "OSError: disk full"
     assert held == repr(looped)
     assert "chain.TSLA is not JSON" in caplog.text
 
@@ -630,7 +636,7 @@ def test_a_chain_kept_after_the_writer_died_is_counted_not_recorded(tmp_path):
         bus.publish("quote.TSLA", _defect())
         await until(lambda: writer.status()["state"] == "dead", state=writer.status)
         dead = writer.status()["unrecorded"]
-        writer.keep_failure("chain.TSLA", {"native": _TSLA["native"]}, OSError("disk full"), 2.0)
+        writer.keep_failure("chain.TSLA", {"native": _TSLA["content"]}, OSError("disk full"), 2.0)
         after = writer.status()["unrecorded"]
         stop.set()
         await task
@@ -652,7 +658,7 @@ def test_a_row_only_the_database_refuses_is_kept_and_the_writer_is_not_blocked(t
     with closing(sqlite3.connect(db)) as conn, conn:
         conn.execute(
             "CREATE TRIGGER refuse_tsla BEFORE INSERT ON stream_quotes_raw "
-            "WHEN NEW.symbol = 'TSLA' BEGIN SELECT abs(-9223372036854775808); END"
+            "WHEN NEW.key = 'TSLA' BEGIN SELECT abs(-9223372036854775808); END"
         )
 
     async def go():
@@ -671,7 +677,7 @@ def test_a_row_only_the_database_refuses_is_kept_and_the_writer_is_not_blocked(t
     )
     ((topic, kept, error),) = _failures(db)
     assert (topic, error) == ("quote.TSLA", "OperationalError: integer overflow")
-    assert json.loads(kept)["native"] == _TSLA["native"]
+    assert json.loads(kept)["content"] == _TSLA["content"]
     assert writer.status()["state"] == "stopped"
 
 
@@ -689,9 +695,10 @@ def test_a_chain_whose_history_write_fails_is_kept_as_sent_and_is_never_a_chain_
         conn.execute(
             "CREATE TABLE complete_chain_captures (ticker TEXT NOT NULL, expiry TEXT NOT NULL, "
             "ts_utc REAL NOT NULL, spot REAL, completeness_basis TEXT NOT NULL, "
-            "chain_json TEXT NOT NULL, chain_spot REAL, chain_spot_ts REAL, chains_answer BLOB, "
+            "chain_json TEXT NOT NULL, chain_spot REAL, chain_spot_ts REAL, chains BLOB, "
             "refused TEXT NOT NULL, PRIMARY KEY (ticker, expiry, ts_utc))"
         )
+        conn.execute(f"PRAGMA user_version = {len(SCHEMA_CHANGES)}")  # its one table is current
     failures_db = db  # the daemon's one database
     published: list = []
 
@@ -818,14 +825,12 @@ def _damage(path: Path, at: int, data: bytes) -> None:
 
 
 def _spill_record(content: dict, ts_recv: float) -> bytes:
-    """One captured option quote as a spill file holds it (DATA_FLOW §2 D4's format)."""
+    """One captured option quote as a spill file holds it: the bus item, [topic, message]."""
     return json.dumps(
-        {
-            "topic": f"optquote.{_CONTRACT}",
-            "msg": verbatim_msg(
-                symbol=_CONTRACT, content=content, src="schwab_stream", ts_recv=ts_recv
-            ),
-        }
+        [
+            f"optquote.{_CONTRACT}",
+            verbatim_msg(key=_CONTRACT, content=content, src="schwab_stream", ts_recv=ts_recv),
+        ]
     ).encode()
 
 
@@ -834,9 +839,7 @@ def _stored_quotes(db: Path) -> list:
     with closing(sqlite3.connect(db)) as conn, conn:
         return [
             json.loads(r[0])
-            for r in conn.execute(
-                "SELECT native_json FROM stream_options_quotes_raw ORDER BY rowid"
-            )
+            for r in conn.execute("SELECT content FROM stream_options_quotes_raw ORDER BY rowid")
         ]
 
 
@@ -916,7 +919,7 @@ def test_a_failure_kept_while_the_writer_spills_is_spilled_and_written_back_as_k
         stop = asyncio.Event()
         _bus, _health, _daemon, task, during = await _spilled(writer, stop)
         spilled = _spill(during)["messages"]
-        writer.keep_failure("chain.TSLA", {"native": _TSLA["native"]}, OSError("disk full"), 2.0)
+        writer.keep_failure("chain.TSLA", {"native": _TSLA["content"]}, OSError("disk full"), 2.0)
         await until(lambda: _spill(writer.status())["messages"] == spilled + 1, state=writer.status)
         holder.execute("COMMIT")
         await until(
@@ -933,7 +936,7 @@ def test_a_failure_kept_while_the_writer_spills_is_spilled_and_written_back_as_k
     ((topic, sent, error),) = _failures(db)
     assert (topic, json.loads(sent), error) == (
         "chain.TSLA",
-        {"native": _TSLA["native"]},
+        {"native": _TSLA["content"]},
         "OSError: disk full",
     )
     assert _stored_quotes(db) == [e["content"] for e in _EVENTS]
@@ -965,7 +968,7 @@ def test_price_levels_posted_while_the_writer_spills_come_back_as_the_tickers_ne
         _bus, _health, _daemon, task, during = await _spilled(writer, stop)
         spilled = _spill(during)["messages"]
         for snap, at in ((first, FRIDAY), (newer, later)):
-            writer.post({"ticker": POSTED_TK, "posted_ts": at.timestamp(), "snapshot": snap})
+            writer.post({"ticker": POSTED_TK, "posted_ts": at.timestamp(), "posted_snapshot": snap})
         await until(lambda: _spill(writer.status())["messages"] == spilled + 2, state=writer.status)
         holder.execute("COMMIT")
         await until(lambda: writer.status()["spill"] is None, state=writer.status)
@@ -977,8 +980,10 @@ def test_price_levels_posted_while_the_writer_spills_come_back_as_the_tickers_ne
     finally:
         holder.close()
     with closing(sqlite3.connect(db)) as conn:
-        rows = conn.execute("SELECT ticker, posted_ts, body FROM posted_price_levels").fetchall()
-    assert [(tk, ts) for tk, ts, _body in rows] == [(POSTED_TK, later.timestamp())]
+        rows = conn.execute(
+            "SELECT ticker, posted_ts, posted_snapshot FROM posted_price_levels"
+        ).fetchall()
+    assert [(tk, ts) for tk, ts, _posted in rows] == [(POSTED_TK, later.timestamp())]
     assert decode_json_blob(rows[0][2]) == json.loads(json.dumps(newer))
     assert _stored_quotes(db) == [e["content"] for e in _EVENTS]
 
@@ -1012,7 +1017,8 @@ def test_a_database_refusing_writes_at_start_never_stops_the_writer_starting(tmp
     spill.write_bytes(len(record).to_bytes(4, "big") + record)
     with closing(sqlite3.connect(db)) as conn, conn:
         conn.execute(
-            "INSERT INTO stream_spill_progress(spill, written_back) VALUES(?, 1)", (spill.name,)
+            "INSERT INTO stream_spill_progress(spill_file, written_back) VALUES(?, 1)",
+            (spill.name,),
         )
     os.chmod(db, stat.S_IREAD)
     try:
@@ -1131,7 +1137,7 @@ def test_a_stop_whose_spill_the_disk_refuses_counts_what_it_held_lost_with_when(
         task = asyncio.create_task(writer.run(bus.subscribe("", policy=LOG), stop=stop))
         _publish_options(bus, health, _EVENTS)
         await until(lambda: writer.status()["waiting"] == len(_EVENTS), state=writer.status)
-        writer.keep_failure("chain.TSLA", {"native": _TSLA["native"]}, OSError("disk full"), 2.0)
+        writer.keep_failure("chain.TSLA", {"native": _TSLA["content"]}, OSError("disk full"), 2.0)
         await until(lambda: writer.status()["waiting"] == len(_EVENTS) + 1, state=writer.status)
         release = _uncreatable(tmp_path)
         stop.set()
@@ -1217,7 +1223,7 @@ def test_a_spill_file_is_resumed_after_its_committed_part_and_a_crash_cut_record
     newer.write_bytes(b"".join(len(r).to_bytes(4, "big") + r for r in records[:2]))
     with closing(sqlite3.connect(db)) as conn, conn:
         conn.executemany(
-            "INSERT INTO stream_spill_progress(spill, written_back) VALUES(?,?)",
+            "INSERT INTO stream_spill_progress(spill_file, written_back) VALUES(?,?)",
             [(older.name, 4), (newer.name, 2)],
         )
 
@@ -1231,7 +1237,9 @@ def test_a_spill_file_is_resumed_after_its_committed_part_and_a_crash_cut_record
             )
         ]
         progress = conn.execute("SELECT COUNT(*) FROM stream_spill_progress").fetchone()[0]
-        kept = conn.execute("SELECT topic, msg_json, error FROM stream_write_failures").fetchall()
+        kept = conn.execute(
+            "SELECT refused_topic, refused_message, write_error FROM stream_write_failures"
+        ).fetchall()
     assert stored == [1790863200.0 + i for i in range(4, len(_EVENTS))], (
         "not the uncommitted records once, in order"
     )
@@ -1246,8 +1254,8 @@ def test_a_spill_file_is_resumed_after_its_committed_part_and_a_crash_cut_record
 @pytest.mark.parametrize(
     ("statement", "sent"),
     [
-        ("INSERT", lambda name: {"spill": name, "written_back": len(_EVENTS)}),
-        ("DELETE", lambda name: {"spill": name}),
+        ("INSERT", lambda name: {"spill_file": name, "written_back": len(_EVENTS)}),
+        ("DELETE", lambda name: {"spill_file": name}),
     ],
 )
 def test_a_spill_progress_statement_that_fails_for_its_own_reason_is_kept_and_the_writer_goes_on(
@@ -1370,7 +1378,8 @@ def test_a_found_spill_whose_cut_bytes_were_kept_is_deleted_without_keeping_them
     spill.write_bytes(len(record).to_bytes(4, "big") + record + b"\x00\x00\x01")
     with closing(sqlite3.connect(db)) as conn, conn:
         conn.execute(
-            "INSERT INTO stream_spill_progress(spill, written_back) VALUES(?, 2)", (spill.name,)
+            "INSERT INTO stream_spill_progress(spill_file, written_back) VALUES(?, 2)",
+            (spill.name,),
         )
     _run_until_no_spill(CaptureWriter(db, batch_rows=1, batch_sec=0.01))
     with closing(sqlite3.connect(db)) as conn, conn:
@@ -1408,7 +1417,7 @@ def test_a_damaged_length_found_at_start_keeps_every_byte_after_it(tmp_path):
         ]
         kept = [
             json.loads(m).encode("latin-1")
-            for (m,) in conn.execute("SELECT msg_json FROM stream_write_failures")
+            for (m,) in conn.execute("SELECT refused_message FROM stream_write_failures")
         ]
     assert stored == [1790863200.0]
     assert kept == [rest], "the bytes after the damaged length are not all kept, exactly"
@@ -1541,6 +1550,7 @@ def test_a_database_lacking_an_index_its_reads_are_planned_on_gets_it_at_start(t
             "CREATE TABLE stream_options_quotes_raw (ts_recv REAL NOT NULL, symbol TEXT NOT NULL, "
             "native_json TEXT NOT NULL, src TEXT NOT NULL);"
             "CREATE INDEX idx_soqr_sym_ts ON stream_options_quotes_raw(symbol, ts_recv);"
+            f"PRAGMA user_version = {len(SCHEMA_CHANGES)};"  # it lacks indexes, not a change
         )
     with caplog.at_level(logging.INFO, logger="stream_spine"):
         CaptureWriter(old)
@@ -1590,6 +1600,160 @@ def test_a_database_lacking_an_index_its_reads_are_planned_on_gets_it_at_start(t
     assert set(planned_on) <= set(held(bare)), "each built again at the start"
 
 
+#: production's schema before the changes were numbered: each table and index statement it held
+_BEFORE_THE_CHANGES = json.loads(
+    (
+        Path(__file__).parent / "fixtures" / "real_ed_db_schema_before_the_changes_2026_12_06.json"
+    ).read_text(encoding="utf-8")
+)
+
+
+def _as_before_the_changes(db: Path) -> None:
+    """Make `db` in production's form before SCHEMA_CHANGES (no change held), and a news row."""
+    db.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(db)) as conn, conn:
+        for statement in _BEFORE_THE_CHANGES["statements"]:
+            conn.execute(statement)
+        conn.execute(
+            "INSERT INTO stream_news_raw(ts_recv, symbol, native_json, schwab_ts) "
+            "VALUES (1.0, 'SPY', '{}', 1)"
+        )
+
+
+def _columns(db: Path) -> dict[str, list[str]]:
+    """Return each table of `db` with its columns' names, in their order."""
+    with closing(sqlite3.connect(db)) as conn:
+        tables = [n for (n,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+        return {
+            t: [c[1] for c in conn.execute("SELECT * FROM pragma_table_info(?)", (t,))]
+            for t in sorted(tables)
+        }
+
+
+def _schema(db: Path) -> tuple[int, set[str], int]:
+    """Return the changes `db` holds, its indexes' names and its news rows."""
+    with closing(sqlite3.connect(db)) as conn:
+        (version,) = conn.execute("PRAGMA user_version").fetchone()
+        names = {n for (n,) in conn.execute("SELECT name FROM sqlite_master WHERE type='index'")}
+        (rows,) = conn.execute("SELECT COUNT(*) FROM stream_news_raw").fetchone()
+    return version, names, rows
+
+
+def test_a_start_runs_each_schema_change_the_database_lacks_once(tmp_path, caplog):
+    """A database's user_version is the schema changes it holds; a start runs the rest, once.
+
+    A new database is made in the newest form and holds every change, none run. A database in
+    production's form before the changes (its schema as captured: no change held, the two unread
+    indexes on its tables; a row in one of them) has its first start run each change: the two
+    indexes dropped, the row kept, and every table's columns those of a new database, in their
+    order. Its second start runs nothing.
+    """
+    newest = len(SCHEMA_CHANGES)
+    unread = {"idx_complete_chain_captures_latest", "idx_snr_sym_ts"}
+    new = tmp_path / "new" / "stream_capture.db"
+    with caplog.at_level(logging.INFO, logger="stream_spine"):
+        CaptureWriter(new)
+    assert _schema(new)[0] == newest
+    assert not [r for r in caplog.records if "schema change" in r.getMessage()]
+    old = tmp_path / "old" / "stream_capture.db"
+    _as_before_the_changes(old)
+    assert _schema(old) == (0, _schema(old)[1], 1)
+    assert unread <= _schema(old)[1], "INDUCED: both are there before the start"
+    caplog.clear()
+    with caplog.at_level(logging.INFO, logger="stream_spine"):
+        CaptureWriter(old)
+    version, names, rows = _schema(old)
+    assert (version, rows) == (newest, 1)
+    assert not unread & names, "change 1 drops both"
+    assert _schema(new)[1] == names, "an old database ends with a new one's indexes"
+    assert _columns(old) == _columns(new), "an old database ends with a new one's columns"
+    assert [r.getMessage() for r in caplog.records if "schema change" in r.getMessage()] == [
+        f"stream writer: schema change {n} run" for n in range(1, newest + 1)
+    ]
+    caplog.clear()
+    with caplog.at_level(logging.INFO, logger="stream_spine"):
+        CaptureWriter(old)
+    assert not [r for r in caplog.records if "schema change" in r.getMessage()]
+    assert _schema(old) == (newest, names, 1)
+
+
+def test_a_schema_change_that_fails_leaves_the_database_as_it_was(tmp_path):
+    """INDUCED: a change whose second statement SQLite refuses, after one that holds.
+
+    The change before it stays, the failed one's first statement is undone with it, the version
+    is the last change that held, SQLite's own error is raised, and the writer's connection
+    refuses a drop again.
+    """
+    db = tmp_path / "stream_capture.db"
+    _as_before_the_changes(db)
+    before = _schema(db)
+    changes = (
+        ("CREATE INDEX idx_held ON stream_news_raw(schwab_ts)",),
+        ("DROP INDEX idx_snr_sym_ts", "CREATE INDEX idx_held ON stream_news_raw(schwab_ts)"),
+    )
+    with closing(writer_connection(db)) as conn:
+        with pytest.raises(sqlite3.OperationalError, match="idx_held already exists"):
+            _schema_brought_current(conn, new=False, changes=changes)
+        assert not conn.in_transaction
+        with pytest.raises(sqlite3.DatabaseError, match="not authorized"):
+            conn.execute("DROP INDEX idx_held")
+    assert _schema(db) == (1, before[1] | {"idx_held"}, 1)
+
+
+def test_a_start_killed_inside_a_schema_change_leaves_it_to_the_next_start(tmp_path):
+    """INDUCED: the process ends (os._exit) between a change's statement and its commit.
+
+    A child runs the real change 1 with a statement added after its drops that ends the process,
+    as a crash or a kill would. The database is as it was (no change held, both indexes, its
+    row); the next start runs the change whole.
+    """
+    db = tmp_path / "stream_capture.db"
+    _as_before_the_changes(db)
+    before = _schema(db)
+    code = (
+        "import os, sys\n"
+        "from pathlib import Path\n"
+        "import stream_spine\n"
+        "conn = stream_spine.writer_connection(Path(sys.argv[1]))\n"
+        "conn.create_function('ended', 0, lambda: os._exit(3))\n"
+        "changes = ((*stream_spine.SCHEMA_CHANGES[0], 'SELECT ended()'),)\n"
+        "stream_spine._schema_brought_current(conn, new=False, changes=changes)\n"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", code, str(db)],
+        cwd=Path(__file__).resolve().parent.parent,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 3, done.stderr
+    assert _schema(db) == before, "nothing of the change is in the database"
+    CaptureWriter(db)
+    version, names, rows = _schema(db)
+    assert (version, rows) == (len(SCHEMA_CHANGES), 1)
+    assert not {"idx_complete_chain_captures_latest", "idx_snr_sym_ts"} & names
+
+
+def test_a_database_a_newer_program_wrote_is_refused_unchanged(tmp_path):
+    """INDUCED: a database holding one schema change more than this program knows.
+
+    Its columns may carry names this program does not write, so the start is refused with both
+    numbers, and the database is as it was.
+    """
+    db = tmp_path / "stream_capture.db"
+    CaptureWriter(db)
+    newer = len(SCHEMA_CHANGES) + 1
+    with closing(sqlite3.connect(db)) as conn, conn:
+        conn.execute(f"PRAGMA user_version = {newer}")
+    before = _schema(db)
+    with pytest.raises(
+        SchemaNewerError,
+        match=f"holds schema change {newer}; this program knows {len(SCHEMA_CHANGES)}",
+    ):
+        CaptureWriter(db)
+    assert _schema(db) == before
+
+
 #: production's stream in its real proportions: every message received 2026-10-05 14:00:00-14:00:03
 #: CT, as Schwab sent it (7,420 option quotes, 152 equity quotes, 12 books; read-only from
 #: stream_capture.db, provenance in the file)
@@ -1613,7 +1777,7 @@ def _mix_frames() -> list:
     return [
         (
             m["service"],
-            json.dumps({"content": [m["item"]], "timestamp": m["schwab_ts"]}),
+            json.dumps({"content": [m["content"]], "timestamp": m["timestamp"]}),
             m["ts_recv"],
         )
         for m in _MIX["messages"]
@@ -1641,9 +1805,11 @@ def _pages_for_the_mix(db, *, indexes: bool) -> int:
                 conn.execute(f"DROP INDEX {name}")
         for copy in range(8):  # each copy received earlier, in order
             for m in _MIX["messages"]:
-                key = m["item"]["key"].upper()
+                key = m["content"]["key"].upper()
                 at = m["ts_recv"] - 3.0 * (8 - copy)
-                kind, msg = connection.bus_message(m["service"], key, m["item"], m["schwab_ts"], at)
+                kind, msg = connection.bus_message(
+                    m["service"], key, m["content"], m["timestamp"], at
+                )
                 writer.insert(f"{kind}.{key}", msg, conn=conn)
         page = conn.execute("PRAGMA page_size").fetchone()[0]
         conn.commit()
@@ -1797,6 +1963,79 @@ def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path):
     }
 
 
+class _Held(dict):
+    """A bus message the writer reads as the dict it is, which a test can hold weakly."""
+
+
+def test_a_message_spilled_to_disk_leaves_memory_as_it_is_spilled(tmp_path):
+    """A held message is in memory only while the writer holds it there, never after its spill.
+
+    INDUCED CONDITIONS: the production mix (_MIX), each frame decoded as the stream decodes it
+    and published on the bus, is queued for the writer before its thread starts, so its first
+    round is the whole mix; another connection holds the write lock, and the writer waits 30 s
+    (retry_sec, an input) before it tries again. Its cap (100 kB, an input) holds the first
+    messages in memory and spills the rest. During that wait each spilled message is freed (a
+    weak reference to it reads None) and each held in memory is alive; once the lock is
+    released, every message reaches the database once.
+    """
+    frames = _mix_frames()
+    n = len(frames)
+    db = tmp_path / "stream_capture.db"
+    writer = CaptureWriter(
+        db, batch_rows=n, timeout_sec=0.05, retry_sec=30.0, hold_cap_bytes=100_000
+    )
+    holder = sqlite3.connect(db, isolation_level=None, check_same_thread=False)
+
+    async def go() -> tuple[list[bool], WriterStatus]:
+        bus, health, stop = MessageBus(), HealthRegistry(), asyncio.Event()
+        published = bus.subscribe("", policy=LOG)
+        handlers = {s: connection._publisher(s, bus, health) for s in {s for s, _f, _t in frames}}
+        for service, frame, at in frames:
+            handlers[service](json.loads(frame), at)
+
+        def queued(topic: str, msg: dict[str, Any]) -> weakref.ref[_Held]:
+            """Queue a copy of `msg` for the writer, whose queue holds its only reference."""
+            held = _Held(msg)
+            writer._q.put((topic, held))
+            return weakref.ref(held)
+
+        refs: list[weakref.ref[_Held]] = []
+        for _ in range(n):
+            topic, msg = await published.get()
+            refs.append(queued(topic, msg))
+        holder.execute("BEGIN IMMEDIATE")
+        task = asyncio.create_task(writer.run(MessageBus().subscribe("", policy=LOG), stop=stop))
+
+        def all_held() -> bool:
+            s = writer.status()
+            return (
+                s["state"] == "blocked"
+                and s["spill"] is not None
+                and s["spill"]["messages"] + s["waiting"] == n
+            )
+
+        await until(all_held, seconds=30.0)
+        during = writer.status()
+        alive = [r() is not None for r in refs]
+        holder.execute("COMMIT")
+        stop.set()  # the stop ends the wait; what is held is written first
+        await task
+        return alive, during
+
+    try:
+        alive, during = asyncio.run(go())
+    finally:
+        holder.close()
+
+    in_memory, spilled = during["waiting"], _spill(during)["messages"]
+    assert in_memory > 0 and spilled > 0 and in_memory + spilled == n
+    assert alive[:in_memory] == [True] * in_memory, "a message held in memory was lost"
+    assert alive[in_memory:] == [False] * spilled, (
+        f"{sum(alive[in_memory:])} of {spilled} messages on disk were still in memory"
+    )
+    assert _mix_rows(db) == n
+
+
 class _ArmedDefect(dict):
     """STAND-IN for a defect in the writer that shows only once armed.
 
@@ -1809,7 +2048,7 @@ class _ArmedDefect(dict):
         self.armed = armed
 
     def __getitem__(self, key):
-        if key == "native" and self.armed.is_set():
+        if key == "content" and self.armed.is_set():
             raise RuntimeError("a defect in the writer")
         return dict.__getitem__(self, key)
 
@@ -1827,8 +2066,8 @@ def test_a_writer_that_dies_with_a_spill_file_lists_it_and_counts_its_messages(t
     armed = threading.Event()
     defect = _ArmedDefect(
         armed,
-        quote_msg(
-            symbol="TSLA", src="schwab_stream", ts_recv=_TSLA["ts_recv"], native=_TSLA["native"]
+        verbatim_msg(
+            key="TSLA", src="schwab_stream", ts_recv=_TSLA["ts_recv"], content=_TSLA["content"]
         ),
     )
     writer = CaptureWriter(
@@ -1976,7 +2215,9 @@ def test_a_damaged_spill_record_is_kept_as_sent_and_every_record_after_it_is_wri
     path = Path(during["spill"]["path"])
     stored = _stored_quotes(db)
     with closing(sqlite3.connect(db)) as conn, conn:
-        kept = conn.execute("SELECT topic, error FROM stream_write_failures").fetchall()
+        kept = conn.execute(
+            "SELECT refused_topic, write_error FROM stream_write_failures"
+        ).fetchall()
     assert stored == [e["content"] for e in _EVENTS[:-1]] + [_EVENTS[0]["content"]], (
         "not every good record, in order, the one received after the damaged record included"
     )
@@ -2041,9 +2282,9 @@ def test_spill_files_left_beside_the_database_are_written_back_at_start(tmp_path
 
     with closing(sqlite3.connect(db)) as conn, conn:
         stored = [
-            (ts, json.loads(native))
-            for ts, native in conn.execute(
-                "SELECT ts_recv, native_json FROM stream_options_quotes_raw ORDER BY rowid"
+            (ts, json.loads(content))
+            for ts, content in conn.execute(
+                "SELECT ts_recv, content FROM stream_options_quotes_raw ORDER BY rowid"
             )
         ]
         assert conn.execute("SELECT COUNT(*) FROM stream_spill_progress").fetchone()[0] == 0

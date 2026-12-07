@@ -44,7 +44,7 @@ def _messages(symbol: str, until: float | None = None) -> list[dict]:
     return [
         m
         for m in FX["messages"]
-        if m["item"]["key"] == symbol and (until is None or m["ts_recv"] < until)
+        if m["content"]["key"] == symbol and (until is None or m["ts_recv"] < until)
     ]
 
 
@@ -59,7 +59,7 @@ def _take(messages: list[dict], behind: float | None = None) -> OrderFlowState:
     reader = bus.subscribe("", policy=LATEST)
     for received, frame in groupby(messages, key=lambda m: m["ts_recv"]):
         for m in frame:
-            on_the_bus(bus, SVC, m["item"], m["ts_recv"], m["schwab_ts"])
+            on_the_bus(bus, SVC, m["content"], m["ts_recv"], m["timestamp"])
         if received != behind:
             for record in reader.taken(len(reader.changed)):
                 apply_record(state, SVC, record)
@@ -90,7 +90,7 @@ def test_a_reader_that_fell_behind_takes_every_value_the_versions_it_merged_brou
     volatility is the one Schwab sent, 313.45315934, as the reader that kept up takes it.
     """
     messages = _messages(DEEP, until=QUOTE + 1)
-    start = int(messages[0]["schwab_ts"] // 60_000) + 1  # after the record's one minute: the newest
+    start = int(messages[0]["timestamp"] // 60_000) + 1  # after the record's one minute: the newest
     kept_up = _look(_take(messages), DEEP, start)
     behind = _look(_take(messages, behind=BROUGHT), DEEP, start)
     assert kept_up.iv == (313.45315934, 313.45315934)
@@ -118,7 +118,7 @@ def test_a_reader_that_fell_behind_reprices_on_the_greeks_the_versions_it_merged
     bus = MessageBus()
     reader = bus.subscribe("", policy=LATEST)
     for m in _messages(DEEP, until=QUOTE + 1):
-        on_the_bus(bus, SVC, m["item"], m["ts_recv"], m["schwab_ts"])
+        on_the_bus(bus, SVC, m["content"], m["ts_recv"], m["timestamp"])
         if m["ts_recv"] != BROUGHT:
             for topic, record in reader.taken(len(reader.changed)):
                 ofs._apply_option_quote(topic, record)

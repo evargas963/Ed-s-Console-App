@@ -43,7 +43,7 @@ from push.option_book import OptionBookPanel
 from state import level_store
 from stream_spine import book_msg, verbatim_msg
 from tests.feed_live_helper import ROUND_SEC, daemon_status, levels_of, mark_feed_down, pushed
-from tests.shared_helpers import signed
+from tests.shared_helpers import counted, decimals, signed
 from tests.test_order_flow_book_payload_v1 import _same
 
 _FX = Path(__file__).resolve().parent / "fixtures" / "real_spy_option_book_2026_11_19.json.gz"
@@ -58,8 +58,8 @@ WIDER = {**AUTO, "scope": "wider"}
 #: two of the daemon's chain rounds, so the levels read STALE
 LATER = 600.0
 #: each contract's newest stored book and option quote, as Schwab sent them
-BOOKS = {b["symbol"]: b["item"] for b in REAL["books"]}
-QUOTES = {q["symbol"]: q["item"] for q in REAL["option_quotes"]}
+BOOKS = {b["key"]: b["content"] for b in REAL["books"]}
+QUOTES = {q["key"]: q["content"] for q in REAL["option_quotes"]}
 #: the chain's contracts as Schwab listed them
 LISTED = flatten_chain_contracts(REAL["chain"]["answer"])
 
@@ -95,7 +95,7 @@ def held(
         time_et.record_markets(REAL["markets"]["body"])
         if priced:
             lmp.record_from_level_one_equity(
-                TK, REAL["equity"]["item"], received_ts=REAL["equity"]["ts_recv"]
+                TK, REAL["equity"]["content"], received_ts=REAL["equity"]["ts_recv"]
             )
         lmp.record_feed_heartbeat(
             daemon_status(
@@ -111,21 +111,21 @@ def held(
         )
         for b in books:
             pushed(
-                f"book.{b['symbol']}",
+                f"book.{b['key']}",
                 book_msg(
-                    symbol=b["symbol"],
+                    key=b["key"],
                     service="OPTIONS_BOOK",
-                    content=b["item"],
+                    content=b["content"],
                     src="schwab_book",
                     ts_recv=b["ts_recv"],
                 ),
             )
         for q in REAL["option_quotes"]:
             pushed(
-                f"optquote.{q['symbol']}",
+                f"optquote.{q['key']}",
                 verbatim_msg(
-                    symbol=q["symbol"],
-                    content=q["item"],
+                    key=q["key"],
+                    content=q["content"],
                     src="schwab_options_l1",
                     ts_recv=q["ts_recv"],
                 ),
@@ -209,10 +209,10 @@ def test_each_contract_shows_its_book_summed_and_its_volume_as_sent():
             _resting(x["symbol"], "BIDS"),
             _resting(x["symbol"], "ASKS"),
         )
-        assert x["bid_text"] == f"{x['bid']:,.0f}" and x["book_live"] is True
+        assert x["bid_text"] == counted(x["bid"]) and x["book_live"] is True
     for x in shown:
         assert x["volume"] == _volume(x["symbol"])
-        assert x["volume_text"] == f"{_volume(x['symbol']):,.0f}"
+        assert x["volume_text"] == counted(_volume(x["symbol"]))
 
 
 def test_a_contract_with_no_book_streamed_is_unknown_never_zero():
@@ -252,7 +252,7 @@ def test_the_summary_and_the_lean_are_the_books_worked_out_from_the_raw_messages
     assert (s["puts"]["left"], s["puts"]["right"]) == (put_bid, put_ask)
     assert (s["volume"]["left"], s["volume"]["right"]) == (call_vol, put_vol)
     assert s["calls"]["left_share"] == pytest.approx(call_bid / (call_bid + call_ask))
-    assert s["calls"]["left_share_text"] == f"{call_bid / (call_bid + call_ask):.0%}"
+    assert s["calls"]["left_share_text"] == f"{decimals(call_bid / (call_bid + call_ask), 0, 2)}%"
     assert (
         s["summed_text"] == "11 strikes 732–742: those whose call and put both have a Schwab book"
     )
@@ -291,7 +291,7 @@ def test_a_strike_listed_on_one_side_and_a_summary_of_one_strike():
     at_736 = {c["symbol"] for c in LISTED if c["strikePrice"] == 736.0}
     with held(
         listed=[c for c in LISTED if c is not put],
-        books=[b for b in REAL["books"] if b["symbol"] in at_736],
+        books=[b for b in REAL["books"] if b["key"] in at_736],
     ):
         panel = _book(AT, AUTO)
     row = next(r for r in panel["rows"] if r["strike"] == 737.0)
@@ -349,6 +349,7 @@ def test_a_chain_no_longer_delivered_stands_marked_stale_with_its_time_and_age()
     live, stale = panels["auto"], panels["stale"]
     with held():  # the levels' time: the newest of Schwab's times on the values priced
         sent = levels_of(TK).levels_ts_utc
+    assert sent is not None
     assert (live["levels_state"], live["levels_age_text"]) == (
         lmp.LIVE,
         time_et.age_text(AT - sent),

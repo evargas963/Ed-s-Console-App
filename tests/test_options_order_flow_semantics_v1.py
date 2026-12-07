@@ -29,7 +29,6 @@ from stream_spine import (
     HealthRegistry,
     MessageBus,
     book_msg,
-    quote_msg,
     verbatim_msg,
 )
 from tests.feed_live_helper import daemon_status, mark_feed_down, on_the_bus
@@ -45,15 +44,17 @@ BOOK_CONTRACT = "SPY   261005C00774000"
 
 def _message(m: dict) -> tuple[str, BusMessage]:
     """One fixture row as the daemon publishes it on its bus."""
-    sym, svc, ts = m["item"]["key"], m["service"], m["ts_recv"]
+    sym, svc, ts = m["content"]["key"], m["service"], m["ts_recv"]
     if svc == "LEVELONE_OPTIONS":
         return f"optquote.{sym}", verbatim_msg(
-            symbol=sym, content=m["item"], src="schwab_options_l1", ts_recv=ts
+            key=sym, content=m["content"], src="schwab_options_l1", ts_recv=ts
         )
     if svc == "LEVELONE_EQUITIES":
-        return f"quote.{sym}", quote_msg(symbol=sym, src="schwab_l1", ts_recv=ts, native=m["item"])
+        return f"quote.{sym}", verbatim_msg(
+            key=sym, src="schwab_l1", ts_recv=ts, content=m["content"]
+        )
     return f"book.{sym}", book_msg(
-        symbol=sym, service=svc, content=m["item"], src="schwab_book", ts_recv=ts
+        key=sym, service=svc, content=m["content"], src="schwab_book", ts_recv=ts
     )
 
 
@@ -70,16 +71,12 @@ def test_every_option_and_equity_message_on_the_one_push_reaches_the_console():
     want = {}
     for m in rows:
         if m["service"] == "LEVELONE_OPTIONS":
-            sent = want.setdefault(m["item"]["key"], {})
+            sent = want.setdefault(m["content"]["key"], {})
             sent.update(
-                {
-                    name: m["item"][f]
-                    for f, name in (("BID_PRICE", "bid"), ("ASK_PRICE", "ask"))
-                    if f in m["item"]
-                }
+                {f: m["content"][f] for f in ("BID_PRICE", "ASK_PRICE") if f in m["content"]}
             )
     want = {s: t for s, t in want.items() if t}
-    newest_book = [m["item"] for m in rows if m["service"] == "OPTIONS_BOOK"][-1]
+    newest_book = [m["content"] for m in rows if m["service"] == "OPTIONS_BOOK"][-1]
 
     def top(sym):
         t = asdict(ofls.option_top(sym))
@@ -119,8 +116,8 @@ def test_a_contract_the_daemon_stops_streaming_keeps_its_last_bid():
 
     The last bid stays, and the Flow panel marks the contract NOT STREAMED.
     """
-    m = next(m for m in _MIX if m["service"] == "LEVELONE_OPTIONS" and "BID_PRICE" in m["item"])
-    sym = m["item"]["key"]
+    m = next(m for m in _MIX if m["service"] == "LEVELONE_OPTIONS" and "BID_PRICE" in m["content"])
+    sym = m["content"]["key"]
     ofls.clear_all_live_state()
     try:
         lmp.record_feed_heartbeat(
@@ -132,7 +129,7 @@ def test_a_contract_the_daemon_stops_streaming_keeps_its_last_bid():
         )
         bus = MessageBus()
         ofls.bind_bus(bus.current)
-        ofs._ingest_pushed(*on_the_bus(bus, "LEVELONE_OPTIONS", m["item"], m["ts_recv"]))
+        ofs._ingest_pushed(*on_the_bus(bus, "LEVELONE_OPTIONS", m["content"], m["ts_recv"]))
         held = ofls.option_top(sym)
         lmp.record_feed_heartbeat(
             daemon_status(
@@ -145,8 +142,8 @@ def test_a_contract_the_daemon_stops_streaming_keeps_its_last_bid():
     finally:
         ofls.clear_all_live_state()
         mark_feed_down()
-    assert held.bid == m["item"]["BID_PRICE"]
-    assert released.bid == m["item"]["BID_PRICE"]
+    assert m["content"]["BID_PRICE"] == held.BID_PRICE
+    assert m["content"]["BID_PRICE"] == released.BID_PRICE
     assert (
         ofs.get_option_contract_streaming_diagnostics(sym, time_et.now())["subscription_state"]
         == ofs.NOT_STREAMED

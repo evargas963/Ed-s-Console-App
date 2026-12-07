@@ -9,6 +9,7 @@
 const { test, expect } = require("./fixtures/test");
 const { mockPriceSocket, priceRow } = require("./fixtures/price_socket");
 const { holdClock } = require("./fixtures/settled");
+const { decimals } = require("./fixtures/numbers");
 const FX = require("../fixtures/real_mrvl_confluence_payloads_2026_10_07.json");
 
 const FRONT = "2026-10-09";
@@ -208,8 +209,8 @@ test("a price that has stopped marks the spot not live with its time and age", a
 // program started (its sign-in refused): no price, no trade time, the feed's word and why
 const UNSENT_ROW = {
   ticker: "SPY",
-  spot: null,
-  spot_disp: null,
+  LAST_PRICE: null,
+  LAST_PRICE_text: null,
   spot_source: null,
   feed_live: false,
   feed_label: "OFFLINE",
@@ -250,8 +251,8 @@ test("a new price moves only its line; the rows hold, and a price past them hide
   await page.locator('#cmRows tr[data-i="0"]').evaluate((tr) => (tr.dataset.kept = "yes"));
   const moved = (strikes[1] + strikes[2]) / 2;
   sock.quotes([priceRow("SPY", moved)]);
-  await expect(page.locator("#hPx")).toHaveText(moved.toFixed(2));
-  await expect(line.locator("span")).toHaveText(moved.toFixed(2));
+  await expect(page.locator("#hPx")).toHaveText(decimals(moved, 2));
+  await expect(line.locator("span")).toHaveText(decimals(moved, 2));
   await expect
     .poll(async () =>
       Math.abs(

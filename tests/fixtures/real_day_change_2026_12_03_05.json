@@ -1,10 +1,10 @@
 {
-  "source": "production ed.db stream_quotes_raw, read-only, 2026-12-05: Schwab LEVELONE_EQUITIES messages for SPY and $SPX from Thursday 2026-12-03's close through Friday 2026-12-04's open, and the full record of SPY, $SPX, $NDX and $VIX at the program's start on Saturday 2026-12-05, native_json as stored",
+  "source": "production ed.db stream_quotes_raw, read-only, 2026-12-05: Schwab LEVELONE_EQUITIES messages for SPY and $SPX from Thursday 2026-12-03's close through Friday 2026-12-04's open, and the full record of SPY, $SPX, $NDX and $VIX at the program's start on Saturday 2026-12-05, content as stored",
   "messages": [
     {
       "ts_recv": 1796332200.438713,
       "received_et": "2026-12-03T16:10:00.438713-05:00",
-      "item": {
+      "content": {
         "key": "SPY",
         "55": 160,
         "56": 560,
@@ -31,7 +31,7 @@
     {
       "ts_recv": 1796331881.1799421,
       "received_et": "2026-12-03T16:04:41.179942-05:00",
-      "item": {
+      "content": {
         "key": "$SPX",
         "ASK_PRICE": 7447.76,
         "LAST_PRICE": 7405.98,
@@ -51,7 +51,7 @@
     {
       "ts_recv": 1796360710.4298227,
       "received_et": "2026-12-04T00:05:10.429823-05:00",
-      "item": {
+      "content": {
         "key": "$SPX",
         "HIGH_PRICE": 0,
         "LOW_PRICE": 0,
@@ -66,7 +66,7 @@
     {
       "ts_recv": 1796372942.1389568,
       "received_et": "2026-12-04T03:29:02.138957-05:00",
-      "item": {
+      "content": {
         "key": "SPY",
         "54": 0,
         "TOTAL_VOLUME": 0,
@@ -84,7 +84,7 @@
     {
       "ts_recv": 1796388051.3272157,
       "received_et": "2026-12-04T07:40:51.327216-05:00",
-      "item": {
+      "content": {
         "key": "SPY",
         "delayed": false,
         "assetMainType": "EQUITY",
@@ -151,7 +151,7 @@
     {
       "ts_recv": 1796388051.3272157,
       "received_et": "2026-12-04T07:40:51.327216-05:00",
-      "item": {
+      "content": {
         "key": "$SPX",
         "delayed": false,
         "assetMainType": "INDEX",
@@ -217,7 +217,7 @@
     {
       "ts_recv": 1796394598.5688422,
       "received_et": "2026-12-04T09:29:58.568842-05:00",
-      "item": {
+      "content": {
         "key": "SPY",
         "52": 2,
         "54": 2013807.912532,
@@ -250,7 +250,7 @@
     {
       "ts_recv": 1796394647.238113,
       "received_et": "2026-12-04T09:30:47.238113-05:00",
-      "item": {
+      "content": {
         "key": "SPY",
         "52": 120,
         "53": 120,
@@ -287,7 +287,7 @@
     {
       "ts_recv": 1796394647.238113,
       "received_et": "2026-12-04T09:30:47.238113-05:00",
-      "item": {
+      "content": {
         "key": "$SPX",
         "BID_PRICE": 7334.04,
         "ASK_PRICE": 7361.04,
@@ -308,7 +308,7 @@
     {
       "ts_recv": 1796463466.3004026,
       "received_et": "2026-12-05T04:37:46.300403-05:00",
-      "item": {
+      "content": {
         "key": "SPY",
         "delayed": false,
         "assetMainType": "EQUITY",
@@ -375,7 +375,7 @@
     {
       "ts_recv": 1796463466.3004026,
       "received_et": "2026-12-05T04:37:46.300403-05:00",
-      "item": {
+      "content": {
         "key": "$SPX",
         "delayed": false,
         "assetMainType": "INDEX",
@@ -441,7 +441,7 @@
     {
       "ts_recv": 1796463466.3004026,
       "received_et": "2026-12-05T04:37:46.300403-05:00",
-      "item": {
+      "content": {
         "key": "$NDX",
         "delayed": false,
         "assetMainType": "INDEX",
@@ -507,7 +507,7 @@
     {
       "ts_recv": 1796463466.3004026,
       "received_et": "2026-12-05T04:37:46.300403-05:00",
-      "item": {
+      "content": {
         "key": "$VIX",
         "delayed": false,
         "assetMainType": "INDEX",
