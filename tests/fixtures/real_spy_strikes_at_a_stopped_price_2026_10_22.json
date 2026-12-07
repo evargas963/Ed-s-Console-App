@@ -245,8 +245,8 @@
  "ticker": "SPY",
  "today": [
   {
-   "change": null,
-   "change_text": null,
+   "net_gex_change": null,
+   "net_gex_change_text": null,
    "marks": [],
    "prior": null,
    "strike": 768.0,
@@ -257,8 +257,8 @@
    "volume_text": "422,376"
   },
   {
-   "change": null,
-   "change_text": null,
+   "net_gex_change": null,
+   "net_gex_change_text": null,
    "marks": [],
    "prior": null,
    "strike": 769.0,
@@ -269,8 +269,8 @@
    "volume_text": "288,663"
   },
   {
-   "change": null,
-   "change_text": null,
+   "net_gex_change": null,
+   "net_gex_change_text": null,
    "marks": [],
    "prior": null,
    "strike": 770.0,
@@ -281,8 +281,8 @@
    "volume_text": "291,441"
   },
   {
-   "change": null,
-   "change_text": null,
+   "net_gex_change": null,
+   "net_gex_change_text": null,
    "marks": [],
    "prior": null,
    "strike": 771.0,
@@ -293,8 +293,8 @@
    "volume_text": "230,826"
   },
   {
-   "change": null,
-   "change_text": null,
+   "net_gex_change": null,
+   "net_gex_change_text": null,
    "marks": [],
    "prior": null,
    "strike": 772.0,
@@ -305,8 +305,8 @@
    "volume_text": "156,732"
   },
   {
-   "change": null,
-   "change_text": null,
+   "net_gex_change": null,
+   "net_gex_change_text": null,
    "marks": [
     {
      "kind": "spot",
@@ -322,8 +322,8 @@
    "volume_text": "95,213"
   },
   {
-   "change": null,
-   "change_text": null,
+   "net_gex_change": null,
+   "net_gex_change_text": null,
    "marks": [],
    "prior": null,
    "strike": 774.0,
@@ -334,8 +334,8 @@
    "volume_text": "99,846"
   },
   {
-   "change": null,
-   "change_text": null,
+   "net_gex_change": null,
+   "net_gex_change_text": null,
    "marks": [],
    "prior": null,
    "strike": 775.0,
@@ -346,8 +346,8 @@
    "volume_text": "54,431"
   },
   {
-   "change": null,
-   "change_text": null,
+   "net_gex_change": null,
+   "net_gex_change_text": null,
    "marks": [],
    "prior": null,
    "strike": 776.0,
@@ -358,8 +358,8 @@
    "volume_text": "35,540"
   },
   {
-   "change": null,
-   "change_text": null,
+   "net_gex_change": null,
+   "net_gex_change_text": null,
    "marks": [],
    "prior": null,
    "strike": 777.0,
@@ -370,8 +370,8 @@
    "volume_text": "20,667"
   },
   {
-   "change": null,
-   "change_text": null,
+   "net_gex_change": null,
+   "net_gex_change_text": null,
    "marks": [],
    "prior": null,
    "strike": 778.0,

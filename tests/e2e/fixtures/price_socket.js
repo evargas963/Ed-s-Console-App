@@ -126,8 +126,8 @@ function strikeNotKnown(row) {
     text: null,
     volume: null,
     volume_text: null,
-    change: null,
-    change_text: null,
+    net_gex_change: null,
+    net_gex_change_text: null,
   });
 }
 module.exports = {

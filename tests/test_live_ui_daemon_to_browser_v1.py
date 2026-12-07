@@ -1342,8 +1342,8 @@ def _per_strike(tk) -> list:
             "volume_text": count_text(r.volume),
             "marks": marks(r.strike),
             "prior": None,
-            "change": None,
-            "change_text": None,
+            "net_gex_change": None,
+            "net_gex_change_text": None,
         }
         for r in rows
     ]

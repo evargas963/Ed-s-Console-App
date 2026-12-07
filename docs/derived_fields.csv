@@ -100,7 +100,6 @@ chain_basis,Which chain the levels were computed from; by its label,ours:server.
 chain_round_sec,How long the chain sweep's last round of every watchlist ticker took; in seconds; None before one has ended,ours:feed.chain_sweep.ChainSweep.rotation
 chains_began,Our clock when this run's first chain round began; in seconds since the epoch; None before it,clock:first-chain-round-began
 chains_waiting,Why no chain is asked for: the daemon holds no Schwab sign-in to ask with; None while it asks,ours:feed.chain_sweep.ChainSweep.waits
-change_text,The change as the screen shows it: grew or shrank with its dollars; or unchanged; None when either day has no value,text:change
 charm,The strike's net charm of the expiry as its producer computed it; None when not known,derived:calc.math_levels.compute_charm_by_strike
 charm_reason,Why the charm is a dash; None when known,ours:calc.confluence_composite._row
 charm_text,The charm as the screen shows it,text:charm
@@ -290,6 +289,8 @@ needle_deg,The gauge needle's angle from upright; in degrees; positive to the ri
 net_gex,The strike's net gamma exposure in this expiry as the levels priced it; in dollars per 1% move; None with no surface value at the strike,derived:calc.math_exposure_core.compute_exposures_by_strike
 net_gex_at_spot,Net gamma exposure of the whole book at the price; in dollars per 1% move; None when not known,derived:calc.math_exposure_core.book_net_gex
 net_gex_at_spot_text,Net GEX at the price as the screen shows it,text:net_gex_at_spot
+net_gex_change,"A strike's net GEX today less the prior session's; in dollars per 1% move; None when either day has no value (not Schwab's change, an underlying's net change)",derived:calc.terrain_engine.positioning_migration
+net_gex_change_text,The net GEX change as the screen shows it: grew or shrank with its dollars; or unchanged; None when either day has no value,text:net_gex_change
 net_gex_left_out,The contracts net GEX leaves out and why in words; None when it leaves none,derived:calc.terrain_engine.net_gex_left_out
 net_gex_text,The net gamma exposure as the screen shows it: compact dollars,text:net_gex
 net_reason,Why the net gamma is a dash; None when known,ours:calc.confluence_composite._row

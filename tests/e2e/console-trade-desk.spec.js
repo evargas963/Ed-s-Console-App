@@ -2486,7 +2486,7 @@ test.describe("Trade Desk renders served values", () => {
     await expect(panel.locator(".mig-exp")).toHaveText(ONE.expiry_text);
     // that expiry's own rows, and each one's change against the same expiry on the prior day
     await expect(panel.locator(".gbs-v")).toHaveText(drawn(ONE.today, "text"));
-    await expect(panel.locator(".mig-delta")).toHaveText(drawn(ONE.today, "change_text"));
+    await expect(panel.locator(".mig-delta")).toHaveText(drawn(ONE.today, "net_gex_change_text"));
     // an expiry the chain does not list: the program's words, never another expiry's rows
     await page.evaluate((e) => window.EdShell.setExpiry(e), MISSING_DATE);
     await expect(panel).toContainText(MISSING.reason);
