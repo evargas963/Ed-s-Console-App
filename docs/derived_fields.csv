@@ -130,6 +130,7 @@ cum_delta_slope,The least-squares slope of the cumulative volume delta against e
 cum_delta_slope_text,The slope as the screen shows it: to three decimals,text:cum_delta_slope
 cum_delta_unsigned,The share of the whole tape's traded size that no side could be given to; None with no print,derived:calc.l1_trade_observation.unsigned_share
 cum_delta_unsigned_text,The cumulative delta's unsigned share as the screen shows it: to two decimals,text:cum_delta_unsigned
+cum_delta_window,The window the cumulative delta sums in words: Schwab's trade time of the tape's first and last print; in Central Time; None with no timed print,schwab:streaming.LevelOneOption.TRADE_TIME_MILLIS|derived:calc.l1_trade_observation.cum_delta_window
 cut_et_date,The Eastern Time date of a look-back checkpoint's cut,ours:app.options.order_flow.state.OrderFlowState.checkpoint
 cut_ts,A look-back checkpoint's cut: the newest receive time it applied; every option message received before it is in the checkpoint and none after,ours:app.options.order_flow.state.OrderFlowState.checkpoint
 day_ct,The status's Central Time day as the header shows it,text:ts
@@ -235,6 +236,7 @@ last_failure,The last refused write's topic and error; None when no write was re
 last_failure_ct,Our clock at the last refused write as the screen shows it; in Central Time; None when no write was refused,clock:write-refused
 last_opens,The open-gap record's last opens newest first; each its OpenRow,derived:open_gap.open_gap_record
 last_opens_title,The last opens' heading: how many and how many the gap called,text:last_opens
+last_trading_day_et,The last trading day Schwab sent every contract of the row as its date in ET (YYYY-MM-DD); None where they differ or Schwab sent none,schwab:chains.callExpDateMap.*.lastTradingDay|schwab:chains.putExpDateMap.*.lastTradingDay|derived:push.chain._series
 last_ts_recv,The latest ts_recv among an archive block's rows,ours:stream_spine.CaptureWriter._archive_part
 left,The bar's left total over the rows summed: resting bid; or the calls' volume; None when not known,derived:calc.option_book.summary
 left_on_disk,The spill files a stop or the writer's death left for the next writer,ours:stream_spine.CaptureWriter.status
@@ -411,6 +413,7 @@ sigma,The level's distance from the live price in the expiry's implied moves; No
 sigma_text,That distance as the screen shows it,text:sigma
 sign_in,The header's Schwab sign-in; None while the daemon has no chain sweep,ours:app.market_data.schwab.streaming.capture.sign_in_line
 since_ct,The window's start as the screen shows it; in Central Time,text:since_ts
+since_ts,The heatmap window's start: Schwab's BOOK_TIME of the oldest book in it; in seconds since the epoch,schwab:streaming.Book.BOOK_TIME|derived:app.options.order_flow.history.book_heatmap_for_ticker
 snapshot_age_text,The age of the snapshot's time at the panel's instant as the screen shows it; None with no snapshot,derived:time_et.age_text
 snapshot_said,The snapshot's time with its age as one phrase; None with no snapshot,text:snapshot_time_ct
 snapshot_state,The snapshot's state: whole or degraded (degraded names the input) or none published yet,ours:push.levels._snapshot
@@ -486,6 +489,7 @@ ts_recv,Our clock when Schwab's message or answer was read; the delay's measure 
 unavailable,How many of them the daemon does not stream,derived:push.surface._stream_coverage
 unrecorded,How many messages a dead writer could not write,ours:stream_spine.CaptureWriter.status
 until_ct,The window's end as the screen shows it; in Central Time,text:until_ts
+until_ts,The heatmap window's end: Schwab's BOOK_TIME of the newest book the console holds of the venue; in seconds since the epoch; never the wall clock,schwab:streaming.Book.BOOK_TIME|derived:app.options.order_flow.history.book_heatmap_for_ticker
 up,How many level crosses in the window went up,derived:push.desk.desk_events_payload
 vah,The value area's high,derived:calc.liquidity_value_engine.compute_volume_profile_levels
 val,The value area's low,derived:calc.liquidity_value_engine.compute_volume_profile_levels

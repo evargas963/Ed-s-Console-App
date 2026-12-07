@@ -12,10 +12,10 @@ app.options.order_flow.history.BookHeatmap,method,ours:app.options.order_flow.hi
 app.options.order_flow.history.BookHeatmap,n_buckets,ours:app.options.order_flow.history.book_heatmap_for_ticker,The grid's time columns: always 90
 app.options.order_flow.history.BookHeatmap,rows_scanned,derived:app.options.order_flow.history.book_heatmap_for_ticker,How many books of the venue the window holds
 app.options.order_flow.history.BookHeatmap,since_ct,text:since_ts,The window's start as the screen shows it; in Central Time
-app.options.order_flow.history.BookHeatmap,since_ts,schwab:streaming.Book.BOOK_TIME,Schwab's time of the oldest book in the window; in seconds since the epoch
+app.options.order_flow.history.BookHeatmap,since_ts,schwab:streaming.Book.BOOK_TIME|derived:app.options.order_flow.history.book_heatmap_for_ticker,Schwab's time of the oldest book in the window; in seconds since the epoch
 app.options.order_flow.history.BookHeatmap,ticker,asked:ticker,The ticker the page selected; as its storage key (SPX is $SPX)
 app.options.order_flow.history.BookHeatmap,until_ct,text:until_ts,The window's end as the screen shows it; in Central Time
-app.options.order_flow.history.BookHeatmap,until_ts,schwab:streaming.Book.BOOK_TIME,Schwab's time of the newest book the console holds of the venue; in seconds since the epoch; the window ends there; never at the wall clock
+app.options.order_flow.history.BookHeatmap,until_ts,schwab:streaming.Book.BOOK_TIME|derived:app.options.order_flow.history.book_heatmap_for_ticker,Schwab's time of the newest book the console holds of the venue; in seconds since the epoch; the window ends there; never at the wall clock
 app.options.order_flow.history.BookHeatmap,venue,asked:venue,The Schwab book the page asked for: NYSE_BOOK or NASDAQ_BOOK; the two are never merged
 app.options.order_flow.history.BookHeatmap,window_said,derived:app.options.order_flow.history.book_heatmap_for_ticker,The grid's caption whole: how many books; the window in Schwab's book times; and that no cell is interpolated
 app.options.order_flow.history.Cell,ask,schwab:streaming.content.*.ASKS.*.TOTAL_VOLUME,The last ask size Schwab sent at the price within the time column; never a sum; None when no ask rested there
@@ -65,7 +65,7 @@ app.options.order_flow.live_payload.FlowBlock,cum_delta_slope,derived:calc.order
 app.options.order_flow.live_payload.FlowBlock,cum_delta_slope_text,text:cum_delta_slope,The slope as the screen shows it: to three decimals
 app.options.order_flow.live_payload.FlowBlock,cum_delta_unsigned,derived:calc.l1_trade_observation.unsigned_share,The share of the whole tape's traded size that no side could be given to; None with no print
 app.options.order_flow.live_payload.FlowBlock,cum_delta_unsigned_text,text:cum_delta_unsigned,The cumulative delta's unsigned share as the screen shows it: to two decimals
-app.options.order_flow.live_payload.FlowBlock,cum_delta_window,schwab:streaming.LevelOneOption.TRADE_TIME_MILLIS,The window the cumulative delta sums in words: Schwab's trade time of the tape's first and last print; in Central Time; None with no timed print
+app.options.order_flow.live_payload.FlowBlock,cum_delta_window,schwab:streaming.LevelOneOption.TRADE_TIME_MILLIS|derived:calc.l1_trade_observation.cum_delta_window,The window the cumulative delta sums in words: Schwab's trade time of the tape's first and last print; in Central Time; None with no timed print
 app.options.order_flow.live_payload.FlowBlock,estimate_note,ours:app.options.order_flow.live_payload.flow_block,The note that says what the tape's estimate is; shown on hover
 app.options.order_flow.live_payload.FlowBlock,tape_pressure_2m,derived:calc.l1_trade_observation.compute_tape_pressure,The trade imbalance of the tape's prints in the last 2 minutes; estimated from where each landed against its quote; None with no signed print
 app.options.order_flow.live_payload.FlowBlock,tape_pressure_2m_text,text:tape_pressure_2m,The 2-minute trade imbalance as the screen shows it: to three decimals
@@ -102,8 +102,8 @@ calc.order_flow.BookAges,book_age_sec,derived:calc.order_flow.book_age_sec,The p
 calc.order_flow.BookAges,book_stale,derived:live_market_plane.live_state,Whether the book is not live by the one live rule on its own service; None with no book time
 calc.order_flow.BookAges,quote_age_sec,derived:calc.order_flow.compute_book_microstructure,The panel's instant less Schwab's quote time; in seconds; None with no quote time
 calc.order_flow.BookProvenance,BOOK_TIME,schwab:streaming.Book.BOOK_TIME,Schwab's time of the newest book message held; in milliseconds since the epoch; as sent; None with no book or no time sent
+calc.order_flow.BookProvenance,QUOTE_TIME_MILLIS,schwab:streaming.LevelOneEquity.QUOTE_TIME_MILLIS|schwab:streaming.LevelOneOption.QUOTE_TIME_MILLIS,Schwab's time of the streamed quote; in milliseconds since the epoch; as sent; None until the stream sends one
 calc.order_flow.BookProvenance,book_source,ours:calc.order_flow.compute_book_microstructure,The Schwab service of the book held: NYSE_BOOK or NASDAQ_BOOK or OPTIONS_BOOK; the word unavailable with none
-calc.order_flow.BookProvenance,exchange_quote_ts,schwab:streaming.LevelOneEquity.QUOTE_TIME_MILLIS|schwab:streaming.LevelOneOption.QUOTE_TIME_MILLIS,Schwab's time of the streamed quote; in seconds since the epoch; None until the stream sends one
 calc.order_flow.BookProvenance,n_ask_levels,ours:calc.order_flow.compute_book_microstructure,How many ask levels with a price and a size the book held has
 calc.order_flow.BookProvenance,n_bid_levels,ours:calc.order_flow.compute_book_microstructure,How many bid levels with a price and a size the book held has
 calc.order_flow.BookProvenance,server_received_ts,clock:answer,Our clock at the instant the panel is built for; in seconds since the epoch
@@ -226,9 +226,10 @@ push.bars.BarsPanel,last_bar,ours:push.bars.bars,The newest completed minute the
 push.bars.BarsPanel,none_said,ours:push.bars._no_bars_said,What the chart says with no bar to draw; None with bars
 push.bars.BarsPanel,source_said,ours:push.bars.bars,Where the bars come from in words; None with no bar to draw
 push.bars.BarsPanel,tf,asked:tf,The chart timeframe the page asked for
+push.bars.FormingPanel,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,Schwab's time of the newest trade built into the forming bar; in milliseconds since the epoch; as sent; None with no built minute and on the daily chart
 push.bars.FormingPanel,bars,derived:calc.forming_bar.next_built|derived:push.bars.aggregate_bars|schwab:streaming.LevelOneEquity.OPEN_PRICE|schwab:streaming.LevelOneEquity.HIGH_PRICE|schwab:streaming.LevelOneEquity.LOW_PRICE|schwab:streaming.LevelOneEquity.REGULAR_MARKET_LAST_PRICE|schwab:streaming.LevelOneEquity.TOTAL_VOLUME,The chart bars Schwab has not sent whole yet; oldest first: each minute built from the price row's last trades; rolled up with the minutes held in its chart bar; the daily bar is today's candle as Schwab pushes it; none when every minute is Schwab's
 push.bars.FormingPanel,tf,asked:tf,The chart timeframe the page asked for
-push.bars.FormingPanel,trade_time_ct,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,Schwab's time of the newest trade built into the forming bar as the screen shows it; in Central Time; None with no built minute and on the daily chart
+push.bars.FormingPanel,trade_time_ct,text:TRADE_TIME_MILLIS,Schwab's time of the newest trade built into the forming bar as the screen shows it; in Central Time; None with no built minute and on the daily chart
 push.bars.LastBar,label,text:t,That time as the screen shows it; in Central Time
 push.bars.LastBar,t,schwab:streaming.ChartEquity.CHART_TIME_MILLIS|schwab:pricehistory.candles.*.datetime,Schwab's start time of the newest completed 1-minute bar held; in seconds since the epoch
 push.book.BookPanel,MARK,schwab:streaming.LevelOneEquity.MARK,Schwab's mark price of the ticker as the stream last sent it; None until it sends one
@@ -336,7 +337,7 @@ push.chain.NoChainScope,kind_text,text:kind,The kind as the chain's badge says i
 push.chain.NoChainScope,reason,ours:push.chain.expiry_asked,Why there is no chain to answer from; in words
 push.chain.Series,exerciseType,schwab:chains.callExpDateMap.*.exerciseType|schwab:chains.putExpDateMap.*.exerciseType,Schwab's exerciseType as sent to every contract of the row; None where they differ or Schwab sent none
 push.chain.Series,expirationType,schwab:chains.callExpDateMap.*.expirationType|schwab:chains.putExpDateMap.*.expirationType,Schwab's expirationType as sent to every contract of the row; None where they differ or Schwab sent none
-push.chain.Series,last_trading_day_et,schwab:chains.callExpDateMap.*.lastTradingDay|schwab:chains.putExpDateMap.*.lastTradingDay,The last trading day Schwab sent every contract of the row as its date in ET (YYYY-MM-DD); None where they differ or Schwab sent none
+push.chain.Series,last_trading_day_et,schwab:chains.callExpDateMap.*.lastTradingDay|schwab:chains.putExpDateMap.*.lastTradingDay|derived:push.chain._series,The last trading day Schwab sent every contract of the row as its date in ET (YYYY-MM-DD); None where they differ or Schwab sent none
 push.chain.Series,multiplier,schwab:chains.callExpDateMap.*.multiplier|schwab:chains.putExpDateMap.*.multiplier,The size multiplier as sent to every contract of the row; None where they differ or Schwab sent none
 push.chain.Series,nonStandard,schwab:chains.callExpDateMap.*.nonStandard|schwab:chains.putExpDateMap.*.nonStandard,Schwab's nonStandard flag as sent to every contract of the row; None where they differ or Schwab sent none
 push.chain.Series,pennyPilot,schwab:chains.callExpDateMap.*.pennyPilot|schwab:chains.putExpDateMap.*.pennyPilot,Schwab's pennyPilot as sent to every contract of the row; None where they differ or Schwab sent none

@@ -33722,7 +33722,7 @@
         "ages.quote_age_sec": "DERIVED",
         "ages.book_stale": "DERIVED",
         "provenance.BOOK_TIME": "NATIVE",
-        "provenance.exchange_quote_ts": "NATIVE",
+        "provenance.QUOTE_TIME_MILLIS": "NATIVE",
         "provenance.server_received_ts": "DERIVED"
       },
       "deferred": [
@@ -33736,7 +33736,7 @@
         "n_bid_levels": 15,
         "n_ask_levels": 15,
         "book_source": "NASDAQ_BOOK",
-        "exchange_quote_ts": 1794497440.02,
+        "QUOTE_TIME_MILLIS": 1794497440020.0,
         "server_received_ts": 1794497493.68
       },
       "ages": {
@@ -35965,7 +35965,7 @@
         "ages.quote_age_sec": "DERIVED",
         "ages.book_stale": "DERIVED",
         "provenance.BOOK_TIME": "NATIVE",
-        "provenance.exchange_quote_ts": "NATIVE",
+        "provenance.QUOTE_TIME_MILLIS": "NATIVE",
         "provenance.server_received_ts": "DERIVED"
       },
       "deferred": [
@@ -35979,7 +35979,7 @@
         "n_bid_levels": 9,
         "n_ask_levels": 5,
         "book_source": "NYSE_BOOK",
-        "exchange_quote_ts": 1794497440.02,
+        "QUOTE_TIME_MILLIS": 1794497440020.0,
         "server_received_ts": 1794497493.68
       },
       "ages": {
@@ -66911,6 +66911,7 @@
       "forming": {
         "tf": "1",
         "bars": [],
+        "TRADE_TIME_MILLIS": null,
         "trade_time_ct": null
       }
     },
@@ -78105,6 +78106,7 @@
       "forming": {
         "tf": "5",
         "bars": [],
+        "TRADE_TIME_MILLIS": null,
         "trade_time_ct": null
       }
     },
@@ -85537,6 +85539,7 @@
       "forming": {
         "tf": "15",
         "bars": [],
+        "TRADE_TIME_MILLIS": null,
         "trade_time_ct": null
       }
     }
@@ -86614,6 +86617,7 @@
     "forming": {
       "tf": "15",
       "bars": [],
+      "TRADE_TIME_MILLIS": null,
       "trade_time_ct": null
     }
   },
@@ -87710,6 +87714,7 @@
     "forming": {
       "tf": "1",
       "bars": [],
+      "TRADE_TIME_MILLIS": null,
       "trade_time_ct": null
     }
   },

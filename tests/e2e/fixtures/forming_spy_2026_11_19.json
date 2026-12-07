@@ -67,6 +67,7 @@
           "c_text": "736.74"
         }
       ],
+      "TRADE_TIME_MILLIS": 1795100669264,
       "trade_time_ct": "Thu 11/19 09:04 AM CT"
     }
   },
@@ -92,6 +93,7 @@
         "c_text": "736.74"
       }
     ],
+    "TRADE_TIME_MILLIS": 1795100669264,
     "trade_time_ct": "Thu 11/19 09:04 AM CT"
   },
   "forming_late": {
@@ -116,6 +118,7 @@
         "c_text": "737.21"
       }
     ],
+    "TRADE_TIME_MILLIS": 1795100698161,
     "trade_time_ct": "Thu 11/19 09:04 AM CT"
   },
   "bars_after": {
@@ -186,6 +189,7 @@
           "c_text": "737.29"
         }
       ],
+      "TRADE_TIME_MILLIS": 1795100708291,
       "trade_time_ct": "Thu 11/19 09:05 AM CT"
     }
   },
@@ -211,6 +215,7 @@
         "c_text": "737.29"
       }
     ],
+    "TRADE_TIME_MILLIS": 1795100708291,
     "trade_time_ct": "Thu 11/19 09:05 AM CT"
   }
 }

@@ -371,17 +371,6 @@ def _schwabs(schwab: str, sent: float) -> float | None:
     return sent
 
 
-def _as_sent(schwab: str, sent: float) -> float | None:
-    """Return what a record of ours serves of `sent` in seconds (_schwabs; a time over 1000).
-
-    The records not yet named Schwab's way (docs/served_fields.csv): their times are seconds.
-    """
-    value = _schwabs(schwab, sent)
-    if schwab.endswith("_MILLIS") and value is not None:
-        return value / 1000
-    return value
-
-
 def test_the_price_rows_schwab_fields_are_served_as_schwab_sent_them() -> None:
     """Each `schwab:` field of the price row is served equal to Schwab's own field.
 
@@ -779,7 +768,7 @@ def test_the_flow_panels_mark_and_clocks_are_the_contracts_newest_streamed() -> 
             assert top[field] == newest.get(name), (symbol, field)
         clocks: Any = panel["provenance"]
         for field, name in _answers(CLOCKS, OPTION).items():
-            sent_at = _as_sent(name, newest[name]) if name in newest else None
+            sent_at = _schwabs(name, newest[name]) if name in newest else None
             assert clocks[field] == sent_at, (symbol, field)
         for field, name in _answers(CLOCKS, BOOK).items():
             assert clocks[field] == newest.get(name), (symbol, field)
@@ -842,7 +831,7 @@ def test_a_tickers_book_panel_serves_schwabs_quote_clocks_and_levels_as_sent() -
         for field, name in top.items():
             assert panel["top_of_book"][field] == newest[name], (venue, field)
         for field, name in clock.items():
-            assert panel["provenance"][field] == _as_sent(name, newest[name]), (venue, field)
+            assert panel["provenance"][field] == _schwabs(name, newest[name]), (venue, field)
         for field, name in book_clock.items():
             assert panel["provenance"][field] == content[name], (venue, field)
         for field, name in _answers(BOOK_PANEL, BOOK).items():
