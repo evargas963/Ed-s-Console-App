@@ -322,6 +322,7 @@ def liquidity_readout(t: str, now: float) -> LiquidityCard:
     card = readout_card(readout, points, ends)
     window = auction(datetime.fromtimestamp(now, ET))
     venues: dict[str, ServedVenue] = {}
+    r: VenueCard  # our record (readout_card), never Schwab's message: its BOOK_TIME is held
     for v, r in card["venues"].items():
         book_ms = r["BOOK_TIME"]
         live = labels[v] == lmp.LIVE
