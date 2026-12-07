@@ -293,10 +293,7 @@ def _tags(levels: list[Level], rows: list[ShownRow]) -> Tags:
     """
     if not rows:
         return {"rows": [], "levels_above": [], "levels_below": []}
-    strikes: list[float] = []
-    row: ShownRow
-    for row in rows:
-        strikes.append(row["strikePrice"])
+    strikes = [row["strikePrice"] for row in rows]
     top, bottom = strikes[0], strikes[-1]
     tags: dict[float, list[Level]] = {s: [] for s in strikes}
     for lv in levels:
