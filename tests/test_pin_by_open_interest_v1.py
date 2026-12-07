@@ -33,6 +33,7 @@ from tests.real_chains import (
     TSLA,
     book_ranks,
 )
+from tests.shared_helpers import decimals
 from time_et import option_close_product, sessions, time_to_expiry_years
 
 
@@ -156,7 +157,8 @@ def test_an_expiry_listing_one_strike_says_no_strike_width():
     side = "above" if snap.pin_expected_moves > 0 else "below"
     assert push_levels.pin_note(snap) == (
         "Most open interest within one expected move, of the expiry settling at today's close. "
-        f"Price {abs(snap.pin_expected_moves):.2f} expected moves {side} it; 223 minutes to the "
+        f"Price {decimals(abs(snap.pin_expected_moves), 2)} expected moves {side} it; 223 "
+        "minutes to the "
         "close."
     )
 

@@ -25,17 +25,22 @@ import numpy as np
 
 from calc.terrain_engine import OPTION_LEVELS
 from numeric_contract import (
+    change_percent_text,
     compact_text,
     count_text,
     dollars_text,
     dte_text,
+    fixed_text,
     greek_text,
     iv_text,
+    percent_text,
+    price_text,
     share_text,
+    signed_count_text,
     signed_text,
     strike_text,
 )
-from tests.shared_helpers import signed
+from tests.shared_helpers import counted, decimals, fixture_json, signed
 
 FX = Path(__file__).parent / "fixtures"
 E2E = Path(__file__).parent / "e2e" / "fixtures"
@@ -88,10 +93,10 @@ def screen_text(value: float, kind: str) -> str:
     kind: "count" (whole, separators), "dollars" or "compact" (two decimals in K, M, B).
     """
     if kind == "count":
-        return f"{round(value):,}"
+        return counted(value)
     a, sign = abs(value), "-" if value < 0 else ""
-    unit = next(((s, u) for s, u in ((1e9, "B"), (1e6, "M"), (1e3, "K")) if a >= s), None)
-    digits = f"{a:.0f}" if unit is None else f"{a / unit[0]:.2f}{unit[1]}"
+    unit = next(((p, u) for p, u in ((9, "B"), (6, "M"), (3, "K")) if a >= 10**p), None)
+    digits = decimals(a, 0) if unit is None else decimals(a, 2, -unit[0]) + unit[1]
     return sign + ("$" if kind == "dollars" else "") + digits
 
 
@@ -162,7 +167,7 @@ def test_the_chains_counts_are_whole_and_its_iv_two_decimals():
         row = sent[c["symbol"]]
         assert c["oi_text"] == screen_text(row["openInterest"], "count")
         assert re.fullmatch(r"\d{1,3}(,\d{3})*", c["volume_text"]), c["volume_text"]
-        assert c["iv_text"] == f"{(row.get('quote') or row)['volatility']:.2f}"
+        assert c["iv_text"] == decimals((row.get("quote") or row)["volatility"], 2)
 
 
 def test_a_greek_is_served_as_a_plain_decimal_with_every_digit_schwab_sent():
@@ -217,7 +222,7 @@ def test_the_books_sizes_are_served_whole():
 
 def price(value: float | None) -> str | None:
     """Return a price as the operator's format shows it, two decimals, worked apart from code."""
-    return None if value is None else f"{value:.2f}"
+    return None if value is None else decimals(value, 2)
 
 
 @overload
@@ -226,7 +231,7 @@ def listed(value: float) -> str: ...
 def listed(value: None) -> None: ...
 def listed(value: float | None) -> str | None:
     """Return a strike as listed, to the cent with no trailing zeros, worked apart from the code."""
-    return None if value is None else f"{value:.2f}".rstrip("0").rstrip(".")
+    return None if value is None else decimals(value, 2).rstrip("0").rstrip(".")
 
 
 def _panels(name: str) -> dict:
@@ -326,7 +331,7 @@ def test_the_charts_bars_and_the_books_prices_are_served_with_two_decimals():
                 assert book[f"{k}_text"] == price(book[k]), (name, venue, k)
             for d in book["depth"].values():
                 im = d["imbalance"]
-                assert d["imbalance_text"] == (None if im is None else f"{im:.3f}")
+                assert d["imbalance_text"] == (None if im is None else decimals(im, 3))
             for r in book["depth_pressure"]["bid"] + book["depth_pressure"]["ask"]:
                 assert r["price_text"] == price(r["price"])
 
@@ -479,3 +484,70 @@ def test_a_compact_number_takes_its_unit_after_rounding():
     assert (compact_text(999_999.0), dollars_text(-999_999.0)) == ("1.00M", "-$1.00M")
     assert (compact_text(999_996_000.0), dollars_text(999_996_000.0)) == ("1.00B", "$1.00B")
     assert (compact_text(999.4), compact_text(999_994.0)) == ("999", "999.99K")
+
+
+def _half_cents() -> list[float]:
+    """Return every price on a half cent in SPY's 2026-11-20 chain and quotes, as Schwab sent it.
+
+    Real data (tests/fixtures/real_spy_2026_11_20_chain_and_quotes.json): each contract's mark,
+    bid, ask and last from /chains, and its mark, bid, ask and last price from /quotes.
+    """
+    nov20 = fixture_json("real_spy_2026_11_20_chain_and_quotes.json")
+    sent = [c[k] for c in nov20["chain"] for k in ("mark", "bid", "ask", "last") if k in c]
+    sent += [
+        e["quote"][k]
+        for q in nov20["quotes"]
+        for e in q["reply"].values()
+        if "quote" in e
+        for k in ("mark", "bidPrice", "askPrice", "lastPrice")
+        if k in e["quote"]
+    ]
+    return [float(v) for v in sent if type(v) in (int, float) and repr(float(v)).endswith("5")]
+
+
+def test_a_price_on_a_half_cent_rounds_up_at_every_size_as_a_bank_rounds():
+    """Schwab's price keeps every digit; the screen shows two decimals, a half rounded up.
+
+    The operator (message 28): "the most precise data from Schwab but then on the screen only two
+    decimal points". Rounded from the digits Schwab sent, a half rounds the same way at every
+    size: 0.595 is 0.60 and 465.325 is 465.33, where the binary number under each (0.59499...,
+    465.32499...) once showed 0.59 and 465.32 while 757.075 showed 757.08. Real data: every
+    price on a half cent in SPY's 2026-11-20 chain and quotes, which held such prices both ways.
+    """
+    half = [v for v in _half_cents() if len(repr(v).partition(".")[2]) == 3]
+    assert len(half) > 100, len(half)
+    assert {f"{v:.2f}" == decimals(v, 2) for v in half} == {True, False}  # binary went both ways
+    assert all(price_text(v) == iv_text(v) == decimals(v, 2) for v in half)
+    assert all(fixed_text(v, 2) == decimals(v, 2) for v in half)
+    assert all(signed_text(-v, 2) == "-" + decimals(v, 2) for v in half)
+    assert (price_text(0.595), price_text(465.325), price_text(757.075)) == (
+        "0.60",
+        "465.33",
+        "757.08",
+    )
+
+
+def test_every_formatter_rounds_a_half_away_from_zero():
+    """INDUCED: a half at each formatter's last place, each sign; worked by hand."""
+    assert (price_text(2.675), price_text(-2.675), fixed_text(1.0005, 3)) == (
+        "2.68",
+        "-2.68",
+        "1.001",
+    )
+    assert (strike_text(0.125), count_text(2.5), count_text(-1_234.5)) == ("0.13", "3", "-1,235")
+    assert (signed_text(0.005, 2), signed_text(-0.005, 2), signed_text(-0.004, 2)) == (
+        "+0.01",
+        "-0.01",
+        "-0.00",
+    )
+    assert (change_percent_text(1.005), signed_count_text(-2.5), signed_text(0.0, 2)) == (
+        "+1.01%",
+        "-3",
+        "0.00",
+    )
+    assert (compact_text(1_234.5), dollars_text(-2_675.0), share_text(0.625)) == (
+        "1.23K",
+        "-$2.68K",
+        "63%",
+    )
+    assert (percent_text(22.5), percent_text(-22.5), percent_text(0.4)) == ("+23%", "-23%", "0%")

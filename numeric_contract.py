@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 import numbers
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import (
     Any,
     overload,
@@ -75,6 +75,19 @@ def float_positive_or_none(value: Any) -> float | None:
     return v if v is not None and v > 0.0 else None
 
 
+def _rounded(value: float, places: int, scale: int = 0) -> Decimal:
+    """Return `value` times 10**`scale` to `places` decimals: THE rounding of every number shown.
+
+    From the decimal digits the value was sent with (its shortest repr, so Schwab's 0.595 is
+    0.595, never the binary 0.594999...), a half rounded away from zero, as a bank rounds
+    (operator, message 28: "the most precise data from Schwab but then on the screen only two
+    decimal points"). Binary rounding showed 0.595 as 0.59 and 757.075 as 757.08: a half went
+    up or down by the float under it. The value itself keeps every digit; only its text rounds.
+    """
+    exact = Decimal(repr(float(value))).scaleb(scale)
+    return exact.quantize(Decimal(10) ** -places, ROUND_HALF_UP)
+
+
 @overload
 def price_text(value: float) -> str: ...
 @overload
@@ -89,7 +102,7 @@ def price_text(value: float | None) -> str | None:
     """
     if value is None:
         return None
-    return f"{float(value):.2f}"
+    return format(_rounded(value, 2), "f")
 
 
 def dte_text(days: float | None) -> str | None:
@@ -112,7 +125,7 @@ def strike_text(value: float | None) -> str | None:
     """
     if value is None:
         return None
-    return f"{float(value):.2f}".rstrip("0").rstrip(".")
+    return price_text(value).rstrip("0").rstrip(".")
 
 
 def iv_text(value: float | None) -> str | None:
@@ -141,7 +154,7 @@ def fixed_text(value: float | None, places: int) -> str | None:
     """
     if value is None:
         return None
-    return f"{float(value):.{places}f}"
+    return format(_rounded(value, places), "f")
 
 
 def count_text(value: float | None) -> str | None:
@@ -152,11 +165,11 @@ def count_text(value: float | None) -> str | None:
     """
     if value is None:
         return None
-    return f"{float(value):,.0f}"
+    return format(_rounded(value, 0), ",f")
 
 
-#: compact_text's units, each with its decimals: whole below a thousand, then two decimals
-_COMPACT_UNITS = ((1.0, "", 0), (1e3, "K", 2), (1e6, "M", 2), (1e9, "B", 2))
+#: compact_text's units, each its power of ten and decimals: whole below a thousand, then two
+_COMPACT_UNITS = ((0, "", 0), (3, "K", 2), (6, "M", 2), (9, "B", 2))
 
 
 def compact_text(value: float | None) -> str | None:
@@ -175,12 +188,12 @@ def compact_text(value: float | None) -> str | None:
 
 def _compact(size_of: float) -> tuple[str, str]:
     """Return a value of no sign as compact_text writes it, with its unit (_COMPACT_UNITS)."""
-    for size, unit, places in _COMPACT_UNITS[:-1]:
-        shown = f"{size_of / size:.{places}f}"
-        if float(shown) < 1000.0:
-            return shown, unit
-    size, unit, places = _COMPACT_UNITS[-1]
-    return f"{size_of / size:.{places}f}", unit
+    for power, unit, places in _COMPACT_UNITS[:-1]:
+        shown = _rounded(size_of, places, -power)
+        if shown < 1000:
+            return format(shown, "f"), unit
+    power, unit, places = _COMPACT_UNITS[-1]
+    return format(_rounded(size_of, places, -power), "f"), unit
 
 
 @overload
@@ -200,14 +213,16 @@ def dollars_text(value: float | None) -> str | None:
     return f"-${text[1:]}" if text.startswith("-") else f"${text}"
 
 
-def _signed(value: float, spec: str) -> str:
-    """Return a change written by format `spec` with its sign: THE rule of every signed change.
+def _signed(value: float, places: int, separator: str = "") -> str:
+    """Return a change to `places` decimals with its sign: THE rule of every signed change.
 
-    A change keeps its true direction when it rounds to zero: -0.004 is "-0.00", never "+0.00"
-    or "0.00" (operator, message 461: "a bank never shows a debit as +0.00"). A change of exactly
-    0 has no direction, so it carries no sign: "0.00".
+    Rounded by _rounded; `separator` "," groups thousands. A change keeps its true direction
+    when it rounds to zero: -0.004 is "-0.00", never "+0.00" or "0.00" (operator, message 461:
+    "a bank never shows a debit as +0.00"). A change of exactly 0 has no direction, so it
+    carries no sign: "0.00".
     """
-    return format(value, "+" + spec) if value != 0 else format(0.0, spec)
+    shown = format(_rounded(abs(value), places), separator + "f")
+    return shown if value == 0 else ("-" if value < 0 else "+") + shown
 
 
 def change_percent_text(value: float | None) -> str | None:
@@ -217,7 +232,7 @@ def change_percent_text(value: float | None) -> str | None:
     """
     if value is None:
         return None
-    return f"{_signed(float(value), '.2f')}%"
+    return f"{_signed(value, 2)}%"
 
 
 def signed_count_text(value: float | None) -> str | None:
@@ -227,7 +242,7 @@ def signed_count_text(value: float | None) -> str | None:
     """
     if value is None:
         return None
-    return _signed(float(value), ",.0f")
+    return _signed(value, 0, ",")
 
 
 @overload
@@ -243,7 +258,7 @@ def signed_text(value: float | None, places: int) -> str | None:
     """
     if value is None:
         return None
-    return _signed(float(value), f".{places}f")
+    return _signed(value, places)
 
 
 @overload
@@ -259,7 +274,7 @@ def share_text(fraction: float | None) -> str | None:
     """
     if fraction is None:
         return None
-    return f"{float(fraction):.0%}"
+    return f"{_rounded(fraction, 0, 2)}%"
 
 
 def percent_text(value: float | None) -> str | None:
@@ -269,5 +284,5 @@ def percent_text(value: float | None) -> str | None:
     """
     if value is None:
         return None
-    whole = math.floor(abs(float(value)) + 0.5)
+    whole = _rounded(abs(value), 0)
     return "0%" if whole == 0 else f"{'+' if value > 0 else '-'}{whole}%"

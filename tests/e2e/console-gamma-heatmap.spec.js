@@ -211,6 +211,7 @@ const {
 const { routeWatchlist } = require("./fixtures/watchlist");
 // The page's requests, watched until its work runs out (tests/e2e/fixtures/settled.js).
 const { watchRequests, holdClock } = require("./fixtures/settled");
+const { decimals } = require("./fixtures/numbers");
 
 // The panels the page's socket sends this test (a test sets its own before the page opens), and
 // the program's side of that socket: `sock.changed(kind)` sends the kind's panels again, as the
@@ -2153,7 +2154,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
       put_delta_wall: 562.5,
     };
     const sameDayText = {};
-    for (const [k, v] of Object.entries(sameDay)) sameDayText[k] = v.toFixed(2);
+    for (const [k, v] of Object.entries(sameDay)) sameDayText[k] = decimals(v, 2);
     panels.terrain = Object.assign({}, TERRAIN, { same_day: sameDay, same_day_text: sameDayText });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#klBody .kl-pairs .h").nth(0)).toHaveText("Regular");

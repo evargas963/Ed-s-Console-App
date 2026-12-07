@@ -11,6 +11,7 @@ const path = require("path");
 const { mockPriceSocket, priceRow, strikeNotKnown } = require("./fixtures/price_socket");
 const { routeWatchlist } = require("./fixtures/watchlist");
 const { watchRequests, holdClock } = require("./fixtures/settled");
+const { decimals } = require("./fixtures/numbers");
 
 const {
   REAL,
@@ -881,9 +882,9 @@ test("Right Now: the spot keeps its last trade time", async ({ page }) => {
   deskPanels().levels = levelsAt(LEVELS);
   await openView(page, "trade-desk", "right-now");
   await expect(page.locator("#tdBody .fl-meta")).toHaveText(
-    "spot " + SPOT.toFixed(2) + " · last trade Fri 10/02 10:00 AM CT · 1s",
+    "spot " + decimals(SPOT, 2) + " · last trade Fri 10/02 10:00 AM CT · 1s",
   );
-  await expect(page.locator("#hPx")).toHaveText(SPOT.toFixed(2));
+  await expect(page.locator("#hPx")).toHaveText(decimals(SPOT, 2));
 });
 
 test.describe("Trade Desk renders served values", () => {
@@ -2590,7 +2591,7 @@ test.describe("Trade Desk renders served values", () => {
     const wide =
       listed(REAL.strikes_wider).join(",") +
       " | spot " +
-      SPOT.toFixed(2) +
+      decimals(SPOT, 2) +
       " · last trade Thu 11/12 09:30 AM CT · 1s";
     await page.addInitScript(() => {
       localStorage.setItem("ed_ticker", "SPY");
