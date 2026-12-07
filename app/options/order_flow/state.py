@@ -371,9 +371,9 @@ class OrderFlowState:
         minute of the cut as the last checkpoint, or with nothing changed. Each changed contract's
         minutes added since, its newest values (_Record.kept) and the version of its record it last
         took, as its look-back reads it (stream_spine.look_back_seed). It adds to the last one
-        (`prev_ts`), but for an ET day's first, which adds to none: each day's checkpoints are a
-        chain of their own, as a start reads them (restore), and a record begun that day is kept
-        from its first minute.
+        (`previous_cut_ts`), but for an ET day's first, which adds to none: each day's checkpoints
+        are a chain of their own, as a start reads them (restore), and a record begun that day is
+        kept from its first minute.
         """
         with self._lock:
             cut = self._cut
@@ -390,10 +390,10 @@ class OrderFlowState:
             self._checkpointed = cut
             self._changed.clear()
         return {
-            "ts": cut,
-            "day": day,
-            "prev_ts": prev,
-            "body": {"records": records, "seeds": seeds},
+            "cut_ts": cut,
+            "cut_et_date": day,
+            "previous_cut_ts": prev,
+            "look_back_changes": {"records": records, "seeds": seeds},
         }
 
     def restore(
@@ -418,24 +418,24 @@ class OrderFlowState:
         seeds: dict[str, LookBackSeed] = {}
         cut: float | None = None
         passed = 0
-        for ts, prev, stored in checkpoints:
-            if prev is not None and prev != cut:
+        for cut_ts, previous_cut_ts, stored in checkpoints:
+            if previous_cut_ts is not None and previous_cut_ts != cut:
                 passed += 1
                 continue
-            body = decode_json_blob(stored)
-            if any(s.keys() != LookBackSeed.__required_keys__ for s in body["seeds"].values()):
+            changes = decode_json_blob(stored)
+            if any(s.keys() != LookBackSeed.__required_keys__ for s in changes["seeds"].values()):
                 passed += 1
                 continue
-            if prev is None:  # a run that began with none: its records from its start
+            if previous_cut_ts is None:  # a run that began with none: its records from its start
                 records, seeds = {}, {}
-            for sym, kept in body["records"].items():
+            for sym, kept in changes["records"].items():
                 if kept[0] != day:
                     continue
                 if sym not in records:
                     records[sym] = _Record(day)
                 records[sym].add(kept)
-            seeds.update(body["seeds"])
-            cut = ts
+            seeds.update(changes["seeds"])
+            cut = cut_ts
         if passed:
             log.warning(
                 "look-back: %d checkpoints of %s passed over, each adding to one not in the "

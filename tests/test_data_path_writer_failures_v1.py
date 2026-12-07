@@ -27,6 +27,7 @@ import subprocess
 import sys
 import threading
 import tracemalloc
+import weakref
 from collections.abc import Buffer
 from contextlib import closing
 from datetime import timedelta
@@ -113,7 +114,9 @@ def _failures(db) -> list:
             "SELECT 1 FROM sqlite_master WHERE name='stream_write_failures'"
         ).fetchone():
             return []
-        return conn.execute("SELECT topic, msg_json, error FROM stream_write_failures").fetchall()
+        return conn.execute(
+            "SELECT refused_topic, refused_message, write_error FROM stream_write_failures"
+        ).fetchall()
 
 
 def _count(db, table: str) -> int:
@@ -967,7 +970,7 @@ def test_price_levels_posted_while_the_writer_spills_come_back_as_the_tickers_ne
         _bus, _health, _daemon, task, during = await _spilled(writer, stop)
         spilled = _spill(during)["messages"]
         for snap, at in ((first, FRIDAY), (newer, later)):
-            writer.post({"ticker": POSTED_TK, "posted_ts": at.timestamp(), "snapshot": snap})
+            writer.post({"ticker": POSTED_TK, "posted_ts": at.timestamp(), "posted_snapshot": snap})
         await until(lambda: _spill(writer.status())["messages"] == spilled + 2, state=writer.status)
         holder.execute("COMMIT")
         await until(lambda: writer.status()["spill"] is None, state=writer.status)
@@ -979,8 +982,10 @@ def test_price_levels_posted_while_the_writer_spills_come_back_as_the_tickers_ne
     finally:
         holder.close()
     with closing(sqlite3.connect(db)) as conn:
-        rows = conn.execute("SELECT ticker, posted_ts, body FROM posted_price_levels").fetchall()
-    assert [(tk, ts) for tk, ts, _body in rows] == [(POSTED_TK, later.timestamp())]
+        rows = conn.execute(
+            "SELECT ticker, posted_ts, posted_snapshot FROM posted_price_levels"
+        ).fetchall()
+    assert [(tk, ts) for tk, ts, _posted in rows] == [(POSTED_TK, later.timestamp())]
     assert decode_json_blob(rows[0][2]) == json.loads(json.dumps(newer))
     assert _stored_quotes(db) == [e["content"] for e in _EVENTS]
 
@@ -1014,7 +1019,8 @@ def test_a_database_refusing_writes_at_start_never_stops_the_writer_starting(tmp
     spill.write_bytes(len(record).to_bytes(4, "big") + record)
     with closing(sqlite3.connect(db)) as conn, conn:
         conn.execute(
-            "INSERT INTO stream_spill_progress(spill, written_back) VALUES(?, 1)", (spill.name,)
+            "INSERT INTO stream_spill_progress(spill_file, written_back) VALUES(?, 1)",
+            (spill.name,),
         )
     os.chmod(db, stat.S_IREAD)
     try:
@@ -1219,7 +1225,7 @@ def test_a_spill_file_is_resumed_after_its_committed_part_and_a_crash_cut_record
     newer.write_bytes(b"".join(len(r).to_bytes(4, "big") + r for r in records[:2]))
     with closing(sqlite3.connect(db)) as conn, conn:
         conn.executemany(
-            "INSERT INTO stream_spill_progress(spill, written_back) VALUES(?,?)",
+            "INSERT INTO stream_spill_progress(spill_file, written_back) VALUES(?,?)",
             [(older.name, 4), (newer.name, 2)],
         )
 
@@ -1233,7 +1239,9 @@ def test_a_spill_file_is_resumed_after_its_committed_part_and_a_crash_cut_record
             )
         ]
         progress = conn.execute("SELECT COUNT(*) FROM stream_spill_progress").fetchone()[0]
-        kept = conn.execute("SELECT topic, msg_json, error FROM stream_write_failures").fetchall()
+        kept = conn.execute(
+            "SELECT refused_topic, refused_message, write_error FROM stream_write_failures"
+        ).fetchall()
     assert stored == [1790863200.0 + i for i in range(4, len(_EVENTS))], (
         "not the uncommitted records once, in order"
     )
@@ -1248,8 +1256,8 @@ def test_a_spill_file_is_resumed_after_its_committed_part_and_a_crash_cut_record
 @pytest.mark.parametrize(
     ("statement", "sent"),
     [
-        ("INSERT", lambda name: {"spill": name, "written_back": len(_EVENTS)}),
-        ("DELETE", lambda name: {"spill": name}),
+        ("INSERT", lambda name: {"spill_file": name, "written_back": len(_EVENTS)}),
+        ("DELETE", lambda name: {"spill_file": name}),
     ],
 )
 def test_a_spill_progress_statement_that_fails_for_its_own_reason_is_kept_and_the_writer_goes_on(
@@ -1372,7 +1380,8 @@ def test_a_found_spill_whose_cut_bytes_were_kept_is_deleted_without_keeping_them
     spill.write_bytes(len(record).to_bytes(4, "big") + record + b"\x00\x00\x01")
     with closing(sqlite3.connect(db)) as conn, conn:
         conn.execute(
-            "INSERT INTO stream_spill_progress(spill, written_back) VALUES(?, 2)", (spill.name,)
+            "INSERT INTO stream_spill_progress(spill_file, written_back) VALUES(?, 2)",
+            (spill.name,),
         )
     _run_until_no_spill(CaptureWriter(db, batch_rows=1, batch_sec=0.01))
     with closing(sqlite3.connect(db)) as conn, conn:
@@ -1410,7 +1419,7 @@ def test_a_damaged_length_found_at_start_keeps_every_byte_after_it(tmp_path):
         ]
         kept = [
             json.loads(m).encode("latin-1")
-            for (m,) in conn.execute("SELECT msg_json FROM stream_write_failures")
+            for (m,) in conn.execute("SELECT refused_message FROM stream_write_failures")
         ]
     assert stored == [1790863200.0]
     assert kept == [rest], "the bytes after the damaged length are not all kept, exactly"
@@ -1956,6 +1965,79 @@ def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path):
     }
 
 
+class _Held(dict):
+    """A bus message the writer reads as the dict it is, which a test can hold weakly."""
+
+
+def test_a_message_spilled_to_disk_leaves_memory_as_it_is_spilled(tmp_path):
+    """A held message is in memory only while the writer holds it there, never after its spill.
+
+    INDUCED CONDITIONS: the production mix (_MIX), each frame decoded as the stream decodes it
+    and published on the bus, is queued for the writer before its thread starts, so its first
+    round is the whole mix; another connection holds the write lock, and the writer waits 30 s
+    (retry_sec, an input) before it tries again. Its cap (100 kB, an input) holds the first
+    messages in memory and spills the rest. During that wait each spilled message is freed (a
+    weak reference to it reads None) and each held in memory is alive; once the lock is
+    released, every message reaches the database once.
+    """
+    frames = _mix_frames()
+    n = len(frames)
+    db = tmp_path / "stream_capture.db"
+    writer = CaptureWriter(
+        db, batch_rows=n, timeout_sec=0.05, retry_sec=30.0, hold_cap_bytes=100_000
+    )
+    holder = sqlite3.connect(db, isolation_level=None, check_same_thread=False)
+
+    async def go() -> tuple[list[bool], WriterStatus]:
+        bus, health, stop = MessageBus(), HealthRegistry(), asyncio.Event()
+        published = bus.subscribe("", policy=LOG)
+        handlers = {s: connection._publisher(s, bus, health) for s in {s for s, _f, _t in frames}}
+        for service, frame, at in frames:
+            handlers[service](json.loads(frame), at)
+
+        def queued(topic: str, msg: dict[str, Any]) -> weakref.ref[_Held]:
+            """Queue a copy of `msg` for the writer, whose queue holds its only reference."""
+            held = _Held(msg)
+            writer._q.put((topic, held))
+            return weakref.ref(held)
+
+        refs: list[weakref.ref[_Held]] = []
+        for _ in range(n):
+            topic, msg = await published.get()
+            refs.append(queued(topic, msg))
+        holder.execute("BEGIN IMMEDIATE")
+        task = asyncio.create_task(writer.run(MessageBus().subscribe("", policy=LOG), stop=stop))
+
+        def all_held() -> bool:
+            s = writer.status()
+            return (
+                s["state"] == "blocked"
+                and s["spill"] is not None
+                and s["spill"]["messages"] + s["waiting"] == n
+            )
+
+        await until(all_held, seconds=30.0)
+        during = writer.status()
+        alive = [r() is not None for r in refs]
+        holder.execute("COMMIT")
+        stop.set()  # the stop ends the wait; what is held is written first
+        await task
+        return alive, during
+
+    try:
+        alive, during = asyncio.run(go())
+    finally:
+        holder.close()
+
+    in_memory, spilled = during["waiting"], _spill(during)["messages"]
+    assert in_memory > 0 and spilled > 0 and in_memory + spilled == n
+    assert alive[:in_memory] == [True] * in_memory, "a message held in memory was lost"
+    assert alive[in_memory:] == [False] * spilled, (
+        f"{sum(alive[in_memory:])} of {spilled} messages on disk were still in memory"
+    )
+    assert _mix_rows(db) == n
+
+
 class _ArmedDefect(dict):
     """STAND-IN for a defect in the writer that shows only once armed.
 
@@ -2135,7 +2217,9 @@ def test_a_damaged_spill_record_is_kept_as_sent_and_every_record_after_it_is_wri
     path = Path(during["spill"]["path"])
     stored = _stored_quotes(db)
     with closing(sqlite3.connect(db)) as conn, conn:
-        kept = conn.execute("SELECT topic, error FROM stream_write_failures").fetchall()
+        kept = conn.execute(
+            "SELECT refused_topic, write_error FROM stream_write_failures"
+        ).fetchall()
     assert stored == [e["content"] for e in _EVENTS[:-1]] + [_EVENTS[0]["content"]], (
         "not every good record, in order, the one received after the damaged record included"
     )

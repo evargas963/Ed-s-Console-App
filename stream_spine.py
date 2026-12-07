@@ -28,7 +28,7 @@ import re
 import sqlite3
 import sys
 import threading
-from collections import Counter
+from collections import Counter, deque
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -155,14 +155,14 @@ CREATE INDEX IF NOT EXISTS idx_rer_ts ON rest_expirations_raw(ts_recv);
 -- nightly keep in blocks: their table, the first and last receipt time, how many, the column
 -- names, and the rows (archive_block: a JSON list per row, gzip-compressed, lossless).
 CREATE TABLE IF NOT EXISTS stream_archive (
-    source TEXT NOT NULL,
-    first_ts REAL NOT NULL,
-    last_ts REAL NOT NULL,
-    rows INTEGER NOT NULL,
-    columns TEXT NOT NULL,
-    body BLOB NOT NULL
+    archived_table TEXT NOT NULL,
+    first_ts_recv REAL NOT NULL,
+    last_ts_recv REAL NOT NULL,
+    row_count INTEGER NOT NULL,
+    column_names TEXT NOT NULL,
+    archive_block BLOB NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_sa_source_ts ON stream_archive(source, first_ts);
+CREATE INDEX IF NOT EXISTS idx_sa_source_ts ON stream_archive(archived_table, first_ts_recv);
 -- Schwab's /markets answers, verbatim: one row per market date asked, its status and the whole
 -- answer.
 CREATE TABLE IF NOT EXISTS stream_markets_raw (
@@ -209,12 +209,12 @@ CREATE INDEX IF NOT EXISTS idx_sfs_ts ON stream_feed_status(checked_ts);
 -- stream_spill_progress for a statement of the writer's own), the message as JSON, and the
 -- error (type and text). Nothing here is a correction; each row is what could not be stored.
 CREATE TABLE IF NOT EXISTS stream_write_failures (
-    ts REAL NOT NULL,
-    topic TEXT NOT NULL,
-    msg_json TEXT NOT NULL,
-    error TEXT NOT NULL
+    refused_ts REAL NOT NULL,
+    refused_topic TEXT NOT NULL,
+    refused_message TEXT NOT NULL,
+    write_error TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_swf_ts ON stream_write_failures(ts);
+CREATE INDEX IF NOT EXISTS idx_swf_ts ON stream_write_failures(refused_ts);
 -- Every level a price reached or passed, one row per cross, each price's crosses written together
 -- (store_first: the console holds a cross only once it is here).
 CREATE TABLE IF NOT EXISTS level_crosses (
@@ -247,35 +247,36 @@ CREATE TABLE IF NOT EXISTS total_gamma_moves (
 -- Each ticker's price-level snapshot as its producer last posted it (server._publish_price_levels),
 -- one row per ticker, replaced at each posting: the balance a start shows at once, until the first
 -- build from the bars replaces it. It is the program's own, never Schwab's, whose records stay
--- append-only. `body` is calc.liquidity_value_engine.posted_snapshot's, gzip-compressed JSON
--- (json_blob_codec.encode_json_blob); `posted_ts` the producer's `now` for it (the bar writer's:
--- when the batch that built it began).
+-- append-only. `posted_snapshot` is calc.liquidity_value_engine.posted_snapshot's, gzip-compressed
+-- JSON (json_blob_codec.encode_json_blob), and `session_date` its session; `posted_ts` the
+-- producer's `now` for it (the bar writer's: when the batch that built it began).
 CREATE TABLE IF NOT EXISTS posted_price_levels (
     ticker TEXT PRIMARY KEY,
     session_date TEXT NOT NULL,
     posted_ts REAL NOT NULL,
-    body BLOB NOT NULL
+    posted_snapshot BLOB NOT NULL
 );
 -- The option contracts' look-back records (app.options.order_flow.state), checkpointed each
--- minute (OrderFlowState.checkpoint): `ts` the cut (every LEVELONE_OPTIONS message received before
--- it was applied, none after; a start replays from it on), `day` its ET market day, `prev_ts` the
--- checkpoint this one adds to (NULL: none, the day's first of its run), `body` each contract
--- changed since, its minutes added, its newest values and its record's fields the look-back reads
--- (look_back_seed), compressed JSON (json_blob_codec). A start reads its day's back (AGENTS.md
--- rule 6's one live read): the program's own, never Schwab's, whose records stay append-only.
--- Kept five sessions by the daily keep (KEPT_BY_TIME, by `ts`; the operator's yes, message 542).
+-- minute (OrderFlowState.checkpoint): `cut_ts` the cut (every LEVELONE_OPTIONS message received
+-- before it was applied, none after; a start replays from it on), `cut_et_date` its ET date,
+-- `previous_cut_ts` the cut of the checkpoint this one adds to (NULL: none, the day's first of its
+-- run), `look_back_changes` each contract changed since, its minutes added, its newest values and
+-- its record's fields the look-back reads (look_back_seed), compressed JSON (json_blob_codec). A
+-- start reads its day's back (AGENTS.md rule 6's one live read): the program's own, never
+-- Schwab's, whose records stay append-only. Kept five sessions by the daily keep (KEPT_BY_TIME, by
+-- `cut_ts`; the operator's yes, message 542).
 CREATE TABLE IF NOT EXISTS lookback_checkpoints (
-    ts REAL NOT NULL,
-    day TEXT NOT NULL,
-    prev_ts REAL,
-    body BLOB NOT NULL
+    cut_ts REAL NOT NULL,
+    cut_et_date TEXT NOT NULL,
+    previous_cut_ts REAL,
+    look_back_changes BLOB NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_lbc_day ON lookback_checkpoints(day, ts);
-CREATE INDEX IF NOT EXISTS idx_lbc_ts ON lookback_checkpoints(ts);
+CREATE INDEX IF NOT EXISTS idx_lbc_day ON lookback_checkpoints(cut_et_date, cut_ts);
+CREATE INDEX IF NOT EXISTS idx_lbc_ts ON lookback_checkpoints(cut_ts);
 -- How far each spill file's write-back got, written in the same transaction as each part it
 -- wrote: how many of its records are in the database.
 CREATE TABLE IF NOT EXISTS stream_spill_progress (
-    spill TEXT PRIMARY KEY,
+    spill_file TEXT PRIMARY KEY,
     written_back INTEGER NOT NULL
 );
 -- The chain history (DATA_FLOW decisions 1 and 7): each capture the chain sweep takes, one row
@@ -338,7 +339,7 @@ READ_INDEXES = {
 #:    sqlite-rename-column).
 #: 3: the five streamed tables' columns under Schwab's own names, as the messages carry them: the
 #:    item's `key`, the item as `content`, the frame's `timestamp`. An archive block
-#:    keeps the names its columns had when it was made (stream_archive.columns); its rows are read
+#:    keeps the names its columns had when it was made (its column_names); its rows are read
 #:    by position (unarchived), which a rename keeps.
 #: 4: Schwab's REST answers' tables, as their messages carry them: each answer under its
 #:    endpoint's own name (`chains`, `quotes`, `expirationchain`, `pricehistory`, `market_hours`),
@@ -348,6 +349,12 @@ READ_INDEXES = {
 #:    `ticker`, `outcome`, `watchlist`, `status_code`, Schwab's `/quotes` answer as `quotes`),
 #:    Schwab's answers to subscriptions (`ts_recv`, Schwab's `msg`) and the feeds' status
 #:    (`checked_ts`, `feed_service`, `schwab_socket_open`, `symbols_held`).
+#: 6: the Recorder's own tables, each column named for what it holds, as its record carries it:
+#:    the archive's (`archived_table`, `first_ts_recv`, `last_ts_recv`, `row_count`,
+#:    `column_names`, `archive_block`), the refused writes' (`refused_ts`, `refused_topic`,
+#:    `refused_message`, `write_error`), the posted levels' `posted_snapshot`, the look-back
+#:    checkpoints' (`cut_ts`, `cut_et_date`, `previous_cut_ts`, `look_back_changes`) and the spill
+#:    write-back's `spill_file`.
 SCHEMA_CHANGES: tuple[tuple[str, ...], ...] = (
     (
         "DROP INDEX IF EXISTS idx_complete_chain_captures_latest",
@@ -406,6 +413,24 @@ SCHEMA_CHANGES: tuple[tuple[str, ...], ...] = (
         "ALTER TABLE stream_feed_status RENAME COLUMN service TO feed_service",
         "ALTER TABLE stream_feed_status RENAME COLUMN socket_open TO schwab_socket_open",
         "ALTER TABLE stream_feed_status RENAME COLUMN held TO symbols_held",
+    ),
+    (
+        "ALTER TABLE stream_archive RENAME COLUMN source TO archived_table",
+        "ALTER TABLE stream_archive RENAME COLUMN first_ts TO first_ts_recv",
+        "ALTER TABLE stream_archive RENAME COLUMN last_ts TO last_ts_recv",
+        "ALTER TABLE stream_archive RENAME COLUMN rows TO row_count",
+        "ALTER TABLE stream_archive RENAME COLUMN columns TO column_names",
+        "ALTER TABLE stream_archive RENAME COLUMN body TO archive_block",
+        "ALTER TABLE stream_write_failures RENAME COLUMN ts TO refused_ts",
+        "ALTER TABLE stream_write_failures RENAME COLUMN topic TO refused_topic",
+        "ALTER TABLE stream_write_failures RENAME COLUMN msg_json TO refused_message",
+        "ALTER TABLE stream_write_failures RENAME COLUMN error TO write_error",
+        "ALTER TABLE posted_price_levels RENAME COLUMN body TO posted_snapshot",
+        "ALTER TABLE lookback_checkpoints RENAME COLUMN ts TO cut_ts",
+        "ALTER TABLE lookback_checkpoints RENAME COLUMN day TO cut_et_date",
+        "ALTER TABLE lookback_checkpoints RENAME COLUMN prev_ts TO previous_cut_ts",
+        "ALTER TABLE lookback_checkpoints RENAME COLUMN body TO look_back_changes",
+        "ALTER TABLE stream_spill_progress RENAME COLUMN spill TO spill_file",
     ),
 )
 
@@ -565,10 +590,10 @@ def chart_fields(item: dict[str, Any]) -> BarFields:
     )
 
 
-def unarchived(bodies: Iterable[bytes]) -> list[tuple[Any, ...]]:
-    """Return the rows of archive blocks `bodies`, in order, as their columns held them."""
+def unarchived(blocks: Iterable[bytes]) -> list[tuple[Any, ...]]:
+    """Return the rows of archive blocks `blocks`, in order, as their columns held them."""
     return [
-        tuple(json.loads(line)) for body in bodies for line in decode_text_blob(body).split("\n")
+        tuple(json.loads(line)) for block in blocks for line in decode_text_blob(block).split("\n")
     ]
 
 
@@ -1192,7 +1217,7 @@ class PostedLevelsMessage(TypedDict):
 
     ticker: str
     posted_ts: float
-    snapshot: PostedSnapshot
+    posted_snapshot: PostedSnapshot
 
 
 #: the topic kind of the option contracts' look-back checkpoint (LookBackCheckpoint), the
@@ -1201,16 +1226,17 @@ LOOK_BACK = "lookback"
 
 
 class LookBackCheckpoint(TypedDict):
-    """The option contracts' look-back records at the cut `ts`, a row of lookback_checkpoints.
+    """The option contracts' look-back records at the cut `cut_ts`, a row of lookback_checkpoints.
 
-    `body`: each contract changed since the checkpoint `prev_ts` (None: none before it), as
-    state.OrderFlowState.checkpoint writes it and restore reads it back.
+    `look_back_changes`: each contract changed since the checkpoint cut at `previous_cut_ts`
+    (None: none before it), as state.OrderFlowState.checkpoint writes it and restore reads it
+    back; `cut_et_date`: the cut's ET date.
     """
 
-    ts: float
-    day: str
-    prev_ts: float | None
-    body: dict[str, Any]
+    cut_ts: float
+    cut_et_date: str
+    previous_cut_ts: float | None
+    look_back_changes: dict[str, Any]
 
 
 #: the topic kind of a move of Gamma Total (TotalGammaMoveMessage), the console's own
@@ -1387,6 +1413,26 @@ def _watchlist_row(m: WatchlistMessage) -> tuple[float, str, str, str, int | Non
     )
 
 
+def _posted_levels_row(m: PostedLevelsMessage) -> tuple[str, str, float, bytes]:
+    """Return a ticker's price levels as posted as its posted_price_levels row."""
+    return (
+        m["ticker"],
+        m["posted_snapshot"]["session_date"],
+        m["posted_ts"],
+        encode_json_blob(m["posted_snapshot"], default=None),
+    )
+
+
+def _look_back_row(m: LookBackCheckpoint) -> tuple[float, str, float | None, bytes]:
+    """Return a look-back checkpoint as its lookback_checkpoints row."""
+    return (
+        m["cut_ts"],
+        m["cut_et_date"],
+        m["previous_cut_ts"],
+        encode_json_blob(m["look_back_changes"], default=None),
+    )
+
+
 #: each kind's insert and the row it binds, built from the message. The builder is handed every
 #: message of its kind as it came, one without the shape its table needs included: what it raises
 #: then is the message's own failure (ROW_FAILURES), so its parameter is not a dict by type.
@@ -1459,19 +1505,15 @@ _INSERTS: dict[str, tuple[str, Callable[[Any], tuple[Any, ...]]]] = {
     # the ticker's one row, replaced (CaptureWriter.post): a statement's later row for a ticker
     # replaces its earlier one, so the newest posted stands
     POSTED_LEVELS: (
-        "INSERT OR REPLACE INTO posted_price_levels(ticker,session_date,posted_ts,body) "
-        "VALUES(?,?,?,?)",
-        lambda m: (
-            m["ticker"],
-            m["snapshot"]["session_date"],
-            m["posted_ts"],
-            encode_json_blob(m["snapshot"], default=None),
-        ),
+        "INSERT OR REPLACE INTO posted_price_levels(ticker,session_date,posted_ts,"
+        "posted_snapshot) VALUES(?,?,?,?)",
+        _posted_levels_row,
     ),
     # one row a checkpoint, whole or not written (CaptureWriter.checkpoint)
     LOOK_BACK: (
-        "INSERT INTO lookback_checkpoints(ts,day,prev_ts,body) VALUES(?,?,?,?)",
-        lambda m: (m["ts"], m["day"], m["prev_ts"], encode_json_blob(m["body"], default=None)),
+        "INSERT INTO lookback_checkpoints(cut_ts,cut_et_date,previous_cut_ts,look_back_changes) "
+        "VALUES(?,?,?,?)",
+        _look_back_row,
     ),
     # one row a book's move (CaptureWriter.total_gamma)
     TOTAL_GAMMA: (
@@ -1766,8 +1808,8 @@ KEPT_BY_TIME = (
     ("rest_expirations_raw", "ts_recv"),
     ("stream_subscriptions", "ts_recv"),
     ("stream_feed_status", "checked_ts"),
-    ("stream_write_failures", "ts"),
-    ("lookback_checkpoints", "ts"),
+    ("stream_write_failures", "refused_ts"),
+    ("lookback_checkpoints", "cut_ts"),
 )
 #: rows removed in one transaction, so a live write never waits behind a long delete
 PRUNE_ROWS = 20000
@@ -1822,15 +1864,15 @@ class RowWritten:
 
 @dataclass(frozen=True)
 class KeptFailure:
-    """A message kept as sent in stream_write_failures.
+    """A message kept as sent in stream_write_failures, its row's values under its columns' names.
 
     Its topic, the message, the error (type and text) and when the write failed.
     """
 
-    topic: str
-    msg: Any
-    error: str
-    ts: float
+    refused_topic: str
+    refused_message: Any
+    write_error: str
+    refused_ts: float
 
 
 class SpillStatus(TypedDict):
@@ -1986,7 +2028,8 @@ def _held_size(item: Item) -> int:
     seen: set[int] = set()
     if isinstance(item, KeptFailure):
         return sys.getsizeof(item) + sum(
-            _object_bytes(v, seen) for v in (item.topic, item.msg, item.error)
+            _object_bytes(v, seen)
+            for v in (item.refused_topic, item.refused_message, item.write_error)
         )
     topic, msg = item
     total = sys.getsizeof(item) + _object_bytes(topic, seen) + sys.getsizeof(msg)
@@ -1997,23 +2040,31 @@ def _held_size(item: Item) -> int:
 
 
 def _received(item: Item) -> float | None:
-    """When the daemon received a message.
+    """When the daemon received a message: its `ts_recv`, or a kept failure's time.
 
-    Its `ts_recv` (`ts` for a status or a subscription answer; a kept failure's time).
+    None for a record of the program's own (a feed status, a watchlist change, posted levels, a
+    checkpoint, a move of Gamma Total), which was made, not received.
     """
     if isinstance(item, KeptFailure):
-        return item.ts
-    msg = item[1]
-    return msg["ts_recv"] if msg.get("ts_recv") is not None else msg.get("ts")
+        return item.refused_ts
+    return item[1].get("ts_recv")
 
 
 def _spill_record(item: Item) -> bytes:
     """Return a held message as one spill record's JSON.
 
-    The topic and the message as sent (a kept failure with its error and time).
+    The topic and the message as sent (a kept failure with its error and time, under its
+    fields' names).
     """
     if isinstance(item, KeptFailure):
-        rec = {"kept": {"topic": item.topic, "msg": item.msg, "error": item.error, "ts": item.ts}}
+        rec = {
+            "kept": {
+                "refused_topic": item.refused_topic,
+                "refused_message": item.refused_message,
+                "write_error": item.write_error,
+                "refused_ts": item.refused_ts,
+            }
+        }
     else:
         rec = {"topic": item[0], "msg": item[1]}
     return json.dumps(rec, default=repr, separators=(",", ":")).encode("utf-8")
@@ -2093,12 +2144,13 @@ class _Spill:
             now,
         )
 
-    def committed(self, records: int, end: int) -> None:
-        """Record that a written-back part of `records` records is in the database.
+    def committed(self, written_back: int, end: int) -> None:
+        """Record that `written_back` of the file's records are in the database, as committed.
 
-        The next starts at `end`.
+        The count its stream_spill_progress row holds (CaptureWriter._write_back); the next part
+        starts at `end`.
         """
-        self.written_back += records
+        self.written_back = written_back
         self.read_at = end
 
     @classmethod
@@ -2336,7 +2388,7 @@ def _prepared(p: Path) -> list[_Spill]:
         conn.commit()
         if built:
             log.info("stream writer: indexes built: %s", ", ".join(built))
-        progress = dict(conn.execute("SELECT spill, written_back FROM stream_spill_progress"))
+        progress = dict(conn.execute("SELECT spill_file, written_back FROM stream_spill_progress"))
         return [
             _Spill.found(f, progress[f.name] if f.name in progress else 0)
             for f in sorted(p.parent.glob(f"{p.stem}.*.spill"), key=_spill_order)
@@ -2404,8 +2456,9 @@ class CaptureWriter:
         self.lost_last_ts: float | None = None
         self._round: list[Item] = []  # the messages the writer is writing now, in order
         self._stored = 0  # how many of them are in the open batch
-        self._admitting: list[Item] = []  # the messages _admit or the stop's spill is holding now
-        self._admitted = 0  # how many of them are held (in memory, on disk or lost)
+        #: the messages _admit or the stop's spill has still to hold, in order: each leaves as it
+        #: is held (in memory, on disk or lost), so one written to disk is freed then
+        self._admitting: deque[Item] = deque()
         #: log line kind -> [minute last logged, count since]
         self._logged: dict[tuple[str, str], tuple[int, int]] = {}  # kind -> (minute, more since)
         self.state = WRITER_NOT_STARTED
@@ -2518,7 +2571,7 @@ class CaptureWriter:
         no commit: a checkpoint not written is no part of the next start, which reads the one
         before it and replays the messages since (capture.restore_look_back).
         """
-        self._take((f"{LOOK_BACK}.{msg['day']}", dict(msg)))
+        self._take((f"{LOOK_BACK}.{msg['cut_et_date']}", dict(msg)))
 
     def _take(self, item: Item) -> None:
         """Take `item` from another thread, as the one writer.
@@ -2597,13 +2650,16 @@ class CaptureWriter:
         The message as JSON (Python's repr when it is not JSON).
         """
         try:
-            sent = json.dumps(kept.msg, default=repr)
+            sent = json.dumps(kept.refused_message, default=repr)
         except (ValueError, TypeError, RecursionError) as e:
-            log.warning("stream writer: %s is not JSON (%s), kept as its repr", kept.topic, e)
-            sent = repr(kept.msg)
+            log.warning(
+                "stream writer: %s is not JSON (%s), kept as its repr", kept.refused_topic, e
+            )
+            sent = repr(kept.refused_message)
         conn.execute(
-            "INSERT INTO stream_write_failures(ts,topic,msg_json,error) VALUES(?,?,?,?)",
-            (kept.ts, kept.topic, sent, kept.error),
+            "INSERT INTO stream_write_failures(refused_ts,refused_topic,refused_message,"
+            "write_error) VALUES(?,?,?,?)",
+            (kept.refused_ts, kept.refused_topic, sent, kept.write_error),
         )
         return kept
 
@@ -2617,7 +2673,8 @@ class CaptureWriter:
                 self.rows_written += 1
             elif isinstance(out, KeptFailure):
                 self.failures += 1
-                self.last_failure, self.last_failure_ts = f"{out.topic}: {out.error}", out.ts
+                self.last_failure = f"{out.refused_topic}: {out.write_error}"
+                self.last_failure_ts = out.refused_ts
             self._tell(item, out)
         if self.state == WRITER_BLOCKED:
             self.state, self.error, self.error_ts = WRITER_RECORDING, None, None
@@ -2665,8 +2722,7 @@ class CaptureWriter:
                     + len(self._round)
                     - self._stored,
                 )
-                + len(self._admitting)
-                - self._admitted,
+                + len(self._admitting),
                 "held_bytes": self._waiting_bytes,
                 "spill": self._spills[0].status() if self._spills else None,
                 "spills_after": [s.status() for s in self._spills[1:]],
@@ -2745,12 +2801,10 @@ class CaptureWriter:
                 # ended the thread first; a retry's round holds its batch and what was waiting),
                 # those _admit had not yet held, and the queue. A spill file's messages are on
                 # disk: the file stays, listed as left
-                self._unrecorded(
-                    self._unwritten() + self._admitting[self._admitted :] + self._drained(q)
-                )
+                self._unrecorded(self._unwritten() + list(self._admitting) + self._drained(q))
                 self._leave_spills()
                 self._batch, self._waiting, self._round, self._stored = [], [], [], 0
-                self._admitting, self._admitted = [], 0
+                self._admitting = deque()
                 self._batch_spilled = False
             raise
 
@@ -2896,9 +2950,11 @@ class CaptureWriter:
                 holding = bool(self._waiting) or bool(self._spills)
                 with self._lock:
                     self._round, self._stored = self._waiting if holding else incoming, 0
-                if holding:  # the round's messages join the held ones, in order
-                    self._admit(incoming)
-                del incoming  # the round is held by _round only; what was spilled, on disk only
+                    if holding:  # the round's messages join the held ones, in order
+                        self._admitting = deque(incoming)
+                del incoming  # the round is held by _round, or by _admitting until each is held
+                self._admit()
+                refused = None
                 try:
                     if conn is None:
                         conn, analyzed = writer_connection(self.db_path, self.timeout_sec), False
@@ -2938,72 +2994,69 @@ class CaptureWriter:
                     if conn is not None:
                         conn.close()  # its open transaction is rolled back
                     conn = None
-                    self._refused(e, self._unwritten(), holding, stopping)
+                    refused = f"{type(e).__name__}: {e}"
+                # held and waited out once the refusal is gone: its traceback holds the frames
+                # of the try (stored_all's round, _many's rows) while it lives
+                if refused is not None:
+                    self._refused(refused, holding, stopping)
                 with self._lock:  # a finished round's messages are not kept
                     self._round, self._stored = [], 0
         finally:
             if conn is not None:
                 conn.close()
 
-    def _refused(
-        self, error: BaseException, held: list[Item], holding: bool, stopping: bool
-    ) -> None:
-        """Handle the database's refusal of a write.
+    def _refused(self, reason: str, holding: bool, stopping: bool) -> None:
+        """Handle the database's refusal of a write, `reason` its type and text.
 
-        The open batch is rolled back and `held` (its messages and the ones not yet written, in
-        order; spill records stay in their file) is written again after `retry_sec`. At the stop
-        what is held is left on disk.
+        The open batch is rolled back and what is unwritten (its messages and the ones not yet
+        written, in order; spill records stay in their file) is written again after `retry_sec`.
+        At the stop what is held is left on disk.
         """
-        reason = f"{type(error).__name__}: {error}"
-        self._log_once_a_minute(
-            ("refused", reason),
-            "stream writer: the database refused a write, %d messages held: %s",
-            len(held),
-            reason,
-        )
         with self._lock:  # rolled back: none of the round is stored
+            unwritten = self._unwritten()
+            held = len(unwritten)
             self._batch, self._batch_spilled, self._stored = [], False, 0
             if self.state != WRITER_BLOCKED:
                 self.error_ts = self.clock()
             self.state, self.error = WRITER_BLOCKED, reason
             if not holding:  # held now: in memory up to the cap, then spilled
                 self._waiting, self._waiting_bytes = [], 0
-                self._admitting, self._admitted = held, 0
+                self._admitting = deque(unwritten)
             self._round = (
                 self._waiting
             )  # the round is what memory holds (a commit may have emptied it)
-        if not holding:
-            self._admit(held)
+        del unwritten  # each is held by _waiting, or by _admitting until it is held
+        self._log_once_a_minute(
+            ("refused", reason),
+            "stream writer: the database refused a write, %d messages held: %s",
+            held,
+            reason,
+        )
+        self._admit()
         if stopping:
             self._leave_on_disk()
             return
         self._stop_asked.wait(self.retry_sec)  # the stop, taken from the queue next, ends it
 
-    def _admit(self, items: list[Item]) -> None:
-        """Hold `items`, in order.
+    def _admit(self) -> None:
+        """Hold the messages of _admitting, in order, each taken from it as it is held.
 
         While no spill file is open, in memory while the held bytes stay within the cap; then,
         and for every newer message, in the newest spill file. Those not yet held are counted
         held (status) and, if the writer dies, not recorded.
         """
-        with self._lock:
-            self._admitting, self._admitted = items, 0
-        for item in items:
-            if not self._spills:
-                size = _held_size(item)
-                if self._waiting_bytes + size <= self.hold_cap_bytes:
-                    with self._lock:
-                        self._waiting.append(item)
-                        self._waiting_bytes += size
-                        self._admitted += 1
-                    continue
+        while self._admitting:
+            size = 0 if self._spills else _held_size(self._admitting[0])
+            if not self._spills and self._waiting_bytes + size <= self.hold_cap_bytes:
+                with self._lock:
+                    self._waiting.append(self._admitting.popleft())
+                    self._waiting_bytes += size
+                continue
             try:
                 held: _NewSpill | OSError = self._tail()
             except OSError as e:
                 held = e
-            self._spill(item, held)
-        with self._lock:
-            self._admitting, self._admitted = [], 0
+            self._spill(held)
 
     def _tail(self) -> _NewSpill:
         """Return the spill file new messages go to.
@@ -3031,14 +3084,15 @@ class CaptureWriter:
             self.left_on_disk.append(spill.status())
         self._spills = []
 
-    def _spill(self, item: Item, held: _NewSpill | OSError) -> None:
-        """Append one message of _admit or the stop's spill to the spill file `held`.
+    def _spill(self, held: _NewSpill | OSError) -> None:
+        """Append the first message of _admitting (_admit's or the stop's spill) to `held`.
 
-        It is counted in one locked section with its being held (_admitted): in `held`, or,
-        refused by the disk (`held` is the refusal when no spill file could be opened), lost
-        (neither the database nor a spill file holds it), with when it was received, a message
-        stored first told so (_tell).
+        It is counted in one locked section with its leaving _admitting: in `held`, or, refused
+        by the disk (`held` is the refusal when no spill file could be opened), lost (neither
+        the database nor a spill file holds it), with when it was received, a message stored
+        first told so (_tell).
         """
+        item = self._admitting[0]
         if isinstance(held, _NewSpill):
             try:
                 held.append(_spill_record(item))
@@ -3047,6 +3101,7 @@ class CaptureWriter:
         refused = held if isinstance(held, OSError) else None
         ts = _received(item) if refused is not None else None
         with self._lock:
+            self._admitting.popleft()
             if isinstance(held, _NewSpill):
                 held.messages += 1
             else:
@@ -3059,7 +3114,6 @@ class CaptureWriter:
                     self.lost_last_ts = (
                         ts if self.lost_last_ts is None else max(self.lost_last_ts, ts)
                     )
-            self._admitted += 1
         if refused is not None:
             self._log_once_a_minute(
                 ("lost", type(refused).__name__),
@@ -3133,8 +3187,8 @@ class CaptureWriter:
         kept = [r[1:] for r in taken]
         if kept:
             conn.execute(
-                "INSERT INTO stream_archive(source, first_ts, last_ts, rows, columns, body) "
-                "VALUES (?,?,?,?,?,?)",
+                "INSERT INTO stream_archive(archived_table, first_ts_recv, last_ts_recv, "
+                "row_count, column_names, archive_block) VALUES (?,?,?,?,?,?)",
                 (
                     table,
                     min(r[at] for r in kept),
@@ -3159,11 +3213,12 @@ class CaptureWriter:
             self._batch_spilled = True
             self._batch += self.stored_all(conn, [item for item, _end in records])
             end = records[-1][1]
-            progress = {"spill": spill.path.name, "written_back": spill.written_back + len(records)}
+            written_back = spill.written_back + len(records)
+            progress = {"spill_file": spill.path.name, "written_back": written_back}
             try:
                 conn.execute(
-                    "INSERT INTO stream_spill_progress(spill, written_back) VALUES(?,?) "
-                    "ON CONFLICT(spill) DO UPDATE SET written_back=excluded.written_back",
+                    "INSERT INTO stream_spill_progress(spill_file, written_back) VALUES(?,?) "
+                    "ON CONFLICT(spill_file) DO UPDATE SET written_back=excluded.written_back",
                     tuple(progress.values()),
                 )
             except (*ROW_FAILURES, *DATABASE_REFUSALS) as e:
@@ -3174,7 +3229,7 @@ class CaptureWriter:
             with self._lock:
                 self._committed(self._batch)
                 self._batch, self._batch_spilled = [], False
-                spill.committed(len(records), end)
+                spill.committed(written_back, end)
         if spill.read_at == spill.size:
             with self._lock:
                 self._spills.pop(0)
@@ -3201,11 +3256,13 @@ class CaptureWriter:
                 self.left_on_disk.append(spill.status())
             return
         try:
-            conn.execute("DELETE FROM stream_spill_progress WHERE spill = ?", (spill.path.name,))
+            conn.execute(
+                "DELETE FROM stream_spill_progress WHERE spill_file = ?", (spill.path.name,)
+            )
         except (*ROW_FAILURES, *DATABASE_REFUSALS) as e:
             if not _its_own(e):
                 raise
-            self._own_failure(conn, e, "stream_spill_progress", {"spill": spill.path.name})
+            self._own_failure(conn, e, "stream_spill_progress", {"spill_file": spill.path.name})
         conn.commit()
         log.info(
             "stream writer: %s written back (%d messages); deleted", spill.path, spill.messages
@@ -3219,10 +3276,9 @@ class CaptureWriter:
         Those not yet in it are counted as _admit's are (held; not recorded if the writer dies).
         """
         with self._lock:
-            items, self._waiting, self._waiting_bytes = self._waiting, [], 0
+            self._admitting, self._waiting, self._waiting_bytes = deque(self._waiting), [], 0
             self._round, self._stored = self._waiting, 0
-            self._admitting, self._admitted = items, 0
-        if items:
+        if self._admitting:
             began = self.error_ts if self.error_ts is not None else self.clock()
             try:
                 held: _NewSpill | OSError = _NewSpill.new(self.db_path, int(began * 1000), 0)
@@ -3231,8 +3287,7 @@ class CaptureWriter:
             else:
                 with self._lock:
                     self._spills.insert(0, held)
-            for item in items:
-                self._spill(item, held)
+            while self._admitting:
+                self._spill(held)
         with self._lock:
             self._leave_spills()
-            self._admitting, self._admitted = [], 0
