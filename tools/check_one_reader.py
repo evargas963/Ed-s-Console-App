@@ -119,14 +119,25 @@ def _of_records(annotation: ast.expr, records: Set[str]) -> bool:
             if not (isinstance(s, ast.Constant) and s.value is None)
         ]
         return bool(sides) and all(_of_records(s, records) for s in sides)
-    return isinstance(annotation, ast.Name) and annotation.id in records
+    origin = _origin(annotation)
+    return isinstance(origin, ast.Name) and origin.id in records
+
+
+def _origin(node: ast.expr) -> ast.expr:
+    """Return a parameterized generic's origin (`LadderRow` of `LadderRow[ChainLeg]`), else `node`.
+
+    A generic record given its type arguments is still the record (PEP 695, PEP 589); a generic
+    container of records (`list[Quote]`) is not one, its origin being no record.
+    """
+    return node.value if isinstance(node, ast.Subscript) else node
 
 
 def _base_name(base: ast.expr) -> str | None:
     """Return the name a class's base is written with (`TypedDict`, `typing.TypedDict`), or None."""
-    if isinstance(base, ast.Name):
-        return base.id
-    return base.attr if isinstance(base, ast.Attribute) else None
+    origin = _origin(base)
+    if isinstance(origin, ast.Name):
+        return origin.id
+    return origin.attr if isinstance(origin, ast.Attribute) else None
 
 
 def declared_records(sources: dict[str, str]) -> dict[str, set[str]]:
