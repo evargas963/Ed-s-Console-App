@@ -591,8 +591,8 @@ def test_size_g_the_live_push_seam_threads_each_messages_schwab_time_into_push_l
         ofs._ingest_pushed(*on_the_bus(bus, EQ, eq["content"], eq["ts_recv"], eq["timestamp"]))
         ofs._ingest_pushed(*on_the_bus(bus, OPT, opt["content"], opt["ts_recv"], opt["timestamp"]))
         live = ofls._LIVE_STATE
-        assert live.streamed(EQ, eq_sym).greeks.total_volume.at == eq["timestamp"] / 1000
-        assert live.streamed(OPT, opt_sym).greeks.gamma.at == opt["timestamp"] / 1000
+        assert live.streamed(EQ, eq_sym).greeks.TOTAL_VOLUME.at == eq["timestamp"] / 1000
+        assert live.streamed(OPT, opt_sym).greeks.GAMMA.at == opt["timestamp"] / 1000
     finally:
         ofls.clear_all_live_state()
 

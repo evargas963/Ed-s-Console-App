@@ -175,9 +175,9 @@ def quoted(
         bid_size=top.BID_SIZE,
         ask=ask,
         ask_size=top.ASK_SIZE,
-        volume=streamed.total_volume.value,
-        iv=streamed.volatility.value,
-        delta=streamed.delta.value,
+        volume=streamed.TOTAL_VOLUME.value,
+        iv=streamed.VOLATILITY.value,
+        delta=streamed.DELTA.value,
         landed=landed,
     )
 

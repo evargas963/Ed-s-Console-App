@@ -114,32 +114,31 @@ class OptionContract:
     sent: frozenset[str] = field(repr=False, default=frozenset())
 
 
-def _received(
-    content: Mapping[str, Any], stamps: Mapping[str, tuple[Any, Any]], name: str
-) -> Received:
-    value = content.get(name)
-    return NOT_SENT if value is None else stamped(schwab_number(value), stamps[name])
+#: a LEVELONE record's Greeks, volatility and the stock's price, each a number (rule 2), which
+#: the record holds under Schwab's name
+STREAMED_NUMBERS = ("GAMMA", "DELTA", "THETA", "VEGA", "RHO", "VOLATILITY", "UNDERLYING_PRICE")
 
 
 def streamed_greeks(
     content: Mapping[str, Any], stamps: Mapping[str, tuple[Any, Any]]
 ) -> StreamedGreeks:
-    """Return the Greeks a contract's LEVELONE_OPTIONS record carries, each with its time.
+    """Return the Greeks, volume and stock price a LEVELONE record carries, each with its time.
 
-    The one reader of those stream fields (the chain sweep, the console's order-flow state and
-    its history). A field the record does not carry is NOT_SENT (on Change delivery a message
-    carries only what changed); one it carries is as Schwab sent it (schwab_number), so Schwab's
-    -999 is no value, at Schwab's time of its `stamps` (stamped). Its volume and the stock's
-    price are read by the record's reader (stream_spine.read_streamed).
+    The one reader of those stream fields (stream_spine.read_streamed, for the chain sweep and
+    the console's order-flow state and history). A field the record does not carry is NOT_SENT
+    (on Change delivery a message carries only what changed); one it carries is as Schwab sent
+    it, read from that field alone, at Schwab's time of its `stamps` (stamped): a Greek Schwab
+    sends as -999 is no value at its time, and a TOTAL_VOLUME that is not a count is not held.
     """
-    return StreamedGreeks(
-        gamma=_received(content, stamps, "GAMMA"),
-        delta=_received(content, stamps, "DELTA"),
-        theta=_received(content, stamps, "THETA"),
-        vega=_received(content, stamps, "VEGA"),
-        rho=_received(content, stamps, "RHO"),
-        volatility=_received(content, stamps, "VOLATILITY"),
-    )
+    held = {
+        field: stamped(schwab_number(content[field]), stamps[field])
+        for field in STREAMED_NUMBERS
+        if content.get(field) is not None
+    }
+    volume = schwab_count(content.get("TOTAL_VOLUME"))
+    if volume is not None:
+        held["TOTAL_VOLUME"] = stamped(volume, stamps["TOTAL_VOLUME"])
+    return StreamedGreeks(**held)
 
 
 class GreekSet(TypedDict, total=False):
@@ -162,17 +161,17 @@ def streamed_greek_set(greeks: StreamedGreeks) -> GreekSet:
     because of another issue").
     """
     out: GreekSet = {}
-    if (v := greeks.gamma.value) is not None:
+    if (v := greeks.GAMMA.value) is not None:
         out["gamma"] = v
-    if (v := greeks.delta.value) is not None:
+    if (v := greeks.DELTA.value) is not None:
         out["delta"] = v
-    if (v := greeks.theta.value) is not None:
+    if (v := greeks.THETA.value) is not None:
         out["theta"] = v
-    if (v := greeks.vega.value) is not None:
+    if (v := greeks.VEGA.value) is not None:
         out["vega"] = v
-    if (v := greeks.rho.value) is not None:
+    if (v := greeks.RHO.value) is not None:
         out["rho"] = v
-    if (v := greeks.volatility.value) is not None:
+    if (v := greeks.VOLATILITY.value) is not None:
         out["volatility"] = v
     return out
 
@@ -244,23 +243,24 @@ def stamped(value: float | None, stamp: Sequence[Any]) -> Received:
 class StreamedGreeks:
     """A contract's Greeks, volatility and volume as LEVELONE_OPTIONS last sent each one.
 
-    Each field with Schwab's time of its own (a message carries only the fields that changed);
-    NOT_SENT until the stream sends it. With them the stock's price the record carries
-    (UNDERLYING_PRICE), the price its delta is at.
+    Each under Schwab's own name, with Schwab's time of its own (a message carries only the
+    fields that changed); NOT_SENT until the stream sends it. With them the stock's price the
+    record carries (UNDERLYING_PRICE), the price its DELTA is at. An equity's LEVELONE record
+    sends TOTAL_VOLUME alone of these.
     """
 
-    gamma: Received = NOT_SENT
-    delta: Received = NOT_SENT
-    theta: Received = NOT_SENT
-    vega: Received = NOT_SENT
-    rho: Received = NOT_SENT
-    volatility: Received = NOT_SENT
-    total_volume: Received = NOT_SENT
-    underlying_price: Received = NOT_SENT
+    GAMMA: Received = NOT_SENT
+    DELTA: Received = NOT_SENT
+    THETA: Received = NOT_SENT
+    VEGA: Received = NOT_SENT
+    RHO: Received = NOT_SENT
+    VOLATILITY: Received = NOT_SENT
+    TOTAL_VOLUME: Received = NOT_SENT
+    UNDERLYING_PRICE: Received = NOT_SENT
 
     def newest_ts(self) -> float | None:
-        """Return when Schwab sent the newest of its gamma, delta and volume; None: none known."""
-        times = [f.at for f in (self.gamma, self.delta, self.total_volume) if f.at is not None]
+        """Return when Schwab sent the newest of its GAMMA, DELTA and TOTAL_VOLUME; None: none."""
+        times = [f.at for f in (self.GAMMA, self.DELTA, self.TOTAL_VOLUME) if f.at is not None]
         return max(times) if times else None
 
 
@@ -298,7 +298,7 @@ def streamed_quote(sent: Streamed) -> StreamedQuote:
     (the levels' overlay and the chain sweep).
     """
     return {
-        "volume": sent.greeks.total_volume.value,
+        "volume": sent.greeks.TOTAL_VOLUME.value,
         "bid": sent.top.BID_PRICE,
         "ask": sent.top.ASK_PRICE,
         "money_intrinsic": sent.top.MONEY_INTRINSIC_VALUE,
