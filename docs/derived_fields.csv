@@ -37,6 +37,7 @@ atr_weekly,The weekly average true range from Schwab's weekly candles; None with
 atr_weekly_text,The weekly ATR as the screen shows it,text:atr_weekly
 auction,The exchange auction window at the card's instant; from Schwab's session for today; None while Schwab's answer for today is not held,derived:time_et.auction
 auction_text,The auction window as the card says it,text:auction
+available,"Whether the panel has something to show: true with its rows; its book; its matrix; its surface; its tape; false with its reason",derived:push.tape.tape|ours:app.options.order_flow.history.book_heatmap_for_ticker|ours:push.answers.not_available|ours:push.confluence._unavailable|ours:push.confluence.confluence_payload|ours:push.liquidity._no_liquidity|ours:push.option_book.option_book|ours:push.strike_bars.strike_bar_payload|ours:push.strikes.terrain_strikes_payload|ours:push.surface._no_surface|ours:push.surface.gamma_surface_payload|ours:push.tape._no_tape
 band_left,The interval's low end; in percent of the bar's width,derived:open_gap.open_gap_record
 band_width,The interval's width; in percent of the bar's width,derived:open_gap.open_gap_record
 banner_said,The heatmap's banner: that there is no live surface; after the state's words when one is warming or requested,ours:push.surface._no_surface
@@ -327,6 +328,7 @@ no_expiry,How many contracts Schwab sent with a missing or malformed expiry: no 
 no_number_head,The card's heading for a venue with no number: its book's state in words; None when it has one,ours:push.book._no_number
 no_number_text,The card's line for a venue with no number: why; None when it has one,ours:push.book._no_number
 no_zones_text,What the map's zone list says when the levels make no zone; None with zones,ours:push.liquidity.liquidity_snapshot
+none_said,What a screen says with nothing to draw: no bar; no chain row; no queue item; no level near the price; no per-strike row; no surface; None with something to draw,ours:push.bars._no_bars_said|ours:push.chain.chain|ours:push.desk.desk_events_payload|ours:push.levels.levels_payload|ours:push.strikes._no_rows_said|ours:push.surface._no_surface
 notes,What the rows leave out in words: the window's note and the contracts the gamma could not price and those each exposure sum leaves out; none when nothing is,ours:push.confluence._matrix
 oi_change,The open interest less the prior day's at this strike; None when not known or the strike is new,derived:calc.confluence_composite.readings
 oi_change_hover,The change by leg: calls and puts; shown on hover,derived:calc.confluence_composite.readings
@@ -394,6 +396,7 @@ quote_time_ct,"Schwab's time of the quote as the screen shows it, in Central Tim
 quote_when_age_text,The quote's time with its age as the screen shows them; either alone when the other is missing; None with neither,text:quote_time_ct
 range_text,The share's 95% interval as the screen shows it,derived:open_gap.open_gap_record
 readout,The Desk Liquidity card's readout whatever the venue: both Schwab books and their aggregate; each with every word the card shows,ours:push.book.liquidity_readout
+reason,"Why a panel has nothing to show, in words: no chain; no expiry listed; no contract of the expiry; no levels published; no window before the regular session; no live surface; no tape; no bar; None when it has something",derived:push.confluence._window_start|ours:calc.liquidity_value_engine.absent_family|ours:push.answers.not_available|ours:push.chain.expiry_asked|ours:push.confluence.confluence_payload|ours:push.expiries.expiries|ours:push.liquidity._no_liquidity|ours:push.strike_bars.strike_bar_payload|ours:push.strikes.terrain_strikes_payload|ours:push.surface._no_surface|ours:push.surface.gamma_surface_payload|ours:push.tape.tape
 record,Always that every reading of direction is untested until its record passes the test,ours:push.confluence._headline
 records,The ticker's open-gap record as the tab shows it; one GapRecord; none until Schwab's two bar answers have arrived with an open that counts,derived:open_gap.open_gap_record
 reference_line,Always false: the terrain's levels are not reference lines on the liquidity map,ours:push.levels._placed
