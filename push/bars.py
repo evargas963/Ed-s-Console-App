@@ -45,6 +45,7 @@ class FormingPanel(TypedDict):
 
     tf: str
     bars: list[ServedBar]
+    TRADE_TIME_MILLIS: float | None
     trade_time_ct: str | None
 
 
@@ -184,19 +185,20 @@ def forming(ticker: str, now: float, params: dict[str, Any]) -> FormingPanel:
     it), rolled up to `tf` with the minutes held in its chart bar (chart_bars): `bars`, oldest
     first, none when every minute is Schwab's. A built minute's volume is unknown (None) until
     Schwab's bar brings it, so is a bar holding one (aggregate_bars). The daily bar is today's
-    daily candle (daily_candles), none before Schwab sends it. `trade_time_ct`: the newest built
-    trade's time.
+    daily candle (daily_candles), none before Schwab sends it. `TRADE_TIME_MILLIS`: the newest
+    built trade's time as Schwab sent it, and `trade_time_ct` as the screen shows it.
     """
     tf = tf_asked(params)
     at = datetime.fromtimestamp(now, ET)
     if tf == "D":
         daily = daily_candles(ticker, at)
         today = [c for c in daily[-1:] if et_date(c.ts) == at.date()]
-        return {"tf": tf, "bars": [_served(c) for c in today], "trade_time_ct": None}
+        bars = [_served(c) for c in today]
+        return {"tf": tf, "bars": bars, "TRADE_TIME_MILLIS": None, "trade_time_ct": None}
     newest = bar_store.bars_1m(ticker, int(tf))
     built = [m for m in lmp.built_minutes(ticker) if not newest or m.ts > newest[-1].ts]
     if not built:
-        return {"tf": tf, "bars": [], "trade_time_ct": None}
+        return {"tf": tf, "bars": [], "TRADE_TIME_MILLIS": None, "trade_time_ct": None}
     first = _tf_bucket_key(built[0].ts, tf)
     minutes = [c for c in newest if _tf_bucket_key(c.ts, tf) == first] + [
         Candle(m.ts, m.open, m.high, m.low, m.close) for m in built
@@ -204,7 +206,8 @@ def forming(ticker: str, now: float, params: dict[str, Any]) -> FormingPanel:
     return {
         "tf": tf,
         "bars": [_served(b) for b in chart_bars(ticker, tf, minutes, at)],
-        "trade_time_ct": ct_label(built[-1].trade_ts),
+        "TRADE_TIME_MILLIS": built[-1].TRADE_TIME_MILLIS,
+        "trade_time_ct": ct_label(built[-1].TRADE_TIME_MILLIS / 1000.0),
     }
 
 

@@ -66911,6 +66911,7 @@
       "forming": {
         "tf": "1",
         "bars": [],
+        "TRADE_TIME_MILLIS": null,
         "trade_time_ct": null
       }
     },
@@ -78105,6 +78106,7 @@
       "forming": {
         "tf": "5",
         "bars": [],
+        "TRADE_TIME_MILLIS": null,
         "trade_time_ct": null
       }
     },
@@ -85537,6 +85539,7 @@
       "forming": {
         "tf": "15",
         "bars": [],
+        "TRADE_TIME_MILLIS": null,
         "trade_time_ct": null
       }
     }
@@ -86614,6 +86617,7 @@
     "forming": {
       "tf": "15",
       "bars": [],
+      "TRADE_TIME_MILLIS": null,
       "trade_time_ct": null
     }
   },
@@ -87710,6 +87714,7 @@
     "forming": {
       "tf": "1",
       "bars": [],
+      "TRADE_TIME_MILLIS": null,
       "trade_time_ct": null
     }
   },
