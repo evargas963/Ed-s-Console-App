@@ -93,13 +93,7 @@ def _quote(items: list[dict]) -> StreamedTop:
     held: dict = {}
     for item in items:
         held.update({f: item[f] for f in _QUOTE if f in item})
-    return StreamedTop(
-        bid=held["BID_PRICE"],
-        ask=held["ASK_PRICE"],
-        bid_size=held["BID_SIZE"],
-        ask_size=held["ASK_SIZE"],
-        quote_time_ms=held["QUOTE_TIME_MILLIS"],
-    )
+    return StreamedTop(**{f: held[f] for f in _QUOTE})
 
 
 def test_a_record_with_no_quote_time_keeps_the_quote_schwab_sent():
@@ -114,15 +108,11 @@ def test_a_record_with_no_quote_time_keeps_the_quote_schwab_sent():
     first = _PUT[0]["content"]
     assert all(f in first for f in _QUOTE) and first["QUOTE_TIME_MILLIS"] > 0
     top = streamed_top(first)
-    assert (top.bid, top.ask, top.bid_size, top.ask_size, top.quote_time_ms) == tuple(
-        first[f] for f in _QUOTE
-    )
+    assert tuple(getattr(top, f) for f in _QUOTE) == tuple(first[f] for f in _QUOTE)
     untimed = streamed_top({**first, "QUOTE_TIME_MILLIS": 0})
-    assert (untimed.bid, untimed.ask, untimed.bid_size, untimed.ask_size) == tuple(
-        first[f] for f in _QUOTE[:4]
-    )
-    assert untimed.quote_time_ms is None
-    assert untimed.mark == top.mark
+    assert tuple(getattr(untimed, f) for f in _QUOTE[:4]) == tuple(first[f] for f in _QUOTE[:4])
+    assert untimed.QUOTE_TIME_MILLIS is None
+    assert untimed.MARK == top.MARK
 
 
 # ── the bus keeps the quote the newest quote replaced ────────────────────────────────────────
@@ -170,7 +160,7 @@ def test_a_record_keeps_whole_the_quote_its_newest_quote_replaced():
         "QUOTE_TIME_MILLIS": 1795194006309,
     }
     assert read[7][1] == StreamedTop(
-        bid=2.6, ask=2.62, bid_size=65, ask_size=102, quote_time_ms=1795194006309
+        BID_PRICE=2.6, ASK_PRICE=2.62, BID_SIZE=65, ASK_SIZE=102, QUOTE_TIME_MILLIS=1795194006309
     )
     # each is the quote of the messages up to it, and of those before it, merged here
     assert read[1:] == [(_quote(items[: n + 1]), _quote(items[:n])) for n in range(1, 8)]
@@ -476,19 +466,19 @@ def test_the_quote_in_force_is_the_newest_schwab_timed_at_or_before_the_trade():
     items = [row["content"] for row in _PUT]
     own, before = _quote(items[:40]), _quote(items[:39])
     assert own == StreamedTop(
-        bid=3.1, ask=3.11, bid_size=57, ask_size=97, quote_time_ms=1795194041192
+        BID_PRICE=3.1, ASK_PRICE=3.11, BID_SIZE=57, ASK_SIZE=97, QUOTE_TIME_MILLIS=1795194041192
     )
     assert before == StreamedTop(
-        bid=3.03, ask=3.04, bid_size=59, ask_size=10, quote_time_ms=1795194040274
+        BID_PRICE=3.03, ASK_PRICE=3.04, BID_SIZE=59, ASK_SIZE=10, QUOTE_TIME_MILLIS=1795194040274
     )
     assert items[39]["TRADE_TIME_MILLIS"] == 1795194041192
     assert l1.quote_in_force(1795194041192, own, before) == own
 
     own, before = _quote(items[:2]), _quote(items[:1])
     trade = items[1]["TRADE_TIME_MILLIS"]
-    assert own.quote_time_ms - trade == 11 and before.quote_time_ms < trade
+    assert own.QUOTE_TIME_MILLIS - trade == 11 and trade > before.QUOTE_TIME_MILLIS
     assert before == StreamedTop(
-        bid=2.46, ask=2.47, bid_size=77, ask_size=8, quote_time_ms=1795193999808
+        BID_PRICE=2.46, ASK_PRICE=2.47, BID_SIZE=77, ASK_SIZE=8, QUOTE_TIME_MILLIS=1795193999808
     )
     assert l1.quote_in_force(trade, own, before) == before
 
@@ -504,18 +494,18 @@ def test_no_quote_is_in_force_when_schwab_timed_none_at_or_before_the_trade():
     items = [row["content"] for row in _PUT]
     first = _quote(items[:1])
     made = items[0]["TRADE_TIME_MILLIS"]
-    assert first.quote_time_ms - made == 405
+    assert first.QUOTE_TIME_MILLIS - made == 405
     assert l1.quote_in_force(made, first, NO_TOP) == NO_TOP
 
     own, before = _quote(items[:2]), first
     trade = items[1]["TRADE_TIME_MILLIS"]
     assert l1.quote_in_force(None, own, before) == NO_TOP
-    before_ms, own_ms = before.quote_time_ms, own.quote_time_ms
+    before_ms, own_ms = before.QUOTE_TIME_MILLIS, own.QUOTE_TIME_MILLIS
     assert before_ms is not None and own_ms is not None, "both quotes timed"
     assert made < before_ms < own_ms
     assert l1.quote_in_force(made, own, before) == NO_TOP
-    assert l1.quote_in_force(trade, own, replace(before, quote_time_ms=None)) == NO_TOP
-    assert l1.quote_in_force(trade, replace(own, quote_time_ms=None), before) == before
+    assert l1.quote_in_force(trade, own, replace(before, QUOTE_TIME_MILLIS=None)) == NO_TOP
+    assert l1.quote_in_force(trade, replace(own, QUOTE_TIME_MILLIS=None), before) == before
 
 
 def test_a_quote_of_an_earlier_et_date_is_not_in_force():
@@ -528,18 +518,18 @@ def test_a_quote_of_an_earlier_et_date_is_not_in_force():
     """
     trade = _FIRST["TRADE_TIME_MILLIS"]
     own, before = _quote([_FIRST]), _quote([_EVENING])
-    assert own.quote_time_ms - trade == 149
-    assert before.quote_time_ms is not None, "the evening's quote is timed"
-    timed = datetime.fromtimestamp(before.quote_time_ms / 1000, ET)
+    assert own.QUOTE_TIME_MILLIS - trade == 149
+    assert before.QUOTE_TIME_MILLIS is not None, "the evening's quote is timed"
+    timed = datetime.fromtimestamp(before.QUOTE_TIME_MILLIS / 1000, ET)
     assert timed.isoformat() == "2026-11-10T20:00:00.052000-05:00"
     made = datetime.fromtimestamp(trade / 1000, ET)
     assert made.isoformat() == "2026-11-11T04:00:00.912000-05:00"
     assert l1.quote_in_force(trade, own, before) == NO_TOP
 
     midnight = int(datetime(2026, 11, 11, tzinfo=ET).timestamp() * 1000)
-    at_midnight = replace(before, quote_time_ms=midnight)
+    at_midnight = replace(before, QUOTE_TIME_MILLIS=midnight)
     assert l1.quote_in_force(trade, own, at_midnight) == at_midnight
-    assert l1.quote_in_force(trade, own, replace(before, quote_time_ms=midnight - 1)) == NO_TOP
+    assert l1.quote_in_force(trade, own, replace(before, QUOTE_TIME_MILLIS=midnight - 1)) == NO_TOP
 
 
 def test_no_window_schwab_sent_crosses_midnight_et():

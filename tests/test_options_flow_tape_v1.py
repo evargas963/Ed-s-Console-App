@@ -348,8 +348,8 @@ def test_a_print_against_a_crossed_quote_has_no_place():
     """
     (trade,) = [r for r in _tape(CALL, _sent(CALL)) if r.price == 2.03]
     print_ = TradePrint(price=trade.price, size=trade.size, time_millis=trade.time_millis)
-    crossed = quoted(print_, 0.0, StreamedTop(bid=2.05, ask=2.04), NO_GREEKS)
-    locked = quoted(print_, 0.0, StreamedTop(bid=2.03, ask=2.03), NO_GREEKS)
+    crossed = quoted(print_, 0.0, StreamedTop(BID_PRICE=2.05, ASK_PRICE=2.04), NO_GREEKS)
+    locked = quoted(print_, 0.0, StreamedTop(BID_PRICE=2.03, ASK_PRICE=2.03), NO_GREEKS)
     assert (crossed.landed, locked.landed) == ("unknown", "at_bid")
 
 

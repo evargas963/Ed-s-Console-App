@@ -33586,20 +33586,20 @@
     "NASDAQ_BOOK": {
       "status": "ok",
       "top_of_book": {
-        "bid": 757.05,
-        "ask": 757.07,
-        "bid_size": null,
-        "ask_size": 560.0,
-        "bid_size_text": null,
-        "ask_size_text": "560",
-        "bid_text": "757.05",
-        "ask_text": "757.07"
+        "BID_PRICE": 757.05,
+        "ASK_PRICE": 757.07,
+        "BID_SIZE": null,
+        "ASK_SIZE": 560.0,
+        "BID_SIZE_text": null,
+        "ASK_SIZE_text": "560",
+        "BID_PRICE_text": "757.05",
+        "ASK_PRICE_text": "757.07"
       },
       "crossed": false,
-      "mark": 757.07,
+      "MARK": 757.07,
       "microprice": null,
       "spread_pts": 0.020000000000095497,
-      "mark_text": "757.07",
+      "MARK_text": "757.07",
       "microprice_text": null,
       "spread_pts_text": "0.02",
       "depth": {
@@ -33706,11 +33706,11 @@
         "max_volume": 125.0
       },
       "classification": {
-        "top_of_book.bid": "NATIVE",
-        "top_of_book.ask": "NATIVE",
-        "top_of_book.bid_size": "NATIVE",
-        "top_of_book.ask_size": "NATIVE",
-        "mark": "NATIVE",
+        "top_of_book.BID_PRICE": "NATIVE",
+        "top_of_book.ASK_PRICE": "NATIVE",
+        "top_of_book.BID_SIZE": "NATIVE",
+        "top_of_book.ASK_SIZE": "NATIVE",
+        "MARK": "NATIVE",
         "microprice": "DERIVED",
         "crossed": "DERIVED",
         "spread_pts": "DERIVED",
@@ -33721,7 +33721,7 @@
         "ages.book_age_sec": "DERIVED",
         "ages.quote_age_sec": "DERIVED",
         "ages.book_stale": "DERIVED",
-        "provenance.book_time_ms": "NATIVE",
+        "provenance.BOOK_TIME": "NATIVE",
         "provenance.exchange_quote_ts": "NATIVE",
         "provenance.server_received_ts": "DERIVED"
       },
@@ -33732,7 +33732,7 @@
         "iceberg / add-pull / institutional_flow (PROXY: no evidence base in this slice)"
       ],
       "provenance": {
-        "book_time_ms": 1794497440943.0,
+        "BOOK_TIME": 1794497440943.0,
         "n_bid_levels": 15,
         "n_ask_levels": 15,
         "book_source": "NASDAQ_BOOK",
@@ -33763,7 +33763,7 @@
         "venues": {
           "NYSE_BOOK": {
             "status": "ok",
-            "book_time_ms": 1794497440942.0,
+            "BOOK_TIME": 1794497440942.0,
             "touch_state": null,
             "one_sided_text": null,
             "books": null,
@@ -34446,7 +34446,7 @@
           },
           "NASDAQ_BOOK": {
             "status": "ok",
-            "book_time_ms": 1794497440943.0,
+            "BOOK_TIME": 1794497440943.0,
             "touch_state": null,
             "one_sided_text": null,
             "books": null,
@@ -35129,7 +35129,7 @@
           },
           "COMPOSITE": {
             "status": "ok",
-            "book_time_ms": 1794497440942.0,
+            "BOOK_TIME": 1794497440942.0,
             "touch_state": null,
             "one_sided_text": null,
             "books": ["NYSE_BOOK", "NASDAQ_BOOK"],
@@ -35829,20 +35829,20 @@
     "NYSE_BOOK": {
       "status": "ok",
       "top_of_book": {
-        "bid": 757.05,
-        "ask": 757.07,
-        "bid_size": null,
-        "ask_size": 560.0,
-        "bid_size_text": null,
-        "ask_size_text": "560",
-        "bid_text": "757.05",
-        "ask_text": "757.07"
+        "BID_PRICE": 757.05,
+        "ASK_PRICE": 757.07,
+        "BID_SIZE": null,
+        "ASK_SIZE": 560.0,
+        "BID_SIZE_text": null,
+        "ASK_SIZE_text": "560",
+        "BID_PRICE_text": "757.05",
+        "ASK_PRICE_text": "757.07"
       },
       "crossed": false,
-      "mark": 757.07,
+      "MARK": 757.07,
       "microprice": null,
       "spread_pts": 0.020000000000095497,
-      "mark_text": "757.07",
+      "MARK_text": "757.07",
       "microprice_text": null,
       "spread_pts_text": "0.02",
       "depth": {
@@ -35949,11 +35949,11 @@
         "max_volume": 1160.0
       },
       "classification": {
-        "top_of_book.bid": "NATIVE",
-        "top_of_book.ask": "NATIVE",
-        "top_of_book.bid_size": "NATIVE",
-        "top_of_book.ask_size": "NATIVE",
-        "mark": "NATIVE",
+        "top_of_book.BID_PRICE": "NATIVE",
+        "top_of_book.ASK_PRICE": "NATIVE",
+        "top_of_book.BID_SIZE": "NATIVE",
+        "top_of_book.ASK_SIZE": "NATIVE",
+        "MARK": "NATIVE",
         "microprice": "DERIVED",
         "crossed": "DERIVED",
         "spread_pts": "DERIVED",
@@ -35964,7 +35964,7 @@
         "ages.book_age_sec": "DERIVED",
         "ages.quote_age_sec": "DERIVED",
         "ages.book_stale": "DERIVED",
-        "provenance.book_time_ms": "NATIVE",
+        "provenance.BOOK_TIME": "NATIVE",
         "provenance.exchange_quote_ts": "NATIVE",
         "provenance.server_received_ts": "DERIVED"
       },
@@ -35975,7 +35975,7 @@
         "iceberg / add-pull / institutional_flow (PROXY: no evidence base in this slice)"
       ],
       "provenance": {
-        "book_time_ms": 1794497440942.0,
+        "BOOK_TIME": 1794497440942.0,
         "n_bid_levels": 9,
         "n_ask_levels": 5,
         "book_source": "NYSE_BOOK",
@@ -36006,7 +36006,7 @@
         "venues": {
           "NYSE_BOOK": {
             "status": "ok",
-            "book_time_ms": 1794497440942.0,
+            "BOOK_TIME": 1794497440942.0,
             "touch_state": null,
             "one_sided_text": null,
             "books": null,
@@ -36689,7 +36689,7 @@
           },
           "NASDAQ_BOOK": {
             "status": "ok",
-            "book_time_ms": 1794497440943.0,
+            "BOOK_TIME": 1794497440943.0,
             "touch_state": null,
             "one_sided_text": null,
             "books": null,
@@ -37372,7 +37372,7 @@
           },
           "COMPOSITE": {
             "status": "ok",
-            "book_time_ms": 1794497440942.0,
+            "BOOK_TIME": 1794497440942.0,
             "touch_state": null,
             "one_sided_text": null,
             "books": ["NYSE_BOOK", "NASDAQ_BOOK"],

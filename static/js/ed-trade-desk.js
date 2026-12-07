@@ -128,8 +128,8 @@
     var rows = [
       [
         "Bid × Ask",
-        orDash(tob.bid_text) + " × " + orDash(tob.ask_text),
-        classOf(cls, "top_of_book.bid"),
+        orDash(tob.BID_PRICE_text) + " × " + orDash(tob.ASK_PRICE_text),
+        classOf(cls, "top_of_book.BID_PRICE"),
       ],
       ["Spread (pts)", orDash(d.spread_pts_text), classOf(cls, "spread_pts")],
       [

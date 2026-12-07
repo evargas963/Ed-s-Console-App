@@ -1,4 +1,6 @@
 {
+  "MARK": 760.18,
+  "MARK_text": "760.18",
   "ages": {
     "book_age_sec": null,
     "book_stale": null,
@@ -12,6 +14,7 @@
   "book_time_ct": null,
   "book_when_age_text": null,
   "classification": {
+    "MARK": "NATIVE",
     "ages.book_age_sec": "DERIVED",
     "ages.book_stale": "DERIVED",
     "ages.quote_age_sec": "DERIVED",
@@ -20,16 +23,15 @@
     "depth.*.bid_total": "DERIVED",
     "depth.*.imbalance": "DERIVED",
     "depth_pressure": "DERIVED",
-    "mark": "NATIVE",
     "microprice": "DERIVED",
-    "provenance.book_time_ms": "NATIVE",
+    "provenance.BOOK_TIME": "NATIVE",
     "provenance.exchange_quote_ts": "NATIVE",
     "provenance.server_received_ts": "DERIVED",
     "spread_pts": "DERIVED",
-    "top_of_book.ask": "NATIVE",
-    "top_of_book.ask_size": "NATIVE",
-    "top_of_book.bid": "NATIVE",
-    "top_of_book.bid_size": "NATIVE"
+    "top_of_book.ASK_PRICE": "NATIVE",
+    "top_of_book.ASK_SIZE": "NATIVE",
+    "top_of_book.BID_PRICE": "NATIVE",
+    "top_of_book.BID_SIZE": "NATIVE"
   },
   "crossed": false,
   "deferred": [
@@ -69,14 +71,12 @@
     "bid": [],
     "max_volume": null
   },
-  "mark": 760.18,
-  "mark_text": "760.18",
   "microprice": 760.1822222222222,
   "microprice_text": "760.18",
   "no_book_text": "Schwab has sent no NYSE_BOOK book for SPY",
   "provenance": {
+    "BOOK_TIME": null,
     "book_source": "unavailable",
-    "book_time_ms": null,
     "exchange_quote_ts": 1792785544.234,
     "n_ask_levels": 0,
     "n_bid_levels": 0,
@@ -100,9 +100,9 @@
     },
     "venues": {
       "COMPOSITE": {
+        "BOOK_TIME": null,
         "book_age_text": null,
         "book_time_ct": null,
-        "book_time_ms": null,
         "books": ["NYSE_BOOK", "NASDAQ_BOOK"],
         "dedup_partial": null,
         "dedup_partial_text": null,
@@ -141,9 +141,9 @@
         }
       },
       "NASDAQ_BOOK": {
+        "BOOK_TIME": null,
         "book_age_text": null,
         "book_time_ct": null,
-        "book_time_ms": null,
         "books": null,
         "dedup_partial": null,
         "dedup_partial_text": null,
@@ -182,9 +182,9 @@
         }
       },
       "NYSE_BOOK": {
+        "BOOK_TIME": null,
         "book_age_text": null,
         "book_time_ct": null,
-        "book_time_ms": null,
         "books": null,
         "dedup_partial": null,
         "dedup_partial_text": null,
@@ -231,14 +231,14 @@
   "ticker": "SPY",
   "top_feed_label": "LIVE",
   "top_of_book": {
-    "ask": 760.19,
-    "ask_size": 280.0,
-    "ask_size_text": "280",
-    "ask_text": "760.19",
-    "bid": 760.18,
-    "bid_size": 80.0,
-    "bid_size_text": "80",
-    "bid_text": "760.18"
+    "ASK_PRICE": 760.19,
+    "ASK_PRICE_text": "760.19",
+    "ASK_SIZE": 280.0,
+    "ASK_SIZE_text": "280",
+    "BID_PRICE": 760.18,
+    "BID_PRICE_text": "760.18",
+    "BID_SIZE": 80.0,
+    "BID_SIZE_text": "80"
   },
   "top_outage": null,
   "venue": "NYSE_BOOK"

@@ -626,7 +626,7 @@
         row("Last trade size", orDash(q && q.LAST_SIZE_text)) +
         row(
           "Top of book",
-          tob ? orDash(tob.bid_size_text) + " × " + orDash(tob.ask_size_text) : "-",
+          tob ? orDash(tob.BID_SIZE_text) + " × " + orDash(tob.ASK_SIZE_text) : "-",
         ) +
         row(
           "Crosses (" + esc(windowLabel()) + ")",

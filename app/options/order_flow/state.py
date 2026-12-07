@@ -331,8 +331,8 @@ class OrderFlowState:
                     step_totals(
                         volume - held.volume,
                         None if trade is None else trade.price,
-                        quote.bid,
-                        quote.ask,
+                        quote.BID_PRICE,
+                        quote.ASK_PRICE,
                         own.greeks.delta.value,
                         own.greeks.underlying_price.value,
                     )

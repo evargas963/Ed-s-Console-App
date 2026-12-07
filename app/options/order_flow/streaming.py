@@ -433,7 +433,7 @@ def _apply_book(topic: str, msg: BookMessage) -> None:
             recent.BOOKS.record(sym, msg["service"], book)
         # at the newest BOOK_TIME of the books it reads (Schwab's, milliseconds): never our receipt
         books = {v: newest_book(sym, v) for v in BOOK_VENUES}
-        times = [b.book_time_ms for b in books.values() if b is not None and b.book_time_ms]
+        times = [b.BOOK_TIME for b in books.values() if b is not None and b.BOOK_TIME]
         recent.LEAN.record(sym, max(times) / 1000 if times else None, book_readout(books))
     _flow(sym)
 

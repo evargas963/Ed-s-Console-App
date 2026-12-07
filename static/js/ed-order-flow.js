@@ -141,7 +141,7 @@
 
     var midHtml =
       '<div class="dom-mid"><span>mark ' +
-      orDash(d.mark_text) +
+      orDash(d.MARK_text) +
       "</span><span>spread " +
       orDash(d.spread_pts_text) +
       "</span><span>weighted mid " +
@@ -151,13 +151,13 @@
     var rowsTob = [
       [
         "Bid × size",
-        orDash(tob.bid_text) + " × " + orDash(tob.bid_size_text),
-        bk("top_of_book.bid"),
+        orDash(tob.BID_PRICE_text) + " × " + orDash(tob.BID_SIZE_text),
+        bk("top_of_book.BID_PRICE"),
       ],
       [
         "Ask × size",
-        orDash(tob.ask_text) + " × " + orDash(tob.ask_size_text),
-        bk("top_of_book.ask"),
+        orDash(tob.ASK_PRICE_text) + " × " + orDash(tob.ASK_SIZE_text),
+        bk("top_of_book.ASK_PRICE"),
       ],
     ];
     var rowsImb = [

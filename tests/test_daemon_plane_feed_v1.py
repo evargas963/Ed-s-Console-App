@@ -166,7 +166,7 @@ def test_each_venue_serves_only_its_own_book(tmp_path):
         prov = body["provenance"]
         assert (body["venue"], prov["book_source"]) == (svc, svc)
         assert prov["n_bid_levels"] == len(fx[svc]["content"]["BIDS"])
-        assert prov["book_time_ms"] == fx[svc]["content"]["BOOK_TIME"]
+        assert prov["BOOK_TIME"] == fx[svc]["content"]["BOOK_TIME"]
 
 
 def test_a_book_is_live_by_the_one_rule_on_its_venue_not_by_its_book_time(tmp_path):

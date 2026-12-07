@@ -123,7 +123,7 @@ def book_times(provenance: BookProvenance, ages: BookAges) -> BookTimes:
     The clocks are the engine's `provenance` and the ages its `ages`
     (compute_book_microstructure). Absent stays absent.
     """
-    quote_ts, book_ms = provenance["exchange_quote_ts"], provenance["book_time_ms"]
+    quote_ts, book_ms = provenance["exchange_quote_ts"], provenance["BOOK_TIME"]
     quote_time_ct = ct_label(quote_ts) if quote_ts is not None else None
     book_time_ct = ct_label(book_ms / 1000.0) if book_ms is not None else None
     return {
@@ -175,11 +175,11 @@ def order_flow_microstructure(ticker: str, venue: str, now: float) -> BookPanel:
         # each field as the price row holds it, None where Schwab sent none: none is dropped
         # because another has no value
         top=StreamedTop(
-            bid=_row["BID_PRICE"],
-            ask=_row["ASK_PRICE"],
-            bid_size=_row["BID_SIZE"],
-            ask_size=_row["ASK_SIZE"],
-            mark=_row["MARK"],
+            BID_PRICE=_row["BID_PRICE"],
+            ASK_PRICE=_row["ASK_PRICE"],
+            BID_SIZE=_row["BID_SIZE"],
+            ASK_SIZE=_row["ASK_SIZE"],
+            MARK=_row["MARK"],
         ),
         book_live=book_label == lmp.LIVE,
         exchange_quote_ts=None if quoted is None else quoted / 1000.0,
@@ -323,7 +323,7 @@ def liquidity_readout(t: str, now: float) -> LiquidityCard:
     window = auction(datetime.fromtimestamp(now, ET))
     venues: dict[str, ServedVenue] = {}
     for v, r in card["venues"].items():
-        book_ms = r["book_time_ms"]
+        book_ms = r["BOOK_TIME"]
         live = labels[v] == lmp.LIVE
         book_time_ct = None if book_ms is None else ct_label(book_ms / 1000.0)
         age = book_age_sec(book_ms, now)

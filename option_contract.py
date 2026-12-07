@@ -177,16 +177,16 @@ def streamed_greek_set(greeks: StreamedGreeks) -> GreekSet:
     return out
 
 
-#: a streamed contract's top of book on LEVELONE_OPTIONS: each stream field, the record's name
-#: of it and its reader (rule 2)
+#: a streamed contract's top of book on LEVELONE_OPTIONS: each stream field, which the record
+#: holds under Schwab's name, and its reader (rule 2)
 STREAMED_TOP = (
-    ("BID_PRICE", "bid", schwab_number),
-    ("ASK_PRICE", "ask", schwab_number),
-    ("BID_SIZE", "bid_size", schwab_count),
-    ("ASK_SIZE", "ask_size", schwab_count),
-    ("MARK", "mark", schwab_number),
-    ("QUOTE_TIME_MILLIS", "quote_time_ms", schwab_time_ms),
-    ("MONEY_INTRINSIC_VALUE", "money_intrinsic", schwab_number),
+    ("BID_PRICE", schwab_number),
+    ("ASK_PRICE", schwab_number),
+    ("BID_SIZE", schwab_count),
+    ("ASK_SIZE", schwab_count),
+    ("MARK", schwab_number),
+    ("QUOTE_TIME_MILLIS", schwab_time_ms),
+    ("MONEY_INTRINSIC_VALUE", schwab_number),
 )
 #: the quote among them: its bid and ask, their sizes and Schwab's time of it. A message that
 #: changes one of these replaces the quote (stream_spine.MessageBus keeps the one it replaced)
@@ -198,16 +198,16 @@ class StreamedTop:
     """A contract's or an equity's top of book as Schwab's LEVELONE stream last sent each field.
 
     Each field the newest value Schwab sent for it (STREAMED_TOP's readers): None until Schwab
-    sends one, and when the one it sent is not a number.
+    sends one, and when the one it sent is not a number. Each under Schwab's own name.
     """
 
-    bid: float | None = None
-    ask: float | None = None
-    bid_size: float | None = None
-    ask_size: float | None = None
-    mark: float | None = None
-    quote_time_ms: float | None = None
-    money_intrinsic: float | None = None
+    BID_PRICE: float | None = None
+    ASK_PRICE: float | None = None
+    BID_SIZE: float | None = None
+    ASK_SIZE: float | None = None
+    MARK: float | None = None
+    QUOTE_TIME_MILLIS: float | None = None
+    MONEY_INTRINSIC_VALUE: float | None = None
 
 
 #: a symbol with no top of book received: every field unknown
@@ -277,7 +277,7 @@ class Streamed:
 
     def sent_at(self) -> float | None:
         """Return the newest of Schwab's times on it: its Greeks' and volume's, its quote's."""
-        quote = None if self.top.quote_time_ms is None else self.top.quote_time_ms / 1000
+        quote = None if self.top.QUOTE_TIME_MILLIS is None else self.top.QUOTE_TIME_MILLIS / 1000
         times = [t for t in (self.greeks.newest_ts(), quote) if t is not None]
         return max(times) if times else None
 
@@ -299,14 +299,14 @@ def streamed_quote(sent: Streamed) -> StreamedQuote:
     """
     return {
         "volume": sent.greeks.total_volume.value,
-        "bid": sent.top.bid,
-        "ask": sent.top.ask,
-        "money_intrinsic": sent.top.money_intrinsic,
+        "bid": sent.top.BID_PRICE,
+        "ask": sent.top.ASK_PRICE,
+        "money_intrinsic": sent.top.MONEY_INTRINSIC_VALUE,
     }
 
 
 def streamed_top(content: Mapping[str, Any]) -> StreamedTop:
-    """Return the top of book a contract's LEVELONE_OPTIONS record carries, under our names.
+    """Return the top of book a contract's LEVELONE_OPTIONS record carries, under Schwab's names.
 
     The one reader of those stream fields (the console's order-flow state and the chain sweep).
     A field the record does not carry is None; one it carries is as Schwab sent it, None when it
@@ -314,7 +314,7 @@ def streamed_top(content: Mapping[str, Any]) -> StreamedTop:
     bid, ask and sizes beside it are as sent (live_market_plane reads an equity's the same way).
     """
     return StreamedTop(
-        **{name: read(content[field]) for field, name, read in STREAMED_TOP if field in content}
+        **{field: read(content[field]) for field, read in STREAMED_TOP if field in content}
     )
 
 

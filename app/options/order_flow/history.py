@@ -157,7 +157,7 @@ def quoted(
     when no quote in force is known, or it is crossed (its bid above its ask: no one place
     lies between them, and a price can be under the bid and over the ask at once).
     """
-    bid, ask = top.bid, top.ask
+    bid, ask = top.BID_PRICE, top.ASK_PRICE
     landed = NO_QUOTE
     if bid is not None and ask is not None and bid <= ask:
         if trade.price <= bid:
@@ -172,9 +172,9 @@ def quoted(
         time_millis=trade.time_millis,
         server_received_ts=received,
         bid=bid,
-        bid_size=top.bid_size,
+        bid_size=top.BID_SIZE,
         ask=ask,
-        ask_size=top.ask_size,
+        ask_size=top.ASK_SIZE,
         volume=streamed.total_volume.value,
         iv=streamed.volatility.value,
         delta=streamed.delta.value,
@@ -288,16 +288,16 @@ class RecentBooks:
             return
         with self._lock:
             held = self._books.setdefault((sym, venue), deque())
-            if book.book_time_ms is None or (held and book.book_time_ms / 1000.0 < held[-1][0]):
+            if book.BOOK_TIME is None or (held and held[-1][0] > book.BOOK_TIME / 1000.0):
                 log.warning(
                     "%s %s book not placed on the heatmap: BOOK_TIME %s, newest kept %s",
                     sym,
                     venue,
-                    book.book_time_ms,
+                    book.BOOK_TIME,
                     held[-1][0] if held else None,
                 )
                 return
-            kept = (book.book_time_ms / 1000.0, bids, asks)
+            kept = (book.BOOK_TIME / 1000.0, bids, asks)
             if held and int(held[-1][0]) == int(kept[0]):
                 held[-1] = kept
             else:

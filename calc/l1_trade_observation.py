@@ -158,7 +158,7 @@ def quote_in_force(trade_ms: int | None, top: StreamedTop, before: StreamedTop) 
     if trade_ms is not None:
         day = et_date(trade_ms / 1000.0)
         for quote in (top, before):
-            timed = quote.quote_time_ms
+            timed = quote.QUOTE_TIME_MILLIS
             if timed is None or timed > trade_ms:
                 continue
             if et_date(timed / 1000.0) == day:
