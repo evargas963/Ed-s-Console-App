@@ -187,10 +187,10 @@ def _recorded(bus, writer: CaptureWriter) -> None:
         )
         writer.checkpoint(
             {
-                "ts": et_ts(when),
-                "day": when[:10],
-                "prev_ts": None,
-                "body": {"records": {}, "seeds": {}},
+                "cut_ts": et_ts(when),
+                "cut_et_date": when[:10],
+                "previous_cut_ts": None,
+                "look_back_changes": {"records": {}, "seeds": {}},
             }
         )
     for when in ("2026-09-30 15:00", "2026-10-07 15:00"):
@@ -861,7 +861,9 @@ def test_a_keep_part_that_fails_for_its_own_reason_is_kept_as_sent_and_the_write
     asyncio.run(go())
     assert _rows(db, "SELECT COUNT(*) FROM rest_quotes_raw")[0][0] == 1
     assert _rows(db, "SELECT COUNT(*) FROM stream_quotes_raw")[0][0] == 10
-    ((topic, sent, error),) = _rows(db, "SELECT topic, msg_json, error FROM stream_write_failures")
+    ((topic, sent, error),) = _rows(
+        db, "SELECT refused_topic, refused_message, write_error FROM stream_write_failures"
+    )
     assert (topic, json.loads(sent), error) == (
         "keep.rest_quotes_raw",
         {"table": "rest_quotes_raw", "column": "ts_recv", "before": before},
@@ -1178,8 +1180,13 @@ def test_rows_older_than_the_sessions_move_into_the_archive_exactly_every_book_w
 
     asyncio.run(go())
     with closing(sqlite3.connect(db)) as read, read:
-        blocks = "SELECT body FROM stream_archive WHERE source = ? ORDER BY first_ts, rowid"
-        archived = {t: unarchived(body for (body,) in read.execute(blocks, (t,))) for t in ARCHIVED}
+        blocks = (
+            "SELECT archive_block FROM stream_archive WHERE archived_table = ? "
+            "ORDER BY first_ts_recv, rowid"
+        )
+        archived = {
+            t: unarchived(block for (block,) in read.execute(blocks, (t,))) for t in ARCHIVED
+        }
     day, close_window = et_ts("2026-09-30 00:00"), et_ts("2026-09-30 15:30")
     assert archived["stream_book_raw"] == before["stream_book_raw"]
     midday = [r for r in archived["stream_book_raw"] if day <= r[0] < close_window]

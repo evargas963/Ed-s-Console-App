@@ -197,8 +197,8 @@ def test_a_start_reads_every_recorded_bar_from_the_archive_and_the_live_table(tm
     with closing(sqlite3.connect(path)) as conn, conn:
         for block in (older, archived):
             conn.execute(
-                "INSERT INTO stream_archive(source, first_ts, last_ts, rows, columns, body) "
-                "VALUES (?,?,?,?,?,?)",
+                "INSERT INTO stream_archive(archived_table, first_ts_recv, last_ts_recv, "
+                "row_count, column_names, archive_block) VALUES (?,?,?,?,?,?)",
                 (
                     "stream_bars_raw",
                     block[0][0],
