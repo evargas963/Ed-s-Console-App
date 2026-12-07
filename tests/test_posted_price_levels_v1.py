@@ -132,7 +132,7 @@ def _rows(path: Path) -> list[tuple]:
     return stored_rows(
         path,
         "posted_price_levels",
-        "SELECT ticker, session_date, posted_ts, body FROM posted_price_levels",
+        "SELECT ticker, session_date, posted_ts, posted_snapshot FROM posted_price_levels",
     )
 
 
@@ -187,7 +187,10 @@ def test_each_new_snapshot_replaces_the_tickers_one_row(tmp_path):
     batch = tmp_path / "batch.db"
     writer = CaptureWriter(batch)
     items: list[Item] = [
-        (f"postedlevels.{TK}", {"ticker": TK, "posted_ts": t, "snapshot": posted_snapshot(s)})
+        (
+            f"postedlevels.{TK}",
+            {"ticker": TK, "posted_ts": t, "posted_snapshot": posted_snapshot(s)},
+        )
         for s, t in ((first, FRIDAY.timestamp()), (newer, later.timestamp()))
     ]
     with closing(writer_connection(batch)) as conn, conn:
@@ -258,7 +261,7 @@ def test_a_row_posted_in_another_shape_is_not_held_and_the_rest_are(tmp_path, ca
     try:
         built = _build(friday_bars(), FRIDAY)
         older = {k: v for k, v in posted_snapshot(built).items() if k != "bars_used"}
-        writer.post({"ticker": "ZZOLDER", "posted_ts": 1.0, "snapshot": older})
+        writer.post({"ticker": "ZZOLDER", "posted_ts": 1.0, "posted_snapshot": older})
         forget_bars(TK)
         with caplog.at_level("WARNING", logger="ed_server"):
             held = server._load_posted_price_levels(path)
