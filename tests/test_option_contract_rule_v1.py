@@ -865,6 +865,19 @@ def _read_clock(at: list[float]) -> tuple[list[float], Callable[[], float]]:
     return reads, clock
 
 
+async def _order_waits(m: _Market, gate: threading.Event) -> None:
+    """MRVL's chain waits for its price; the price comes and asks the ordering thread its order.
+
+    INDUCED: the ordering thread (capture.chain_ordering) is held by the test's own job until
+    `gate` is set, as while another ticker's chain is ordered, so the order waits its turn.
+    """
+    m.chain("MRVL")
+    await until(lambda: "MRVL" in m.daemon._chains)  # it waits for its price
+    capture.chain_ordering.submit(gate.wait, 60)
+    m.price("MRVL", PRICES["MRVL"])
+    await until(lambda: "MRVL" not in m.daemon._chains)  # the price asked for its order
+
+
 def test_a_tickers_newest_chain_is_ordered_last_and_its_order_stands(tmp_path):
     """MRVL's chain waits for its price; the price comes, and MRVL's next chain right behind it.
 
@@ -885,11 +898,7 @@ def test_a_tickers_newest_chain_is_ordered_last_and_its_order_stands(tmp_path):
     seen: dict = {}
 
     async def steps(m):
-        m.chain("MRVL")
-        await until(lambda: "MRVL" in m.daemon._chains)  # it waits for its price
-        capture.chain_ordering.submit(gate.wait, 60)
-        m.price("MRVL", PRICES["MRVL"])
-        await until(lambda: "MRVL" not in m.daemon._chains)  # the price asked for its order
+        await _order_waits(m, gate)
         at[0] = after
         m.chain("MRVL", after)
         await until(lambda: after in reads)  # the next chain is taken: its layout is asked
@@ -1016,11 +1025,7 @@ def test_a_ticker_removed_while_its_chain_is_ordered_keeps_no_order(tmp_path):
     seen: dict = {}
 
     async def steps(m):
-        m.chain("MRVL")
-        await until(lambda: "MRVL" in m.daemon._chains)  # it waits for its price
-        capture.chain_ordering.submit(gate.wait, 60)
-        m.price("MRVL", PRICES["MRVL"])
-        await until(lambda: "MRVL" not in m.daemon._chains)  # the price asked for its order
+        await _order_waits(m, gate)
         m.daemon.console_frame({"op": "watchlist", "action": "remove", "ticker": "MRVL", "id": 1})
         await until(lambda: "MRVL" not in m.daemon.watchlist)
         gate.set()
