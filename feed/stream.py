@@ -89,6 +89,16 @@ def sent_at(entry: dict[str, Any]) -> Any:
     return entry.get("timestamp")
 
 
+def answer_code(answer: dict[str, Any]) -> tuple[Any, Any]:
+    """Return the `code` and `msg` Schwab put on its answer to a request, as sent.
+
+    Streamer guide §4 Response Codes: `content.code` 0 is SUCCESS, any other names a refusal;
+    `content.msg` says what was done or refused.
+    """
+    content = answer["content"]
+    return content["code"], content["msg"]
+
+
 def schwab_time(msg: dict[str, Any]) -> float | None:
     """Return the time Schwab put on a frame, in seconds since the epoch.
 
@@ -160,7 +170,7 @@ class TimedStream(StreamClient):
             others = [a for a in answers if int(a["requestid"]) != request_id]
             self.read_in_logout.append(({**msg, "response": others}, self.last_frame_ts))
             if ours:
-                if ours[0]["content"]["code"] != 0:
+                if answer_code(ours[0])[0] != 0:
                     raise ConnectionError(f"Schwab refused the logout: {ours[0]['content']}")
                 return
 
