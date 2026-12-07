@@ -171,7 +171,8 @@
     "subscription_state": "SUBSCRIBED",
     "subscription_text": "NOT LIVE"
   },
-  "strike_text": null,
+  "strikePrice": null,
+  "strikePrice_text": null,
   "top_feed_label": "NOT LIVE",
   "top_of_book": {
     "ASK_PRICE": 0.61,

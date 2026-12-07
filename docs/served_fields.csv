@@ -499,7 +499,8 @@ push.contract.ContractPanel,spread_pts,derived:calc.order_flow.compute_book_micr
 push.contract.ContractPanel,spread_pts_text,text:spread_pts,The spread as the screen shows it
 push.contract.ContractPanel,status,ours:calc.order_flow.compute_book_microstructure,ok while a book of the contract is held; no_book otherwise
 push.contract.ContractPanel,streaming_plane,ours:app.options.order_flow.streaming.get_option_contract_streaming_diagnostics,Whether the daemon streams the contract and is receiving it; with the Flow panel's badge and each feed's state
-push.contract.ContractPanel,strike_text,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The contract's strike as the screen shows it: to the cent; no trailing zeros; None while no chain the console holds lists it
+push.contract.ContractPanel,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,Schwab's strike of the contract as its chain record holds it; as sent; None while no chain the console holds lists it
+push.contract.ContractPanel,strikePrice_text,text:strikePrice,The contract's strike as the screen shows it: to the cent; no trailing zeros; None while no chain the console holds lists it
 push.contract.ContractPanel,top_feed_label,derived:live_market_plane.live_state,The state of the contract's top of book on LEVELONE_OPTIONS: LIVE or OFFLINE or NOT LIVE
 push.contract.ContractPanel,top_of_book,ours:calc.order_flow.compute_book_microstructure,The contract's bid and ask and their sizes as Schwab last streamed each; each with its text
 push.contract.ContractPanel,top_outage,derived:live_market_plane.live_state,Why the contract's top of book is not live in words; None while it is live

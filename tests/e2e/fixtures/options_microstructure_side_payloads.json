@@ -135,7 +135,8 @@
       "subscription_state": "SUBSCRIBED",
       "subscription_text": "ACTIVE"
     },
-    "strike_text": "761",
+    "strikePrice": 761.0,
+    "strikePrice_text": "761",
     "top_feed_label": "LIVE",
     "top_of_book": {
       "ASK_PRICE": 2.03,
@@ -285,7 +286,8 @@
       "subscription_state": "SUBSCRIBED",
       "subscription_text": "ACTIVE"
     },
-    "strike_text": "762",
+    "strikePrice": 762.0,
+    "strikePrice_text": "762",
     "top_feed_label": "LIVE",
     "top_of_book": {
       "ASK_PRICE": 3.06,

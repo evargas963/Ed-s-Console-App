@@ -354,9 +354,9 @@ def test_the_flow_header_is_served_from_the_contracts_chain_record():
     """
     served = build_side_e2e_fixture_response()["sides"]
     assert {
-        k: (v["putCall"], v["putCall_text"], v["strike_text"], v["expiry"])
+        k: (v["putCall"], v["putCall_text"], v["strikePrice"], v["strikePrice_text"], v["expiry"])
         for k, v in served.items()
     } == {
-        "SPY   261023C00761000": ("CALL", "Call", "761", "2026-10-23"),
-        "SPY   261023P00762000": ("PUT", "Put", "762", "2026-10-23"),
+        "SPY   261023C00761000": ("CALL", "Call", 761.0, "761", "2026-10-23"),
+        "SPY   261023P00762000": ("PUT", "Put", 762.0, "762", "2026-10-23"),
     }
