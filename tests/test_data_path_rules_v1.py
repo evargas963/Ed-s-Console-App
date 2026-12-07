@@ -1772,7 +1772,7 @@ def test_the_daemon_builds_one_schwab_client_and_a_failed_refresh_never_rebuilds
     sweep = ChainSweep(
         tmp_path / "ed_console.db",
         ["AAA", "BBB", "CCC", "DDD", "EEE"],
-        lambda _topic, msg: failed.append(msg["failed"]),
+        lambda _topic, msg: failed.append(msg["failed"]) if "failed" in msg else None,
         failures=CaptureWriter(tmp_path / "ed_console.db"),  # the daemon's one database
         streamed=lambda _symbol: None,
     )
@@ -1817,8 +1817,8 @@ def test_a_403_from_schwabs_edge_reaches_the_console_and_the_next_ticker_is_aske
     finally:
         schwab.close()
     answers = [m for m in published if m["src"] == "schwab_expirations"]
-    assert [(m["symbol"], m["status"]) for m in answers] == [("AAA", 403), ("BBB", 403)]
-    assert all("<" in m["body"] for m in answers), "the edge's page itself is the record"
+    assert [(m["ticker"], m["status_code"]) for m in answers] == [("AAA", 403), ("BBB", 403)]
+    assert all("<" in m["expirationchain"] for m in answers), "the edge's page itself is the record"
     failed = [m for m in published if m not in answers]
     assert [(m["ticker"], m["failed"]) for m in failed] == [
         ("AAA", "expiration chain returned HTTP 403"),

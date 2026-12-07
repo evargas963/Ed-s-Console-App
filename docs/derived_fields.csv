@@ -148,6 +148,7 @@ estimate_said,The word beside the kind of move that says it is an estimate; None
 expirations,The columns drawn: the selected expiry alone; else the nearest unexpired the page fits; each its StampedColumn,ours:push.surface._surface_view
 expired,Whether the column is before the front expiry: each of its contracts has settled,derived:calc.terrain_engine.front_expiry
 expired_said,What the screen says of an expired column; None for one that has not,ours:push.surface._stamp_columns
+expiry,The option expiration date Schwab was asked for; a date,asked:expiry
 expiry_text,The expiry as the tape labels it,text:expiry
 failures,How many messages a write refused; each is kept as sent in stream_write_failures,ours:stream_spine.CaptureWriter.status
 families,Each family's card; each its Family,derived:calc.confluence_composite.family_votes
@@ -190,6 +191,7 @@ held_bytes,The memory the waiting messages take; in bytes,ours:stream_spine.Capt
 held_open,Whether the tilt has stood since the first value known; so it has held at least held_sec,derived:calc.order_flow.readout_card
 held_sec,The seconds the tilt has held to the view's end second; None with no tilt known,derived:calc.order_flow.readout_card
 held_text,The held seconds as the card says them; with its at-least mark while held_open,text:held_sec
+history_series,Which series of a ticker's price history Schwab was asked for (feed.chain_sweep's series names),asked:series
 hold_note,What the bounce frequencies are and how many sessions were counted; shown on hover; that they are not counted yet while a start reads back the recorded bars,ours:push.liquidity.hold_note
 hold_rates,Each fixed level type's bounce frequency; each its HoldRate,derived:calc.liquidity_value_engine.hold_counts
 hvp,Gamma Net Negative: the strike with the most negative net GEX; None when not known,derived:calc.math_exposure_core.pick_volatility_point_strikes
@@ -245,6 +247,7 @@ marker,Whether the chart marks the cross: the newest cross at each level; for th
 marker_said,The marker's words: the direction crossed,ours:push.desk._cross_items
 markers_off_chart,How many of the chart's markers have no bar to stand on: their crosses are before the chart's first bar,derived:push.desk.desk_events_payload
 markers_off_chart_text,The markers not drawn in words with why; empty when every marker has a bar,text:markers_off_chart
+market_date,The market date Schwab's /markets was asked for; a date,asked:date
 max_abs_row,The profile's row with the largest magnitude of every strike; on screen or not; None with none above 0,derived:push.strike_rows.max_abs_served
 max_abs_with_prior,The largest magnitude the migration panel draws: today's and the prior day's of the strikes in the window; None when none has a value,derived:push.strikes._scale_with_prior
 max_pain,Max Pain: the strike where the front expiry's open interest pays out least; None when not known,derived:calc.math_levels.compute_max_pain
@@ -389,6 +392,7 @@ stale,How many of them have streamed but are not delivered now,derived:push.surf
 staleness,The terrain's own time; its LevelStamp,ours:push.levels._stamp
 start_text,The window's first minute as the screen shows it; in Central Time; None with no window,derived:push.confluence._window_start
 state_word,The book's state as every screen says it when that state is why it has nothing to show; None while it has levels,ours:push.book.order_flow_microstructure
+status_code,The HTTP status of Schwab's answer (RFC 9110 section 15),http:status
 status_text,The levels' verdict with the newest of Schwab's times on the values priced and its age; and why when not LIVE or CLOSE,derived:push.verdict.terrain_staleness
 step,The seconds between two of the sparkline's values,ours:calc.order_flow.readout_card
 stream,The cell's stream state in each column drawn; its CellStream; None where the expiry lists no contract at the strike,derived:server._stamp_gamma_surface_cell_stream_state
@@ -437,6 +441,7 @@ touch_text,The touch percentage as the screen shows it,text:touch_pct
 trade_age_text,"The age of the last trade's time at the row's instant, as the screen shows it",derived:time_et.age_text
 trade_said,"The last trade's time in a phrase; ""no trade sent"" while Schwab has sent no trade time",text:trade_ts
 trade_text,The trade price as the screen shows it,text:trade
+ts_recv,Our clock when Schwab's message or answer was read; the delay's measure alone,clock:received
 unavailable,How many of them the daemon does not stream,derived:push.surface._stream_coverage
 unrecorded,How many messages a dead writer could not write,ours:stream_spine.CaptureWriter.status
 until_ct,The window's end as the screen shows it; in Central Time,text:until_ts

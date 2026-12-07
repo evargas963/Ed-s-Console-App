@@ -339,10 +339,12 @@ def hold_schwab_daily(symbol: str, under: str | None = None) -> None:
     if symbol == "$SPX":
         sent = json.loads(
             (_FIXTURES / "real_schwab_daily_spx_2026_10.json").read_text(encoding="utf-8")
-        )["message"]
+        )["pricehistory"]
     else:
         sent = price_history(symbol, "1d")["body"]
-    server._write_price_history({"symbol": under or symbol, "series": "1d", "answer": sent})
+    server._write_price_history(
+        {"ticker": under or symbol, "history_series": "1d", "pricehistory": sent}
+    )
 
 
 def schwab_daily(symbol: str) -> list:

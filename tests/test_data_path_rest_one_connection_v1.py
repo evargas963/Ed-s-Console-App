@@ -43,6 +43,7 @@ from json_blob_codec import decode_text_blob
 from option_contract import QUOTE_TIMES, newest_time, quote_values
 from stream_spine import (
     LOG,
+    BusMessage,
     CaptureWriter,
     HealthRegistry,
     LevelOneVersion,
@@ -103,7 +104,7 @@ def _setup(tmp_path, schwab: LocalSchwab, now: float, on_bus: bool = False):
             )
     published: list = []
 
-    def publish(topic: str, msg: dict) -> None:
+    def publish(topic: str, msg: BusMessage) -> None:
         published.append((topic, msg))
         if on_bus:
             daemon.bus.publish(topic, msg)
@@ -150,7 +151,7 @@ def test_a_markets_answer_schwab_throttled_is_published_and_the_date_asked_again
     finally:
         schwab.close()
     assert [q["date"] for path, q, *_ in schwab.requests if path == MARKETS] == ["2026-10-09"] * 2
-    assert [(topic, msg["status"]) for topic, msg in published] == [
+    assert [(topic, msg["status_code"]) for topic, msg in published] == [
         ("markets.2026-10-09", 429),
         ("markets.2026-10-09", 200),
     ]
@@ -169,7 +170,9 @@ def test_market_hours_are_asked_to_the_last_day_schwab_answered(tmp_path):
     finally:
         schwab.close()
     assert [q["date"] for path, q, *_ in schwab.requests if path == MARKETS] == ["2027-10-07"]
-    assert [(topic, msg["status"]) for topic, msg in published] == [("markets.2027-10-07", 200)]
+    assert [(topic, msg["status_code"]) for topic, msg in published] == [
+        ("markets.2027-10-07", 200)
+    ]
 
 
 def test_a_rotation_asks_schwab_as_documented_one_request_at_a_time_with_exact_greeks(
@@ -352,12 +355,12 @@ def test_every_quotes_answer_of_a_rotation_reaches_the_console_and_the_record(tm
     assert set(held) == {ct["symbol"] for ct in SPY["chain"]} - {HELD}
     with closing(sqlite3.connect(db)) as conn:
         stored = [
-            json.loads(decode_text_blob(body))
-            for (body,) in conn.execute("SELECT body FROM rest_quotes_raw ORDER BY rowid")
+            json.loads(decode_text_blob(quotes))
+            for (quotes,) in conn.execute("SELECT quotes FROM rest_quotes_raw ORDER BY rowid")
         ]
     assert [{s: e["quote"] for s, e in body.items()} for body in stored] == answers
     assert stored == [
-        json.loads(msg["body"]) for topic, msg in published if topic == "quotesanswer"
+        json.loads(msg["quotes"]) for topic, msg in published if topic == "quotesanswer"
     ], "each answer's body, as received"
 
 

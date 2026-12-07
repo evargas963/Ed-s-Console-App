@@ -18,6 +18,7 @@ by each message's `src` (anything else published on the same topics is refused, 
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 #: The market context: the daemon streams it whatever the watchlist holds, and every page asks
@@ -41,7 +42,7 @@ _FORWARDED = {
 }
 
 
-def is_forwarded(topic: str, msg: dict[str, Any] | list[dict[str, Any]]) -> bool:
+def is_forwarded(topic: str, msg: Mapping[str, object] | list[dict[str, Any]]) -> bool:
     """Tell whether a record came from Schwab (a chain: its parts, never none)."""
     first = msg[0] if isinstance(msg, list) else msg
     for prefix, src in _FORWARDED.items():

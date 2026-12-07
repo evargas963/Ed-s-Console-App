@@ -97,7 +97,9 @@ def test_api_levels_b1_contract_single_session_prior_day():
     forget_bars(tk)
     try:
         keep_candles(tk, tape)
-        srv._write_price_history({"symbol": tk, "series": "1d", "answer": {"candles": daily}})
+        srv._write_price_history(
+            {"ticker": tk, "history_series": "1d", "pricehistory": {"candles": daily}}
+        )
         srv._publish_price_levels(tk, now)  # as the bar writer does
         payload = push_levels.levels_payload(tk, "1", now)
     finally:

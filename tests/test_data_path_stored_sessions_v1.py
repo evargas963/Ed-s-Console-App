@@ -53,7 +53,8 @@ def _record_answers(path: Path) -> int:
     CaptureWriter(path)  # the database as the Recorder makes it at its start
     with closing(sqlite3.connect(path)) as conn, conn:
         conn.executemany(
-            "INSERT INTO stream_markets_raw(ts_recv,date,status,native_json) VALUES(?,?,?,?)",
+            "INSERT INTO stream_markets_raw(ts_recv,market_date,status_code,market_hours) "
+            "VALUES(?,?,?,?)",
             rows,
         )
     conn.close()
@@ -253,13 +254,13 @@ def test_a_start_reads_back_each_series_newest_recorded_answer(tmp_path):
     answer, the same one a day earlier without its newest candle.
     """
     row = json.loads((FX / "real_schwab_daily_spx_2026_10.json").read_text(encoding="utf-8"))
-    answer = row["message"]
+    answer = row["pricehistory"]
     older = {**answer, "candles": answer["candles"][:-1]}
     path = tmp_path / "ed.db"
     CaptureWriter(path)  # the database as the Recorder makes it at its start
     with closing(sqlite3.connect(path)) as conn, conn:
         conn.executemany(
-            "INSERT INTO stream_pricehistory_raw(ts_recv,symbol,series,native_json) "
+            "INSERT INTO stream_pricehistory_raw(ts_recv,ticker,history_series,pricehistory) "
             "VALUES(?,?,?,?)",
             [
                 (row["ts_recv"] - 86_400.0, BARS_TK, "1d", json.dumps(older)),

@@ -30,6 +30,7 @@ from calc.liquidity_value_engine import (
 )
 from calc.micro_structure import Candle
 from db import stored_rows
+from feed.chain_sweep import markets_message
 from json_blob_codec import decode_json_blob, encode_json_blob
 from push import levels as push_levels
 from push import liquidity as push_liquidity
@@ -66,7 +67,11 @@ def _bar_messages(bars, tk: str = TK) -> list[tuple[str, dict]]:
 
     For ticker `tk` (TK unless named).
     """
-    daily = {"symbol": tk, "series": "1d", "answer": price_history("SPY", "1d")["body"]}
+    daily = {
+        "ticker": tk,
+        "history_series": "1d",
+        "pricehistory": price_history("SPY", "1d")["body"],
+    }
     return [
         (f"pricehistory.{tk}.1d", daily),
         *(
@@ -380,8 +385,7 @@ def test_a_fresh_program_shows_the_posted_levels_at_once_for_their_own_session_a
     writer = recorder(path)
     for n, (day, a) in enumerate(MARKETS.items()):  # as the daemon's Recorder writes each answer
         if a["status"] == 200:
-            sent = {"ts_recv": n + 1.0, "date": day, "status": 200, "answer": json.loads(a["body"])}
-            writer._write_alone((f"markets.{day}", sent))
+            writer._write_alone(markets_message(day, 200, json.loads(a["body"]), n + 1.0))
     forget_bars(TK)
     try:
         _build(friday_bars(), FRIDAY)

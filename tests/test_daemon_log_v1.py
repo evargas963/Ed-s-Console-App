@@ -21,6 +21,7 @@ from pathlib import Path
 import runtime_layout
 from app.market_data.schwab.streaming import capture
 from feed import connection
+from feed.chain_sweep import price_history_message
 from tests.shared_helpers import end_tree, until
 
 REPO = Path(__file__).resolve().parent.parent
@@ -335,7 +336,7 @@ def test_the_window_shows_each_second_what_schwab_streamed(caplog):
             frame = {"timestamp": m["timestamp"], "content": [m["content"]]}
             connection._publisher(m["service"], bus, health)(frame, m["ts_recv"])
         # on the bus beside them, a message that is no stream item: no line of the window's
-        bus.publish("pricehistory.SPY.1d", {"symbol": "SPY", "series": "1d", "answer": {}})
+        bus.publish(*price_history_message("SPY", "1d", {}, messages[-1]["ts_recv"]))
         services = {m["service"] for m in messages}
 
         def unshown() -> set[str]:

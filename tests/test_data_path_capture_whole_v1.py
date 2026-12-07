@@ -299,7 +299,7 @@ def _capture(started: float = _BEGUN) -> cch.CaptureMessage:
         started,
         (None, None),
         [
-            {"expiry": e, "spot": None, "contracts": cts, "chains_answer": None}
+            {"expiry": e, "spot": None, "contracts": cts, "chains": None}
             for e, cts in _chain().by_expiry.items()
         ],
     )

@@ -20,23 +20,28 @@ of the typed records' fields no dictionary holds yet. Each count at 0 becomes a 
 from __future__ import annotations
 
 import ast
+import inspect
+import re
 import subprocess
+import types
 from pathlib import Path
+from typing import get_type_hints, is_typeddict
 
 import pytest
 
+import stream_spine
 from tests.shared_helpers import defined, dictionary_rows, origins
 
 pytestmark = pytest.mark.rail
 
 ROOT = Path(__file__).resolve().parent.parent
 #: the database's columns named neither Schwab's way nor by a registered name
-STORED_UNNAMED = 75
+STORED_UNNAMED = 48
 #: the served fields named neither way; a name of one meaning is registered once, as AIP-140 asks
 #: (docs/SOURCES.md google-aip-field-names)
-SERVED_UNNAMED = 463
+SERVED_UNNAMED = 459
 #: the fields of the product's typed records in neither dictionary
-RECORD_FIELDS_UNLISTED = 1000
+RECORD_FIELDS_UNLISTED = 990
 #: a typed record: a class made a dataclass, or built on TypedDict or NamedTuple
 RECORD_BASES = {"TypedDict", "NamedTuple"}
 
@@ -99,6 +104,35 @@ def _records() -> set[tuple[str, str]]:
     return out
 
 
+def _stored() -> set[tuple[str, str]]:
+    """Return each (module.Class, field) the stored half holds: a message's field its table keeps.
+
+    The Recorder writes each message of a kind as one row of its table (stream_spine._INSERTS),
+    the row built from the message's typed record; a field of that record, or of a record it is
+    built on, is held when its name is a column the row is written to and docs/stored_columns.csv
+    lists that column of that table.
+    """
+    listed = {(r["table"], r["column"]) for r in dictionary_rows("stored_columns.csv")}
+    out: set[tuple[str, str]] = set()
+    for sql, row in stream_spine._INSERTS.values():
+        insert = re.match(r"INSERT (?:OR \w+ )?INTO (\w+)\(([^)]*)\)", sql)
+        assert insert, sql
+        table, columns = insert[1], set(insert[2].split(","))
+        message = next(iter(inspect.signature(row).parameters))
+        records = [get_type_hints(row).get(message)]  # None: a row built by a lambda, untyped
+        while records:
+            record = records.pop()
+            if record is None or not is_typeddict(record):
+                continue
+            out |= {
+                (f"{record.__module__}.{record.__qualname__}", f)
+                for f in record.__annotations__
+                if f in columns and (table, f) in listed
+            }
+            records += types.get_original_bases(record)
+    return out
+
+
 def _is_record(node: ast.ClassDef) -> bool:
     """Whether the class `node` is a typed record: a dataclass, a TypedDict or a NamedTuple."""
     for mark in [*node.decorator_list, *node.bases]:
@@ -152,7 +186,7 @@ def test_the_fields_named_neither_way_only_fall(half: str, column: str, most: in
 def test_the_typed_records_fields_no_dictionary_holds_only_fall() -> None:
     """The count of typed-record fields that neither dictionary half holds only falls."""
     served = {(r["record"], r["field"]) for r in dictionary_rows("served_fields.csv")}
-    unlisted = sorted(_records() - served)
+    unlisted = sorted(_records() - served - _stored())
     assert len(unlisted) <= RECORD_FIELDS_UNLISTED, (len(unlisted), unlisted[:20])
 
 

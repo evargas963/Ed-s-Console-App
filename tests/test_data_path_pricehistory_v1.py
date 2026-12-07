@@ -172,13 +172,13 @@ def test_the_daemon_asks_each_series_as_schwab_documents_it_and_publishes_it_as_
     for series in PRICE_HISTORY:
         topic, msg = next((t, m) for t, m in history if t == f"pricehistory.SPY.{series}")
         sent = HISTORY[("SPY", *_SERIES[series])]["body"]
-        assert msg["answer"] == sent and msg["src"] == "schwab_pricehistory", series
+        assert msg["pricehistory"] == sent and msg["src"] == "schwab_pricehistory", series
         assert msg == {  # the bus message is what the console receives: nothing else on it
             "src": "schwab_pricehistory",
-            "symbol": "SPY",
-            "series": series,
+            "ticker": "SPY",
+            "history_series": series,
             "ts_recv": et_ts("2026-10-01 09:05"),
-            "answer": sent,
+            "pricehistory": sent,
         }, (topic, series)
 
 
@@ -268,7 +268,7 @@ def test_a_ticker_removed_from_the_watchlist_while_its_history_waits_is_not_aske
         schwab.close()
     assert {q["symbol"] for q in schwab.asked(PRICEHISTORY)} == {"SPY"}
     assert len(schwab.asked(PRICEHISTORY)) == len(PRICE_HISTORY)
-    assert {msg["symbol"] for _topic, msg in published} == {"SPY"}
+    assert {msg["ticker"] for _topic, msg in published} == {"SPY"}
 
 
 def test_an_earlier_day_s_pushed_candle_is_never_today_s():
@@ -589,8 +589,8 @@ import server
 from state import bar_store, price_level_store
 from tests.schwab_rest_standin import HISTORY
 from time_et import ET
-msgs = [(f"pricehistory.{tk}.1m", {"src": "schwab_pricehistory", "symbol": tk, "series": "1m", """
-    """"ts_recv": a["answered_utc"], "answer": a["body"]})
+msgs = [(f"pricehistory.{tk}.1m", {"src": "schwab_pricehistory", "ticker": tk, """
+    """"history_series": "1m", "ts_recv": a["answered_utc"], "pricehistory": a["body"]})
         for tk, a in ((tk, HISTORY[(tk, "minute", "1")]) for tk in ("SPY", "TSLA"))]
 now = datetime.fromtimestamp(msgs[0][1]["ts_recv"], ET)
 before = set(sys.modules)
@@ -658,7 +658,8 @@ def test_the_daemons_writer_records_every_answer_as_schwab_sent_it(tmp_path):
             ).fetchone():
                 return []
             return con.execute(
-                "SELECT symbol, series, native_json FROM stream_pricehistory_raw ORDER BY rowid"
+                "SELECT ticker, history_series, pricehistory FROM stream_pricehistory_raw "
+                "ORDER BY rowid"
             ).fetchall()
         finally:
             con.close()
@@ -684,15 +685,15 @@ def test_the_daemons_writer_records_every_answer_as_schwab_sent_it(tmp_path):
     finally:
         schwab.close()
     recorded = rows()[:5]
-    assert [(symbol, series) for symbol, series, _n in recorded] == [
+    assert [(ticker, series) for ticker, series, _n in recorded] == [
         ("SPY", "1m"),
         ("SPY", "1m60"),
         ("SPY", "5m"),
         ("SPY", "15m"),
         ("SPY", "30m"),
     ]
-    for _s, series, native in recorded:
-        assert json.loads(native) == HISTORY[("SPY", *_SERIES[series])]["body"], (
+    for _t, series, pricehistory in recorded:
+        assert json.loads(pricehistory) == HISTORY[("SPY", *_SERIES[series])]["body"], (
             f"{series}: recorded as sent"
         )
 

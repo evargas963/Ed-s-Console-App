@@ -181,7 +181,7 @@ async def select_flow_contract(contract: str | None) -> None:
 #: Every streamed 1-minute bar (bar1m.<key>, Schwab CHART_EQUITY) and price history
 #: (pricehistory.<ticker>), (topic, message) as the bus published it, for server._bar_writer to
 #: write; None is server.stop_bar_writer's stop.
-streamed_bars: queue.SimpleQueue[tuple[str, dict[str, Any]] | None] = queue.SimpleQueue()
+streamed_bars: queue.SimpleQueue[tuple[str, Any] | None] = queue.SimpleQueue()
 #: ticker -> the chain being received: {"ts", "parts", "got": {part: contracts}}
 _chain_parts: dict[str, dict[str, Any]] = {}
 

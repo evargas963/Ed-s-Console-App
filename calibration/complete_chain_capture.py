@@ -33,13 +33,13 @@ BASIS_TEXT = {CAPTURE_BASIS: "every listed expiry, every strike"}
 class CaptureExpiry(TypedDict):
     """One expiry of a capture: its underlyingPrice, contracts and /chains answer as received.
 
-    `chains_answer` None: not recorded.
+    `chains` None: not recorded.
     """
 
     expiry: str
     spot: float | None
     contracts: list[dict[str, Any]]
-    chains_answer: str | None
+    chains: str | None
 
 
 class CaptureMessage(TypedDict):

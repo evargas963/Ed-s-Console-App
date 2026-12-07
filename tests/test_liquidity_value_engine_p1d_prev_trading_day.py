@@ -40,7 +40,7 @@ def _held(symbol: str) -> tuple[list, list]:
     for a in _FX["answers"]:
         if a["symbol"] == symbol and a["series"] in ("1m", "1d"):
             server._write_price_history(
-                {"symbol": symbol, "series": a["series"], "answer": a["body"]}
+                {"ticker": symbol, "history_series": a["series"], "pricehistory": a["body"]}
             )
     try:
         return list(bar_store._series[(symbol, "1d")]), list(bar_store._bars[symbol])
@@ -316,7 +316,7 @@ def test_the_levels_read_every_held_bar_from_the_prior_sessions_regular_open():
     for a in _FX["answers"]:
         if a["symbol"] == "SPY" and a["series"] in ("1m", "1d"):
             server._write_price_history(
-                {"symbol": "SPY", "series": a["series"], "answer": a["body"]}
+                {"ticker": "SPY", "history_series": a["series"], "pricehistory": a["body"]}
             )
     now = datetime(2026, 10, 6, 19, 59, tzinfo=ET)
     try:

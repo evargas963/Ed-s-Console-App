@@ -217,13 +217,13 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
         server._write_streamed_bars(
             [
                 (
-                    f"pricehistory.{tk}.{row['series']}",
+                    f"pricehistory.{tk}.{row['history_series']}",
                     {
                         "src": row["src"],
-                        "symbol": tk,
-                        "series": row["series"],
+                        "ticker": tk,
+                        "history_series": row["history_series"],
                         "ts_recv": row["ts_recv"],
-                        "answer": row["native"],
+                        "pricehistory": row["pricehistory"],
                     },
                 )
                 for row in real.desk["pricehistory"]

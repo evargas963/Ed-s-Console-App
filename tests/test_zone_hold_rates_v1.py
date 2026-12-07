@@ -341,7 +341,7 @@ def test_the_liquidity_panel_serves_each_level_types_rate_with_its_note():
     """The console holds Schwab's 1-minute history and daily candles as the daemon pushes them."""
     for series in ("1m", "1d"):
         server._write_price_history(
-            {"symbol": "SPY", "series": series, "answer": _answer("SPY", series)}
+            {"ticker": "SPY", "history_series": series, "pricehistory": _answer("SPY", series)}
         )
     held = push_liquidity.held_counts("SPY", EVENING)
     assert held is not None, "SPY's bars are held"
@@ -379,7 +379,9 @@ def test_a_level_hit_often_enough_shows_how_often_it_held_against_random_levels(
     """
     tk, now = "ZZHOLD", datetime(2026, 11, 28, 6, 0, tzinfo=ET)  # every session closed
     for series, sent in _SPY_34["answers"].items():
-        server._write_price_history({"symbol": tk, "series": series, "answer": sent["answer"]})
+        server._write_price_history(
+            {"ticker": tk, "history_series": series, "pricehistory": sent["answer"]}
+        )
     counted = hold_counts(
         bars_from_candles(bar_store.bars_1m(tk, bar_store.BARS_KEPT)),
         bar_store.series(tk, "1d"),

@@ -302,8 +302,8 @@ def _old_file(tmp_path_factory) -> Path:
                 {
                     "src": "schwab_quotes",
                     "ts_recv": start - 60.0 * copy,
-                    "status": 200,
-                    "body": json.dumps({symbol: entry}),
+                    "status_code": 200,
+                    "quotes": json.dumps({symbol: entry}),
                 },
             )
             writer.insert(topic, msg, conn=conn)
@@ -668,8 +668,8 @@ def _old_quotes_answer(writer: CaptureWriter, conn: sqlite3.Connection) -> None:
     old = {
         "src": "schwab_quotes",
         "ts_recv": et_ts("2026-09-28 13:00"),
-        "status": 200,
-        "body": json.dumps({symbol: entry}),
+        "status_code": 200,
+        "quotes": json.dumps({symbol: entry}),
     }
     writer.insert("quotesanswer", old, conn=conn)
 

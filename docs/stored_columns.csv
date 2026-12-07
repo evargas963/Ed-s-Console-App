@@ -7,7 +7,7 @@ complete_chain_captures,completeness_basis,ours:capture.basis,The capture's basi
 complete_chain_captures,chain_json,ours:capture.contracts,The expiry's contracts as the levels took them; compressed JSON,stream_spine.store_capture_message
 complete_chain_captures,chain_spot,schwab:streaming.LevelOneEquity.LAST_PRICE,The chain's one spot: Schwab's last price when the chain was complete,feed.chain_sweep.ChainSweep.deliver
 complete_chain_captures,chain_spot_ts,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,That price's trade time; in seconds,feed.chain_sweep.ChainSweep.deliver
-complete_chain_captures,chains_answer,schwab:chains,Schwab's /chains answer for the expiry exactly as received,feed.chain_sweep.ChainSweep._write_window
+complete_chain_captures,chains,schwab:chains,Schwab's /chains answer for the expiry exactly as received,feed.chain_sweep.ChainSweep._write_window
 level_crosses,cross_id,ours:cross.id,The row's number; given by the database,stream_spine._crosses_written
 level_crosses,ticker,watchlist:ticker,The watchlist ticker whose price crossed,server._log_level_crosses
 level_crosses,ts_utc,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,The trade time Schwab put on the price that crossed; in seconds,server._log_level_crosses
@@ -28,17 +28,17 @@ posted_price_levels,session_date,ours:posted.session,The session date of the sna
 posted_price_levels,posted_ts,clock:posted,Our clock when the batch that built the snapshot began,server._post_price_levels
 posted_price_levels,body,ours:posted.snapshot,The price-level snapshot as its producer posted it; compressed JSON,server._post_price_levels
 rest_chains_raw,ts_recv,clock:received,Our clock when Schwab's answer was read,feed.chain_sweep.chain_answer_message
-rest_chains_raw,symbol,watchlist:ticker,The watchlist ticker asked for,feed.chain_sweep.chain_answer_message
+rest_chains_raw,ticker,watchlist:ticker,The watchlist ticker asked for,feed.chain_sweep.chain_answer_message
 rest_chains_raw,expiry,asked:expiry,The expiry asked for,feed.chain_sweep.chain_answer_message
-rest_chains_raw,status,http:status,The HTTP status of Schwab's answer,feed.chain_sweep.chain_answer_message
-rest_chains_raw,body,schwab:chains,Schwab's /chains answer exactly as received; compressed,feed.chain_sweep.chain_answer_message
+rest_chains_raw,status_code,http:status,The HTTP status of Schwab's answer,feed.chain_sweep.chain_answer_message
+rest_chains_raw,chains,schwab:chains,Schwab's /chains answer exactly as received; compressed,feed.chain_sweep.chain_answer_message
 rest_quotes_raw,ts_recv,clock:received,Our clock when Schwab's answer was read,feed.chain_sweep.quotes_answer_message
-rest_quotes_raw,status,http:status,The HTTP status of Schwab's answer,feed.chain_sweep.quotes_answer_message
-rest_quotes_raw,body,schwab:quotes,Schwab's /quotes answer exactly as received; compressed,feed.chain_sweep.quotes_answer_message
+rest_quotes_raw,status_code,http:status,The HTTP status of Schwab's answer,feed.chain_sweep.quotes_answer_message
+rest_quotes_raw,quotes,schwab:quotes,Schwab's /quotes answer exactly as received; compressed,feed.chain_sweep.quotes_answer_message
 rest_expirations_raw,ts_recv,clock:received,Our clock when Schwab's answer was read,feed.chain_sweep.expirations_answer_message
-rest_expirations_raw,symbol,watchlist:ticker,The watchlist ticker asked for,feed.chain_sweep.expirations_answer_message
-rest_expirations_raw,status,http:status,The HTTP status of Schwab's answer,feed.chain_sweep.expirations_answer_message
-rest_expirations_raw,body,schwab:expirationchain,Schwab's /expirationchain answer exactly as received; compressed,feed.chain_sweep.expirations_answer_message
+rest_expirations_raw,ticker,watchlist:ticker,The watchlist ticker asked for,feed.chain_sweep.expirations_answer_message
+rest_expirations_raw,status_code,http:status,The HTTP status of Schwab's answer,feed.chain_sweep.expirations_answer_message
+rest_expirations_raw,expirationchain,schwab:expirationchain,Schwab's /expirationchain answer exactly as received; compressed,feed.chain_sweep.expirations_answer_message
 stream_archive,source,ours:archive.table,The table the block's rows were moved from,stream_spine.CaptureWriter._archive_part
 stream_archive,first_ts,ours:archive.first,The earliest receipt time among the block's rows,stream_spine.CaptureWriter._archive_part
 stream_archive,last_ts,ours:archive.last,The latest receipt time among the block's rows,stream_spine.CaptureWriter._archive_part
@@ -61,9 +61,9 @@ stream_feed_status,schwab_last_frame_ts,clock:any-frame,Our clock when the reade
 stream_feed_status,held,ours:status.subscribed,How many symbols the feed is subscribed to,app.market_data.schwab.streaming.capture.record_feed_status
 stream_feed_status,last_data_ts,clock:received,Our clock when this feed last carried data,app.market_data.schwab.streaming.capture.record_feed_status
 stream_markets_raw,ts_recv,clock:received,Our clock when Schwab's answer was read,feed.chain_sweep.markets_message
-stream_markets_raw,date,asked:date,The market date asked for,feed.chain_sweep.markets_message
-stream_markets_raw,status,http:status,The HTTP status of Schwab's answer,feed.chain_sweep.markets_message
-stream_markets_raw,native_json,schwab:market_hours,Schwab's whole /markets answer as sent,feed.chain_sweep.markets_message
+stream_markets_raw,market_date,asked:date,The market date asked for,feed.chain_sweep.markets_message
+stream_markets_raw,status_code,http:status,The HTTP status of Schwab's answer,feed.chain_sweep.markets_message
+stream_markets_raw,market_hours,schwab:market_hours,Schwab's whole /markets answer as sent,feed.chain_sweep.markets_message
 stream_news_raw,ts_recv,clock:received,Our clock when the reader took Schwab's frame,feed.connection._publisher
 stream_news_raw,key,schwab:streaming.content.*.key,The item's symbol; in capitals,feed.connection._publisher
 stream_news_raw,content,schwab:streaming.content.*,The NEWS_HEADLINE item as Schwab sent it,feed.connection.bus_message
@@ -73,9 +73,9 @@ stream_options_quotes_raw,key,schwab:streaming.content.*.key,The item's symbol; 
 stream_options_quotes_raw,content,schwab:streaming.content.*,The LEVELONE_OPTIONS item as Schwab sent it,feed.connection.bus_message
 stream_options_quotes_raw,timestamp,schwab:streaming.timestamp,The time Schwab put on the frame; in milliseconds,feed.connection._publisher
 stream_pricehistory_raw,ts_recv,clock:received,Our clock when Schwab's answer was read,feed.chain_sweep.price_history_message
-stream_pricehistory_raw,symbol,watchlist:ticker,The watchlist ticker asked for,feed.chain_sweep.price_history_message
-stream_pricehistory_raw,series,asked:series,Which series of the ticker's history was asked for,feed.chain_sweep.price_history_message
-stream_pricehistory_raw,native_json,schwab:pricehistory,Schwab's whole /pricehistory answer as sent,feed.chain_sweep.price_history_message
+stream_pricehistory_raw,ticker,watchlist:ticker,The watchlist ticker asked for,feed.chain_sweep.price_history_message
+stream_pricehistory_raw,history_series,asked:series,Which series of the ticker's history was asked for,feed.chain_sweep.price_history_message
+stream_pricehistory_raw,pricehistory,schwab:pricehistory,Schwab's whole /pricehistory answer as sent,feed.chain_sweep.price_history_message
 stream_quotes_raw,ts_recv,clock:received,Our clock when the reader took Schwab's frame,feed.connection._publisher
 stream_quotes_raw,key,schwab:streaming.content.*.key,The item's symbol; in capitals,feed.connection._publisher
 stream_quotes_raw,content,schwab:streaming.content.*,The LEVELONE_EQUITIES item as Schwab sent it,feed.connection.bus_message

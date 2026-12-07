@@ -60,8 +60,14 @@ from stream_spine import (
     CAPTURE_HELD,
     CAPTURE_REFUSED,
     CAPTURE_STORED,
+    BusMessage,
     CaptureWriter,
+    ChainAnswerMessage,
+    ExpirationsAnswerMessage,
     LevelOneRecord,
+    MarketsMessage,
+    PriceHistoryMessage,
+    QuotesAnswerMessage,
     StoredFirst,
     streamed_record,
 )
@@ -233,7 +239,7 @@ DAILY_ONCE = ("1m", "1m60", "5m365", "5m365r")
 
 def price_history_message(
     ticker: str, series: str, answer: dict[str, Any], fetched_ts: float
-) -> tuple[str, dict[str, Any]]:
+) -> tuple[str, PriceHistoryMessage]:
     """One series of a ticker's price history as its bus message.
 
     It is Schwab's whole answer as sent (its candles and every other field), recorded by the
@@ -241,10 +247,10 @@ def price_history_message(
     """
     return f"pricehistory.{ticker}.{series}", {
         "src": "schwab_pricehistory",
-        "symbol": ticker,
-        "series": series,
+        "ticker": ticker,
+        "history_series": series,
         "ts_recv": fetched_ts,
-        "answer": answer,
+        "pricehistory": answer,
     }
 
 
@@ -271,51 +277,51 @@ MARKETS_ANSWERED = (200, 400)
 
 def markets_message(
     day: str, status: int, answer: dict[str, Any], fetched_ts: float
-) -> tuple[str, dict[str, Any]]:
+) -> tuple[str, MarketsMessage]:
     """Schwab's /markets answer for `day` as its bus message, as sent, with its status."""
     return f"markets.{day}", {
         "src": "schwab_markets",
-        "date": day,
+        "market_date": day,
         "ts_recv": fetched_ts,
-        "status": status,
-        "answer": answer,
+        "status_code": status,
+        "market_hours": answer,
     }
 
 
 def chain_answer_message(
     ticker: str, expiry: date, resp: Answer, fetched_ts: float
-) -> tuple[str, dict[str, Any]]:
+) -> tuple[str, ChainAnswerMessage]:
     """One expiry's /chains answer as its bus message: the body exactly as received, its status.
 
     Recorded by the daemon's writer (rest_chains_raw); no screen reads it.
     """
     return f"chainanswer.{ticker}", {
         "src": "schwab_chains",
-        "symbol": ticker,
+        "ticker": ticker,
         "expiry": expiry.isoformat(),
         "ts_recv": fetched_ts,
-        "status": resp.status_code,
-        "body": resp.text,
+        "status_code": resp.status_code,
+        "chains": resp.text,
     }
 
 
 def expirations_answer_message(
     ticker: str, resp: Answer, fetched_ts: float
-) -> tuple[str, dict[str, Any]]:
+) -> tuple[str, ExpirationsAnswerMessage]:
     """One /expirationchain answer as its bus message: the body exactly as received, its status.
 
     Recorded by the daemon's writer (rest_expirations_raw); no screen reads it.
     """
     return f"expirationsanswer.{ticker}", {
         "src": "schwab_expirations",
-        "symbol": ticker,
+        "ticker": ticker,
         "ts_recv": fetched_ts,
-        "status": resp.status_code,
-        "body": resp.text,
+        "status_code": resp.status_code,
+        "expirationchain": resp.text,
     }
 
 
-def quotes_answer_message(resp: Answer, fetched_ts: float) -> tuple[str, dict[str, Any]]:
+def quotes_answer_message(resp: Answer, fetched_ts: float) -> tuple[str, QuotesAnswerMessage]:
     """One /quotes answer as its bus message: the body exactly as received, its status.
 
     Recorded by the daemon's writer (rest_quotes_raw); the console takes the quotes from
@@ -324,8 +330,8 @@ def quotes_answer_message(resp: Answer, fetched_ts: float) -> tuple[str, dict[st
     return "quotesanswer", {
         "src": "schwab_quotes",
         "ts_recv": fetched_ts,
-        "status": resp.status_code,
-        "body": resp.text,
+        "status_code": resp.status_code,
+        "quotes": resp.text,
     }
 
 
@@ -433,7 +439,7 @@ class ChainSweep:
         self,
         db_path: Path | str,
         watchlist: list[str],
-        publish: Callable[[str, dict[str, Any]], object],
+        publish: Callable[[str, BusMessage], object],
         clock: Callable[[], float] = time_et.now,
         *,
         failures: CaptureWriter,
@@ -1040,7 +1046,7 @@ class ChainSweep:
                     "expiry": expiry,
                     "spot": chain.spots[expiry],
                     "contracts": cts,
-                    "chains_answer": chain.bodies.get(expiry),  # absent: not recorded
+                    "chains": chain.bodies.get(expiry),  # absent: not recorded
                 }
                 for expiry, cts in chain.by_expiry.items()
             ],
