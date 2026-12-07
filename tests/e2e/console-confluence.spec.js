@@ -172,7 +172,7 @@ async function expectedTop(page, price) {
       return r.top - top + r.height / 2;
     });
   });
-  const strikes = STOPPED.rows.map((r) => r.strike);
+  const strikes = STOPPED.rows.map((r) => r.strikePrice);
   const k = strikes.findIndex(
     (s, i) => i + 1 < strikes.length && s >= price && price >= strikes[i + 1],
   );
@@ -233,7 +233,7 @@ test("a price never received says why once, and that no trade was sent", async (
 test("a new price moves only its line; the rows hold, and a price past them hides it", async ({
   page,
 }) => {
-  const strikes = STOPPED.rows.map((r) => r.strike);
+  const strikes = STOPPED.rows.map((r) => r.strikePrice);
   const { sock, errs } = await openSpyMatrix(page, [priceRow("SPY", 773.1269)]);
   const line = page.locator("#cmSpot");
   await expect(line).toBeVisible();
@@ -324,7 +324,7 @@ test("the matrix redraws its served tags and readings as the chain updates, keep
   await expect
     .poll(() => confluenceAsks().at(-1))
     .toBe(JSON.stringify({ expiry: null, lookback: null, centre: body.view.centre }));
-  await expect(page.locator("#cmBody")).toContainText(rows[0].strike_text);
+  await expect(page.locator("#cmBody")).toContainText(rows[0].strikePrice_text);
   await expect(page.locator("#cmBody td", { hasText: /^-$/ }).first()).toBeVisible();
   await expect(page.locator("#cmBody h1")).toHaveCount(0);
   await expect(page.locator("#cmBody .cm-exp")).toHaveText("Expiry " + FRONT); // served
@@ -404,7 +404,7 @@ test("a chosen expiry that has passed is said, never another expiry's matrix", a
   await openMatrix(page);
   await page.evaluate((e) => window.EdShell.setExpiry(e), FRONT);
   await expect.poll(() => asked[asked.length - 1]).toBe(FRONT);
-  await expect(page.locator("#cmBody")).toContainText(served(FRONT).rows[0].strike_text);
+  await expect(page.locator("#cmBody")).toContainText(served(FRONT).rows[0].strikePrice_text);
   afterItPassed = true;
   const before = asked.length;
   sock.changed("confluence");

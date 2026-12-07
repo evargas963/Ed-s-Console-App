@@ -37,7 +37,7 @@ const CHAIN = {
   status: "ok",
   scope: { kind: "complete_single_expiry", kind_text: "complete (ALL)" }, // push.chain.SCOPE_TEXT
   // push.chain's ladder: the strike's call and put rows, no surface value (net_gex unknown)
-  ladder: [{ strike: 100, call: CONTRACTS[0], put: CONTRACTS[1], net_gex: null }],
+  ladder: [{ strikePrice: 100, call: CONTRACTS[0], put: CONTRACTS[1], net_gex: null }],
 };
 function routes(over = {}) {
   return async (page) => {
@@ -111,7 +111,7 @@ test.describe("#4 per-panel source / as-of / freshness", () => {
     // the row the server marks as the price's, drawn with its mark
     const atPrice = STRIKES.today.filter((r) => r.marks.some((m) => m.kind === "spot"));
     await expect(page.locator("#gbsBody .gbs-row.mark-spot .gbs-k")).toHaveText(
-      atPrice.map((r) => r.strike_text),
+      atPrice.map((r) => r.strikePrice_text),
     );
   });
 

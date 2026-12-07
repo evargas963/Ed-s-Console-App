@@ -191,10 +191,10 @@ def test_vanna_by_strike_matches_the_same_canonical_faucet_call_vanna_minus_put_
     assert body["available"] is True
     # the row marked is the live price's (the header's own); the panel serves no price beside it
     live = _QUOTE["content"]["LAST_PRICE"]
-    marked = [r["strike"] for r in body["rows"] if r["marks"]]
-    assert marked == [min((r["strike"] for r in body["rows"]), key=lambda k: abs(k - live))]
+    marked = [r["strikePrice"] for r in body["rows"] if r["marks"]]
+    assert marked == [min((r["strikePrice"] for r in body["rows"]), key=lambda k: abs(k - live))]
     assert not {"spot", "priced_at_spot"} & set(body)
-    rows = {r["strike"]: r["value"] for r in body["rows"]}
+    rows = {r["strikePrice"]: r["value"] for r in body["rows"]}
     assert rows, "a real chain must yield at least one vanna row"
 
     # the same chain at the same instant: the published rows are the faucet's own values
@@ -216,7 +216,7 @@ def test_charm_by_strike_matches_the_same_canonical_faucet_compute_charm_by_stri
     _put_live_chain()
     body = _panel("charm", TK, _AT, ALL)
     assert body["available"] is True
-    rows = {r["strike"]: r["value"] for r in body["rows"]}
+    rows = {r["strikePrice"]: r["value"] for r in body["rows"]}
     assert rows, "a real chain must yield at least one charm row"
 
     # the same chain at the same instant: the published rows are the faucet's own values
@@ -331,8 +331,8 @@ def test_vanna_and_charm_rows_are_sorted_by_strike_ascending():
     _put_live_chain()
     v_rows = _panel("vanna", TK, _AT, AUTO)["rows"]
     c_rows = _panel("charm", TK, _AT, AUTO)["rows"]
-    assert [r["strike"] for r in v_rows] == sorted(r["strike"] for r in v_rows)
-    assert [r["strike"] for r in c_rows] == sorted(r["strike"] for r in c_rows)
+    assert [r["strikePrice"] for r in v_rows] == sorted(r["strikePrice"] for r in v_rows)
+    assert [r["strikePrice"] for r in c_rows] == sorted(r["strikePrice"] for r in c_rows)
 
 
 #: SPY's whole chain of 2026-11-12 10:30 ET, valued at 18:00 ET that day: its 2026-11-12 expiry
@@ -399,7 +399,7 @@ def test_the_charm_panel_keeps_every_strike_of_a_settled_expiry_as_vanna_does():
     assert listed
     for key, panel in panels.items():
         assert panel["available"] is True and panel["reason"] is None, key
-        assert [r["strike"] for r in panel["rows"]] == listed, key
+        assert [r["strikePrice"] for r in panel["rows"]] == listed, key
         assert all(r["value"] is None for r in panel["rows"]), key
 
 

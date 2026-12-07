@@ -82,7 +82,7 @@ def test_terrain_strikes_endpoint_shape_and_scopes():
     assert isinstance(body["today"], list) and set(body["view"]) >= {"centre", "max_abs"}
     rows = body["today"]
     if rows:
-        ks = [x["strike"] for x in rows]
+        ks = [x["strikePrice"] for x in rows]
         assert ks == sorted(ks), "strikes must be ascending"
         # each row carries its own change since the prior capture, so no reader joins by strike
         assert all({"prior", "net_gex_change", "net_gex_change_text"} <= set(r) for r in rows)

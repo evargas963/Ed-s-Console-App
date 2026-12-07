@@ -208,14 +208,14 @@ def test_chain_serves_this_expirys_net_gex_from_the_heatmaps_own_column(held):
     """
     surf = surface_of(held)
     col = [e["expiry"] for e in surf["expirations"]].index(EXPIRY)
-    cells = {c["strike"]: c["gex"][col] for c in surf["cells"]}
+    cells = {c["strikePrice"]: c["gex"][col] for c in surf["cells"]}
     assert any(v is not None for v in cells.values()), "the real chain yields net GEX cells"
     body = push_chain.chain(TK, _NOW, {"expiry": EXPIRY})
     assert body["ladder"] and "net_gex_by_strike" not in body
     for row in body["ladder"]:
-        assert row["net_gex"] == cells.get(row["strike"])
+        assert row["net_gex"] == cells.get(row["strikePrice"])
     # every surface value of this expiry reaches the ladder row at its strike
-    shown = {r["strike"]: r["net_gex"] for r in body["ladder"]}
+    shown = {r["strikePrice"]: r["net_gex"] for r in body["ladder"]}
     assert {k: v for k, v in cells.items() if v is not None and k in shown} == {
         k: v for k, v in shown.items() if v is not None
     }
@@ -231,11 +231,11 @@ def test_oi_and_volume_cells_carry_the_served_total(held):
     col = [e["expiry"] for e in surf["expirations"]].index(EXPIRY)
     checked = 0
     for c in surf["cells"]:
-        legs = {ct["putCall"]: ct for ct in _CONTRACTS if ct["strikePrice"] == c["strike"]}
+        legs = {ct["putCall"]: ct for ct in _CONTRACTS if ct["strikePrice"] == c["strikePrice"]}
         if set(legs) != {"CALL", "PUT"}:
             continue
         oi, volume = c["oi"][col], c["volume"][col]
-        assert oi is not None and volume is not None, c["strike"]  # the expiry lists both legs
+        assert oi is not None and volume is not None, c["strikePrice"]  # the expiry lists both legs
         # Schwab's values as sent: a reported 0 is a real zero
         assert oi["total"] == legs["CALL"]["openInterest"] + legs["PUT"]["openInterest"]
         assert volume["total"] == legs["CALL"]["totalVolume"] + legs["PUT"]["totalVolume"]
@@ -293,19 +293,19 @@ def _strike_lists(body):
 
 def _spot_marked(body):
     """Return the strike every list of the strikes panel marks as the price's."""
-    (strike,) = {r["strike"] for r in _strike_lists(body) if SPOT_MARK in r["marks"]}
+    (strike,) = {r["strikePrice"] for r in _strike_lists(body) if SPOT_MARK in r["marks"]}
     return strike
 
 
 def _spot_cell(body):
     """Return the strike the heatmap marks as the price's, by its cells' mark."""
-    (strike,) = [c["strike"] for c in body["cells"] if c["spot"]]
+    (strike,) = [c["strikePrice"] for c in body["cells"] if c["spot"]]
     return strike
 
 
 def _spot_rung(body):
     """Return the strike the chain ladder marks as the price's, by its row's mark."""
-    (strike,) = [r["strike"] for r in body["ladder"] if r["spot"]]
+    (strike,) = [r["strikePrice"] for r in body["ladder"] if r["spot"]]
     return strike
 
 
@@ -489,7 +489,7 @@ def test_each_ladder_row_serves_its_listings_contract_fields_once():
         )
     got = {}
     for r in body["ladder"]:
-        got.setdefault(r["strike"], []).append(r["series"])
+        got.setdefault(r["strikePrice"], []).append(r["series"])
     # each strike's two listings, a call and a put each, the two legs of a row sharing every field
     assert {k: v[::2] for k, v in want.items()} == got
     assert {k: v[::2] == v[1::2] for k, v in want.items()} == dict.fromkeys(want, True)
@@ -523,8 +523,8 @@ def test_the_largest_gex_strike_is_served(held):
     top = max(rows, key=lambda r: abs(r.value))
     # the row by name, with its net GEX and volume as the screen shows them, and its marks
     assert body["max_abs_row"] == {
-        "strike": top.strike,
-        "strike_text": strike_text(top.strike),
+        "strikePrice": top.strike,
+        "strikePrice_text": strike_text(top.strike),
         "value": top.value,
         "volume": top.volume,
         "text": dollars_text(top.value),
@@ -562,16 +562,16 @@ def test_every_strike_row_serves_its_marks_and_the_page_compares_none(held):
     assert "today" in body, body
     rows = _strike_lists(body)
     for r in rows:
-        assert r["marks"] == _marks_at(r["strike"], snap, listed), r["strike"]
+        assert r["marks"] == _marks_at(r["strikePrice"], snap, listed), r["strikePrice"]
     marked = [m for r in body["today"] for m in r["marks"]]
     assert sorted(m["kind"] for m in marked) == ["call", "put", "spot"]
     assert "spot_strike" not in body  # its one reading is the row's mark
     for key in push_strike_bars.STRIKE_BAR_METHODS:
         bars = push_strike_bars.strike_bars(key, TK, at, {**AUTO, "scope": "all"})
         assert "rows" in bars, bars
-        own = [r["strike"] for r in bars["rows"]]
+        own = [r["strikePrice"] for r in bars["rows"]]
         spot = min(own, key=lambda k: abs(k - LIVE))
-        assert [r["strike"] for r in bars["rows"] if r["marks"]] == [spot], key
+        assert [r["strikePrice"] for r in bars["rows"] if r["marks"]] == [spot], key
         assert all(r["marks"] in ([], [SPOT_MARK]) for r in bars["rows"]), key
         assert "spot_strike" not in bars, key
 

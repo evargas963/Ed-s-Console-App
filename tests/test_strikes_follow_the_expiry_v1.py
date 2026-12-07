@@ -123,7 +123,7 @@ def _of(contracts: list[dict], expiry: str) -> list[dict]:
 
 
 def _served(rows: Sequence[ServedRow]) -> dict[float, float | None]:
-    return {r["strike"]: r["value"] for r in rows}
+    return {r["strikePrice"]: r["value"] for r in rows}
 
 
 def test_a_chosen_expirys_gex_by_strike_is_its_own_contracts_alone(published):
@@ -160,7 +160,7 @@ def test_all_expirations_is_every_expirys_contracts(published):
         key=lambda pair: pair[0],
     )
     largest = body["max_abs_row"]
-    assert largest is not None and largest["strike"] == top["strike"]
+    assert largest is not None and largest["strikePrice"] == top["strikePrice"]
 
 
 def test_an_expiry_with_no_open_interest_has_no_largest_row():
@@ -215,8 +215,10 @@ def test_the_migration_compares_the_same_expiry_on_the_prior_day(published):
     compared = 0
     # each GEX row of the whole window ("all") carries its own prior and change
     for r in body["today"]:
-        was = prior_want.get(r["strike"])
-        assert r["prior"] == (None if was is None else pytest.approx(was, rel=1e-9)), r["strike"]
+        was = prior_want.get(r["strikePrice"])
+        assert r["prior"] == (None if was is None else pytest.approx(was, rel=1e-9)), r[
+            "strikePrice"
+        ]
         if r["value"] is not None and was is not None:
             assert r["net_gex_change"] == pytest.approx(r["value"] - was, rel=1e-9, abs=1e-6)
             compared += 1
@@ -226,7 +228,7 @@ def test_the_migration_compares_the_same_expiry_on_the_prior_day(published):
     # like with like: the prior day's whole book is not what this expiry is compared with
     whole = _net_gex(THURSDAY["contracts"], spot_then)
     assert any(
-        r["prior"] != whole.get(r["strike"]) for r in body["today"] if r["prior"] is not None
+        r["prior"] != whole.get(r["strikePrice"]) for r in body["today"] if r["prior"] is not None
     )
 
 
@@ -289,7 +291,7 @@ def _bars(key: BarKey, expiry: str | None) -> dict[float, float | None]:
     body = push_strike_bars.strike_bars(key, TK, FRIDAY["ts_utc"], {**EVERY, "expiry": expiry})
     assert "rows" in body, body
     assert body["expiry"] == expiry
-    return {r["strike"]: r["value"] for r in body["rows"]}
+    return {r["strikePrice"]: r["value"] for r in body["rows"]}
 
 
 def test_vanna_and_charm_by_strike_are_the_chosen_expirys_alone(published):
@@ -368,7 +370,7 @@ def test_an_expiry_with_no_value_known_has_no_bar_and_says_so():
             assert "rows" in beside, beside
             assert beside["available"] and beside["reason"] is None, key
             assert beside["rows"] and all(
-                set(r) == {"strike", "value", "strike_text", "text", "marks"}
+                set(r) == {"strikePrice", "value", "strikePrice_text", "text", "marks"}
                 for r in beside["rows"]
             ), key
         gex = _rows_of(push_strikes.strikes(TK, at, {**EVERY, "expiry": blank}))

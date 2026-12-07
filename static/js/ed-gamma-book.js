@@ -102,13 +102,13 @@
           (r.marks.length ? " mark-spot" : "") +
           (r.summed ? "" : " ob-out") +
           '" data-strike="' +
-          r.strike +
+          r.strikePrice +
           '">' +
           obCell(r.call, "bid", sc.resting, "c bid") +
           obCell(r.call, "ask", sc.resting, "c ask") +
           obCell(r.call, "volume", sc.volume, "c vol") +
           '<td class="ob-k">' +
-          esc(r.strike_text) +
+          esc(r.strikePrice_text) +
           r.marks
             .map(function (m) {
               return '<span class="ob-mark">' + esc(m.label) + "</span>";

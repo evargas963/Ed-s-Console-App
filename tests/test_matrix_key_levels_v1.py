@@ -114,7 +114,7 @@ def test_the_matrix_marks_only_the_key_levels(name: str, key: str) -> None:
 def test_a_key_level_past_the_shown_strikes_is_listed_past_them(name: str) -> None:
     """SPY's Gamma Call and AMZN's Gamma Flip lie past the strikes shown, listed above or below."""
     body = _panels(name)["confluence"]
-    top, bottom = body["rows"][0]["strike"], body["rows"][-1]["strike"]
+    top, bottom = body["rows"][0]["strikePrice"], body["rows"][-1]["strikePrice"]
     assert body["levels_above"] or body["levels_below"]
     assert all(lv["price"] > top for lv in body["levels_above"])
     assert all(lv["price"] < bottom for lv in body["levels_below"])
@@ -142,7 +142,7 @@ def test_each_strike_and_level_is_its_distance_in_points_and_in_implied_moves(
     iv = panels["terrain"]["atm_iv_pct_by_expiry"][expiry] / 100.0
     years = (_settles(name, expiry) - _captured_at(name)).total_seconds() / (365 * 86400)
     assert iv > 0 and years > 0, "the case has a volatility and time left: not vacuous"
-    priced = [(row["strike"], row) for row in body["rows"]]
+    priced = [(row["strikePrice"], row) for row in body["rows"]]
     priced += [(lv["price"], lv) for lv in rail_levels(body)]
     for price, shown in priced:
         z = math.log(price / spot) / (iv * math.sqrt(years))

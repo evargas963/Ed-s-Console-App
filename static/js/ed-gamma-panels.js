@@ -285,7 +285,7 @@
       .reverse()
       .forEach(function (r) {
         // a strike with no value is unknown: no bar, '-' (never a $0 bar)
-        var k = r.strike,
+        var k = r.strikePrice,
           v = r.value;
         var w = window.EdDraw.barWidth(v, maxAbs),
           tone = window.EdDraw.bySign(v, "pos", "neg", "");
@@ -302,7 +302,7 @@
           (opts.attrs ? opts.attrs(r) : "") +
           ">" +
           '<span class="gbs-k">' +
-          r.strike_text +
+          r.strikePrice_text +
           "</span>" +
           '<span class="gbs-track"><i class="gbs-bar ' +
           tone +
@@ -453,11 +453,11 @@
     // the served ladder's rows at the selected strike (a strike Schwab sent, matched as sent): one
     // per listing, a second contract at the strike and side its own row (chain_ladder)
     var rows = d.ladder.filter(function (r) {
-        return r.strike === strike;
+        return r.strikePrice === strike;
       }),
       sd = rows[0];
     // the strike and the expiry answered (with none chosen, the chain's front one), as served
-    txt("sdCtx", (sd ? sd.strike_text : "-") + " · " + orDash(d.expiry_text));
+    txt("sdCtx", (sd ? sd.strikePrice_text : "-") + " · " + orDash(d.expiry_text));
     // one contract's row: its served texts, "-" where none
     function side(name, cls, c) {
       function td(k) {
@@ -604,7 +604,7 @@
         ].join("");
         return (
           '<tr><td class="side">' +
-          r.strike_text +
+          r.strikePrice_text +
           "</td>" +
           "<td>" +
           (s.multiplier == null ? "-" : s.multiplier) +

@@ -453,7 +453,7 @@
           .join("") +
         '">' +
         '<span class="gbs-k">' +
-        r.strike_text +
+        r.strikePrice_text +
         "</span>" +
         '<span class="gbs-track mig-track"><i class="gbs-bar ' +
         tone +

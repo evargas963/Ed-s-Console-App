@@ -65,7 +65,7 @@ function strikes(page, host) {
     .evaluateAll((rs) => rs.map((r) => Number(r.getAttribute("data-strike"))));
 }
 function sentStrikes(kind) {
-  return PANELS[kind].rows.map((r) => r.strike).reverse();
+  return PANELS[kind].rows.map((r) => r.strikePrice).reverse();
 }
 // a tab's badge as the page draws the levels verdict a panel is served with: its state word, the
 // time and the age

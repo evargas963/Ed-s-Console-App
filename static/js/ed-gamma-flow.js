@@ -214,7 +214,7 @@
   function header(desired, plane, d) {
     // the chain record's side in words, strike and expiry, as the contract panel serves them
     var side = d && d.putCall_text,
-      strike = d && d.strike_text,
+      strike = d && d.strikePrice_text,
       expiry = d && d.expiry;
     return (
       '<div class="fl-head"><div class="fl-c"><span class="fl-lab">Selected contract</span>' +

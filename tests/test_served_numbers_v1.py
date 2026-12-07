@@ -126,8 +126,8 @@ def test_every_strike_row_of_both_tickers_carries_its_numbers_as_the_formats_mak
                 assert r["text"] == screen_text(r["value"], kind), (name, m)
     spy = json.loads((E2E / "panels_spy_two_day.json").read_text(encoding="utf-8"))["strikes"]
     assert spy["max_abs_row"] == {
-        "strike": 775.0,
-        "strike_text": "775",
+        "strikePrice": 775.0,
+        "strikePrice_text": "775",
         "value": 1503567229.88173,
         "volume": 9877.0,
         "text": "$1.50B",
@@ -136,7 +136,7 @@ def test_every_strike_row_of_both_tickers_carries_its_numbers_as_the_formats_mak
         "marks": [{"kind": "call", "label": "Gamma Call"}],
     }
     terrain = json.loads((E2E / "panels_spy_two_day.json").read_text(encoding="utf-8"))["terrain"]
-    assert terrain["call_wall"] == spy["max_abs_row"]["strike"]
+    assert terrain["call_wall"] == spy["max_abs_row"]["strikePrice"]
     first = spy["today"][0]
     assert first["text"] == "-$177.45M"
     # every contract shows: two decimals in thousands showed this as 65.58K
@@ -345,7 +345,7 @@ def test_the_strikes_and_their_moves_are_served_as_listed():
     sent = _sent("spy")
     quoted = 0
     for r in p["chain"]["ladder"]:
-        assert r["strike_text"] == listed(r["strike"])
+        assert r["strikePrice_text"] == listed(r["strikePrice"])
         for c in (r["call"], r["put"]):
             if c is None:
                 continue
@@ -366,7 +366,7 @@ def test_the_strikes_and_their_moves_are_served_as_listed():
     # at All Expirations and at the expiry chosen
     for body in (strikes, p["strikes_second_expiry"]):
         for r in body["today"]:
-            assert r["strike_text"] == listed(r["strike"])
+            assert r["strikePrice_text"] == listed(r["strikePrice"])
         assert body["view"]["centre_text"] == listed(body["view"]["centre"])
         m = body["migration"]
         # the migration's sentences name each strike as the screen lists it (AGENTS.md rule 4)
@@ -395,8 +395,8 @@ def test_the_heatmaps_strikes_are_served_as_listed():
     rows = surface["cells"]
     assert rows
     for row in rows:
-        k = row["strike"]
-        assert row["strike_text"] == (str(int(k)) if k == int(k) else f"{k:g}")
+        k = row["strikePrice"]
+        assert row["strikePrice_text"] == (str(int(k)) if k == int(k) else f"{k:g}")
     centre = surface["view"]["centre"]
     assert surface["view"]["centre_text"] == (None if centre is None else f"{centre:g}")
     assert (strike_text(397.5), strike_text(400.0), strike_text(6812.25)) == (

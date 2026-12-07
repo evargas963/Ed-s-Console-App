@@ -104,7 +104,7 @@ def test_the_live_surface_is_served_with_the_live_price():
     assert [c["gex"] for c in d["cells"]] == [c["gex"] for c in surface["cells"]]  # served verbatim
     # computed at the chain's price (the levels' own, snap.spot); the row marked is the live price's
     assert levels.snap.spot == _CRWD["spot"] and "spot" not in d
-    assert [c["strike"] for c in d["cells"] if c["spot"]] == [
+    assert [c["strikePrice"] for c in d["cells"] if c["spot"]] == [
         min(surface["strikes"], key=lambda k: abs(k - 206.0))
     ]
     assert not [k for k in d if k.startswith("priced_at_spot")]

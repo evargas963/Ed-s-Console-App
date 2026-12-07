@@ -114,7 +114,7 @@ def test_the_heatmap_cell_of_a_large_gamma_has_its_gex():
     window = {"scope": "all", "centre": None, "shift": 0, "cols": None, "expiry": None}
     body = push_surface.gamma_surface("NVDA", NVDA["ts_utc"], window, requested=False)
     assert "cells" in body, body
-    cell = next(r for r in body["cells"] if r["strike"] == 148.0)
+    cell = next(r for r in body["cells"] if r["strikePrice"] == 148.0)
     assert cell["gex"][0] is not None
     assert all(r["gex"][0] is not None for r in body["cells"])
 

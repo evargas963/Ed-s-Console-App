@@ -118,7 +118,7 @@ def test_a_strike_no_greek_reached_is_blank_not_zero():
     exp, _ = compute_exposures_by_strike(chain, spot=SPOT, now=NOW, sessions=held)
     assert bucket_metric(exp[100.0], "net_gex_1pct") is None
     surface = project_gamma_surface(chain, exposure_books(chain, spot=SPOT, now=NOW, sessions=held))
-    row = [r for r in surface["cells"] if r["strike"] == 100.0][0]
+    row = [r for r in surface["cells"] if r["strikePrice"] == 100.0][0]
     # no put is listed at the strike: its OI is the call's 500 (strike_oi_legs, the one reader)
     assert row["gex"] == [None] and row["oi"] == [{"call": 500, "put": 0, "total": 500}]
 
@@ -129,4 +129,4 @@ def test_genuine_balanced_zero_is_a_zero():
     exp, _ = compute_exposures_by_strike(chain, spot=SPOT, now=NOW, sessions=held)
     assert bucket_metric(exp[100.0], "net_gex_1pct") == 0.0
     surface = project_gamma_surface(chain, exposure_books(chain, spot=SPOT, now=NOW, sessions=held))
-    assert [r for r in surface["cells"] if r["strike"] == 100.0][0]["gex"] == [0]
+    assert [r for r in surface["cells"] if r["strikePrice"] == 100.0][0]["gex"] == [0]

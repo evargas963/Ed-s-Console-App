@@ -31,7 +31,7 @@ from push.spot import resolve_spot
 from push.strike_rows import expiry_unreadable
 from push.verdict import LevelsVerdict, terrain_cache_get
 from state import level_store, overlay_store
-from state.level_store import GammaSurface, PublishedLevels
+from state.level_store import GammaSurface, ProjectedCell, PublishedLevels
 from time_et import ET, et_date, expiry_text, option_close_product, sessions
 
 # the program's one log (capture._start_log: the day's file and the window)
@@ -95,7 +95,7 @@ class ServedLadderRow(LadderRow[ChainLeg]):
     value at the strike) with that as text, and its contract-level fields.
     """
 
-    strike_text: str
+    strikePrice_text: str
     net_gex: float | None
     net_gex_text: str | None
     series: Series
@@ -160,7 +160,11 @@ def _net_gex_column(surf: GammaSurface | None, expiry: str) -> dict[float, float
     if surf is None:
         return None
     col = [e["expiry"] for e in surf["expirations"]].index(expiry)
-    return {c["strike"]: c["gex"][col] for c in surf["cells"]}
+    column: dict[float, float | None] = {}
+    cell: ProjectedCell
+    for cell in surf["cells"]:
+        column[cell["strikePrice"]] = cell["gex"][col]
+    return column
 
 
 def _net_gex_at(column: dict[float, float | None] | None, strike: float) -> float | None:
@@ -263,12 +267,13 @@ def _served_ladder(
     }
     days = {day: _trading_day_et(day) for day in sent}
     served: list[ServedLadderRow] = []
+    row: LadderRow[ChainLeg]
     for row in ladder:
-        gex = _net_gex_at(column, row["strike"])
+        gex = _net_gex_at(column, row["strikePrice"])
         served.append(
             {
                 **row,
-                "strike_text": strike_text(row["strike"]),
+                "strikePrice_text": strike_text(row["strikePrice"]),
                 "net_gex": gex,
                 "net_gex_text": dollars_text(gex),
                 "series": _series(row, days),
@@ -404,7 +409,7 @@ def chain(ticker: str, now: float, params: dict[str, Any]) -> ChainPanel | NoCha
         **verdict,
         "status": CHAIN_OK,
         "ladder": served,
-        "n_strikes": len({r["strike"] for r in ladder}),
+        "n_strikes": sum(r["first"] for r in ladder),  # chain_ladder: one first row per strike
         "scope": {
             "kind": COMPLETE_SINGLE_EXPIRY,
             "kind_text": SCOPE_TEXT[COMPLETE_SINGLE_EXPIRY],

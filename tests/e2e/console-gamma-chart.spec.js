@@ -36,10 +36,10 @@ const STRIKES = REAL.strikes,
   CHAIN = REAL.chain,
   SECOND = REAL.chain_second_expiry;
 const EXPIRIES = REAL.surface.expirations.map((e) => e.expiry);
-const SPOT = STRIKES.today.find((r) => r.marks.some((m) => m.kind === "spot")).strike; // 270
+const SPOT = STRIKES.today.find((r) => r.marks.some((m) => m.kind === "spot")).strikePrice; // 270
 const K = 272.5; // the strike a test clicks: a profile row, its call and put in both chains
 // the strike's call and put rows in a chain, as served
-const atK = (chain) => chain.ladder.find((r) => r.strike === K);
+const atK = (chain) => chain.ladder.find((r) => r.strikePrice === K);
 
 // the page's socket sends `terrain` (the flip and the walls), `strikes` (the profile) and `bars`
 // as the panels' bodies, and each chain asked for the expiry asked (the front one when none);
@@ -155,7 +155,9 @@ test.describe("Options/Gamma Chart subview", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.locator('.vtab[data-view="chart"]').click();
     await clickStrike(page, K);
-    await expect(page.locator("#sdCtx")).toHaveText(row.strike_text + " · " + CHAIN.expiry_text);
+    await expect(page.locator("#sdCtx")).toHaveText(
+      row.strikePrice_text + " · " + CHAIN.expiry_text,
+    );
     await expect(page.locator("#sdBody td")).toContainText([
       row.call.oi_text,
       row.put.oi_text,
@@ -172,7 +174,7 @@ test.describe("Options/Gamma Chart subview", () => {
     page.on("pageerror", (e) => errors.push(String(e)));
     // induced: the real rows with the GEX of the strike at the price not known
     const today = STRIKES.today.map((row) =>
-      row.strike === SPOT ? Object.assign({}, row, { value: null, text: null }) : row,
+      row.strikePrice === SPOT ? Object.assign({}, row, { value: null, text: null }) : row,
     );
     await intercept(page, TERRAIN, Object.assign({}, STRIKES, { today }));
     await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -308,7 +310,7 @@ test.describe("Options/Gamma Chart subview", () => {
         "largest |" +
           (sub === "oi" ? "OI" : "DEX") +
           "| " +
-          STRIKES.measures[sub].max_abs_row.strike,
+          STRIKES.measures[sub].max_abs_row.strikePrice,
       );
     }
   });

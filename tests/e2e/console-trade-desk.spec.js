@@ -34,7 +34,7 @@ const {
 // the composite of Schwab's two books, as the book panel's readout answers it
 const COMP = MICRO.readout.venues.COMPOSITE;
 // a strikes window as GEX by Strike lists it: highest strike first
-const listed = (strikes) => strikes.today.map((r) => String(r.strike)).reverse();
+const listed = (strikes) => strikes.today.map((r) => String(r.strikePrice)).reverse();
 // the zone the price is inside (the liquidity panel types each zone by its side of the price)
 const INSIDE = LIQ.zones.find((z) => z.zone_label === "Price inside zone");
 // INDUCED: that zone's top moved, the panel as the program would send it
@@ -2420,8 +2420,8 @@ test.describe("Trade Desk renders served values", () => {
     page.on("pageerror", (e) => errors.push(String(e)));
     await intercept(page);
     // induced: SPY's real rows with today's GEX and volume of the strike at the price (757) not known
-    const K = STRIKES.today.find((r) => r.marks.some((m) => m.kind === "spot")).strike;
-    const today = STRIKES.today.map((r) => (r.strike === K ? strikeNotKnown(r) : r));
+    const K = STRIKES.today.find((r) => r.marks.some((m) => m.kind === "spot")).strikePrice;
+    const today = STRIKES.today.map((r) => (r.strikePrice === K ? strikeNotKnown(r) : r));
     deskPanels().strikes = Object.assign({}, STRIKES, { today: today });
     await openView(page, "trade-desk", "right-now");
     await expect(page.locator("#tdMigration .gbs-k")).toHaveText(listed(STRIKES));
@@ -2444,7 +2444,7 @@ test.describe("Trade Desk renders served values", () => {
     await expect(page.locator("#tdMigration .gbs-k")).toHaveText(listed(STRIKES));
     // SPY's real rows, high strikes on top: 757 the price's strike, 760 the put wall
     const served = STRIKES.today.slice().reverse();
-    expect(served.filter((r) => r.marks.length).map((r) => r.strike)).toEqual([760, 757]);
+    expect(served.filter((r) => r.marks.length).map((r) => r.strikePrice)).toEqual([760, 757]);
     const rows = page.locator("#tdMigration .mig-row");
     for (let i = 0; i < served.length; i++) {
       const marks = served[i].marks;

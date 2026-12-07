@@ -617,18 +617,19 @@ def at_price(
     """
     under = None if spot is None else under_strike(spot, strikes)
     shown: list[ShownRow] = []
+    row: MatrixRow
     for row in rows:
-        away = distance(row["strike"], spot, sigma_root_t)
+        away = distance(row["strikePrice"], spot, sigma_root_t)
         shown.append(
             {
                 **row,
                 **away,
-                "spot_line": row["strike"] == under,
+                "spot_line": row["strikePrice"] == under,
                 # the selected strike's heading, whole (AGENTS.md rule 4): its distance only when
                 # known, never a sentence with "-" in it (rule 5)
-                "heading_said": row["strike_text"]
+                "heading_said": row["strikePrice_text"]
                 if away["distance_text"] is None
-                else f"{row['strike_text']} · {away['distance_text']} points from the price",
+                else f"{row['strikePrice_text']} · {away['distance_text']} points from the price",
             }
         )
     return shown
@@ -766,10 +767,13 @@ class VisitsCells(TypedDict):
 
 
 class MatrixRow(Shades, CompositeCells, GammaCells, LookCells, VisitsCells):
-    """One strike's row of the matrix: each column's words, why it is "-", and its hover."""
+    """One strike's row of the matrix: each column's words, why it is "-", and its hover.
 
-    strike: float
-    strike_text: str
+    `strikePrice` is Schwab's strike of the row's contracts, under its name.
+    """
+
+    strikePrice: float
+    strikePrice_text: str
     net_gex_text: str | None
     net_reason: str | None
     oi_text: str | None
@@ -806,8 +810,8 @@ def _row(strike: float, r: StrikeReadings, c: Composite | None) -> MatrixRow:
     where a cell sums parts, its parts on hover.
     """
     return {
-        "strike": strike,
-        "strike_text": price_text(strike),
+        "strikePrice": strike,
+        "strikePrice_text": price_text(strike),
         **_shades(r),
         **_composite_cells(c),
         **_gamma_cells(r.gamma_here),

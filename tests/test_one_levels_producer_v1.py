@@ -174,7 +174,7 @@ def test_heatmap_per_strike_rows_and_levels_are_one_computation():
     full, _ = merge_exposure_books(snap.books.values())
     checked = 0
     for row in surface_of(c)["cells"]:  # every strike's cells sum to the levels' book
-        total = bucket_metric(full[row["strike"]], "net_gex_1pct")
+        total = bucket_metric(full[row["strikePrice"]], "net_gex_1pct")
         if total is not None:
             valued = [g for g in row["gex"] if g is not None]
             assert sum(valued) == pytest.approx(total, rel=1e-9, abs=1e-6)
@@ -549,8 +549,8 @@ def test_vanna_and_charm_by_strike_read_the_published_snapshot():
     every = {"scope": "all", "centre": None, "shift": 0, "expiry": None}
     charm = push_strike_bars.strike_bars("charm", TK, valued.timestamp(), every)
     assert "rows" in charm, charm
-    own = [r["strike"] for r in charm["rows"]]
-    at_price = [r["strike"] for r in charm["rows"] if r["marks"]]
+    own = [r["strikePrice"] for r in charm["rows"]]
+    at_price = [r["strikePrice"] for r in charm["rows"] if r["marks"]]
     assert charm["available"] and at_price == [min(own, key=lambda k: abs(k - spot))]
     assert len(charm["rows"]) == sum(
         1 for b in snap.charm_by_strike.values() if b.get("net_charm") is not None

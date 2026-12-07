@@ -75,9 +75,9 @@ class ServedValue(TypedDict):
     its marks.
     """
 
-    strike: float
+    strikePrice: float
     value: float | None
-    strike_text: str
+    strikePrice_text: str
     text: str | None
     marks: list[Mark]
 
@@ -89,10 +89,10 @@ class ServedRow(TypedDict):
     marks.
     """
 
-    strike: float
+    strikePrice: float
     value: float | None
     volume: float | None
-    strike_text: str
+    strikePrice_text: str
     text: str | None
     marks: list[Mark]
     volume_text: str | None
@@ -176,18 +176,18 @@ def served(row: BarRow, measure: str, marks: Mapping[str, float | None]) -> Serv
     ]
     if isinstance(row, StrikeRow):
         return {
-            "strike": row.strike,
+            "strikePrice": row.strike,
             "value": row.value,
             "volume": row.volume,
-            "strike_text": strike_text(row.strike),
+            "strikePrice_text": strike_text(row.strike),
             "text": text,
             "marks": on_row,
             "volume_text": count_text(row.volume),
         }
     return {
-        "strike": row.strike,
+        "strikePrice": row.strike,
         "value": row.value,
-        "strike_text": strike_text(row.strike),
+        "strikePrice_text": strike_text(row.strike),
         "text": text,
         "marks": on_row,
     }

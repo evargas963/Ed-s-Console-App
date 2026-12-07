@@ -22,7 +22,7 @@
       "depth_pressure": "DERIVED",
       "microprice": "DERIVED",
       "provenance.BOOK_TIME": "NATIVE",
-      "provenance.exchange_quote_ts": "NATIVE",
+      "provenance.QUOTE_TIME_MILLIS": "NATIVE",
       "provenance.server_received_ts": "DERIVED",
       "spread_pts": "DERIVED",
       "top_of_book.ASK_PRICE": "NATIVE",
@@ -106,8 +106,8 @@
     "microprice_text": "2.02",
     "provenance": {
       "BOOK_TIME": null,
+      "QUOTE_TIME_MILLIS": 1792762338021.0,
       "book_source": "unavailable",
-      "exchange_quote_ts": 1792762338.021,
       "n_ask_levels": 0,
       "n_bid_levels": 0,
       "server_received_ts": 1792762339.431057
@@ -135,7 +135,8 @@
       "subscription_state": "SUBSCRIBED",
       "subscription_text": "ACTIVE"
     },
-    "strike_text": "761",
+    "strikePrice": 761.0,
+    "strikePrice_text": "761",
     "top_feed_label": "LIVE",
     "top_of_book": {
       "ASK_PRICE": 2.03,
@@ -172,7 +173,7 @@
       "depth_pressure": "DERIVED",
       "microprice": "DERIVED",
       "provenance.BOOK_TIME": "NATIVE",
-      "provenance.exchange_quote_ts": "NATIVE",
+      "provenance.QUOTE_TIME_MILLIS": "NATIVE",
       "provenance.server_received_ts": "DERIVED",
       "spread_pts": "DERIVED",
       "top_of_book.ASK_PRICE": "NATIVE",
@@ -256,8 +257,8 @@
     "microprice_text": "3.05",
     "provenance": {
       "BOOK_TIME": null,
+      "QUOTE_TIME_MILLIS": 1792762338025.0,
       "book_source": "unavailable",
-      "exchange_quote_ts": 1792762338.025,
       "n_ask_levels": 0,
       "n_bid_levels": 0,
       "server_received_ts": 1792762339.4350789
@@ -285,7 +286,8 @@
       "subscription_state": "SUBSCRIBED",
       "subscription_text": "ACTIVE"
     },
-    "strike_text": "762",
+    "strikePrice": 762.0,
+    "strikePrice_text": "762",
     "top_feed_label": "LIVE",
     "top_of_book": {
       "ASK_PRICE": 3.06,

@@ -77,7 +77,7 @@ def test_real_chain_reported_zero_oi_shows_zero_and_unreported_shows_absent():
     surface = project_gamma_surface(
         records, exposure_books(records, spot=CRWD.spot, now=CRWD.now, sessions=held)
     )
-    cell = {r["strike"]: r for r in surface["cells"]}
+    cell = {r["strikePrice"]: r for r in surface["cells"]}
     assert all(v == 0 for v in cell[zero_k]["gex"] if v is not None) and cell[zero_k]["gex"] != [
         None
     ]

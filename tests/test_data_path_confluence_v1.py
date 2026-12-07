@@ -282,7 +282,7 @@ def test_a_gamma_schwab_did_not_send_leaves_the_strike_with_no_composite():
     }
     assert blank == [3.0] and len(known) > 10
     assert all(m.composites[s] is None for s in blank)
-    rows = {r["strike"]: r for r in window_rows(m, blank)}
+    rows = {r["strikePrice"]: r for r in window_rows(m, blank)}
     assert all(r["composite_text"] is None and r["composite_reason"] for r in rows.values())
     peak = max(abs(net) for net in known.values())
     for s, net in known.items():
@@ -378,10 +378,10 @@ def test_each_strike_is_the_expirys_gamma_if_the_price_were_there():
     assert unpriced == {} and body["notes"] == [strike_rows.WINDOW_NO_PRICE]
     assert len(body["rows"]) == 11
     for row in body["rows"]:
-        g = expected[row["strike"]]
+        g = expected[row["strikePrice"]]
         assert row["gamma_here"] == pytest.approx(g, rel=1e-9)
         assert row["gamma_here_text"] == _GAMMA_WORDS[_sign(g)]
-        assert row["gamma_here_hover"] is not None, row["strike"]
+        assert row["gamma_here_hover"] is not None, row["strikePrice"]
         assert "dealers long calls, short puts" in row["gamma_here_hover"]
         assert row["gamma_here_reason"] is None
 
@@ -407,13 +407,13 @@ def test_the_composite_is_the_sign_there_and_the_families_equal_vote():
     peak = max(abs(v) for v in nets.values() if v is not None)
     gamma = gamma_here_worked_out(held)
     for row in body["rows"]:
-        net = nets[row["strike"]]
-        assert net is not None, row["strike"]
+        net = nets[row["strikePrice"]]
+        assert net is not None, row["strikePrice"]
         strength = 100.0 * abs(net) / peak
-        sign = _sign(gamma[row["strike"]])
+        sign = _sign(gamma[row["strikePrice"]])
         assert row["composite"] == pytest.approx(sign * strength / 100.0, rel=1e-9)
         assert row["composite_text"] == f"{_GAMMA_SHORT[sign]} {decimals(strength, 0)}"
-        assert row["composite_hover"] is not None, row["strike"]
+        assert row["composite_hover"] is not None, row["strikePrice"]
         assert "1 of 4 families measured here (positioning)" in row["composite_hover"]
         assert row["composite_reason"] is None
 
@@ -485,13 +485,13 @@ def test_each_missing_column_says_why_and_an_unreported_count_is_not_called_zero
     rows = [*window_rows(nflx, nflx.strikes), *window_rows(close, close.strikes)]
     for row in rows:
         for text, (reason, words) in _REASONS.items():
-            assert row[reason] == (words if row[text] is None else None), (row["strike"], text)
+            assert row[reason] == (words if row[text] is None else None), (row["strikePrice"], text)
     for text in _REASONS:
         assert any(r[text] is None for r in rows) and any(r[text] is not None for r in rows), text
     counts = {
-        r["strike"]: (r["oi_text"], r["volume_hover"])
+        r["strikePrice"]: (r["oi_text"], r["volume_hover"])
         for r in window_rows(close, close.strikes)
-        if r["strike"] in untraded
+        if r["strikePrice"] in untraded
     }
     zero = "Today: calls 0 · puts 0"
     assert counts == {
@@ -602,15 +602,15 @@ def test_the_matrix_reads_the_priced_book_and_the_open_interest_as_sent():
     }
     checked = held = 0
     for row in body["rows"]:
-        bucket = book[row["strike"]]
-        assert row["strike_text"] == price_text(row["strike"])
+        bucket = book[row["strikePrice"]]
+        assert row["strikePrice_text"] == price_text(row["strikePrice"])
         net = bucket_metric(bucket, "net_gex_1pct")
         if net is not None and abs(net) >= 5_000:
             assert row["net_gex_text"] == screen_text(net, "dollars")
-            assert body["peaks"]["net_gex"] is not None, row["strike"]
+            assert body["peaks"]["net_gex"] is not None, row["strikePrice"]
             assert row["net_gex"] == net and abs(net) <= body["peaks"]["net_gex"]
             checked += 1
-        calls, puts = sent[(row["strike"], "CALL")], sent[(row["strike"], "PUT")]
+        calls, puts = sent[(row["strikePrice"], "CALL")], sent[(row["strikePrice"], "PUT")]
         assert row["oi"] == calls + puts
         assert row["oi_hover"] == f"Open interest: calls {calls:,} · puts {puts:,}"
         held += calls + puts > 0
@@ -632,12 +632,12 @@ def test_each_key_level_is_a_tag_on_the_row_of_its_nearest_strike():
         )
     finally:
         level_store._levels.pop("SPY", None)
-    top, bottom = body["rows"][0]["strike"], body["rows"][-1]["strike"]
+    top, bottom = body["rows"][0]["strikePrice"], body["rows"][-1]["strikePrice"]
     assert top > bottom, "the rows run highest strike first"
     assert all(lv["price"] > top for lv in body["levels_above"])
     assert all(lv["price"] < bottom for lv in body["levels_below"])
-    strikes = [r["strike"] for r in body["rows"]]
-    tagged = {r["strike"]: [t["text"] for t in r["tags"]] for r in body["rows"]}
+    strikes = [r["strikePrice"] for r in body["rows"]]
+    tagged = {r["strikePrice"]: [t["text"] for t in r["tags"]] for r in body["rows"]}
     # this close's key levels all sit inside its strikes; one past them is
     # tests/test_matrix_key_levels_v1.py's (SPY's and AMZN's 2026-11-12)
     call = live.snap.call_wall
@@ -648,7 +648,7 @@ def test_each_key_level_is_a_tag_on_the_row_of_its_nearest_strike():
     for row in body["rows"]:
         for tag in row["tags"]:
             price = float(tag["text"].rsplit(" ", 1)[1])
-            assert row["strike"] == min(strikes, key=lambda s: (abs(s - price), s))
+            assert row["strikePrice"] == min(strikes, key=lambda s: (abs(s - price), s))
             if tag["lane"] == "options":
                 assert tag["hover"].endswith("hold rate: no record yet")
     _forget("ZZNOCHAIN")
@@ -782,7 +782,7 @@ def test_a_served_strike_with_no_open_interest_shows_zero_charm_and_zero_counts(
         body = _matrix_answer(push_confluence.confluence_payload("SPY", fx["expiry"], at))
     finally:
         level_store._levels.pop("SPY", None)
-    shown = [r for r in body["rows"] if r["strike"] in zero]
+    shown = [r for r in body["rows"] if r["strikePrice"] in zero]
     assert len(shown) >= 4
     assert all(r["charm_text"] == "0" and r["charm_reason"] is None for r in shown)
     assert all(
@@ -849,7 +849,7 @@ def test_with_no_live_price_the_window_is_the_chains_middle_and_says_so():
     on, middle = listed.index(fx["spot"]), len(listed) // 2
     assert abs(on - middle) > 10
     assert "priced_at_spot" not in body and "spot" not in body  # the price is the price row's
-    assert sorted(r["strike"] for r in body["rows"]) == listed[middle - 5 : middle + 6]
+    assert sorted(r["strikePrice"] for r in body["rows"]) == listed[middle - 5 : middle + 6]
     assert body["notes"][-1] == strike_rows.WINDOW_NO_PRICE
     assert not any(r["spot_line"] for r in body["rows"])
 
@@ -868,7 +868,7 @@ def test_the_window_follows_the_live_price_off_the_chains_price():
     listed = _close_strikes()
     assert "priced_at_spot" not in body and "spot" not in body  # the price is the price row's
     assert (
-        sorted(r["strike"] for r in body["rows"])
+        sorted(r["strikePrice"] for r in body["rows"])
         == _around(listed, live)
         != _around(listed, SPY_CLOSE.spot)
     )
@@ -891,23 +891,26 @@ def test_a_price_on_a_strike_has_its_spot_line_there_and_a_rounded_distance_keep
     listed = _close_strikes()
     k = listed.index(on)
     assert k >= 5
-    assert sorted(r["strike"] for r in body["rows"]) == listed[k - 5 : k + 6]
-    assert [r["strike"] for r in body["rows"] if r["spot_line"]] == [on]
+    assert sorted(r["strikePrice"] for r in body["rows"]) == listed[k - 5 : k + 6]
+    assert [r["strikePrice"] for r in body["rows"] if r["spot_line"]] == [on]
     assert [r["distance_text"] for r in body["rows"]] == [
-        signed(r["strike"] - on, 2) for r in body["rows"]
+        signed(r["strikePrice"] - on, 2) for r in body["rows"]
     ]
     # each row's heading, whole: its strike and its distance (AGENTS.md rule 4)
     assert [r["heading_said"] for r in body["rows"]] == [
-        f"{r['strike_text']} · {r['distance_text']} points from the price" for r in body["rows"]
+        f"{r['strikePrice_text']} · {r['distance_text']} points from the price"
+        for r in body["rows"]
     ]
     # INDUCED: no live price, so no distance: the heading is the strike alone, never "-" inside
     unpriced = at_price(body["rows"], listed, None, None)
-    assert [r["heading_said"] for r in unpriced] == [r["strike_text"] for r in unpriced]
+    assert [r["heading_said"] for r in unpriced] == [r["strikePrice_text"] for r in unpriced]
     above = on + 0.004  # INDUCED: a LAST_PRICE a rounding above the strike (four decimals sent)
     nudged = at_price(body["rows"], listed, above, None)
-    assert [r["distance_text"] for r in nudged] == [signed(r["strike"] - above, 2) for r in nudged]
-    assert next(r for r in nudged if r["strike"] == on)["distance_text"] == "-0.00"
-    assert [r["strike"] for r in nudged if r["spot_line"]] == [listed[k + 1]]
+    assert [r["distance_text"] for r in nudged] == [
+        signed(r["strikePrice"] - above, 2) for r in nudged
+    ]
+    assert next(r for r in nudged if r["strikePrice"] == on)["distance_text"] == "-0.00"
+    assert [r["strikePrice"] for r in nudged if r["spot_line"]] == [listed[k + 1]]
 
 
 def test_a_price_above_every_listed_strike_has_no_spot_line():
@@ -927,7 +930,9 @@ def test_a_price_above_every_listed_strike_has_no_spot_line():
     assert price > max(matrix.strikes)
     assert under_strike(price, matrix.strikes) is None
     shown = at_price(rows, matrix.strikes, price, None)
-    assert [r["distance_text"] for r in shown] == [signed(r["strike"] - price, 2) for r in rows]
+    assert [r["distance_text"] for r in shown] == [
+        signed(r["strikePrice"] - price, 2) for r in rows
+    ]
     assert shown and not any(r["spot_line"] for r in shown)
     assert all("spot_line" not in r for r in rows), "the rows given are not changed"
 
@@ -1080,7 +1085,7 @@ def test_the_matrix_reads_the_expiry_charm_map_and_does_not_rebuild_it():
         body = _matrix_answer(push_confluence.confluence_payload("SPY", expiry, held.now))
     finally:
         level_store._levels.pop("SPY", None)
-    row = next(r for r in body["rows"] if r["strike"] == strike)
+    row = next(r for r in body["rows"] if r["strikePrice"] == strike)
     assert earlier[strike]["net_charm"] != at_capture[strike]["net_charm"]
     net_charm = earlier[strike]["net_charm"]
     assert net_charm is not None, strike
@@ -1108,8 +1113,8 @@ def test_the_matrix_reads_the_expiry_volatility_blend_and_does_not_rebuild_it():
     differ = [
         (r, put)
         for r in body["rows"]
-        if (put := puts.get(r["strike"])) is not None
-        and (each := whole.get(r["strike"])) is not None
+        if (put := puts.get(r["strikePrice"])) is not None
+        and (each := whole.get(r["strikePrice"])) is not None
         and decimals(put, 2) != decimals(each, 2)
     ]
     assert differ and all(r["iv_text"] == decimals(put, 2) for r, put in differ)
@@ -1258,8 +1263,8 @@ def test_a_chain_delivered_after_the_close_still_fills_the_matrix():
     blend = iv_by_strike(
         read_chain([ct for ct in held.chain if str(ct.get("expirationDate"))[:10] == expiry])
     )
-    shown = next(r for r in body["rows"] if blend.get(r["strike"]) is not None)
-    iv = blend[shown["strike"]]
+    shown = next(r for r in body["rows"] if blend.get(r["strikePrice"]) is not None)
+    iv = blend[shown["strikePrice"]]
     assert iv is not None and shown["iv_text"] == decimals(iv, 2)
 
 
@@ -1295,12 +1300,14 @@ def test_an_expiry_settled_at_the_close_keeps_its_last_known_values_with_their_t
     assert settled is alive
     assert settled is not None and alive is not None
     assert settled.same_day == alive.same_day
-    by_strike = {r["strike"]: (r["vanna_text"], r["charm_text"], r["composite"]) for r in live_rows}
+    by_strike = {
+        r["strikePrice"]: (r["vanna_text"], r["charm_text"], r["composite"]) for r in live_rows
+    }
     assert _window_has(live_rows, "composite")
     for row in body["rows"]:
-        if row["strike"] in by_strike:
+        if row["strikePrice"] in by_strike:
             kept = (row["vanna_text"], row["charm_text"], row["composite"])
-            assert kept == by_strike[row["strike"]]
+            assert kept == by_strike[row["strikePrice"]]
     assert body["status_text"] == (
         f"CLOSE · chain as of {ct_label(sent)}, {age_text(after.timestamp() - sent)} old"
     )
@@ -1490,10 +1497,10 @@ def test_a_no_value_quote_after_the_close_keeps_the_last_reported_greek():
     held = SPY_0DTE
     after = datetime(2026, 10, 7, 18, 0, tzinfo=ET)
     first, second = _spy_0dte_twice(_no_value_quote(held.chain), after, after, after)
-    near = min(first["rows"], key=lambda row: abs(row["strike"] - held.spot))
+    near = min(first["rows"], key=lambda row: abs(row["strikePrice"] - held.spot))
     kept = (near["net_gex_text"], near["vanna_text"], near["charm_text"], near["composite_text"])
     assert kept[0] is not None and kept[1:] == (None, None, None)
-    again = min(second["rows"], key=lambda row: abs(row["strike"] - held.spot))
+    again = min(second["rows"], key=lambda row: abs(row["strikePrice"] - held.spot))
     assert (
         again["net_gex_text"],
         again["vanna_text"],
@@ -1508,7 +1515,7 @@ def test_during_the_session_a_no_value_quote_does_not_keep_the_old_greek():
     session = datetime(2026, 10, 7, 12, 32, tzinfo=ET)
     later = datetime(2026, 10, 7, 12, 40, tzinfo=ET)
     _first, body = _spy_0dte_twice(_no_value_quote(held.chain), session, later, later)
-    near = min(body["rows"], key=lambda row: abs(row["strike"] - held.spot))
+    near = min(body["rows"], key=lambda row: abs(row["strikePrice"] - held.spot))
     assert near["vanna_text"] is None and near["charm_text"] is None
     assert near["composite"] is None and near["gamma_here_text"] is None
 
@@ -1534,10 +1541,10 @@ def test_a_zero_count_after_the_close_keeps_the_last_reported_count():
     held = SPY_0DTE
     after = datetime(2026, 10, 7, 18, 0, tzinfo=ET)
     first, second = _spy_0dte_twice(_zero_counts(held.chain), after, after, after)
-    near = min(first["rows"], key=lambda row: abs(row["strike"] - held.spot))
+    near = min(first["rows"], key=lambda row: abs(row["strikePrice"] - held.spot))
     kept = (near["oi_text"], near["volume_hover"], near["composite_text"], near["vanna_text"])
     assert None not in kept[:2] and kept[2:] == (None, None)
-    again = min(second["rows"], key=lambda row: abs(row["strike"] - held.spot))
+    again = min(second["rows"], key=lambda row: abs(row["strikePrice"] - held.spot))
     assert (
         again["oi_text"],
         again["volume_hover"],
@@ -1570,7 +1577,7 @@ def _first_chain_keeps_the_capture(now, capture_at):
             tk, read_chain(_zero_counts(fresh)), now.timestamp(), chain_spot=spot, now=now
         )
         second = _matrix_answer(push_confluence.confluence_payload(tk, expiry, now))
-        again = next(row for row in second["rows"] if row["strike"] == shown["strike"])
+        again = next(row for row in second["rows"] if row["strikePrice"] == shown["strikePrice"])
         assert (again["oi_text"], again["volume_hover"], again["pc_vol_text"]) == kept
     finally:
         _forget(tk)
@@ -1699,7 +1706,7 @@ def test_a_closed_day_zero_book_keeps_the_last_count_through_the_next_open():
         )
         held_closed = _matrix_answer(push_confluence.confluence_payload(tk, expiry, closed))
         assert (
-            next(row for row in held_closed["rows"] if row["strike"] == shown["strike"])[
+            next(row for row in held_closed["rows"] if row["strikePrice"] == shown["strikePrice"])[
                 "pc_vol_text"
             ]
             == kept
@@ -1708,7 +1715,7 @@ def test_a_closed_day_zero_book_keeps_the_last_count_through_the_next_open():
             tk, read_chain(_zero_counts(fresh)), before.timestamp(), chain_spot=spot, now=before
         )
         second = _matrix_answer(push_confluence.confluence_payload(tk, expiry, before))
-        again = next(row for row in second["rows"] if row["strike"] == shown["strike"])
+        again = next(row for row in second["rows"] if row["strikePrice"] == shown["strikePrice"])
         assert again["pc_vol_text"] == kept
     finally:
         _forget(tk)
@@ -1902,7 +1909,7 @@ def test_during_the_session_a_zero_count_replaces_the_old_count():
     session = datetime(2026, 10, 7, 12, 32, tzinfo=ET)
     later = datetime(2026, 10, 7, 12, 40, tzinfo=ET)
     _first, body = _spy_0dte_twice(_zero_counts(held.chain), session, later, later)
-    near = min(body["rows"], key=lambda row: abs(row["strike"] - held.spot))
+    near = min(body["rows"], key=lambda row: abs(row["strikePrice"] - held.spot))
     assert (near["oi_text"], near["volume_hover"]) == ("0", "Today: calls 0 · puts 0")
     assert near["oi"] == 0
 
@@ -1922,7 +1929,7 @@ def test_an_after_hours_print_keeps_the_close_book():
     try:
         _publish_close(tk)
         first = _matrix_answer(push_confluence.confluence_payload(tk, expiry, held.now))
-        near = min(first["rows"], key=lambda row: abs(row["strike"] - held.spot))
+        near = min(first["rows"], key=lambda row: abs(row["strikePrice"] - held.spot))
         close_texts = (near["net_gex_text"], near["vanna_text"], near["charm_text"])
         assert close_texts[0] is not None and close_texts[1:] == (None, None)
         lmp.record_from_level_one_equity(tk, print_["content"], received_ts=print_["ts_recv"])
@@ -1931,7 +1938,7 @@ def test_an_after_hours_print_keeps_the_close_book():
         )
         second_snap = server._publish_levels(tk, now=at)
         second = _matrix_answer(push_confluence.confluence_payload(tk, expiry, at))
-        again = min(second["rows"], key=lambda row: abs(row["strike"] - held.spot))
+        again = min(second["rows"], key=lambda row: abs(row["strikePrice"] - held.spot))
     finally:
         _forget(tk)
     assert print_["content"]["LAST_PRICE"] != held.spot
@@ -1943,7 +1950,7 @@ def test_an_after_hours_print_keeps_the_close_book():
     rows = second["rows"]
     assert all(
         r["distance_text"] is not None
-        and abs(float(r["distance_text"]) - (r["strike"] - live)) <= 0.005
+        and abs(float(r["distance_text"]) - (r["strikePrice"] - live)) <= 0.005
         for r in rows
     )
 
@@ -1989,7 +1996,7 @@ def test_the_matrix_shows_the_live_price():
         _forget(tk)
     listed = sorted({float(c["strikePrice"]) for c in CRWD.chain})
     assert live not in listed
-    assert sorted(r["strike"] for r in body["rows"]) == _around(listed, live)
+    assert sorted(r["strikePrice"] for r in body["rows"]) == _around(listed, live)
     assert "priced_at_spot" not in body
     copies = {"spot", "spot_text", "spot_time_ct", "spot_not_live_text", "spot_as_of_ts_utc"}
     assert not copies & body.keys(), copies & body.keys()
@@ -1998,11 +2005,11 @@ def test_the_matrix_shows_the_live_price():
     assert (spot["label"], spot["value"], spot["sub"]) == ("SPOT", None, None)
     assert all(
         r["distance_text"] is not None
-        and abs(float(r["distance_text"]) - (r["strike"] - live)) <= 0.005
+        and abs(float(r["distance_text"]) - (r["strikePrice"] - live)) <= 0.005
         for r in body["rows"]
     )
-    assert [r["strike"] for r in body["rows"] if r["spot_line"]] == [
-        min(r["strike"] for r in body["rows"] if r["strike"] >= live)
+    assert [r["strikePrice"] for r in body["rows"] if r["spot_line"]] == [
+        min(r["strikePrice"] for r in body["rows"] if r["strikePrice"] >= live)
     ]
 
 
@@ -2034,7 +2041,7 @@ def test_the_rows_hold_while_the_price_moves_among_them_and_follow_it_out():
         publish_capture(tk, CRWD.chain, at.timestamp(), CRWD.spot, at.date().isoformat(), at)
         first = asked(live, 0, None)
         held = first["view"]["centre"]
-        strikes = sorted(r["strike"] for r in first["rows"])
+        strikes = sorted(r["strikePrice"] for r in first["rows"])
         assert held is not None, first["view"]
         moved = listed[listed.index(held) + 2]  # two strikes up, still among the rows
         among = asked(moved, 1, held)
@@ -2044,15 +2051,15 @@ def test_the_rows_hold_while_the_price_moves_among_them_and_follow_it_out():
         _forget(tk)
     assert strikes == _around(listed, live) and held == min(listed, key=lambda s: abs(s - live))
     assert min(strikes) < moved < max(strikes)
-    assert sorted(r["strike"] for r in among["rows"]) == strikes != _around(listed, moved)
+    assert sorted(r["strikePrice"] for r in among["rows"]) == strikes != _around(listed, moved)
     assert among["view"]["centre"] == held
     rows = among["rows"]
     assert all(
         r["distance_text"] is not None
-        and abs(float(r["distance_text"]) - (r["strike"] - moved)) <= 0.005
+        and abs(float(r["distance_text"]) - (r["strikePrice"] - moved)) <= 0.005
         for r in rows
     )
-    assert sorted(r["strike"] for r in left["rows"]) == _around(listed, out) != strikes
+    assert sorted(r["strikePrice"] for r in left["rows"]) == _around(listed, out) != strikes
     assert left["view"]["centre"] == min(listed, key=lambda s: abs(s - out))
 
 

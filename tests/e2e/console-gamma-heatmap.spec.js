@@ -39,7 +39,7 @@ const SURFACE = REAL.surface,
   TERRAIN = REAL.terrain,
   STRIKES = REAL.strikes,
   CHAIN = REAL.chain;
-const K = SURFACE.cells.find((c) => c.spot).strike; // 270, the strike at the price
+const K = SURFACE.cells.find((c) => c.spot).strikePrice; // 270, the strike at the price
 const EXPIRIES = SURFACE.expirations.map((e) => e.expiry);
 const E1 = EXPIRIES[0],
   E2 = EXPIRIES[1]; // 2026-11-13 (the front one), 2026-11-16
@@ -50,7 +50,7 @@ function terrainAt(key, params) {
   if (params.expiry === null) return TERRAIN;
   return Object.assign({}, TERRAIN, REAL.terrain_expiry[params.expiry]);
 }
-const CELL_K = SURFACE.cells.find((c) => c.strike === K);
+const CELL_K = SURFACE.cells.find((c) => c.strikePrice === K);
 // a served cell cut to its first `n` columns
 function cut(cell, n) {
   const first = (v) => (Array.isArray(v) ? v.slice(0, n) : v);
@@ -106,10 +106,10 @@ function surfaceWithContracts(nExps, nStrikes) {
   return Object.assign({}, SURFACE, {
     expirations: SURFACE.expirations.slice(0, nExps),
     strikes: cells.map(function (c) {
-      return c.strike;
+      return c.strikePrice;
     }),
     cells: cells,
-    view: view({ centre: cells[0].strike }),
+    view: view({ centre: cells[0].strikePrice }),
   });
 }
 // Always-live heatmap mandate (2026-09-15). Induced: the real cell at the price, cut to one
@@ -196,7 +196,7 @@ const BARS = {
   }),
 };
 // the call at the price in the front expiry's chain, as Schwab sent it
-const CALL_K = CHAIN.ladder.find((r) => r.strike === K && r.call).call;
+const CALL_K = CHAIN.ladder.find((r) => r.strikePrice === K && r.call).call;
 
 // The capture daemon's price socket, stood in for (tests/e2e/fixtures/price_socket.js).
 const {
@@ -776,7 +776,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
   test("Specifications draws every ladder row with the contract fields served on it", async ({
     page,
   }) => {
-    const i = CHAIN.ladder.findIndex((r) => r.strike === K);
+    const i = CHAIN.ladder.findIndex((r) => r.strikePrice === K);
     const row = CHAIN.ladder[i];
     const second = Object.assign({}, row, {
       first: false,
@@ -804,10 +804,10 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     const s = row.series;
     const cells = [String(s.multiplier), s.settlementType, s.exerciseType, s.expirationType];
     await expect(rows.nth(i).locator("td")).toHaveText(
-      [row.strike_text].concat(cells, [s.last_trading_day_et, /PENNY/]),
+      [row.strikePrice_text].concat(cells, [s.last_trading_day_et, /PENNY/]),
     );
     await expect(rows.nth(i + 1).locator("td")).toHaveText([
-      row.strike_text,
+      row.strikePrice_text,
       cells[0],
       "-",
       cells[2],
@@ -1956,7 +1956,10 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     // a pan is answered as the server answers it: the window around the strike panned to
     const to = SURFACE.cells[SURFACE.cells.findIndex((c) => c.spot) + 3];
     const panned = Object.assign({}, SURFACE, {
-      view: Object.assign({}, SURFACE.view, { centre: to.strike, centre_text: to.strike_text }),
+      view: Object.assign({}, SURFACE.view, {
+        centre: to.strikePrice,
+        centre_text: to.strikePrice_text,
+      }),
     });
     panels.surface = (key, params) =>
       params.expiry === MISSING ? MISSING_SURFACE : params.centre != null ? panned : SURFACE;
@@ -1976,7 +1979,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + i * rowH);
     await page.mouse.up();
     await expect(page.locator("#heatBody .heat-pan").first()).toHaveText(
-      "SERVED PAN " + to.strike_text,
+      "SERVED PAN " + to.strikePrice_text,
     );
     await page.locator("#expSel").selectOption(MISSING);
     await expect(page.locator("#heatBody")).toContainText("Expiry " + MISSING + " unavailable");

@@ -46,8 +46,8 @@
      "title": "not streaming"
     }
    ],
-   "strike": 768.0,
-   "strike_text": "768",
+   "strikePrice": 768.0,
+   "strikePrice_text": "768",
    "text": {
     "dex": [
      "-$455.11M"
@@ -118,8 +118,8 @@
      "title": "not streaming"
     }
    ],
-   "strike": 769.0,
-   "strike_text": "769",
+   "strikePrice": 769.0,
+   "strikePrice_text": "769",
    "text": {
     "dex": [
      "-$381.20M"
@@ -190,8 +190,8 @@
      "title": "not streaming"
     }
    ],
-   "strike": 770.0,
-   "strike_text": "770",
+   "strikePrice": 770.0,
+   "strikePrice_text": "770",
    "text": {
     "dex": [
      "-$602.48M"
@@ -262,8 +262,8 @@
      "title": "not streaming"
     }
    ],
-   "strike": 771.0,
-   "strike_text": "771",
+   "strikePrice": 771.0,
+   "strikePrice_text": "771",
    "text": {
     "dex": [
      "-$419.48M"
@@ -334,8 +334,8 @@
      "title": "not streaming"
     }
    ],
-   "strike": 772.0,
-   "strike_text": "772",
+   "strikePrice": 772.0,
+   "strikePrice_text": "772",
    "text": {
     "dex": [
      "-$630.07M"
@@ -406,8 +406,8 @@
      "title": "not streaming"
     }
    ],
-   "strike": 773.0,
-   "strike_text": "773",
+   "strikePrice": 773.0,
+   "strikePrice_text": "773",
    "text": {
     "dex": [
      "-$387.31M"
@@ -478,8 +478,8 @@
      "title": "not streaming"
     }
    ],
-   "strike": 774.0,
-   "strike_text": "774",
+   "strikePrice": 774.0,
+   "strikePrice_text": "774",
    "text": {
     "dex": [
      "-$281.82M"
@@ -550,8 +550,8 @@
      "title": "not streaming"
     }
    ],
-   "strike": 775.0,
-   "strike_text": "775",
+   "strikePrice": 775.0,
+   "strikePrice_text": "775",
    "text": {
     "dex": [
      "-$215.56M"
@@ -622,8 +622,8 @@
      "title": "not streaming"
     }
    ],
-   "strike": 776.0,
-   "strike_text": "776",
+   "strikePrice": 776.0,
+   "strikePrice_text": "776",
    "text": {
     "dex": [
      "-$80.66M"
@@ -694,8 +694,8 @@
      "title": "not streaming"
     }
    ],
-   "strike": 777.0,
-   "strike_text": "777",
+   "strikePrice": 777.0,
+   "strikePrice_text": "777",
    "text": {
     "dex": [
      "-$58.09M"
@@ -766,8 +766,8 @@
      "title": "not streaming"
     }
    ],
-   "strike": 778.0,
-   "strike_text": "778",
+   "strikePrice": 778.0,
+   "strikePrice_text": "778",
    "text": {
     "dex": [
      "-$79.30M"

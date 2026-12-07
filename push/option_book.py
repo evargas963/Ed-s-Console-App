@@ -71,8 +71,8 @@ class ServedBookRow(TypedDict):
     cells (None: none listed).
     """
 
-    strike: float
-    strike_text: str
+    strikePrice: float
+    strikePrice_text: str
     summed: bool
     marks: list[Mark]
     call: ServedLeg | None
@@ -202,8 +202,8 @@ def _served_row(
 ) -> ServedBookRow:
     """Return one row as the page draws it, the row at the price marked."""
     return {
-        "strike": row.strike,
-        "strike_text": strike_text(row.strike),
+        "strikePrice": row.strike,
+        "strikePrice_text": strike_text(row.strike),
         "summed": row.summed,
         "marks": [{"kind": "spot", "label": MARK_LABELS["spot"]}]
         if row.strike == spot_strike

@@ -31,7 +31,7 @@ def test_the_page_draws_every_cell_with_no_value_as_a_dash(tmp_path):
         for c in NFLX.chain
         if c["openInterest"] > 0 and c["volatility"] == -999.0 and c["gamma"] != -999.0
     }
-    gex = {(r["strike"], exps[j]): v for r in surface["cells"] for j, v in enumerate(r["gex"])}
+    gex = {(r["strikePrice"], exps[j]): v for r in surface["cells"] for j, v in enumerate(r["gex"])}
     assert len(no_volatility) == 8 and set(gex) - listed
     assert all(gex[cell] is not None for cell in no_volatility)
     assert all(gex[cell] is None for cell in set(gex) - listed)

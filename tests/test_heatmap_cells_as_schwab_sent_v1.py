@@ -71,7 +71,7 @@ def _open_interest_zero(expiry) -> set[float]:
 
 def _column(surface, expiry) -> dict[float, tuple]:
     j = [e["expiry"] for e in surface["expirations"]].index(expiry)
-    return {r["strike"]: (r["gex"][j], r["dex"][j], r["vanna"][j]) for r in surface["cells"]}
+    return {r["strikePrice"]: (r["gex"][j], r["dex"][j], r["vanna"][j]) for r in surface["cells"]}
 
 
 def test_every_strike_listing_only_open_interest_zero_is_a_computed_zero():

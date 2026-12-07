@@ -175,16 +175,16 @@ def record_from_level_one_equity(ticker: str, item: dict[str, Any], *, received_
         return False
     held = {name: v for name, v in sent.items() if v is not None}
     out = _plane_row(t, held, rts)
-    trade_ts = None if out.TRADE_TIME_MILLIS is None else out.TRADE_TIME_MILLIS / 1000.0
+    traded = out.TRADE_TIME_MILLIS
     with _lock:
         _by_ticker[t] = out
-        built = next_built(_built.get(t), out.LAST_PRICE, trade_ts)
+        built = next_built(_built.get(t), out.LAST_PRICE, traded)
         if built is not None:
             _built[t] = built
-    if trade_ts is not None and item.get("EXCHANGE_NAME") not in (None, INDEX_EXCHANGE):
+    if traded is not None and item.get("EXCHANGE_NAME") not in (None, INDEX_EXCHANGE):
         # a stock's last trade Schwab streamed, on the exchange Schwab names: the day's first one
         # starts its pre-market (session_label); an index's value is no trade
-        record_trade(datetime.fromtimestamp(trade_ts, ET))
+        record_trade(datetime.fromtimestamp(traded / 1000.0, ET))
     for fn in _row_listeners:
         fn(t)
     return True
