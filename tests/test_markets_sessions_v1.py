@@ -288,7 +288,7 @@ def test_an_index_update_before_the_first_stock_trade_leaves_the_session_closed(
         assert fx["refresh"]["content"]["EXCHANGE_NAME"] == "Index"
         quote_on_the_bus(fx["refresh"]["content"], fx["refresh"]["ts_recv"])
         assert quote_on_the_bus(first["content"], first["ts_recv"])  # its row is published
-        assert lmp.get_quote("$VIX").trade_ts == first["content"]["TRADE_TIME_MILLIS"] / 1000
+        assert first["content"]["TRADE_TIME_MILLIS"] == lmp.get_quote("$VIX").TRADE_TIME_MILLIS
         assert "2026-12-07" not in time_et.HELD.first_trade
         assert time_et.session_label(_et("2026-12-07 03:20")) == time_et.CLOSED
     finally:
