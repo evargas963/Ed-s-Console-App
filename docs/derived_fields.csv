@@ -130,6 +130,7 @@ cum_delta_slope,The least-squares slope of the cumulative volume delta against e
 cum_delta_slope_text,The slope as the screen shows it: to three decimals,text:cum_delta_slope
 cum_delta_unsigned,The share of the whole tape's traded size that no side could be given to; None with no print,derived:calc.l1_trade_observation.unsigned_share
 cum_delta_unsigned_text,The cumulative delta's unsigned share as the screen shows it: to two decimals,text:cum_delta_unsigned
+cum_delta_window,The window the cumulative delta sums in words: Schwab's trade time of the tape's first and last print; in Central Time; None with no timed print,schwab:streaming.LevelOneOption.TRADE_TIME_MILLIS|derived:calc.l1_trade_observation.cum_delta_window
 cut_et_date,The Eastern Time date of a look-back checkpoint's cut,ours:app.options.order_flow.state.OrderFlowState.checkpoint
 cut_ts,A look-back checkpoint's cut: the newest receive time it applied; every option message received before it is in the checkpoint and none after,ours:app.options.order_flow.state.OrderFlowState.checkpoint
 day_ct,The status's Central Time day as the header shows it,text:ts
@@ -234,6 +235,7 @@ last_data_ts,Our clock when this feed last carried data,clock:received
 last_failure,The last refused write's topic and error; None when no write was refused,ours:stream_spine.CaptureWriter.status
 last_failure_ct,Our clock at the last refused write as the screen shows it; in Central Time; None when no write was refused,clock:write-refused
 last_title,The last opens' heading: how many and how many the gap called,text:last
+last_trading_day_et,The last trading day Schwab sent every contract of the row as its date in ET (YYYY-MM-DD); None where they differ or Schwab sent none,schwab:chains.callExpDateMap.*.lastTradingDay|schwab:chains.putExpDateMap.*.lastTradingDay|derived:push.chain._series
 last_ts_recv,The latest ts_recv among an archive block's rows,ours:stream_spine.CaptureWriter._archive_part
 left,The bar's left total over the rows summed: resting bid; or the calls' volume; None when not known,derived:calc.option_book.summary
 left_on_disk,The spill files a stop or the writer's death left for the next writer,ours:stream_spine.CaptureWriter.status
