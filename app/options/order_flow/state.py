@@ -306,8 +306,8 @@ class OrderFlowState:
         # minute: its values stand
         new = brought(rec, self._versions.get(sym), _LOOK_FIELDS)
         own = streamed_record(record) if new else None
-        volume = None if own is None else own.greeks.total_volume.value
-        iv = None if own is None else own.greeks.volatility.value
+        volume = None if own is None else own.greeks.TOTAL_VOLUME.value
+        iv = None if own is None else own.greeks.VOLATILITY.value
         adds = [0.0] * len(TOTALS)
         with self._lock:
             if sym not in self._records or self._records[sym].minute < minute:
@@ -333,8 +333,8 @@ class OrderFlowState:
                         None if trade is None else trade.price,
                         quote.BID_PRICE,
                         quote.ASK_PRICE,
-                        own.greeks.delta.value,
-                        own.greeks.underlying_price.value,
+                        own.greeks.DELTA.value,
+                        own.greeks.UNDERLYING_PRICE.value,
                     )
                 )
             held.take(minute, volume, iv, adds)

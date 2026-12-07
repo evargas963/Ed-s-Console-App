@@ -379,7 +379,7 @@ def test_option_l1_and_book_update_the_contract_and_report_greeks():
         )
         assert await until(lambda: _CONTRACT in seen)
         assert seen.count(_CONTRACT) == 1
-        assert ofls.streamed_values([_CONTRACT])[_CONTRACT].greeks.total_volume.at == sent / 1000
+        assert ofls.streamed_values([_CONTRACT])[_CONTRACT].greeks.TOTAL_VOLUME.at == sent / 1000
         assert ofls.option_top(_CONTRACT) == StreamedTop(BID_PRICE=1.2, ASK_PRICE=1.3)
 
     asyncio.run(_run(body, on_tick=seen.append))
