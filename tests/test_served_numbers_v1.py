@@ -248,8 +248,8 @@ def _sent(name: str) -> dict:
 def test_every_price_the_levels_panels_draw_is_served_with_two_decimals():
     """SPY's and AMZN's levels: each level, each 0DTE pair, the POC and the zones.
 
-    The price itself is the price row's (live_price_rows, its `spot_disp`), which the page draws:
-    the levels serve no copy of it.
+    The price itself is the price row's (live_price_rows, its `LAST_PRICE_text`), which the page
+    draws: the levels serve no copy of it.
     """
     for name in ("spy", "amzn"):
         p = _panels(name)
