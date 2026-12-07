@@ -268,6 +268,34 @@ def test_the_pre_market_begins_with_the_first_trade_schwab_streams_that_day():
             lmp._by_ticker.pop(tk, None)
 
 
+def test_an_index_update_before_the_first_stock_trade_leaves_the_session_closed():
+    """Schwab's own messages of 2026-12-07: $VIX's value at 03:15 ET is no stock trade.
+
+    tests/fixtures/real_index_update_before_premarket_2026_12_07.json: /markets for that date as
+    sent, $VIX's full refresh (EXCHANGE_NAME "Index", Schwab's name for an index's exchange) and
+    its first update of the day, which carries TRADE_TIME_MILLIS 03:15:01 ET. The pre-market
+    begins with the day's first stock trade (operator 2026-11-11), so the label stays Closed and no
+    first trade is held for the day. The production header read PRE-MARKET at 03:2x ET that night.
+    """
+    fx = json.loads(
+        (FX / "real_index_update_before_premarket_2026_12_07.json").read_text(encoding="utf-8")
+    )
+    first = fx["first_index_update"]
+    held, held_first = time_et.HELD.sessions, time_et.HELD.first_trade
+    try:
+        time_et.record_markets(fx["markets"])
+        time_et.HELD.first_trade = {}
+        assert fx["refresh"]["content"]["EXCHANGE_NAME"] == "Index"
+        quote_on_the_bus(fx["refresh"]["content"], fx["refresh"]["ts_recv"])
+        assert quote_on_the_bus(first["content"], first["ts_recv"])  # its row is published
+        assert lmp.get_quote("$VIX").trade_ts == first["content"]["TRADE_TIME_MILLIS"] / 1000
+        assert "2026-12-07" not in time_et.HELD.first_trade
+        assert time_et.session_label(_et("2026-12-07 03:20")) == time_et.CLOSED
+    finally:
+        time_et.HELD.sessions, time_et.HELD.first_trade = held, held_first
+        lmp._by_ticker.pop("$VIX", None)
+
+
 def test_every_beat_to_the_page_carries_the_session_at_that_beat():
     """The header's session is the daemon's status on each beat of the page's socket.
 
