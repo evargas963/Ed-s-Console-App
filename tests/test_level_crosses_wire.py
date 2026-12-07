@@ -662,7 +662,7 @@ def test_before_the_recorders_first_start_no_cross_is_stored(tmp_path: Path) -> 
     edb = EdDB(tmp_path / "level_crosses.db")
     assert edb.get_recent_crosses("SPY", within_sec=cross_store.CROSSES_HELD_SEC) == []
     with closing(sqlite3.connect(tmp_path / "level_crosses.db")) as conn:
-        conn.execute("CREATE TABLE stream_write_failures (topic TEXT)")
+        conn.execute("CREATE TABLE stream_write_failures (refused_topic TEXT)")
     assert edb.get_recent_crosses("SPY", within_sec=cross_store.CROSSES_HELD_SEC) == []
 
 
@@ -713,7 +713,9 @@ def test_the_crosses_of_one_price_are_stored_together_or_not_at_all(tmp_path: Pa
     assert (told.outcome(10.0), cross_ids(told)) == (CAPTURE_REFUSED, ())
     assert edb.get_recent_crosses("SPY", within_sec=cross_store.CROSSES_HELD_SEC) == []
     with closing(sqlite3.connect(tmp_path / "level_crosses.db")) as conn:
-        (kept,) = conn.execute("SELECT topic, error FROM stream_write_failures").fetchall()
+        (kept,) = conn.execute(
+            "SELECT refused_topic, write_error FROM stream_write_failures"
+        ).fetchall()
     assert kept[0] == "cross.SPY" and kept[1].startswith("IntegrityError")
 
 
