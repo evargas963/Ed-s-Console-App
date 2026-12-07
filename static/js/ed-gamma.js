@@ -219,7 +219,7 @@
         '"><span class="d">' +
         escapeHtml(orDash(e.expiry_text)) + // served: the expiry as the column labels it
         '</span><span class="dte">' +
-        escapeHtml(orDash(e.dte_text)) + // served: EXPIRED, or Schwab's day count
+        escapeHtml(orDash(e.daysToExpiration_text)) + // served: EXPIRED, or Schwab's day count
         "</span></th>";
     });
     tbl += "</tr></thead><tbody>";

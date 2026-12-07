@@ -53,13 +53,13 @@ class Coverage(TypedDict):
 
 
 class StampedColumn(SurfaceColumn):
-    """An expiration column as the page draws it (_stamp_columns): expired, and the front one."""
+    """An expiration column as the page draws it (_stamp_column): expired, and the front one."""
 
     expired: bool
     front: bool
     #: its day count as the screen shows it: EXPIRED, or Schwab's daysToExpiration
     #: (numeric_contract.dte_text); None when Schwab sent none
-    dte_text: str | None
+    daysToExpiration_text: str | None
     #: what the screen says of an expired column (EXPIRED_SAID); None for one that has not
     expired_said: str | None
     #: its expiry as the column's head labels it (time_et.expiry_text)
@@ -299,25 +299,23 @@ def _surface_view(
     )
 
 
-def _stamp_columns(columns: list[SurfaceColumn], front: str | None) -> list[StampedColumn]:
-    """Stamp the grid's expiration `columns` by the front expiry (calc.terrain_engine.front_expiry).
+def _stamp_column(e: SurfaceColumn, front: str | None) -> StampedColumn:
+    """Stamp the grid's expiration column `e` by the front expiry (terrain_engine.front_expiry).
 
     `front` is that expiry's column, and `expired` every column before it: each of its contracts
     has settled (every column when none is front). A browser never decides what day it is. No
-    cell value is touched.
+    cell value is touched; `e` is our record, read by its typed fields.
     """
-    return [
-        {
-            "expiry": e["expiry"],
-            "dte": e["dte"],
-            "expired": (expired := front is None or e["expiry"] < front),
-            "front": e["expiry"] == front,
-            "dte_text": "EXPIRED" if expired else dte_text(e["dte"]),
-            "expired_said": EXPIRED_SAID if expired else None,
-            "expiry_text": expiry_text(e["expiry"]),
-        }
-        for e in columns
-    ]
+    expired = front is None or e["expiry"] < front
+    return {
+        "expiry": e["expiry"],
+        "daysToExpiration": e["daysToExpiration"],
+        "expired": expired,
+        "front": e["expiry"] == front,
+        "daysToExpiration_text": "EXPIRED" if expired else dte_text(e["daysToExpiration"]),
+        "expired_said": EXPIRED_SAID if expired else None,
+        "expiry_text": expiry_text(e["expiry"]),
+    }
 
 
 def gamma_surface(
@@ -380,7 +378,7 @@ def gamma_surface_payload(
     front = front_expiry(live.chain, now, sessions=sessions(), product=option_close_product(tk))
     columns, strikes, cells, view = _surface_view(
         surf,
-        _stamp_columns(surf["expirations"], front),
+        [_stamp_column(e, front) for e in surf["expirations"]],
         spot_strike,
         scope,
         centre,

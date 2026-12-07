@@ -167,11 +167,11 @@ live_market_plane.Beat,day_ct,text:ts,The status's Central Time day as the heade
 live_market_plane.Beat,health,ours:stream_spine.HealthRegistry.report,How long ago each Schwab service last carried data; by Schwab service
 live_market_plane.Beat,held,ours:feed.connection.Connection.answered,The symbols Schwab confirmed it holds; by Schwab service
 live_market_plane.Beat,left_out,ours:app.market_data.schwab.streaming.live_ui.left_out_line,The header's count of what the program left out; None when nothing was
+live_market_plane.Beat,market_session,derived:time_et.session_label,"The stock market's session at the status: Pre-Market, RTH, After-Hours, Closed or Unknown"
+live_market_plane.Beat,market_session_word,text:market_session,"The session as the header words it: PRE-MARKET, REGULAR, POST-MARKET, CLOSED or UNKNOWN"
 live_market_plane.Beat,page_socket,ours:app.market_data.schwab.streaming.live_ui.LiveUiServer.beat,The page socket's counts by name: pages connected; rows sent; beats a page did not take; page frames refused
 live_market_plane.Beat,schwab_down,ours:feed.connection.Connection.run,"Why the Schwab socket is not open: connecting, or not connected since when with the connection's error; None while it is open"
 live_market_plane.Beat,schwab_socket_open,ours:feed.connection.Connection.socket_open,Whether a Schwab stream exists and Schwab sent a frame within the dead-socket limit of the status
-live_market_plane.Beat,session,derived:time_et.session_label,"The stock market's session at the status: Pre-Market, RTH, After-Hours, Closed or Unknown"
-live_market_plane.Beat,session_word,text:session,"The session as the header words it: PRE-MARKET, REGULAR, POST-MARKET, CLOSED or UNKNOWN"
 live_market_plane.Beat,sign_in,ours:app.market_data.schwab.streaming.capture.sign_in_line,The header's Schwab sign-in; None while the daemon has no chain sweep
 live_market_plane.Beat,tick_failures,ours:app.options.order_flow.streaming._tick,How many reprices the console's tick failed since the program started
 live_market_plane.Beat,ts,clock:status,Our clock when the daemon took the status; in seconds since the epoch
@@ -492,8 +492,8 @@ push.contract.ContractPanel,flow,ours:app.options.order_flow.live_payload.flow_b
 push.contract.ContractPanel,microprice,derived:calc.order_flow.compute_microprice,The weighted mid of the contract's bid and ask: each price weighted by the other side's size; None without both prices and both sizes
 push.contract.ContractPanel,microprice_text,text:microprice,The weighted mid as the screen shows it
 push.contract.ContractPanel,provenance,ours:calc.order_flow.compute_book_microstructure,Where the book's numbers come from: Schwab's book and quote clocks; how many levels each side holds; the book's service; our clock at the answer
-push.contract.ContractPanel,put_call,schwab:chains.callExpDateMap.*.putCall|schwab:chains.putExpDateMap.*.putCall,The contract's side as Schwab sent it: CALL or PUT; None while no chain the console holds lists it or for any other putCall
-push.contract.ContractPanel,put_call_text,text:put_call,The side as the Flow panel's header says it: Call or Put
+push.contract.ContractPanel,putCall,schwab:chains.callExpDateMap.*.putCall|schwab:chains.putExpDateMap.*.putCall,The contract's side as Schwab sent it: CALL or PUT; None while no chain the console holds lists it or for any other putCall
+push.contract.ContractPanel,putCall_text,text:putCall,The side as the Flow panel's header says it: Call or Put
 push.contract.ContractPanel,quote_time_ct,schwab:streaming.LevelOneOption.QUOTE_TIME_MILLIS,Schwab's time of the contract's streamed quote as the screen shows it; in Central Time; None until the stream sends one
 push.contract.ContractPanel,quote_when_age_text,text:quote_time_ct,The quote's time with its age as the screen shows them; either alone when the other is missing; None with neither
 push.contract.ContractPanel,spread_pts,derived:calc.order_flow.compute_book_microstructure,The contract's ask less its bid; in points; None without both
@@ -546,13 +546,13 @@ push.experimental.GapFollowed,band_left,derived:open_gap.open_gap_record,The int
 push.experimental.GapFollowed,band_width,derived:open_gap.open_gap_record,The interval's width; in percent of the bar's width
 push.experimental.GapFollowed,count_text,derived:open_gap.open_gap_record,How many of that direction's opens followed the gap; of how many; in words
 push.experimental.GapFollowed,line,derived:open_gap.open_gap_record,The same count and share and interval as the one line the other direction is shown by
-push.experimental.GapFollowed,mark,derived:open_gap.open_gap_record,The share; in percent of the bar's width
 push.experimental.GapFollowed,range_text,derived:open_gap.open_gap_record,The share's 95% interval as the screen shows it
+push.experimental.GapFollowed,share_pct,derived:open_gap.open_gap_record,The share; in percent of the bar's width
 push.experimental.GapFollowed,share_text,derived:open_gap.open_gap_record,The share of that direction's opens whose first 5 minutes followed the gap as the screen shows it
 push.experimental.GapFollowed,title,ours:push.experimental._followed_served,The block's heading: the gap's direction and that the first 5 minutes went the same way
 push.experimental.GapRecord,footer,ours:push.experimental._record_served,What the record is built from in words: Schwab's 5-minute bars; its first and last day and its count of opens; and what it does not say
-push.experimental.GapRecord,last,derived:open_gap.open_gap_record,The record's last opens newest first; each its OpenRow
-push.experimental.GapRecord,last_title,text:last,The last opens' heading: how many and how many the gap called
+push.experimental.GapRecord,last_opens,derived:open_gap.open_gap_record,The record's last opens newest first; each its OpenRow
+push.experimental.GapRecord,last_opens_title,text:last_opens,The last opens' heading: how many and how many the gap called
 push.experimental.GapRecord,main,derived:open_gap.open_gap_record,How gaps in today's direction were followed (up before any today); its GapFollowed
 push.experimental.GapRecord,others,derived:open_gap.open_gap_record,The other direction for reference; each its GapFollowed; none when no open gapped that way
 push.experimental.OpenRow,called,derived:open_gap.open_gap_record,Whether the first five minutes went the way the gap pointed
@@ -572,8 +572,8 @@ push.experimental.TodayResult,called_text,text:called,The call in words: that th
 push.experimental.TodayResult,five_text,derived:open_gap.today_open,The move of today's first five minutes as the screen shows it
 push.experimental.TodayResult,five_up,derived:open_gap.today_open,Whether today's first five minutes went up
 push.experimental.TodayResult,label,ours:push.experimental._today_served,Today with the open bar's start and end as the screen shows them; in Central Time
-push.expiries.Expiries,dte,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,Schwab's daysToExpiration as sent to every contract of the expiry; by expiry; None where they differ or Schwab sent none
-push.expiries.Expiries,dte_text,text:dte,Each expiry's days to expiration as the dropdown shows it (18DTE); by expiry; None where Schwab sent none
+push.expiries.Expiries,daysToExpiration,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,Schwab's daysToExpiration as sent to every contract of the expiry; by expiry; None where they differ or Schwab sent none
+push.expiries.Expiries,daysToExpiration_text,text:daysToExpiration,Each expiry's days to expiration as the dropdown shows it (18DTE); by expiry; None where Schwab sent none
 push.expiries.Expiries,expiries,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,Each expiry of the priced chain's contracts: the day of Schwab's expirationDate (YYYY-MM-DD); ascending; None before the ticker's first chain is priced
 push.expiries.Expiries,labels,text:expiries,Each expiry as every screen names it: MM/DD/YYYY; by expiry
 push.expiries.Expiries,reason,ours:push.expiries.expiries,Why no expiry is listed: the levels' own reason before the ticker's first chain is priced or that the chain lists none; None with expiries
@@ -624,9 +624,9 @@ push.levels.LevelsPanel,vwap_series,derived:calc.liquidity_value_engine.compute_
 push.levels.LevelsPanel,vwap_text,text:vwap_series,The session's VWAP now as the screen shows it: the curve's last point; None with no VWAP
 push.levels.LevelsPanel,walls_said,ours:push.levels._walls_said,Where Gamma Put and Gamma Call sit from the price as one sentence; None unless both are placed against a live price
 push.levels.LevelsPanel,zero_dte,derived:calc.terrain_engine.same_day_levels,The 0DTE rows: each same-day level beside the whole book's of the same name; each its SameDayRow; every one served whether known or not
-push.levels.PriorValueArea,high,derived:calc.liquidity_value_engine.get_previous_day_levels,The prior session's value area high (PD_VAH)
-push.levels.PriorValueArea,low,derived:calc.liquidity_value_engine.get_previous_day_levels,The prior session's value area low (PD_VAL)
-push.levels.PriorValueArea,text,text:low|text:high,The prior session's value area in words: its low to its high
+push.levels.PriorValueArea,pd_vah,derived:calc.liquidity_value_engine.get_previous_day_levels,The prior session's value area high (PD_VAH)
+push.levels.PriorValueArea,pd_val,derived:calc.liquidity_value_engine.get_previous_day_levels,The prior session's value area low (PD_VAL)
+push.levels.PriorValueArea,text,text:pd_val|text:pd_vah,The prior session's value area in words: its low to its high
 push.levels.ProfileFields,bars,derived:calc.liquidity_value_engine.compute_volume_profile_levels,How many RTH 1-minute bars of the session the profile read
 push.levels.ProfileFields,bars_without_volume,derived:calc.liquidity_value_engine.compute_volume_profile_levels,How many of those bars sent no volume and are in neither the profile nor the VWAP
 push.levels.ProfileFields,basis,ours:push.levels._profile,How the profile is estimated in words: each RTH 1-minute bar's volume spread evenly over its range; not trades observed at a price
@@ -899,10 +899,10 @@ push.surface.ShownCell,strike_text,text:strike,The strike as the screen shows it
 push.surface.ShownCell,text,text:gex|text:dex|text:oi|text:volume,Each measure's values as the screen shows them: GEX and DEX in dollars; open interest and volume as their totals' counts
 push.surface.ShownCell,vanna,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net vanna in each column drawn; None where not known
 push.surface.ShownCell,volume,derived:calc.math_exposure_core.strike_volume_legs,The strike's session volume in each column drawn: call and put and total; its CallPutTotal; None where not known
-push.surface.StampedColumn,dte,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,The day count Schwab sent the expiry's contracts; None when Schwab sent none
-push.surface.StampedColumn,dte_text,text:dte,The day count as the screen shows it; EXPIRED for an expired column; None when Schwab sent none
+push.surface.StampedColumn,daysToExpiration,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,The day count Schwab sent the expiry's contracts; None when Schwab sent none
+push.surface.StampedColumn,daysToExpiration_text,text:daysToExpiration,The day count as the screen shows it; EXPIRED for an expired column; None when Schwab sent none
 push.surface.StampedColumn,expired,derived:calc.terrain_engine.front_expiry,Whether the column is before the front expiry: each of its contracts has settled
-push.surface.StampedColumn,expired_said,ours:push.surface._stamp_columns,What the screen says of an expired column; None for one that has not
+push.surface.StampedColumn,expired_said,ours:push.surface._stamp_column,What the screen says of an expired column; None for one that has not
 push.surface.StampedColumn,expiry,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The column's expiry: the day of Schwab's expirationDate
 push.surface.StampedColumn,expiry_text,text:expiry,The expiry as the column's head labels it: MM/DD/YYYY
 push.surface.StampedColumn,front,derived:calc.terrain_engine.front_expiry,Whether the column is the front expiry
@@ -1099,7 +1099,7 @@ server.BuildAnswer,python_version,ours:server.build_answer,The version of Python
 server.BuildAnswer,running_commit,ours:server.checkout_head,The commit the running program loaded; read once at its start; None when it could not be read
 server.HealthAnswer,capabilities,ours:server.health,Schwab's state as the daemon's heartbeat says it
 server.HealthAnswer,market_hours,derived:time_et.market_hours,"Whether now is in market hours, when production is not restarted; None while Schwab's answer for today is not held"
-server.HealthAnswer,session,derived:time_et.session_label,"The stock market's session now: Pre-Market, RTH, After-Hours, Closed or Unknown"
+server.HealthAnswer,market_session,derived:time_et.session_label,"The stock market's session now: Pre-Market, RTH, After-Hours, Closed or Unknown"
 server.HealthAnswer,status,ours:server.health,Always ok: the program answered
 server.SchwabCapability,schwab,ours:server.health,AVAILABLE while the daemon's heartbeat is current and its Schwab socket is open; UNAVAILABLE otherwise
 server.SchwabCapability,schwab_reason,ours:server.health,Why Schwab is UNAVAILABLE: no current heartbeat or the daemon's own reason; absent while AVAILABLE

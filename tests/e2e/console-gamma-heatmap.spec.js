@@ -89,7 +89,7 @@ function allWindow() {
         ? Object.assign({}, e, {
             expired: true,
             front: false,
-            dte_text: "EXPIRED",
+            daysToExpiration_text: "EXPIRED",
             expired_said: EXPIRED_SAID,
             expiry_text: EXPIRY_TEXT,
           })
@@ -211,6 +211,7 @@ const {
 const { routeWatchlist } = require("./fixtures/watchlist");
 // The page's requests, watched until its work runs out (tests/e2e/fixtures/settled.js).
 const { watchRequests, holdClock } = require("./fixtures/settled");
+const { decimals } = require("./fixtures/numbers");
 
 // The panels the page's socket sends this test (a test sets its own before the page opens), and
 // the program's side of that socket: `sock.changed(kind)` sends the kind's panels again, as the
@@ -1294,8 +1295,8 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     const stamped = allWindow();
     const unsent = stamped.expirations.findIndex((e) => !e.expired);
     stamped.expirations[unsent] = Object.assign({}, stamped.expirations[unsent], {
-      dte: null,
-      dte_text: null,
+      daysToExpiration: null,
+      daysToExpiration_text: null,
     });
     panels.surface = () => stamped;
     await page.setViewportSize({ width: 1672, height: 941 });
@@ -1306,7 +1307,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     expect(shown).toEqual(
       stamped.expirations
         .slice(0, shown.length)
-        .map((e) => (e.dte_text === null ? "-" : e.dte_text)),
+        .map((e) => (e.daysToExpiration_text === null ? "-" : e.daysToExpiration_text)),
     );
     expect(shown[unsent]).toBe("-");
   });
@@ -2018,7 +2019,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
       expirations: [
         {
           expiry: MISSING,
-          dte: 2,
+          daysToExpiration: 2,
           expired: false,
           front: false,
           expiry_text: expiryLabel(MISSING),
@@ -2153,7 +2154,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
       put_delta_wall: 562.5,
     };
     const sameDayText = {};
-    for (const [k, v] of Object.entries(sameDay)) sameDayText[k] = v.toFixed(2);
+    for (const [k, v] of Object.entries(sameDay)) sameDayText[k] = decimals(v, 2);
     panels.terrain = Object.assign({}, TERRAIN, { same_day: sameDay, same_day_text: sameDayText });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#klBody .kl-pairs .h").nth(0)).toHaveText("Regular");

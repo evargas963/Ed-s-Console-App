@@ -799,7 +799,7 @@ function knownTexts(frame, alerting) {
     spx.feed_label,
     feed.writer.word,
     feed.sign_in.word,
-    { RTH: "REGULAR", "After-Hours": "POST-MARKET" }[feed.session],
+    { RTH: "REGULAR", "After-Hours": "POST-MARKET" }[feed.market_session],
     feed.day_ct,
     feed.clock_ct,
   ].concat(feed.left_out ? [feed.left_out.line] : []);

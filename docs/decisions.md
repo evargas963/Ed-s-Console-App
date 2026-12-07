@@ -52,6 +52,10 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   size." The daily keep (`capture.SESSIONS_KEPT`) holds five sessions because the disk cannot hold
   every day; Schwab never sends a past `/chains` or `/quotes` answer again. It is revisited once the
   record holds each value once and the dead files under `Trading` are gone.
+- 2026-12-07, message 28: "yes we take the most precise data from Schwab but then on the screen only
+  two decimal points." Every value keeps each digit Schwab sent; only its text rounds, in
+  `numeric_contract._rounded`, from the decimal digits sent, a half away from zero (0.595 shows
+  0.60, 465.325 shows 465.33).
 
 ## Recommendations, his to decide
 

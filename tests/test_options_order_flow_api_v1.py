@@ -156,7 +156,7 @@ def test_the_flow_header_says_the_side_in_words_and_nothing_where_none_is_named(
 
     def said(symbol: str) -> tuple[str | None, str | None]:
         body = push_contract.options_microstructure(symbol, at)
-        return body["put_call"], body["put_call_text"]
+        return body["putCall"], body["putCall_text"]
 
     def publish(chain: list) -> None:
         day = SPY_0DTE.now.date().isoformat()

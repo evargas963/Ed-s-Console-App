@@ -1,7 +1,7 @@
 {
   "SPY   261023C00761000": {
     "MARK": 2.025,
-    "MARK_text": "2.02",
+    "MARK_text": "2.03",
     "ages": {
       "book_age_sec": null,
       "book_stale": null,
@@ -112,8 +112,8 @@
       "n_bid_levels": 0,
       "server_received_ts": 1792762339.431057
     },
-    "put_call": "CALL",
-    "put_call_text": "Call",
+    "putCall": "CALL",
+    "putCall_text": "Call",
     "quote_time_ct": "Fri 10/23 08:32 AM CT",
     "quote_when_age_text": "Fri 10/23 08:32 AM CT \u00b7 1s",
     "spread_pts": 0.009999999999999787,
@@ -262,8 +262,8 @@
       "n_bid_levels": 0,
       "server_received_ts": 1792762339.4350789
     },
-    "put_call": "PUT",
-    "put_call_text": "Put",
+    "putCall": "PUT",
+    "putCall_text": "Put",
     "quote_time_ct": "Fri 10/23 08:32 AM CT",
     "quote_when_age_text": "Fri 10/23 08:32 AM CT \u00b7 1s",
     "spread_pts": 0.020000000000000018,

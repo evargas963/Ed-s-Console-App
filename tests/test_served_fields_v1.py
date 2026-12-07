@@ -84,7 +84,7 @@ from tests.feed_live_helper import (
     stream_daemon_bars,
 )
 from tests.real_chains import MRVL, TSLA
-from tests.shared_helpers import defined, dictionary_rows, fixture_json, origins
+from tests.shared_helpers import counted, decimals, defined, dictionary_rows, fixture_json, origins
 from time_et import CT, ET, et_date
 
 pytestmark = pytest.mark.rail
@@ -163,15 +163,15 @@ def _ct(ms: float) -> str:
 
 #: a Schwab field served as text, and the text's definition: open interest and volume whole, with
 #: separators (operator 2026-11-16); an IV, a bid and an ask to two decimals; a strike to the cent,
-#: no trailing zeros; an expiry, the day of Schwab's expirationDate; a time, to the minute in
-#: Central Time (AGENTS.md rule 8)
+#: no trailing zeros, each a half rounded up (operator, message 28); an expiry, the day of
+#: Schwab's expirationDate; a time, to the minute in Central Time (AGENTS.md rule 8)
 AS_TEXT: dict[str, Callable[[Any], str]] = {
-    "oi_text": "{:,.0f}".format,
-    "volume_text": "{:,.0f}".format,
-    "iv_text": "{:.2f}".format,
-    "bid_text": "{:.2f}".format,
-    "ask_text": "{:.2f}".format,
-    "strike_text": lambda sent: f"{sent:.2f}".rstrip("0").rstrip("."),
+    "oi_text": counted,
+    "volume_text": counted,
+    "iv_text": lambda sent: decimals(sent, 2),
+    "bid_text": lambda sent: decimals(sent, 2),
+    "ask_text": lambda sent: decimals(sent, 2),
+    "strike_text": lambda sent: decimals(sent, 2).rstrip("0").rstrip("."),
     "expiry": lambda sent: sent[:10],
     "quote_time_ct": _ct,
     "book_time_ct": _ct,
@@ -602,13 +602,13 @@ def test_the_expiry_list_and_each_expirys_days_are_schwabs() -> None:
     one daysToExpiration its contracts were sent, None where they differ (_row_value).
     """
     tied = _contract_fields("push.expiries.Expiries")
-    assert set(tied) == {"expiries", "dte"}, sorted(tied)
+    assert set(tied) == {"expiries", "daysToExpiration"}, sorted(tied)
     assert all(set(names) == set(SIDES.values()) for names in tied.values()), tied
     sent: dict[str, set[object]] = {}
     for contract in MRVL.chain:
         side = contract["putCall"]
         day = AS_TEXT["expiry"](contract[tied["expiries"][side]])
-        sent.setdefault(day, set()).add(contract.get(tied["dte"][side]))
+        sent.setdefault(day, set()).add(contract.get(tied["daysToExpiration"][side]))
     at = MRVL.now
     try:
         publish_capture(
@@ -618,7 +618,9 @@ def test_the_expiry_list_and_each_expirys_days_are_schwabs() -> None:
     finally:
         forget_listing(MRVL.ticker)
     assert len(sent) > 1 and panel["expiries"] == sorted(sent)
-    assert panel["dte"] == {day: _row_value("dte", days) for day, days in sent.items()}
+    assert panel["daysToExpiration"] == {
+        day: _row_value("daysToExpiration", days) for day, days in sent.items()
+    }
     assert None not in sent[min(sent)], "the front expiry's contracts carry no daysToExpiration"
 
 
@@ -1274,13 +1276,13 @@ def test_the_heatmaps_strikes_columns_and_contracts_are_schwabs_chain() -> None:
     """
     tied = {record: _contract_fields(record) for record in (SHOWN_CELL, COLUMN)}
     assert set(tied[SHOWN_CELL]) == {"strike", "contracts"}, tied[SHOWN_CELL]
-    assert set(tied[COLUMN]) == {"expiry", "dte"}, tied[COLUMN]
+    assert set(tied[COLUMN]) == {"expiry", "daysToExpiration"}, tied[COLUMN]
     listed: dict[tuple[float, str, str], list[str]] = {}
     days: dict[str, set[object]] = {}
     for contract in MRVL.chain:
         side = contract["putCall"]
         day = AS_TEXT["expiry"](contract[tied[COLUMN]["expiry"][side]])
-        days.setdefault(day, set()).add(contract.get(tied[COLUMN]["dte"][side]))
+        days.setdefault(day, set()).add(contract.get(tied[COLUMN]["daysToExpiration"][side]))
         strike = contract[tied[SHOWN_CELL]["strike"][side]]
         symbol = contract[tied[SHOWN_CELL]["contracts"][side]]
         listed.setdefault((strike, day, side.lower()), []).append(symbol)
@@ -1298,7 +1300,9 @@ def test_the_heatmaps_strikes_columns_and_contracts_are_schwabs_chain() -> None:
     columns = [column["expiry"] for column in panel["expirations"]]
     assert len(days) > 1 and columns == sorted(days)
     for column in panel["expirations"]:
-        assert column["dte"] == _row_value("dte", days[column["expiry"]]), column["expiry"]
+        assert column["daysToExpiration"] == _row_value(
+            "daysToExpiration", days[column["expiry"]]
+        ), column["expiry"]
     assert panel["strikes"] == sorted({strike for strike, _day, _side in listed})
     drawn: dict[tuple[float, str, str], list[str]] = {}
     for cell in panel["cells"]:

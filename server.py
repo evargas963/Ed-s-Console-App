@@ -1998,7 +1998,8 @@ def project_gamma_surface(
     # each column's DTE as the levels read it (expiry_days): None where its contracts disagree
     days = expiry_days(books)
     expirations: list[SurfaceColumn] = [
-        {"expiry": e, "dte": None if (d := days[e]) is None else int(d)} for e in expiries
+        {"expiry": e, "daysToExpiration": None if (d := days[e]) is None else int(d)}
+        for e in expiries
     ]
     # Each cell carries every measure its bucket already holds -- GEX, DEX, vanna (call - put,
     # the dealer convention of calc.math_exposure_core._finish_bucket), OI and volume -- so one grid
@@ -2141,7 +2142,7 @@ class HealthAnswer(TypedDict):
     """/api/health: the app alive, the market's session and hours and Schwab's state (health)."""
 
     status: str
-    session: str
+    market_session: str
     market_hours: bool | None
     capabilities: SchwabCapability
 
@@ -2169,7 +2170,7 @@ def health():
     at = datetime.fromtimestamp(now, ET)
     answer: HealthAnswer = {
         "status": "ok",
-        "session": session_label(at),
+        "market_session": session_label(at),
         "market_hours": market_hours(at),
         "capabilities": capability,
     }

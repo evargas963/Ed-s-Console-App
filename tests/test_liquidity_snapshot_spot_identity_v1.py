@@ -19,6 +19,7 @@ from push.liquidity import LiquidityPanel, ZoneRow
 from state import price_level_store
 from tests.feed_live_helper import daemon_status
 from tests.liquidity_friday import FRIDAY, TK, friday_bars
+from tests.shared_helpers import decimals
 
 
 def test_a_ticker_with_no_levels_published_gets_no_zones_and_the_reason():
@@ -112,7 +113,8 @@ def _at_price(price: float) -> LiquidityPanel:
 
 
 def _near(z: ZoneRow, side: str, edge: float) -> str:
-    return f"{z['zone_label']} zone {side} at {edge:.2f} (levels in zone {z['confluence_score']})"
+    shown = decimals(edge, 2)
+    return f"{z['zone_label']} zone {side} at {shown} (levels in zone {z['confluence_score']})"
 
 
 @pytest.mark.usefixtures("published")
@@ -128,7 +130,8 @@ def test_where_the_price_sits_among_the_zones_is_one_sentence():
     body = _at_price((low["zone_low"] + low["zone_high"]) / 2)
     z = next(z for z in body["zones"] if z["zone_low"] == low["zone_low"])
     assert body["location_said"] == (
-        f"Price inside zone ({low['zone_low']:.2f}–{low['zone_high']:.2f}, levels in zone "
+        f"Price inside zone ({decimals(low['zone_low'], 2)}–{decimals(low['zone_high'], 2)}, "
+        "levels in zone "
         f"{z['confluence_score']})"
     )
     body = _at_price(low["zone_low"] - 1.0)

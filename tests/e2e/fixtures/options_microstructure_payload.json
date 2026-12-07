@@ -1,6 +1,6 @@
 {
   "MARK": 0.595,
-  "MARK_text": "0.59",
+  "MARK_text": "0.60",
   "ages": {
     "book_age_sec": 0.28710508346557617,
     "book_stale": true,
@@ -148,8 +148,8 @@
     "n_bid_levels": 2,
     "server_received_ts": 1788202221.7171052
   },
-  "put_call": null,
-  "put_call_text": null,
+  "putCall": null,
+  "putCall_text": null,
   "quote_time_ct": "Mon 08/31 01:50 PM CT",
   "quote_when_age_text": "Mon 08/31 01:50 PM CT \u00b7 0s",
   "spread_pts": 0.030000000000000027,

@@ -797,8 +797,8 @@
  "chain_basis": "every_expiry_strike_range_ALL",
  "expirations": [
   {
-   "dte": 0,
-   "dte_text": "EXPIRED",
+   "daysToExpiration": 0,
+   "daysToExpiration_text": "EXPIRED",
    "expired": true,
    "expired_said": "expired: its contracts have settled, not current structure",
    "expiry": "2026-10-22",

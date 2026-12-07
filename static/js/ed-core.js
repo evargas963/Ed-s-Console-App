@@ -933,7 +933,7 @@
     state.selStrike = null;
     state.selExpiry = null; // a new ticker clears the shared selection
     // this ticker's list is not received yet (the socket sends it on the subscribe below): '-'
-    paintExpiries({ expiries: null, labels: null, dte_text: null, reason: "-" });
+    paintExpiries({ expiries: null, labels: null, daysToExpiration_text: null, reason: "-" });
     _quoteShown = false; // the last ticker's price is not this one's
     // WAITING until the row the subscribe below asks lands (the program answers every subscribe
     // with each symbol's row, live_ui), or OFFLINE while the push is down: the push's own state
@@ -1001,7 +1001,11 @@
           '<option value="' +
           e +
           '">' +
-          esc(d.labels[e] + " · " + (d.dte_text[e] !== null ? d.dte_text[e] : "-")) +
+          esc(
+            d.labels[e] +
+              " · " +
+              (d.daysToExpiration_text[e] !== null ? d.daysToExpiration_text[e] : "-"),
+          ) +
           "</option>";
       });
     if (exps === null || !exps.length)
@@ -1493,7 +1497,12 @@
     // a panel the program could not produce carries why (`failed`): its module draws the words
     if (msg.type !== "expiries") emit("ed:panel", msg);
     else if (msg.failed != null)
-      paintExpiries({ expiries: null, labels: null, dte_text: null, reason: msg.failed });
+      paintExpiries({
+        expiries: null,
+        labels: null,
+        daysToExpiration_text: null,
+        reason: msg.failed,
+      });
     else paintExpiries(msg);
   }
   function openPriceSocket() {
@@ -1539,7 +1548,7 @@
     paintRecord(msg.feed && msg.feed.writer);
     paintSignIn(msg.feed && msg.feed.sign_in);
     paintLeftOut(msg.feed && msg.feed.left_out);
-    if (msg.feed) paintSession(msg.feed.session, msg.feed.session_word, "");
+    if (msg.feed) paintSession(msg.feed.market_session, msg.feed.market_session_word, "");
     else paintSession(null, null, PAGE_WORDS.session_no_status);
     ingestWatchlist(msg.feed);
     if (msg.feed) tickClock(msg.feed);

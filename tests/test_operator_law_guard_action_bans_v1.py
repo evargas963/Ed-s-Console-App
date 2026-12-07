@@ -746,7 +746,7 @@ def test_the_guard_reads_the_session_the_programs_own_web_server_serves():
             assert await until(lambda: web.started, 10)
             port = sock.getsockname()[1]
             said = await asyncio.to_thread(refused_in_session, port, ("npx playwright test",))
-            return server.health()["session"], said
+            return server.health()["market_session"], said
         finally:
             web.should_exit = True
             await serving
