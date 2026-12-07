@@ -1,11 +1,15 @@
 name,holds,source
 ASK_PRICE_text,Schwab's ask price as the screen shows it,text:ASK_PRICE
+ASK_SIZE_text,Schwab's ask size as the screen shows it,text:ASK_SIZE
 BID_PRICE_text,Schwab's bid price as the screen shows it,text:BID_PRICE
+BID_SIZE_text,Schwab's bid size as the screen shows it,text:BID_SIZE
+DELTA_text,Schwab's delta of an option as the screen shows it,text:DELTA
 LAST_PRICE_text,Schwab's last trade price as the screen shows it,text:LAST_PRICE
 LAST_SIZE_text,Schwab's last trade size as the screen shows it,text:LAST_SIZE
 NET_CHANGE_PERCENT_text,"Schwab's change of the last price from the prior close, extended hours included, as the screen shows it, signed",text:NET_CHANGE_PERCENT
 REGULAR_MARKET_CHANGE_PERCENT_text,"Schwab's change of the regular session from the prior close as the screen shows it, signed",text:REGULAR_MARKET_CHANGE_PERCENT
 TOTAL_VOLUME_text,Schwab's volume of the day as the screen shows it,text:TOTAL_VOLUME
+VOLATILITY_text,Schwab's implied volatility of an option as the screen shows it,text:VOLATILITY
 abbrev,The level's tag: its short name,ours:push.confluence._confluence_markers
 absolute_gamma_strike,Gamma Total: the strike with the largest total gamma; None when not known,derived:calc.math_exposure_core.pick_absolute_gamma_strike
 absolute_gamma_strike_after,Gamma Total's strike after a move: the book's largest total gamma strike now,derived:calc.terrain_engine.total_gamma_record
@@ -303,6 +307,7 @@ oi_hover,The open interest by leg: calls and puts; shown on hover,derived:calc.m
 oi_reason,Why the open interest is a dash; None when known,ours:calc.confluence_composite._row
 on,Whether it is the one chosen,asked:lookback
 one_sided_text,Which side has no levels as the card says it; when only one side has any; None otherwise,derived:calc.order_flow._readout
+openInterest_text,Schwab's open interest of an option contract as the screen shows it,text:openInterest
 others,The other direction for reference; each its GapFollowed; none when no open gapped that way,derived:open_gap.open_gap_record
 outage,"Why the row is not live, in words; None while it is live",derived:live_market_plane.live_state
 outcome,What happened to the ticker a watchlist request named (capture's ADDED and the rest),ours:app.market_data.schwab.streaming.capture.Daemon.watchlist_request
@@ -397,7 +402,6 @@ sigma,The level's distance from the live price in the expiry's implied moves; No
 sigma_text,That distance as the screen shows it,text:sigma
 sign_in,The header's Schwab sign-in; None while the daemon has no chain sweep,ours:app.market_data.schwab.streaming.capture.sign_in_line
 since_ct,The window's start as the screen shows it; in Central Time,text:since_ts
-size_text,The print's size as the screen shows it,text:size
 snapshot_age_text,The age of the snapshot's time at the panel's instant as the screen shows it; None with no snapshot,derived:time_et.age_text
 snapshot_said,The snapshot's time with its age as one phrase; None with no snapshot,text:snapshot_time_ct
 snapshot_state,The snapshot's state: whole or degraded (degraded names the input) or none published yet,ours:push.levels._snapshot
@@ -422,6 +426,7 @@ step,The seconds between two of the sparkline's values,ours:calc.order_flow.read
 stream,The cell's stream state in each column drawn; its CellStream; None where the expiry lists no contract at the strike,derived:server._stamp_gamma_surface_cell_stream_state
 stream_by_expiry,Each column's stream state from its cells'; by expiry,derived:server._stamp_gamma_surface_cell_stream_state
 streaming_plane,Whether the daemon streams the contract and is receiving it; with the Flow panel's badge and each feed's state,ours:app.options.order_flow.streaming.get_option_contract_streaming_diagnostics
+strikePrice_text,Schwab's strike of an option contract as the screen shows it,text:strikePrice
 strikes,The strikes of the rows in the window; ascending,derived:calc.terrain_engine.strike_window
 strikes_used,How many strikes the exposures cover,derived:calc.terrain_engine.compute_terrain
 sub,The line beneath: the level's distance from the live price in dollars and implied moves with what it is; the minutes to the close on the pin; None when not known,derived:calc.confluence_composite.distance
@@ -465,7 +470,6 @@ touch_text,The touch percentage as the screen shows it,text:touch_pct
 trade_age_text,"The age of the last trade's time at the row's instant, as the screen shows it",derived:time_et.age_text
 trade_said,"The last trade's time in a phrase; ""no trade sent"" while Schwab has sent no trade time",text:TRADE_TIME_MILLIS
 trade_time_ct,"Schwab's time of the last trade as the screen shows it, in Central Time",text:TRADE_TIME_MILLIS
-trade_text,The trade price as the screen shows it,text:trade
 ts_recv,Our clock when Schwab's message or answer was read; the delay's measure alone,clock:received
 unavailable,How many of them the daemon does not stream,derived:push.surface._stream_coverage
 unrecorded,How many messages a dead writer could not write,ours:stream_spine.CaptureWriter.status

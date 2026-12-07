@@ -939,7 +939,7 @@ def test_a_tape_rows_schwab_fields_are_its_prints_message_and_its_chain_record()
         symbol = row["symbol"]
         sent = [r["content"] for r in capture[symbol]]
         last = next(
-            i for i, m in enumerate(sent) if m.get("TRADE_TIME_MILLIS") == row["trade_time_ms"]
+            i for i, m in enumerate(sent) if m.get("TRADE_TIME_MILLIS") == row["TRADE_TIME_MILLIS"]
         )
         newest: dict[str, Any] = {}
         for message in sent[: last + 1]:
@@ -954,10 +954,10 @@ def test_a_tape_rows_schwab_fields_are_its_prints_message_and_its_chain_record()
         contract = listed[symbol]
         (prefix,) = (p for p, side in SIDES.items() if side == contract["putCall"])
         tied = _answers(TAPE, prefix)
-        assert set(tied) == {"expiry", "type", "strike", "oi"}, tied
+        assert set(tied) == {"expiry", "putCall", "strikePrice", "openInterest"}, tied
         for field, name in tied.items():
             assert row[field] == _as_served(field, contract[name]), (symbol, field)
-        assert row["oi"] != newest["OPEN_INTEREST"], symbol
+        assert row["openInterest"] != newest["OPEN_INTEREST"], symbol
     assert quoted == in_force, sorted(in_force - quoted)
 
 
