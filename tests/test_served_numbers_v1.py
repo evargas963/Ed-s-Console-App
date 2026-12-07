@@ -270,7 +270,9 @@ def test_every_price_the_levels_panels_draw_is_served_with_two_decimals():
             assert vp is None or vp["poc_label"] == "POC est " + texts["TODAY_POC"]
             # the prior session's value area and the VWAP, in the words their switches show
             pva = lv["prior_value_area"]
-            assert pva is None or pva["text"] == (f"VA {price(pva['low'])} – {price(pva['high'])}")
+            assert pva is None or pva["text"] == (
+                f"VA {price(pva['pd_val'])} – {price(pva['pd_vah'])}"
+            )
             assert lv["vwap_text"] == texts.get("VWAP")
         zones = p["liquidity"]["zones"]
         assert zones, name
