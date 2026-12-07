@@ -86,14 +86,15 @@ class FlowInput:
 
     The newest book of its Schwab service (None: none held), its top of book as Schwab last sent
     each field, its tape in receive order, whether the feed delivers the book now (None: no
-    book), and the exchange's quote clock (QUOTE_TIME_MILLIS, in seconds; None: not sent).
+    book), and the exchange's quote clock (QUOTE_TIME_MILLIS, in milliseconds as sent; None: not
+    sent).
     """
 
     book: Book | None
     top: StreamedTop = NO_TOP
     prints: list[KeptPrint] = field(default_factory=list[KeptPrint])
     book_live: bool | None = None
-    exchange_quote_ts: float | None = None
+    QUOTE_TIME_MILLIS: float | None = None
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -283,7 +284,7 @@ _BOOK_CLASSIFICATION = {
     "ages.quote_age_sec": "DERIVED",
     "ages.book_stale": "DERIVED",
     "provenance.BOOK_TIME": "NATIVE",
-    "provenance.exchange_quote_ts": "NATIVE",
+    "provenance.QUOTE_TIME_MILLIS": "NATIVE",
     "provenance.server_received_ts": "DERIVED",
 }
 #: the book measures not served, each with why: what the tape estimates instead
@@ -339,7 +340,7 @@ class BookProvenance(TypedDict):
     n_bid_levels: int
     n_ask_levels: int
     book_source: str | None
-    exchange_quote_ts: float | None
+    QUOTE_TIME_MILLIS: float | None
     server_received_ts: float
 
 
@@ -403,11 +404,12 @@ def compute_book_microstructure(data: FlowInput, *, now_ts: float) -> BookMicros
     The ONE producer the book panel (`push.book.book`) and a contract's Flow panel
     (`app.options.order_flow.live_payload.options_live_payload`) both call.
     `data.book` is the newest book of its Schwab service (app.options.order_flow.state
-    .newest_book) and `data.top` the top of book; `data.exchange_quote_ts` (optional) is
-    the plane's exchange quote clock; `data.book_live` is the live rule's answer for the book's
-    service (absent: not live). Pure: computed from the book given on every call (about 30 us on
-    a real book). Only the ages and the provenance's `server_received_ts` depend on `now`.
-    Fail-closed: no book snapshot -> status 'no_book' with null metrics (no fabricated values).
+    .newest_book) and `data.top` the top of book; `data.QUOTE_TIME_MILLIS` (optional) is
+    the exchange's quote clock as Schwab sent it; `data.book_live` is the live rule's answer for
+    the book's service (absent: not live). Pure: computed from the book given on every call
+    (about 30 us on a real book). Only the ages and the provenance's `server_received_ts` depend
+    on `now`. Fail-closed: no book snapshot -> status 'no_book' with null metrics (no fabricated
+    values).
     """
     now = now_ts
     cb = extract_canonical_book(data)
@@ -419,7 +421,7 @@ def compute_book_microstructure(data: FlowInput, *, now_ts: float) -> BookMicros
 
     microprice = compute_microprice(bid, ask, bid_size, ask_size)
     spread_pts = None if bid is None or ask is None else ask - bid
-    exch_ts = data.exchange_quote_ts
+    quoted = data.QUOTE_TIME_MILLIS
     age = book_age_sec(cb.BOOK_TIME, now)
     return {
         "status": "ok" if cb.has_book else "no_book",
@@ -457,12 +459,12 @@ def compute_book_microstructure(data: FlowInput, *, now_ts: float) -> BookMicros
             "n_bid_levels": len(bid_levels),
             "n_ask_levels": len(ask_levels),
             "book_source": cb.venue if cb.has_book else "unavailable",
-            "exchange_quote_ts": exch_ts,  # NATIVE (plane quote clock)
+            "QUOTE_TIME_MILLIS": quoted,  # NATIVE (the exchange's quote clock, as sent)
             "server_received_ts": now,  # DERIVED (server wall clock at serialization)
         },
         "ages": {
             "book_age_sec": age,
-            "quote_age_sec": None if exch_ts is None else now - exch_ts,
+            "quote_age_sec": None if quoted is None else now - quoted / 1000.0,
             # the live rule (live_market_plane.feed_live_for on the book's service), which the
             # caller passes as data.book_live; None with no book
             "book_stale": None if age is None else data.book_live is not True,

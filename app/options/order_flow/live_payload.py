@@ -70,14 +70,13 @@ def options_live_payload(contract: str, now: float) -> ContractFlow:
     # QUOTE_TIME_MILLIS stays on the top, served as the quote's exchange time; the book ages from
     # its own BOOK_TIME (calc.order_flow.book_age_sec).
     top = option_top(contract)
-    quote_ms = top.QUOTE_TIME_MILLIS
     top_label, top_outage = lmp.live_state(contract, "LEVELONE_OPTIONS", now)
     data = FlowInput(
         book=newest_book(contract, "OPTIONS_BOOK"),
         top=top,
         prints=prints(contract),
         book_live=lmp.feed_live_for(contract, "OPTIONS_BOOK", now),
-        exchange_quote_ts=quote_ms / 1000.0 if quote_ms is not None else None,
+        QUOTE_TIME_MILLIS=top.QUOTE_TIME_MILLIS,
     )
     return {
         **compute_book_microstructure(data, now_ts=now),

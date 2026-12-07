@@ -25,7 +25,7 @@
     "depth_pressure": "DERIVED",
     "microprice": "DERIVED",
     "provenance.BOOK_TIME": "NATIVE",
-    "provenance.exchange_quote_ts": "NATIVE",
+    "provenance.QUOTE_TIME_MILLIS": "NATIVE",
     "provenance.server_received_ts": "DERIVED",
     "spread_pts": "DERIVED",
     "top_of_book.ASK_PRICE": "NATIVE",
@@ -76,8 +76,8 @@
   "no_book_text": "Schwab has sent no NYSE_BOOK book for SPY",
   "provenance": {
     "BOOK_TIME": null,
+    "QUOTE_TIME_MILLIS": 1792785544234.0,
     "book_source": "unavailable",
-    "exchange_quote_ts": 1792785544.234,
     "n_ask_levels": 0,
     "n_bid_levels": 0,
     "server_received_ts": 1793631750.0

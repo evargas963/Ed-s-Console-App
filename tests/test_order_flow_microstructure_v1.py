@@ -95,7 +95,7 @@ def _l1_top() -> StreamedTop:
 
 
 def _data() -> dict:
-    return {"content": [_book_snapshot()], "top": _l1_top(), "exchange_quote_ts": 1787233769.0}
+    return {"content": [_book_snapshot()], "top": _l1_top(), "QUOTE_TIME_MILLIS": 1787233769000.0}
 
 
 def test_top_of_book_is_native():
@@ -170,7 +170,7 @@ def test_ages_from_native_timestamps():
     assert m["ages"]["book_age_sec"] == 1787233772.0 - 1787233769563.0 / 1000.0  # in full
     assert m["ages"]["quote_age_sec"] == 3.0
     assert m["provenance"]["BOOK_TIME"] == 1787233769563.0
-    assert m["provenance"]["exchange_quote_ts"] == 1787233769.0
+    assert m["provenance"]["QUOTE_TIME_MILLIS"] == 1787233769000.0  # as Schwab sent it
 
 
 def test_fail_closed_no_book():
@@ -247,11 +247,11 @@ def test_server_received_ts_is_classified_derived():
     """server_received_ts is the server wall clock stamped at serialization.
 
     It is not an exchange-native field — it must be labeled DERIVED, distinct from the NATIVE
-    exchange_quote_ts.
+    QUOTE_TIME_MILLIS.
     """
     m = _micro(_data(), now_ts=1787233772.0)
     assert m["classification"]["provenance.server_received_ts"] == "DERIVED"
-    assert m["classification"]["provenance.exchange_quote_ts"] == "NATIVE"
+    assert m["classification"]["provenance.QUOTE_TIME_MILLIS"] == "NATIVE"
     assert m["provenance"]["server_received_ts"] == 1787233772.0
 
 

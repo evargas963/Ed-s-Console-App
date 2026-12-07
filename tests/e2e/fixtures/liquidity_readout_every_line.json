@@ -25,7 +25,7 @@
     "depth_pressure": "DERIVED",
     "microprice": "DERIVED",
     "provenance.BOOK_TIME": "NATIVE",
-    "provenance.exchange_quote_ts": "NATIVE",
+    "provenance.QUOTE_TIME_MILLIS": "NATIVE",
     "provenance.server_received_ts": "DERIVED",
     "spread_pts": "DERIVED",
     "top_of_book.ASK_PRICE": "NATIVE",
@@ -148,8 +148,8 @@
   "no_book_text": null,
   "provenance": {
     "BOOK_TIME": 1793641747560.0,
+    "QUOTE_TIME_MILLIS": 1792785544234.0,
     "book_source": "NYSE_BOOK",
-    "exchange_quote_ts": 1792785544.234,
     "n_ask_levels": 11,
     "n_bid_levels": 9,
     "server_received_ts": 1793652900.0

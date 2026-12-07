@@ -123,8 +123,8 @@ def book_times(provenance: BookProvenance, ages: BookAges) -> BookTimes:
     The clocks are the engine's `provenance` and the ages its `ages`
     (compute_book_microstructure). Absent stays absent.
     """
-    quote_ts, book_ms = provenance["exchange_quote_ts"], provenance["BOOK_TIME"]
-    quote_time_ct = ct_label(quote_ts) if quote_ts is not None else None
+    quote_ms, book_ms = provenance["QUOTE_TIME_MILLIS"], provenance["BOOK_TIME"]
+    quote_time_ct = ct_label(quote_ms / 1000.0) if quote_ms is not None else None
     book_time_ct = ct_label(book_ms / 1000.0) if book_ms is not None else None
     return {
         "quote_time_ct": quote_time_ct,
@@ -167,7 +167,6 @@ def order_flow_microstructure(ticker: str, venue: str, now: float) -> BookPanel:
     # top_outage says why and top_feed_label is the page's word for it (docs/DATA_FLOW.md §2 D5)
     top_label, top_outage = price_state(t, now)
     _row = price_row(t, now)
-    quoted = _row["QUOTE_TIME_MILLIS"]
     # the venue's book: the same verdict on its own service (price_state), its word served
     book_label, book_outage = price_state(t, now, venue)
     data = FlowInput(
@@ -182,7 +181,7 @@ def order_flow_microstructure(ticker: str, venue: str, now: float) -> BookPanel:
             MARK=_row["MARK"],
         ),
         book_live=book_label == lmp.LIVE,
-        exchange_quote_ts=None if quoted is None else quoted / 1000.0,
+        QUOTE_TIME_MILLIS=_row["QUOTE_TIME_MILLIS"],
     )
     micro = compute_book_microstructure(data, now_ts=now)
     times = book_times(micro["provenance"], micro["ages"])
