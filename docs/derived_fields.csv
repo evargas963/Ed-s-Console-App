@@ -268,6 +268,7 @@ marker_said,The marker's words: the direction crossed,ours:push.desk._cross_item
 markers_off_chart,How many of the chart's markers have no bar to stand on: their crosses are before the chart's first bar,derived:push.desk.desk_events_payload
 markers_off_chart_text,The markers not drawn in words with why; empty when every marker has a bar,text:markers_off_chart
 market_date,The market date Schwab's /markets was asked for; a date,asked:date
+market_hours,"Whether now is in market hours, when production is not restarted; None while Schwab's answer for today is not held",derived:time_et.market_hours
 max_abs_row,The profile's row with the largest magnitude of every strike; on screen or not; None with none above 0,derived:push.strike_rows.max_abs_served
 max_abs_with_prior,The largest magnitude the migration panel draws: today's and the prior day's of the strikes in the window; None when none has a value,derived:push.strikes._scale_with_prior
 max_pain,Max Pain: the strike where the front expiry's open interest pays out least; None when not known,derived:calc.math_levels.compute_max_pain
