@@ -8,10 +8,12 @@ base and from the pull request, so removing a row does not take a field out.
 A module reads a field raw when its code takes it out of a mapping by that name: `x["NAME"]`,
 `x.get("NAME")`, `x.pop("NAME")` or `"NAME" in x` / `not in x`, the name written as text or as a
 module-level constant holding it (`K = "LAST_PRICE"` ... `x.get(K)`). A write (`x["NAME"] = v`) and
-a type (`Literal["NAME"]`) are not reads, and neither is `m["NAME"]` where `m` is a parameter typed
-as a TypedDict the same module declares or imports by name from a module of the repository that
-declares it: our record, whose field carries Schwab's name (rule 3), not Schwab's message (a record
-imported from a module the repository does not hold is not seen as one). For each field,
+a type (`Literal["NAME"]`) are not reads, and neither is `m["NAME"]` where `m` is a parameter or a
+name annotated in the function as a TypedDict the same module declares or imports by name from a
+module of the repository that declares it, a class built on one, a union of them (`A | None`) or a
+`type` alias of such a union: our record, whose field carries Schwab's name (rule 3), not Schwab's
+message (a record imported from a module the repository does not hold is not seen as one). For each
+field,
 the Python modules of every folder but `tests/` that read it are found at the merge base and on
 the pull request, and the pull request is refused when a module that did not read the field at the
 merge base reads it and the field is then read by more than one module. Moving a field's one
@@ -39,7 +41,7 @@ import csv
 import io
 import subprocess
 import sys
-from collections.abc import Mapping
+from collections.abc import Mapping, Set
 from pathlib import Path
 from types import MappingProxyType
 
@@ -90,18 +92,41 @@ def _constants(tree: ast.Module) -> dict[str, str]:
     return out
 
 
-def _records(tree: ast.Module) -> set[str]:
-    """Return the TypedDict classes the module declares: records of ours, never Schwab's message."""
-    return {
-        n.name
-        for n in ast.walk(tree)
-        if isinstance(n, ast.ClassDef)
-        and any(
-            (isinstance(b, ast.Name) and b.id == "TypedDict")
-            or (isinstance(b, ast.Attribute) and b.attr == "TypedDict")
-            for b in n.bases
-        )
-    }
+def _records(tree: ast.Module, known: Set[str] = frozenset()) -> set[str]:
+    """Return the TypedDict classes the module declares: records of ours, never Schwab's message.
+
+    A class built on TypedDict, or on a record (one declared before it, as Python requires, or
+    one of `known`), is a record: `class BookMessage(VerbatimMessage)` is a TypedDict too. So is a
+    `type` alias of a union of records declared before it (`type Item = Bar | Quote`).
+    """
+    out: set[str] = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.ClassDef) and any(
+            _base_name(b) in {"TypedDict", *known, *out} for b in n.bases
+        ):
+            out.add(n.name)
+        elif isinstance(n, ast.TypeAlias) and _of_records(n.value, {*known, *out}):
+            out.add(n.name.id)
+    return out
+
+
+def _of_records(annotation: ast.expr, records: Set[str]) -> bool:
+    """Whether `annotation` names a record of `records`, or a union of them (None among them)."""
+    if isinstance(annotation, ast.BinOp) and isinstance(annotation.op, ast.BitOr):
+        sides = [
+            s
+            for s in (annotation.left, annotation.right)
+            if not (isinstance(s, ast.Constant) and s.value is None)
+        ]
+        return bool(sides) and all(_of_records(s, records) for s in sides)
+    return isinstance(annotation, ast.Name) and annotation.id in records
+
+
+def _base_name(base: ast.expr) -> str | None:
+    """Return the name a class's base is written with (`TypedDict`, `typing.TypedDict`), or None."""
+    if isinstance(base, ast.Name):
+        return base.id
+    return base.attr if isinstance(base, ast.Attribute) else None
 
 
 def declared_records(sources: dict[str, str]) -> dict[str, set[str]]:
@@ -129,28 +154,39 @@ def _imported_records(tree: ast.Module, declared: Mapping[str, set[str]]) -> set
 
 
 def _record_reads(tree: ast.Module, declared: Mapping[str, set[str]]) -> set[int]:
-    """Return the id of each subscript reading a parameter typed as a record of ours.
+    """Return the id of each subscript reading a name a function types as a record of ours.
 
-    A record the module declares, or imports from the module of the repository that declares it
-    (`declared`): `def row(m: TotalGammaMoveMessage): m["LAST_PRICE"]` reads our record, whose
-    field carries Schwab's name (AGENTS.md rule 3), not Schwab's message.
+    A parameter, or a name annotated in the function (`rec: Version = record[1]`), typed as a
+    record the module declares or imports from the module of the repository that declares it
+    (`declared`), or a union of them: `def row(m: TotalGammaMoveMessage): m["LAST_PRICE"]` reads
+    our record, whose field carries Schwab's name (AGENTS.md rule 3), not Schwab's message.
     """
-    records = _records(tree) | _imported_records(tree, declared)
+    imported = _imported_records(tree, declared)
+    records = _records(tree, imported) | imported
     out: set[int] = set()
     for f in ast.walk(tree):
         if not isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
-        params = {
-            a.arg
-            for a in (*f.args.posonlyargs, *f.args.args, *f.args.kwonlyargs)
-            if isinstance(a.annotation, ast.Name) and a.annotation.id in records
+        args = (*f.args.posonlyargs, *f.args.args, *f.args.kwonlyargs)
+        typed = [
+            *((a.arg, a.annotation) for a in args),
+            *(
+                (n.target.id, n.annotation)
+                for n in ast.walk(f)
+                if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name)
+            ),
+        ]
+        names = {
+            name
+            for name, annotation in typed
+            if annotation is not None and _of_records(annotation, records)
         }
         out |= {
             id(n)
             for n in ast.walk(f)
             if isinstance(n, ast.Subscript)
             and isinstance(n.value, ast.Name)
-            and n.value.id in params
+            and n.value.id in names
         }
     return out
 
