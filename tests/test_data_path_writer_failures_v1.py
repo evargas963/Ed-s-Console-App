@@ -1915,7 +1915,7 @@ def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path, re
 
         # each symbol's current record on the bus exists before the hold, traced, so the records
         # that replace it during the hold count only their difference
-        tracemalloc.start(6)
+        tracemalloc.start()
         await publish()
         await until(lambda: _mix_rows(db) == n, seconds=30.0)
         # the writer's thread lets go of a round after its commit: the base is read once it has
