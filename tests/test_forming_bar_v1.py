@@ -224,7 +224,7 @@ def test_a_message_without_a_trade_or_a_price_changes_nothing():
     assert lmp.record_from_level_one_equity(TK, quote, received_ts=now)
     assert _forming(now) == before
     lmp.record_from_level_one_equity(TK, {"key": TK, "LAST_PRICE": -999}, received_ts=now)
-    assert lmp.get_quote(TK).spot is None
+    assert lmp.get_quote(TK).LAST_PRICE is None
     assert _forming(now) == before
 
 

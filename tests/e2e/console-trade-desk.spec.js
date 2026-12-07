@@ -481,8 +481,8 @@ test("Desk: an offline price keeps its last trade time on the map", async ({ pag
     }),
     priceRow("$VIX", 16.4, {
       trade_time_ct: "14:00:02 CT",
-      chg_pct: 1.2,
-      chg_pct_text: "+1.20%",
+      REGULAR_MARKET_CHANGE_PERCENT: 1.2,
+      REGULAR_MARKET_CHANGE_PERCENT_text: "+1.20%",
       feed_live: false,
       feed_label: "OFFLINE",
       outage: "Schwab LEVELONE_EQUITIES feed down during RTH",
@@ -492,7 +492,7 @@ test("Desk: an offline price keeps its last trade time on the map", async ({ pag
       feed_live: false,
       feed_label: "OFFLINE",
       outage: "Schwab LEVELONE_EQUITIES feed down during RTH",
-      total_volume: 1000,
+      TOTAL_VOLUME: 1000,
     }),
   ]);
   await openView(page, "trade-desk", "desk");
@@ -538,14 +538,22 @@ test("Desk: an index that stops stands marked on the Volatility card and the foo
     for (const row of rows) {
       const cell = page.locator("#tdmIdx" + name(row));
       const words = tail(row, word, aged);
-      await expect(cell).toHaveText(name(row) + row.spot_disp + row.chg_pct_text + words);
+      await expect(cell).toHaveText(
+        name(row) + row.LAST_PRICE_text + row.REGULAR_MARKET_CHANGE_PERCENT_text + words,
+      );
       await expect(cell).toHaveAttribute("title", why(row));
       await expect(cell.locator(".tdm-stopped")).toHaveText(word ? [words] : []);
     }
     const vix = rows.filter((r) => r.ticker === MARKET.live.ticker)[0];
     const onCard = page.locator("#tdmVolIdx");
     await expect(onCard).toHaveText(
-      name(vix) + " " + vix.spot_disp + " (" + vix.chg_pct_text + ")" + tail(vix, word, aged),
+      name(vix) +
+        " " +
+        vix.LAST_PRICE_text +
+        " (" +
+        vix.REGULAR_MARKET_CHANGE_PERCENT_text +
+        ")" +
+        tail(vix, word, aged),
     );
     await expect(onCard).toHaveAttribute("title", why(vix));
     await expect(onCard.locator("b")).toHaveClass(word ? "tdm-stopped" : "");
@@ -594,9 +602,9 @@ test("Desk: an index that stops stands marked on the Volatility card and the foo
   await expect(page.locator("#tdmVolIdx")).toHaveText(
     name(MARKET.closed) +
       " " +
-      MARKET.closed.spot_disp +
+      MARKET.closed.LAST_PRICE_text +
       " (" +
-      MARKET.closed.chg_pct_text +
+      MARKET.closed.REGULAR_MARKET_CHANGE_PERCENT_text +
       ")" +
       tail(MARKET.closed, "NOT LIVE", true),
   );
@@ -1580,11 +1588,11 @@ test.describe("Trade Desk renders served values", () => {
     await expect.poll(async () => (await chartState()).livePrice).toBeCloseTo(SPOT + 0.02, 6);
     expect((await chartState()).liveTitle).toBe("LAST · last trade 14:00:01 CT · 1s");
     expect((await chartState()).bars).toBe(BARS.bars.length); // the candles are untouched
-    // Schwab sent no price (the row's spot absent, no trade time or age)
+    // Schwab sent no price (the row's LAST_PRICE absent, no trade time or age)
     sock.quotes([
       priceRow("SPY", SPOT, {
-        spot: null,
-        spot_disp: null,
+        LAST_PRICE: null,
+        LAST_PRICE_text: null,
         feed_live: false,
         feed_label: "OFFLINE",
         trade_age_text: null,

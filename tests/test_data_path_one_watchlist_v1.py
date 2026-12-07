@@ -503,7 +503,7 @@ def test_the_status_line_counts_a_price_live_only_as_the_price_row_says_it():
     finally:
         lmp._by_ticker.pop("AMZN", None)
     assert "chains: NOT REPORTED (no current daemon heartbeat)" in before
-    assert row["spot"] is not None and not row["feed_live"]
+    assert row["LAST_PRICE"] is not None and not row["feed_live"]
     assert "live prices: 0 of 1 watchlist tickers" in line
     assert "chains: the daemon's first round is running" in line
 
