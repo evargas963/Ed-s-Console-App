@@ -344,6 +344,10 @@ READ_INDEXES = {
 #:    endpoint's own name (`chains`, `quotes`, `expirationchain`, `pricehistory`, `market_hours`),
 #:    the HTTP status as `status_code` (`status` is a field of Schwab's own), the watchlist ticker
 #:    as `ticker`, and the date and series asked for as `market_date` and `history_series`.
+#: 5: the stream's own records, as their messages carry them: the watchlist's (`handled_ts`,
+#:    `ticker`, `outcome`, `watchlist`, `status_code`, Schwab's `/quotes` answer as `quotes`),
+#:    Schwab's answers to subscriptions (`ts_recv`, Schwab's `msg`) and the feeds' status
+#:    (`checked_ts`, `feed_service`, `schwab_socket_open`, `symbols_held`).
 SCHEMA_CHANGES: tuple[tuple[str, ...], ...] = (
     (
         "DROP INDEX IF EXISTS idx_complete_chain_captures_latest",
