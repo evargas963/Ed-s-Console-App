@@ -2073,10 +2073,10 @@ def _spill_record(item: Item) -> bytes:
 
 def _from_spill(raw: bytes) -> Item:
     rec = json.loads(raw)
-    if isinstance(rec, dict):
-        return KeptFailure(**rec["kept"])
-    topic, message = rec
-    return topic, message
+    if isinstance(rec, list):  # a held message: the bus item, [topic, message]
+        topic, message = cast("list[Any]", rec)
+        return topic, message
+    return KeptFailure(**rec["kept"])
 
 
 def _spill_order(path: Path) -> tuple[int, ...]:
