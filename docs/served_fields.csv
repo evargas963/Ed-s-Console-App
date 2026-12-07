@@ -212,7 +212,7 @@ live_price_rows.PriceRow,feed_live,derived:live_market_plane.live_state,Whether 
 live_price_rows.PriceRow,outage,derived:live_market_plane.live_state,"Why the row is not live, in words; None while it is live"
 live_price_rows.PriceRow,quote_time_ct,text:QUOTE_TIME_MILLIS,"The quote's time as the screen shows it, in Central Time"
 live_price_rows.PriceRow,spot_source,ours:live_price_rows.price_row,The word streaming_plane while the row holds a price; None with no price
-live_price_rows.PriceRow,ticker,asked:symbol,"The symbol the page subscribed, as its storage key (SPX is $SPX)"
+live_price_rows.PriceRow,ticker,asked:ticker,"The ticker the page subscribed, as its storage key (SPX is $SPX)"
 live_price_rows.PriceRow,trade_age_text,derived:time_et.age_text,"The age of the last trade's time at the row's instant, as the screen shows it"
 live_price_rows.PriceRow,trade_said,text:TRADE_TIME_MILLIS,"The last trade's time in a phrase; ""no trade sent"" while Schwab has sent no trade time"
 live_price_rows.PriceRow,trade_time_ct,text:TRADE_TIME_MILLIS,"The last trade's time as the screen shows it, in Central Time"

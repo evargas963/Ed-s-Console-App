@@ -469,7 +469,7 @@ tape_unsigned_5m,The share of the last 5 minutes' traded size that no side could
 tape_unsigned_5m_text,The 5-minute unsigned share as the screen shows it: to two decimals,text:tape_unsigned_5m
 tf,The chart timeframe the page asked for,asked:tf
 tick_failures,How many reprices the console's tick failed since the program started,ours:app.options.order_flow.streaming._tick
-ticker,A watchlist ticker: the symbol the operator listed,watchlist:ticker
+ticker,A ticker as Schwab's symbol (SPX is $SPX): one the operator listed or one the page asked for,watchlist:ticker|asked:ticker
 tilt_text,The side word as running text says it: in lower case,text:side_word
 top_book_pressure,The top-of-book size pressure: bid size less ask size over their sum; from Schwab's streamed sizes alone; not a depth imbalance; None when a size is missing,derived:calc.order_flow.compute_top_book_pressure
 top_book_pressure_text,The top-of-book pressure as the screen shows it: to three decimals,text:top_book_pressure
