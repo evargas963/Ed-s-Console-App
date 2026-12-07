@@ -59,11 +59,6 @@ def _as_sent(v, count: bool = False) -> float | None:
     return float(v)
 
 
-def _fields(topic: str, rec: LevelOneVersion) -> dict:
-    """Return a record's merged Schwab fields, its `content`, an option's or an equity's."""
-    return rec["content"]
-
-
 def _top_as_sent(fields: dict) -> StreamedTop:
     """Return the top-of-book fields among `fields`, each as sent."""
     return StreamedTop(
@@ -71,13 +66,13 @@ def _top_as_sent(fields: dict) -> StreamedTop:
     )
 
 
-def _read_as_sent(topic: str, rec: LevelOneVersion) -> Streamed:
+def _read_as_sent(rec: LevelOneVersion) -> Streamed:
     """Read a record's merged fields as sent, each at Schwab's time of its own message.
 
     Each Greek, the stock's price the message carried (UNDERLYING_PRICE) and the volume; Schwab's
     time in seconds, none where the frame carried none.
     """
-    content = _fields(topic, rec)
+    content = rec["content"]
     at = {f: None if s[0] is None else s[0] / 1000 for f, s in rec["field_ts"].items()}
     greeks = {
         f.lower(): Received(_as_sent(content[f]), at[f])
@@ -119,17 +114,17 @@ def test_each_record_holds_its_fields_read_once_as_every_real_message_changes_it
         assert rec["streamed"] is None  # nothing read on the message
         brought = any(f in m["content"] for f in _TRADE)
         if before is not None:  # the version before stands: its fields are what the record held
-            held_fields, sent = _fields(*before), m["content"]
+            held_fields, sent = before[1]["content"], m["content"]
             if any(f in sent and f in held_fields and sent[f] != held_fields[f] for f in _QUOTE):
                 replaced[key] = {f: held_fields[f] for f in _QUOTE if f in held_fields}
                 quotes_replaced += 1
             trades += brought
         first = streamed_record((topic, rec))
-        assert first == _read_as_sent(topic, rec), m
+        assert first == _read_as_sent(rec), m
         assert rec["quote_before"] == replaced[key], m
         assert rec["brought_trade"] == brought, m
         if brought:  # the trade's own version: the quotes it holds for the trade
-            fields = _fields(topic, rec)
+            fields = rec["content"]
             quote = {f: fields[f] for f in _QUOTE if f in fields}
             assert quotes_at_trade((topic, rec)) == (
                 _top_as_sent(quote),

@@ -59,7 +59,9 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   `content`, `timestamp`, Schwab's own) named end to end; named neither way, stored 104 -> 75,
   served 1,141 -> 463, records' fields in neither dictionary 1,005 -> 1,000
   (`tests/test_field_names_v1.py`, each count only falls); the tests and their captured fixtures
-  carry the same names, each fixture proven unchanged but for the labels. Next: the REST answers' and the
+  carry the same names, each fixture proven unchanged but for the labels; the bus reads Schwab's
+  time only off typed records (a stream item, a LEVELONE version), second readers 45 -> 41. Next:
+  the REST answers' and the
   Recorder's own tables (change 4), the served names of several meanings, the records' fields, and
   level_crosses after the operator's three decisions. Left: one name per meaning in the
   database, which that dictionary counts (7 meanings under several names: receipt time as `ts_recv`,

@@ -497,8 +497,9 @@ def test_no_daemon_serves_nothing_and_the_feed_starts_once_one_is_bound(caplog):
 def test_a_message_missing_its_receive_time_is_dropped_whole(caplog):
     """A record that fails to apply is counted and logged, and the console's loop goes on.
 
-    INDUCED: SPY's real quote with no receive time, on topics of their own (ZZZNOPE0, ...), which
-    the daemon's constructor (stream_spine.verbatim_msg) never makes. Each fails to apply: its trade
+    INDUCED: SPY's real quote with no receive time (`ts_recv` None), on topics of their own
+    (ZZZNOPE0, ...), which the daemon's constructor (stream_spine.verbatim_msg) never makes. The bus
+    takes it, as it takes any stream item of the one shape. Each fails to apply: its trade
     has no receive time to be stamped with (each field's is none), so nothing of it reaches a
     tape, each is counted (Feed.apply_failures) and the daemon's status beat carries the count,
     the failure the count reaches a power of two at is logged with its traceback, the one before
@@ -512,9 +513,9 @@ def test_a_message_missing_its_receive_time_is_dropped_whole(caplog):
 
     async def body(bus, _web):
         for sym in bad:
-            msg: dict[str, Any] = dict(_spy_trade(SPY_LAST, clock()))  # INDUCED: another shape
+            msg: dict[str, Any] = dict(_spy_trade(SPY_LAST, clock()))  # INDUCED: no receive time
             msg["key"] = sym
-            del msg["ts_recv"]
+            msg["ts_recv"] = None
             bus.publish(f"quote.{sym}", msg)
         ts = clock()
         bus.publish("quote.SPY", _spy_trade(SPY_LAST, ts))
