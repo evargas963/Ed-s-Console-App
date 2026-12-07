@@ -536,7 +536,7 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   `history.LANDED_TEXT`), a chain answer's scope (`scope.kind_text`: `push.chain.SCOPE_TEXT`), a
   venue of the Liquidity card (`name`: `push.book.VENUE_NAMES`), the value area's and the VWAP's
   relations (`value_state_text`, `vwap_relation_text`: `push.liquidity`), a contract's side
-  (`put_call_text`: `push.contract.SIDE_TEXT`), the option stream's badge for a contract
+  (`putCall_text`: `push.contract.SIDE_TEXT`), the option stream's badge for a contract
   (`subscription_text`, with `subscription_active` for its tone:
   `app.options.order_flow.streaming`), a tilt as running text says it (`tilt_text`, beside the
   headline's `side_word`: `calc.order_flow.TILT_WORDS`; with no tilt, the book's state that is why,
