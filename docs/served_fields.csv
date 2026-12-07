@@ -359,7 +359,7 @@ push.confluence.Card,live_price,ours:push.confluence._cards,True on the SPOT car
 push.confluence.Card,sub,derived:calc.confluence_composite.distance,The line beneath: the level's distance from the live price in dollars and implied moves with what it is; the minutes to the close on the pin; None when not known
 push.confluence.Card,tone,derived:calc.terrain_read.build_terrain_read,The regime card's tone: neg in negative gamma and pos in positive; None on every other card and when the gamma is not known
 push.confluence.Card,value,derived:calc.terrain_read.build_terrain_read|derived:calc.math_levels.gamma_flip_from_profile|derived:calc.terrain_engine.compute_terrain,The card's value as the screen shows it: the regime's words or the flip's price or the pin's price or the expiry's at-the-money volatility; None on the SPOT card and when not known
-push.confluence.Centre,centre,ours:push.confluence._held_window,The strike the rows are centred on: the one the page asked with while the live price lies within the rows; else the strike nearest the price; None with no strike
+push.confluence.Centre,centre,derived:calc.terrain_engine.strike_window,The strike the rows are centred on: the one the page asked with while the live price lies within the rows; else the strike nearest the price; None with no strike
 push.confluence.Family,text,derived:calc.confluence_composite.family_votes,What the family measured and how it voted in words; or why it has no vote
 push.confluence.Family,title,ours:push.confluence._headline,The family's card title: what it read
 push.confluence.Family,tone,derived:calc.confluence_composite.family_votes,The vote's tone: neg for wider and continuing; pos for calmer and reverting; None with no vote

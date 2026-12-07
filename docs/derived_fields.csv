@@ -98,7 +98,7 @@ calls_text,The calls' reading as the screen shows it: signed; to two decimals,te
 capabilities,Schwab's state as the daemon's heartbeat says it,ours:server.health
 cards,The summary's cards; each its Card,ours:push.confluence._cards
 carried_text,The whole book's level as the screen shows it,text:carried
-centre,The strike a window's rows are centred on: the one the page panned to; else the listed strike nearest the live price; None with neither,derived:calc.terrain_engine.strike_window
+centre,"The strike a window's rows are centred on: the one the page panned to (the matrix's: the one it was last served, while the live price lies within its rows: push.confluence._held_window asks with it); else the listed strike nearest the live price; None with neither",derived:calc.terrain_engine.strike_window
 centre_text,The centre strike as the screen shows it,text:centre
 chain_basis,Which chain the levels were computed from; by its label,ours:server._publish_levels
 chain_round_sec,How long the chain sweep's last round of every watchlist ticker took; in seconds; None before one has ended,ours:feed.chain_sweep.ChainSweep.rotation
