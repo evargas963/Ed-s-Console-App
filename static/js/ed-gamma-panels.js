@@ -378,7 +378,7 @@
           esc(orDash(r.volume_text)) +
           "</span>" +
           '<span class="gbs-chg" title="net GEX change vs the previous session">' +
-          esc(orDash(r.change_text)) +
+          esc(orDash(r.net_gex_change_text)) +
           "</span>"
         );
       },
