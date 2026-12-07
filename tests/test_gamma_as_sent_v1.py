@@ -48,7 +48,7 @@ def test_the_option_stream_keeps_iv_beside_gamma():
     # Schwab sent it at 1000 s, and it reached us 0.6 s later: its time is Schwab's
     bus = MessageBus()
     g = streamed_record(on_the_bus(bus, "LEVELONE_OPTIONS", sent, 1000.6, 1_000_000)).greeks
-    assert g.gamma.value == 0.01 and g.volatility == Received(18.5, 1000.0)
+    assert g.GAMMA.value == 0.01 and Received(18.5, 1000.0) == g.VOLATILITY
 
 
 def test_a_flip_whose_curve_disagrees_with_schwab_says_so():
