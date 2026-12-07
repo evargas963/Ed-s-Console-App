@@ -1627,7 +1627,7 @@ def test_before_the_tickers_chain_the_chain_says_why_with_no_contract():
             await _select(ws, A, {"chain:ladder": {"expiry": None}})
             frame = await _next(ws, "chain:ladder")
             assert frame["status"] == "unavailable" and frame["ladder"] == []
-            assert frame["scope"]["reason"] == push_chain.NO_CHAIN_YET
+            assert frame["chain_scope"]["reason"] == push_chain.NO_CHAIN_YET
 
     asyncio.run(_serve_panels(body))
 

@@ -795,7 +795,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     // the chain's scope and the levels verdict served with it, as the Chain tab shows them
     await expect(page.locator("#stSrc .asof")).toHaveText(
       [
-        "vendor · " + CHAIN.scope.kind_text,
+        "vendor · " + CHAIN.chain_scope.kind_text,
         CHAIN.levels_state,
         CHAIN.levels_time_ct,
         CHAIN.levels_age_text,

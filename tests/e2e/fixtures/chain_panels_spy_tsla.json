@@ -1,5 +1,9 @@
 {
   "spy_call_first_quote": {
+    "chain_scope": {
+      "kind": "complete_single_expiry",
+      "kind_text": "complete (ALL)"
+    },
     "duplicates_said": null,
     "expiry": "2026-10-23",
     "expiry_text": "10/23/2026",
@@ -9759,14 +9763,14 @@
     "levels_time_ct": "Thu 10/22 03:15 PM CT",
     "n_strikes": 171,
     "none_said": null,
-    "scope": {
-      "kind": "complete_single_expiry",
-      "kind_text": "complete (ALL)"
-    },
     "status": "ok",
     "ticker": "SPY"
   },
   "spy_call_last_quote": {
+    "chain_scope": {
+      "kind": "complete_single_expiry",
+      "kind_text": "complete (ALL)"
+    },
     "duplicates_said": null,
     "expiry": "2026-10-23",
     "expiry_text": "10/23/2026",
@@ -19526,14 +19530,14 @@
     "levels_time_ct": "Thu 10/22 03:15 PM CT",
     "n_strikes": 171,
     "none_said": null,
-    "scope": {
-      "kind": "complete_single_expiry",
-      "kind_text": "complete (ALL)"
-    },
     "status": "ok",
     "ticker": "SPY"
   },
   "tsla": {
+    "chain_scope": {
+      "kind": "complete_single_expiry",
+      "kind_text": "complete (ALL)"
+    },
     "duplicates_said": null,
     "expiry": "2026-08-31",
     "expiry_text": "08/31/2026",
@@ -26272,10 +26276,6 @@
     "levels_time_ct": "Fri 08/28 03:00 PM CT",
     "n_strikes": 118,
     "none_said": null,
-    "scope": {
-      "kind": "complete_single_expiry",
-      "kind_text": "complete (ALL)"
-    },
     "status": "ok",
     "ticker": "TSLA"
   }
