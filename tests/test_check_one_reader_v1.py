@@ -230,6 +230,31 @@ def test_a_name_typed_as_a_union_of_records_or_annotated_in_the_function_is_a_re
     }
 
 
+def test_a_generic_record_given_its_type_arguments_is_a_record():
+    """INDUCED: the chain ladder's row, `class LadderRow[L](TypedDict)`, read as LadderRow[Leg].
+
+    A generic record with its type arguments, as a base or an annotation, is the record: a name
+    typed so reads our record, and a class built on it is a record. A container of records
+    (`list[Row]`) is not one: a name typed so reads no record.
+    """
+    module = (
+        "from typing import TypedDict\n\n\n"
+        "class Row[L](TypedDict):\n    strikePrice: float\n    call: L | None\n\n\n"
+        "class Served(Row[str]):\n    strikePrice_text: str\n\n\n"
+    )
+    for read in (
+        'def take(r: Row[str]):\n    return r["strikePrice"]\n',
+        'def take(rows):\n    r: Row[str] = rows[0]\n    return r["strikePrice"]\n',
+        'def take(r: Served):\n    return r["strikePrice"]\n',
+    ):
+        assert cor.fields_read(module + read, {"strikePrice"}) == set(), read
+    whole = 'def take(rows: list[Row[str]]):\n    return rows["strikePrice"]\n'
+    assert cor.fields_read(module + whole, {"strikePrice"}) == {"strikePrice"}
+    assert cor.declared_records({"calc/terrain_engine.py": module}) == {
+        "calc.terrain_engine": {"Row", "Served"}
+    }
+
+
 def test_a_literal_type_is_no_read():
     """push/desk.py's lookback is `int | Literal["session"]`: a type's value, not a mapping's."""
     source = (
