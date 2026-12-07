@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+from collections.abc import Mapping
 from datetime import date
 from pathlib import Path
 
@@ -56,17 +57,18 @@ def default_runtime_root(source: Path = SOURCE_ROOT) -> Path:
     return common_git.parent
 
 
-def runtime_root() -> Path:
+def runtime_root(environ: Mapping[str, str] = os.environ, source: Path = SOURCE_ROOT) -> Path:
     """Return where the live database, logs and token live, as the environment says now.
 
-    The folder ED_RUNTIME_ROOT names (never a linked source worktree or a path inside one), else
-    default_runtime_root(): linked worktrees share the primary root. Read on each call, so an entry
-    point that loads `.env` and a test that sets ED_RUNTIME_ROOT need not do it before this module
-    is imported.
+    The folder ED_RUNTIME_ROOT names in `environ` (never a linked source worktree or a path inside
+    one), else default_runtime_root() of `source`: linked worktrees share the primary root. This
+    process's own environment and checkout unless another process's are given (launch.running).
+    Read on each call, so an entry point that loads `.env` and a test that sets ED_RUNTIME_ROOT
+    need not do it before this module is imported.
     """
-    named = os.environ.get("ED_RUNTIME_ROOT")
+    named = environ.get("ED_RUNTIME_ROOT")
     if named is None or not named.strip():
-        return default_runtime_root()
+        return default_runtime_root(source)
     resolved = Path(named.strip()).expanduser().resolve()
     if any((candidate / ".git").is_file() for candidate in (resolved, *resolved.parents)):
         raise ValueError(

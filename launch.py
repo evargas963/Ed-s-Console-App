@@ -48,6 +48,7 @@ from app.market_data.schwab.streaming.program_lock import (
     program_ports,
 )
 from numeric_contract import fixed_text
+from runtime_layout import runtime_root
 
 log = logging.getLogger("launch")
 ROOT = Path(__file__).resolve().parent
@@ -158,15 +159,17 @@ def _moved_pins(git: Callable[..., subprocess.CompletedProcess[str]]) -> list[st
     return moved
 
 
-def running(start: list[str], root: Path = ROOT) -> list[psutil.Process]:
-    """Return the checkout's processes that run `start` right after their program.
+def running(start: list[str], runtime: Path, root: Path = ROOT) -> list[psutil.Process]:
+    """Return the checkout's processes in `runtime` that run `start` right after their program.
 
     Those whose folder is `root` (this checkout, ROOT, unless a test names another), where its
-    daemon's batch and its console run, so another checkout's daemon or console (a test's) is
-    never taken for one, nor a process that only names them, as a search does (one whose line or
-    folder cannot be read is none). A folder is read only for a process whose line runs `start`:
-    each read of another process's memory can take a second (psutil retries a partial copy, as a
-    sandboxed browser's gives), so the scan reads no folder it does not compare.
+    daemon's batch and its console run, and whose runtime is `runtime` (runtime_layout.runtime_root
+    of the process's own environment), so another checkout's daemon or console, or one of this
+    checkout in another runtime (a test's), is never taken for one, nor a process that only names
+    them, as a search does (one whose line, folder or environment cannot be read is none). A
+    folder and an environment are read only for a process whose line runs `start`: each read of
+    another process's memory can take a second (psutil retries a partial copy, as a sandboxed
+    browser's gives), so the scan reads none it does not compare.
     """
     return [
         p
@@ -174,7 +177,18 @@ def running(start: list[str], root: Path = ROOT) -> list[psutil.Process]:
         if p.info["cmdline"] is not None
         and p.info["cmdline"][1 : len(start) + 1] == start
         and process_folder(p) == root.resolve()
+        and process_runtime(p, root) == runtime.resolve()
     ]
+
+
+def process_runtime(p: psutil.Process, root: Path) -> Path | None:
+    """Return the runtime process `p` of checkout `root` runs in, or None when it cannot be read."""
+    try:
+        environ = p.environ()
+    except psutil.Error as e:
+        log.warning("Ed Console: pid %s runs the program; its runtime is unknown: %r", p.pid, e)
+        return None
+    return runtime_root(environ, root.resolve()).resolve()
 
 
 def process_folder(p: psutil.Process) -> Path | None:
@@ -263,7 +277,8 @@ def stop() -> int:
     else:
         refusal = _ask()
     asked = refusal is None
-    found = (*holder, *running(DAEMON_START), *running(WINDOW_START))
+    here = runtime_root()
+    found = (*holder, *running(DAEMON_START, here), *running(WINDOW_START, here))
     program = list({p.pid: p for p in found}.values())
     left = program
     if program and not asked:
@@ -329,7 +344,8 @@ START_WAIT_SEC = 180.0
 
 def main() -> int:
     """Start Ed Console (the module's steps 0 to 2); return 0 once its pages answer healthy."""
-    if running(DAEMON_START) or running(WINDOW_START):  # between two runs only its window does
+    here = runtime_root()
+    if running(DAEMON_START, here) or running(WINDOW_START, here):  # between runs: its window
         print("Commit check: not run; Ed Console already runs from this checkout.")
     else:
         check, commit, why = bring_to_origin_main(ROOT)

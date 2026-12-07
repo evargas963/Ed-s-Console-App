@@ -295,7 +295,7 @@ def test_the_launcher_starts_the_one_program_opens_its_pages_and_the_stop_ends_i
         assert opened_at() == [pages]
         ports = program_ports(stream_db)
         assert ports is not None and ports.console == console_port
-        assert launch.running(launch.DAEMON_START, home), "the program the batch started"
+        assert launch.running(launch.DAEMON_START, tmp_path, home), "the program the batch started"
         again = launcher()
         assert (again.returncode, again.stdout.splitlines()[0]) == (
             0,
@@ -309,7 +309,7 @@ def test_the_launcher_starts_the_one_program_opens_its_pages_and_the_stop_ends_i
             refused = probe.connect_ex(("127.0.0.1", console_port))
         assert refused, "the pages outlived the program"
         assert program_ports(stream_db) is None, "the lock outlived the program"
-        assert launch.running(launch.DAEMON_START, home) == []
+        assert launch.running(launch.DAEMON_START, tmp_path, home) == []
 
         # the folder made a checkout one commit behind origin's main: a start fast-forwards it
         # and hands over to the new code, whose own check finds it current and starts the
@@ -330,7 +330,9 @@ def test_the_launcher_starts_the_one_program_opens_its_pages_and_the_stop_ends_i
         assert "Commit check: current: at origin/main" in handed, handed
         assert handed.count(f"Commit: {later}") == 2, handed
         assert 'Ed Console: started in its own window ("Ed Capture Daemon").' in handed, handed
-        assert launch.running(launch.DAEMON_START, home), "the program the new code started"
+        assert launch.running(launch.DAEMON_START, tmp_path, home), (
+            "the program the new code started"
+        )
         stopped = launcher("stop")
         assert (stopped.returncode, stopped.stdout) == (0, "Ed Console: stopped\n"), stopped.stderr
     finally:
@@ -409,11 +411,11 @@ def test_the_stop_finds_and_ends_the_daemon_its_batch_started(tmp_path):
         assert serving(), "the batch's daemon never served its port"
         noted = [
             (notes / str(p.pid)).read_text(encoding="utf-8")
-            for p in launch.running(launch.DAEMON_START, home)
+            for p in launch.running(launch.DAEMON_START, tmp_path, home)
             if (notes / str(p.pid)).exists()
         ]
         assert noted == ["True"], noted
-        daemon = launch.running(launch.DAEMON_START, home)[0].pid
+        daemon = launch.running(launch.DAEMON_START, tmp_path, home)[0].pid
         window_mode = subprocess.run(
             [sys.executable, "-c", WINDOW_MODE, str(daemon)],
             capture_output=True,

@@ -44,6 +44,7 @@ from calibration.complete_chain_capture import CAPTURE_BASIS
 from feed.chain_sweep import chain_messages
 from feed.schwab_client import build_client_from_token
 from option_contract import read_chain
+from runtime_layout import runtime_root
 from state import level_store, price_level_store
 from stream_spine import CaptureWriter, HealthRegistry, MessageBus, verbatim_msg
 from tests.call_count import calls
@@ -129,7 +130,7 @@ def test_the_stop_takes_only_this_checkouts_processes(tmp_path):
     try:
 
         def found_ours() -> set[int] | None:
-            found = {p.pid for p in launch.running(start)}
+            found = {p.pid for p in launch.running(start, runtime_root())}
             return found if ours.pid in found else None
 
         found = asyncio.run(until(found_ours, seconds=10))
@@ -144,6 +145,39 @@ def test_the_stop_takes_only_this_checkouts_processes(tmp_path):
     finally:
         for p in (ours, theirs):
             end_tree(p)
+
+
+def test_the_stop_takes_only_this_runtimes_processes(tmp_path):
+    """launch.running takes a process of this checkout as the runtime's only when it runs there.
+
+    INDUCED: two sleeping Pythons run the same line from this checkout, one in the runtime asked
+    about and one in another, as a full test run starts other tests' programs from the checkout,
+    each in a runtime of its own (ED_RUNTIME_ROOT). Only the first is the runtime's, so the stop
+    waits on it alone. Each is taken with the processes under it (a venv's python.exe runs the
+    interpreter as its child).
+    """
+    ours, other = tmp_path / "ours", tmp_path / "other"
+    start = ["-c", f"import time; time.sleep(60)  # {os.getpid()}-{uuid.uuid4().hex}"]
+    started = {
+        runtime: subprocess.Popen(
+            [sys.executable, *start],
+            cwd=launch.ROOT,
+            env={**os.environ, "ED_RUNTIME_ROOT": str(runtime)},
+        )
+        for runtime in (ours, other)
+    }
+    try:
+        found = {p.pid for p in launch.running(start, ours)}
+        trees = {
+            runtime: {proc.pid, *(c.pid for c in psutil.Process(proc.pid).children(recursive=True))}
+            for runtime, proc in started.items()
+        }
+    finally:
+        for proc in started.values():
+            end_tree(proc)
+    assert found, "the runtime's own process is taken"
+    assert found <= trees[ours], (found, trees)
+    assert not found & trees[other], f"another runtime's process was taken: {found, trees}"
 
 
 def test_a_chain_sweep_that_ends_on_an_error_is_logged(tmp_path, caplog):
@@ -696,7 +730,7 @@ def test_a_process_that_only_names_the_console_is_not_the_console():
                 until(lambda p=p: named in " ".join(psutil.Process(p.pid).cmdline()), seconds=10)
             )
             assert named in " ".join(psutil.Process(p.pid).cmdline())
-        found = {p.pid for p in launch.running(launch.DAEMON_START)}
+        found = {p.pid for p in launch.running(launch.DAEMON_START, runtime_root())}
         assert not found & {p.pid for p in searches}
     finally:
         for p in searches:
