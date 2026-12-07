@@ -46,7 +46,7 @@ from feed.schwab_client import (
     safe_get_chain,
     safe_get_quotes,
 )
-from live_price_rows import price_row
+from live_price_rows import PriceRow, price_row
 from numeric_contract import schwab_number
 from option_contract import (
     GREEK_FIELDS,
@@ -943,7 +943,7 @@ class ChainSweep:
         daemon's price row holds it now that the chain is complete.
         """
         now = self.clock()
-        row = price_row(chain.ticker, now)
+        row: PriceRow = price_row(chain.ticker, now)
         traded = row["TRADE_TIME_MILLIS"]
         if row["LAST_PRICE"] is not None:  # a trade time without its price is no spot
             chain.spot = row["LAST_PRICE"]

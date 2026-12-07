@@ -9,7 +9,7 @@ paintLivePrice).
 from __future__ import annotations
 
 from app.options.order_flow.streaming import price_state
-from live_price_rows import price_row
+from live_price_rows import PriceRow, price_row
 
 #: Precedence for the ONE spot authority. Highest wins; every entry records where the
 #: number came from so a caller can never silently accept a lower-confidence source.
@@ -25,7 +25,7 @@ def resolve_spot(ticker: str, *, now: float) -> tuple[float | None, str, float |
     With its trade time. Why it is not live (price_state) does not remove it; the number stays.
     (None, the outage reason or SPOT_SOURCE_NONE, None) until Schwab has sent one.
     """
-    row = price_row(ticker, now)
+    row: PriceRow = price_row(ticker, now)
     traded = row["TRADE_TIME_MILLIS"]
     if row["LAST_PRICE"] is not None:
         return row["LAST_PRICE"], SPOT_SOURCE_PLANE, None if traded is None else traded / 1000.0
