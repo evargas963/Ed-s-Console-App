@@ -99,13 +99,15 @@ test("row 1 draws the selected ticker's row and the beat's status words, each fr
   await expect(page.locator("#hLeftOutKv")).toBeHidden();
   sock.send(beat(FX.beat, [SPY, ...FX.market_live], NEWS.morning));
   await expect(page.locator("#hSym")).toHaveText("SPY");
-  await expect(page.locator("#hPx")).toHaveText(SPY.spot_disp);
+  await expect(page.locator("#hPx")).toHaveText(SPY.LAST_PRICE_text);
   // Schwab's two change percents, each beside its label
   await expect(page.locator(".hpair.chgs .k")).toHaveText(["Reg", "Net"]);
-  await expect(page.locator("#hChgReg")).toHaveText(SPY.chg_pct_text);
+  await expect(page.locator("#hChgReg")).toHaveText(SPY.REGULAR_MARKET_CHANGE_PERCENT_text);
   await expect(page.locator("#hChgReg")).toHaveClass(/neg/);
-  await expect(page.locator("#hChg")).toHaveText(SPY.chg_pct_ext_text);
-  await expect(page.locator("#hBidAsk")).toHaveText(SPY.bid_text + " × " + SPY.ask_text);
+  await expect(page.locator("#hChg")).toHaveText(SPY.NET_CHANGE_PERCENT_text);
+  await expect(page.locator("#hBidAsk")).toHaveText(
+    SPY.BID_PRICE_text + " × " + SPY.ASK_PRICE_text,
+  );
   await expect(page.locator("#hBidAsk")).toHaveAttribute("title", "quote " + SPY.quote_time_ct);
   // the trade's time and age stand beside the price they describe
   await expect(page.locator("#hAge")).toHaveText(SPY.trade_time_ct + " · " + SPY.trade_age_text);
@@ -161,28 +163,36 @@ test('row 2 draws the market context from its served rows, the volatility index 
   sock.send({ type: "quotes", rows: [...FX.market_live, SPY] });
   for (const row of FX.market_live) {
     const cell = cellOf(page, context, row);
-    await expect(cell.locator(".mp")).toHaveText(row.spot_disp);
+    await expect(cell.locator(".mp")).toHaveText(row.LAST_PRICE_text);
     await expect(cell.locator(".mp")).toBeVisible();
-    await expect(cell.locator(".mc")).toHaveText(row.chg_pct_text);
+    await expect(cell.locator(".mc")).toHaveText(row.REGULAR_MARKET_CHANGE_PERCENT_text);
     await expect(cell.locator(".mc")).toBeVisible();
-    await expect(cell.locator(".mc")).toHaveClass(row.chg_pct < 0 ? /neg/ : /pos/);
+    await expect(cell.locator(".mc")).toHaveClass(
+      row.REGULAR_MARKET_CHANGE_PERCENT < 0 ? /neg/ : /pos/,
+    );
     await expect(cell.locator(".mt")).toHaveText(""); // live: its time is not on the cell
     await expect(cell).not.toHaveClass(/stale/);
   }
   // one row, two consumers: the Desk's Volatility card and its index strip draw the same values
   await expect(page.locator("#tdmCardVol")).toContainText(
-    FX.live.spot_disp + " (" + FX.live.chg_pct_text + ") · last trade " + FX.live.trade_time_ct,
+    FX.live.LAST_PRICE_text +
+      " (" +
+      FX.live.REGULAR_MARKET_CHANGE_PERCENT_text +
+      ") · last trade " +
+      FX.live.trade_time_ct,
   );
-  await expect(page.locator("#tdmIdx" + vol.display)).toContainText(FX.live.spot_disp);
+  await expect(page.locator("#tdmIdx" + vol.display)).toContainText(FX.live.LAST_PRICE_text);
   // the index's next row, with no row of the selected ticker after it: all three draw it, and
   // the Desk's two mark it as the header's cell does (tests/e2e/console-trade-desk.spec.js)
   sock.send({ type: "quotes", rows: FX.market_closed });
-  await expect(cellOf(page, context, FX.closed).locator(".mp")).toHaveText(FX.closed.spot_disp);
-  await expect(page.locator("#tdmIdx" + vol.display)).toContainText(FX.closed.spot_disp);
+  await expect(cellOf(page, context, FX.closed).locator(".mp")).toHaveText(
+    FX.closed.LAST_PRICE_text,
+  );
+  await expect(page.locator("#tdmIdx" + vol.display)).toContainText(FX.closed.LAST_PRICE_text);
   await expect(page.locator("#tdmCardVol")).toContainText(
-    FX.closed.spot_disp +
+    FX.closed.LAST_PRICE_text +
       " (" +
-      FX.closed.chg_pct_text +
+      FX.closed.REGULAR_MARKET_CHANGE_PERCENT_text +
       ") · " +
       FX.closed.feed_label +
       " · last trade " +
@@ -194,18 +204,26 @@ test('row 2 draws the market context from its served rows, the volatility index 
   // and every cell draws the day's change, Friday's, its last value (operator, message 593)
   sock.send({ type: "quotes", rows: FX.market_weekend });
   for (const row of FX.market_weekend) {
-    expect([row.chg_pct_ext_text, row.chg_pct_text === "0.00%"]).toEqual(["0.00%", false]);
-    await expect(cellOf(page, context, row).locator(".mc")).toHaveText(row.chg_pct_text);
+    expect([
+      row.NET_CHANGE_PERCENT_text,
+      row.REGULAR_MARKET_CHANGE_PERCENT_text === "0.00%",
+    ]).toEqual(["0.00%", false]);
+    await expect(cellOf(page, context, row).locator(".mc")).toHaveText(
+      row.REGULAR_MARKET_CHANGE_PERCENT_text,
+    );
     await expect(page.locator("#tdmIdx" + displayOf(context, row) + " em")).toHaveText(
-      row.chg_pct_text,
+      row.REGULAR_MARKET_CHANGE_PERCENT_text,
     );
   }
   // INDUCED: the index's next row carries no change: "-" in its place on all three, never blank
-  const noChange = Object.assign({}, FX.live, { chg_pct: null, chg_pct_text: null });
+  const noChange = Object.assign({}, FX.live, {
+    REGULAR_MARKET_CHANGE_PERCENT: null,
+    REGULAR_MARKET_CHANGE_PERCENT_text: null,
+  });
   sock.send({ type: "quotes", rows: [noChange] });
   await expect(cellOf(page, context, noChange).locator(".mc")).toHaveText("-");
   await expect(page.locator("#tdmIdx" + vol.display + " em")).toHaveText("-");
-  await expect(page.locator("#tdmCardVol")).toContainText(noChange.spot_disp + " (-)");
+  await expect(page.locator("#tdmCardVol")).toContainText(noChange.LAST_PRICE_text + " (-)");
   expect(errs).toEqual([]);
 });
 
@@ -219,12 +237,12 @@ test("the header is one and the same on every page: each workspace and view show
   await expect.poll(sock.asked).toBeGreaterThan(0);
   sock.send(beat(FX.beat, [SPY, ...FX.market_live], NEWS.morning));
   await expect(page.locator("#hClock")).toHaveText(FX.beat.clock_ct);
-  await expect(page.locator("#hPx")).toHaveText(SPY.spot_disp);
+  await expect(page.locator("#hPx")).toHaveText(SPY.LAST_PRICE_text);
   await expect(page.locator("#hTape .htrack > .hni")).toHaveCount(NEWS.morning.items.length);
   await expect(page.locator("header")).toHaveCount(1);
   const header = () => page.evaluate(() => document.querySelector("header").outerHTML);
   const first = await header();
-  for (const row of FX.market_live) expect(first).toContain(">" + row.spot_disp + "<");
+  for (const row of FX.market_live) expect(first).toContain(">" + row.LAST_PRICE_text + "<");
   expect(first).toContain(">" + NEWS.morning.items[0].source + "<");
   const walked = [];
   const workspaces = await eachPage(page, async ({ ws, sub, view }) => {
@@ -255,8 +273,8 @@ test("a stopped index stands marked with its time and age; the push silent, the 
   for (const row of FX.market_closed) {
     const cell = cellOf(page, context, row);
     await expect(cell).toHaveClass(/stale/);
-    await expect(cell.locator(".mp")).toHaveText(row.spot_disp);
-    await expect(cell.locator(".mc")).toHaveText(row.chg_pct_text);
+    await expect(cell.locator(".mp")).toHaveText(row.LAST_PRICE_text);
+    await expect(cell.locator(".mc")).toHaveText(row.REGULAR_MARKET_CHANGE_PERCENT_text);
     await expect(cell.locator(".mt")).toHaveText(row.trade_time_ct + " · " + row.trade_age_text);
     await expect(cell.locator(".mt")).toBeVisible();
     await expect(cell).toHaveAttribute("title", row.outage);
@@ -268,13 +286,13 @@ test("a stopped index stands marked with its time and age; the push silent, the 
   await page.clock.runFor(4500);
   await expect(page.locator("#hFeed")).toHaveText("OFFLINE");
   await expect(page.locator("#hFeed")).toHaveClass(/neg/);
-  await expect(page.locator("#hPx")).toHaveText(SPY.spot_disp);
+  await expect(page.locator("#hPx")).toHaveText(SPY.LAST_PRICE_text);
   await expect(page.locator("#hAge")).toHaveText(SPY.trade_time_ct);
   await expect(page.locator("#hAge")).toHaveClass(/stale/);
   for (const row of FX.market_closed) {
     const cell = cellOf(page, context, row);
     await expect(cell).toHaveClass(/stale/);
-    await expect(cell.locator(".mp")).toHaveText(row.spot_disp);
+    await expect(cell.locator(".mp")).toHaveText(row.LAST_PRICE_text);
     await expect(cell.locator(".mt")).toHaveText(row.trade_time_ct);
     await expect(cell).toHaveAttribute("title", "live push down");
   }
@@ -369,7 +387,7 @@ test("what is wrong takes the news' place on row 2, each the program's own sente
   const context = await marketContext(page);
   const spx = (rows) => rows.filter((r) => r.ticker === "$SPX")[0];
   sock.send(beat(FX.beat, FX.market_live, NEWS.morning));
-  await expect(page.locator("#hPx")).toHaveText(spx(FX.market_live).spot_disp);
+  await expect(page.locator("#hPx")).toHaveText(spx(FX.market_live).LAST_PRICE_text);
   await expect(page.locator("#hLineLabel")).toHaveText("News");
   expect(await lineItems(page)).toEqual(drawn(NEWS.morning));
   // Schwab's connection is down: the daemon's own words on the line, the feed word marked, and
@@ -377,7 +395,7 @@ test("what is wrong takes the news' place on row 2, each the program's own sente
   sock.send(beat(FX.beat_down, FX.market_down));
   await expect(page.locator("#hFeed")).toHaveText(spx(FX.market_down).feed_label);
   await expect(page.locator("#hFeed")).toHaveClass(/neg/);
-  await expect(page.locator("#hPx")).toHaveText(spx(FX.market_down).spot_disp);
+  await expect(page.locator("#hPx")).toHaveText(spx(FX.market_down).LAST_PRICE_text);
   await expect(page.locator("#hAge")).toHaveAttribute("title", spx(FX.market_down).outage);
   await expect(page.locator("#hLineLabel")).toHaveText("Alert");
   await expect(page.locator("#hLineLabel")).not.toHaveAttribute("title", /./);
@@ -385,7 +403,7 @@ test("what is wrong takes the news' place on row 2, each the program's own sente
   for (const row of FX.market_down) {
     const cell = cellOf(page, context, row);
     await expect(cell).toHaveClass(/stale/);
-    await expect(cell.locator(".mp")).toHaveText(row.spot_disp);
+    await expect(cell.locator(".mp")).toHaveText(row.LAST_PRICE_text);
     await expect(cell.locator(".mt")).toHaveText(row.trade_time_ct + " · " + row.trade_age_text);
     await expect(cell).toHaveAttribute("title", row.outage);
   }
@@ -579,7 +597,7 @@ async function drawState(page, sock, frame) {
   await expect(page.locator("#hClock")).toHaveText(frame.feed.clock_ct);
   await expect(page.locator("#hRecord")).toHaveText(frame.feed.writer.word);
   await expect(page.locator("#hPx")).toHaveText(
-    frame.rows.filter((r) => r.ticker === "$SPX")[0].spot_disp,
+    frame.rows.filter((r) => r.ticker === "$SPX")[0].LAST_PRICE_text,
   );
 }
 
@@ -773,10 +791,10 @@ function knownTexts(frame, alerting) {
   const when = (row) => row.trade_time_ct + " · " + row.trade_age_text;
   const row1 = [
     "SPX",
-    spx.spot_disp,
-    spx.chg_pct_text,
-    spx.chg_pct_ext_text,
-    spx.bid_text + " × " + spx.ask_text,
+    spx.LAST_PRICE_text,
+    spx.REGULAR_MARKET_CHANGE_PERCENT_text,
+    spx.NET_CHANGE_PERCENT_text,
+    spx.BID_PRICE_text + " × " + spx.ASK_PRICE_text,
     when(spx),
     spx.feed_label,
     feed.writer.word,
@@ -786,9 +804,11 @@ function knownTexts(frame, alerting) {
     feed.clock_ct,
   ].concat(feed.left_out ? [feed.left_out.line] : []);
   const market = frame.rows.flatMap((row) =>
-    [row.ticker.replace(/^\$/, ""), row.spot_disp, row.chg_pct_text].concat(
-      row.feed_live ? [] : [when(row)],
-    ),
+    [
+      row.ticker.replace(/^\$/, ""),
+      row.LAST_PRICE_text,
+      row.REGULAR_MARKET_CHANGE_PERCENT_text,
+    ].concat(row.feed_live ? [] : [when(row)]),
   );
   const wrong = []
     .concat(feed.schwab_down != null ? ["Feed", feed.schwab_down] : [])

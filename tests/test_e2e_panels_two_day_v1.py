@@ -427,7 +427,7 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
     assert "today" not in panels["strikes_missing_expiry"]
     # the price the page draws is the price row's (one producer): Schwab's last trade the panels
     # were made with; no panel carries a copy
-    assert panels["price_row"]["spot"] == real.quote["content"]["LAST_PRICE"]
+    assert panels["price_row"]["LAST_PRICE"] == real.quote["content"]["LAST_PRICE"]
     assert "spot" not in panels["terrain"]
     # the regime as the screen says it, served beside it (AMZN's net GEX at the price is positive
     # that morning, SPY's negative)

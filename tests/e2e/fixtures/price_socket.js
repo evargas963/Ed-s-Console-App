@@ -12,14 +12,14 @@ function served(s) {
   return { requested: s, key: key, display: key.replace(/^\$/, "") };
 }
 // STAND-IN for live_price_rows.price_row: its trade_said and trade_age_text as the producer makes
-// them from the row's trade time, an age only beside a trade time (_trade_age_text: none when
-// Schwab sent no trade time) (tests/test_live_ui_daemon_to_browser_v1.py holds the producer's own)
+// them from the row's trade time, an age only beside a trade time (none when Schwab sent no trade
+// time) (tests/test_live_ui_daemon_to_browser_v1.py holds the producer's own)
 function priceRow(ticker, spot, extra = {}) {
   const row = Object.assign(
     {
       ticker: ticker,
-      spot: spot,
-      spot_disp: spot.toFixed(2),
+      LAST_PRICE: spot,
+      LAST_PRICE_text: spot.toFixed(2),
       feed_live: true,
       feed_label: "LIVE",
       spot_source: "streaming_plane",

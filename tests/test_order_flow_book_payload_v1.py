@@ -217,7 +217,7 @@ def test_the_live_price_rows_fixture_is_the_daemons_rows():
         ("SPY", "LIVE", None),
         ("$SPX", "LIVE", None),
     ]
-    assert live["SPY"]["spot"] is not None and live["SPY"]["trade_time_ct"] is not None
+    assert live["SPY"]["LAST_PRICE"] is not None and live["SPY"]["trade_time_ct"] is not None
 
 
 def test_with_no_book_held_the_panel_says_why_by_its_cause():

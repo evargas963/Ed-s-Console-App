@@ -208,8 +208,8 @@ test("a price that has stopped marks the spot not live with its time and age", a
 // program started (its sign-in refused): no price, no trade time, the feed's word and why
 const UNSENT_ROW = {
   ticker: "SPY",
-  spot: null,
-  spot_disp: null,
+  LAST_PRICE: null,
+  LAST_PRICE_text: null,
   spot_source: null,
   feed_live: false,
   feed_label: "OFFLINE",
