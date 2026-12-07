@@ -349,6 +349,7 @@ def test_a_chain_no_longer_delivered_stands_marked_stale_with_its_time_and_age()
     live, stale = panels["auto"], panels["stale"]
     with held():  # the levels' time: the newest of Schwab's times on the values priced
         sent = levels_of(TK).levels_ts_utc
+    assert sent is not None
     assert (live["levels_state"], live["levels_age_text"]) == (
         lmp.LIVE,
         time_et.age_text(AT - sent),

@@ -1162,9 +1162,9 @@ def _book_row(m: BookMessage) -> tuple[float, str, str, str, int | None]:
     return (m["ts_recv"], m["key"], m["service"], json.dumps(m["content"]), m["timestamp"])
 
 
-def _bar_row(m: BarMessage) -> tuple[float, str, str | None, int | None]:
+def _bar_row(m: BarMessage) -> tuple[float, str, str, int | None]:
     """Return one CHART_EQUITY bar as its stream_bars_raw row, Schwab's item as sent."""
-    return (m["ts_recv"], m["key"], _json(m["content"]), m["timestamp"])
+    return (m["ts_recv"], m["key"], json.dumps(m["content"]), m["timestamp"])
 
 
 #: each kind's insert and the row it binds, built from the message. The builder is handed every
@@ -1483,10 +1483,6 @@ _STORED_FIRST = {CAPTURE: _capture_written, CROSS: _crosses_written}
 #: Topics stored as Schwab's item verbatim (VerbatimMessage, BookMessage): a message without that
 #: item is not a row.
 _VERBATIM = {"quote", "book", "optquote", "news"}
-
-
-def _json(v: dict[str, Any] | None) -> str | None:
-    return json.dumps(v) if v is not None else None
 
 
 #: what one message's row can raise while it is built and written: the row refused by the

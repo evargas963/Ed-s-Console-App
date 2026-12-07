@@ -60,6 +60,7 @@ from calc.terrain_engine import (
     ExpiryKey,
     TerrainSnapshot,
     TotalGammaMove,
+    TotalGammaRecord,
     compute_terrain,
     dex_left_out,
     expiry_book,
@@ -1111,10 +1112,13 @@ def _publish_levels(
     surface, surface_symbols = None, frozenset[str]()
     if spot is not None and snap.books:
         surface, surface_symbols = _published_surface(tk, p, snap, now)
+    last_total_gamma = previous and previous.total_gamma
     if p.received:
-        levels_ts = max(p.received)
-    elif not chain:  # Schwab answered with no contract: no value to date, the answer when received
-        levels_ts = fetched_ts
+        levels_ts: float | None = max(p.received)
+        total_gamma = total_gamma_record(last_total_gamma, snap, levels_ts)
+    elif not chain:  # Schwab answered with no contract: no value, so no time of Schwab's ("-");
+        # no strike is known, so Gamma Total's record stands as it was
+        levels_ts, total_gamma = None, last_total_gamma or TotalGammaRecord()
     else:  # values with no time of Schwab's: the levels cannot be dated
         log.warning("%s levels not published: no value priced carries a time of Schwab's", tk)
         return previous and previous.snap
@@ -1135,7 +1139,7 @@ def _publish_levels(
         contracts=listed,
         prior_day=prior,
         captures_key=captures_key,
-        total_gamma=total_gamma_record(previous and previous.total_gamma, snap, levels_ts),
+        total_gamma=total_gamma,
     )
     level_store.publish(tk, levels)
     if (move := levels.total_gamma.move) is not (previous and previous.total_gamma.move):
@@ -1599,7 +1603,11 @@ def _status_line(now: float) -> str:
         prices = f"live prices: {live} of {len(watchlist)} watchlist tickers"
     else:  # no list has arrived: the list is unknown
         prices = "live prices: WATCHLIST UNKNOWN (no current daemon heartbeat)"
-    as_of = [levels.levels_ts_utc for _, levels in level_store.every_published()]
+    as_of = [
+        levels.levels_ts_utc
+        for _, levels in level_store.every_published()
+        if levels.levels_ts_utc is not None  # a chain of no contract has no time of Schwab's
+    ]
     newest = ct_label(max(as_of)) if as_of else "none"
     round_sec = None if st is None else st["chain_round_sec"]
     chains = (

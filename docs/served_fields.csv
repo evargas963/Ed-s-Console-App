@@ -1056,7 +1056,7 @@ push.terrain.TerrainPanel,levels_said,text:levels_state,The levels' state and it
 push.terrain.TerrainPanel,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
 push.terrain.TerrainPanel,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
 push.terrain.TerrainPanel,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
-push.terrain.TerrainPanel,levels_ts_utc,derived:server._publish_levels,The time of the newest Schwab option value the levels hold; in seconds since the epoch
+push.terrain.TerrainPanel,levels_ts_utc,derived:server._publish_levels,The time of the newest Schwab option value the levels hold; in seconds since the epoch; null for a chain of no contract
 push.terrain.TerrainPanel,lvp,derived:calc.math_exposure_core.pick_volatility_point_strikes,Gamma Net Positive: the strike with the most positive net GEX; None when not known
 push.terrain.TerrainPanel,lvp_text,text:lvp,Gamma Net Positive as the screen shows it
 push.terrain.TerrainPanel,max_pain,derived:calc.math_levels.compute_max_pain,Max Pain: the strike where the front expiry's open interest pays out least; None when not known
