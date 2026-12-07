@@ -123,6 +123,19 @@ def _of_records(annotation: ast.expr, records: Set[str]) -> bool:
     return isinstance(origin, ast.Name) and origin.id in records
 
 
+#: the containers whose items a loop or a comprehension binds one by one (PEP 484, PEP 585)
+_LISTS = frozenset({"list", "Sequence", "Iterable", "Collection"})
+
+
+def _of_listed_records(annotation: ast.expr, records: Set[str]) -> bool:
+    """Whether `annotation` is a list, sequence or iterable of records (`list[ShownRow]`)."""
+    return (
+        isinstance(annotation, ast.Subscript)
+        and _base_name(annotation) in _LISTS
+        and _of_records(annotation.slice, records)
+    )
+
+
 def _origin(node: ast.expr) -> ast.expr:
     """Return a parameterized generic's origin (`LadderRow` of `LadderRow[ChainLeg]`), else `node`.
 
@@ -170,7 +183,9 @@ def _record_reads(tree: ast.Module, declared: Mapping[str, set[str]]) -> set[int
     A parameter, or a name annotated in the function (`rec: Version = record[1]`), typed as a
     record the module declares or imports from the module of the repository that declares it
     (`declared`), or a union of them: `def row(m: TotalGammaMoveMessage): m["LAST_PRICE"]` reads
-    our record, whose field carries Schwab's name (AGENTS.md rule 3), not Schwab's message.
+    our record, whose field carries Schwab's name (AGENTS.md rule 3), not Schwab's message. So
+    does a name a loop or a comprehension binds from a name typed as a list of records
+    (`[r["strikePrice"] for r in rows]`, `rows: list[ShownRow]`).
     """
     imported = _imported_records(tree, declared)
     records = _records(tree, imported) | imported
@@ -191,6 +206,19 @@ def _record_reads(tree: ast.Module, declared: Mapping[str, set[str]]) -> set[int
             name
             for name, annotation in typed
             if annotation is not None and _of_records(annotation, records)
+        }
+        lists = {
+            name
+            for name, annotation in typed
+            if annotation is not None and _of_listed_records(annotation, records)
+        }
+        names |= {
+            n.target.id
+            for n in ast.walk(f)
+            if isinstance(n, (ast.For, ast.comprehension))
+            and isinstance(n.iter, ast.Name)
+            and n.iter.id in lists
+            and isinstance(n.target, ast.Name)
         }
         out |= {
             id(n)
