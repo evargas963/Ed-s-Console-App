@@ -218,10 +218,10 @@ def test_the_migration_compares_the_same_expiry_on_the_prior_day(published):
         was = prior_want.get(r["strike"])
         assert r["prior"] == (None if was is None else pytest.approx(was, rel=1e-9)), r["strike"]
         if r["value"] is not None and was is not None:
-            assert r["change"] == pytest.approx(r["value"] - was, rel=1e-9, abs=1e-6)
+            assert r["net_gex_change"] == pytest.approx(r["value"] - was, rel=1e-9, abs=1e-6)
             compared += 1
         else:
-            assert r["change"] is None and r["change_text"] is None
+            assert r["net_gex_change"] is None and r["net_gex_change_text"] is None
     assert m["compared"] and compared > 10 and m["note"] is None
     # like with like: the prior day's whole book is not what this expiry is compared with
     whole = _net_gex(THURSDAY["contracts"], spot_then)
@@ -237,8 +237,8 @@ def test_an_expiry_the_prior_day_did_not_list_shows_no_change(published):
     body = _strikes("2026-10-30")
     m = body["migration"]
     assert body["today"]
-    assert all(r["prior"] is None and r["change"] is None for r in body["today"])
-    assert all(r["change_text"] is None for r in body["today"])
+    assert all(r["prior"] is None and r["net_gex_change"] is None for r in body["today"])
+    assert all(r["net_gex_change_text"] is None for r in body["today"])
     assert not m["compared"] and m["grew"] == [] and m["shrank"] == []
     assert m["note"] == "The prior day's chain lists no contracts for 2026-10-30."
     # the expiry the prior day did list is still compared
@@ -263,7 +263,7 @@ def test_a_prior_day_with_no_value_known_at_any_strike_says_so(published):
     body = _strikes(CHOSEN)
     m = body["migration"]
     assert len(body["today"]) > 10
-    assert all(r["prior"] is None and r["change"] is None for r in body["today"])
+    assert all(r["prior"] is None and r["net_gex_change"] is None for r in body["today"])
     assert not m["compared"] and (m["grew"], m["shrank"]) == ([], [])
     assert m["note"] == "No strike has a net GEX on both days."
 

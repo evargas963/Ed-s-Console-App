@@ -105,12 +105,15 @@ class StrikeRow(NamedTuple):
 
 
 class MigrationRow(NamedTuple):
-    """A strike's net GEX today against the prior session's; a value not known is None."""
+    """A strike's net GEX today against the prior session's; a value not known is None.
+
+    net_gex_change is today's less the prior's (not Schwab's change, an underlying's net change).
+    """
 
     strike: float
     value: float | None
     prior: float | None
-    change: float | None
+    net_gex_change: float | None
 
 
 class MeasureRows(TypedDict):
@@ -520,12 +523,12 @@ LEVELS_COMPARED = ("call_wall", "put_wall", "gamma_flip")
 
 @dataclass(frozen=True)
 class LevelMove:
-    """One level today against the prior day's: change = today - prior, None without both."""
+    """One level today against the prior day's: strike_change = today - prior, None without both."""
 
     level: str
     prior: float | None
     today: float | None
-    change: float | None
+    strike_change: float | None
 
 
 def level_moves(today: TerrainSnapshot | None, prior: TerrainSnapshot | None) -> list[LevelMove]:
@@ -537,8 +540,8 @@ def level_moves(today: TerrainSnapshot | None, prior: TerrainSnapshot | None) ->
     for name in LEVELS_COMPARED:
         was = None if prior is None else getattr(prior, name)
         now = None if today is None else getattr(today, name)
-        change = None if was is None or now is None else now - was
-        moves.append(LevelMove(level=name, prior=was, today=now, change=change))
+        moved = None if was is None or now is None else now - was
+        moves.append(LevelMove(level=name, prior=was, today=now, strike_change=moved))
     return moves
 
 
@@ -626,7 +629,7 @@ def positioning_migration(
         rows.append(MigrationRow(r.strike, r.value, gy, change))
     # each strike with a known change, largest gain first
     changes = sorted(
-        ((r.strike, r.change) for r in rows if r.change is not None),
+        ((r.strike, r.net_gex_change) for r in rows if r.net_gex_change is not None),
         key=lambda kc: kc[1],
         reverse=True,
     )

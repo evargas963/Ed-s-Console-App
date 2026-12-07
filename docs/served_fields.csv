@@ -807,9 +807,9 @@ push.strike_rows.ServedValue,value,derived:calc.math_exposure_core.compute_expos
 push.strike_rows.WindowView,centre,derived:calc.terrain_engine.strike_window,The strike the window's rows are centred on: the one the page panned to; else the listed strike nearest the live price; None with no strike
 push.strike_rows.WindowView,centre_text,text:centre,The centre strike as the screen shows it
 push.strike_rows.WindowView,note,ours:push.strike_rows.window,Why the rows are not around the price: no live price and no pan; None when they are
-push.strikes.GexRow,change,derived:calc.terrain_engine.positioning_migration,Today's net GEX less the prior session's; None when either day has no value
-push.strikes.GexRow,change_text,text:change,The change as the screen shows it: grew or shrank with its dollars; or unchanged; None when either day has no value
 push.strikes.GexRow,marks,ours:push.strike_rows.served,The marks the row carries: each kind whose strike is the row's; each its Mark
+push.strikes.GexRow,net_gex_change,derived:calc.terrain_engine.positioning_migration,Today's net GEX less the prior session's; None when either day has no value
+push.strikes.GexRow,net_gex_change_text,text:net_gex_change,The change as the screen shows it: grew or shrank with its dollars; or unchanged; None when either day has no value
 push.strikes.GexRow,prior,derived:calc.terrain_engine.positioning_migration,The strike's net GEX the prior session; None when that day holds none for it
 push.strikes.GexRow,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price as Schwab listed it
 push.strikes.GexRow,strike_text,text:strike,The strike as the screen shows it

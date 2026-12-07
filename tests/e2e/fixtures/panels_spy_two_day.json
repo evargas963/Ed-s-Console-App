@@ -13,8 +13,8 @@
         "marks": [],
         "volume_text": "65,582",
         "prior": -45318566.3251445,
-        "change": -132131730.46358329,
-        "change_text": "\u25bc$132.13M"
+        "net_gex_change": -132131730.46358329,
+        "net_gex_change_text": "\u25bc$132.13M"
       },
       {
         "strike": 753.0,
@@ -25,8 +25,8 @@
         "marks": [],
         "volume_text": "76,003",
         "prior": -72570120.76870957,
-        "change": -290016744.7240187,
-        "change_text": "\u25bc$290.02M"
+        "net_gex_change": -290016744.7240187,
+        "net_gex_change_text": "\u25bc$290.02M"
       },
       {
         "strike": 754.0,
@@ -37,8 +37,8 @@
         "marks": [],
         "volume_text": "100,225",
         "prior": 149210005.4624221,
-        "change": -143700953.44840977,
-        "change_text": "\u25bc$143.70M"
+        "net_gex_change": -143700953.44840977,
+        "net_gex_change_text": "\u25bc$143.70M"
       },
       {
         "strike": 755.0,
@@ -49,8 +49,8 @@
         "marks": [],
         "volume_text": "182,014",
         "prior": -77208948.23288381,
-        "change": -926142633.3781096,
-        "change_text": "\u25bc$926.14M"
+        "net_gex_change": -926142633.3781096,
+        "net_gex_change_text": "\u25bc$926.14M"
       },
       {
         "strike": 756.0,
@@ -61,8 +61,8 @@
         "marks": [],
         "volume_text": "184,928",
         "prior": 126315341.57267267,
-        "change": -953336715.3475239,
-        "change_text": "\u25bc$953.34M"
+        "net_gex_change": -953336715.3475239,
+        "net_gex_change_text": "\u25bc$953.34M"
       },
       {
         "strike": 757.0,
@@ -78,8 +78,8 @@
         ],
         "volume_text": "219,172",
         "prior": -96977457.77727199,
-        "change": -453618868.5166398,
-        "change_text": "\u25bc$453.62M"
+        "net_gex_change": -453618868.5166398,
+        "net_gex_change_text": "\u25bc$453.62M"
       },
       {
         "strike": 758.0,
@@ -90,8 +90,8 @@
         "marks": [],
         "volume_text": "180,421",
         "prior": 255720490.51432732,
-        "change": -394923108.22552633,
-        "change_text": "\u25bc$394.92M"
+        "net_gex_change": -394923108.22552633,
+        "net_gex_change_text": "\u25bc$394.92M"
       },
       {
         "strike": 759.0,
@@ -102,8 +102,8 @@
         "marks": [],
         "volume_text": "127,067",
         "prior": 525482297.1623802,
-        "change": -468562704.02677953,
-        "change_text": "\u25bc$468.56M"
+        "net_gex_change": -468562704.02677953,
+        "net_gex_change_text": "\u25bc$468.56M"
       },
       {
         "strike": 760.0,
@@ -119,8 +119,8 @@
         ],
         "volume_text": "187,791",
         "prior": 5215035534.699577,
-        "change": -5983920101.523205,
-        "change_text": "\u25bc$5.98B"
+        "net_gex_change": -5983920101.523205,
+        "net_gex_change_text": "\u25bc$5.98B"
       },
       {
         "strike": 761.0,
@@ -131,8 +131,8 @@
         "marks": [],
         "volume_text": "95,929",
         "prior": 881979570.3046169,
-        "change": -636651840.2485383,
-        "change_text": "\u25bc$636.65M"
+        "net_gex_change": -636651840.2485383,
+        "net_gex_change_text": "\u25bc$636.65M"
       },
       {
         "strike": 762.0,
@@ -143,8 +143,8 @@
         "marks": [],
         "volume_text": "77,978",
         "prior": 532438124.4628003,
-        "change": -421252094.71707207,
-        "change_text": "\u25bc$421.25M"
+        "net_gex_change": -421252094.71707207,
+        "net_gex_change_text": "\u25bc$421.25M"
       }
     ],
     "left_out": null,
@@ -422,8 +422,8 @@
         "marks": [],
         "volume_text": "15,124",
         "prior": -48913919.82159295,
-        "change": -26300271.95299124,
-        "change_text": "\u25bc$26.30M"
+        "net_gex_change": -26300271.95299124,
+        "net_gex_change_text": "\u25bc$26.30M"
       },
       {
         "strike": 747.0,
@@ -434,8 +434,8 @@
         "marks": [],
         "volume_text": "19,371",
         "prior": -66155096.46383798,
-        "change": -53273029.98797198,
-        "change_text": "\u25bc$53.27M"
+        "net_gex_change": -53273029.98797198,
+        "net_gex_change_text": "\u25bc$53.27M"
       },
       {
         "strike": 748.0,
@@ -446,8 +446,8 @@
         "marks": [],
         "volume_text": "25,712",
         "prior": -117995593.54201455,
-        "change": -42920534.867071256,
-        "change_text": "\u25bc$42.92M"
+        "net_gex_change": -42920534.867071256,
+        "net_gex_change_text": "\u25bc$42.92M"
       },
       {
         "strike": 749.0,
@@ -458,8 +458,8 @@
         "marks": [],
         "volume_text": "28,090",
         "prior": 10130014.554908633,
-        "change": -89072377.52491045,
-        "change_text": "\u25bc$89.07M"
+        "net_gex_change": -89072377.52491045,
+        "net_gex_change_text": "\u25bc$89.07M"
       },
       {
         "strike": 750.0,
@@ -470,8 +470,8 @@
         "marks": [],
         "volume_text": "138,817",
         "prior": -689883572.2412372,
-        "change": -341062495.8547436,
-        "change_text": "\u25bc$341.06M"
+        "net_gex_change": -341062495.8547436,
+        "net_gex_change_text": "\u25bc$341.06M"
       },
       {
         "strike": 751.0,
@@ -482,8 +482,8 @@
         "marks": [],
         "volume_text": "63,930",
         "prior": -53727664.52125335,
-        "change": -86089093.93535313,
-        "change_text": "\u25bc$86.09M"
+        "net_gex_change": -86089093.93535313,
+        "net_gex_change_text": "\u25bc$86.09M"
       },
       {
         "strike": 752.0,
@@ -494,8 +494,8 @@
         "marks": [],
         "volume_text": "65,582",
         "prior": -45318566.3251445,
-        "change": -132131730.46358329,
-        "change_text": "\u25bc$132.13M"
+        "net_gex_change": -132131730.46358329,
+        "net_gex_change_text": "\u25bc$132.13M"
       },
       {
         "strike": 753.0,
@@ -506,8 +506,8 @@
         "marks": [],
         "volume_text": "76,003",
         "prior": -72570120.76870957,
-        "change": -290016744.7240187,
-        "change_text": "\u25bc$290.02M"
+        "net_gex_change": -290016744.7240187,
+        "net_gex_change_text": "\u25bc$290.02M"
       },
       {
         "strike": 754.0,
@@ -518,8 +518,8 @@
         "marks": [],
         "volume_text": "100,225",
         "prior": 149210005.4624221,
-        "change": -143700953.44840977,
-        "change_text": "\u25bc$143.70M"
+        "net_gex_change": -143700953.44840977,
+        "net_gex_change_text": "\u25bc$143.70M"
       },
       {
         "strike": 755.0,
@@ -530,8 +530,8 @@
         "marks": [],
         "volume_text": "182,014",
         "prior": -77208948.23288381,
-        "change": -926142633.3781096,
-        "change_text": "\u25bc$926.14M"
+        "net_gex_change": -926142633.3781096,
+        "net_gex_change_text": "\u25bc$926.14M"
       },
       {
         "strike": 756.0,
@@ -542,8 +542,8 @@
         "marks": [],
         "volume_text": "184,928",
         "prior": 126315341.57267267,
-        "change": -953336715.3475239,
-        "change_text": "\u25bc$953.34M"
+        "net_gex_change": -953336715.3475239,
+        "net_gex_change_text": "\u25bc$953.34M"
       },
       {
         "strike": 757.0,
@@ -559,8 +559,8 @@
         ],
         "volume_text": "219,172",
         "prior": -96977457.77727199,
-        "change": -453618868.5166398,
-        "change_text": "\u25bc$453.62M"
+        "net_gex_change": -453618868.5166398,
+        "net_gex_change_text": "\u25bc$453.62M"
       },
       {
         "strike": 758.0,
@@ -571,8 +571,8 @@
         "marks": [],
         "volume_text": "180,421",
         "prior": 255720490.51432732,
-        "change": -394923108.22552633,
-        "change_text": "\u25bc$394.92M"
+        "net_gex_change": -394923108.22552633,
+        "net_gex_change_text": "\u25bc$394.92M"
       },
       {
         "strike": 759.0,
@@ -583,8 +583,8 @@
         "marks": [],
         "volume_text": "127,067",
         "prior": 525482297.1623802,
-        "change": -468562704.02677953,
-        "change_text": "\u25bc$468.56M"
+        "net_gex_change": -468562704.02677953,
+        "net_gex_change_text": "\u25bc$468.56M"
       },
       {
         "strike": 760.0,
@@ -600,8 +600,8 @@
         ],
         "volume_text": "187,791",
         "prior": 5215035534.699577,
-        "change": -5983920101.523205,
-        "change_text": "\u25bc$5.98B"
+        "net_gex_change": -5983920101.523205,
+        "net_gex_change_text": "\u25bc$5.98B"
       },
       {
         "strike": 761.0,
@@ -612,8 +612,8 @@
         "marks": [],
         "volume_text": "95,929",
         "prior": 881979570.3046169,
-        "change": -636651840.2485383,
-        "change_text": "\u25bc$636.65M"
+        "net_gex_change": -636651840.2485383,
+        "net_gex_change_text": "\u25bc$636.65M"
       },
       {
         "strike": 762.0,
@@ -624,8 +624,8 @@
         "marks": [],
         "volume_text": "77,978",
         "prior": 532438124.4628003,
-        "change": -421252094.71707207,
-        "change_text": "\u25bc$421.25M"
+        "net_gex_change": -421252094.71707207,
+        "net_gex_change_text": "\u25bc$421.25M"
       },
       {
         "strike": 763.0,
@@ -636,8 +636,8 @@
         "marks": [],
         "volume_text": "75,222",
         "prior": 164073132.7887708,
-        "change": -512086465.4805771,
-        "change_text": "\u25bc$512.09M"
+        "net_gex_change": -512086465.4805771,
+        "net_gex_change_text": "\u25bc$512.09M"
       },
       {
         "strike": 764.0,
@@ -648,8 +648,8 @@
         "marks": [],
         "volume_text": "57,669",
         "prior": 239474506.25951222,
-        "change": -3824778.627174288,
-        "change_text": "\u25bc$3.82M"
+        "net_gex_change": -3824778.627174288,
+        "net_gex_change_text": "\u25bc$3.82M"
       },
       {
         "strike": 765.0,
@@ -660,8 +660,8 @@
         "marks": [],
         "volume_text": "75,151",
         "prior": 383199469.92069495,
-        "change": -726958.4785024524,
-        "change_text": "\u25bc$726.96K"
+        "net_gex_change": -726958.4785024524,
+        "net_gex_change_text": "\u25bc$726.96K"
       },
       {
         "strike": 766.0,
@@ -672,8 +672,8 @@
         "marks": [],
         "volume_text": "37,074",
         "prior": 94746517.40135479,
-        "change": 124654591.32953072,
-        "change_text": "\u25b2$124.65M"
+        "net_gex_change": 124654591.32953072,
+        "net_gex_change_text": "\u25b2$124.65M"
       },
       {
         "strike": 767.0,
@@ -684,8 +684,8 @@
         "marks": [],
         "volume_text": "28,555",
         "prior": 144876170.19002137,
-        "change": 15243802.27735421,
-        "change_text": "\u25b2$15.24M"
+        "net_gex_change": 15243802.27735421,
+        "net_gex_change_text": "\u25b2$15.24M"
       },
       {
         "strike": 768.0,
@@ -696,8 +696,8 @@
         "marks": [],
         "volume_text": "21,415",
         "prior": 75159033.19250622,
-        "change": 12786912.029489577,
-        "change_text": "\u25b2$12.79M"
+        "net_gex_change": 12786912.029489577,
+        "net_gex_change_text": "\u25b2$12.79M"
       }
     ],
     "left_out": null,
@@ -1143,8 +1143,8 @@
         "marks": [],
         "volume_text": "5,172",
         "prior": -24064780.29644516,
-        "change": -23499642.54149285,
-        "change_text": "\u25bc$23.50M"
+        "net_gex_change": -23499642.54149285,
+        "net_gex_change_text": "\u25bc$23.50M"
       },
       {
         "strike": 753.0,
@@ -1155,8 +1155,8 @@
         "marks": [],
         "volume_text": "5,964",
         "prior": -94347128.23575735,
-        "change": -75557163.0562304,
-        "change_text": "\u25bc$75.56M"
+        "net_gex_change": -75557163.0562304,
+        "net_gex_change_text": "\u25bc$75.56M"
       },
       {
         "strike": 754.0,
@@ -1167,8 +1167,8 @@
         "marks": [],
         "volume_text": "9,400",
         "prior": 64386387.107104555,
-        "change": -17374623.806782782,
-        "change_text": "\u25bc$17.37M"
+        "net_gex_change": -17374623.806782782,
+        "net_gex_change_text": "\u25bc$17.37M"
       },
       {
         "strike": 755.0,
@@ -1179,8 +1179,8 @@
         "marks": [],
         "volume_text": "19,444",
         "prior": -52559007.268550396,
-        "change": -472487907.6961069,
-        "change_text": "\u25bc$472.49M"
+        "net_gex_change": -472487907.6961069,
+        "net_gex_change_text": "\u25bc$472.49M"
       },
       {
         "strike": 756.0,
@@ -1191,8 +1191,8 @@
         "marks": [],
         "volume_text": "22,133",
         "prior": 51639722.60030914,
-        "change": -44537390.47477744,
-        "change_text": "\u25bc$44.54M"
+        "net_gex_change": -44537390.47477744,
+        "net_gex_change_text": "\u25bc$44.54M"
       },
       {
         "strike": 757.0,
@@ -1208,8 +1208,8 @@
         ],
         "volume_text": "21,506",
         "prior": 1068819.970845461,
-        "change": -117215508.19900881,
-        "change_text": "\u25bc$117.22M"
+        "net_gex_change": -117215508.19900881,
+        "net_gex_change_text": "\u25bc$117.22M"
       },
       {
         "strike": 758.0,
@@ -1220,8 +1220,8 @@
         "marks": [],
         "volume_text": "16,713",
         "prior": 33609524.80513314,
-        "change": -82050770.45761397,
-        "change_text": "\u25bc$82.05M"
+        "net_gex_change": -82050770.45761397,
+        "net_gex_change_text": "\u25bc$82.05M"
       },
       {
         "strike": 759.0,
@@ -1232,8 +1232,8 @@
         "marks": [],
         "volume_text": "8,873",
         "prior": 73462985.55691086,
-        "change": -76998353.08925065,
-        "change_text": "\u25bc$77.00M"
+        "net_gex_change": -76998353.08925065,
+        "net_gex_change_text": "\u25bc$77.00M"
       },
       {
         "strike": 760.0,
@@ -1249,8 +1249,8 @@
         ],
         "volume_text": "19,638",
         "prior": -382002136.01403654,
-        "change": -274246452.0142633,
-        "change_text": "\u25bc$274.25M"
+        "net_gex_change": -274246452.0142633,
+        "net_gex_change_text": "\u25bc$274.25M"
       },
       {
         "strike": 761.0,
@@ -1261,8 +1261,8 @@
         "marks": [],
         "volume_text": "10,296",
         "prior": 166097653.5479383,
-        "change": -103134586.0903086,
-        "change_text": "\u25bc$103.13M"
+        "net_gex_change": -103134586.0903086,
+        "net_gex_change_text": "\u25bc$103.13M"
       },
       {
         "strike": 762.0,
@@ -1273,8 +1273,8 @@
         "marks": [],
         "volume_text": "8,919",
         "prior": 156828198.44085193,
-        "change": -37702090.621643454,
-        "change_text": "\u25bc$37.70M"
+        "net_gex_change": -37702090.621643454,
+        "net_gex_change_text": "\u25bc$37.70M"
       }
     ],
     "left_out": null,
@@ -87733,8 +87733,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 753.0,
@@ -87745,8 +87745,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 754.0,
@@ -87757,8 +87757,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 755.0,
@@ -87769,8 +87769,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 756.0,
@@ -87781,8 +87781,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 757.0,
@@ -87798,8 +87798,8 @@
         ],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 758.0,
@@ -87810,8 +87810,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 759.0,
@@ -87822,8 +87822,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 760.0,
@@ -87839,8 +87839,8 @@
         ],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 761.0,
@@ -87851,8 +87851,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 762.0,
@@ -87863,8 +87863,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       }
     ],
     "left_out": null,

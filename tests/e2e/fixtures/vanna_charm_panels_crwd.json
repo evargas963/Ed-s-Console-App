@@ -429,8 +429,8 @@
         "marks": [],
         "volume_text": "193",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 260.0,
@@ -446,8 +446,8 @@
         ],
         "volume_text": "419",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 262.5,
@@ -458,8 +458,8 @@
         "marks": [],
         "volume_text": "52",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 265.0,
@@ -470,8 +470,8 @@
         "marks": [],
         "volume_text": "305",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 267.5,
@@ -482,8 +482,8 @@
         "marks": [],
         "volume_text": "56",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 270.0,
@@ -499,8 +499,8 @@
         ],
         "volume_text": "233",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 272.5,
@@ -511,8 +511,8 @@
         "marks": [],
         "volume_text": "102",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 275.0,
@@ -523,8 +523,8 @@
         "marks": [],
         "volume_text": "651",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 277.5,
@@ -535,8 +535,8 @@
         "marks": [],
         "volume_text": "110",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 280.0,
@@ -547,8 +547,8 @@
         "marks": [],
         "volume_text": "323",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 282.5,
@@ -559,8 +559,8 @@
         "marks": [],
         "volume_text": "60",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       }
     ],
     "left_out": null,
@@ -828,8 +828,8 @@
         "marks": [],
         "volume_text": "20",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 245.0,
@@ -840,8 +840,8 @@
         "marks": [],
         "volume_text": "320",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 247.5,
@@ -852,8 +852,8 @@
         "marks": [],
         "volume_text": "57",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 250.0,
@@ -869,8 +869,8 @@
         ],
         "volume_text": "312",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 252.5,
@@ -881,8 +881,8 @@
         "marks": [],
         "volume_text": "34",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 255.0,
@@ -893,8 +893,8 @@
         "marks": [],
         "volume_text": "132",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 257.5,
@@ -905,8 +905,8 @@
         "marks": [],
         "volume_text": "193",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 260.0,
@@ -922,8 +922,8 @@
         ],
         "volume_text": "419",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 262.5,
@@ -934,8 +934,8 @@
         "marks": [],
         "volume_text": "52",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 265.0,
@@ -946,8 +946,8 @@
         "marks": [],
         "volume_text": "305",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 267.5,
@@ -958,8 +958,8 @@
         "marks": [],
         "volume_text": "56",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 270.0,
@@ -975,8 +975,8 @@
         ],
         "volume_text": "233",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 272.5,
@@ -987,8 +987,8 @@
         "marks": [],
         "volume_text": "102",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 275.0,
@@ -999,8 +999,8 @@
         "marks": [],
         "volume_text": "651",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 277.5,
@@ -1011,8 +1011,8 @@
         "marks": [],
         "volume_text": "110",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 280.0,
@@ -1023,8 +1023,8 @@
         "marks": [],
         "volume_text": "323",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 282.5,
@@ -1035,8 +1035,8 @@
         "marks": [],
         "volume_text": "60",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 285.0,
@@ -1047,8 +1047,8 @@
         "marks": [],
         "volume_text": "94",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 287.5,
@@ -1059,8 +1059,8 @@
         "marks": [],
         "volume_text": "23",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 290.0,
@@ -1071,8 +1071,8 @@
         "marks": [],
         "volume_text": "201",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 292.5,
@@ -1083,8 +1083,8 @@
         "marks": [],
         "volume_text": "6",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 295.0,
@@ -1095,8 +1095,8 @@
         "marks": [],
         "volume_text": "228",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 297.5,
@@ -1107,8 +1107,8 @@
         "marks": [],
         "volume_text": "15",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       }
     ],
     "left_out": null,
@@ -1554,8 +1554,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 46.25,
@@ -1566,8 +1566,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 47.5,
@@ -1578,8 +1578,8 @@
         "marks": [],
         "volume_text": "2",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 48.75,
@@ -1590,8 +1590,8 @@
         "marks": [],
         "volume_text": "2",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 50.0,
@@ -1602,8 +1602,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 52.5,
@@ -1614,8 +1614,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 55.0,
@@ -1626,8 +1626,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 57.5,
@@ -1638,8 +1638,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 60.0,
@@ -1650,8 +1650,8 @@
         "marks": [],
         "volume_text": "1",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 62.5,
@@ -1662,8 +1662,8 @@
         "marks": [],
         "volume_text": "1",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 65.0,
@@ -1674,8 +1674,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 67.5,
@@ -1686,8 +1686,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 70.0,
@@ -1698,8 +1698,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 72.5,
@@ -1710,8 +1710,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 75.0,
@@ -1722,8 +1722,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 77.5,
@@ -1734,8 +1734,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 80.0,
@@ -1746,8 +1746,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 82.5,
@@ -1758,8 +1758,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 85.0,
@@ -1770,8 +1770,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 87.5,
@@ -1782,8 +1782,8 @@
         "marks": [],
         "volume_text": "2",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 90.0,
@@ -1794,8 +1794,8 @@
         "marks": [],
         "volume_text": "2",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 92.5,
@@ -1806,8 +1806,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 95.0,
@@ -1818,8 +1818,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 97.5,
@@ -1830,8 +1830,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 100.0,
@@ -1842,8 +1842,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 102.5,
@@ -1854,8 +1854,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 105.0,
@@ -1866,8 +1866,8 @@
         "marks": [],
         "volume_text": "2",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 107.5,
@@ -1878,8 +1878,8 @@
         "marks": [],
         "volume_text": "2",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 110.0,
@@ -1890,8 +1890,8 @@
         "marks": [],
         "volume_text": "2",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 112.5,
@@ -1902,8 +1902,8 @@
         "marks": [],
         "volume_text": "2",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 115.0,
@@ -1914,8 +1914,8 @@
         "marks": [],
         "volume_text": "2",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 117.5,
@@ -1926,8 +1926,8 @@
         "marks": [],
         "volume_text": "2",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 120.0,
@@ -1938,8 +1938,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 122.5,
@@ -1950,8 +1950,8 @@
         "marks": [],
         "volume_text": "1",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 125.0,
@@ -1962,8 +1962,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 127.5,
@@ -1974,8 +1974,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 130.0,
@@ -1986,8 +1986,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 132.5,
@@ -1998,8 +1998,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 135.0,
@@ -2010,8 +2010,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 137.5,
@@ -2022,8 +2022,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 140.0,
@@ -2034,8 +2034,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 142.5,
@@ -2046,8 +2046,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 145.0,
@@ -2058,8 +2058,8 @@
         "marks": [],
         "volume_text": "4",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 147.5,
@@ -2070,8 +2070,8 @@
         "marks": [],
         "volume_text": "1",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 150.0,
@@ -2082,8 +2082,8 @@
         "marks": [],
         "volume_text": "4",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 152.5,
@@ -2094,8 +2094,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 155.0,
@@ -2106,8 +2106,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 157.5,
@@ -2118,8 +2118,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 160.0,
@@ -2130,8 +2130,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 162.5,
@@ -2142,8 +2142,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 165.0,
@@ -2154,8 +2154,8 @@
         "marks": [],
         "volume_text": "2",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 167.5,
@@ -2166,8 +2166,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 170.0,
@@ -2178,8 +2178,8 @@
         "marks": [],
         "volume_text": "2",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 172.5,
@@ -2190,8 +2190,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 175.0,
@@ -2202,8 +2202,8 @@
         "marks": [],
         "volume_text": "3",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 177.5,
@@ -2214,8 +2214,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 180.0,
@@ -2226,8 +2226,8 @@
         "marks": [],
         "volume_text": "24",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 182.5,
@@ -2238,8 +2238,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 185.0,
@@ -2250,8 +2250,8 @@
         "marks": [],
         "volume_text": "20",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 187.5,
@@ -2262,8 +2262,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 190.0,
@@ -2274,8 +2274,8 @@
         "marks": [],
         "volume_text": "175",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 192.5,
@@ -2286,8 +2286,8 @@
         "marks": [],
         "volume_text": "8",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 195.0,
@@ -2298,8 +2298,8 @@
         "marks": [],
         "volume_text": "12",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 197.5,
@@ -2310,8 +2310,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 200.0,
@@ -2322,8 +2322,8 @@
         "marks": [],
         "volume_text": "33",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 202.5,
@@ -2334,8 +2334,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 205.0,
@@ -2346,8 +2346,8 @@
         "marks": [],
         "volume_text": "4",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 207.5,
@@ -2358,8 +2358,8 @@
         "marks": [],
         "volume_text": "1",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 210.0,
@@ -2370,8 +2370,8 @@
         "marks": [],
         "volume_text": "17",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 212.5,
@@ -2382,8 +2382,8 @@
         "marks": [],
         "volume_text": "1",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 215.0,
@@ -2394,8 +2394,8 @@
         "marks": [],
         "volume_text": "4",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 217.5,
@@ -2406,8 +2406,8 @@
         "marks": [],
         "volume_text": "2",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 220.0,
@@ -2418,8 +2418,8 @@
         "marks": [],
         "volume_text": "20",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 222.5,
@@ -2430,8 +2430,8 @@
         "marks": [],
         "volume_text": "1",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 225.0,
@@ -2442,8 +2442,8 @@
         "marks": [],
         "volume_text": "21",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 227.5,
@@ -2454,8 +2454,8 @@
         "marks": [],
         "volume_text": "4",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 230.0,
@@ -2466,8 +2466,8 @@
         "marks": [],
         "volume_text": "54",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 232.5,
@@ -2478,8 +2478,8 @@
         "marks": [],
         "volume_text": "450",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 235.0,
@@ -2490,8 +2490,8 @@
         "marks": [],
         "volume_text": "23",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 237.5,
@@ -2502,8 +2502,8 @@
         "marks": [],
         "volume_text": "256",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 240.0,
@@ -2514,8 +2514,8 @@
         "marks": [],
         "volume_text": "103",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 242.5,
@@ -2526,8 +2526,8 @@
         "marks": [],
         "volume_text": "20",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 245.0,
@@ -2538,8 +2538,8 @@
         "marks": [],
         "volume_text": "320",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 247.5,
@@ -2550,8 +2550,8 @@
         "marks": [],
         "volume_text": "57",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 250.0,
@@ -2567,8 +2567,8 @@
         ],
         "volume_text": "312",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 252.5,
@@ -2579,8 +2579,8 @@
         "marks": [],
         "volume_text": "34",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 255.0,
@@ -2591,8 +2591,8 @@
         "marks": [],
         "volume_text": "132",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 257.5,
@@ -2603,8 +2603,8 @@
         "marks": [],
         "volume_text": "193",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 260.0,
@@ -2620,8 +2620,8 @@
         ],
         "volume_text": "419",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 262.5,
@@ -2632,8 +2632,8 @@
         "marks": [],
         "volume_text": "52",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 265.0,
@@ -2644,8 +2644,8 @@
         "marks": [],
         "volume_text": "305",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 267.5,
@@ -2656,8 +2656,8 @@
         "marks": [],
         "volume_text": "56",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 270.0,
@@ -2673,8 +2673,8 @@
         ],
         "volume_text": "233",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 272.5,
@@ -2685,8 +2685,8 @@
         "marks": [],
         "volume_text": "102",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 275.0,
@@ -2697,8 +2697,8 @@
         "marks": [],
         "volume_text": "651",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 277.5,
@@ -2709,8 +2709,8 @@
         "marks": [],
         "volume_text": "110",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 280.0,
@@ -2721,8 +2721,8 @@
         "marks": [],
         "volume_text": "323",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 282.5,
@@ -2733,8 +2733,8 @@
         "marks": [],
         "volume_text": "60",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 285.0,
@@ -2745,8 +2745,8 @@
         "marks": [],
         "volume_text": "94",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 287.5,
@@ -2757,8 +2757,8 @@
         "marks": [],
         "volume_text": "23",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 290.0,
@@ -2769,8 +2769,8 @@
         "marks": [],
         "volume_text": "201",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 292.5,
@@ -2781,8 +2781,8 @@
         "marks": [],
         "volume_text": "6",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 295.0,
@@ -2793,8 +2793,8 @@
         "marks": [],
         "volume_text": "228",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 297.5,
@@ -2805,8 +2805,8 @@
         "marks": [],
         "volume_text": "15",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 300.0,
@@ -2817,8 +2817,8 @@
         "marks": [],
         "volume_text": "1,060",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 302.5,
@@ -2829,8 +2829,8 @@
         "marks": [],
         "volume_text": "10",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 305.0,
@@ -2841,8 +2841,8 @@
         "marks": [],
         "volume_text": "32",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 307.5,
@@ -2853,8 +2853,8 @@
         "marks": [],
         "volume_text": "62",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 310.0,
@@ -2865,8 +2865,8 @@
         "marks": [],
         "volume_text": "94",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 312.5,
@@ -2877,8 +2877,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 315.0,
@@ -2889,8 +2889,8 @@
         "marks": [],
         "volume_text": "32",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 317.5,
@@ -2901,8 +2901,8 @@
         "marks": [],
         "volume_text": "1",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 320.0,
@@ -2913,8 +2913,8 @@
         "marks": [],
         "volume_text": "47",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 322.5,
@@ -2925,8 +2925,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 325.0,
@@ -2937,8 +2937,8 @@
         "marks": [],
         "volume_text": "6",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 327.5,
@@ -2949,8 +2949,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 330.0,
@@ -2961,8 +2961,8 @@
         "marks": [],
         "volume_text": "39",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 332.5,
@@ -2973,8 +2973,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 335.0,
@@ -2985,8 +2985,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 337.5,
@@ -2997,8 +2997,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 340.0,
@@ -3009,8 +3009,8 @@
         "marks": [],
         "volume_text": "0",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       },
       {
         "strike": 350.0,
@@ -3021,8 +3021,8 @@
         "marks": [],
         "volume_text": "14",
         "prior": null,
-        "change": null,
-        "change_text": null
+        "net_gex_change": null,
+        "net_gex_change_text": null
       }
     ],
     "left_out": null,
