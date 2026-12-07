@@ -174,9 +174,7 @@ def test_a_marker_before_the_charts_first_bar_is_counted_and_worded():
     tk = "ZZDESKOFF"
     minutes = _load("real_spy_1m_bars_2026_09_24_25.json")["bars"]
     friday = [
-        b
-        for b in minutes
-        if datetime.fromtimestamp(b["timestamp"] / 1000, ET).date().isoformat() == "2026-09-25"
+        b for b in minutes if time_et.et_date(b["timestamp"] / 1000).isoformat() == "2026-09-25"
     ]
     keep_candles(tk, minutes)
     try:
@@ -418,7 +416,7 @@ def _spy_bars() -> list:
             "volume": c["volume"],
         }
         for c in price_history("SPY", "1m")["body"]["candles"]
-        if datetime.fromtimestamp(c["datetime"] / 1000, time_et.ET).date().isoformat() in days
+        if time_et.et_date(c["datetime"] / 1000).isoformat() in days
     ]
 
 

@@ -75,6 +75,7 @@ from time_et import (
     CLOSED,
     ET,
     ct_label,
+    et_date,
     option_close_product,
     options_closed_at,
     options_open,
@@ -102,7 +103,7 @@ def capture_slot(now_ts: float, ticker: str) -> float | None:
     levels read (a closed market's balance, the next day's prior day and its forces). None before
     it, and on a day with no regular option session or no answer: nothing is written.
     """
-    today = session(datetime.fromtimestamp(now_ts, ET).date().isoformat())
+    today = session(et_date(now_ts).isoformat())
     if today is None:
         return None
     product = option_close_product(ticker)
@@ -493,7 +494,7 @@ class ChainSweep:
         """One pass of `work`: whether it asked for any price history or chain."""
         if self.waits(schwab_client) is not None or not self.watchlist:
             return False
-        today = datetime.fromtimestamp(self.clock(), ET).date()
+        today = et_date(self.clock())
         self.fetch_markets(
             schwab_client,
             [(today - timedelta(days=n)).isoformat() for n in range(MARKETS_DAYS_BACK, -1, -1)],
@@ -559,7 +560,7 @@ class ChainSweep:
                 CLOSED,
             )
             return now.timestamp() // span > asked // span and in_session
-        if datetime.fromtimestamp(asked, ET).date() < now.date():
+        if et_date(asked) < now.date():
             return True
         if series in DAILY_ONCE:
             return False
@@ -578,10 +579,7 @@ class ChainSweep:
         once per ET date.
         """
         if ticker not in self._optioned:
-            return (
-                ticker not in self._fetched
-                or datetime.fromtimestamp(self._fetched[ticker], ET).date() < now.date()
-            )
+            return ticker not in self._fetched or et_date(self._fetched[ticker]) < now.date()
         if options_open(now) is not False:
             return True
         closed = options_closed_at(now)
@@ -598,7 +596,7 @@ class ChainSweep:
         the daemon's writer to record and the console to take. An answer not in MARKETS_ANSWERED
         (log_request has it), or none, is asked again the next time.
         """
-        today = datetime.fromtimestamp(self.clock(), ET).date()
+        today = et_date(self.clock())
         for day in days:
             if self._markets_day.get(day) == today:
                 continue
@@ -750,7 +748,7 @@ class ChainSweep:
         chain = _Chain(ticker, self.clock())
         try:
             client = schwab_client()
-            today = datetime.fromtimestamp(chain.started, ET).date()
+            today = et_date(chain.started)
             listed, resp = option_expiries(client, ticker, today)
             self.publish(*expirations_answer_message(ticker, resp, self.clock()))
             if listed is None:

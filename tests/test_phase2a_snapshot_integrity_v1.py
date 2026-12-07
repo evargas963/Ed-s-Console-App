@@ -18,7 +18,7 @@ from calc.micro_structure import Candle
 from state import price_level_store
 from state.price_level_store import materialize_price_level_snapshot
 from tests.conftest import MARKETS_DAY, most_recent_trading_day_et
-from time_et import ET, sessions
+from time_et import ET, et_date, sessions
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -62,7 +62,7 @@ def _daily(session, bars) -> list:
     It is made of its bars above.
     """
     prior = most_recent_trading_day_et(on_or_before=session - timedelta(days=1))
-    held = [b for b in bars if datetime.fromtimestamp(b.ts, ET).date() == prior]
+    held = [b for b in bars if et_date(b.ts) == prior]
     return [
         Candle(
             ts=datetime(prior.year, prior.month, prior.day, tzinfo=ET).timestamp(),
@@ -193,7 +193,7 @@ def test_the_fingerprint_covers_every_bar_field():
 
     # And Schwab's /markets answer for this session or the prior one, held or not: an answer
     # that arrives after the levels were built is a new input
-    prior_day = datetime.fromtimestamp(prior.ts, ET).date().isoformat()
+    prior_day = et_date(prior.ts).isoformat()
     for day in (session.isoformat(), prior_day):
         assert day in held, f"no /markets answer held for {day}: the check would be vacuous"
         assert key(base, prior, {d: s for d, s in held.items() if d != day}) != fp

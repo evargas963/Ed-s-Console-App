@@ -39,7 +39,7 @@ from stream_spine import LATEST, MessageBus
 from tests.feed_live_helper import apply_record, on_the_bus, replay_options
 from tests.real_chains import quoted, strike_of, symbol_of
 from tests.shared_helpers import fixture_json
-from time_et import ET, sessions
+from time_et import ET, et_date, sessions
 
 FX = fixture_json("real_spy_option_stream_two_strikes_2026_11_23.json")
 DAY = "2026-11-23"
@@ -95,8 +95,7 @@ def _worked_out(start_ts: float) -> dict:
             if (
                 t is not None
                 and trade_ms is not None
-                and datetime.fromtimestamp(t / 1000, ET).date()
-                == datetime.fromtimestamp(trade_ms / 1000, ET).date()
+                and et_date(t / 1000) == et_date(trade_ms / 1000)
                 and t <= trade_ms
             ):
                 bid, ask = _number(q.get("BID_PRICE")), _number(q.get("ASK_PRICE"))

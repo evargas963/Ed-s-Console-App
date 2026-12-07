@@ -50,7 +50,7 @@ from tests.feed_live_helper import (
 )
 from tests.real_chains import CRWD, SPY_CLOSE, SPY_PRINT_A_STRIKE_AWAY
 from tests.shared_helpers import et_ts
-from time_et import ET
+from time_et import ET, et_date
 
 _QUOTE = json.loads(
     (Path(__file__).resolve().parent / "fixtures" / "real_crwd_quote_2026_10_07.json").read_text(
@@ -463,7 +463,7 @@ def _spx_chain(contracts):
 
 
 def _et_day(ms):
-    return datetime.fromtimestamp(ms / 1000, tz=ET).date().isoformat()
+    return et_date(ms / 1000).isoformat()
 
 
 def test_each_ladder_row_serves_its_listings_contract_fields_once():

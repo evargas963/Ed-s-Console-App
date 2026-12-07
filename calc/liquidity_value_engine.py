@@ -35,7 +35,7 @@ from calc.liquidity_models import (
 from calc.micro_structure import Candle
 from calc.terrain_read import LEVEL_ABOVE, LEVEL_BELOW, level_side
 from numeric_contract import float_positive_or_none
-from time_et import ET, Session
+from time_et import ET, Session, et_date
 
 #: one normalized bar (bars_from_candles): timestamp (ms), _dt (its ET time), open, high, low,
 #: close, volume
@@ -172,11 +172,11 @@ def prior_session(
     in Schwab's /markets answers (`sessions`) after its date and before `session_date`, whose
     candle is then the one not held: never an older session's candle labelled the prior one.
     """
-    before = [c for c in daily if datetime.fromtimestamp(c.ts, ET).date() < session_date]
+    before = [c for c in daily if et_date(c.ts) < session_date]
     newest = max(before, key=lambda c: c.ts, default=None)
     if newest is None:
         return None
-    since, day = datetime.fromtimestamp(newest.ts, ET).date().isoformat(), session_date.isoformat()
+    since, day = et_date(newest.ts).isoformat(), session_date.isoformat()
     missed = any(since < d < day and s.regular for d, s in sessions.items())
     return None if missed else newest
 
@@ -192,9 +192,7 @@ def levels_start(
     its 00:00 ET.
     """
     prior = prior_session(daily, session_date, sessions)
-    regular = (
-        None if prior is None else _regular(sessions, datetime.fromtimestamp(prior.ts, ET).date())
-    )
+    regular = None if prior is None else _regular(sessions, et_date(prior.ts))
     if regular is not None:
         return regular[0]
     return datetime(session_date.year, session_date.month, session_date.day, tzinfo=ET)
@@ -212,7 +210,7 @@ def get_previous_day_levels(
     and its POC, VAH and VAL estimated from its RTH 1-minute bars (Schwab sends no volume
     profile), with the count of those bars.
     """
-    prior_date = datetime.fromtimestamp(prior.ts, ET).date()
+    prior_date = et_date(prior.ts)
     prev_bars = [
         b for b in bars_norm if b["_dt"].date() == prior_date and _in_rth(sessions, b["_dt"])
     ]
@@ -1410,7 +1408,7 @@ def regular_open(sessions: Mapping[str, Session], now: datetime) -> tuple[dateti
     (NO_HOURS), a day with no regular session (NO_REGULAR_SESSION), or before its open
     (NOT_OPENED).
     """
-    day = now.astimezone(ET).date()
+    day = et_date(now)
     if day.isoformat() not in sessions:
         return NO_HOURS
     hours = _regular(sessions, day)

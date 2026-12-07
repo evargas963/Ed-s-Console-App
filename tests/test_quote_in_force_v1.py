@@ -45,7 +45,7 @@ from option_contract import NO_TOP, StreamedTop, streamed_top
 from stream_spine import LATEST, MessageBus, quotes_at_trade
 from tests import feed_live_helper
 from tests.feed_live_helper import apply_record, on_the_bus
-from time_et import ET
+from time_et import ET, et_date
 
 FX = Path(__file__).parent / "fixtures"
 OPT = "LEVELONE_OPTIONS"
@@ -571,4 +571,4 @@ def test_no_window_schwab_sent_crosses_midnight_et():
     ]
     assert (len(answers), len(windows)) == (376, 1349)
     for day, start, end in windows:
-        assert start.astimezone(ET).date() == end.astimezone(ET).date() == date.fromisoformat(day)
+        assert et_date(start) == et_date(end) == date.fromisoformat(day)

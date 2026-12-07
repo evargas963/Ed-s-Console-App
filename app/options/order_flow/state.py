@@ -16,7 +16,6 @@ from array import array
 from bisect import bisect_left
 from collections import defaultdict, deque
 from collections.abc import Iterable
-from datetime import datetime
 from typing import Any
 
 from app.options.order_flow import history
@@ -55,7 +54,7 @@ from stream_spine import (
     streamed_record,
     topic_key,
 )
-from time_et import ET
+from time_et import et_date
 
 # Limits to prevent unbounded growth
 MAX_TAPE_PRINTS = 500
@@ -313,7 +312,7 @@ class OrderFlowState:
         with self._lock:
             if sym not in self._records or self._records[sym].minute < minute:
                 # the ET day is read only on a new minute: one minute is one day
-                day = datetime.fromtimestamp(sent / 1000, ET).date().isoformat()
+                day = et_date(sent / 1000).isoformat()
                 if sym not in self._records or self._records[sym].day != day:
                     self._records[sym] = _Record(day)
             held = self._records[sym]
@@ -384,9 +383,9 @@ class OrderFlowState:
                 return None
             records = {sym: self._records[sym].kept() for sym in sorted(self._changed)}
             seeds = {sym: look_back_seed(self._versions[sym]) for sym in records}
-            day = datetime.fromtimestamp(cut, ET).date().isoformat()
+            day = et_date(cut).isoformat()
             prev = self._checkpointed
-            if prev is not None and datetime.fromtimestamp(prev, ET).date().isoformat() != day:
+            if prev is not None and et_date(prev).isoformat() != day:
                 prev = None
             self._checkpointed = cut
             self._changed.clear()

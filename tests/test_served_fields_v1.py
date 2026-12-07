@@ -85,7 +85,7 @@ from tests.feed_live_helper import (
 )
 from tests.real_chains import MRVL, TSLA
 from tests.shared_helpers import defined, dictionary_rows, fixture_json, origins
-from time_et import CT, ET
+from time_et import CT, ET, et_date
 
 pytestmark = pytest.mark.rail
 
@@ -482,7 +482,7 @@ def _row_value(field: str, sent: set[object]) -> object:
         return None
     (value,) = sent
     if field == "last_trading_day_et" and isinstance(value, int):
-        return datetime.fromtimestamp(value / 1000, tz=ET).date().isoformat()
+        return et_date(value / 1000).isoformat()
     return value
 
 
@@ -1079,9 +1079,7 @@ def test_the_prior_days_levels_are_schwabs_daily_candle_and_the_snapshots_time_i
     (candle,) = (
         c
         for c in price_history("SPY", "1d")["body"]["candles"]
-        if rows["PDH"]["provenance"]["window"].startswith(
-            datetime.fromtimestamp(c["datetime"] / 1000, ET).date().isoformat()
-        )
+        if rows["PDH"]["provenance"]["window"].startswith(et_date(c["datetime"] / 1000).isoformat())
     )
     assert len({candle[name] for name in PRIOR_DAY.values()}) == len(PRIOR_DAY)
     for level, name in PRIOR_DAY.items():
@@ -1270,7 +1268,7 @@ def test_the_matrixs_prior_close_is_the_close_of_schwabs_daily_candle() -> None:
     before = [
         c["close"]
         for c in price_history("TSLA", "1d")["body"]["candles"]
-        if datetime.fromtimestamp(c["datetime"] / 1000, ET).date() < at.date()
+        if et_date(c["datetime"] / 1000) < at.date()
     ]
     assert before[-1] != before[-2]
     assert level["price"] == before[-1] and level["lane"] == "session"
