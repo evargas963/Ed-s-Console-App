@@ -252,6 +252,7 @@ def _surface_view(
     cells: list[ShownCell] = []
     #: every value drawn, by measure: the colour scale reads them
     drawn: dict[str, list[float | None]] = {m: [] for m in HEAT_MEASURES}
+    cell: GridCell
     for cell in surf["cells"][lo : hi + 1]:
         oi = [cell["oi"][j] for j in picked]
         volume = [cell["volume"][j] for j in picked]

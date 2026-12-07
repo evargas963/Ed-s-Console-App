@@ -293,7 +293,10 @@ def _tags(levels: list[Level], rows: list[ShownRow]) -> Tags:
     """
     if not rows:
         return {"rows": [], "levels_above": [], "levels_below": []}
-    strikes = [r["strikePrice"] for r in rows]
+    strikes: list[float] = []
+    row: ShownRow
+    for row in rows:
+        strikes.append(row["strikePrice"])
     top, bottom = strikes[0], strikes[-1]
     tags: dict[float, list[Level]] = {s: [] for s in strikes}
     for lv in levels:
@@ -301,7 +304,7 @@ def _tags(levels: list[Level], rows: list[ShownRow]) -> Tags:
         if at is not None:
             tags[at].append(lv)
     return {
-        "rows": [{**r, "tags": tags[r["strikePrice"]]} for r in rows],
+        "rows": [{**r, "tags": tags[k]} for r, k in zip(rows, strikes, strict=True)],
         "levels_above": [lv for lv in levels if lv["price"] > top],
         "levels_below": [lv for lv in levels if lv["price"] < bottom],
     }

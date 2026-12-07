@@ -617,6 +617,7 @@ def at_price(
     """
     under = None if spot is None else under_strike(spot, strikes)
     shown: list[ShownRow] = []
+    row: MatrixRow
     for row in rows:
         away = distance(row["strikePrice"], spot, sigma_root_t)
         shown.append(
