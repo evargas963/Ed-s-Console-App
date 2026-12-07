@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parent.parent
 STORED_UNNAMED = 18
 #: the served fields named neither way; a name of one meaning is registered once, as AIP-140 asks
 #: (docs/SOURCES.md google-aip-field-names)
-SERVED_UNNAMED = 373
+SERVED_UNNAMED = 367
 #: the fields of the product's typed records in neither dictionary
 RECORD_FIELDS_UNLISTED = 981
 #: a typed record: a class made a dataclass, or built on TypedDict or NamedTuple
@@ -77,7 +77,10 @@ def named(name: str, source: str, registered: dict[str, str]) -> bool:
     held = origins(source)
     own = {_schwab_name(o) for o in held}
     if all(o.startswith("schwab:") for o in held) and len(own) == 1:
-        return name == own.pop()
+        # a field served as the screen shows Schwab's (tests/test_served_fields_v1.py AS_TEXT) is
+        # named by the row that registers it as that field's text
+        field = own.pop()
+        return name == field or registered.get(name) == f"text:{field}"
     return registered.get(name) == source
 
 
@@ -217,3 +220,9 @@ def test_a_schwab_field_named_its_own_way_passes_and_any_other_name_does_not() -
     services = "schwab:streaming.LevelOneEquity.BID_PRICE|schwab:streaming.LevelOneOption.BID_PRICE"
     assert named("BID_PRICE", services, registered), "a ticker's or a contract's, one field"
     assert not named("bid", services, registered)
+    shown = {"book_time_ct": "text:BOOK_TIME"}
+    assert named("book_time_ct", "schwab:streaming.Book.BOOK_TIME", shown), "its registered text"
+    assert not named("book_time_ct", "schwab:streaming.Book.BOOK_TIME", registered), "no row"
+    assert not named("book_time_ct", "schwab:streaming.LevelOneOption.QUOTE_TIME_MILLIS", shown), (
+        "the text of another field"
+    )
