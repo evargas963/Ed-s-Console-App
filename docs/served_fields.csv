@@ -24,7 +24,7 @@ app.options.order_flow.history.Cell,bid,schwab:streaming.content.*.BIDS.*.TOTAL_
 app.options.order_flow.history.Cell,bid_text,text:bid,The bid size as the screen shows it
 app.options.order_flow.history.Cell,price,schwab:streaming.content.*.BIDS.*.BID_PRICE|schwab:streaming.content.*.ASKS.*.ASK_PRICE,The price the cell's sizes rest at: a book level's price as Schwab sent it
 app.options.order_flow.history.Cell,price_text,text:price,The price as the screen shows it
-app.options.order_flow.history.Cell,side,derived:app.options.order_flow.history.book_heatmap_for_ticker,The side the cell is drawn as: the one with the larger size
+app.options.order_flow.history.Cell,dominant_side,derived:app.options.order_flow.history.book_heatmap_for_ticker,The side the cell is drawn as: the one with the larger size
 app.options.order_flow.history.Cell,t,derived:app.options.order_flow.history.book_heatmap_for_ticker,The cell's time column: its index among the buckets; from its book's BOOK_TIME
 app.options.order_flow.history.TapeRow,ASK_PRICE,schwab:streaming.LevelOneOption.ASK_PRICE|derived:calc.l1_trade_observation.quote_in_force,The ask of the quote in force when the print traded; as Schwab sent it; None when none is known
 app.options.order_flow.history.TapeRow,ASK_PRICE_text,text:ASK_PRICE,The ask as the screen shows it

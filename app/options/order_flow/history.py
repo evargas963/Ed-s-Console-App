@@ -55,7 +55,7 @@ class Cell(TypedDict):
     #: each side's size as the screen shows it (numeric_contract.count_text)
     bid_text: str | None
     ask_text: str | None
-    side: str
+    dominant_side: str
 
 
 #: where a print landed against the bid and ask in force when it traded (quoted): at one of them,
@@ -413,7 +413,7 @@ def _heatmap_cells(
                 "ask": v["ask"],
                 "bid_text": count_text(v["bid"]),
                 "ask_text": count_text(v["ask"]),
-                "side": _dominant(v["bid"], v["ask"]),
+                "dominant_side": _dominant(v["bid"], v["ask"]),
             }
             for k, v in cells.items()
         ),

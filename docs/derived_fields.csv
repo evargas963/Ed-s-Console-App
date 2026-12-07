@@ -161,6 +161,7 @@ distance,The level's price minus Schwab's last price; None with no live price,de
 distance_text,The level's price less the live price; signed; as the screen shows it; None with no live price,derived:calc.confluence_composite.distance
 dollarized,Whether the exposures are in dollars: true when the levels were computed with a price,ours:calc.terrain_engine.compute_terrain
 dom,"A Desk item's domain: LEVELS for a cross; OPTIONS for a wall breached; DATA for stale levels",ours:push.desk._cross_items|ours:push.desk._terrain_items
+dominant_side,"The side a book heatmap cell is drawn as: BID or ASK, the one with the larger size; EVEN at equal sizes",derived:app.options.order_flow.history.book_heatmap_for_ticker
 down,How many level crosses in the window went down,derived:push.desk.desk_events_payload
 duplicates_said,What the chain screens say when Schwab lists two contracts at one strike and side; None when it lists each once,ours:push.chain._duplicates_said
 error_ct,Our clock when the error began as the screen shows it; in Central Time; None with no error,clock:writer-error
@@ -433,6 +434,7 @@ share_pct,Where a gap direction's share is marked on its bar: the share in perce
 share_text,The share of that direction's opens whose first 5 minutes followed the gap as the screen shows it,derived:open_gap.open_gap_record
 short,"A level's short name as a chart marks it; a terrain level's is its name",ours:push.levels._carried_rows|ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict
 shrank,The two strikes whose net GEX shrank most since the prior session,derived:calc.terrain_engine.positioning_migration
+side,"Which side of the live price a level is on: above or below or at; None with no live price",derived:calc.terrain_read.level_side
 side_word,The tilt as the card's headline says it: BUY-HEAVY or NEUTRAL or SELL-HEAVY; the book's state in words where that is why it has no tilt; None with neither,derived:calc.order_flow.readout_card
 sigma,The level's distance from the live price in the expiry's implied moves; None when not known,derived:calc.confluence_composite.distance
 sigma_text,That distance as the screen shows it,text:sigma

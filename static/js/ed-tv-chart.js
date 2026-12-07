@@ -472,10 +472,10 @@
               y2 = self._series.priceToCoordinate(cell.price - self.step / 2);
             if (x == null || y1 == null || y2 == null) return;
             // the served side: BID green, ASK red, EVEN (equal sizes) neutral
-            var a = window.EdDraw.strength(cell.side === "ASK" ? cell.ask : cell.bid, h.max_size);
+            var side = cell.dominant_side;
+            var a = window.EdDraw.strength(side === "ASK" ? cell.ask : cell.bid, h.max_size);
             if (a == null) return; // an unknown size, or a book with no size: nothing to draw
-            c.fillStyle =
-              cell.side === "BID" ? self.up : cell.side === "ASK" ? self.down : self.even;
+            c.fillStyle = side === "BID" ? self.up : side === "ASK" ? self.down : self.even;
             c.globalAlpha = a;
             c.fillRect(
               (x - bw / 2) * hr,
