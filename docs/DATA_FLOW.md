@@ -533,7 +533,7 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   `calc.terrain_read.REGIME_TEXT`), the price's side of the flip (`flip_relation_text`), a level
   move's level and where the busiest strikes sit against the walls (`level_text`,
   `busiest_where_said`: `push.strikes`), where a tape print landed (`classification_text`:
-  `history.LANDED_TEXT`), a chain answer's scope (`scope.kind_text`: `push.chain.SCOPE_TEXT`), a
+  `history.LANDED_TEXT`), a chain answer's scope (`chain_scope.kind_text`: `push.chain.SCOPE_TEXT`), a
   venue of the Liquidity card (`name`: `push.book.VENUE_NAMES`), the value area's and the VWAP's
   relations (`value_state_text`, `vwap_relation_text`: `push.liquidity`), a contract's side
   (`putCall_text`: `push.contract.SIDE_TEXT`), the option stream's badge for a contract
