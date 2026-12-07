@@ -21,6 +21,7 @@ from push import bars as push_bars
 from push import strikes as push_strikes
 from state import bar_store
 from tests.feed_live_helper import RTH_INSTANT
+from tests.shared_helpers import decimals
 
 
 def test_the_bars_panel_serves_canonical_bars_shape():
@@ -55,7 +56,7 @@ def test_the_bars_panel_serves_canonical_bars_shape():
             *("time_ct", "ticks", "v_text", "o_text", "h_text", "l_text", "c_text"),
         }
         assert row["v_text"] == count_text(row["v"])
-        assert row["c_text"] == f"{rows[-1][4]:.2f}"
+        assert row["c_text"] == decimals(rows[-1][4], 2)
         assert (row["t"], row["c"]) == (rows[-1][0], rows[-1][4])
         ts = [b["t"] for b in body["bars"]]
         assert ts == sorted(ts), "bars must be newest-last (ascending time)"

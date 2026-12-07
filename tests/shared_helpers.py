@@ -14,6 +14,7 @@ import subprocess
 import threading
 from collections.abc import Callable, Iterable, Iterator
 from datetime import datetime
+from decimal import ROUND_HALF_UP, Decimal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import override
@@ -195,13 +196,31 @@ def served_paths(routes: Iterable[BaseRoute]) -> set[str]:
     return paths
 
 
+def decimals(x: float, places: int, scale: int = 0) -> str:
+    """Return `x` times 10**`scale` to `places` decimals as the screen shows it, worked here.
+
+    Apart from the producer: the decimal digits the number was sent with (its shortest repr:
+    Schwab's 0.595 is 0.595, never the binary 0.59499...), a half rounded away from zero, as a
+    bank rounds (operator, message 28: "the most precise data from Schwab but then on the screen
+    only two decimal points").
+    """
+    exact = Decimal(repr(float(x))).scaleb(scale)
+    return format(exact.quantize(Decimal(10) ** -places, ROUND_HALF_UP), "f")
+
+
+def counted(x: float) -> str:
+    """Return a count as the screen shows it, whole with separators, rounded as `decimals`."""
+    return f"{int(decimals(x, 0)):,}"
+
+
 def signed(x: float, places: int) -> str:
     """Return a signed change as AGENTS.md rule 13 writes it, worked here apart from the producer.
 
-    Its true direction is kept when it rounds to zero (-0.004 is "-0.00"); exactly 0 has no
-    direction, so it carries no sign ("0.00").
+    Rounded as `decimals`. Its true direction is kept when it rounds to zero (-0.004 is "-0.00");
+    exactly 0 has no direction, so it carries no sign ("0.00").
     """
-    return f"{x:+.{places}f}" if x != 0 else f"{0.0:.{places}f}"
+    shown = decimals(abs(x), places)
+    return shown if x == 0 else ("-" if x < 0 else "+") + shown
 
 
 def dictionary_rows(name: str) -> list[dict[str, str]]:

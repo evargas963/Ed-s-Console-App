@@ -4,6 +4,7 @@
 // ({type:'quotes'}). Stand-in for instrument_identity: an index root is keyed with '$'
 // (tests/test_live_ui_identity_v1.py holds the daemon's real answer). Its beat carries the
 // watchlist routeWatchlist keeps for the page (fixtures/watchlist.js), as the program's does.
+const { decimals } = require("./numbers");
 const { beat, socketed } = require("./watchlist");
 const INDEX_ROOTS = new Set(["SPX", "NDX", "VIX", "DJI", "COMPX", "RUT"]);
 function served(s) {
@@ -19,7 +20,7 @@ function priceRow(ticker, spot, extra = {}) {
     {
       ticker: ticker,
       LAST_PRICE: spot,
-      LAST_PRICE_text: spot.toFixed(2),
+      LAST_PRICE_text: decimals(spot, 2),
       feed_live: true,
       feed_label: "LIVE",
       spot_source: "streaming_plane",

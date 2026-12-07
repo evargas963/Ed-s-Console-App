@@ -52,6 +52,7 @@ from state import bar_store, cross_store, level_store, price_level_store
 from stream_spine import book_msg
 from tests.capture_store import store_capture
 from tests.feed_live_helper import ROUND_SEC, daemon_status, mark_feed_down, pushed
+from tests.shared_helpers import decimals
 from tests.test_order_flow_book_payload_v1 import _same
 
 _FX = Path(__file__).resolve().parent / "fixtures"
@@ -386,10 +387,10 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
     assert {panels[name]["levels_state"] for name in gamma} == {"LIVE"}
     # the put/call ratios as Key Levels asks them: every expiry's, and each expiry's own
     terrain = panels["terrain"]
-    assert (terrain["pcr_expiry"], terrain["pcr_text"]) == (None, f"{terrain['pcr_all']:.2f}")
+    assert (terrain["pcr_expiry"], terrain["pcr_text"]) == (None, decimals(terrain["pcr_all"], 2))
     for expiry, changed in panels["terrain_expiry"].items():
         assert changed["pcr_expiry"] == expiry
-        assert changed["pcr_text"] == f"{terrain['pcr_by_expiry'][expiry]:.2f}"
+        assert changed["pcr_text"] == decimals(terrain["pcr_by_expiry"][expiry], 2)
     # two expiries, each its own contracts
     second = panels["chain_second_expiry"]
     assert second["status"] == "ok" and second["expiry"] != panels["chain"]["expiry"]

@@ -245,9 +245,9 @@
  "ticker": "SPY",
  "today": [
   {
+   "marks": [],
    "net_gex_change": null,
    "net_gex_change_text": null,
-   "marks": [],
    "prior": null,
    "strikePrice": 768.0,
    "strikePrice_text": "768",
@@ -257,9 +257,9 @@
    "volume_text": "422,376"
   },
   {
+   "marks": [],
    "net_gex_change": null,
    "net_gex_change_text": null,
-   "marks": [],
    "prior": null,
    "strikePrice": 769.0,
    "strikePrice_text": "769",
@@ -269,9 +269,9 @@
    "volume_text": "288,663"
   },
   {
+   "marks": [],
    "net_gex_change": null,
    "net_gex_change_text": null,
-   "marks": [],
    "prior": null,
    "strikePrice": 770.0,
    "strikePrice_text": "770",
@@ -281,9 +281,9 @@
    "volume_text": "291,441"
   },
   {
+   "marks": [],
    "net_gex_change": null,
    "net_gex_change_text": null,
-   "marks": [],
    "prior": null,
    "strikePrice": 771.0,
    "strikePrice_text": "771",
@@ -293,9 +293,9 @@
    "volume_text": "230,826"
   },
   {
+   "marks": [],
    "net_gex_change": null,
    "net_gex_change_text": null,
-   "marks": [],
    "prior": null,
    "strikePrice": 772.0,
    "strikePrice_text": "772",
@@ -305,14 +305,14 @@
    "volume_text": "156,732"
   },
   {
-   "net_gex_change": null,
-   "net_gex_change_text": null,
    "marks": [
     {
      "kind": "spot",
      "label": "SPOT"
     }
    ],
+   "net_gex_change": null,
+   "net_gex_change_text": null,
    "prior": null,
    "strikePrice": 773.0,
    "strikePrice_text": "773",
@@ -322,9 +322,9 @@
    "volume_text": "95,213"
   },
   {
+   "marks": [],
    "net_gex_change": null,
    "net_gex_change_text": null,
-   "marks": [],
    "prior": null,
    "strikePrice": 774.0,
    "strikePrice_text": "774",
@@ -334,9 +334,9 @@
    "volume_text": "99,846"
   },
   {
+   "marks": [],
    "net_gex_change": null,
    "net_gex_change_text": null,
-   "marks": [],
    "prior": null,
    "strikePrice": 775.0,
    "strikePrice_text": "775",
@@ -346,9 +346,9 @@
    "volume_text": "54,431"
   },
   {
+   "marks": [],
    "net_gex_change": null,
    "net_gex_change_text": null,
-   "marks": [],
    "prior": null,
    "strikePrice": 776.0,
    "strikePrice_text": "776",
@@ -358,9 +358,9 @@
    "volume_text": "35,540"
   },
   {
+   "marks": [],
    "net_gex_change": null,
    "net_gex_change_text": null,
-   "marks": [],
    "prior": null,
    "strikePrice": 777.0,
    "strikePrice_text": "777",
@@ -370,9 +370,9 @@
    "volume_text": "20,667"
   },
   {
+   "marks": [],
    "net_gex_change": null,
    "net_gex_change_text": null,
-   "marks": [],
    "prior": null,
    "strikePrice": 778.0,
    "strikePrice_text": "778",
