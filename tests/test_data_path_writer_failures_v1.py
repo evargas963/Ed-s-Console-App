@@ -1948,7 +1948,6 @@ def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path):
         + "\n    ".join(d.traceback.format(limit=6))
         for d in snaps[1].compare_to(snaps[0], "traceback")[:12]
     )
-    print("DIAG held", held_memory, "counted", during["held_bytes"], "grew:\n" + grew)
 
     assert _spill(during)["messages"] > 0, "the cap never engaged"
     assert 0.95 * memory <= during["held_bytes"] <= memory, (
