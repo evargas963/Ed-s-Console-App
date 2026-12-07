@@ -84,7 +84,7 @@ from tests.feed_live_helper import (
     stream_daemon_bars,
 )
 from tests.real_chains import MRVL, TSLA
-from tests.shared_helpers import defined, dictionary_rows, fixture_json, origins
+from tests.shared_helpers import counted, decimals, defined, dictionary_rows, fixture_json, origins
 from time_et import CT, ET, et_date
 
 pytestmark = pytest.mark.rail
@@ -163,15 +163,15 @@ def _ct(ms: float) -> str:
 
 #: a Schwab field served as text, and the text's definition: open interest and volume whole, with
 #: separators (operator 2026-11-16); an IV, a bid and an ask to two decimals; a strike to the cent,
-#: no trailing zeros; an expiry, the day of Schwab's expirationDate; a time, to the minute in
-#: Central Time (AGENTS.md rule 8)
+#: no trailing zeros, each a half rounded up (operator, message 28); an expiry, the day of
+#: Schwab's expirationDate; a time, to the minute in Central Time (AGENTS.md rule 8)
 AS_TEXT: dict[str, Callable[[Any], str]] = {
-    "oi_text": "{:,.0f}".format,
-    "volume_text": "{:,.0f}".format,
-    "iv_text": "{:.2f}".format,
-    "bid_text": "{:.2f}".format,
-    "ask_text": "{:.2f}".format,
-    "strike_text": lambda sent: f"{sent:.2f}".rstrip("0").rstrip("."),
+    "oi_text": counted,
+    "volume_text": counted,
+    "iv_text": lambda sent: decimals(sent, 2),
+    "bid_text": lambda sent: decimals(sent, 2),
+    "ask_text": lambda sent: decimals(sent, 2),
+    "strike_text": lambda sent: decimals(sent, 2).rstrip("0").rstrip("."),
     "expiry": lambda sent: sent[:10],
     "quote_time_ct": _ct,
     "book_time_ct": _ct,

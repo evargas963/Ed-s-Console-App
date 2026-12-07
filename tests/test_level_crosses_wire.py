@@ -68,6 +68,7 @@ from tests.real_chains import (
     SPY_PRINT_A_STRIKE_AWAY,
     SPY_PRINT_ON_A_STRIKE,
 )
+from tests.shared_helpers import decimals
 from tests.test_data_path_capture_whole_v1 import _running, _until_counted
 from time_et import ET, age_text, ct_label
 
@@ -496,7 +497,7 @@ def test_relations_from_a_stopped_price_stand_marked_not_live_with_its_time_and_
         assert not copies & body.keys(), copies & body.keys()
     assert live["call_wall_lean"] == down["call_wall_lean"] == "BREACHED — spot above"
     call = next(r for r in levels["levels"] if r["id"] == "call_wall")
-    assert call["from_spot_text"] == f"{STRIKE_AWAY - 765.0:.2f} below spot"
+    assert call["from_spot_text"] == f"{decimals(STRIKE_AWAY - 765.0, 2)} below spot"
 
 
 def test_a_page_whose_price_has_stopped_is_told_each_minute_to_read_its_levels_again():

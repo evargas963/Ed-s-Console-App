@@ -67,7 +67,7 @@ from tests.real_chains import (
     TSLA,
     gamma_here_worked_out,
 )
-from tests.shared_helpers import fixture_json, rail_levels, signed
+from tests.shared_helpers import counted, decimals, fixture_json, rail_levels, signed
 from tests.test_order_flow_book_payload_v1 import _same
 from tests.test_served_numbers_v1 import screen_text
 from time_et import (
@@ -410,7 +410,7 @@ def test_the_composite_is_the_sign_there_and_the_families_equal_vote():
         strength = 100.0 * abs(net) / peak
         sign = _sign(gamma[row["strike"]])
         assert row["composite"] == pytest.approx(sign * strength / 100.0, rel=1e-9)
-        assert row["composite_text"] == f"{_GAMMA_SHORT[sign]} {strength:.0f}"
+        assert row["composite_text"] == f"{_GAMMA_SHORT[sign]} {decimals(strength, 0)}"
         assert row["composite_hover"] is not None, row["strike"]
         assert "1 of 4 families measured here (positioning)" in row["composite_hover"]
         assert row["composite_reason"] is None
@@ -892,7 +892,7 @@ def test_a_price_on_a_strike_has_its_spot_line_there_and_a_rounded_distance_keep
     assert sorted(r["strike"] for r in body["rows"]) == listed[k - 5 : k + 6]
     assert [r["strike"] for r in body["rows"] if r["spot_line"]] == [on]
     assert [r["distance_text"] for r in body["rows"]] == [
-        "0.00" if r["strike"] == on else f"{r['strike'] - on:+.2f}" for r in body["rows"]
+        signed(r["strike"] - on, 2) for r in body["rows"]
     ]
     # each row's heading, whole: its strike and its distance (AGENTS.md rule 4)
     assert [r["heading_said"] for r in body["rows"]] == [
@@ -903,9 +903,8 @@ def test_a_price_on_a_strike_has_its_spot_line_there_and_a_rounded_distance_keep
     assert [r["heading_said"] for r in unpriced] == [r["strike_text"] for r in unpriced]
     above = on + 0.004  # INDUCED: a LAST_PRICE a rounding above the strike (four decimals sent)
     nudged = at_price(body["rows"], listed, above, None)
-    assert [r["distance_text"] for r in nudged] == [
-        "-0.00" if r["strike"] == on else f"{r['strike'] - above:+.2f}" for r in nudged
-    ]
+    assert [r["distance_text"] for r in nudged] == [signed(r["strike"] - above, 2) for r in nudged]
+    assert next(r for r in nudged if r["strike"] == on)["distance_text"] == "-0.00"
     assert [r["strike"] for r in nudged if r["spot_line"]] == [listed[k + 1]]
 
 
@@ -1109,9 +1108,9 @@ def test_the_matrix_reads_the_expiry_volatility_blend_and_does_not_rebuild_it():
         for r in body["rows"]
         if r["strike"] in puts
         and r["strike"] in whole
-        and f"{puts[r['strike']]:.2f}" != f"{whole[r['strike']]:.2f}"
+        and decimals(puts[r["strike"]], 2) != decimals(whole[r["strike"]], 2)
     ]
-    assert differ and all(r["iv_text"] == f"{puts[r['strike']]:.2f}" for r in differ)
+    assert differ and all(r["iv_text"] == decimals(puts[r["strike"]], 2) for r in differ)
 
 
 def test_a_strike_whose_volatilities_differ_and_a_weight_is_not_known_has_no_blend():
@@ -1258,7 +1257,7 @@ def test_a_chain_delivered_after_the_close_still_fills_the_matrix():
         read_chain([ct for ct in held.chain if str(ct.get("expirationDate"))[:10] == expiry])
     )
     shown = next(r for r in body["rows"] if blend.get(r["strike"]) is not None)
-    assert shown["iv_text"] == f"{blend[shown['strike']]:.2f}"
+    assert shown["iv_text"] == decimals(blend[shown["strike"]], 2)
 
 
 def test_an_expiry_settled_at_the_close_keeps_its_last_known_values_with_their_time():
@@ -1761,7 +1760,7 @@ def test_a_streamed_zero_before_the_next_open_does_not_replace_the_capture():
     assert all(m["content"]["TOTAL_VOLUME"] == 0 for m in messages)
     assert all(traded[s] > 0 and kept[s] == traded[s] for s in symbols)
     # the chain panel shows the contracts as the levels priced them
-    assert all(shown[s] == f"{traded[s]:,.0f}" for s in symbols)
+    assert all(shown[s] == counted(traded[s]) for s in symbols)
 
 
 def _drop_counts(chain):

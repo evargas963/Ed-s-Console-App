@@ -43,7 +43,7 @@ from push.option_book import OptionBookPanel
 from state import level_store
 from stream_spine import book_msg, verbatim_msg
 from tests.feed_live_helper import ROUND_SEC, daemon_status, levels_of, mark_feed_down, pushed
-from tests.shared_helpers import signed
+from tests.shared_helpers import counted, decimals, signed
 from tests.test_order_flow_book_payload_v1 import _same
 
 _FX = Path(__file__).resolve().parent / "fixtures" / "real_spy_option_book_2026_11_19.json.gz"
@@ -209,10 +209,10 @@ def test_each_contract_shows_its_book_summed_and_its_volume_as_sent():
             _resting(x["symbol"], "BIDS"),
             _resting(x["symbol"], "ASKS"),
         )
-        assert x["bid_text"] == f"{x['bid']:,.0f}" and x["book_live"] is True
+        assert x["bid_text"] == counted(x["bid"]) and x["book_live"] is True
     for x in shown:
         assert x["volume"] == _volume(x["symbol"])
-        assert x["volume_text"] == f"{_volume(x['symbol']):,.0f}"
+        assert x["volume_text"] == counted(_volume(x["symbol"]))
 
 
 def test_a_contract_with_no_book_streamed_is_unknown_never_zero():
@@ -252,7 +252,7 @@ def test_the_summary_and_the_lean_are_the_books_worked_out_from_the_raw_messages
     assert (s["puts"]["left"], s["puts"]["right"]) == (put_bid, put_ask)
     assert (s["volume"]["left"], s["volume"]["right"]) == (call_vol, put_vol)
     assert s["calls"]["left_share"] == pytest.approx(call_bid / (call_bid + call_ask))
-    assert s["calls"]["left_share_text"] == f"{call_bid / (call_bid + call_ask):.0%}"
+    assert s["calls"]["left_share_text"] == f"{decimals(call_bid / (call_bid + call_ask), 0, 2)}%"
     assert (
         s["summed_text"] == "11 strikes 732–742: those whose call and put both have a Schwab book"
     )

@@ -62,7 +62,7 @@ from tests.real_chains import (
     SPY_PRINT_ON_A_STRIKE,
     book_ranks,
 )
-from tests.shared_helpers import signed
+from tests.shared_helpers import decimals, signed
 from time_et import ET
 
 _FX = Path(__file__).resolve().parent / "fixtures"
@@ -495,7 +495,7 @@ def test_levels_carry_the_gamma_family_into_the_one_distance_order(spy_levels):
 def _from_spot(level: float, spot: float) -> str:
     """Return a level's distance from the price in words, worked out here (never at it here)."""
     assert level != spot
-    return f"{abs(level - spot):.2f} {'above' if level > spot else 'below'} spot"
+    return f"{decimals(abs(level - spot), 2)} {'above' if level > spot else 'below'} spot"
 
 
 def test_the_largest_gamma_strikes_are_said_from_the_price_in_one_sentence(spy_levels):
@@ -759,7 +759,7 @@ def test_the_profile_note_counts_the_rth_bars_that_sent_no_volume():
 
 def _price(value):
     """Return a price as the operator's format shows it, two decimals, worked apart from code."""
-    return f"{value:.2f}"
+    return decimals(value, 2)
 
 
 def test_the_chart_reads_the_prior_value_area_and_the_poc_label_as_served(spy_levels):
