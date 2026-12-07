@@ -8,7 +8,6 @@ through it: none turns an instant into Eastern time and takes its date itself
 from __future__ import annotations
 
 import ast
-import subprocess
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -46,16 +45,14 @@ def _own_et_date(node: ast.Call) -> bool:
 
 
 def _sites(text: str) -> list[int]:
-    """The lines of `text` that take an ET date themselves."""
+    """Return the lines of `text` that take an ET date themselves."""
     calls = (n for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Call))
     return [n.lineno for n in calls if _own_et_date(n)]
 
 
-def test_every_et_date_of_an_instant_is_time_ets():
+def test_every_et_date_of_an_instant_is_time_ets(tracked_files: list[str]):
     """No tracked Python file but time_et.py takes an instant's Eastern date itself."""
-    tracked = subprocess.run(
-        ["git", "ls-files", "*.py", "*.pyi"], cwd=ROOT, capture_output=True, text=True, check=True
-    ).stdout.split()
+    tracked = [p for p in tracked_files if p.endswith((".py", ".pyi"))]
     assert len(tracked) > 300  # the whole repository (388 files on 2026-12-07), never a part
     found = [
         f"{path}:{line}"

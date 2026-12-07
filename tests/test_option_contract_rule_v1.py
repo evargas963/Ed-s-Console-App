@@ -1003,6 +1003,39 @@ def test_a_ticker_removed_while_its_chain_is_laid_out_keeps_none_of_it(tmp_path)
     assert seen["kept"] == (False, False)
 
 
+def test_a_ticker_removed_while_its_chain_is_ordered_keeps_no_order(tmp_path):
+    """MRVL is removed from the watchlist while its chain's order waits on the ordering thread.
+
+    INDUCED: MRVL's chain waits for its price; the ordering thread is held by the test's own
+    job, as while another ticker's chain is ordered, from before the price comes until after
+    MRVL's removal. Released, the order finds MRVL gone: none is kept, and no contract of a
+    ticker off the list is asked of Schwab.
+    """
+    market = _Market(tmp_path, ["MRVL", "SPY"], lambda: CAPTURED)
+    gate = threading.Event()
+    seen: dict = {}
+
+    async def steps(m):
+        m.chain("MRVL")
+        await until(lambda: "MRVL" in m.daemon._chains)  # it waits for its price
+        capture.chain_ordering.submit(gate.wait, 60)
+        m.price("MRVL", PRICES["MRVL"])
+        await until(lambda: "MRVL" not in m.daemon._chains)  # the price asked for its order
+        m.daemon.console_frame({"op": "watchlist", "action": "remove", "ticker": "MRVL", "id": 1})
+        await until(lambda: "MRVL" not in m.daemon.watchlist)
+        gate.set()
+        await asyncio.to_thread(capture.chain_ordering.submit(lambda: None).result, 60)
+        await m.taken()
+        seen["kept"] = ("MRVL" in m.daemon._ranked, m.daemon.option_order)
+
+    try:
+        market.run(steps)
+    finally:
+        gate.set()
+        capture.chain_ordering.submit(lambda: None).result(timeout=60)
+    assert seen["kept"] == (False, ())
+
+
 def test_a_watchlist_change_splits_schwabs_limits_again(tmp_path):
     """SPY removed from the watchlist: its contracts are released.
 
