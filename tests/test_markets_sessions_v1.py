@@ -62,7 +62,7 @@ def test_the_daemon_asks_each_date_once_and_records_every_answer_as_sent(tmp_pat
     db = tmp_path / "stream_capture.db"
     schwab = LocalSchwab()
     client = schwab.client(tmp_path)
-    today = datetime.fromtimestamp(time_et.now(), ET).date()
+    today = time_et.et_date(time_et.now())
     # an expiry that has passed is left out of the chain (schwab_client.option_expiries), so it is
     # not a markets date. Schwab answers /markets only 7 days back.
     wanted = {(today - timedelta(days=n)).isoformat() for n in range(8)} | {

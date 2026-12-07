@@ -157,10 +157,14 @@ async def set_within(event: asyncio.Event, seconds: float) -> bool:
     return event.is_set()
 
 
-def et_date_str_from_ts_utc(ts_utc: float) -> str:
-    """YYYY-MM-DD in America/New_York for the instant."""
-    dt = datetime.fromtimestamp(float(ts_utc), tz=UTC).astimezone(ET)
-    return dt.strftime("%Y-%m-%d")
+def et_date(at: float | datetime) -> date:
+    """Return an instant's calendar date in Eastern time, DST included.
+
+    The instant is seconds since the epoch, or an aware datetime. Every ET date the program
+    reads off an instant is this one (tests/test_one_et_date_v1.py).
+    """
+    when = at if isinstance(at, datetime) else datetime.fromtimestamp(at, UTC)
+    return when.astimezone(ET).date()
 
 
 def et_stamp(ts_utc: float) -> str:
@@ -357,7 +361,7 @@ def record_trade(at: datetime) -> None:
 
     The earliest one of its ET date is when that date's trading began (session_label).
     """
-    day = at.astimezone(ET).date().isoformat()
+    day = et_date(at).isoformat()
     if day not in HELD.first_trade or at < HELD.first_trade[day]:
         HELD.first_trade = {**HELD.first_trade, day: at}  # a new dict, never an insert (Held)
 
@@ -372,7 +376,7 @@ def session_label(now: datetime) -> str:
     closed), UNKNOWN when Schwab's answer for today is not held. A valid session is live; with
     none the last values stand. What Schwab streams is shown and recorded whatever it says.
     """
-    s = session(now.astimezone(ET).date().isoformat())
+    s = session(et_date(now).isoformat())
     if s is None:
         return UNKNOWN
     for state, windows in ((PRE_MARKET, s.pre), (RTH, s.regular), (AFTER_HOURS, s.post)):
@@ -402,7 +406,7 @@ def auction(now: datetime) -> str | None:
     otherwise and on a day Schwab says is closed; None when Schwab's answer for today is not
     held.
     """
-    s = session(now.astimezone(ET).date().isoformat())
+    s = session(et_date(now).isoformat())
     if s is None:
         return None
     if not s.regular:
@@ -421,7 +425,7 @@ def options_opened(now: datetime) -> datetime | None:
     That is the first window Schwab sent, its pre-market included; None when it sent none or
     its answer is not held.
     """
-    s = session(now.astimezone(ET).date().isoformat())
+    s = session(et_date(now).isoformat())
     return min((start for start, _end in s.option_hours_of()), default=None) if s else None
 
 
@@ -432,7 +436,7 @@ def option_window_began(now: datetime) -> datetime | None:
     window ends, inside the index options' regular window, and the options did not stop there.
     None outside every window, and when Schwab's answer for today is not held.
     """
-    s = session(now.astimezone(ET).date().isoformat())
+    s = session(et_date(now).isoformat())
     windows = _unbroken(s.option_hours_of() if s else ())
     return next((start for start, end in windows if start <= now < end), None)
 
@@ -445,7 +449,7 @@ def options_open(now: datetime, product: str | None = None) -> bool | None:
     own); None when Schwab's answer for today is not held. option_market_open leaves the
     pre-market out, for the close values.
     """
-    s = session(now.astimezone(ET).date().isoformat())
+    s = session(et_date(now).isoformat())
     if s is None:
         return None
     return any(start <= now < end for start, end in s.option_hours_of(product))
@@ -458,7 +462,7 @@ def option_market_open(now: datetime, product: str | None = None) -> bool | None
     both run to 16:15 ET: IND's regular window, EQO's post-market). False outside its windows and
     all day on a day Schwab says is closed; None when Schwab's answer for today is not held.
     """
-    s = session(now.astimezone(ET).date().isoformat())
+    s = session(et_date(now).isoformat())
     if s is None:
         return None
     return any(
@@ -512,11 +516,7 @@ def valuation_instant(now: datetime, product: str = EQUITY_OPTIONS) -> datetime:
     if option_market_open(now, product) is not False:
         return now
     closed = options_closed_at(now, product)
-    return (
-        closed
-        if closed is not None and closed.astimezone(ET).date() == now.astimezone(ET).date()
-        else now
-    )
+    return closed if closed is not None and et_date(closed) == et_date(now) else now
 
 
 def closed_since(now: datetime) -> datetime | None:
@@ -543,7 +543,7 @@ def market_session_date(now: datetime) -> date:
     session's while Closed, whose values stand until the next session opens (docs/DATA_FLOW.md
     §2 D5).
     """
-    return (closed_since(now) or now).astimezone(ET).date()
+    return et_date(closed_since(now) or now)
 
 
 def last_open(now: datetime) -> datetime | None:

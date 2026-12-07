@@ -104,7 +104,7 @@ def git(*a):
 
 SHA = git("rev-parse", "--short", "HEAD").strip()
 NOW = time_et.now()
-TODAY = dt.datetime.fromtimestamp(NOW, time_et.ET).date().isoformat()
+TODAY = time_et.et_date(NOW).isoformat()
 blobs = {}
 for row in git("ls-files", "-s").splitlines():
     meta, path = row.split("\t", 1)
