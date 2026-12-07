@@ -1913,7 +1913,6 @@ def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path, re
         # the writer's thread lets go of a round after its commit: the base is read once it has
         await until(lambda: writer.status()["rows_written"] == n and not writer._round, 30.0)
         holder.execute("BEGIN IMMEDIATE")
-        snaps.append(tracemalloc.take_snapshot())
         base = tracemalloc.get_traced_memory()[0]
         for _ in range(3):
             await publish()
@@ -1945,9 +1944,8 @@ def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path, re
     finally:
         holder.close()
     grew = "\n".join(
-        f"{d.size_diff:+,} B {d.count_diff:+,} blocks\n    "
-        + "\n    ".join(d.traceback.format(limit=6))
-        for d in snaps[1].compare_to(snaps[0], "traceback")[:12]
+        f"{s.size:,} B {s.count:,} blocks\n    " + "\n    ".join(s.traceback.format(limit=6))
+        for s in snaps[0].statistics("traceback")[:14]
     )
 
     assert _spill(during)["messages"] > 0, "the cap never engaged"
