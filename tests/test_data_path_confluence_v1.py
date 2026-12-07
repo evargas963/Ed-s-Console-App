@@ -668,7 +668,9 @@ def test_the_prior_close_has_no_hold_rate_while_a_start_holds_the_posted_levels(
     daily = fixture_json("real_spy_day_fields_and_daily_candles_2026_11_10.json")["daily"]
     recorder(tmp_path / "ed.db")
     try:
-        server._write_price_history({"symbol": "SPY", "series": "1d", "answer": daily})
+        server._write_price_history(
+            {"ticker": "SPY", "history_series": "1d", "pricehistory": daily}
+        )
         server._publish_price_levels("SPY", SPY_CLOSE.now)  # posted to the Recorder
         forget_bars("SPY")  # the restart: nothing held
         held = server._load_posted_price_levels(tmp_path / "ed.db")

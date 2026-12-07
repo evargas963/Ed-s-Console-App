@@ -76,7 +76,11 @@ _DAILY_SENT = [
 
 def _daily_msg(tk: str) -> dict:
     """Return the tape's daily candles as the daemon pushes a /pricehistory daily answer."""
-    return {"symbol": tk, "series": "1d", "answer": {"symbol": tk, "candles": _DAILY_SENT}}
+    return {
+        "ticker": tk,
+        "history_series": "1d",
+        "pricehistory": {"symbol": tk, "candles": _DAILY_SENT},
+    }
 
 
 def _daily(tk: str) -> list:

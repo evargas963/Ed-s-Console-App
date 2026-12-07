@@ -173,10 +173,10 @@ def answer(series: str, candles: list) -> dict:
     """TSLA's /pricehistory answer of `series` as the daemon publishes it."""
     return {
         "src": "schwab_pricehistory",
-        "symbol": "TSLA",
-        "series": series,
+        "ticker": "TSLA",
+        "history_series": series,
         "ts_recv": 1794806000.0,
-        "answer": {"candles": candles},
+        "pricehistory": {"candles": candles},
     }
 
 

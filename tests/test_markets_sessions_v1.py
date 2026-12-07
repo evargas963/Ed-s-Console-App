@@ -78,7 +78,8 @@ def test_the_daemon_asks_each_date_once_and_records_every_answer_as_sent(tmp_pat
             ).fetchone():
                 return []
             return con.execute(
-                "SELECT date, status, native_json FROM stream_markets_raw ORDER BY rowid"
+                "SELECT market_date, status_code, market_hours FROM stream_markets_raw "
+                "ORDER BY rowid"
             ).fetchall()
         finally:
             con.close()
@@ -112,11 +113,11 @@ def test_the_daemon_asks_each_date_once_and_records_every_answer_as_sent(tmp_pat
     assert all(q["markets"] == "equity,option" for q in schwab.asked(MARKETS))
     recorded = rows()
     assert sorted(r[0] for r in recorded) == sorted(wanted)
-    for day, status, native in recorded:
+    for day, status, hours in recorded:
         sent = MARKETS_ANSWERS[day] if day in MARKETS_ANSWERS else None
         assert status is not None, day
         if sent is not None:
-            assert (status, json.loads(native)) == (sent["status"], json.loads(sent["body"])), day
+            assert (status, json.loads(hours)) == (sent["status"], json.loads(sent["body"])), day
 
 
 def test_the_sweep_holds_each_200_answer_never_a_400_and_the_console_writes_none_again(tmp_path):
@@ -150,7 +151,7 @@ def test_the_sweep_holds_each_200_answer_never_a_400_and_the_console_writes_none
     finally:
         schwab.close()
         time_et.HELD.sessions = held
-    assert [(topic, msg["status"]) for topic, msg in published] == [
+    assert [(topic, msg["status_code"]) for topic, msg in published] == [
         ("markets.2026-09-29", MARKETS_ANSWERS["2026-09-29"]["status"]),
         ("markets.2026-10-07", 200),
     ]

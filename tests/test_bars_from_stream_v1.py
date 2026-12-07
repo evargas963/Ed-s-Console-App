@@ -23,6 +23,7 @@ import server
 import time_et
 from app.market_data.schwab.streaming import live_ui
 from app.market_data.schwab.streaming.live_push import is_forwarded
+from feed.chain_sweep import price_history_message
 from push import bars as push_bars
 from state import bar_store
 from tests.call_count import calls
@@ -83,8 +84,11 @@ def test_a_batch_of_bars_tells_each_tickers_pages_once_not_once_a_bar():
     samples). Counted with Python's own monitoring (tests/call_count.py): the ticker's bar panels
     once and its published levels once (server._levels_changed).
     """
-    daily = {"symbol": TK, "series": "1d", "answer": price_history("SPY", "1d")["body"]}
-    batch = [(f"pricehistory.{TK}.1d", daily), *((f"bar1m.{TK}", b) for b in _SPY)]
+    daily = price_history("SPY", "1d")
+    batch = [
+        price_history_message(TK, "1d", daily["body"], daily["answered_utc"]),
+        *((f"bar1m.{TK}", b) for b in _SPY),
+    ]
     at = datetime.fromtimestamp(_SPY[-1]["bar_start_ms"] / 1000 + 60, ET)
     try:
         counted = calls(
@@ -180,16 +184,7 @@ def test_the_price_history_is_taken_promptly_and_exactly_while_options_are_price
         t0, w0 = time_et.elapsed(), time_et.worked()
         server._write_streamed_bars(
             [
-                (
-                    f"pricehistory.{tk}.1m",
-                    {
-                        "src": "schwab_pricehistory",
-                        "symbol": tk,
-                        "series": "1m",
-                        "ts_recv": a["answered_utc"],
-                        "answer": a["body"],
-                    },
-                )
+                price_history_message(tk, "1m", a["body"], a["answered_utc"])
                 for tk, a in answers.items()
             ],
             datetime.fromtimestamp(answers["SPY"]["answered_utc"], ET),

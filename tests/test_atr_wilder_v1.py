@@ -34,7 +34,7 @@ def _daily() -> dict[str, list[Candle]]:
         if a["series"] == "1d"
     }
     spx = json.loads((_FX / "real_schwab_daily_spx_2026_10.json").read_text())
-    out["$SPX"] = _candles(spx["message"]["candles"])
+    out["$SPX"] = _candles(spx["pricehistory"]["candles"])
     return out
 
 

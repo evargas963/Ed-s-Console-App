@@ -61,7 +61,9 @@ def _snapshot(
         for c in price_history("SPY", "1d")["body"]["candles"]
         if datetime.fromtimestamp(c["datetime"] / 1000, ET).date() < at.date()
     ]
-    srv._write_price_history({"symbol": TK, "series": "1d", "answer": {"candles": sent}})
+    srv._write_price_history(
+        {"ticker": TK, "history_series": "1d", "pricehistory": {"candles": sent}}
+    )
     srv._publish_price_levels(TK, at)
     body = push_liquidity.liquidity_snapshot(TK, at)
     assert "hold_rates" in body, body  # the price levels just published: the panel answers
