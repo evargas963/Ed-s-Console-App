@@ -32,6 +32,7 @@ from collections.abc import Buffer
 from contextlib import closing
 from datetime import timedelta
 from pathlib import Path
+from traceback import format_stack as stack_lines
 from typing import Any
 
 import pytest
@@ -1882,7 +1883,8 @@ def test_the_record_says_the_megabytes_beside_the_messages_they_are_the_memory_o
     assert f"held in memory: {s['held']} messages (0 waiting for the database, 0.0 MB)" in s["line"]
 
 
-def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path):
+@pytest.mark.parametrize("rep", range(12))  # DIAG: twelve runs, so Linux fails at least once
+def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path, rep):
     """The cap counts each held message's memory once, when it is held.
 
     INDUCED CONDITIONS: the
@@ -1914,12 +1916,13 @@ def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path):
 
         # each symbol's current record on the bus exists before the hold, traced, so the records
         # that replace it during the hold count only their difference
-        tracemalloc.start()
+        tracemalloc.start(12)  # DIAG: twelve frames, so the diff names the caller
         await publish()
         await until(lambda: _mix_rows(db) == n, seconds=30.0)
         # the writer's thread lets go of a round after its commit: the base is read once it has
         await until(lambda: writer.status()["rows_written"] == n and not writer._round, 30.0)
         holder.execute("BEGIN IMMEDIATE")
+        snaps.append(tracemalloc.take_snapshot())  # DIAG: the base, before its read
         base = tracemalloc.get_traced_memory()[0]
         for _ in range(3):
             await publish()
@@ -1937,6 +1940,11 @@ def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path):
         counted = writer.status()["held_bytes"]
         if abs(held_memory - counted) > 0.05 * held_memory:  # DIAG: only a run that fails
             snaps.append(tracemalloc.take_snapshot())
+            where.extend(  # each thread's stack at the read, the writer's among them
+                f"thread {tid}:\n{''.join(stack_lines(f))}"
+                for tid, f in sys._current_frames().items()
+            )
+            where.append(f"round {len(writer._round)} items")
         tracemalloc.stop()
         during = writer.status()
         holder.execute("COMMIT")
@@ -1948,22 +1956,24 @@ def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path):
         return held_memory, during
 
     snaps: list[tracemalloc.Snapshot] = []
+    where: list[str] = []
     try:
         held_memory, during = asyncio.run(go())
     finally:
         holder.close()
-    grew = "\n".join(
-        f"{s.size:,} B {s.count:,} blocks {s.traceback}"
-        for snap in snaps
-        for s in snap.statistics("lineno")[:20]
+    grew = "\n".join(  # what the read holds that the base did not, by its whole traceback
+        f"{s.size_diff:+,} B {s.count_diff:+,} blocks\n" + "\n".join(s.traceback.format())
+        for s in (snaps[1].compare_to(snaps[0], "traceback")[:10] if len(snaps) == 2 else [])
     )
+    grew += "\n" + "\n".join(where)
 
     assert _spill(during)["messages"] > 0, "the cap never engaged"
     assert 0.95 * memory <= during["held_bytes"] <= memory, (
         "the hold stopped short of its cap, or passed it"
     )
     assert abs(held_memory - during["held_bytes"]) <= 0.05 * held_memory, (
-        f"the hold took {held_memory:,} bytes; the writer counted {during['held_bytes']:,}\n{grew}"
+        f"run {rep}: the hold took {held_memory:,} bytes; "
+        f"the writer counted {during['held_bytes']:,}\n{grew}"
     )
     assert (
         f"({during['waiting']} waiting for the database, {during['held_bytes'] / 1e6:.1f} MB)"
