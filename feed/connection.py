@@ -44,7 +44,7 @@ from schwab.streaming import UnparsableMessage
 
 import time_et
 from feed.schwab_client import Json
-from feed.stream import TimedStream, label, sent_at
+from feed.stream import TimedStream, answer_code, label, sent_at
 from numeric_contract import fixed_text, schwab_number
 from state.news_store import NewsHeadline
 from stream_spine import (
@@ -397,7 +397,7 @@ class Connection:
             )
             return
         sent.answers += 1
-        code, msg = response["content"]["code"], response["content"]["msg"]
+        code, msg = answer_code(response)
         log.log(
             logging.INFO if code == 0 else logging.WARNING,
             "%s %s answer %d (%d symbols, requestid %d): %s",

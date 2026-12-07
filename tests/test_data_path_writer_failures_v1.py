@@ -825,14 +825,12 @@ def _damage(path: Path, at: int, data: bytes) -> None:
 
 
 def _spill_record(content: dict, ts_recv: float) -> bytes:
-    """One captured option quote as a spill file holds it (DATA_FLOW §2 D4's format)."""
+    """One captured option quote as a spill file holds it: the bus item, [topic, message]."""
     return json.dumps(
-        {
-            "topic": f"optquote.{_CONTRACT}",
-            "msg": verbatim_msg(
-                key=_CONTRACT, content=content, src="schwab_stream", ts_recv=ts_recv
-            ),
-        }
+        [
+            f"optquote.{_CONTRACT}",
+            verbatim_msg(key=_CONTRACT, content=content, src="schwab_stream", ts_recv=ts_recv),
+        ]
     ).encode()
 
 
