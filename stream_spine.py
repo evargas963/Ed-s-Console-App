@@ -28,7 +28,7 @@ import re
 import sqlite3
 import sys
 import threading
-from collections import Counter
+from collections import Counter, deque
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -2404,8 +2404,9 @@ class CaptureWriter:
         self.lost_last_ts: float | None = None
         self._round: list[Item] = []  # the messages the writer is writing now, in order
         self._stored = 0  # how many of them are in the open batch
-        self._admitting: list[Item] = []  # the messages _admit or the stop's spill is holding now
-        self._admitted = 0  # how many of them are held (in memory, on disk or lost)
+        #: the messages _admit or the stop's spill has still to hold, in order: each leaves as it
+        #: is held (in memory, on disk or lost), so one written to disk is freed then
+        self._admitting: deque[Item] = deque()
         #: log line kind -> [minute last logged, count since]
         self._logged: dict[tuple[str, str], tuple[int, int]] = {}  # kind -> (minute, more since)
         self.state = WRITER_NOT_STARTED
@@ -2665,8 +2666,7 @@ class CaptureWriter:
                     + len(self._round)
                     - self._stored,
                 )
-                + len(self._admitting)
-                - self._admitted,
+                + len(self._admitting),
                 "held_bytes": self._waiting_bytes,
                 "spill": self._spills[0].status() if self._spills else None,
                 "spills_after": [s.status() for s in self._spills[1:]],
@@ -2745,12 +2745,10 @@ class CaptureWriter:
                 # ended the thread first; a retry's round holds its batch and what was waiting),
                 # those _admit had not yet held, and the queue. A spill file's messages are on
                 # disk: the file stays, listed as left
-                self._unrecorded(
-                    self._unwritten() + self._admitting[self._admitted :] + self._drained(q)
-                )
+                self._unrecorded(self._unwritten() + list(self._admitting) + self._drained(q))
                 self._leave_spills()
                 self._batch, self._waiting, self._round, self._stored = [], [], [], 0
-                self._admitting, self._admitted = [], 0
+                self._admitting = deque()
                 self._batch_spilled = False
             raise
 
@@ -2896,9 +2894,10 @@ class CaptureWriter:
                 holding = bool(self._waiting) or bool(self._spills)
                 with self._lock:
                     self._round, self._stored = self._waiting if holding else incoming, 0
-                if holding:  # the round's messages join the held ones, in order
-                    self._admit(incoming)
-                del incoming  # the round is held by _round only; what was spilled, on disk only
+                    if holding:  # the round's messages join the held ones, in order
+                        self._admitting = deque(incoming)
+                del incoming  # the round is held by _round, or by _admitting until each is held
+                self._admit()
                 try:
                     if conn is None:
                         conn, analyzed = writer_connection(self.db_path, self.timeout_sec), False
@@ -2938,72 +2937,66 @@ class CaptureWriter:
                     if conn is not None:
                         conn.close()  # its open transaction is rolled back
                     conn = None
-                    self._refused(e, self._unwritten(), holding, stopping)
+                    self._refused(e, holding, stopping)
                 with self._lock:  # a finished round's messages are not kept
                     self._round, self._stored = [], 0
         finally:
             if conn is not None:
                 conn.close()
 
-    def _refused(
-        self, error: BaseException, held: list[Item], holding: bool, stopping: bool
-    ) -> None:
+    def _refused(self, error: BaseException, holding: bool, stopping: bool) -> None:
         """Handle the database's refusal of a write.
 
-        The open batch is rolled back and `held` (its messages and the ones not yet written, in
-        order; spill records stay in their file) is written again after `retry_sec`. At the stop
-        what is held is left on disk.
+        The open batch is rolled back and what is unwritten (its messages and the ones not yet
+        written, in order; spill records stay in their file) is written again after `retry_sec`.
+        At the stop what is held is left on disk.
         """
         reason = f"{type(error).__name__}: {error}"
-        self._log_once_a_minute(
-            ("refused", reason),
-            "stream writer: the database refused a write, %d messages held: %s",
-            len(held),
-            reason,
-        )
         with self._lock:  # rolled back: none of the round is stored
+            unwritten = self._unwritten()
+            held = len(unwritten)
             self._batch, self._batch_spilled, self._stored = [], False, 0
             if self.state != WRITER_BLOCKED:
                 self.error_ts = self.clock()
             self.state, self.error = WRITER_BLOCKED, reason
             if not holding:  # held now: in memory up to the cap, then spilled
                 self._waiting, self._waiting_bytes = [], 0
-                self._admitting, self._admitted = held, 0
+                self._admitting = deque(unwritten)
             self._round = (
                 self._waiting
             )  # the round is what memory holds (a commit may have emptied it)
-        if not holding:
-            self._admit(held)
+        del unwritten  # each is held by _waiting, or by _admitting until it is held
+        self._log_once_a_minute(
+            ("refused", reason),
+            "stream writer: the database refused a write, %d messages held: %s",
+            held,
+            reason,
+        )
+        self._admit()
         if stopping:
             self._leave_on_disk()
             return
         self._stop_asked.wait(self.retry_sec)  # the stop, taken from the queue next, ends it
 
-    def _admit(self, items: list[Item]) -> None:
-        """Hold `items`, in order.
+    def _admit(self) -> None:
+        """Hold the messages of _admitting, in order, each taken from it as it is held.
 
         While no spill file is open, in memory while the held bytes stay within the cap; then,
         and for every newer message, in the newest spill file. Those not yet held are counted
         held (status) and, if the writer dies, not recorded.
         """
-        with self._lock:
-            self._admitting, self._admitted = items, 0
-        for item in items:
-            if not self._spills:
-                size = _held_size(item)
-                if self._waiting_bytes + size <= self.hold_cap_bytes:
-                    with self._lock:
-                        self._waiting.append(item)
-                        self._waiting_bytes += size
-                        self._admitted += 1
-                    continue
+        while self._admitting:
+            size = 0 if self._spills else _held_size(self._admitting[0])
+            if not self._spills and self._waiting_bytes + size <= self.hold_cap_bytes:
+                with self._lock:
+                    self._waiting.append(self._admitting.popleft())
+                    self._waiting_bytes += size
+                continue
             try:
                 held: _NewSpill | OSError = self._tail()
             except OSError as e:
                 held = e
-            self._spill(item, held)
-        with self._lock:
-            self._admitting, self._admitted = [], 0
+            self._spill(held)
 
     def _tail(self) -> _NewSpill:
         """Return the spill file new messages go to.
@@ -3031,14 +3024,15 @@ class CaptureWriter:
             self.left_on_disk.append(spill.status())
         self._spills = []
 
-    def _spill(self, item: Item, held: _NewSpill | OSError) -> None:
-        """Append one message of _admit or the stop's spill to the spill file `held`.
+    def _spill(self, held: _NewSpill | OSError) -> None:
+        """Append the first message of _admitting (_admit's or the stop's spill) to `held`.
 
-        It is counted in one locked section with its being held (_admitted): in `held`, or,
-        refused by the disk (`held` is the refusal when no spill file could be opened), lost
-        (neither the database nor a spill file holds it), with when it was received, a message
-        stored first told so (_tell).
+        It is counted in one locked section with its leaving _admitting: in `held`, or, refused
+        by the disk (`held` is the refusal when no spill file could be opened), lost (neither
+        the database nor a spill file holds it), with when it was received, a message stored
+        first told so (_tell).
         """
+        item = self._admitting[0]
         if isinstance(held, _NewSpill):
             try:
                 held.append(_spill_record(item))
@@ -3047,6 +3041,7 @@ class CaptureWriter:
         refused = held if isinstance(held, OSError) else None
         ts = _received(item) if refused is not None else None
         with self._lock:
+            self._admitting.popleft()
             if isinstance(held, _NewSpill):
                 held.messages += 1
             else:
@@ -3059,7 +3054,6 @@ class CaptureWriter:
                     self.lost_last_ts = (
                         ts if self.lost_last_ts is None else max(self.lost_last_ts, ts)
                     )
-            self._admitted += 1
         if refused is not None:
             self._log_once_a_minute(
                 ("lost", type(refused).__name__),
@@ -3219,10 +3213,9 @@ class CaptureWriter:
         Those not yet in it are counted as _admit's are (held; not recorded if the writer dies).
         """
         with self._lock:
-            items, self._waiting, self._waiting_bytes = self._waiting, [], 0
+            self._admitting, self._waiting, self._waiting_bytes = deque(self._waiting), [], 0
             self._round, self._stored = self._waiting, 0
-            self._admitting, self._admitted = items, 0
-        if items:
+        if self._admitting:
             began = self.error_ts if self.error_ts is not None else self.clock()
             try:
                 held: _NewSpill | OSError = _NewSpill.new(self.db_path, int(began * 1000), 0)
@@ -3231,8 +3224,7 @@ class CaptureWriter:
             else:
                 with self._lock:
                     self._spills.insert(0, held)
-            for item in items:
-                self._spill(item, held)
+            while self._admitting:
+                self._spill(held)
         with self._lock:
             self._leave_spills()
-            self._admitting, self._admitted = [], 0
