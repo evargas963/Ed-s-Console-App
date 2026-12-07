@@ -30,7 +30,7 @@ import sys
 import threading
 from collections import Counter, deque
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import IO, TYPE_CHECKING, Any, TypedDict, TypeIs, cast, override
 
@@ -47,6 +47,7 @@ from option_contract import (
     GREEK_FIELDS,
     NO_GREEKS,
     NO_TOP,
+    NOT_SENT,
     QUOTE_FIELDS,
     Streamed,
     StreamedTop,
@@ -685,21 +686,17 @@ NOT_STREAMED = Streamed(NO_TOP, NO_GREEKS)
 def read_streamed(content: dict[str, Any], stamps: dict[str, tuple[Any, Any]]) -> Streamed:
     """Read a LEVELONE record's fields (`content`, each stamped as `stamps` holds it).
 
-    Its top of book, and its Greeks, volatility, volume and the stock's price it carries, each
-    at Schwab's time of the message that brought it (a message carries only the fields that
-    changed; option_contract.stamped); a
-    Greek Schwab sends as -999 is no value, and TOTAL_VOLUME is a count as sent (a reported 0 is
-    0, AGENTS.md rule 2). Read once per version of the record, on its first read
+    Its top of book (option_contract.streamed_top), and its Greeks, volatility, volume and the
+    stock's price it carries (option_contract.streamed_greeks), each under Schwab's name at
+    Schwab's time of the message that brought it (a message carries only the fields that
+    changed); a Greek Schwab sends as -999 is no value. TOTAL_VOLUME is read here, its one
+    reader, which reads a book level's too: a count as sent (a reported 0 is 0, AGENTS.md rule
+    2), one that is not a count not held. Read once per version of the record, on its first read
     (streamed_record).
     """
-    greeks = streamed_greeks(content, stamps)
-    volume = schwab_count(content.get("TOTAL_VOLUME"))
-    if volume is not None:
-        greeks = replace(greeks, total_volume=stamped(volume, stamps["TOTAL_VOLUME"]))
-    if "UNDERLYING_PRICE" in content:
-        underlying = schwab_number(content["UNDERLYING_PRICE"])
-        greeks = replace(greeks, underlying_price=stamped(underlying, stamps["UNDERLYING_PRICE"]))
-    return Streamed(streamed_top(content), greeks)
+    count = schwab_count(content.get("TOTAL_VOLUME"))
+    volume = NOT_SENT if count is None else stamped(count, stamps["TOTAL_VOLUME"])
+    return Streamed(streamed_top(content), streamed_greeks(content, stamps, volume))
 
 
 def streamed_record(record: LevelOneRecord | None) -> Streamed:
