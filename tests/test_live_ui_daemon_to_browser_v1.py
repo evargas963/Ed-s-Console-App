@@ -339,7 +339,7 @@ def test_a_closed_schwab_socket_reads_feed_down_within_one_beat(start):
         assert msg["type"] == "feed" and msg["feed"]["schwab_socket_open"] is False
         assert row["LAST_PRICE"] == 583.41 and row["BID_PRICE"] == pytest.approx(583.40)
         assert row["feed_live"] is False and row["outage"].startswith(
-            "Schwab LEVELONE_EQUITIES feed down during "
+            "Schwab's stock quotes feed down during "
         )
 
     asyncio.run(_run(body, feed=_Feed(clock=clock)))

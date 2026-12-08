@@ -305,7 +305,7 @@ def test_the_market_context_rows_are_schwabs_three_indexes_as_sent():
         == (
             False,
             "OFFLINE",
-            "Schwab LEVELONE_EQUITIES feed down during REGULAR",
+            "Schwab's stock quotes feed down during REGULAR",
             live[k]["LAST_PRICE_text"],
         )
         for k, r in down.items()

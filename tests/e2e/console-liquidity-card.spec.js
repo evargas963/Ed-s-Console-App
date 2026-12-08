@@ -220,7 +220,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
       "price levels per side, not timeframes",
     );
     await expect(card(page).locator(".tdm-src")).toHaveText(
-      "Schwab NYSE_BOOK + NASDAQ_BOOK · aggregate, newest quote of each exchange",
+      "Schwab NYSE book + Nasdaq book · aggregate, newest quote of each exchange",
     );
     // the whole source line shows, wrapped, never cut off
     expect(
@@ -363,7 +363,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     );
     await card(page).locator('.bookvenue [data-venue="NYSE_BOOK"]').click();
     const n = READOUT_LIVE.readout.venues.NYSE_BOOK;
-    await expect(card(page).locator(".tdm-src")).toHaveText("Schwab NYSE_BOOK · live book");
+    await expect(card(page).locator(".tdm-src")).toHaveText("Schwab NYSE book · live book");
     await expect(card(page).locator(".liq-pct")).toHaveText(n.views["3"].pct_text);
     await expect(card(page).locator(".liq-dot.NYSE_BOOK")).toHaveClass(/sel/);
     await expect(card(page).locator(".liq-lbl b").first()).toHaveText(n.touch_text);
@@ -472,7 +472,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
       "NYSE + Nasdaq only — not the whole market · Book " + c.book_time_ct,
     );
     await expect(card(page).locator(".tdm-src")).toHaveText(
-      "Schwab NYSE_BOOK + NASDAQ_BOOK · aggregate, newest quote of each exchange · book " +
+      "Schwab NYSE book + Nasdaq book · aggregate, newest quote of each exchange · book " +
         c.book_time_ct +
         " · " +
         c.book_age_text +

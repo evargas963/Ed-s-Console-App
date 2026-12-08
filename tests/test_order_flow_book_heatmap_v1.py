@@ -290,7 +290,7 @@ def test_rows_outside_the_minutes_window_are_excluded():
 def test_no_book_at_all_fails_closed_with_a_plain_reason():
     d = book_heatmap_for_ticker(SYM, "NASDAQ_BOOK", minutes=60, books=RecentBooks())
     assert d["available"] is False
-    assert d["reason"] == "no NASDAQ_BOOK book with a price level since the console started"
+    assert d["reason"] == "no Nasdaq book with a price level since the console started"
 
 
 def test_with_no_book_to_draw_the_whole_answer_is_the_ticker_that_it_is_not_and_why():
@@ -305,7 +305,7 @@ def test_with_no_book_to_draw_the_whole_answer_is_the_ticker_that_it_is_not_and_
     assert no_book == {
         "ticker": SYM,
         "available": False,
-        "reason": "no NYSE_BOOK book with a price level since the console started",
+        "reason": "no NYSE book with a price level since the console started",
     }
     assert list(no_book) == ["ticker", "available", "reason"]
     for blank in ("", "   "):
@@ -316,7 +316,7 @@ def test_with_no_book_to_draw_the_whole_answer_is_the_ticker_that_it_is_not_and_
     assert panel == {
         "ticker": "ZZZZ",
         "available": False,
-        "reason": "no NASDAQ_BOOK book with a price level since the console started",
+        "reason": "no Nasdaq book with a price level since the console started",
     }
     assert list(panel) == ["ticker", "available", "reason"]
 
@@ -330,7 +330,7 @@ def test_books_with_every_level_array_empty_fail_closed_not_a_fabricated_grid():
     books = _books([(ts_recv, venue, dict(sent, BIDS=[], ASKS=[]))])
     d = book_heatmap_for_ticker(SYM, "NASDAQ_BOOK", minutes=60, books=books)
     assert d["available"] is False
-    assert d["reason"] == "no NASDAQ_BOOK book with a price level since the console started"
+    assert d["reason"] == "no Nasdaq book with a price level since the console started"
 
 
 def test_an_options_book_never_leaks_into_the_underlyings_heatmap():

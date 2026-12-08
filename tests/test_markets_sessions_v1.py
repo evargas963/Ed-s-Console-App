@@ -551,7 +551,7 @@ def test_a_stock_quote_before_schwabs_pre_market_is_shown():
         assert time_et.session_label(_et("2026-10-07 05:00")) == time_et.CLOSED
         assert (
             lmp.outage(tk, "LEVELONE_EQUITIES", at)
-            == "Schwab LEVELONE_EQUITIES feed down during CLOSED"
+            == "Schwab's stock quotes feed down during CLOSED"
         )
         assert server.resolve_spot(tk, now=at)[0] == native["LAST_PRICE"]
     finally:

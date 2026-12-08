@@ -41,6 +41,17 @@ if TYPE_CHECKING:
 #: the services the capture daemon streams the option rule's contracts on
 #: (capture.Daemon.pick_options): live until the last option market closes (time_et.options_open)
 OPTION_SERVICES = ("LEVELONE_OPTIONS", "OPTIONS_BOOK")
+#: each Schwab stream service in words, as every sentence the page shows names it: a service's
+#: own name stays on the data side (operator, message 71)
+SERVICE_WORDS = {
+    "LEVELONE_EQUITIES": "stock quotes",
+    "CHART_EQUITY": "1-minute bars",
+    "NYSE_BOOK": "NYSE book",
+    "NASDAQ_BOOK": "Nasdaq book",
+    "LEVELONE_OPTIONS": "option quotes",
+    "OPTIONS_BOOK": "options book",
+    "NEWS_HEADLINE": "news headlines",
+}
 #: the words of a value's state, served to the page: updating now; its feed down; its market not
 #: trading
 LIVE, OFFLINE, NOT_LIVE = "LIVE", "OFFLINE", "NOT LIVE"
@@ -520,10 +531,10 @@ def _judge(
     if not feed_up(feed):
         # the session as the header says it (time_et.SESSION_WORDS), one word for one state
         session = SESSION_WORDS[session_label(datetime.fromtimestamp(now, ET))]
-        return OFFLINE, f"Schwab {service} feed down during {session}"
+        return OFFLINE, f"Schwab's {SERVICE_WORDS[service]} feed down during {session}"
     t, held = ticker_storage_key(symbol), feed.held_symbols.get(service)
     if not t or held is None or t not in held:  # the heartbeat says Schwab delivers it, or not
-        return NOT_LIVE, f"{display_symbol(t)} is not streamed on Schwab {service}"
+        return NOT_LIVE, f"{display_symbol(t)} is not streamed on Schwab's {SERVICE_WORDS[service]}"
     why = not_trading(symbol, service, now, market)
     return (LIVE, None) if why is None else (NOT_LIVE, why)
 

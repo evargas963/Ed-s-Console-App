@@ -34432,7 +34432,7 @@
             "live": true,
             "book_time_ct": "Thu 11/12 09:30 AM CT",
             "book_age_text": "53s",
-            "source_text": "Schwab NYSE_BOOK \u00b7 live book",
+            "source_text": "Schwab NYSE book \u00b7 live book",
             "no_number_text": null,
             "no_number_head": null,
             "dedup_partial_text": null,
@@ -35115,7 +35115,7 @@
             "live": true,
             "book_time_ct": "Thu 11/12 09:30 AM CT",
             "book_age_text": "53s",
-            "source_text": "Schwab NASDAQ_BOOK \u00b7 live book",
+            "source_text": "Schwab Nasdaq book \u00b7 live book",
             "no_number_text": null,
             "no_number_head": null,
             "dedup_partial_text": null,
@@ -35798,7 +35798,7 @@
             "live": true,
             "book_time_ct": "Thu 11/12 09:30 AM CT",
             "book_age_text": "53s",
-            "source_text": "Schwab NYSE_BOOK + NASDAQ_BOOK \u00b7 aggregate, newest quote of each exchange",
+            "source_text": "Schwab NYSE book + Nasdaq book \u00b7 aggregate, newest quote of each exchange",
             "no_number_text": null,
             "no_number_head": null,
             "dedup_partial_text": null,
@@ -36675,7 +36675,7 @@
             "live": true,
             "book_time_ct": "Thu 11/12 09:30 AM CT",
             "book_age_text": "53s",
-            "source_text": "Schwab NYSE_BOOK \u00b7 live book",
+            "source_text": "Schwab NYSE book \u00b7 live book",
             "no_number_text": null,
             "no_number_head": null,
             "dedup_partial_text": null,
@@ -37358,7 +37358,7 @@
             "live": true,
             "book_time_ct": "Thu 11/12 09:30 AM CT",
             "book_age_text": "53s",
-            "source_text": "Schwab NASDAQ_BOOK \u00b7 live book",
+            "source_text": "Schwab Nasdaq book \u00b7 live book",
             "no_number_text": null,
             "no_number_head": null,
             "dedup_partial_text": null,
@@ -38041,7 +38041,7 @@
             "live": true,
             "book_time_ct": "Thu 11/12 09:30 AM CT",
             "book_age_text": "53s",
-            "source_text": "Schwab NYSE_BOOK + NASDAQ_BOOK \u00b7 aggregate, newest quote of each exchange",
+            "source_text": "Schwab NYSE book + Nasdaq book \u00b7 aggregate, newest quote of each exchange",
             "no_number_text": null,
             "no_number_head": null,
             "dedup_partial_text": null,
@@ -38373,7 +38373,7 @@
       "levels_age_text": "0s",
       "levels_time_ct": "Thu 11/12 09:31 AM CT",
       "levels_said": "LIVE \u00b7 Thu 11/12 09:31 AM CT",
-      "bar_source": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
+      "bar_source": "Schwab's price history and streamed 1-minute bars",
       "levels": [
         {
           "id": "call_wall",
@@ -38493,7 +38493,7 @@
             "session_scope": "RTH",
             "semantic_scope": "prior_rth_session",
             "window": "2026-11-11 RTH (most recent prior RTH session)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -38537,7 +38537,7 @@
             "session_scope": "extended",
             "semantic_scope": "overnight_window",
             "window": "2026-11-11 RTH close -> 2026-11-12 RTH open",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -38561,7 +38561,7 @@
             "session_scope": "RTH",
             "semantic_scope": "prior_rth_session",
             "window": "2026-11-11 RTH (most recent prior RTH session)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -38669,7 +38669,7 @@
             "session_scope": "RTH",
             "semantic_scope": "prior_rth_session",
             "window": "2026-11-11 RTH (most recent prior RTH session)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -38693,7 +38693,7 @@
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
             "window": "2026-11-12 first 15m RTH",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -38716,8 +38716,8 @@
             "producer": "calc.liquidity_value_engine.compute_volume_profile_levels",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -38760,8 +38760,8 @@
             "producer": "calc.liquidity_value_engine.compute_volume_profile_levels",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -38784,8 +38784,8 @@
             "producer": "calc.liquidity_value_engine.compute_session_vwap_series",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -38808,8 +38808,8 @@
             "producer": "calc.liquidity_value_engine.compute_volume_profile_levels",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -38853,7 +38853,7 @@
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
             "window": "2026-11-12 first 15m RTH",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -38901,7 +38901,7 @@
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
             "window": "2026-11-12 first 15m RTH",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -38925,7 +38925,7 @@
             "session_scope": "extended",
             "semantic_scope": "overnight_window",
             "window": "2026-11-11 RTH close -> 2026-11-12 RTH open",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -39227,7 +39227,7 @@
             "session_scope": "RTH",
             "semantic_scope": "prior_rth_session",
             "window": "2026-11-11 RTH (most recent prior RTH session)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -39251,7 +39251,7 @@
             "session_scope": "extended",
             "semantic_scope": "overnight_window",
             "window": "2026-11-11 RTH close -> 2026-11-12 RTH open",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -39275,7 +39275,7 @@
             "session_scope": "RTH",
             "semantic_scope": "prior_rth_session",
             "window": "2026-11-11 RTH (most recent prior RTH session)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -39323,7 +39323,7 @@
             "session_scope": "RTH",
             "semantic_scope": "prior_rth_session",
             "window": "2026-11-11 RTH (most recent prior RTH session)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -39347,7 +39347,7 @@
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
             "window": "2026-11-12 first 15m RTH",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -39370,8 +39370,8 @@
             "producer": "calc.liquidity_value_engine.compute_volume_profile_levels",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -39414,8 +39414,8 @@
             "producer": "calc.liquidity_value_engine.compute_volume_profile_levels",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -39438,8 +39438,8 @@
             "producer": "calc.liquidity_value_engine.compute_session_vwap_series",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -39462,8 +39462,8 @@
             "producer": "calc.liquidity_value_engine.compute_volume_profile_levels",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -39507,7 +39507,7 @@
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
             "window": "2026-11-12 first 15m RTH",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -39555,7 +39555,7 @@
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
             "window": "2026-11-12 first 15m RTH",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -39579,7 +39579,7 @@
             "session_scope": "extended",
             "semantic_scope": "overnight_window",
             "window": "2026-11-11 RTH close -> 2026-11-12 RTH open",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -40220,7 +40220,7 @@
       "levels_age_text": "0s",
       "levels_time_ct": "Thu 11/12 09:31 AM CT",
       "levels_said": "LIVE \u00b7 Thu 11/12 09:31 AM CT",
-      "bar_source": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
+      "bar_source": "Schwab's price history and streamed 1-minute bars",
       "levels": [
         {
           "id": "call_wall",
@@ -40340,7 +40340,7 @@
             "session_scope": "RTH",
             "semantic_scope": "prior_rth_session",
             "window": "2026-11-11 RTH (most recent prior RTH session)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -40384,7 +40384,7 @@
             "session_scope": "extended",
             "semantic_scope": "overnight_window",
             "window": "2026-11-11 RTH close -> 2026-11-12 RTH open",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -40408,7 +40408,7 @@
             "session_scope": "RTH",
             "semantic_scope": "prior_rth_session",
             "window": "2026-11-11 RTH (most recent prior RTH session)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -40516,7 +40516,7 @@
             "session_scope": "RTH",
             "semantic_scope": "prior_rth_session",
             "window": "2026-11-11 RTH (most recent prior RTH session)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -40540,7 +40540,7 @@
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
             "window": "2026-11-12 first 15m RTH",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -40563,8 +40563,8 @@
             "producer": "calc.liquidity_value_engine.compute_volume_profile_levels",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -40607,8 +40607,8 @@
             "producer": "calc.liquidity_value_engine.compute_volume_profile_levels",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -40631,8 +40631,8 @@
             "producer": "calc.liquidity_value_engine.compute_session_vwap_series",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -40655,8 +40655,8 @@
             "producer": "calc.liquidity_value_engine.compute_volume_profile_levels",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -40700,7 +40700,7 @@
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
             "window": "2026-11-12 first 15m RTH",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -40748,7 +40748,7 @@
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
             "window": "2026-11-12 first 15m RTH",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -40772,7 +40772,7 @@
             "session_scope": "extended",
             "semantic_scope": "overnight_window",
             "window": "2026-11-11 RTH close -> 2026-11-12 RTH open",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -41074,7 +41074,7 @@
             "session_scope": "RTH",
             "semantic_scope": "prior_rth_session",
             "window": "2026-11-11 RTH (most recent prior RTH session)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -41098,7 +41098,7 @@
             "session_scope": "extended",
             "semantic_scope": "overnight_window",
             "window": "2026-11-11 RTH close -> 2026-11-12 RTH open",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -41122,7 +41122,7 @@
             "session_scope": "RTH",
             "semantic_scope": "prior_rth_session",
             "window": "2026-11-11 RTH (most recent prior RTH session)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -41170,7 +41170,7 @@
             "session_scope": "RTH",
             "semantic_scope": "prior_rth_session",
             "window": "2026-11-11 RTH (most recent prior RTH session)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -41194,7 +41194,7 @@
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
             "window": "2026-11-12 first 15m RTH",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -41217,8 +41217,8 @@
             "producer": "calc.liquidity_value_engine.compute_volume_profile_levels",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -41261,8 +41261,8 @@
             "producer": "calc.liquidity_value_engine.compute_volume_profile_levels",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -41285,8 +41285,8 @@
             "producer": "calc.liquidity_value_engine.compute_session_vwap_series",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -41309,8 +41309,8 @@
             "producer": "calc.liquidity_value_engine.compute_volume_profile_levels",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -41354,7 +41354,7 @@
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
             "window": "2026-11-12 first 15m RTH",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -41402,7 +41402,7 @@
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
             "window": "2026-11-12 first 15m RTH",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -41426,7 +41426,7 @@
             "session_scope": "extended",
             "semantic_scope": "overnight_window",
             "window": "2026-11-11 RTH close -> 2026-11-12 RTH open",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -42019,7 +42019,7 @@
       "levels_age_text": "0s",
       "levels_time_ct": "Thu 11/12 09:31 AM CT",
       "levels_said": "LIVE \u00b7 Thu 11/12 09:31 AM CT",
-      "bar_source": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
+      "bar_source": "Schwab's price history and streamed 1-minute bars",
       "levels": [
         {
           "id": "call_wall",
@@ -42139,7 +42139,7 @@
             "session_scope": "RTH",
             "semantic_scope": "prior_rth_session",
             "window": "2026-11-11 RTH (most recent prior RTH session)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -42183,7 +42183,7 @@
             "session_scope": "extended",
             "semantic_scope": "overnight_window",
             "window": "2026-11-11 RTH close -> 2026-11-12 RTH open",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -42207,7 +42207,7 @@
             "session_scope": "RTH",
             "semantic_scope": "prior_rth_session",
             "window": "2026-11-11 RTH (most recent prior RTH session)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -42315,7 +42315,7 @@
             "session_scope": "RTH",
             "semantic_scope": "prior_rth_session",
             "window": "2026-11-11 RTH (most recent prior RTH session)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -42339,7 +42339,7 @@
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
             "window": "2026-11-12 first 15m RTH",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -42362,8 +42362,8 @@
             "producer": "calc.liquidity_value_engine.compute_volume_profile_levels",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -42406,8 +42406,8 @@
             "producer": "calc.liquidity_value_engine.compute_volume_profile_levels",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -42430,8 +42430,8 @@
             "producer": "calc.liquidity_value_engine.compute_session_vwap_series",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -42454,8 +42454,8 @@
             "producer": "calc.liquidity_value_engine.compute_volume_profile_levels",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -42499,7 +42499,7 @@
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
             "window": "2026-11-12 first 15m RTH",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -42547,7 +42547,7 @@
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
             "window": "2026-11-12 first 15m RTH",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -42571,7 +42571,7 @@
             "session_scope": "extended",
             "semantic_scope": "overnight_window",
             "window": "2026-11-11 RTH close -> 2026-11-12 RTH open",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -42873,7 +42873,7 @@
             "session_scope": "RTH",
             "semantic_scope": "prior_rth_session",
             "window": "2026-11-11 RTH (most recent prior RTH session)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -42897,7 +42897,7 @@
             "session_scope": "extended",
             "semantic_scope": "overnight_window",
             "window": "2026-11-11 RTH close -> 2026-11-12 RTH open",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -42921,7 +42921,7 @@
             "session_scope": "RTH",
             "semantic_scope": "prior_rth_session",
             "window": "2026-11-11 RTH (most recent prior RTH session)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -42969,7 +42969,7 @@
             "session_scope": "RTH",
             "semantic_scope": "prior_rth_session",
             "window": "2026-11-11 RTH (most recent prior RTH session)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -42993,7 +42993,7 @@
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
             "window": "2026-11-12 first 15m RTH",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -43016,8 +43016,8 @@
             "producer": "calc.liquidity_value_engine.compute_volume_profile_levels",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -43060,8 +43060,8 @@
             "producer": "calc.liquidity_value_engine.compute_volume_profile_levels",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -43084,8 +43084,8 @@
             "producer": "calc.liquidity_value_engine.compute_session_vwap_series",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -43108,8 +43108,8 @@
             "producer": "calc.liquidity_value_engine.compute_volume_profile_levels",
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
-            "window": "2026-11-12 RTH (canonical snapshot over Schwab /pricehistory 1-minute bars and CHART_EQUITY)",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "window": "2026-11-12 RTH (canonical snapshot over Schwab's price history and streamed 1-minute bars)",
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -43153,7 +43153,7 @@
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
             "window": "2026-11-12 first 15m RTH",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -43201,7 +43201,7 @@
             "session_scope": "RTH",
             "semantic_scope": "session_rth",
             "window": "2026-11-12 first 15m RTH",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -43225,7 +43225,7 @@
             "session_scope": "extended",
             "semantic_scope": "overnight_window",
             "window": "2026-11-11 RTH close -> 2026-11-12 RTH open",
-            "vendor_basis": "1m bars (Schwab /pricehistory 1-minute bars and CHART_EQUITY); Schwab streamed bars"
+            "vendor_basis": "1-minute bars (Schwab's price history and streamed 1-minute bars)"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:29 AM CT"
@@ -66856,7 +66856,7 @@
         "label": "Thu 11/12 09:29 AM CT"
       },
       "none_said": null,
-      "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
+      "source_said": "Schwab's price history and streamed 1-minute bars",
       "forming": {
         "tf": "1",
         "bars": [],
@@ -78051,7 +78051,7 @@
         "label": "Thu 11/12 09:29 AM CT"
       },
       "none_said": null,
-      "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
+      "source_said": "Schwab's price history and streamed 1-minute bars",
       "forming": {
         "tf": "5",
         "bars": [],
@@ -85484,7 +85484,7 @@
         "label": "Thu 11/12 09:29 AM CT"
       },
       "none_said": null,
-      "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
+      "source_said": "Schwab's price history and streamed 1-minute bars",
       "forming": {
         "tf": "15",
         "bars": [],
@@ -86562,7 +86562,7 @@
       "label": "Thu 11/12 09:29 AM CT"
     },
     "none_said": null,
-    "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
+    "source_said": "Schwab's price history and streamed 1-minute bars",
     "forming": {
       "tf": "15",
       "bars": [],
@@ -87659,7 +87659,7 @@
       "label": "Thu 11/12 09:29 AM CT"
     },
     "none_said": null,
-    "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
+    "source_said": "Schwab's price history and streamed 1-minute bars",
     "forming": {
       "tf": "1",
       "bars": [],

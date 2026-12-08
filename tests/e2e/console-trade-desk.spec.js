@@ -478,7 +478,7 @@ test("Desk: an offline price keeps its last trade time on the map", async ({ pag
       trade_time_ct: "14:00:01 CT",
       feed_live: false,
       feed_label: "OFFLINE",
-      outage: "Schwab LEVELONE_EQUITIES feed down during RTH",
+      outage: "Schwab's stock quotes feed down during RTH",
     }),
     priceRow("$VIX", 16.4, {
       trade_time_ct: "14:00:02 CT",
@@ -486,13 +486,13 @@ test("Desk: an offline price keeps its last trade time on the map", async ({ pag
       REGULAR_MARKET_CHANGE_PERCENT_text: "+1.20%",
       feed_live: false,
       feed_label: "OFFLINE",
-      outage: "Schwab LEVELONE_EQUITIES feed down during RTH",
+      outage: "Schwab's stock quotes feed down during RTH",
     }),
     priceRow("SPY", 771.3, {
       trade_time_ct: "14:00:03 CT",
       feed_live: false,
       feed_label: "OFFLINE",
-      outage: "Schwab LEVELONE_EQUITIES feed down during RTH",
+      outage: "Schwab's stock quotes feed down during RTH",
       TOTAL_VOLUME: 1000,
     }),
   ]);
@@ -500,7 +500,7 @@ test("Desk: an offline price keeps its last trade time on the map", async ({ pag
   await expect(page.locator("#tdmIdxSPX")).toContainText("OFFLINE · last trade 14:00:01 CT");
   await expect(page.locator("#tdmIdxSPX")).toHaveAttribute(
     "title",
-    "Schwab LEVELONE_EQUITIES feed down during RTH",
+    "Schwab's stock quotes feed down during RTH",
   );
   await expect(page.locator("#tdmCardVol")).toContainText(
     "16.40 (+1.20%) · OFFLINE · last trade 14:00:02 CT",
@@ -508,7 +508,7 @@ test("Desk: an offline price keeps its last trade time on the map", async ({ pag
   await expect(page.locator("#tdmCardFlow")).toContainText("OFFLINE");
   await expect(page.locator("#tdmCardFlow .tdm-src")).toContainText("last trade 14:00:03 CT");
   await expect(page.locator("#tdmCardFlow .tdm-src")).toContainText(
-    "Schwab LEVELONE_EQUITIES feed down during RTH",
+    "Schwab's stock quotes feed down during RTH",
   );
 });
 
@@ -769,7 +769,7 @@ test("Desk: a book whose market is closed reads BOOK NOT LIVE and keeps Schwab's
   await expect(page.locator('#tdmCardLiq [data-liqvenue="COMPOSITE"]')).toHaveClass(/\bon\b/);
   await expect(page.locator("#tdmCardLiq .liq-body")).toContainText("2,160");
   await expect(page.locator("#tdmCardLiq .tdm-src")).toContainText(
-    "Schwab NYSE_BOOK · aggregate, newest quote of each exchange",
+    "Schwab NYSE book · aggregate, newest quote of each exchange",
   );
   expect(errs).toEqual([]);
 });
@@ -1426,7 +1426,7 @@ test.describe("Trade Desk renders served values", () => {
     await openView(page, "trade-desk", "desk");
     const bars = page.locator("#tdmFoot span", { hasText: "Bars:" }).locator("b");
     // served: where the bars come from (push.bars source_said)
-    expect(BARS.source_said).toBe("Schwab /pricehistory 1-minute bars and CHART_EQUITY");
+    expect(BARS.source_said).toBe("Schwab's price history and streamed 1-minute bars");
     await expect(bars).toHaveText(BARS.source_said);
     await page.evaluate(() => window.EdShell.setTicker("MU"));
     await expect(page.locator("#tdmChartEmpty")).toHaveText(NO_BARS);
@@ -1547,7 +1547,7 @@ test.describe("Trade Desk renders served values", () => {
       .poll(line)
       .toEqual({ price: SPOT, title: "LAST · OFFLINE · last trade " + TRADE, color: stale });
     // Schwab's feed down (the row's own verdict): the served word, why, the time and its age
-    const OUTAGE = "Schwab LEVELONE_EQUITIES feed down during RTH";
+    const OUTAGE = "Schwab's stock quotes feed down during RTH";
     sock.quotes([
       priceRow("SPY", SPOT, {
         trade_time_ct: TRADE,
@@ -1696,13 +1696,13 @@ test.describe("Trade Desk renders served values", () => {
   const STOPPED_ROW = priceRow("SPY", 773.1269, {
     feed_live: false,
     feed_label: "OFFLINE",
-    outage: "Schwab LEVELONE_EQUITIES feed down during After-Hours",
+    outage: "Schwab's stock quotes feed down during After-Hours",
     trade_time_ct: "Thu 10/22 03:39 PM CT",
     trade_age_text: "1h 21m",
   });
   // the words the header's row puts beside every value computed from that price (one producer)
   const STOPPED_MARK =
-    " · OFFLINE: Schwab LEVELONE_EQUITIES feed down during After-Hours · last trade Thu 10/22 03:39 PM CT · 1h 21m";
+    " · OFFLINE: Schwab's stock quotes feed down during After-Hours · last trade Thu 10/22 03:39 PM CT · 1h 21m";
   async function routeStopped(page) {
     await intercept(page, [STOPPED_ROW]); // every route answered in its real shape, then the stopped price's levels
     deskPanels().levels = levelsAt(STOPPED);
@@ -2162,7 +2162,7 @@ test.describe("Trade Desk renders served values", () => {
     deskPanels().book = Object.assign({}, MICRO, {
       book_time_ct: BOOK_TIME,
       book_when_age_text: BOOK_TIME + " · 1s",
-      top_outage: "Schwab NASDAQ_BOOK feed down during RTH",
+      top_outage: "Schwab's Nasdaq book feed down during RTH",
       top_feed_label: "OFFLINE",
     });
     await holdClock(page); // the silence watch fires only when the test moves the page's time

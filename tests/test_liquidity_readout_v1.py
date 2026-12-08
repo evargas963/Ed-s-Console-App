@@ -487,7 +487,7 @@ def test_with_one_book_the_composite_is_that_book():
     assert got["NYSE_BOOK"]["no_number_head"] == "NO BOOK"
     assert got[e.COMPOSITE]["no_number_text"] is None
     assert got[e.COMPOSITE]["source_text"].startswith(
-        "Schwab NASDAQ_BOOK · aggregate, newest quote of each exchange"
+        "Schwab Nasdaq book · aggregate, newest quote of each exchange"
     )
 
 
@@ -500,7 +500,7 @@ def test_a_nasdaq_only_composite_is_live_while_the_feed_holds_both_books():
     rows = [r for r in _ROWS if r[1] == "NASDAQ_BOOK"]
     comp = build_readout_payload(rows=rows)["readout"]["venues"][e.COMPOSITE]
     assert (comp["live"], comp["feed_label"], comp["books"]) == (True, "LIVE", ["NASDAQ_BOOK"])
-    assert comp["source_text"] == "Schwab NASDAQ_BOOK · aggregate, newest quote of each exchange"
+    assert comp["source_text"] == "Schwab Nasdaq book · aggregate, newest quote of each exchange"
     assert comp["views"]["5"]["pct"] is not None
 
 
@@ -508,7 +508,7 @@ def test_with_no_book_the_composite_names_the_two_books_it_reads():
     got = _served(_NO_BOOK)[e.COMPOSITE]
     assert got["no_number_head"] == "NO BOOK"
     assert got["source_text"].startswith(
-        "Schwab NYSE_BOOK + NASDAQ_BOOK · aggregate, newest quote of each exchange · no book"
+        "Schwab NYSE book + Nasdaq book · aggregate, newest quote of each exchange · no book"
     )
 
 
@@ -970,9 +970,9 @@ def test_the_route_serves_the_readout_of_both_books_and_the_composite_live():
     assert set(rd["disagree_said"]) == {"1", "3", "5"} and "weights" not in rd["explanations"]
     assert (rd["auction"], rd["auction_text"]) == ("NONE", None)
     assert [rd["venues"][v]["source_text"] for v in (*e.BOOK_VENUES, e.COMPOSITE)] == [
-        "Schwab NYSE_BOOK · live book",
-        "Schwab NASDAQ_BOOK · live book",
-        "Schwab NYSE_BOOK + NASDAQ_BOOK · aggregate, newest quote of each exchange",
+        "Schwab NYSE book · live book",
+        "Schwab Nasdaq book · live book",
+        "Schwab NYSE book + Nasdaq book · aggregate, newest quote of each exchange",
     ]
     assert rd["explanations"] == e.READOUT_DETAIL
     # the readout served is the one the intake computed on the newest book, not a second one
@@ -1008,10 +1008,10 @@ def test_a_book_without_its_time_says_not_live_and_that_no_time_was_sent():
     nyse = {k: v for k, v in _PAIR["NYSE_BOOK"]["content"].items() if k != "BOOK_TIME"}
     got = _served(_readout({"NYSE_BOOK": nyse, "NASDAQ_BOOK": _PAIR["NASDAQ_BOOK"]["content"]}))
     assert got["NYSE_BOOK"]["source_text"].startswith(
-        "Schwab NYSE_BOOK · not live, no book time sent"
+        "Schwab NYSE book · not live, no book time sent"
     )
     assert got[e.COMPOSITE]["source_text"].startswith(
-        "Schwab NYSE_BOOK + NASDAQ_BOOK · aggregate, newest quote of each exchange · not live, no"
+        "Schwab NYSE book + Nasdaq book · aggregate, newest quote of each exchange · not live, no"
         " book time sent"
     )
 

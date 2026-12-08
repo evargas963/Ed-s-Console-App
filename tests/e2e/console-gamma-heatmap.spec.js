@@ -222,12 +222,12 @@ let panels, sock;
 const STOPPED_ROW = priceRow("SPY", 601.23, {
   feed_live: false,
   feed_label: "OFFLINE",
-  outage: "Schwab LEVELONE_EQUITIES feed down during RTH",
+  outage: "Schwab's stock quotes feed down during RTH",
   trade_time_ct: "14:00:01 CT",
   trade_age_text: "4s",
 });
 const STOPPED_MARK =
-  " · OFFLINE: Schwab LEVELONE_EQUITIES feed down during RTH · last trade 14:00:01 CT · 4s";
+  " · OFFLINE: Schwab's stock quotes feed down during RTH · last trade 14:00:01 CT · 4s";
 // the page's socket with these panels and the pushed price `rows`
 async function socketWith(page, rows) {
   sock = await mockPriceSocket(page, rows, undefined, panels);

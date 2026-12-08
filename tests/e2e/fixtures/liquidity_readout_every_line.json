@@ -187,7 +187,7 @@
         "no_number_head": null,
         "no_number_text": null,
         "one_sided_text": null,
-        "source_text": "Schwab NYSE_BOOK + NASDAQ_BOOK \u00b7 aggregate, newest quote of each exchange \u00b7 book Mon 11/02 11:49 AM CT \u00b7 3h old \u00b7 not live",
+        "source_text": "Schwab NYSE book + Nasdaq book \u00b7 aggregate, newest quote of each exchange \u00b7 book Mon 11/02 11:49 AM CT \u00b7 3h old \u00b7 not live",
         "touch_flag": "BOOK CROSSED",
         "touch_pct": 60.0,
         "touch_state": "CROSSED",
@@ -870,7 +870,7 @@
         "no_number_head": null,
         "no_number_text": null,
         "one_sided_text": null,
-        "source_text": "Schwab NASDAQ_BOOK \u00b7 book Mon 11/02 11:49 AM CT \u00b7 3h old \u00b7 not live",
+        "source_text": "Schwab Nasdaq book \u00b7 book Mon 11/02 11:49 AM CT \u00b7 3h old \u00b7 not live",
         "touch_flag": null,
         "touch_pct": -28.57142857142857,
         "touch_state": null,
@@ -1553,7 +1553,7 @@
         "no_number_head": null,
         "no_number_text": null,
         "one_sided_text": null,
-        "source_text": "Schwab NYSE_BOOK \u00b7 book Mon 11/02 11:49 AM CT \u00b7 3h old \u00b7 not live",
+        "source_text": "Schwab NYSE book \u00b7 book Mon 11/02 11:49 AM CT \u00b7 3h old \u00b7 not live",
         "touch_flag": "BOOK CROSSED",
         "touch_pct": 60.0,
         "touch_state": "CROSSED",
@@ -2238,6 +2238,6 @@
     "BID_SIZE": 80.0,
     "BID_SIZE_text": "80"
   },
-  "top_outage": "Schwab LEVELONE_EQUITIES feed down during REGULAR",
+  "top_outage": "Schwab's stock quotes feed down during REGULAR",
   "venue": "NYSE_BOOK"
 }

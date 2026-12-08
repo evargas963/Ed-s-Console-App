@@ -414,13 +414,13 @@ def test_d5_a_feed_down_in_an_open_session_keeps_the_last_price_and_the_book():
     s = _served_at(_RTH, feed_live=False)
     assert s["row"]["LAST_PRICE"] == 767.39 and s["row"]["BID_PRICE"] == 767.38
     assert s["row"]["feed_live"] is False
-    assert s["row"]["outage"] == "Schwab LEVELONE_EQUITIES feed down during REGULAR"
+    assert s["row"]["outage"] == "Schwab's stock quotes feed down during REGULAR"
     assert s["spot"][0] == 767.39 and s["spot"][1] == server.SPOT_SOURCE_PLANE
     assert s["equity_book"]["top_of_book"]["BID_PRICE"] == 767.38
     assert s["equity_book"]["top_of_book"]["ASK_PRICE"] == 767.40
-    assert s["equity_book"]["top_outage"] == "Schwab LEVELONE_EQUITIES feed down during REGULAR"
+    assert s["equity_book"]["top_outage"] == "Schwab's stock quotes feed down during REGULAR"
     assert s["option_book"]["top_of_book"]["ASK_PRICE"] == _EVENTS[0]["content"]["ASK_PRICE"]
-    assert s["option_book"]["top_outage"] == "Schwab LEVELONE_OPTIONS feed down during REGULAR"
+    assert s["option_book"]["top_outage"] == "Schwab's option quotes feed down during REGULAR"
     assert s["equity_book"]["top_feed_label"] == s["option_book"]["top_feed_label"] == "OFFLINE"
     assert s["equity_book"]["book_feed_label"] == "OFFLINE"
 
@@ -432,12 +432,12 @@ def test_d5_while_closed_a_feed_down_keeps_the_last_values_and_says_so():
     """
     s = _served_at(_CLOSED, feed_live=False)
     assert s["row"]["LAST_PRICE"] == 767.39
-    assert s["row"]["outage"] == "Schwab LEVELONE_EQUITIES feed down during CLOSED"
+    assert s["row"]["outage"] == "Schwab's stock quotes feed down during CLOSED"
     assert s["spot"][0] == 767.39
     assert s["equity_book"]["top_of_book"]["BID_PRICE"] == 767.38
-    assert s["equity_book"]["top_outage"] == "Schwab LEVELONE_EQUITIES feed down during CLOSED"
+    assert s["equity_book"]["top_outage"] == "Schwab's stock quotes feed down during CLOSED"
     assert s["option_book"]["top_of_book"]["ASK_PRICE"] == _EVENTS[0]["content"]["ASK_PRICE"]
-    assert s["option_book"]["top_outage"] == "Schwab LEVELONE_OPTIONS feed down during CLOSED"
+    assert s["option_book"]["top_outage"] == "Schwab's option quotes feed down during CLOSED"
 
 
 def test_d5_a_live_feed_in_an_open_session_serves_the_newest_values():

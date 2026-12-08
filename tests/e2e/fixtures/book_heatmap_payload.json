@@ -11730,5 +11730,5 @@
       "dominant_side": "ASK"
     }
   ],
-  "method": "the venue's books in the console's memory, one per second, in the window ending at the newest, binned into n_buckets time columns x Schwab's BID_PRICE/ASK_PRICE rows; cell value = the LAST observed TOTAL_VOLUME at that price within the bucket -- never summed across repeated observations of the same resting size."
+  "method": "the venue's books in the console's memory, one per second, in the window ending at the newest, binned into time columns by the book's bid and ask prices; a cell is the last size seen at that price within the column, never summed across repeated observations of the same resting size."
 }
