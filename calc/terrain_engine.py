@@ -156,9 +156,9 @@ class StrikeRows(MeasureRows):
 
 
 class PerStrikeView(StrikeRows):
-    """per_strike_view's rows: the whole book's, and each listed expiry's own (`by_expiry`)."""
+    """per_strike_view's rows: the whole book's, and each listed expiry's own."""
 
-    by_expiry: dict[str, StrikeRows]
+    strike_rows_by_expiry: dict[str, StrikeRows]
 
 
 #: where the busiest strikes sit against the walls (PositioningMigration's busiest_vs_walls): all
@@ -1064,7 +1064,7 @@ def per_strike_view(
     listed = sorted({expiry for expiry, _dte in books if expiry is not None})
     return {
         **_strike_rows(exposures, charm_by_strike),
-        "by_expiry": {
+        "strike_rows_by_expiry": {
             expiry: _strike_rows(expiry_book(books, expiry), charm_by_expiry[expiry])
             for expiry in listed
         },

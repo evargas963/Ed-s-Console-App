@@ -265,7 +265,7 @@ def test_every_value_is_what_it_was():
             assert snap.per_strike[key] == (len(out), sent_oi, no_oi), (tk, key)
         was = _as_said_now(_per_strike_keys(BEFORE[tk], {"all": "gex"}, {"near", "far"}))
         was = _deleted_unread(_dex_unread(was))
-        now = _dex_unread(_per_strike_keys(canonical(snap), {}, {"by_expiry", "charm"}))
+        now = _dex_unread(_per_strike_keys(canonical(snap), {}, {"strike_rows_by_expiry", "charm"}))
         now = _counts_unread(now)
         assert _field(now, VALUED_AT) == VALUED[tk], tk
         assert _field(now, SAME_DAY_LEFT_OUT) is None, tk

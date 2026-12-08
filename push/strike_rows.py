@@ -236,7 +236,7 @@ def expiry_unreadable(params: dict[str, Any]) -> str | None:
 
 def rows_of(view: PerStrikeView, expiry: str | None) -> StrikeRows | None:
     """Return the rows of `expiry` (None: the whole book's); None when `view` lists no such one."""
-    return view if expiry is None else view["by_expiry"].get(expiry)
+    return view if expiry is None else view["strike_rows_by_expiry"].get(expiry)
 
 
 def window_asked(params: dict[str, Any]) -> tuple[str, float | None, int] | str:

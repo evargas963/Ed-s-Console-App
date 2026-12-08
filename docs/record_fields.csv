@@ -272,10 +272,14 @@ calc.terrain_engine.LevelMove,id,ours:calc.terrain_engine.level_moves,"The Key L
 calc.terrain_engine.LevelMove,prior_strike,derived:calc.terrain_engine.level_moves,Its strike the prior session; None when not known
 calc.terrain_engine.LevelMove,strike_change,derived:calc.terrain_engine.level_moves,Today's strike less the prior session's; None without both
 calc.terrain_engine.LevelMove,today_strike,derived:calc.terrain_engine.level_moves,Its strike today; None when not known
+calc.terrain_engine.MeasureRows,dex,derived:calc.math_exposure_core.compute_exposures_by_strike,"The book's net DEX in dollars, one row per strike, ascending; None where not known"
+calc.terrain_engine.MeasureRows,oi,derived:calc.math_exposure_core.strike_total_oi,"The book's open interest, calls' and puts' total, one row per strike, ascending; None where not known"
+calc.terrain_engine.MeasureRows,vanna,derived:calc.math_exposure_core.compute_exposures_by_strike,"The book's net vanna, one row per strike, ascending; None where not known"
 calc.terrain_engine.MigrationRow,net_gex_change,derived:calc.terrain_engine.positioning_migration,Today's net GEX less the prior session's; None without both
 calc.terrain_engine.MigrationRow,prior,derived:calc.terrain_engine.positioning_migration,The strike's net GEX the prior session; None when that day holds none
 calc.terrain_engine.MigrationRow,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice|derived:calc.terrain_engine.positioning_migration,The strike
 calc.terrain_engine.MigrationRow,value,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net GEX today in dollars per 1% move; None when not known
+calc.terrain_engine.PerStrikeView,strike_rows_by_expiry,derived:calc.terrain_engine.per_strike_view,"Each listed expiry's own rows, by expiry"
 calc.terrain_engine.PinStrike,pin_candidate,derived:calc.terrain_engine.pin_by_open_interest,The strike with the most open interest within one expected move
 calc.terrain_engine.PinStrike,pin_expected_moves,derived:calc.terrain_engine.pin_by_open_interest,Its distance from the price in expected moves
 calc.terrain_engine.PinStrike,pin_minutes_to_close,derived:calc.terrain_engine.pin_by_open_interest,The minutes to the close its expiry settles at
@@ -299,6 +303,13 @@ calc.terrain_engine.SameDayLevels,same_day_repriced_from,derived:calc.terrain_en
 calc.terrain_engine.StrikeRow,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice|derived:calc.terrain_engine.per_strike_rows,The strike
 calc.terrain_engine.StrikeRow,strike_volume,derived:calc.math_exposure_core.strike_total_volume,The strike's option volume this session; None when not known
 calc.terrain_engine.StrikeRow,value,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net GEX in dollars per 1% move; None when not known
+calc.terrain_engine.StrikeRows,charm,derived:calc.math_levels.charm_map,"The book's net charm, one row per strike, ascending; None where not known"
+calc.terrain_engine.StrikeRows,charm_left_out,derived:calc.terrain_engine.charm_left_out,"The contracts the book's charm sums leave out, counted"
+calc.terrain_engine.StrikeRows,dex_left_out,derived:calc.terrain_engine.dex_left_out,"The contracts the book's DEX sums leave out, counted"
+calc.terrain_engine.StrikeRows,gex,derived:calc.math_exposure_core.compute_exposures_by_strike,"The book's net GEX rows, one per strike, ascending"
+calc.terrain_engine.StrikeRows,gex_left_out,derived:calc.terrain_engine.gex_left_out,"The contracts the book's GEX sums leave out, counted"
+calc.terrain_engine.StrikeRows,settled,derived:calc.terrain_engine._strike_rows,"The book's settled contracts: no time left, so no vanna or charm"
+calc.terrain_engine.StrikeRows,vanna_left_out,derived:calc.terrain_engine.vanna_left_out,"The contracts the book's vanna sums leave out, counted"
 calc.terrain_engine.StrikeValue,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice|derived:calc.terrain_engine._strike_rows|derived:calc.terrain_engine._per_strike_measure_rows,The strike
 calc.terrain_engine.StrikeValue,value,derived:calc.math_exposure_core.compute_exposures_by_strike|derived:calc.math_exposure_core.strike_total_oi|derived:calc.math_levels.compute_charm_by_strike,"The strike's value of the measure (net DEX $, OI, net vanna or charm)"
 calc.terrain_engine.TerrainSnapshot,absolute_gamma_strike,derived:calc.math_exposure_core.pick_absolute_gamma_strike,Gamma Total: the strike with the largest total gamma; None when not known
@@ -569,6 +580,11 @@ server._Priced,sources,ours:server._price_chain_values,What each took its newest
 server._Priced,streamed,ours:server._price_chain_values,The streamed values read
 state.cross_store.MergedCross,cross,derived:state.cross_store.merged_since,The first stored row
 state.cross_store.MergedCross,level_names,derived:state.cross_store.merged_since,Every level named there
+state.level_store.GammaSurface,cells,ours:server.project_gamma_surface,"The grid's cells, one per strike and expiry, as projected"
+state.level_store.GammaSurface,dex_left_out,derived:calc.terrain_engine.dex_left_out,"The contracts the grid's DEX sums leave out, counted"
+state.level_store.GammaSurface,expirations,ours:server.project_gamma_surface,"The grid's expiry columns as projected, each with its totals"
+state.level_store.GammaSurface,gex_left_out,derived:calc.terrain_engine.gex_left_out,"The contracts the grid's GEX sums leave out, counted"
+state.level_store.GammaSurface,strikes,ours:server.project_gamma_surface,The grid's strikes as projected; ascending
 state.level_store.ProjectedSurface,cells,ours:server.project_gamma_surface,"The projected grid's cells, one per strike and expiry with a contract"
 state.level_store.ProjectedSurface,dex_left_out,derived:calc.terrain_engine.dex_left_out,"The contracts a grid's DEX sums leave out, counted"
 state.level_store.ProjectedSurface,expirations,ours:server.project_gamma_surface,"Every expiry column of the projected grid, each with its totals"
@@ -616,6 +632,8 @@ stream_spine.KeptFailure,refused_message,ours:stream_spine.KeptFailure,The messa
 stream_spine.KeptFailure,refused_topic,ours:stream_spine.KeptFailure,The topic of the message a write refused
 stream_spine.KeptFailure,refused_ts,clock:refused,Our clock when a write was refused
 stream_spine.KeptFailure,write_error,ours:stream_spine.KeptFailure,The error's type and text when a write was refused
+stream_spine.LevelOneVersion,brought_trade,ours:stream_spine.MessageBus._merge,Whether the message that made the version took a field of the last trade
+stream_spine.LevelOneVersion,streamed,ours:stream_spine.streamed_record,The version's fields once read; None while unread
 stream_spine.LookBackSeed,content,schwab:streaming.content.*,The version's LOOK_BACK_FIELDS as Schwab sent them
 stream_spine.LookBackSeed,field_ts,ours:stream_spine.MessageBus._merge,Each of those fields' stamp
 stream_spine.LookBackSeed,key,schwab:streaming.content.*.key,"The contract's symbol, as Schwab sent it"
@@ -624,6 +642,8 @@ stream_spine.LookBackSeed,src,ours:feed.connection.bus_message,The feed the reco
 stream_spine.LookBackSeed,timestamp,schwab:streaming.timestamp,The time Schwab put on the version's newest frame; in milliseconds
 stream_spine.LookBackSeed,ts_recv,clock:received,Our clock when the version's newest message was read
 stream_spine.MarketsMessage,src,ours:feed.chain_sweep.markets_message,The feed the answer came from: schwab_markets
+stream_spine.NewsMessage,headline,schwab:streaming.content.*.4|ours:feed.connection.news_headline,"The story's headline as Schwab sent it, read once"
+stream_spine.PriceHistoryMessage,src,ours:feed.chain_sweep.price_history_message,The feed the message came from: schwab_pricehistory
 stream_spine.QuotesAnswerMessage,src,ours:feed.chain_sweep.quotes_answer_message,The feed the answer came from: schwab_quotes
 stream_spine.RowWritten,bound_values,ours:stream_spine.CaptureWriter.insert,"The values bound, in the columns' order"
 stream_spine.RowWritten,table_name,ours:stream_spine.CaptureWriter.insert,The table written
