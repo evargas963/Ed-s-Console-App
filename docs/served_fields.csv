@@ -870,7 +870,7 @@ push.surface.Coverage,partial,derived:push.surface._stream_coverage,How many of 
 push.surface.Coverage,pending,derived:push.surface._stream_coverage,How many of them the daemon holds with no tick landed yet
 push.surface.Coverage,stale,derived:push.surface._stream_coverage,How many of them have streamed but are not delivered now
 push.surface.Coverage,state,derived:push.surface._stream_coverage,The header chip's state: live (every cell on screen) or partial or warming (no cell has a contract yet) or expired (every column drawn has)
-push.surface.Coverage,title,derived:push.surface._stream_coverage,The chip's tooltip: how many cells stream and how many are in each other state
+push.surface.Coverage,tooltip,derived:push.surface._stream_coverage,The chip's tooltip: how many cells stream and how many are in each other state
 push.surface.Coverage,unavailable,derived:push.surface._stream_coverage,How many of them the daemon does not stream
 push.surface.HeatView,centre,derived:calc.terrain_engine.strike_window,The strike the window's rows are centred on: the one the page panned to; else the listed strike nearest the live price; None with no strike
 push.surface.HeatView,centre_text,text:centre,The centre strike as the screen shows it
@@ -1107,7 +1107,7 @@ state.level_store.CellContracts,put,schwab:chains.putExpDateMap.*.symbol,Every p
 state.level_store.CellStream,call,derived:server._stamp_gamma_surface_cell_stream_state,The call side on the stream; its StreamLeg; absent where no call is listed
 state.level_store.CellStream,put,derived:server._stamp_gamma_surface_cell_stream_state,The put side on the stream; its StreamLeg; absent where no put is listed
 state.level_store.CellStream,state,derived:server._stamp_gamma_surface_cell_stream_state,The cell's stream state from its legs': live when all are; partial when some are; else stale or pending or unavailable
-state.level_store.CellStream,title,derived:server._stamp_gamma_surface_cell_stream_state,The cell's tooltip when it is not live: its state in words with when Schwab last sent it; None for a live cell
+state.level_store.CellStream,tooltip,derived:server._stamp_gamma_surface_cell_stream_state,The cell's tooltip when it is not live: its state in words with when Schwab last sent it; None for a live cell
 state.level_store.StreamLeg,at,derived:server._stamp_gamma_surface_cell_stream_state,When Schwab last sent the oldest of the side's contracts a streamed value; in seconds since the epoch; None when none is known
 state.level_store.StreamLeg,state,derived:server._stamp_gamma_surface_cell_stream_state,The side's stream state over its contracts: live or partial or stale or pending or unavailable
 state.level_store.StreamLeg,symbols,schwab:chains.callExpDateMap.*.symbol|schwab:chains.putExpDateMap.*.symbol,The side's contracts by symbol as Schwab listed them

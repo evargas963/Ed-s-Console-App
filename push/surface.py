@@ -49,7 +49,7 @@ class Coverage(TypedDict):
     unavailable: int
     state: str
     label: str
-    title: str
+    tooltip: str
 
 
 class StampedColumn(SurfaceColumn):
@@ -197,7 +197,7 @@ def _stream_coverage(cells: list[ShownCell], cols: list[int], expired_only: bool
         "unavailable": counts["unavailable"],
         "state": state,
         "label": label,
-        "title": title,
+        "tooltip": title,
     }
 
 

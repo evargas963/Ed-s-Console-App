@@ -326,7 +326,7 @@ def test_a_closed_socket_keeps_the_last_option_value_and_names_its_time():
     assert kept and ofls.streamed_values([SYM]) == kept
     assert after == gex
     assert cells and all(col["state"] == "stale" for col in cells)
-    title = cells[0]["title"]
+    title = cells[0]["tooltip"]
     assert title is not None, "a stale cell says why"
     assert title.startswith("this cell has stopped streaming")
     # the word and the time the value was last received; no age, which would be read hours

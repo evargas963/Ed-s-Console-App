@@ -68,7 +68,7 @@ class CellStream(StreamLegs):
     """A cell's stream state: its legs', the cell's own from them, and its tooltip (None: live)."""
 
     state: str
-    title: str | None
+    tooltip: str | None
 
 
 class ProjectedCell(TypedDict):

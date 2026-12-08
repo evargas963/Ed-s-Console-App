@@ -47,7 +47,7 @@
     var el = document.getElementById("heatScope");
     if (!el) return;
     el.textContent = cov ? cov.label : "";
-    el.title = cov ? cov.title : "";
+    el.title = cov ? cov.tooltip : "";
     el.className = "sub cov" + (cov ? " cov-" + cov.state : "");
   }
   function buildBanner(surface) {
@@ -242,7 +242,7 @@
             st = cellStyle(v, maxAbs, heat);
           var cellState = row.stream[j],
             liveState = cellState ? cellState.state : null;
-          var stateTitle = cellState && cellState.title;
+          var stateTitle = cellState && cellState.tooltip;
           tbl +=
             '<td class="hcell' +
             (e.front ? " col-front" : "") +

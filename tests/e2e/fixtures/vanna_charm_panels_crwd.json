@@ -5015,7 +5015,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": false,
@@ -5065,7 +5065,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": false,
@@ -5115,7 +5115,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": false,
@@ -5165,7 +5165,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": false,
@@ -5215,7 +5215,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": false,
@@ -5265,7 +5265,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": true,
@@ -5315,7 +5315,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": false,
@@ -5365,7 +5365,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": false,
@@ -5415,7 +5415,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": false,
@@ -5465,7 +5465,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": false,
@@ -5515,7 +5515,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": false,
@@ -5547,7 +5547,7 @@
         "unavailable": 11,
         "state": "partial",
         "label": "0% STREAMING",
-        "title": "0 of 11 cells streaming \u00b7 11 unavailable"
+        "tooltip": "0 of 11 cells streaming \u00b7 11 unavailable"
       },
       "max_abs": {
         "gex": 2968878.0308898254,

@@ -159,7 +159,7 @@ function surfaceWithStreamState(perCol) {
     });
     var out = {
       state: cellState,
-      title:
+      tooltip:
         cellState === "live" ? null : CELL_WORDS[cellState] + (received ? " · " + RECV_CT : ""),
     };
     if (legs.call) out.call = leg(legs.call, "C" + i);
@@ -1775,7 +1775,11 @@ test.describe("Ed Console shell + gamma heatmap", () => {
         view: view({ coverage: served.cov }),
       });
     const served = {
-      cov: { state: "partial", label: "50% STREAMING", title: "1 of 2 cells streaming · 1 stale" },
+      cov: {
+        state: "partial",
+        label: "50% STREAMING",
+        tooltip: "1 of 2 cells streaming · 1 stale",
+      },
     };
     served.s = live(3);
     panels.surface = () => served.s;
@@ -1790,7 +1794,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await expect(page.locator("#heatScope")).toHaveText("50% STREAMING");
     // A: same live DATA revision, coverage changes -> table preserved, the chip updates
     await mark();
-    served.cov = { state: "live", label: "ALL STREAMING", title: "all 2 cells streaming" };
+    served.cov = { state: "live", label: "ALL STREAMING", tooltip: "all 2 cells streaming" };
     served.s = live(3);
     await reload();
     await expect(page.locator("#heatScope")).toHaveText("ALL STREAMING");
@@ -2269,7 +2273,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
       coverage: {
         state: "partial",
         label: "50% STREAMING",
-        title: "1 of 2 cells streaming · 1 stale",
+        tooltip: "1 of 2 cells streaming · 1 stale",
       },
     });
     panels.surface = surf;

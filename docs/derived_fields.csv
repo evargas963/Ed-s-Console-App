@@ -551,6 +551,7 @@ title,"A heading in words: a Desk queue item's (the direction and the levels cro
 today,"The Strikes panel's GEX rows in the window; each with its strike's change since the prior session; each its GexRow",derived:calc.terrain_engine.strike_window
 today_open,"Today's open-gap card on the Experimental tab: today's gap; how it was followed; today's result once Schwab's open bar has closed; its TodayCard",ours:push.experimental._today_served
 tone,"A reading's tone: neg or pos (the regime card's, a family vote's, the headline's kind of move); None with none",derived:calc.confluence_composite.family_votes|derived:calc.terrain_read.build_terrain_read|derived:push.confluence._headline
+tooltip,"The gamma heatmap's words shown on hover: the coverage chip's (how many cells stream and how many are in each other state); a cell's when it is not live (its state with when Schwab last sent it); None for a live cell",derived:push.surface._stream_coverage|derived:server._stamp_gamma_surface_cell_stream_state
 top_book_pressure,The top-of-book size pressure: bid size less ask size over their sum; from Schwab's streamed sizes alone; not a depth imbalance; None when a size is missing,derived:calc.order_flow.compute_top_book_pressure
 top_book_pressure_text,The top-of-book pressure as the screen shows it: to three decimals,text:top_book_pressure
 top_feed_label,The state of the ticker's top of book on its price row: LIVE or OFFLINE or NOT LIVE,derived:live_market_plane.live_state
