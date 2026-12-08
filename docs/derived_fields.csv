@@ -544,7 +544,7 @@ stream,The cell's stream state in each column drawn; its CellStream; None where 
 stream_by_expiry,Each column's stream state from its cells'; by expiry,derived:server._stamp_gamma_surface_cell_stream_state
 streaming_plane,Whether the daemon streams the contract and is receiving it; with the Flow panel's badge and each feed's state,ours:app.options.order_flow.streaming.get_option_contract_streaming_diagnostics
 strikePrice_text,Schwab's strike of an option contract as the screen shows it,text:strikePrice
-strike_volume,The strike's option volume this session: its calls' and puts' as Schwab sent them summed; None when one is not known,derived:calc.math_exposure_core.strike_total_volume
+strike_volume,"The strike's option volume this session, its calls' and puts' as Schwab sent them: their total; or in each column drawn, the call's, the put's and the total; None when not known",derived:calc.math_exposure_core.strike_total_volume|derived:calc.math_exposure_core.strike_volume_legs
 strike_volume_text,The strike's session volume as the screen shows it,text:strike_volume
 strikes,The strikes of the rows in the window; ascending,derived:calc.terrain_engine.strike_window
 strikes_used,How many strikes the exposures cover,derived:calc.terrain_engine.compute_terrain
@@ -574,7 +574,7 @@ tape_unsigned_30s,The share of the last 30 seconds' traded size that no side cou
 tape_unsigned_30s_text,The 30-second unsigned share as the screen shows it: to two decimals,text:tape_unsigned_30s
 tape_unsigned_5m,The share of the last 5 minutes' traded size that no side could be given to; None with no print in the window,derived:calc.l1_trade_observation.unsigned_share
 tape_unsigned_5m_text,The 5-minute unsigned share as the screen shows it: to two decimals,text:tape_unsigned_5m
-text,"A record's words as the screen shows them: its value; its price; its state with its age; its family's vote; its headline; its look-back; its bounce frequency; its prior value area",derived:calc.confluence_composite.family_votes|derived:calc.liquidity_value_engine.hold_counts|derived:push.confluence._headline|ours:push.confluence._lookback|text:dex|text:gex|text:oi|text:pd_vah|text:pd_val|text:price|text:state|text:value|text:volume
+text,"A record's words as the screen shows them: its value; its price; its state with its age; its family's vote; its headline; its look-back; its bounce frequency; its prior value area",derived:calc.confluence_composite.family_votes|derived:calc.liquidity_value_engine.hold_counts|derived:push.confluence._headline|ours:push.confluence._lookback|text:dex|text:gex|text:oi|text:pd_vah|text:pd_val|text:price|text:state|text:strike_volume|text:value
 tf,The chart timeframe the page asked for,asked:tf
 tick_failures,How many reprices the console's tick failed since the program started,ours:app.options.order_flow.streaming._tick
 ticker,A ticker as Schwab's symbol (SPX is $SPX): one the operator listed or one the page asked for,watchlist:ticker|asked:ticker

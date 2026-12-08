@@ -2627,7 +2627,7 @@
           null,
           null
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 3753.0,
             "put": 54299.0,
@@ -3322,7 +3322,7 @@
             null,
             null
           ],
-          "volume": [
+          "strike_volume": [
             "58,052",
             "5,172",
             "813",
@@ -3594,7 +3594,7 @@
           null,
           null
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 5276.0,
             "put": 60336.0,
@@ -4289,7 +4289,7 @@
             null,
             null
           ],
-          "volume": [
+          "strike_volume": [
             "65,612",
             "5,964",
             "1,879",
@@ -4561,7 +4561,7 @@
           null,
           null
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 11320.0,
             "put": 73488.0,
@@ -5256,7 +5256,7 @@
             null,
             null
           ],
-          "volume": [
+          "strike_volume": [
             "84,808",
             "9,400",
             "2,026",
@@ -5501,7 +5501,7 @@
             "total": 203.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 33965.0,
             "put": 114120.0,
@@ -6400,7 +6400,7 @@
             "1,996",
             "203"
           ],
-          "volume": [
+          "strike_volume": [
             "148,085",
             "19,444",
             "3,509",
@@ -6672,7 +6672,7 @@
           null,
           null
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 50236.0,
             "put": 100873.0,
@@ -7367,7 +7367,7 @@
             null,
             null
           ],
-          "volume": [
+          "strike_volume": [
             "151,109",
             "22,133",
             "3,817",
@@ -7639,7 +7639,7 @@
           null,
           null
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 100904.0,
             "put": 84824.0,
@@ -8334,7 +8334,7 @@
             null,
             null
           ],
-          "volume": [
+          "strike_volume": [
             "185,728",
             "21,506",
             "4,714",
@@ -8606,7 +8606,7 @@
           null,
           null
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 118001.0,
             "put": 36604.0,
@@ -9301,7 +9301,7 @@
             null,
             null
           ],
-          "volume": [
+          "strike_volume": [
             "154,605",
             "16,713",
             "2,866",
@@ -9573,7 +9573,7 @@
           null,
           null
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 98017.0,
             "put": 15116.0,
@@ -10268,7 +10268,7 @@
             null,
             null
           ],
-          "volume": [
+          "strike_volume": [
             "113,133",
             "8,873",
             "1,858",
@@ -10513,7 +10513,7 @@
             "total": 354.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 136249.0,
             "put": 12698.0,
@@ -11412,7 +11412,7 @@
             "3,714",
             "354"
           ],
-          "volume": [
+          "strike_volume": [
             "148,947",
             "19,638",
             "3,524",
@@ -11684,7 +11684,7 @@
           null,
           null
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 77891.0,
             "put": 4439.0,
@@ -12379,7 +12379,7 @@
             null,
             null
           ],
-          "volume": [
+          "strike_volume": [
             "82,330",
             "10,296",
             "928",
@@ -12651,7 +12651,7 @@
           null,
           null
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 62540.0,
             "put": 3553.0,
@@ -13346,7 +13346,7 @@
             null,
             null
           ],
-          "volume": [
+          "strike_volume": [
             "66,093",
             "8,919",
             "884",
@@ -13443,7 +13443,7 @@
         "gex": 805098646.2411408,
         "dex": 1290196071.4564922,
         "oi": 49792.0,
-        "volume": 185728.0
+        "strike_volume": 185728.0
       },
       "missing_expiry": null
     },
@@ -13469,7 +13469,7 @@
         "dex": [],
         "vanna": [],
         "oi": [],
-        "volume": [],
+        "strike_volume": [],
         "contracts": [],
         "stream": [],
         "spot": false,
@@ -13478,7 +13478,7 @@
           "gex": [],
           "dex": [],
           "oi": [],
-          "volume": []
+          "strike_volume": []
         }
       },
       {
@@ -13487,7 +13487,7 @@
         "dex": [],
         "vanna": [],
         "oi": [],
-        "volume": [],
+        "strike_volume": [],
         "contracts": [],
         "stream": [],
         "spot": false,
@@ -13496,7 +13496,7 @@
           "gex": [],
           "dex": [],
           "oi": [],
-          "volume": []
+          "strike_volume": []
         }
       },
       {
@@ -13505,7 +13505,7 @@
         "dex": [],
         "vanna": [],
         "oi": [],
-        "volume": [],
+        "strike_volume": [],
         "contracts": [],
         "stream": [],
         "spot": false,
@@ -13514,7 +13514,7 @@
           "gex": [],
           "dex": [],
           "oi": [],
-          "volume": []
+          "strike_volume": []
         }
       },
       {
@@ -13523,7 +13523,7 @@
         "dex": [],
         "vanna": [],
         "oi": [],
-        "volume": [],
+        "strike_volume": [],
         "contracts": [],
         "stream": [],
         "spot": false,
@@ -13532,7 +13532,7 @@
           "gex": [],
           "dex": [],
           "oi": [],
-          "volume": []
+          "strike_volume": []
         }
       },
       {
@@ -13541,7 +13541,7 @@
         "dex": [],
         "vanna": [],
         "oi": [],
-        "volume": [],
+        "strike_volume": [],
         "contracts": [],
         "stream": [],
         "spot": false,
@@ -13550,7 +13550,7 @@
           "gex": [],
           "dex": [],
           "oi": [],
-          "volume": []
+          "strike_volume": []
         }
       },
       {
@@ -13559,7 +13559,7 @@
         "dex": [],
         "vanna": [],
         "oi": [],
-        "volume": [],
+        "strike_volume": [],
         "contracts": [],
         "stream": [],
         "spot": true,
@@ -13568,7 +13568,7 @@
           "gex": [],
           "dex": [],
           "oi": [],
-          "volume": []
+          "strike_volume": []
         }
       },
       {
@@ -13577,7 +13577,7 @@
         "dex": [],
         "vanna": [],
         "oi": [],
-        "volume": [],
+        "strike_volume": [],
         "contracts": [],
         "stream": [],
         "spot": false,
@@ -13586,7 +13586,7 @@
           "gex": [],
           "dex": [],
           "oi": [],
-          "volume": []
+          "strike_volume": []
         }
       },
       {
@@ -13595,7 +13595,7 @@
         "dex": [],
         "vanna": [],
         "oi": [],
-        "volume": [],
+        "strike_volume": [],
         "contracts": [],
         "stream": [],
         "spot": false,
@@ -13604,7 +13604,7 @@
           "gex": [],
           "dex": [],
           "oi": [],
-          "volume": []
+          "strike_volume": []
         }
       },
       {
@@ -13613,7 +13613,7 @@
         "dex": [],
         "vanna": [],
         "oi": [],
-        "volume": [],
+        "strike_volume": [],
         "contracts": [],
         "stream": [],
         "spot": false,
@@ -13622,7 +13622,7 @@
           "gex": [],
           "dex": [],
           "oi": [],
-          "volume": []
+          "strike_volume": []
         }
       },
       {
@@ -13631,7 +13631,7 @@
         "dex": [],
         "vanna": [],
         "oi": [],
-        "volume": [],
+        "strike_volume": [],
         "contracts": [],
         "stream": [],
         "spot": false,
@@ -13640,7 +13640,7 @@
           "gex": [],
           "dex": [],
           "oi": [],
-          "volume": []
+          "strike_volume": []
         }
       },
       {
@@ -13649,7 +13649,7 @@
         "dex": [],
         "vanna": [],
         "oi": [],
-        "volume": [],
+        "strike_volume": [],
         "contracts": [],
         "stream": [],
         "spot": false,
@@ -13658,7 +13658,7 @@
           "gex": [],
           "dex": [],
           "oi": [],
-          "volume": []
+          "strike_volume": []
         }
       }
     ],
@@ -13720,7 +13720,7 @@
         "gex": null,
         "dex": null,
         "oi": null,
-        "volume": null
+        "strike_volume": null
       },
       "missing_expiry": "2026-11-14"
     },
@@ -13762,7 +13762,7 @@
             "total": 5909.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 486.0,
             "put": 4686.0,
@@ -13797,7 +13797,7 @@
           "gex": ["-$47.56M"],
           "dex": ["$23.98M"],
           "oi": ["5,909"],
-          "volume": ["5,172"]
+          "strike_volume": ["5,172"]
         }
       },
       {
@@ -13812,7 +13812,7 @@
             "total": 10246.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 1015.0,
             "put": 4949.0,
@@ -13847,7 +13847,7 @@
           "gex": ["-$169.90M"],
           "dex": ["-$116.38M"],
           "oi": ["10,246"],
-          "volume": ["5,964"]
+          "strike_volume": ["5,964"]
         }
       },
       {
@@ -13862,7 +13862,7 @@
             "total": 7122.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 1851.0,
             "put": 7549.0,
@@ -13897,7 +13897,7 @@
           "gex": ["$47.01M"],
           "dex": ["$163.02M"],
           "oi": ["7,122"],
-          "volume": ["9,400"]
+          "strike_volume": ["9,400"]
         }
       },
       {
@@ -13912,7 +13912,7 @@
             "total": 28800.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 5610.0,
             "put": 13834.0,
@@ -13947,7 +13947,7 @@
           "gex": ["-$525.05M"],
           "dex": ["-$463.04M"],
           "oi": ["28,800"],
-          "volume": ["19,444"]
+          "strike_volume": ["19,444"]
         }
       },
       {
@@ -13962,7 +13962,7 @@
             "total": 8995.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 8353.0,
             "put": 13780.0,
@@ -13997,7 +13997,7 @@
           "gex": ["$7.10M"],
           "dex": ["$65.81M"],
           "oi": ["8,995"],
-          "volume": ["22,133"]
+          "strike_volume": ["22,133"]
         }
       },
       {
@@ -14012,7 +14012,7 @@
             "total": 7675.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 11871.0,
             "put": 9635.0,
@@ -14047,7 +14047,7 @@
           "gex": ["-$116.15M"],
           "dex": ["-$129.82M"],
           "oi": ["7,675"],
-          "volume": ["21,506"]
+          "strike_volume": ["21,506"]
         }
       },
       {
@@ -14062,7 +14062,7 @@
             "total": 9086.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 10575.0,
             "put": 6138.0,
@@ -14097,7 +14097,7 @@
           "gex": ["-$48.44M"],
           "dex": ["-$74.71M"],
           "oi": ["9,086"],
-          "volume": ["16,713"]
+          "strike_volume": ["16,713"]
         }
       },
       {
@@ -14112,7 +14112,7 @@
             "total": 7189.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 6147.0,
             "put": 2726.0,
@@ -14147,7 +14147,7 @@
           "gex": ["-$3.54M"],
           "dex": ["-$42.15M"],
           "oi": ["7,189"],
-          "volume": ["8,873"]
+          "strike_volume": ["8,873"]
         }
       },
       {
@@ -14162,7 +14162,7 @@
             "total": 47702.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 15619.0,
             "put": 4019.0,
@@ -14197,7 +14197,7 @@
           "gex": ["-$656.25M"],
           "dex": ["-$1.29B"],
           "oi": ["47,702"],
-          "volume": ["19,638"]
+          "strike_volume": ["19,638"]
         }
       },
       {
@@ -14212,7 +14212,7 @@
             "total": 12580.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 9031.0,
             "put": 1265.0,
@@ -14247,7 +14247,7 @@
           "gex": ["$62.96M"],
           "dex": ["-$81.29M"],
           "oi": ["12,580"],
-          "volume": ["10,296"]
+          "strike_volume": ["10,296"]
         }
       },
       {
@@ -14262,7 +14262,7 @@
             "total": 13623.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 8372.0,
             "put": 547.0,
@@ -14297,7 +14297,7 @@
           "gex": ["$119.13M"],
           "dex": ["-$63.04M"],
           "oi": ["13,623"],
-          "volume": ["8,919"]
+          "strike_volume": ["8,919"]
         }
       }
     ],
@@ -14359,7 +14359,7 @@
         "gex": 656248588.0282998,
         "dex": 1290196071.4564922,
         "oi": 47702.0,
-        "volume": 22133.0
+        "strike_volume": 22133.0
       },
       "missing_expiry": null
     },

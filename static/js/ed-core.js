@@ -164,7 +164,7 @@
     // PROJECTION (server.py project_gamma_surface) carry dex/vanna/oi/volume per cell
     // alongside gex -- one canonical faucet, more measures the SAME grid can present, not a
     // second computation or a second UI. This is that ONE measure switch: 'gex' | 'dex' |
-    // 'oi' | 'volume'. Vanna and charm are their own by-strike panels, at the expiry chosen.
+    // 'oi' | 'strike_volume'. Vanna and charm are their own by-strike panels, at the expiry chosen.
     measure: "gex",
   };
   function normalizeState() {
@@ -314,14 +314,14 @@
     gex: "Gamma Exposure Heatmap",
     dex: "Delta Exposure (DEX) Heatmap",
     oi: "Open Interest Heatmap",
-    volume: "Volume Heatmap",
+    strike_volume: "Volume Heatmap",
   };
   // the Chart view draws the selected measure's per-strike profile (ed-gamma-chart.js); volume has none
   var CHART_TITLE = {
     gex: "Price + GEX Profile",
     dex: "Price + DEX Profile",
     oi: "Price + Open Interest Profile",
-    volume: "Price + GEX Profile",
+    strike_volume: "Price + GEX Profile",
   };
   function showMainView() {
     // dex/oi are the SAME gamma pane (see NAV/MEASURE_BY_SUBVIEW) under a different subview

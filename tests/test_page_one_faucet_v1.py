@@ -234,7 +234,7 @@ def test_oi_and_volume_cells_carry_the_served_total(held):
         legs = {ct["putCall"]: ct for ct in _CONTRACTS if ct["strikePrice"] == c["strikePrice"]}
         if set(legs) != {"CALL", "PUT"}:
             continue
-        oi, volume = c["oi"][col], c["volume"][col]
+        oi, volume = c["oi"][col], c["strike_volume"][col]
         assert oi is not None and volume is not None, c["strikePrice"]  # the expiry lists both legs
         # Schwab's values as sent: a reported 0 is a real zero
         assert oi["total"] == legs["CALL"]["openInterest"] + legs["PUT"]["openInterest"]

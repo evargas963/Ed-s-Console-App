@@ -894,9 +894,9 @@ push.surface.ShownCell,spot,derived:calc.terrain_engine.nearest_strike,Whether t
 push.surface.ShownCell,stream,derived:server._stamp_gamma_surface_cell_stream_state,The cell's stream state in each column drawn; its CellStream; None where the expiry lists no contract at the strike
 push.surface.ShownCell,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price as Schwab listed it
 push.surface.ShownCell,strikePrice_text,text:strikePrice,The strike as the screen shows it
-push.surface.ShownCell,text,text:gex|text:dex|text:oi|text:volume,Each measure's values as the screen shows them: GEX and DEX in dollars; open interest and volume as their totals' counts
+push.surface.ShownCell,strike_volume,derived:calc.math_exposure_core.strike_volume_legs,The strike's session volume in each column drawn: call and put and total; its CallPutTotal; None where not known
+push.surface.ShownCell,text,text:gex|text:dex|text:oi|text:strike_volume,Each measure's values as the screen shows them: GEX and DEX in dollars; open interest and volume as their totals' counts
 push.surface.ShownCell,vanna,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net vanna in each column drawn; None where not known
-push.surface.ShownCell,volume,derived:calc.math_exposure_core.strike_volume_legs,The strike's session volume in each column drawn: call and put and total; its CallPutTotal; None where not known
 push.surface.StampedColumn,daysToExpiration,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,The day count Schwab sent the expiry's contracts; None when Schwab sent none
 push.surface.StampedColumn,daysToExpiration_text,text:daysToExpiration,The day count as the screen shows it; EXPIRED for an expired column; None when Schwab sent none
 push.surface.StampedColumn,expired,derived:calc.terrain_engine.front_expiry,Whether the column is before the front expiry: each of its contracts has settled

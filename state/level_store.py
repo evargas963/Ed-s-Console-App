@@ -83,7 +83,7 @@ class ProjectedCell(TypedDict):
     dex: list[float | None]
     vanna: list[float | None]
     oi: list[CallPutTotal | None]
-    volume: list[CallPutTotal | None]
+    strike_volume: list[CallPutTotal | None]
     contracts: list[CellContracts]
 
 
