@@ -655,9 +655,9 @@
       window.EdDraw.gauge(x.needle_deg, d.zone_bounds_deg) +
       "</svg>" +
       '<div class="olg-ends"><span>' +
-      esc(d.zones[0]) +
+      esc(d.lean_zones[0]) +
       "</span><span>" +
-      esc(d.zones[d.zones.length - 1]) +
+      esc(d.lean_zones[d.lean_zones.length - 1]) +
       "</span></div>" +
       '<div class="olg-read"><b class="olg-v' +
       z +

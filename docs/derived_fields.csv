@@ -71,6 +71,7 @@ book_source,The Schwab service of the book held: NYSE_BOOK or NASDAQ_BOOK or OPT
 book_stale,Whether the book is not live by the one live rule on its own service; None with no book time,derived:live_market_plane.live_state
 book_state,The shown books' state: LIVE while every one is; else the first one's that is not; the no-book word with none held,derived:push.option_book._book_state
 book_status,"The held book's state word: ok while it has levels on both sides; one_sided when one side has none; empty when neither has; no_book when none is held",ours:calc.order_flow.compute_book_microstructure|derived:calc.order_flow._readout|derived:calc.order_flow.book_readout
+book_summary,"Options Level II's summary of the rows whose call and put both have a book: what is summed and what is left out in words, and the calls', puts' and volume bars; its ServedSummary",ours:push.option_book.option_book
 book_time_ct,"Schwab's time of the newest book message as the screen shows it, in Central Time",text:BOOK_TIME
 book_when_age_text,The book's time with its age as the screen shows them; either alone when the other is missing; None with neither,text:book_time_ct
 book_when_text,The time of the contract's newest book as Schwab sent it; in Central Time; with its age; None with no book or no time sent,schwab:streaming.Book.BOOK_TIME|derived:time_et.age_text
@@ -290,6 +291,7 @@ last_trading_day_et,The last trading day Schwab sent every contract of the row a
 last_ts_recv,The latest ts_recv among an archive block's rows,ours:stream_spine.CaptureWriter._archive_part
 lean,"A book imbalance sparkline's side: BID_HEAVY or OFFER_HEAVY while every value known in its window is on that side, else MIXED; None with no value known",derived:calc.order_flow.readout_card
 lean_series,"A book view's imbalance sparklines by window (2m, 5m): each its seconds, its step, its side and its values",ours:calc.order_flow.readout_card
+lean_zones,"The options lean's five zones by name, in the dial's order: Defensive to Constructive",ours:push.option_book.option_book
 left,The bar's left total over the rows summed: resting bid; or the calls' volume; None when not known,derived:calc.option_book.summary
 left_on_disk,The spill files a stop or the writer's death left for the next writer,ours:stream_spine.CaptureWriter.status
 left_out,"What a header line's feed left out, counted, in words: the records the console failed to apply; the news messages its rule passed over; None when nothing was",ours:app.market_data.schwab.streaming.live_ui.left_out_line|derived:state.news_store.take

@@ -229,7 +229,7 @@ def test_a_contract_with_no_book_streamed_is_unknown_never_zero():
             None,
         )
         assert call["contract_volume"] is not None  # the volume is still Schwab's
-    assert panel["summary"]["left_out_text"] == (
+    assert panel["book_summary"]["left_out_text"] == (
         f"{len(unbooked)} rows shown without a Schwab book on both sides: not summed"
     )
 
@@ -248,7 +248,7 @@ def test_the_summary_and_the_lean_are_the_books_worked_out_from_the_raw_messages
     put_ask = sum(_resting(s, "ASKS") for s in puts)
     call_vol = sum(_volume(s) for s in calls)
     put_vol = sum(_volume(s) for s in puts)
-    s = panel["summary"]
+    s = panel["book_summary"]
     assert (s["calls_bar"]["left"], s["calls_bar"]["right"]) == (call_bid, call_ask)
     assert (s["puts_bar"]["left"], s["puts_bar"]["right"]) == (put_bid, put_ask)
     assert (s["volume_bar"]["left"], s["volume_bar"]["right"]) == (call_vol, put_vol)
@@ -269,7 +269,7 @@ def test_the_summary_and_the_lean_are_the_books_worked_out_from_the_raw_messages
     zone = next(i for i, top in enumerate((-0.6, -0.2, 0.2, 0.6, 1.0)) if value < top or i == 4)
     assert (got["zone_index"], got["zone"]) == (zone, ZONES[zone])
     assert got["needle_deg"] == pytest.approx(value * 90)
-    assert panel["book_state"] == lmp.LIVE and panel["zones"] == list(ZONES)
+    assert panel["book_state"] == lmp.LIVE and panel["lean_zones"] == list(ZONES)
     # the dial's bounds, served: its ends and each zone's edge at the needle's angles, so the
     # needle lies on its own zone's arc (the page holds no cut of its own)
     bounds = panel["zone_bounds_deg"]
@@ -300,7 +300,7 @@ def test_a_strike_listed_on_one_side_and_a_summary_of_one_strike():
     row = next(r for r in panel["rows"] if r["strikePrice"] == 737.0)
     call = row["call"]
     assert row["put"] is None and call is not None and call["symbol"] in QUOTES
-    assert panel["summary"]["summed_text"] == (
+    assert panel["book_summary"]["summed_text"] == (
         "1 strike 736: those whose call and put both have a Schwab book"
     )
 

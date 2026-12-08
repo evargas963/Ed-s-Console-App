@@ -332,7 +332,7 @@
       "resting": 3611.0,
       "max_volume": 73239.0
     },
-    "summary": {
+    "book_summary": {
       "summed_text": "11 strikes 732\u2013742: those whose call and put both have a Schwab book",
       "left_out_text": null,
       "calls_bar": {
@@ -379,7 +379,13 @@
       "volume_reading": 0.05126293206896615,
       "volume_reading_text": "+0.05"
     },
-    "zones": ["Defensive", "Leaning defensive", "Neutral", "Leaning constructive", "Constructive"],
+    "lean_zones": [
+      "Defensive",
+      "Leaning defensive",
+      "Neutral",
+      "Leaning constructive",
+      "Constructive"
+    ],
     "zone_bounds_deg": [-90.0, -54.0, -18.0, 18.0, 54.0, 90.0],
     "books_held_text": "22 of 22 contracts shown have a Schwab book",
     "book_state": "LIVE",
@@ -1057,7 +1063,7 @@
       "resting": 3611.0,
       "max_volume": 73239.0
     },
-    "summary": {
+    "book_summary": {
       "summed_text": "12 strikes 731\u2013742: those whose call and put both have a Schwab book",
       "left_out_text": "11 rows shown without a Schwab book on both sides: not summed",
       "calls_bar": {
@@ -1104,7 +1110,13 @@
       "volume_reading": 0.027955800326778975,
       "volume_reading_text": "+0.03"
     },
-    "zones": ["Defensive", "Leaning defensive", "Neutral", "Leaning constructive", "Constructive"],
+    "lean_zones": [
+      "Defensive",
+      "Leaning defensive",
+      "Neutral",
+      "Leaning constructive",
+      "Constructive"
+    ],
     "zone_bounds_deg": [-90.0, -54.0, -18.0, 18.0, 54.0, 90.0],
     "books_held_text": "24 of 46 contracts shown have a Schwab book",
     "book_state": "LIVE",
@@ -1446,7 +1458,7 @@
       "resting": 3611.0,
       "max_volume": 73239.0
     },
-    "summary": {
+    "book_summary": {
       "summed_text": "11 strikes 732\u2013742: those whose call and put both have a Schwab book",
       "left_out_text": null,
       "calls_bar": {
@@ -1493,7 +1505,13 @@
       "volume_reading": 0.05126293206896615,
       "volume_reading_text": "+0.05"
     },
-    "zones": ["Defensive", "Leaning defensive", "Neutral", "Leaning constructive", "Constructive"],
+    "lean_zones": [
+      "Defensive",
+      "Leaning defensive",
+      "Neutral",
+      "Leaning constructive",
+      "Constructive"
+    ],
     "zone_bounds_deg": [-90.0, -54.0, -18.0, 18.0, 54.0, 90.0],
     "books_held_text": "22 of 22 contracts shown have a Schwab book",
     "book_state": "OFFLINE",
@@ -1830,7 +1848,7 @@
       "resting": 3611.0,
       "max_volume": 73239.0
     },
-    "summary": {
+    "book_summary": {
       "summed_text": "8 strikes 735\u2013742: those whose call and put both have a Schwab book",
       "left_out_text": "3 rows shown without a Schwab book on both sides: not summed",
       "calls_bar": {
@@ -1877,7 +1895,13 @@
       "volume_reading": 0.17899755224683253,
       "volume_reading_text": "+0.18"
     },
-    "zones": ["Defensive", "Leaning defensive", "Neutral", "Leaning constructive", "Constructive"],
+    "lean_zones": [
+      "Defensive",
+      "Leaning defensive",
+      "Neutral",
+      "Leaning constructive",
+      "Constructive"
+    ],
     "zone_bounds_deg": [-90.0, -54.0, -18.0, 18.0, 54.0, 90.0],
     "books_held_text": "16 of 22 contracts shown have a Schwab book",
     "book_state": "LIVE",
@@ -2219,7 +2243,7 @@
       "resting": null,
       "max_volume": 73239.0
     },
-    "summary": {
+    "book_summary": {
       "summed_text": "No strike shown has a Schwab book on both its call and its put",
       "left_out_text": "11 rows shown without a Schwab book on both sides: not summed",
       "calls_bar": {
@@ -2266,7 +2290,13 @@
       "volume_reading": null,
       "volume_reading_text": null
     },
-    "zones": ["Defensive", "Leaning defensive", "Neutral", "Leaning constructive", "Constructive"],
+    "lean_zones": [
+      "Defensive",
+      "Leaning defensive",
+      "Neutral",
+      "Leaning constructive",
+      "Constructive"
+    ],
     "zone_bounds_deg": [-90.0, -54.0, -18.0, 18.0, 54.0, 90.0],
     "books_held_text": "0 of 22 contracts shown have a Schwab book",
     "book_state": "NO BOOK",

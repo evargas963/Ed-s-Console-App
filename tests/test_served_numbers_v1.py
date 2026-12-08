@@ -428,8 +428,8 @@ def test_a_share_is_a_whole_percent_and_a_lean_is_signed_with_two_decimals():
     book = json.loads((E2E / "option_book_spy.json").read_text(encoding="utf-8"))["auto"]
     for kind in ("calls_bar", "puts_bar", "volume_bar"):
         for side in ("left", "right"):
-            share = book["summary"][kind][f"{side}_share"]
-            assert book["summary"][kind][f"{side}_share_text"] == f"{round(share * 100)}%"
+            share = book["book_summary"][kind][f"{side}_share"]
+            assert book["book_summary"][kind][f"{side}_share_text"] == f"{round(share * 100)}%"
             assert share_text(share) == f"{round(share * 100)}%"
     lean = book["options_lean"]
     readings = ("value", "calls_reading", "puts_reading", "volume_reading")

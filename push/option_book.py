@@ -144,9 +144,9 @@ class OptionBookPanel(LevelsVerdict):
     view: WindowView
     rows: list[ServedBookRow]
     scales: BarScales
-    summary: ServedSummary
+    book_summary: ServedSummary
     options_lean: ServedLean
-    zones: list[str]
+    lean_zones: list[str]
     #: the dial's bounds at the needle's angles (ZONE_BOUNDS_DEG): its two ends and each zone's edge
     zone_bounds_deg: list[float]
     books_held_text: str
@@ -343,7 +343,7 @@ def option_book(
         "view": view,
         "rows": [_served_row(r, spot_strike, books, live, now) for r in rows],
         "scales": {"resting": scale.resting, "max_volume": scale.volume},
-        "summary": {
+        "book_summary": {
             "summed_text": _summed_text(held),
             "left_out_text": _left_out_text(held),
             "calls_bar": _served_split(held.calls),
@@ -351,7 +351,7 @@ def option_book(
             "volume_bar": _served_split(held.volume),
         },
         "options_lean": _served_lean(held.lean),
-        "zones": list(ZONES),
+        "lean_zones": list(ZONES),
         "zone_bounds_deg": ZONE_BOUNDS_DEG,
         "books_held_text": (
             f"{count_text(len(books))} of {count_text(len(listed))} contracts shown have a "

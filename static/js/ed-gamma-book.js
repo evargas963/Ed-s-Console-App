@@ -122,7 +122,7 @@
         );
       })
       .join("");
-    var s = d.summary;
+    var s = d.book_summary;
     host.innerHTML =
       '<div class="ob">' +
       (d.view.note ? '<div class="gbs-allexp">' + esc(d.view.note) + "</div>" : "") + // why not around the price
