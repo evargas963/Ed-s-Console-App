@@ -80,7 +80,7 @@ class LiquidityCard(TypedDict):
     #: at each depth, what the card says when the two books lean opposite ways (DISAGREE_SAID);
     #: None where they do not
     disagree_said: dict[str, str | None]
-    detail: dict[str, str]
+    explanations: dict[str, str]
     auction: str | None
     auction_text: str | None
 
@@ -353,7 +353,7 @@ def liquidity_readout(t: str, now: float) -> LiquidityCard:
         "disagree_said": {
             view: DISAGREE_SAID if opposite else None for view, opposite in card["disagree"].items()
         },
-        "detail": card["detail"],
+        "explanations": card["explanations"],
         "auction": window,
         "auction_text": _AUCTION_TEXT[window],
     }

@@ -891,7 +891,7 @@ class ReadoutCard(TypedDict):
 
     venues: dict[str, VenueCard]
     disagree: dict[str, bool]
-    detail: dict[str, str]
+    explanations: dict[str, str]
 
 
 def _card_view(r: Readout, points: Points, v: str, view: str, last: int) -> CardView:
@@ -996,7 +996,7 @@ def readout_card(
             )
             for view in READOUT_VIEWS
         },
-        "detail": READOUT_DETAIL,
+        "explanations": READOUT_DETAIL,
     }
 
 

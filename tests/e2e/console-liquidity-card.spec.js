@@ -578,7 +578,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
   }) => {
     const errs = watchErrors(page);
     await openDesk(page, READOUT_LIVE);
-    const d = READOUT_LIVE.readout.detail;
+    const d = READOUT_LIVE.readout.explanations;
     await expect(card(page).locator(".liq-detail")).toHaveCount(0);
     await expect(card(page).locator(".liq-hl")).toBeVisible();
     await card(page).locator(".liq-hl").click();

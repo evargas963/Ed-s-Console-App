@@ -965,14 +965,14 @@ def test_the_route_serves_the_readout_of_both_books_and_the_composite_live():
         view: push_book.DISAGREE_SAID if opposite else None
         for view, opposite in expected["disagree"].items()
     }
-    assert set(rd["disagree_said"]) == {"1", "3", "5"} and "weights" not in rd["detail"]
+    assert set(rd["disagree_said"]) == {"1", "3", "5"} and "weights" not in rd["explanations"]
     assert (rd["auction"], rd["auction_text"]) == ("NONE", None)
     assert [rd["venues"][v]["source_text"] for v in (*e.BOOK_VENUES, e.COMPOSITE)] == [
         "Schwab NYSE_BOOK · live book",
         "Schwab NASDAQ_BOOK · live book",
         "Schwab NYSE_BOOK + NASDAQ_BOOK · aggregate, newest quote of each exchange",
     ]
-    assert rd["detail"] == e.READOUT_DETAIL
+    assert rd["explanations"] == e.READOUT_DETAIL
     # the readout served is the one the intake computed on the newest book, not a second one
     assert rd["venues"]["COMPOSITE"]["BOOK_TIME"] == readout["COMPOSITE"].BOOK_TIME
     # the payload's own book fields stay the one venue asked for

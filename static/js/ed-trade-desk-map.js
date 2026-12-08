@@ -790,7 +790,7 @@
   }
   // the detail panel over the card, opened from the headline
   function liqDetail(rd, key) {
-    var d = rd.detail,
+    var d = rd.explanations,
       p = function (t) {
         return t == null ? "" : "<p>" + esc(t) + "</p>";
       };

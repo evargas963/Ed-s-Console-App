@@ -265,8 +265,8 @@ push.book.BookPanel,top_outage,derived:live_market_plane.live_state,Why the tick
 push.book.BookPanel,venue,asked:venue,The Schwab book the page asked for: NYSE_BOOK (exchanges) or NASDAQ_BOOK (market makers)
 push.book.LiquidityCard,auction,derived:time_et.auction,The exchange auction window at the card's instant; from Schwab's session for today; None while Schwab's answer for today is not held
 push.book.LiquidityCard,auction_text,text:auction,The auction window as the card says it
-push.book.LiquidityCard,detail,ours:calc.order_flow.readout_card,The card's fixed explanations; by name
 push.book.LiquidityCard,disagree_said,derived:calc.order_flow.readout_card,At each depth: the card's words when the two books' headlines lean opposite ways; None where they do not
+push.book.LiquidityCard,explanations,ours:calc.order_flow.readout_card,The card's fixed explanations; by name
 push.book.LiquidityCard,venues,ours:push.book.liquidity_readout,Each venue on the card: both Schwab books and their aggregate; each its ServedVenue
 push.book.ServedVenue,BOOK_TIME,schwab:streaming.Book.BOOK_TIME,Schwab's time of the venue's newest book message; in milliseconds since the epoch; as sent; the aggregate's is its older book's; None with no book or no time sent
 push.book.ServedVenue,book_age_text,derived:time_et.age_text,The age of the venue's book time at the card's instant as the screen shows it; None with no book time
