@@ -35,7 +35,7 @@ NO_CHARM = {
     "call_charm": None,
     "put_charm": None,
     "net_charm": None,
-    "left_out": 0,
+    "left_out_count": 0,
     "left_out_oi": 0.0,
     "not_known": 0,
 }

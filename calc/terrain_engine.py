@@ -101,7 +101,7 @@ class StrikeRow(NamedTuple):
 
     strike: float
     value: float | None
-    volume: float | None
+    strike_volume: float | None
 
 
 class MigrationRow(NamedTuple):
@@ -127,13 +127,14 @@ class MeasureRows(TypedDict):
 class LeftOut(NamedTuple):
     """The contracts a book's GEX, DEX, vanna or charm sums leave out (_strike_rows).
 
-    `contracts`: those with open interest above 0 that cannot be priced from what Schwab sent,
-    holding `open_interest`; `not_known`: those whose open interest Schwab did not send. Vanna's
-    and charm's are of the contracts with time left.
+    `left_out_count`: those with open interest above 0 that cannot be priced from what Schwab
+    sent, holding `left_out_oi`; `not_known`: those whose open interest Schwab did not send.
+    Vanna's and charm's are of the contracts with time left. A strike's own counts carry the same
+    names (calc.math_levels.CharmBucket).
     """
 
-    contracts: int
-    open_interest: float
+    left_out_count: int
+    left_out_oi: float
     not_known: int
 
 
@@ -523,11 +524,14 @@ LEVELS_COMPARED = ("call_wall", "put_wall", "gamma_flip")
 
 @dataclass(frozen=True)
 class LevelMove:
-    """One level today against the prior day's: strike_change = today - prior, None without both."""
+    """One level today against the prior day's.
 
-    level: str
-    prior: float | None
-    today: float | None
+    strike_change = today_strike - prior_strike, None without both.
+    """
+
+    id: str
+    prior_strike: float | None
+    today_strike: float | None
     strike_change: float | None
 
 
@@ -541,7 +545,7 @@ def level_moves(today: TerrainSnapshot | None, prior: TerrainSnapshot | None) ->
         was = None if prior is None else getattr(prior, name)
         now = None if today is None else getattr(today, name)
         moved = None if was is None or now is None else now - was
-        moves.append(LevelMove(level=name, prior=was, today=now, strike_change=moved))
+        moves.append(LevelMove(id=name, prior_strike=was, today_strike=now, strike_change=moved))
     return moves
 
 
@@ -635,10 +639,10 @@ def positioning_migration(
     )
     grew = [k for k, c in changes if c > 0][:2]
     shrank = [k for k, c in changes if c < 0][-2:]
-    vols = [(r.strike, r.volume) for r in today if r.volume]
+    vols = [(r.strike, r.strike_volume) for r in today if r.strike_volume]
     busiest = (
         []
-        if any(r.volume is None for r in today)
+        if any(r.strike_volume is None for r in today)
         else sorted(k for k, _v in sorted(vols, key=lambda kv: kv[1], reverse=True)[:2])
     )
     return {
@@ -795,9 +799,9 @@ def chain_ladder[L](
 class AtmRead(NamedTuple):
     """An expiry's at-the-money implied vol, a fraction, and the two listed strikes read for it."""
 
-    sigma: float
-    below: float
-    above: float
+    atm_iv: float
+    strike_below: float
+    strike_above: float
 
 
 def atm_by_expiry(contracts: list[OptionContract], spot: float) -> dict[str | None, AtmRead | None]:
@@ -977,10 +981,10 @@ def net_gex_left_out(left: LeftOut) -> str | None:
     did not send (the shared rules' Standard of care 7: anything left out is counted and shown).
     """
     parts: list[str] = []
-    if left.contracts:
+    if left.left_out_count:
         parts.append(
-            f"{contracts_text(left.contracts)} with open interest whose gamma cannot be priced"
-            f" from what Schwab sent (open interest {count_text(left.open_interest)})"
+            f"{contracts_text(left.left_out_count)} with open interest whose gamma cannot be priced"
+            f" from what Schwab sent (open interest {count_text(left.left_out_oi)})"
         )
     if left.not_known:
         parts.append(f"{contracts_text(left.not_known)} whose open interest Schwab did not send")
@@ -1021,7 +1025,7 @@ def charm_left_out(charms: Collection[CharmBucket]) -> LeftOut:
     calc.math_levels.CharmBucket; the strike rows, the matrix).
     """
     return LeftOut(
-        sum(c["left_out"] for c in charms),
+        sum(c["left_out_count"] for c in charms),
         sum(c["left_out_oi"] for c in charms),
         sum(c["not_known"] for c in charms),
     )
@@ -1165,10 +1169,10 @@ _MINUTES_PER_YEAR = _DAYS_PER_YEAR * 24.0 * 60.0
 class PinStrike:
     """The pin strike and how far it is: in expected moves, in strike widths, in minutes left."""
 
-    strike: float
-    expected_moves: float
-    strike_widths: float | None  # None: the expiry lists no other strike
-    minutes_to_close: float
+    pin_candidate: float
+    pin_expected_moves: float
+    pin_strike_widths: float | None  # None: the expiry lists no other strike
+    pin_minutes_to_close: float
 
 
 def pin_by_open_interest(
@@ -1225,10 +1229,10 @@ def pin_by_open_interest(
     _oi, _neg_z, strike, z = max(near)
     width = min((abs(strike - k) for k in listed if k != strike), default=None)
     return PinStrike(
-        strike=strike,
-        expected_moves=z,
-        strike_widths=None if width is None else (spot - strike) / width,
-        minutes_to_close=t_close * _MINUTES_PER_YEAR,
+        pin_candidate=strike,
+        pin_expected_moves=z,
+        pin_strike_widths=None if width is None else (spot - strike) / width,
+        pin_minutes_to_close=t_close * _MINUTES_PER_YEAR,
     )
 
 
@@ -1473,10 +1477,10 @@ def compute_terrain(
         **_walls(exposures),
         pcr_all=put_call_oi_ratio(exposures.values()),
         pcr_volume_all=put_call_volume_ratio(exposures.values()),
-        pin_candidate=None if pin is None else pin.strike,
-        pin_expected_moves=None if pin is None else pin.expected_moves,
-        pin_strike_widths=None if pin is None else pin.strike_widths,
-        pin_minutes_to_close=None if pin is None else pin.minutes_to_close,
+        pin_candidate=None if pin is None else pin.pin_candidate,
+        pin_expected_moves=None if pin is None else pin.pin_expected_moves,
+        pin_strike_widths=None if pin is None else pin.pin_strike_widths,
+        pin_minutes_to_close=None if pin is None else pin.pin_minutes_to_close,
         **same_day,
         **_front_max_pain(books),
         contracts_used=diag.contracts_used,
@@ -1489,9 +1493,9 @@ def compute_terrain(
         books=books,
         **by_expiry,
         **_expiry_fields(books),
-        atm_iv_pct_by_expiry={e: None if r is None else r.sigma * 100.0 for e, r in atm.items()},
+        atm_iv_pct_by_expiry={e: None if r is None else r.atm_iv * 100.0 for e, r in atm.items()},
         atm_strikes_by_expiry={
-            e: None if r is None else (r.below, r.above) for e, r in atm.items()
+            e: None if r is None else (r.strike_below, r.strike_above) for e, r in atm.items()
         },
     )
 

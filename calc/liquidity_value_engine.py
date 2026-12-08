@@ -146,19 +146,22 @@ class PriorDayLevels:
 
 @dataclass(frozen=True)
 class OvernightRange:
-    """The highest high and lowest low of the overnight window's bars."""
+    """The highest high and lowest low of the overnight window's bars (OVERNIGHT_HIGH and _LOW)."""
 
-    high: float
-    low: float
+    overnight_high: float
+    overnight_low: float
 
 
 @dataclass(frozen=True)
 class OpeningRange:
-    """The highest high and lowest low of the opening minutes' bars, and their midpoint."""
+    """The highest high and lowest low of the opening minutes' bars, and their midpoint.
 
-    high: float
-    low: float
-    mid: float
+    The levels ORB_HIGH, ORB_LOW and ORB_MID.
+    """
+
+    orb_high: float
+    orb_low: float
+    orb_mid: float
 
 
 def prior_session(
@@ -260,7 +263,8 @@ def get_overnight_levels(
     if not overnight:
         return None
     return OvernightRange(
-        high=max(b["high"] for b in overnight), low=min(b["low"] for b in overnight)
+        overnight_high=max(b["high"] for b in overnight),
+        overnight_low=min(b["low"] for b in overnight),
     )
 
 
@@ -290,7 +294,7 @@ def compute_opening_range(
     if not orb_bars:
         return None
     high, low = max(b["high"] for b in orb_bars), min(b["low"] for b in orb_bars)
-    return OpeningRange(high=high, low=low, mid=(high + low) / 2.0)
+    return OpeningRange(orb_high=high, orb_low=low, orb_mid=(high + low) / 2.0)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -831,7 +835,7 @@ def _posted_profile(vp: VolumeProfile | None) -> PostedProfile | None:
         "poc": vp.poc,
         "vah": vp.vah,
         "val": vp.val,
-        "bars": vp.bars,
+        "bars": vp.bars_read,
         "bars_without_volume": vp.bars_without_volume,
     }
 
@@ -886,7 +890,7 @@ def snapshot_from_posted(posted: PostedSnapshot) -> PriceLevelSnapshot:
             poc=vp["poc"],
             vah=vp["vah"],
             val=vp["val"],
-            bars=vp["bars"],
+            bars_read=vp["bars"],
             bars_without_volume=vp["bars_without_volume"],
         ),
     )
@@ -1052,7 +1056,7 @@ def _opening_range_part(
             "no bar in the opening minutes, those minutes not yet passed, or no open known",
         )
     return _Family(
-        (("ORB_HIGH", orb.high), ("ORB_LOW", orb.low), ("ORB_MID", orb.mid)),
+        (("ORB_HIGH", orb.orb_high), ("ORB_LOW", orb.orb_low), ("ORB_MID", orb.orb_mid)),
         f"{_PRODUCER_NS}.compute_opening_range",
         f"{session_date.isoformat()} first {OPENING_RANGE_MINUTES}m RTH",
         basis,
@@ -1071,7 +1075,10 @@ def _overnight_part(
     if overnight is None:
         return _Absent("extended_hours", "no extended-hours bars in the bars held")
     return _Family(
-        (("OVERNIGHT_HIGH", overnight.high), ("OVERNIGHT_LOW", overnight.low)),
+        (
+            ("OVERNIGHT_HIGH", overnight.overnight_high),
+            ("OVERNIGHT_LOW", overnight.overnight_low),
+        ),
         f"{_PRODUCER_NS}.get_overnight_levels",
         (
             f"{session_date.isoformat()} before the RTH open (no prior session)"
@@ -1285,23 +1292,23 @@ class HoldRates(NamedTuple):
     points, and the level's 95% Wilson interval.
     """
 
-    rate: float
-    baseline: float
-    points: float
-    low: float
-    high: float
+    hold_rate: float
+    baseline_rate: float
+    excess_points: float
+    wilson_low: float
+    wilson_high: float
 
 
 @dataclass(frozen=True)
 class HoldCounts:
     """Each fixed level type's counts at each horizon, and how many sessions they were counted in.
 
-    `sessions`: the completed sessions with regular-hours bars counted, the newest
+    `sessions_counted`: the completed sessions with regular-hours bars counted, the newest
     HOLD_WINDOW_SESSIONS at most, fewer when fewer are held.
     """
 
-    sessions: int
-    levels: dict[str, dict[int, HoldCount]]
+    sessions_counted: int
+    counts_by_level: dict[str, dict[int, HoldCount]]
 
 
 def touch_outcomes(rth: list[Bar], level: float, start: datetime, minutes: int) -> tuple[int, int]:
@@ -1345,7 +1352,7 @@ def hold_counts(
     """Count each level type's touches and holds over the sessions whose close is past at `now`.
 
     The newest HOLD_WINDOW_SESSIONS such sessions with regular-hours bars, fewer when fewer are
-    held, and how many they were (HoldCounts.sessions). Each session's levels are
+    held, and how many they were (HoldCounts.sessions_counted). Each session's levels are
     the one level producer's (build_price_level_snapshot) over the bars to that session's close,
     with Schwab's daily candle of the session before. The baseline: HOLD_BASELINE_LEVELS levels
     evenly spaced over the session's open +- the largest open-to-high or open-to-low move of a

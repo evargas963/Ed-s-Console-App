@@ -178,11 +178,11 @@ def served(row: BarRow, measure: str, marks: Mapping[str, float | None]) -> Serv
         return {
             "strikePrice": row.strike,
             "value": row.value,
-            "strike_volume": row.volume,
+            "strike_volume": row.strike_volume,
             "strikePrice_text": strike_text(row.strike),
             "text": text,
             "marks": on_row,
-            "strike_volume_text": count_text(row.volume),
+            "strike_volume_text": count_text(row.strike_volume),
         }
     return {
         "strikePrice": row.strike,
@@ -206,10 +206,11 @@ def left_out_said(term: str, settled: int, left: LeftOut) -> str | None:
         said.append(
             f"Leaves out {count_text(settled)} settled contracts: no time left, so no {term}."
         )
-    if left.contracts:
+    if left.left_out_count:
         said.append(
-            f"Leaves out {contracts_text(left.contracts)} with open interest whose {term} cannot"
-            f" be priced from what Schwab sent (open interest {count_text(left.open_interest)})."
+            f"Leaves out {contracts_text(left.left_out_count)} with open interest whose {term}"
+            f" cannot be priced from what Schwab sent (open interest"
+            f" {count_text(left.left_out_oi)})."
         )
     if left.not_known:
         said.append(

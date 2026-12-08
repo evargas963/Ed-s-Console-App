@@ -75,17 +75,17 @@ def test_the_pin_is_the_most_open_interest_within_one_expected_move(chain, strik
     contracts = read_chain(chain.chain)
     pin = pin_by_open_interest(contracts, chain.spot, now=chain.now, sessions=held, product=product)
     want_strike, want_z, want_widths = _expected(chain.chain, chain.spot, today, t)
-    assert pin is not None and pin.strike == want_strike == strike
-    assert pin.expected_moves == pytest.approx(want_z, rel=1e-12)
-    assert abs(pin.expected_moves) <= 1.0
-    assert pin.strike_widths == pytest.approx(want_widths, rel=1e-12)
-    assert pin.minutes_to_close == pytest.approx(t * 365 * 24 * 60, rel=1e-12)
+    assert pin is not None and pin.pin_candidate == want_strike == strike
+    assert pin.pin_expected_moves == pytest.approx(want_z, rel=1e-12)
+    assert abs(pin.pin_expected_moves) <= 1.0
+    assert pin.pin_strike_widths == pytest.approx(want_widths, rel=1e-12)
+    assert pin.pin_minutes_to_close == pytest.approx(t * 365 * 24 * 60, rel=1e-12)
     snap = compute_terrain("SPY", contracts, chain.spot, now=chain.now, sessions=held)
     assert snap.pin_candidate == strike
     assert (snap.pin_expected_moves, snap.pin_strike_widths, snap.pin_minutes_to_close) == (
-        pin.expected_moves,
-        pin.strike_widths,
-        pin.minutes_to_close,
+        pin.pin_expected_moves,
+        pin.pin_strike_widths,
+        pin.pin_minutes_to_close,
     )
 
 
@@ -133,10 +133,10 @@ def test_a_strike_whose_open_interest_is_not_known_is_not_ranked():
     t = time_to_expiry_years(today, SPY_0DTE.now, sessions=held, product=product)
     assert t is not None, "today's expiry has its time"
     rest = [c for c in SPY_0DTE.chain if c["strikePrice"] != 775.0]
-    assert pin is not None and pin.strike != 775.0
-    assert pin.strike == _expected(rest, SPY_0DTE.spot, today, t)[0]
+    assert pin is not None and pin.pin_candidate != 775.0
+    assert pin.pin_candidate == _expected(rest, SPY_0DTE.spot, today, t)[0]
     # its neighbour 775 is still a listed strike, so the width is the chain's 1.00
-    assert pin.strike_widths == pytest.approx(SPY_0DTE.spot - pin.strike, rel=1e-12)
+    assert pin.pin_strike_widths == pytest.approx(SPY_0DTE.spot - pin.pin_candidate, rel=1e-12)
 
 
 def test_an_expiry_listing_one_strike_says_no_strike_width():

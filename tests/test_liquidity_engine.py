@@ -246,9 +246,11 @@ def test_overnight_window_monday_reaches_back_to_friday():
     ]
     out = _overnight(bars, monday, friday)
     assert out is not None
-    assert out.high == 108.0, f"Friday's post-close high is missing from Monday's overnight: {out}"
-    assert out.low == 95.0, f"overnight low wrong: {out}"
-    assert out.high != 96.0, "overnight collapsed to Monday's pre-open only"
+    assert out.overnight_high == 108.0, (
+        f"Friday's post-close high is missing from Monday's overnight: {out}"
+    )
+    assert out.overnight_low == 95.0, f"overnight low wrong: {out}"
+    assert out.overnight_high != 96.0, "overnight collapsed to Monday's pre-open only"
 
 
 def test_overnight_window_midweek_uses_the_immediately_prior_session():
@@ -261,7 +263,7 @@ def test_overnight_window_midweek_uses_the_immediately_prior_session():
         _bar(tuesday, 9, 30, 140.0, 60.0),  # Tuesday RTH open bar — must be EXCLUDED
     ]
     out = _overnight(bars, tuesday, monday)
-    assert out == OvernightRange(high=104.0, low=98.0), (
+    assert out == OvernightRange(overnight_high=104.0, overnight_low=98.0), (
         f"midweek overnight leaked an RTH bar: {out}"
     )
 
@@ -287,7 +289,7 @@ def test_overnight_window_spans_a_holiday_gap_without_inventing_a_session():
         _bar(fri, 10, 0, 200.0, 10.0),  # Friday RTH — excluded
     ]
     out = _overnight(bars, fri, wed)
-    assert out == OvernightRange(high=111.0, low=94.0), (
+    assert out == OvernightRange(overnight_high=111.0, overnight_low=94.0), (
         f"the holiday gap was skipped instead of spanned: {out}"
     )
 
@@ -313,7 +315,7 @@ def test_overnight_without_a_prior_session_uses_only_this_session_premarket():
         _bar(tuesday, 8, 0, 99.0, 98.0),
     ]
     out = _overnight(bars, tuesday, None)  # no daily candle held for a prior session
-    assert out == OvernightRange(high=99.0, low=98.0), (
+    assert out == OvernightRange(overnight_high=99.0, overnight_low=98.0), (
         f"an unbounded window swept bars from a session that was never established: {out}"
     )
 

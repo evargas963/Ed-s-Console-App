@@ -38,15 +38,15 @@ class VolumeProfile:
 
     Spread in tick bins -- a derived distribution from 1-minute bars, not traded volume at a
     price from trade prints -- and the value area read from it. `bins`: ((price, volume), ...)
-    in price order. `bars`: the bars given; `bars_without_volume`: those Schwab sent with no
-    volume, which the profile cannot place and does not contain.
+    in price order. `bars_read`: how many bars were given; `bars_without_volume`: those Schwab
+    sent with no volume, which the profile cannot place and does not contain.
     """
 
     bins: tuple[tuple[float, float], ...]
     poc: float
     vah: float
     val: float
-    bars: int
+    bars_read: int
     bars_without_volume: int
 
     def in_value_area(self, price: float) -> bool:
@@ -137,7 +137,7 @@ def volume_profile(
         poc=poc_idx / per_dollar,
         vah=idx_sorted[hi_pos] / per_dollar,
         val=idx_sorted[lo_pos] / per_dollar,
-        bars=len(bars),
+        bars_read=len(bars),
         bars_without_volume=no_volume,
     )
 

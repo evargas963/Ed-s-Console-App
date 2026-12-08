@@ -131,12 +131,12 @@ def _atr_fields(tk: str, now: datetime) -> AtrFields:
     """
     a = atr(tk, now)
     return {
-        "atr_daily": a.daily,
-        "atr_weekly": a.weekly,
-        "atr_monthly": a.monthly,
-        "atr_daily_text": price_text(a.daily),
-        "atr_weekly_text": price_text(a.weekly),
-        "atr_monthly_text": price_text(a.monthly),
+        "atr_daily": a.atr_daily,
+        "atr_weekly": a.atr_weekly,
+        "atr_monthly": a.atr_monthly,
+        "atr_daily_text": price_text(a.atr_daily),
+        "atr_weekly_text": price_text(a.atr_weekly),
+        "atr_monthly_text": price_text(a.atr_monthly),
     }
 
 

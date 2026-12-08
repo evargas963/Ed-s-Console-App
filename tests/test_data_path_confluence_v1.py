@@ -720,7 +720,7 @@ def test_a_zero_book_is_zero_charm_and_the_wall_is_drawn_at_its_own_price():
             "call_charm": 0.0,
             "put_charm": 0.0,
             "net_charm": 0.0,
-            "left_out": 0,
+            "left_out_count": 0,
             "left_out_oi": 0.0,
             "not_known": 0,
         }

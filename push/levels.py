@@ -311,7 +311,7 @@ def _profile(vp: VolumeProfile | None) -> ProfileFields | None:
     return {
         "basis": "Estimated volume by price: each RTH 1-minute bar's volume spread evenly "
         "over its range (not trades observed at a price)",
-        "bars_read": vp.bars,
+        "bars_read": vp.bars_read,
         "bars_without_volume": vp.bars_without_volume,
         # [price, volume, inside the value area]
         "bins": [[p, v, vp.in_value_area(p)] for p, v in vp.bins],

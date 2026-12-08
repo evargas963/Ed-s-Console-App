@@ -218,7 +218,7 @@ def _hold_rate(tk: str, now: datetime) -> str | None:
     held = held_counts(tk, now)
     if held is None:
         return None
-    return f"hold rate: {level_hold_text(held.levels[HOLD_MEASURED])}"
+    return f"hold rate: {level_hold_text(held.counts_by_level[HOLD_MEASURED])}"
 
 
 def _confluence_markers(
