@@ -73,9 +73,11 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
    or a name of `docs/derived_fields.csv` with its one source (operator 2026-12-06, message 23).
    Enforced by: `tools/check_one_reader.py`, `tests/test_data_path_rest_one_connection_v1.py`,
    `tests/test_page_one_faucet_v1.py`, `tests/test_field_names_v1.py` (each count only falls).
-4. **The page draws; it computes nothing.** Everything it shows, a state's words too, is served by
-   the one push; text meets WCAG 2.2 contrast in both themes. Enforced by: ESLint in `locks`,
-   `tests/e2e/console-contrast.spec.js`.
+4. **The page draws; it computes nothing.** Every value it shows, a state's words too, is served by
+   the one push, a time as its one number; the page turns a served value into its text the
+   industry's way, in one module (`static/js/ed-format.js`, `Intl` in Central Time), and reads no
+   clock (operator 2026-12-08, message 83). Text meets WCAG 2.2 contrast in both themes. Enforced
+   by: ESLint in `locks`, `tests/e2e/console-contrast.spec.js`.
 5. **The numbers.** Every digit kept, rounded only on screen; each value shows its time, one that
    stops is marked not live with its age, and one never received shows "-". Enforced by:
    `tests/test_live_quote_and_order_flow_no_fallbacks_v1.py`.
@@ -106,8 +108,9 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
     product and standard over the tools and tests, its errors per part a count in `locks` (0 in the
     product and the tools; the tests' may not rise), and mypy's stubtest (`hardening`).
 13. **Python's guidelines.** PEP 8, 257 and 20 as ruff reads them; imports at the top (`PLC0415`).
-    One formatter per format, on the server: a time by `time_et`, a number by `numeric_contract`, a
-    signed change by `numeric_contract._signed`, which keeps the direction of one that rounds to
+    One formatter per format: a value's screen text by the page's `static/js/ed-format.js` (rule
+    4); until a value moves there (message 83), its text is served, a time by `time_et`, a number
+    by `numeric_contract`, a signed change by `numeric_contract._signed`; either keeps the direction of one that rounds to
     zero ("-0.00") and gives exactly 0 no sign (operator 2026-11-30). Enforced by: ruff,
     `tests/test_served_numbers_v1.py`, `tests/test_matrix_key_levels_v1.py`,
     `tests/test_watchlist_chg_pct_universality_v1.py`.

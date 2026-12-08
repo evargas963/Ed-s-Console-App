@@ -162,8 +162,6 @@ live_market_plane.Beat,apply_failures,ours:app.options.order_flow.streaming._app
 live_market_plane.Beat,chain_round_sec,ours:feed.chain_sweep.ChainSweep.rotation,How long the chain sweep's last round of every watchlist ticker took; in seconds; None before one has ended
 live_market_plane.Beat,chains_began,clock:first-chain-round-began,Our clock when this run's first chain round began; in seconds since the epoch; None before it
 live_market_plane.Beat,chains_waiting,ours:feed.chain_sweep.ChainSweep.waits,Why no chain is asked for: the daemon holds no Schwab sign-in to ask with; None while it asks
-live_market_plane.Beat,clock_ct,text:status_ts,The status's time to the second as the header's clock shows it; in Central Time
-live_market_plane.Beat,day_ct,text:status_ts,The status's Central Time day as the header shows it
 live_market_plane.Beat,health,ours:stream_spine.HealthRegistry.report,How long ago each Schwab service last carried data; by Schwab service
 live_market_plane.Beat,held_symbols,ours:feed.connection.Connection.answered,The symbols Schwab confirmed it holds; by Schwab service
 live_market_plane.Beat,left_out,ours:app.market_data.schwab.streaming.live_ui.left_out_line,The header's count of what the program left out; None when nothing was

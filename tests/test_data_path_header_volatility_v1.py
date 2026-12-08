@@ -68,8 +68,6 @@ _HEADLINES = json.loads(
 #: what the page's header and rail read of the daemon's status
 _HEADER_READS = (
     "status_ts",
-    "clock_ct",
-    "day_ct",
     "market_session",
     "market_session_word",
     "watchlist",
@@ -203,17 +201,11 @@ def test_the_header_fixture_is_the_daemons_rows_for_schwabs_vix_messages():
         "E2E fixture drifted from the program's producers; regenerate with write_e2e_fixture()"
     )
     beat, live, closed = served["beat"], served["live"], served["closed"]
-    assert (beat["clock_ct"], beat["day_ct"], beat["market_session"]) == (
-        "08:33:41 CT",
-        "Fri, Nov 20",
-        "RTH",
-    )
+    # the header's clock and day are the beat's instant, which the page's formatter shows
+    # (08:33:41 CT and 15:28:26 CT on Fri, Nov 20: console-header.spec.js)
+    assert (beat["status_ts"], beat["market_session"]) == (1795185221.6501322, "RTH")
     late = served["beat_closed"]
-    assert (late["clock_ct"], late["day_ct"], late["market_session"]) == (
-        "15:28:26 CT",
-        "Fri, Nov 20",
-        "After-Hours",
-    )
+    assert (late["status_ts"], late["market_session"]) == (1795210106.795131, "After-Hours")
     # each session as the header says it, the program's word (AGENTS.md rule 4)
     assert (beat["market_session_word"], late["market_session_word"]) == ("REGULAR", "POST-MARKET")
     assert (live["feed_label"], live["outage"]) == ("LIVE", None)

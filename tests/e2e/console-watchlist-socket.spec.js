@@ -68,11 +68,10 @@ test("the header session follows each beat, while quotes keep arriving between t
 
 test("the header clock is the beat time the program sends, drawn as sent", async ({ page }) => {
   let socket;
-  // capture.Daemon.status at status_ts 1790380803.232: time_et.ct_time and time_et.ct_day
+  // capture.Daemon.status at status_ts 1790380803.232, which the page's formatter shows in
+  // Central Time as time_et.ct_time and time_et.ct_day wrote it (message 83)
   const beat = {
     status_ts: 1790380803.232,
-    clock_ct: "19:00:03 CT",
-    day_ct: "Fri, Sep 25",
     watchlist: ["SPY"],
     market_session: "Closed",
     market_session_word: "CLOSED",
@@ -84,12 +83,11 @@ test("the header clock is the beat time the program sends, drawn as sent", async
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#hClock")).toHaveText("19:00:03 CT");
   await expect(page.locator("#hClockDate")).toHaveText("Fri, Sep 25");
-  // a status without its clock words: the header says "-", never a time of the page's own
+  // a status without its time: the header says "-", never a time of the page's own
   socket.send(
     JSON.stringify({
       type: "feed",
       feed: {
-        status_ts: 1790380804,
         watchlist: ["SPY"],
         market_session: "Closed",
         market_session_word: "CLOSED",

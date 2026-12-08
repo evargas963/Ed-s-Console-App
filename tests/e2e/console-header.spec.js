@@ -19,6 +19,13 @@ const { eachPage } = require("./fixtures/pages");
 const FX = require("./fixtures/header_volatility.json");
 const NEWS = require("./fixtures/header_news.json");
 const SPY = require("./fixtures/price_rows_live.json").SPY;
+// each beat's instant as the header's clock and day show it, in Central Time: the program's own
+// text of these instants (time_et.ct_time and ct_day) before the page formatted it (message 83)
+const SHOWN = new Map([
+  [FX.beat.status_ts, { clock: "08:33:41 CT", day: "Fri, Nov 20" }],
+  [FX.beat_closed.status_ts, { clock: "15:28:26 CT", day: "Fri, Nov 20" }],
+]);
+const shown = (feed) => SHOWN.get(feed.status_ts);
 
 // The program's socket: `send(frame)` sends one frame to the page, `asked()` is how many
 // subscribes it has answered.
@@ -123,8 +130,8 @@ test("row 1 draws the selected ticker's row and the beat's status words, each fr
   await expect(page.locator("#hSignIn")).not.toHaveClass(/neg|none/);
   await expect(page.locator("#hLeftOutKv")).toBeHidden();
   await expect(page.locator("#hSession")).toHaveText("REGULAR");
-  await expect(page.locator("#hClock")).toHaveText(FX.beat.clock_ct);
-  await expect(page.locator("#hClockDate")).toHaveText(FX.beat.day_ct);
+  await expect(page.locator("#hClock")).toHaveText(shown(FX.beat).clock);
+  await expect(page.locator("#hClockDate")).toHaveText(shown(FX.beat).day);
   expect(errs).toEqual([]);
 });
 
@@ -236,7 +243,7 @@ test("the header is one and the same on every page: each workspace and view show
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect.poll(sock.asked).toBeGreaterThan(0);
   sock.send(beat(FX.beat, [SPY, ...FX.market_live], NEWS.morning));
-  await expect(page.locator("#hClock")).toHaveText(FX.beat.clock_ct);
+  await expect(page.locator("#hClock")).toHaveText(shown(FX.beat).clock);
   await expect(page.locator("#hPx")).toHaveText(SPY.LAST_PRICE_text);
   await expect(page.locator("#hTape .htrack > .hni")).toHaveCount(NEWS.morning.items.length);
   await expect(page.locator("header")).toHaveCount(1);
@@ -268,7 +275,7 @@ test("a stopped index stands marked with its time and age; the push silent, the 
   // Schwab marked the indexes Closed: each last value stands dimmed, its trade time and age
   // beside it, and why is its title
   sock.send(beat(FX.beat_closed, [...FX.market_closed, SPY], NEWS.morning));
-  await expect(page.locator("#hClock")).toHaveText(FX.beat_closed.clock_ct);
+  await expect(page.locator("#hClock")).toHaveText(shown(FX.beat_closed).clock);
   await expect(page.locator("#hSession")).toHaveText("POST-MARKET");
   for (const row of FX.market_closed) {
     const cell = cellOf(page, context, row);
@@ -517,7 +524,7 @@ test("the news line draws each story's served time, symbols, headline and source
   // a beat that carries no news leaves the line as it is drawn
   const track = await page.locator("#hTape .htrack").elementHandle();
   sock.send(beat(FX.beat, [SPY, ...FX.market_live]));
-  await expect(page.locator("#hClock")).toHaveText(FX.beat.clock_ct);
+  await expect(page.locator("#hClock")).toHaveText(shown(FX.beat).clock);
   expect(await track.evaluate((el) => el.isConnected)).toBe(true);
   // a newer story: the line is drawn again from its start, the story first
   sock.send(beat(FX.beat, [SPY, ...FX.market_live], NEWS.story));
@@ -594,7 +601,7 @@ async function drawState(page, sock, frame) {
   if (frame.feed.left_out)
     await expect(page.locator("#hLeftOut")).toHaveText(frame.feed.left_out.line);
   else await expect(page.locator("#hLeftOutKv")).toBeHidden();
-  await expect(page.locator("#hClock")).toHaveText(frame.feed.clock_ct);
+  await expect(page.locator("#hClock")).toHaveText(shown(frame.feed).clock);
   await expect(page.locator("#hRecord")).toHaveText(frame.feed.writer.word);
   await expect(page.locator("#hPx")).toHaveText(
     frame.rows.filter((r) => r.ticker === "$SPX")[0].LAST_PRICE_text,
@@ -800,8 +807,8 @@ function knownTexts(frame, alerting) {
     feed.writer.word,
     feed.sign_in.word,
     { RTH: "REGULAR", "After-Hours": "POST-MARKET" }[feed.market_session],
-    feed.day_ct,
-    feed.clock_ct,
+    shown(feed).day,
+    shown(feed).clock,
   ].concat(feed.left_out ? [feed.left_out.line] : []);
   const market = frame.rows.flatMap((row) =>
     [

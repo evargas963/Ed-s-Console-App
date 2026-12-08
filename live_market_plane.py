@@ -296,8 +296,6 @@ class DaemonStatus(TypedDict):
     """
 
     status_ts: float
-    clock_ct: str
-    day_ct: str
     market_session: str
     market_session_word: str
     schwab_socket_open: bool
