@@ -1294,7 +1294,7 @@
           })
         : _news
           ? _news.items.map(function (n) {
-              return [n.time_ct, n.symbols_text, n.headline, n.source];
+              return [n.time_ct, n.symbols_text, n.headline, n.news_source];
             })
           : [];
     var html = items

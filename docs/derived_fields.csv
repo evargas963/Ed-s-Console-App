@@ -374,6 +374,7 @@ net_gex_change_text,The net GEX change as the screen shows it: grew or shrank wi
 net_gex_left_out,The contracts net GEX leaves out and why in words; None when it leaves none,derived:calc.terrain_engine.net_gex_left_out
 net_gex_text,The net gamma exposure as the screen shows it: compact dollars,text:net_gex
 net_reason,Why the net gamma is a dash; None when known,ours:calc.confluence_composite._row
+news_source,"A news story's source, Schwab's NEWS_HEADLINE field 9 as sent: a field Schwab names by its number alone, given its name by its one reader; None when Schwab sent none",schwab:streaming.content.*.9|ours:feed.connection.news_headline
 no_book_text,Why no book of the venue is held for the ticker as the screen says it; None while one is held,ours:push.book._no_book_text
 no_expiry,How many contracts Schwab sent with a missing or malformed expiry: no column holds them,ours:server.project_gamma_surface
 no_number_head,The card's heading for a venue with no number: its book's state in words; None when it has one,ours:push.book._no_number

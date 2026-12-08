@@ -70,7 +70,7 @@ const lineItems = (page) =>
 // a news frame's items as the line draws them: every story Schwab's headlines of 2026-11-20
 // gave the line has a time and a source
 const drawn = (news) =>
-  news.items.map((n) => ({ t: n.time_ct, g: n.symbols_text, h: n.headline, s: n.source }));
+  news.items.map((n) => ({ t: n.time_ct, g: n.symbols_text, h: n.headline, s: n.news_source }));
 // an alert as the line draws it: what it is about and the sentence, no time and no source
 const alert = (about, sentence) => ({ g: about, h: sentence });
 // INDUCED: what the program left out, as live_ui.left_out_line words it
@@ -243,7 +243,7 @@ test("the header is one and the same on every page: each workspace and view show
   const header = () => page.evaluate(() => document.querySelector("header").outerHTML);
   const first = await header();
   for (const row of FX.market_live) expect(first).toContain(">" + row.LAST_PRICE_text + "<");
-  expect(first).toContain(">" + NEWS.morning.items[0].source + "<");
+  expect(first).toContain(">" + NEWS.morning.items[0].news_source + "<");
   const walked = [];
   const workspaces = await eachPage(page, async ({ ws, sub, view }) => {
     // a workspace as it opens is a page too, with or without a view to open
