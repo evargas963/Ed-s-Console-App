@@ -88,45 +88,49 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   and the fields the program keeps in memory (the terrain snapshot, its walls, flip, max pain and
   read, the liquidity summary, a bus message's `src`, the Desk's `item_source`) are listed with
   their sources: records' fields in no dictionary 981 -> 611. The chain ladder's and heatmap's row
-  flag is `at_spot`, leaving `spot` the price alone. Next: the last 14 served names (the key levels'
-  `price`, the matrix's own, a chain leg's chosen `delta` and `gamma`; /api/health's `status`, the
-  health-check format's own name), the 611 records' fields, and level_crosses after the operator's
-  three decisions. Left: one name per meaning in the database, which that dictionary counts (names
-  with several meanings: `ts`, `ts_utc`, `body`, `spot`); `stream_feed_status.schwab_last_frame_ts`,
-  our clock under Schwab's name. The served half is `docs/served_fields.csv`: each of the 1,141
-  fields of the 115 typed records the program serves (read from the producers of
-  `server.PAGE_PANELS`, the price row, the beat and the news line, all sent to the page, and from
-  /api/health and /api/build, which the launcher, the command guards and a deploy read and no page
-  script does), held both ways by `tests/test_served_fields_v1.py`. Traced: the price row, the news
-  line, the status beat, the two HTTP answers, the Chain view's 99 fields, the Book panel's 62, the
-  Liquidity card's 54, the option tape's 32 and its panel's 7, a contract's flow block (23), Options
-  Level II's 71, the book heatmap's 27, the levels panel's 89, the terrain panel's 160, the
-  per-strike panels' 93, the gamma heatmap's 75, the liquidity panel's 38, the Trade Desk queue's
-  35, the chart bars' 11, a contract's stream status (9), the Experimental tab's 33 and the
-  Confluence matrix's 122 (all 1,141 fields: none reads `untraced`, and one served with no source
-  fails; the row's 16 Schwab fields, the Chain view's thirty-one, the Book panel's eleven, the
-  card's two book times, the tape's fifteen, Options Level II's five, the heatmap's five, the levels
-  panel's prior-day high, low and close and its snapshot's time, the terrain's expiries and max
-  pain's day count, every per-strike row's and matrix row's strike, the matrix's prior close, the
-  gamma heatmap's strikes, columns and contracts, and a 1-minute chart bar's start, open, high, low,
-  close and volume proven by value on captured data: the Chain view's twenty-two /chains contract
-  fields, a leg's delta, gamma, IV, bid, ask and volume from each of Schwab's answers they come from
-  (the stream, a /quotes answer, the chain), and the contract panel's mark and two clocks; a
-  ticker's top of book, mark, two clocks and each book level's price and size; each value of the
-  program's own tied to the function that makes it; a value that is one of several origins names
-  each, joined by `|`). Left there: the socket's four frame envelopes and the answers to POST
-  /api/watchlist and /api/flow-contract, which no typed record declares (rule 12); a chart bar's
-  sixteen keys, served as a map (`push.bars.ServedBar`: pycodestyle E741 refuses a field named `l`);
-  231 of the 633 field names declared in more than one record, each to be judged one meaning or
-  several; `PriceRow.spot_source`, which no page script reads. Left besides: the three stored
-  records of ours with no register row (`complete_chain_captures`, `posted_price_levels`,
-  `total_gamma_moves`); the field list's two spellings of a stream field
-  (`streaming.LevelOneEquity.X`, `streaming.content.*.X`); our names in Schwab's spelling
-  (`greeksTime`, `PDC`, `TODAY_POC`); names read through a helper or a table of names (ENF-23).
-  Names (operator 2026-12-06, message 23: "all field names throughout the repo including db, test,
-  code, etc. etc. must all tie together"; message 24: the fields outside the database too): every
-  stored, served and record field carries Schwab's own name for a Schwab value, or a name of
-  `docs/derived_fields.csv` with its one source, so one name has one producer
+  flag is `at_spot`, leaving `spot` the price alone. Then the per-strike exposure book (its count
+  `contract_count`), the published levels (their price once, in `priced_at`), the Schwab-named
+  fields of the book and the prints, the token file's inspection (`usable_sign_in`) and a book's
+  readout (`level_counts`): 611 -> 507. Next: the last 14 served names (the key levels' `price`, the
+  matrix's own, a chain leg's chosen `delta` and `gamma`; /api/health's `status`, the health-check
+  format's own name), the 507 records' fields (`contracts` and `chain` hold several meanings across
+  records; `option_contract`'s lowercase fields, like `ChainLeg`'s, carry the chain's spelling of
+  values Schwab also streams), and level_crosses after the operator's three decisions. Left: one
+  name per meaning in the database, which that dictionary counts (names with several meanings: `ts`,
+  `ts_utc`, `body`, `spot`); `stream_feed_status.schwab_last_frame_ts`, our clock under Schwab's
+  name. The served half is `docs/served_fields.csv`: each of the 1,141 fields of the 115 typed
+  records the program serves (read from the producers of `server.PAGE_PANELS`, the price row, the
+  beat and the news line, all sent to the page, and from /api/health and /api/build, which the
+  launcher, the command guards and a deploy read and no page script does), held both ways by
+  `tests/test_served_fields_v1.py`. Traced: the price row, the news line, the status beat, the two
+  HTTP answers, the Chain view's 99 fields, the Book panel's 62, the Liquidity card's 54, the option
+  tape's 32 and its panel's 7, a contract's flow block (23), Options Level II's 71, the book
+  heatmap's 27, the levels panel's 89, the terrain panel's 160, the per-strike panels' 93, the gamma
+  heatmap's 75, the liquidity panel's 38, the Trade Desk queue's 35, the chart bars' 11, a
+  contract's stream status (9), the Experimental tab's 33 and the Confluence matrix's 122 (all 1,141
+  fields: none reads `untraced`, and one served with no source fails; the row's 16 Schwab fields,
+  the Chain view's thirty-one, the Book panel's eleven, the card's two book times, the tape's
+  fifteen, Options Level II's five, the heatmap's five, the levels panel's prior-day high, low and
+  close and its snapshot's time, the terrain's expiries and max pain's day count, every per-strike
+  row's and matrix row's strike, the matrix's prior close, the gamma heatmap's strikes, columns and
+  contracts, and a 1-minute chart bar's start, open, high, low, close and volume proven by value on
+  captured data: the Chain view's twenty-two /chains contract fields, a leg's delta, gamma, IV, bid,
+  ask and volume from each of Schwab's answers they come from (the stream, a /quotes answer, the
+  chain), and the contract panel's mark and two clocks; a ticker's top of book, mark, two clocks and
+  each book level's price and size; each value of the program's own tied to the function that makes
+  it; a value that is one of several origins names each, joined by `|`). Left there: the socket's
+  four frame envelopes and the answers to POST /api/watchlist and /api/flow-contract, which no typed
+  record declares (rule 12); a chart bar's sixteen keys, served as a map (`push.bars.ServedBar`:
+  pycodestyle E741 refuses a field named `l`); 231 of the 633 field names declared in more than one
+  record, each to be judged one meaning or several; `PriceRow.spot_source`, which no page script
+  reads. Left besides: the three stored records of ours with no register row
+  (`complete_chain_captures`, `posted_price_levels`, `total_gamma_moves`); the field list's two
+  spellings of a stream field (`streaming.LevelOneEquity.X`, `streaming.content.*.X`); our names in
+  Schwab's spelling (`greeksTime`, `PDC`, `TODAY_POC`); names read through a helper or a table of
+  names (ENF-23). Names (operator 2026-12-06, message 23: "all field names throughout the repo
+  including db, test, code, etc. etc. must all tie together"; message 24: the fields outside the
+  database too): every stored, served and record field carries Schwab's own name for a Schwab value,
+  or a name of `docs/derived_fields.csv` with its one source, so one name has one producer
   (`tests/test_field_names_v1.py`). Measured 2026-12-06: 104 of the 105 stored columns, all 1,141
   served fields and 1,005 fields of the product's typed records outside both dictionaries are named
   neither way; each count only falls, group by group: the database (as numbered schema changes,
