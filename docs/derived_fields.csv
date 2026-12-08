@@ -83,6 +83,7 @@ busiest_vs_walls,Where the busiest strikes sit against Gamma Call and Gamma Put;
 busiest_where_said,Where the busiest strikes sit against the walls as one sentence; None when not known,text:busiest_vs_walls
 by_distance,The levels' ids nearest Schwab's last price first; empty with no live price,derived:push.levels.levels_payload
 bytes,The spill file's size; in bytes,ours:stream_spine._Spill.status
+call,"A strike's call side in its record: the call Schwab lists there (its chain row, its book leg), its symbols, its open interest or session volume summed, or its state on the stream; None or absent where no call is listed",ours:push.chain._shown|ours:push.option_book._served_leg|derived:calc.math_exposure_core.strike_oi_legs|derived:calc.math_exposure_core.strike_volume_legs|schwab:chains.callExpDateMap.*.symbol|derived:server._stamp_gamma_surface_cell_stream_state
 call_charm_wall,Charm Call: the strike with the largest call charm; None when not known,derived:calc.math_levels.pick_charm_wall_strikes
 call_charm_wall_text,Charm Call as the screen shows it,text:call_charm_wall
 call_delta_wall,Delta Call: the strike with the largest call delta; None when not known,derived:calc.math_exposure_core.pick_delta_wall_strikes
@@ -397,6 +398,7 @@ prior_value_area,The prior session's value area the chart shades; its PriorValue
 producer,"The function that produced a level; by name",ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict|ours:push.levels._carried_rows
 profile_note,The chart foot's sentence for the volume profile: its basis with the RTH bars that sent no volume and are not in it; or why none is drawn,derived:push.levels._profile_note
 provenance,"Where an item's numbers come from: a book's Schwab clocks and level counts; a level's producer and inputs; its BookProvenance, CarriedProvenance or LevelProvenance",ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict|ours:calc.order_flow.compute_book_microstructure|ours:push.levels._carried_rows
+put,"A strike's put side in its record: the put Schwab lists there (its chain row, its book leg), its symbols, its open interest or session volume summed, or its state on the stream; None or absent where no put is listed",ours:push.chain._shown|ours:push.option_book._served_leg|derived:calc.math_exposure_core.strike_oi_legs|derived:calc.math_exposure_core.strike_volume_legs|schwab:chains.putExpDateMap.*.symbol|derived:server._stamp_gamma_surface_cell_stream_state
 putCall_text,Schwab's side of an option contract as the Flow panel's header says it: Call or Put,text:putCall
 put_charm_wall,Charm Put: the strike with the largest put charm; None when not known,derived:calc.math_levels.pick_charm_wall_strikes
 put_charm_wall_text,Charm Put as the screen shows it,text:put_charm_wall
