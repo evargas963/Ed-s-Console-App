@@ -80441,7 +80441,7 @@
       "vwap_said": "69 pts carried",
       "volume_profile": {
         "basis": "Estimated volume by price: each RTH 1-minute bar's volume spread evenly over its range (not trades observed at a price)",
-        "bars": 69,
+        "bars_read": 69,
         "bars_without_volume": 0,
         "bins": [
           [267.83, 1094.2525498655461, false],
@@ -82305,7 +82305,7 @@
       "vwap_said": "14 pts carried",
       "volume_profile": {
         "basis": "Estimated volume by price: each RTH 1-minute bar's volume spread evenly over its range (not trades observed at a price)",
-        "bars": 69,
+        "bars_read": 69,
         "bars_without_volume": 0,
         "bins": [
           [267.83, 1094.2525498655461, false],
@@ -84160,7 +84160,7 @@
       "vwap_said": "5 pts carried",
       "volume_profile": {
         "basis": "Estimated volume by price: each RTH 1-minute bar's volume spread evenly over its range (not trades observed at a price)",
-        "bars": 69,
+        "bars_read": 69,
         "bars_without_volume": 0,
         "bins": [
           [267.83, 1094.2525498655461, false],

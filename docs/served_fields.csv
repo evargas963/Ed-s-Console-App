@@ -627,7 +627,7 @@ push.levels.LevelsPanel,zero_dte,derived:calc.terrain_engine.same_day_levels,The
 push.levels.PriorValueArea,pd_vah,derived:calc.liquidity_value_engine.get_previous_day_levels,The prior session's value area high (PD_VAH)
 push.levels.PriorValueArea,pd_val,derived:calc.liquidity_value_engine.get_previous_day_levels,The prior session's value area low (PD_VAL)
 push.levels.PriorValueArea,text,text:pd_val|text:pd_vah,The prior session's value area in words: its low to its high
-push.levels.ProfileFields,bars,derived:calc.liquidity_value_engine.compute_volume_profile_levels,How many RTH 1-minute bars of the session the profile read
+push.levels.ProfileFields,bars_read,derived:calc.liquidity_value_engine.compute_volume_profile_levels,How many RTH 1-minute bars of the session the profile read
 push.levels.ProfileFields,bars_without_volume,derived:calc.liquidity_value_engine.compute_volume_profile_levels,How many of those bars sent no volume and are in neither the profile nor the VWAP
 push.levels.ProfileFields,basis,ours:push.levels._profile,How the profile is estimated in words: each RTH 1-minute bar's volume spread evenly over its range; not trades observed at a price
 push.levels.ProfileFields,bins,derived:calc.liquidity_value_engine.compute_volume_profile_levels,The profile's bins: each its price; its estimated volume; and whether it is inside the value area

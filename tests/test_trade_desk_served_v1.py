@@ -717,7 +717,7 @@ def test_the_volume_profile_the_value_area_is_read_from_is_served(spy_levels):
         sum(b["volume"] for b in rth if b["volume"] is not None), rel=1e-9
     )
     assert (
-        (vp["bars"], vp["bars_without_volume"])
+        (vp["bars_read"], vp["bars_without_volume"])
         == (len(rth), sum(1 for b in rth if b["volume"] is None))
         == (390, 0)
     )
@@ -751,7 +751,7 @@ def test_the_profile_note_counts_the_rth_bars_that_sent_no_volume():
         _forget(DESK)
     vp = body["volume_profile"]
     assert vp is not None, "the session's bars make a volume profile"
-    assert (vp["bars"], vp["bars_without_volume"]) == (390, 1)
+    assert (vp["bars_read"], vp["bars_without_volume"]) == (390, 1)
     assert body["profile_note"] == (
         vp["basis"] + " · 1 of 390 RTH bars sent no volume and are not in it or in VWAP"
     )

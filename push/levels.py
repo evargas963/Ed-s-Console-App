@@ -139,7 +139,7 @@ class ProfileFields(TypedDict):
     """The session's volume profile as the chart draws it: each bin [price, volume, in value]."""
 
     basis: str
-    bars: int
+    bars_read: int
     bars_without_volume: int
     bins: list[list[float | bool]]
     max_volume: float | None
@@ -293,8 +293,8 @@ def _profile_note(vp: ProfileFields | None, absent: list[AbsentFamily]) -> str:
     if vp is not None:
         missing = vp["bars_without_volume"]
         left_out = (
-            f" · {count_text(missing)} of {count_text(vp['bars'])} RTH bars sent no volume and are"
-            " not in it or in VWAP"
+            f" · {count_text(missing)} of {count_text(vp['bars_read'])} RTH bars sent no volume"
+            " and are not in it or in VWAP"
         )
         return vp["basis"] + (left_out if missing else "")
     why = [a["reason"] for a in absent if a["family"] == "value_area"]
@@ -308,7 +308,7 @@ def _profile(vp: VolumeProfile | None) -> ProfileFields | None:
     return {
         "basis": "Estimated volume by price: each RTH 1-minute bar's volume spread evenly "
         "over its range (not trades observed at a price)",
-        "bars": vp.bars,
+        "bars_read": vp.bars,
         "bars_without_volume": vp.bars_without_volume,
         # [price, volume, inside the value area]
         "bins": [[p, v, vp.in_value_area(p)] for p, v in vp.bins],
