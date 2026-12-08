@@ -677,7 +677,7 @@
       "</span><span>coin flip at 50%</span></div>" +
       others
         .map(function (o) {
-          return '<div class="xp-sub" style="margin-top:8px">' + esc(o.line) + "</div>";
+          return '<div class="xp-sub" style="margin-top:8px">' + esc(o.reference_said) + "</div>";
         })
         .join("") +
       "</div>"

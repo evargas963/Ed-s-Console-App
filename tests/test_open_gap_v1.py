@@ -276,7 +276,7 @@ def test_a_record_is_pushed_to_the_pages_showing_its_ticker_and_served_as_design
     assert (rec["main"]["share_text"], rec["main"]["count_text"]) == ("58%", "43 of 74 opens")
     assert rec["main"]["range_text"] == "95% range 47%-69%"
     (down,) = rec["others"]
-    assert down["line"] == "Down gaps, for reference: down 42 of 65 (65%, range 52%-75%)"
+    assert down["reference_said"] == "Down gaps, for reference: down 42 of 65 (65%, range 52%-75%)"
     assert [
         (o["day_text"], o["gap_text"], o["five_text"], o["called"]) for o in rec["last_opens"]
     ] == LAST_10

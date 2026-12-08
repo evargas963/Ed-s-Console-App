@@ -36,7 +36,7 @@ class GapFollowed(TypedDict):
     share_text: str
     count_text: str
     range_text: str
-    line: str
+    reference_said: str
     band_left: float
     band_width: float
     share_pct: float
@@ -118,7 +118,7 @@ def _followed_served(direction: str, f: Followed) -> GapFollowed:
         "share_text": share_text(share),
         "count_text": f"{count_text(f.matched)} of {count_text(f.opens)} opens",
         "range_text": f"95% range {share_text(f.low)}-{share_text(f.high)}",
-        "line": (
+        "reference_said": (
             f"{direction.capitalize()} gaps, for reference: {direction} {count_text(f.matched)} "
             f"of {count_text(f.opens)} ({share_text(share)}, range {share_text(f.low)}-"
             f"{share_text(f.high)})"

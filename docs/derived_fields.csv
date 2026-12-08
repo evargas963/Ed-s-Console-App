@@ -435,6 +435,7 @@ reason,"Why a panel has nothing to show, in words: no chain; no expiry listed; n
 record,Always that every reading of direction is untested until its record passes the test,ours:push.confluence._headline
 records,The ticker's open-gap record as the tab shows it; one GapRecord; none until Schwab's two bar answers have arrived with an open that counts,derived:open_gap.open_gap_record
 reference_line,Always false: the terrain's levels are not reference lines on the liquidity map,ours:push.levels._placed
+reference_said,"A gap direction's count, share and interval in one line, for reference beside the one the card is about",derived:open_gap.open_gap_record
 refused_message,The message a write refused as it was handed to the writer,ours:stream_spine.KeptFailure
 refused_topic,The topic of the message a write refused,ours:stream_spine.KeptFailure
 refused_ts,Our clock when a write was refused,clock:refused
