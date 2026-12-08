@@ -9,12 +9,14 @@ const TRANSPORT = ["fetch", "XMLHttpRequest", "EventSource", "WebSocket"].map((n
   name,
   message: "the page's one transport is ed-core.js (EdShell.request)",
 }));
-// AGENTS.md rule 4: the page reads no clock and formats no time; every time it shows is served
-// (time_et.ct_label, ct_ticks), in every page script
+// AGENTS.md rule 4: the page reads no clock, and only its one formatter (ed-format.js) turns a
+// served value into text, with Date and Intl
+const FORMAT = "**/static/js/ed-format.js";
 const TIME = ["Date", "Intl"].map((name) => ({
   name,
-  message: "the page shows the times the program serves (time_et.ct_label, ct_ticks)",
+  message: "a served value becomes text in ed-format.js, the page's one formatter",
 }));
+const CLOCK = [{ object: "Date", property: "now", message: "the page reads no clock (rule 11)" }];
 // AGENTS.md rule 4: the page computes no number it shows; its drawing math (where a value is
 // placed, how long or dark it is drawn) is the drawing module's (ed-draw.js) and the chart's
 // (ed-tv-chart.js), and every other page script draws what is served
@@ -48,9 +50,17 @@ export default [
   },
   {
     files: ["**/static/**/*.js"],
-    ignores: ["**/static/js/ed-core.js", ...DRAWING],
+    ignores: ["**/static/js/ed-core.js", FORMAT, ...DRAWING],
     rules: {
       "no-restricted-globals": ["error", ...TRANSPORT, ...TIME, ...MATH],
+      "no-restricted-syntax": ["error", ...ORDERS],
+    },
+  },
+  {
+    files: [FORMAT],
+    rules: {
+      "no-restricted-globals": ["error", ...TRANSPORT, ...MATH],
+      "no-restricted-properties": ["error", ...CLOCK],
       "no-restricted-syntax": ["error", ...ORDERS],
     },
   },
