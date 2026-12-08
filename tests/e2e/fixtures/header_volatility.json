@@ -11,7 +11,7 @@
       "why": "Schwab accepts the daemon's sign-in",
       "word": "accepted"
     },
-    "ts": 1795185221.6501322,
+    "status_ts": 1795185221.6501322,
     "watchlist": ["SPY"],
     "writer": {
       "cls": "",
@@ -49,7 +49,7 @@
       "why": "Schwab accepts the daemon's sign-in",
       "word": "accepted"
     },
-    "ts": 1795210106.795131,
+    "status_ts": 1795210106.795131,
     "watchlist": ["SPY"],
     "writer": {
       "cls": "",
@@ -87,7 +87,7 @@
       "why": "Schwab accepts the daemon's sign-in",
       "word": "accepted"
     },
-    "ts": 1795185221.6501322,
+    "status_ts": 1795185221.6501322,
     "watchlist": ["SPY"],
     "writer": {
       "cls": "",
@@ -125,7 +125,7 @@
       "why": "Schwab accepts the daemon's sign-in",
       "word": "accepted"
     },
-    "ts": 1795185221.6501322,
+    "status_ts": 1795185221.6501322,
     "watchlist": ["SPY"],
     "writer": {
       "cls": "neg",
@@ -163,7 +163,7 @@
       "why": "Schwab refused the sign-in (unsupported_token_type: 400 Bad Request: \"{\"error_description\":\"Refresh token is invalid, expired or revoked\",\"error\":\"invalid_grant\"}\"); nothing is sent to Schwab until a new sign-in is saved: python reauth_schwab.py",
       "word": "REFUSED"
     },
-    "ts": 1795185221.6501322,
+    "status_ts": 1795185221.6501322,
     "watchlist": ["SPY"],
     "writer": {
       "cls": "",

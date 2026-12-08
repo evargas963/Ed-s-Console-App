@@ -819,7 +819,7 @@ class Daemon:
         socket_open = self.connection.socket_open(now)
         session = session_label(datetime.fromtimestamp(now, ET))
         return {
-            "ts": now,
+            "status_ts": now,
             "clock_ct": time_et.ct_time(now),
             "day_ct": time_et.ct_day(now),
             "market_session": session,

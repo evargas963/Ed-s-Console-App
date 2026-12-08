@@ -401,9 +401,9 @@ def test_a_missing_heartbeat_keeps_the_last_watchlist():
     finally:
         with lmp._lock:
             lmp._beats.clear()
-    assert live["feed"]["watchlist"] == ["SPY", "TSLA"] and live["feed"]["ts"] is not None
+    assert live["feed"]["watchlist"] == ["SPY", "TSLA"] and live["feed"]["status_ts"] is not None
     # the header's time and day: the beat's own instant, in Central Time
-    at = datetime.fromtimestamp(live["feed"]["ts"], ZoneInfo("America/Chicago"))
+    at = datetime.fromtimestamp(live["feed"]["status_ts"], ZoneInfo("America/Chicago"))
     assert live["feed"]["clock_ct"] == f"{at:%H:%M:%S} CT"
     assert live["feed"]["day_ct"] == f"{at:%a, %b %d}"
     assert down["feed"] is None

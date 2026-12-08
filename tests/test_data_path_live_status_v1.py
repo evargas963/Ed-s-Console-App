@@ -126,7 +126,7 @@ def _stamped_in_force(at: float) -> float:
     """Return the time stamped on the daemon's status in force at `at`, said to be one."""
     status = lmp.daemon_status(at)
     assert status is not None, f"no status in force at {at}"
-    return status["ts"]
+    return status["status_ts"]
 
 
 def _leg_states(body: push_surface.SurfacePanel | level_store.GammaSurface) -> list[str]:

@@ -401,7 +401,7 @@ def mark_feed_down() -> None:
     with lmp._lock:
         lmp._beats.clear()
     if last is not None:
-        lmp.record_feed_heartbeat({**last, "ts": 0.0})
+        lmp.record_feed_heartbeat({**last, "status_ts": 0.0})
 
 
 def repriced(levels: PublishedLevels) -> list[str | None]:

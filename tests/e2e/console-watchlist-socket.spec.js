@@ -16,7 +16,7 @@ function feed(list, ts = Date.now() / 1000, session = "Unknown", word = "UNKNOWN
     feed:
       list === null
         ? null
-        : { ts: ts, watchlist: list, market_session: session, market_session_word: word },
+        : { status_ts: ts, watchlist: list, market_session: session, market_session_word: word },
   });
 }
 
@@ -68,9 +68,9 @@ test("the header session follows each beat, while quotes keep arriving between t
 
 test("the header clock is the beat time the program sends, drawn as sent", async ({ page }) => {
   let socket;
-  // capture.Daemon.status at ts 1790380803.232: time_et.ct_time and time_et.ct_day
+  // capture.Daemon.status at status_ts 1790380803.232: time_et.ct_time and time_et.ct_day
   const beat = {
-    ts: 1790380803.232,
+    status_ts: 1790380803.232,
     clock_ct: "19:00:03 CT",
     day_ct: "Fri, Sep 25",
     watchlist: ["SPY"],
@@ -89,7 +89,7 @@ test("the header clock is the beat time the program sends, drawn as sent", async
     JSON.stringify({
       type: "feed",
       feed: {
-        ts: 1790380804,
+        status_ts: 1790380804,
         watchlist: ["SPY"],
         market_session: "Closed",
         market_session_word: "CLOSED",

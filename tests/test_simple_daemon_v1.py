@@ -163,9 +163,9 @@ def test_one_live_rule_every_reader_agrees_fails_closed_at_one_limit_and_ages_at
 
     down = readers()
     limit = lmp.FEED_HEARTBEAT_MAX_AGE_SEC
-    lmp.record_feed_heartbeat({**status, "ts": now - limit - 0.5})
+    lmp.record_feed_heartbeat({**status, "status_ts": now - limit - 0.5})
     late = readers()
-    lmp.record_feed_heartbeat({**status, "ts": now - limit + 0.5})
+    lmp.record_feed_heartbeat({**status, "status_ts": now - limit + 0.5})
     live, book_text, b_book = (
         readers(),
         diag(a)["feed_health"]["book_feed"]["text"],

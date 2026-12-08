@@ -139,7 +139,7 @@ checkout_commit,The checkout's HEAD commit now; None when it cannot be read,ours
 choices,The look-backs the page offers; each its LookbackChoice,ours:push.confluence._lookback
 chosen,The look-back the page chose; the default with none or one not offered,asked:lookback
 classification,"Each served number's kind by its name: NATIVE (Schwab's as sent), DERIVED (computed from Schwab's) or PROXY (estimated from the tape)",ours:app.options.order_flow.live_payload.flow_block|ours:calc.order_flow.compute_book_microstructure
-clock_ct,The status's time to the second as the header's clock shows it; in Central Time,text:ts
+clock_ct,The status's time to the second as the header's clock shows it; in Central Time,text:status_ts
 cls,"A header line's style class: neg while it is an alert; empty otherwise",ours:app.market_data.schwab.streaming.capture.sign_in_line|ours:app.market_data.schwab.streaming.live_ui.left_out_line|ours:stream_spine._record_line
 column_names,The column names of an archive block's rows; a JSON list,ours:stream_spine.CaptureWriter._archive_part
 compared,Whether any strike has a net GEX on both days,derived:calc.terrain_engine.positioning_migration
@@ -169,7 +169,7 @@ cum_delta_unsigned_text,The cumulative delta's unsigned share as the screen show
 cum_delta_window,The window the cumulative delta sums in words: Schwab's trade time of the tape's first and last print; in Central Time; None with no timed print,schwab:streaming.LevelOneOption.TRADE_TIME_MILLIS|derived:calc.l1_trade_observation.cum_delta_window
 cut_et_date,The Eastern Time date of a look-back checkpoint's cut,ours:app.options.order_flow.state.OrderFlowState.checkpoint
 cut_ts,A look-back checkpoint's cut: the newest receive time it applied; every option message received before it is in the checkpoint and none after,ours:app.options.order_flow.state.OrderFlowState.checkpoint
-day_ct,The status's Central Time day as the header shows it,text:ts
+day_ct,The status's Central Time day as the header shows it,text:status_ts
 day_text,The open's day as the screen shows it,derived:open_gap.open_gap_record
 daysToExpiration_text,Each expiry's days to expiration as the dropdown shows it (18DTE); by expiry; None where Schwab sent none,text:daysToExpiration
 dedup_partial,The aggregate's alone: whether a level or a quote could not be told apart between its books; None for a single book,derived:calc.order_flow.book_readout
@@ -549,6 +549,7 @@ state,"A thing's state in a word: a service's by the one live rule (LIVE, OFFLIN
 state_word,The book's state as every screen says it when that state is why it has nothing to show; None while it has levels,ours:push.book.order_flow_microstructure
 status_code,The HTTP status of Schwab's answer (RFC 9110 section 15),http:status
 status_text,The levels' verdict with the newest of Schwab's times on the values priced and its age; and why when not LIVE or CLOSE,derived:push.verdict.terrain_staleness
+status_ts,Our clock when the capture daemon took its status (its heartbeat); in seconds since the epoch: what the live rule ages the status by,clock:status
 step,The seconds between two of the sparkline's values,ours:calc.order_flow.readout_card
 stream,The cell's stream state in each column drawn; its CellStream; None where the expiry lists no contract at the strike,derived:server._stamp_gamma_surface_cell_stream_state
 stream_by_expiry,Each column's stream state from its cells'; by expiry,derived:server._stamp_gamma_surface_cell_stream_state

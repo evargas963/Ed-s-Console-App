@@ -302,12 +302,12 @@ def _service_feed(symbol: str, service: str, now: float) -> ServiceFeed:
 
     Its state by the one live rule (live_market_plane.live_state: LIVE, OFFLINE or NOT LIVE), and
     how long ago, at `now`, the daemon last received anything on that service: its own report,
-    the age at its beat (`ts`), and the time since that beat.
+    the age at its beat (`status_ts`), and the time since that beat.
     """
     status = _lmp.daemon_status(now)
     health = None if status is None else status["health"].get(service)
     state = _lmp.live_state(symbol, service, now)[0]
-    since = None if status is None else now - status["ts"]
+    since = None if status is None else now - status["status_ts"]
     age = None if health is None or since is None else health["age_sec"] + since
     return {
         "state": state,

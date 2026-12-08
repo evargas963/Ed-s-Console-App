@@ -67,7 +67,7 @@ _HEADLINES = json.loads(
 )["messages"][:5]
 #: what the page's header and rail read of the daemon's status
 _HEADER_READS = (
-    "ts",
+    "status_ts",
     "clock_ct",
     "day_ct",
     "market_session",
