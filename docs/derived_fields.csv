@@ -592,6 +592,7 @@ until_ts,The heatmap window's end: Schwab's BOOK_TIME of the newest book the con
 up,How many level crosses in the window went up,derived:push.desk.desk_events_payload
 vah,The value area's high,derived:calc.liquidity_value_engine.compute_volume_profile_levels
 val,The value area's low,derived:calc.liquidity_value_engine.compute_volume_profile_levels
+value,"A per-strike bar's value of the measure its panel draws: net GEX in dollars per 1% move, net DEX in dollars or net vanna (the exposure book's); total open interest; or net charm; None when not known",derived:calc.math_exposure_core.compute_exposures_by_strike|derived:calc.math_exposure_core.strike_total_oi|derived:calc.math_levels.compute_charm_by_strike
 value_state,Where today's value area sits against the prior day's; by its id; None when not known,derived:calc.liquidity_value_engine.value_area_relation
 value_state_text,The value area's relation as the Desk's agreement strip says it,text:value_state
 value_text,The level's price as the screen shows it,text:value
