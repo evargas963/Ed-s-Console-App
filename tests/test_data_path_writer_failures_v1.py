@@ -388,13 +388,19 @@ def test_a_database_read_only_at_the_writers_start_holds_every_message_until_it_
     error = during["error"]
     assert error is not None
     assert error.startswith("OperationalError: attempt to write a readonly database")
-    assert during["waiting"] == during["held"] == len(_EVENTS) and during["queue_depth"] == 0
+    assert (
+        during["waiting"] == during["messages_held"] == len(_EVENTS) and during["queue_depth"] == 0
+    )
     assert during["held_bytes"] > 0 and during["spill"] is None
     assert (
         f"held in memory: {len(_EVENTS)} messages ({len(_EVENTS)} waiting for the database, "
         f"{during['held_bytes'] / 1e6:.1f} MB)"
     ) in during["line"]
-    assert (after["state"], after["rows_written"], after["held"]) == ("recording", len(_EVENTS), 0)
+    assert (after["state"], after["rows_written"], after["messages_held"]) == (
+        "recording",
+        len(_EVENTS),
+        0,
+    )
 
 
 def test_a_database_that_cannot_be_opened_holds_every_message_until_it_opens(tmp_path):
@@ -432,8 +438,12 @@ def test_a_database_that_cannot_be_opened_holds_every_message_until_it_opens(tmp
     during, after = asyncio.run(go())
 
     assert during["error"] == "OperationalError: unable to open database file"
-    assert during["waiting"] == during["held"] == len(_EVENTS)
-    assert (after["state"], after["rows_written"], after["held"]) == ("recording", len(_EVENTS), 0)
+    assert during["waiting"] == during["messages_held"] == len(_EVENTS)
+    assert (after["state"], after["rows_written"], after["messages_held"]) == (
+        "recording",
+        len(_EVENTS),
+        0,
+    )
     assert _count(db, "stream_options_quotes_raw") == len(_EVENTS)
 
 
@@ -517,7 +527,9 @@ def test_a_writer_that_dies_in_a_retry_counts_each_held_message_not_recorded_onc
         # its write, so in the first round it would end the writer before any refusal)
         await until(lambda: writer.status()["state"] == "blocked", state=writer.status)
         bus.publish("quote.TSLA", _defect())
-        await until(lambda: writer.status()["held"] == 4, state=writer.status)  # the 4 held
+        await until(
+            lambda: writer.status()["messages_held"] == 4, state=writer.status
+        )  # the 4 held
         _writable(db)
         await until(lambda: writer.status()["state"] == "dead", state=writer.status)
         dead = writer.status()
@@ -532,7 +544,7 @@ def test_a_writer_that_dies_in_a_retry_counts_each_held_message_not_recorded_onc
 
     assert dead["state"] == "dead" and dead["error"] == "RuntimeError: a defect in the writer"
     assert dead["unrecorded"] == 4 and dead["rows_written"] == 0
-    assert (after["unrecorded"], after["held"]) == (4, 0)
+    assert (after["unrecorded"], after["messages_held"]) == (4, 0)
 
 
 def test_a_writer_that_dies_while_recording_counts_the_message_that_ended_it(tmp_path):
@@ -564,7 +576,11 @@ def test_a_writer_that_dies_while_recording_counts_the_message_that_ended_it(tmp
 
     assert dead["state"] == "dead" and dead["unrecorded"] == 8
     assert later["unrecorded"] == 14
-    assert (after["unrecorded"], after["held"], _count(db, "stream_quotes_raw")) == (14, 0, 0)
+    assert (after["unrecorded"], after["messages_held"], _count(db, "stream_quotes_raw")) == (
+        14,
+        0,
+        0,
+    )
 
 
 def test_a_writer_that_dies_counts_what_still_waited_for_it_not_recorded(tmp_path):
@@ -585,7 +601,7 @@ def test_a_writer_that_dies_counts_what_still_waited_for_it_not_recorded(tmp_pat
     run_to_its_stop(writer)
     dead = writer.status()
     assert (dead["state"], dead["error"]) == ("dead", "RuntimeError: a defect in the writer")
-    assert (dead["unrecorded"], dead["rows_written"], dead["held"]) == (5, 0, 0)
+    assert (dead["unrecorded"], dead["rows_written"], dead["messages_held"]) == (5, 0, 0)
     assert _count(db, "stream_quotes_raw") == 0
 
 
@@ -1875,9 +1891,12 @@ def test_the_record_says_the_megabytes_beside_the_messages_they_are_the_memory_o
 
     asyncio.run(go())
     s = writer.status()
-    assert s["held"] == s["queue_depth"] > 0
+    assert s["messages_held"] == s["queue_depth"] > 0
     assert (s["waiting"], s["held_bytes"]) == (0, 0)
-    assert f"held in memory: {s['held']} messages (0 waiting for the database, 0.0 MB)" in s["line"]
+    assert (
+        f"held in memory: {s['messages_held']} messages (0 waiting for the database, 0.0 MB)"
+        in s["line"]
+    )
 
 
 def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path):

@@ -122,7 +122,10 @@ def _recording(folder: Path) -> WriterStatus:
                 ),
             )
         async with asyncio.timeout(10):
-            while writer.status()["rows_written"] < len(_HEADLINES) or writer.status()["held"]:
+            while (
+                writer.status()["rows_written"] < len(_HEADLINES)
+                or writer.status()["messages_held"]
+            ):
                 await asyncio.sleep(0.02)
         status = writer.status()
         stop.set()

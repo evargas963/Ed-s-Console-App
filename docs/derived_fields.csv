@@ -360,6 +360,7 @@ max_size,The largest size any cell shows: the top of the colour scale,derived:ap
 max_volume,"The largest volume drawn: a scale's full length; the book ladder's largest level size, the volume profile's largest bin, the options book's largest contract volume of the rows shown; None with none",derived:calc.order_flow.compute_book_microstructure|derived:push.levels._profile|derived:calc.option_book.scales
 measures,The Chart view's DEX and open interest profiles by name; each its MeasureWindow,ours:push.strikes.terrain_strikes_payload
 messages,How many messages the spill file holds,ours:stream_spine._Spill.status
+messages_held,"How many messages the Recorder holds in memory and not yet in the database: queued, in the round being written, in the open batch or waiting",ours:stream_spine.CaptureWriter.status
 method,"How a view's rows or grid are built; in words",ours:app.options.order_flow.history.book_heatmap_for_ticker|ours:push.strike_bars.strike_bar_payload
 microprice,The weighted mid of the ticker's bid and ask: each price weighted by the other side's size; None without both prices and both sizes,derived:calc.order_flow.compute_microprice
 microprice_text,The weighted mid as the screen shows it,text:microprice

@@ -1887,8 +1887,8 @@ class SpillStatus(TypedDict):
 class _WriterCounts(TypedDict):
     """The writer's state and counts, counted at commit, from which its Record is made.
 
-    `failures`: messages kept in stream_write_failures; `held`: messages in memory not yet in
-    the database (queued, taken in the round being written, in the open batch or waiting);
+    `failures`: messages kept in stream_write_failures; `messages_held`: messages in memory not
+    yet in the database (queued, taken in the round being written, in the open batch or waiting);
     `waiting`: those the writer took from the queue to write again while the database refuses
     writes (each try takes every queued one; those arriving during the pause between tries stay
     queued until the next), `held_bytes` the memory they take, each counted once when held
@@ -1909,7 +1909,7 @@ class _WriterCounts(TypedDict):
     last_failure_ct: str | None
     queue_depth: int
     waiting: int
-    held: int
+    messages_held: int
     held_bytes: int
     spill: SpillStatus | None
     spills_after: list[SpillStatus]
@@ -1957,7 +1957,7 @@ def _record_line(s: Mapping[str, Any]) -> tuple[str, str, str]:
     if s["last_failure"] is not None:
         parts.append(f"last {s['last_failure_ct']}: {s['last_failure']}")
     parts.append(
-        f"held in memory: {s['held']} messages ({s['waiting']} waiting for the database, "
+        f"held in memory: {s['messages_held']} messages ({s['waiting']} waiting for the database, "
         f"{fixed_text(s['held_bytes'] / 1e6, 1)} MB)"
     )
     if spill is not None:
@@ -2714,7 +2714,7 @@ class CaptureWriter:
                 "waiting": len(self._waiting),
                 # the open batch and the round's messages not yet in it; a retry's are part of what
                 # is waiting; those _admit has not yet held; spill records are on disk
-                "held": self._q.qsize()
+                "messages_held": self._q.qsize()
                 + max(
                     len(self._waiting),
                     (0 if self._batch_spilled else len(self._batch))

@@ -1120,7 +1120,6 @@ stream_spine.WriterStatus,cls,ours:stream_spine._record_line,"The Record's style
 stream_spine.WriterStatus,error,ours:stream_spine.CaptureWriter.status,"The database's refusal while the writer is blocked, or what ended its thread; None otherwise"
 stream_spine.WriterStatus,error_ct,clock:writer-error,Our clock when the error began as the screen shows it; in Central Time; None with no error
 stream_spine.WriterStatus,failures,ours:stream_spine.CaptureWriter.status,How many messages a write refused; each is kept as sent in stream_write_failures
-stream_spine.WriterStatus,held,ours:stream_spine.CaptureWriter.status,How many messages are in memory and not yet in the database
 stream_spine.WriterStatus,held_bytes,ours:stream_spine.CaptureWriter.status,The memory the waiting messages take; in bytes
 stream_spine.WriterStatus,last_failure,ours:stream_spine.CaptureWriter.status,The last refused write's topic and error; None when no write was refused
 stream_spine.WriterStatus,last_failure_ct,clock:write-refused,Our clock at the last refused write as the screen shows it; in Central Time; None when no write was refused
@@ -1129,6 +1128,7 @@ stream_spine.WriterStatus,line,ours:stream_spine._record_line,"The header's Reco
 stream_spine.WriterStatus,lost,ours:stream_spine.CaptureWriter.status,How many messages neither the database nor a spill file took
 stream_spine.WriterStatus,lost_first_ts,clock:received,Our clock when the earliest lost message was received; in seconds since the epoch; None when the disk refused none
 stream_spine.WriterStatus,lost_last_ts,clock:received,Our clock when the latest lost message was received; in seconds since the epoch; None when the disk refused none
+stream_spine.WriterStatus,messages_held,ours:stream_spine.CaptureWriter.status,How many messages are in memory and not yet in the database
 stream_spine.WriterStatus,queue_depth,ours:stream_spine.CaptureWriter.status,How many messages wait in the writer's queue
 stream_spine.WriterStatus,rows_written,ours:stream_spine.CaptureWriter.status,How many rows the writer has committed to the database since the program started
 stream_spine.WriterStatus,spill,ours:stream_spine.CaptureWriter.status,The spill file being written back to the database; None when there is none
