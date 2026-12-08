@@ -1115,6 +1115,7 @@ stream_spine.ServiceAge,age_sec,ours:stream_spine.HealthRegistry.report,How long
 stream_spine.SpillStatus,bytes,ours:stream_spine._Spill.status,The spill file's size; in bytes
 stream_spine.SpillStatus,messages,ours:stream_spine._Spill.status,How many messages the spill file holds
 stream_spine.SpillStatus,path,ours:stream_spine._Spill.status,The spill file's path
+stream_spine.SpillStatus,spill_file,ours:stream_spine._Spill.status,The spill file's name
 stream_spine.SpillStatus,written_back,ours:stream_spine.CaptureWriter._write_back,How many of the file's records are in the database
 stream_spine.WriterStatus,cls,ours:stream_spine._record_line,"The Record's style class: neg for anything but recording with nothing kept, spilled, lost or left; empty otherwise"
 stream_spine.WriterStatus,error,ours:stream_spine.CaptureWriter.status,"The database's refusal while the writer is blocked, or what ended its thread; None otherwise"

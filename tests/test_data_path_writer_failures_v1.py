@@ -1982,6 +1982,36 @@ def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path):
     }
 
 
+def test_the_record_line_names_a_spill_file_without_parsing_its_path(tmp_path):
+    """INDUCED: a spill on a path of 200,000 parts no string had before, the line made under trace.
+
+    The record line is made on every beat and at each read of a hold. A path parsed from its
+    string interns each part in the interpreter's table (pathlib's _parse_path), which grows
+    for good when new parts fill it: memory no message holds, which the hold cap's test read
+    as held (Linux CI: 3.8 MB at pathlib/_local.py:274, the writer's status making the line).
+    The line takes the file's name from the spill's own parsed path (SpillStatus.spill_file),
+    so making it allocates nothing in pathlib.
+    """
+    name = "stream_capture.1.0.spill"
+    path = os.sep.join([str(tmp_path), *(f"p{i}x{os.getpid()}" for i in range(200_000)), name])
+    spill = {"path": path, "spill_file": name, "bytes": 8, "messages": 1, "written_back": 0}
+    status = {**CaptureWriter(tmp_path / "stream_capture.db").status(), "spill": spill}
+    tracemalloc.start(8)
+    try:
+        before = tracemalloc.take_snapshot()
+        _word, line, _cls = stream_spine._record_line(status)
+        after = tracemalloc.take_snapshot()
+    finally:
+        tracemalloc.stop()
+    grew = [
+        s
+        for s in after.compare_to(before, "traceback")
+        if s.size_diff > 0 and any("pathlib" in f.filename for f in s.traceback)
+    ]
+    assert f"in {name}, 0 written back" in line
+    assert not grew, "\n".join("\n".join(s.traceback.format()) for s in grew)
+
+
 class _Held(dict):
     """A bus message the writer reads as the dict it is, which a test can hold weakly."""
 
@@ -2128,6 +2158,7 @@ def test_a_writer_that_dies_with_a_spill_file_lists_it_and_counts_its_messages(t
     assert dead["left_on_disk"] == [
         {
             "path": spilled["path"],
+            "spill_file": Path(spilled["path"]).name,
             "messages": spilled["messages"],
             "bytes": spilled["bytes"],
             "written_back": 0,
