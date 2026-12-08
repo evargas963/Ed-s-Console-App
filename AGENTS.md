@@ -197,9 +197,9 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
   — no machine check.
 - Never `git reset`, `git checkout --`, `git stash`, a force push, `--no-verify`, `git add -A`, or a
   delete or move in `data/` (`tools/process_lock_guard.py`, `tools/operator_law_guard.py`).
-- The production checkout stays `main == origin/main` outside market hours, moved only by
-  fast-forward; the Stop hook `tools/keep_going.py` refuses a stop whose message does not begin
-  `WAITING ON OPERATOR:`, and one while production is behind main only outside market hours.
+- The production checkout stays `main == origin/main`, moved only by fast-forward; the Stop hook
+  `tools/keep_going.py` refuses a stop whose message does not begin `WAITING ON OPERATOR:`, and
+  one while production is behind main, at any hour.
 - A merge deploys when it lands, at any hour, with a notice and a clean stop (the `deploy` skill;
   operator 2026-12-08, message 70).
 - The program's `.venv` holds exactly the pins: a deploy whose `requirements*.txt` changed rebuilds

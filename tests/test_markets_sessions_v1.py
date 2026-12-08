@@ -198,22 +198,6 @@ def test_the_label_follows_schwabs_windows():
     assert time_et.closed_since(_et("2026-10-10 12:00")) == _et("2026-10-09 20:00")
 
 
-def test_market_hours_are_schwabs_regular_session_and_the_option_close():
-    """docs/decisions.md 2026-12-01, no restart in market hours: RTH, and options to their close.
-
-    Schwab's /markets of 2026-10-07: RTH 09:30-16:00 ET, IND's options to 16:15. The early close
-    of 2026-11-27: RTH to 13:00, IND to 13:15. Thanksgiving is closed; a date not answered is None.
-    """
-    hours = time_et.market_hours
-    assert [
-        hours(_et(f"2026-10-07 {t}"))
-        for t in ("07:00", "09:29", "09:30", "16:00", "16:14", "16:15", "20:00")
-    ] == [False, False, True, True, True, False, False]
-    assert [hours(_et(f"2026-11-27 {t}")) for t in ("13:10", "13:15")] == [True, False]
-    assert hours(_et("2026-11-26 12:00")) is False
-    assert hours(_et("2027-10-09 12:00")) is None
-
-
 def test_the_pre_market_begins_with_the_first_trade_schwab_streams_that_day():
     """Schwab's own messages of 2026-11-11, before its /markets pre-market (07:00 ET).
 

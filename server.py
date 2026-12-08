@@ -141,7 +141,6 @@ from time_et import (
     ET,
     ct_label,
     et_date,
-    market_hours,
     market_session_date,
     option_close_product,
     option_market_open,
@@ -2134,22 +2133,15 @@ class SchwabCapability(TypedDict):
 
 
 class HealthAnswer(TypedDict):
-    """/api/health: the app alive, the market's session and hours and Schwab's state (health)."""
+    """/api/health: the app alive and Schwab's state (health)."""
 
     status: str
-    market_session: str
-    market_hours: bool | None
     capabilities: SchwabCapability
 
 
 @app.get("/api/health")
 def health():
-    """Answer whether the app is alive, the market's session and hours, and Schwab's state.
-
-    The session and the market hours are Schwab's /markets answer as time_et.session_label and
-    time_et.market_hours read it; the command guards and the Stop hook read them
-    (tools/keep_going.program_health). Schwab's state is as the daemon's heartbeat says it.
-    """
+    """Answer whether the app is alive, and Schwab's state as the daemon's heartbeat says it."""
     # docs/ARCHITECTURE.md "Failure domains": application availability and capability
     # availability are separate, so `status` answers "is the app alive" and never folds a
     # vendor outage into it. Schwab is the capture daemon's: its heartbeat says whether its
@@ -2162,13 +2154,7 @@ def health():
     }
     if capability["schwab"] == "UNAVAILABLE":
         capability["schwab_reason"] = NO_DAEMON_HEARTBEAT if st is None else st["schwab_down"]
-    at = datetime.fromtimestamp(now, ET)
-    answer: HealthAnswer = {
-        "status": "ok",
-        "market_session": session_label(at),
-        "market_hours": market_hours(at),
-        "capabilities": capability,
-    }
+    answer: HealthAnswer = {"status": "ok", "capabilities": capability}
     return answer
 
 

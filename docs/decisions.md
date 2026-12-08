@@ -26,10 +26,10 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
 - 2026-12-02: Every order book is kept whole, all day ("yes to the order book", message 515).
 - 2026-12-02: A start reads its own look-back checkpoint and nothing else ("yes", message 521).
 - 2026-12-02: Old look-back checkpoints go with the daily keep ("then yes", message 542).
-- 2026-12-01, message 506: "decision 1, no restart during market hours." From the regular session's
-  open to the option close (`time_et.market_hours`) production is not restarted and its checkout
-  does not move for product changes; the day's product merges deploy after the close in one restart.
-  A fix for something broken on his screen deploys at once, with a notice.
+- 2026-12-08, message 70: "we don't worry about the market times we do all work at any time of the
+  day until this project is done." It replaces 2026-12-01's decision 1 (message 506, no restart in
+  market hours): a merge deploys when it lands, with a notice and a clean stop, and no guard or
+  hook reads the market's hours.
 - 2026-12-01, message 506: "yes upgrade ... we always upgrade to the extent to what best serves the
   repo ... if there is no measurable improvement then we don't upgrade but we do when there is an
   improvement." A package moves when a measured improvement (a fix, speed, security) is shown,

@@ -650,7 +650,7 @@ HEAVY = (
     "python tools/check_locks.py --base origin/main",
     "python -m tools.check_locks --base origin/main",
 )
-#: what market hours leave alone
+#: light commands, which no session ever held
 LIGHT = (
     "git status",
     "git fetch -q origin",
@@ -664,19 +664,18 @@ BLOCKED = "ACTION BLOCKED"
 
 
 @pytest.mark.parametrize(
-    ("session", "fields"),
+    "session",
     [
-        (time_et.PRE_MARKET, {"market_hours": False}),
-        (time_et.RTH, {"market_hours": True}),
-        (time_et.RTH, {"market_hours": None}),
-        (time_et.AFTER_HOURS, {"market_hours": False}),
-        (time_et.UNKNOWN, {}),
-        (time_et.CLOSED, {"market_hours": False}),
-        (None, {}),
+        time_et.PRE_MARKET,
+        time_et.RTH,
+        time_et.AFTER_HOURS,
+        time_et.UNKNOWN,
+        time_et.CLOSED,
+        None,
     ],
-    ids=["pre-market", "in hours", "hours unknown", "after hours", "unknown", "closed", "none"],
+    ids=["pre-market", "in hours", "after hours", "unknown", "closed", "none"],
 )
-def test_a_suite_a_push_and_pyright_run_at_any_hour(session, fields):
+def test_a_suite_a_push_and_pyright_run_at_any_hour(session):
     """Operator, 2026-12-08, message 70: "we do all work at any time of the day".
 
     Whatever session the running program serves, and with none answering, no suite, push or
@@ -684,6 +683,6 @@ def test_a_suite_a_push_and_pyright_run_at_any_hour(session, fields):
     program.
     """
     commands = SUITES + ONE_PROCESS + HEAVY + LIGHT
-    with serving_health(session, **fields) as port:
+    with serving_health(session) as port:
         said = refused_in_session(port, commands, BLOCKED)
     assert said == dict.fromkeys(commands, False), session
