@@ -95,7 +95,7 @@ def test_a_matrix_build_reads_the_sessions_bars_not_every_bar_held():
         bar_store.keep_bar(_RQ_TK, Counted(**c.__dict__))
     published = level_store.published_levels(_RQ_TK)
     assert published is not None, "the chain published"
-    expiry = next(iter({c.expiry for c in published.chain}))
+    expiry = next(iter({c.expiry for c in published.sent_chain}))
     first = push_confluence.confluence_payload(_RQ_TK, expiry, NOON)
     assert "rows" in first, first
     reads[0] = 0

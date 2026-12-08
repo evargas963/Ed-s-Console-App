@@ -62,7 +62,7 @@ def options_microstructure(c: str, now: float) -> ContractPanel:
     # chain the console holds lists it
     tk = level_store.listing_ticker(c)
     listing = None if tk is None else published_levels(tk)
-    record = None if listing is None else listing.contracts[c]
+    record = None if listing is None else listing.contracts_by_symbol[c]
     return {
         **live,
         "contract": c,

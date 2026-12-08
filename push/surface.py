@@ -377,7 +377,9 @@ def gamma_surface_payload(
     spot_strike = nearest_strike(surf["strikes"], resolve_spot(tk, now=now.timestamp())[0])
     # the surface's state is the levels' (terrain_staleness: LIVE, CLOSE, STALE, NOT LIVE);
     # whether the cells on screen are streaming is the view's coverage
-    front = front_expiry(live.chain, now, sessions=sessions(), product=option_close_product(tk))
+    front = front_expiry(
+        live.sent_chain, now, sessions=sessions(), product=option_close_product(tk)
+    )
     columns, strikes, cells, view = _surface_view(
         surf,
         [_stamp_column(e, front) for e in surf["expirations"]],

@@ -51,7 +51,7 @@ def tape(ticker: str, now: float) -> TapePanel | NoTape:
     held = published_levels(ticker)
     if held is None:
         return _no_tape(ticker, "the console holds no chain of this ticker yet")
-    symbols = lmp.held_option_symbols(held.contracts, now)
+    symbols = lmp.held_option_symbols(held.contracts_by_symbol, now)
     if not symbols:
         return _no_tape(ticker, "the daemon streams no option contract of this ticker")
     # the newest TAPE_ROWS of all the contracts' kept prints are picked first, and only those are
@@ -65,7 +65,7 @@ def tape(ticker: str, now: float) -> TapePanel | NoTape:
             kept[0].ts_recv,
         ),
     )
-    rows = [tape_row(sym, p, held.contracts[sym]) for p, sym in newest]
+    rows = [tape_row(sym, p, held.contracts_by_symbol[sym]) for p, sym in newest]
     return {
         "available": bool(rows),
         "rows": rows,

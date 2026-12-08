@@ -216,7 +216,7 @@ def _published_matrix(tk: str, fx_chain: list, ts_utc: float, spot: float, expir
     finally:
         _forget(tk)
     live = published.snap
-    book = next(b for (e, _d), (b, _x) in live.books.items() if e == expiry)
+    book = next(b for (e, _d), (b, _x) in live.exposure_books.items() if e == expiry)
     assert live.valued_at is not None, tk
     gamma, _unpriced = expiry_gamma(
         [c for c in published.priced_chain if c.expiry == expiry],
@@ -402,7 +402,7 @@ def test_the_composite_is_the_sign_there_and_the_families_equal_vote():
         body = _matrix_answer(push_confluence.confluence_payload("SPY", expiry, held.now))
     finally:
         _forget("SPY")
-    book = next(b for (e, _d), (b, _x) in live.snap.books.items() if e == expiry)
+    book = next(b for (e, _d), (b, _x) in live.snap.exposure_books.items() if e == expiry)
     nets = {s: bucket_metric(b, "net_gex_1pct") for s, b in book.items()}
     peak = max(abs(v) for v in nets.values() if v is not None)
     gamma = gamma_here_worked_out(held)
@@ -589,7 +589,7 @@ def test_the_matrix_reads_the_priced_book_and_the_open_interest_as_sent():
     """
     try:
         live = _publish_close()
-        book = live.snap.books[("2026-10-22", 0.0)][0]
+        book = live.snap.exposure_books[("2026-10-22", 0.0)][0]
         body = push_confluence.confluence_payload("SPY", "2026-10-22", SPY_CLOSE.now)
     finally:
         level_store._levels.pop("SPY", None)
@@ -727,7 +727,7 @@ def test_a_zero_book_is_zero_charm_and_the_wall_is_drawn_at_its_own_price():
     }
     try:
         live = _publish_close()
-        bucket = live.snap.books[("2026-10-22", 0.0)][0][strike]
+        bucket = live.snap.exposure_books[("2026-10-22", 0.0)][0][strike]
         body = _matrix_answer(
             push_confluence.confluence_payload("SPY", "2026-10-22", SPY_CLOSE.now)
         )
@@ -1948,7 +1948,7 @@ def test_an_after_hours_print_keeps_the_close_book():
     assert print_["content"]["LAST_PRICE"] != held.spot
     assert (again["net_gex_text"], again["vanna_text"], again["charm_text"]) == close_texts
     assert second_snap is not None
-    assert second_snap.spot == held.spot and "priced_at_spot" not in second
+    assert second_snap.computed_spot == held.spot and "priced_at_spot" not in second
     # the distances are from the print, the live price
     live = print_["content"]["LAST_PRICE"]
     rows = second["rows"]

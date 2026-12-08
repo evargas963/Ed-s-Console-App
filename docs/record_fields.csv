@@ -26,6 +26,7 @@ app.options.order_flow.streaming.WatchlistAnswer,request_id,asked:request_id,The
 app.options.order_flow.streaming.WatchlistAnswer,status_code,http:status,The HTTP status of Schwab's /quotes answer to an add's check
 app.options.order_flow.streaming.WatchlistAnswer,text,ours:app.market_data.schwab.streaming.capture.watchlist_message,The sentence the screen shows for it
 app.options.order_flow.streaming.WatchlistAnswer,ticker,asked:ticker,The ticker the request named
+calc.confluence_composite.Composite,gamma_here,derived:calc.math_levels.expiry_gamma,The expiry's net gamma were the price at the strike: its sign is the condition
 calc.confluence_composite.Composite,measured,derived:calc.confluence_composite.composite,"The families measured at a strike, whose strengths its Composite's is the mean of"
 calc.confluence_composite.Composite,strength,derived:calc.confluence_composite.composite,"A strike's Composite strength: 100 times the mean of its measured families' strengths, 0 to 100"
 calc.confluence_composite.FamilyVote,family,derived:calc.confluence_composite.family_votes,"The family voting: positioning, option trades, volatility or stock book"
@@ -39,6 +40,7 @@ calc.confluence_composite.Matrix,strikes,derived:calc.confluence_composite.build
 calc.confluence_composite.StrikeLookBack,bought,derived:calc.option_window.strike_look_back,"Contracts bought at the strike in the look-back, calls and puts; an estimate; None when not known"
 calc.confluence_composite.StrikeLookBack,flow,derived:calc.option_window.strike_look_back,The hedging flow in the window; in dollars; an estimate; None when not known
 calc.confluence_composite.StrikeLookBack,iv_change,derived:calc.option_window.strike_look_back,The strike's volatility blend now less at the window's start; in vol points; None when not known
+calc.confluence_composite.StrikeLookBack,look_volume_legs,derived:calc.option_window.strike_look_back,"Contracts traded at a strike in the look-back, (calls, puts); None when not known"
 calc.confluence_composite.StrikeLookBack,sold,derived:calc.option_window.strike_look_back,"Contracts sold at the strike in the look-back, calls and puts; an estimate; None when not known"
 calc.confluence_composite.StrikeLookBack,unknown,derived:calc.option_window.strike_look_back,Contracts traded at the strike in the look-back whose side is not known; None when not known
 calc.confluence_composite.StrikeLookBack,unpriced,derived:calc.option_window.strike_look_back,Contracts traded at the strike in the look-back whose hedging flow is not known; None when not known
@@ -56,6 +58,7 @@ calc.confluence_composite.StrikeReadings,oi_change_why,derived:calc.confluence_c
 calc.confluence_composite.StrikeReadings,oi_legs,derived:calc.math_exposure_core.strike_oi_legs,"A strike's open interest as Schwab sent it, (calls, puts); None when not known"
 calc.confluence_composite.StrikeReadings,oi_new,derived:calc.confluence_composite.readings,Whether the prior day listed no contract at the strike
 calc.confluence_composite.StrikeReadings,pc_vol,derived:calc.math_exposure_core.put_call_volume_ratio,A strike's put volume over its call volume today; None when not known or no call traded
+calc.confluence_composite.StrikeReadings,strike_volume,derived:calc.math_exposure_core.strike_total_volume,"The strike's volume today, calls' and puts' total; None when not known"
 calc.confluence_composite.StrikeReadings,touches,derived:calc.liquidity_value_engine.visits,The regular session's touches at the strike so far; None before it has begun
 calc.confluence_composite.StrikeReadings,vanna,derived:calc.confluence_composite.readings,The strike's net vanna of the expiry in dollars at the price; None when not known
 calc.confluence_composite.StrikeReadings,visits_why,derived:calc.confluence_composite.readings,"Why a strike's touches and holds are not counted, in words; None when they are"
@@ -256,6 +259,9 @@ calc.option_book.Split,left,derived:calc.option_book.summary,The bar's left tota
 calc.option_book.Split,left_share,derived:calc.option_book.summary,The left total's share of the two; None unless both are known
 calc.option_book.Split,right,derived:calc.option_book.summary,The bar's right total; None when not known
 calc.option_book.Split,right_share,derived:calc.option_book.summary,The right total's share of the two; None unless both are known
+calc.option_window.LookBack,iv_ends,derived:app.options.order_flow.state._Record.look_back,A contract's volatility as Schwab sent it at the window's start and now; each None when not known
+calc.option_window.LookBack,volume_ends,derived:app.options.order_flow.state._Record.look_back,A contract's volume as Schwab sent it at the window's start and now; each None when not known
+calc.option_window.LookBack,window_totals,derived:app.options.order_flow.state._Record.look_back,"What a contract's trades added in the window: bought, sold, side unknown, hedging flow per share and unpriced"
 calc.order_flow.Book,ASKS,schwab:streaming.content.*.ASKS,"The book's ask levels in the order Schwab sent them, each read once"
 calc.order_flow.Book,BIDS,schwab:streaming.content.*.BIDS,"The book's bid levels in the order Schwab sent them, each read once"
 calc.order_flow.Book,BOOK_TIME,schwab:streaming.Book.BOOK_TIME,Schwab's time of the book; in milliseconds since the epoch; as sent; None with no time sent
@@ -355,12 +361,14 @@ calc.terrain_engine.TerrainSnapshot,call_delta_wall,derived:calc.math_exposure_c
 calc.terrain_engine.TerrainSnapshot,call_wall,derived:calc.math_exposure_core.pick_gamma_wall_strikes,Gamma Call: the strike with the largest call gamma; None when not known
 calc.terrain_engine.TerrainSnapshot,charm_by_expiry,derived:calc.math_levels.compute_charm_by_strike,Each expiry's charm buckets by strike
 calc.terrain_engine.TerrainSnapshot,charm_by_strike,derived:calc.math_levels.compute_charm_by_strike,Each strike's charm bucket over the whole book
+calc.terrain_engine.TerrainSnapshot,computed_spot,ours:server._priced_at|derived:calc.terrain_engine.compute_terrain,The price a ticker's levels were computed at; None when no price was held
 calc.terrain_engine.TerrainSnapshot,computed_ts_utc,clock:chain-received,Our clock when the chain the levels were computed from was received; in seconds since the epoch; a reprice on a kept chain does not move it; None before any levels
 calc.terrain_engine.TerrainSnapshot,contracts_used,derived:calc.math_exposure_core.compute_exposures_by_strike,How many contracts the exposures were computed from
 calc.terrain_engine.TerrainSnapshot,dollarized,ours:calc.terrain_engine.compute_terrain,Whether the exposures are in dollars: true when the levels were computed with a price
 calc.terrain_engine.TerrainSnapshot,error,ours:calc.terrain_engine.compute_terrain,Why the levels could not be computed in words; empty when they were
 calc.terrain_engine.TerrainSnapshot,expiries,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The expiries Schwab's chain lists; in date order
 calc.terrain_engine.TerrainSnapshot,expiry_dte,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration|ours:calc.terrain_engine.compute_terrain,Each expiry's day count as Schwab sent it
+calc.terrain_engine.TerrainSnapshot,exposure_books,derived:calc.math_exposure_core.exposure_books,"A chain's exposure books, one per (expiry, days to expiry), each with its diagnostics: what every level and per-strike row was priced from"
 calc.terrain_engine.TerrainSnapshot,flip_note,derived:calc.terrain_engine.flip_note|derived:calc.math_levels.unpriced_note,"What the screen says beside Gamma Flip: that Schwab's gamma at the price and the flip's curve there differ in sign, and which contracts the curve leaves out; None when neither"
 calc.terrain_engine.TerrainSnapshot,gamma_flip,derived:calc.math_levels.gamma_flip_from_profile,Gamma Flip: the price where the book's gamma curve crosses zero; None when not known
 calc.terrain_engine.TerrainSnapshot,grc,derived:calc.math_levels.compute_gamma_support_levels,GRC: the Gamma Resistance Ceiling; the lowest price above the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
@@ -449,6 +457,11 @@ config.AppConfig,callback_url,ours:config.build_config,The callback address
 config.AppConfig,token_path,ours:config.build_config,"The token file, absolute"
 db.ColumnInventory,column_name,ours:db.inventory,The column's name
 db.ColumnInventory,default_sql,ours:db.inventory,Its DEFAULT clause; None when it has none
+db.LevelCrossEvent,direction,derived:server._level_crosses_at|ours:server._log_level_crosses,Which way the price crossed the level: up or down
+db.LevelCrossEvent,level_name,derived:server._level_crosses_at|ours:server._log_level_crosses,"The crossed level's name in the one list (Gamma Call, Gamma Put, Gamma Flip, Gamma Total)"
+db.LevelCrossEvent,level_value,derived:server._level_crosses_at|ours:server._log_level_crosses,The crossed level's price
+db.LevelCrossEvent,ticker,watchlist:ticker,The watchlist ticker whose price crossed
+db.StoredCross,cross_id,ours:stream_spine.cross_ids,"A stored cross's row number, given by the database"
 db.TableInventory,columns,ours:db.inventory,Its columns
 db.TableInventory,indexes,ours:db.inventory,Its indexes
 db.TableInventory,table_name,ours:db.inventory,The table's name
@@ -603,6 +616,7 @@ push.chain.ExpiryAsked,levels_verdict,ours:push.verdict.terrain_cache_get,The pu
 push.chain.ExpiryAsked,published_levels,ours:push.verdict.terrain_cache_get,"The levels a panel reads, as last published for the ticker; None before the first"
 push.chain.ExpiryAsked,reason,ours:push.chain.expiry_asked,Why the asked expiry has no contracts; None when it has
 push.confluence.Marker,hold_text,ours:push.confluence._hold_rate,A marked level's hold rate in words; None while the counts are not counted
+push.confluence.Marker,key_level_price,ours:push.confluence._confluence_markers,"A key level's price: a session level's as published, an options level's as the levels computed it"
 push.confluence.Marker,lane,ours:push.confluence._confluence_markers,The level's lane: session or options
 push.confluence.Marker,short,ours:push.confluence._confluence_markers,The level's short name as the chart marks it
 push.confluence.Marker,title,ours:push.confluence._confluence_markers,The level's label
@@ -610,6 +624,10 @@ server.FlowContract,contract,asked:contract,The contract the page selected; None
 server.Services,bar_writer,ours:server.start_bar_writer,The bar writer's thread
 server.Services,levels_stop,ours:server.start_terrain_loop,The levels loop's stop
 server.Services,read_back,ours:server.start_bar_writer,Set once the record read back is written
+server._Crosses,cross_events,ours:server._log_level_crosses,"A price's crosses as stored, one event each"
+server._Crosses,found_crosses,derived:server._level_crosses_at,"A price's crosses as found, (level price, level name, direction) each, for the log"
+server._Crosses,stored_first,ours:stream_spine.StoredFirst,"The Recorder's answer, told once it commits the crosses"
+server._Crosses,ticker,watchlist:ticker,The watchlist ticker whose price crossed
 server._Priced,feed,ours:server._price_chain_values,The heartbeat read
 server._Priced,feed_live,derived:live_market_plane.live_state,The symbols whose values are live
 server._Priced,held,ours:server._price_chain_values,"The symbols whose values stand, not live"
@@ -633,12 +651,14 @@ state.level_store.ProjectedSurface,strikes,ours:server.project_gamma_surface,Eve
 state.level_store.PublishedLevels,captures_key,ours:server._prior,Which stored captures the prior day's levels were read from: the ticker's newest stored capture's time and the chain's ET date; the prior day is computed again only when it changes
 state.level_store.PublishedLevels,chain_basis,ours:server._publish_levels,Which chain the levels were computed from; by its label
 state.level_store.PublishedLevels,computed_ts_utc,clock:chain-received,Our clock when the chain the levels were computed from was received
+state.level_store.PublishedLevels,contracts_by_symbol,schwab:chains|ours:server._publish_levels,"The contracts Schwab listed in a ticker's newest chain, each by its symbol"
 state.level_store.PublishedLevels,gamma_surface,derived:server.project_gamma_surface,A ticker's gamma heatmap grid as its levels were published; None without a price or a book
 state.level_store.PublishedLevels,levels_ts_utc,derived:server._publish_levels,The newest time Schwab put on a value the levels were priced with
 state.level_store.PublishedLevels,overlaid_from,derived:calc.math_exposure_core.overlay_sources,"What each priced contract took its newest values from: its streamed record, or its newest /quotes answer with Schwab's time on it"
 state.level_store.PublishedLevels,priced_at,ours:server._priced_at,"The price a publication of levels is computed at, with its source and its time: (price, source, time); a chain's spot as Schwab sent it with its trade time, or for a reprice the live price, or the last one published while Schwab has sent none"
 state.level_store.PublishedLevels,priced_chain,derived:server._price_chain_values,A ticker's chain priced with the values Schwab pushed since it was sent: each contract with its newest values
 state.level_store.PublishedLevels,prior_day,derived:server._prior,"The prior market day's levels, computed once from the stored close capture; None when none is held"
+state.level_store.PublishedLevels,sent_chain,schwab:chains|ours:server._publish_levels,"A ticker's chain as Schwab sent it, its contracts read once"
 state.level_store.PublishedLevels,snap,derived:calc.terrain_engine.compute_terrain,A ticker's levels as computed from its priced chain at its price: its TerrainSnapshot
 state.level_store.PublishedLevels,surface_symbols,ours:server._published_surface,"Every contract symbol a ticker's heatmap cells name, read once as its levels are published"
 state.level_store.PublishedLevels,total_gamma,derived:calc.terrain_engine.total_gamma_record,"The largest total gamma strike last known in each column, and the newest publication that moved it since the program started; its TotalGammaRecord"

@@ -437,7 +437,7 @@ def test_the_chart_draws_the_heatmaps_own_dex_and_oi_per_strike():
         "MRVL", chain, NOW.timestamp(), chain_spot=(SPOT, NOW.timestamp()), now=NOW
     )
     assert snap is not None, "the levels priced"
-    surface = project_gamma_surface(chain, snap.books)
+    surface = project_gamma_surface(chain, snap.exposure_books)
     try:
         window = {"scope": "all", "centre": None, "shift": 0, "expiry": None}
         answer = push_strikes.strikes("MRVL", NOW.timestamp(), window)

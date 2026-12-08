@@ -92,7 +92,7 @@ def test_per_strike_is_excluded_from_to_dict_but_timestamp_is_not():
     Same reason `profile` is excluded. computed_ts_utc MUST survive: every consumer has to be
     able to render an age.
     """
-    snap = TerrainSnapshot(ticker=SPY_FULL.ticker, spot=SPY_FULL.spot)
+    snap = TerrainSnapshot(ticker=SPY_FULL.ticker, computed_spot=SPY_FULL.spot)
     d = snap.to_dict()
     assert "per_strike" not in d
     assert "profile" not in d
@@ -100,7 +100,7 @@ def test_per_strike_is_excluded_from_to_dict_but_timestamp_is_not():
 
 
 def test_snapshot_defaults_are_absent_not_fabricated():
-    snap = TerrainSnapshot(ticker=SPY_FULL.ticker, spot=SPY_FULL.spot)
+    snap = TerrainSnapshot(ticker=SPY_FULL.ticker, computed_spot=SPY_FULL.spot)
     assert snap.per_strike == per_strike_view({}, {}, {}, {}), "no book priced: the producer's view"
     counts = ("settled", "gex_left_out", "dex_left_out", "vanna_left_out", "charm_left_out")
     assert set(snap.per_strike) == {

@@ -98,14 +98,16 @@ def test_a_contract_with_no_expiry_is_not_counted_as_same_day():
     """
     chain, spot = CRWD.chain, CRWD.spot
     held = time_et.sessions()
-    base = compute_terrain("CRWD", read_chain(chain), spot, now=CRWD.now, sessions=held).books
+    base = compute_terrain(
+        "CRWD", read_chain(chain), spot, now=CRWD.now, sessions=held
+    ).exposure_books
     # the contract with the most gamma among those Schwab sent a gamma for
     top = max((c for c in chain if c.get("gamma") is not None), key=lambda c: c["gamma"])
     orphan = {k: v for k, v in top.items() if k not in ("expirationDate", "daysToExpiration")}
     orphan["openInterest"] = 100_000
     assert not [d for (_e, d) in base if d is not None and d <= 0]
     with_orphan = read_chain(chain + [orphan])
-    books = compute_terrain("CRWD", with_orphan, spot, now=CRWD.now, sessions=held).books
+    books = compute_terrain("CRWD", with_orphan, spot, now=CRWD.now, sessions=held).exposure_books
     assert not [d for (_e, d) in books if d is not None and d <= 0]
 
 

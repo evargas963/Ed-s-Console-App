@@ -120,5 +120,5 @@ def test_the_option_look_back_record_keeps_every_minute_of_the_day_it_took():
         # the record's first whole minute: the longest window it can read
         looks = state.look_back([sym], "2026-11-23", min(took) + 1)
         assert sym in looks, sym
-        start, now = looks[sym].volume
+        start, now = looks[sym].volume_ends
         assert start is not None and now is not None and now >= start

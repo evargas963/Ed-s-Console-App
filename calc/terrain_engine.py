@@ -258,7 +258,8 @@ class TerrainSnapshot:
     """Everything the terrain tab renders, computed from one chain."""
 
     ticker: str
-    spot: float | None
+    #: the price the levels were computed at
+    computed_spot: float | None
     schema_version: int = TERRAIN_SCHEMA_VERSION
 
     # regime
@@ -345,7 +346,7 @@ class TerrainSnapshot:
     #: The exposure_books every number above was priced from ({(expiry, dte): (book, diag)}):
     #: the gamma-surface grid is shaped from them, so levels, per-strike rows and heatmap
     #: cells come from one pricing pass.
-    books: dict[ExpiryKey, Book] = field(default_factory=dict[ExpiryKey, Book], repr=False)
+    exposure_books: dict[ExpiryKey, Book] = field(default_factory=dict[ExpiryKey, Book], repr=False)
     #: {strike: charm bucket} from compute_charm_by_strike -- the charm walls above and the
     #: charm-by-strike panel read the same map.
     charm_by_strike: dict[float, CharmBucket] = field(
@@ -409,12 +410,12 @@ class TerrainSnapshot:
 
         The snapshot's fields, then the net gamma at spot, the contracts used and each option
         level's price (and each on the 0DTE basis) as the screen shows them. Not the heavy maps
-        (profile, per_strike, books, charm_by_strike, charm_by_expiry, iv_by_expiry), which the
-        server reads off the snapshot, nor the fields no reader of the payload takes: the pin's
-        distances and the expiry the same-day levels were re-priced from (the notes say them),
-        each expiry's days, and the volume ratios as numbers (the terrain panel serves the asked
-        expiry's ratios as text: put_call_texts). Nor the price they were computed at (`spot`):
-        the price on every screen is the price row's alone (one producer).
+        (profile, per_strike, exposure_books, charm_by_strike, charm_by_expiry, iv_by_expiry),
+        which the server reads off the snapshot, nor the fields no reader of the payload takes:
+        the pin's distances and the expiry the same-day levels were re-priced from (the notes say
+        them), each expiry's days, and the volume ratios as numbers (the terrain panel serves the
+        asked expiry's ratios as text: put_call_texts). Nor the price they were computed at
+        (`computed_spot`): the price on every screen is the price row's alone (one producer).
         """
         return {
             "ticker": self.ticker,
@@ -477,7 +478,7 @@ def _unavailable(ticker: str, spot: float | None, reason: str) -> TerrainSnapsho
     read = build_terrain_read(spot=spot)
     return TerrainSnapshot(
         ticker=ticker,
-        spot=spot,
+        computed_spot=spot,
         regime=read.regime,
         headline=read.headline,
         headline_source=read.headline_source,
@@ -1471,7 +1472,7 @@ def compute_terrain(
 
     return TerrainSnapshot(
         ticker=ticker,
-        spot=float(spot),
+        computed_spot=float(spot),
         valued_at=now,
         regime=read.regime,
         headline=read.headline,
@@ -1495,7 +1496,7 @@ def compute_terrain(
         per_strike=per_strike_view(
             books, exposures, by_expiry["charm_by_expiry"], by_expiry["charm_by_strike"]
         ),
-        books=books,
+        exposure_books=books,
         **by_expiry,
         **_expiry_fields(books),
         atm_iv_pct_by_expiry={e: None if r is None else r.atm_iv * 100.0 for e, r in atm.items()},

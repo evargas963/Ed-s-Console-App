@@ -171,7 +171,7 @@ def test_heatmap_per_strike_rows_and_levels_are_one_computation():
     c = levels_of(TK)
     assert c.snap.per_strike is snap.per_strike  # vanna and charm rows are its rows too
     assert c.snap.gamma_flip == snap.gamma_flip and c.snap.call_wall == snap.call_wall
-    full, _ = merge_exposure_books(snap.books.values())
+    full, _ = merge_exposure_books(snap.exposure_books.values())
     checked = 0
     for row in surface_of(c)["cells"]:  # every strike's cells sum to the levels' book
         total = bucket_metric(full[row["strikePrice"]], "net_gex_1pct")
@@ -419,7 +419,7 @@ def test_repeated_reprices_start_from_the_raw_chain_never_a_prior_overlay():
     _daemon(held=[])  # the daemon no longer streams A
     _publish()
     c = levels_of(TK)
-    assert c.chain is _RECORDS and _RECORDS[0].contract_gamma != 0.9
+    assert c.sent_chain is _RECORDS and _RECORDS[0].contract_gamma != 0.9
     assert repriced(c) == []
     assert (
         c.snap.per_strike
@@ -462,7 +462,7 @@ def test_a_foreign_tickers_contract_never_overlays_this_chain():
     _daemon(held=[foreign])
     _streamed(foreign, {"GAMMA": 0.99}, _T)
     _put_chain(fetched_ts=_T - 5.0)
-    assert lmp.held_option_symbols(levels_of(TK).contracts, _T) == []
+    assert lmp.held_option_symbols(levels_of(TK).contracts_by_symbol, _T) == []
     assert repriced(levels_of(TK)) == []
 
 
@@ -482,7 +482,7 @@ def test_a_reprice_is_at_the_live_price_and_a_new_chain_at_its_own_spot():
     _daemon(price=_SPOT * 1.02)  # the live price moves
     _publish()
     moved = levels_of(TK)
-    assert (moved.snap.spot, moved.priced_at[1], moved.priced_at[2]) == (
+    assert (moved.snap.computed_spot, moved.priced_at[1], moved.priced_at[2]) == (
         _SPOT * 1.02,
         server.SPOT_SOURCE_PLANE,
         int(_T * 1000) / 1000,  # Schwab's TRADE_TIME_MILLIS
@@ -493,7 +493,7 @@ def test_a_reprice_is_at_the_live_price_and_a_new_chain_at_its_own_spot():
         _RECORDS, _T + 60.0, chain_spot=(_SPOT * 1.01, _T + 55.0)
     )  # the next chain, at its spot
     after = levels_of(TK)
-    assert after.snap.spot == _SPOT * 1.01
+    assert after.snap.computed_spot == _SPOT * 1.01
     assert after.priced_at[2] == _T + 55.0
     assert (
         surface_of(after)["surface_seq"] == before["surface_seq"] + 2
@@ -512,7 +512,7 @@ def test_every_ticker_keeps_its_chain_and_heatmap_so_a_switch_shows_at_once():
     _daemon()
     _put_chain()  # published while not viewed
     c = levels_of(TK)
-    assert c.chain and surface_of(c)["cells"]
+    assert c.sent_chain and surface_of(c)["cells"]
     assert _publish() is not None  # repriced from its kept chain
 
 
@@ -552,8 +552,8 @@ def test_vanna_and_charm_by_strike_read_the_published_snapshot():
     valued = datetime(2026, 10, 7, 12, 0, tzinfo=ET)
     _daemon(at=valued.timestamp())  # live when the chain is published and the routes read it
     snap = server._publish_levels(TK, _RECORDS, _T, chain_spot=(_SPOT, _T), now=valued)
-    assert snap is not None and snap.spot is not None, "the chain priced at its spot"
-    spot = snap.spot
+    assert snap is not None and snap.computed_spot is not None, "the chain priced at its spot"
+    spot = snap.computed_spot
     every = {"scope": "all", "centre": None, "shift": 0, "expiry": None}
     charm = push_strike_bars.strike_bars("charm", TK, valued.timestamp(), every)
     assert "rows" in charm, charm
@@ -596,7 +596,7 @@ def test_the_route_serves_the_publication_and_a_chain_without_a_spot_publishes_n
     for k in ("call_wall_state", "call_wall_lean", "flip_relation", "pin_candidate"):
         assert out[k] is None, k
     # the price the levels were computed at stays with the publication; no panel carries it
-    assert levels_of(TK).snap.spot is not None and levels_of(TK).priced_at[2] == _T
+    assert levels_of(TK).snap.computed_spot is not None and levels_of(TK).priced_at[2] == _T
     assert levels_of(TK).priced_at[1] == server.SPOT_SOURCE_PLANE
     assert not {"spot", "spot_source", "spot_as_of_ts_utc"} & (published.keys() | out.keys())
     assert "spot_state" not in out
@@ -750,7 +750,9 @@ def test_startup_prices_the_newest_capture_with_its_own_price_and_time():
         _forget(tk)
     assert loaded["computed_ts_utc"] == _T
     # priced at the capture's own price, which stays with the publication (no panel carries it)
-    assert published.snap.spot == _SPOT and published.priced_at[1] == server.SPOT_SOURCE_PLANE
+    assert (
+        published.snap.computed_spot == _SPOT and published.priced_at[1] == server.SPOT_SOURCE_PLANE
+    )
     expected = compute_terrain(tk, _RECORDS, _SPOT, now=_AT, sessions=time_et.sessions())
     assert expected.gamma_flip is not None, "the capture must price (valued at its own time)"
     for k in ("gamma_flip", "call_wall", "put_wall", "max_pain"):

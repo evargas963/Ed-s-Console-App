@@ -134,9 +134,9 @@ def test_each_contract_over_the_window_is_schwabs_values_and_its_steps():
     traded = 0.0
     for sym, look in looks.items():
         want = expected[sym]
-        assert look.volume == want["start"][:1] + want["now"][:1], sym
-        assert look.iv == (want["start"][1], want["now"][1]), sym
-        assert look.totals == pytest.approx(want["totals"], rel=1e-12, abs=1e-9), sym
+        assert look.volume_ends == want["start"][:1] + want["now"][:1], sym
+        assert look.iv_ends == (want["start"][1], want["now"][1]), sym
+        assert look.window_totals == pytest.approx(want["totals"], rel=1e-12, abs=1e-9), sym
         traded += want["now"][0] - want["start"][0]
     # a window with trades, read on both sides of the middle: not vacuous
     assert traded > 0
@@ -187,8 +187,8 @@ def test_a_window_begun_after_the_records_last_minute_reads_the_newest_values_an
     assert set(looks) == set(FX["symbols"])
     for sym, look in looks.items():
         held = newest[sym]["now"]
-        assert look.volume == (held[0], held[0]) and look.iv == (held[1], held[1])
-        assert look.totals == (0.0, 0.0, 0.0, 0.0, 0.0)
+        assert look.volume_ends == (held[0], held[0]) and look.iv_ends == (held[1], held[1])
+        assert look.window_totals == (0.0, 0.0, 0.0, 0.0, 0.0)
 
 
 def test_a_column_whose_every_value_is_zero_is_measured_at_zero():
@@ -207,7 +207,7 @@ def test_a_column_whose_every_value_is_zero_is_measured_at_zero():
     by_strike = {
         k: strike_look_back([c for c in chain if c.strikePrice == k], looks) for k in (721.0, 722.0)
     }
-    assert all(s.volume == (0.0, 0.0) and s.iv_change == 0.0 for s in by_strike.values())
+    assert all(s.look_volume_legs == (0.0, 0.0) and s.iv_change == 0.0 for s in by_strike.values())
     gamma = {721.0: -1.0, 722.0: -1.0}  # INDUCED: a gamma there, so each strike has a Composite
     matrix = build_matrix(
         book, {}, iv_by_strike(chain), _underlying(None), gamma, None, {}, by_strike
@@ -242,7 +242,7 @@ def test_a_strike_is_its_calls_and_its_puts_or_nothing():
         got = strike_look_back(legs, looks)
         call = next(symbol_of(c) for c in legs if c.putCall == "CALL")
         put = next(symbol_of(c) for c in legs if c.putCall == "PUT")
-        assert got.volume == (
+        assert got.look_volume_legs == (
             expected[call]["now"][0] - expected[call]["start"][0],
             expected[put]["now"][0] - expected[put]["start"][0],
         )
@@ -261,24 +261,34 @@ def test_a_strike_is_its_calls_and_its_puts_or_nothing():
 
         assert got.iv_change == pytest.approx(blend("now") - blend("start"), rel=1e-12)
         missing = strike_look_back(legs, {call: looks[call]})
-        assert missing.volume is None and missing.flow is None and missing.iv_change is None
+        assert (
+            missing.look_volume_legs is None and missing.flow is None and missing.iv_change is None
+        )
         # INDUCED: the call's volume at the window's start not known: its steps before Schwab
         # first sent its volume were never read, so the strike is nothing, never a part: its
         # volume, volatility blend, sides and flow alike
-        unstarted = {**looks, call: replace(looks[call], volume=(None, looks[call].volume[1]))}
+        unstarted = {
+            **looks,
+            call: replace(looks[call], volume_ends=(None, looks[call].volume_ends[1])),
+        }
         part = strike_look_back(legs, unstarted)
-        assert (part.volume, part.iv_change) == (None, None)
+        assert (part.look_volume_legs, part.iv_change) == (None, None)
         assert part == NOT_HELD
         # INDUCED: the put sent with neither side: on neither leg, as the exposure book places
         # it, never counted a put (register audit, task 3 row 23)
         sideless = [replace(c, putCall=None) if c.putCall == "PUT" else c for c in legs]
-        assert got.volume is not None and got.volume[1] > 0, "the put traded: not vacuous"
-        assert strike_look_back(sideless, looks).volume == (got.volume[0], 0.0)
+        legs_traded = got.look_volume_legs
+        assert legs_traded is not None and legs_traded[1] > 0, "the put traded: not vacuous"
+        assert strike_look_back(sideless, looks).look_volume_legs == (legs_traded[0], 0.0)
         # INDUCED: the call's volatility at the window's start not known: the blend at the start
         # has no value, so the volatility change is "-", while its volume and steps stand
-        unread = {**looks, call: replace(looks[call], iv=(None, looks[call].iv[1]))}
+        unread = {**looks, call: replace(looks[call], iv_ends=(None, looks[call].iv_ends[1]))}
         blind = strike_look_back(legs, unread)
-        assert (blind.volume, blind.bought, blind.iv_change) == (got.volume, got.bought, None)
+        assert (blind.look_volume_legs, blind.bought, blind.iv_change) == (
+            got.look_volume_legs,
+            got.bought,
+            None,
+        )
 
 
 def test_the_flow_cell_says_why_it_is_not_known():

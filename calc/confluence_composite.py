@@ -75,7 +75,7 @@ class StrikeReadings:
     charm: float | None
     vanna: float | None
     iv: float | None
-    volume: float | None
+    strike_volume: float | None
     volume_legs: tuple[float, float] | None
     vol_oi: float | None
     pc_vol: float | None
@@ -88,7 +88,7 @@ class StrikeReadings:
     @property
     def look_volume(self) -> float | None:
         """Contracts traded at the strike in the look-back, calls and puts."""
-        return _sum(self.look.volume)
+        return _sum(self.look.look_volume_legs)
 
     @property
     def bought_sold(self) -> float | None:
@@ -101,13 +101,13 @@ class StrikeReadings:
 class StrikeLookBack:
     """One strike's readings over the look-back window (calc.option_window.strike_look_back).
 
-    `volume`: contracts traded in the window, (calls, puts); `iv_change`: the strike's volatility
-    blend now less at the window's start, in vol points; `bought`, `sold`, `unknown`: contracts,
-    calls and puts together; `flow`: the hedging flow in dollars, with `unpriced`, the contracts
-    whose flow is not known. Each None when not known.
+    `look_volume_legs`: contracts traded in the window, (calls, puts); `iv_change`: the strike's
+    volatility blend now less at the window's start, in vol points; `bought`, `sold`, `unknown`:
+    contracts, calls and puts together; `flow`: the hedging flow in dollars, with `unpriced`, the
+    contracts whose flow is not known. Each None when not known.
     """
 
-    volume: tuple[float, float] | None
+    look_volume_legs: tuple[float, float] | None
     iv_change: float | None
     bought: float | None
     sold: float | None
@@ -192,7 +192,7 @@ def readings(
         charm=None if charm is None else charm["net_charm"],  # its producer's, as computed
         vanna=None if vanna is None else vanna * spot,
         iv=iv,
-        volume=volume,
+        strike_volume=volume,
         volume_legs=volume_legs,
         vol_oi=None if oi is None or oi == 0 or volume is None else volume / oi,
         pc_vol=put_call_volume_ratio([bucket]),
@@ -244,11 +244,12 @@ def _blend(rows: list[OptionContract]) -> float | None:
 class Composite:
     """A strike's Composite: its condition and strength (composite).
 
-    `gamma`: the expiry's gamma profile at the strike, whose sign is the condition; `strength`:
-    0 to 100, the mean of the families measured there; `measured`: those families' names.
+    `gamma_here`: the expiry's gamma profile at the strike, whose sign is the condition;
+    `strength`: 0 to 100, the mean of the families measured there; `measured`: those families'
+    names.
     """
 
-    gamma: float
+    gamma_here: float
     strength: float
     measured: tuple[str, ...]
 
@@ -681,7 +682,7 @@ def _composite_shown(c: Composite) -> tuple[float, str, str]:
 
     Shaded by the strength against its peak (COMPOSITE_PEAK), red where the gamma is negative.
     """
-    sign = _sign(c.gamma)
+    sign = _sign(c.gamma_here)
     hover = (
         f"{GAMMA_WORDS[sign]} here ({ASSUMPTION}): {GAMMA_EFFECT[sign]}. Strength "
         f"{fixed_text(c.strength, 0)} of 100: the equal vote of {len(c.measured)} of "
@@ -852,7 +853,7 @@ def _look_cells(r: StrikeReadings) -> LookCells:
     """Return the look-back's columns: volume, volatility change, bought less sold, flow, pace."""
     look = r.look
     day = _legs_text(r.volume_legs, "Today")
-    traded = _legs_text(look.volume, "In the look-back")
+    traded = _legs_text(look.look_volume_legs, "In the look-back")
     unknown_share = None
     b, s, u = look.bought, look.sold, look.unknown
     if b is not None and s is not None and u is not None and b + s + u > 0:

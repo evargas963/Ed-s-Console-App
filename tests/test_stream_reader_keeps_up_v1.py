@@ -177,7 +177,9 @@ def test_a_delivered_chain_is_read_once_for_the_levels_and_the_option_rule():
             level_store._levels.pop(tk, None)
     assert levels is not None, f"no levels published for {tk}"
     assert len(reads) == len(MRVL.chain) == len(read), "each contract read once"
-    assert all(a is b for a, b in zip(levels.chain, read, strict=True)), "the levels: that read"
+    assert all(a is b for a, b in zip(levels.sent_chain, read, strict=True)), (
+        "the levels: that read"
+    )
     ranked = capture.shown_first(
         read, MRVL.spot, now, time_et.option_close_product(tk), time_et.sessions()
     )

@@ -223,7 +223,7 @@ def _same_as_never_stopped(restarted: Looks, *parts: list[dict]) -> None:
     for start in WINDOWS:
         assert restarted[start] == never[start], start
         assert _matrix(restarted[start]) == _matrix(never[start]), start
-        held += any(any(look.totals) for look in never[start].values())
+        held += any(any(look.window_totals) for look in never[start].values())
     assert held > 5, "windows with trades read, so the two are compared on steps"
 
 

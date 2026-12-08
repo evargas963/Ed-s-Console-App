@@ -59,14 +59,15 @@ def step_totals(
 class LookBack:
     """One contract over a window: its values at the window's start and now, and the steps between.
 
-    `volume` and `iv`: (at the start, now), each None when not known; `totals`: what its steps
-    added in the window, by TOTALS. Read from the order-flow state's record
-    (OrderFlowState.look_back), whose record must have begun before the window did.
+    `volume_ends` and `iv_ends`: its volume and volatility (at the start, now), each None when
+    not known; `window_totals`: what its steps added in the window, by TOTALS. Read from the
+    order-flow state's record (OrderFlowState.look_back), whose record must have begun before the
+    window did.
     """
 
-    volume: tuple[float | None, float | None]
-    iv: tuple[float | None, float | None]
-    totals: tuple[float, float, float, float, float]
+    volume_ends: tuple[float | None, float | None]
+    iv_ends: tuple[float | None, float | None]
+    window_totals: tuple[float, float, float, float, float]
 
 
 def _blend(looks: list[tuple[OptionContract, LookBack]], end: int) -> float | None:
@@ -75,9 +76,9 @@ def _blend(looks: list[tuple[OptionContract, LookBack]], end: int) -> float | No
     At one end of the window (`end`: 0 its start, 1 now); None when a contract's is not known.
     """
     priced = [
-        replace(c, contract_volume=look.volume[end], contract_volatility=look.iv[end])
+        replace(c, contract_volume=look.volume_ends[end], contract_volatility=look.iv_ends[end])
         for c, look in looks
-        if look.volume[end] is not None and look.iv[end] is not None
+        if look.volume_ends[end] is not None and look.iv_ends[end] is not None
     ]
     if len(priced) != len(looks) or not priced:
         return None
@@ -101,7 +102,7 @@ def strike_look_back(
     traded = [
         (c, now - start)
         for c, look in looks
-        if (start := look.volume[0]) is not None and (now := look.volume[1]) is not None
+        if (start := look.volume_ends[0]) is not None and (now := look.volume_ends[1]) is not None
     ]
     if not looks or len(traded) != len(contracts):
         return NOT_HELD
@@ -111,11 +112,11 @@ def strike_look_back(
     flow: float | None = 0.0
     for c, look in looks:
         m = c.multiplier
-        flow = None if flow is None or m is None else flow + m * look.totals[FLOW]
+        flow = None if flow is None or m is None else flow + m * look.window_totals[FLOW]
     start_iv, now_iv = _blend(looks, 0), _blend(looks, 1)
-    sums = [sum(look.totals[k] for _c, look in looks) for k in range(len(TOTALS))]
+    sums = [sum(look.window_totals[k] for _c, look in looks) for k in range(len(TOTALS))]
     return StrikeLookBack(
-        volume=(calls, puts),
+        look_volume_legs=(calls, puts),
         iv_change=None if start_iv is None or now_iv is None else now_iv - start_iv,
         bought=sums[0],
         sold=sums[1],

@@ -578,8 +578,12 @@ def test_a_change_to_one_tickers_held_contracts_restamps_that_surface_alone():
     old, new = before[CRWD.ticker], after[CRWD.ticker]
     assert new.gamma_surface is not old.gamma_surface, "the changed surface is restamped"
     assert surface_of(new)["surface_seq"] > surface_of(old)["surface_seq"]
-    assert (new.snap, new.chain, new.priced_chain) == (old.snap, old.chain, old.priced_chain)
-    assert new.snap is old.snap and new.chain is old.chain, "nothing repriced or rebuilt"
+    assert (new.snap, new.sent_chain, new.priced_chain) == (
+        old.snap,
+        old.sent_chain,
+        old.priced_chain,
+    )
+    assert new.snap is old.snap and new.sent_chain is old.sent_chain, "nothing repriced or rebuilt"
     states = _state_by_symbol(surface_of(new))
     assert [states[s] for s in crwd[:2]] == ["pending", "pending"], "held, no tick yet"
 
@@ -687,7 +691,7 @@ def test_a_reprice_that_fails_is_logged_and_the_next_one_prices(caplog):
     _beat(_AT - 0.5)
     _publish_chain(_AT)
     good = levels_of(TK)
-    bad = replace(good, chain=[*good.chain, "no contract"])
+    bad = replace(good, sent_chain=[*good.sent_chain, "no contract"])
     level_store.publish(TK, bad)
     job = (server.REPRICE, None, None, (None, None))
     with caplog.at_level(logging.WARNING, logger="ed_server"):
@@ -697,7 +701,7 @@ def test_a_reprice_that_fails_is_logged_and_the_next_one_prices(caplog):
     level_store.publish(TK, good)
     server._price_chain(TK, *job, datetime.fromtimestamp(_AT + 1, ET))
     repriced_levels = levels_of(TK)
-    assert repriced_levels is not good and repriced_levels.chain == good.chain
+    assert repriced_levels is not good and repriced_levels.sent_chain == good.sent_chain
 
 
 def test_levels_with_no_surface_are_passed_over_by_the_beats_restamp():

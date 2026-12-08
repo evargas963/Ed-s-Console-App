@@ -160,9 +160,9 @@ def test_the_matrix_finds_its_expiry_without_walking_either_whole_chain_each_bui
     _rq_put_chain()
     held = level_store.published_levels(_RQ_TK)
     assert held is not None, "the chain published"
-    sent, priced = _Walked(held.chain), _Walked(held.priced_chain)
-    level_store.publish(_RQ_TK, replace(held, chain=sent, priced_chain=priced))
-    expiry = next(iter({c.expiry for c in held.chain}))
+    sent, priced = _Walked(held.sent_chain), _Walked(held.priced_chain)
+    level_store.publish(_RQ_TK, replace(held, sent_chain=sent, priced_chain=priced))
+    expiry = next(iter({c.expiry for c in held.sent_chain}))
     now = datetime.fromtimestamp(_RQ_BEGUN, ET)
     first = push_confluence.confluence_payload(_RQ_TK, expiry, now)
     assert "rows" in first, first
