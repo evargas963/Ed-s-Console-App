@@ -123,14 +123,16 @@ def _named(
     tree: ast.Module, constants: Mapping[str, Mapping[str, frozenset[str]]]
 ) -> dict[str, frozenset[str]]:
     """Return the module's constants and those it imports by `from m import K` from ours."""
-    out = {
-        a.asname or a.name: held[a.name]
-        for n in tree.body
-        if isinstance(n, ast.ImportFrom) and n.level == 0
-        for held in [constants.get(n.module or "", {})]
-        for a in n.names
-        if a.name in held
-    }
+    out: dict[str, frozenset[str]] = {}
+    for n in tree.body:
+        if not isinstance(n, ast.ImportFrom) or n.level or n.module not in constants:
+            continue
+        held = constants[str(n.module)]
+        out |= {
+            a.name if a.asname is None else a.asname: held[a.name]
+            for a in n.names
+            if a.name in held
+        }
     return out | _constants(tree)
 
 
