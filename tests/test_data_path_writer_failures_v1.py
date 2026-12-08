@@ -1883,7 +1883,7 @@ def test_the_record_says_the_megabytes_beside_the_messages_they_are_the_memory_o
     assert f"held in memory: {s['held']} messages (0 waiting for the database, 0.0 MB)" in s["line"]
 
 
-@pytest.mark.parametrize("rep", range(12))  # DIAG: twelve runs, so Linux fails at least once
+@pytest.mark.parametrize("rep", range(40))  # DIAG: forty runs, so Linux fails at least once
 def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path, rep):
     """The cap counts each held message's memory once, when it is held.
 
@@ -1916,7 +1916,7 @@ def test_the_hold_cap_holds_the_waiting_messages_memory_to_its_size(tmp_path, re
 
         # each symbol's current record on the bus exists before the hold, traced, so the records
         # that replace it during the hold count only their difference
-        tracemalloc.start(12)  # DIAG: twelve frames, so the diff names the caller
+        tracemalloc.start()  # DIAG: one frame as the test runs; twelve slowed it and it passed
         await publish()
         await until(lambda: _mix_rows(db) == n, seconds=30.0)
         # the writer's thread lets go of a round after its commit: the base is read once it has
