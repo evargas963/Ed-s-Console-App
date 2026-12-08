@@ -129,6 +129,7 @@ from state.price_level_store import (
 from stream_spine import (
     CAPTURE_HELD,
     CAPTURE_STORED,
+    BarFields,
     PriceHistory,
     StoredFirst,
     chart_fields,
@@ -270,7 +271,7 @@ def _write_streamed_bar(tk: str, msg: dict[str, Any]) -> str | None:
     The bar is Schwab CHART_EQUITY, pushed by the capture daemon, which records it: its item,
     `content`, read by chart_fields. None when it lacks a valid field (then it is not kept).
     """
-    sent = chart_fields(msg["content"])
+    sent: BarFields = chart_fields(msg["content"])
     bar = _schwab_bar(
         sent["CHART_TIME_MILLIS"],
         sent["OPEN_PRICE"],
