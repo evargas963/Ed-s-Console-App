@@ -244,6 +244,7 @@ held_text,The held seconds as the card says them; with its at-least mark while h
 history_series,Which series of a ticker's price history Schwab was asked for (feed.chain_sweep's series names),asked:series
 hold_note,What the bounce frequencies are and how many sessions were counted; shown on hover; that they are not counted yet while a start reads back the recorded bars,ours:push.liquidity.hold_note
 hold_rates,Each fixed level type's bounce frequency; each its HoldRate,derived:calc.liquidity_value_engine.hold_counts
+hover,"What a matrix card's or level's value is and what is known of it, in words shown on hover: a level's name and price with its hold rate; None where there is none",ours:push.confluence._cards|derived:calc.liquidity_value_engine.hold_counts
 hvp,Gamma Net Negative: the strike with the most negative net GEX; None when not known,derived:calc.math_exposure_core.pick_volatility_point_strikes
 hvp_text,Gamma Net Negative as the screen shows it,text:hvp
 id,"An item's identifier: a level's among its list (a session level, a terrain option level or a same-day level; a zone's member levels); a Gamma Total move's (the levels' time and the move)",derived:calc.liquidity_value_engine.cluster_price_levels_into_zones|ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict|ours:push.levels._carried_rows|ours:push.levels._same_day_rows|ours:push.terrain.total_gamma_text
@@ -277,6 +278,7 @@ last_trading_day_et,The last trading day Schwab sent every contract of the row a
 last_ts_recv,The latest ts_recv among an archive block's rows,ours:stream_spine.CaptureWriter._archive_part
 left,The bar's left total over the rows summed: resting bid; or the calls' volume; None when not known,derived:calc.option_book.summary
 left_on_disk,The spill files a stop or the writer's death left for the next writer,ours:stream_spine.CaptureWriter.status
+left_out,"What a header line's feed left out, counted, in words: the records the console failed to apply; the news messages its rule passed over; None when nothing was",ours:app.market_data.schwab.streaming.live_ui.left_out_line|derived:state.news_store.take
 left_out_said,"Which contracts a panel's sums leave out, in sentences: the grid's with no expiry date and those its GEX and DEX sums cannot price; the strike rows' settled, unpriced or sent without open interest; None when none",derived:push.surface._left_out_said|ours:push.strike_rows.left_out_said
 left_out_text,How many rows shown the summary leaves out in words; None when it leaves none out,derived:calc.option_book.summary
 left_share,The left total's share of the two; 0 to 1; None unless both are known and their sum is above 0,derived:calc.option_book.summary
@@ -484,7 +486,7 @@ since_ts,The heatmap window's start: Schwab's BOOK_TIME of the oldest book in it
 snapshot_age_text,The age of the snapshot's time at the panel's instant as the screen shows it; None with no snapshot,derived:time_et.age_text
 snapshot_said,The snapshot's time with its age as one phrase; None with no snapshot,text:snapshot_time_ct
 snapshot_state,The snapshot's state: whole or degraded (degraded names the input) or none published yet,ours:push.levels._snapshot
-snapshot_time_ct,Schwab's time of the newest 1-minute bar the price-level snapshot was built from as the screen shows it; in Central Time; None with no snapshot,schwab:streaming.ChartEquity.CHART_TIME_MILLIS|schwab:pricehistory.candles.*.datetime
+snapshot_time_ct,Schwab's time of the newest 1-minute bar the price-level snapshot was built from as the screen shows it; in Central Time; None with no snapshot,schwab:streaming.ChartEquity.CHART_TIME_MILLIS|schwab:pricehistory.candles.*.datetime|ours:push.levels.snapshot_stamp
 source_levels,The levels the zone is clustered from; each its ShownSourceLevel,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones
 source_said,Where the bars come from in words; None with no bar to draw,ours:push.bars.bars
 source_text,The card's source line for the venue: Schwab's book; then why it has no number; or live; or its time and age and not live,ours:push.book._source_text
@@ -613,6 +615,7 @@ warming_said,That the migration is warming up while it compares nothing; None wh
 warn,Whether a Desk queue item is a warning: true for stale levels; false for a cross or a wall breached,ours:push.desk._cross_items|ours:push.desk._terrain_items
 watchlist,The watchlist's tickers as the daemon holds them,ours:app.market_data.schwab.streaming.capture.Daemon.watchlist_request
 when_text,What the gap is against and from where in words; or why there is no gap yet,ours:push.experimental._today_served
+why,Why a header status line reads as it does in words: where the records it counts are said; or what Schwab answered the daemon's sign-in,ours:app.market_data.schwab.streaming.live_ui.left_out_line|ours:app.market_data.schwab.streaming.capture.sign_in_line
 window,The dates and hours the level was read over in words,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict
 window_label,The window in words as the page shows it: last 15 min or this session and the like,ours:push.desk.desk_events_payload
 window_said,The grid's caption whole: how many books; the window in Schwab's book times; and that no cell is interpolated,derived:app.options.order_flow.history.book_heatmap_for_ticker
