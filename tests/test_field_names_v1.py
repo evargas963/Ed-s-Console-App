@@ -88,7 +88,9 @@ def named(name: str, source: str, registered: dict[str, str]) -> bool:
     # asked for; an expiry asked for, the front one or the day of Schwab's expirationDate), so a
     # field is named by the row whose origins hold all of its own; a row of Schwab's origins alone
     # would be another name for Schwab's field, so it names none
-    row = origins(registered.get(name, ""))
+    if name not in registered:
+        return False
+    row = origins(registered[name])
     return set(held) <= set(row) and not all(o.startswith("schwab:") for o in row)
 
 
