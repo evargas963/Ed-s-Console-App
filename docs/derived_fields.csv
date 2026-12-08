@@ -61,6 +61,7 @@ bins,The profile's bins: each its price; its estimated volume; and whether it is
 book,"Which book a Gamma Total move is of: ""Regular"" (every expiry) or ""0DTE"" (the same-day expiry)",derived:calc.terrain_engine.total_gamma_record
 book_age_sec,The panel's instant less Schwab's book time; in seconds; None with no book time,derived:calc.order_flow.book_age_sec
 book_age_text,The age of the book's time at the panel's instant as the screen shows it; None with no book time,derived:time_et.age_text
+book_feed,Schwab's option book service (OPTIONS_BOOK) for the contract: its state and its words; its ServiceFeed,derived:live_market_plane.live_state
 book_feed_label,The state of the venue's book on its own Schwab service: LIVE or OFFLINE or NOT LIVE,derived:live_market_plane.live_state
 book_live,Whether the contract's book is live by the one live rule; None while no book is held,derived:live_market_plane.live_state
 book_oldest_text,The oldest BOOK_TIME of the books shown as the screen shows it; in Central Time; None with no book or no time sent,schwab:streaming.Book.BOOK_TIME|derived:push.option_book._book_state

@@ -194,7 +194,7 @@
       ],
       ["Replay", fh.replay, "streaming_plane.feed_health.replay", undefined],
       ["L1 upstream", fh.l1.text, "streaming_plane.feed_health.l1", undefined],
-      ["Book upstream", fh.book.text, "streaming_plane.feed_health.book", undefined],
+      ["Book upstream", fh.book_feed.text, "streaming_plane.feed_health.book_feed", undefined],
     ];
     h.innerHTML =
       header(desired, plane, d) +

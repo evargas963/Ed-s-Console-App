@@ -281,7 +281,7 @@ class FeedHealth(TypedDict):
 
     replay: str
     l1: ServiceFeed
-    book: ServiceFeed
+    book_feed: ServiceFeed
 
 
 class StreamingPlane(TypedDict):
@@ -593,7 +593,7 @@ def get_option_contract_streaming_diagnostics(for_contract: str, now: float) -> 
         "feed_health": {
             "replay": "healthy" if healthy else "stale" if FEED.running else "not connected",
             "l1": l1,
-            "book": _service_feed(c, "OPTIONS_BOOK", now),
+            "book_feed": _service_feed(c, "OPTIONS_BOOK", now),
         },
     }
 

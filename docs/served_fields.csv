@@ -81,7 +81,7 @@ app.options.order_flow.live_payload.FlowBlock,tape_unsigned_5m,derived:calc.l1_t
 app.options.order_flow.live_payload.FlowBlock,tape_unsigned_5m_text,text:tape_unsigned_5m,The 5-minute unsigned share as the screen shows it: to two decimals
 app.options.order_flow.live_payload.FlowBlock,top_book_pressure,derived:calc.order_flow.compute_top_book_pressure,The top-of-book size pressure: bid size less ask size over their sum; from Schwab's streamed sizes alone; not a depth imbalance; None when a size is missing
 app.options.order_flow.live_payload.FlowBlock,top_book_pressure_text,text:top_book_pressure,The top-of-book pressure as the screen shows it: to three decimals
-app.options.order_flow.streaming.FeedHealth,book,derived:live_market_plane.live_state,Schwab's option book service for the contract; its ServiceFeed
+app.options.order_flow.streaming.FeedHealth,book_feed,derived:live_market_plane.live_state,Schwab's option book service for the contract; its ServiceFeed
 app.options.order_flow.streaming.FeedHealth,l1,derived:live_market_plane.live_state,Schwab's option quote service for the contract; its ServiceFeed
 app.options.order_flow.streaming.FeedHealth,replay,ours:app.options.order_flow.streaming.get_option_contract_streaming_diagnostics,The console's own reader of the program's messages in a word: healthy or stale or not connected
 app.options.order_flow.streaming.ServiceFeed,state,derived:live_market_plane.live_state,The service's state for the contract by the one live rule: LIVE or OFFLINE or NOT LIVE

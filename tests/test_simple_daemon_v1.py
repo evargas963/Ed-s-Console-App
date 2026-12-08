@@ -157,7 +157,7 @@ def test_one_live_rule_every_reader_agrees_fails_closed_at_one_limit_and_ages_at
         return (
             lmp.feed_live_for("MU", "LEVELONE_EQUITIES", now),
             lmp.feed_live_for(a, "LEVELONE_OPTIONS", now),
-            diag(a)["feed_health"]["book"]["state"],
+            diag(a)["feed_health"]["book_feed"]["state"],
             diag(b)["subscription_state"],
         )
 
@@ -168,7 +168,7 @@ def test_one_live_rule_every_reader_agrees_fails_closed_at_one_limit_and_ages_at
     lmp.record_feed_heartbeat({**status, "ts": now - limit + 0.5})
     live, book_text, b_book = (
         readers(),
-        diag(a)["feed_health"]["book"]["text"],
+        diag(a)["feed_health"]["book_feed"]["text"],
         lmp.feed_live_for(b, "OPTIONS_BOOK", now),
     )
     lmp.record_feed_heartbeat({**status, "schwab_socket_open": False, "ts": now})

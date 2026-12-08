@@ -401,7 +401,7 @@ test.describe("D — Gamma Flow subview", () => {
     subscription_text: state,
     feed_health: {
       l1: { state, text: state },
-      book: { state, text: state },
+      book_feed: { state, text: state },
       replay: "stale",
     },
   });

@@ -127,7 +127,7 @@ def test_the_flow_panel_says_whether_the_daemon_streams_the_contract():
         with level_store._lock:
             level_store._levels.pop("SPY", None)
     assert held["subscription_state"] == "SUBSCRIBED"
-    assert (held["feed_health"]["l1"]["state"], held["feed_health"]["book"]["state"]) == (
+    assert (held["feed_health"]["l1"]["state"], held["feed_health"]["book_feed"]["state"]) == (
         "LIVE",
         "LIVE",
     )

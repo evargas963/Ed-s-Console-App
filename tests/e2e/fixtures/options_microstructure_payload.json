@@ -157,7 +157,7 @@
   "spread_pts_text": "0.03",
   "streaming_plane": {
     "feed_health": {
-      "book": {
+      "book_feed": {
         "state": "NOT LIVE",
         "text": "NOT LIVE"
       },
