@@ -815,7 +815,6 @@
  "missing_said": null,
  "no_expiry": 0,
  "reason": null,
- "source": "terrain_live_cache",
  "stream_by_expiry": {
   "2026-10-22": "unavailable"
  },
@@ -832,7 +831,6 @@
   777.0,
   778.0
  ],
- "symbol": "SPY",
  "ticker": "SPY",
  "view": {
   "centre": 773.0,

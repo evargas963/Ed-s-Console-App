@@ -79151,8 +79151,7 @@
           "short": "GRC",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -79172,8 +79171,7 @@
           "short": "Gamma Net Positive",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -79193,8 +79191,7 @@
           "short": "Charm Call",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -79382,8 +79379,7 @@
           "short": "Gamma Call",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -79403,8 +79399,7 @@
           "short": "Gamma Put",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -79424,8 +79419,7 @@
           "short": "Gamma Total",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -79445,8 +79439,7 @@
           "short": "Delta Put",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -79658,8 +79651,7 @@
           "short": "Max Pain",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -79679,8 +79671,7 @@
           "short": "Charm Put",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -79700,8 +79691,7 @@
           "short": "GSF",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -79721,8 +79711,7 @@
           "short": "Delta Total",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -79742,8 +79731,7 @@
           "short": "Delta Call",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -79763,8 +79751,7 @@
           "short": "Gamma Flip",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -79784,8 +79771,7 @@
           "short": "Gamma Net Negative",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -80367,8 +80353,7 @@
           "short": "Max Pain",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -81085,8 +81070,7 @@
           "short": "GRC",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -81106,8 +81090,7 @@
           "short": "Gamma Net Positive",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -81127,8 +81110,7 @@
           "short": "Charm Call",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -81316,8 +81298,7 @@
           "short": "Gamma Call",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -81337,8 +81318,7 @@
           "short": "Gamma Put",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -81358,8 +81338,7 @@
           "short": "Gamma Total",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -81379,8 +81358,7 @@
           "short": "Delta Put",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -81592,8 +81570,7 @@
           "short": "Max Pain",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -81613,8 +81590,7 @@
           "short": "Charm Put",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -81634,8 +81610,7 @@
           "short": "GSF",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -81655,8 +81630,7 @@
           "short": "Delta Total",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -81676,8 +81650,7 @@
           "short": "Delta Call",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -81697,8 +81670,7 @@
           "short": "Gamma Flip",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -81718,8 +81690,7 @@
           "short": "Gamma Net Negative",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -82301,8 +82272,7 @@
           "short": "Max Pain",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -82964,8 +82934,7 @@
           "short": "GRC",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -82985,8 +82954,7 @@
           "short": "Gamma Net Positive",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -83006,8 +82974,7 @@
           "short": "Charm Call",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -83195,8 +83162,7 @@
           "short": "Gamma Call",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -83216,8 +83182,7 @@
           "short": "Gamma Put",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -83237,8 +83202,7 @@
           "short": "Gamma Total",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -83258,8 +83222,7 @@
           "short": "Delta Put",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -83471,8 +83434,7 @@
           "short": "Max Pain",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -83492,8 +83454,7 @@
           "short": "Charm Put",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -83513,8 +83474,7 @@
           "short": "GSF",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -83534,8 +83494,7 @@
           "short": "Delta Total",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -83555,8 +83514,7 @@
           "short": "Delta Call",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -83576,8 +83534,7 @@
           "short": "Gamma Flip",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -83597,8 +83554,7 @@
           "short": "Gamma Net Negative",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
@@ -84180,8 +84136,7 @@
           "short": "Max Pain",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"

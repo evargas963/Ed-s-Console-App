@@ -592,7 +592,6 @@ push.levels.CarriedLevelRow,reference_line,ours:push.levels._placed,Always false
 push.levels.CarriedLevelRow,short,ours:push.levels._carried_rows,The same name: the terrain's levels have no shorter one
 push.levels.CarriedLevelRow,side,derived:calc.terrain_read.level_side,Which side of the live price the level is on: above or below or at; None with no live price
 push.levels.CarriedLevelRow,staleness,ours:push.levels._stamp,The terrain's own time; its LevelStamp
-push.levels.CarriedProvenance,carried,ours:push.levels._carried_rows,Always true: the level is the terrain's and is carried here
 push.levels.CarriedProvenance,producer,ours:push.levels._carried_rows,The function that computes the terrain's levels; by name
 push.levels.LevelStamp,as_of_time_ct,schwab:streaming.ChartEquity.CHART_TIME_MILLIS|schwab:pricehistory.candles.*.datetime|derived:server._publish_levels,The level's own time as the screen shows it; in Central Time: a session level's is Schwab's time of the newest bar its snapshot read; a terrain level's the levels' time; None when unknown
 push.levels.LevelsPanel,bar_source,ours:calc.liquidity_value_engine.build_price_level_snapshot,Where the snapshot's bars come from in words; None with no snapshot

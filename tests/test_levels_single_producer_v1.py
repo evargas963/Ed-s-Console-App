@@ -132,10 +132,7 @@ def test_api_levels_b1_contract_single_session_prior_day():
     # Trade Desk chart), never computed by Tier-B: every gamma row says so in its provenance.
     for lv in payload["levels"]:
         if lv["family"] == "gamma":
-            assert lv["provenance"] == {
-                "producer": "calc.terrain_engine.compute_terrain",
-                "carried": True,
-            }
+            assert lv["provenance"] == {"producer": "calc.terrain_engine.compute_terrain"}
     # Tier-B (levels-tierb-session-collapse-v1): session families are served from the engine
     # when today bars exist — not left as soft B1-absent placeholders.
     assert "VWAP" in by_id and by_id["VWAP"]["family"] == "vwap"

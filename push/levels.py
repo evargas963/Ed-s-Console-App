@@ -106,7 +106,6 @@ class CarriedProvenance(TypedDict):
     """Where a carried level comes from: the terrain's producer."""
 
     producer: str
-    carried: bool
 
 
 class CarriedLevelRow(Placement):
@@ -389,7 +388,7 @@ def _carried_rows(published: PublishedLevels, price: float | None) -> list[Carri
             "label": label,
             "short": label,
             "evidence_tier": "DERIVED",
-            "provenance": {"producer": "calc.terrain_engine.compute_terrain", "carried": True},
+            "provenance": {"producer": "calc.terrain_engine.compute_terrain"},
             "staleness": stamp.copy(),
             "pin_note": pin_note(published.snap) if gid == "pin_candidate" else None,
             **_placed(level, "gamma", price),

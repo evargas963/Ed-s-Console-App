@@ -12,7 +12,6 @@
    "price": 771.0,
    "price_text": "771.00",
    "provenance": {
-    "carried": true,
     "producer": "calc.terrain_engine.compute_terrain"
    },
    "reference_line": false,
@@ -72,7 +71,6 @@
    "price": 776.0,
    "price_text": "776.00",
    "provenance": {
-    "carried": true,
     "producer": "calc.terrain_engine.compute_terrain"
    },
    "reference_line": false,
@@ -93,7 +91,6 @@
    "price": 772.0,
    "price_text": "772.00",
    "provenance": {
-    "carried": true,
     "producer": "calc.terrain_engine.compute_terrain"
    },
    "reference_line": false,
@@ -114,7 +111,6 @@
    "price": 772.0,
    "price_text": "772.00",
    "provenance": {
-    "carried": true,
     "producer": "calc.terrain_engine.compute_terrain"
    },
    "reference_line": false,
@@ -135,7 +131,6 @@
    "price": 771.0,
    "price_text": "771.00",
    "provenance": {
-    "carried": true,
     "producer": "calc.terrain_engine.compute_terrain"
    },
    "reference_line": false,
@@ -156,7 +151,6 @@
    "price": 765.0,
    "price_text": "765.00",
    "provenance": {
-    "carried": true,
     "producer": "calc.terrain_engine.compute_terrain"
    },
    "reference_line": false,
@@ -177,7 +171,6 @@
    "price": 765.0,
    "price_text": "765.00",
    "provenance": {
-    "carried": true,
     "producer": "calc.terrain_engine.compute_terrain"
    },
    "reference_line": false,
@@ -198,7 +191,6 @@
    "price": 764.0,
    "price_text": "764.00",
    "provenance": {
-    "carried": true,
     "producer": "calc.terrain_engine.compute_terrain"
    },
    "reference_line": false,
@@ -219,7 +211,6 @@
    "price": 764.0,
    "price_text": "764.00",
    "provenance": {
-    "carried": true,
     "producer": "calc.terrain_engine.compute_terrain"
    },
    "reference_line": false,
@@ -240,7 +231,6 @@
    "price": 763.0,
    "price_text": "763.00",
    "provenance": {
-    "carried": true,
     "producer": "calc.terrain_engine.compute_terrain"
    },
    "reference_line": false,
