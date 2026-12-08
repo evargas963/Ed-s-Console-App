@@ -698,7 +698,7 @@
         return (
           "<tr>" +
           "<td>" +
-          esc(orDash(r.trade_time_ct)) +
+          esc(orDash(r.TRADE_TIME_MILLIS_text)) +
           "</td>" +
           '<td class="of-sym">' +
           esc(orDash(r.key)) +

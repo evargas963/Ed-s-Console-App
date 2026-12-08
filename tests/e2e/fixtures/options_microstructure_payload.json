@@ -8,7 +8,7 @@
   },
   "book_age_text": "0s",
   "book_status": "ok",
-  "book_time_ct": "Mon 08/31 01:50 PM CT",
+  "BOOK_TIME_text": "Mon 08/31 01:50 PM CT",
   "book_when_age_text": "Mon 08/31 01:50 PM CT \u00b7 0s",
   "classification": {
     "MARK": "NATIVE",
@@ -119,7 +119,7 @@
   },
   "putCall": null,
   "putCall_text": null,
-  "quote_time_ct": "Mon 08/31 01:50 PM CT",
+  "QUOTE_TIME_MILLIS_text": "Mon 08/31 01:50 PM CT",
   "quote_when_age_text": "Mon 08/31 01:50 PM CT \u00b7 0s",
   "spread_pts": 0.030000000000000027,
   "spread_pts_text": "0.03",
