@@ -178,7 +178,7 @@ def test_a_request_that_names_no_expiry_is_said_by_every_panel_in_the_same_words
     assert push_chain.expiry_asked(TK, at, {}).reason == missing
     assert push_chain.expiry_asked(TK, at, {"expiry": 20261016}).reason == wrong
     front = push_chain.expiry_asked(TK, at, {"expiry": None})
-    assert front.reason is None and front.contracts
+    assert front.reason is None and front.asked_contracts
 
 
 def test_vanna_by_strike_matches_the_same_canonical_faucet_call_vanna_minus_put_vanna():

@@ -718,7 +718,7 @@ def test_an_answer_schwab_sent_at_once_but_read_late_keeps_the_connection(tmp_pa
         run = asyncio.create_task(daemon.connection.run_connection(schwab.client, stop))
         await until(lambda: run.done() or all(daemon.connection.held[s] for s in EQUITY), 30)
         held = dict(daemon.connection.held)
-        answers = [s.answers for s in daemon.connection._sent.values()]
+        answers = [s.answer_count for s in daemon.connection._sent.values()]
         stop.set()
         await asyncio.wait_for(run, 10)  # the connection's own error, raised
         return held, answers

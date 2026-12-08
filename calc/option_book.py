@@ -47,8 +47,8 @@ def leg(symbol: str, book: Book | None, volume: float | None) -> Leg:
         return Leg(symbol, None, None, volume)
     return Leg(
         symbol,
-        math.fsum(level[1] for level in book.bids),
-        math.fsum(level[1] for level in book.asks),
+        math.fsum(level[1] for level in book.BIDS),
+        math.fsum(level[1] for level in book.ASKS),
         volume,
     )
 

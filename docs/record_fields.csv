@@ -88,6 +88,30 @@ calc.liquidity_value_engine.OpeningRange,orb_low,derived:calc.liquidity_value_en
 calc.liquidity_value_engine.OpeningRange,orb_mid,derived:calc.liquidity_value_engine.compute_opening_range,The midpoint of the opening range's high and low
 calc.liquidity_value_engine.OvernightRange,overnight_high,derived:calc.liquidity_value_engine.get_overnight_levels,The highest high of the overnight window's bars
 calc.liquidity_value_engine.OvernightRange,overnight_low,derived:calc.liquidity_value_engine.get_overnight_levels,The lowest low of the overnight window's bars
+calc.liquidity_value_engine.PostedLevel,as_of_ts_utc,ours:calc.liquidity_value_engine.build_price_level_snapshot,The newest bar the level read; None before any
+calc.liquidity_value_engine.PostedLevel,evidence_tier,ours:calc.liquidity_value_engine.build_price_level_snapshot,What kind of value the level is: price_fact or derived
+calc.liquidity_value_engine.PostedLevel,family,ours:calc.liquidity_value_engine.build_price_level_snapshot,The level's family
+calc.liquidity_value_engine.PostedLevel,level_id,ours:calc.liquidity_value_engine.build_price_level_snapshot,The level's id
+calc.liquidity_value_engine.PostedLevel,producer,ours:calc.liquidity_value_engine.build_price_level_snapshot,The function that produced the level
+calc.liquidity_value_engine.PostedLevel,semantic_scope,ours:calc.liquidity_value_engine.build_price_level_snapshot,The hours the level is read over
+calc.liquidity_value_engine.PostedLevel,session_level_price,ours:calc.liquidity_value_engine.build_price_level_snapshot,"The level's price, every digit"
+calc.liquidity_value_engine.PostedLevel,vendor_basis,ours:calc.liquidity_value_engine.build_price_level_snapshot,Which of Schwab's data the level is read from
+calc.liquidity_value_engine.PostedLevel,window,ours:calc.liquidity_value_engine.build_price_level_snapshot,The dates or times the level is read over
+calc.liquidity_value_engine.PostedProfile,bars_read,derived:calc.liquidity_models.volume_profile,How many 1-minute bars the profile read
+calc.liquidity_value_engine.PostedProfile,bars_without_volume,derived:calc.liquidity_models.volume_profile,"The bars Schwab sent with no volume, which the profile could not place"
+calc.liquidity_value_engine.PostedProfile,bins,derived:calc.liquidity_models.volume_profile,"The profile's bins: each (price, volume), in price order"
+calc.liquidity_value_engine.PostedProfile,poc,derived:calc.liquidity_models.volume_profile,The point of control
+calc.liquidity_value_engine.PostedProfile,vah,derived:calc.liquidity_models.volume_profile,The value area's high
+calc.liquidity_value_engine.PostedProfile,val,derived:calc.liquidity_models.volume_profile,The value area's low
+calc.liquidity_value_engine.PostedSnapshot,as_of_ts_utc,ours:calc.liquidity_value_engine.build_price_level_snapshot,The newest bar the snapshot read; None before any
+calc.liquidity_value_engine.PostedSnapshot,bar_source,ours:calc.liquidity_value_engine.build_price_level_snapshot,Where the snapshot's bars came from
+calc.liquidity_value_engine.PostedSnapshot,bars_used,ours:calc.liquidity_value_engine.build_price_level_snapshot,How many 1-minute bars the snapshot read
+calc.liquidity_value_engine.PostedSnapshot,degraded,ours:calc.liquidity_value_engine.build_price_level_snapshot,"What the snapshot read less of than it needs, in words"
+calc.liquidity_value_engine.PostedSnapshot,families_absent,ours:calc.liquidity_value_engine.build_price_level_snapshot,"The level families the snapshot could not build, each with why"
+calc.liquidity_value_engine.PostedSnapshot,levels,ours:calc.liquidity_value_engine.posted_snapshot,"The snapshot's levels in their order, each as kept"
+calc.liquidity_value_engine.PostedSnapshot,session_date,ours:calc.liquidity_value_engine.posted_snapshot,"The session the snapshot is of, its ISO date"
+calc.liquidity_value_engine.PostedSnapshot,volume_profile,derived:calc.liquidity_value_engine.compute_volume_profile_levels,The session's volume profile as kept; None without one
+calc.liquidity_value_engine.PostedSnapshot,vwap_series,derived:calc.liquidity_value_engine.compute_session_vwap_series,"Each VWAP point of the session: (epoch seconds, vwap)"
 calc.liquidity_value_engine.PriorDayLevels,pdc,schwab:pricehistory.candles.*.close|derived:calc.liquidity_value_engine.get_previous_day_levels,The prior session's daily candle close as Schwab sent it
 calc.liquidity_value_engine.PriorDayLevels,pdh,schwab:pricehistory.candles.*.high|derived:calc.liquidity_value_engine.get_previous_day_levels,The prior session's daily candle high as Schwab sent it
 calc.liquidity_value_engine.PriorDayLevels,pdl,schwab:pricehistory.candles.*.low|derived:calc.liquidity_value_engine.get_previous_day_levels,The prior session's daily candle low as Schwab sent it
@@ -157,6 +181,11 @@ calc.math_levels.CharmBucket,left_out_oi,derived:calc.math_levels.compute_charm_
 calc.math_levels.CharmBucket,net_charm,derived:calc.math_levels.compute_charm_by_strike,The strike's net charm exposure; None when not known
 calc.math_levels.CharmBucket,not_known,derived:calc.math_levels.compute_charm_by_strike,The strike's contracts whose open interest Schwab did not send
 calc.math_levels.CharmBucket,put_charm,derived:calc.math_levels.compute_charm_by_strike,The strike's puts' charm exposure; None when not known
+calc.math_levels.CharmTerm,charm_exposure,derived:calc.math_levels.charm_terms,"A contract's charm exposure: charm per year x open interest x multiplier / 365, delta-shares per day; NaN when it cannot be priced, None when it adds nothing"
+calc.math_levels.CharmTerm,has_time_left,derived:calc.math_levels.charm_terms,Whether a contract has time left: it is not settled at the valuation instant
+calc.math_levels.CharmTerm,is_call,schwab:chains.callExpDateMap.*.putCall|schwab:chains.putExpDateMap.*.putCall|derived:calc.math_levels.charm_terms,Whether a contract is a call: Schwab's putCall is CALL
+calc.math_levels.CharmTerm,openInterest,schwab:chains.callExpDateMap.*.openInterest|schwab:chains.putExpDateMap.*.openInterest,The contract's open interest as Schwab sent it; None when not sent
+calc.math_levels.CharmTerm,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The contract's strike as Schwab sent it
 calc.math_levels.GammaSupport,grc,derived:calc.math_levels.compute_gamma_support_levels,GRC: the Gamma Resistance Ceiling; the lowest price above the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
 calc.math_levels.GammaSupport,gsf,derived:calc.math_levels.compute_gamma_support_levels,GSF: the Gamma Support Floor; the highest price below the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
 calc.micro_structure.Candle,bar_close,schwab:streaming.ChartEquity.CLOSE_PRICE|schwab:pricehistory.candles.*.close|ours:server._schwab_bar|derived:push.bars.aggregate_bars|schwab:streaming.LevelOneEquity.LAST_PRICE|derived:calc.forming_bar.next_built,"A bar's last price: Schwab's chart bar's or candle's close as sent, a rolled-up bar's last minute's close, or a forming bar's newest trade"
@@ -192,14 +221,25 @@ calc.option_book.Split,left,derived:calc.option_book.summary,The bar's left tota
 calc.option_book.Split,left_share,derived:calc.option_book.summary,The left total's share of the two; None unless both are known
 calc.option_book.Split,right,derived:calc.option_book.summary,The bar's right total; None when not known
 calc.option_book.Split,right_share,derived:calc.option_book.summary,The right total's share of the two; None unless both are known
+calc.order_flow.Book,ASKS,schwab:streaming.content.*.ASKS,"The book's ask levels in the order Schwab sent them, each read once"
+calc.order_flow.Book,BIDS,schwab:streaming.content.*.BIDS,"The book's bid levels in the order Schwab sent them, each read once"
 calc.order_flow.Book,BOOK_TIME,schwab:streaming.Book.BOOK_TIME,Schwab's time of the book; in milliseconds since the epoch; as sent; None with no time sent
+calc.order_flow.Book,service,schwab:streaming.service,"The Schwab book the message is of: NYSE_BOOK, NASDAQ_BOOK or OPTIONS_BOOK"
 calc.order_flow.CanonicalBook,ASK_PRICE,schwab:streaming.LevelOneEquity.ASK_PRICE|schwab:streaming.LevelOneOption.ASK_PRICE,The ask price as Schwab last streamed it on the top of book; None until one is sent
 calc.order_flow.CanonicalBook,ASK_SIZE,schwab:streaming.LevelOneEquity.ASK_SIZE|schwab:streaming.LevelOneOption.ASK_SIZE,The ask size as Schwab last streamed it on the top of book; None until one is sent
 calc.order_flow.CanonicalBook,BID_PRICE,schwab:streaming.LevelOneEquity.BID_PRICE|schwab:streaming.LevelOneOption.BID_PRICE,The bid price as Schwab last streamed it on the top of book; None until one is sent
 calc.order_flow.CanonicalBook,BID_SIZE,schwab:streaming.LevelOneEquity.BID_SIZE|schwab:streaming.LevelOneOption.BID_SIZE,The bid size as Schwab last streamed it on the top of book; None until one is sent
 calc.order_flow.CanonicalBook,BOOK_TIME,schwab:streaming.Book.BOOK_TIME,Schwab's time of the book held; in milliseconds since the epoch; as sent; None with no book or no time sent
 calc.order_flow.CanonicalBook,MARK,schwab:streaming.LevelOneEquity.MARK|schwab:streaming.LevelOneOption.MARK,The mark as Schwab last streamed it on the top of book; None until one is sent
+calc.order_flow.CanonicalBook,book_held,derived:calc.order_flow.extract_canonical_book,Whether a book of the symbol's Schwab service is held
+calc.order_flow.CanonicalBook,service,schwab:streaming.service,The held book's Schwab service; None with none
+calc.order_flow.CanonicalBook,valid_ask_levels,schwab:streaming.content.*.ASKS|derived:calc.order_flow.extract_canonical_book,"A book's ask levels as Schwab sent them with a price and a size, best first"
+calc.order_flow.CanonicalBook,valid_bid_levels,schwab:streaming.content.*.BIDS|derived:calc.order_flow.extract_canonical_book,"A book's bid levels as Schwab sent them with a price and a size, best first"
 calc.order_flow.FlowInput,QUOTE_TIME_MILLIS,schwab:streaming.LevelOneEquity.QUOTE_TIME_MILLIS|schwab:streaming.LevelOneOption.QUOTE_TIME_MILLIS,The exchange's quote clock for the symbol; in milliseconds as sent; None when not sent
+calc.order_flow.FlowInput,book_live,derived:live_market_plane.feed_live_for,Whether the feed delivers the symbol's book now; None with no book
+calc.order_flow.FlowInput,newest_book,ours:app.options.order_flow.state.newest_book,The newest book Schwab sent for a symbol on its service; None while none is held
+calc.order_flow.FlowInput,tape_prints,ours:app.options.order_flow.state.prints,"A symbol's trades on the tape in the order they were received, each as kept"
+calc.order_flow.FlowInput,top_of_book,ours:stream_spine.read_streamed,The symbol's bid and ask and their sizes as Schwab last streamed each
 calc.order_flow.Readout,BOOK_TIME,schwab:streaming.Book.BOOK_TIME,Schwab's time of the book; in milliseconds since the epoch; as sent; None with no time sent
 calc.order_flow.Readout,book_status,derived:calc.order_flow._readout|derived:calc.order_flow.book_readout,"The book's state word: ok, one_sided, empty or no_book"
 calc.order_flow.Readout,books,derived:calc.order_flow.book_readout,The composite's books; None for a single book
@@ -208,6 +248,9 @@ calc.order_flow.Readout,level_counts,derived:calc.order_flow._readout,The count 
 calc.order_flow.Readout,one_sided_text,derived:calc.order_flow._readout,"Which side has no levels, in the card's words"
 calc.order_flow.Readout,touch_state,derived:calc.order_flow._readout,CROSSED or LOCKED when the best bid is above or at the best ask
 calc.order_flow.Readout,views,derived:calc.order_flow._readout,"The book's views by depth, each its ReadoutView"
+calc.order_flow.ReadoutCard,explanations,ours:calc.order_flow.readout_card,The card's fixed explanations by name
+calc.order_flow.ReadoutCard,venues,ours:calc.order_flow.readout_card,Each venue on the card: both Schwab books and their aggregate
+calc.order_flow.ReadoutCard,venues_disagree,ours:calc.order_flow.readout_card,"Whether the two books' tilts are opposite at each depth the card reads (1, 3, 5)"
 calc.order_flow.ReadoutView,ask_total,derived:calc.order_flow._views,The sum of the sizes of the view's best ask levels
 calc.order_flow.ReadoutView,bid_total,derived:calc.order_flow._views,The sum of the sizes of the view's best bid levels
 calc.order_flow.ReadoutView,difference,derived:calc.order_flow._views,The gap between the view's bid total and ask total
@@ -380,6 +423,14 @@ feed.chain_sweep._Chain,ticker,watchlist:ticker,The watchlist ticker the chain i
 feed.chain_sweep._Chain,underlying_by_expiry,schwab:chains.underlyingPrice|ours:feed.chain_sweep.ChainSweep.fetch_chain,"Each expiry's underlyingPrice in Schwab's /chains answer for it, by expiry; None when not a number"
 feed.chain_sweep._Chain,unnamed_count,ours:feed.chain_sweep.ChainSweep.take_greeks,How many of a chain's contracts Schwab sent with no symbol
 feed.chain_sweep._Chain,unquoted_symbols,ours:feed.chain_sweep.ChainSweep.take_greeks|ours:feed.chain_sweep.ChainSweep.take_quotes,A chain's contracts whose quote is not yet in
+feed.connection.SymbolLimit,limit_stated_ts,clock:received|ours:feed.connection.stated_limit,Our clock when the answer stating a symbol limit was read; in seconds since the epoch
+feed.connection.SymbolLimit,service,schwab:streaming.response.service,The service whose limit Schwab stated
+feed.connection.SymbolLimit,symbol_limit,schwab:streaming.response.content.msg|ours:feed.connection.stated_limit,A service's symbol limit as Schwab states it in a refusal's msg (SYMBOL_LIMIT)
+feed.connection._Sent,answer_count,ours:feed.connection.Connection.answered,How many answers Schwab has sent to one stream request
+feed.connection._Sent,command,schwab:streaming.command,"The command the request sent (SUBS, ADD, UNSUBS)"
+feed.connection._Sent,keys,asked:keys,"The symbols a stream request named: its parameters' keys (Schwab Streamer API), as sent"
+feed.connection._Sent,sent_ts,clock:request-sent,Our clock when a stream request was sent; in seconds since the epoch
+feed.connection._Sent,service,schwab:streaming.service,The Schwab service the request named
 feed.schwab_client.SchwabClientState,client,ours:feed.schwab_client.build_client_from_token,The Schwab client built from the token file; None when none was
 feed.schwab_client.SchwabClientState,message,ours:feed.schwab_client.build_client_from_token,"Why no client was built, or that one was, in words"
 feed.schwab_client.SchwabClientState,ok,ours:feed.schwab_client.build_client_from_token,Whether a Schwab client was built from the token file
@@ -500,6 +551,11 @@ option_contract._Quoted,contract_ask,schwab:quotes.quote.askPrice|schwab:streami
 option_contract._Quoted,contract_bid,schwab:quotes.quote.bidPrice|schwab:streaming.LevelOneOption.BID_PRICE|derived:option_contract.read_contract,"The chain sweep's quote of the contract: the stream's for a streamed contract, else its /quotes answer's; None with neither"
 option_contract._Quoted,contract_intrinsic_value,schwab:quotes.quote.moneyIntrinsicValue|schwab:streaming.LevelOneOption.MONEY_INTRINSIC_VALUE|derived:option_contract.read_contract,"The chain sweep's quote of the contract: the stream's for a streamed contract, else its /quotes answer's; None with neither"
 option_contract._Quoted,contract_volume,schwab:quotes.quote.totalVolume|schwab:streaming.LevelOneOption.TOTAL_VOLUME|derived:option_contract.read_contract,"The chain sweep's quote of the contract: the stream's for a streamed contract, else its /quotes answer's; None with neither"
+push.chain.ExpiryAsked,asked_contracts,ours:push.chain._newest,"The asked expiry's contracts, each as the levels priced it with the newest values Schwab sent since; empty with a reason"
+push.chain.ExpiryAsked,expiry,asked:expiry|derived:calc.terrain_engine.front_expiry,"The asked expiry, else the chain's front one; None with neither"
+push.chain.ExpiryAsked,levels_verdict,ours:push.verdict.terrain_cache_get,The published levels' state as the screen says it (terrain_staleness)
+push.chain.ExpiryAsked,published_levels,ours:push.verdict.terrain_cache_get,"The levels a panel reads, as last published for the ticker; None before the first"
+push.chain.ExpiryAsked,reason,ours:push.chain.expiry_asked,Why the asked expiry has no contracts; None when it has
 server.FlowContract,contract,asked:contract,The contract the page selected; None for none
 server.Services,bar_writer,ours:server.start_bar_writer,The bar writer's thread
 server.Services,levels_stop,ours:server.start_terrain_loop,The levels loop's stop
@@ -513,6 +569,12 @@ server._Priced,sources,ours:server._price_chain_values,What each took its newest
 server._Priced,streamed,ours:server._price_chain_values,The streamed values read
 state.cross_store.MergedCross,cross,derived:state.cross_store.merged_since,The first stored row
 state.cross_store.MergedCross,level_names,derived:state.cross_store.merged_since,Every level named there
+state.level_store.ProjectedSurface,cells,ours:server.project_gamma_surface,"The projected grid's cells, one per strike and expiry with a contract"
+state.level_store.ProjectedSurface,dex_left_out,derived:calc.terrain_engine.dex_left_out,"The contracts a grid's DEX sums leave out, counted"
+state.level_store.ProjectedSurface,expirations,ours:server.project_gamma_surface,"Every expiry column of the projected grid, each with its totals"
+state.level_store.ProjectedSurface,gex_left_out,derived:calc.terrain_engine.gex_left_out,"The contracts a grid's GEX sums leave out, counted"
+state.level_store.ProjectedSurface,no_expiry,ours:server.project_gamma_surface,How many contracts Schwab sent with a missing or malformed expiry: no column holds them
+state.level_store.ProjectedSurface,strikes,ours:server.project_gamma_surface,Every strike of the projected grid's rows; ascending
 state.level_store.PublishedLevels,captures_key,ours:server._prior,Which stored captures the prior day's levels were read from: the ticker's newest stored capture's time and the chain's ET date; the prior day is computed again only when it changes
 state.level_store.PublishedLevels,chain_basis,ours:server._publish_levels,Which chain the levels were computed from; by its label
 state.level_store.PublishedLevels,computed_ts_utc,clock:chain-received,Our clock when the chain the levels were computed from was received
@@ -574,6 +636,7 @@ stream_spine.Subscription,policy,ours:stream_spine.MessageBus.subscribe,LOG or L
 stream_spine.Subscription,prefix,ours:stream_spine.MessageBus.subscribe,The topics it reads: those that begin with it
 stream_spine.Subscription,queue,ours:stream_spine.MessageBus.subscribe,LOG: the messages not yet taken
 stream_spine.Subscription,wake,ours:stream_spine.MessageBus.subscribe,Set when something waits
+stream_spine.SubscriptionMessage,keys,asked:keys,"The symbols a stream request named: its parameters' keys (Schwab Streamer API), as sent"
 stream_spine.VerbatimMessage,src,ours:feed.connection.bus_message,"The stream service's feed the item came from: schwab_l1, schwab_options_l1, schwab_chart, schwab_news or schwab_book"
 stream_spine.WatchlistMessage,request_id,asked:request_id,"The console's request id, as it sent it"
 stream_spine.WatchlistMessage,src,ours:app.market_data.schwab.streaming.capture.watchlist_message,The watchlist's own label: daemon_watchlist

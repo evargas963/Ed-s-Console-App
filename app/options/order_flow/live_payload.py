@@ -72,9 +72,9 @@ def options_live_payload(contract: str, now: float) -> ContractFlow:
     top = option_top(contract)
     top_label, top_outage = lmp.live_state(contract, "LEVELONE_OPTIONS", now)
     data = FlowInput(
-        book=newest_book(contract, "OPTIONS_BOOK"),
-        top=top,
-        prints=prints(contract),
+        newest_book=newest_book(contract, "OPTIONS_BOOK"),
+        top_of_book=top,
+        tape_prints=prints(contract),
         book_live=lmp.feed_live_for(contract, "OPTIONS_BOOK", now),
         QUOTE_TIME_MILLIS=top.QUOTE_TIME_MILLIS,
     )

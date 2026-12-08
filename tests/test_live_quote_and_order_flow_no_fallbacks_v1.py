@@ -64,5 +64,7 @@ def test_the_regular_session_percent_is_its_own_field_absent_until_schwab_sends_
 
 def test_mark_is_the_streamed_mark_only():
     top = StreamedTop(MARK=10.05, BID_SIZE=5)
-    assert extract_canonical_book(FlowInput(book=None, top=top)).MARK == 10.05
-    assert extract_canonical_book(FlowInput(book=None)).MARK is None, "no top of book: no mark"
+    assert extract_canonical_book(FlowInput(newest_book=None, top_of_book=top)).MARK == 10.05
+    assert extract_canonical_book(FlowInput(newest_book=None)).MARK is None, (
+        "no top of book: no mark"
+    )

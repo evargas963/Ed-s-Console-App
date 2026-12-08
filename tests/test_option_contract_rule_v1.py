@@ -607,7 +607,9 @@ def test_a_connection_lost_before_schwabs_refusal_arrives_learns_the_limit_on_th
 
 def _limits(market) -> dict[str, int | None]:
     """Return the connection's limit per service, the number Schwab stated (None: none held)."""
-    return {s: None if v is None else v.limit for s, v in market.daemon.connection.limit.items()}
+    return {
+        s: None if v is None else v.symbol_limit for s, v in market.daemon.connection.limit.items()
+    }
 
 
 def test_a_limit_stated_a_day_ago_is_asked_past_once_and_stated_again(tmp_path):
@@ -627,7 +629,7 @@ def test_a_limit_stated_a_day_ago_is_asked_past_once_and_stated_again(tmp_path):
     assert 19 in _answers(market.streamer, BOOK)
     assert _limits(market)[BOOK] == 100
     stated_now = market.daemon.connection.limit[BOOK]
-    assert stated_now is not None and stated_now.stated_at > LONG_AGO, "stated again, now"
+    assert stated_now is not None and stated_now.limit_stated_ts > LONG_AGO, "stated again, now"
 
 
 def test_a_limit_schwab_has_raised_is_found_by_the_days_ask_and_no_longer_held(tmp_path):
@@ -662,7 +664,7 @@ def test_a_restart_reads_schwabs_limit_from_the_record_and_asks_within_it(tmp_pa
     first = _Market(tmp_path / "first", ["MRVL", "SPY"], lambda: CAPTURED, db=db)
     first.run(lambda m: _in_turn(m, _rule(CHAINS, PRICES, CAPTURED, ["MRVL"]), want))
     stated = capture.stored_limits(db)
-    assert [(s.service, s.limit) for s in stated] == [(BOOK, 100)], (
+    assert [(s.service, s.symbol_limit) for s in stated] == [(BOOK, 100)], (
         "its stated limit, and none where it stated none"
     )
     again = _Market(tmp_path / "again", ["MRVL", "SPY"], lambda: CAPTURED, stated=stated, db=db)

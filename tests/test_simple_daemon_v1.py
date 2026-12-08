@@ -99,7 +99,7 @@ def test_news_and_every_subscription_answer_are_written(tmp_path):
             ss.subscription_msg(
                 service="NYSE_BOOK",
                 command="ADD",
-                symbols=["SPY"],
+                keys=["SPY"],
                 code=19,
                 msg="limit",
                 ts_recv=RTH_INSTANT,

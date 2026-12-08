@@ -68,12 +68,12 @@ class Book:
 
     service: str
     BOOK_TIME: float | None
-    bids: tuple[Level, ...]
-    asks: tuple[Level, ...]
+    BIDS: tuple[Level, ...]
+    ASKS: tuple[Level, ...]
 
     def levels(self, side: str) -> tuple[Level, ...]:
         """Return the levels of `side`, "BIDS" or "ASKS"."""
-        return self.bids if side == "BIDS" else self.asks
+        return self.BIDS if side == "BIDS" else self.ASKS
 
     def pairs(self, side: str) -> list[tuple[float, float]]:
         """Return the (price, TOTAL_VOLUME) of each level of `side`, "BIDS" or "ASKS", as sent."""
@@ -90,9 +90,9 @@ class FlowInput:
     sent).
     """
 
-    book: Book | None
-    top: StreamedTop = NO_TOP
-    prints: list[KeptPrint] = field(default_factory=list[KeptPrint])
+    newest_book: Book | None
+    top_of_book: StreamedTop = NO_TOP
+    tape_prints: list[KeptPrint] = field(default_factory=list[KeptPrint])
     book_live: bool | None = None
     QUOTE_TIME_MILLIS: float | None = None
 
@@ -133,7 +133,7 @@ def imbalance(bid_total: float | None, ask_total: float | None) -> float | None:
 
 def compute_top_book_pressure(data: FlowInput) -> float | None:
     """Top-of-book pressure: (bid_size - ask_size) / (bid_size + ask_size), streamed sizes."""
-    return imbalance(data.top.BID_SIZE, data.top.ASK_SIZE)
+    return imbalance(data.top_of_book.BID_SIZE, data.top_of_book.ASK_SIZE)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -176,14 +176,14 @@ class CanonicalBook(NamedTuple):
     side's valid levels best first, and Schwab's BOOK_TIME and MARK.
     """
 
-    has_book: bool
-    venue: str | None
+    book_held: bool
+    service: str | None
     BID_PRICE: float | None
     ASK_PRICE: float | None
     BID_SIZE: float | None
     ASK_SIZE: float | None
-    bid_levels: Levels
-    ask_levels: Levels
+    valid_bid_levels: Levels
+    valid_ask_levels: Levels
     BOOK_TIME: float | None
     MARK: float | None
 
@@ -191,24 +191,26 @@ class CanonicalBook(NamedTuple):
 def extract_canonical_book(data: FlowInput) -> CanonicalBook:
     """Extract and normalize the live book: THE single extraction/normalization.
 
-    Reads the book (``data.book``, the newest of its Schwab service; a one-sided one included:
-    the side Schwab sent no levels for is empty) ONCE, validates and sorts both sides, and
-    carries the live top of book (``data.top``). Every downstream metric reads this result;
-    nothing else re-walks the raw book.
+    Reads the book (``data.newest_book``, the newest of its Schwab service; a one-sided one
+    included: the side Schwab sent no levels for is empty) ONCE, validates and sorts both sides, and
+    carries the live top of book (``data.top_of_book``). Every downstream metric reads this
+    result; nothing else re-walks the raw book.
     """
-    snapshot = data.book
-    top = data.top  # each field as Schwab last sent it, a ticker's or a contract's; a 0 is 0
+    snapshot = data.newest_book
+    top = (
+        data.top_of_book
+    )  # each field as Schwab last sent it, a ticker's or a contract's; a 0 is 0
     bid_levels = _sorted_valid_levels(snapshot.pairs("BIDS"), descending=True) if snapshot else []
     ask_levels = _sorted_valid_levels(snapshot.pairs("ASKS"), descending=False) if snapshot else []
     return CanonicalBook(
-        has_book=snapshot is not None,
-        venue=snapshot.service if snapshot else None,
+        book_held=snapshot is not None,
+        service=snapshot.service if snapshot else None,
         BID_PRICE=top.BID_PRICE,
         ASK_PRICE=top.ASK_PRICE,
         BID_SIZE=top.BID_SIZE,
         ASK_SIZE=top.ASK_SIZE,
-        bid_levels=bid_levels,
-        ask_levels=ask_levels,
+        valid_bid_levels=bid_levels,
+        valid_ask_levels=ask_levels,
         BOOK_TIME=snapshot.BOOK_TIME if snapshot else None,
         MARK=top.MARK,
     )
@@ -403,8 +405,8 @@ def compute_book_microstructure(data: FlowInput, *, now_ts: float) -> BookMicros
 
     The ONE producer the book panel (`push.book.book`) and a contract's Flow panel
     (`app.options.order_flow.live_payload.options_live_payload`) both call.
-    `data.book` is the newest book of its Schwab service (app.options.order_flow.state
-    .newest_book) and `data.top` the top of book; `data.QUOTE_TIME_MILLIS` (optional) is
+    `data.newest_book` is the newest book of its Schwab service (app.options.order_flow.state
+    .newest_book) and `data.top_of_book` the top of book; `data.QUOTE_TIME_MILLIS` (optional) is
     the exchange's quote clock as Schwab sent it; `data.book_live` is the live rule's answer for
     the book's service (absent: not live). Pure: computed from the book given on every call
     (about 30 us on a real book). Only the ages and the provenance's `server_received_ts` depend
@@ -415,7 +417,7 @@ def compute_book_microstructure(data: FlowInput, *, now_ts: float) -> BookMicros
     cb = extract_canonical_book(data)
     bid, ask = cb.BID_PRICE, cb.ASK_PRICE
     bid_size, ask_size = cb.BID_SIZE, cb.ASK_SIZE
-    bid_levels, ask_levels = cb.bid_levels, cb.ask_levels
+    bid_levels, ask_levels = cb.valid_bid_levels, cb.valid_ask_levels
     # unknown without both quotes
     crossed = None if bid is None or ask is None else bid > ask
 
@@ -424,7 +426,7 @@ def compute_book_microstructure(data: FlowInput, *, now_ts: float) -> BookMicros
     quoted = data.QUOTE_TIME_MILLIS
     age = book_age_sec(cb.BOOK_TIME, now)
     return {
-        "book_status": "ok" if cb.has_book else "no_book",
+        "book_status": "ok" if cb.book_held else "no_book",
         "top_of_book": {
             "BID_PRICE": bid,
             "ASK_PRICE": ask,
@@ -458,7 +460,7 @@ def compute_book_microstructure(data: FlowInput, *, now_ts: float) -> BookMicros
             "BOOK_TIME": cb.BOOK_TIME,
             "n_bid_levels": len(bid_levels),
             "n_ask_levels": len(ask_levels),
-            "book_source": cb.venue if cb.has_book else "unavailable",
+            "book_source": cb.service if cb.book_held else "unavailable",
             "QUOTE_TIME_MILLIS": quoted,  # NATIVE (the exchange's quote clock, as sent)
             "server_received_ts": now,  # DERIVED (server wall clock at serialization)
         },
@@ -890,7 +892,7 @@ class ReadoutCard(TypedDict):
     """The Liquidity card's values (readout_card): each venue, and where the two books disagree."""
 
     venues: dict[str, VenueCard]
-    disagree: dict[str, bool]
+    venues_disagree: dict[str, bool]
     explanations: dict[str, str]
 
 
@@ -989,7 +991,7 @@ def readout_card(
         }
     return {
         "venues": venues,
-        "disagree": {
+        "venues_disagree": {
             view: _opposite(
                 venues["NYSE_BOOK"]["views"][view]["pct"],
                 venues["NASDAQ_BOOK"]["views"][view]["pct"],
@@ -1068,7 +1070,7 @@ class OrderFlowEngine:
         `now` is in epoch seconds; missing data yields None. The symbol's book is
         compute_book_microstructure's, which a panel that shows both calls beside this.
         """
-        prints = data.prints  # the tape, in receive order
+        prints = data.tape_prints  # the tape, in receive order
         cum_first, cum_last = cum_delta_window(prints)
         ms = now * 1000.0
         # each flow number: the pressures, each value's unsigned share of the size it covers,

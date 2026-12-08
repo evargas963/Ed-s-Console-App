@@ -479,7 +479,7 @@ class SubscriptionMessage(TypedDict):
     ts_recv: float
     service: str
     command: str
-    symbols: list[str]
+    keys: list[str]
     code: int | None
     msg: str
 
@@ -587,12 +587,12 @@ def subscription_msg(
     *,
     service: str,
     command: str,
-    symbols: list[str],
+    keys: list[str],
     code: int | None,
     msg: str,
     ts_recv: float,
 ) -> SubscriptionMessage:
-    """sub.* -- one request the daemon sent (`service`, `command`, `symbols`) and Schwab's answer.
+    """sub.* -- one request the daemon sent (`service`, `command`, `keys`) and Schwab's answer.
 
     `code` and `msg` are the answer's own fields as Schwab sent them (`response[].content.code`,
     `.content.msg`), read at `ts_recv`.
@@ -601,7 +601,7 @@ def subscription_msg(
         "ts_recv": ts_recv,
         "service": service,
         "command": command,
-        "symbols": list(symbols),
+        "keys": list(keys),
         "code": code,
         "msg": msg,
     }
@@ -1342,7 +1342,7 @@ def _subscription_row(m: SubscriptionMessage) -> tuple[float, str, str, str, int
         m["ts_recv"],
         m["service"],
         m["command"],
-        json.dumps(m["symbols"]),
+        json.dumps(m["keys"]),
         m["code"],
         m["msg"],
     )

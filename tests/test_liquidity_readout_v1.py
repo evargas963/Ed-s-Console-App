@@ -166,7 +166,7 @@ def test_venues_disagree_only_when_their_headlines_lean_opposite_ways():
     card = e.readout_card(_pair_readout(), [(1.0, _pair_readout())], ends)
     for view in e.READOUT_VIEWS:
         words = {card["venues"][v]["views"][view]["side_word"] for v in e.BOOK_VENUES}
-        assert card["disagree"][view] == (words == {"BUY-HEAVY", "SELL-HEAVY"}), view
+        assert card["venues_disagree"][view] == (words == {"BUY-HEAVY", "SELL-HEAVY"}), view
     assert e.tilt_of(5.0) == e.tilt_of(-5.0) == "BALANCED"
     assert not e._opposite(5.0, -5.0)
     assert e._opposite(15.0, -15.0) and not e._opposite(15.0, 5.0)
@@ -965,7 +965,7 @@ def test_the_route_serves_the_readout_of_both_books_and_the_composite_live():
         assert set(got["views"]) == {"1", "3", "5"}, v
     assert rd["disagree_said"] == {
         view: push_book.DISAGREE_SAID if opposite else None
-        for view, opposite in expected["disagree"].items()
+        for view, opposite in expected["venues_disagree"].items()
     }
     assert set(rd["disagree_said"]) == {"1", "3", "5"} and "weights" not in rd["explanations"]
     assert (rd["auction"], rd["auction_text"]) == ("NONE", None)

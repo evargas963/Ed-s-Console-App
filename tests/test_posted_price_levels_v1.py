@@ -161,6 +161,29 @@ def test_a_posted_snapshot_reads_back_as_it_was_built():
     assert all(type(b) is tuple for b in back.volume_profile.bins)
 
 
+def test_a_snapshot_kept_before_its_names_changed_reads_back_as_built():
+    """A snapshot the Recorder kept before 2026-12-08 holds each level's price as `price` and its
+    profile's bar count as `bars`.
+
+    INDUCED: Schwab's Friday snapshot kept under the names it had then. It reads back with every
+    slot as built (a record is read as written).
+    """
+    forget_bars(TK)
+    try:
+        built = _build(friday_bars(), FRIDAY)
+    finally:
+        forget_bars(TK)
+    kept = json.loads(json.dumps(posted_snapshot(built)))
+    kept["volume_profile"]["bars"] = kept["volume_profile"].pop("bars_read")
+    for level in kept["levels"]:
+        level["price"] = level.pop("session_level_price")
+    back = snapshot_from_posted(kept)
+    assert _slots(back) == _slots(built)
+    assert built.volume_profile is not None and back.volume_profile is not None
+    assert astuple(back.volume_profile) == astuple(built.volume_profile)
+    assert back.volume_profile.bars_read == built.volume_profile.bars_read > 0
+
+
 def test_each_new_snapshot_replaces_the_tickers_one_row(tmp_path):
     """The producer posts each snapshot it builds; the Recorder keeps the ticker's newest alone.
 

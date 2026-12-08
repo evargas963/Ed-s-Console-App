@@ -298,10 +298,10 @@ class ExpiryAsked:
     Schwab sent (_newest), or why there are none (`reason`, the contracts then empty).
     """
 
-    held: PublishedLevels | None
-    verdict: LevelsVerdict
+    published_levels: PublishedLevels | None
+    levels_verdict: LevelsVerdict
     expiry: str | None
-    contracts: list[OptionContract]
+    asked_contracts: list[OptionContract]
     reason: str | None
 
 
@@ -366,7 +366,7 @@ def chain(ticker: str, now: float, params: dict[str, Any]) -> ChainPanel | NoCha
     """
     t = ticker
     asked = expiry_asked(t, now, params)
-    held, verdict, resolved_expiry = asked.held, asked.verdict, asked.expiry
+    held, verdict, resolved_expiry = asked.published_levels, asked.levels_verdict, asked.expiry
     if asked.reason is not None or held is None or resolved_expiry is None:
         return {
             "ticker": t,
@@ -385,7 +385,7 @@ def chain(ticker: str, now: float, params: dict[str, Any]) -> ChainPanel | NoCha
                 else f"chain unavailable — {asked.reason}"
             ),
         }
-    response_contracts = asked.contracts
+    response_contracts = asked.asked_contracts
     shown = _shown(response_contracts)
     live_spot = resolve_spot(t, now=now)[0]  # the one spot: the ladder's spot row is at it
     ladder, not_on_ladder = chain_ladder(response_contracts, live_spot, shown)

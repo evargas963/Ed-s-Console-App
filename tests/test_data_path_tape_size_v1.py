@@ -74,7 +74,7 @@ def test_the_slope_is_taken_over_the_window_served_beside_the_cumulative_delta()
     expected = float(np.polyfit(xs - xs[0], ys, 1)[0])
     now = _MSGS[-1]["ts_recv"]
     for at in (now, now + 120.0):
-        flow = OrderFlowEngine().compute(FlowInput(book=None, prints=prints), now=at)
+        flow = OrderFlowEngine().compute(FlowInput(newest_book=None, tape_prints=prints), now=at)
         assert flow["cum_delta_proxy"] == ys[-1] == -261.0
         assert flow["cum_delta_slope"] is not None
         assert math.isclose(flow["cum_delta_slope"], expected, rel_tol=1e-9), at
@@ -97,7 +97,7 @@ def test_the_slope_is_not_known_when_nothing_was_signed_or_every_print_has_one_t
         for m in _MSGS
     ]
     flow = OrderFlowEngine().compute(
-        FlowInput(book=None, prints=_tape(unquoted)), now=_MSGS[-1]["ts_recv"]
+        FlowInput(newest_book=None, tape_prints=_tape(unquoted)), now=_MSGS[-1]["ts_recv"]
     )
     assert (flow["cum_delta_proxy"], flow["cum_delta_slope"]) == (None, None)
     assert flow["cum_delta_slope_text"] is None
