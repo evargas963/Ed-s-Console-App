@@ -105,7 +105,6 @@ class SurfacePanel(LevelsVerdict, SurfaceState):
     """
 
     ticker: str
-    symbol: str
     available: Literal[True]
     reason: None
     source: str
@@ -127,7 +126,6 @@ class NoSurface(TypedDict):
 
     ticker: str
     available: Literal[False]
-    symbol: str
     source: str
     warming: bool
     requested: bool
@@ -390,7 +388,6 @@ def gamma_surface_payload(
     return {
         # every cell Schwab listed is drawn: a cell without a value is None, drawn "-"
         "ticker": tk,
-        "symbol": tk,
         "available": True,
         "reason": None,
         "source": "terrain_live_cache",
@@ -461,7 +458,6 @@ def _no_surface(
     return {
         "ticker": tk,
         "available": False,
-        "symbol": tk,
         "source": "unavailable",
         "warming": requested and warming,
         "requested": requested,

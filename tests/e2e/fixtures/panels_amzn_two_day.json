@@ -2041,7 +2041,6 @@
   },
   "surface": {
     "ticker": "AMZN",
-    "symbol": "AMZN",
     "available": true,
     "reason": null,
     "source": "terrain_live_cache",
@@ -9416,7 +9415,6 @@
   },
   "surface_missing_expiry": {
     "ticker": "AMZN",
-    "symbol": "AMZN",
     "available": true,
     "reason": null,
     "source": "terrain_live_cache",
@@ -9685,7 +9683,6 @@
   },
   "surface_second_expiry": {
     "ticker": "AMZN",
-    "symbol": "AMZN",
     "available": true,
     "reason": null,
     "source": "terrain_live_cache",
@@ -10316,7 +10313,6 @@
   },
   "surface_all": {
     "ticker": "AMZN",
-    "symbol": "AMZN",
     "available": true,
     "reason": null,
     "source": "terrain_live_cache",

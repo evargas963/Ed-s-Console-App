@@ -4956,7 +4956,6 @@
   },
   "surface": {
     "ticker": "CRWD",
-    "symbol": "CRWD",
     "available": true,
     "reason": null,
     "source": "terrain_live_cache",

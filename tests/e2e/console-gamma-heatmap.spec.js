@@ -280,7 +280,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
   // induced: the real surface cut to one cell, the strike at the price in the front expiry,
   // holding `value` and its served `text` (the program's surface of a ticker)
   function oneCell(value, text, seq, tk) {
-    return Object.assign({}, SURFACE, tk ? { ticker: tk, symbol: tk } : {}, {
+    return Object.assign({}, SURFACE, tk ? { ticker: tk } : {}, {
       strikes: [K],
       expirations: SURFACE.expirations.slice(0, 1),
       cells: [withGex(cut(CELL_K, 1), [value], [text])],

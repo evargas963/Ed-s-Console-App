@@ -2075,7 +2075,6 @@
   },
   "surface": {
     "ticker": "SPY",
-    "symbol": "SPY",
     "available": true,
     "reason": null,
     "source": "terrain_live_cache",
@@ -13454,7 +13453,6 @@
   },
   "surface_missing_expiry": {
     "ticker": "SPY",
-    "symbol": "SPY",
     "available": true,
     "reason": null,
     "source": "terrain_live_cache",
@@ -13733,7 +13731,6 @@
   },
   "surface_second_expiry": {
     "ticker": "SPY",
-    "symbol": "SPY",
     "available": true,
     "reason": null,
     "source": "terrain_live_cache",
