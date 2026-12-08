@@ -203,7 +203,7 @@
             "flips_2m": 0,
             "held_open": true,
             "held_sec": 0,
-            "held_text": "FOR \u22650s",
+            "held_sec_text": "FOR \u22650s",
             "lean_series": {
               "2m": {
                 "lean": "OFFER_HEAVY",
@@ -411,7 +411,7 @@
             "tilt": "OFFER_HEAVY",
             "tilt_text": "sell-heavy",
             "total_depth": 360.0,
-            "total_text": "360"
+            "total_depth_text": "360"
           },
           "3": {
             "ask_total": 2080.0,
@@ -423,7 +423,7 @@
             "flips_2m": 0,
             "held_open": true,
             "held_sec": 0,
-            "held_text": "FOR \u22650s",
+            "held_sec_text": "FOR \u22650s",
             "lean_series": {
               "2m": {
                 "lean": "OFFER_HEAVY",
@@ -631,7 +631,7 @@
             "tilt": "OFFER_HEAVY",
             "tilt_text": "sell-heavy",
             "total_depth": 2480.0,
-            "total_text": "2,480"
+            "total_depth_text": "2,480"
           },
           "5": {
             "ask_total": 2160.0,
@@ -643,7 +643,7 @@
             "flips_2m": 0,
             "held_open": true,
             "held_sec": 0,
-            "held_text": "FOR \u22650s",
+            "held_sec_text": "FOR \u22650s",
             "lean_series": {
               "2m": {
                 "lean": "OFFER_HEAVY",
@@ -851,7 +851,7 @@
             "tilt": "OFFER_HEAVY",
             "tilt_text": "sell-heavy",
             "total_depth": 2960.0,
-            "total_text": "2,960"
+            "total_depth_text": "2,960"
           }
         }
       },
@@ -886,7 +886,7 @@
             "flips_2m": 0,
             "held_open": false,
             "held_sec": null,
-            "held_text": null,
+            "held_sec_text": null,
             "lean_series": {
               "2m": {
                 "lean": null,
@@ -1094,7 +1094,7 @@
             "tilt": null,
             "tilt_text": "no book",
             "total_depth": null,
-            "total_text": null
+            "total_depth_text": null
           },
           "3": {
             "ask_total": null,
@@ -1106,7 +1106,7 @@
             "flips_2m": 0,
             "held_open": false,
             "held_sec": null,
-            "held_text": null,
+            "held_sec_text": null,
             "lean_series": {
               "2m": {
                 "lean": null,
@@ -1314,7 +1314,7 @@
             "tilt": null,
             "tilt_text": "no book",
             "total_depth": null,
-            "total_text": null
+            "total_depth_text": null
           },
           "5": {
             "ask_total": null,
@@ -1326,7 +1326,7 @@
             "flips_2m": 0,
             "held_open": false,
             "held_sec": null,
-            "held_text": null,
+            "held_sec_text": null,
             "lean_series": {
               "2m": {
                 "lean": null,
@@ -1534,7 +1534,7 @@
             "tilt": null,
             "tilt_text": "no book",
             "total_depth": null,
-            "total_text": null
+            "total_depth_text": null
           }
         }
       },
@@ -1569,7 +1569,7 @@
             "flips_2m": 0,
             "held_open": true,
             "held_sec": 0,
-            "held_text": "FOR \u22650s",
+            "held_sec_text": "FOR \u22650s",
             "lean_series": {
               "2m": {
                 "lean": "OFFER_HEAVY",
@@ -1777,7 +1777,7 @@
             "tilt": "OFFER_HEAVY",
             "tilt_text": "sell-heavy",
             "total_depth": 360.0,
-            "total_text": "360"
+            "total_depth_text": "360"
           },
           "3": {
             "ask_total": 2080.0,
@@ -1789,7 +1789,7 @@
             "flips_2m": 0,
             "held_open": true,
             "held_sec": 0,
-            "held_text": "FOR \u22650s",
+            "held_sec_text": "FOR \u22650s",
             "lean_series": {
               "2m": {
                 "lean": "OFFER_HEAVY",
@@ -1997,7 +1997,7 @@
             "tilt": "OFFER_HEAVY",
             "tilt_text": "sell-heavy",
             "total_depth": 2480.0,
-            "total_text": "2,480"
+            "total_depth_text": "2,480"
           },
           "5": {
             "ask_total": 2160.0,
@@ -2009,7 +2009,7 @@
             "flips_2m": 0,
             "held_open": true,
             "held_sec": 0,
-            "held_text": "FOR \u22650s",
+            "held_sec_text": "FOR \u22650s",
             "lean_series": {
               "2m": {
                 "lean": "OFFER_HEAVY",
@@ -2217,7 +2217,7 @@
             "tilt": "OFFER_HEAVY",
             "tilt_text": "sell-heavy",
             "total_depth": 2960.0,
-            "total_text": "2,960"
+            "total_depth_text": "2,960"
           }
         }
       }

@@ -7,7 +7,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "1s",
     "levels_time_ct": "Thu 11/19 09:01 AM CT",
-    "levels_said": "LIVE \u00b7 Thu 11/19 09:01 AM CT",
+    "levels_state_text": "LIVE \u00b7 Thu 11/19 09:01 AM CT",
     "view": {
       "centre": 737.0,
       "centre_text": "737",
@@ -392,7 +392,7 @@
     "book_outage": null,
     "book_oldest_text": "oldest book Thu 11/19 09:01 AM CT",
     "books_age_text": "2s",
-    "books_said": "LIVE \u00b7 oldest book Thu 11/19 09:01 AM CT"
+    "book_state_text": "LIVE \u00b7 oldest book Thu 11/19 09:01 AM CT"
   },
   "wider": {
     "ticker": "SPY",
@@ -402,7 +402,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "1s",
     "levels_time_ct": "Thu 11/19 09:01 AM CT",
-    "levels_said": "LIVE \u00b7 Thu 11/19 09:01 AM CT",
+    "levels_state_text": "LIVE \u00b7 Thu 11/19 09:01 AM CT",
     "view": {
       "centre": 737.0,
       "centre_text": "737",
@@ -1123,7 +1123,7 @@
     "book_outage": null,
     "book_oldest_text": "oldest book Thu 11/19 09:01 AM CT",
     "books_age_text": "22s",
-    "books_said": "LIVE \u00b7 oldest book Thu 11/19 09:01 AM CT"
+    "book_state_text": "LIVE \u00b7 oldest book Thu 11/19 09:01 AM CT"
   },
   "stale": {
     "ticker": "SPY",
@@ -1133,7 +1133,7 @@
     "levels_stale_reason": "levels are 601s old; the daemon's chain sweep has not delivered this ticker in two of its rounds (245s each)",
     "levels_age_text": "10m",
     "levels_time_ct": "Thu 11/19 09:01 AM CT",
-    "levels_said": "STALE \u00b7 Thu 11/19 09:01 AM CT",
+    "levels_state_text": "STALE \u00b7 Thu 11/19 09:01 AM CT",
     "view": {
       "centre": 737.0,
       "centre_text": "737",
@@ -1518,7 +1518,7 @@
     "book_outage": "Schwab's options book feed down during REGULAR",
     "book_oldest_text": "oldest book Thu 11/19 09:01 AM CT",
     "books_age_text": "10m",
-    "books_said": "OFFLINE \u00b7 oldest book Thu 11/19 09:01 AM CT"
+    "book_state_text": "OFFLINE \u00b7 oldest book Thu 11/19 09:01 AM CT"
   },
   "no_price": {
     "ticker": "SPY",
@@ -1528,7 +1528,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "1s",
     "levels_time_ct": "Thu 11/19 09:01 AM CT",
-    "levels_said": "LIVE \u00b7 Thu 11/19 09:01 AM CT",
+    "levels_state_text": "LIVE \u00b7 Thu 11/19 09:01 AM CT",
     "view": {
       "centre": 740.0,
       "centre_text": "740",
@@ -1908,7 +1908,7 @@
     "book_outage": null,
     "book_oldest_text": "oldest book Thu 11/19 09:01 AM CT",
     "books_age_text": "2s",
-    "books_said": "LIVE \u00b7 oldest book Thu 11/19 09:01 AM CT"
+    "book_state_text": "LIVE \u00b7 oldest book Thu 11/19 09:01 AM CT"
   },
   "no_book": {
     "ticker": "SPY",
@@ -1918,7 +1918,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "1s",
     "levels_time_ct": "Thu 11/19 09:01 AM CT",
-    "levels_said": "LIVE \u00b7 Thu 11/19 09:01 AM CT",
+    "levels_state_text": "LIVE \u00b7 Thu 11/19 09:01 AM CT",
     "view": {
       "centre": 737.0,
       "centre_text": "737",
@@ -2303,6 +2303,6 @@
     "book_outage": null,
     "book_oldest_text": null,
     "books_age_text": null,
-    "books_said": "NO BOOK"
+    "book_state_text": "NO BOOK"
   }
 }

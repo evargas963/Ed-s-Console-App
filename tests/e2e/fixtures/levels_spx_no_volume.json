@@ -9,7 +9,7 @@
   "levels_stale_reason": "no terrain snapshot has been computed yet",
   "levels_age_text": null,
   "levels_time_ct": null,
-  "levels_said": "NOT LIVE",
+  "levels_state_text": "NOT LIVE",
   "bar_source": "Schwab's price history and streamed 1-minute bars",
   "levels": [
     {

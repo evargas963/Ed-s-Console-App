@@ -14,6 +14,11 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import override
 
+import live_market_plane as lmp
+from app.market_data.schwab.streaming.capture import EQUITY_SERVICES
+from calc.order_flow import BOOK_VENUES
+from push import book
+
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests" / "e2e" / "fixtures"
 #: a word of a sentence: Schwab's field names are such words (BID_PRICE, netPercentChange)
@@ -94,6 +99,21 @@ def test_no_label_of_the_page_names_a_schwab_field():
         page.feed(p.read_text(encoding="utf-8"))
         found |= {(p.name, w) for s in page.shown for w in WORD.findall(s) if w in names}
     assert not found, sorted(found)
+
+
+def test_every_service_the_program_streams_is_named_in_words_by_its_producer():
+    """Each Schwab service a sentence can name has its words, and the book's source line uses them.
+
+    The real producer (push.book._source) writes the Liquidity card's line for each venue alone
+    and for the composite of the exchange books; none of them holds a name of Schwab's.
+    """
+    streamed = {*EQUITY_SERVICES, *lmp.OPTION_SERVICES, *BOOK_VENUES}
+    assert streamed <= set(lmp.SERVICE_WORDS), streamed - set(lmp.SERVICE_WORDS)
+    said = [book._source(v, None) for v in BOOK_VENUES]
+    said.append(book._source("COMPOSITE", list(BOOK_VENUES)))
+    names = _schwab_names()
+    assert [w for s in said for w in WORD.findall(s) if w in names] == [], said
+    assert said[0] == "Schwab NYSE book"
 
 
 def test_the_check_finds_a_schwab_field_or_service_name_in_a_sentence():

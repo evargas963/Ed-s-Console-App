@@ -555,7 +555,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     const words = "the program could not produce this panel: RuntimeError: chain lock timed out";
     panels.terrain = Object.assign({}, TERRAIN, {
       levels_state: "STALE",
-      levels_said: "STALE · " + TERRAIN.levels_time_ct,
+      levels_state_text: "STALE · " + TERRAIN.levels_time_ct,
       levels_stale_reason: "chain 12m old",
     });
     await socketWith(page, [priceRow("SPY", 601.23)]); // the pushed price
@@ -1163,7 +1163,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     panels.terrain = Object.assign({}, TERRAIN, {
       levels_age_text: "4s",
       levels_time_ct: CHAIN_TIME,
-      levels_said: "LIVE · " + CHAIN_TIME,
+      levels_state_text: "LIVE · " + CHAIN_TIME,
     });
     await socketWith(page, [STOPPED_ROW]);
     await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -1769,7 +1769,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     const live = (age, stale) =>
       Object.assign(oneCell(958600, "$958.60K", 1), {
         levels_state: stale ? "STALE" : "LIVE",
-        levels_said: (stale ? "STALE" : "LIVE") + " · " + SURFACE.levels_time_ct,
+        levels_state_text: (stale ? "STALE" : "LIVE") + " · " + SURFACE.levels_time_ct,
         levels_age_text: age + "s",
         levels_stale_reason: stale ? "chain overdue" : "",
         view: view({ coverage: served.cov }),

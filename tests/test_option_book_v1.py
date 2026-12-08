@@ -320,7 +320,7 @@ def test_books_that_stopped_stand_marked_not_live():
     oldest = panel["book_oldest_text"]
     assert oldest is not None and oldest.startswith("oldest book ")
     # the books' mark (operator 2026-12-01): their state word, then the oldest book's time
-    assert panel["books_said"] == f"NOT LIVE · {oldest}"
+    assert panel["book_state_text"] == f"NOT LIVE · {oldest}"
 
 
 def test_with_no_book_taken_in_the_books_say_no_book_as_every_screen_does():
@@ -332,7 +332,7 @@ def test_with_no_book_taken_in_the_books_say_no_book_as_every_screen_does():
     panel = build_option_book_panels()["no_book"]
     assert panel["book_state"] == STATE_WORDS["no_book"] == "NO BOOK"
     assert (panel["book_outage"], panel["book_oldest_text"]) == (None, None)
-    assert panel["books_said"] == "NO BOOK"  # no book's time: the word alone
+    assert panel["book_state_text"] == "NO BOOK"  # no book's time: the word alone
     assert panel["books_age_text"] is None
     legs = [x for r in panel["rows"] for x in (r["call"], r["put"]) if x is not None]
     assert legs and all(x["book_live"] is None and x["resting_bid"] is None for x in legs)
@@ -382,7 +382,7 @@ def test_a_chain_no_longer_delivered_stands_marked_stale_with_its_time_and_age()
     # every as-of mark's, so the page drops it while its push is down (AGENTS.md rule 5)
     assert stale["book_oldest_text"] == live["book_oldest_text"]
     assert (live["books_age_text"], stale["books_age_text"]) == ("2s", "10m")
-    assert stale["books_said"] == f"OFFLINE · {live['book_oldest_text']}"
+    assert stale["book_state_text"] == f"OFFLINE · {live['book_oldest_text']}"
 
 
 def test_with_no_live_price_the_window_is_the_chains_middle_and_says_so():

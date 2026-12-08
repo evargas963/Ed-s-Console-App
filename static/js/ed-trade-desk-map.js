@@ -46,9 +46,9 @@
   var esc = window.EdShell.esc,
     orDash = window.EdShell.orDash;
   // the gamma levels' mark as every as-of mark reads: their state word and time as served
-  // (levels_said), then their age, which the stylesheet hides while the push is down
+  // (levels_state_text), then their age, which the stylesheet hides while the push is down
   function chainMark(t) {
-    return esc(t.levels_said) + window.EdShell.ageHtml(t.levels_age_text);
+    return esc(t.levels_state_text) + window.EdShell.ageHtml(t.levels_age_text);
   }
   function onDesk() {
     var s = window.EdShell.getState();
@@ -938,7 +938,7 @@
         : ' <span class="liq-line">Difference: ' +
           esc(orDash(v.difference_text)) +
           " shares · Total depth: " +
-          esc(orDash(v.total_text)) +
+          esc(orDash(v.total_depth_text)) +
           " shares</span>") +
       "</figcaption></figure>"
     );
@@ -978,7 +978,7 @@
       (r.touch_pct == null ? "" : '<i style="left:' + liqLeft(r.touch_pct) + '"></i>') +
       "</div></div>" +
       '<div><div class="liq-lbl"><span>IMBALANCE</span><span class="liq-pill plain">◷ ' +
-      esc(orDash(v.held_text)) + // served: how long the side has stood; none known, "-"
+      esc(orDash(v.held_sec_text)) + // served: how long the side has stood; none known, "-"
       "</span></div>" +
       (v.lean_series
         ? '<div class="liq-lean"><span>2m</span>' +
@@ -1231,7 +1231,7 @@
           ? pill("GAMMA", window.EdShell.pageWords.unavailable, "bad", why(t))
           : pill(
               "GAMMA",
-              t.levels_said,
+              t.levels_state_text,
               t.levels_state === "LIVE" ? "ok" : "warn",
               gammaWhy,
               t.levels_age_text,
