@@ -37,7 +37,7 @@ class Bucket(TypedDict):
     sum a contract's unreported value enters (open interest, volume), or a dollar field or vanna
     built without spot. A gamma, delta or open-interest-times-multiplier sum is always a number,
     over the contracts that carry the term (one not known adds nothing and is counted
-    unreported); bucket_metric reads it. `contracts`: the strike's contracts; `settled`: those
+    unreported); bucket_metric reads it. `contract_count`: the strike's contracts; `settled`: those
     with no time left, which hold no vanna (left out of its sums). Of those with time left, the
     ones vanna's sums leave out: `vanna_left_out`, with open interest above 0 and no vanna priced
     from what Schwab sent, holding `vanna_left_out_oi` open interest, and `vanna_not_known`,
@@ -47,7 +47,7 @@ class Bucket(TypedDict):
     are `oi_unreported`.
     """
 
-    contracts: int
+    contract_count: int
     settled: int
     vanna_left_out: int
     vanna_left_out_oi: float
@@ -448,7 +448,7 @@ def bucket_metric(bucket: Bucket, key: BucketField) -> float | None:
     legs = _GREEK_FIELD_COUNTS[key]
     if not any(bucket[p] for p, _u in legs) and any(bucket[u] for _p, u in legs):
         return None
-    if key in _VANNA_FIELDS and bucket["settled"] == bucket["contracts"]:
+    if key in _VANNA_FIELDS and bucket["settled"] == bucket["contract_count"]:
         return None
     return float_finite_or_none(bucket[key])
 
@@ -486,7 +486,7 @@ def _empty_bucket(dollarized: bool) -> Bucket:
     with_spot = 0.0 if dollarized else None
     return {
         # the strike's contracts, and those settled (no time left at the valuation instant)
-        "contracts": 0,
+        "contract_count": 0,
         "settled": 0,
         # of those with time left, the ones vanna's sums leave out (Bucket)
         "vanna_left_out": 0,
@@ -732,7 +732,7 @@ def _strike_buckets(
     oi_unreported = np.bincount(strike_of[np.isnan(oi)], minlength=len(exposures)).tolist()
     for i, b in enumerate(exposures.values()):
         c, p = 2 * i, 2 * i + 1  # the strike's call and put legs
-        b["contracts"], b["settled"] = listed[i], settled_at[i]
+        b["contract_count"], b["settled"] = listed[i], settled_at[i]
         b["vanna_left_out"], b["vanna_left_out_oi"] = vanna_left_out[i], vanna_left_out_oi[i]
         b["vanna_not_known"] = vanna_not_known[i]
         b["gamma_left_out"], b["gamma_left_out_oi"] = (
@@ -877,7 +877,7 @@ def merge_exposure_books(
 #: _finish_bucket computes from the legs): the counts, the sums always known, and the sums a
 #: value not reported leaves not known in either book (None)
 type _Count = Literal[
-    "contracts",
+    "contract_count",
     "settled",
     "vanna_left_out",
     "vanna_not_known",

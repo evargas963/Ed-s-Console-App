@@ -109,9 +109,25 @@ bytes,The spill file's size; in bytes,ours:stream_spine._Spill.status
 call,"A strike's call side in its record: the call Schwab lists there (its chain row, its book leg), its symbols, its open interest or session volume summed, or its state on the stream; None or absent where no call is listed",ours:push.chain._shown|ours:push.option_book._served_leg|derived:calc.math_exposure_core.strike_oi_legs|derived:calc.math_exposure_core.strike_volume_legs|schwab:chains.callExpDateMap.*.symbol|derived:server._stamp_gamma_surface_cell_stream_state
 call_charm_wall,Charm Call: the strike with the largest call charm; None when not known,derived:calc.math_levels.pick_charm_wall_strikes
 call_charm_wall_text,Charm Call as the screen shows it,text:call_charm_wall
+call_delta,"A strike's call leg's delta exposure in shares: Schwab's signed delta times open interest times multiplier, summed over its calls that carry all three",derived:calc.math_exposure_core.compute_exposures_by_strike
+call_delta_priced,"Of a strike's calls with open interest above 0, those that carry a delta exposure term: Schwab sent their delta",derived:calc.math_exposure_core.compute_exposures_by_strike
+call_delta_unreported,A strike's calls whose delta cannot be known: open interest or multiplier not sent or open interest above 0 and no delta sent,derived:calc.math_exposure_core.compute_exposures_by_strike
 call_delta_wall,Delta Call: the strike with the largest call delta; None when not known,derived:calc.math_exposure_core.pick_delta_wall_strikes
 call_delta_wall_text,Delta Call as the screen shows it,text:call_delta_wall
+call_dex_dollars,A strike's call leg's delta exposure in dollars: its delta exposure times the price; None without a price,derived:calc.math_exposure_core.compute_exposures_by_strike
+call_gamma,"A strike's call leg's gamma exposure in shares per point: Schwab's gamma times open interest times multiplier, summed over its calls that carry all three",derived:calc.math_exposure_core.compute_exposures_by_strike
+call_gamma_priced,"Of a strike's calls with open interest above 0, those that carry a gamma exposure term: Schwab sent their gamma",derived:calc.math_exposure_core.compute_exposures_by_strike
+call_gamma_unreported,A strike's calls whose gamma cannot be known: open interest or multiplier not sent or open interest above 0 and no gamma sent,derived:calc.math_exposure_core.compute_exposures_by_strike
+call_gex_1pct,A strike's call leg's gamma exposure in dollars per 1% move: its gamma exposure times the price squared times 0.01; None without a price,derived:calc.math_exposure_core.compute_exposures_by_strike
 call_itm,Whether the row's call is in the money: its money intrinsic value above 0; None with no call or no value sent,derived:calc.terrain_engine.chain_ladder
+call_oi,A strike's call leg's open interest: the sum of its calls' open interest as sent; None when one was not sent,derived:calc.math_exposure_core.compute_exposures_by_strike
+call_oi_mult,"A strike's call leg's open interest times multiplier, summed over its calls that carry both",derived:calc.math_exposure_core.compute_exposures_by_strike
+call_oi_mult_priced,"Of a strike's calls with open interest above 0, those that carry open interest times multiplier: Schwab sent both",derived:calc.math_exposure_core.compute_exposures_by_strike
+call_oi_mult_unreported,A strike's calls whose open interest times multiplier cannot be known: open interest or multiplier not sent,derived:calc.math_exposure_core.compute_exposures_by_strike
+call_vanna,"A strike's call leg's vanna exposure per volatility point: Black-Scholes vanna at Schwab's volatility, rate and dividend yield, times 0.01, open interest and multiplier, summed over its calls with time left; None without a price",derived:calc.math_exposure_core.compute_exposures_by_strike
+call_vanna_priced,"Of a strike's calls with open interest above 0, those that carry a vanna exposure term: with time left, their vanna priced with a price",derived:calc.math_exposure_core.compute_exposures_by_strike
+call_vanna_unreported,"A strike's calls whose vanna cannot be known: open interest or multiplier not sent or, with time left, open interest above 0 and no vanna priced",derived:calc.math_exposure_core.compute_exposures_by_strike
+call_volume,A strike's call leg's session volume: the sum of its calls' volume as sent; None when one was not sent,derived:calc.math_exposure_core.compute_exposures_by_strike
 call_wall,Gamma Call: the strike with the largest call gamma; None when not known,derived:calc.math_exposure_core.pick_gamma_wall_strikes
 call_wall_lean,Gamma Call's label on the chart when breached: where the price is from it; None while it contains and without both,derived:calc.terrain_engine.price_relations
 call_wall_state,Whether Gamma Call is where its label claims: containing (above the live price) or breached (the price at or through it); None without both,derived:calc.terrain_engine.price_relations
@@ -152,6 +168,7 @@ composite_text,The Composite as the cell shows it: the gamma's sign in a word an
 computed_ts_utc,Our clock when the chain the levels were computed from was received; in seconds since the epoch; a reprice on a kept chain does not move it; None before any levels,clock:chain-received
 confluence_score,How many levels the zone holds,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones
 contract,The option contract the page asked for; as its symbol,asked:contract
+contract_count,The number of a strike's listed contracts: its calls and its puts,derived:calc.math_exposure_core.compute_exposures_by_strike
 contract_volume,"A contract's volume today as the chain screens show it: the stream's or its /quotes answer's, whichever Schwab timed newest; /chains' until one has a value; None with none",schwab:chains.callExpDateMap.*.totalVolume|schwab:chains.putExpDateMap.*.totalVolume|schwab:quotes.quote.totalVolume|schwab:streaming.LevelOneOption.TOTAL_VOLUME|derived:calc.math_exposure_core.overlay_contract
 contract_volume_text,A contract's volume today as the screen shows it,text:contract_volume
 contracts,"The contracts behind a heatmap cell in each column drawn: every call's and every put's symbol as Schwab listed it, gathered by (expiry, strike); its CellContracts",schwab:chains.callExpDateMap.*.symbol|schwab:chains.putExpDateMap.*.symbol|ours:server.project_gamma_surface
@@ -178,6 +195,8 @@ dedup_partial,The aggregate's alone: whether a level or a quote could not be tol
 dedup_partial_text,What a partial dedup means as the card says it; None while there is none,text:dedup_partial
 deferred,The book measures not served; each with why,ours:calc.order_flow.compute_book_microstructure
 degraded,What the snapshot was built without in words: a prior session or a session read from a partial tape; empty when whole; None with no snapshot,ours:calc.liquidity_value_engine.build_price_level_snapshot
+delta_left_out,A strike's contracts with open interest above 0 the delta sums leave out: no delta term from what Schwab sent (the Greek or the multiplier),derived:calc.math_exposure_core.compute_exposures_by_strike
+delta_left_out_oi,The open interest of a strike's contracts the delta sums leave out,derived:calc.math_exposure_core.compute_exposures_by_strike
 delta_text,The delta as the screen shows it,text:delta
 depth,Each side's total size over the book's best 1 and 3 and 5 levels with their imbalance; by depth,derived:calc.order_flow._views
 depth_pressure,Each side's best five levels with the running sum of their sizes; and the largest size among them,derived:calc.order_flow._book_pressure_curve
@@ -194,7 +213,7 @@ display_hi,The high end of the default price window: it holds all but one percen
 display_lo,The low end of the default price window: it holds all but one percent of displayed size at each end; every cell is still served,derived:app.options.order_flow.history.book_heatmap_for_ticker
 distance,The level's price minus Schwab's last price; None with no live price,derived:push.levels.levels_payload
 distance_text,The level's price less the live price; signed; as the screen shows it; None with no live price,derived:calc.confluence_composite.distance
-dollarized,Whether the exposures are in dollars: true when the levels were computed with a price,ours:calc.terrain_engine.compute_terrain
+dollarized,Whether the exposures are in dollars: true when they were computed with a price,ours:calc.terrain_engine.compute_terrain|derived:calc.math_exposure_core.compute_exposures_by_strike
 dom,"A Desk item's domain: LEVELS for a cross; OPTIONS for a wall breached; DATA for stale levels",ours:push.desk._cross_items|ours:push.desk._terrain_items
 dominant_side,"The side a book heatmap cell is drawn as: BID or ASK, the one with the larger size; EVEN at equal sizes",derived:app.options.order_flow.history.book_heatmap_for_ticker
 down,How many level crosses in the window went down,derived:push.desk.desk_events_payload
@@ -244,6 +263,8 @@ gamma_here,The expiry's net gamma if the price were at this strike; in dollars p
 gamma_here_hover,The model's value in dollars per 1% move with its effect and the convention assumed; shown on hover,text:gamma_here
 gamma_here_reason,Why the gamma here is a dash; None when known,ours:calc.confluence_composite._gamma_cells
 gamma_here_text,That gamma's sign in words,text:gamma_here
+gamma_left_out,A strike's contracts with open interest above 0 the gamma sums leave out: no gamma term from what Schwab sent (the Greek or the multiplier),derived:calc.math_exposure_core.compute_exposures_by_strike
+gamma_left_out_oi,The open interest of a strike's contracts the gamma sums leave out,derived:calc.math_exposure_core.compute_exposures_by_strike
 gamma_text,The contract's gamma as the screen shows it: every digit Schwab sent; None with no gamma,text:gamma
 gap_text,"An open's gap as the screen shows it: an arrow and its signed percent; a recorded open's or today's (before the open Schwab's NET_CHANGE_PERCENT)",derived:open_gap.open_gap_record|schwab:streaming.LevelOneEquity.NET_CHANGE_PERCENT|derived:open_gap.today_open
 gap_up,"Whether an open's gap is up: a recorded open's or today's; None with no gap and with a gap of 0",derived:open_gap.open_gap_record|schwab:streaming.LevelOneEquity.NET_CHANGE_PERCENT|derived:open_gap.today_open
@@ -379,7 +400,11 @@ n_buckets,The grid's time columns: always 90,ours:app.options.order_flow.history
 n_strikes,The ladder's distinct strikes; counted; a second contract at one strike and side adds a row and no strike,derived:calc.terrain_engine.chain_ladder
 name,The venue's name as the card shows it,ours:push.book.liquidity_readout
 needle_deg,The gauge needle's angle from upright; in degrees; positive to the right; None with no lean,derived:calc.option_book.lean
+net_delta,"A strike's net delta exposure in shares: its calls' plus its puts', Schwab's signed deltas, no holder assumed",derived:calc.math_exposure_core._finish_bucket
+net_dex_dollars,A strike's net delta exposure in dollars: its calls' plus its puts'; None without a price,derived:calc.math_exposure_core._finish_bucket
+net_gamma,"A strike's net gamma exposure in shares per point: its calls' less its puts' (dealers long calls, short puts)",derived:calc.math_exposure_core._finish_bucket
 net_gex,The strike's net gamma exposure in this expiry as the levels priced it; in dollars per 1% move; None with no surface value at the strike,derived:calc.math_exposure_core.compute_exposures_by_strike
+net_gex_1pct,A strike's net gamma exposure in dollars per 1% move: its calls' less its puts'; None without a price,derived:calc.math_exposure_core._finish_bucket
 net_gex_at_spot,Net gamma exposure of the whole book at the price; in dollars per 1% move; None when not known,derived:calc.math_exposure_core.book_net_gex
 net_gex_at_spot_text,Net GEX at the price as the screen shows it,text:net_gex_at_spot
 net_gex_change,"A strike's net GEX today less the prior session's; in dollars per 1% move; None when either day has no value (not Schwab's change, an underlying's net change)",derived:calc.terrain_engine.positioning_migration
@@ -387,6 +412,7 @@ net_gex_change_text,The net GEX change as the screen shows it: grew or shrank wi
 net_gex_left_out,The contracts net GEX leaves out and why in words; None when it leaves none,derived:calc.terrain_engine.net_gex_left_out
 net_gex_text,The net gamma exposure as the screen shows it: compact dollars,text:net_gex
 net_reason,Why the net gamma is a dash; None when known,ours:calc.confluence_composite._row
+net_vanna,A strike's net vanna exposure per volatility point: its calls' less its puts'; None without a price,derived:calc.math_exposure_core._finish_bucket
 news_source,"A news story's source, Schwab's NEWS_HEADLINE field 9 as sent: a field Schwab names by its number alone, given its name by its one reader; None when Schwab sent none",schwab:streaming.content.*.9|ours:feed.connection.news_headline
 no_book_text,Why no book of the venue is held for the ticker as the screen says it; None while one is held,ours:push.book._no_book_text
 no_expiry,How many contracts Schwab sent with a missing or malformed expiry: no column holds them,ours:server.project_gamma_surface
@@ -404,6 +430,7 @@ oi_change_text,The change as the screen shows it; signed; the word new for a str
 oi_hover,The open interest by leg: calls and puts; shown on hover,derived:calc.math_exposure_core.strike_oi_legs
 oi_reason,Why the open interest is a dash; None when known,ours:calc.confluence_composite._row
 oi_text,"An open interest as the screen shows it: whole; with separators; a contract's as Schwab sent it or a strike's",schwab:chains.callExpDateMap.*.openInterest|schwab:chains.putExpDateMap.*.openInterest|text:oi
+oi_unreported,"A strike's contracts whose open interest Schwab did not send (absent, -999, text)",derived:calc.math_exposure_core.compute_exposures_by_strike
 on,Whether it is the one chosen,asked:lookback
 one_sided_text,Which side has no levels as the card says it; when only one side has any; None otherwise,derived:calc.order_flow._readout
 openInterest_text,Schwab's open interest of an option contract as the screen shows it,text:openInterest
@@ -457,9 +484,25 @@ put,"A strike's put side in its record: the put Schwab lists there (its chain ro
 putCall_text,Schwab's side of an option contract as the Flow panel's header says it: Call or Put,text:putCall
 put_charm_wall,Charm Put: the strike with the largest put charm; None when not known,derived:calc.math_levels.pick_charm_wall_strikes
 put_charm_wall_text,Charm Put as the screen shows it,text:put_charm_wall
+put_delta,"A strike's put leg's delta exposure in shares: Schwab's signed delta times open interest times multiplier, summed over its puts that carry all three",derived:calc.math_exposure_core.compute_exposures_by_strike
+put_delta_priced,"Of a strike's puts with open interest above 0, those that carry a delta exposure term: Schwab sent their delta",derived:calc.math_exposure_core.compute_exposures_by_strike
+put_delta_unreported,A strike's puts whose delta cannot be known: open interest or multiplier not sent or open interest above 0 and no delta sent,derived:calc.math_exposure_core.compute_exposures_by_strike
 put_delta_wall,Delta Put: the strike with the largest put delta; None when not known,derived:calc.math_exposure_core.pick_delta_wall_strikes
 put_delta_wall_text,Delta Put as the screen shows it,text:put_delta_wall
+put_dex_dollars,A strike's put leg's delta exposure in dollars: its delta exposure times the price; None without a price,derived:calc.math_exposure_core.compute_exposures_by_strike
+put_gamma,"A strike's put leg's gamma exposure in shares per point: Schwab's gamma times open interest times multiplier, summed over its puts that carry all three",derived:calc.math_exposure_core.compute_exposures_by_strike
+put_gamma_priced,"Of a strike's puts with open interest above 0, those that carry a gamma exposure term: Schwab sent their gamma",derived:calc.math_exposure_core.compute_exposures_by_strike
+put_gamma_unreported,A strike's puts whose gamma cannot be known: open interest or multiplier not sent or open interest above 0 and no gamma sent,derived:calc.math_exposure_core.compute_exposures_by_strike
+put_gex_1pct,A strike's put leg's gamma exposure in dollars per 1% move: its gamma exposure times the price squared times 0.01; None without a price,derived:calc.math_exposure_core.compute_exposures_by_strike
 put_itm,Whether the row's put is in the money: its money intrinsic value above 0; None with no put or no value sent,derived:calc.terrain_engine.chain_ladder
+put_oi,A strike's put leg's open interest: the sum of its puts' open interest as sent; None when one was not sent,derived:calc.math_exposure_core.compute_exposures_by_strike
+put_oi_mult,"A strike's put leg's open interest times multiplier, summed over its puts that carry both",derived:calc.math_exposure_core.compute_exposures_by_strike
+put_oi_mult_priced,"Of a strike's puts with open interest above 0, those that carry open interest times multiplier: Schwab sent both",derived:calc.math_exposure_core.compute_exposures_by_strike
+put_oi_mult_unreported,A strike's puts whose open interest times multiplier cannot be known: open interest or multiplier not sent,derived:calc.math_exposure_core.compute_exposures_by_strike
+put_vanna,"A strike's put leg's vanna exposure per volatility point: Black-Scholes vanna at Schwab's volatility, rate and dividend yield, times 0.01, open interest and multiplier, summed over its puts with time left; None without a price",derived:calc.math_exposure_core.compute_exposures_by_strike
+put_vanna_priced,"Of a strike's puts with open interest above 0, those that carry a vanna exposure term: with time left, their vanna priced with a price",derived:calc.math_exposure_core.compute_exposures_by_strike
+put_vanna_unreported,"A strike's puts whose vanna cannot be known: open interest or multiplier not sent or, with time left, open interest above 0 and no vanna priced",derived:calc.math_exposure_core.compute_exposures_by_strike
+put_volume,A strike's put leg's session volume: the sum of its puts' volume as sent; None when one was not sent,derived:calc.math_exposure_core.compute_exposures_by_strike
 put_wall,Gamma Put: the strike with the largest put gamma; None when not known,derived:calc.math_exposure_core.pick_gamma_wall_strikes
 put_wall_lean,Gamma Put's label on the chart when breached: where the price is from it; None while it contains and without both,derived:calc.terrain_engine.price_relations
 put_wall_state,Whether Gamma Put is where its label claims: containing (below the live price) or breached (the price at or through it); None without both,derived:calc.terrain_engine.price_relations
@@ -522,6 +565,7 @@ series,A ladder row's contract-level fields; each once for its call and put,ours
 server_received_ts,Our clock at the instant the panel is built for; in seconds since the epoch,clock:answer
 session_date,The session date of a posted price-level snapshot,ours:calc.liquidity_value_engine.posted_snapshot
 session_scope,The trading-session character of the hours the level is read over,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict
+settled,"Of a strike's contracts, those with no time left at the valuation instant; they hold no vanna",derived:calc.math_exposure_core.compute_exposures_by_strike
 share_pct,Where a gap direction's share is marked on its bar: the share in percent of the bar's width,derived:open_gap.open_gap_record
 share_text,The share of that direction's opens whose first 5 minutes followed the gap as the screen shows it,derived:open_gap.open_gap_record
 short,"A level's short name as a chart marks it; a terrain level's is its name",ours:push.levels._carried_rows|ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict
@@ -639,6 +683,9 @@ value_state,Where today's value area sits against the prior day's; by its id; No
 value_state_text,The value area's relation as the Desk's agreement strip says it,text:value_state
 values,The headline percentage standing at each step of the window; oldest first; None where none was known,derived:calc.order_flow.readout_card
 vanna,The strike's net vanna of the expiry; in dollars at the book's price; None when not known,derived:calc.math_exposure_core.compute_exposures_by_strike
+vanna_left_out,"A strike's contracts with time left and open interest above 0 that vanna's sums leave out: no vanna priced from what Schwab sent; 0 without a price, when none is priced",derived:calc.math_exposure_core.compute_exposures_by_strike
+vanna_left_out_oi,The open interest of a strike's contracts vanna's sums leave out,derived:calc.math_exposure_core.compute_exposures_by_strike
+vanna_not_known,A strike's contracts with time left whose open interest Schwab did not send: vanna's sums cannot know them,derived:calc.math_exposure_core.compute_exposures_by_strike
 vanna_reason,Why the vanna is a dash; None when known,ours:calc.confluence_composite._row
 vanna_text,The vanna as the screen shows it,text:vanna
 vendor_basis,Which of Schwab's data the level was read from in words: its daily candle as sent or its 1-minute bars,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict
@@ -661,6 +708,7 @@ volume_reading_text,The volume reading as the screen shows it: signed; to two de
 volume_reason,Why the look-back's volume is a dash; None when known,ours:calc.confluence_composite._look_cells
 volume_total,The session's option volume over every strike; None when not known,derived:calc.terrain_engine.positioning_migration
 volume_text,"A volume as the screen shows it: whole; with separators; a contract's as Schwab sent it (the stream's or its /quotes answer's, whichever Schwab timed newest; /chains' with neither) or a level's or a strike's",schwab:chains.callExpDateMap.*.totalVolume|schwab:chains.putExpDateMap.*.totalVolume|schwab:quotes.quote.totalVolume|schwab:streaming.LevelOneOption.TOTAL_VOLUME|text:volume
+volume_unreported,A strike's contracts whose volume Schwab did not send,derived:calc.math_exposure_core.compute_exposures_by_strike
 volume_zero_text,What a session volume of 0 means in words: by whether the levels are stale; None unless the volume is 0,ours:push.strikes._shown_migration
 vwap_relation,Where VWAP sits against today's value area: above or below or inside; by its id; None when not known,derived:calc.liquidity_value_engine.vwap_against_value
 vwap_relation_text,VWAP's relation as the Desk's agreement strip says it,text:vwap_relation

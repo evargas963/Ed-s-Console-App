@@ -374,7 +374,7 @@ def test_a_settled_contract_leaves_the_vanna_of_every_live_one_known():
         assert bucket_metric(b, "net_vanna") == want, k
     assert all(bucket_metric(b, "net_vanna") is None for b in day.values())
     assert sum(b["settled"] for b in whole.values()) == len(settled)
-    assert sum(b["contracts"] for b in whole.values()) == len(chain)
+    assert sum(b["contract_count"] for b in whole.values()) == len(chain)
 
 
 def test_the_charm_panel_keeps_every_strike_of_a_settled_expiry_as_vanna_does():
