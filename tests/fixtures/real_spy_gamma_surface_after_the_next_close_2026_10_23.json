@@ -836,13 +836,13 @@
   "centre": 773.0,
   "centre_text": "773",
   "coverage": {
-   "cells": 0,
    "label": "EXPIRED",
-   "live": 0,
    "partial": 0,
    "pending": 0,
    "stale": 0,
    "state": "expired",
+   "streamable": 0,
+   "streaming": 0,
    "tooltip": "every column on screen has expired: none streams",
    "unavailable": 0
   },

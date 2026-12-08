@@ -110,7 +110,8 @@ def test_a_contract_the_feed_delivers_is_live_with_its_own_age():
         leg["state"] == "live" and leg["at"] == round((_AT.timestamp() - 1) * 1000) / 1000
         for leg in legs
     )
-    assert cov["partial"] == 1 and cov["live"] == 0  # its put is not streamed: the cell is partial
+    # its put is not streamed: the cell is partial
+    assert cov["partial"] == 1 and cov["streaming"] == 0
 
 
 def test_every_cell_streaming_reads_all_streaming_and_one_cell_short_never_does():
@@ -121,7 +122,7 @@ def test_every_cell_streaming_reads_all_streaming_and_one_cell_short_never_does(
     """
     every = CALLS + PUTS
     cov, _ = _publish(every, every)
-    assert (cov["state"], cov["label"], cov["live"], cov["cells"]) == (
+    assert (cov["state"], cov["label"], cov["streaming"], cov["streamable"]) == (
         push_surface.COVERAGE_LIVE,
         "ALL STREAMING",
         len(CALLS),
@@ -131,14 +132,14 @@ def test_every_cell_streaming_reads_all_streaming_and_one_cell_short_never_does(
     forget_streamed()
     cov, surface = _publish(every, every[:-1])
     assert legs_listing(surface, every[-1])[0]["state"] == "pending"
-    assert cov["live"] == len(CALLS) - 1 and cov["partial"] == 1
+    assert cov["streaming"] == len(CALLS) - 1 and cov["partial"] == 1
     assert cov["label"] == f"{100 * (len(CALLS) - 1) // len(CALLS)}% STREAMING" != "100% STREAMING"
 
 
 def test_one_live_cell_of_many_reads_under_one_percent_never_zero():
     one = [CALLS[0], PUTS[0]]
     cov, _ = _publish(one, one)
-    assert cov["live"] == 1 and cov["cells"] == len(CALLS) > 100
+    assert cov["streaming"] == 1 and cov["streamable"] == len(CALLS) > 100
     assert cov["label"] == "<1% STREAMING"
 
 
@@ -154,13 +155,13 @@ def test_a_contract_that_streamed_reads_stale_while_schwabs_socket_is_closed():
     published = level_store.published_levels(TK)
     assert published is not None, TK
     assert repriced(published) == []
-    assert cov["stale"] == 1 and cov["live"] == 0
+    assert cov["stale"] == 1 and cov["streaming"] == 0
 
 
 def test_a_contract_the_daemon_does_not_stream_is_not_streaming():
     cov, surface = _publish([], [])
     assert all(leg["state"] == "unavailable" for sym in CALLS for leg in legs_listing(surface, sym))
-    assert cov["unavailable"] == cov["cells"] == len(CALLS) and cov["label"] == "0% STREAMING"
+    assert cov["unavailable"] == cov["streamable"] == len(CALLS) and cov["label"] == "0% STREAMING"
 
 
 def test_a_strike_an_expiry_does_not_list_has_no_stream_state():

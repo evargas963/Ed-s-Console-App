@@ -227,7 +227,7 @@ def test_expired_columns_are_drawn_labelled_and_never_counted():
         ("2026-11-20", False, False),
     ]
     only = _heat(later, expiry="2026-10-14")  # the expired column alone
-    assert only["view"]["coverage"]["cells"] == 0
+    assert only["view"]["coverage"]["streamable"] == 0
     assert (only["view"]["coverage"]["state"], only["view"]["coverage"]["label"]) == (
         push_surface.COVERAGE_EXPIRED,
         "EXPIRED",

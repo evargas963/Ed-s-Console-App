@@ -5539,8 +5539,8 @@
       "note": null,
       "scope": "auto",
       "coverage": {
-        "cells": 11,
-        "live": 0,
+        "streamable": 11,
+        "streaming": 0,
         "partial": 0,
         "stale": 0,
         "pending": 0,

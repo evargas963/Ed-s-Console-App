@@ -863,13 +863,13 @@ push.strikes.StrikesPanel,none_said,ours:push.strikes._no_rows_said,What the scr
 push.strikes.StrikesPanel,ticker,asked:ticker,The ticker the page selected; as the levels' own key (SPX is $SPX)
 push.strikes.StrikesPanel,today,derived:calc.terrain_engine.strike_window,The GEX rows in the window; each with its strike's change since the prior session; each its GexRow
 push.strikes.StrikesPanel,view,derived:calc.terrain_engine.strike_window,The GEX window's view; its GexView
-push.surface.Coverage,cells,derived:push.surface._stream_coverage,How many cells on screen have a contract in a column that can stream
 push.surface.Coverage,label,derived:push.surface._stream_coverage,The chip's words: ALL STREAMING or the share streaming rounded down or WARMING or EXPIRED
-push.surface.Coverage,live,derived:push.surface._stream_coverage,How many of them the feed is delivering now
 push.surface.Coverage,partial,derived:push.surface._stream_coverage,How many of them have one side live and not the other
 push.surface.Coverage,pending,derived:push.surface._stream_coverage,How many of them the daemon holds with no tick landed yet
 push.surface.Coverage,stale,derived:push.surface._stream_coverage,How many of them have streamed but are not delivered now
 push.surface.Coverage,state,derived:push.surface._stream_coverage,The header chip's state: live (every cell on screen) or partial or warming (no cell has a contract yet) or expired (every column drawn has)
+push.surface.Coverage,streamable,derived:push.surface._stream_coverage,How many cells on screen have a contract in a column that can stream
+push.surface.Coverage,streaming,derived:push.surface._stream_coverage,How many of them the feed is delivering now
 push.surface.Coverage,tooltip,derived:push.surface._stream_coverage,The chip's tooltip: how many cells stream and how many are in each other state
 push.surface.Coverage,unavailable,derived:push.surface._stream_coverage,How many of them the daemon does not stream
 push.surface.HeatView,centre,derived:calc.terrain_engine.strike_window,The strike the window's rows are centred on: the one the page panned to; else the listed strike nearest the live price; None with no strike

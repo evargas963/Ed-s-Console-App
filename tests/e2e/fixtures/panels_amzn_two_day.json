@@ -9391,8 +9391,8 @@
       "note": null,
       "scope": "auto",
       "coverage": {
-        "cells": 154,
-        "live": 0,
+        "streamable": 154,
+        "streaming": 0,
         "partial": 0,
         "stale": 0,
         "pending": 0,
@@ -9658,8 +9658,8 @@
       "note": null,
       "scope": "auto",
       "coverage": {
-        "cells": 0,
-        "live": 0,
+        "streamable": 0,
+        "streaming": 0,
         "partial": 0,
         "stale": 0,
         "pending": 0,
@@ -10287,8 +10287,8 @@
       "note": null,
       "scope": "auto",
       "coverage": {
-        "cells": 11,
-        "live": 0,
+        "streamable": 11,
+        "streaming": 0,
         "partial": 0,
         "stale": 0,
         "pending": 0,
@@ -67507,8 +67507,8 @@
       "note": null,
       "scope": "all",
       "coverage": {
-        "cells": 1220,
-        "live": 0,
+        "streamable": 1220,
+        "streaming": 0,
         "partial": 0,
         "stale": 0,
         "pending": 0,

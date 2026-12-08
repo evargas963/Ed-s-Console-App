@@ -551,6 +551,8 @@ status_text,The levels' verdict with the newest of Schwab's times on the values 
 step,The seconds between two of the sparkline's values,ours:calc.order_flow.readout_card
 stream,The cell's stream state in each column drawn; its CellStream; None where the expiry lists no contract at the strike,derived:server._stamp_gamma_surface_cell_stream_state
 stream_by_expiry,Each column's stream state from its cells'; by expiry,derived:server._stamp_gamma_surface_cell_stream_state
+streamable,How many of the gamma heatmap's cells on screen have a contract in a column that can stream: the coverage chip's whole,derived:push.surface._stream_coverage
+streaming,How many of those cells the feed is delivering now: the coverage chip's streaming count,derived:push.surface._stream_coverage
 streaming_plane,Whether the daemon streams the contract and is receiving it; with the Flow panel's badge and each feed's state,ours:app.options.order_flow.streaming.get_option_contract_streaming_diagnostics
 strikePrice_text,Schwab's strike of an option contract as the screen shows it,text:strikePrice
 strike_volume,"The strike's option volume this session, its calls' and puts' as Schwab sent them: their total; or in each column drawn, the call's, the put's and the total; None when not known",derived:calc.math_exposure_core.strike_total_volume|derived:calc.math_exposure_core.strike_volume_legs

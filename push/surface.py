@@ -41,8 +41,8 @@ class Coverage(TypedDict):
     label and its tooltip.
     """
 
-    cells: int
-    live: int
+    streamable: int
+    streaming: int
     partial: int
     stale: int
     pending: int
@@ -189,8 +189,8 @@ def _stream_coverage(cells: list[ShownCell], cols: list[int], expired_only: bool
         label = f"{live_pct}% STREAMING" if live_pct or not counts["live"] else "<1% STREAMING"
         title = f"{count_text(counts['live'])} of {count_text(cells_n)} cells streaming · {rest}"
     return {
-        "cells": cells_n,
-        "live": counts["live"],
+        "streamable": cells_n,
+        "streaming": counts["live"],
         "partial": counts["partial"],
         "stale": counts["stale"],
         "pending": counts["pending"],

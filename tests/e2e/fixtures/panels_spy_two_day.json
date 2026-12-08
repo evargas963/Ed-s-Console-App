@@ -13429,8 +13429,8 @@
       "note": null,
       "scope": "auto",
       "coverage": {
-        "cells": 266,
-        "live": 0,
+        "streamable": 266,
+        "streaming": 0,
         "partial": 0,
         "stale": 0,
         "pending": 0,
@@ -13706,8 +13706,8 @@
       "note": null,
       "scope": "auto",
       "coverage": {
-        "cells": 0,
-        "live": 0,
+        "streamable": 0,
+        "streaming": 0,
         "partial": 0,
         "stale": 0,
         "pending": 0,
@@ -14345,8 +14345,8 @@
       "note": null,
       "scope": "auto",
       "coverage": {
-        "cells": 11,
-        "live": 0,
+        "streamable": 11,
+        "streaming": 0,
         "partial": 0,
         "stale": 0,
         "pending": 0,
