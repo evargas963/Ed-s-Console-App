@@ -742,7 +742,7 @@
   // served with it; '' after a failed read (null: no answer).
   function chainScopeBadge(d) {
     if (d === null) return "";
-    var sc = d.scope;
+    var sc = d.chain_scope;
     return verdictBadge(
       d,
       "vendor · " + sc.kind_text,

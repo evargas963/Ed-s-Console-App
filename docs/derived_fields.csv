@@ -101,6 +101,7 @@ centre_text,The centre strike as the screen shows it,text:centre
 chain_basis,Which chain the levels were computed from; by its label,ours:server._publish_levels
 chain_round_sec,How long the chain sweep's last round of every watchlist ticker took; in seconds; None before one has ended,ours:feed.chain_sweep.ChainSweep.rotation
 chain_said,"The chain the levels were computed from as the Desk's footer says it; always None before any chain made levels",ours:push.terrain.terrain|ours:push.terrain.chain_said
+chain_scope,"A chain answer's scope: its kind (complete_single_expiry or unavailable); the kind as the chain's badge says it; and with no chain why",ours:push.chain.chain
 chains_began,Our clock when this run's first chain round began; in seconds since the epoch; None before it,clock:first-chain-round-began
 chains_waiting,Why no chain is asked for: the daemon holds no Schwab sign-in to ask with; None while it asks,ours:feed.chain_sweep.ChainSweep.waits
 charm,The strike's net charm of the expiry as its producer computed it; None when not known,derived:calc.math_levels.compute_charm_by_strike
@@ -420,6 +421,7 @@ schwab_down,"Why the Schwab socket is not open: connecting, or not connected sin
 schwab_last_frame_ts,Our clock when the reader last took any frame from Schwab,clock:any-frame
 schwab_reason,Why Schwab is UNAVAILABLE: no current heartbeat or the daemon's own reason; absent while AVAILABLE,ours:server.health
 schwab_socket_open,Whether a Schwab stream exists and Schwab sent a frame within the dead-socket limit of the status,ours:feed.connection.Connection.socket_open
+scope,"A strike window's size the page asked for; by its name (one of push.strike_rows.SCOPES)",asked:scope
 seconds,The sparkline's window; in seconds,ours:calc.order_flow.readout_card
 semantic_scope,The hours the level is read over: prior_rth_session or overnight_window or session_rth,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict
 sentence,How many more shares one side shows than the other at this depth; in words; the crossed-book sentence while the book is crossed; None when a side has no total,derived:calc.order_flow.readout_card

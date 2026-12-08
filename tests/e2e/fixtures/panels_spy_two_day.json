@@ -23792,7 +23792,7 @@
       }
     ],
     "n_strikes": 129,
-    "scope": {
+    "chain_scope": {
       "kind": "complete_single_expiry",
       "kind_text": "complete (ALL)"
     },
@@ -33559,7 +33559,7 @@
       }
     ],
     "n_strikes": 171,
-    "scope": {
+    "chain_scope": {
       "kind": "complete_single_expiry",
       "kind_text": "complete (ALL)"
     },
@@ -33575,7 +33575,7 @@
     "levels_age_text": "0s",
     "levels_time_ct": "Thu 11/12 09:31 AM CT",
     "levels_said": "LIVE \u00b7 Thu 11/12 09:31 AM CT",
-    "scope": {
+    "chain_scope": {
       "kind": "unavailable",
       "reason": "the chain lists no contracts for 2026-11-14",
       "kind_text": "unavailable"

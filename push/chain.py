@@ -42,8 +42,8 @@ NO_CHAIN_YET = "the daemon has not delivered this ticker's chain yet"
 #: a chain answer's status: one expiry's contracts, or none (its scope says why)
 CHAIN_OK: Final = "ok"
 CHAIN_UNAVAILABLE: Final = "unavailable"
-#: a chain answer's scope (its `scope.kind`): every contract of one expiry, or no chain to answer
-#: from; and each as the chain's badge says it (`scope.kind_text`)
+#: a chain answer's scope (its `chain_scope.kind`): every contract of one expiry, or no chain to
+#: answer from; and each as the chain's badge says it (`chain_scope.kind_text`)
 COMPLETE_SINGLE_EXPIRY, SCOPE_UNAVAILABLE = "complete_single_expiry", "unavailable"
 SCOPE_TEXT = {COMPLETE_SINGLE_EXPIRY: "complete (ALL)", SCOPE_UNAVAILABLE: "unavailable"}
 #: what every chain screen says with no row to draw and no reason for it (AGENTS.md rule 4)
@@ -131,7 +131,7 @@ class ChainPanel(LevelsVerdict):
     status: Literal["ok"]
     ladder: list[ServedLadderRow]
     n_strikes: int
-    scope: ChainScope
+    chain_scope: ChainScope
     none_said: str | None
 
 
@@ -146,7 +146,7 @@ class NoChain(LevelsVerdict):
     expiry: str | None
     ladder: list[ServedLadderRow]
     status: Literal["unavailable"]
-    scope: NoChainScope
+    chain_scope: NoChainScope
     none_said: str
 
 
@@ -377,7 +377,7 @@ def chain(ticker: str, now: float, params: dict[str, Any]) -> ChainPanel | NoCha
             "ladder": [],
             "status": CHAIN_UNAVAILABLE,
             **verdict,
-            "scope": {
+            "chain_scope": {
                 "kind": SCOPE_UNAVAILABLE,
                 "reason": asked.reason,
                 "kind_text": SCOPE_TEXT[SCOPE_UNAVAILABLE],
@@ -410,7 +410,7 @@ def chain(ticker: str, now: float, params: dict[str, Any]) -> ChainPanel | NoCha
         "status": CHAIN_OK,
         "ladder": served,
         "n_strikes": sum(r["first"] for r in ladder),  # chain_ladder: one first row per strike
-        "scope": {
+        "chain_scope": {
             "kind": COMPLETE_SINGLE_EXPIRY,
             "kind_text": SCOPE_TEXT[COMPLETE_SINGLE_EXPIRY],
         },

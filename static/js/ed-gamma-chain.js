@@ -1,7 +1,7 @@
 /* Ed Console — Options/Gamma "Chain" subview (D). PRESENTATION ONLY.
    Renders the full vendor chain ladder the socket's chain panel sends (strike_range=ALL, one expiry) — calls left,
    puts right, strike centre. Every field is served AS-IS from the vendor; this computes nothing and
-   says the chain's scope in its served words (scope.kind_text). The expiry is the workspace
+   says the chain's scope in its served words (chain_scope.kind_text). The expiry is the workspace
    expiry dropdown (the socket's `expiries`); the ticker is the one selected-symbol state. */
 (function () {
   "use strict";

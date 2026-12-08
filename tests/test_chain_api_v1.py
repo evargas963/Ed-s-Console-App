@@ -149,12 +149,15 @@ def test_no_held_chain_is_unavailable_with_its_reason():
     body = _get(ticker="ZZNOCHAIN")
     assert body["status"] == "unavailable" and "contracts" not in body  # served once: the ladder
     assert body["ladder"] == []  # the page draws the ladder it is sent: no rows, not no key
-    assert body["scope"]["reason"]
-    assert set(body["scope"]) == {"kind", "reason", "kind_text"}
+    assert body["chain_scope"]["reason"]
+    assert set(body["chain_scope"]) == {"kind", "reason", "kind_text"}
     # the scope as the chain's badge says it, served: the page picks no words
-    assert (body["scope"]["kind"], body["scope"]["kind_text"]) == ("unavailable", "unavailable")
+    assert (body["chain_scope"]["kind"], body["chain_scope"]["kind_text"]) == (
+        "unavailable",
+        "unavailable",
+    )
     # what every chain screen says for it, its reason in it
-    assert body["none_said"] == "chain unavailable — " + body["scope"]["reason"]
+    assert body["none_said"] == "chain unavailable — " + body["chain_scope"]["reason"]
 
 
 def test_a_chain_the_levels_could_not_price_says_the_levels_own_reason():
@@ -210,7 +213,10 @@ def test_every_contract_of_the_expiry_is_served_exactly_as_schwab_sent_it():
     assert body["status"] == "ok" and body["expiry"] == _TSLA_EXPIRY
     assert body["none_said"] is None  # rows to draw: nothing said in their place
     # the expiry is served once (`expiry`), and no label of ours rides with the chain
-    assert body["scope"] == {"kind": "complete_single_expiry", "kind_text": "complete (ALL)"}
+    assert body["chain_scope"] == {
+        "kind": "complete_single_expiry",
+        "kind_text": "complete (ALL)",
+    }
     assert _served(body) == _by_symbol(_as_shown(_TSLA_CONTRACTS))
     fractional = [
         c
@@ -256,7 +262,7 @@ def test_only_the_requested_expiry_is_served():
             _as_shown([c for c in _MRVL_CONTRACTS if c["expirationDate"].startswith(expiry)])
         )
     assert missing["status"] == "unavailable"
-    reason = missing["scope"]["reason"]
+    reason = missing["chain_scope"]["reason"]
     assert reason is not None and "2031-01-17" in reason
     assert missing["none_said"] == "chain unavailable — the chain lists no contracts for 2031-01-17"
 
