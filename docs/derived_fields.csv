@@ -476,6 +476,7 @@ rows,"A panel's rows as the page draws them: the matrix's strikes; the window's 
 rows_scanned,How many books of the venue the window holds,derived:app.options.order_flow.history.book_heatmap_for_ticker
 rows_written,How many rows the writer has committed to the database since the program started,ours:stream_spine.CaptureWriter.status
 running_commit,The commit the running program loaded; read once at its start; None when it could not be read,ours:server.checkout_head
+said,"A record as the screen says it whole, one sentence: an absent level family's name and why; a Gamma Total move with its ticker, level, strikes and time",text:reason|ours:push.terrain.total_gamma_text
 same_day,Each same-day (0DTE) level by its id: from the nearest listed expiry's contracts alone; None for one not known,derived:calc.terrain_engine.same_day_levels
 same_day_note,"The same-day levels' hover note: that they are modeled from the next expiry when none expires today; and which contracts could not be priced; None with neither",ours:push.levels.same_day_note
 same_day_text,Each same-day level as the screen shows it,text:same_day
