@@ -1455,7 +1455,7 @@
       // time or after it, as served
       forming: function (d) {
         if (d.tf !== S.tf) return;
-        S.forming = { bars: d.bars.map(barOf), time: d.trade_time_ct };
+        S.forming = { bars: d.bars.map(barOf), time: d.TRADE_TIME_MILLIS_text };
         heldLabels(barLabels, heatLabels, d.bars.map(labelOf)); // each forming bar's served time
         S.forming.bars.forEach(function (b) {
           var last = S.bars[S.bars.length - 1];

@@ -597,7 +597,7 @@ def test_at_any_hour_the_price_is_schwabs_last_trade_with_schwabs_trade_time():
         spot = server.resolve_spot("SPY", now=sunday)
     finally:
         lmp._by_ticker.pop("SPY", None)
-    assert (row["LAST_PRICE"], row["LAST_PRICE_text"], row["trade_time_ct"]) == (
+    assert (row["LAST_PRICE"], row["LAST_PRICE_text"], row["TRADE_TIME_MILLIS_text"]) == (
         772.04,
         "772.04",
         "Fri 09/25 06:59 PM CT",

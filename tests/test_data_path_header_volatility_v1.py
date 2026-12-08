@@ -225,7 +225,10 @@ def test_the_header_fixture_is_the_daemons_rows_for_schwabs_vix_messages():
         live["REGULAR_MARKET_CHANGE_PERCENT"],
         live["REGULAR_MARKET_CHANGE_PERCENT_text"],
     ) == (3.481013, "+3.48%")
-    assert (live["trade_time_ct"], live["trade_age_text"]) == ("Fri 11/20 08:33 AM CT", "10s")
+    assert (live["TRADE_TIME_MILLIS_text"], live["trade_age_text"]) == (
+        "Fri 11/20 08:33 AM CT",
+        "10s",
+    )
     assert (closed["feed_label"], closed["outage"]) == ("NOT LIVE", "Schwab marks VIX Closed")
     assert (closed["LAST_PRICE"], closed["LAST_PRICE_text"]) == (
         _CLOSED["content"]["LAST_PRICE"],
@@ -235,7 +238,10 @@ def test_the_header_fixture_is_the_daemons_rows_for_schwabs_vix_messages():
         closed["REGULAR_MARKET_CHANGE_PERCENT"],
         closed["REGULAR_MARKET_CHANGE_PERCENT_text"],
     ) == (26.195499, "+26.20%")
-    assert (closed["trade_time_ct"], closed["trade_age_text"]) == ("Fri 11/20 03:15 PM CT", "13m")
+    assert (closed["TRADE_TIME_MILLIS_text"], closed["trade_age_text"]) == (
+        "Fri 11/20 03:15 PM CT",
+        "13m",
+    )
 
 
 def test_the_market_context_rows_are_schwabs_three_indexes_as_sent():
@@ -269,7 +275,9 @@ def test_the_market_context_rows_are_schwabs_three_indexes_as_sent():
     # Schwab's quote time is the last time a bid or ask updated (Streamer API §3.1, field 34). An
     # index with neither, $VIX and $NDX here, is sent 0: no time, so none is served (the page draws
     # "-"); $SPX's is its own, 08:33:38 CT
-    assert {k: (sent[k]["QUOTE_TIME_MILLIS"], r["quote_time_ct"]) for k, r in live.items()} == {
+    assert {
+        k: (sent[k]["QUOTE_TIME_MILLIS"], r["QUOTE_TIME_MILLIS_text"]) for k, r in live.items()
+    } == {
         "$SPX": (1795185218043, "Fri 11/20 08:33 AM CT"),
         "$NDX": (0, None),
         "$VIX": (0, None),
@@ -288,7 +296,7 @@ def test_the_market_context_rows_are_schwabs_three_indexes_as_sent():
         "feed_label",
         "LAST_PRICE_text",
         "REGULAR_MARKET_CHANGE_PERCENT_text",
-        "trade_time_ct",
+        "TRADE_TIME_MILLIS_text",
         "trade_age_text",
     )
     assert {k: tuple(r[f] for f in shown) for k, r in closed.items()} == {
