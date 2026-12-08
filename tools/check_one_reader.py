@@ -124,11 +124,12 @@ def _named(
 ) -> dict[str, frozenset[str]]:
     """Return the module's constants and those it imports by `from m import K` from ours."""
     out = {
-        a.asname or a.name: constants[n.module][a.name]
+        a.asname or a.name: held[a.name]
         for n in tree.body
-        if isinstance(n, ast.ImportFrom) and n.level == 0 and n.module in constants
+        if isinstance(n, ast.ImportFrom) and n.level == 0
+        for held in [constants.get(n.module or "", {})]
         for a in n.names
-        if a.name in constants[n.module]
+        if a.name in held
     }
     return out | _constants(tree)
 
