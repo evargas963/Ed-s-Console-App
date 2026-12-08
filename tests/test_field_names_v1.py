@@ -78,6 +78,10 @@ def named(name: str, source: str, registered: dict[str, str]) -> bool:
     # and its put map; a ticker's on LEVELONE_EQUITIES and a contract's on LEVELONE_OPTIONS) is one
     # field of Schwab's, named its own way
     held = origins(source)
+    if len(held) == 1 and held[0].startswith("retired:"):
+        # a column nothing writes since the day its row names, kept as history under the name it
+        # was recorded with (tests/test_stored_columns_v1.py): no row of ours registers it
+        return True
     own = {_schwab_name(o) for o in held}
     if all(o.startswith("schwab:") for o in held) and len(own) == 1:
         # a field served as the screen shows Schwab's (tests/test_served_fields_v1.py AS_TEXT) is

@@ -10,15 +10,15 @@ complete_chain_captures,chain_spot_ts,schwab:streaming.LevelOneEquity.TRADE_TIME
 complete_chain_captures,chains,schwab:chains,Schwab's /chains answer for the expiry exactly as received,feed.chain_sweep.ChainSweep._write_window
 level_crosses,cross_id,ours:stream_spine.cross_ids,The row's number; given by the database,stream_spine._crosses_written
 level_crosses,ticker,watchlist:ticker,The watchlist ticker whose price crossed,server._log_level_crosses
-level_crosses,ts_utc,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,The trade time Schwab put on the price that crossed; in seconds,server._log_level_crosses
-level_crosses,ts_et,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS|ours:stream_spine._crosses_written,Retired: the trade time ts_utc holds as Eastern Time text on each cross recorded before 2026-12-08 and kept as history; empty in each cross written since,stream_spine._crosses_written
+level_crosses,ts_utc,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,The trade time Schwab put on the price that crossed; in seconds; crosses 1 to 71134 (to 2026-12-04) hold our clock's reading instead and are kept as history,server._log_level_crosses
+level_crosses,ts_et,retired:2026-12-08,Retired: the cross's ts_utc as Eastern Time text; our clock on crosses 1 to 71134 and Schwab's trade time on 71135 to 74013; kept as history; empty in each cross written since,none
 level_crosses,level_name,derived:server._level_crosses_at,The level's name in the one list (OPTION_LEVELS),server._log_level_crosses
 level_crosses,level_value,derived:server._level_crosses_at,The level's price,server._log_level_crosses
 level_crosses,direction,derived:server._level_crosses_at,Which way the price crossed,server._log_level_crosses
 level_crosses,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE,The price that crossed: Schwab's last price,server._log_level_crosses
-level_crosses,zone_before,ours:stream_spine._crosses_written,Retired: our zone label before the cross; recorded 2026-05-26 to 2026-09-25 and kept as history; empty in each cross written since,stream_spine._crosses_written
-level_crosses,zone_after,ours:stream_spine._crosses_written,Retired: our zone label after the cross; recorded 2026-05-26 to 2026-09-25 and kept as history; empty in each cross written since,stream_spine._crosses_written
-level_crosses,timeframe,ours:stream_spine._crosses_written,"Retired: ""1m"" on each cross recorded before 2026-12-08 and kept as history; empty in each cross written since",stream_spine._crosses_written
+level_crosses,zone_before,retired:2026-12-08,Retired: our zone label before the cross; on crosses 1 to 14312 (2026-05-26 to 2026-09-25) and kept as history; empty in each cross written since,none
+level_crosses,zone_after,retired:2026-12-08,Retired: our zone label after the cross; on crosses 1 to 14312 (2026-05-26 to 2026-09-25) and kept as history; empty in each cross written since,none
+level_crosses,timeframe,retired:2026-12-08,"Retired: ""1m"" on crosses 1 to 74013 and kept as history; empty in each cross written since",none
 lookback_checkpoints,cut_ts,ours:app.options.order_flow.state.OrderFlowState.checkpoint,The cut: every option message received before it is in the checkpoint; none after,app.options.order_flow.state.OrderFlowState.checkpoint
 lookback_checkpoints,cut_et_date,ours:app.options.order_flow.state.OrderFlowState.checkpoint,The cut's Eastern Time date,app.options.order_flow.state.OrderFlowState.checkpoint
 lookback_checkpoints,previous_cut_ts,ours:app.options.order_flow.state.OrderFlowState.checkpoint,The cut of the checkpoint this one adds to; empty for the day's first,app.options.order_flow.state.OrderFlowState.checkpoint
