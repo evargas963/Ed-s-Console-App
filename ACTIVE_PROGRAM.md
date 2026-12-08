@@ -78,14 +78,17 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   `KeptFailure` under the same names), the posted levels' `posted_snapshot`, the look-back
   checkpoints (`cut_ts`, `cut_et_date`, `previous_cut_ts`, `look_back_changes`) and the spill
   write-back (`spill_file`; `written_back` counted once, by `CaptureWriter._write_back`): stored
-  named neither way 36 -> 18, served 459 -> 458, records' fields 988 -> 981. Next: the served names
-  of several meanings, the records' fields, and level_crosses after the operator's three decisions.
-  Left: one name per meaning in the database, which that dictionary counts (names with several
-  meanings: `ts`, `ts_utc`, `body`, `spot`); `stream_feed_status.schwab_last_frame_ts`, our clock
-  under Schwab's name. The served half is `docs/served_fields.csv`: each of the 1,141 fields of the
-  115 typed records the program serves (read from the producers of `server.PAGE_PANELS`, the price
-  row, the beat and the news line, all sent to the page, and from /api/health and /api/build, which
-  the launcher, the command guards and a deploy read and no page script does), held both ways by
+  named neither way 36 -> 18, served 459 -> 458, records' fields 988 -> 981. The served names of
+  several meanings (#1696, #1697 and the change after them): served named neither way, on the
+  judge's count that reads a Schwab-only field against the register, 285 -> 25. Next: the last 25
+  served names (the key levels' `price`, the matrix's own, the recorded heartbeat's and writer's
+  `held`), the records' fields, and level_crosses after the operator's three decisions. Left: one
+  name per meaning in the database, which that dictionary counts (names with several meanings: `ts`,
+  `ts_utc`, `body`, `spot`); `stream_feed_status.schwab_last_frame_ts`, our clock under Schwab's
+  name. The served half is `docs/served_fields.csv`: each of the 1,141 fields of the 115 typed
+  records the program serves (read from the producers of `server.PAGE_PANELS`, the price row, the
+  beat and the news line, all sent to the page, and from /api/health and /api/build, which the
+  launcher, the command guards and a deploy read and no page script does), held both ways by
   `tests/test_served_fields_v1.py`. Traced: the price row, the news line, the status beat, the two
   HTTP answers, the Chain view's 99 fields, the Book panel's 62, the Liquidity card's 54, the option
   tape's 32 and its panel's 7, a contract's flow block (23), Options Level II's 71, the book
