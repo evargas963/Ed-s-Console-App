@@ -43,7 +43,7 @@ STORED_UNNAMED = 18
 #: (docs/SOURCES.md google-aip-field-names)
 SERVED_UNNAMED = 14
 #: the fields of the product's typed records in neither dictionary
-RECORD_FIELDS_UNLISTED = 981
+RECORD_FIELDS_UNLISTED = 741
 #: a typed record: a class made a dataclass, or built on TypedDict or NamedTuple
 RECORD_BASES = {"TypedDict", "NamedTuple"}
 
@@ -106,24 +106,61 @@ def _unnamed(half: str, column: str) -> list[tuple[str, str, str]]:
     ]
 
 
-def _records() -> set[tuple[str, str]]:
-    """Return each (module.Class, field) of every typed record in the product's tracked files."""
+def _classes() -> dict[str, ast.ClassDef]:
+    """Return every class of the product's tracked files by its module.Class name."""
     files = subprocess.run(
         ["git", "-C", str(ROOT), "ls-files", "*.py"], capture_output=True, text=True, check=True
     ).stdout.split()
-    out: set[tuple[str, str]] = set()
+    out: dict[str, ast.ClassDef] = {}
     for f in files:
         if f.startswith(("tests/", "tools/", "checks/")):
             continue
         module = f.removesuffix(".py").replace("/", ".")
         for node in ast.walk(ast.parse((ROOT / f).read_text(encoding="utf-8"))):
-            if isinstance(node, ast.ClassDef) and _is_record(node):
-                out |= {
-                    (f"{module}.{node.name}", item.target.id)
-                    for item in node.body
-                    if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
-                }
+            if isinstance(node, ast.ClassDef):
+                out[f"{module}.{node.name}"] = node
     return out
+
+
+def _records() -> set[tuple[str, str]]:
+    """Return each (module.Class, field) of every typed record in the product's tracked files."""
+    return {
+        (name, item.target.id)
+        for name, node in _classes().items()
+        if _is_record(node)
+        for item in node.body
+        if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
+    }
+
+
+def _heirs() -> dict[str, set[str]]:
+    """Return each class with every class built on it, directly or through others.
+
+    A base is written as a name: the class of that name in the same module, else the one class of
+    that name in the product (an imported one).
+    """
+    classes = _classes()
+    by_short: dict[str, list[str]] = {}
+    for name in classes:
+        by_short.setdefault(name.rsplit(".", 1)[1], []).append(name)
+    parents: dict[str, set[str]] = {}
+    for name, node in classes.items():
+        module = name.rsplit(".", 1)[0]
+        for base in node.bases:
+            short = base.id if isinstance(base, ast.Name) else getattr(base, "attr", None)
+            local = f"{module}.{short}"
+            found = [local] if local in classes else by_short.get(str(short), [])
+            if len(found) == 1:
+                parents.setdefault(name, set()).add(found[0])
+    heirs: dict[str, set[str]] = {}
+    for name in classes:
+        todo = list(parents.get(name, ()))
+        while todo:
+            parent = todo.pop()
+            if name not in heirs.setdefault(parent, set()):
+                heirs[parent].add(name)
+                todo += parents.get(parent, ())
+    return heirs
 
 
 def _stored() -> set[tuple[str, str]]:
@@ -206,9 +243,18 @@ def test_the_fields_named_neither_way_only_fall(half: str, column: str, most: in
 
 
 def test_the_typed_records_fields_no_dictionary_holds_only_fall() -> None:
-    """The count of typed-record fields that neither dictionary half holds only falls."""
-    served = {(r["record"], r["field"]) for r in dictionary_rows("served_fields.csv")}
-    unlisted = sorted(_records() - served - _stored())
+    """The count of typed-record fields that neither dictionary half holds only falls.
+
+    A field a record takes from the record it is built on is one element (ISO/IEC 11179), held
+    when a half lists it under either: DaemonStatus's fields are the served Beat's.
+    """
+    held = {(r["record"], r["field"]) for r in dictionary_rows("served_fields.csv")} | _stored()
+    heirs = _heirs()
+    unlisted = sorted(
+        (record, field)
+        for record, field in _records()
+        if not any((r, field) in held for r in {record} | heirs.get(record, set()))
+    )
     assert len(unlisted) <= RECORD_FIELDS_UNLISTED, (len(unlisted), unlisted[:20])
 
 
