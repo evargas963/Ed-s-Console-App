@@ -191,8 +191,8 @@ class CanonicalBook(NamedTuple):
 def extract_canonical_book(data: FlowInput) -> CanonicalBook:
     """Extract and normalize the live book: THE single extraction/normalization.
 
-    Reads the book (``data.book``, the newest of its Schwab service; a one-sided one included:
-    the side Schwab sent no levels for is empty) ONCE, validates and sorts both sides, and
+    Reads the book (``data.newest_book``, the newest of its Schwab service; a one-sided one
+    included: the side Schwab sent no levels for is empty) ONCE, validates and sorts both sides, and
     carries the live top of book (``data.top_of_book``). Every downstream metric reads this
     result; nothing else re-walks the raw book.
     """
@@ -405,8 +405,8 @@ def compute_book_microstructure(data: FlowInput, *, now_ts: float) -> BookMicros
 
     The ONE producer the book panel (`push.book.book`) and a contract's Flow panel
     (`app.options.order_flow.live_payload.options_live_payload`) both call.
-    `data.book` is the newest book of its Schwab service (app.options.order_flow.state
-    .newest_book) and `data.top` the top of book; `data.QUOTE_TIME_MILLIS` (optional) is
+    `data.newest_book` is the newest book of its Schwab service (app.options.order_flow.state
+    .newest_book) and `data.top_of_book` the top of book; `data.QUOTE_TIME_MILLIS` (optional) is
     the exchange's quote clock as Schwab sent it; `data.book_live` is the live rule's answer for
     the book's service (absent: not live). Pure: computed from the book given on every call
     (about 30 us on a real book). Only the ages and the provenance's `server_received_ts` depend
