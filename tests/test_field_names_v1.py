@@ -48,7 +48,7 @@ PRODUCERS = ("derived:", "ours:")
 STORED_UNNAMED = 11
 #: the served fields not named their one right way; a name of one meaning is registered once, as
 #: AIP-140 asks (docs/SOURCES.md google-aip-field-names)
-SERVED_UNNAMED = 371
+SERVED_UNNAMED = 358
 #: the kept records' fields not named their one right way
 RECORD_FIELDS_UNNAMED = 200
 #: the registered rows that name a Schwab value (schwab:, text:) under a name of ours
@@ -68,7 +68,7 @@ DICTIONARY_HALVES = (
 #: BOOK_TIME and the frame's timestamp; /pricehistory's datetime; the chain's lastTradingDay
 MILLISECOND_FIELDS = ("MILLIS", "BOOK_TIME", "timestamp", "datetime", "lastTradingDay")
 #: the dictionary rows whose Schwab millisecond time is held in seconds
-SCHWAB_MILLISECONDS_IN_SECONDS = 20
+SCHWAB_MILLISECONDS_IN_SECONDS = 18
 #: the fields of the product's typed records in neither dictionary
 RECORD_FIELDS_UNLISTED = 1
 #: a typed record: a class made a dataclass, or built on TypedDict or NamedTuple
