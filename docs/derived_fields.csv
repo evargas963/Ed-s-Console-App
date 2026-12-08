@@ -99,7 +99,7 @@ book_when_text,The time of the contract's newest book as Schwab sent it; in Cent
 books,The aggregate's alone: the Schwab books it is built from; None for a single book,derived:calc.order_flow.book_readout
 books_age_text,The age of the oldest book at the panel's instant as the screen shows it; None with no book or no time sent,derived:push.option_book._book_state
 books_held_text,How many of the contracts shown have a Schwab book; in words,derived:push.option_book._book_state
-books_said,The books' state and their oldest book's time as their mark says them,text:book_state
+book_state_text,The books' state and their oldest book's time as their mark says them,text:book_state
 bought_sold,Contracts bought less sold at the strike in the look-back; an estimate; None when not known,derived:calc.option_window.strike_look_back
 bought_sold_hover,The contracts bought and sold and of unknown side with the unknown's share and how each is read; shown on hover; None when not known,derived:calc.option_window.strike_look_back
 bought_sold_reason,Why bought less sold is a dash; None when known,ours:calc.confluence_composite._look_cells
@@ -414,7 +414,7 @@ levels,The session's price levels and the terrain's carried beside them; highest
 levels_above,"The key levels priced above the matrix's top row; each its Level; empty with no matrix",derived:push.confluence._tags|ours:push.confluence._unavailable
 levels_age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels,derived:time_et.age_text
 levels_below,"The key levels priced below the matrix's bottom row; each its Level; empty with no matrix",derived:push.confluence._tags|ours:push.confluence._unavailable
-levels_said,The levels' state and its time as every as-of mark says them,text:levels_state
+levels_state_text,The levels' state and its time as every as-of mark says them,text:levels_state
 levels_stale_reason,Why the levels are not LIVE or CLOSE in words; empty while they are,derived:push.verdict.terrain_staleness
 levels_state,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE,derived:push.verdict.terrain_staleness
 levels_stop,The running levels loop's stop; None while no loop runs,ours:server.start_terrain_loop
