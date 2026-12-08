@@ -186,12 +186,12 @@ def _served_leg(
     book = books.get(cells.symbol)
     return {
         "symbol": cells.symbol,
-        "resting_bid": cells.bid,
-        "resting_ask": cells.ask,
-        "contract_volume": cells.volume,
-        "resting_bid_text": count_text(cells.bid),
-        "resting_ask_text": count_text(cells.ask),
-        "contract_volume_text": count_text(cells.volume),
+        "resting_bid": cells.resting_bid,
+        "resting_ask": cells.resting_ask,
+        "contract_volume": cells.contract_volume,
+        "resting_bid_text": count_text(cells.resting_bid),
+        "resting_ask_text": count_text(cells.resting_ask),
+        "contract_volume_text": count_text(cells.contract_volume),
         "book_live": None if book is None else cells.symbol in live,
         "book_when_text": _book_when(book, now),
     }
@@ -230,37 +230,38 @@ def _served_split(s: Split) -> ServedSplit:
 def _served_lean(x: Lean) -> ServedLean:
     """Return the lean, its zone and the needle's angle, and its three readings, with texts."""
     return {
-        "lean_value": x.value,
-        "lean_value_text": signed_text(x.value, 2),
+        "lean_value": x.lean_value,
+        "lean_value_text": signed_text(x.lean_value, 2),
         "zone": x.zone,
         "zone_index": x.zone_index,
         "needle_deg": x.needle_deg,
-        "calls_reading": x.calls,
-        "calls_reading_text": signed_text(x.calls, 2),
-        "puts_reading": x.puts,
-        "puts_reading_text": signed_text(x.puts, 2),
-        "volume_reading": x.volume,
-        "volume_reading_text": signed_text(x.volume, 2),
+        "calls_reading": x.calls_reading,
+        "calls_reading_text": signed_text(x.calls_reading, 2),
+        "puts_reading": x.puts_reading,
+        "puts_reading_text": signed_text(x.puts_reading, 2),
+        "volume_reading": x.volume_reading,
+        "volume_reading_text": signed_text(x.volume_reading, 2),
     }
 
 
 def _summed_text(s: BookSummary) -> str:
     """Return which strikes the summary sums, as the screen says it."""
-    if not s.strikes:
+    strikes = s.summed_strikes
+    if not strikes:
         return "No strike shown has a Schwab book on both its call and its put"
-    span = strike_text(s.strikes[0])
-    if len(s.strikes) > 1:
-        span += f"–{strike_text(s.strikes[-1])}"
-    noun = "strike" if len(s.strikes) == 1 else "strikes"
-    return f"{len(s.strikes)} {noun} {span}: those whose call and put both have a Schwab book"
+    span = strike_text(strikes[0])
+    if len(strikes) > 1:
+        span += f"–{strike_text(strikes[-1])}"
+    noun = "strike" if len(strikes) == 1 else "strikes"
+    return f"{len(strikes)} {noun} {span}: those whose call and put both have a Schwab book"
 
 
 def _left_out_text(s: BookSummary) -> str | None:
     """Return how many rows shown the summary leaves out, as the screen says it; None: none."""
-    if not s.left_out:
+    if not s.rows_left_out:
         return None
-    rows = "row" if s.left_out == 1 else "rows"
-    return f"{s.left_out} {rows} shown without a Schwab book on both sides: not summed"
+    rows = "row" if s.rows_left_out == 1 else "rows"
+    return f"{s.rows_left_out} {rows} shown without a Schwab book on both sides: not summed"
 
 
 def _book_state(
@@ -342,15 +343,15 @@ def option_book(
         **asked.verdict,
         "view": view,
         "rows": [_served_row(r, spot_strike, books, live, now) for r in rows],
-        "scales": {"resting": scale.resting, "max_volume": scale.volume},
+        "scales": {"resting": scale.resting, "max_volume": scale.max_volume},
         "book_summary": {
             "summed_text": _summed_text(held),
             "left_out_text": _left_out_text(held),
-            "calls_bar": _served_split(held.calls),
-            "puts_bar": _served_split(held.puts),
-            "volume_bar": _served_split(held.volume),
+            "calls_bar": _served_split(held.calls_bar),
+            "puts_bar": _served_split(held.puts_bar),
+            "volume_bar": _served_split(held.volume_bar),
         },
-        "options_lean": _served_lean(held.lean),
+        "options_lean": _served_lean(held.options_lean),
         "lean_zones": list(ZONES),
         "zone_bounds_deg": ZONE_BOUNDS_DEG,
         "books_held_text": (

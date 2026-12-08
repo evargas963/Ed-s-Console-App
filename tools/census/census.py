@@ -2415,9 +2415,10 @@ else:
                 TODAY,
             )
         ]
-        if s.is_open and s.regular and s.regular[-1][1].timestamp() <= NOW
+        if s.isOpen and s.regular_hours and s.regular_hours[-1][1].timestamp() <= NOW
     ]
-    start, end = ended[-1].regular[0][0].timestamp(), ended[-1].regular[-1][1].timestamp()
+    last = ended[-1].regular_hours
+    start, end = last[0][0].timestamp(), last[-1][1].timestamp()
     ((listed,),) = db.stored_rows(
         ED,
         "stream_watchlist",
@@ -2425,7 +2426,7 @@ else:
         "LIMIT 1",
         end,
     )
-    day = ended[-1].day
+    day = ended[-1].date
     GAPS = f"minutes of the {day} regular session with no quote received for a watchlist ticker"
     DELAY = f"the stream's delay on {day}, Schwab's quote time to receipt, by ticker (reported)"
     SILENT = f"the stream's ten longest silences in the {day} regular session (reported)"

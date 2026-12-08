@@ -566,9 +566,9 @@ class ChainSweep:
         if series in DAILY_ONCE:
             return False
         today = session(now.date().isoformat())
-        if today is None or not today.regular:
+        if today is None or not today.regular_hours:
             return False
-        return asked < today.regular[-1][1].timestamp() <= now.timestamp()
+        return asked < today.regular_hours[-1][1].timestamp() <= now.timestamp()
 
     def chain_due(self, ticker: str, now: datetime) -> bool:
         """Whether `ticker`'s chain is asked for at `now`.

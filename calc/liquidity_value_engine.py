@@ -59,9 +59,9 @@ def _regular(sessions: Mapping[str, Session], d: date) -> tuple[datetime, dateti
     session that day, or Schwab's answer for it is not held.
     """
     s = sessions.get(d.isoformat())
-    if s is None or not s.regular:
+    if s is None or not s.regular_hours:
         return None
-    return s.regular[0][0], s.regular[-1][1]
+    return s.regular_hours[0][0], s.regular_hours[-1][1]
 
 
 def _in_rth(sessions: Mapping[str, Session], dt: datetime) -> bool:
@@ -180,7 +180,7 @@ def prior_session(
     if newest is None:
         return None
     since, day = et_date(newest.ts).isoformat(), session_date.isoformat()
-    missed = any(since < d < day and s.regular for d, s in sessions.items())
+    missed = any(since < d < day and s.regular_hours for d, s in sessions.items())
     return None if missed else newest
 
 
@@ -935,7 +935,7 @@ def snapshot_input_fingerprint(
     h.update(repr(prior).encode())  # the prior session's Schwab daily candle (a dataclass), or None
     # the regular hours Schwab's /markets sent, every held day's (the build reads this session's
     # and the prior one's): an answer that arrives later is a new input
-    h.update(repr(sorted((day, s.regular) for day, s in sessions.items())).encode())
+    h.update(repr(sorted((day, s.regular_hours) for day, s in sessions.items())).encode())
     h.update(packed)
     return (ticker, session_date.isoformat(), bar_source, len(candles), h.hexdigest())
 

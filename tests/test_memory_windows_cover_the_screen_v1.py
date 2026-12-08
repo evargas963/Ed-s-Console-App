@@ -68,14 +68,14 @@ def test_the_bars_hold_the_sessions_the_hold_rates_read_and_schwabs_extended_hou
     each whole day Schwab's /markets sends, pre-market, regular and post-market.
     """
     held = sessions()
-    regular = next(s for s in held.values() if s.regular)
-    minutes = sum((end - start).total_seconds() for start, end in regular.regular) / 60.0
+    regular = next(s for s in held.values() if s.regular_hours)
+    minutes = sum((end - start).total_seconds() for start, end in regular.regular_hours) / 60.0
     extended = len(price_history("SPY", "1m")["body"]["candles"])
     assert HOLD_WINDOW_SESSIONS * minutes + extended <= bar_store.BARS_KEPT
     whole = (
         sum(
             (end - start).total_seconds()
-            for w in (regular.pre, regular.regular, regular.post)
+            for w in (regular.pre_hours, regular.regular_hours, regular.post_hours)
             for start, end in w
         )
         / 60.0
