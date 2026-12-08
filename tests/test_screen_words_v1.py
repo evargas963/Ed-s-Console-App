@@ -10,7 +10,9 @@ page can draw.
 import csv
 import json
 import re
+from html.parser import HTMLParser
 from pathlib import Path
+from typing import override
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests" / "e2e" / "fixtures"
@@ -55,6 +57,39 @@ def test_no_served_sentence_names_a_schwab_field():
     assert not found, sorted(found)
 
 
+class _Text(HTMLParser):
+    """Collect the text between a page's tags, the words it shows, script and style left out."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.shown: list[str] = []
+        self._skip = 0
+
+    @override
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self._skip += tag in ("script", "style")
+
+    @override
+    def handle_endtag(self, tag: str) -> None:
+        self._skip -= tag in ("script", "style")
+
+    @override
+    def handle_data(self, data: str) -> None:
+        if not self._skip and data.strip():
+            self.shown.append(data.strip())
+
+
+def test_no_label_of_the_page_names_a_schwab_field():
+    """Every label the page's HTML shows (a panel's title, its source badge) is in words."""
+    names = _schwab_names()
+    found = set()
+    for p in sorted((ROOT / "static").glob("*.html")):
+        page = _Text()
+        page.feed(p.read_text(encoding="utf-8"))
+        found |= {(p.name, w) for s in page.shown for w in WORD.findall(s) if w in names}
+    assert not found, sorted(found)
+
+
 def test_the_check_finds_a_schwab_field_or_service_name_in_a_sentence():
     """INDUCED: the heatmap's former method text and the Liquidity card's former books note."""
     said = {
@@ -63,3 +98,6 @@ def test_the_check_finds_a_schwab_field_or_service_name_in_a_sentence():
     }
     words = {w for s in _sentences(said) for w in WORD.findall(s)} & _schwab_names()
     assert words == {"BID_PRICE", "TOTAL_VOLUME", "NYSE_BOOK"}
+    page = _Text()
+    page.feed('<span class="prov native">OPTIONS_BOOK</span><script>x("NYSE_BOOK")</script>')
+    assert page.shown == ["OPTIONS_BOOK"]
