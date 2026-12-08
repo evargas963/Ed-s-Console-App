@@ -954,7 +954,7 @@ push.terrain.TerrainNotReady,contracts_used_text,text:contracts_used,The contrac
 push.terrain.TerrainNotReady,dollarized,ours:calc.terrain_engine.compute_terrain,Whether the exposures are in dollars: true when the levels were computed with a price
 push.terrain.TerrainNotReady,error,ours:push.terrain.terrain,That the levels are not ready: no chain yet for the ticker; with the last chain error when there is one
 push.terrain.TerrainNotReady,expiries,ours:calc.terrain_engine.compute_terrain,Always empty: no chain yet to list an expiry
-push.terrain.TerrainNotReady,flip_note,derived:calc.terrain_engine.flip_note,What the screen says beside Gamma Flip when Schwab's gamma at the price and the flip's curve there differ in sign; None otherwise
+push.terrain.TerrainNotReady,flip_note,derived:calc.terrain_engine.flip_note|derived:calc.math_levels.unpriced_note,"What the screen says beside Gamma Flip: that Schwab's gamma at the price and the flip's curve there differ in sign, and which contracts the curve leaves out; None when neither"
 push.terrain.TerrainNotReady,flip_relation,derived:calc.terrain_engine.price_relations,The live price's side of Gamma Flip: above or below or at; None without both
 push.terrain.TerrainNotReady,flip_relation_text,text:flip_relation,The price's side of Gamma Flip as the screen says it
 push.terrain.TerrainNotReady,gamma_flip,derived:calc.math_levels.gamma_flip_from_profile,Gamma Flip: the price where the book's gamma curve crosses zero; None when not known
@@ -1033,7 +1033,7 @@ push.terrain.TerrainPanel,contracts_used_text,text:contracts_used,The contracts 
 push.terrain.TerrainPanel,dollarized,ours:calc.terrain_engine.compute_terrain,Whether the exposures are in dollars: true when the levels were computed with a price
 push.terrain.TerrainPanel,error,ours:calc.terrain_engine.compute_terrain,Why the levels could not be computed in words; empty when they were
 push.terrain.TerrainPanel,expiries,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The expiries Schwab's chain lists; in date order
-push.terrain.TerrainPanel,flip_note,derived:calc.terrain_engine.flip_note,What the screen says beside Gamma Flip when Schwab's gamma at the price and the flip's curve there differ in sign; None otherwise
+push.terrain.TerrainPanel,flip_note,derived:calc.terrain_engine.flip_note|derived:calc.math_levels.unpriced_note,"What the screen says beside Gamma Flip: that Schwab's gamma at the price and the flip's curve there differ in sign, and which contracts the curve leaves out; None when neither"
 push.terrain.TerrainPanel,flip_relation,derived:calc.terrain_engine.price_relations,The live price's side of Gamma Flip: above or below or at; None without both
 push.terrain.TerrainPanel,flip_relation_text,text:flip_relation,The price's side of Gamma Flip as the screen says it
 push.terrain.TerrainPanel,gamma_flip,derived:calc.math_levels.gamma_flip_from_profile,Gamma Flip: the price where the book's gamma curve crosses zero; None when not known

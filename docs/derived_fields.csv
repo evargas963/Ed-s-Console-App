@@ -222,7 +222,7 @@ first,Whether the row is the first of its strike: a second contract at one strik
 first_ts_recv,The earliest ts_recv among an archive block's rows,ours:stream_spine.CaptureWriter._archive_part
 five_text,"The move of an open's first five minutes as the screen shows it: a recorded open's or today's",derived:open_gap.open_gap_record|derived:open_gap.today_open
 five_up,"Whether an open's first five minutes went up: a recorded open's or today's",derived:open_gap.open_gap_record|derived:open_gap.today_open
-flip_note,What the screen says beside Gamma Flip when Schwab's gamma at the price and the flip's curve there differ in sign; None otherwise,derived:calc.terrain_engine.flip_note
+flip_note,"What the screen says beside Gamma Flip: that Schwab's gamma at the price and the flip's curve there differ in sign, and which contracts the curve leaves out; None when neither",derived:calc.terrain_engine.flip_note|derived:calc.math_levels.unpriced_note
 flip_relation,The live price's side of Gamma Flip: above or below or at; None without both,derived:calc.terrain_engine.price_relations
 flip_relation_text,The price's side of Gamma Flip as the screen says it,text:flip_relation
 flips_2m,How many times the headline changed side; buy to sell or back; in the two minutes to the view's end second,derived:calc.order_flow.readout_card

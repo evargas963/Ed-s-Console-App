@@ -9,13 +9,49 @@ calc.terrain_engine.PriceRelations,flip_relation,derived:calc.terrain_engine.pri
 calc.terrain_engine.PriceRelations,flip_relation_text,text:flip_relation,The price's side of Gamma Flip as the screen says it
 calc.terrain_engine.PriceRelations,put_wall_lean,derived:calc.terrain_engine.price_relations,Gamma Put's label on the chart when breached: where the price is from it; None while it contains and without both
 calc.terrain_engine.PriceRelations,put_wall_state,derived:calc.terrain_engine.price_relations,Whether Gamma Put is where its label claims: containing (below the live price) or breached (the price at or through it); None without both
+calc.terrain_engine.TerrainSnapshot,absolute_gamma_strike,derived:calc.math_exposure_core.pick_absolute_gamma_strike,Gamma Total: the strike with the largest total gamma; None when not known
+calc.terrain_engine.TerrainSnapshot,atm_iv_pct_by_expiry,derived:calc.terrain_engine.atm_by_expiry,Each expiry's at-the-money implied volatility in percent; None for one without both ATM legs priced
+calc.terrain_engine.TerrainSnapshot,call_charm_wall,derived:calc.math_levels.pick_charm_wall_strikes,Charm Call: the strike with the largest call charm; None when not known
+calc.terrain_engine.TerrainSnapshot,call_delta_wall,derived:calc.math_exposure_core.pick_delta_wall_strikes,Delta Call: the strike with the largest call delta; None when not known
+calc.terrain_engine.TerrainSnapshot,call_wall,derived:calc.math_exposure_core.pick_gamma_wall_strikes,Gamma Call: the strike with the largest call gamma; None when not known
+calc.terrain_engine.TerrainSnapshot,computed_ts_utc,clock:chain-received,Our clock when the chain the levels were computed from was received; in seconds since the epoch; a reprice on a kept chain does not move it; None before any levels
+calc.terrain_engine.TerrainSnapshot,contracts_used,derived:calc.math_exposure_core.compute_exposures_by_strike,How many contracts the exposures were computed from
+calc.terrain_engine.TerrainSnapshot,dollarized,ours:calc.terrain_engine.compute_terrain,Whether the exposures are in dollars: true when the levels were computed with a price
+calc.terrain_engine.TerrainSnapshot,error,ours:calc.terrain_engine.compute_terrain,Why the levels could not be computed in words; empty when they were
+calc.terrain_engine.TerrainSnapshot,expiries,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The expiries Schwab's chain lists; in date order
+calc.terrain_engine.TerrainSnapshot,flip_note,derived:calc.terrain_engine.flip_note|derived:calc.math_levels.unpriced_note,"What the screen says beside Gamma Flip: that Schwab's gamma at the price and the flip's curve there differ in sign, and which contracts the curve leaves out; None when neither"
+calc.terrain_engine.TerrainSnapshot,gamma_flip,derived:calc.math_levels.gamma_flip_from_profile,Gamma Flip: the price where the book's gamma curve crosses zero; None when not known
+calc.terrain_engine.TerrainSnapshot,grc,derived:calc.math_levels.compute_gamma_support_levels,GRC: the Gamma Resistance Ceiling; the lowest price above the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
+calc.terrain_engine.TerrainSnapshot,gsf,derived:calc.math_levels.compute_gamma_support_levels,GSF: the Gamma Support Floor; the highest price below the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
+calc.terrain_engine.TerrainSnapshot,headline,derived:calc.terrain_read.build_terrain_read,The regime's one-line read in words
+calc.terrain_engine.TerrainSnapshot,headline_source,derived:calc.terrain_read.build_terrain_read,What the headline is read from in words
+calc.terrain_engine.TerrainSnapshot,hvp,derived:calc.math_exposure_core.pick_volatility_point_strikes,Gamma Net Negative: the strike with the most negative net GEX; None when not known
+calc.terrain_engine.TerrainSnapshot,key_delta_strike,derived:calc.math_exposure_core.pick_key_delta_strike,Delta Total: the strike with the largest total delta; None when not known
+calc.terrain_engine.TerrainSnapshot,lvp,derived:calc.math_exposure_core.pick_volatility_point_strikes,Gamma Net Positive: the strike with the most positive net GEX; None when not known
+calc.terrain_engine.TerrainSnapshot,max_pain,derived:calc.math_levels.compute_max_pain,Max Pain: the strike where the front expiry's open interest pays out least; None when not known
+calc.terrain_engine.TerrainSnapshot,max_pain_dte,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,The day count Schwab sent for the front expiry: the one Max Pain is computed on; None when Schwab sent none
+calc.terrain_engine.TerrainSnapshot,net_gex_at_spot,derived:calc.math_exposure_core.book_net_gex,Net gamma exposure of the whole book at the price; in dollars per 1% move; None when not known
+calc.terrain_engine.TerrainSnapshot,net_gex_left_out,derived:calc.terrain_engine.net_gex_left_out,The contracts net GEX leaves out and why in words; None when it leaves none
+calc.terrain_engine.TerrainSnapshot,pcr_all,derived:calc.math_exposure_core.put_call_oi_ratio,The put/call open interest ratio over every expiry; None with a strike's open interest unknown or no call open interest
+calc.terrain_engine.TerrainSnapshot,pcr_by_expiry,derived:calc.math_exposure_core.put_call_oi_ratio,Each expiry's put/call open interest ratio; None for one with a strike's open interest unknown or no call open interest
+calc.terrain_engine.TerrainSnapshot,pin_candidate,derived:calc.terrain_engine.pin_by_open_interest,OI Pin: the strike with the most open interest within one expected move; of the expiry settling at today's close; None when not known
+calc.terrain_engine.TerrainSnapshot,put_charm_wall,derived:calc.math_levels.pick_charm_wall_strikes,Charm Put: the strike with the largest put charm; None when not known
+calc.terrain_engine.TerrainSnapshot,put_delta_wall,derived:calc.math_exposure_core.pick_delta_wall_strikes,Delta Put: the strike with the largest put delta; None when not known
+calc.terrain_engine.TerrainSnapshot,put_wall,derived:calc.math_exposure_core.pick_gamma_wall_strikes,Gamma Put: the strike with the largest put gamma; None when not known
+calc.terrain_engine.TerrainSnapshot,regime,derived:calc.terrain_read.build_terrain_read,The gamma regime: the sign of net GEX at the price; unavailable when that is unknown or zero or there is no price
+calc.terrain_engine.TerrainSnapshot,same_day,derived:calc.terrain_engine.same_day_levels,Each same-day (0DTE) level by its id: from the nearest listed expiry's contracts alone; None for one not known
+calc.terrain_engine.TerrainSnapshot,schema_version,ours:calc.terrain_engine.compute_terrain,The snapshot's layout version
+calc.terrain_engine.TerrainSnapshot,strikes_used,derived:calc.terrain_engine.compute_terrain,How many strikes the exposures cover
+calc.terrain_engine.TerrainSnapshot,ticker,watchlist:ticker|asked:ticker,The ticker the levels are computed for: one the operator listed or one the page asked for (SPX is $SPX)
 calc.terrain_engine.TotalGammaChange,absolute_gamma_strike_after,derived:calc.terrain_engine.total_gamma_record,Gamma Total's strike after a move: the book's largest total gamma strike now
 calc.terrain_engine.TotalGammaChange,absolute_gamma_strike_before,derived:calc.terrain_engine.total_gamma_record,Gamma Total's strike before a move: the book's largest total gamma strike last known
 calc.terrain_engine.TotalGammaChange,book,derived:calc.terrain_engine.total_gamma_record,"Which book a Gamma Total move is of: ""Regular"" (every expiry) or ""0DTE"" (the same-day expiry)"
+calc.terrain_engine._Flip,flip_note,derived:calc.terrain_engine.flip_note|derived:calc.math_levels.unpriced_note,"What the screen says beside Gamma Flip: that Schwab's gamma at the price and the flip's curve there differ in sign, and which contracts the curve leaves out; None when neither"
 calc.terrain_engine._Flip,gamma_flip,derived:calc.math_levels.gamma_flip_from_profile,Gamma Flip: the price where the book's gamma curve crosses zero; None when not known
 calc.terrain_engine._Flip,grc,derived:calc.math_levels.compute_gamma_support_levels,GRC: the Gamma Resistance Ceiling; the lowest price above the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
 calc.terrain_engine._Flip,gsf,derived:calc.math_levels.compute_gamma_support_levels,GSF: the Gamma Support Floor; the highest price below the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
 calc.terrain_engine._MaxPain,max_pain,derived:calc.math_levels.compute_max_pain,Max Pain: the strike where the front expiry's open interest pays out least; None when not known
+calc.terrain_engine._MaxPain,max_pain_dte,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,The day count Schwab sent for the front expiry: the one Max Pain is computed on; None when Schwab sent none
 calc.terrain_engine._Walls,absolute_gamma_strike,derived:calc.math_exposure_core.pick_absolute_gamma_strike,Gamma Total: the strike with the largest total gamma; None when not known
 calc.terrain_engine._Walls,call_delta_wall,derived:calc.math_exposure_core.pick_delta_wall_strikes,Delta Call: the strike with the largest call delta; None when not known
 calc.terrain_engine._Walls,call_wall,derived:calc.math_exposure_core.pick_gamma_wall_strikes,Gamma Call: the strike with the largest call gamma; None when not known
