@@ -363,8 +363,7 @@ NO_TEST_CHANGES = "## Test changes\n\nnone\n"
 
 
 def _declared(repo: Path, body: str) -> list[str]:
-    """Return what the check refuses with `body` as the description."""
-    _commit(repo)
+    """Return what the check refuses with `body` as the description, the change committed."""
     return [v for v in ci.violations(repo, "main", body) if "## Test changes" in v]
 
 
@@ -382,6 +381,7 @@ def test_a_changed_expectation_with_no_source_is_refused_and_with_one_passes(rep
     _git(repo, "merge", "-q", "--ff-only", "main")
     write(repo, "tests/test_a.py", "COUNT = 3\n\n\n" + SURVIVES.replace("2 == 2", "2 == 3"))
     write(repo, "tests/fixtures/capture.json", '{"bid": 2}\n')
+    _commit(repo)
     refused = _declared(repo, NO_TEST_CHANGES)
     assert {v.split(":")[0] for v in refused} == {"tests/test_a.py", "tests/fixtures/capture.json"}
     unsourced = "## Test changes\n\n- tests/test_a.py: made it pass\n"
@@ -398,5 +398,6 @@ def test_a_new_test_or_assertion_moves_no_expectation(repo):
     write(repo, "tests/test_a.py", SURVIVES + "\n\ndef test_y():\n    assert 4 == 4\n")
     write(repo, "tests/test_new.py", "def test_new():\n    assert 5 == 5\n")
     write(repo, "tests/fixtures/new.json", "{}\n")
+    _commit(repo)
     assert _declared(repo, NO_TEST_CHANGES) == []
     assert ci.violations(repo, "main") == []
