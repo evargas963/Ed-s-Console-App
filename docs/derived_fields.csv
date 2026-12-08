@@ -43,6 +43,7 @@ band_left,The interval's low end; in percent of the bar's width,derived:open_gap
 band_width,The interval's width; in percent of the bar's width,derived:open_gap.open_gap_record
 banner_said,The heatmap's banner: that there is no live surface; after the state's words when one is warming or requested,ours:push.surface._no_surface
 bar_source,Where the snapshot's bars come from in words; None with no snapshot,ours:calc.liquidity_value_engine.build_price_level_snapshot
+bars,"The chart's bars, oldest first: Schwab's own bar where Schwab sends that timeframe, else rolled up from Schwab's 1-minute bars; the bars Schwab has not sent whole yet, built from the price row's last trades",schwab:streaming.ChartEquity.OPEN_PRICE|schwab:streaming.ChartEquity.HIGH_PRICE|schwab:streaming.ChartEquity.LOW_PRICE|schwab:streaming.ChartEquity.CLOSE_PRICE|schwab:streaming.ChartEquity.VOLUME|schwab:streaming.ChartEquity.CHART_TIME_MILLIS|schwab:pricehistory.candles.*.open|schwab:pricehistory.candles.*.high|schwab:pricehistory.candles.*.low|schwab:pricehistory.candles.*.close|schwab:pricehistory.candles.*.volume|schwab:pricehistory.candles.*.datetime|derived:push.bars.aggregate_bars|derived:live_price_rows.bar_change|derived:calc.forming_bar.next_built|schwab:streaming.LevelOneEquity.OPEN_PRICE|schwab:streaming.LevelOneEquity.HIGH_PRICE|schwab:streaming.LevelOneEquity.LOW_PRICE|schwab:streaming.LevelOneEquity.REGULAR_MARKET_LAST_PRICE|schwab:streaming.LevelOneEquity.TOTAL_VOLUME
 bars_without_volume,How many of those bars sent no volume and are in neither the profile nor the VWAP,derived:calc.liquidity_value_engine.compute_volume_profile_levels
 basis,How the profile is estimated in words: each RTH 1-minute bar's volume spread evenly over its range; not trades observed at a price,ours:push.levels._profile
 beside_zero_dte,The levels the Levels view lists under the 0DTE rows: every level not among them,derived:push.levels.levels_payload
@@ -103,6 +104,7 @@ calls_reading_text,The calls' reading as the screen shows it: signed; to two dec
 capabilities,Schwab's state as the daemon's heartbeat says it,ours:server.health
 cards,The summary's cards; each its Card,ours:push.confluence._cards
 carried_text,The whole book's level as the screen shows it,text:carried
+cells,"A heatmap's grid cells: the book heatmap's, one per time column and price with a size; the gamma heatmap's, the window's rows cut to the columns drawn",derived:app.options.order_flow.history.book_heatmap_for_ticker|derived:calc.terrain_engine.strike_window
 centre,"The strike a window's rows are centred on: the one the page panned to (the matrix's: the one it was last served, while the live price lies within its rows: push.confluence._held_window asks with it); else the listed strike nearest the live price; None with neither",derived:calc.terrain_engine.strike_window
 centre_text,The centre strike as the screen shows it,text:centre
 chain_basis,Which chain the levels were computed from; by its label,ours:server._publish_levels
@@ -232,6 +234,7 @@ gsf,GSF: the Gamma Support Floor; the highest price below the live price where t
 gsf_text,GSF as the screen shows it,text:gsf
 heading_said,The selected strike's heading: the strike and its distance from the price when known,ours:calc.confluence_composite.at_price
 handled_ts,Our clock when the console's watchlist add or removal was handled,clock:handled
+headline,The regime's one-line read in words,derived:calc.terrain_read.build_terrain_read
 headline_source,What the headline is read from in words,derived:calc.terrain_read.build_terrain_read
 health,How long ago each Schwab service last carried data; by Schwab service,ours:stream_spine.HealthRegistry.report
 held_bytes,The memory the waiting messages take; in bytes,ours:stream_spine.CaptureWriter.status
@@ -628,3 +631,4 @@ zone_label,The zone's type as the screen names it: Support (below the live price
 zone_low,The zone's low edge: the lowest of the levels clustered in it,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones
 zone_low_text,The low edge as the screen shows it,text:zone_low
 zone_side,The zone's side as the map colours it: support or resistance or value,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones
+zones,"The session's liquidity zones: the price levels and the terrain's option levels clustered; nearest the live price first; empty with no levels",derived:calc.liquidity_value_engine.cluster_price_levels_into_zones|ours:push.liquidity._no_liquidity
