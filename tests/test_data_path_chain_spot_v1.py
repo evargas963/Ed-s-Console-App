@@ -92,7 +92,7 @@ def test_the_chain_carries_its_spot_from_the_daemon_to_the_levels_and_the_captur
     finally:
         _forget()
     # the price the levels were computed at, kept with the publication (no panel carries it)
-    assert (held.snap.spot, held.spot_as_of_ts_utc, held.spot_source) == (
+    assert (held.snap.spot, held.priced_at[2], held.priced_at[1]) == (
         LAST,
         TRADED,
         server.SPOT_SOURCE_PLANE,
@@ -156,7 +156,7 @@ def test_a_capture_stored_without_the_chains_spot_has_no_price(tmp_path):
     finally:
         _forget()
     for held in published:
-        assert (held.snap.spot, held.spot_source, held.spot_as_of_ts_utc) == (
+        assert (held.snap.spot, held.priced_at[1], held.priced_at[2]) == (
             None,
             server.SPOT_SOURCE_NONE,
             None,
@@ -202,4 +202,4 @@ def test_a_chain_after_its_window_keeps_the_close_price_never_a_later_print():
         with level_store._lock:
             level_store._levels.pop(TK, None)
     assert held is closed, "nothing published after the close"
-    assert (held.snap.spot, held.spot_as_of_ts_utc) == (CRWD.spot, inside.timestamp())
+    assert (held.snap.spot, held.priced_at[2]) == (CRWD.spot, inside.timestamp())

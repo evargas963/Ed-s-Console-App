@@ -139,6 +139,7 @@ calls_bar,The options book summary's calls bar: resting bid against resting ask;
 calls_reading,The options lean's calls reading: resting bid less resting ask over their sum; -1 to +1; None when not known,derived:calc.option_book.lean
 calls_reading_text,The calls' reading as the screen shows it: signed; to two decimals,text:calls_reading
 capabilities,Schwab's state as the daemon's heartbeat says it,ours:server.health
+captures_key,Which stored captures the prior day's levels were read from: the ticker's newest stored capture's time and the chain's ET date; the prior day is computed again only when it changes,ours:server._prior
 cards,The summary's cards; each its Card,ours:push.confluence._cards
 cells,"A heatmap's grid cells: the book heatmap's, one per time column and price with a size; the gamma heatmap's, the window's rows cut to the columns drawn",derived:app.options.order_flow.history.book_heatmap_for_ticker|derived:calc.terrain_engine.strike_window
 centre,"The strike a window's rows are centred on: the one the page panned to (the matrix's: the one it was last served, while the live price lies within its rows: push.confluence._held_window asks with it); else the listed strike nearest the live price; None with neither",derived:calc.terrain_engine.strike_window
@@ -265,6 +266,7 @@ gamma_here_reason,Why the gamma here is a dash; None when known,ours:calc.conflu
 gamma_here_text,That gamma's sign in words,text:gamma_here
 gamma_left_out,A strike's contracts with open interest above 0 the gamma sums leave out: no gamma term from what Schwab sent (the Greek or the multiplier),derived:calc.math_exposure_core.compute_exposures_by_strike
 gamma_left_out_oi,The open interest of a strike's contracts the gamma sums leave out,derived:calc.math_exposure_core.compute_exposures_by_strike
+gamma_surface,A ticker's gamma heatmap grid as its levels were published; None without a price or a book,derived:server.project_gamma_surface
 gamma_text,The contract's gamma as the screen shows it: every digit Schwab sent; None with no gamma,text:gamma
 gap_text,"An open's gap as the screen shows it: an arrow and its signed percent; a recorded open's or today's (before the open Schwab's NET_CHANGE_PERCENT)",derived:open_gap.open_gap_record|schwab:streaming.LevelOneEquity.NET_CHANGE_PERCENT|derived:open_gap.today_open
 gap_up,"Whether an open's gap is up: a recorded open's or today's; None with no gap and with a gap of 0",derived:open_gap.open_gap_record|schwab:streaming.LevelOneEquity.NET_CHANGE_PERCENT|derived:open_gap.today_open
@@ -438,6 +440,7 @@ options_lean,"The options lean of Options Level II's summary: the plain average 
 others,The other direction for reference; each its GapFollowed; none when no open gapped that way,derived:open_gap.open_gap_record
 outage,"Why the row is not live, in words; None while it is live",derived:live_market_plane.live_state
 outcome,What happened to the ticker a watchlist request named (capture's ADDED and the rest),ours:app.market_data.schwab.streaming.capture.Daemon.watchlist_request
+overlaid_from,"What each priced contract took its newest values from: its streamed record, or its newest /quotes answer with Schwab's time on it",derived:calc.math_exposure_core.overlay_sources
 pace_hover,Always None: pace is not held yet,ours:calc.confluence_composite._look_cells
 pace_reason,Why pace is a dash: its baseline of 20 sessions is not held yet,ours:calc.confluence_composite._look_cells
 pace_text,Always None: pace is not held yet,ours:calc.confluence_composite._look_cells
@@ -475,7 +478,10 @@ premium,The print's premium: its price times its size times the contract's multi
 premium_text,The premium as the screen shows it,text:premium
 previous_cut_ts,The cut of the look-back checkpoint this one adds to; None for the day's first,ours:app.options.order_flow.state.OrderFlowState.checkpoint
 price_text,The price as the screen shows it,text:price
+priced_at,"The price a publication of levels is computed at, with its source and its time: (price, source, time); a chain's spot as Schwab sent it with its trade time, or for a reprice the live price, or the last one published while Schwab has sent none",ours:server._priced_at
+priced_chain,A ticker's chain priced with the values Schwab pushed since it was sent: each contract with its newest values,derived:server._price_chain_values
 prior,The strike's net GEX the prior session; None when that day holds none for it,derived:calc.terrain_engine.positioning_migration
+prior_day,"The prior market day's levels, computed once from the stored close capture; None when none is held",derived:server._prior
 prior_value_area,The prior session's value area the chart shades; its PriorValueArea; None when it is absent,derived:calc.liquidity_value_engine.get_previous_day_levels
 producer,"The function that produced a level; by name",ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict|ours:push.levels._carried_rows
 profile_note,The chart foot's sentence for the volume profile: its basis with the RTH bars that sent no volume and are not in it; or why none is drawn,derived:push.levels._profile_note
@@ -577,6 +583,7 @@ sigma_text,That distance as the screen shows it,text:sigma
 sign_in,The header's Schwab sign-in; None while the daemon has no chain sweep,ours:app.market_data.schwab.streaming.capture.sign_in_line
 since_ct,The window's start as the screen shows it; in Central Time,text:since_ts
 since_ts,The heatmap window's start: Schwab's BOOK_TIME of the oldest book in it; in seconds since the epoch,schwab:streaming.Book.BOOK_TIME|derived:app.options.order_flow.history.book_heatmap_for_ticker
+snap,A ticker's levels as computed from its priced chain at its price: its TerrainSnapshot,derived:calc.terrain_engine.compute_terrain
 snapshot_age_text,The age of the snapshot's time at the panel's instant as the screen shows it; None with no snapshot,derived:time_et.age_text
 snapshot_said,The snapshot's time with its age as one phrase; None with no snapshot,text:snapshot_time_ct
 snapshot_state,The snapshot's state: whole or degraded (degraded names the input) or none published yet,ours:push.levels._snapshot
@@ -623,6 +630,7 @@ summed,Whether the row is in the summary: its call and its put both have a book,
 summed_text,Which strikes the summary sums in words: those whose call and put both have a Schwab book,derived:calc.option_book.summary
 summary,Where today's value area sits against the prior day's and VWAP against today's; its ValueSummary; None when the snapshot reads none,derived:calc.liquidity_value_engine.value_area_relation|derived:calc.liquidity_value_engine.vwap_against_value
 surface_seq,The grid's revision: new with every publication and restamp,ours:server._publish_levels
+surface_symbols,"Every contract symbol a ticker's heatmap cells name, read once as its levels are published",ours:server._published_surface
 symbols,"A heatmap cell's side on the stream, its contracts: each symbol as Schwab listed it, gathered for the side's stream state",schwab:chains.callExpDateMap.*.symbol|schwab:chains.putExpDateMap.*.symbol|ours:server._stamp_gamma_surface_cell_stream_state
 symbols_held,How many symbols a feed is subscribed to at the check,ours:app.market_data.schwab.streaming.capture.record_feed_status
 symbols_json,The symbols the request named; a JSON list,asked:keys
@@ -660,6 +668,7 @@ top_of_book,The ticker's bid and ask and their sizes as Schwab last streamed eac
 top_outage,Why the ticker's top of book is not live in words; None while it is live,derived:live_market_plane.live_state
 total,The call's and the put's values summed,derived:calc.math_exposure_core.strike_oi_legs|derived:calc.math_exposure_core.strike_volume_legs
 total_depth,The bid total plus the ask total; in shares; None when a side has no level,derived:calc.order_flow._views
+total_gamma,"The largest total gamma strike last known in each column, and the newest publication that moved it since the program started; its TotalGammaRecord",derived:calc.terrain_engine.total_gamma_record
 total_gamma_change,"The newest move of Gamma Total since the program started; its TotalGammaMoveText; None before any levels moved",ours:push.terrain.terrain|derived:calc.terrain_engine.total_gamma_record
 total_text,The total as the screen shows it,text:total_depth
 touch_flag,The touch state as the card flags it; None with neither,text:touch_state

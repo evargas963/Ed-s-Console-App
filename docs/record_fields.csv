@@ -159,6 +159,18 @@ option_contract.StreamedTop,BID_SIZE,schwab:streaming.LevelOneEquity.BID_SIZE|sc
 option_contract.StreamedTop,MARK,schwab:streaming.LevelOneEquity.MARK|schwab:streaming.LevelOneOption.MARK,The symbol's mark its LEVELONE stream last sent; None until one is sent
 option_contract.StreamedTop,MONEY_INTRINSIC_VALUE,schwab:streaming.LevelOneOption.MONEY_INTRINSIC_VALUE,The contract's intrinsic value LEVELONE_OPTIONS last sent; None until one is sent
 option_contract.StreamedTop,QUOTE_TIME_MILLIS,schwab:streaming.LevelOneEquity.QUOTE_TIME_MILLIS|schwab:streaming.LevelOneOption.QUOTE_TIME_MILLIS,The symbol's quote time its LEVELONE stream last sent; in milliseconds since the epoch; None until one is sent
+state.level_store.PublishedLevels,captures_key,ours:server._prior,Which stored captures the prior day's levels were read from: the ticker's newest stored capture's time and the chain's ET date; the prior day is computed again only when it changes
+state.level_store.PublishedLevels,chain_basis,ours:server._publish_levels,Which chain the levels were computed from; by its label
+state.level_store.PublishedLevels,computed_ts_utc,clock:chain-received,Our clock when the chain the levels were computed from was received
+state.level_store.PublishedLevels,gamma_surface,derived:server.project_gamma_surface,A ticker's gamma heatmap grid as its levels were published; None without a price or a book
+state.level_store.PublishedLevels,levels_ts_utc,derived:server._publish_levels,The newest time Schwab put on a value the levels were priced with
+state.level_store.PublishedLevels,overlaid_from,derived:calc.math_exposure_core.overlay_sources,"What each priced contract took its newest values from: its streamed record, or its newest /quotes answer with Schwab's time on it"
+state.level_store.PublishedLevels,priced_at,ours:server._priced_at,"The price a publication of levels is computed at, with its source and its time: (price, source, time); a chain's spot as Schwab sent it with its trade time, or for a reprice the live price, or the last one published while Schwab has sent none"
+state.level_store.PublishedLevels,priced_chain,derived:server._price_chain_values,A ticker's chain priced with the values Schwab pushed since it was sent: each contract with its newest values
+state.level_store.PublishedLevels,prior_day,derived:server._prior,"The prior market day's levels, computed once from the stored close capture; None when none is held"
+state.level_store.PublishedLevels,snap,derived:calc.terrain_engine.compute_terrain,A ticker's levels as computed from its priced chain at its price: its TerrainSnapshot
+state.level_store.PublishedLevels,surface_symbols,ours:server._published_surface,"Every contract symbol a ticker's heatmap cells name, read once as its levels are published"
+state.level_store.PublishedLevels,total_gamma,derived:calc.terrain_engine.total_gamma_record,"The largest total gamma strike last known in each column, and the newest publication that moved it since the program started; its TotalGammaRecord"
 stream_spine.BarMessage,src,ours:feed.connection.bus_message,The feed the bar came from: schwab_chart
 stream_spine.ChainAnswerMessage,src,ours:feed.chain_sweep.chain_answer_message,The feed the answer came from: schwab_chains
 stream_spine.ExpirationsAnswerMessage,src,ours:feed.chain_sweep.expirations_answer_message,The feed the answer came from: schwab_expirations
