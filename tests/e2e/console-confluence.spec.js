@@ -143,7 +143,7 @@ const STOPPED_ROW = priceRow("SPY", 773.1269, {
   feed_live: false,
   feed_label: "OFFLINE",
   outage: "Schwab's stock quotes feed down during After-Hours",
-  trade_time_ct: "Thu 10/22 03:39 PM CT",
+  TRADE_TIME_MILLIS_text: "Thu 10/22 03:39 PM CT",
   trade_age_text: "1h 21m",
 });
 
@@ -215,7 +215,7 @@ const UNSENT_ROW = {
   feed_live: false,
   feed_label: "OFFLINE",
   outage: "Schwab's stock quotes feed down during Closed",
-  trade_time_ct: null,
+  TRADE_TIME_MILLIS_text: null,
   trade_age_text: null,
   trade_said: "no trade sent",
 };

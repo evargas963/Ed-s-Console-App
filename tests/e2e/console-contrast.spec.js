@@ -50,7 +50,7 @@ const STOPPED_PRICE = priceRow("SPY", 773.1269, {
   feed_live: false,
   feed_label: "OFFLINE",
   outage: "Schwab's stock quotes feed down during After-Hours",
-  trade_time_ct: "Thu 10/22 03:39 PM CT",
+  TRADE_TIME_MILLIS_text: "Thu 10/22 03:39 PM CT",
   trade_age_text: "1h 21m",
 });
 for (const theme of ["dark", "light"]) {

@@ -461,8 +461,8 @@ test.describe("D — Gamma Flow subview", () => {
     await expect(rowV(page, "ages.quote_age_sec")).toHaveText(FIXTURE.quote_when_age_text);
     await page.clock.runFor(3500); // past the push's 3 s silence (PRICE_SILENCE_MS): no rows came
     // an age served is the age when it was served, not the age now: each time alone
-    await expect(rowV(page, "ages.book_age_sec")).toHaveText(FIXTURE.book_time_ct);
-    await expect(rowV(page, "ages.quote_age_sec")).toHaveText(FIXTURE.quote_time_ct);
+    await expect(rowV(page, "ages.book_age_sec")).toHaveText(FIXTURE.BOOK_TIME_text);
+    await expect(rowV(page, "ages.quote_age_sec")).toHaveText(FIXTURE.QUOTE_TIME_MILLIS_text);
   });
 
   test("a contract the daemon does not stream reads NOT STREAMED and its data recedes", async ({

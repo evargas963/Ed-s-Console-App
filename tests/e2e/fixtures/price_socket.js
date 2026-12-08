@@ -27,10 +27,10 @@ function priceRow(ticker, spot, extra = {}) {
     },
     extra,
   );
-  const traded = row.trade_time_ct != null;
+  const traded = row.TRADE_TIME_MILLIS_text != null;
   if (!("trade_age_text" in row)) row.trade_age_text = traded ? "1s" : null;
   if (!("trade_said" in row))
-    row.trade_said = traded ? "last trade " + row.trade_time_ct : "no trade sent";
+    row.trade_said = traded ? "last trade " + row.TRADE_TIME_MILLIS_text : "no trade sent";
   return row;
 }
 // The selected ticker's expiry list as the program sends it after the subscribe's `symbols` frame
