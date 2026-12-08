@@ -938,7 +938,7 @@
         : ' <span class="liq-line">Difference: ' +
           esc(orDash(v.difference_text)) +
           " shares · Total depth: " +
-          esc(orDash(v.total_text)) +
+          esc(orDash(v.total_depth_text)) +
           " shares</span>") +
       "</figcaption></figure>"
     );
@@ -978,7 +978,7 @@
       (r.touch_pct == null ? "" : '<i style="left:' + liqLeft(r.touch_pct) + '"></i>') +
       "</div></div>" +
       '<div><div class="liq-lbl"><span>IMBALANCE</span><span class="liq-pill plain">◷ ' +
-      esc(orDash(v.held_text)) + // served: how long the side has stood; none known, "-"
+      esc(orDash(v.held_sec_text)) + // served: how long the side has stood; none known, "-"
       "</span></div>" +
       (v.lean_series
         ? '<div class="liq-lean"><span>2m</span>' +

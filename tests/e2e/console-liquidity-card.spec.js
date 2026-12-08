@@ -240,12 +240,16 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
       "Asks",
       w.ask_total_text,
       w.sentence,
-      "Difference: " + w.difference_text + " shares · Total depth: " + w.total_text + " shares",
+      "Difference: " +
+        w.difference_text +
+        " shares · Total depth: " +
+        w.total_depth_text +
+        " shares",
       "VENUES",
       "TOP OF BOOK",
       LIVE_COMP.touch_pct_text,
       "IMBALANCE",
-      w.held_text,
+      w.held_sec_text,
       w.flips_2m + " flips in 2 min",
       "Green NYSE · Red Nasdaq · Gold Aggregate · White ring marks the selected venue",
       "Top-5 spans, bid / ask: NYSE " +
