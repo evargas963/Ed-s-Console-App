@@ -1,0 +1,124 @@
+record,field,source,holds
+calc.liquidity_models.SnapshotSummary,value_state,derived:calc.liquidity_value_engine.value_area_relation,Where today's value area sits against the prior day's; by its id; None when not known
+calc.liquidity_models.SnapshotSummary,vwap_relation,derived:calc.liquidity_value_engine.vwap_against_value,Where VWAP sits against today's value area: above or below or inside; by its id; None when not known
+calc.math_levels.GammaSupport,grc,derived:calc.math_levels.compute_gamma_support_levels,GRC: the Gamma Resistance Ceiling; the lowest price above the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
+calc.math_levels.GammaSupport,gsf,derived:calc.math_levels.compute_gamma_support_levels,GSF: the Gamma Support Floor; the highest price below the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
+calc.terrain_engine.PriceRelations,call_wall_lean,derived:calc.terrain_engine.price_relations,Gamma Call's label on the chart when breached: where the price is from it; None while it contains and without both
+calc.terrain_engine.PriceRelations,call_wall_state,derived:calc.terrain_engine.price_relations,Whether Gamma Call is where its label claims: containing (above the live price) or breached (the price at or through it); None without both
+calc.terrain_engine.PriceRelations,flip_relation,derived:calc.terrain_engine.price_relations,The live price's side of Gamma Flip: above or below or at; None without both
+calc.terrain_engine.PriceRelations,flip_relation_text,text:flip_relation,The price's side of Gamma Flip as the screen says it
+calc.terrain_engine.PriceRelations,put_wall_lean,derived:calc.terrain_engine.price_relations,Gamma Put's label on the chart when breached: where the price is from it; None while it contains and without both
+calc.terrain_engine.PriceRelations,put_wall_state,derived:calc.terrain_engine.price_relations,Whether Gamma Put is where its label claims: containing (below the live price) or breached (the price at or through it); None without both
+calc.terrain_engine.SameDayLevels,same_day,derived:calc.terrain_engine.same_day_levels,Each same-day (0DTE) level by its id: from the nearest listed expiry's contracts alone; None for one not known
+calc.terrain_engine.SameDayLevels,same_day_left_out,derived:calc.math_levels.unpriced_note,"Which contracts the same-day levels' gamma curve could not price, in words; None when it priced every one or they are absent"
+calc.terrain_engine.SameDayLevels,same_day_repriced_from,derived:calc.terrain_engine.same_day_levels,"The expiry the same-day levels were re-priced from to today's close; None when they are today's own expiry as held, or absent"
+calc.terrain_engine.TerrainSnapshot,absolute_gamma_strike,derived:calc.math_exposure_core.pick_absolute_gamma_strike,Gamma Total: the strike with the largest total gamma; None when not known
+calc.terrain_engine.TerrainSnapshot,atm_iv_pct_by_expiry,derived:calc.terrain_engine.atm_by_expiry,Each expiry's at-the-money implied volatility in percent; None for one without both ATM legs priced
+calc.terrain_engine.TerrainSnapshot,atm_strikes_by_expiry,derived:calc.terrain_engine.atm_by_expiry,"Each expiry's two strikes either side of the forward its at-the-money volatility is read between (below, above); None for one without both ATM legs priced"
+calc.terrain_engine.TerrainSnapshot,call_charm_wall,derived:calc.math_levels.pick_charm_wall_strikes,Charm Call: the strike with the largest call charm; None when not known
+calc.terrain_engine.TerrainSnapshot,call_delta_wall,derived:calc.math_exposure_core.pick_delta_wall_strikes,Delta Call: the strike with the largest call delta; None when not known
+calc.terrain_engine.TerrainSnapshot,call_wall,derived:calc.math_exposure_core.pick_gamma_wall_strikes,Gamma Call: the strike with the largest call gamma; None when not known
+calc.terrain_engine.TerrainSnapshot,computed_ts_utc,clock:chain-received,Our clock when the chain the levels were computed from was received; in seconds since the epoch; a reprice on a kept chain does not move it; None before any levels
+calc.terrain_engine.TerrainSnapshot,contracts_used,derived:calc.math_exposure_core.compute_exposures_by_strike,How many contracts the exposures were computed from
+calc.terrain_engine.TerrainSnapshot,dollarized,ours:calc.terrain_engine.compute_terrain,Whether the exposures are in dollars: true when the levels were computed with a price
+calc.terrain_engine.TerrainSnapshot,error,ours:calc.terrain_engine.compute_terrain,Why the levels could not be computed in words; empty when they were
+calc.terrain_engine.TerrainSnapshot,expiries,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The expiries Schwab's chain lists; in date order
+calc.terrain_engine.TerrainSnapshot,flip_note,derived:calc.terrain_engine.flip_note|derived:calc.math_levels.unpriced_note,"What the screen says beside Gamma Flip: that Schwab's gamma at the price and the flip's curve there differ in sign, and which contracts the curve leaves out; None when neither"
+calc.terrain_engine.TerrainSnapshot,gamma_flip,derived:calc.math_levels.gamma_flip_from_profile,Gamma Flip: the price where the book's gamma curve crosses zero; None when not known
+calc.terrain_engine.TerrainSnapshot,grc,derived:calc.math_levels.compute_gamma_support_levels,GRC: the Gamma Resistance Ceiling; the lowest price above the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
+calc.terrain_engine.TerrainSnapshot,gsf,derived:calc.math_levels.compute_gamma_support_levels,GSF: the Gamma Support Floor; the highest price below the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
+calc.terrain_engine.TerrainSnapshot,headline,derived:calc.terrain_read.build_terrain_read,The regime's one-line read in words
+calc.terrain_engine.TerrainSnapshot,headline_source,derived:calc.terrain_read.build_terrain_read,What the headline is read from in words
+calc.terrain_engine.TerrainSnapshot,hvp,derived:calc.math_exposure_core.pick_volatility_point_strikes,Gamma Net Negative: the strike with the most negative net GEX; None when not known
+calc.terrain_engine.TerrainSnapshot,key_delta_strike,derived:calc.math_exposure_core.pick_key_delta_strike,Delta Total: the strike with the largest total delta; None when not known
+calc.terrain_engine.TerrainSnapshot,lvp,derived:calc.math_exposure_core.pick_volatility_point_strikes,Gamma Net Positive: the strike with the most positive net GEX; None when not known
+calc.terrain_engine.TerrainSnapshot,max_pain,derived:calc.math_levels.compute_max_pain,Max Pain: the strike where the front expiry's open interest pays out least; None when not known
+calc.terrain_engine.TerrainSnapshot,max_pain_dte,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,The day count Schwab sent for the front expiry: the one Max Pain is computed on; None when Schwab sent none
+calc.terrain_engine.TerrainSnapshot,net_gex_at_spot,derived:calc.math_exposure_core.book_net_gex,Net gamma exposure of the whole book at the price; in dollars per 1% move; None when not known
+calc.terrain_engine.TerrainSnapshot,net_gex_left_out,derived:calc.terrain_engine.net_gex_left_out,The contracts net GEX leaves out and why in words; None when it leaves none
+calc.terrain_engine.TerrainSnapshot,pcr_all,derived:calc.math_exposure_core.put_call_oi_ratio,The put/call open interest ratio over every expiry; None with a strike's open interest unknown or no call open interest
+calc.terrain_engine.TerrainSnapshot,pcr_by_expiry,derived:calc.math_exposure_core.put_call_oi_ratio,Each expiry's put/call open interest ratio; None for one with a strike's open interest unknown or no call open interest
+calc.terrain_engine.TerrainSnapshot,pcr_volume_all,derived:calc.math_exposure_core.put_call_volume_ratio,The put/call volume ratio over every expiry; None with a contract's volume unreported or no call traded
+calc.terrain_engine.TerrainSnapshot,pcr_volume_by_expiry,derived:calc.math_exposure_core.put_call_volume_ratio,Each expiry's put/call volume ratio; None for one with a contract's volume unreported or no call traded
+calc.terrain_engine.TerrainSnapshot,pin_candidate,derived:calc.terrain_engine.pin_by_open_interest,OI Pin: the strike with the most open interest within one expected move; of the expiry settling at today's close; None when not known
+calc.terrain_engine.TerrainSnapshot,pin_expected_moves,derived:calc.terrain_engine.pin_by_open_interest,"OI Pin's distance from the price in expected moves: ln(price/strike) / (sigma * sqrt(T)); None when OI Pin is not known"
+calc.terrain_engine.TerrainSnapshot,pin_minutes_to_close,derived:calc.terrain_engine.pin_by_open_interest,The minutes from the read to the close OI Pin's expiry settles at; None when OI Pin is not known
+calc.terrain_engine.TerrainSnapshot,pin_strike_widths,derived:calc.terrain_engine.pin_by_open_interest,OI Pin's distance from the price in strike widths; None when OI Pin is not known
+calc.terrain_engine.TerrainSnapshot,put_charm_wall,derived:calc.math_levels.pick_charm_wall_strikes,Charm Put: the strike with the largest put charm; None when not known
+calc.terrain_engine.TerrainSnapshot,put_delta_wall,derived:calc.math_exposure_core.pick_delta_wall_strikes,Delta Put: the strike with the largest put delta; None when not known
+calc.terrain_engine.TerrainSnapshot,put_wall,derived:calc.math_exposure_core.pick_gamma_wall_strikes,Gamma Put: the strike with the largest put gamma; None when not known
+calc.terrain_engine.TerrainSnapshot,regime,derived:calc.terrain_read.build_terrain_read,The gamma regime: the sign of net GEX at the price; unavailable when that is unknown or zero or there is no price
+calc.terrain_engine.TerrainSnapshot,same_day,derived:calc.terrain_engine.same_day_levels,Each same-day (0DTE) level by its id: from the nearest listed expiry's contracts alone; None for one not known
+calc.terrain_engine.TerrainSnapshot,same_day_left_out,derived:calc.math_levels.unpriced_note,"Which contracts the same-day levels' gamma curve could not price, in words; None when it priced every one or they are absent"
+calc.terrain_engine.TerrainSnapshot,same_day_repriced_from,derived:calc.terrain_engine.same_day_levels,"The expiry the same-day levels were re-priced from to today's close; None when they are today's own expiry as held, or absent"
+calc.terrain_engine.TerrainSnapshot,schema_version,ours:calc.terrain_engine.compute_terrain,The snapshot's layout version
+calc.terrain_engine.TerrainSnapshot,strikes_used,derived:calc.terrain_engine.compute_terrain,How many strikes the exposures cover
+calc.terrain_engine.TerrainSnapshot,ticker,watchlist:ticker|asked:ticker,The ticker the levels are computed for: one the operator listed or one the page asked for (SPX is $SPX)
+calc.terrain_engine.TotalGammaChange,absolute_gamma_strike_after,derived:calc.terrain_engine.total_gamma_record,Gamma Total's strike after a move: the book's largest total gamma strike now
+calc.terrain_engine.TotalGammaChange,absolute_gamma_strike_before,derived:calc.terrain_engine.total_gamma_record,Gamma Total's strike before a move: the book's largest total gamma strike last known
+calc.terrain_engine.TotalGammaChange,book,derived:calc.terrain_engine.total_gamma_record,"Which book a Gamma Total move is of: ""Regular"" (every expiry) or ""0DTE"" (the same-day expiry)"
+calc.terrain_engine._Flip,flip_note,derived:calc.terrain_engine.flip_note|derived:calc.math_levels.unpriced_note,"What the screen says beside Gamma Flip: that Schwab's gamma at the price and the flip's curve there differ in sign, and which contracts the curve leaves out; None when neither"
+calc.terrain_engine._Flip,gamma_flip,derived:calc.math_levels.gamma_flip_from_profile,Gamma Flip: the price where the book's gamma curve crosses zero; None when not known
+calc.terrain_engine._Flip,grc,derived:calc.math_levels.compute_gamma_support_levels,GRC: the Gamma Resistance Ceiling; the lowest price above the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
+calc.terrain_engine._Flip,gsf,derived:calc.math_levels.compute_gamma_support_levels,GSF: the Gamma Support Floor; the highest price below the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
+calc.terrain_engine._MaxPain,max_pain,derived:calc.math_levels.compute_max_pain,Max Pain: the strike where the front expiry's open interest pays out least; None when not known
+calc.terrain_engine._MaxPain,max_pain_dte,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,The day count Schwab sent for the front expiry: the one Max Pain is computed on; None when Schwab sent none
+calc.terrain_engine._Walls,absolute_gamma_strike,derived:calc.math_exposure_core.pick_absolute_gamma_strike,Gamma Total: the strike with the largest total gamma; None when not known
+calc.terrain_engine._Walls,call_delta_wall,derived:calc.math_exposure_core.pick_delta_wall_strikes,Delta Call: the strike with the largest call delta; None when not known
+calc.terrain_engine._Walls,call_wall,derived:calc.math_exposure_core.pick_gamma_wall_strikes,Gamma Call: the strike with the largest call gamma; None when not known
+calc.terrain_engine._Walls,hvp,derived:calc.math_exposure_core.pick_volatility_point_strikes,Gamma Net Negative: the strike with the most negative net GEX; None when not known
+calc.terrain_engine._Walls,key_delta_strike,derived:calc.math_exposure_core.pick_key_delta_strike,Delta Total: the strike with the largest total delta; None when not known
+calc.terrain_engine._Walls,lvp,derived:calc.math_exposure_core.pick_volatility_point_strikes,Gamma Net Positive: the strike with the most positive net GEX; None when not known
+calc.terrain_engine._Walls,put_delta_wall,derived:calc.math_exposure_core.pick_delta_wall_strikes,Delta Put: the strike with the largest put delta; None when not known
+calc.terrain_engine._Walls,put_wall,derived:calc.math_exposure_core.pick_gamma_wall_strikes,Gamma Put: the strike with the largest put gamma; None when not known
+calc.terrain_read.TerrainRead,headline,derived:calc.terrain_read.build_terrain_read,The regime's read in words: the one line that heads the terrain
+calc.terrain_read.TerrainRead,headline_source,derived:calc.terrain_read.build_terrain_read,What the headline is read from in words
+calc.terrain_read.TerrainRead,regime,derived:calc.terrain_read.build_terrain_read,The gamma regime: the sign of net GEX at the price; unavailable when that is unknown or zero or there is no price
+live_market_plane.QuoteRow,ASK_PRICE,schwab:streaming.LevelOneEquity.ASK_PRICE,The last ask price Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,ASK_SIZE,schwab:streaming.LevelOneEquity.ASK_SIZE,The last ask size Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,BID_PRICE,schwab:streaming.LevelOneEquity.BID_PRICE,The last bid price Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,BID_SIZE,schwab:streaming.LevelOneEquity.BID_SIZE,The last bid size Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,HIGH_PRICE,schwab:streaming.LevelOneEquity.HIGH_PRICE,The day's high Schwab last sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE,The last trade price Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,LAST_SIZE,schwab:streaming.LevelOneEquity.LAST_SIZE,The last trade size Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,LOW_PRICE,schwab:streaming.LevelOneEquity.LOW_PRICE,The day's low Schwab last sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,MARK,schwab:streaming.LevelOneEquity.MARK,The last mark Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,NET_CHANGE,schwab:streaming.LevelOneEquity.NET_CHANGE,The last net change Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,NET_CHANGE_PERCENT,schwab:streaming.LevelOneEquity.NET_CHANGE_PERCENT,The last net change percent Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,OPEN_PRICE,schwab:streaming.LevelOneEquity.OPEN_PRICE,The day's open Schwab last sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,QUOTE_TIME_MILLIS,schwab:streaming.LevelOneEquity.QUOTE_TIME_MILLIS,The last quote time Schwab sent for the symbol; in milliseconds since the epoch; None until one is sent
+live_market_plane.QuoteRow,REGULAR_MARKET_CHANGE_PERCENT,schwab:streaming.LevelOneEquity.REGULAR_MARKET_CHANGE_PERCENT,The last regular-session change percent Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,REGULAR_MARKET_LAST_PRICE,schwab:streaming.LevelOneEquity.REGULAR_MARKET_LAST_PRICE,The last regular-session price Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,REGULAR_MARKET_TRADE_MILLIS,schwab:streaming.LevelOneEquity.REGULAR_MARKET_TRADE_MILLIS,The last regular-session trade time Schwab sent for the symbol; in milliseconds since the epoch; None until one is sent
+live_market_plane.QuoteRow,SECURITY_STATUS,schwab:streaming.LevelOneEquity.SECURITY_STATUS,The last security status Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,TOTAL_VOLUME,schwab:streaming.LevelOneEquity.TOTAL_VOLUME,The last total volume Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,The last trade time Schwab sent for the symbol; in milliseconds since the epoch; None until one is sent
+live_market_plane.QuoteRow,ticker,watchlist:ticker|asked:ticker,The symbol's storage key: a ticker the operator listed or one the page asked for
+live_market_plane.QuoteRow,ts_recv,clock:received,Our clock when the row's newest message was read; in seconds since the epoch
+option_contract.StreamedGreeks,DELTA,schwab:streaming.LevelOneOption.DELTA,The contract's delta LEVELONE_OPTIONS last sent and Schwab's time on it; not sent until it is
+option_contract.StreamedGreeks,GAMMA,schwab:streaming.LevelOneOption.GAMMA,The contract's gamma LEVELONE_OPTIONS last sent and Schwab's time on it; not sent until it is
+option_contract.StreamedGreeks,RHO,schwab:streaming.LevelOneOption.RHO,The contract's rho LEVELONE_OPTIONS last sent and Schwab's time on it; not sent until it is
+option_contract.StreamedGreeks,THETA,schwab:streaming.LevelOneOption.THETA,The contract's theta LEVELONE_OPTIONS last sent and Schwab's time on it; not sent until it is
+option_contract.StreamedGreeks,TOTAL_VOLUME,schwab:streaming.LevelOneEquity.TOTAL_VOLUME|schwab:streaming.LevelOneOption.TOTAL_VOLUME,The symbol's total volume its LEVELONE record last sent and Schwab's time on it; not sent until it is
+option_contract.StreamedGreeks,UNDERLYING_PRICE,schwab:streaming.LevelOneOption.UNDERLYING_PRICE,The stock's price the contract's record last carried (the price its DELTA is at) and Schwab's time on it; not sent until it is
+option_contract.StreamedGreeks,VEGA,schwab:streaming.LevelOneOption.VEGA,The contract's vega LEVELONE_OPTIONS last sent and Schwab's time on it; not sent until it is
+option_contract.StreamedGreeks,VOLATILITY,schwab:streaming.LevelOneOption.VOLATILITY,The contract's implied volatility LEVELONE_OPTIONS last sent and Schwab's time on it; not sent until it is
+option_contract.StreamedTop,ASK_PRICE,schwab:streaming.LevelOneEquity.ASK_PRICE|schwab:streaming.LevelOneOption.ASK_PRICE,The symbol's ask price its LEVELONE stream last sent; None until one is sent
+option_contract.StreamedTop,ASK_SIZE,schwab:streaming.LevelOneEquity.ASK_SIZE|schwab:streaming.LevelOneOption.ASK_SIZE,The symbol's ask size its LEVELONE stream last sent; None until one is sent
+option_contract.StreamedTop,BID_PRICE,schwab:streaming.LevelOneEquity.BID_PRICE|schwab:streaming.LevelOneOption.BID_PRICE,The symbol's bid price its LEVELONE stream last sent; None until one is sent
+option_contract.StreamedTop,BID_SIZE,schwab:streaming.LevelOneEquity.BID_SIZE|schwab:streaming.LevelOneOption.BID_SIZE,The symbol's bid size its LEVELONE stream last sent; None until one is sent
+option_contract.StreamedTop,MARK,schwab:streaming.LevelOneEquity.MARK|schwab:streaming.LevelOneOption.MARK,The symbol's mark its LEVELONE stream last sent; None until one is sent
+option_contract.StreamedTop,MONEY_INTRINSIC_VALUE,schwab:streaming.LevelOneOption.MONEY_INTRINSIC_VALUE,The contract's intrinsic value LEVELONE_OPTIONS last sent; None until one is sent
+option_contract.StreamedTop,QUOTE_TIME_MILLIS,schwab:streaming.LevelOneEquity.QUOTE_TIME_MILLIS|schwab:streaming.LevelOneOption.QUOTE_TIME_MILLIS,The symbol's quote time its LEVELONE stream last sent; in milliseconds since the epoch; None until one is sent
+stream_spine.BarMessage,src,ours:feed.connection.bus_message,The feed the bar came from: schwab_chart
+stream_spine.ChainAnswerMessage,src,ours:feed.chain_sweep.chain_answer_message,The feed the answer came from: schwab_chains
+stream_spine.ExpirationsAnswerMessage,src,ours:feed.chain_sweep.expirations_answer_message,The feed the answer came from: schwab_expirations
+stream_spine.KeptFailure,refused_message,ours:stream_spine.KeptFailure,The message a write refused as it was handed to the writer
+stream_spine.KeptFailure,refused_topic,ours:stream_spine.KeptFailure,The topic of the message a write refused
+stream_spine.KeptFailure,refused_ts,clock:refused,Our clock when a write was refused
+stream_spine.KeptFailure,write_error,ours:stream_spine.KeptFailure,The error's type and text when a write was refused
+stream_spine.LookBackSeed,src,ours:feed.connection.bus_message,The feed the recorded version came from: schwab_options_l1
+stream_spine.MarketsMessage,src,ours:feed.chain_sweep.markets_message,The feed the answer came from: schwab_markets
+stream_spine.QuotesAnswerMessage,src,ours:feed.chain_sweep.quotes_answer_message,The feed the answer came from: schwab_quotes
+stream_spine.VerbatimMessage,src,ours:feed.connection.bus_message,"The stream service's feed the item came from: schwab_l1, schwab_options_l1, schwab_news or schwab_book"
+stream_spine.WatchlistMessage,src,ours:app.market_data.schwab.streaming.capture.watchlist_message,The watchlist's own label: daemon_watchlist

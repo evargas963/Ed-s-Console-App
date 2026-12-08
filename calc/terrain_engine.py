@@ -739,7 +739,7 @@ class LadderRow[L](TypedDict):
 
     strikePrice: float
     first: bool
-    spot: bool
+    at_spot: bool
     call: L | None
     put: L | None
     call_itm: bool | None
@@ -781,7 +781,7 @@ def chain_ladder[L](
             {
                 "strikePrice": k,
                 "first": i == 0,
-                "spot": i == 0 and k == spot_k,
+                "at_spot": i == 0 and k == spot_k,
                 "call": leg(g["call"], i),
                 "put": leg(g["put"], i),
                 "call_itm": itm(g["call"], i),

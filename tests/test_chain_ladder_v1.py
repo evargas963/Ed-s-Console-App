@@ -97,7 +97,7 @@ def test_in_the_money_is_schwabs_and_one_spot_row():
     assert flags == {
         c["symbol"]: SPY_QUOTES[c["symbol"]]["moneyIntrinsicValue"] > 0 for c in SPY["chain"]
     }
-    (s,) = [r for r in rows if r["spot"]]
+    (s,) = [r for r in rows if r["at_spot"]]
     assert s["strikePrice"] == min({r["strikePrice"] for r in rows}, key=lambda k: abs(k - spot))
 
 
@@ -107,7 +107,7 @@ def test_without_a_value_from_schwab_nothing_is_marked():
     Without a spot, no row is marked as spot.
     """
     rows, _ = chain_ladder(FX["chain"], None)
-    assert all(r["call_itm"] is None and r["put_itm"] is None and not r["spot"] for r in rows)
+    assert all(r["call_itm"] is None and r["put_itm"] is None and not r["at_spot"] for r in rows)
     rows, _ = chain_ladder(FX["chain"], FX["spot"])
     assert all(r["call_itm"] is None and r["put_itm"] is None for r in rows)
 

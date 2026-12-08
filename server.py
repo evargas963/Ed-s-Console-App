@@ -866,7 +866,7 @@ def _feed_stamp_key(
     """
     socket_open = lmp.feed_up(feed)
     held: frozenset[str] = (
-        feed.held.get("LEVELONE_OPTIONS", frozenset()) if socket_open else frozenset()
+        feed.held_symbols.get("LEVELONE_OPTIONS", frozenset()) if socket_open else frozenset()
     )
     return (
         socket_open,

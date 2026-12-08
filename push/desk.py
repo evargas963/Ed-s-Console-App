@@ -57,7 +57,7 @@ class QueueItem(TypedDict):
     warn: bool
     title: str
     detail: str | None
-    src: str
+    item_source: str
     badge: str
     time_ct: str | None
 
@@ -77,7 +77,7 @@ class CrossItem(TypedDict):
     warn: bool
     title: str
     detail: str
-    src: str
+    item_source: str
     badge: str | None
     price: float
     marker: bool
@@ -188,7 +188,7 @@ def _item(
     direction: str | None,
     title: str,
     detail: str | None,
-    src: str,
+    item_source: str,
     *,
     warn: bool = False,
 ) -> QueueItem:
@@ -201,7 +201,7 @@ def _item(
         "warn": warn,
         "title": title,
         "detail": detail,
-        "src": src,
+        "item_source": item_source,
         "badge": UNNUMBERED,
         "time_ct": None if ts is None else ct_label(ts),
     }
@@ -225,7 +225,7 @@ def _cross_items(in_window: list[MergedCross]) -> list[CrossItem]:
                 "title": f"Crossed {_CROSS_WORD[c.direction]} {' + '.join(merged.level_names)}",
                 "detail": f"{price_text(c.level_value)} · spot "
                 f"{price_text(c.spot_at_cross)} at the cross",
-                "src": "level_crosses",
+                "item_source": "level_crosses",
                 "badge": count_text(i + 1),
                 "price": c.level_value,
                 "marker": False,

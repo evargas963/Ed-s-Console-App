@@ -490,7 +490,7 @@
           esc(q.detail) +
           "</span>" +
           '<span class="tdm-q-m">' +
-          esc(q.src) +
+          esc(q.item_source) +
           " · " +
           esc(orDash(q.time_ct)) + // its time not known: "-" (AGENTS.md rule 5)
           "</span></span></button>"

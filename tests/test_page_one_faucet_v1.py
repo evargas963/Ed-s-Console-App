@@ -299,13 +299,13 @@ def _spot_marked(body):
 
 def _spot_cell(body):
     """Return the strike the heatmap marks as the price's, by its cells' mark."""
-    (strike,) = [c["strikePrice"] for c in body["cells"] if c["spot"]]
+    (strike,) = [c["strikePrice"] for c in body["cells"] if c["at_spot"]]
     return strike
 
 
 def _spot_rung(body):
     """Return the strike the chain ladder marks as the price's, by its row's mark."""
-    (strike,) = [r["strikePrice"] for r in body["ladder"] if r["spot"]]
+    (strike,) = [r["strikePrice"] for r in body["ladder"] if r["at_spot"]]
     return strike
 
 

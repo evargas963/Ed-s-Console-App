@@ -941,7 +941,7 @@ test.describe("Trade Desk renders served values", () => {
     );
     await openView(page, "trade-desk", "desk");
     await expect(page.locator("#tdmQueue .tdm-q .tdm-q-m")).toHaveText(
-      EVENTS.items[0].src + " · -",
+      EVENTS.items[0].item_source + " · -",
     );
     expect(errs).toEqual([]);
   });

@@ -2,6 +2,7 @@
  "available": true,
  "cells": [
   {
+   "at_spot": false,
    "contracts": [
     {
      "call": [
@@ -25,7 +26,6 @@
      "total": 7291.0
     }
    ],
-   "spot": false,
    "stream": [
     {
      "call": {
@@ -74,6 +74,7 @@
    ]
   },
   {
+   "at_spot": false,
    "contracts": [
     {
      "call": [
@@ -97,7 +98,6 @@
      "total": 7291.0
     }
    ],
-   "spot": false,
    "stream": [
     {
      "call": {
@@ -146,6 +146,7 @@
    ]
   },
   {
+   "at_spot": false,
    "contracts": [
     {
      "call": [
@@ -169,7 +170,6 @@
      "total": 14748.0
     }
    ],
-   "spot": false,
    "stream": [
     {
      "call": {
@@ -218,6 +218,7 @@
    ]
   },
   {
+   "at_spot": false,
    "contracts": [
     {
      "call": [
@@ -241,7 +242,6 @@
      "total": 12531.0
     }
    ],
-   "spot": false,
    "stream": [
     {
      "call": {
@@ -290,6 +290,7 @@
    ]
   },
   {
+   "at_spot": false,
    "contracts": [
     {
      "call": [
@@ -313,7 +314,6 @@
      "total": 12716.0
     }
    ],
-   "spot": false,
    "stream": [
     {
      "call": {
@@ -362,6 +362,7 @@
    ]
   },
   {
+   "at_spot": true,
    "contracts": [
     {
      "call": [
@@ -385,7 +386,6 @@
      "total": 10648.0
     }
    ],
-   "spot": true,
    "stream": [
     {
      "call": {
@@ -434,6 +434,7 @@
    ]
   },
   {
+   "at_spot": false,
    "contracts": [
     {
      "call": [
@@ -457,7 +458,6 @@
      "total": 10140.0
     }
    ],
-   "spot": false,
    "stream": [
     {
      "call": {
@@ -506,6 +506,7 @@
    ]
   },
   {
+   "at_spot": false,
    "contracts": [
     {
      "call": [
@@ -529,7 +530,6 @@
      "total": 13047.0
     }
    ],
-   "spot": false,
    "stream": [
     {
      "call": {
@@ -578,6 +578,7 @@
    ]
   },
   {
+   "at_spot": false,
    "contracts": [
     {
      "call": [
@@ -601,7 +602,6 @@
      "total": 18268.0
     }
    ],
-   "spot": false,
    "stream": [
     {
      "call": {
@@ -650,6 +650,7 @@
    ]
   },
   {
+   "at_spot": false,
    "contracts": [
     {
      "call": [
@@ -673,7 +674,6 @@
      "total": 5714.0
     }
    ],
-   "spot": false,
    "stream": [
     {
      "call": {
@@ -722,6 +722,7 @@
    ]
   },
   {
+   "at_spot": false,
    "contracts": [
     {
      "call": [
@@ -745,7 +746,6 @@
      "total": 7113.0
     }
    ],
-   "spot": false,
    "stream": [
     {
      "call": {

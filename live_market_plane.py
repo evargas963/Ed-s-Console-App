@@ -329,12 +329,12 @@ class Beat(DaemonStatus):
 class _Beat:
     """One daemon status (its heartbeat): its stamp, the status and the symbols it holds.
 
-    `held` is per Schwab service.
+    `held_symbols` is per Schwab service.
     """
 
-    rx: float
-    status: Beat
-    held: dict[str, frozenset[str]]
+    status_ts: float
+    beat: Beat
+    held_symbols: dict[str, frozenset[str]]
 
 
 #: The daemon's statuses, oldest first, written by record_feed_heartbeat only: the newest, and
@@ -345,11 +345,11 @@ _beats: deque[_Beat] = deque()
 def record_feed_heartbeat(msg: Beat) -> None:
     """Apply one daemon heartbeat (capture.Daemon.status, live_ui's beat).
 
-    It is judged by the time the daemon stamped it (`ts`), never by when it arrived: a status that
-    waited is as old as it is (docs/DATA_FLOW.md §2 D5). A status goes once the next one is
-    stamped at or before the live limit before the newest: every time within the live limit of
-    the newest still finds the status in force at it, and a time judged earlier is that late, not
-    live.
+    It is judged by the time the daemon stamped it (`status_ts`), never by when it arrived: a
+    status that waited is as old as it is (docs/DATA_FLOW.md §2 D5). A status goes once the next
+    one is stamped at or before the live limit before the newest: every time within the live limit
+    of the newest still finds the status in force at it, and a time judged earlier is that late,
+    not live.
     """
     held = {
         svc: frozenset(ticker_storage_key(s) for s in syms)
@@ -358,7 +358,9 @@ def record_feed_heartbeat(msg: Beat) -> None:
     beat = _Beat(float(msg["status_ts"]), msg, held)
     with _lock:
         _beats.append(beat)
-        while len(_beats) > 1 and _beats[1].rx <= beat.rx - FEED_HEARTBEAT_MAX_AGE_SEC:
+        while (
+            len(_beats) > 1 and _beats[1].status_ts <= beat.status_ts - FEED_HEARTBEAT_MAX_AGE_SEC
+        ):
             _beats.popleft()
 
 
@@ -369,7 +371,7 @@ def last_beat() -> Beat | None:
     chains); whether it is live is daemon_status's.
     """
     with _lock:
-        return _beats[-1].status if _beats else None
+        return _beats[-1].beat if _beats else None
 
 
 def watchlist() -> list[str] | None:
@@ -386,12 +388,12 @@ def watchlist() -> list[str] | None:
 class FeedNow:
     """One read of the daemon's heartbeat at a time.
 
-    `status` is None when the beat in force is not current. `held` is the symbols on the beat in
-    force: they stand when it is too old. With no beat in force, neither.
+    `beat` is None when the beat in force is not current. `held_symbols` is the symbols on the
+    beat in force: they stand when it is too old. With no beat in force, neither.
     """
 
-    status: Beat | None
-    held: dict[str, frozenset[str]]
+    beat: Beat | None
+    held_symbols: dict[str, frozenset[str]]
 
 
 def feed_now(now: float) -> FeedNow:
@@ -404,21 +406,25 @@ def feed_now(now: float) -> FeedNow:
     stand.
     """
     with _lock:
-        beat = max((b for b in reversed(_beats) if b.rx <= now), key=lambda b: b.rx, default=None)
+        beat = max(
+            (b for b in reversed(_beats) if b.status_ts <= now),
+            key=lambda b: b.status_ts,
+            default=None,
+        )
     if beat is None:
         return FeedNow(None, {})
-    current = now - beat.rx < FEED_HEARTBEAT_MAX_AGE_SEC
-    return FeedNow(beat.status if current else None, dict(beat.held))
+    current = now - beat.status_ts < FEED_HEARTBEAT_MAX_AGE_SEC
+    return FeedNow(beat.beat if current else None, dict(beat.held_symbols))
 
 
 def feed_up(feed: FeedNow) -> bool:
     """Whether `feed` is a current heartbeat reporting the Schwab socket open."""
-    return feed.status is not None and feed.status["schwab_socket_open"]
+    return feed.beat is not None and feed.beat["schwab_socket_open"]
 
 
 def daemon_status(now: float) -> Beat | None:
     """Return the daemon's latest status while its heartbeat is current at `now`, else None."""
-    return feed_now(now).status
+    return feed_now(now).beat
 
 
 #: why an option is not live, by whether its own market is open (time_et.options_open); None: no
@@ -488,7 +494,7 @@ def held_option_symbols(
     """
     if feed is None:
         feed = feed_now(now)
-    opts = feed.held.get("LEVELONE_OPTIONS")
+    opts = feed.held_symbols.get("LEVELONE_OPTIONS")
     if not opts:
         return []
     # each of `listed` looked up in the beat's set, never the beat's thousands in `listed`, which
@@ -515,7 +521,7 @@ def _judge(
         # the session as the header says it (time_et.SESSION_WORDS), one word for one state
         session = SESSION_WORDS[session_label(datetime.fromtimestamp(now, ET))]
         return OFFLINE, f"Schwab {service} feed down during {session}"
-    t, held = ticker_storage_key(symbol), feed.held.get(service)
+    t, held = ticker_storage_key(symbol), feed.held_symbols.get(service)
     if not t or held is None or t not in held:  # the heartbeat says Schwab delivers it, or not
         return NOT_LIVE, f"{display_symbol(t)} is not streamed on Schwab {service}"
     why = not_trading(symbol, service, now, market)

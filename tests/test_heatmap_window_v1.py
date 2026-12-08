@@ -124,7 +124,7 @@ def test_each_scope_serves_its_rows_around_the_price_and_all_serves_every_strike
         d = _heat(scope=scope)
         assert len(d["cells"]) == n and d["strikes"] == [c["strikePrice"] for c in d["cells"]]
         assert d["view"]["centre"] == at_price
-        assert [c["strikePrice"] for c in d["cells"] if c["spot"]] == [at_price]
+        assert [c["strikePrice"] for c in d["cells"] if c["at_spot"]] == [at_price]
         i = d["strikes"].index(at_price)
         assert i == (n - 1) // 2  # the price row in the middle
     assert len(_heat(scope="all")["cells"]) == len(every) > SCOPE_ROWS["wider"]
@@ -201,7 +201,7 @@ def test_with_no_live_price_the_window_says_it_is_not_around_the_price():
     _price(None)
     d = _heat()
     assert d["view"]["note"] == strike_rows.WINDOW_NO_PRICE and not any(
-        c["spot"] for c in d["cells"]
+        c["at_spot"] for c in d["cells"]
     )
     strikes = _strikes("auto")
     assert {v["note"] for v in (strikes["view"], strikes["measures"]["dex"]["view"])} == {

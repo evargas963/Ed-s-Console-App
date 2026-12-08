@@ -342,6 +342,7 @@ push.chain.Series,multiplier,schwab:chains.callExpDateMap.*.multiplier|schwab:ch
 push.chain.Series,nonStandard,schwab:chains.callExpDateMap.*.nonStandard|schwab:chains.putExpDateMap.*.nonStandard,Schwab's nonStandard flag as sent to every contract of the row; None where they differ or Schwab sent none
 push.chain.Series,pennyPilot,schwab:chains.callExpDateMap.*.pennyPilot|schwab:chains.putExpDateMap.*.pennyPilot,Schwab's pennyPilot as sent to every contract of the row; None where they differ or Schwab sent none
 push.chain.Series,settlementType,schwab:chains.callExpDateMap.*.settlementType|schwab:chains.putExpDateMap.*.settlementType,Schwab's settlementType as sent to every contract of the row; None where they differ or Schwab sent none
+push.chain.ServedLadderRow,at_spot,derived:calc.terrain_engine.nearest_strike,Whether the row is the first row of the listed strike nearest the live price
 push.chain.ServedLadderRow,call,ours:push.chain._shown,The call Schwab lists at the row's strike as the chain screens show it; None with no call on the row
 push.chain.ServedLadderRow,call_itm,derived:calc.terrain_engine.chain_ladder,Whether the row's call is in the money: its money intrinsic value above 0; None with no call or no value sent
 push.chain.ServedLadderRow,first,derived:calc.terrain_engine.chain_ladder,Whether the row is the first of its strike: a second contract at one strike and side has a row of its own
@@ -350,7 +351,6 @@ push.chain.ServedLadderRow,net_gex_text,text:net_gex,The net gamma exposure as t
 push.chain.ServedLadderRow,put,ours:push.chain._shown,The put Schwab lists at the row's strike as the chain screens show it; None with no put on the row
 push.chain.ServedLadderRow,put_itm,derived:calc.terrain_engine.chain_ladder,Whether the row's put is in the money: its money intrinsic value above 0; None with no put or no value sent
 push.chain.ServedLadderRow,series,ours:push.chain._series,The row's contract-level fields; each once for its call and put
-push.chain.ServedLadderRow,spot,derived:calc.terrain_engine.nearest_strike,Whether the row is the first row of the listed strike nearest the live price
 push.chain.ServedLadderRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price: its call's and its put's strikePrice as sent
 push.chain.ServedLadderRow,strikePrice_text,text:strikePrice,The strike as the screen shows it: to the cent with no trailing zeros
 push.confluence.Card,hover,ours:push.confluence._cards,What the card's value is and what is known of it; shown on hover; None on the SPOT card and with no pin
@@ -512,10 +512,10 @@ push.desk.CrossItem,detail,ours:push.desk._cross_items,The level's price and the
 push.desk.CrossItem,dir,derived:calc.terrain_read.crossed,The cross's direction: up or down
 push.desk.CrossItem,dom,ours:push.desk._cross_items,Always LEVELS: the item's domain
 push.desk.CrossItem,item_key,ours:push.desk._cross_items,What tells the item from every other: its cross's id
+push.desk.CrossItem,item_source,ours:push.desk._cross_items,Always level_crosses: where the item comes from
 push.desk.CrossItem,marker,derived:push.desk.desk_events_payload,Whether the chart marks the cross: the newest cross at each level; for the newest six levels
 push.desk.CrossItem,marker_said,ours:push.desk._cross_items,The marker's words: the direction crossed
 push.desk.CrossItem,price,derived:calc.terrain_read.crossed,The price of the level crossed
-push.desk.CrossItem,src,ours:push.desk._cross_items,Always level_crosses: where the item comes from
 push.desk.CrossItem,time_ct,text:ts,The cross's time as the screen shows it; in Central Time
 push.desk.CrossItem,title,ours:push.desk._cross_items,The item's words: the direction and the names of the levels crossed at that price
 push.desk.CrossItem,ts,derived:calc.terrain_read.crossed,The cross's time as recorded; in seconds since the epoch
@@ -535,7 +535,7 @@ push.desk.QueueItem,detail,ours:push.desk._terrain_items,The wall by name with i
 push.desk.QueueItem,dir,ours:push.desk._terrain_items,The breach's direction: up through Gamma Call or down through Gamma Put; None for stale levels
 push.desk.QueueItem,dom,ours:push.desk._terrain_items,The item's domain: OPTIONS for a wall breached or DATA for stale levels
 push.desk.QueueItem,item_key,ours:push.desk._terrain_items,What tells the item from every other: cw or pw (a wall breached) or ls (stale levels)
-push.desk.QueueItem,src,ours:push.desk._terrain_items,Always gamma levels: where the item comes from
+push.desk.QueueItem,item_source,ours:push.desk._terrain_items,Always gamma levels: where the item comes from
 push.desk.QueueItem,time_ct,text:ts,The event's time as the screen shows it; in Central Time; None with no time
 push.desk.QueueItem,title,derived:calc.terrain_engine.price_relations|derived:push.verdict.terrain_staleness,The item's words: that the price is through a wall (the wall's state is breached) or that the gamma levels are stale
 push.desk.QueueItem,ts,derived:server._publish_levels,The levels' time: the event is the levels' state as of it; in seconds since the epoch; None before any levels
@@ -886,11 +886,11 @@ push.surface.NoSurface,reason,ours:push.surface._no_surface,Why there is no live
 push.surface.NoSurface,requested,ours:push.surface._no_surface,Whether a page shows the ticker
 push.surface.NoSurface,ticker,asked:ticker,The ticker the page selected; as the levels' own key (SPX is $SPX)
 push.surface.NoSurface,warming,ours:push.surface._no_surface,Whether a page shows the ticker and its chain is coming: it is on the watchlist
+push.surface.ShownCell,at_spot,derived:calc.terrain_engine.nearest_strike,Whether the row is the listed strike nearest the live price
 push.surface.ShownCell,contracts,schwab:chains.callExpDateMap.*.symbol|schwab:chains.putExpDateMap.*.symbol,The contracts behind the cell in each column drawn: every call's and every put's symbol as Schwab listed it; its CellContracts
 push.surface.ShownCell,dex,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net delta exposure in each column drawn; in dollars; None where not known
 push.surface.ShownCell,gex,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net gamma exposure in each column drawn; in dollars per 1% move; None where not known
 push.surface.ShownCell,oi,derived:calc.math_exposure_core.strike_oi_legs,The strike's open interest in each column drawn: call and put and total; its CallPutTotal; None where not known
-push.surface.ShownCell,spot,derived:calc.terrain_engine.nearest_strike,Whether the row is the listed strike nearest the live price
 push.surface.ShownCell,stream,derived:server._stamp_gamma_surface_cell_stream_state,The cell's stream state in each column drawn; its CellStream; None where the expiry lists no contract at the strike
 push.surface.ShownCell,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price as Schwab listed it
 push.surface.ShownCell,strikePrice_text,text:strikePrice,The strike as the screen shows it
@@ -954,7 +954,7 @@ push.terrain.TerrainNotReady,contracts_used_text,text:contracts_used,The contrac
 push.terrain.TerrainNotReady,dollarized,ours:calc.terrain_engine.compute_terrain,Whether the exposures are in dollars: true when the levels were computed with a price
 push.terrain.TerrainNotReady,error,ours:push.terrain.terrain,That the levels are not ready: no chain yet for the ticker; with the last chain error when there is one
 push.terrain.TerrainNotReady,expiries,ours:calc.terrain_engine.compute_terrain,Always empty: no chain yet to list an expiry
-push.terrain.TerrainNotReady,flip_note,derived:calc.terrain_engine.flip_note,What the screen says beside Gamma Flip when Schwab's gamma at the price and the flip's curve there differ in sign; None otherwise
+push.terrain.TerrainNotReady,flip_note,derived:calc.terrain_engine.flip_note|derived:calc.math_levels.unpriced_note,"What the screen says beside Gamma Flip: that Schwab's gamma at the price and the flip's curve there differ in sign, and which contracts the curve leaves out; None when neither"
 push.terrain.TerrainNotReady,flip_relation,derived:calc.terrain_engine.price_relations,The live price's side of Gamma Flip: above or below or at; None without both
 push.terrain.TerrainNotReady,flip_relation_text,text:flip_relation,The price's side of Gamma Flip as the screen says it
 push.terrain.TerrainNotReady,gamma_flip,derived:calc.math_levels.gamma_flip_from_profile,Gamma Flip: the price where the book's gamma curve crosses zero; None when not known
@@ -1033,7 +1033,7 @@ push.terrain.TerrainPanel,contracts_used_text,text:contracts_used,The contracts 
 push.terrain.TerrainPanel,dollarized,ours:calc.terrain_engine.compute_terrain,Whether the exposures are in dollars: true when the levels were computed with a price
 push.terrain.TerrainPanel,error,ours:calc.terrain_engine.compute_terrain,Why the levels could not be computed in words; empty when they were
 push.terrain.TerrainPanel,expiries,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The expiries Schwab's chain lists; in date order
-push.terrain.TerrainPanel,flip_note,derived:calc.terrain_engine.flip_note,What the screen says beside Gamma Flip when Schwab's gamma at the price and the flip's curve there differ in sign; None otherwise
+push.terrain.TerrainPanel,flip_note,derived:calc.terrain_engine.flip_note|derived:calc.math_levels.unpriced_note,"What the screen says beside Gamma Flip: that Schwab's gamma at the price and the flip's curve there differ in sign, and which contracts the curve leaves out; None when neither"
 push.terrain.TerrainPanel,flip_relation,derived:calc.terrain_engine.price_relations,The live price's side of Gamma Flip: above or below or at; None without both
 push.terrain.TerrainPanel,flip_relation_text,text:flip_relation,The price's side of Gamma Flip as the screen says it
 push.terrain.TerrainPanel,gamma_flip,derived:calc.math_levels.gamma_flip_from_profile,Gamma Flip: the price where the book's gamma curve crosses zero; None when not known

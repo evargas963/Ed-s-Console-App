@@ -34,8 +34,10 @@ ask_total,The sum of the sizes of the book's best ask levels to this view's dept
 ask_total_text,The ask total as the screen shows it,text:ask_total
 asks_none_said,What the Book's ladder says for its ask side with no displayed level; None while it shows one,ours:push.book.order_flow_microstructure
 at,When Schwab last sent the oldest of the side's contracts a streamed value; in seconds since the epoch; None when none is known,derived:server._stamp_gamma_surface_cell_stream_state
+at_spot,Whether a row is of the listed strike nearest the live price,derived:calc.terrain_engine.nearest_strike
 atm_iv_none_said,What the screen says of the ATM volatility series with no expiry in it; None while it has one,ours:push.terrain.terrain
 atm_iv_pct_by_expiry,Each expiry's at-the-money implied volatility in percent; None for one without both ATM legs priced,derived:calc.terrain_engine.atm_by_expiry
+atm_strikes_by_expiry,"Each expiry's two strikes either side of the forward its at-the-money volatility is read between (below, above); None for one without both ATM legs priced",derived:calc.terrain_engine.atm_by_expiry
 atr_daily,The daily average true range from Schwab's daily candles with today's from the bars held; None with too few candles,derived:calc.terrain_atr.compute_atrs
 atr_daily_text,The daily ATR as the screen shows it,text:atr_daily
 atr_monthly,The monthly average true range from Schwab's monthly candles; None with too few,derived:calc.terrain_atr.compute_atrs
@@ -222,7 +224,7 @@ first,Whether the row is the first of its strike: a second contract at one strik
 first_ts_recv,The earliest ts_recv among an archive block's rows,ours:stream_spine.CaptureWriter._archive_part
 five_text,"The move of an open's first five minutes as the screen shows it: a recorded open's or today's",derived:open_gap.open_gap_record|derived:open_gap.today_open
 five_up,"Whether an open's first five minutes went up: a recorded open's or today's",derived:open_gap.open_gap_record|derived:open_gap.today_open
-flip_note,What the screen says beside Gamma Flip when Schwab's gamma at the price and the flip's curve there differ in sign; None otherwise,derived:calc.terrain_engine.flip_note
+flip_note,"What the screen says beside Gamma Flip: that Schwab's gamma at the price and the flip's curve there differ in sign, and which contracts the curve leaves out; None when neither",derived:calc.terrain_engine.flip_note|derived:calc.math_levels.unpriced_note
 flip_relation,The live price's side of Gamma Flip: above or below or at; None without both,derived:calc.terrain_engine.price_relations
 flip_relation_text,The price's side of Gamma Flip as the screen says it,text:flip_relation
 flips_2m,How many times the headline changed side; buy to sell or back; in the two minutes to the view's end second,derived:calc.order_flow.readout_card
@@ -273,6 +275,7 @@ imbalance,The bid total less the ask total over their sum; None when a side has 
 imbalance_text,The imbalance as the screen shows it: three decimals,text:imbalance
 interpretation_notes,The zone's note in words: which levels it holds,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones
 item_key,"What tells a Desk queue item from every other: x and a cross's id; cw or pw (a wall breached); ls (stale levels)",ours:push.desk._cross_items|ours:push.desk._terrain_items
+item_source,"Where a Desk item comes from: level_crosses or gamma levels",ours:push.desk._cross_items|ours:push.desk._terrain_items
 items,"The entries a list holds, newest first: the Desk queue's events; the news line's stories",derived:push.desk.desk_events_payload|derived:state.news_store.take
 iv,The strike's volatility: the blend of Schwab's volatility over its calls and puts; in percent; None when not known,derived:calc.confluence_composite.iv_by_strike
 iv_change,The strike's volatility blend now less at the look-back's start; in vol points; None when not known,derived:calc.option_window.strike_look_back
@@ -419,6 +422,8 @@ pc_vol_reason,Why the put/call volume is a dash; None when known,ours:calc.confl
 pc_vol_text,The strike's put/call volume ratio as the screen shows it,derived:calc.math_exposure_core.put_call_volume_ratio
 pcr_all,The put/call open interest ratio over every expiry; None with a strike's open interest unknown or no call open interest,derived:calc.math_exposure_core.put_call_oi_ratio
 pcr_by_expiry,Each expiry's put/call open interest ratio; None for one with a strike's open interest unknown or no call open interest,derived:calc.math_exposure_core.put_call_oi_ratio
+pcr_volume_all,The put/call volume ratio over every expiry; None with a contract's volume unreported or no call traded,derived:calc.math_exposure_core.put_call_volume_ratio
+pcr_volume_by_expiry,Each expiry's put/call volume ratio; None for one with a contract's volume unreported or no call traded,derived:calc.math_exposure_core.put_call_volume_ratio
 pcr_expiry,The expiry whose put/call ratios the page asked for; None for every expiry's,asked:expiry
 pcr_none_said,What the screen says of the put/call series with no expiry in it; None while it has one,ours:push.terrain.terrain
 pcr_text,The put/call open interest ratio of the asked expiry as the screen shows it; of every expiry with none asked,text:pcr_all|text:pcr_by_expiry
@@ -431,7 +436,10 @@ peaks,Each shaded column's largest size over the expiry: what a cell is shaded a
 pending,How many of them the daemon holds with no tick landed yet,derived:push.surface._stream_coverage
 pin_candidate,OI Pin: the strike with the most open interest within one expected move; of the expiry settling at today's close; None when not known,derived:calc.terrain_engine.pin_by_open_interest
 pin_candidate_text,OI Pin as the screen shows it,text:pin_candidate
+pin_expected_moves,"OI Pin's distance from the price in expected moves: ln(price/strike) / (sigma * sqrt(T)); None when OI Pin is not known",derived:calc.terrain_engine.pin_by_open_interest
+pin_minutes_to_close,The minutes from the read to the close OI Pin's expiry settles at; None when OI Pin is not known,derived:calc.terrain_engine.pin_by_open_interest
 pin_note,The OI Pin's hover note: what it is and the price's distance from it; None for every other level and without that strike,derived:push.levels.pin_note
+pin_strike_widths,OI Pin's distance from the price in strike widths; None when OI Pin is not known,derived:calc.terrain_engine.pin_by_open_interest
 poc,The point of control: the price with the most estimated volume,derived:calc.liquidity_value_engine.compute_volume_profile_levels
 poc_label,The point of control's mark on the chart: its short name and its price,text:poc
 posted_snapshot,A ticker's price-level snapshot as its producer posted it,ours:calc.liquidity_value_engine.posted_snapshot
@@ -495,7 +503,9 @@ rows_written,How many rows the writer has committed to the database since the pr
 running_commit,The commit the running program loaded; read once at its start; None when it could not be read,ours:server.checkout_head
 said,"A record as the screen says it whole, one sentence: an absent level family's name and why; a Gamma Total move with its ticker, level, strikes and time",text:reason|ours:push.terrain.total_gamma_text
 same_day,Each same-day (0DTE) level by its id: from the nearest listed expiry's contracts alone; None for one not known,derived:calc.terrain_engine.same_day_levels
+same_day_left_out,"Which contracts the same-day levels' gamma curve could not price, in words; None when it priced every one or they are absent",derived:calc.math_levels.unpriced_note
 same_day_note,"The same-day levels' hover note: that they are modeled from the next expiry when none expires today; and which contracts could not be priced; None with neither",ours:push.levels.same_day_note
+same_day_repriced_from,"The expiry the same-day levels were re-priced from to today's close; None when they are today's own expiry as held, or absent",derived:calc.terrain_engine.same_day_levels
 same_day_text,Each same-day level as the screen shows it,text:same_day
 scales,Each bar's full length: its BarScales,ours:push.option_book.option_book
 schema_version,"A served snapshot's layout version: the levels panel's and the terrain's",ours:calc.terrain_engine.compute_terrain|ours:push.levels.levels_payload
@@ -537,12 +547,11 @@ span_bid_text,How far this view's bid levels reach in price as the screen shows 
 spill,The spill file being written back to the database; None when there is none,ours:stream_spine.CaptureWriter.status
 spill_file,A spill file's name,ours:stream_spine.CaptureWriter._write_back
 spills_after,The spill files after it in order; the last takes new messages,ours:stream_spine.CaptureWriter.status
-spot,Whether a row is of the listed strike nearest the live price,derived:calc.terrain_engine.nearest_strike
 spot_line,Whether the live price sits under this strike: where the spot line is drawn,ours:calc.confluence_composite.at_price
 spot_source,The word streaming_plane while the row holds a price; None with no price,ours:live_price_rows.price_row
 spread_pts,The ticker's ask less its bid; in points; None without both,derived:calc.order_flow.compute_book_microstructure
 spread_pts_text,The spread as the screen shows it,text:spread_pts
-src,"Where a Desk item comes from: level_crosses or gamma levels",ours:push.desk._cross_items|ours:push.desk._terrain_items
+src,"The feed a bus message came from: a Schwab stream service's (schwab_l1, schwab_chart, schwab_options_l1, schwab_news, schwab_book), a Schwab REST answer's (schwab_chains, schwab_chain, schwab_expirations, schwab_quotes, schwab_pricehistory, schwab_markets) or the watchlist's (daemon_watchlist)",ours:feed.connection.bus_message|ours:feed.chain_sweep.chain_messages|ours:feed.chain_sweep.chain_answer_message|ours:feed.chain_sweep.chain_failure_message|ours:feed.chain_sweep.expirations_answer_message|ours:feed.chain_sweep.quotes_answer_message|ours:feed.chain_sweep.ChainSweep.take_quotes|ours:feed.chain_sweep.price_history_message|ours:feed.chain_sweep.markets_message|ours:app.market_data.schwab.streaming.capture.watchlist_message
 stale,How many of them have streamed but are not delivered now,derived:push.surface._stream_coverage
 staleness,The terrain's own time; its LevelStamp,ours:push.levels._stamp
 start_text,The window's first minute as the screen shows it; in Central Time; None with no window,derived:push.confluence._window_start

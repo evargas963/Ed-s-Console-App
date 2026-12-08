@@ -4,8 +4,9 @@ The operator's order (2026-12-06, message 23): "we need to use the proper schwab
 those derived field names that are canonical. all field names throughout the repo including db,
 test, code, etc. etc. must all tie together", and "we can only have one producer periods". A data
 dictionary gives each element one name and one definition (ISO/IEC 11179; BCBS 239 Principle 2,
-`docs/SOURCES.md` bcbs-239). So a field of a database table (`docs/stored_columns.csv`) or of a
-record the page is served (`docs/served_fields.csv`) is named one of two ways:
+`docs/SOURCES.md` bcbs-239). So a field of a database table (`docs/stored_columns.csv`), of a
+record the page is served (`docs/served_fields.csv`) or of a record the program keeps in memory
+(`docs/record_fields.csv`) is named one of two ways:
 
 - Schwab's: its source is one Schwab field and its name is that field's own name, the last part of
   its row of `docs/schwab_fields.csv` (`schwab:chains.underlyingPrice` is `underlyingPrice`), or
@@ -32,7 +33,7 @@ from typing import get_type_hints, is_typeddict
 import pytest
 
 import stream_spine
-from tests.shared_helpers import defined, dictionary_rows, origins
+from tests.shared_helpers import defined, dictionary_rows, off_schwabs_list, origins
 
 pytestmark = pytest.mark.rail
 
@@ -43,7 +44,7 @@ STORED_UNNAMED = 18
 #: (docs/SOURCES.md google-aip-field-names)
 SERVED_UNNAMED = 14
 #: the fields of the product's typed records in neither dictionary
-RECORD_FIELDS_UNLISTED = 981
+RECORD_FIELDS_UNLISTED = 611
 #: a typed record: a class made a dataclass, or built on TypedDict or NamedTuple
 RECORD_BASES = {"TypedDict", "NamedTuple"}
 
@@ -106,24 +107,70 @@ def _unnamed(half: str, column: str) -> list[tuple[str, str, str]]:
     ]
 
 
-def _records() -> set[tuple[str, str]]:
-    """Return each (module.Class, field) of every typed record in the product's tracked files."""
+def _classes() -> dict[str, ast.ClassDef]:
+    """Return every class of the product's tracked files by its module.Class name."""
     files = subprocess.run(
         ["git", "-C", str(ROOT), "ls-files", "*.py"], capture_output=True, text=True, check=True
     ).stdout.split()
-    out: set[tuple[str, str]] = set()
+    out: dict[str, ast.ClassDef] = {}
     for f in files:
         if f.startswith(("tests/", "tools/", "checks/")):
             continue
         module = f.removesuffix(".py").replace("/", ".")
         for node in ast.walk(ast.parse((ROOT / f).read_text(encoding="utf-8"))):
-            if isinstance(node, ast.ClassDef) and _is_record(node):
-                out |= {
-                    (f"{module}.{node.name}", item.target.id)
-                    for item in node.body
-                    if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
-                }
+            if isinstance(node, ast.ClassDef):
+                out[f"{module}.{node.name}"] = node
     return out
+
+
+def _records() -> set[tuple[str, str]]:
+    """Return each (module.Class, field) of every typed record in the product's tracked files."""
+    return {
+        (name, item.target.id)
+        for name, node in _classes().items()
+        if _is_record(node)
+        for item in node.body
+        if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
+    }
+
+
+def _base_name(base: ast.expr) -> str:
+    """Return a base's class name as written: `Name`, `module.Name` or `Name[T]` all give `Name`."""
+    match base:
+        case ast.Name(id=name) | ast.Attribute(attr=name):
+            return name
+        case ast.Subscript(value=value):
+            return _base_name(value)
+        case _:
+            return ast.unparse(base)
+
+
+def _heirs() -> dict[str, set[str]]:
+    """Return each class with every class built on it, directly or through others.
+
+    A base is written as a name: the class of that name in the same module, else the one class of
+    that name in the product (an imported one).
+    """
+    classes = _classes()
+    parents: dict[str, set[str]] = {name: set() for name in classes}
+    for name, node in classes.items():
+        module = name.rsplit(".", 1)[0]
+        for base in node.bases:
+            short = _base_name(base)
+            found = [c for c in classes if c == f"{module}.{short}"] or [
+                c for c in classes if c.rsplit(".", 1)[1] == short
+            ]
+            if len(found) == 1:
+                parents[name].add(found[0])
+    heirs: dict[str, set[str]] = {}
+    for name in classes:
+        todo = list(parents[name])
+        while todo:
+            parent = todo.pop()
+            if name not in heirs.setdefault(parent, set()):
+                heirs[parent].add(name)
+                todo += parents[parent]
+    return heirs
 
 
 def _stored() -> set[tuple[str, str]]:
@@ -205,10 +252,40 @@ def test_the_fields_named_neither_way_only_fall(half: str, column: str, most: in
     assert len(unnamed) <= most, unnamed[:20]
 
 
+def test_each_kept_records_row_is_a_field_of_a_record_named_its_own_way() -> None:
+    """Each row of the kept records' half is one field of a typed record, listed once, and named.
+
+    Its Schwab origins are fields of Schwab's list, and its name is Schwab's or its registered
+    row's (named): the half lists a field only once its name ties.
+    """
+    rows = dictionary_rows("record_fields.csv")
+    keys = [(r["record"], r["field"]) for r in rows]
+    assert keys == sorted(keys) and len(set(keys)) == len(keys), "sorted, each field once"
+    assert set(keys) <= _records(), sorted(set(keys) - _records())
+    registered = _registered()
+    for r in rows:
+        assert r["holds"], r
+        assert not off_schwabs_list(origins(r["source"])), r
+        assert named(r["field"], r["source"], registered), r
+
+
 def test_the_typed_records_fields_no_dictionary_holds_only_fall() -> None:
-    """The count of typed-record fields that neither dictionary half holds only falls."""
-    served = {(r["record"], r["field"]) for r in dictionary_rows("served_fields.csv")}
-    unlisted = sorted(_records() - served - _stored())
+    """The count of typed-record fields that neither dictionary half holds only falls.
+
+    A field a record takes from the record it is built on is one element (ISO/IEC 11179), held
+    when a half lists it under either: DaemonStatus's fields are the served Beat's.
+    """
+    held = {
+        (r["record"], r["field"])
+        for half in ("served_fields.csv", "record_fields.csv")
+        for r in dictionary_rows(half)
+    } | _stored()
+    heirs = _heirs()
+    unlisted = sorted(
+        (record, field)
+        for record, field in _records()
+        if not any((r, field) in held for r in {record} | heirs.get(record, set()))
+    )
     assert len(unlisted) <= RECORD_FIELDS_UNLISTED, (len(unlisted), unlisted[:20])
 
 

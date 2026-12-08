@@ -5018,7 +5018,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "257.5",
         "text": {
           "gex": ["$109.49K"],
@@ -5068,7 +5068,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "260",
         "text": {
           "gex": ["$2.97M"],
@@ -5118,7 +5118,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "262.5",
         "text": {
           "gex": ["-$29.15K"],
@@ -5168,7 +5168,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "265",
         "text": {
           "gex": ["$363.90K"],
@@ -5218,7 +5218,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "267.5",
         "text": {
           "gex": ["$390.50K"],
@@ -5268,7 +5268,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": true,
+        "at_spot": true,
         "strikePrice_text": "270",
         "text": {
           "gex": ["$2.03M"],
@@ -5318,7 +5318,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "272.5",
         "text": {
           "gex": ["$944.41K"],
@@ -5368,7 +5368,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "275",
         "text": {
           "gex": ["$1.26M"],
@@ -5418,7 +5418,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "277.5",
         "text": {
           "gex": ["$698.61K"],
@@ -5468,7 +5468,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "280",
         "text": {
           "gex": ["$2.30M"],
@@ -5518,7 +5518,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "282.5",
         "text": {
           "gex": ["$600.09K"],
