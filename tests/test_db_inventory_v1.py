@@ -61,7 +61,6 @@ def test_a_console_row_is_counted_and_the_sqlite_clock_column_shows_its_default(
                 level_value=765.0,
                 direction=CROSSED_UP,
                 spot_at_cross=SPY_PRINT_A_STRIKE_AWAY["content"]["LAST_PRICE"],
-                timeframe="1m",
             )
         ],
     )

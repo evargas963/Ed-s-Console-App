@@ -219,7 +219,9 @@ CREATE INDEX IF NOT EXISTS idx_swf_ts ON stream_write_failures(refused_ts);
 -- Every level a price reached or passed, one row per cross, each price's crosses written together
 -- (store_first: the console holds a cross only once it is here). zone_before and zone_after are
 -- retired (operator, message 58): our zone labels, recorded 2026-05-26 to 2026-09-25 and kept as
--- history; a cross written since leaves them empty.
+-- history; a cross written since leaves them empty. So is timeframe (message 59): "1m" on every
+-- cross recorded before, kept; a cross is found at each streamed quote, so one written since
+-- leaves it empty.
 CREATE TABLE IF NOT EXISTS level_crosses (
     cross_id        INTEGER PRIMARY KEY AUTOINCREMENT,
     ticker          TEXT    NOT NULL,
@@ -1635,7 +1637,6 @@ CROSS_COLUMNS = (
     "level_value",
     "direction",
     "spot_at_cross",
-    "timeframe",
 )
 _CROSS_INSERT = (
     f"INSERT INTO {CROSS_TABLE}({','.join(CROSS_COLUMNS)}) "

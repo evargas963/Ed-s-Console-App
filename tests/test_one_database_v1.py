@@ -47,7 +47,6 @@ def _cross() -> LevelCrossEvent:
         level_value=766.0,
         direction="up",
         spot_at_cross=SPY["spot"],
-        timeframe="1m",
     )
 
 

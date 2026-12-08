@@ -1248,7 +1248,6 @@ def _log_level_crosses(
             level_value=value,
             direction=side,
             spot_at_cross=spot,
-            timeframe="1m",
         )
         for value, name, side in crosses
     ]

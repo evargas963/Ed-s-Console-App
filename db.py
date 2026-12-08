@@ -156,7 +156,6 @@ class LevelCrossEvent:
     level_value: float
     direction: str  # 'up', 'down'
     spot_at_cross: float
-    timeframe: str
 
 
 @dataclass
@@ -268,7 +267,7 @@ class EdDB:
                 return []
             rows = conn.execute(
                 "SELECT cross_id, ticker, ts_utc, ts_et, level_name, level_value, direction, "
-                "spot_at_cross, timeframe FROM level_crosses "
+                "spot_at_cross FROM level_crosses "
                 "WHERE ticker = ? "
                 "AND ts_utc >= (SELECT MAX(ts_utc) FROM level_crosses WHERE ticker = ?) - ? "
                 "ORDER BY ts_utc DESC",
