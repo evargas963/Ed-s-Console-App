@@ -79,12 +79,14 @@ def _bar_messages(bars, tk: str = TK) -> list[tuple[str, dict]]:
                 f"bar1m.{tk}",
                 {
                     "key": tk,
-                    "bar_start_ms": b["timestamp"],
-                    "open": b["open"],
-                    "high": b["high"],
-                    "low": b["low"],
-                    "close": b["close"],
-                    "volume": b["volume"],
+                    "content": {
+                        "CHART_TIME_MILLIS": b["timestamp"],
+                        "OPEN_PRICE": b["open"],
+                        "HIGH_PRICE": b["high"],
+                        "LOW_PRICE": b["low"],
+                        "CLOSE_PRICE": b["close"],
+                        "VOLUME": b["volume"],
+                    },
                 },
             )
             for b in bars

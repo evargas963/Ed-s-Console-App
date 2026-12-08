@@ -267,16 +267,17 @@ def _once_each(tk: str, series: str, candles: list[Candle]) -> list[Candle]:
 def _write_streamed_bar(tk: str, msg: dict[str, Any]) -> str | None:
     """Keep one streamed 1-minute bar with ticker `tk`'s bars (its topic's); return the ticker.
 
-    The bar is Schwab CHART_EQUITY, pushed by the capture daemon, which records it. None when it
-    lacks a valid field (then it is not kept).
+    The bar is Schwab CHART_EQUITY, pushed by the capture daemon, which records it: its item,
+    `content`, read by chart_fields. None when it lacks a valid field (then it is not kept).
     """
+    sent = chart_fields(msg["content"])
     bar = _schwab_bar(
-        msg["bar_start_ms"],
-        msg["open"],
-        msg["high"],
-        msg["low"],
-        msg["close"],
-        msg["volume"],
+        sent["CHART_TIME_MILLIS"],
+        sent["OPEN_PRICE"],
+        sent["HIGH_PRICE"],
+        sent["LOW_PRICE"],
+        sent["CLOSE_PRICE"],
+        sent["VOLUME"],
     )
     if bar is None:
         log.warning("streamed bar for %s lacks a valid field, not kept: %s", tk, msg)
@@ -1823,7 +1824,7 @@ def _load_stored_bars(path: Path) -> int:
         "SELECT ts_recv, key, content, timestamp FROM stream_bars_raw ORDER BY ts_recv, rowid",
     )
     for _ts_recv, key, content, _timestamp in [*archived, *live]:
-        streamed_bars.put((f"bar1m.{key}", {**chart_fields(json.loads(content))}))
+        streamed_bars.put((f"bar1m.{key}", {"content": json.loads(content)}))
     log.info("Recorded 1-minute bars queued: %d", len(archived) + len(live))
     return len(archived) + len(live)
 

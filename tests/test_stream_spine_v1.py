@@ -21,7 +21,6 @@ from stream_spine import (
     LOG,
     CaptureWriter,
     MessageBus,
-    bar_msg,
     book_msg,
     verbatim_msg,
 )
@@ -189,18 +188,7 @@ def test_writer_batches_into_stream_capture_db(tmp_path):
     w._write_alone(
         (
             "bar1m.SPY",
-            bar_msg(
-                key="SPY",
-                bar_start_ms=0,
-                open=1,
-                high=2,
-                low=0.5,
-                close=1.5,
-                volume=999,
-                src="t",
-                ts_recv=2.0,
-                content={"key": "SPY"},
-            ),
+            verbatim_msg(key="SPY", src="t", ts_recv=2.0, content={"key": "SPY"}),
         )
     )
     with closing(sqlite3.connect(db)) as con:

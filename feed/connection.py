@@ -49,15 +49,12 @@ from numeric_contract import fixed_text, schwab_number
 from state.news_store import NewsHeadline
 from stream_spine import (
     SERVICE_TOPIC,
-    BarMessage,
     BookMessage,
     HealthRegistry,
     MessageBus,
     NewsMessage,
     VerbatimMessage,
-    bar_msg,
     book_msg,
-    chart_fields,
     subscription_msg,
     verbatim_msg,
 )
@@ -183,7 +180,7 @@ def news_headline(item: dict[str, Any]) -> NewsHeadline:
 
 def bus_message(
     service: str, key: str, item: dict[str, Any], timestamp: int | None, ts_recv: float
-) -> tuple[str, BarMessage | VerbatimMessage | NewsMessage | BookMessage]:
+) -> tuple[str, VerbatimMessage | NewsMessage | BookMessage]:
     """Return (topic kind, bus message) for one Schwab item, its `key` and its frame's `timestamp`.
 
     The message carries the timestamp of Schwab's frame and the time it was received; a news
@@ -191,9 +188,7 @@ def bus_message(
     """
     kind, src = SERVICE_TOPIC[service]
     at: dict[str, Any] = {"src": src, "timestamp": timestamp, "ts_recv": ts_recv}
-    if service == "CHART_EQUITY":
-        return kind, bar_msg(key=key, content=item, **at, **chart_fields(item))
-    if service in ("LEVELONE_EQUITIES", "LEVELONE_OPTIONS"):
+    if service in ("LEVELONE_EQUITIES", "LEVELONE_OPTIONS", "CHART_EQUITY"):
         return kind, verbatim_msg(key=key, content=item, **at)
     if service == "NEWS_HEADLINE":
         news = verbatim_msg(key=key, content=item, **at)

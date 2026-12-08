@@ -28,6 +28,7 @@ from push import bars as push_bars
 from state import bar_store
 from tests.call_count import calls
 from tests.feed_live_helper import (
+    chart_item,
     daemon_bars,
     forget_bars,
     hold_schwab_daily,
@@ -37,15 +38,21 @@ from tests.feed_live_helper import (
 from time_et import ET, ct_label
 
 TK = "ZZBARS"
-_SPY = newest_bars(daemon_bars("real_daemon_bars_spy_tsla_2026_10_01_02.json", "SPY"), "SPY")
+_SPY = [
+    chart_item(r)
+    for r in newest_bars(daemon_bars("real_daemon_bars_spy_tsla_2026_10_01_02.json", "SPY"), "SPY")
+]
 #: the first minute: 06:00 CT on 2026-10-01; the next minutes follow it, each Schwab's
 T0 = _SPY[0]["bar_start_ms"] / 1000
 
 
 def _bar(start: float, **induced) -> dict:
-    """SPY's bar for the minute at `start` as the daemon received it, under TK; `induced` set."""
+    """SPY's bar for the minute at `start` as the daemon received it, under TK.
+
+    `induced`: Schwab's fields of its item set otherwise (CLOSE_PRICE=None: no close sent).
+    """
     sent = next(b for b in _SPY if b["bar_start_ms"] == int(start * 1000))
-    return {**sent, "key": TK, **induced}
+    return {**sent, "key": TK, "content": {**sent["content"], **induced}}
 
 
 def _clear():
@@ -71,7 +78,7 @@ def test_the_feed_hands_each_streamed_bar_to_the_writer():
     ofs._ingest_pushed(f"bar1m.{TK}", _bar(T0))
     taken = ofs.streamed_bars.get_nowait()
     assert taken is not None and taken[0] == f"bar1m.{TK}"
-    assert taken[1]["bar_start_ms"] == int(T0 * 1000)
+    assert taken[1]["content"]["CHART_TIME_MILLIS"] == int(T0 * 1000)
 
 
 def test_a_batch_of_bars_tells_each_tickers_pages_once_not_once_a_bar():
@@ -117,7 +124,7 @@ def test_a_streamed_bar_is_written_and_read_back_exactly():
 
 
 def test_a_bar_missing_a_field_is_not_written():
-    assert not server._write_streamed_bar(TK, _bar(T0, close=None))  # INDUCED: no close sent
+    assert not server._write_streamed_bar(TK, _bar(T0, CLOSE_PRICE=None))  # INDUCED: no close
     assert bar_store.bars_1m(TK) == []
 
 
@@ -127,7 +134,7 @@ def test_a_bar_missing_a_field_among_others_is_left_out_and_the_rest_written():
     INDUCED: the 06:00 CT bar with no close sent, then the 06:01 bar as sent.
     """
     server._write_streamed_bars(
-        [(f"bar1m.{TK}", _bar(T0, close=None)), (f"bar1m.{TK}", _bar(T0 + 60))],
+        [(f"bar1m.{TK}", _bar(T0, CLOSE_PRICE=None)), (f"bar1m.{TK}", _bar(T0 + 60))],
         datetime.fromtimestamp(T0 + 120, ET),
     )
     assert [b.ts for b in bar_store.bars_1m(TK)] == [T0 + 60]
@@ -135,7 +142,7 @@ def test_a_bar_missing_a_field_among_others_is_left_out_and_the_rest_written():
 
 def test_a_bar_without_its_volume_is_written_with_its_volume_absent():
     """A missing volume is absent, never 0; the price levels take the bar as written."""
-    assert server._write_streamed_bar(TK, _bar(T0, volume=None))  # INDUCED: no volume sent
+    assert server._write_streamed_bar(TK, _bar(T0, VOLUME=None))  # INDUCED: no volume sent
     (b,) = bar_store.bars_1m(TK)
     assert b.volume is None and (b.open, b.close) == (765.635, 765.45)
 
@@ -143,13 +150,13 @@ def test_a_bar_without_its_volume_is_written_with_its_volume_absent():
 def test_a_price_that_is_not_a_number_is_not_written():
     """AGENTS.md rule 2: -999, text, NaN and infinity are not numbers."""
     for bad in (-999, "765.44", float("nan"), float("inf")):  # INDUCED: each as the low
-        assert not server._write_streamed_bar(TK, _bar(T0, low=bad)), bad
+        assert not server._write_streamed_bar(TK, _bar(T0, LOW_PRICE=bad)), bad
     assert bar_store.bars_1m(TK) == []
 
 
 def test_a_reported_zero_is_written_as_sent():
     """Operator ruling 2026-09-27: take what Schwab sends; a 0 price or volume is 0."""
-    assert server._write_streamed_bar(TK, _bar(T0, low=0.0, volume=0.0))  # INDUCED: 0 reported
+    assert server._write_streamed_bar(TK, _bar(T0, LOW_PRICE=0.0, VOLUME=0.0))  # INDUCED: 0 sent
     (b,) = bar_store.bars_1m(TK)
     assert (b.low, b.volume) == (0.0, 0.0)
 

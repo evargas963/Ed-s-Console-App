@@ -55,12 +55,12 @@ from stream_spine import (
     CaptureWriter,
     HealthRegistry,
     MessageBus,
-    bar_msg,
     book_msg,
     verbatim_msg,
 )
 from tests.feed_live_helper import (
     ROUND_SEC,
+    chart_item,
     daemon_bars,
     daemon_status,
     forget_bars,
@@ -1206,17 +1206,11 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
         for r in newest:
             pushed(
                 f"bar1m.{r['key']}",
-                bar_msg(
+                verbatim_msg(
                     key=r["key"],
-                    bar_start_ms=r["bar_start_ms"],
-                    open=r["open"],
-                    high=r["high"],
-                    low=r["low"],
-                    close=r["close"],
-                    volume=r["volume"],
                     src=r["src"],
                     ts_recv=r["ts_recv"],
-                    content=r["content"],
+                    content=chart_item(r)["content"],
                     timestamp=r["timestamp"],
                 ),
             )
