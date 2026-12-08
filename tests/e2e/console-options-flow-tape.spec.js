@@ -25,7 +25,7 @@ const TAPE_ROW = {
   // trade_time_ct: history.tape_row's time_et.ct_clock of TRADE_TIME_MILLIS
   TRADE_TIME_MILLIS: 1789166557500,
   trade_time_ct: "17:42:37.500 CT",
-  symbol: "SPY   260918C00600000",
+  key: "SPY   260918C00600000",
   expiry: "2026-09-18",
   expiry_text: "09/18/2026", // history.tape_row's time_et.expiry_text of expiry
   putCall: "CALL",
@@ -111,7 +111,7 @@ test.describe("Options Time & Sales (Gamma pane, native trade prints)", () => {
     await intercept(page, {
       ticker: "SPY",
       available: true,
-      symbols: [TAPE_ROW.symbol],
+      symbols: [TAPE_ROW.key],
       rows: [TAPE_ROW],
     });
     await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -136,7 +136,7 @@ test.describe("Options Time & Sales (Gamma pane, native trade prints)", () => {
     const row = of.locator("tbody tr").first();
     // Schwab's trade time (1789166557500 ms = 2026-09-11 17:42:37 Central), not a receive time
     await expect(row.locator("td").nth(0)).toHaveText("17:42:37.500 CT");
-    await expect(row.locator("td").nth(1)).toHaveText(TAPE_ROW.symbol); // exact vendor symbol, verbatim
+    await expect(row.locator("td").nth(1)).toHaveText(TAPE_ROW.key); // exact vendor symbol, verbatim
     await expect(row.locator("td").nth(2)).toHaveText(TAPE_ROW.expiry_text); // served, with its year
     await expect(row.locator("td").nth(3)).toHaveText("CALL");
     await expect(row.locator("td").nth(4)).toHaveText("600");
@@ -179,7 +179,7 @@ test.describe("Options Time & Sales (Gamma pane, native trade prints)", () => {
     await intercept(page, {
       ticker: "SPY",
       available: true,
-      symbols: [TAPE_ROW.symbol],
+      symbols: [TAPE_ROW.key],
       rows: [atAsk, atBid],
     });
     await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -207,7 +207,7 @@ test.describe("Options Time & Sales (Gamma pane, native trade prints)", () => {
       landed: where,
       landed_text: words,
     }));
-    await intercept(page, { ticker: "SPY", available: true, symbols: [TAPE_ROW.symbol], rows });
+    await intercept(page, { ticker: "SPY", available: true, symbols: [TAPE_ROW.key], rows });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#ofBody tbody tr .of-cls")).toHaveText(landed.map((l) => l[2]));
   });

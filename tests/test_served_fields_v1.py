@@ -922,11 +922,11 @@ def test_a_tape_rows_schwab_fields_are_its_prints_message_and_its_chain_record()
         r["field"] for r in _rows() if r["record"] == TAPE and "quote_in_force" in r["source"]
     }
     assert in_force and in_force < set(stream), sorted(in_force)
-    assert _answers(TAPE, "schwab:streaming.content.*.") == {"symbol": "key"}
-    assert len(rows) > 2 and {row["symbol"] for row in rows} == set(listed)
+    assert _answers(TAPE, "schwab:streaming.content.*.") == {"key": "key"}
+    assert len(rows) > 2 and {row["key"] for row in rows} == set(listed)
     quoted: set[str] = set()
     for row in rows:
-        symbol = row["symbol"]
+        symbol = row["key"]
         sent = [r["content"] for r in capture[symbol]]
         last = next(
             i for i, m in enumerate(sent) if m.get("TRADE_TIME_MILLIS") == row["TRADE_TIME_MILLIS"]

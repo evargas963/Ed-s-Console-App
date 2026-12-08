@@ -701,7 +701,7 @@
           esc(orDash(r.trade_time_ct)) +
           "</td>" +
           '<td class="of-sym">' +
-          esc(orDash(r.symbol)) +
+          esc(orDash(r.key)) +
           "</td>" +
           "<td>" +
           esc(orDash(r.expiry_text)) + // served: the expiry as the tape labels it

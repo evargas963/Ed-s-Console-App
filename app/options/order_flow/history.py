@@ -84,7 +84,7 @@ class TapeRow(TypedDict):
 
     TRADE_TIME_MILLIS: int | None
     trade_time_ct: str | None
-    symbol: str
+    key: str
     BID_PRICE: float | None
     BID_SIZE: float | None
     ASK_PRICE: float | None
@@ -197,7 +197,7 @@ def tape_row(symbol: str, kept: KeptPrint, contract: OptionContract) -> TapeRow:
     return {
         "TRADE_TIME_MILLIS": ms,
         "trade_time_ct": None if ms is None else ct_clock(ms / 1000),
-        "symbol": symbol,
+        "key": symbol,
         "BID_PRICE": kept.bid,
         "BID_SIZE": kept.bid_size,
         "ASK_PRICE": kept.ask,
