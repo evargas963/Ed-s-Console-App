@@ -235,7 +235,7 @@
     S.bars = bars;
     S.barsSource = d.failed == null ? d.source_said : null;
     // with the bars forming at the same instant, carried in the answer (push.bars.bars)
-    S.chart.setBars(bars, S.tf, shown(), d.last_bar && d.last_bar.label, d.forming);
+    S.chart.setBars(bars, S.tf, shown(), d.last_bar && d.last_bar.bar_start_text, d.forming);
     $("tdmChartEmpty").hidden = bars.length > 0;
     // with no bar to draw: the panel's words (it could not be produced) or its own sentence
     $("tdmChartEmpty").textContent = bars.length ? "" : d.failed != null ? d.failed : d.none_said;

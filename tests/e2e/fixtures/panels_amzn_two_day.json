@@ -107177,7 +107177,7 @@
       "tf": "1",
       "last_bar": {
         "bar_start": 1794497880.0,
-        "label": "Thu 11/12 09:38 AM CT"
+        "bar_start_text": "Thu 11/12 09:38 AM CT"
       },
       "none_said": null,
       "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
@@ -118588,7 +118588,7 @@
       "tf": "5",
       "last_bar": {
         "bar_start": 1794497880.0,
-        "label": "Thu 11/12 09:38 AM CT"
+        "bar_start_text": "Thu 11/12 09:38 AM CT"
       },
       "none_said": null,
       "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
@@ -126129,7 +126129,7 @@
       "tf": "15",
       "last_bar": {
         "bar_start": 1794497880.0,
-        "label": "Thu 11/12 09:38 AM CT"
+        "bar_start_text": "Thu 11/12 09:38 AM CT"
       },
       "none_said": null,
       "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
@@ -126802,7 +126802,7 @@
     "tf": "15",
     "last_bar": {
       "bar_start": 1794497880.0,
-      "label": "Thu 11/12 09:38 AM CT"
+      "bar_start_text": "Thu 11/12 09:38 AM CT"
     },
     "none_said": null,
     "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
@@ -127899,7 +127899,7 @@
     "tf": "1",
     "last_bar": {
       "bar_start": 1794497880.0,
-      "label": "Thu 11/12 09:38 AM CT"
+      "bar_start_text": "Thu 11/12 09:38 AM CT"
     },
     "none_said": null,
     "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",

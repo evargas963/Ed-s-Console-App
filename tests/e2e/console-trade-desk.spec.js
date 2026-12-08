@@ -1584,7 +1584,7 @@ test.describe("Trade Desk renders served values", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect.poll(() => page.evaluate(() => window.EdShell.getState().key)).toBe("SPY");
     const legend = page.locator("#tdmChart .tvc-legend");
-    await expect(legend).toContainText("Last completed bar " + BARS.last_bar.label);
+    await expect(legend).toContainText("Last completed bar " + BARS.last_bar.bar_start_text);
     const before = barReads.length;
     // three of the daemon's rows, each on the socket as the program sends it
     for (let i = 0; i < 3; i++)

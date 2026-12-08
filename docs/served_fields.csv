@@ -231,7 +231,7 @@ push.bars.FormingPanel,bars,derived:calc.forming_bar.next_built|derived:push.bar
 push.bars.FormingPanel,tf,asked:tf,The chart timeframe the page asked for
 push.bars.FormingPanel,TRADE_TIME_MILLIS_text,text:TRADE_TIME_MILLIS,Schwab's time of the newest trade built into the forming bar as the screen shows it; in Central Time; None with no built minute and on the daily chart
 push.bars.LastBar,bar_start,schwab:streaming.ChartEquity.CHART_TIME_MILLIS|schwab:pricehistory.candles.*.datetime,Schwab's start time of the newest completed 1-minute bar held; in seconds since the epoch
-push.bars.LastBar,label,text:bar_start,That time as the screen shows it; in Central Time
+push.bars.LastBar,bar_start_text,text:bar_start,The newest completed bar's start as the screen shows it; in Central Time
 push.book.BookPanel,MARK,schwab:streaming.LevelOneEquity.MARK,Schwab's mark price of the ticker as the stream last sent it; None until it sends one
 push.book.BookPanel,MARK_text,text:MARK,The mark price as the screen shows it
 push.book.BookPanel,ages,derived:calc.order_flow.compute_book_microstructure,The book's and the quote's age at the panel's instant and whether the book is not live
