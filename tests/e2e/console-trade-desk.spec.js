@@ -1797,7 +1797,7 @@ test.describe("Trade Desk renders served values", () => {
     // the program's book panel when Schwab has sent no book (held to the producer by
     // tests/test_order_flow_book_payload_v1.py), for the venue it names
     const NONE = require(path.join(__dirname, "fixtures", "order_flow_book_none_payload.json"));
-    expect(NONE.status).toBe("no_book");
+    expect(NONE.book_status).toBe("no_book");
     await intercept(page);
     await page.addInitScript((v) => localStorage.setItem("ed_book_venue", v), NONE.venue);
     deskPanels().book = NONE;

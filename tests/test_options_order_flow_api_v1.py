@@ -77,7 +77,7 @@ def test_the_flow_panel_shows_schwabs_newest_option_book_as_sent():
     finally:
         ofls.clear_all_live_state()
     newest = BOOKS[-1]["content"]
-    assert len(BOOKS) == 4 and body["status"] == "ok"
+    assert len(BOOKS) == 4 and body["book_status"] == "ok"
     assert (body["depth"]["1"]["bid_total"], body["depth"]["1"]["ask_total"]) == (
         newest["BIDS"][0]["TOTAL_VOLUME"],
         newest["ASKS"][0]["TOTAL_VOLUME"],
@@ -86,7 +86,7 @@ def test_the_flow_panel_shows_schwabs_newest_option_book_as_sent():
 
 def test_with_no_book_from_schwab_the_flow_panel_says_so():
     ofls.clear_all_live_state()
-    assert _route()["status"] == "no_book"
+    assert _route()["book_status"] == "no_book"
 
 
 def test_the_flow_panel_says_whether_the_daemon_streams_the_contract():

@@ -33584,7 +33584,7 @@
   },
   "book": {
     "NASDAQ_BOOK": {
-      "status": "ok",
+      "book_status": "ok",
       "top_of_book": {
         "BID_PRICE": 757.05,
         "ASK_PRICE": 757.07,
@@ -33762,7 +33762,7 @@
       "readout": {
         "venues": {
           "NYSE_BOOK": {
-            "status": "ok",
+            "book_status": "ok",
             "BOOK_TIME": 1794497440942.0,
             "touch_state": null,
             "one_sided_text": null,
@@ -34445,7 +34445,7 @@
             "name": "NYSE"
           },
           "NASDAQ_BOOK": {
-            "status": "ok",
+            "book_status": "ok",
             "BOOK_TIME": 1794497440943.0,
             "touch_state": null,
             "one_sided_text": null,
@@ -35128,7 +35128,7 @@
             "name": "Nasdaq"
           },
           "COMPOSITE": {
-            "status": "ok",
+            "book_status": "ok",
             "BOOK_TIME": 1794497440942.0,
             "touch_state": null,
             "one_sided_text": null,
@@ -35827,7 +35827,7 @@
       }
     },
     "NYSE_BOOK": {
-      "status": "ok",
+      "book_status": "ok",
       "top_of_book": {
         "BID_PRICE": 757.05,
         "ASK_PRICE": 757.07,
@@ -36005,7 +36005,7 @@
       "readout": {
         "venues": {
           "NYSE_BOOK": {
-            "status": "ok",
+            "book_status": "ok",
             "BOOK_TIME": 1794497440942.0,
             "touch_state": null,
             "one_sided_text": null,
@@ -36688,7 +36688,7 @@
             "name": "NYSE"
           },
           "NASDAQ_BOOK": {
-            "status": "ok",
+            "book_status": "ok",
             "BOOK_TIME": 1794497440943.0,
             "touch_state": null,
             "one_sided_text": null,
@@ -37371,7 +37371,7 @@
             "name": "Nasdaq"
           },
           "COMPOSITE": {
-            "status": "ok",
+            "book_status": "ok",
             "BOOK_TIME": 1794497440942.0,
             "touch_state": null,
             "one_sided_text": null,

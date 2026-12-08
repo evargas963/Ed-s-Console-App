@@ -105,7 +105,7 @@
         "warn",
       );
     }
-    if (d.status === "no_book") {
+    if (d.book_status === "no_book") {
       // the book's state and why, as the program says them (push.book state_word, no_book_text)
       return stage(
         1,

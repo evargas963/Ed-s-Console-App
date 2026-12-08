@@ -271,7 +271,7 @@ def test_flow_e2e_fixture_is_the_route_contract():
         "E2E fixture drifted from the route; regenerate with write_flow_e2e_fixture()"
     )
     assert (
-        fixture["status"] == "ok"
+        fixture["book_status"] == "ok"
         and fixture["streaming_plane"]["subscription_state"] == "SUBSCRIBED"
     )
     # held while its option market is not trading: the badge is served as that feed's own state,

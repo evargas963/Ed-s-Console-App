@@ -11,6 +11,7 @@
   "book_age_text": "1s",
   "book_feed_label": "OFFLINE",
   "book_said": "OFFLINE \u00b7 Mon 11/02 09:02 AM CT",
+  "book_status": "ok",
   "book_time_ct": "Mon 11/02 09:02 AM CT",
   "book_when_age_text": "Mon 11/02 09:02 AM CT \u00b7 1s",
   "classification": {
@@ -174,6 +175,7 @@
       "COMPOSITE": {
         "BOOK_TIME": 1793631748694.0,
         "book_age_text": "1s",
+        "book_status": "ok",
         "book_time_ct": "Mon 11/02 09:02 AM CT",
         "books": ["NYSE_BOOK", "NASDAQ_BOOK"],
         "dedup_partial": false,
@@ -186,7 +188,6 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NYSE_BOOK + NASDAQ_BOOK \u00b7 aggregate, newest quote of each exchange \u00b7 book Mon 11/02 09:02 AM CT \u00b7 1s old \u00b7 not live",
-        "status": "ok",
         "touch_flag": null,
         "touch_pct": -37.93103448275862,
         "touch_state": null,
@@ -583,6 +584,7 @@
       "NASDAQ_BOOK": {
         "BOOK_TIME": 1793631748694.0,
         "book_age_text": "1s",
+        "book_status": "ok",
         "book_time_ct": "Mon 11/02 09:02 AM CT",
         "books": null,
         "dedup_partial": null,
@@ -595,7 +597,6 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NASDAQ_BOOK \u00b7 book Mon 11/02 09:02 AM CT \u00b7 1s old \u00b7 not live",
-        "status": "ok",
         "touch_flag": null,
         "touch_pct": 46.666666666666664,
         "touch_state": null,
@@ -992,6 +993,7 @@
       "NYSE_BOOK": {
         "BOOK_TIME": 1793631748738.0,
         "book_age_text": "1s",
+        "book_status": "ok",
         "book_time_ct": "Mon 11/02 09:02 AM CT",
         "books": null,
         "dedup_partial": null,
@@ -1004,7 +1006,6 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NYSE_BOOK \u00b7 book Mon 11/02 09:02 AM CT \u00b7 1s old \u00b7 not live",
-        "status": "ok",
         "touch_flag": null,
         "touch_pct": -37.93103448275862,
         "touch_state": null,
@@ -1402,7 +1403,6 @@
   "spread_pts": 0.010000000000104592,
   "spread_pts_text": "0.01",
   "state_word": null,
-  "status": "ok",
   "ticker": "SPY",
   "top_feed_label": "OFFLINE",
   "top_of_book": {

@@ -229,7 +229,7 @@ def test_with_no_book_held_the_panel_says_why_by_its_cause():
     route's payload.
     """
     live = build_book_closed_payload(with_book=False, at=_RTH)
-    assert live["status"] == "no_book" and live["book_feed_label"] == "LIVE"
+    assert live["book_status"] == "no_book" and live["book_feed_label"] == "LIVE"
     assert live["no_book_text"] == "Schwab has sent no NYSE_BOOK book for SPY"
     assert _same(json.loads(_E2E_NO_BOOK.read_text(encoding="utf-8")), live), (
         "E2E fixture drifted from the route; regenerate with write_book_e2e_fixture()"

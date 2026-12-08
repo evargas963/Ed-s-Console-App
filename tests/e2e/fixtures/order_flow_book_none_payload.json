@@ -11,6 +11,7 @@
   "book_age_text": null,
   "book_feed_label": "LIVE",
   "book_said": "LIVE",
+  "book_status": "no_book",
   "book_time_ct": null,
   "book_when_age_text": null,
   "classification": {
@@ -102,6 +103,7 @@
       "COMPOSITE": {
         "BOOK_TIME": null,
         "book_age_text": null,
+        "book_status": "no_book",
         "book_time_ct": null,
         "books": ["NYSE_BOOK", "NASDAQ_BOOK"],
         "dedup_partial": null,
@@ -114,7 +116,6 @@
         "no_number_text": "No book for this symbol right now",
         "one_sided_text": null,
         "source_text": "Schwab NYSE_BOOK + NASDAQ_BOOK \u00b7 aggregate, newest quote of each exchange \u00b7 no book for this symbol right now",
-        "status": "no_book",
         "touch_flag": null,
         "touch_pct": null,
         "touch_state": null,
@@ -143,6 +144,7 @@
       "NASDAQ_BOOK": {
         "BOOK_TIME": null,
         "book_age_text": null,
+        "book_status": "no_book",
         "book_time_ct": null,
         "books": null,
         "dedup_partial": null,
@@ -155,7 +157,6 @@
         "no_number_text": "No book for this symbol right now",
         "one_sided_text": null,
         "source_text": "Schwab NASDAQ_BOOK \u00b7 no book for this symbol right now",
-        "status": "no_book",
         "touch_flag": null,
         "touch_pct": null,
         "touch_state": null,
@@ -184,6 +185,7 @@
       "NYSE_BOOK": {
         "BOOK_TIME": null,
         "book_age_text": null,
+        "book_status": "no_book",
         "book_time_ct": null,
         "books": null,
         "dedup_partial": null,
@@ -196,7 +198,6 @@
         "no_number_text": "No book for this symbol right now",
         "one_sided_text": null,
         "source_text": "Schwab NYSE_BOOK \u00b7 no book for this symbol right now",
-        "status": "no_book",
         "touch_flag": null,
         "touch_pct": null,
         "touch_state": null,
@@ -227,7 +228,6 @@
   "spread_pts": 0.010000000000104592,
   "spread_pts_text": "0.01",
   "state_word": "NO BOOK",
-  "status": "no_book",
   "ticker": "SPY",
   "top_feed_label": "LIVE",
   "top_of_book": {

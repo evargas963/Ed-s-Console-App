@@ -7,6 +7,7 @@
     "quote_age_sec": 0.44310522079467773
   },
   "book_age_text": "0s",
+  "book_status": "ok",
   "book_time_ct": "Mon 08/31 01:50 PM CT",
   "book_when_age_text": "Mon 08/31 01:50 PM CT \u00b7 0s",
   "classification": {
@@ -154,7 +155,6 @@
   "quote_when_age_text": "Mon 08/31 01:50 PM CT \u00b7 0s",
   "spread_pts": 0.030000000000000027,
   "spread_pts_text": "0.03",
-  "status": "ok",
   "streaming_plane": {
     "feed_health": {
       "book": {

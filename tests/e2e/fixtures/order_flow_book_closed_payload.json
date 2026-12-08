@@ -11,6 +11,7 @@
   "book_age_text": "28d",
   "book_feed_label": "NOT LIVE",
   "book_said": "NOT LIVE \u00b7 Fri 09/25 09:30 AM CT",
+  "book_status": "ok",
   "book_time_ct": "Fri 09/25 09:30 AM CT",
   "book_when_age_text": "Fri 09/25 09:30 AM CT \u00b7 28d",
   "classification": {
@@ -174,6 +175,7 @@
       "COMPOSITE": {
         "BOOK_TIME": 1790346600097.0,
         "book_age_text": "28d",
+        "book_status": "ok",
         "book_time_ct": "Fri 09/25 09:30 AM CT",
         "books": ["NYSE_BOOK"],
         "dedup_partial": false,
@@ -186,7 +188,6 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NYSE_BOOK \u00b7 aggregate, newest quote of each exchange \u00b7 book Fri 09/25 09:30 AM CT \u00b7 28d old \u00b7 not live",
-        "status": "ok",
         "touch_flag": null,
         "touch_pct": -11.11111111111111,
         "touch_state": null,
@@ -857,6 +858,7 @@
       "NASDAQ_BOOK": {
         "BOOK_TIME": null,
         "book_age_text": null,
+        "book_status": "no_book",
         "book_time_ct": null,
         "books": null,
         "dedup_partial": null,
@@ -869,7 +871,6 @@
         "no_number_text": "No book for this symbol right now",
         "one_sided_text": null,
         "source_text": "Schwab NASDAQ_BOOK \u00b7 no book for this symbol right now",
-        "status": "no_book",
         "touch_flag": null,
         "touch_pct": null,
         "touch_state": null,
@@ -1540,6 +1541,7 @@
       "NYSE_BOOK": {
         "BOOK_TIME": 1790346600097.0,
         "book_age_text": "28d",
+        "book_status": "ok",
         "book_time_ct": "Fri 09/25 09:30 AM CT",
         "books": null,
         "dedup_partial": null,
@@ -1552,7 +1554,6 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NYSE_BOOK \u00b7 book Fri 09/25 09:30 AM CT \u00b7 28d old \u00b7 not live",
-        "status": "ok",
         "touch_flag": null,
         "touch_pct": -11.11111111111111,
         "touch_state": null,
@@ -2225,7 +2226,6 @@
   "spread_pts": 0.010000000000104592,
   "spread_pts_text": "0.01",
   "state_word": null,
-  "status": "ok",
   "ticker": "SPY",
   "top_feed_label": "NOT LIVE",
   "top_of_book": {

@@ -257,7 +257,7 @@ push.book.BookPanel,readout,ours:push.book.liquidity_readout,The Desk Liquidity 
 push.book.BookPanel,spread_pts,derived:calc.order_flow.compute_book_microstructure,The ticker's ask less its bid; in points; None without both
 push.book.BookPanel,spread_pts_text,text:spread_pts,The spread as the screen shows it
 push.book.BookPanel,state_word,ours:push.book.order_flow_microstructure,The book's state as every screen says it when that state is why it has nothing to show; None while it has levels
-push.book.BookPanel,status,ours:calc.order_flow.compute_book_microstructure,ok while a book of the venue is held; no_book otherwise
+push.book.BookPanel,book_status,ours:calc.order_flow.compute_book_microstructure,ok while a book of the venue is held; no_book otherwise
 push.book.BookPanel,ticker,asked:ticker,The ticker the page selected; as its storage key (SPX is $SPX)
 push.book.BookPanel,top_feed_label,derived:live_market_plane.live_state,The state of the ticker's top of book on its price row: LIVE or OFFLINE or NOT LIVE
 push.book.BookPanel,top_of_book,ours:calc.order_flow.compute_book_microstructure,The ticker's bid and ask and their sizes as Schwab last streamed each; each with its text
@@ -282,7 +282,7 @@ push.book.ServedVenue,no_number_head,ours:push.book._no_number,The card's headin
 push.book.ServedVenue,no_number_text,ours:push.book._no_number,The card's line for a venue with no number: why; None when it has one
 push.book.ServedVenue,one_sided_text,derived:calc.order_flow._readout,Which side has no levels as the card says it; when only one side has any; None otherwise
 push.book.ServedVenue,source_text,ours:push.book._source_text,The card's source line for the venue: Schwab's book; then why it has no number; or live; or its time and age and not live
-push.book.ServedVenue,status,derived:calc.order_flow._readout|derived:calc.order_flow.book_readout,The readout's state: ok; one_sided when one side has no levels; empty when neither has; no_book when none is held
+push.book.ServedVenue,book_status,derived:calc.order_flow._readout|derived:calc.order_flow.book_readout,The readout's state: ok; one_sided when one side has no levels; empty when neither has; no_book when none is held
 push.book.ServedVenue,touch_flag,text:touch_state,The touch state as the card flags it; None with neither
 push.book.ServedVenue,touch_pct,derived:calc.order_flow._views,The order book imbalance of each side's best level alone; in percent; None when a side has none
 push.book.ServedVenue,touch_state,derived:calc.order_flow._readout,CROSSED when the best bid is above the best ask; LOCKED when they are equal; None otherwise or with a side missing
@@ -498,7 +498,7 @@ push.contract.ContractPanel,quote_time_ct,schwab:streaming.LevelOneOption.QUOTE_
 push.contract.ContractPanel,quote_when_age_text,text:quote_time_ct,The quote's time with its age as the screen shows them; either alone when the other is missing; None with neither
 push.contract.ContractPanel,spread_pts,derived:calc.order_flow.compute_book_microstructure,The contract's ask less its bid; in points; None without both
 push.contract.ContractPanel,spread_pts_text,text:spread_pts,The spread as the screen shows it
-push.contract.ContractPanel,status,ours:calc.order_flow.compute_book_microstructure,ok while a book of the contract is held; no_book otherwise
+push.contract.ContractPanel,book_status,ours:calc.order_flow.compute_book_microstructure,ok while a book of the contract is held; no_book otherwise
 push.contract.ContractPanel,streaming_plane,ours:app.options.order_flow.streaming.get_option_contract_streaming_diagnostics,Whether the daemon streams the contract and is receiving it; with the Flow panel's badge and each feed's state
 push.contract.ContractPanel,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,Schwab's strike of the contract as its chain record holds it; as sent; None while no chain the console holds lists it
 push.contract.ContractPanel,strikePrice_text,text:strikePrice,The contract's strike as the screen shows it: to the cent; no trailing zeros; None while no chain the console holds lists it

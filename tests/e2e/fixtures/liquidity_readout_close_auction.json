@@ -11,6 +11,7 @@
   "book_age_text": "3h",
   "book_feed_label": "LIVE",
   "book_said": "LIVE \u00b7 Mon 11/02 11:49 AM CT",
+  "book_status": "ok",
   "book_time_ct": "Mon 11/02 11:49 AM CT",
   "book_when_age_text": "Mon 11/02 11:49 AM CT \u00b7 3h",
   "classification": {
@@ -174,6 +175,7 @@
       "COMPOSITE": {
         "BOOK_TIME": 1793641747499.0,
         "book_age_text": "3h",
+        "book_status": "ok",
         "book_time_ct": "Mon 11/02 11:49 AM CT",
         "books": ["NYSE_BOOK", "NASDAQ_BOOK"],
         "dedup_partial": false,
@@ -186,7 +188,6 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NYSE_BOOK + NASDAQ_BOOK \u00b7 aggregate, newest quote of each exchange",
-        "status": "ok",
         "touch_flag": "BOOK CROSSED",
         "touch_pct": -23.076923076923077,
         "touch_state": "CROSSED",
@@ -465,6 +466,7 @@
       "NASDAQ_BOOK": {
         "BOOK_TIME": 1793641747499.0,
         "book_age_text": "3h",
+        "book_status": "ok",
         "book_time_ct": "Mon 11/02 11:49 AM CT",
         "books": null,
         "dedup_partial": null,
@@ -477,7 +479,6 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NASDAQ_BOOK \u00b7 live book",
-        "status": "ok",
         "touch_flag": null,
         "touch_pct": -28.57142857142857,
         "touch_state": null,
@@ -769,6 +770,7 @@
       "NYSE_BOOK": {
         "BOOK_TIME": 1793641747560.0,
         "book_age_text": "3h",
+        "book_status": "ok",
         "book_time_ct": "Mon 11/02 11:49 AM CT",
         "books": null,
         "dedup_partial": null,
@@ -781,7 +783,6 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NYSE_BOOK \u00b7 live book",
-        "status": "ok",
         "touch_flag": "BOOK CROSSED",
         "touch_pct": 60.0,
         "touch_state": "CROSSED",
@@ -1017,7 +1018,6 @@
   "spread_pts": 0.010000000000104592,
   "spread_pts_text": "0.01",
   "state_word": null,
-  "status": "ok",
   "ticker": "SPY",
   "top_feed_label": "LIVE",
   "top_of_book": {

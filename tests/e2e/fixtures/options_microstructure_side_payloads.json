@@ -8,6 +8,7 @@
       "quote_age_sec": 1.4100570678710938
     },
     "book_age_text": null,
+    "book_status": "no_book",
     "book_time_ct": null,
     "book_when_age_text": null,
     "classification": {
@@ -118,7 +119,6 @@
     "quote_when_age_text": "Fri 10/23 08:32 AM CT \u00b7 1s",
     "spread_pts": 0.009999999999999787,
     "spread_pts_text": "0.01",
-    "status": "no_book",
     "streaming_plane": {
       "feed_health": {
         "book": {
@@ -159,6 +159,7 @@
       "quote_age_sec": 1.410078763961792
     },
     "book_age_text": null,
+    "book_status": "no_book",
     "book_time_ct": null,
     "book_when_age_text": null,
     "classification": {
@@ -269,7 +270,6 @@
     "quote_when_age_text": "Fri 10/23 08:32 AM CT \u00b7 1s",
     "spread_pts": 0.020000000000000018,
     "spread_pts_text": "0.02",
-    "status": "no_book",
     "streaming_plane": {
       "feed_health": {
         "book": {

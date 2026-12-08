@@ -76525,7 +76525,7 @@
   },
   "book": {
     "NASDAQ_BOOK": {
-      "status": "ok",
+      "book_status": "ok",
       "top_of_book": {
         "BID_PRICE": 269.39,
         "ASK_PRICE": null,
@@ -76703,7 +76703,7 @@
       "readout": {
         "venues": {
           "NYSE_BOOK": {
-            "status": "no_book",
+            "book_status": "no_book",
             "BOOK_TIME": null,
             "touch_state": null,
             "one_sided_text": null,
@@ -77386,7 +77386,7 @@
             "name": "NYSE"
           },
           "NASDAQ_BOOK": {
-            "status": "ok",
+            "book_status": "ok",
             "BOOK_TIME": 1794497956502.0,
             "touch_state": null,
             "one_sided_text": null,
@@ -78069,7 +78069,7 @@
             "name": "Nasdaq"
           },
           "COMPOSITE": {
-            "status": "ok",
+            "book_status": "ok",
             "BOOK_TIME": 1794497956502.0,
             "touch_state": null,
             "one_sided_text": null,

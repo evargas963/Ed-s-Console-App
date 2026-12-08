@@ -429,7 +429,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     // (calc.order_flow.STATE_WORDS, the operator's decision of 2026-11-24): no word of its own.
     // A one-sided book, INDUCED on SPY's real readout with words no script could hold
     const one = JSON.parse(JSON.stringify(READOUT_LIVE));
-    one.readout.venues.COMPOSITE.status = "one_sided";
+    one.readout.venues.COMPOSITE.book_status = "one_sided";
     Object.assign(one.readout.venues.COMPOSITE.views["5"], {
       tilt: null,
       side_word: "A STATE ONLY THE SERVER KNOWS",

@@ -61,6 +61,7 @@ book_said,The book's state and its time as every as-of mark says them,ours:push.
 book_source,The Schwab service of the book held: NYSE_BOOK or NASDAQ_BOOK or OPTIONS_BOOK; the word unavailable with none,ours:calc.order_flow.compute_book_microstructure
 book_stale,Whether the book is not live by the one live rule on its own service; None with no book time,derived:live_market_plane.live_state
 book_state,The shown books' state: LIVE while every one is; else the first one's that is not; the no-book word with none held,derived:push.option_book._book_state
+book_status,"The held book's state word: ok while it has levels on both sides; one_sided when one side has none; empty when neither has; no_book when none is held",ours:calc.order_flow.compute_book_microstructure|derived:calc.order_flow._readout|derived:calc.order_flow.book_readout
 book_time_ct,"Schwab's time of the newest book message as the screen shows it, in Central Time",text:BOOK_TIME
 book_when_age_text,The book's time with its age as the screen shows them; either alone when the other is missing; None with neither,text:book_time_ct
 book_when_text,The time of the contract's newest book as Schwab sent it; in Central Time; with its age; None with no book or no time sent,schwab:streaming.Book.BOOK_TIME|derived:time_et.age_text

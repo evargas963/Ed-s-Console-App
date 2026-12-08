@@ -832,7 +832,7 @@
     var depth = liqDepth(view);
     var body = c.querySelector(".liq-body"),
       r = rd && rd.venues[key];
-    body.classList.toggle("stale", !!(r && !r.live && r.status !== "no_book"));
+    body.classList.toggle("stale", !!(r && !r.live && r.book_status !== "no_book"));
     if (!r) {
       // nothing to draw: the panel not received yet, or the program could not produce it, each
       // in the served words, one phrasing wherever it is said
@@ -858,7 +858,7 @@
       return;
     }
     var v = r.views[view],
-      one = r.status === "one_sided";
+      one = r.book_status === "one_sided";
     // laid out as the other cards: the switch, the state and its number, the chart (the bars) and
     // its caption, the three gauges, then the facts
     body.innerHTML =
@@ -1106,7 +1106,7 @@
       lw = lv && lv.views[S.liqView],
       lt = lw && lw.tilt,
       // a book that stopped keeps its last lean, marked with its served word, as the card is
-      lvStopped = lv && !lv.live && lv.status !== "no_book";
+      lvStopped = lv && !lv.live && lv.book_status !== "no_book";
     var cells = [
       [
         "LIQUIDITY",
@@ -1202,7 +1202,7 @@
         ? pill("BOOK", window.EdShell.pageWords.loading_text, "")
         : !m
           ? pill("BOOK", window.EdShell.pageWords.failed, "bad")
-          : m.status === "no_book"
+          : m.book_status === "no_book"
             ? pill("BOOK", m.state_word, "warn", m.no_book_text)
             : pill(
                 "BOOK",

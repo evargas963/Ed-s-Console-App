@@ -38,7 +38,7 @@ def test_each_contract_keeps_its_newest_book_apart():
     assert [row.BOOK_TIME for row in first_books] == [base_time + 24]
     assert all(second_book["BOOK_TIME"] != row.BOOK_TIME for row in first_books)
     assert len(state._book[second["symbol"]]) == 1
-    assert options_live_payload("MISSING", float(base_time) / 1000)["status"] == "no_book"
+    assert options_live_payload("MISSING", float(base_time) / 1000)["book_status"] == "no_book"
 
 
 def test_a_quiet_books_newest_stands_however_many_the_other_service_sends():
