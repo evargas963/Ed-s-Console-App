@@ -41,8 +41,8 @@ def test_a_levels_verdict_opens_no_file_and_serves_no_token_age():
     assert out["opened"] == []
     assert out["keys"] == [
         "levels_age_text",
-        "levels_said",
         "levels_stale_reason",
         "levels_state",
+        "levels_state_text",
         "levels_time_ct",
     ]

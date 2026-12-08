@@ -712,7 +712,7 @@
   function ageHtml(age) {
     return age ? '<span class="asof-age"> · ' + esc(age) + "</span>" : "";
   }
-  // The levels verdict a panel is served with (levels_said: its state word and time; its age; why
+  // The levels verdict a panel is served with (levels_state_text: its state word and time; its age; why
   // on hover, `title` when there is no why), as its badge under `label`; '' with no panel to read
   // it from. Every screen that draws the levels' values draws it.
   function verdictBadge(d, label, title) {
@@ -720,7 +720,7 @@
     return asOfBadge({
       label: label,
       state: d.levels_state,
-      said: d.levels_said,
+      said: d.levels_state_text,
       age: d.levels_age_text,
       reason: d.levels_stale_reason,
       title: title,

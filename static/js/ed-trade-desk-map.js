@@ -46,9 +46,9 @@
   var esc = window.EdShell.esc,
     orDash = window.EdShell.orDash;
   // the gamma levels' mark as every as-of mark reads: their state word and time as served
-  // (levels_said), then their age, which the stylesheet hides while the push is down
+  // (levels_state_text), then their age, which the stylesheet hides while the push is down
   function chainMark(t) {
-    return esc(t.levels_said) + window.EdShell.ageHtml(t.levels_age_text);
+    return esc(t.levels_state_text) + window.EdShell.ageHtml(t.levels_age_text);
   }
   function onDesk() {
     var s = window.EdShell.getState();
@@ -1231,7 +1231,7 @@
           ? pill("GAMMA", window.EdShell.pageWords.unavailable, "bad", why(t))
           : pill(
               "GAMMA",
-              t.levels_said,
+              t.levels_state_text,
               t.levels_state === "LIVE" ? "ok" : "warn",
               gammaWhy,
               t.levels_age_text,

@@ -53,7 +53,7 @@
   function buildBanner(surface) {
     if (surface.available !== false) {
       // a surface is shown: its levels' served word (CLOSE, STALE, NOT LIVE) and the chain's time
-      // as every as-of mark says them (levels_said), then the age; nothing while it is LIVE
+      // as every as-of mark says them (levels_state_text), then the age; nothing while it is LIVE
       if (surface.levels_state === "LIVE") return "";
       return (
         '<div class="heat-banner ' +
@@ -61,7 +61,7 @@
         '" title="' +
         escapeHtml(surface.levels_stale_reason || surface.levels_state) +
         '"><span class="hb-main">' +
-        escapeHtml(surface.levels_said) +
+        escapeHtml(surface.levels_state_text) +
         window.EdShell.ageHtml(surface.levels_age_text) +
         '</span><span class="hb-more" aria-label="details">details</span></div>'
       );
