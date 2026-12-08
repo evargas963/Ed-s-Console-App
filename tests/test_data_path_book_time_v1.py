@@ -54,8 +54,8 @@ def test_a_down_feed_keeps_schwabs_quote_time_and_book_time_on_the_book():
         of_state._LIVE_STATE._book.pop(_TK, None)
     assert body["top_of_book"]["BID_PRICE"] == 772.00
     assert body["top_outage"] is not None
-    assert body["quote_time_ct"] == "Fri 09/25 06:59 PM CT"
-    assert body["book_time_ct"] == "Fri 09/25 06:59 PM CT"
+    assert body["QUOTE_TIME_MILLIS_text"] == "Fri 09/25 06:59 PM CT"
+    assert body["BOOK_TIME_text"] == "Fri 09/25 06:59 PM CT"
     # each time with its age, by the one formatter (time_et.age_text): the page draws the text
     age = time_et.age_text(now - _WHEN / 1000.0)
     assert body["book_when_age_text"] == "Fri 09/25 06:59 PM CT · " + age

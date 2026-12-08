@@ -447,7 +447,7 @@
     var items = queueItems();
     S.queue = items;
     // the served count (none is 0); not sent yet, "-"
-    $("tdmQueueCount").textContent = S.events ? orDash(S.events.count_text) : "-";
+    $("tdmQueueCount").textContent = S.events ? orDash(S.events.items_text) : "-";
     // the chart's markers with no bar to stand on, counted and worded by the desk panel
     $("tdmQueueOff").textContent = S.events ? S.events.markers_off_chart_text : "";
     if (S.events === undefined) {
@@ -609,7 +609,7 @@
           : "";
       // Schwab's trade time stands when the feed is down; OFFLINE is the card's state, and the
       // outage stays beside the time instead of replacing it.
-      var tradeWhen = q && q.trade_time_ct != null ? esc(q.trade_said) : null;
+      var tradeWhen = q && q.TRADE_TIME_MILLIS_text != null ? esc(q.trade_said) : null;
       var tradeWhy = !q
         ? window.EdShell.pageWords.no_row_yet
         : q.outage
@@ -1006,7 +1006,7 @@
       liqSpans(rd, view) +
       "</span>" +
       '<span class="tdm-r">NYSE + Nasdaq only — not the whole market · Book ' +
-      esc(orDash(r.book_time_ct)) +
+      esc(orDash(r.BOOK_TIME_text)) +
       "</span></div>"
     );
   }
@@ -1183,7 +1183,7 @@
       // each value the push carried stands with its time and no age, not live (AGENTS.md rule 5)
       host.innerHTML =
         pill("PRICE", down, "bad", "daemon price socket") +
-        pill("BOOK", orDash(m && m.book_time_ct), "bad") +
+        pill("BOOK", orDash(m && m.BOOK_TIME_text), "bad") +
         pill("LEVELS", orDash(L && L.snapshot_time_ct), "bad", "reference levels snapshot time") +
         pill("GAMMA", orDash(t && t.levels_time_ct), "bad");
       return;
@@ -1267,7 +1267,11 @@
   // its row is still waited for, why it is stopped, or its last trade's time. A value not
   // received reads "-".
   function idxTail(m) {
-    var said = m.mark ? m.mark.said : m.row.trade_time_ct != null ? m.row.trade_said : null;
+    var said = m.mark
+      ? m.mark.said
+      : m.row.TRADE_TIME_MILLIS_text != null
+        ? m.row.trade_said
+        : null;
     return (m.mark ? " · " + m.mark.word : "") + (said != null ? " · " + said : "");
   }
   function idxTitle(m, name) {

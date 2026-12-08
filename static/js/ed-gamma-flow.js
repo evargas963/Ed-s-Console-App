@@ -183,13 +183,13 @@
       // Schwab's book and quote times with their served ages, the times alone while the push is down
       [
         "Book age",
-        orDash(down ? d.book_time_ct : d.book_when_age_text),
+        orDash(down ? d.BOOK_TIME_text : d.book_when_age_text),
         "ages.book_age_sec",
         bk("ages.book_age_sec"),
       ],
       [
         "Quote age",
-        orDash(down ? d.quote_time_ct : d.quote_when_age_text),
+        orDash(down ? d.QUOTE_TIME_MILLIS_text : d.quote_when_age_text),
         "ages.quote_age_sec",
         bk("ages.quote_age_sec"),
       ],

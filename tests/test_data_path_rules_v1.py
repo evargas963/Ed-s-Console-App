@@ -1125,7 +1125,7 @@ def test_d5_the_levels_spot_is_judged_at_the_time_they_are_served_for():
         finally:
             lmp._by_ticker.pop("SPY", None)
             mark_feed_down()
-        served[live] = (row["LAST_PRICE"], row["spot_source"], row["trade_time_ct"])
+        served[live] = (row["LAST_PRICE"], row["spot_source"], row["TRADE_TIME_MILLIS_text"])
         priced = [r for r in body["levels"] if r["key_level_price"] is not None]
         assert all(r["distance"] == r["key_level_price"] - 767.39 for r in priced), live
         assert not {"spot", "spot_text", "spot_time_ct", "spot_source"} & body.keys(), live
