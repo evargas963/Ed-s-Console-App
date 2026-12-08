@@ -54,8 +54,8 @@ class SchwabClientState:
 class TokenInspectionResult:
     """Structured result from inspect_token_file; its repr shows no secret value.
 
-    `sign_in`: the token and its creation time as the file holds them, when they are a sign-in
-    a client can use (sign_in_problem is None), the one read of the file; else None.
+    `usable_sign_in`: the token and its creation time as the file holds them, when they are a
+    sign-in a client can use (sign_in_problem is None), the one read of the file; else None.
     """
 
     file_exists: bool = False
@@ -67,7 +67,7 @@ class TokenInspectionResult:
     has_expires_at: bool = False
     scope_value: Json = None  # the token's scope as sent; None when not sent
     message: str = ""
-    sign_in: tuple[dict[str, Json], int] | None = field(default=None, repr=False)
+    usable_sign_in: tuple[dict[str, Json], int] | None = field(default=None, repr=False)
 
 
 def _resolve_token_path(token_path: str) -> str:
@@ -480,8 +480,8 @@ class OneRefreshSession(OAuth2Client):
             return
         self._seen = seen
         inspected = inspect_token_file(self._token_file)
-        if inspected.sign_in is not None:
-            held, created = inspected.sign_in
+        if inspected.usable_sign_in is not None:
+            held, created = inspected.usable_sign_in
             self._unread = None
             if created != self._metadata.creation_timestamp:
                 token: dict[str, Any] = dict(held)
@@ -620,7 +620,7 @@ def inspect_token_file(token_path: str) -> TokenInspectionResult:
         else "Token file structure OK; refreshable."
     )
     if not issues and isinstance(tok, dict) and isinstance(created, int):
-        out.sign_in = (tok, created)
+        out.usable_sign_in = (tok, created)
     return out
 
 

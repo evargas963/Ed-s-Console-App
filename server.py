@@ -1106,7 +1106,7 @@ def _publish_levels(
     begun = datetime.fromtimestamp(fetched_ts, ET)
     valued_at = valuation_instant(begun if capture is not None else now, product)
     priced_at = _priced_at(tk, chain_spot, kept, now)
-    spot, spot_source, spot_ts = priced_at
+    spot = priced_at[0]
     # the ticker's contracts are the ones Schwab listed in its newest chain
     listed = {c.symbol: c for c in chain if c.symbol} if kept is None else kept.contracts
     p = _price_chain_values(tk, chain, listed, closed is None, kept, now)
@@ -1130,8 +1130,6 @@ def _publish_levels(
         computed_ts_utc=fetched_ts,
         levels_ts_utc=levels_ts,
         chain_basis=capture.basis if capture is not None else CAPTURE_BASIS,
-        spot_source=spot_source,
-        spot_as_of_ts_utc=spot_ts,
         priced_at=priced_at,
         gamma_surface=surface,
         surface_symbols=surface_symbols,

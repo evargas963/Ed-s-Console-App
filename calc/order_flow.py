@@ -630,7 +630,7 @@ class Readout(NamedTuple):
 
     `book_status`: "ok", "one_sided" (one side has no levels), "empty" (neither has) or "no_book"
     (none held: no number in any view, and no touch, count of levels or one-sided words).
-    `levels`: the count of its bid and of its ask levels. `books` and `dedup_partial` are the
+    `level_counts`: the count of its bid and of its ask levels. `books` and `dedup_partial` are the
     composite's alone: the books it is built from, and whether a level or a quote could not be
     told apart between them.
     """
@@ -640,7 +640,7 @@ class Readout(NamedTuple):
     views: Mapping[str, ReadoutView]
     touch_state: str | None = None
     one_sided_text: str | None = None
-    levels: tuple[int, int] | None = None
+    level_counts: tuple[int, int] | None = None
     books: list[str] | None = None
     dedup_partial: bool | None = None
 
@@ -690,7 +690,7 @@ def _readout(bids: Levels, asks: Levels, book_time: float | None) -> Readout:
         one_sided_text=(
             _ONE_SIDED["BIDS" if bids else "ASKS"] if book_status == "one_sided" else None
         ),
-        levels=(len(bids), len(asks)),
+        level_counts=(len(bids), len(asks)),
     )
 
 
@@ -982,8 +982,8 @@ def readout_card(
             "touch_pct": touch,
             "touch_text": percent_text(touch),
             "touch_flag": None if r.touch_state is None else _TOUCH_FLAG[r.touch_state],
-            "levels_text": f"Levels available: bids {r.levels[0]} · asks {r.levels[1]}"
-            if r.levels is not None and min(r.levels) < OF_BOOK_DEPTH_DEEP
+            "levels_text": f"Levels available: bids {r.level_counts[0]} · asks {r.level_counts[1]}"
+            if r.level_counts is not None and min(r.level_counts) < OF_BOOK_DEPTH_DEEP
             else None,
             "views": views,
         }

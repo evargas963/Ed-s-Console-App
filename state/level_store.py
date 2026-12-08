@@ -168,10 +168,7 @@ class PublishedLevels:
     levels_ts_utc: float | None
     #: Schwab's label of the chain's completeness (CAPTURE_BASIS, or a capture's own)
     chain_basis: str
-    #: the price the levels were computed at, its source and its time
-    spot_source: str
-    spot_as_of_ts_utc: float | None
-    #: the price as resolved for this publication: (price, source, time)
+    #: the price the levels were computed at, its source and its time: (price, source, time)
     priced_at: tuple[float | None, str, float | None]
     #: the heatmap grid (server.project_gamma_surface); None without a price or a book
     gamma_surface: GammaSurface | None
