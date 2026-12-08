@@ -447,7 +447,7 @@
     var items = queueItems();
     S.queue = items;
     // the served count (none is 0); not sent yet, "-"
-    $("tdmQueueCount").textContent = S.events ? orDash(S.events.count_text) : "-";
+    $("tdmQueueCount").textContent = S.events ? orDash(S.events.items_text) : "-";
     // the chart's markers with no bar to stand on, counted and worded by the desk panel
     $("tdmQueueOff").textContent = S.events ? S.events.markers_off_chart_text : "";
     if (S.events === undefined) {

@@ -906,7 +906,7 @@ test.describe("Trade Desk renders served values", () => {
     deskPanels().desk = tfAt(
       Object.assign({}, EVENTS, {
         items: [],
-        count_text: "0", // push.desk's count of no item
+        items_text: "0", // push.desk's count of no item
         cross_counts: { up: 0, down: 0 },
         none_said: NOTHING,
       }),
@@ -1236,8 +1236,8 @@ test.describe("Trade Desk renders served values", () => {
     await openView(page, "trade-desk", "desk");
     // the queue as served: the day's recorded crosses in the window, the put wall
     await expect(page.locator("#tdmQueue .tdm-q")).toHaveCount(EVENTS.items.length);
-    await expect(page.locator("#tdmQueueCount")).toHaveText(EVENTS.count_text); // served
-    expect(EVENTS.count_text).toBe(String(EVENTS.items.length));
+    await expect(page.locator("#tdmQueueCount")).toHaveText(EVENTS.items_text); // served
+    expect(EVENTS.items_text).toBe(String(EVENTS.items.length));
     // each entry's time is the one the server labels it with (time_et.ct_label), drawn as sent;
     // none sent: "-" (AGENTS.md rule 5)
     for (const [i, it] of EVENTS.items.entries())

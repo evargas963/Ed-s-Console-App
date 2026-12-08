@@ -84977,7 +84977,7 @@
           "time_ct": "Thu 11/12 08:30 AM CT"
         }
       ],
-      "count_text": "12",
+      "items_text": "12",
       "cross_counts": {
         "up": 6,
         "down": 5
@@ -85560,7 +85560,7 @@
           "time_ct": "Thu 11/12 07:05 AM CT"
         }
       ],
-      "count_text": "38",
+      "items_text": "38",
       "cross_counts": {
         "up": 19,
         "down": 18
@@ -126715,7 +126715,7 @@
         "time_ct": "Thu 11/12 07:05 AM CT"
       }
     ],
-    "count_text": "38",
+    "items_text": "38",
     "cross_counts": {
       "up": 19,
       "down": 18

@@ -269,7 +269,7 @@ def test_the_desk_event_feed_numbers_orders_and_counts_the_real_crosses():
     assert {it["dir"] for it in crosses} == {"up", "down"}
     assert all(it["marker_said"] == said[it["dir"]] for it in crosses)
     assert body["none_said"] is None  # the queue has items: no sentence for an empty one
-    assert body["count_text"] == f"{len(body['items']):,}"  # the heading's count, as served
+    assert body["items_text"] == f"{len(body['items']):,}"  # the heading's count, as served
 
 
 @pytest.mark.usefixtures("spy_levels")
@@ -284,7 +284,7 @@ def test_a_window_with_nothing_in_it_says_so_in_one_sentence():
     cross_store._crosses.pop(DESK, None)
     body = push_desk.desk_events_payload(DESK, "1", FRIDAY_CLOSE, 12000)
     assert body["items"] == []
-    assert body["count_text"] == "0"  # none is a count: 0, never left blank
+    assert body["items_text"] == "0"  # none is a count: 0, never left blank
     assert body["none_said"] == (
         f"Nothing in the {body['window_label']}. Level crosses and wall breaches land here."
     )

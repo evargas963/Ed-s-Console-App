@@ -520,7 +520,7 @@ push.desk.CrossItem,time_ct,text:ts,The cross's time as the screen shows it; in 
 push.desk.CrossItem,title,ours:push.desk._cross_items,The item's words: the direction and the names of the levels crossed at that price
 push.desk.CrossItem,ts,derived:calc.terrain_read.crossed,The cross's time as recorded; in seconds since the epoch
 push.desk.CrossItem,warn,ours:push.desk._cross_items,Always false: a cross is not a warning
-push.desk.DeskQueue,count_text,text:items,How many items as the queue's heading says it
+push.desk.DeskQueue,items_text,text:items,How many items as the queue's heading says it
 push.desk.DeskQueue,cross_counts,derived:push.desk.desk_events_payload,The window's level crosses by direction; its CrossCounts
 push.desk.DeskQueue,items,derived:push.desk.desk_events_payload,The window's events newest first: every level cross as recorded and the terrain's wall breaches and stale levels; an event with no time last
 push.desk.DeskQueue,markers_off_chart,derived:push.desk.desk_events_payload,How many of the chart's markers have no bar to stand on: their crosses are before the chart's first bar
