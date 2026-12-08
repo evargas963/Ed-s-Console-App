@@ -7,8 +7,9 @@
      d.top_of_book / d.MARK / d.microprice / d.spread_pts / d.depth / d.ages — book microstructure,
        classified by d.classification (engine keys, e.g. "top_of_book.BID_PRICE", "MARK",
        "depth.*.imbalance"); each Schwab field under Schwab's own name;
-     d.flow.{tape_pressure_30s,tape_pressure_2m,tape_pressure_5m,cum_delta_proxy,cum_delta_slope,
-       top_book_pressure} — classified by d.flow.classification; d.flow.estimate_note, what the
+     d.tape_flow.{tape_pressure_30s,tape_pressure_2m,tape_pressure_5m,cum_delta_proxy,
+       cum_delta_slope,top_book_pressure} — classified by d.tape_flow.classification;
+       d.tape_flow.estimate_note, what the
        estimated flow is, on hover;
      d.streaming_plane — producer binding / feed health (no classification concept).
    Every NATIVE/DERIVED/PROXY tag is the backend's own string, verbatim; a served value the backend
@@ -81,7 +82,7 @@
     var plane = d.streaming_plane;
     var tob = d.top_of_book;
     var depth = d.depth;
-    var flow = d.flow; // the ONE flow block (never flattened)
+    var flow = d.tape_flow; // the ONE flow block (never flattened)
     var bookCls = d.classification; // engine's book/microstructure classification
     var flowCls = flow.classification; // live_payload's flow classification
     function bk(k) {

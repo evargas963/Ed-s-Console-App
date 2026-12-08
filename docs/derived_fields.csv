@@ -215,6 +215,7 @@ flip_note,What the screen says beside Gamma Flip when Schwab's gamma at the pric
 flip_relation,The live price's side of Gamma Flip: above or below or at; None without both,derived:calc.terrain_engine.price_relations
 flip_relation_text,The price's side of Gamma Flip as the screen says it,text:flip_relation
 flips_2m,How many times the headline changed side; buy to sell or back; in the two minutes to the view's end second,derived:calc.order_flow.readout_card
+flow,The hedging flow of the look-back's option trades at the strike; in dollars; an estimate; None when not known,derived:calc.option_window.strike_look_back
 flow_hover,How the flow is estimated and how many contracts it leaves out; shown on hover; None when not known,derived:calc.option_window.strike_look_back
 flow_reason,Why the flow is a dash: the contracts were not held over the window; or Schwab's chain sent no multiplier; None when known,ours:calc.confluence_composite._look_cells
 flow_text,The hedging flow as the screen shows it,text:flow
@@ -548,6 +549,7 @@ surface_seq,The grid's revision: new with every publication and restamp,ours:ser
 symbols_held,How many symbols a feed is subscribed to at the check,ours:app.market_data.schwab.streaming.capture.record_feed_status
 symbols_json,The symbols the request named; a JSON list,asked:keys
 tags,The key levels whose price is nearest this strike; each its Level with its own price,derived:push.confluence._tags
+tape_flow,"A contract's tape flow estimates: its trade imbalances, its cumulative delta proxy and slope, its top-of-book pressure, each number's kind and the note that says what the estimate is",ours:app.options.order_flow.live_payload.flow_block
 tape_pressure_2m,The trade imbalance of the tape's prints in the last 2 minutes; estimated from where each landed against its quote; None with no signed print,derived:calc.l1_trade_observation.compute_tape_pressure
 tape_pressure_2m_text,The 2-minute trade imbalance as the screen shows it: to three decimals,text:tape_pressure_2m
 tape_pressure_30s,The trade imbalance of the tape's prints in the last 30 seconds; estimated from where each landed against its quote; None with no signed print,derived:calc.l1_trade_observation.compute_tape_pressure

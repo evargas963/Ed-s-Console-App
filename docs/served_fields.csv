@@ -479,6 +479,7 @@ push.contract.ContractPanel,MARK,schwab:streaming.LevelOneOption.MARK,Schwab's m
 push.contract.ContractPanel,MARK_text,text:MARK,The mark price as the screen shows it
 push.contract.ContractPanel,ages,derived:calc.order_flow.compute_book_microstructure,The book's and the quote's age at the panel's instant and whether the book is not live
 push.contract.ContractPanel,book_age_text,derived:time_et.age_text,The age of the book's time at the panel's instant as the screen shows it; None with no book time
+push.contract.ContractPanel,book_status,ours:calc.order_flow.compute_book_microstructure,ok while a book of the contract is held; no_book otherwise
 push.contract.ContractPanel,book_time_ct,schwab:streaming.Book.BOOK_TIME,Schwab's time of the contract's newest OPTIONS_BOOK message as the screen shows it; in Central Time; None with no book held
 push.contract.ContractPanel,book_when_age_text,text:book_time_ct,The book's time with its age as the screen shows them; either alone when the other is missing; None with neither
 push.contract.ContractPanel,classification,ours:calc.order_flow.compute_book_microstructure,Each served book field's kind by its name: NATIVE (Schwab's as sent) or DERIVED (computed)
@@ -488,7 +489,6 @@ push.contract.ContractPanel,deferred,ours:calc.order_flow.compute_book_microstru
 push.contract.ContractPanel,depth,derived:calc.order_flow._views,Each side's total size over the book's best 1 and 3 and 5 levels with their imbalance; by depth
 push.contract.ContractPanel,depth_pressure,derived:calc.order_flow._book_pressure_curve,Each side's best five levels with the running sum of their sizes; and the largest size among them
 push.contract.ContractPanel,expiry,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The contract's expiry: the day of Schwab's expirationDate (YYYY-MM-DD); None while no chain the console holds lists it
-push.contract.ContractPanel,flow,ours:app.options.order_flow.live_payload.flow_block,The contract's tape flow estimates; each number's kind; and the note that says what the estimate is
 push.contract.ContractPanel,microprice,derived:calc.order_flow.compute_microprice,The weighted mid of the contract's bid and ask: each price weighted by the other side's size; None without both prices and both sizes
 push.contract.ContractPanel,microprice_text,text:microprice,The weighted mid as the screen shows it
 push.contract.ContractPanel,provenance,ours:calc.order_flow.compute_book_microstructure,Where the book's numbers come from: Schwab's book and quote clocks; how many levels each side holds; the book's service; our clock at the answer
@@ -498,10 +498,10 @@ push.contract.ContractPanel,quote_time_ct,schwab:streaming.LevelOneOption.QUOTE_
 push.contract.ContractPanel,quote_when_age_text,text:quote_time_ct,The quote's time with its age as the screen shows them; either alone when the other is missing; None with neither
 push.contract.ContractPanel,spread_pts,derived:calc.order_flow.compute_book_microstructure,The contract's ask less its bid; in points; None without both
 push.contract.ContractPanel,spread_pts_text,text:spread_pts,The spread as the screen shows it
-push.contract.ContractPanel,book_status,ours:calc.order_flow.compute_book_microstructure,ok while a book of the contract is held; no_book otherwise
 push.contract.ContractPanel,streaming_plane,ours:app.options.order_flow.streaming.get_option_contract_streaming_diagnostics,Whether the daemon streams the contract and is receiving it; with the Flow panel's badge and each feed's state
 push.contract.ContractPanel,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,Schwab's strike of the contract as its chain record holds it; as sent; None while no chain the console holds lists it
 push.contract.ContractPanel,strikePrice_text,text:strikePrice,The contract's strike as the screen shows it: to the cent; no trailing zeros; None while no chain the console holds lists it
+push.contract.ContractPanel,tape_flow,ours:app.options.order_flow.live_payload.flow_block,The contract's tape flow estimates; each number's kind; and the note that says what the estimate is
 push.contract.ContractPanel,top_feed_label,derived:live_market_plane.live_state,The state of the contract's top of book on LEVELONE_OPTIONS: LIVE or OFFLINE or NOT LIVE
 push.contract.ContractPanel,top_of_book,ours:calc.order_flow.compute_book_microstructure,The contract's bid and ask and their sizes as Schwab last streamed each; each with its text
 push.contract.ContractPanel,top_outage,derived:live_market_plane.live_state,Why the contract's top of book is not live in words; None while it is live

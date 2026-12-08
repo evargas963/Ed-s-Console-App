@@ -286,7 +286,7 @@ def test_flow_e2e_fixture_is_the_route_contract():
         "cum_delta_proxy",
         "top_book_pressure",
     ):
-        assert k not in live and fixture["flow"][k] is not None, k
+        assert k not in live and fixture["tape_flow"][k] is not None, k
 
 
 def test_side_e2e_fixture_is_the_route_contract():

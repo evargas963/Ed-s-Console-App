@@ -193,12 +193,12 @@ test.describe("D — Gamma Flow subview", () => {
     await expect(page.locator("#flowBody .fl-tag.proxy").first()).toBeVisible();
     // the flow is an estimate: the section says so, and the served note says how, on hover
     await expect(page.locator("#flowBody .fl-est")).toContainText("Flow observations (estimated)");
-    expect(FIXTURE.flow.estimate_note).toContain("tick test");
+    expect(FIXTURE.tape_flow.estimate_note).toContain("tick test");
     await expect(page.locator("#flowBody .fl-est")).toHaveAttribute(
       "title",
-      FIXTURE.flow.estimate_note,
+      FIXTURE.tape_flow.estimate_note,
     );
-    expect(FIXTURE.flow.estimate_note).toContain("Lee and Ready (1991)"); // the method's source, named
+    expect(FIXTURE.tape_flow.estimate_note).toContain("Lee and Ready (1991)"); // the method's source, named
     await expect(page.locator("#flowBody .fl-foot")).toHaveCount(0); // no raw flags under the panel
     expect(ctx.posts).toEqual([SELECTED]);
     await page.setViewportSize({ width: 1672, height: 941 });
@@ -219,7 +219,7 @@ test.describe("D — Gamma Flow subview", () => {
       "estimate_note",
     ]) {
       expect(FIXTURE[k]).toBeUndefined();
-      expect(FIXTURE.flow[k]).not.toBeUndefined();
+      expect(FIXTURE.tape_flow[k]).not.toBeUndefined();
     }
     // Ages are the payload's own `ages` block, not a streaming_plane field.
     expect(FIXTURE.streaming_plane.book_age_sec).toBeUndefined();
@@ -230,33 +230,33 @@ test.describe("D — Gamma Flow subview", () => {
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("NOT LIVE"); // 2026-08-31: no /markets answer held
     // each pressure with the share of its size left unsigned, served beside it
     await expect(rowV(page, "flow.tape_pressure_30s")).toHaveText(
-      decimals(FIXTURE.flow.tape_pressure_30s, 3) +
+      decimals(FIXTURE.tape_flow.tape_pressure_30s, 3) +
         " · unsigned " +
-        decimals(FIXTURE.flow.tape_unsigned_30s, 2),
+        decimals(FIXTURE.tape_flow.tape_unsigned_30s, 2),
     );
     await expect(rowV(page, "flow.tape_pressure_2m")).toHaveText(
-      decimals(FIXTURE.flow.tape_pressure_2m, 3) +
+      decimals(FIXTURE.tape_flow.tape_pressure_2m, 3) +
         " · unsigned " +
-        decimals(FIXTURE.flow.tape_unsigned_2m, 2),
+        decimals(FIXTURE.tape_flow.tape_unsigned_2m, 2),
     );
     await expect(rowV(page, "flow.tape_pressure_5m")).toHaveText(
-      decimals(FIXTURE.flow.tape_pressure_5m, 3) +
+      decimals(FIXTURE.tape_flow.tape_pressure_5m, 3) +
         " · unsigned " +
-        decimals(FIXTURE.flow.tape_unsigned_5m, 2),
+        decimals(FIXTURE.tape_flow.tape_unsigned_5m, 2),
     );
     // the cumulative delta with its unsigned share and the window of prints it sums, served beside it
     await expect(rowV(page, "flow.cum_delta_proxy")).toHaveText(
-      decimals(FIXTURE.flow.cum_delta_proxy, 1) +
+      decimals(FIXTURE.tape_flow.cum_delta_proxy, 1) +
         " · unsigned " +
-        decimals(FIXTURE.flow.cum_delta_unsigned, 2) +
+        decimals(FIXTURE.tape_flow.cum_delta_unsigned, 2) +
         " · " +
-        FIXTURE.flow.cum_delta_window,
+        FIXTURE.tape_flow.cum_delta_window,
     );
     await expect(rowV(page, "flow.cum_delta_slope")).toHaveText(
-      decimals(FIXTURE.flow.cum_delta_slope, 3),
+      decimals(FIXTURE.tape_flow.cum_delta_slope, 3),
     );
     await expect(rowV(page, "flow.top_book_pressure")).toHaveText(
-      decimals(FIXTURE.flow.top_book_pressure, 3),
+      decimals(FIXTURE.tape_flow.top_book_pressure, 3),
     );
     await expect(rowV(page, "MARK")).toHaveText(decimals(FIXTURE.MARK, 2));
     await expect(rowV(page, "microprice")).toHaveText(decimals(FIXTURE.microprice, 2));
@@ -298,19 +298,19 @@ test.describe("D — Gamma Flow subview", () => {
     await openFlow(page, ctx);
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("NOT LIVE"); // 2026-08-31: no /markets answer held
     await expect(rowV(page, "flow.tape_pressure_30s")).toHaveText(
-      decimals(FIXTURE.flow.tape_pressure_30s, 3) +
+      decimals(FIXTURE.tape_flow.tape_pressure_30s, 3) +
         " · unsigned " +
-        decimals(FIXTURE.flow.tape_unsigned_30s, 2),
+        decimals(FIXTURE.tape_flow.tape_unsigned_30s, 2),
     );
     await expect(rowV(page, "flow.cum_delta_proxy")).toHaveText(
-      decimals(FIXTURE.flow.cum_delta_proxy, 1) +
+      decimals(FIXTURE.tape_flow.cum_delta_proxy, 1) +
         " · unsigned " +
-        decimals(FIXTURE.flow.cum_delta_unsigned, 2) +
+        decimals(FIXTURE.tape_flow.cum_delta_unsigned, 2) +
         " · " +
-        FIXTURE.flow.cum_delta_window,
+        FIXTURE.tape_flow.cum_delta_window,
     );
     await expect(rowV(page, "flow.top_book_pressure")).toHaveText(
-      decimals(FIXTURE.flow.top_book_pressure, 3),
+      decimals(FIXTURE.tape_flow.top_book_pressure, 3),
     );
     await expect(rowV(page, "ages.book_age_sec")).toHaveText(FIXTURE.book_when_age_text);
     await expect(page.locator("#flowBody")).not.toContainText("0.999");
@@ -318,7 +318,7 @@ test.describe("D — Gamma Flow subview", () => {
     await expect(page.locator("#flowBody")).not.toContainText("-9999");
     await expect(page.locator("#flowBody .fl-est")).toHaveAttribute(
       "title",
-      FIXTURE.flow.estimate_note,
+      FIXTURE.tape_flow.estimate_note,
     );
   });
 
@@ -329,7 +329,7 @@ test.describe("D — Gamma Flow subview", () => {
     await openFlow(page, ctx);
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("NOT LIVE"); // 2026-08-31: no /markets answer held
     // flow.classification -> rows data-k="flow.<key>"
-    const fc = FIXTURE.flow.classification;
+    const fc = FIXTURE.tape_flow.classification;
     expect(Object.keys(fc).length).toBeGreaterThan(0);
     expect(fc.tape_pressure_30s).toBe("PROXY");
     expect(fc.top_book_pressure).toBe("DERIVED"); // the backend's actual verdicts
@@ -367,12 +367,12 @@ test.describe("D — Gamma Flow subview", () => {
   }) => {
     const ctx = makeContext();
     ctx.mutate = (d) => {
-      d.flow.classification.tape_pressure_30s = "NATIVE"; // was PROXY
-      d.flow.classification.top_book_pressure = "PROXY"; // was DERIVED
+      d.tape_flow.classification.tape_pressure_30s = "NATIVE"; // was PROXY
+      d.tape_flow.classification.top_book_pressure = "PROXY"; // was DERIVED
       d.classification.MARK = "PROXY"; // was NATIVE
       d.classification["top_of_book.BID_PRICE"] = "DERIVED-HEURISTIC (test)"; // an arbitrary backend string, verbatim
-      delete d.flow.classification.cum_delta_slope; // served value, no classification
-      delete d.flow.estimate_note; // absent => no note is made up
+      delete d.tape_flow.classification.cum_delta_slope; // served value, no classification
+      delete d.tape_flow.estimate_note; // absent => no note is made up
     };
     await openFlow(page, ctx);
     await expect(page.locator("#flowBody .fl-badge")).toHaveText("NOT LIVE"); // 2026-08-31: no /markets answer held
@@ -384,10 +384,10 @@ test.describe("D — Gamma Flow subview", () => {
     await expect(rowTag(page, "flow.cum_delta_slope")).toHaveText("-");
     await expect(rowTag(page, "flow.cum_delta_slope")).not.toHaveClass(/native|derived|proxy/);
     await expect(rowV(page, "flow.cum_delta_slope")).toHaveText(
-      decimals(FIXTURE.flow.cum_delta_slope, 3),
+      decimals(FIXTURE.tape_flow.cum_delta_slope, 3),
     ); // value still served
     await expect(rowTag(page, "flow.tape_pressure_2m")).toHaveText(
-      FIXTURE.flow.classification.tape_pressure_2m,
+      FIXTURE.tape_flow.classification.tape_pressure_2m,
     ); // untouched rows unchanged
     await expect(page.locator("#flowBody .fl-est")).not.toHaveAttribute("title", /tick test/);
     await expect(page.locator("#flowBody .fl-est")).toContainText("Flow observations (estimated)"); // still named an estimate
