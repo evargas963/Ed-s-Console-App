@@ -231,9 +231,9 @@
         var mrow = _measureRow(row, measure);
         tbl +=
           "<tr" +
-          (row.spot ? ' class="spotrow"' : "") +
+          (row.at_spot ? ' class="spotrow"' : "") +
           '><th class="hstrike' +
-          (row.spot ? " spot" : "") +
+          (row.at_spot ? " spot" : "") +
           '">' +
           escapeHtml(orDash(row.strikePrice_text)) + // served
           "</th>";
@@ -297,7 +297,7 @@
   // the shared selection starts on the spot strike and the front expiry (never over a choice made)
   function startSelection(surface) {
     var spotRow = surface.cells.filter(function (c) {
-      return c.spot;
+      return c.at_spot;
     })[0];
     var front = surface.expirations.filter(function (e) {
       return e.front;

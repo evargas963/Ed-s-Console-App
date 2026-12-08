@@ -342,6 +342,7 @@ push.chain.Series,multiplier,schwab:chains.callExpDateMap.*.multiplier|schwab:ch
 push.chain.Series,nonStandard,schwab:chains.callExpDateMap.*.nonStandard|schwab:chains.putExpDateMap.*.nonStandard,Schwab's nonStandard flag as sent to every contract of the row; None where they differ or Schwab sent none
 push.chain.Series,pennyPilot,schwab:chains.callExpDateMap.*.pennyPilot|schwab:chains.putExpDateMap.*.pennyPilot,Schwab's pennyPilot as sent to every contract of the row; None where they differ or Schwab sent none
 push.chain.Series,settlementType,schwab:chains.callExpDateMap.*.settlementType|schwab:chains.putExpDateMap.*.settlementType,Schwab's settlementType as sent to every contract of the row; None where they differ or Schwab sent none
+push.chain.ServedLadderRow,at_spot,derived:calc.terrain_engine.nearest_strike,Whether the row is the first row of the listed strike nearest the live price
 push.chain.ServedLadderRow,call,ours:push.chain._shown,The call Schwab lists at the row's strike as the chain screens show it; None with no call on the row
 push.chain.ServedLadderRow,call_itm,derived:calc.terrain_engine.chain_ladder,Whether the row's call is in the money: its money intrinsic value above 0; None with no call or no value sent
 push.chain.ServedLadderRow,first,derived:calc.terrain_engine.chain_ladder,Whether the row is the first of its strike: a second contract at one strike and side has a row of its own
@@ -350,7 +351,6 @@ push.chain.ServedLadderRow,net_gex_text,text:net_gex,The net gamma exposure as t
 push.chain.ServedLadderRow,put,ours:push.chain._shown,The put Schwab lists at the row's strike as the chain screens show it; None with no put on the row
 push.chain.ServedLadderRow,put_itm,derived:calc.terrain_engine.chain_ladder,Whether the row's put is in the money: its money intrinsic value above 0; None with no put or no value sent
 push.chain.ServedLadderRow,series,ours:push.chain._series,The row's contract-level fields; each once for its call and put
-push.chain.ServedLadderRow,spot,derived:calc.terrain_engine.nearest_strike,Whether the row is the first row of the listed strike nearest the live price
 push.chain.ServedLadderRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price: its call's and its put's strikePrice as sent
 push.chain.ServedLadderRow,strikePrice_text,text:strikePrice,The strike as the screen shows it: to the cent with no trailing zeros
 push.confluence.Card,hover,ours:push.confluence._cards,What the card's value is and what is known of it; shown on hover; None on the SPOT card and with no pin
@@ -886,11 +886,11 @@ push.surface.NoSurface,reason,ours:push.surface._no_surface,Why there is no live
 push.surface.NoSurface,requested,ours:push.surface._no_surface,Whether a page shows the ticker
 push.surface.NoSurface,ticker,asked:ticker,The ticker the page selected; as the levels' own key (SPX is $SPX)
 push.surface.NoSurface,warming,ours:push.surface._no_surface,Whether a page shows the ticker and its chain is coming: it is on the watchlist
+push.surface.ShownCell,at_spot,derived:calc.terrain_engine.nearest_strike,Whether the row is the listed strike nearest the live price
 push.surface.ShownCell,contracts,schwab:chains.callExpDateMap.*.symbol|schwab:chains.putExpDateMap.*.symbol,The contracts behind the cell in each column drawn: every call's and every put's symbol as Schwab listed it; its CellContracts
 push.surface.ShownCell,dex,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net delta exposure in each column drawn; in dollars; None where not known
 push.surface.ShownCell,gex,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net gamma exposure in each column drawn; in dollars per 1% move; None where not known
 push.surface.ShownCell,oi,derived:calc.math_exposure_core.strike_oi_legs,The strike's open interest in each column drawn: call and put and total; its CallPutTotal; None where not known
-push.surface.ShownCell,spot,derived:calc.terrain_engine.nearest_strike,Whether the row is the listed strike nearest the live price
 push.surface.ShownCell,stream,derived:server._stamp_gamma_surface_cell_stream_state,The cell's stream state in each column drawn; its CellStream; None where the expiry lists no contract at the strike
 push.surface.ShownCell,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price as Schwab listed it
 push.surface.ShownCell,strikePrice_text,text:strikePrice,The strike as the screen shows it

@@ -164,7 +164,15 @@
       "|" +
       rows
         .map(function (r) {
-          return [r.strikePrice, r.first, r.spot, sym(r.call), sym(r.put), r.call_itm, r.put_itm];
+          return [
+            r.strikePrice,
+            r.first,
+            r.at_spot,
+            sym(r.call),
+            sym(r.put),
+            r.call_itm,
+            r.put_itm,
+          ];
         })
         .join(";");
     var drawn = host.querySelector(".chn-bodytbl");
@@ -203,7 +211,7 @@
         k = r.strikePrice;
       h +=
         "<tr" +
-        (r.spot ? ' class="spot"' : "") +
+        (r.at_spot ? ' class="spot"' : "") +
         ' data-strike="' +
         k +
         '"' +

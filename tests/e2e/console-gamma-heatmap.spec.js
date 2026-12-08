@@ -39,7 +39,7 @@ const SURFACE = REAL.surface,
   TERRAIN = REAL.terrain,
   STRIKES = REAL.strikes,
   CHAIN = REAL.chain;
-const K = SURFACE.cells.find((c) => c.spot).strikePrice; // 270, the strike at the price
+const K = SURFACE.cells.find((c) => c.at_spot).strikePrice; // 270, the strike at the price
 const EXPIRIES = SURFACE.expirations.map((e) => e.expiry);
 const E1 = EXPIRIES[0],
   E2 = EXPIRIES[1]; // 2026-11-13 (the front one), 2026-11-16
@@ -780,7 +780,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     const row = CHAIN.ladder[i];
     const second = Object.assign({}, row, {
       first: false,
-      spot: false,
+      at_spot: false,
       series: Object.assign({}, row.series, {
         settlementType: null,
         last_trading_day_et: "2026-11-12",
@@ -1956,7 +1956,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
       await route.fulfill({ response: served, body: html });
     });
     // a pan is answered as the server answers it: the window around the strike panned to
-    const to = SURFACE.cells[SURFACE.cells.findIndex((c) => c.spot) + 3];
+    const to = SURFACE.cells[SURFACE.cells.findIndex((c) => c.at_spot) + 3];
     const panned = Object.assign({}, SURFACE, {
       view: Object.assign({}, SURFACE.view, {
         centre: to.strikePrice,

@@ -34,6 +34,7 @@ ask_total,The sum of the sizes of the book's best ask levels to this view's dept
 ask_total_text,The ask total as the screen shows it,text:ask_total
 asks_none_said,What the Book's ladder says for its ask side with no displayed level; None while it shows one,ours:push.book.order_flow_microstructure
 at,When Schwab last sent the oldest of the side's contracts a streamed value; in seconds since the epoch; None when none is known,derived:server._stamp_gamma_surface_cell_stream_state
+at_spot,Whether a row is of the listed strike nearest the live price,derived:calc.terrain_engine.nearest_strike
 atm_iv_none_said,What the screen says of the ATM volatility series with no expiry in it; None while it has one,ours:push.terrain.terrain
 atm_iv_pct_by_expiry,Each expiry's at-the-money implied volatility in percent; None for one without both ATM legs priced,derived:calc.terrain_engine.atm_by_expiry
 atm_strikes_by_expiry,"Each expiry's two strikes either side of the forward its at-the-money volatility is read between (below, above); None for one without both ATM legs priced",derived:calc.terrain_engine.atm_by_expiry
@@ -546,7 +547,6 @@ span_bid_text,How far this view's bid levels reach in price as the screen shows 
 spill,The spill file being written back to the database; None when there is none,ours:stream_spine.CaptureWriter.status
 spill_file,A spill file's name,ours:stream_spine.CaptureWriter._write_back
 spills_after,The spill files after it in order; the last takes new messages,ours:stream_spine.CaptureWriter.status
-spot,Whether a row is of the listed strike nearest the live price,derived:calc.terrain_engine.nearest_strike
 spot_line,Whether the live price sits under this strike: where the spot line is drawn,ours:calc.confluence_composite.at_price
 spot_source,The word streaming_plane while the row holds a price; None with no price,ours:live_price_rows.price_row
 spread_pts,The ticker's ask less its bid; in points; None without both,derived:calc.order_flow.compute_book_microstructure

@@ -332,7 +332,7 @@ def test_the_chain_e2e_panels_are_the_producers_own():
 
     def shape(panel):
         return [
-            [r[k] for k in ("strikePrice", "first", "spot", "call_itm", "put_itm")]
+            [r[k] for k in ("strikePrice", "first", "at_spot", "call_itm", "put_itm")]
             for r in panel["ladder"]
         ]
 

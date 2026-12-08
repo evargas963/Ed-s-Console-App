@@ -77,7 +77,7 @@ class ShownCell(GridCell):
     strike and each measure's values as the screen shows them.
     """
 
-    spot: bool
+    at_spot: bool
     strikePrice_text: str
     text: dict[str, list[str | None]]
 
@@ -276,7 +276,7 @@ def _surface_view(
                 "strike_volume": volume,
                 "contracts": [cell["contracts"][j] for j in picked],
                 "stream": [cell["stream"][j] for j in picked],
-                "spot": cell["strikePrice"] == spot_strike,
+                "at_spot": cell["strikePrice"] == spot_strike,
                 # its strike and each measure's values as the screen shows them
                 "strikePrice_text": strike_text(cell["strikePrice"]),
                 "text": {m: [HEAT_TEXT[m](v) for v in values[m]] for m in HEAT_MEASURES},

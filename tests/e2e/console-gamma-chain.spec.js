@@ -28,7 +28,7 @@ const LAST = CHAINS.spy_call_last_quote;
 const CALL_761 = "SPY   261023C00761000";
 
 // the row of the strike nearest the spot, the one under it and the ladder's top
-const SPOT_ROW = FRONT.ladder.findIndex((r) => r.spot);
+const SPOT_ROW = FRONT.ladder.findIndex((r) => r.at_spot);
 const AT_SPOT = FRONT.ladder[SPOT_ROW];
 const UNDER_SPOT = FRONT.ladder[SPOT_ROW + 1];
 const TOP = FRONT.ladder[0];

@@ -3211,7 +3211,7 @@
           null,
           null
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "752",
         "text": {
           "gex": [
@@ -4178,7 +4178,7 @@
           null,
           null
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "753",
         "text": {
           "gex": [
@@ -5145,7 +5145,7 @@
           null,
           null
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "754",
         "text": {
           "gex": [
@@ -6289,7 +6289,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "755",
         "text": {
           "gex": [
@@ -7256,7 +7256,7 @@
           null,
           null
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "756",
         "text": {
           "gex": [
@@ -8223,7 +8223,7 @@
           null,
           null
         ],
-        "spot": true,
+        "at_spot": true,
         "strikePrice_text": "757",
         "text": {
           "gex": [
@@ -9190,7 +9190,7 @@
           null,
           null
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "758",
         "text": {
           "gex": [
@@ -10157,7 +10157,7 @@
           null,
           null
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "759",
         "text": {
           "gex": [
@@ -11301,7 +11301,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "760",
         "text": {
           "gex": [
@@ -12268,7 +12268,7 @@
           null,
           null
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "761",
         "text": {
           "gex": [
@@ -13235,7 +13235,7 @@
           null,
           null
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "762",
         "text": {
           "gex": [
@@ -13472,7 +13472,7 @@
         "strike_volume": [],
         "contracts": [],
         "stream": [],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "752",
         "text": {
           "gex": [],
@@ -13490,7 +13490,7 @@
         "strike_volume": [],
         "contracts": [],
         "stream": [],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "753",
         "text": {
           "gex": [],
@@ -13508,7 +13508,7 @@
         "strike_volume": [],
         "contracts": [],
         "stream": [],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "754",
         "text": {
           "gex": [],
@@ -13526,7 +13526,7 @@
         "strike_volume": [],
         "contracts": [],
         "stream": [],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "755",
         "text": {
           "gex": [],
@@ -13544,7 +13544,7 @@
         "strike_volume": [],
         "contracts": [],
         "stream": [],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "756",
         "text": {
           "gex": [],
@@ -13562,7 +13562,7 @@
         "strike_volume": [],
         "contracts": [],
         "stream": [],
-        "spot": true,
+        "at_spot": true,
         "strikePrice_text": "757",
         "text": {
           "gex": [],
@@ -13580,7 +13580,7 @@
         "strike_volume": [],
         "contracts": [],
         "stream": [],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "758",
         "text": {
           "gex": [],
@@ -13598,7 +13598,7 @@
         "strike_volume": [],
         "contracts": [],
         "stream": [],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "759",
         "text": {
           "gex": [],
@@ -13616,7 +13616,7 @@
         "strike_volume": [],
         "contracts": [],
         "stream": [],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "760",
         "text": {
           "gex": [],
@@ -13634,7 +13634,7 @@
         "strike_volume": [],
         "contracts": [],
         "stream": [],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "761",
         "text": {
           "gex": [],
@@ -13652,7 +13652,7 @@
         "strike_volume": [],
         "contracts": [],
         "stream": [],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "762",
         "text": {
           "gex": [],
@@ -13791,7 +13791,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "752",
         "text": {
           "gex": ["-$47.56M"],
@@ -13841,7 +13841,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "753",
         "text": {
           "gex": ["-$169.90M"],
@@ -13891,7 +13891,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "754",
         "text": {
           "gex": ["$47.01M"],
@@ -13941,7 +13941,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "755",
         "text": {
           "gex": ["-$525.05M"],
@@ -13991,7 +13991,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "756",
         "text": {
           "gex": ["$7.10M"],
@@ -14041,7 +14041,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": true,
+        "at_spot": true,
         "strikePrice_text": "757",
         "text": {
           "gex": ["-$116.15M"],
@@ -14091,7 +14091,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "758",
         "text": {
           "gex": ["-$48.44M"],
@@ -14141,7 +14141,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "759",
         "text": {
           "gex": ["-$3.54M"],
@@ -14191,7 +14191,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "760",
         "text": {
           "gex": ["-$656.25M"],
@@ -14241,7 +14241,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "761",
         "text": {
           "gex": ["$62.96M"],
@@ -14291,7 +14291,7 @@
             "tooltip": "not streaming"
           }
         ],
-        "spot": false,
+        "at_spot": false,
         "strikePrice_text": "762",
         "text": {
           "gex": ["$119.13M"],
@@ -16434,7 +16434,7 @@
       {
         "strikePrice": 840.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -16491,7 +16491,7 @@
       {
         "strikePrice": 835.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -16548,7 +16548,7 @@
       {
         "strikePrice": 830.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -16605,7 +16605,7 @@
       {
         "strikePrice": 825.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -16662,7 +16662,7 @@
       {
         "strikePrice": 820.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -16719,7 +16719,7 @@
       {
         "strikePrice": 815.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -16776,7 +16776,7 @@
       {
         "strikePrice": 810.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -16833,7 +16833,7 @@
       {
         "strikePrice": 805.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -16890,7 +16890,7 @@
       {
         "strikePrice": 800.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -16947,7 +16947,7 @@
       {
         "strikePrice": 799.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -17004,7 +17004,7 @@
       {
         "strikePrice": 798.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -17061,7 +17061,7 @@
       {
         "strikePrice": 797.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -17118,7 +17118,7 @@
       {
         "strikePrice": 796.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -17175,7 +17175,7 @@
       {
         "strikePrice": 795.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -17232,7 +17232,7 @@
       {
         "strikePrice": 794.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -17289,7 +17289,7 @@
       {
         "strikePrice": 793.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -17346,7 +17346,7 @@
       {
         "strikePrice": 792.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -17403,7 +17403,7 @@
       {
         "strikePrice": 791.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -17460,7 +17460,7 @@
       {
         "strikePrice": 790.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -17517,7 +17517,7 @@
       {
         "strikePrice": 789.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -17574,7 +17574,7 @@
       {
         "strikePrice": 788.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -17631,7 +17631,7 @@
       {
         "strikePrice": 787.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -17688,7 +17688,7 @@
       {
         "strikePrice": 786.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -17745,7 +17745,7 @@
       {
         "strikePrice": 785.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -17802,7 +17802,7 @@
       {
         "strikePrice": 784.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -17859,7 +17859,7 @@
       {
         "strikePrice": 783.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -17916,7 +17916,7 @@
       {
         "strikePrice": 782.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -17973,7 +17973,7 @@
       {
         "strikePrice": 781.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -18030,7 +18030,7 @@
       {
         "strikePrice": 780.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -18087,7 +18087,7 @@
       {
         "strikePrice": 779.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -18144,7 +18144,7 @@
       {
         "strikePrice": 778.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -18201,7 +18201,7 @@
       {
         "strikePrice": 777.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -18258,7 +18258,7 @@
       {
         "strikePrice": 776.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -18315,7 +18315,7 @@
       {
         "strikePrice": 775.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -18372,7 +18372,7 @@
       {
         "strikePrice": 774.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -18429,7 +18429,7 @@
       {
         "strikePrice": 773.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -18486,7 +18486,7 @@
       {
         "strikePrice": 772.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -18543,7 +18543,7 @@
       {
         "strikePrice": 771.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -18600,7 +18600,7 @@
       {
         "strikePrice": 770.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -18657,7 +18657,7 @@
       {
         "strikePrice": 769.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -18714,7 +18714,7 @@
       {
         "strikePrice": 768.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -18771,7 +18771,7 @@
       {
         "strikePrice": 767.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -18828,7 +18828,7 @@
       {
         "strikePrice": 766.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -18885,7 +18885,7 @@
       {
         "strikePrice": 765.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -18942,7 +18942,7 @@
       {
         "strikePrice": 764.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -18999,7 +18999,7 @@
       {
         "strikePrice": 763.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -19056,7 +19056,7 @@
       {
         "strikePrice": 762.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -19113,7 +19113,7 @@
       {
         "strikePrice": 761.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -19170,7 +19170,7 @@
       {
         "strikePrice": 760.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -19227,7 +19227,7 @@
       {
         "strikePrice": 759.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -19284,7 +19284,7 @@
       {
         "strikePrice": 758.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -19341,7 +19341,7 @@
       {
         "strikePrice": 757.0,
         "first": true,
-        "spot": true,
+        "at_spot": true,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -19398,7 +19398,7 @@
       {
         "strikePrice": 756.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -19455,7 +19455,7 @@
       {
         "strikePrice": 755.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -19512,7 +19512,7 @@
       {
         "strikePrice": 754.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -19569,7 +19569,7 @@
       {
         "strikePrice": 753.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -19626,7 +19626,7 @@
       {
         "strikePrice": 752.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -19683,7 +19683,7 @@
       {
         "strikePrice": 751.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -19740,7 +19740,7 @@
       {
         "strikePrice": 750.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -19797,7 +19797,7 @@
       {
         "strikePrice": 749.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -19854,7 +19854,7 @@
       {
         "strikePrice": 748.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -19911,7 +19911,7 @@
       {
         "strikePrice": 747.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -19968,7 +19968,7 @@
       {
         "strikePrice": 746.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -20025,7 +20025,7 @@
       {
         "strikePrice": 745.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -20082,7 +20082,7 @@
       {
         "strikePrice": 744.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -20139,7 +20139,7 @@
       {
         "strikePrice": 743.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -20196,7 +20196,7 @@
       {
         "strikePrice": 742.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -20253,7 +20253,7 @@
       {
         "strikePrice": 741.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -20310,7 +20310,7 @@
       {
         "strikePrice": 740.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -20367,7 +20367,7 @@
       {
         "strikePrice": 739.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -20424,7 +20424,7 @@
       {
         "strikePrice": 738.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -20481,7 +20481,7 @@
       {
         "strikePrice": 737.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -20538,7 +20538,7 @@
       {
         "strikePrice": 736.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -20595,7 +20595,7 @@
       {
         "strikePrice": 735.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -20652,7 +20652,7 @@
       {
         "strikePrice": 734.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -20709,7 +20709,7 @@
       {
         "strikePrice": 733.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -20766,7 +20766,7 @@
       {
         "strikePrice": 732.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -20823,7 +20823,7 @@
       {
         "strikePrice": 731.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -20880,7 +20880,7 @@
       {
         "strikePrice": 730.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -20937,7 +20937,7 @@
       {
         "strikePrice": 729.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -20994,7 +20994,7 @@
       {
         "strikePrice": 728.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -21051,7 +21051,7 @@
       {
         "strikePrice": 727.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -21108,7 +21108,7 @@
       {
         "strikePrice": 726.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -21165,7 +21165,7 @@
       {
         "strikePrice": 725.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -21222,7 +21222,7 @@
       {
         "strikePrice": 724.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -21279,7 +21279,7 @@
       {
         "strikePrice": 723.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -21336,7 +21336,7 @@
       {
         "strikePrice": 722.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -21393,7 +21393,7 @@
       {
         "strikePrice": 721.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -21450,7 +21450,7 @@
       {
         "strikePrice": 720.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -21507,7 +21507,7 @@
       {
         "strikePrice": 719.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -21564,7 +21564,7 @@
       {
         "strikePrice": 718.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -21621,7 +21621,7 @@
       {
         "strikePrice": 717.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -21678,7 +21678,7 @@
       {
         "strikePrice": 716.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -21735,7 +21735,7 @@
       {
         "strikePrice": 715.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -21792,7 +21792,7 @@
       {
         "strikePrice": 714.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -21849,7 +21849,7 @@
       {
         "strikePrice": 713.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -21906,7 +21906,7 @@
       {
         "strikePrice": 712.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -21963,7 +21963,7 @@
       {
         "strikePrice": 711.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -22020,7 +22020,7 @@
       {
         "strikePrice": 710.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -22077,7 +22077,7 @@
       {
         "strikePrice": 709.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -22134,7 +22134,7 @@
       {
         "strikePrice": 708.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -22191,7 +22191,7 @@
       {
         "strikePrice": 707.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -22248,7 +22248,7 @@
       {
         "strikePrice": 706.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -22305,7 +22305,7 @@
       {
         "strikePrice": 705.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -22362,7 +22362,7 @@
       {
         "strikePrice": 704.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -22419,7 +22419,7 @@
       {
         "strikePrice": 703.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -22476,7 +22476,7 @@
       {
         "strikePrice": 702.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -22533,7 +22533,7 @@
       {
         "strikePrice": 701.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -22590,7 +22590,7 @@
       {
         "strikePrice": 700.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -22647,7 +22647,7 @@
       {
         "strikePrice": 695.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -22704,7 +22704,7 @@
       {
         "strikePrice": 690.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -22761,7 +22761,7 @@
       {
         "strikePrice": 685.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -22818,7 +22818,7 @@
       {
         "strikePrice": 680.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -22875,7 +22875,7 @@
       {
         "strikePrice": 675.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -22932,7 +22932,7 @@
       {
         "strikePrice": 670.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -22989,7 +22989,7 @@
       {
         "strikePrice": 665.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -23046,7 +23046,7 @@
       {
         "strikePrice": 660.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -23103,7 +23103,7 @@
       {
         "strikePrice": 655.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -23160,7 +23160,7 @@
       {
         "strikePrice": 650.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -23217,7 +23217,7 @@
       {
         "strikePrice": 645.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -23274,7 +23274,7 @@
       {
         "strikePrice": 640.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -23331,7 +23331,7 @@
       {
         "strikePrice": 635.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -23388,7 +23388,7 @@
       {
         "strikePrice": 630.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -23445,7 +23445,7 @@
       {
         "strikePrice": 625.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -23502,7 +23502,7 @@
       {
         "strikePrice": 620.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -23559,7 +23559,7 @@
       {
         "strikePrice": 615.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -23616,7 +23616,7 @@
       {
         "strikePrice": 610.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -23673,7 +23673,7 @@
       {
         "strikePrice": 605.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -23730,7 +23730,7 @@
       {
         "strikePrice": 600.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -23807,7 +23807,7 @@
       {
         "strikePrice": 930.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -23864,7 +23864,7 @@
       {
         "strikePrice": 925.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -23921,7 +23921,7 @@
       {
         "strikePrice": 920.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -23978,7 +23978,7 @@
       {
         "strikePrice": 915.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -24035,7 +24035,7 @@
       {
         "strikePrice": 910.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -24092,7 +24092,7 @@
       {
         "strikePrice": 905.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -24149,7 +24149,7 @@
       {
         "strikePrice": 900.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -24206,7 +24206,7 @@
       {
         "strikePrice": 895.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -24263,7 +24263,7 @@
       {
         "strikePrice": 890.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -24320,7 +24320,7 @@
       {
         "strikePrice": 885.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -24377,7 +24377,7 @@
       {
         "strikePrice": 880.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -24434,7 +24434,7 @@
       {
         "strikePrice": 875.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -24491,7 +24491,7 @@
       {
         "strikePrice": 870.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -24548,7 +24548,7 @@
       {
         "strikePrice": 865.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -24605,7 +24605,7 @@
       {
         "strikePrice": 860.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -24662,7 +24662,7 @@
       {
         "strikePrice": 855.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -24719,7 +24719,7 @@
       {
         "strikePrice": 850.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -24776,7 +24776,7 @@
       {
         "strikePrice": 845.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -24833,7 +24833,7 @@
       {
         "strikePrice": 840.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -24890,7 +24890,7 @@
       {
         "strikePrice": 835.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -24947,7 +24947,7 @@
       {
         "strikePrice": 830.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -25004,7 +25004,7 @@
       {
         "strikePrice": 825.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -25061,7 +25061,7 @@
       {
         "strikePrice": 820.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -25118,7 +25118,7 @@
       {
         "strikePrice": 819.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -25175,7 +25175,7 @@
       {
         "strikePrice": 818.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -25232,7 +25232,7 @@
       {
         "strikePrice": 817.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -25289,7 +25289,7 @@
       {
         "strikePrice": 816.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -25346,7 +25346,7 @@
       {
         "strikePrice": 815.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -25403,7 +25403,7 @@
       {
         "strikePrice": 814.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -25460,7 +25460,7 @@
       {
         "strikePrice": 813.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -25517,7 +25517,7 @@
       {
         "strikePrice": 812.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -25574,7 +25574,7 @@
       {
         "strikePrice": 811.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -25631,7 +25631,7 @@
       {
         "strikePrice": 810.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -25688,7 +25688,7 @@
       {
         "strikePrice": 809.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -25745,7 +25745,7 @@
       {
         "strikePrice": 808.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -25802,7 +25802,7 @@
       {
         "strikePrice": 807.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -25859,7 +25859,7 @@
       {
         "strikePrice": 806.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -25916,7 +25916,7 @@
       {
         "strikePrice": 805.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -25973,7 +25973,7 @@
       {
         "strikePrice": 804.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -26030,7 +26030,7 @@
       {
         "strikePrice": 803.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -26087,7 +26087,7 @@
       {
         "strikePrice": 802.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -26144,7 +26144,7 @@
       {
         "strikePrice": 801.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -26201,7 +26201,7 @@
       {
         "strikePrice": 800.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -26258,7 +26258,7 @@
       {
         "strikePrice": 799.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -26315,7 +26315,7 @@
       {
         "strikePrice": 798.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -26372,7 +26372,7 @@
       {
         "strikePrice": 797.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -26429,7 +26429,7 @@
       {
         "strikePrice": 796.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -26486,7 +26486,7 @@
       {
         "strikePrice": 795.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -26543,7 +26543,7 @@
       {
         "strikePrice": 794.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -26600,7 +26600,7 @@
       {
         "strikePrice": 793.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -26657,7 +26657,7 @@
       {
         "strikePrice": 792.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -26714,7 +26714,7 @@
       {
         "strikePrice": 791.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -26771,7 +26771,7 @@
       {
         "strikePrice": 790.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -26828,7 +26828,7 @@
       {
         "strikePrice": 789.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -26885,7 +26885,7 @@
       {
         "strikePrice": 788.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -26942,7 +26942,7 @@
       {
         "strikePrice": 787.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -26999,7 +26999,7 @@
       {
         "strikePrice": 786.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -27056,7 +27056,7 @@
       {
         "strikePrice": 785.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -27113,7 +27113,7 @@
       {
         "strikePrice": 784.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -27170,7 +27170,7 @@
       {
         "strikePrice": 783.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -27227,7 +27227,7 @@
       {
         "strikePrice": 782.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -27284,7 +27284,7 @@
       {
         "strikePrice": 781.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -27341,7 +27341,7 @@
       {
         "strikePrice": 780.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -27398,7 +27398,7 @@
       {
         "strikePrice": 779.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -27455,7 +27455,7 @@
       {
         "strikePrice": 778.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -27512,7 +27512,7 @@
       {
         "strikePrice": 777.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -27569,7 +27569,7 @@
       {
         "strikePrice": 776.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -27626,7 +27626,7 @@
       {
         "strikePrice": 775.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -27683,7 +27683,7 @@
       {
         "strikePrice": 774.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -27740,7 +27740,7 @@
       {
         "strikePrice": 773.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -27797,7 +27797,7 @@
       {
         "strikePrice": 772.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -27854,7 +27854,7 @@
       {
         "strikePrice": 771.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -27911,7 +27911,7 @@
       {
         "strikePrice": 770.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -27968,7 +27968,7 @@
       {
         "strikePrice": 769.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -28025,7 +28025,7 @@
       {
         "strikePrice": 768.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -28082,7 +28082,7 @@
       {
         "strikePrice": 767.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -28139,7 +28139,7 @@
       {
         "strikePrice": 766.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -28196,7 +28196,7 @@
       {
         "strikePrice": 765.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -28253,7 +28253,7 @@
       {
         "strikePrice": 764.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -28310,7 +28310,7 @@
       {
         "strikePrice": 763.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -28367,7 +28367,7 @@
       {
         "strikePrice": 762.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -28424,7 +28424,7 @@
       {
         "strikePrice": 761.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -28481,7 +28481,7 @@
       {
         "strikePrice": 760.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -28538,7 +28538,7 @@
       {
         "strikePrice": 759.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -28595,7 +28595,7 @@
       {
         "strikePrice": 758.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -28652,7 +28652,7 @@
       {
         "strikePrice": 757.0,
         "first": true,
-        "spot": true,
+        "at_spot": true,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -28709,7 +28709,7 @@
       {
         "strikePrice": 756.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -28766,7 +28766,7 @@
       {
         "strikePrice": 755.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -28823,7 +28823,7 @@
       {
         "strikePrice": 754.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -28880,7 +28880,7 @@
       {
         "strikePrice": 753.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -28937,7 +28937,7 @@
       {
         "strikePrice": 752.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -28994,7 +28994,7 @@
       {
         "strikePrice": 751.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -29051,7 +29051,7 @@
       {
         "strikePrice": 750.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -29108,7 +29108,7 @@
       {
         "strikePrice": 749.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -29165,7 +29165,7 @@
       {
         "strikePrice": 748.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -29222,7 +29222,7 @@
       {
         "strikePrice": 747.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -29279,7 +29279,7 @@
       {
         "strikePrice": 746.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -29336,7 +29336,7 @@
       {
         "strikePrice": 745.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -29393,7 +29393,7 @@
       {
         "strikePrice": 744.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -29450,7 +29450,7 @@
       {
         "strikePrice": 743.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -29507,7 +29507,7 @@
       {
         "strikePrice": 742.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -29564,7 +29564,7 @@
       {
         "strikePrice": 741.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -29621,7 +29621,7 @@
       {
         "strikePrice": 740.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -29678,7 +29678,7 @@
       {
         "strikePrice": 739.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -29735,7 +29735,7 @@
       {
         "strikePrice": 738.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -29792,7 +29792,7 @@
       {
         "strikePrice": 737.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -29849,7 +29849,7 @@
       {
         "strikePrice": 736.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -29906,7 +29906,7 @@
       {
         "strikePrice": 735.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -29963,7 +29963,7 @@
       {
         "strikePrice": 734.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -30020,7 +30020,7 @@
       {
         "strikePrice": 733.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -30077,7 +30077,7 @@
       {
         "strikePrice": 732.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -30134,7 +30134,7 @@
       {
         "strikePrice": 731.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -30191,7 +30191,7 @@
       {
         "strikePrice": 730.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -30248,7 +30248,7 @@
       {
         "strikePrice": 729.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -30305,7 +30305,7 @@
       {
         "strikePrice": 728.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -30362,7 +30362,7 @@
       {
         "strikePrice": 727.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -30419,7 +30419,7 @@
       {
         "strikePrice": 726.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -30476,7 +30476,7 @@
       {
         "strikePrice": 725.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -30533,7 +30533,7 @@
       {
         "strikePrice": 724.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -30590,7 +30590,7 @@
       {
         "strikePrice": 723.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -30647,7 +30647,7 @@
       {
         "strikePrice": 722.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -30704,7 +30704,7 @@
       {
         "strikePrice": 721.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -30761,7 +30761,7 @@
       {
         "strikePrice": 720.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -30818,7 +30818,7 @@
       {
         "strikePrice": 719.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -30875,7 +30875,7 @@
       {
         "strikePrice": 718.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -30932,7 +30932,7 @@
       {
         "strikePrice": 717.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -30989,7 +30989,7 @@
       {
         "strikePrice": 716.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -31046,7 +31046,7 @@
       {
         "strikePrice": 715.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -31103,7 +31103,7 @@
       {
         "strikePrice": 710.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -31160,7 +31160,7 @@
       {
         "strikePrice": 705.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -31217,7 +31217,7 @@
       {
         "strikePrice": 700.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -31274,7 +31274,7 @@
       {
         "strikePrice": 695.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -31331,7 +31331,7 @@
       {
         "strikePrice": 690.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -31388,7 +31388,7 @@
       {
         "strikePrice": 685.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -31445,7 +31445,7 @@
       {
         "strikePrice": 680.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -31502,7 +31502,7 @@
       {
         "strikePrice": 675.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -31559,7 +31559,7 @@
       {
         "strikePrice": 670.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -31616,7 +31616,7 @@
       {
         "strikePrice": 665.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -31673,7 +31673,7 @@
       {
         "strikePrice": 660.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -31730,7 +31730,7 @@
       {
         "strikePrice": 655.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -31787,7 +31787,7 @@
       {
         "strikePrice": 650.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -31844,7 +31844,7 @@
       {
         "strikePrice": 645.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -31901,7 +31901,7 @@
       {
         "strikePrice": 640.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -31958,7 +31958,7 @@
       {
         "strikePrice": 635.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -32015,7 +32015,7 @@
       {
         "strikePrice": 630.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -32072,7 +32072,7 @@
       {
         "strikePrice": 625.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -32129,7 +32129,7 @@
       {
         "strikePrice": 620.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -32186,7 +32186,7 @@
       {
         "strikePrice": 615.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -32243,7 +32243,7 @@
       {
         "strikePrice": 610.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -32300,7 +32300,7 @@
       {
         "strikePrice": 605.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -32357,7 +32357,7 @@
       {
         "strikePrice": 600.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -32414,7 +32414,7 @@
       {
         "strikePrice": 595.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -32471,7 +32471,7 @@
       {
         "strikePrice": 590.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -32528,7 +32528,7 @@
       {
         "strikePrice": 585.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -32585,7 +32585,7 @@
       {
         "strikePrice": 580.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -32642,7 +32642,7 @@
       {
         "strikePrice": 575.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -32699,7 +32699,7 @@
       {
         "strikePrice": 570.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -32756,7 +32756,7 @@
       {
         "strikePrice": 565.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -32813,7 +32813,7 @@
       {
         "strikePrice": 560.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -32870,7 +32870,7 @@
       {
         "strikePrice": 555.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -32927,7 +32927,7 @@
       {
         "strikePrice": 550.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -32984,7 +32984,7 @@
       {
         "strikePrice": 545.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -33041,7 +33041,7 @@
       {
         "strikePrice": 540.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -33098,7 +33098,7 @@
       {
         "strikePrice": 535.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -33155,7 +33155,7 @@
       {
         "strikePrice": 530.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -33212,7 +33212,7 @@
       {
         "strikePrice": 525.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -33269,7 +33269,7 @@
       {
         "strikePrice": 520.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -33326,7 +33326,7 @@
       {
         "strikePrice": 515.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -33383,7 +33383,7 @@
       {
         "strikePrice": 510.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -33440,7 +33440,7 @@
       {
         "strikePrice": 505.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
@@ -33497,7 +33497,7 @@
       {
         "strikePrice": 500.0,
         "first": true,
-        "spot": false,
+        "at_spot": false,
         "call": {
           "pennyPilot": true,
           "exerciseType": "A",
