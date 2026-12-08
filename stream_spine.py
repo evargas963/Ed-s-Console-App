@@ -953,7 +953,7 @@ class Subscription:
         default_factory=dict[str, tuple[str, Any] | None]
     )
     wake: asyncio.Event = field(default_factory=asyncio.Event)
-    items: itertools.count[int] = field(default_factory=itertools.count)
+    item_counter: itertools.count[int] = field(default_factory=itertools.count)
 
     def deliver(self, key: str, topic: str, msg: Any, own: bool) -> None:
         """Hand over a message: its topic's record at `key`, or `own`, the item itself.
@@ -967,7 +967,7 @@ class Subscription:
             return
         if own:
             self.changed.pop(key, None)
-            self.changed[f"#{next(self.items)}"] = (topic, msg)
+            self.changed[f"#{next(self.item_counter)}"] = (topic, msg)
         else:
             self.changed[key] = None
         self.wake.set()
@@ -1541,14 +1541,14 @@ class StoredFirst:
     told all the same, and one that is not held is never left held.
     """
 
-    done: threading.Event = field(default_factory=threading.Event)
+    done_event: threading.Event = field(default_factory=threading.Event)
     #: what became of it once committed: its row record, its kept failure, or None (one item)
-    out: list[Outcome] = field(default_factory=list[Outcome])
+    outcome_held: list[Outcome] = field(default_factory=list[Outcome])
 
     def told(self, out: Outcome) -> None:
         """Set what became of it (the writer, holding its lock)."""
-        self.out.append(out)
-        self.done.set()
+        self.outcome_held.append(out)
+        self.done_event.set()
 
     def outcome(self, wait_sec: float = 0.0) -> str:
         """Return CAPTURE_STORED or CAPTURE_REFUSED once committed; CAPTURE_HELD until then.
@@ -1558,10 +1558,10 @@ class StoredFirst:
         recorded, counted so); held: the writer holds it, in memory or a spill file, and writes
         it once the database takes writes.
         """
-        if not self.done.wait(wait_sec):
+        if not self.done_event.wait(wait_sec):
             return CAPTURE_HELD
-        out = self.out[0]
-        stored = isinstance(out, RowWritten) and bool(out.values[2])
+        out = self.outcome_held[0]
+        stored = isinstance(out, RowWritten) and bool(out.bound_values[2])
         return CAPTURE_STORED if stored else CAPTURE_REFUSED
 
 
@@ -1714,8 +1714,8 @@ def cross_ids(stored: StoredFirst) -> tuple[int, ...]:
 
     () until it is told, or when refused (StoredFirst.outcome).
     """
-    out = stored.out[0] if stored.outcome() == CAPTURE_STORED else None
-    return out.values[2] if isinstance(out, RowWritten) else ()
+    out = stored.outcome_held[0] if stored.outcome() == CAPTURE_STORED else None
+    return out.bound_values[2] if isinstance(out, RowWritten) else ()
 
 
 #: the kinds stored first, each message written as its several rows, all or none (_stored_first)
@@ -1855,8 +1855,8 @@ def _every_message(_topic: str, _msg: Any) -> bool:
 class RowWritten:
     """A message's row written to its table, with the values bound."""
 
-    table: str
-    values: tuple[Any, ...]
+    table_name: str
+    bound_values: tuple[Any, ...]
 
 
 @dataclass(frozen=True)
@@ -2247,13 +2247,13 @@ class _NewSpill(_Spill):
 class _Keep:
     """The daily keep in progress (CaptureWriter.prune).
 
-    Rows received before `before` leave each table still in `tables`, a part at a time;
-    `removed` counts them per table.
+    Rows received before `keep_before` leave each table still in `tables_left`, a part at a time;
+    `rows_removed` counts them per table.
     """
 
-    before: float
-    tables: list[tuple[str, str]]
-    removed: Counter[str] = field(default_factory=Counter[str])
+    keep_before: float
+    tables_left: list[tuple[str, str]]
+    rows_removed: Counter[str] = field(default_factory=Counter[str])
 
 
 #: SQLite's actions that drop a schema object: a drop is the operator's alone, by hand
@@ -3143,34 +3143,37 @@ class CaptureWriter:
         The keep's last part logs what it removed and renews the statistics of the tables it
         changed (PRAGMA optimize; docs/SOURCES.md sqlite-optimize).
         """
-        table, column = keep.tables[0]
+        table, column = keep.tables_left[0]
         try:
             if table in ARCHIVED:
-                removed, part = self._archive_part(conn, table, column, keep.before), ARCHIVE_ROWS
+                removed, part = (
+                    self._archive_part(conn, table, column, keep.keep_before),
+                    ARCHIVE_ROWS,
+                )
             else:
-                removed = conn.execute(KEEP_DELETE[table], (keep.before, PRUNE_ROWS)).rowcount
+                removed = conn.execute(KEEP_DELETE[table], (keep.keep_before, PRUNE_ROWS)).rowcount
                 part = PRUNE_ROWS
         except (*ROW_FAILURES, *DATABASE_REFUSALS) as e:
             conn.rollback()
             if not _its_own(e):
                 raise
-            sent = {"table": table, "column": column, "before": keep.before}
+            sent = {"table": table, "column": column, "before": keep.keep_before}
             self._own_failure(conn, e, f"keep.{table}", sent)
             removed, part = 0, 1  # fewer than a part: the table is done
         conn.commit()
         with self._lock:
             self._committed([])  # the database took the part: a writer it blocked records again
-            keep.removed[table] += removed
+            keep.rows_removed[table] += removed
             if removed < part:
-                keep.tables.pop(0)
-            done = not keep.tables
+                keep.tables_left.pop(0)
+            done = not keep.tables_left
             if done and self._keeping is keep:
                 self._keeping = None
         if done:
             log.info(
                 "stream writer: rows received before %s removed: %s",
-                ct_label(keep.before),
-                ", ".join(f"{t} {n}" for t, n in keep.removed.items()),
+                ct_label(keep.keep_before),
+                ", ".join(f"{t} {n}" for t, n in keep.rows_removed.items()),
             )
             conn.execute("PRAGMA optimize")  # the tables it changed, their statistics renewed
 

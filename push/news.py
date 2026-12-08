@@ -40,9 +40,9 @@ def news(now: float) -> NewsLine:
         "items": [
             {
                 "time_ct": ct_dated(s.story_ts, now),
-                "symbols_text": " · ".join(display_symbol(k) for k in s.symbols),
+                "symbols_text": " · ".join(display_symbol(k) for k in s.story_symbols),
                 "headline": s.headline,
-                "news_source": s.source,
+                "news_source": s.news_source,
             }
             for s in news_store.stories()
         ],

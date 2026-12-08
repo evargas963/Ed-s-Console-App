@@ -176,7 +176,7 @@ class ColumnInventory:
     holds for it, None when the column has none.
     """
 
-    name: str
+    column_name: str
     default_sql: str | None
 
 
@@ -184,8 +184,8 @@ class ColumnInventory:
 class TableInventory:
     """One table of a database: its row count, columns and indexes."""
 
-    name: str
-    rows: int
+    table_name: str
+    table_rows: int
     columns: tuple[ColumnInventory, ...]
     indexes: tuple[str, ...]
 

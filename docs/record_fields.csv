@@ -1,4 +1,31 @@
 record,field,source,holds
+app.market_data.schwab.streaming.capture._Pages,access_log,ours:app.market_data.schwab.streaming.capture.serve_console,Whether each request is logged
+app.market_data.schwab.streaming.capture._Pages,log_config,ours:app.market_data.schwab.streaming.capture.serve_console,None: the program's logging kept
+app.market_data.schwab.streaming.capture._Pages,timeout_graceful_shutdown,ours:app.market_data.schwab.streaming.capture.serve_console,uvicorn's stop wait
+app.market_data.schwab.streaming.capture._Pages,ws,ours:app.market_data.schwab.streaming.capture.serve_console,The pages' socket's protocol class
+app.market_data.schwab.streaming.capture._Pages,ws_per_message_deflate,ours:app.market_data.schwab.streaming.capture.serve_console,Whether the socket compresses
+app.market_data.schwab.streaming.live_ui.Asked,now,ours:app.market_data.schwab.streaming.live_ui.LiveUiServer._pump,When the ask was read
+app.market_data.schwab.streaming.live_ui.Asked,params,ours:app.market_data.schwab.streaming.live_ui.LiveUiServer._pump,The panel's parameters
+app.market_data.schwab.streaming.live_ui.Asked,ticker,asked:ticker,The selected ticker's key
+app.market_data.schwab.streaming.program_lock.Ports,console,ours:app.market_data.schwab.streaming.capture.run,The port the program's socket holds
+app.options.order_flow.streaming.Feed,apply_failures,ours:app.options.order_flow.streaming._apply,The bus records that failed to apply
+app.options.order_flow.streaming.Feed,daemon,ours:app.options.order_flow.streaming.bind_daemon,The daemon the console runs in
+app.options.order_flow.streaming.Feed,on_chain,ours:app.options.order_flow.streaming.start_order_flow_stream,Called with a settled chain part
+app.options.order_flow.streaming.Feed,on_checkpoint,ours:app.options.order_flow.streaming.bind_daemon,Where each look-back checkpoint goes
+app.options.order_flow.streaming.Feed,on_feed,ours:app.options.order_flow.streaming.start_order_flow_stream,Called on each status beat
+app.options.order_flow.streaming.Feed,on_flow,ours:app.options.order_flow.streaming.start_order_flow_stream,Called with a symbol whose quote or book changed
+app.options.order_flow.streaming.Feed,on_tick,ours:app.options.order_flow.streaming.start_order_flow_stream,Called with a symbol that reprices
+app.options.order_flow.streaming.Feed,restore,ours:app.options.order_flow.streaming.bind_daemon,"The look-back restore, run once"
+app.options.order_flow.streaming.Feed,running,ours:app.options.order_flow.streaming.start_order_flow_stream,Whether the reader runs
+app.options.order_flow.streaming.Feed,task,ours:app.options.order_flow.streaming.start_order_flow_stream,The reader's task
+app.options.order_flow.streaming.Feed,tick_failures,ours:app.options.order_flow.streaming._tick,The tick callback's failures
+app.options.order_flow.streaming.WatchlistAnswer,on_list,ours:app.options.order_flow.streaming._answer_watchlist_request,Whether it is on the daemon's list after it
+app.options.order_flow.streaming.WatchlistAnswer,outcome,ours:app.market_data.schwab.streaming.capture.Daemon.watchlist_request,What happened to the ticker
+app.options.order_flow.streaming.WatchlistAnswer,quotes,schwab:quotes,"Schwab's /quotes answer to an add's check, as sent"
+app.options.order_flow.streaming.WatchlistAnswer,request_id,asked:request_id,The request it answers
+app.options.order_flow.streaming.WatchlistAnswer,status_code,http:status,The HTTP status of Schwab's /quotes answer to an add's check
+app.options.order_flow.streaming.WatchlistAnswer,text,ours:app.market_data.schwab.streaming.capture.watchlist_message,The sentence the screen shows for it
+app.options.order_flow.streaming.WatchlistAnswer,ticker,asked:ticker,The ticker the request named
 calc.forming_bar.BuiltMinute,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,The time of the newest trade the minute was built from; as Schwab sent it
 calc.l1_trade_observation.SentPrint,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE|schwab:streaming.LevelOneOption.LAST_PRICE,The last trade's price a LEVELONE message carries; as sent; None when sent as no number
 calc.l1_trade_observation.SentPrint,LAST_SIZE,schwab:streaming.LevelOneEquity.LAST_SIZE|schwab:streaming.LevelOneOption.LAST_SIZE,The last trade's size a LEVELONE message carries; as sent; None when sent as no number
@@ -100,6 +127,8 @@ calc.math_exposure_core.Bucket,vanna_left_out,derived:calc.math_exposure_core.co
 calc.math_exposure_core.Bucket,vanna_left_out_oi,derived:calc.math_exposure_core.compute_exposures_by_strike,The open interest of a strike's contracts vanna's sums leave out
 calc.math_exposure_core.Bucket,vanna_not_known,derived:calc.math_exposure_core.compute_exposures_by_strike,A strike's contracts with time left whose open interest Schwab did not send: vanna's sums cannot know them
 calc.math_exposure_core.Bucket,volume_unreported,derived:calc.math_exposure_core.compute_exposures_by_strike,A strike's contracts whose volume Schwab did not send
+calc.math_exposure_core.ExposureDiagnostics,contracts_used,derived:calc.math_exposure_core.compute_exposures_by_strike|derived:calc.math_exposure_core.merge_exposure_books,Contracts whose open interest and multiplier Schwab sent
+calc.math_exposure_core.ExposureDiagnostics,gex_priced,derived:calc.math_exposure_core.compute_exposures_by_strike|derived:calc.math_exposure_core.merge_exposure_books,Contracts whose GEX term is known
 calc.math_levels.CharmBucket,call_charm,derived:calc.math_levels.compute_charm_by_strike,The strike's calls' charm exposure; None when not known
 calc.math_levels.CharmBucket,left_out_count,derived:calc.math_levels.compute_charm_by_strike,The strike's contracts with open interest its sums cannot price
 calc.math_levels.CharmBucket,left_out_oi,derived:calc.math_levels.compute_charm_by_strike,Their open interest
@@ -282,6 +311,16 @@ calc.terrain_engine._Walls,put_wall,derived:calc.math_exposure_core.pick_gamma_w
 calc.terrain_read.TerrainRead,headline,derived:calc.terrain_read.build_terrain_read,The regime's read in words: the one line that heads the terrain
 calc.terrain_read.TerrainRead,headline_source,derived:calc.terrain_read.build_terrain_read,What the headline is read from in words
 calc.terrain_read.TerrainRead,regime,derived:calc.terrain_read.build_terrain_read,The gamma regime: the sign of net GEX at the price; unavailable when that is unknown or zero or there is no price
+config.AppConfig,api_key,ours:config.build_config,The app key; None when not set or offline
+config.AppConfig,app_secret,ours:config.build_config,The app secret; None when not set or offline
+config.AppConfig,callback_url,ours:config.build_config,The callback address
+config.AppConfig,token_path,ours:config.build_config,"The token file, absolute"
+db.ColumnInventory,column_name,ours:db.inventory,The column's name
+db.ColumnInventory,default_sql,ours:db.inventory,Its DEFAULT clause; None when it has none
+db.TableInventory,columns,ours:db.inventory,Its columns
+db.TableInventory,indexes,ours:db.inventory,Its indexes
+db.TableInventory,table_name,ours:db.inventory,The table's name
+db.TableInventory,table_rows,ours:db.inventory,Its row count
 feed.schwab_client.SchwabClientState,client,ours:feed.schwab_client.build_client_from_token,The Schwab client built from the token file; None when none was
 feed.schwab_client.SchwabClientState,message,ours:feed.schwab_client.build_client_from_token,"Why no client was built, or that one was, in words"
 feed.schwab_client.SchwabClientState,ok,ours:feed.schwab_client.build_client_from_token,Whether a Schwab client was built from the token file
@@ -295,6 +334,12 @@ feed.schwab_client.TokenInspectionResult,json_valid,ours:feed.schwab_client.insp
 feed.schwab_client.TokenInspectionResult,message,ours:feed.schwab_client.inspect_token_file,"What the token file's structure check found, in words"
 feed.schwab_client.TokenInspectionResult,scope_value,ours:feed.schwab_client.inspect_token_file,The token's scope as Schwab sent it; None when not sent
 feed.schwab_client.TokenInspectionResult,usable_sign_in,ours:feed.schwab_client.inspect_token_file,The token and its creation time as the file holds them when a client can use them; None otherwise; never shown
+feed.schwab_client._ServerErrors,errors_in_row,ours:feed.schwab_client.OneRefreshSession._took,Server errors in a row
+feed.schwab_client._ServerErrors,full_wait_sec,ours:feed.schwab_client.OneRefreshSession._took,The last wait's full length
+feed.schwab_client._ServerErrors,leaves_at,ours:feed.schwab_client.OneRefreshSession._took,When the next request may leave
+feed.schwab_client._ServerErrors,wait_over,ours:feed.schwab_client.OneRefreshSession._took,Set once the wait no longer holds
+live_market_plane.FeedNow,beat,derived:live_market_plane.feed_now,The beat in force; None when not current
+live_market_plane.FeedNow,held_symbols,ours:feed.connection.Connection.answered,The symbols on the beat in force
 live_market_plane.QuoteRow,ASK_PRICE,schwab:streaming.LevelOneEquity.ASK_PRICE,The last ask price Schwab sent for the symbol; None until one is sent
 live_market_plane.QuoteRow,ASK_SIZE,schwab:streaming.LevelOneEquity.ASK_SIZE,The last ask size Schwab sent for the symbol; None until one is sent
 live_market_plane.QuoteRow,BID_PRICE,schwab:streaming.LevelOneEquity.BID_PRICE,The last bid price Schwab sent for the symbol; None until one is sent
@@ -316,6 +361,9 @@ live_market_plane.QuoteRow,TOTAL_VOLUME,schwab:streaming.LevelOneEquity.TOTAL_VO
 live_market_plane.QuoteRow,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,The last trade time Schwab sent for the symbol; in milliseconds since the epoch; None until one is sent
 live_market_plane.QuoteRow,ticker,watchlist:ticker|asked:ticker,The symbol's storage key: a ticker the operator listed or one the page asked for
 live_market_plane.QuoteRow,ts_recv,clock:received,Our clock when the row's newest message was read; in seconds since the epoch
+live_market_plane._Beat,beat,ours:live_market_plane.record_feed_heartbeat,The status as the daemon sent it
+live_market_plane._Beat,held_symbols,ours:feed.connection.Connection.answered,"The symbols Schwab holds, per service"
+live_market_plane._Beat,status_ts,clock:status,Our clock when the daemon took its status
 live_price_rows.BarChange,chg,derived:live_price_rows.bar_change,The bar's close less its open
 live_price_rows.BarChange,chg_pct,derived:live_price_rows.bar_change,That change as a percent of the open; None when the open is 0
 live_price_rows.BarChange,chg_text,derived:live_price_rows.bar_change,That change as the screen shows it
@@ -344,6 +392,19 @@ option_contract.StreamedTop,BID_SIZE,schwab:streaming.LevelOneEquity.BID_SIZE|sc
 option_contract.StreamedTop,MARK,schwab:streaming.LevelOneEquity.MARK|schwab:streaming.LevelOneOption.MARK,The symbol's mark its LEVELONE stream last sent; None until one is sent
 option_contract.StreamedTop,MONEY_INTRINSIC_VALUE,schwab:streaming.LevelOneOption.MONEY_INTRINSIC_VALUE,The contract's intrinsic value LEVELONE_OPTIONS last sent; None until one is sent
 option_contract.StreamedTop,QUOTE_TIME_MILLIS,schwab:streaming.LevelOneEquity.QUOTE_TIME_MILLIS|schwab:streaming.LevelOneOption.QUOTE_TIME_MILLIS,The symbol's quote time its LEVELONE stream last sent; in milliseconds since the epoch; None until one is sent
+server.FlowContract,contract,asked:contract,The contract the page selected; None for none
+server.Services,bar_writer,ours:server.start_bar_writer,The bar writer's thread
+server.Services,levels_stop,ours:server.start_terrain_loop,The levels loop's stop
+server.Services,read_back,ours:server.start_bar_writer,Set once the record read back is written
+server._Priced,feed,ours:server._price_chain_values,The heartbeat read
+server._Priced,feed_live,derived:live_market_plane.live_state,The symbols whose values are live
+server._Priced,held,ours:server._price_chain_values,"The symbols whose values stand, not live"
+server._Priced,priced,ours:server._price_chain_values,The contracts priced
+server._Priced,received,ours:server._price_chain_values,When each newer value was sent
+server._Priced,sources,ours:server._price_chain_values,What each took its newest values from
+server._Priced,streamed,ours:server._price_chain_values,The streamed values read
+state.cross_store.MergedCross,cross,derived:state.cross_store.merged_since,The first stored row
+state.cross_store.MergedCross,level_names,derived:state.cross_store.merged_since,Every level named there
 state.level_store.PublishedLevels,captures_key,ours:server._prior,Which stored captures the prior day's levels were read from: the ticker's newest stored capture's time and the chain's ET date; the prior day is computed again only when it changes
 state.level_store.PublishedLevels,chain_basis,ours:server._publish_levels,Which chain the levels were computed from; by its label
 state.level_store.PublishedLevels,computed_ts_utc,clock:chain-received,Our clock when the chain the levels were computed from was received
@@ -356,6 +417,23 @@ state.level_store.PublishedLevels,prior_day,derived:server._prior,"The prior mar
 state.level_store.PublishedLevels,snap,derived:calc.terrain_engine.compute_terrain,A ticker's levels as computed from its priced chain at its price: its TerrainSnapshot
 state.level_store.PublishedLevels,surface_symbols,ours:server._published_surface,"Every contract symbol a ticker's heatmap cells name, read once as its levels are published"
 state.level_store.PublishedLevels,total_gamma,derived:calc.terrain_engine.total_gamma_record,"The largest total gamma strike last known in each column, and the newest publication that moved it since the program started; its TotalGammaRecord"
+state.news_store.LeftOut,other_languages,derived:state.news_store.take,Messages left out for their language
+state.news_store.LeftOut,unreadable,derived:state.news_store.take,English messages left out as unreadable
+state.news_store.NewsHeadline,headline,schwab:streaming.content.*.4|ours:feed.connection.news_headline,The headline as Schwab sent it
+state.news_store.NewsHeadline,headline_id,schwab:streaming.content.*.2|ours:feed.connection.news_headline,The story's id
+state.news_store.NewsHeadline,headline_status,schwab:streaming.content.*.3|ours:feed.connection.news_headline,The story's status: D when withdrawn
+state.news_store.NewsHeadline,language,schwab:streaming.content.*.11|ours:feed.connection.news_headline,The story's language: ENGLISH for an English story
+state.news_store.NewsHeadline,news_source,schwab:streaming.content.*.9|ours:feed.connection.news_headline,The story's source
+state.news_store.NewsHeadline,story_ms,schwab:streaming.content.*.1|ours:feed.connection.news_headline,The story's own time; milliseconds
+state.news_store.Story,headline,schwab:streaming.content.*.4|ours:feed.connection.news_headline|derived:state.news_store.take,"The headline, its HTML entities written as their characters"
+state.news_store.Story,headline_id,schwab:streaming.content.*.2|ours:feed.connection.news_headline,The story's id
+state.news_store.Story,news_source,schwab:streaming.content.*.9|ours:feed.connection.news_headline,The story's source
+state.news_store.Story,story_symbols,derived:state.news_store.take,The symbols it arrived under
+state.news_store.Story,story_ts,derived:state.news_store.take,The story's own time; epoch seconds
+state.news_store.Story,timestamp,schwab:streaming.timestamp,Schwab's frame time of the message its wording is from; None when that frame carried none
+state.overlay_store.Made,overlaid_contract,derived:state.overlay_store.newest,The record the overlay made
+state.overlay_store.Made,overlay_source,derived:state.overlay_store.newest,What it was overlaid from
+state.overlay_store.Made,priced_contract,derived:state.overlay_store.newest,The contract as the levels priced it
 stream_spine.BarMessage,src,ours:feed.connection.bus_message,The feed the bar came from: schwab_chart
 stream_spine.ChainAnswerMessage,src,ours:feed.chain_sweep.chain_answer_message,The feed the answer came from: schwab_chains
 stream_spine.ExpirationsAnswerMessage,src,ours:feed.chain_sweep.expirations_answer_message,The feed the answer came from: schwab_expirations
@@ -363,11 +441,33 @@ stream_spine.KeptFailure,refused_message,ours:stream_spine.KeptFailure,The messa
 stream_spine.KeptFailure,refused_topic,ours:stream_spine.KeptFailure,The topic of the message a write refused
 stream_spine.KeptFailure,refused_ts,clock:refused,Our clock when a write was refused
 stream_spine.KeptFailure,write_error,ours:stream_spine.KeptFailure,The error's type and text when a write was refused
+stream_spine.LookBackSeed,content,schwab:streaming.content.*,The version's LOOK_BACK_FIELDS as Schwab sent them
+stream_spine.LookBackSeed,field_ts,ours:stream_spine.MessageBus._merge,Each of those fields' stamp
+stream_spine.LookBackSeed,key,schwab:streaming.content.*.key,"The contract's symbol, as Schwab sent it"
+stream_spine.LookBackSeed,quote_before,ours:stream_spine.MessageBus._merge,The quote the newest one replaced
 stream_spine.LookBackSeed,src,ours:feed.connection.bus_message,The feed the recorded version came from: schwab_options_l1
+stream_spine.LookBackSeed,timestamp,schwab:streaming.timestamp,The time Schwab put on the version's newest frame; in milliseconds
+stream_spine.LookBackSeed,ts_recv,clock:received,Our clock when the version's newest message was read
 stream_spine.MarketsMessage,src,ours:feed.chain_sweep.markets_message,The feed the answer came from: schwab_markets
 stream_spine.QuotesAnswerMessage,src,ours:feed.chain_sweep.quotes_answer_message,The feed the answer came from: schwab_quotes
+stream_spine.RowWritten,bound_values,ours:stream_spine.CaptureWriter.insert,"The values bound, in the columns' order"
+stream_spine.RowWritten,table_name,ours:stream_spine.CaptureWriter.insert,The table written
+stream_spine.StoredFirst,done_event,ours:stream_spine.StoredFirst.told,"Set once its batch is committed, lost or not recorded"
+stream_spine.StoredFirst,outcome_held,ours:stream_spine.StoredFirst.told,What became of it; one item once told
+stream_spine.Subscription,changed,ours:stream_spine.MessageBus.subscribe,"LATEST: the keys not yet taken, in order"
+stream_spine.Subscription,current,ours:stream_spine.MessageBus.subscribe,The bus's newest record of each topic
+stream_spine.Subscription,item_counter,ours:stream_spine.MessageBus.subscribe,Gives each own item a key
+stream_spine.Subscription,policy,ours:stream_spine.MessageBus.subscribe,LOG or LATEST
+stream_spine.Subscription,prefix,ours:stream_spine.MessageBus.subscribe,The topics it reads: those that begin with it
+stream_spine.Subscription,queue,ours:stream_spine.MessageBus.subscribe,LOG: the messages not yet taken
+stream_spine.Subscription,wake,ours:stream_spine.MessageBus.subscribe,Set when something waits
 stream_spine.VerbatimMessage,src,ours:feed.connection.bus_message,"The stream service's feed the item came from: schwab_l1, schwab_options_l1, schwab_news or schwab_book"
+stream_spine.WatchlistMessage,request_id,asked:request_id,"The console's request id, as it sent it"
 stream_spine.WatchlistMessage,src,ours:app.market_data.schwab.streaming.capture.watchlist_message,The watchlist's own label: daemon_watchlist
+stream_spine.WatchlistMessage,text,ours:app.market_data.schwab.streaming.capture.watchlist_message,The sentence the screen shows for what happened
+stream_spine._Keep,keep_before,ours:stream_spine.CaptureWriter.prune,Rows received before it leave
+stream_spine._Keep,rows_removed,ours:stream_spine.CaptureWriter.prune,"The rows removed, per table"
+stream_spine._Keep,tables_left,ours:stream_spine.CaptureWriter.prune,The tables still to go through
 time_et.Held,first_trade,derived:time_et.record_trade,The earliest stock trade streamed each ET date
 time_et.Held,sessions,derived:time_et.record_markets,"Every date's sessions, by ET date"
 time_et.Session,date,schwab:market_hours.equity.EQ.date|schwab:market_hours.equity.equity.date,The market date as Schwab sent it (YYYY-MM-DD)

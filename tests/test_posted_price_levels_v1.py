@@ -195,7 +195,7 @@ def test_each_new_snapshot_replaces_the_tickers_one_row(tmp_path):
     ]
     with closing(writer_connection(batch)) as conn, conn:
         out = writer.stored_all(conn, items)
-    tables = [o.table if isinstance(o, RowWritten) else o for _i, o in out]
+    tables = [o.table_name if isinstance(o, RowWritten) else o for _i, o in out]
     assert tables == ["posted_price_levels", "posted_price_levels"]
     (row,) = _rows(batch)
     assert row[2] == later.timestamp()

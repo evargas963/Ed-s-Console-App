@@ -442,14 +442,14 @@ def test_a_keep_asked_again_while_one_runs_is_not_ended_by_the_older_one(tmp_pat
     writer.prune(1.0)
     older = writer._keeping
     assert older is not None
-    every = list(older.tables)
+    every = list(older.tables_left)
     writer.prune(2.0)
     with closing(sqlite3.connect(db)) as conn, conn:
-        while older.tables:
+        while older.tables_left:
             writer._prune_part(conn, older)
-    assert set(older.removed) == {table for table, _column in every}
+    assert set(older.rows_removed) == {table for table, _column in every}
     assert writer._keeping is not None
-    assert (writer._keeping.before, writer._keeping.tables) == (2.0, every)
+    assert (writer._keeping.keep_before, writer._keeping.tables_left) == (2.0, every)
 
 
 def test_each_part_of_the_keep_reads_the_large_tables_through_their_receipt_time_index(tmp_path):

@@ -30,19 +30,19 @@ def test_every_stream_table_the_writer_creates_is_counted_with_its_columns(tmp_p
     path = tmp_path / "stream_capture.db"
     CaptureWriter(path)
 
-    tables = {t.name: t for t in inventory(path)}
+    tables = {t.table_name: t for t in inventory(path)}
 
     # the stream's tables and the chain history's, which the writer writes too (store_capture)
     assert set(tables) == {*SCHEMA_TABLES, CAPTURE_TABLE}
-    assert all(t.rows == 0 for t in tables.values())
-    quotes = [c.name for c in tables["stream_quotes_raw"].columns]
+    assert all(t.table_rows == 0 for t in tables.values())
+    quotes = [c.column_name for c in tables["stream_quotes_raw"].columns]
     # Schwab's item as sent, nothing copied out of it beside it (every row checked, ONE-DB)
     assert quotes == ["ts_recv", "key", "content", "timestamp"]
     assert "src" not in quotes  # one value in every row: dropped (ONE-DB)
     for table, index in READ_INDEXES.items():
         name = index.split()[2]
         assert name in tables[table].indexes
-    assert [c.name for c in tables["stream_spill_progress"].columns] == [
+    assert [c.column_name for c in tables["stream_spill_progress"].columns] == [
         w.split()[0] for w in _block("stream_spill_progress").strip().split(",")
     ]
 
@@ -68,9 +68,9 @@ def test_a_console_row_is_counted_and_the_sqlite_clock_column_shows_its_default(
         ],
     )
 
-    (crosses,) = [t for t in inventory(path) if t.name == "level_crosses"]
+    (crosses,) = [t for t in inventory(path) if t.table_name == "level_crosses"]
 
-    assert crosses.rows == 1
+    assert crosses.table_rows == 1
     # the SQLite clock column (created_at) is gone: no column has a default of SQLite's own
     assert [c for c in crosses.columns if c.default_sql is not None] == []
     assert ColumnInventory("ticker", None) in crosses.columns

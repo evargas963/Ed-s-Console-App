@@ -2003,7 +2003,7 @@ for name in ("ed.db",) if MACHINE else ():
     for t in db.inventory(p):
         named = re.search(
             rf"""(?i)\b(?:from|into|update|table(?:\s+if\s+not\s+exists)?|join)"""
-            rf"""\s+["'`]?{re.escape(t.name)}\b|["']{re.escape(t.name)}["']""",
+            rf"""\s+["'`]?{re.escape(t.table_name)}\b|["']{re.escape(t.table_name)}["']""",
             all_product_py,
         )
         if not named:
@@ -2012,7 +2012,7 @@ for name in ("ed.db",) if MACHINE else ():
                 f"tables no product code reads or writes ({name})",
                 "1/6",
                 "db.inventory",
-                f"{t.name} ({t.rows:,} rows)",
+                f"{t.table_name} ({t.table_rows:,} rows)",
             )
             for i in t.indexes:
                 add(
@@ -2020,20 +2020,24 @@ for name in ("ed.db",) if MACHINE else ():
                     f"indexes on tables nothing uses ({name})",
                     "1/6",
                     "db.inventory",
-                    f"{name}:{i} on {t.name}",
+                    f"{name}:{i} on {t.table_name}",
                 )
             continue
         add(
-            S, "tables in use (reported)", "6", "db.inventory", f"{name}:{t.name} ({t.rows:,} rows)"
+            S,
+            "tables in use (reported)",
+            "6",
+            "db.inventory",
+            f"{name}:{t.table_name} ({t.table_rows:,} rows)",
         )
         for c in t.columns:
-            if not re.search(rf"\b{re.escape(c.name)}\b", product_use):
+            if not re.search(rf"\b{re.escape(c.column_name)}\b", product_use):
                 add(
                     S,
                     f"columns no product code names ({name})",
                     "1/6",
                     "db.inventory",
-                    f"{name}:{t.name}.{c.name}",
+                    f"{name}:{t.table_name}.{c.column_name}",
                 )
             if c.default_sql is not None and "now" in c.default_sql.lower():
                 add(
@@ -2041,7 +2045,7 @@ for name in ("ed.db",) if MACHINE else ():
                     f"columns stamped by SQLite's own clock ({name})",
                     "11",
                     "db.inventory",
-                    f"{name}:{t.name}.{c.name} DEFAULT {c.default_sql}",
+                    f"{name}:{t.table_name}.{c.column_name} DEFAULT {c.default_sql}",
                 )
 #: the database, SQLite's two files beside it, and the program's lock (program_lock.owner_lock_path)
 DB_FILES = re.compile(r"ed\.(db(-wal|-shm)?|lock)")
