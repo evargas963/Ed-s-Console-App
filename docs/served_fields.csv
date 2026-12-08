@@ -742,11 +742,11 @@ push.option_book.ServedBookRow,strikePrice_text,text:strikePrice,The strike as t
 push.option_book.ServedBookRow,summed,derived:calc.option_book.summary,Whether the row is in the summary: its call and its put both have a book
 push.option_book.ServedLean,calls_reading,derived:calc.option_book.lean,The calls' reading: resting bid less resting ask over their sum; -1 to +1; None when not known
 push.option_book.ServedLean,calls_reading_text,text:calls_reading,The calls' reading as the screen shows it: signed; to two decimals
+push.option_book.ServedLean,lean_value,derived:calc.option_book.lean,The options lean: the plain average of its three readings; -1 to +1; None unless all three are known
+push.option_book.ServedLean,lean_value_text,text:lean_value,The lean as the screen shows it: signed; to two decimals
 push.option_book.ServedLean,needle_deg,derived:calc.option_book.lean,The gauge needle's angle from upright; in degrees; positive to the right; None with no lean
 push.option_book.ServedLean,puts_reading,derived:calc.option_book.lean,The puts' reading: resting ask less resting bid over their sum; put buyers waiting read as defensive; -1 to +1; None when not known
 push.option_book.ServedLean,puts_reading_text,text:puts_reading,The puts' reading as the screen shows it: signed; to two decimals
-push.option_book.ServedLean,value,derived:calc.option_book.lean,The options lean: the plain average of its three readings; -1 to +1; None unless all three are known
-push.option_book.ServedLean,value_text,text:value,The lean as the screen shows it: signed; to two decimals
 push.option_book.ServedLean,volume_reading,derived:calc.option_book.lean,The volume reading: the calls' volume today less the puts' over their sum; -1 to +1; None when not known
 push.option_book.ServedLean,volume_reading_text,text:volume_reading,The volume reading as the screen shows it: signed; to two decimals
 push.option_book.ServedLean,zone,derived:calc.option_book.lean,The lean's zone by name; None with no lean

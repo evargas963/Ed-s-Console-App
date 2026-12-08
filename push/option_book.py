@@ -99,8 +99,8 @@ class ServedLean(TypedDict):
     three readings, each with its text. None where the calculator has none.
     """
 
-    value: float | None
-    value_text: str | None
+    lean_value: float | None
+    lean_value_text: str | None
     zone: str | None
     zone_index: int | None
     needle_deg: float | None
@@ -230,8 +230,8 @@ def _served_split(s: Split) -> ServedSplit:
 def _served_lean(x: Lean) -> ServedLean:
     """Return the lean, its zone and the needle's angle, and its three readings, with texts."""
     return {
-        "value": x.value,
-        "value_text": signed_text(x.value, 2),
+        "lean_value": x.value,
+        "lean_value_text": signed_text(x.value, 2),
         "zone": x.zone,
         "zone_index": x.zone_index,
         "needle_deg": x.needle_deg,

@@ -124,7 +124,7 @@ test.describe("Options Level II: the panel on the page's socket", () => {
       "rotate(" + lean.needle_deg.toFixed(2) + " 100 100)",
     );
     await expect(page.locator("#opbBody .olg-dial path[class^='z']")).toHaveCount(5);
-    await expect(page.locator("#opbBody .olg-v")).toHaveText(lean.value_text);
+    await expect(page.locator("#opbBody .olg-v")).toHaveText(lean.lean_value_text);
     await expect(page.locator("#opbBody .olg-z")).toHaveText(lean.zone);
     await expect(page.locator("#opbBody .olg-z")).toHaveClass("olg-z z" + lean.zone_index);
     await expect(page.locator("#opbBody .olg-parts")).toHaveText(
@@ -316,7 +316,7 @@ test.describe("Trade Desk: the Options Positioning card's options lean", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const card = page.locator("#tdmCardOpt");
     const lean = OPTION_BOOK.options_lean;
-    await expect(card.locator(".olg.compact .olg-v")).toHaveText(lean.value_text);
+    await expect(card.locator(".olg.compact .olg-v")).toHaveText(lean.lean_value_text);
     await expect(card.locator(".olg-z")).toHaveText(lean.zone);
     expect(await card.locator(".olg-dial .needle").getAttribute("transform")).toBe(
       "rotate(" + lean.needle_deg.toFixed(2) + " 100 100)",

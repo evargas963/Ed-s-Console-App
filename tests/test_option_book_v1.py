@@ -264,8 +264,8 @@ def test_the_summary_and_the_lean_are_the_books_worked_out_from_the_raw_messages
     readings = (got["calls_reading"], got["puts_reading"], got["volume_reading"])
     assert readings == pytest.approx((c, p, v))
     value = (c + p + v) / 3
-    assert got["value"] == pytest.approx(value)
-    assert got["value_text"] == signed(value, 2)
+    assert got["lean_value"] == pytest.approx(value)
+    assert got["lean_value_text"] == signed(value, 2)
     zone = next(i for i, top in enumerate((-0.6, -0.2, 0.2, 0.6, 1.0)) if value < top or i == 4)
     assert (got["zone_index"], got["zone"]) == (zone, ZONES[zone])
     assert got["needle_deg"] == pytest.approx(value * 90)

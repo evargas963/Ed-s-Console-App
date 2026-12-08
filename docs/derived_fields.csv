@@ -291,6 +291,8 @@ last_trading_day_et,The last trading day Schwab sent every contract of the row a
 last_ts_recv,The latest ts_recv among an archive block's rows,ours:stream_spine.CaptureWriter._archive_part
 lean,"A book imbalance sparkline's side: BID_HEAVY or OFFER_HEAVY while every value known in its window is on that side, else MIXED; None with no value known",derived:calc.order_flow.readout_card
 lean_series,"A book view's imbalance sparklines by window (2m, 5m): each its seconds, its step, its side and its values",ours:calc.order_flow.readout_card
+lean_value,The options lean: the plain average of its calls' and puts' and volume readings; -1 to +1; None unless all three are known,derived:calc.option_book.lean
+lean_value_text,The options lean as the screen shows it: signed; to two decimals,text:lean_value
 lean_zones,"The options lean's five zones by name, in the dial's order: Defensive to Constructive",ours:push.option_book.option_book
 left,The bar's left total over the rows summed: resting bid; or the calls' volume; None when not known,derived:calc.option_book.summary
 left_on_disk,The spill files a stop or the writer's death left for the next writer,ours:stream_spine.CaptureWriter.status

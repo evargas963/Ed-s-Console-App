@@ -367,8 +367,8 @@
       }
     },
     "options_lean": {
-      "value": 0.09970850122626296,
-      "value_text": "+0.10",
+      "lean_value": 0.09970850122626296,
+      "lean_value_text": "+0.10",
       "zone": "Neutral",
       "zone_index": 2,
       "needle_deg": 8.973765110363667,
@@ -1098,8 +1098,8 @@
       }
     },
     "options_lean": {
-      "value": 0.09277017994799024,
-      "value_text": "+0.09",
+      "lean_value": 0.09277017994799024,
+      "lean_value_text": "+0.09",
       "zone": "Neutral",
       "zone_index": 2,
       "needle_deg": 8.34931619531912,
@@ -1493,8 +1493,8 @@
       }
     },
     "options_lean": {
-      "value": 0.09970850122626296,
-      "value_text": "+0.10",
+      "lean_value": 0.09970850122626296,
+      "lean_value_text": "+0.10",
       "zone": "Neutral",
       "zone_index": 2,
       "needle_deg": 8.973765110363667,
@@ -1883,8 +1883,8 @@
       }
     },
     "options_lean": {
-      "value": 0.15713846538214438,
-      "value_text": "+0.16",
+      "lean_value": 0.15713846538214438,
+      "lean_value_text": "+0.16",
       "zone": "Neutral",
       "zone_index": 2,
       "needle_deg": 14.142461884392993,
@@ -2278,8 +2278,8 @@
       }
     },
     "options_lean": {
-      "value": null,
-      "value_text": null,
+      "lean_value": null,
+      "lean_value_text": null,
       "zone": null,
       "zone_index": null,
       "needle_deg": null,

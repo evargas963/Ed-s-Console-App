@@ -650,7 +650,7 @@
       '<div class="olg' +
       (compact ? " compact" : "") +
       '"><svg class="olg-dial" viewBox="0 0 200 112" role="img" aria-label="Options lean ' +
-      esc(orDash(x.value_text)) +
+      esc(orDash(x.lean_value_text)) +
       '">' +
       window.EdDraw.gauge(x.needle_deg, d.zone_bounds_deg) +
       "</svg>" +
@@ -662,7 +662,7 @@
       '<div class="olg-read"><b class="olg-v' +
       z +
       '">' +
-      esc(orDash(x.value_text)) +
+      esc(orDash(x.lean_value_text)) +
       '</b><span class="olg-z' +
       z +
       '">' +
