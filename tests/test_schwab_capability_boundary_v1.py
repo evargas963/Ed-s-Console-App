@@ -22,6 +22,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
 import live_market_plane as lmp
 import server
@@ -121,15 +122,16 @@ def test_an_unavailable_capability_cannot_serve_live_data():
 
 
 def test_health_reports_the_daemons_schwab_socket_and_the_app_stays_ok():
-    """PROOF 1c/2. The app is `ok` while Schwab is UNAVAILABLE, and health says which.
+    """PROOF 1c/2. The app answers (HTTP 200) while Schwab is UNAVAILABLE, and health says which.
 
     Schwab is
     the capture daemon's (the console makes no Schwab call): its heartbeat says whether its Schwab
     socket is open and, when not, why, in its own words (the real daemon's status here); no
     current heartbeat is UNAVAILABLE, never AVAILABLE.
     """
-    payload = server.health()
-    assert payload["status"] == "ok", "a vendor outage must not make the application unhealthy"
+    answer = TestClient(server.app, base_url="http://127.0.0.1").get("/api/health")
+    assert answer.status_code == 200, "a vendor outage must not make the application unhealthy"
+    payload = answer.json()
     assert payload["capabilities"] == {
         "schwab": "UNAVAILABLE",
         "schwab_reason": "the capture daemon's heartbeat is not current",
@@ -156,9 +158,10 @@ def test_health_reports_the_daemons_schwab_socket_and_the_app_stays_ok():
             }
         )
     )
-    payload = server.health()
-    assert payload["status"] == "ok"
+    answer = TestClient(server.app, base_url="http://127.0.0.1").get("/api/health")
+    assert answer.status_code == 200
+    payload = answer.json()
     assert payload["capabilities"] == {"schwab": "AVAILABLE"}
-    assert set(payload) == {"status", "market_session", "market_hours", "capabilities"}, (
+    assert set(payload) == {"market_session", "market_hours", "capabilities"}, (
         "health serves nothing no reader reads (the session and the market hours: the hooks)"
     )
