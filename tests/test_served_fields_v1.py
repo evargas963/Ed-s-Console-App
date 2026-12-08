@@ -93,6 +93,8 @@ ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
 #: the fields not traced to their source yet: none, so a field served with no source fails
 UNTRACED = 0
+#: served fields holding a plain dict, whose keys no row checks (measured 2026-12-08); only falls
+PLAIN_MAPS = 32
 PRICE_ROW = "live_price_rows.PriceRow"
 LEG = "push.chain.ChainLeg"
 PANEL = "push.contract.ContractPanel"
@@ -172,10 +174,10 @@ AS_TEXT: dict[str, Callable[[Any], str]] = {
     "bid_text": lambda sent: decimals(sent, 2),
     "ask_text": lambda sent: decimals(sent, 2),
     "expiry": lambda sent: sent[:10],
-    "quote_time_ct": _ct,
-    "book_time_ct": _ct,
+    "QUOTE_TIME_MILLIS_text": _ct,
+    "BOOK_TIME_text": _ct,
     # a trade's time, to the millisecond (time_et.ct_clock)
-    "trade_time_ct": lambda ms: (
+    "TRADE_TIME_MILLIS_text": lambda ms: (
         f"{datetime.fromtimestamp(ms // 1000, CT):%H:%M:%S}.{ms % 1000:03d} CT"
     ),
 }
@@ -334,6 +336,52 @@ def test_the_untraced_fields_only_fall() -> None:
     assert sum(r["source"] == "untraced" for r in _rows()) == UNTRACED
 
 
+def _holds_a_plain_map(kind: object) -> bool:
+    """Whether `kind` holds a dict or a Mapping at any depth outside a typed record."""
+    origin = typing.get_origin(kind)
+    if kind is dict or origin in (dict, Mapping):
+        return True
+    if isinstance(kind, typing.TypeAliasType):
+        return _holds_a_plain_map(kind.__value__)
+    if typing.is_typeddict(origin or kind):
+        return False
+    return any(_holds_a_plain_map(part) for part in typing.get_args(kind))
+
+
+def _plain_maps(kind: object, out: set[tuple[str, str]], seen: set[object]) -> None:
+    """Add to `out` each (record, field) reached from `kind` whose value holds a plain map."""
+    generic = typing.get_origin(kind)
+    of_generic = generic is not None and typing.is_typeddict(generic)
+    record = generic if of_generic else kind
+    if isinstance(kind, typing.TypeAliasType):
+        _plain_maps(kind.__value__, out, seen)
+    elif isinstance(record, type) and typing.is_typeddict(record):
+        if kind not in seen:
+            seen.add(kind)
+            given = _parameters(record, kind) if of_generic else {}
+            for field, held in _record_fields(record, given).items():
+                if _holds_a_plain_map(held):
+                    out.add((f"{record.__module__}.{record.__qualname__}", field))
+                _plain_maps(held, out, seen)
+    else:
+        for part in typing.get_args(kind):
+            _plain_maps(part, out, seen)
+
+
+def test_the_served_fields_holding_a_plain_map_only_fall() -> None:
+    """A served field holding a dict has keys no row of the dictionary checks: PLAIN_MAPS of them.
+
+    Keyed by names (a bar's `o`, `h`, `l`, `c`), its keys are fields reaching the page untyped
+    (AGENTS.md rule 12: a value crossing a boundary is a typed record), and typing it as a record
+    gives each its row. Keyed by data (an expiry, a venue), its key type says so (a `type` alias
+    the dictionary names). Either way the count falls.
+    """
+    out: set[tuple[str, str]] = set()
+    for kind in _roots().values():
+        _plain_maps(kind, out, set())
+    assert len(out) == PLAIN_MAPS, sorted(out)
+
+
 def test_every_derived_source_is_a_producer_the_register_names() -> None:
     """A `derived:` source is a function the repository holds, named in the derived register."""
     register = (ROOT / "docs" / "derived_register.md").read_text(encoding="utf-8")
@@ -439,13 +487,26 @@ def _contract_fields(record: str, *, alone: bool = True) -> dict[str, dict[str, 
 
 
 def _answers(record: str, answer: str) -> dict[str, str]:
-    """Return `record`'s fields that name a field of Schwab's `answer`: field -> that field."""
+    """Return `record`'s fields that name a field of Schwab's `answer`: field -> that field.
+
+    A field's text (`text:F`) that AS_TEXT defines names the Schwab field its record's field F
+    names, so the text is proved by value against what Schwab sent, by that definition.
+    """
+    held = {r["field"]: origins(r["source"]) for r in _rows() if r["record"] == record}
+
+    def schwabs(field: str, origin: str) -> list[str]:
+        """Return the sources `origin` of `field` stands for: F's for a defined text of F."""
+        if not origin.startswith("text:"):
+            return [origin]
+        # every text: names a field of its record (test_every_text_source_is_a_field_of_its_record)
+        return held[origin.removeprefix("text:")] if field in AS_TEXT else []
+
     return {
-        r["field"]: o.removeprefix(answer)
-        for r in _rows()
-        if r["record"] == record
-        for o in origins(r["source"])
-        if o.startswith(answer)
+        field: s.removeprefix(answer)
+        for field, sources in held.items()
+        for o in sources
+        for s in schwabs(field, o)
+        if s.startswith(answer)
     }
 
 
@@ -871,7 +932,7 @@ def test_the_liquidity_cards_book_times_are_schwabs() -> None:
     finally:
         ofls.clear_all_live_state()
     tied = _answers(VENUE, BOOK)
-    assert set(tied) == {"BOOK_TIME", "book_time_ct"}, tied
+    assert set(tied) == {"BOOK_TIME", "BOOK_TIME_text"}, tied
     (aggregate,) = set(venues) - set(books)
     for field, name in tied.items():
         times = {venue: content[name] for venue, content in sent.items()}

@@ -1088,7 +1088,7 @@ def test_d5_while_closed_close_levels_stand_older_ones_are_stale_and_none_yet_is
         ), st
         st = _verdict_at(None, "ZZCLOSED", now)
         assert st["levels_state"] == "NOT LIVE" and st["levels_age_text"] is None  # absent
-        assert st["levels_said"] == "NOT LIVE"  # no time: the word alone in its mark
+        assert st["levels_state_text"] == "NOT LIVE"  # no time: the word alone in its mark
     # in session the daemon reports its rounds (ROUND_SEC), which a chain is judged by
     lmp.record_feed_heartbeat(daemon_status(et_ts("2026-10-01 11:00"), chain_round_sec=ROUND_SEC))
     st = _verdict_at(et_ts("2026-10-01 10:00"), "ZZCLOSED", et_ts("2026-10-01 11:00"))
@@ -1125,7 +1125,7 @@ def test_d5_the_levels_spot_is_judged_at_the_time_they_are_served_for():
         finally:
             lmp._by_ticker.pop("SPY", None)
             mark_feed_down()
-        served[live] = (row["LAST_PRICE"], row["spot_source"], row["trade_time_ct"])
+        served[live] = (row["LAST_PRICE"], row["spot_source"], row["TRADE_TIME_MILLIS_text"])
         priced = [r for r in body["levels"] if r["key_level_price"] is not None]
         assert all(r["distance"] == r["key_level_price"] - 767.39 for r in priced), live
         assert not {"spot", "spot_text", "spot_time_ct", "spot_source"} & body.keys(), live
