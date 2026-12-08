@@ -655,7 +655,7 @@ def _stamp_gamma_surface_cell_stream_state(
                 if not syms:
                     continue
                 states = [_leg_state(s, streamed, overlay_symbols, held_symbols) for s in syms]
-                sent = (streamed[s].greeks.newest_ts() for s in syms if s in streamed)
+                sent = (streamed[s].greeks_sent.newest_ts() for s in syms if s in streamed)
                 times = [t for t in sent if t is not None]
                 leg_state = _stream_state_of(states)
                 leg_states.append(leg_state)
@@ -1992,9 +1992,9 @@ def project_gamma_surface(
         if c.expiry not in per_expiry:
             no_expiry += 1
             continue
-        cell = None if c.strike is None else legs_at.get((c.expiry, c.strike))
-        if c.symbol and c.side is not None and cell is not None:
-            (cell["call"] if c.side.lower() == "call" else cell["put"]).append(str(c.symbol))
+        cell = None if c.strikePrice is None else legs_at.get((c.expiry, c.strikePrice))
+        if c.symbol and c.putCall is not None and cell is not None:
+            (cell["call"] if c.putCall.lower() == "call" else cell["put"]).append(str(c.symbol))
     # each column's DTE as the levels read it (expiry_days): None where its contracts disagree
     days = expiry_days(books)
     expirations: list[SurfaceColumn] = [

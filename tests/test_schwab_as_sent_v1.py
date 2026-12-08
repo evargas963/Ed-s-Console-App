@@ -75,8 +75,8 @@ def test_a_negative_strike_is_not_a_number_and_no_strike_of_the_book():
     chain = copy.deepcopy(CRWD.chain)
     chain[0]["strikePrice"] = -5.0
     read = read_chain(chain)
-    assert read[0].strike is None
-    assert [c.strike for c in read[1:]] == [c["strikePrice"] for c in chain[1:]]
+    assert read[0].strikePrice is None
+    assert [c.strikePrice for c in read[1:]] == [c["strikePrice"] for c in chain[1:]]
     books, _ = compute_exposures_by_strike(read, spot=CRWD.spot, now=CRWD.now, sessions=sessions())
     assert -5.0 not in books
 

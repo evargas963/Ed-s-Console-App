@@ -821,7 +821,7 @@ class ChainSweep:
             symbol = contract_symbol(ct)
             entry = None if symbol is None else self.streamed(symbol)
             sent = streamed_record(entry)
-            greeks = streamed_greek_set(sent.greeks)
+            greeks = streamed_greek_set(sent.greeks_sent)
             ct.update(dict.fromkeys(GREEK_FIELDS))  # the chain's own, rounded, are never kept
             ct.update(greeks)
             ct["greeksTime"] = (

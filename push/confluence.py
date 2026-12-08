@@ -115,8 +115,8 @@ def _looks(
         return None
     by_strike: dict[float, list[OptionContract]] = {}
     for c in contracts:
-        if c.strike is not None and c.symbol:
-            by_strike.setdefault(float(c.strike), []).append(c)
+        if c.strikePrice is not None and c.symbol:
+            by_strike.setdefault(float(c.strikePrice), []).append(c)
     held = look_back([c.symbol for c in contracts if c.symbol], et_date(now).isoformat(), start)
     return {s: strike_look_back(cs, held) for s, cs in by_strike.items()}
 
@@ -371,10 +371,10 @@ def _sigma_root_t(published: PublishedLevels, tk: str, expiry: str, now: datetim
     held, product = sessions(), option_close_product(tk)
     times = {
         time_to_expiry_years(
-            c.expiration, now, sessions=held, settlement_type=c.settlement, product=product
+            c.expirationDate, now, sessions=held, settlement_type=c.settlementType, product=product
         )
         for c in published.chain_by_expiry[expiry]
-        if c.expiration is not None
+        if c.expirationDate is not None
     }
     t = times.pop() if len(times) == 1 else None
     return implied_move(published.snap.atm_iv_pct_by_expiry[expiry], t)

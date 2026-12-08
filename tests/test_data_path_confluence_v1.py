@@ -1130,22 +1130,23 @@ def test_a_strike_whose_volatilities_differ_and_a_weight_is_not_known_has_no_ble
     """
     chain = read_chain(SPY_0DTE.chain)
     strike = min(
-        {c.strike for c in chain if c.strike is not None}, key=lambda k: abs(k - SPY_0DTE.spot)
+        {c.strikePrice for c in chain if c.strikePrice is not None},
+        key=lambda k: abs(k - SPY_0DTE.spot),
     )
-    call = next(c for c in chain if c.strike == strike and c.side == "CALL")
-    put = next(c for c in chain if c.strike == strike and c.side == "PUT")
-    assert call.volatility is not None and call.open_interest and put.open_interest
-    assert call.volume is not None and put.volume is not None
-    unweighted = replace(put, open_interest=None)
-    same = replace(unweighted, volatility=call.volatility)
-    lower = replace(unweighted, volatility=call.volatility - 1)
-    assert iv_by_strike([call, same])[strike] == call.volatility
+    call = next(c for c in chain if c.strikePrice == strike and c.putCall == "CALL")
+    put = next(c for c in chain if c.strikePrice == strike and c.putCall == "PUT")
+    assert call.contract_volatility is not None and call.openInterest and put.openInterest
+    assert call.contract_volume is not None and put.contract_volume is not None
+    unweighted = replace(put, openInterest=None)
+    same = replace(unweighted, contract_volatility=call.contract_volatility)
+    lower = replace(unweighted, contract_volatility=call.contract_volatility - 1)
+    assert iv_by_strike([call, same])[strike] == call.contract_volatility
     assert iv_by_strike([call, lower])[strike] is None
-    weighted = replace(lower, open_interest=put.open_interest)
-    w_call = call.open_interest + call.volume
-    w_put = put.open_interest + put.volume
+    weighted = replace(lower, openInterest=put.openInterest)
+    w_call = call.openInterest + call.contract_volume
+    w_put = put.openInterest + put.contract_volume
     assert iv_by_strike([call, weighted])[strike] == (
-        w_call * call.volatility + w_put * (call.volatility - 1)
+        w_call * call.contract_volatility + w_put * (call.contract_volatility - 1)
     ) / (w_call + w_put)
 
 
@@ -1156,12 +1157,12 @@ def test_a_strike_where_every_weight_is_0_shows_the_mean_of_its_volatilities():
     its call and its put with open interest 0 and volume 0, and Schwab's volatility 55.33169981 on
     the call and 37.13971241 on the put.
     """
-    legs = [c for c in read_chain(NFLX.chain) if c.expiry == "2027-12-17" and c.strike == 45.0]
-    assert sorted((c.side for c in legs), key=str) == ["CALL", "PUT"]
-    assert all(c.open_interest == 0 and c.volume == 0 for c in legs)
-    call = next(c for c in legs if c.side == "CALL")
-    put = next(c for c in legs if c.side == "PUT")
-    assert (call.volatility, put.volatility) == (55.33169981, 37.13971241)
+    legs = [c for c in read_chain(NFLX.chain) if c.expiry == "2027-12-17" and c.strikePrice == 45.0]
+    assert sorted((c.putCall for c in legs), key=str) == ["CALL", "PUT"]
+    assert all(c.openInterest == 0 and c.contract_volume == 0 for c in legs)
+    call = next(c for c in legs if c.putCall == "CALL")
+    put = next(c for c in legs if c.putCall == "PUT")
+    assert (call.contract_volatility, put.contract_volatility) == (55.33169981, 37.13971241)
     assert iv_by_strike(legs)[45.0] == (55.33169981 + 37.13971241) / 2
 
 
@@ -1752,7 +1753,7 @@ def test_a_streamed_zero_before_the_next_open_does_not_replace_the_capture():
         publish_capture(tk, held["chain"], held["ts_utc"], held["spot"], "2026-10-16", after)
         book = levels_of(tk)
         overlaid = repriced(book)
-        kept = {ct.symbol: ct.volume for ct in book.priced_chain if ct.symbol in traded}
+        kept = {ct.symbol: ct.contract_volume for ct in book.priced_chain if ct.symbol in traded}
         panel = push_chain.chain(
             tk, after.timestamp(), {"expiry": str(held["chain"][0]["expirationDate"])[:10]}
         )
@@ -1865,7 +1866,7 @@ def test_a_newer_capture_is_the_count_the_next_chain_keeps():
         kept = next(ct for ct in levels_of(tk).priced_chain if ct.symbol == target["symbol"])
     finally:
         _forget(tk)
-    assert kept.volume == 0.0 != later[target["symbol"]]
+    assert kept.contract_volume == 0.0 != later[target["symbol"]]
 
 
 def test_the_close_values_stand_until_the_next_open():
@@ -1897,7 +1898,8 @@ def test_the_close_values_stand_until_the_next_open():
     other = [
         ct.symbol
         for ct in balance.priced_chain
-        if ct.volume is not None and later.get(ct.symbol, ct.volume) != ct.volume
+        if ct.contract_volume is not None
+        and later.get(ct.symbol, ct.contract_volume) != ct.contract_volume
     ]
     assert other
     assert held is balance

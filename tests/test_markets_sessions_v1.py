@@ -372,7 +372,11 @@ def test_the_stock_options_day_runs_through_schwabs_post_market_and_so_does_thei
         "2026-11-11 16:15"
     )
     chain = json.loads((FX / "real_amzn_full_chain_2026_10_29.json").read_text(encoding="utf-8"))
-    sent = {c.expiration for c in read_chain(chain["chain"]) if c.expiration[:10] == "2026-11-11"}
+    sent = {
+        c.expirationDate
+        for c in read_chain(chain["chain"])
+        if c.expirationDate[:10] == "2026-11-11"
+    }
     assert sent == {"2026-11-11T21:00:00.000+00:00"}  # 16:00 ET, as Schwab sent it
     (expiration,) = sent
     product = time_et.option_close_product("AMZN")

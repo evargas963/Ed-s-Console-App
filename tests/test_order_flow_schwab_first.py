@@ -57,7 +57,7 @@ def test_top_book_pressure_streaming_uses_bid_ask_size_leaves_only():
     record = on_the_bus(MessageBus(), "LEVELONE_OPTIONS", _OPTION_TOP, 1.0)
     bid, ask = _OPTION_TOP["BID_SIZE"], _OPTION_TOP["ASK_SIZE"]
     assert (bid, ask) == (250, 149)
-    top = streamed_record(record).top
+    top = streamed_record(record).top_of_book
     assert compute_top_book_pressure(FlowInput(book=None, top=top)) == (bid - ask) / (bid + ask)
 
 

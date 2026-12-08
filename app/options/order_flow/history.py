@@ -175,9 +175,9 @@ def quoted(
         bid_size=top.BID_SIZE,
         ask=ask,
         ask_size=top.ASK_SIZE,
-        volume=streamed.TOTAL_VOLUME.value,
-        iv=streamed.VOLATILITY.value,
-        delta=streamed.DELTA.value,
+        volume=streamed.TOTAL_VOLUME.sent_value,
+        iv=streamed.VOLATILITY.sent_value,
+        delta=streamed.DELTA.sent_value,
         landed=landed,
     )
 
@@ -210,13 +210,13 @@ def tape_row(symbol: str, kept: KeptPrint, contract: OptionContract) -> TapeRow:
         "landed": kept.landed,
         "expiry": contract.expiry,
         "expiry_text": None if contract.expiry is None else expiry_text(contract.expiry),
-        "putCall": contract.side,
-        "strikePrice": contract.strike,
-        "openInterest": contract.open_interest,
+        "putCall": contract.putCall,
+        "strikePrice": contract.strikePrice,
+        "openInterest": contract.openInterest,
         "premium": premium,
         # the strike, the prices, the premium, the sizes, the day's volume, open interest, IV and
         # delta as the screen shows them
-        "strikePrice_text": strike_text(contract.strike),
+        "strikePrice_text": strike_text(contract.strikePrice),
         "bid_in_force_text": price_text(kept.bid),
         "ask_in_force_text": price_text(kept.ask),
         "LAST_PRICE_text": price_text(kept.price),
@@ -226,7 +226,7 @@ def tape_row(symbol: str, kept: KeptPrint, contract: OptionContract) -> TapeRow:
         "ask_size_in_force_text": count_text(kept.ask_size),
         "LAST_SIZE_text": count_text(size),
         "TOTAL_VOLUME_text": count_text(kept.volume),
-        "openInterest_text": count_text(contract.open_interest),
+        "openInterest_text": count_text(contract.openInterest),
         "VOLATILITY_text": iv_text(kept.iv),
         "landed_text": LANDED_TEXT[kept.landed],
     }

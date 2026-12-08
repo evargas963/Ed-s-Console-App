@@ -9,7 +9,7 @@ from __future__ import annotations
 import functools
 import math
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, Literal, TypedDict, get_args
 
@@ -20,8 +20,8 @@ from option_contract import (
     OptionContract,
     QuoteValues,
     Streamed,
-    streamed_greek_set,
-    streamed_quote,
+    quoted_contract,
+    streamed_contract,
 )
 from time_et import Session, time_to_expiry_years
 
@@ -600,25 +600,25 @@ def compute_exposures_by_strike(
     unreported.
     """
     # each contract with a strike and a side, with its strike
-    rows = [(c, k) for c in contracts if (k := c.strike) is not None and c.side is not None]
+    rows = [(c, k) for c in contracts if (k := c.strikePrice) is not None and c.putCall is not None]
     at = {k: i for i, k in enumerate(dict.fromkeys(k for _c, k in rows))}
     if not rows:
         return {}, ExposureDiagnostics(contracts_used=0, gex_priced=0)
     # each contract's slot: its strike's call leg (2i) or put leg (2i + 1)
-    slot = np.array([2 * at[k] + (c.side != "CALL") for c, k in rows])
+    slot = np.array([2 * at[k] + (c.putCall != "CALL") for c, k in rows])
     # Schwab's values as read (option_contract), one row per contract; not sent: NaN
     oi, mult, volume, delta, gamma, iv, strike, rate, dividend = np.array(
         [
             (
-                c.open_interest,
+                c.openInterest,
                 c.multiplier,
-                c.volume,
-                c.delta,
-                c.gamma,
-                c.volatility,
-                c.strike,
-                c.interest_rate,
-                c.dividend_yield,
+                c.contract_volume,
+                c.contract_delta,
+                c.contract_gamma,
+                c.contract_volatility,
+                c.strikePrice,
+                c.interestRate,
+                c.dividendYield,
             )
             for c, _k in rows
         ],
@@ -634,7 +634,10 @@ def compute_exposures_by_strike(
     # session close) at the caller's one valuation instant `now`, per expiry; 0: settled
     tte = expiry_years(now, product, sessions)
     years = np.array(
-        [np.nan if (t := tte(str(c.expiration), c.settlement)) is None else t for c, _k in rows],
+        [
+            np.nan if (t := tte(str(c.expirationDate), c.settlementType)) is None else t
+            for c, _k in rows
+        ],
         float,
     )
     if spot is not None:
@@ -832,7 +835,7 @@ def exposure_books(
     """
     groups: dict[tuple[str | None, float | None], list[OptionContract]] = {}
     for c in contracts:
-        groups.setdefault((c.expiry, c.days_to_expiry), []).append(c)
+        groups.setdefault((c.expiry, c.daysToExpiration), []).append(c)
     return {
         k: compute_exposures_by_strike(cs, spot=spot, now=now, sessions=sessions, product=product)
         for k, cs in groups.items()
@@ -968,32 +971,21 @@ def source_of(c: OptionContract, sources: Mapping[str, OverlaySource]) -> Overla
 def overlay_contract(c: OptionContract, source: OverlaySource | None) -> OptionContract:
     """Give a contract its newest values, from `source` (overlay_sources); with none, the chain's.
 
-    From its streamed record: its volume, bid, ask and money intrinsic value are the stream's
-    (`total_volume`, `bid`, `ask`, `money_intrinsic`) once the stream sends each; until then the
-    chain's stand, a value Schwab sent never replaced by none (the chain sweep keeps /chains'
-    volume the same way). Each of its Greeks and its volatility is the stream's newest once the
-    stream has sent it a value (option_contract.streamed_greek_set); until then it is the chain's,
-    which the sweep asked /quotes for because the stream had not sent it. From a /quotes answer:
-    the answer's values. Open interest is the chain's for every contract (the stream does not send
-    it for every contract it streams).
+    From its streamed record: its volume, bid, ask and money intrinsic value, its Greeks and its
+    volatility are the stream's newest once the stream sends each; until then the chain's stand,
+    a value Schwab sent never replaced by none (option_contract.streamed_contract; the chain sweep
+    keeps /chains' volume the same way, and its Greeks are the quote's the sweep asked for because
+    the stream had not sent them). From a /quotes answer: the answer's values
+    (option_contract.quoted_contract). Open interest is the chain's for every contract (the stream
+    does not send it for every contract it streams).
 
     Pure: a contract given values is a new record; one with no source is the same one.
     """
     if source is None:
         return c
     if not isinstance(source, Streamed):
-        return replace(c, **source[1])
-    quote = streamed_quote(source)
-    return replace(
-        c,
-        volume=c.volume if quote["volume"] is None else quote["volume"],
-        bid=c.bid if quote["bid"] is None else quote["bid"],
-        ask=c.ask if quote["ask"] is None else quote["ask"],
-        money_intrinsic=(
-            c.money_intrinsic if quote["money_intrinsic"] is None else quote["money_intrinsic"]
-        ),
-        **streamed_greek_set(source.greeks),
-    )
+        return quoted_contract(c, source[1])
+    return streamed_contract(c, source)
 
 
 def overlay_newest(

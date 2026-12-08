@@ -49,8 +49,8 @@ _AT = CRWD.now  # RTH, at the capture
 _CLOSED = datetime(2026, 10, 7, 22, 0, tzinfo=ET)  # after Schwab's 20:00 post-market end
 #: $SPX's 2026-10-16 contracts of both roots at three strikes, captured 2026-09-28
 _SPX_FIXTURE = "real_spx_chain_contracts_2026_09_28.json"
-CALLS = [symbol_of(c) for c in _CONTRACTS if c.side == "CALL"]
-PUTS = [symbol_of(c) for c in _CONTRACTS if c.side == "PUT"]
+CALLS = [symbol_of(c) for c in _CONTRACTS if c.putCall == "CALL"]
+PUTS = [symbol_of(c) for c in _CONTRACTS if c.putCall == "PUT"]
 
 
 @pytest.fixture(autouse=True)
@@ -213,7 +213,7 @@ def test_a_cell_whose_side_two_contracts_share_names_both_and_is_live_only_with_
     spxw = next(
         c.symbol
         for c in contracts
-        if c.symbol is not None and c.symbol.startswith("SPXW") and c.side == "CALL"
+        if c.symbol is not None and c.symbol.startswith("SPXW") and c.putCall == "CALL"
     )
     lmp.record_feed_heartbeat(
         daemon_status(
@@ -246,7 +246,7 @@ def test_a_cell_whose_side_two_contracts_share_names_both_and_is_live_only_with_
     calls = sorted(
         c.symbol
         for c in contracts
-        if c.symbol is not None and c.strike == 7685.0 and c.side == "CALL"
+        if c.symbol is not None and c.strikePrice == 7685.0 and c.putCall == "CALL"
     )
     assert calls == ["SPX   261016C07685000", "SPXW  261016C07685000"]
     assert sorted(cell["contracts"][j]["call"]) == calls

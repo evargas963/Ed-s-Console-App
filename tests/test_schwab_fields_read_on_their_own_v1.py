@@ -19,20 +19,21 @@ from typing import Any
 
 from numeric_contract import schwab_count, schwab_number, schwab_time_ms
 from option_contract import GREEK_FIELDS, quote_values, read_contract, streamed_top
+from tests.real_chains import greeks_of
 
 FX = Path(__file__).resolve().parent / "fixtures"
 #: /quotes' own names for the fields quote_values reads, each a number but the volume
-QUOTE_NUMBERS = {
-    "bid": "bidPrice",
-    "ask": "askPrice",
-    "money_intrinsic": "moneyIntrinsicValue",
-    "volatility": "volatility",
-    "gamma": "gamma",
-    "delta": "delta",
-    "theta": "theta",
-    "vega": "vega",
-    "rho": "rho",
-}
+QUOTE_NUMBERS = (
+    "bidPrice",
+    "askPrice",
+    "moneyIntrinsicValue",
+    "volatility",
+    "gamma",
+    "delta",
+    "theta",
+    "vega",
+    "rho",
+)
 #: the stream's top of book, which the record holds under Schwab's names, each with the reading
 #: rule 2 gives that field alone
 STREAM_TOP = {
@@ -80,7 +81,7 @@ def _sent_greek(c: Mapping[str, Any], g: str) -> float | None:
 def _sent_volume(c: Mapping[str, Any]) -> float | None:
     """Return chain contract `c`'s volume as sent: the stream's or the quote's, else /chains'."""
     if isinstance(c.get("streamed"), Mapping):
-        newer = c["streamed"].get("volume")
+        newer = c["streamed"].get("TOTAL_VOLUME")
     elif isinstance(c.get("quote"), Mapping):
         newer = schwab_count(c["quote"].get("totalVolume"))
     else:
@@ -96,10 +97,12 @@ def test_every_captured_chain_contracts_greeks_are_each_its_own_field():
     assert contracts and beside_no_volatility
     for c in contracts:
         got = read_contract(c)
+        held = greeks_of(got)
+        assert set(held) == set(GREEK_FIELDS)
         for g in GREEK_FIELDS:
-            assert getattr(got, g) == _sent_greek(c, g), (c.get("symbol"), g)
-        assert got.open_interest == schwab_count(c.get("openInterest")), c.get("symbol")
-        assert got.volume == _sent_volume(c), c.get("symbol")
+            assert held[g] == _sent_greek(c, g), (c.get("symbol"), g)
+        assert got.openInterest == schwab_count(c.get("openInterest")), c.get("symbol")
+        assert got.contract_volume == _sent_volume(c), c.get("symbol")
 
 
 def test_every_captured_quote_answers_fields_are_each_its_own_field():
@@ -111,9 +114,9 @@ def test_every_captured_quote_answers_fields_are_each_its_own_field():
     assert quotes
     for q in quotes:
         got = quote_values(q)
-        for name, field in QUOTE_NUMBERS.items():
-            assert got[name] == schwab_number(q.get(field)), (name, q.get("symbol"))
-        assert got["volume"] == schwab_count(q.get("totalVolume"))
+        for name in QUOTE_NUMBERS:
+            assert got[name] == schwab_number(q.get(name)), (name, q.get("symbol"))
+        assert got["totalVolume"] == schwab_count(q.get("totalVolume"))
 
 
 def test_every_captured_stream_records_top_of_book_is_each_its_own_field():

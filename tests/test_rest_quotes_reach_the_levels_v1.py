@@ -45,6 +45,7 @@ from state import level_store
 from stream_spine import MessageBus, verbatim_msg
 from tests.feed_live_helper import daemon_status, levels_of, pushed
 from tests.page_on_socket import pages
+from tests.real_chains import greeks_of
 from tests.schwab_rest_standin import FX, SPY
 from tests.shared_helpers import until
 from time_et import ET
@@ -158,11 +159,11 @@ def _quoted_chain(answer: dict) -> list:
     return [
         replace(
             ct,
-            bid=answer[ct.symbol]["bidPrice"],
-            ask=answer[ct.symbol]["askPrice"],
-            money_intrinsic=answer[ct.symbol]["moneyIntrinsicValue"],
-            volume=answer[ct.symbol]["totalVolume"],
-            **{g: answer[ct.symbol][g] for g in _GREEKS},
+            contract_bid=answer[ct.symbol]["bidPrice"],
+            contract_ask=answer[ct.symbol]["askPrice"],
+            contract_intrinsic_value=answer[ct.symbol]["moneyIntrinsicValue"],
+            contract_volume=answer[ct.symbol]["totalVolume"],
+            **{f"contract_{g}": answer[ct.symbol][g] for g in _GREEKS},
         )
         if ct.symbol in answer
         else ct
@@ -261,8 +262,12 @@ def test_a_contract_the_stream_holds_takes_the_streams_values_when_schwab_timed_
     c = _repriced({HELD: _FIRST[HELD]}, _RECEIVED)
     newest = {field: value for content in _L1 for field, value in content.items()}
     got = next(ct for ct in c.priced_chain if ct.symbol == HELD)
-    assert {g: getattr(got, g) for g in _GREEKS} == {g: newest[g.upper()] for g in _GREEKS}
-    assert (got.volume, got.bid, got.ask) == (newest["TOTAL_VOLUME"], None, None)
+    assert greeks_of(got) == {g: newest[g.upper()] for g in _GREEKS}
+    assert (got.contract_volume, got.contract_bid, got.contract_ask) == (
+        newest["TOTAL_VOLUME"],
+        None,
+        None,
+    )
     assert c.levels_ts_utc == pushed_at
 
 

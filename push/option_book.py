@@ -315,9 +315,9 @@ def option_book(
     spot, _src, _ts = resolve_spot(ticker, now=now)  # the one live price
     # each contract the ladder places (a strike, a side): the chain panel logs any other
     placed = [
-        (c.strike, c.side, c.symbol, c.volume)
+        (c.strikePrice, c.putCall, c.symbol, c.contract_volume)
         for c in asked.contracts
-        if c.strike is not None and c.side is not None and c.symbol
+        if c.strikePrice is not None and c.putCall is not None and c.symbol
     ]
     strikes = sorted({p[0] for p in placed})
     spot_strike = nearest_strike(strikes, spot)

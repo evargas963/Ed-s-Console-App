@@ -232,33 +232,36 @@ def test_every_value_is_what_it_was():
     chains["SPY"] = read_chain(_SPY["chain"])
     for tk, snap in terrains.items():
         buckets = [b for book, _diag in snap.books.values() for b in book.values()]
-        sided = [c for c in chains[tk] if c.strike is not None and c.side is not None]
+        sided = [c for c in chains[tk] if c.strikePrice is not None and c.putCall is not None]
         assert sum(b["contract_count"] for b in buckets) == len(sided), tk
         assert sum(b["settled"] for b in buckets) == snap.per_strike["settled"] == 0, tk
         diags = [diag for _book, diag in snap.books.values()]
-        priced = [c for c in sided if None not in (c.open_interest, c.multiplier, c.gamma)]
+        priced = [c for c in sided if None not in (c.openInterest, c.multiplier, c.contract_gamma)]
         assert sum(d.gex_priced for d in diags) == len(priced), tk
         assert [terrain_engine.gex_left_out(b.values()) for b, _d in snap.books.values()] == [
             (0, 0.0, 0)
         ] * len(diags), tk
-        held = [c for c in sided if c.open_interest]
+        held = [c for c in sided if c.openInterest]
         for call, put in PRICED[:3]:
             assert sum(b[call] + b[put] for b in buckets) == len(held), (tk, call)
         # with open interest and no volatility, rate, dividend yield or multiplier to price them
         unpriced = [
             c
             for c in held
-            if None in (c.volatility, c.interest_rate, c.dividend_yield, c.multiplier)
-            or (c.volatility is not None and c.volatility <= 0)
+            if None in (c.contract_volatility, c.interestRate, c.dividendYield, c.multiplier)
+            or (c.contract_volatility is not None and c.contract_volatility <= 0)
         ]
-        no_oi = sum(c.open_interest is None for c in sided)
-        oi = sum(c.open_interest for c in unpriced if c.open_interest is not None)
+        no_oi = sum(c.openInterest is None for c in sided)
+        oi = sum(c.openInterest for c in unpriced if c.openInterest is not None)
         left = (len(unpriced), oi, no_oi)
         assert snap.per_strike["vanna_left_out"] == snap.per_strike["charm_left_out"] == left, tk
         # with open interest and no gamma, or no delta, or no multiplier to scale either by
-        for greek, key in (("gamma", "gex_left_out"), ("delta", "dex_left_out")):
-            out = [c for c in held if None in (getattr(c, greek), c.multiplier)]
-            sent_oi = sum(c.open_interest for c in out if c.open_interest is not None)
+        for key, greek_of in (
+            ("gex_left_out", lambda c: c.contract_gamma),
+            ("dex_left_out", lambda c: c.contract_delta),
+        ):
+            out = [c for c in held if None in (greek_of(c), c.multiplier)]
+            sent_oi = sum(c.openInterest for c in out if c.openInterest is not None)
             assert snap.per_strike[key] == (len(out), sent_oi, no_oi), (tk, key)
         was = _as_said_now(_per_strike_keys(BEFORE[tk], {"all": "gex"}, {"near", "far"}))
         was = _deleted_unread(_dex_unread(was))
@@ -290,7 +293,7 @@ def test_each_value_is_computed_once_and_nothing_unread_is_computed():
     unread values (DELETED) are gone from the terrain.
     """
     chain = read_chain(_SPY["chain"])
-    expiries = {(c.expiration, c.settlement) for c in chain}
+    expiries = {(c.expirationDate, c.settlementType) for c in chain}
     now = datetime.fromtimestamp(_SPY["capture_ts_utc"], ET)
     snap: terrain_engine.TerrainSnapshot | None = None
     held = time_et.sessions()

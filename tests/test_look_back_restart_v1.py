@@ -198,7 +198,9 @@ def _the_program(
 
 def _matrix(looks: dict[str, LookBack]) -> tuple:
     """Each strike's look-back (StrikeLookBack) and Composite, as the matrix builds them."""
-    by_strike = {k: strike_look_back([c for c in CHAIN if c.strike == k], looks) for k in STRIKES}
+    by_strike = {
+        k: strike_look_back([c for c in CHAIN if c.strikePrice == k], looks) for k in STRIKES
+    }
     book, _diagnostics = compute_exposures_by_strike(
         CHAIN, now=datetime(2026, 11, 23, 10, 12, tzinfo=ET), sessions=sessions()
     )

@@ -94,7 +94,7 @@ def test_a_contract_schwab_sent_without_its_rate_is_not_priced():
         )
     )
     chain = read_chain(held["chain"])
-    assert all(c.interest_rate is None and c.dividend_yield is None for c in chain)
+    assert all(c.interestRate is None and c.dividendYield is None for c in chain)
     now = datetime.fromtimestamp(held["ts_utc"], ET)
     snap = compute_terrain("SPY", chain, float(held["spot"]), now=now, sessions=sessions())
     assert contract_inputs(chain, now, sessions=sessions())[1]["no_rate"] > 0

@@ -147,7 +147,7 @@ def _sent(bus: MessageBus, fields: dict, at: float, sym: str = SYM) -> None:
 
 
 def _greeks(bus: MessageBus, sym: str = SYM) -> StreamedGreeks:
-    return streamed_record(bus.current.get(held_key(OPT, sym))).greeks
+    return streamed_record(bus.current.get(held_key(OPT, sym))).greeks_sent
 
 
 def test_total_volume_is_captured_alongside_the_greeks():
@@ -159,22 +159,22 @@ def test_total_volume_is_captured_alongside_the_greeks():
     bus = MessageBus()
     _sent(bus, {"TOTAL_VOLUME": 12345}, 500.0)
     g = _greeks(bus)
-    assert g.TOTAL_VOLUME.value == 12345.0
-    assert g.TOTAL_VOLUME.at == 500.0
+    assert g.TOTAL_VOLUME.sent_value == 12345.0
+    assert g.TOTAL_VOLUME.schwab_ts == 500.0
 
 
 def test_a_volume_only_tick_alone_is_captured_without_any_greek_present():
     bus = MessageBus()
     _sent(bus, {"TOTAL_VOLUME": 777}, 100.0)
     g = _greeks(bus)
-    assert g == StreamedGreeks(TOTAL_VOLUME=Received(777.0, g.TOTAL_VOLUME.at))
+    assert g == StreamedGreeks(TOTAL_VOLUME=Received(777.0, g.TOTAL_VOLUME.schwab_ts))
 
 
 def test_a_genuine_zero_volume_is_captured_not_dropped():
     bus = MessageBus()
     _sent(bus, {"TOTAL_VOLUME": 0}, 100.0)
     g = _greeks(bus)
-    assert g.TOTAL_VOLUME.value == 0.0
+    assert g.TOTAL_VOLUME.sent_value == 0.0
 
 
 def test_a_negative_volume_is_rejected_not_stored_in_greeks_either():
@@ -188,8 +188,8 @@ def test_a_gamma_only_tick_does_not_blank_a_previously_observed_volume():
     _sent(bus, {"TOTAL_VOLUME": 500}, 100.0)
     _sent(bus, {"GAMMA": 0.02}, 105.0)
     g = _greeks(bus)
-    assert g.TOTAL_VOLUME.value == 500.0
-    assert g.GAMMA.value == 0.02
+    assert g.TOTAL_VOLUME.sent_value == 500.0
+    assert g.GAMMA.sent_value == 0.02
 
 
 def test_never_observed_symbol_returns_none_not_a_dict_of_nones():
@@ -205,8 +205,8 @@ def test_a_bid_ask_only_tick_does_not_blank_a_previously_observed_gamma():
     _sent(bus, {"GAMMA": 0.0123, "DELTA": 0.45, "OPEN_INTEREST": 4200}, 100.0)
     _sent(bus, {"BID_PRICE": 12.30, "ASK_PRICE": 12.35}, 105.0)
     g = _greeks(bus)
-    assert g.GAMMA.value == 0.0123, "gamma must survive a tick that does not mention it"
-    assert g.DELTA.value == 0.45
+    assert g.GAMMA.sent_value == 0.0123, "gamma must survive a tick that does not mention it"
+    assert g.DELTA.sent_value == 0.45
     assert "open_interest" not in {f.name for f in fields(g)}, (
         "a contract's open interest is the chain's"
     )
@@ -217,8 +217,8 @@ def test_each_field_is_independently_updatable():
     _sent(bus, {"GAMMA": 0.01, "DELTA": 0.40, "OPEN_INTEREST": 100}, 100.0)
     _sent(bus, {"GAMMA": 0.02}, 105.0)
     g = _greeks(bus)
-    assert g.GAMMA.value == 0.02, "gamma updates independently"
-    assert g.DELTA.value == 0.40, "delta from the earlier tick is untouched"
+    assert g.GAMMA.sent_value == 0.02, "gamma updates independently"
+    assert g.DELTA.sent_value == 0.40, "delta from the earlier tick is untouched"
     assert "open_interest" not in {f.name for f in fields(g)}, (
         "a contract's open interest is the chain's"
     )
@@ -247,7 +247,7 @@ def test_a_non_finite_gamma_is_rejected_not_stored():
     bus = MessageBus()
     _sent(bus, {"GAMMA": 0.01}, 100.0)
     _sent(bus, {"GAMMA": float("nan")}, 105.0)
-    assert _greeks(bus).GAMMA.value is None, (
+    assert _greeks(bus).GAMMA.sent_value is None, (
         "a gamma sent as no number is no value, never the last one kept"
     )
 
@@ -257,13 +257,13 @@ def test_each_field_carries_schwabs_time_of_its_own_message():
     _sent(bus, {"GAMMA": 0.01}, 100.0)
     _sent(bus, {"DELTA": 0.40}, 105.0)
     g = _greeks(bus)
-    assert g.GAMMA.at == 100.0, "an untouched field keeps its OWN last-update time"
-    assert g.DELTA.at == 105.0
+    assert g.GAMMA.schwab_ts == 100.0, "an untouched field keeps its OWN last-update time"
+    assert g.DELTA.schwab_ts == 105.0
 
 
 def test_greeks_are_symbol_scoped_not_cross_contaminated():
     bus = MessageBus()
     _sent(bus, {"GAMMA": 0.01}, 100.0)
     _sent(bus, {"GAMMA": 0.02}, 100.0, sym="SPY   260116P00580000")
-    assert _greeks(bus).GAMMA.value == 0.01
-    assert _greeks(bus, "SPY   260116P00580000").GAMMA.value == 0.02
+    assert _greeks(bus).GAMMA.sent_value == 0.01
+    assert _greeks(bus, "SPY   260116P00580000").GAMMA.sent_value == 0.02

@@ -50,7 +50,7 @@ def _gamma(gamma, iv):
 
     The contract is from tests/real_chains.py. Returns the gamma the one reader takes from it.
     """
-    return read_contract({**SPY_0DTE.chain[0], "gamma": gamma, "volatility": iv}).gamma
+    return read_contract({**SPY_0DTE.chain[0], "gamma": gamma, "volatility": iv}).contract_gamma
 
 
 def test_every_value_schwab_sends_is_used_as_sent():

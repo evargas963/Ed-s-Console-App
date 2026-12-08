@@ -205,7 +205,7 @@ def test_a_column_whose_every_value_is_zero_is_measured_at_zero():
     now = datetime(2026, 11, 23, 10, 12, tzinfo=ET)
     book, _diagnostics = compute_exposures_by_strike(chain, now=now, sessions=sessions())
     by_strike = {
-        k: strike_look_back([c for c in chain if c.strike == k], looks) for k in (721.0, 722.0)
+        k: strike_look_back([c for c in chain if c.strikePrice == k], looks) for k in (721.0, 722.0)
     }
     assert all(s.volume == (0.0, 0.0) and s.iv_change == 0.0 for s in by_strike.values())
     gamma = {721.0: -1.0, 722.0: -1.0}  # INDUCED: a gamma there, so each strike has a Composite
@@ -238,10 +238,10 @@ def test_a_strike_is_its_calls_and_its_puts_or_nothing():
     expected = _worked_out(START * 60.0)
     chain = read_chain(FX["chain_rows"])
     for strike in (721.0, 722.0):
-        legs = [c for c in chain if c.strike == strike]
+        legs = [c for c in chain if c.strikePrice == strike]
         got = strike_look_back(legs, looks)
-        call = next(symbol_of(c) for c in legs if c.side == "CALL")
-        put = next(symbol_of(c) for c in legs if c.side == "PUT")
+        call = next(symbol_of(c) for c in legs if c.putCall == "CALL")
+        put = next(symbol_of(c) for c in legs if c.putCall == "PUT")
         assert got.volume == (
             expected[call]["now"][0] - expected[call]["start"][0],
             expected[put]["now"][0] - expected[put]["start"][0],
@@ -255,7 +255,7 @@ def test_a_strike_is_its_calls_and_its_puts_or_nothing():
         assert unsent.flow is None and unsent.bought == got.bought
 
         def blend(end: str, call=call, put=put, legs=legs) -> float:
-            oi = {c.symbol: c.open_interest for c in legs}
+            oi = {c.symbol: c.openInterest for c in legs}
             parts = [(oi[s] + expected[s][end][0], expected[s][end][1]) for s in (call, put)]
             return sum(w * iv for w, iv in parts) / sum(w for w, _iv in parts)
 
@@ -271,7 +271,7 @@ def test_a_strike_is_its_calls_and_its_puts_or_nothing():
         assert part == NOT_HELD
         # INDUCED: the put sent with neither side: on neither leg, as the exposure book places
         # it, never counted a put (register audit, task 3 row 23)
-        sideless = [replace(c, side=None) if c.side == "PUT" else c for c in legs]
+        sideless = [replace(c, putCall=None) if c.putCall == "PUT" else c for c in legs]
         assert got.volume is not None and got.volume[1] > 0, "the put traded: not vacuous"
         assert strike_look_back(sideless, looks).volume == (got.volume[0], 0.0)
         # INDUCED: the call's volatility at the window's start not known: the blend at the start
@@ -290,7 +290,7 @@ def test_the_flow_cell_says_why_it_is_not_known():
     side is read), not the open interest's (dealers long calls, short puts).
     """
     looks = _replayed().look_back(FX["symbols"], DAY, START)
-    legs = [c for c in read_chain(FX["chain_rows"]) if c.strike == 721.0]
+    legs = [c for c in read_chain(FX["chain_rows"]) if c.strikePrice == 721.0]
     now = datetime(2026, 11, 23, 10, 10, tzinfo=ET)
     book, _diagnostics = compute_exposures_by_strike(legs, now=now, sessions=sessions())
 
@@ -332,19 +332,19 @@ def test_the_expirys_flow_and_its_at_the_money_iv_change_at_the_levels_pair():
     book, _diagnostics = compute_exposures_by_strike(chain, now=now, sessions=sessions())
     spot = _underlying(None)
     by_strike = {
-        k: strike_look_back([c for c in chain if c.strike == k], looks) for k in (721.0, 722.0)
+        k: strike_look_back([c for c in chain if c.strikePrice == k], looks) for k in (721.0, 722.0)
     }
     matrix = build_matrix(book, {}, iv_by_strike(chain), spot, {}, None, {}, by_strike)
     expected = _worked_out(START * 60.0)
     flow = sum(c.multiplier * expected[c.symbol]["totals"][3] for c in chain)
     assert expiry_flow(matrix) == pytest.approx(flow, rel=1e-12, abs=1e-9)
-    oi = {c.symbol: c.open_interest for c in chain}
+    oi = {c.symbol: c.openInterest for c in chain}
 
     def blend(strike: float, end: str) -> float:
         parts = [
             (oi[c.symbol] + expected[c.symbol][end][0], expected[c.symbol][end][1])
             for c in chain
-            if c.strike == strike
+            if c.strikePrice == strike
         ]
         return sum(w * iv for w, iv in parts) / sum(w for w, _iv in parts)
 
@@ -354,12 +354,12 @@ def test_the_expirys_flow_and_its_at_the_money_iv_change_at_the_levels_pair():
     assert atm_iv_change(matrix, None) is None
     unsent = {**by_strike, 722.0: NOT_HELD}
     assert expiry_flow(build_matrix(book, {}, {}, spot, {}, None, {}, unsent)) is None
-    no_strike = [replace(chain[0], strike=None), *chain[1:]]
+    no_strike = [replace(chain[0], strikePrice=None), *chain[1:]]
     assert set(iv_by_strike(no_strike)) == {721.0, 722.0}
     first = strike_of(chain[0])
     assert (
         iv_by_strike(no_strike)[first]
-        == iv_by_strike([c for c in chain[1:] if c.strike == first])[first]
+        == iv_by_strike([c for c in chain[1:] if c.strikePrice == first])[first]
     )
 
 

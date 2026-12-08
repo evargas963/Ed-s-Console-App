@@ -75,7 +75,7 @@ def _blend(looks: list[tuple[OptionContract, LookBack]], end: int) -> float | No
     At one end of the window (`end`: 0 its start, 1 now); None when a contract's is not known.
     """
     priced = [
-        replace(c, volume=look.volume[end], volatility=look.iv[end])
+        replace(c, contract_volume=look.volume[end], contract_volatility=look.iv[end])
         for c, look in looks
         if look.volume[end] is not None and look.iv[end] is not None
     ]
@@ -105,9 +105,9 @@ def strike_look_back(
     ]
     if not looks or len(traded) != len(contracts):
         return NOT_HELD
-    calls = sum(step for c, step in traded if c.side == "CALL")
+    calls = sum(step for c, step in traded if c.putCall == "CALL")
     # a contract sent with neither side is on neither leg, as the exposure book places it
-    puts = sum(step for c, step in traded if c.side == "PUT")
+    puts = sum(step for c, step in traded if c.putCall == "PUT")
     flow: float | None = 0.0
     for c, look in looks:
         m = c.multiplier

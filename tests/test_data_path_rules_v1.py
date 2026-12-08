@@ -663,7 +663,7 @@ def test_d5_the_quotes_of_the_ticker_a_page_shows_are_asked_two_requests_togethe
     assert second_started < first_answered, "the second was sent before the first was answered"
     quoted = [c for t, m in published if t == "chain.SPY" for c in m["contracts"]]
     assert len(quoted) == 442 and all(
-        c.gamma == SPY_QUOTES[c.symbol]["quote"]["gamma"] for c in quoted
+        c.contract_gamma == SPY_QUOTES[c.symbol]["quote"]["gamma"] for c in quoted
     )
 
 

@@ -281,7 +281,7 @@ class OrderFlowState:
                     # the bid and ask in force when the trade was made, by Schwab's own quote and
                     # trade times (never a quote that followed it), and the version's Greeks
                     quote_in_force(trade.time_millis, *quotes_at_trade(record)),
-                    sent.greeks,
+                    sent.greeks_sent,
                 )
             )
 
@@ -306,8 +306,8 @@ class OrderFlowState:
         # minute: its values stand
         new = brought(rec, self._versions.get(sym), _LOOK_FIELDS)
         own = streamed_record(record) if new else None
-        volume = None if own is None else own.greeks.TOTAL_VOLUME.value
-        iv = None if own is None else own.greeks.VOLATILITY.value
+        volume = None if own is None else own.greeks_sent.TOTAL_VOLUME.sent_value
+        iv = None if own is None else own.greeks_sent.VOLATILITY.sent_value
         adds = [0.0] * len(TOTALS)
         with self._lock:
             if sym not in self._records or self._records[sym].minute < minute:
@@ -333,8 +333,8 @@ class OrderFlowState:
                         None if trade is None else trade.price,
                         quote.BID_PRICE,
                         quote.ASK_PRICE,
-                        own.greeks.DELTA.value,
-                        own.greeks.UNDERLYING_PRICE.value,
+                        own.greeks_sent.DELTA.sent_value,
+                        own.greeks_sent.UNDERLYING_PRICE.sent_value,
                     )
                 )
             held.take(minute, volume, iv, adds)
@@ -580,7 +580,7 @@ def look_back(symbols: Iterable[str], day: str, start: int) -> dict[str, LookBac
 
 def option_top(symbol: str) -> StreamedTop:
     """Return a contract's top of book as LEVELONE_OPTIONS last sent each field (NO_TOP: none)."""
-    return _LIVE_STATE.streamed("LEVELONE_OPTIONS", symbol).top
+    return _LIVE_STATE.streamed("LEVELONE_OPTIONS", symbol).top_of_book
 
 
 def push_book(symbol: str, content_item: dict[str, Any], service: str) -> Book | None:
