@@ -487,7 +487,7 @@ def test_relations_from_a_stopped_price_stand_marked_not_live_with_its_time_and_
     # the print's trade time and its age at that moment
     assert live_row["feed_live"] is True and down_row["feed_live"] is False
     assert down_row["LAST_PRICE"] == live_row["LAST_PRICE"] == STRIKE_AWAY
-    assert down_row["trade_time_ct"] == ct_label(trade_ts)
+    assert down_row["TRADE_TIME_MILLIS_text"] == ct_label(trade_ts)
     assert at > trade_ts and down_row["trade_age_text"] == age_text(at - trade_ts)
     copies = {"spot_text", "spot_time_ct", "spot_not_live_text"}
     for body in (live, down, levels, matrix):

@@ -33,7 +33,7 @@ test("the desk chart's newest candle redraws from each forming bar, and Schwab's
     .toEqual(candle(F.forming_early.bars[0]));
   expect((await chart()).bars).toBe(F.bars.bars.length);
   await expect(page.locator("#tdmChart .tvc-legend")).toContainText(
-    "Forming · last trade " + F.forming_early.trade_time_ct,
+    "Forming · last trade " + F.forming_early.TRADE_TIME_MILLIS_text,
   );
   await expect(page.locator("#tdmChart .tvc-legend")).toContainText(
     "C " + F.forming_early.bars[0].c_text,
@@ -96,7 +96,7 @@ test("a new bar's answer draws the newest bar as it stands at once, with no form
     .toEqual(candle(F.forming_after.bars[0]));
   expect((await chart()).bars).toBe(F.bars_after.bars.length + 1);
   await expect(page.locator("#tdmChart .tvc-legend")).toContainText(
-    "Forming · last trade " + F.forming_after.trade_time_ct,
+    "Forming · last trade " + F.forming_after.TRADE_TIME_MILLIS_text,
   );
   expect(errs).toEqual([]);
 });

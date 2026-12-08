@@ -60,7 +60,7 @@ class PriceRow(TypedDict):
     ASK_SIZE: float | None
     MARK: float | None
     QUOTE_TIME_MILLIS: float | None
-    quote_time_ct: str | None
+    QUOTE_TIME_MILLIS_text: str | None
     LAST_SIZE: float | None
     TOTAL_VOLUME: float | None
     LAST_SIZE_text: str | None
@@ -74,7 +74,7 @@ class PriceRow(TypedDict):
     HIGH_PRICE: float | None
     LOW_PRICE: float | None
     TRADE_TIME_MILLIS: float | None
-    trade_time_ct: str | None
+    TRADE_TIME_MILLIS_text: str | None
     trade_age_text: str | None
     trade_said: str
     ts_recv: float | None
@@ -135,7 +135,7 @@ def price_row(ticker: str, now: float) -> PriceRow:
         "ASK_SIZE": row.ASK_SIZE,
         "MARK": row.MARK,
         "QUOTE_TIME_MILLIS": quoted,
-        "quote_time_ct": None if quoted is None else ct_label(quoted / 1000.0),
+        "QUOTE_TIME_MILLIS_text": None if quoted is None else ct_label(quoted / 1000.0),
         "LAST_SIZE": row.LAST_SIZE,
         "TOTAL_VOLUME": row.TOTAL_VOLUME,
         "LAST_SIZE_text": count_text(row.LAST_SIZE),
@@ -155,7 +155,7 @@ def price_row(ticker: str, now: float) -> PriceRow:
         "HIGH_PRICE": row.HIGH_PRICE,
         "LOW_PRICE": row.LOW_PRICE,
         "TRADE_TIME_MILLIS": traded,
-        "trade_time_ct": trade_ct,
+        "TRADE_TIME_MILLIS_text": trade_ct,
         # the age of Schwab's trade time at `now` as the screen shows it; None with no trade
         "trade_age_text": None if traded is None else age_text(now - traded / 1000.0),
         # the trade's state as every surface says it, one whole phrase (AGENTS.md rule 4)

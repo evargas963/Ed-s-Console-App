@@ -178,7 +178,9 @@ test("Liquidity map: the live price line says the price's verdict, live and with
   page,
 }) => {
   // the price line is the header's own row (one producer), not a panel's copy
-  await intercept(page, [priceRow("SPY", SPOT, { trade_time_ct: "Fri 10/02 10:00 AM CT" })]);
+  await intercept(page, [
+    priceRow("SPY", SPOT, { TRADE_TIME_MILLIS_text: "Fri 10/02 10:00 AM CT" }),
+  ]);
   deskPanels().levels = levelsAt(LEVELS);
   await holdClock(page); // the page's timers run when the test moves its time
   await openView(page, "liquidity", "map");
@@ -475,13 +477,13 @@ test("Desk: an offline price keeps its last trade time on the map", async ({ pag
   await intercept(page);
   await deskSocket(page, [
     priceRow("$SPX", 5800.12, {
-      trade_time_ct: "14:00:01 CT",
+      TRADE_TIME_MILLIS_text: "14:00:01 CT",
       feed_live: false,
       feed_label: "OFFLINE",
       outage: "Schwab LEVELONE_EQUITIES feed down during RTH",
     }),
     priceRow("$VIX", 16.4, {
-      trade_time_ct: "14:00:02 CT",
+      TRADE_TIME_MILLIS_text: "14:00:02 CT",
       REGULAR_MARKET_CHANGE_PERCENT: 1.2,
       REGULAR_MARKET_CHANGE_PERCENT_text: "+1.20%",
       feed_live: false,
@@ -489,7 +491,7 @@ test("Desk: an offline price keeps its last trade time on the map", async ({ pag
       outage: "Schwab LEVELONE_EQUITIES feed down during RTH",
     }),
     priceRow("SPY", 771.3, {
-      trade_time_ct: "14:00:03 CT",
+      TRADE_TIME_MILLIS_text: "14:00:03 CT",
       feed_live: false,
       feed_label: "OFFLINE",
       outage: "Schwab LEVELONE_EQUITIES feed down during RTH",
@@ -532,7 +534,7 @@ test("Desk: an index that stops stands marked on the Volatility card and the foo
   const tail = (row, word, aged) =>
     (word ? " · " + word : "") +
     " · last trade " +
-    row.trade_time_ct +
+    row.TRADE_TIME_MILLIS_text +
     (aged ? " · " + row.trade_age_text : "");
   // every index reads so, on the strip and (the volatility index) on the Volatility card
   const reads = async (rows, word, aged, why) => {
@@ -559,7 +561,7 @@ test("Desk: an index that stops stands marked on the Volatility card and the foo
     await expect(onCard).toHaveAttribute("title", why(vix));
     await expect(onCard.locator("b")).toHaveClass(word ? "tdm-stopped" : "");
   };
-  const lastTrade = (row) => "last trade " + row.trade_time_ct;
+  const lastTrade = (row) => "last trade " + row.TRADE_TIME_MILLIS_text;
   // no row has arrived: each index reads "-", on the strip and on the card, never a sentence
   // in the value's place; that its row is waited for is the title
   for (const row of MARKET.market_live) {
@@ -641,11 +643,11 @@ test("Desk: a price push that stops reads OFFLINE on the map, not its last row's
   // the header, even after the map repaints (a new book, sent on the socket, redraws it)
   sock.quotes([ROWS["$SPX"]]);
   await expect(page.locator("#tdmIdxSPX")).toContainText(
-    "last trade " + ROWS["$SPX"].trade_time_ct,
+    "last trade " + ROWS["$SPX"].TRADE_TIME_MILLIS_text,
     { timeout: 10000 },
   );
   deskPanels().book = Object.assign({}, MICRO, {
-    book_time_ct: BOOK_TIME,
+    BOOK_TIME_text: BOOK_TIME,
     book_said: MICRO.book_feed_label + " · " + BOOK_TIME,
   });
   sock.changed("book");
@@ -702,10 +704,10 @@ test("Desk: while the push is down each pill keeps its served time with no age, 
   await openView(page, "trade-desk", "desk");
   const pill = (name) => page.locator("#tdmTrust .tdm-pill", { hasText: name });
   // every as-of mark's order (operator 2026-12-01): label, state word, time, age
-  const aged = "BOOK LIVE · " + MICRO.book_time_ct + " · " + MICRO.book_age_text;
+  const aged = "BOOK LIVE · " + MICRO.BOOK_TIME_text + " · " + MICRO.book_age_text;
   await expect(pill("BOOK")).toHaveText(aged);
   await page.clock.runFor(3500); // past the push's 3 s silence
-  await expect(pill("BOOK")).toHaveText("BOOK " + MICRO.book_time_ct);
+  await expect(pill("BOOK")).toHaveText("BOOK " + MICRO.BOOK_TIME_text);
   await expect(pill("BOOK")).toHaveClass(/bad/);
   await expect(pill("LEVELS")).toHaveText("LEVELS " + LEVELS.snapshot_time_ct);
   await expect(pill("GAMMA")).toHaveText("GAMMA " + TERRAIN.levels_time_ct);
@@ -739,13 +741,13 @@ test("Desk: a book whose market is closed reads BOOK NOT LIVE and keeps Schwab's
   await holdClock(page);
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#tdmTrust")).toContainText(
-    "BOOK NOT LIVE · " + CLOSED_BOOK.book_time_ct,
+    "BOOK NOT LIVE · " + CLOSED_BOOK.BOOK_TIME_text,
   );
   await page.clock.runFor(1000); // the Liquidity card paints at most once a second (holdLiq)
   await expect(page.locator("#tdmCardLiq")).toContainText("BOOK NOT LIVE");
   await expect(page.locator("#tdmCardLiq .tdm-src")).toContainText(
     "book " +
-      CLOSED_BOOK.book_time_ct +
+      CLOSED_BOOK.BOOK_TIME_text +
       " · " +
       CLOSED_BOOK.readout.venues.NYSE_BOOK.book_age_text +
       " old · not live",
@@ -758,7 +760,7 @@ test("Desk: a book whose market is closed reads BOOK NOT LIVE and keeps Schwab's
   await expect(page.locator('#tdmCardLiq [data-venue="NYSE_BOOK"]')).toHaveClass(/\bon\b/);
   // every as-of mark's order (operator 2026-12-01): the state word, the time, the age
   await expect(page.locator("#tdmTrust")).toContainText(
-    "BOOK NOT LIVE · " + CLOSED_BOOK.book_time_ct + " · " + CLOSED_BOOK.book_age_text,
+    "BOOK NOT LIVE · " + CLOSED_BOOK.BOOK_TIME_text + " · " + CLOSED_BOOK.book_age_text,
   );
   await expect(page.locator("#tdmTrust")).not.toContainText("STALE");
   // with one book held, the composite is that book: its numbers, named on the source line
@@ -779,7 +781,7 @@ test("Desk: the book age keeps Schwab's book time", async ({ page }) => {
   const BOOK_TIME = "Fri 09/25 06:59 PM CT";
   await intercept(page);
   deskPanels().book = Object.assign({}, MICRO, {
-    book_time_ct: BOOK_TIME,
+    BOOK_TIME_text: BOOK_TIME,
     book_said: MICRO.book_feed_label + " · " + BOOK_TIME,
   });
   await holdClock(page);
@@ -789,7 +791,7 @@ test("Desk: the book age keeps Schwab's book time", async ({ page }) => {
   );
   await page.clock.runFor(1000); // the Liquidity card paints at most once a second (holdLiq)
   // the card's footnote keeps the served composite's book time; its side word and totals are served
-  await expect(page.locator("#tdmCardLiq")).toContainText("Book " + COMP.book_time_ct);
+  await expect(page.locator("#tdmCardLiq")).toContainText("Book " + COMP.BOOK_TIME_text);
   await expect(page.locator("#tdmCardLiq .liq-word")).toHaveText(COMP.views["5"].side_word);
   await expect(page.locator("#tdmCardLiq .liq-body")).toContainText(COMP.views["5"].ask_total_text);
   // every as-of mark's order (operator 2026-12-01): the state word, the time, the age
@@ -878,7 +880,9 @@ test("Desk: the levels pill takes the snapshot's served state: whole, degraded, 
 
 test("Right Now: the spot keeps its last trade time", async ({ page }) => {
   // the header's own row (one producer): its price and its trade time and age, as the header
-  await intercept(page, [priceRow("SPY", SPOT, { trade_time_ct: "Fri 10/02 10:00 AM CT" })]);
+  await intercept(page, [
+    priceRow("SPY", SPOT, { TRADE_TIME_MILLIS_text: "Fri 10/02 10:00 AM CT" }),
+  ]);
   deskPanels().levels = levelsAt(LEVELS);
   await openView(page, "trade-desk", "right-now");
   await expect(page.locator("#tdBody .fl-meta")).toHaveText(
@@ -1535,7 +1539,7 @@ test.describe("Trade Desk renders served values", () => {
     const [accent, stale] = [await token("--ed-accent"), await token("--ed-stale")];
     const TRADE = "14:00:01 CT";
     // live: the price with its trade time and age, the words every surface of it says
-    sock.quotes([priceRow("SPY", SPOT, { trade_time_ct: TRADE })]);
+    sock.quotes([priceRow("SPY", SPOT, { TRADE_TIME_MILLIS_text: TRADE })]);
     await expect
       .poll(line)
       .toEqual({ price: SPOT, title: "LAST · last trade " + TRADE + " · 1s", color: accent });
@@ -1550,7 +1554,7 @@ test.describe("Trade Desk renders served values", () => {
     const OUTAGE = "Schwab LEVELONE_EQUITIES feed down during RTH";
     sock.quotes([
       priceRow("SPY", SPOT, {
-        trade_time_ct: TRADE,
+        TRADE_TIME_MILLIS_text: TRADE,
         feed_live: false,
         feed_label: "OFFLINE",
         outage: OUTAGE,
@@ -1584,7 +1588,7 @@ test.describe("Trade Desk renders served values", () => {
     const before = barReads.length;
     // three of the daemon's rows, each on the socket as the program sends it
     for (let i = 0; i < 3; i++)
-      sock.quotes([priceRow("SPY", SPOT + i / 100, { trade_time_ct: "14:00:01 CT" })]);
+      sock.quotes([priceRow("SPY", SPOT + i / 100, { TRADE_TIME_MILLIS_text: "14:00:01 CT" })]);
     const chartState = () => page.evaluate(() => window.EdTradeDeskMap.state().chart);
     await expect.poll(async () => (await chartState()).livePrice).toBeCloseTo(SPOT + 0.02, 6);
     expect((await chartState()).liveTitle).toBe("LAST · last trade 14:00:01 CT · 1s");
@@ -1697,7 +1701,7 @@ test.describe("Trade Desk renders served values", () => {
     feed_live: false,
     feed_label: "OFFLINE",
     outage: "Schwab LEVELONE_EQUITIES feed down during After-Hours",
-    trade_time_ct: "Thu 10/22 03:39 PM CT",
+    TRADE_TIME_MILLIS_text: "Thu 10/22 03:39 PM CT",
     trade_age_text: "1h 21m",
   });
   // the words the header's row puts beside every value computed from that price (one producer)
@@ -2160,7 +2164,7 @@ test.describe("Trade Desk renders served values", () => {
     const BOOK_TIME = "Fri 09/25 06:59 PM CT";
     await intercept(page);
     deskPanels().book = Object.assign({}, MICRO, {
-      book_time_ct: BOOK_TIME,
+      BOOK_TIME_text: BOOK_TIME,
       book_when_age_text: BOOK_TIME + " · 1s",
       top_outage: "Schwab NASDAQ_BOOK feed down during RTH",
       top_feed_label: "OFFLINE",
@@ -2189,7 +2193,7 @@ test.describe("Trade Desk renders served values", () => {
     await page.clock.runFor(3500); // past the push's 3 s silence
     await expect(badge).toHaveText("OFFLINE");
     await expect(badge).toHaveClass(/stale/);
-    await expect(body).toContainText(MICRO.book_time_ct);
+    await expect(body).toContainText(MICRO.BOOK_TIME_text);
     await expect(body).not.toContainText(MICRO.book_when_age_text);
   });
 
@@ -2585,7 +2589,7 @@ test.describe("Trade Desk renders served values", () => {
   }) => {
     // the price is the header's own row (one producer), with its trade time and age
     const sock = await intercept(page, [
-      priceRow("SPY", SPOT, { trade_time_ct: "Thu 11/12 09:30 AM CT" }),
+      priceRow("SPY", SPOT, { TRADE_TIME_MILLIS_text: "Thu 11/12 09:30 AM CT" }),
     ]);
     // the server's own windows: Auto, then Wider as its scope is asked
     const wide =

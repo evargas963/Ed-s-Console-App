@@ -57,7 +57,7 @@ app.options.order_flow.history.TapeRow,premium_text,text:premium,The premium as 
 app.options.order_flow.history.TapeRow,putCall,schwab:chains.callExpDateMap.*.putCall|schwab:chains.putExpDateMap.*.putCall,The contract's side as Schwab listed it: CALL or PUT; None while no chain the console holds lists it
 app.options.order_flow.history.TapeRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The contract's strike as Schwab listed it; None while no chain the console holds lists it
 app.options.order_flow.history.TapeRow,strikePrice_text,text:strikePrice,The strike as the screen shows it
-app.options.order_flow.history.TapeRow,trade_time_ct,schwab:streaming.LevelOneOption.TRADE_TIME_MILLIS,Schwab's time of the trade as the screen shows it; in Central Time; None when the message carried none
+app.options.order_flow.history.TapeRow,TRADE_TIME_MILLIS_text,text:TRADE_TIME_MILLIS,Schwab's time of the trade as the screen shows it; in Central Time; None when the message carried none
 app.options.order_flow.live_payload.FlowBlock,classification,ours:app.options.order_flow.live_payload.flow_block,Each flow number's kind by name: PROXY when estimated from the tape; DERIVED when computed from Schwab's sizes
 app.options.order_flow.live_payload.FlowBlock,cum_delta_proxy,derived:calc.l1_trade_observation.compute_cum_delta_proxy,The cumulative volume delta of the tape's prints; estimated: size bought less size sold by where each print landed; None when no print was signed
 app.options.order_flow.live_payload.FlowBlock,cum_delta_proxy_text,text:cum_delta_proxy,The cumulative volume delta as the screen shows it: to one decimal
@@ -210,12 +210,12 @@ live_price_rows.PriceRow,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.TRADE
 live_price_rows.PriceRow,feed_label,derived:live_market_plane.live_state,"The word of that state: LIVE, OFFLINE or NOT LIVE"
 live_price_rows.PriceRow,feed_live,derived:live_market_plane.live_state,Whether the row's values are updating now: the feed delivering them and their market trading
 live_price_rows.PriceRow,outage,derived:live_market_plane.live_state,"Why the row is not live, in words; None while it is live"
-live_price_rows.PriceRow,quote_time_ct,text:QUOTE_TIME_MILLIS,"The quote's time as the screen shows it, in Central Time"
+live_price_rows.PriceRow,QUOTE_TIME_MILLIS_text,text:QUOTE_TIME_MILLIS,"The quote's time as the screen shows it, in Central Time"
 live_price_rows.PriceRow,spot_source,ours:live_price_rows.price_row,The word streaming_plane while the row holds a price; None with no price
 live_price_rows.PriceRow,ticker,asked:ticker,"The ticker the page subscribed, as its storage key (SPX is $SPX)"
 live_price_rows.PriceRow,trade_age_text,derived:time_et.age_text,"The age of the last trade's time at the row's instant, as the screen shows it"
-live_price_rows.PriceRow,trade_said,text:TRADE_TIME_MILLIS,"The last trade's time in a phrase; ""no trade sent"" while Schwab has sent no trade time"
-live_price_rows.PriceRow,trade_time_ct,text:TRADE_TIME_MILLIS,"The last trade's time as the screen shows it, in Central Time"
+live_price_rows.PriceRow,trade_said,derived:live_price_rows.price_row,"The last trade's time in a phrase: ""last trade"" and TRADE_TIME_MILLIS_text; ""no trade sent"" while Schwab has sent no trade time"
+live_price_rows.PriceRow,TRADE_TIME_MILLIS_text,text:TRADE_TIME_MILLIS,"The last trade's time as the screen shows it, in Central Time"
 live_price_rows.PriceRow,ts_recv,clock:received,Our clock when the program took the newest message of the symbol
 push.answers.NotAvailable,available,ours:push.answers.not_available,Always false: the panel has nothing to show
 push.answers.NotAvailable,reason,ours:push.answers.not_available,Why the panel has nothing to show; in words
@@ -229,7 +229,7 @@ push.bars.BarsPanel,tf,asked:tf,The chart timeframe the page asked for
 push.bars.FormingPanel,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,Schwab's time of the newest trade built into the forming bar; in milliseconds since the epoch; as sent; None with no built minute and on the daily chart
 push.bars.FormingPanel,bars,derived:calc.forming_bar.next_built|derived:push.bars.aggregate_bars|schwab:streaming.LevelOneEquity.OPEN_PRICE|schwab:streaming.LevelOneEquity.HIGH_PRICE|schwab:streaming.LevelOneEquity.LOW_PRICE|schwab:streaming.LevelOneEquity.REGULAR_MARKET_LAST_PRICE|schwab:streaming.LevelOneEquity.TOTAL_VOLUME,The chart bars Schwab has not sent whole yet; oldest first: each minute built from the price row's last trades; rolled up with the minutes held in its chart bar; the daily bar is today's candle as Schwab pushes it; none when every minute is Schwab's
 push.bars.FormingPanel,tf,asked:tf,The chart timeframe the page asked for
-push.bars.FormingPanel,trade_time_ct,text:TRADE_TIME_MILLIS,Schwab's time of the newest trade built into the forming bar as the screen shows it; in Central Time; None with no built minute and on the daily chart
+push.bars.FormingPanel,TRADE_TIME_MILLIS_text,text:TRADE_TIME_MILLIS,Schwab's time of the newest trade built into the forming bar as the screen shows it; in Central Time; None with no built minute and on the daily chart
 push.bars.LastBar,bar_start,schwab:streaming.ChartEquity.CHART_TIME_MILLIS|schwab:pricehistory.candles.*.datetime,Schwab's start time of the newest completed 1-minute bar held; in seconds since the epoch
 push.bars.LastBar,label,text:bar_start,That time as the screen shows it; in Central Time
 push.book.BookPanel,MARK,schwab:streaming.LevelOneEquity.MARK,Schwab's mark price of the ticker as the stream last sent it; None until it sends one
@@ -240,8 +240,8 @@ push.book.BookPanel,bids_none_said,ours:push.book.order_flow_microstructure,What
 push.book.BookPanel,book_age_text,derived:time_et.age_text,The age of the book's time at the panel's instant as the screen shows it; None with no book time
 push.book.BookPanel,book_feed_label,derived:live_market_plane.live_state,The state of the venue's book on its own Schwab service: LIVE or OFFLINE or NOT LIVE
 push.book.BookPanel,book_said,ours:push.verdict.state_said,The book's state and its time as every as-of mark says them
-push.book.BookPanel,book_time_ct,schwab:streaming.Book.BOOK_TIME,Schwab's time of the venue's newest book message as the screen shows it; in Central Time; None with no book held
-push.book.BookPanel,book_when_age_text,text:book_time_ct,The book's time with its age as the screen shows them; either alone when the other is missing; None with neither
+push.book.BookPanel,BOOK_TIME_text,schwab:streaming.Book.BOOK_TIME,Schwab's time of the venue's newest book message as the screen shows it; in Central Time; None with no book held
+push.book.BookPanel,book_when_age_text,derived:push.book.book_times,The book's time with its age as the screen shows them; either alone when the other is missing; None with neither
 push.book.BookPanel,classification,ours:calc.order_flow.compute_book_microstructure,Each served book field's kind by its name: NATIVE (Schwab's as sent) or DERIVED (computed)
 push.book.BookPanel,crossed,derived:calc.order_flow.compute_book_microstructure,Whether the ticker's bid is above its ask; None without both
 push.book.BookPanel,deferred,ours:calc.order_flow.compute_book_microstructure,The book measures not served; each with why
@@ -251,8 +251,8 @@ push.book.BookPanel,microprice,derived:calc.order_flow.compute_microprice,The we
 push.book.BookPanel,microprice_text,text:microprice,The weighted mid as the screen shows it
 push.book.BookPanel,no_book_text,ours:push.book._no_book_text,Why no book of the venue is held for the ticker as the screen says it; None while one is held
 push.book.BookPanel,provenance,ours:calc.order_flow.compute_book_microstructure,Where the book's numbers come from: Schwab's book and quote clocks; how many levels each side holds; the book's service; our clock at the answer
-push.book.BookPanel,quote_time_ct,schwab:streaming.LevelOneEquity.QUOTE_TIME_MILLIS,Schwab's time of the ticker's streamed quote as the screen shows it; in Central Time; None until the stream sends one
-push.book.BookPanel,quote_when_age_text,text:quote_time_ct,The quote's time with its age as the screen shows them; either alone when the other is missing; None with neither
+push.book.BookPanel,QUOTE_TIME_MILLIS_text,schwab:streaming.LevelOneEquity.QUOTE_TIME_MILLIS,Schwab's time of the ticker's streamed quote as the screen shows it; in Central Time; None until the stream sends one
+push.book.BookPanel,quote_when_age_text,derived:push.book.book_times,The quote's time with its age as the screen shows them; either alone when the other is missing; None with neither
 push.book.BookPanel,readout,ours:push.book.liquidity_readout,The Desk Liquidity card's readout whatever the venue: both Schwab books and their aggregate; each with every word the card shows
 push.book.BookPanel,spread_pts,derived:calc.order_flow.compute_book_microstructure,The ticker's ask less its bid; in points; None without both
 push.book.BookPanel,spread_pts_text,text:spread_pts,The spread as the screen shows it
@@ -270,7 +270,7 @@ push.book.LiquidityCard,explanations,ours:calc.order_flow.readout_card,The card'
 push.book.LiquidityCard,venues,ours:push.book.liquidity_readout,Each venue on the card: both Schwab books and their aggregate; each its ServedVenue
 push.book.ServedVenue,BOOK_TIME,schwab:streaming.Book.BOOK_TIME,Schwab's time of the venue's newest book message; in milliseconds since the epoch; as sent; the aggregate's is its older book's; None with no book or no time sent
 push.book.ServedVenue,book_age_text,derived:time_et.age_text,The age of the venue's book time at the card's instant as the screen shows it; None with no book time
-push.book.ServedVenue,book_time_ct,schwab:streaming.Book.BOOK_TIME,Schwab's time of the venue's newest book message as the screen shows it; in Central Time; the aggregate's is its older book's; None with no book time
+push.book.ServedVenue,BOOK_TIME_text,text:BOOK_TIME,Schwab's time of the venue's newest book message as the screen shows it; in Central Time; the aggregate's is its older book's; None with no book time
 push.book.ServedVenue,books,derived:calc.order_flow.book_readout,The aggregate's alone: the Schwab books it is built from; None for a single book
 push.book.ServedVenue,dedup_partial,derived:calc.order_flow.book_readout,The aggregate's alone: whether a level or a quote could not be told apart between its books; None for a single book
 push.book.ServedVenue,dedup_partial_text,text:dedup_partial,What a partial dedup means as the card says it; None while there is none
@@ -480,8 +480,8 @@ push.contract.ContractPanel,MARK_text,text:MARK,The mark price as the screen sho
 push.contract.ContractPanel,ages,derived:calc.order_flow.compute_book_microstructure,The book's and the quote's age at the panel's instant and whether the book is not live
 push.contract.ContractPanel,book_age_text,derived:time_et.age_text,The age of the book's time at the panel's instant as the screen shows it; None with no book time
 push.contract.ContractPanel,book_status,ours:calc.order_flow.compute_book_microstructure,ok while a book of the contract is held; no_book otherwise
-push.contract.ContractPanel,book_time_ct,schwab:streaming.Book.BOOK_TIME,Schwab's time of the contract's newest OPTIONS_BOOK message as the screen shows it; in Central Time; None with no book held
-push.contract.ContractPanel,book_when_age_text,text:book_time_ct,The book's time with its age as the screen shows them; either alone when the other is missing; None with neither
+push.contract.ContractPanel,BOOK_TIME_text,schwab:streaming.Book.BOOK_TIME,Schwab's time of the contract's newest OPTIONS_BOOK message as the screen shows it; in Central Time; None with no book held
+push.contract.ContractPanel,book_when_age_text,derived:push.book.book_times,The book's time with its age as the screen shows them; either alone when the other is missing; None with neither
 push.contract.ContractPanel,classification,ours:calc.order_flow.compute_book_microstructure,Each served book field's kind by its name: NATIVE (Schwab's as sent) or DERIVED (computed)
 push.contract.ContractPanel,contract,asked:contract,The option contract the page asked for; as its symbol
 push.contract.ContractPanel,crossed,derived:calc.order_flow.compute_book_microstructure,Whether the contract's bid is above its ask; None without both
@@ -494,8 +494,8 @@ push.contract.ContractPanel,microprice_text,text:microprice,The weighted mid as 
 push.contract.ContractPanel,provenance,ours:calc.order_flow.compute_book_microstructure,Where the book's numbers come from: Schwab's book and quote clocks; how many levels each side holds; the book's service; our clock at the answer
 push.contract.ContractPanel,putCall,schwab:chains.callExpDateMap.*.putCall|schwab:chains.putExpDateMap.*.putCall,The contract's side as Schwab sent it: CALL or PUT; None while no chain the console holds lists it or for any other putCall
 push.contract.ContractPanel,putCall_text,text:putCall,The side as the Flow panel's header says it: Call or Put
-push.contract.ContractPanel,quote_time_ct,schwab:streaming.LevelOneOption.QUOTE_TIME_MILLIS,Schwab's time of the contract's streamed quote as the screen shows it; in Central Time; None until the stream sends one
-push.contract.ContractPanel,quote_when_age_text,text:quote_time_ct,The quote's time with its age as the screen shows them; either alone when the other is missing; None with neither
+push.contract.ContractPanel,QUOTE_TIME_MILLIS_text,schwab:streaming.LevelOneOption.QUOTE_TIME_MILLIS,Schwab's time of the contract's streamed quote as the screen shows it; in Central Time; None until the stream sends one
+push.contract.ContractPanel,quote_when_age_text,derived:push.book.book_times,The quote's time with its age as the screen shows them; either alone when the other is missing; None with neither
 push.contract.ContractPanel,spread_pts,derived:calc.order_flow.compute_book_microstructure,The contract's ask less its bid; in points; None without both
 push.contract.ContractPanel,spread_pts_text,text:spread_pts,The spread as the screen shows it
 push.contract.ContractPanel,streaming_plane,ours:app.options.order_flow.streaming.get_option_contract_streaming_diagnostics,Whether the daemon streams the contract and is receiving it; with the Flow panel's badge and each feed's state

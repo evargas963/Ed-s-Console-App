@@ -39,6 +39,6 @@ def test_the_desk_spot_carries_schwabs_trade_time_when_the_feed_is_down():
     finally:
         lmp._by_ticker.pop("SPY", None)
     assert row["LAST_PRICE"] == item["LAST_PRICE"] == 760.07 and row["feed_live"] is False
-    assert row["trade_time_ct"] == ct_label(at) == "Fri 10/23 02:59 PM CT"
+    assert row["TRADE_TIME_MILLIS_text"] == ct_label(at) == "Fri 10/23 02:59 PM CT"
     copies = {"spot", "spot_text", "spot_time_ct", "spot_not_live_text", "spot_as_of_ts_utc"}
     assert not copies & body.keys(), copies & body.keys()

@@ -235,7 +235,7 @@ def test_a_stall_leaves_the_bar_as_it_was_with_its_last_trade_time():
     now = _forming(end)
     later = _forming(end + 60)
     assert later == now
-    assert later["trade_time_ct"] == ct_label(last_trade)
+    assert later["TRADE_TIME_MILLIS_text"] == ct_label(last_trade)
     assert _ohlcv(later["bars"][-1]) == _ohlcv(_expected(end)[M4])
 
 

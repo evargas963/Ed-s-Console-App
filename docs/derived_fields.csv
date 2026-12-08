@@ -93,8 +93,8 @@ book_stale,Whether the book is not live by the one live rule on its own service;
 book_state,The shown books' state: LIVE while every one is; else the first one's that is not; the no-book word with none held,derived:push.option_book._book_state
 book_status,"The held book's state word: ok while it has levels on both sides; one_sided when one side has none; empty when neither has; no_book when none is held",ours:calc.order_flow.compute_book_microstructure|derived:calc.order_flow._readout|derived:calc.order_flow.book_readout
 book_summary,"Options Level II's summary of the rows whose call and put both have a book: what is summed and what is left out in words, and the calls', puts' and volume bars; its ServedSummary",ours:push.option_book.option_book
-book_time_ct,"Schwab's time of the newest book message as the screen shows it, in Central Time",text:BOOK_TIME
-book_when_age_text,The book's time with its age as the screen shows them; either alone when the other is missing; None with neither,text:book_time_ct
+BOOK_TIME_text,"Schwab's time of the newest book message as the screen shows it, in Central Time",text:BOOK_TIME
+book_when_age_text,The book's time with its age as the screen shows them; either alone when the other is missing; None with neither,derived:push.book.book_times
 book_when_text,The time of the contract's newest book as Schwab sent it; in Central Time; with its age; None with no book or no time sent,schwab:streaming.Book.BOOK_TIME|derived:time_et.age_text
 books,The aggregate's alone: the Schwab books it is built from; None for a single book,derived:calc.order_flow.book_readout
 books_age_text,The age of the oldest book at the panel's instant as the screen shows it; None with no book or no time sent,derived:push.option_book._book_state
@@ -631,8 +631,8 @@ queue,"A LOG reader's messages not yet taken, in the order published",ours:strea
 queue_depth,How many messages wait in the writer's queue,ours:stream_spine.CaptureWriter.status
 quote_age_sec,The panel's instant less Schwab's quote time; in seconds; None with no quote time,derived:calc.order_flow.compute_book_microstructure
 quote_before,The quote a LEVELONE_OPTIONS record's newest quote replaced: its bid and ask fields as Schwab sent them,ours:stream_spine.MessageBus._merge
-quote_time_ct,"Schwab's time of the quote as the screen shows it, in Central Time",text:QUOTE_TIME_MILLIS
-quote_when_age_text,The quote's time with its age as the screen shows them; either alone when the other is missing; None with neither,text:quote_time_ct
+QUOTE_TIME_MILLIS_text,"Schwab's time of the quote as the screen shows it, in Central Time",text:QUOTE_TIME_MILLIS
+quote_when_age_text,The quote's time with its age as the screen shows them; either alone when the other is missing; None with neither,derived:push.book.book_times
 range_text,The share's 95% interval as the screen shows it,derived:open_gap.open_gap_record
 read_back,Set once the bar writer wrote the record a start read back,ours:server.start_bar_writer
 readout,The Desk Liquidity card's readout whatever the venue: both Schwab books and their aggregate; each with every word the card shows,ours:push.book.liquidity_readout
@@ -821,8 +821,8 @@ touch_state,CROSSED when the best bid is above the best ask; LOCKED when they ar
 touch_text,The touch percentage as the screen shows it,text:touch_pct
 touches,"How many times the regular-session price came to a level from one side (a touch): a level type's over the sessions counted, or a strike's so far today",derived:calc.liquidity_value_engine.hold_counts|derived:calc.liquidity_value_engine.visits
 trade_age_text,"The age of the last trade's time at the row's instant, as the screen shows it",derived:time_et.age_text
-trade_said,"The last trade's time in a phrase; ""no trade sent"" while Schwab has sent no trade time",text:TRADE_TIME_MILLIS
-trade_time_ct,"Schwab's time of the last trade as the screen shows it, in Central Time",text:TRADE_TIME_MILLIS
+trade_said,"The last trade's time in a phrase: ""last trade"" and TRADE_TIME_MILLIS_text; ""no trade sent"" while Schwab has sent no trade time",derived:live_price_rows.price_row
+TRADE_TIME_MILLIS_text,"Schwab's time of a trade as the screen shows it, in Central Time: the ticker's last trade, the newest trade built into the forming bar, a contract's trade on the tape",text:TRADE_TIME_MILLIS
 ts,"A Desk queue item's time in seconds since the epoch: its cross's, as recorded; or the levels' time, the event being their state as of it; None before any levels",derived:calc.terrain_read.crossed|derived:server._publish_levels
 ts_recv,Our clock when Schwab's message or answer was read; the delay's measure alone,clock:received
 unavailable,How many of them the daemon does not stream,derived:push.surface._stream_coverage

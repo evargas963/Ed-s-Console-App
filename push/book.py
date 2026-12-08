@@ -48,8 +48,8 @@ from time_et import (
 class BookTimes(TypedDict):
     """Schwab's quote clock and book clock as the screen shows them, each with its age."""
 
-    quote_time_ct: str | None
-    book_time_ct: str | None
+    QUOTE_TIME_MILLIS_text: str | None
+    BOOK_TIME_text: str | None
     book_age_text: str | None
     book_when_age_text: str | None
     quote_when_age_text: str | None
@@ -64,7 +64,7 @@ class ServedVenue(VenueCard):
 
     feed_label: str
     live: bool
-    book_time_ct: str | None
+    BOOK_TIME_text: str | None
     book_age_text: str | None
     source_text: str
     no_number_text: str | None
@@ -127,8 +127,8 @@ def book_times(provenance: BookProvenance, ages: BookAges) -> BookTimes:
     quote_time_ct = ct_label(quote_ms / 1000.0) if quote_ms is not None else None
     book_time_ct = ct_label(book_ms / 1000.0) if book_ms is not None else None
     return {
-        "quote_time_ct": quote_time_ct,
-        "book_time_ct": book_time_ct,
+        "QUOTE_TIME_MILLIS_text": quote_time_ct,
+        "BOOK_TIME_text": book_time_ct,
         "book_age_text": None if ages["book_age_sec"] is None else age_text(ages["book_age_sec"]),
         "book_when_age_text": when_age(book_time_ct, ages["book_age_sec"]),
         "quote_when_age_text": when_age(quote_time_ct, ages["quote_age_sec"]),
@@ -190,7 +190,7 @@ def order_flow_microstructure(ticker: str, venue: str, now: float) -> BookPanel:
         "top_outage": top_outage,
         "top_feed_label": top_label,
         "book_feed_label": book_label,
-        "book_said": state_said(book_label, times["book_time_ct"]),
+        "book_said": state_said(book_label, times["BOOK_TIME_text"]),
         "ticker": t,
         "venue": venue,
         "no_book_text": (
@@ -335,7 +335,7 @@ def liquidity_readout(t: str, now: float) -> LiquidityCard:
             **r,
             "feed_label": labels[v],
             "live": live,
-            "book_time_ct": book_time_ct,
+            "BOOK_TIME_text": book_time_ct,
             "book_age_text": book_age_text,
             "source_text": _source_text(v, r, live, book_time_ct, book_age_text, window),
             "no_number_text": None if why is None else why[1],
