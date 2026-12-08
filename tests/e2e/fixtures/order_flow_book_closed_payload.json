@@ -188,10 +188,10 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NYSE_BOOK \u00b7 aggregate, newest quote of each exchange \u00b7 book Fri 09/25 09:30 AM CT \u00b7 28d old \u00b7 not live",
-        "touch_flag": null,
+        "touch_state_text": null,
         "touch_pct": -11.11111111111111,
         "touch_state": null,
-        "touch_text": "-11%",
+        "touch_pct_text": "-11%",
         "views": {
           "1": {
             "ask_total": 200.0,
@@ -871,10 +871,10 @@
         "no_number_text": "No book for this symbol right now",
         "one_sided_text": null,
         "source_text": "Schwab NASDAQ_BOOK \u00b7 no book for this symbol right now",
-        "touch_flag": null,
+        "touch_state_text": null,
         "touch_pct": null,
         "touch_state": null,
-        "touch_text": null,
+        "touch_pct_text": null,
         "views": {
           "1": {
             "ask_total": null,
@@ -1554,10 +1554,10 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NYSE_BOOK \u00b7 book Fri 09/25 09:30 AM CT \u00b7 28d old \u00b7 not live",
-        "touch_flag": null,
+        "touch_state_text": null,
         "touch_pct": -11.11111111111111,
         "touch_state": null,
-        "touch_text": "-11%",
+        "touch_pct_text": "-11%",
         "views": {
           "1": {
             "ask_total": 200.0,
