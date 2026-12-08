@@ -96,7 +96,7 @@ def _sizes(sent: dict, side: str) -> dict:
 def _shown(d: BookHeatmap, side: Literal["bid", "ask"]) -> dict:
     """Return the sizes the grid shows on one side: (column, price) -> size."""
     size = f"{side}_size"
-    return {(c["t"], c["level_price"]): c[size] for c in d["cells"] if c[size] is not None}
+    return {(c["bucket"], c["level_price"]): c[size] for c in d["cells"] if c[size] is not None}
 
 
 def test_repeated_unchanged_levels_do_not_inflate_the_cell():
@@ -214,7 +214,7 @@ def test_a_changed_level_in_the_same_bucket_reads_as_its_latest_observed_size():
     d = book_heatmap_for_ticker(SYM, NYSE, minutes=60, books=_books(sent))
     assert d["available"] is True
     assert d["rows_scanned"] == 141
-    cells = {(c["t"], c["level_price"]): c for c in d["cells"]}
+    cells = {(c["bucket"], c["level_price"]): c for c in d["cells"]}
     # a side Schwab sent no level for at a price is absent, never a 0 size (operator 2026-10-01:
     # "we use what schwab gives us and we display it")
     assert (

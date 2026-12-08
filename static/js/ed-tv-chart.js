@@ -467,7 +467,7 @@
             vr = s.verticalPixelRatio;
           var bw = Math.max(1, ts.options().barSpacing);
           h.cells.forEach(function (cell) {
-            var x = ts.timeToCoordinate(h.bucket_ts[cell.t]);
+            var x = ts.timeToCoordinate(h.bucket_ts[cell.bucket]);
             var y1 = self._series.priceToCoordinate(cell.level_price + self.step / 2),
               y2 = self._series.priceToCoordinate(cell.level_price - self.step / 2);
             if (x == null || y1 == null || y2 == null) return;
@@ -531,7 +531,7 @@
         var cy = self._series.priceToCoordinate(c.level_price),
           y1 = self._series.priceToCoordinate(c.level_price + self.step / 2),
           y2 = self._series.priceToCoordinate(c.level_price - self.step / 2);
-        if (c.t !== t || y == null || cy == null || y1 == null || y2 == null) return;
+        if (c.bucket !== t || y == null || cy == null || y1 == null || y2 == null) return;
         var px = Math.abs(cy - y);
         if (px <= Math.max(Math.abs(y2 - y1) / 2, HIT_PX) && px < bestPx) {
           best = c;
@@ -989,7 +989,7 @@
         pinBox.hidden = false;
         pinBox.innerHTML =
           '<div class="tvc-pin-h"><span>' +
-          esc(cell ? heat.h.bucket_ct[cell.t] : "-") + // the served bucket's time
+          esc(cell ? heat.h.bucket_ct[cell.bucket] : "-") + // the served bucket's time
           "</span>" +
           '<button type="button" class="tvc-pin-x" title="Close (Esc)">&#215;</button></div>' +
           '<div class="tvc-pin-g"><span>Price</span><b>' +

@@ -45,7 +45,7 @@ KeptBook = tuple[float, Side, Side]
 class Cell(TypedDict):
     """One cell of the book heatmap: its time bucket, price, each side's size, the side shown."""
 
-    t: int
+    bucket: int
     level_price: float
     #: the book level's price as the screen shows it (numeric_contract.price_text): the price the
     #: cell's sizes rest at, which a readout of the cell names
@@ -129,8 +129,8 @@ class BookHeatmap(TypedDict):
     until_ct: str
     n_buckets: int
     bucket_sec: float
-    #: each time bucket's start, by the cells' `t`: its time, as the screen shows it, and as the
-    #: chart's time axis marks it (time_et.ct_ticks)
+    #: each time bucket's start, by the cells' `bucket`: its time, as the screen shows it, and as
+    #: the chart's time axis marks it (time_et.ct_ticks)
     bucket_ts: list[float]
     bucket_ct: list[str]
     bucket_ticks: list[list[str]]
@@ -406,7 +406,7 @@ def _heatmap_cells(
     return sorted(
         (
             {
-                "t": k[0],
+                "bucket": k[0],
                 "level_price": k[1],
                 "level_price_text": price_text(k[1]),
                 "bid_size": v["bid"],
@@ -417,7 +417,7 @@ def _heatmap_cells(
             }
             for k, v in cells.items()
         ),
-        key=lambda c: (c["t"], c["level_price"]),
+        key=lambda c: (c["bucket"], c["level_price"]),
     )
 
 

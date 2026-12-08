@@ -79,7 +79,7 @@ test("the heatmap paints the served cells, and a click pins a readout, without a
   const cell = HEAT.cells
     .filter(
       (c) =>
-        c.t === t &&
+        c.bucket === t &&
         c.bid_size != null &&
         c.level_price < st.priceTop &&
         c.level_price > st.priceBottom,

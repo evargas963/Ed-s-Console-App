@@ -79,6 +79,7 @@ bought_sold,Contracts bought less sold at the strike in the look-back; an estima
 bought_sold_hover,The contracts bought and sold and of unknown side with the unknown's share and how each is read; shown on hover; None when not known,derived:calc.option_window.strike_look_back
 bought_sold_reason,Why bought less sold is a dash; None when known,ours:calc.confluence_composite._look_cells
 bought_sold_text,Bought less sold as the screen shows it; signed,text:bought_sold
+bucket,A book heatmap cell's time column: its index among the time columns; from its book's BOOK_TIME,derived:app.options.order_flow.history.book_heatmap_for_ticker
 bucket_ct,Each time column's start as the screen shows it; in Central Time,text:bucket_ts
 bucket_sec,The seconds one time column covers: the window's span over its columns; at least 1,derived:app.options.order_flow.history.book_heatmap_for_ticker
 bucket_ticks,Each time column's start as the chart's time axis marks it,text:bucket_ts
