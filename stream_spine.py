@@ -1601,15 +1601,15 @@ def store_capture_message(conn: sqlite3.Connection, msg: CaptureMessage) -> int:
                 conn,
                 ticker=msg["ticker"],
                 expiry=e["expiry"],
-                contracts=e["contracts"],
-                spot=e["spot"],
+                contracts=e["expiry_contracts"],
+                spot=e["underlyingPrice"],
                 completeness_basis=CAPTURE_BASIS,
                 ts_utc=msg["ts_utc"],
                 chain_spot=msg["chain_spot"],
                 chain_spot_ts=msg["chain_spot_ts"],
                 chains=e["chains"],
             )
-            for e in msg["expiries"]
+            for e in msg["capture_expiries"]
         ),
     )
 

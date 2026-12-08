@@ -36,8 +36,8 @@ class CaptureExpiry(TypedDict):
     """
 
     expiry: str
-    spot: float | None
-    contracts: list[dict[str, Any]]
+    underlyingPrice: float | None
+    expiry_contracts: list[dict[str, Any]]
     chains: str | None
 
 
@@ -48,29 +48,30 @@ class CaptureMessage(TypedDict):
     """
 
     ticker: str
+    #: the chain's first request, under its column's name in complete_chain_captures
     ts_utc: float
     chain_spot: float | None
     chain_spot_ts: float | None
-    expiries: list[CaptureExpiry]
+    capture_expiries: list[CaptureExpiry]
 
 
 def capture_message(
     ticker: str,
-    ts_utc: float,
+    chain_began_ts: float,
     chain_spot: tuple[float | None, float | None],
-    expiries: list[CaptureExpiry],
+    capture_expiries: list[CaptureExpiry],
 ) -> CaptureMessage:
     """Return a capture as the Recorder takes it (topic `capture.<TICKER>`).
 
-    `expiries`: each expiry's underlyingPrice, contracts and /chains answer as received;
+    `capture_expiries`: each expiry's underlyingPrice, contracts and /chains answer as received;
     `chain_spot`: the chain's one spot and its trade time.
     """
     return {
         "ticker": ticker_storage_key(ticker),
-        "ts_utc": ts_utc,
+        "ts_utc": chain_began_ts,
         "chain_spot": chain_spot[0],
         "chain_spot_ts": chain_spot[1],
-        "expiries": expiries,
+        "capture_expiries": capture_expiries,
     }
 
 
@@ -78,32 +79,32 @@ def capture_message(
 class StoredCapture:
     """One stored capture: a ticker's whole chain as the sweep took it, every expiry.
 
-    `spot` is the chain's one spot with its trade time `spot_ts`: Schwab's LAST_PRICE when the
-    chain was complete. A capture stored without one has no spot (None, None): the
+    `chain_spot` is the chain's one spot with its trade time `chain_spot_ts`: Schwab's LAST_PRICE
+    when the chain was complete. A capture stored without one has no spot (None, None): the
     underlyingPrice of its /chains answers is recorded beside it and read by nothing.
     """
 
     et_date: str
-    ts_utc: float
-    spot: float | None
-    spot_ts: float | None
-    basis: str
-    contracts: list[OptionContract]
+    chain_began_ts: float
+    chain_spot: float | None
+    chain_spot_ts: float | None
+    completeness_basis: str
+    capture_contracts: list[OptionContract]
 
     @classmethod
     def taken(
         cls,
-        ts_utc: float,
+        chain_began_ts: float,
         spot: tuple[float | None, float | None],
         contracts: list[OptionContract],
         basis: str = CAPTURE_BASIS,
     ) -> StoredCapture:
-        """Return the capture of a chain begun at `ts_utc`, on its ET date; `spot` (price, time)."""
+        """Return the capture of a chain begun at `chain_began_ts`, on its ET date; `spot`."""
         return cls(
-            et_date=et_date(ts_utc).isoformat(),
-            ts_utc=ts_utc,
-            spot=spot[0],
-            spot_ts=None if spot[0] is None else spot[1],  # a trade time without its price
-            basis=basis,
-            contracts=contracts,
+            et_date=et_date(chain_began_ts).isoformat(),
+            chain_began_ts=chain_began_ts,
+            chain_spot=spot[0],
+            chain_spot_ts=None if spot[0] is None else spot[1],  # a trade time without its price
+            completeness_basis=basis,
+            capture_contracts=contracts,
         )

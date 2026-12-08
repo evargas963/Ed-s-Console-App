@@ -73,7 +73,10 @@ def test_the_chain_carries_its_spot_from_the_daemon_to_the_levels_and_the_captur
             streamed=lambda _symbol: None,
         )
         chain = cs._Chain(
-            TK, at, spots={EXPIRY: CRWD.spot}, by_expiry={EXPIRY: [dict(c) for c in CRWD.chain]}
+            TK,
+            at,
+            underlying_by_expiry={EXPIRY: CRWD.spot},
+            contracts_by_expiry={EXPIRY: [dict(c) for c in CRWD.chain]},
         )
         sweep.deliver(chain)
         assert published and all((m["spot"], m["spot_ts"]) == (LAST, TRADED) for _t, m in published)
@@ -83,7 +86,7 @@ def test_the_chain_carries_its_spot_from_the_daemon_to_the_levels_and_the_captur
             ).fetchall()
         assert stored == [(CRWD.spot, LAST, TRADED)]  # underlyingPrice kept as sent beside it
         (read,) = last_capture_per_day(tmp_path / "ed_console.db", TK, 1)
-        assert (read.spot, read.spot_ts) == (LAST, TRADED)
+        assert (read.chain_spot, read.chain_spot_ts) == (LAST, TRADED)
         for _topic, msg in published:
             for done in ofs.assemble_chain_part(msg):
                 server._on_chain(*done)
@@ -143,7 +146,7 @@ def test_a_capture_stored_without_the_chains_spot_has_no_price(tmp_path):
             ts_utc=CRWD.now.timestamp(),
         )
     (read,) = last_capture_per_day(db, TK, 1)
-    assert (read.spot, read.spot_ts) == (None, None)
+    assert (read.chain_spot, read.chain_spot_ts) == (None, None)
     with closing(sqlite3.connect(db)) as c, c:
         recorded = {r[0] for r in c.execute("SELECT spot FROM complete_chain_captures")}
     assert recorded == {CRWD.spot}
@@ -177,7 +180,7 @@ def test_a_stored_trade_time_without_its_price_is_no_chain_spot(tmp_path):
         chain_spot_ts=TRADED,
     )
     (read,) = last_capture_per_day(db, TK, 1)
-    assert (read.spot, read.spot_ts) == (None, None)
+    assert (read.chain_spot, read.chain_spot_ts) == (None, None)
 
 
 def test_a_chain_after_its_window_keeps_the_close_price_never_a_later_print():
