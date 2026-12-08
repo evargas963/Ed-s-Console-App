@@ -16435,7 +16435,7 @@
     "levels_age_text": "0s",
     "levels_time_ct": "Thu 11/12 09:31 AM CT",
     "levels_said": "LIVE \u00b7 Thu 11/12 09:31 AM CT",
-    "status": "ok",
+    "available": true,
     "ladder": [
       {
         "strikePrice": 840.0,
@@ -23808,7 +23808,7 @@
     "levels_age_text": "0s",
     "levels_time_ct": "Thu 11/12 09:31 AM CT",
     "levels_said": "LIVE \u00b7 Thu 11/12 09:31 AM CT",
-    "status": "ok",
+    "available": true,
     "ladder": [
       {
         "strikePrice": 930.0,
@@ -33569,7 +33569,7 @@
     "ticker": "SPY",
     "expiry": "2026-11-14",
     "ladder": [],
-    "status": "unavailable",
+    "available": false,
     "levels_state": "LIVE",
     "levels_stale_reason": "",
     "levels_age_text": "0s",

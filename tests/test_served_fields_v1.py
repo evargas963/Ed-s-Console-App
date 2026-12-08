@@ -504,7 +504,7 @@ def test_a_chain_rows_contract_fields_are_served_as_schwab_sent_them() -> None:
             TSLA.ticker, TSLA.chain, at.timestamp(), TSLA.spot, at.date().isoformat(), at
         )
         panel = push_chain.chain(TSLA.ticker, at.timestamp(), {"expiry": None})
-        assert panel["status"] == push_chain.CHAIN_OK, panel["none_said"]
+        assert panel["available"] is True, panel["none_said"]
         for row in panel["ladder"]:
             shown: Mapping[str, object] = row
             shared: Mapping[str, object] = row["series"]

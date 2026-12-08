@@ -71,7 +71,7 @@ async function intercept(page, tapeBody) {
       ticker: "SPY",
       expiry: null,
       ladder: [],
-      status: "unavailable",
+      available: false,
       chain_scope: {
         kind: "unavailable",
         reason: "no listed expiry for this ticker",

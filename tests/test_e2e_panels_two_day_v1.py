@@ -393,7 +393,7 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
         assert changed["pcr_text"] == decimals(terrain["pcr_by_expiry"][expiry], 2)
     # two expiries, each its own contracts
     second = panels["chain_second_expiry"]
-    assert second["status"] == "ok" and second["expiry"] != panels["chain"]["expiry"]
+    assert second["available"] is True and second["expiry"] != panels["chain"]["expiry"]
     assert second["ladder"][0]["call"]["symbol"] != panels["chain"]["ladder"][0]["call"]["symbol"]
     assert panels["surface_missing_expiry"]["view"]["missing_expiry"] == MISSING_EXPIRY
     # a ticker held nothing for: no row and no level, each with the program's words for why

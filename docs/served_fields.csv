@@ -317,7 +317,7 @@ push.chain.ChainPanel,levels_time_ct,derived:server._publish_levels,The time of 
 push.chain.ChainPanel,n_strikes,derived:calc.terrain_engine.chain_ladder,The ladder's distinct strikes; counted; a second contract at one strike and side adds a row and no strike
 push.chain.ChainPanel,none_said,ours:push.chain.chain,What the chain screens say with no row to draw; None with rows
 push.chain.ChainPanel,chain_scope,ours:push.chain.chain,The answer's scope: its kind and the kind as the chain's badge says it
-push.chain.ChainPanel,status,ours:push.chain.chain,Always ok: one expiry's contracts are answered
+push.chain.ChainPanel,available,ours:push.chain.chain,Always true: one expiry's contracts are answered
 push.chain.ChainPanel,ticker,asked:ticker,The ticker the page selected; as its storage key (SPX is $SPX)
 push.chain.ChainScope,kind,ours:push.chain.chain,The scope's kind: always complete_single_expiry; every contract of one expiry
 push.chain.ChainScope,kind_text,text:kind,The kind as the chain's badge says it: complete (ALL)
@@ -330,7 +330,7 @@ push.chain.NoChain,levels_state,derived:push.verdict.terrain_staleness,The level
 push.chain.NoChain,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
 push.chain.NoChain,none_said,ours:push.chain.chain,What the chain screens say with no chain to answer from; its reason in it
 push.chain.NoChain,chain_scope,ours:push.chain.chain,The answer's scope: unavailable and why there is no chain
-push.chain.NoChain,status,ours:push.chain.chain,Always unavailable: no chain to answer from
+push.chain.NoChain,available,ours:push.chain.chain,Always false: no chain to answer from
 push.chain.NoChain,ticker,asked:ticker,The ticker the page selected; as its storage key (SPX is $SPX)
 push.chain.NoChainScope,kind,ours:push.chain.chain,The scope's kind: always unavailable
 push.chain.NoChainScope,kind_text,text:kind,The kind as the chain's badge says it: unavailable

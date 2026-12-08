@@ -93,7 +93,7 @@ test.describe("D — Gamma Chain subview", () => {
   test("a chain with no row says the program's sentence", async ({ page }) => {
     const said = "SERVED: chain unavailable — its reason";
     panels.chain = () =>
-      Object.assign({}, FRONT, { status: "unavailable", ladder: [], none_said: said });
+      Object.assign({}, FRONT, { available: false, ladder: [], none_said: said });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.locator("#subnav .tab", { hasText: "Chain" }).click();
     await expect(page.locator("#chainBody .placeholder")).toHaveText(said);

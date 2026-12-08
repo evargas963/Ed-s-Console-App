@@ -34,7 +34,7 @@ const CONTRACTS = [
 const CHAIN = {
   ticker: "SPY",
   expiry: "2026-09-11",
-  status: "ok",
+  available: true,
   chain_scope: { kind: "complete_single_expiry", kind_text: "complete (ALL)" }, // push.chain.SCOPE_TEXT
   // push.chain's ladder: the strike's call and put rows, no surface value (net_gex unknown)
   ladder: [{ strikePrice: 100, call: CONTRACTS[0], put: CONTRACTS[1], net_gex: null }],
@@ -139,7 +139,7 @@ test.describe("#4 per-panel source / as-of / freshness", () => {
           ticker: "SPY",
           expiry: null,
           ladder: [],
-          status: "unavailable",
+          available: false,
           chain_scope: { kind: kind, reason: "no listed expiry for this ticker", kind_text: words },
         },
       })(page);

@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Final, Literal, TypedDict
+from typing import Any, Literal, TypedDict
 
 import live_market_plane as lmp
 from app.options.order_flow.state import rest_quotes, streamed_values
@@ -39,9 +39,6 @@ log = logging.getLogger("ed_server")
 
 #: the chain panel's reason while no chain of the ticker is held and no chain error is recorded
 NO_CHAIN_YET = "the daemon has not delivered this ticker's chain yet"
-#: a chain answer's status: one expiry's contracts, or none (its scope says why)
-CHAIN_OK: Final = "ok"
-CHAIN_UNAVAILABLE: Final = "unavailable"
 #: a chain answer's scope (its `chain_scope.kind`): every contract of one expiry, or no chain to
 #: answer from; and each as the chain's badge says it (`chain_scope.kind_text`)
 COMPLETE_SINGLE_EXPIRY, SCOPE_UNAVAILABLE = "complete_single_expiry", "unavailable"
@@ -128,7 +125,7 @@ class ChainPanel(LevelsVerdict):
     #: the expiry as Strike Detail labels it (time_et.expiry_text)
     expiry_text: str | None
     duplicates_said: str | None
-    status: Literal["ok"]
+    available: Literal[True]
     ladder: list[ServedLadderRow]
     n_strikes: int
     chain_scope: ChainScope
@@ -145,7 +142,7 @@ class NoChain(LevelsVerdict):
     ticker: str
     expiry: str | None
     ladder: list[ServedLadderRow]
-    status: Literal["unavailable"]
+    available: Literal[False]
     chain_scope: NoChainScope
     none_said: str
 
@@ -364,7 +361,7 @@ def chain(ticker: str, now: float, params: dict[str, Any]) -> ChainPanel | NoCha
     delivered
     (strike_range=ALL), with each live streamed contract's streamed fields as its values (the
     stream owns them), by the levels' own rule on the same inputs (the chain's listed contracts,
-    its fetch time). Every watchlist ticker's chain is kept. Answers `status: unavailable` with a
+    its fetch time). Every watchlist ticker's chain is kept. Answers `available: false` with a
     reason when no chain is held. `ticker` is the levels' own key.
     """
     t = ticker
@@ -375,7 +372,7 @@ def chain(ticker: str, now: float, params: dict[str, Any]) -> ChainPanel | NoCha
             "ticker": t,
             "expiry": resolved_expiry,
             "ladder": [],
-            "status": CHAIN_UNAVAILABLE,
+            "available": False,
             **verdict,
             "chain_scope": {
                 "kind": SCOPE_UNAVAILABLE,
@@ -407,7 +404,7 @@ def chain(ticker: str, now: float, params: dict[str, Any]) -> ChainPanel | NoCha
         "expiry_text": expiry_text(resolved_expiry),
         "duplicates_said": _duplicates_said(response_contracts),
         **verdict,
-        "status": CHAIN_OK,
+        "available": True,
         "ladder": served,
         "n_strikes": sum(r["first"] for r in ladder),  # chain_ladder: one first row per strike
         "chain_scope": {

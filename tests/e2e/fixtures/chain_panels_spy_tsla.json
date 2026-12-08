@@ -1,5 +1,6 @@
 {
   "spy_call_first_quote": {
+    "available": true,
     "chain_scope": {
       "kind": "complete_single_expiry",
       "kind_text": "complete (ALL)"
@@ -9763,10 +9764,10 @@
     "levels_time_ct": "Thu 10/22 03:15 PM CT",
     "n_strikes": 171,
     "none_said": null,
-    "status": "ok",
     "ticker": "SPY"
   },
   "spy_call_last_quote": {
+    "available": true,
     "chain_scope": {
       "kind": "complete_single_expiry",
       "kind_text": "complete (ALL)"
@@ -19530,10 +19531,10 @@
     "levels_time_ct": "Thu 10/22 03:15 PM CT",
     "n_strikes": 171,
     "none_said": null,
-    "status": "ok",
     "ticker": "SPY"
   },
   "tsla": {
+    "available": true,
     "chain_scope": {
       "kind": "complete_single_expiry",
       "kind_text": "complete (ALL)"
@@ -26276,7 +26277,6 @@
     "levels_time_ct": "Fri 08/28 03:00 PM CT",
     "n_strikes": 118,
     "none_said": null,
-    "status": "ok",
     "ticker": "TSLA"
   }
 }
