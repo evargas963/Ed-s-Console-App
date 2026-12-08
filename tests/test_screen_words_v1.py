@@ -18,6 +18,8 @@ ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests" / "e2e" / "fixtures"
 #: a word of a sentence: Schwab's field names are such words (BID_PRICE, netPercentChange)
 WORD = re.compile(r"[A-Za-z][A-Za-z0-9_]+")
+#: the attributes whose words the page shows: on hover, in an empty box, to a screen reader
+SHOWN_ATTRS = ("title", "placeholder", "aria-label")
 
 
 def _schwab_names() -> frozenset[str]:
@@ -58,7 +60,10 @@ def test_no_served_sentence_names_a_schwab_field():
 
 
 class _Text(HTMLParser):
-    """Collect the text between a page's tags, the words it shows, script and style left out."""
+    """Collect the words a page shows: the text between its tags and the words it shows on hover.
+
+    Script and style are left out; a title, a placeholder or an aria-label is shown words.
+    """
 
     def __init__(self) -> None:
         super().__init__()
@@ -68,6 +73,7 @@ class _Text(HTMLParser):
     @override
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         self._skip += tag in ("script", "style")
+        self.shown += [v for k, v in attrs if k in SHOWN_ATTRS and v]
 
     @override
     def handle_endtag(self, tag: str) -> None:
