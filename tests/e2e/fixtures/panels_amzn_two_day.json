@@ -2020,7 +2020,7 @@
     "ASK_SIZE": null,
     "MARK": 269.425,
     "QUOTE_TIME_MILLIS": 1794497956422.0,
-    "quote_time_ct": "Thu 11/12 09:39 AM CT",
+    "QUOTE_TIME_MILLIS_text": "Thu 11/12 09:39 AM CT",
     "LAST_SIZE": 100.0,
     "TOTAL_VOLUME": 11903350.0,
     "LAST_SIZE_text": "100",
@@ -2034,7 +2034,7 @@
     "HIGH_PRICE": null,
     "LOW_PRICE": null,
     "TRADE_TIME_MILLIS": 1794497956430,
-    "trade_time_ct": "Thu 11/12 09:39 AM CT",
+    "TRADE_TIME_MILLIS_text": "Thu 11/12 09:39 AM CT",
     "trade_age_text": "23s",
     "trade_said": "last trade Thu 11/12 09:39 AM CT",
     "ts_recv": 1794497956.9643304
@@ -76687,8 +76687,8 @@
       "state_word": null,
       "asks_none_said": null,
       "bids_none_said": null,
-      "quote_time_ct": "Thu 11/12 09:39 AM CT",
-      "book_time_ct": "Thu 11/12 09:39 AM CT",
+      "QUOTE_TIME_MILLIS_text": "Thu 11/12 09:39 AM CT",
+      "BOOK_TIME_text": "Thu 11/12 09:39 AM CT",
       "book_age_text": "22s",
       "book_when_age_text": "Thu 11/12 09:39 AM CT \u00b7 22s",
       "quote_when_age_text": "Thu 11/12 09:39 AM CT \u00b7 23s",
@@ -77369,7 +77369,7 @@
             },
             "feed_label": "NOT LIVE",
             "live": false,
-            "book_time_ct": null,
+            "BOOK_TIME_text": null,
             "book_age_text": null,
             "source_text": "Schwab NYSE_BOOK \u00b7 no book for this symbol right now",
             "no_number_text": "No book for this symbol right now",
@@ -78052,7 +78052,7 @@
             },
             "feed_label": "LIVE",
             "live": true,
-            "book_time_ct": "Thu 11/12 09:39 AM CT",
+            "BOOK_TIME_text": "Thu 11/12 09:39 AM CT",
             "book_age_text": "22s",
             "source_text": "Schwab NASDAQ_BOOK \u00b7 live book",
             "no_number_text": null,
@@ -78735,7 +78735,7 @@
             },
             "feed_label": "NOT LIVE",
             "live": false,
-            "book_time_ct": "Thu 11/12 09:39 AM CT",
+            "BOOK_TIME_text": "Thu 11/12 09:39 AM CT",
             "book_age_text": "22s",
             "source_text": "Schwab NASDAQ_BOOK \u00b7 aggregate, newest quote of each exchange \u00b7 book Thu 11/12 09:39 AM CT \u00b7 22s old \u00b7 not live",
             "no_number_text": null,
@@ -84977,7 +84977,7 @@
           "time_ct": "Thu 11/12 08:30 AM CT"
         }
       ],
-      "count_text": "12",
+      "items_text": "12",
       "cross_counts": {
         "up": 6,
         "down": 5
@@ -85560,7 +85560,7 @@
           "time_ct": "Thu 11/12 07:05 AM CT"
         }
       ],
-      "count_text": "38",
+      "items_text": "38",
       "cross_counts": {
         "up": 19,
         "down": 18
@@ -107185,7 +107185,7 @@
         "tf": "1",
         "bars": [],
         "TRADE_TIME_MILLIS": null,
-        "trade_time_ct": null
+        "TRADE_TIME_MILLIS_text": null
       }
     },
     "5": {
@@ -118596,7 +118596,7 @@
         "tf": "5",
         "bars": [],
         "TRADE_TIME_MILLIS": null,
-        "trade_time_ct": null
+        "TRADE_TIME_MILLIS_text": null
       }
     },
     "15": {
@@ -126137,7 +126137,7 @@
         "tf": "15",
         "bars": [],
         "TRADE_TIME_MILLIS": null,
-        "trade_time_ct": null
+        "TRADE_TIME_MILLIS_text": null
       }
     }
   },
@@ -126715,7 +126715,7 @@
         "time_ct": "Thu 11/12 07:05 AM CT"
       }
     ],
-    "count_text": "38",
+    "items_text": "38",
     "cross_counts": {
       "up": 19,
       "down": 18
@@ -126810,7 +126810,7 @@
       "tf": "15",
       "bars": [],
       "TRADE_TIME_MILLIS": null,
-      "trade_time_ct": null
+      "TRADE_TIME_MILLIS_text": null
     }
   },
   "bars_flow": {
@@ -127907,7 +127907,7 @@
       "tf": "1",
       "bars": [],
       "TRADE_TIME_MILLIS": null,
-      "trade_time_ct": null
+      "TRADE_TIME_MILLIS_text": null
     }
   },
   "tape": {

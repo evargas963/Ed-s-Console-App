@@ -124,7 +124,7 @@
       cls = d.classification, // always served (engine.compute_book_microstructure)
       down = window.EdShell.priceDown(); // the header's word while the price's push is down
     // Schwab's book time and its age as served, its time alone while the push is down; none "-"
-    var bookAge = orDash(down ? d.book_time_ct : d.book_when_age_text);
+    var bookAge = orDash(down ? d.BOOK_TIME_text : d.book_when_age_text);
     var rows = [
       [
         "Bid × Ask",

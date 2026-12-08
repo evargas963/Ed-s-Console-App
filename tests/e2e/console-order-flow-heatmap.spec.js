@@ -230,7 +230,7 @@ test("while the push is down the book keeps Schwab's times with no age and says 
   await expect(page.locator("#obBody")).toContainText(CLOSED_BOOK.book_when_age_text);
   await page.clock.runFor(3500); // past the push's 3 s silence
   await expect(page.locator("#obBody .fl-badge")).toHaveText("OFFLINE");
-  await expect(page.locator("#obBody")).toContainText(CLOSED_BOOK.book_time_ct);
+  await expect(page.locator("#obBody")).toContainText(CLOSED_BOOK.BOOK_TIME_text);
   await expect(page.locator("#obBody")).not.toContainText(CLOSED_BOOK.book_when_age_text);
   await expect(page.locator("#obBody")).not.toContainText(CLOSED_BOOK.quote_when_age_text);
 });

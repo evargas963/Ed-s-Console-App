@@ -95,7 +95,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
                 row.REGULAR_MARKET_CHANGE_PERCENT_text +
                 (row.feed_live ? "" : " · " + row.feed_label) +
                 " · last trade " +
-                row.trade_time_ct +
+                row.TRADE_TIME_MILLIS_text +
                 (row.feed_live ? "" : " · " + row.trade_age_text),
             );
         // the whole Desk at the operator's window is measured with his fonts: Bahnschrift, the
@@ -183,7 +183,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
       "BOOK " + every.feed_label,
       all.auction_text,
       every.dedup_partial_text,
-      "Book " + every.book_time_ct,
+      "Book " + every.BOOK_TIME_text,
     ]) {
       await expect(card(page).locator(".liq-body")).toContainText(t);
     }
@@ -260,7 +260,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
         span("NASDAQ_BOOK", "bid") +
         " / " +
         span("NASDAQ_BOOK", "ask"),
-      "NYSE + Nasdaq only — not the whole market · Book " + LIVE_COMP.book_time_ct,
+      "NYSE + Nasdaq only — not the whole market · Book " + LIVE_COMP.BOOK_TIME_text,
     ];
     let at = -1;
     for (const s of order) {
@@ -473,11 +473,11 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     await expect(card(page).locator(".liq-body")).toHaveClass(/stale/);
     await expect(card(page).locator(".liq-body")).toContainText("BOOK OFFLINE");
     await expect(card(page).locator(".liq-body")).toContainText(
-      "NYSE + Nasdaq only — not the whole market · Book " + c.book_time_ct,
+      "NYSE + Nasdaq only — not the whole market · Book " + c.BOOK_TIME_text,
     );
     await expect(card(page).locator(".tdm-src")).toHaveText(
       "Schwab NYSE_BOOK + NASDAQ_BOOK · aggregate, newest quote of each exchange · book " +
-        c.book_time_ct +
+        c.BOOK_TIME_text +
         " · " +
         c.book_age_text +
         " old · not live",

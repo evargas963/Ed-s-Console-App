@@ -699,7 +699,7 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   had not committed refused (D4), but one it left in a spill file, which the next start writes and
   reads. Held in `state/cross_store.py`, each in its place by its time, and served by the `desk`
   panel (`push.desk.desk_events_payload`, window `push.desk.DESK_LOOKBACK`), which counts its items
-  as the queue's heading says it (`count_text`, 0 for none) and counts and words the chart's markers
+  as the queue's heading says it (`items_text`, 0 for none) and counts and words the chart's markers
   before the first bar of the span its chart asks (`markers_off_chart`, the `bars` panel's
   `push.bars.chart_bars`). Enforced by: `tests/test_level_crosses_wire.py`,
   `tests/test_trade_desk_served_v1.py`.

@@ -108,9 +108,14 @@ test("row 1 draws the selected ticker's row and the beat's status words, each fr
   await expect(page.locator("#hBidAsk")).toHaveText(
     SPY.BID_PRICE_text + " × " + SPY.ASK_PRICE_text,
   );
-  await expect(page.locator("#hBidAsk")).toHaveAttribute("title", "quote " + SPY.quote_time_ct);
+  await expect(page.locator("#hBidAsk")).toHaveAttribute(
+    "title",
+    "quote " + SPY.QUOTE_TIME_MILLIS_text,
+  );
   // the trade's time and age stand beside the price they describe
-  await expect(page.locator("#hAge")).toHaveText(SPY.trade_time_ct + " · " + SPY.trade_age_text);
+  await expect(page.locator("#hAge")).toHaveText(
+    SPY.TRADE_TIME_MILLIS_text + " · " + SPY.trade_age_text,
+  );
   await expect(page.locator("#hAge")).toHaveClass("v");
   // each status is the program's one word; its whole line is the title
   await expect(page.locator("#hFeed")).toHaveText(SPY.feed_label);
@@ -179,7 +184,7 @@ test('row 2 draws the market context from its served rows, the volatility index 
       " (" +
       FX.live.REGULAR_MARKET_CHANGE_PERCENT_text +
       ") · last trade " +
-      FX.live.trade_time_ct,
+      FX.live.TRADE_TIME_MILLIS_text,
   );
   await expect(page.locator("#tdmIdx" + vol.display)).toContainText(FX.live.LAST_PRICE_text);
   // the index's next row, with no row of the selected ticker after it: all three draw it, and
@@ -196,7 +201,7 @@ test('row 2 draws the market context from its served rows, the volatility index 
       ") · " +
       FX.closed.feed_label +
       " · last trade " +
-      FX.closed.trade_time_ct +
+      FX.closed.TRADE_TIME_MILLIS_text +
       " · " +
       FX.closed.trade_age_text,
   );
@@ -275,7 +280,9 @@ test("a stopped index stands marked with its time and age; the push silent, the 
     await expect(cell).toHaveClass(/stale/);
     await expect(cell.locator(".mp")).toHaveText(row.LAST_PRICE_text);
     await expect(cell.locator(".mc")).toHaveText(row.REGULAR_MARKET_CHANGE_PERCENT_text);
-    await expect(cell.locator(".mt")).toHaveText(row.trade_time_ct + " · " + row.trade_age_text);
+    await expect(cell.locator(".mt")).toHaveText(
+      row.TRADE_TIME_MILLIS_text + " · " + row.trade_age_text,
+    );
     await expect(cell.locator(".mt")).toBeVisible();
     await expect(cell).toHaveAttribute("title", row.outage);
   }
@@ -287,13 +294,13 @@ test("a stopped index stands marked with its time and age; the push silent, the 
   await expect(page.locator("#hFeed")).toHaveText("OFFLINE");
   await expect(page.locator("#hFeed")).toHaveClass(/neg/);
   await expect(page.locator("#hPx")).toHaveText(SPY.LAST_PRICE_text);
-  await expect(page.locator("#hAge")).toHaveText(SPY.trade_time_ct);
+  await expect(page.locator("#hAge")).toHaveText(SPY.TRADE_TIME_MILLIS_text);
   await expect(page.locator("#hAge")).toHaveClass(/stale/);
   for (const row of FX.market_closed) {
     const cell = cellOf(page, context, row);
     await expect(cell).toHaveClass(/stale/);
     await expect(cell.locator(".mp")).toHaveText(row.LAST_PRICE_text);
-    await expect(cell.locator(".mt")).toHaveText(row.trade_time_ct);
+    await expect(cell.locator(".mt")).toHaveText(row.TRADE_TIME_MILLIS_text);
     await expect(cell).toHaveAttribute("title", "live push down");
   }
   await expect(page.locator("#hLineLabel")).toHaveText("Alert");
@@ -305,7 +312,9 @@ test("a stopped index stands marked with its time and age; the push silent, the 
   await expect(page.locator("#hRecord")).toHaveText(FX.beat.writer.word);
   await expect(page.locator("#hFeed")).toHaveText(SPY.feed_label);
   await expect(page.locator("#hFeed")).toHaveClass("hword");
-  await expect(page.locator("#hAge")).toHaveText(SPY.trade_time_ct + " · " + SPY.trade_age_text);
+  await expect(page.locator("#hAge")).toHaveText(
+    SPY.TRADE_TIME_MILLIS_text + " · " + SPY.trade_age_text,
+  );
   for (const row of FX.market_live) {
     const cell = cellOf(page, context, row);
     await expect(cell).not.toHaveClass(/stale/);
@@ -404,7 +413,9 @@ test("what is wrong takes the news' place on row 2, each the program's own sente
     const cell = cellOf(page, context, row);
     await expect(cell).toHaveClass(/stale/);
     await expect(cell.locator(".mp")).toHaveText(row.LAST_PRICE_text);
-    await expect(cell.locator(".mt")).toHaveText(row.trade_time_ct + " · " + row.trade_age_text);
+    await expect(cell.locator(".mt")).toHaveText(
+      row.TRADE_TIME_MILLIS_text + " · " + row.trade_age_text,
+    );
     await expect(cell).toHaveAttribute("title", row.outage);
   }
   // the recorder is not recording: its word marked in its cell, its whole line on the line
@@ -788,7 +799,7 @@ function contrast(a, b) {
 function knownTexts(frame, alerting) {
   const feed = frame.feed,
     spx = frame.rows.filter((r) => r.ticker === "$SPX")[0];
-  const when = (row) => row.trade_time_ct + " · " + row.trade_age_text;
+  const when = (row) => row.TRADE_TIME_MILLIS_text + " · " + row.trade_age_text;
   const row1 = [
     "SPX",
     spx.LAST_PRICE_text,

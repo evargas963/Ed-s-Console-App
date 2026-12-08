@@ -200,7 +200,7 @@ def test_the_closed_market_book_fixture_is_the_route_contract():
     )
     assert live["top_of_book"]["BID_PRICE"] is not None and live["ages"]["book_stale"] is True
     # the book's mark (operator 2026-12-01): its state word, then Schwab's book time
-    assert live["book_said"] == f"NOT LIVE · {live['book_time_ct']}"
+    assert live["book_said"] == f"NOT LIVE · {live['BOOK_TIME_text']}"
 
 
 def test_the_live_price_rows_fixture_is_the_daemons_rows():
@@ -217,7 +217,9 @@ def test_the_live_price_rows_fixture_is_the_daemons_rows():
         ("SPY", "LIVE", None),
         ("$SPX", "LIVE", None),
     ]
-    assert live["SPY"]["LAST_PRICE"] is not None and live["SPY"]["trade_time_ct"] is not None
+    assert (
+        live["SPY"]["LAST_PRICE"] is not None and live["SPY"]["TRADE_TIME_MILLIS_text"] is not None
+    )
 
 
 def test_with_no_book_held_the_panel_says_why_by_its_cause():

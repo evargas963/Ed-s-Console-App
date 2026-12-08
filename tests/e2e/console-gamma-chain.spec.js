@@ -138,7 +138,7 @@ test.describe("D — Gamma Chain subview", () => {
     // the spot is the header's own row (one producer): Schwab's last trade the panels were made
     // with (757.075), its trade time and age
     await toChain(page);
-    sock.quotes([priceRow("SPY", 757.075, { trade_time_ct: "Thu 11/12 09:30 AM CT" })]);
+    sock.quotes([priceRow("SPY", 757.075, { TRADE_TIME_MILLIS_text: "Thu 11/12 09:30 AM CT" })]);
     await expect(page.locator("#chainBody .chn-head")).toContainText(
       "spot 757.08 · last trade Thu 11/12 09:30 AM CT · 1s",
     );
@@ -323,7 +323,7 @@ test.describe("D — Gamma Chain subview", () => {
     await holdClock(page); // the price's words stand: the push's silence watch never fires
     await toChain(page);
     await expect(volumeCell(page)).toHaveText(volume761(FIRST));
-    sock.quotes([priceRow("SPY", 757.075, { trade_time_ct: "Thu 11/12 09:30 AM CT" })]);
+    sock.quotes([priceRow("SPY", 757.075, { TRADE_TIME_MILLIS_text: "Thu 11/12 09:30 AM CT" })]);
     const head = page.locator("#chainBody .chn-head");
     const SAID = "spot 757.08 · last trade Thu 11/12 09:30 AM CT · 1s";
     await expect(head).toContainText(SAID);
