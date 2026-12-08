@@ -13,7 +13,9 @@ what it holds, the function that makes its value, and where the value comes from
 - `clock:<event>`: our clock's reading at that event (AGENTS.md rule 8);
 - `derived:<producer>`: a value of `docs/derived_register.md`, computed by that producer, which the
   register names, as the served half says it;
-- `ours:<what>`: made by the program, by the row's writer.
+- `ours:<what>`: made by the program, by the row's writer;
+- `retired:<date>`: written by nothing since that day (the operator's decision), its rows kept as
+  history; its writer is `none`, and no INSERT of the Recorder writes it.
 
 A name alone ties nothing: `day` is a field of Schwab's /chains answer and the Eastern Time day of
 our own checkpoint. So each column names its source outright, and a column added to the schema
@@ -23,7 +25,9 @@ the served one, `docs/served_fields.csv`) and a writer that does not exist each 
 
 from __future__ import annotations
 
+import ast
 import re
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -34,7 +38,10 @@ from tests.shared_helpers import defined, dictionary_rows, off_schwabs_list, ori
 pytestmark = pytest.mark.rail
 
 ROOT = Path(__file__).resolve().parent.parent
-KINDS = ("schwab", "unlisted", "http", "asked", "watchlist", "clock", "derived", "ours")
+KINDS = ("schwab", "unlisted", "http", "asked", "watchlist", "clock", "derived", "ours", "retired")
+#: the writer of a retired column: nothing writes it
+RETIRED_WRITER = "none"
+INSERT = re.compile(r"INSERT (?:OR \w+ )?INTO (\w+)\s*\(([^)]*)\)")
 TABLE = re.compile(r"CREATE TABLE IF NOT EXISTS (\w+) \((.*?)\n\);", re.DOTALL)
 COLUMN = re.compile(r"^\s+(\w+)\s+(?:TEXT|REAL|INTEGER|BLOB)\b", re.MULTILINE)
 
@@ -76,9 +83,44 @@ def test_every_schwab_source_is_a_field_on_schwabs_list(half: str) -> None:
 
 
 def test_every_writer_is_a_function_the_repository_holds() -> None:
-    """Each row's writer names a function or method that exists."""
-    gone = sorted({r["writer"] for r in _rows() if not defined(r["writer"])})
+    """Each row's writer names a function or method that exists; a retired column's is none."""
+    gone = sorted({r["writer"] for r in _rows() if not defined(r["writer"]) and not _retired(r)})
     assert not gone, gone
+
+
+def _retired(row: dict[str, str]) -> bool:
+    """Whether a row is a retired column's: its one source `retired:<date>`, its writer none."""
+    return origins(row["source"])[0].startswith("retired:") and row["writer"] == RETIRED_WRITER
+
+
+def test_a_retired_column_is_written_by_no_insert_and_names_its_day() -> None:
+    """A retired column has one source, the day it was retired, and no INSERT writes it.
+
+    Its rows recorded before that day are kept as history (operator, messages 58, 59 and 62 to
+    64); a column the Recorder still writes is not retired, whatever its row says.
+    """
+    # every statement of the Recorder, the only writer (AGENTS.md: Recorder): each string of its
+    # source, and the two it builds when loaded (the crosses' and the chain captures')
+    source = ast.parse(Path(stream_spine.__file__).read_text(encoding="utf-8"))
+    statements = [
+        n.value
+        for n in ast.walk(source)
+        if isinstance(n, ast.Constant) and isinstance(n.value, str)
+    ] + [stream_spine._CROSS_INSERT, stream_spine.CAPTURE_INSERT_SQL]
+    written = {
+        (m[1], column.strip())
+        for sql in statements
+        for m in INSERT.finditer(sql)
+        for column in m[2].split(",")
+    }
+    assert written, "no INSERT read from the Recorder"
+    retired = [r for r in _rows() if any(o.startswith("retired:") for o in origins(r["source"]))]
+    assert retired, "no retired column: this test then guards nothing"
+    for r in retired:
+        assert len(origins(r["source"])) == 1, r
+        assert _retired(r), r
+        assert date.fromisoformat(r["source"].removeprefix("retired:")), r
+        assert (r["table"], r["column"]) not in written, r
 
 
 def test_every_derived_source_is_a_producer_the_register_names() -> None:

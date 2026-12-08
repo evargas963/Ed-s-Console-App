@@ -93,6 +93,8 @@ ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("schwab", "derived", "text", "clock", "asked", "ours")
 #: the fields not traced to their source yet: none, so a field served with no source fails
 UNTRACED = 0
+#: served fields holding a plain dict, whose keys no row checks (measured 2026-12-08); only falls
+PLAIN_MAPS = 32
 PRICE_ROW = "live_price_rows.PriceRow"
 LEG = "push.chain.ChainLeg"
 PANEL = "push.contract.ContractPanel"
@@ -332,6 +334,52 @@ def test_every_traced_row_says_what_the_field_holds_and_where_it_comes_from() ->
 def test_the_untraced_fields_only_fall() -> None:
     """The fields with no source yet number UNTRACED: tracing a record lowers it there too."""
     assert sum(r["source"] == "untraced" for r in _rows()) == UNTRACED
+
+
+def _holds_a_plain_map(kind: object) -> bool:
+    """Whether `kind` holds a dict or a Mapping at any depth outside a typed record."""
+    origin = typing.get_origin(kind)
+    if kind is dict or origin in (dict, Mapping):
+        return True
+    if isinstance(kind, typing.TypeAliasType):
+        return _holds_a_plain_map(kind.__value__)
+    if typing.is_typeddict(origin or kind):
+        return False
+    return any(_holds_a_plain_map(part) for part in typing.get_args(kind))
+
+
+def _plain_maps(kind: object, out: set[tuple[str, str]], seen: set[object]) -> None:
+    """Add to `out` each (record, field) reached from `kind` whose value holds a plain map."""
+    generic = typing.get_origin(kind)
+    of_generic = generic is not None and typing.is_typeddict(generic)
+    record = generic if of_generic else kind
+    if isinstance(kind, typing.TypeAliasType):
+        _plain_maps(kind.__value__, out, seen)
+    elif isinstance(record, type) and typing.is_typeddict(record):
+        if kind not in seen:
+            seen.add(kind)
+            given = _parameters(record, kind) if of_generic else {}
+            for field, held in _record_fields(record, given).items():
+                if _holds_a_plain_map(held):
+                    out.add((f"{record.__module__}.{record.__qualname__}", field))
+                _plain_maps(held, out, seen)
+    else:
+        for part in typing.get_args(kind):
+            _plain_maps(part, out, seen)
+
+
+def test_the_served_fields_holding_a_plain_map_only_fall() -> None:
+    """A served field holding a dict has keys no row of the dictionary checks: PLAIN_MAPS of them.
+
+    Keyed by names (a bar's `o`, `h`, `l`, `c`), its keys are fields reaching the page untyped
+    (AGENTS.md rule 12: a value crossing a boundary is a typed record), and typing it as a record
+    gives each its row. Keyed by data (an expiry, a venue), its key type says so (a `type` alias
+    the dictionary names). Either way the count falls.
+    """
+    out: set[tuple[str, str]] = set()
+    for kind in _roots().values():
+        _plain_maps(kind, out, set())
+    assert len(out) == PLAIN_MAPS, sorted(out)
 
 
 def test_every_derived_source_is_a_producer_the_register_names() -> None:

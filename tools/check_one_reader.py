@@ -6,25 +6,26 @@ Schwab spells it, an uppercase streamer field (`LAST_PRICE`, `DELTA`), a camelCa
 base and from the pull request, so removing a row does not take a field out.
 
 A module reads a field raw when its code takes it out of a mapping by that name: `x["NAME"]`,
-`x.get("NAME")`, `x.pop("NAME")` or `"NAME" in x` / `not in x`, the name written as text or as a
-module-level constant holding it (`K = "LAST_PRICE"` ... `x.get(K)`). A write (`x["NAME"] = v`) and
-a type (`Literal["NAME"]`) are not reads, and neither is `m["NAME"]` where `m` is a parameter or a
-name annotated in the function as a TypedDict the same module declares or imports by name from a
-module of the repository that declares it, a class built on one, a union of them (`A | None`) or a
-`type` alias of such a union: our record, whose field carries Schwab's name (rule 3), not Schwab's
-message (a record imported from a module the repository does not hold is not seen as one). For each
-field,
-the Python modules of every folder but `tests/` that read it are found at the merge base and on
-the pull request, and the pull request is refused when a module that did not read the field at the
-merge base reads it and the field is then read by more than one module. Moving a field's one
-reader and bringing readers into one parser pass; renaming one of several readers is refused like
-a new one. Reads through a helper, a constant imported from another module, a loop over a table of
-names, `getattr`, `itemgetter` or a `match` pattern are not seen. A field is keyed by its last
-name, so two Schwab fields that share one (a quote's BID_PRICE and a book level's) count together,
-and a module reading a key of the same name from any other mapping counts as a reader: our own
-record read untyped, or another program's answer (Claude Code's hook `command`). `--list` names each
-field read by name in more than one module: the candidates to check, each one either a second
-reader to remove or one of those cases.
+`x.get("NAME")`, `x.pop("NAME")` or `"NAME" in x` / `not in x`, the name written as text, as a
+module-level constant holding it (`K = "LAST_PRICE"` ... `x.get(K)`), the module's own or one it
+imports by name from a module of the repository, or as a loop's name over a tuple, list or set of
+names, written out or a constant (`for k in ("BID_PRICE", "ASK_PRICE"): x[k]` reads both). A
+write (`x["NAME"] = v`) and a type (`Literal["NAME"]`) are not reads, and neither is `m["NAME"]`
+where `m` is a parameter or a name annotated in the function as a TypedDict the same module
+declares or imports by name from a module of the repository that declares it, a class built on
+one, a union of them (`A | None`) or a `type` alias of such a union: our record, whose field
+carries Schwab's name (rule 3), not Schwab's message (a record imported from a module the
+repository does not hold is not seen as one). For each field, the Python modules of every folder
+but `tests/` that read it are found at the merge base and on the pull request, and the pull
+request is refused when a module that did not read the field at the merge base reads it and the
+field is then read by more than one module. Moving a field's one reader and bringing readers into
+one parser pass; renaming one of several readers is refused like a new one. Reads through a helper
+taking the name as an argument, `getattr`, `itemgetter` or a `match` pattern are not seen. A field
+is keyed by its last name, so two Schwab fields that share one (a quote's BID_PRICE and a book
+level's) count together, and a module reading a key of the same name from any other mapping counts
+as a reader: our own record read untyped, or another program's answer (Claude Code's hook
+`command`). `--list` names each field read by name in more than one module: the candidates to
+check, each one either a second reader to remove or one of those cases.
 
     python -m tools.check_one_reader --base origin/main      (or --list)
 Exit 0: no module began reading a field that has another reader. Exit 1: refused, each field and
@@ -48,6 +49,8 @@ from types import MappingProxyType
 FIELDS_CSV = "docs/schwab_fields.csv"
 #: no module's records: one module's source judged alone (the census's keys_read, the tests)
 NO_MODULES: Mapping[str, set[str]] = MappingProxyType({})
+#: no module's constants: one module's source judged alone
+NO_CONSTANTS: Mapping[str, Mapping[str, frozenset[str]]] = MappingProxyType({})
 
 
 class ToolError(Exception):
@@ -75,8 +78,21 @@ def schwab_fields(text: str) -> set[str]:
     return out
 
 
-def _constants(tree: ast.Module) -> dict[str, str]:
-    """Module-level names bound once to a text (`K = "LAST_PRICE"`, `K: Final = "LAST_PRICE"`)."""
+def _texts(node: ast.AST) -> frozenset[str] | None:
+    """Return the texts `node` writes: one (`"LAST_PRICE"`) or a tuple, list or set of them."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return frozenset({node.value})
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and len(node.args) == 1:
+        node = node.args[0] if node.func.id in {"frozenset", "set", "tuple", "list"} else node
+    if isinstance(node, (ast.Tuple, ast.List, ast.Set)) and node.elts:
+        held = [_texts(e) for e in node.elts]
+        if all(h is not None and len(h) == 1 for h in held):
+            return frozenset().union(*(h for h in held if h is not None))
+    return None
+
+
+def _constants(tree: ast.Module) -> dict[str, frozenset[str]]:
+    """Module-level names bound to a text or a tuple, list or set of texts (`K = "LAST_PRICE"`)."""
     out = {}
     for node in tree.body:
         if isinstance(node, ast.Assign):
@@ -85,10 +101,64 @@ def _constants(tree: ast.Module) -> dict[str, str]:
             targets, value = [node.target], node.value
         else:
             continue
-        if isinstance(value, ast.Constant) and isinstance(value.value, str):
+        held = _texts(value)
+        if held is not None:
             for target in targets:
                 if isinstance(target, ast.Name):
-                    out[target.id] = value.value
+                    out[target.id] = held
+    return out
+
+
+def declared_constants(sources: Mapping[str, str]) -> dict[str, dict[str, frozenset[str]]]:
+    """Map each module of `sources` (path -> text) by its dotted name to its constants."""
+    return {_dotted(path): _constants(ast.parse(src)) for path, src in sources.items()}
+
+
+def _dotted(path: str) -> str:
+    """Return a module's dotted name from its path (`feed/stream.py` -> `feed.stream`)."""
+    return path.removesuffix(".py").removesuffix("/__init__").replace("/", ".")
+
+
+def _named(
+    tree: ast.Module, constants: Mapping[str, Mapping[str, frozenset[str]]]
+) -> dict[str, frozenset[str]]:
+    """Return the module's constants and those it imports by `from m import K` from ours."""
+    out: dict[str, frozenset[str]] = {}
+    for n in tree.body:
+        if not isinstance(n, ast.ImportFrom) or n.level or n.module not in constants:
+            continue
+        held = constants[str(n.module)]
+        out |= {
+            a.name if a.asname is None else a.asname: held[a.name]
+            for a in n.names
+            if a.name in held
+        }
+    return out | _constants(tree)
+
+
+def _loop_bound(tree: ast.Module, named: Mapping[str, frozenset[str]]) -> dict[int, frozenset[str]]:
+    """Map each use of a loop's name to the texts it runs over (`for k in ("BID", "ASK"): m[k]`).
+
+    A `for` or a comprehension over a tuple, list or set of texts, written out or a constant of
+    `named`, binds its name to each text in turn; each use of that name inside the loop is one.
+    """
+    out: dict[int, frozenset[str]] = {}
+    for n in ast.walk(tree):
+        if isinstance(n, (ast.For, ast.AsyncFor)):
+            pairs, scope = [(n.target, n.iter)], n
+        elif isinstance(n, (ast.ListComp, ast.SetComp, ast.GeneratorExp, ast.DictComp)):
+            pairs, scope = [(g.target, g.iter) for g in n.generators], n
+        else:
+            continue
+        for target, over in pairs:
+            held = named.get(over.id) if isinstance(over, ast.Name) else _texts(over)
+            if held is None or not isinstance(target, ast.Name):
+                continue
+            out |= {
+                id(u): held
+                for u in ast.walk(scope)
+                if isinstance(u, ast.Name) and u.id == target.id and isinstance(u.ctx, ast.Load)
+            }
     return out
 
 
@@ -155,12 +225,7 @@ def _base_name(base: ast.expr) -> str | None:
 
 def declared_records(sources: dict[str, str]) -> dict[str, set[str]]:
     """Map each module of `sources` (path -> text) by its dotted name to the records it declares."""
-    return {
-        path.removesuffix(".py").removesuffix("/__init__").replace("/", "."): _records(
-            ast.parse(src)
-        )
-        for path, src in sources.items()
-    }
+    return {_dotted(path): _records(ast.parse(src)) for path, src in sources.items()}
 
 
 def _imported_records(tree: ast.Module, declared: Mapping[str, set[str]]) -> set[str]:
@@ -231,26 +296,40 @@ def _record_reads(tree: ast.Module, declared: Mapping[str, set[str]]) -> set[int
 
 
 def fields_read(
-    src: str, fields: set[str], declared: Mapping[str, set[str]] = NO_MODULES
+    src: str,
+    fields: set[str],
+    declared: Mapping[str, set[str]] = NO_MODULES,
+    constants: Mapping[str, Mapping[str, frozenset[str]]] = NO_CONSTANTS,
 ) -> set[str]:
     """Return the Schwab fields this module takes out of a mapping by name.
 
-    `declared` maps each module of the repository to the records it declares (declared_records).
+    `declared` maps each module of the repository to the records it declares (declared_records),
+    `constants` to the texts its constants hold (declared_constants).
     """
-    return keys_read(src, declared) & fields
+    return keys_read(src, declared, constants) & fields
 
 
-def keys_read(src: str, declared: Mapping[str, set[str]] = NO_MODULES) -> set[str]:
-    """Return every key this module reads out of a mapping: a text, or a name bound to one."""
+def keys_read(
+    src: str,
+    declared: Mapping[str, set[str]] = NO_MODULES,
+    constants: Mapping[str, Mapping[str, frozenset[str]]] = NO_CONSTANTS,
+) -> set[str]:
+    """Return every key this module reads out of a mapping.
+
+    A key is a text, a constant holding one (the module's own or one it imports from a module of
+    `constants`), or a loop's name over a tuple, list or set of texts, which reads each of them.
+    """
     tree = ast.parse(src)
-    named = _constants(tree)
+    named = _named(tree, constants)
+    looped = _loop_bound(tree, named)
 
-    def key(node: ast.AST) -> str | None:
+    def key(node: ast.AST) -> frozenset[str]:
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
-            return node.value
-        if isinstance(node, ast.Name):
-            return named.get(node.id)
-        return None
+            return frozenset({node.value})
+        if id(node) in looped:
+            return looped[id(node)]
+        held = named.get(node.id, frozenset()) if isinstance(node, ast.Name) else frozenset()
+        return held if len(held) == 1 else frozenset()
 
     def literal(node: ast.AST) -> bool:
         """Whether `node` is `Literal` (`Literal["NAME"]` is a type's value, no mapping)."""
@@ -259,7 +338,7 @@ def keys_read(src: str, declared: Mapping[str, set[str]] = NO_MODULES) -> set[st
         )
 
     ours = _record_reads(tree, declared)
-    found = set()
+    found: set[str] = set()
     for n in ast.walk(tree):
         if isinstance(n, ast.Subscript) and isinstance(n.ctx, ast.Load) and not literal(n.value):
             if id(n) in ours:
@@ -280,8 +359,7 @@ def keys_read(src: str, declared: Mapping[str, set[str]] = NO_MODULES) -> set[st
             k = key(n.left)
         else:
             continue
-        if k is not None:
-            found.add(k)
+        found |= k
     return found
 
 
@@ -301,10 +379,10 @@ def readers(root: Path, rev: str, fields: set[str]) -> dict[str, set[str]]:
             ast.parse(src)
         except SyntaxError as e:
             raise ToolError(f"{rev}:{path} does not parse: {e}") from e
-    declared = declared_records(sources)
+    declared, constants = declared_records(sources), declared_constants(sources)
     out: dict[str, set[str]] = {}
     for path, src in sources.items():
-        for name in fields_read(src, fields, declared):
+        for name in fields_read(src, fields, declared, constants):
             out.setdefault(name, set()).add(path)
     return out
 

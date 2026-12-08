@@ -122,6 +122,32 @@ def test_a_read_through_an_annotated_module_constant_is_a_read():
     assert cor.fields_read(source, {"LAST_PRICE", "LAST_SIZE"}) == {"LAST_PRICE"}
 
 
+def test_a_read_in_a_loop_over_names_or_by_an_imported_constant_is_a_read():
+    """INDUCED: push/book.py's side loop and a constant imported from a module of ours.
+
+    A loop or a comprehension over a tuple, list or set of texts, written out or a constant,
+    reads each text; a constant imported by name from the module of the repository that binds it
+    reads its text. A tuple used whole as one key reads none of its texts, and a name imported
+    from a module the repository does not hold is not seen.
+    """
+    fields = {"BID_PRICE", "ASK_PRICE", "LAST_PRICE"}
+    written = 'def sides(m):\n    return [m[k] for k in ("BID_PRICE", "ASK_PRICE")]\n'
+    assert cor.fields_read(written, fields) == {"BID_PRICE", "ASK_PRICE"}
+    constant = (
+        'SIDES = ("BID_PRICE", "ASK_PRICE")\n\n\n'
+        "def sides(m):\n    out = []\n    for k in SIDES:\n        out.append(m.get(k))\n"
+        "    return out\n"
+    )
+    assert cor.fields_read(constant, fields) == {"BID_PRICE", "ASK_PRICE"}
+    whole = 'SIDES = ("BID_PRICE", "ASK_PRICE")\n\n\ndef pair(m):\n    return m[SIDES]\n'
+    assert cor.fields_read(whole, fields) == set()
+    constants = cor.declared_constants({"feed/names.py": 'LAST = "LAST_PRICE"\n'})
+    assert constants == {"feed.names": {"LAST": frozenset({"LAST_PRICE"})}}
+    imported = "from feed.names import LAST as L\n\n\ndef spot(m):\n    return m[L]\n"
+    assert cor.fields_read(imported, fields, cor.NO_MODULES, constants) == {"LAST_PRICE"}
+    assert cor.fields_read(imported, fields) == set()
+
+
 def test_a_read_of_a_record_the_module_declares_is_no_read_of_schwabs_field():
     """INDUCED: stream_spine's Gamma Total row, its record's price in Schwab's name LAST_PRICE.
 
