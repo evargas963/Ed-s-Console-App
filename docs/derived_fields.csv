@@ -144,6 +144,7 @@ confluence_score,How many levels the zone holds,derived:calc.liquidity_value_eng
 contract,The option contract the page asked for; as its symbol,asked:contract
 contract_volume,"A contract's volume today as the chain screens show it: the stream's or its /quotes answer's, whichever Schwab timed newest; /chains' until one has a value; None with none",schwab:chains.callExpDateMap.*.totalVolume|schwab:chains.putExpDateMap.*.totalVolume|schwab:quotes.quote.totalVolume|schwab:streaming.LevelOneOption.TOTAL_VOLUME|derived:calc.math_exposure_core.overlay_contract
 contract_volume_text,A contract's volume today as the screen shows it,text:contract_volume
+contracts,"The contracts behind a heatmap cell in each column drawn: every call's and every put's symbol as Schwab listed it, gathered by (expiry, strike); its CellContracts",schwab:chains.callExpDateMap.*.symbol|schwab:chains.putExpDateMap.*.symbol|ours:server.project_gamma_surface
 contracts_used,How many contracts the exposures were computed from,derived:calc.math_exposure_core.compute_exposures_by_strike
 contracts_used_text,The contracts used as the screen shows the count,text:contracts_used
 count_text,"A count as its heading says it in words: how many items a queue holds; how many of a direction's opens followed the gap, of how many",text:items|derived:open_gap.open_gap_record
@@ -555,6 +556,7 @@ summed,Whether the row is in the summary: its call and its put both have a book,
 summed_text,Which strikes the summary sums in words: those whose call and put both have a Schwab book,derived:calc.option_book.summary
 summary,Where today's value area sits against the prior day's and VWAP against today's; its ValueSummary; None when the snapshot reads none,derived:calc.liquidity_value_engine.value_area_relation|derived:calc.liquidity_value_engine.vwap_against_value
 surface_seq,The grid's revision: new with every publication and restamp,ours:server._publish_levels
+symbols,"A heatmap cell's side on the stream, its contracts: each symbol as Schwab listed it, gathered for the side's stream state",schwab:chains.callExpDateMap.*.symbol|schwab:chains.putExpDateMap.*.symbol|ours:server._stamp_gamma_surface_cell_stream_state
 symbols_held,How many symbols a feed is subscribed to at the check,ours:app.market_data.schwab.streaming.capture.record_feed_status
 symbols_json,The symbols the request named; a JSON list,asked:keys
 tags,The key levels whose price is nearest this strike; each its Level with its own price,derived:push.confluence._tags
