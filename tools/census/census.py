@@ -331,7 +331,16 @@ add(S, "product modules doing math (target: one Calculators part)", "shape", "as
 
 for ln in run([PY, "-m", "tools.check_one_reader", "--list"]).splitlines():
     if "modules:" in ln:
-        add(S, "second readers of a Schwab field", "3", "tools.check_one_reader --list", ln.strip())
+        # one row per module beyond a field's first reader, the tool's own measure (second_readers)
+        field, modules = ln.strip().split(" modules: ", 1)
+        for extra in sorted(modules.split(", "))[1:]:
+            add(
+                S,
+                "second readers of a Schwab field",
+                "3",
+                "tools.check_one_reader --list",
+                f"{field.rsplit(':', 1)[0]}: {extra}",
+            )
 
 by_blob = collections.defaultdict(list)
 for f, b in blobs.items():
