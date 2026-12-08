@@ -9758,7 +9758,7 @@
       }
     ],
     "levels_age_text": "17h",
-    "levels_said": "CLOSE \u00b7 Thu 10/22 03:15 PM CT",
+    "levels_state_text": "CLOSE \u00b7 Thu 10/22 03:15 PM CT",
     "levels_stale_reason": "",
     "levels_state": "CLOSE",
     "levels_time_ct": "Thu 10/22 03:15 PM CT",
@@ -19525,7 +19525,7 @@
       }
     ],
     "levels_age_text": "17h",
-    "levels_said": "CLOSE \u00b7 Thu 10/22 03:15 PM CT",
+    "levels_state_text": "CLOSE \u00b7 Thu 10/22 03:15 PM CT",
     "levels_stale_reason": "",
     "levels_state": "CLOSE",
     "levels_time_ct": "Thu 10/22 03:15 PM CT",
@@ -26271,7 +26271,7 @@
       }
     ],
     "levels_age_text": "44h",
-    "levels_said": "NOT LIVE \u00b7 Fri 08/28 03:00 PM CT",
+    "levels_state_text": "NOT LIVE \u00b7 Fri 08/28 03:00 PM CT",
     "levels_stale_reason": "the market session is unknown",
     "levels_state": "NOT LIVE",
     "levels_time_ct": "Fri 08/28 03:00 PM CT",
