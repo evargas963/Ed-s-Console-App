@@ -497,7 +497,7 @@ def test_a_pull_request_is_opened_only_for_a_named_group_or_his_override(tmp_pat
 
 
 #: what each section's judgment says when the description misses it, in SECTIONS' order
-GROUP_SAYS, BEDROCK_SAYS, BEST_SAYS, FAILURES_SAYS, PROOF_SAYS, CENSUS_SAYS = (
+GROUP_SAYS, BEDROCK_SAYS, BEST_SAYS, FAILURES_SAYS, PROOF_SAYS, TEST_CHANGES_SAYS, CENSUS_SAYS = (
     s for _h, _p, s in SECTIONS
 )
 #: a Best practice section as message 606 asks for one: the practice, its source, the measurement
@@ -519,7 +519,7 @@ _FILLED = (
     + _BEDROCK
     + "\n## Best practice\n"
     + _BEST
-    + "\n## Proof\nUnit tier: 12 passed.\n\n"
+    + "\n## Proof\nUnit tier: 12 passed.\n\n## Test changes\nnone\n\n"
     + _PR_1058
 )
 
@@ -538,7 +538,13 @@ def test_one_judgment_of_a_description_serves_the_guard_and_locks():
     assert len(judged) == 1 and judged[0]["working-directory"] == "judge", "the base's judgment"
     template = (REPO / ".github" / "pull_request_template.md").read_text(encoding="utf-8")
     assert body_faults(template) == [s for _h, _p, s in SECTIONS], "guidance fills no section"
-    assert body_faults(_PR_1058) == [GROUP_SAYS, BEDROCK_SAYS, BEST_SAYS, PROOF_SAYS]
+    assert body_faults(_PR_1058) == [
+        GROUP_SAYS,
+        BEDROCK_SAYS,
+        BEST_SAYS,
+        PROOF_SAYS,
+        TEST_CHANGES_SAYS,
+    ]
     assert body_faults(_FILLED) == []
     grouped = _FILLED.replace("The census's doc contradictions, closed whole.", "<!-- what it\n-->")
     assert body_faults(grouped) == [GROUP_SAYS]
@@ -550,6 +556,9 @@ def test_one_judgment_of_a_description_serves_the_guard_and_locks():
     census = _FILLED.replace("123 -> 123", "unchanged")
     assert body_faults(census) == [CENSUS_SAYS]
     assert body_faults(_FILLED.replace("## Failure modes", "## Failures")) == [FAILURES_SAYS]
+    # message 70: every description says which expectations it moves, or none (rule 22)
+    unsaid = _FILLED.replace("## Test changes\nnone\n", "")
+    assert body_faults(unsaid) == [TEST_CHANGES_SAYS]
     # message 606: the practice is sourced and measured, never "the simplest thing to build"
     easiest = ("", "The simplest thing to build.\n", "Best practice, measured (docs/SOURCES.md).\n")
     for best in easiest:
