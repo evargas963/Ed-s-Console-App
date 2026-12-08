@@ -273,6 +273,7 @@ imbalance,The bid total less the ask total over their sum; None when a side has 
 imbalance_text,The imbalance as the screen shows it: three decimals,text:imbalance
 interpretation_notes,The zone's note in words: which levels it holds,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones
 item_key,"What tells a Desk queue item from every other: x and a cross's id; cw or pw (a wall breached); ls (stale levels)",ours:push.desk._cross_items|ours:push.desk._terrain_items
+item_source,"Where a Desk item comes from: level_crosses or gamma levels",ours:push.desk._cross_items|ours:push.desk._terrain_items
 items,"The entries a list holds, newest first: the Desk queue's events; the news line's stories",derived:push.desk.desk_events_payload|derived:state.news_store.take
 iv,The strike's volatility: the blend of Schwab's volatility over its calls and puts; in percent; None when not known,derived:calc.confluence_composite.iv_by_strike
 iv_change,The strike's volatility blend now less at the look-back's start; in vol points; None when not known,derived:calc.option_window.strike_look_back
@@ -542,7 +543,6 @@ spot_line,Whether the live price sits under this strike: where the spot line is 
 spot_source,The word streaming_plane while the row holds a price; None with no price,ours:live_price_rows.price_row
 spread_pts,The ticker's ask less its bid; in points; None without both,derived:calc.order_flow.compute_book_microstructure
 spread_pts_text,The spread as the screen shows it,text:spread_pts
-src,"Where a Desk item comes from: level_crosses or gamma levels",ours:push.desk._cross_items|ours:push.desk._terrain_items
 stale,How many of them have streamed but are not delivered now,derived:push.surface._stream_coverage
 staleness,The terrain's own time; its LevelStamp,ours:push.levels._stamp
 start_text,The window's first minute as the screen shows it; in Central Time; None with no window,derived:push.confluence._window_start
