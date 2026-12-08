@@ -1066,7 +1066,9 @@ def test_the_prior_days_levels_are_schwabs_daily_candle_and_the_snapshots_time_i
         zones: Any = push_liquidity.liquidity_snapshot("SPY", closed)
     finally:
         forget_bars("SPY", "TSLA")
-    (prices,) = (r["source"] for r in _rows() if (r["record"], r["field"]) == (SESSION, "price"))
+    (prices,) = (
+        r["source"] for r in _rows() if (r["record"], r["field"]) == (SESSION, "key_level_price")
+    )
     candle_fields = {o.removeprefix(CANDLE) for o in origins(prices) if o.startswith(CANDLE)}
     assert candle_fields == set(PRIOR_DAY.values()), candle_fields
     rows = {r["id"]: r for r in panel["levels"]}
@@ -1077,7 +1079,7 @@ def test_the_prior_days_levels_are_schwabs_daily_candle_and_the_snapshots_time_i
     )
     assert len({candle[name] for name in PRIOR_DAY.values()}) == len(PRIOR_DAY)
     for level, name in PRIOR_DAY.items():
-        assert rows[level]["price"] == candle[name], level
+        assert rows[level]["key_level_price"] == candle[name], level
     newest = max(r["bar_start_ms"] for r in LEVEL_BARS if r["key"] == "SPY")
     (stamp,) = (
         r["source"]
@@ -1241,7 +1243,9 @@ def test_the_matrixs_prior_close_is_the_close_of_schwabs_daily_candle() -> None:
     chain's instant. Its PDC level is at the close of the newest daily candle before that day
     (Tuesday 10-06), which differs from the day before's. Read here, never changed (rule 21).
     """
-    (prices,) = (r["source"] for r in _rows() if (r["record"], r["field"]) == (KEY_LEVEL, "price"))
+    (prices,) = (
+        r["source"] for r in _rows() if (r["record"], r["field"]) == (KEY_LEVEL, "key_level_price")
+    )
     assert CANDLE + "close" in origins(prices), prices
     at = TSLA.now
     forget_bars("SPY", "TSLA")
@@ -1267,7 +1271,7 @@ def test_the_matrixs_prior_close_is_the_close_of_schwabs_daily_candle() -> None:
         if et_date(c["datetime"] / 1000) < at.date()
     ]
     assert before[-1] != before[-2]
-    assert level["price"] == before[-1] and level["lane"] == "session"
+    assert level["key_level_price"] == before[-1] and level["lane"] == "session"
 
 
 def test_the_heatmaps_strikes_columns_and_contracts_are_schwabs_chain() -> None:

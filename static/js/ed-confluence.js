@@ -180,8 +180,8 @@
       unit: "contracts",
       title: "Contracts traded at the strike, calls and puts.",
       text: "volume_text",
-      value: "volume",
-      peak: "volume",
+      value: "look_volume",
+      peak: "look_volume",
       reason: "volume_reason",
       hover: "volume_hover",
     },
@@ -276,7 +276,7 @@
         .map(function (c) {
           return (
             '<button type="button" data-lookback="' +
-            esc(c.key) +
+            esc(c.choice_key) +
             '"' +
             (c.on ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') +
             ">" +
@@ -502,7 +502,7 @@
       esc(orDash(h.text)) +
       (h.estimate_said ? " <small>" + esc(h.estimate_said) + "</small>" : "") +
       "</div><p>" +
-      esc(orDash(h.note)) +
+      esc(orDash(h.move_note)) +
       "</p>" +
       (h.record ? '<p class="cm-record">Record: ' + esc(h.record) + "</p>" : "") +
       (h.grade_text ? '<p class="cm-grade">' + esc(h.grade_text) + "</p>" : "") +
@@ -543,7 +543,7 @@
           '</label><strong class="' +
           esc(c.tone) +
           '">' +
-          esc(orDash(c.value)) +
+          esc(orDash(c.value_text)) +
           "</strong>" +
           (c.sub ? "<small>" + esc(c.sub) + "</small>" : "") +
           "</div>"
@@ -628,7 +628,7 @@
       : '<div class="status">' + esc(orDash(body.reason)) + "</div>";
     box.innerHTML =
       '<div class="cm-page">' +
-      headline(body.headline) +
+      headline(body.composite_headline) +
       '<div class="summary">' +
       cards(body.cards) +
       '</div><div class="status"><span>' +

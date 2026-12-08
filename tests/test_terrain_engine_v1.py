@@ -102,7 +102,7 @@ def test_real_chain_produces_a_complete_payload() -> None:
     snap = compute_terrain("SPY", chain, spot, now=NOW, sessions=sessions())
 
     assert snap.ticker == "SPY"
-    assert snap.spot == spot
+    assert snap.computed_spot == spot
     assert snap.schema_version == TERRAIN_SCHEMA_VERSION
     assert snap.contracts_used > 0
     assert snap.strikes_used > 0

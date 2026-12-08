@@ -30,7 +30,7 @@ def _vanna(chain, spot, now) -> float | None:
 
     None when a strike's net vanna is not known.
     """
-    books = compute_terrain("TSLA", chain, spot, now=now, sessions=sessions()).books
+    books = compute_terrain("TSLA", chain, spot, now=now, sessions=sessions()).exposure_books
     nets = [b["net_vanna"] for book, _diag in books.values() for b in book.values()]
     known = [n for n in nets if n is not None]
     return sum(known) if len(known) == len(nets) else None

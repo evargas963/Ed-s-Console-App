@@ -172,9 +172,9 @@ class _Record:
             volume, iv = _value(self.volume_at[j]), _value(self.iv_at[j])
             totals = [held[j] for held in self.totals_at]
         return LookBack(
-            volume=(volume, self.volume),
-            iv=(iv, self.iv),
-            totals=(
+            volume_ends=(volume, self.volume),
+            iv_ends=(iv, self.iv),
+            window_totals=(
                 self.totals[0] - totals[0],
                 self.totals[1] - totals[1],
                 self.totals[2] - totals[2],

@@ -323,7 +323,7 @@ def expiry_asked(t: str, now: float, params: dict[str, Any]) -> ExpiryAsked:
         None
         if held is None or not held.snap.expiries
         else front_expiry(
-            held.chain,
+            held.sent_chain,
             datetime.fromtimestamp(now, ET),
             sessions=sessions(),
             product=option_close_product(t),

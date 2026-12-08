@@ -117,7 +117,7 @@ def _crosses(body: push_desk.DeskQueue) -> list[push_desk.CrossItem]:
     crosses: list[push_desk.CrossItem] = []
     for it in body["items"]:
         if it["dom"] == "LEVELS":
-            assert "price" in it, it  # a cross carries its level's price
+            assert "level_value" in it, it  # a cross carries its level's price
             crosses.append(it)
     return crosses
 
@@ -152,10 +152,10 @@ def test_each_cross_is_served_as_recorded_and_the_chart_draws_the_newest_at_each
     by_key = {f"x{r.cross_id}": r for r in rows}
     for it in items:
         r = by_key[it["item_key"]]
-        assert (it["price"], it["dir"], it["ts"]) == (r.level_value, r.direction, r.ts_utc)
+        assert (it["level_value"], it["dir"], it["ts"]) == (r.level_value, r.direction, r.ts_utc)
     newest_at = {}
     for it in sorted(items, key=lambda it: it["ts"]):
-        newest_at[it["price"]] = it
+        newest_at[it["level_value"]] = it
     want = {
         it["item_key"]
         for it in sorted(newest_at.values(), key=lambda it: it["ts"])[-push_desk.DESK_MARKERS :]
@@ -480,14 +480,15 @@ def test_levels_carry_the_gamma_family_into_the_one_distance_order(spy_levels):
     )  # the real chain prices most
     for gid, _label in server.OPTION_LEVELS:
         if terrain.get(gid) is not None:
-            assert by_id[gid]["family"] == "gamma" and by_id[gid]["price"] == terrain[gid]
+            assert by_id[gid]["family"] == "gamma" and by_id[gid]["key_level_price"] == terrain[gid]
             assert gid in body["by_distance"]
-    priced = [r for r in body["levels"] if r["price"] is not None]
+    priced = [r for r in body["levels"] if r["key_level_price"] is not None]
     assert body["by_distance"] == [
-        r["id"] for r in sorted(priced, key=lambda r: abs(r["price"] - spot))
+        r["id"] for r in sorted(priced, key=lambda r: abs(r["key_level_price"] - spot))
     ]
     assert all(
-        r["side"] == level_side(r["price"], spot) and r["distance"] == r["price"] - spot
+        r["side"] == level_side(r["key_level_price"], spot)
+        and r["distance"] == r["key_level_price"] - spot
         for r in priced
     )
 
@@ -661,14 +662,16 @@ def test_levels_are_served_in_ladder_order_with_distance(spy_levels):
     """
     spot, _terrain, serve = spy_levels
     body = serve()
-    priced = [r for r in body["levels"] if r["price"] is not None]
+    priced = [r for r in body["levels"] if r["key_level_price"] is not None]
     assert len(priced) > 5
-    assert [r["price"] for r in priced] == sorted((r["price"] for r in priced), reverse=True)
+    assert [r["key_level_price"] for r in priced] == sorted(
+        (r["key_level_price"] for r in priced), reverse=True
+    )
     for r in priced:
-        assert r["distance"] == pytest.approx(r["price"] - spot)
+        assert r["distance"] == pytest.approx(r["key_level_price"] - spot)
         assert "near_spot" not in r  # no proximity flag (operator 2026-09-29)
     assert body["by_distance"] == [
-        r["id"] for r in sorted(priced, key=lambda r: abs(r["price"] - spot))
+        r["id"] for r in sorted(priced, key=lambda r: abs(r["key_level_price"] - spot))
     ]
     # Right Now's Frame: the nearest six, and the farther ones counted, never dropped in silence
     left = len(priced) - 6
@@ -689,7 +692,7 @@ def test_the_volume_profile_the_value_area_is_read_from_is_served(spy_levels):
     _spot, _terrain, serve = spy_levels
     body = serve()
     vp = body["volume_profile"]
-    by_id = {r["id"]: r["price"] for r in body["levels"]}
+    by_id = {r["id"]: r["key_level_price"] for r in body["levels"]}
     assert (vp["poc"], vp["vah"], vp["val"]) == (
         by_id["TODAY_POC"],
         by_id["TODAY_VAH"],
@@ -776,7 +779,7 @@ def test_the_chart_reads_the_prior_value_area_and_the_poc_label_as_served(spy_le
         body = serve()
     finally:
         bar_store._series.pop((DESK, "1d"), None)
-    by_id = {r["id"]: r["price"] for r in body["levels"]}
+    by_id = {r["id"]: r["key_level_price"] for r in body["levels"]}
     low, high = by_id["PD_VAL"], by_id["PD_VAH"]
     assert low < high
     assert body["prior_value_area"] == {
@@ -903,13 +906,13 @@ def test_after_the_close_the_levels_are_measured_from_schwabs_last_trade():
     )
     body = push_levels.levels_payload(DESK, "1", FRIDAY_CLOSE)
     row = live_price_rows.price_row(DESK, at)
-    priced = [r for r in body["levels"] if r["price"] is not None]
+    priced = [r for r in body["levels"] if r["key_level_price"] is not None]
     assert len(priced) > 5 and row["LAST_PRICE"] == 769.5
     assert row["trade_time_ct"] == "Fri 10/02 06:30 PM CT"  # Schwab's TRADE_TIME_MILLIS
     assert body["by_distance"] == [
-        r["id"] for r in sorted(priced, key=lambda r: abs(r["price"] - 769.5))
+        r["id"] for r in sorted(priced, key=lambda r: abs(r["key_level_price"] - 769.5))
     ]
-    assert all(r["distance"] == r["price"] - 769.5 for r in priced)
+    assert all(r["distance"] == r["key_level_price"] - 769.5 for r in priced)
 
 
 def test_the_desk_window_is_schwabs_last_session_open_and_its_words_are_served():

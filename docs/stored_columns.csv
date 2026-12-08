@@ -3,18 +3,18 @@ complete_chain_captures,ticker,watchlist:ticker,The watchlist ticker the chain i
 complete_chain_captures,expiry,asked:expiry,The expiry the row's contracts belong to,feed.chain_sweep.ChainSweep._write_window
 complete_chain_captures,ts_utc,clock:chain-began,Our clock when the sweep began the chain,feed.chain_sweep.ChainSweep._write_window
 complete_chain_captures,spot,schwab:chains.underlyingPrice,The expiry's own underlying price as Schwab sent it,feed.chain_sweep.ChainSweep._write_window
-complete_chain_captures,completeness_basis,ours:capture.basis,The capture's basis (CAPTURE_BASIS),stream_spine.store_capture_message
-complete_chain_captures,chain_json,ours:capture.contracts,The expiry's contracts as the levels took them; compressed JSON,stream_spine.store_capture_message
+complete_chain_captures,completeness_basis,ours:feed.chain_sweep.ChainSweep._write_window,The capture's basis (CAPTURE_BASIS),stream_spine.store_capture_message
+complete_chain_captures,chain_json,ours:stream_spine.store_capture_message,The expiry's contracts as the levels took them; compressed JSON,stream_spine.store_capture_message
 complete_chain_captures,chain_spot,schwab:streaming.LevelOneEquity.LAST_PRICE,The chain's one spot: Schwab's last price when the chain was complete,feed.chain_sweep.ChainSweep.deliver
 complete_chain_captures,chain_spot_ts,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,That price's trade time; in seconds,feed.chain_sweep.ChainSweep.deliver
 complete_chain_captures,chains,schwab:chains,Schwab's /chains answer for the expiry exactly as received,feed.chain_sweep.ChainSweep._write_window
-level_crosses,cross_id,ours:cross.id,The row's number; given by the database,stream_spine._crosses_written
+level_crosses,cross_id,ours:stream_spine.cross_ids,The row's number; given by the database,stream_spine._crosses_written
 level_crosses,ticker,watchlist:ticker,The watchlist ticker whose price crossed,server._log_level_crosses
 level_crosses,ts_utc,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,The trade time Schwab put on the price that crossed; in seconds,server._log_level_crosses
 level_crosses,ts_et,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,The same trade time as Eastern Time text,server._log_level_crosses
-level_crosses,level_name,ours:cross.level,The level's name in the one list (OPTION_LEVELS),server._log_level_crosses
-level_crosses,level_value,ours:cross.value,The level's price,server._log_level_crosses
-level_crosses,direction,ours:cross.direction,Which way the price crossed,server._log_level_crosses
+level_crosses,level_name,derived:server._level_crosses_at,The level's name in the one list (OPTION_LEVELS),server._log_level_crosses
+level_crosses,level_value,derived:server._level_crosses_at,The level's price,server._log_level_crosses
+level_crosses,direction,derived:server._level_crosses_at,Which way the price crossed,server._log_level_crosses
 level_crosses,spot_at_cross,schwab:streaming.LevelOneEquity.LAST_PRICE,The price that crossed: Schwab's last price,server._log_level_crosses
 level_crosses,zone_before,ours:cross.unused,Always empty since the zones left,server._log_level_crosses
 level_crosses,zone_after,ours:cross.unused,Always empty since the zones left,server._log_level_crosses
@@ -83,8 +83,8 @@ stream_quotes_raw,timestamp,schwab:streaming.timestamp,The time Schwab put on th
 stream_spill_progress,spill_file,ours:stream_spine.CaptureWriter._write_back,A spill file's name,stream_spine.CaptureWriter._write_back
 stream_spill_progress,written_back,ours:stream_spine.CaptureWriter._write_back,How many of the file's records are in the database,stream_spine.CaptureWriter._write_back
 stream_subscriptions,ts_recv,clock:received,Our clock when Schwab's answer was read,feed.connection.Connection.answered
-stream_subscriptions,service,asked:service,The Schwab service the request named,feed.connection.Connection.answered
-stream_subscriptions,command,asked:command,The command the request sent,feed.connection.Connection.answered
+stream_subscriptions,service,schwab:streaming.service,The Schwab service the request named,feed.connection.Connection.answered
+stream_subscriptions,command,schwab:streaming.command,The command the request sent,feed.connection.Connection.answered
 stream_subscriptions,symbols_json,asked:keys,The symbols the request named; a JSON list,feed.connection.Connection.answered
 stream_subscriptions,code,schwab:streaming.response.content.code,Schwab's answer code; 0 is accepted,feed.connection.Connection.answered
 stream_subscriptions,msg,schwab:streaming.response.content.msg,Schwab's answer text,feed.connection.Connection.answered

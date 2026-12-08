@@ -249,11 +249,11 @@ def test_api_levels_serializes_the_snapshot_and_does_not_compute():
     by_id = {lv["id"]: lv for lv in payload["levels"]}
     ids = [lv["id"] for lv in payload["levels"]]
     assert len(ids) == len(set(ids)), "level ids must be UNIQUE per payload"
-    assert by_id["PDH"]["price"] == 105 and by_id["PDL"]["price"] == 95
+    assert by_id["PDH"]["key_level_price"] == 105 and by_id["PDL"]["key_level_price"] == 95
     for lv in payload["levels"]:
         assert "semantic_scope" in lv and lv["semantic_scope"] == PHASE2A_LEVEL_IDS[lv["id"]][1]
     assert payload["vwap_series"], "the carried VWAP curve is missing"
-    assert by_id["VWAP"]["price"] == payload["vwap_series"][-1][1]
+    assert by_id["VWAP"]["key_level_price"] == payload["vwap_series"][-1][1]
 
 
 def test_the_liquidity_route_serves_the_levels_snapshots_values_under_the_same_ids():
@@ -266,7 +266,8 @@ def test_the_liquidity_route_serves_the_levels_snapshots_values_under_the_same_i
     try:
         _published("ZZP2B", noon)
         levels = {
-            lv["id"]: lv["price"] for lv in push_levels.levels_payload("ZZP2B", "1", noon)["levels"]
+            lv["id"]: lv["key_level_price"]
+            for lv in push_levels.levels_payload("ZZP2B", "1", noon)["levels"]
         }
         liq = push_liquidity.liquidity_snapshot("ZZP2B", noon)
     finally:

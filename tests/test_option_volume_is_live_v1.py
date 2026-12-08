@@ -50,12 +50,12 @@ def test_rows_are_the_shape_the_panel_renders():
     # the whole book's GEX, the Chart view's DEX and OI rows and the Vanna and Charm panels' rows,
     # its counts of settled contracts and of those the GEX, DEX, vanna and charm sums cannot
     # price, and each listed expiry's own, the rows a chosen expiry shows
-    rows = {"gex", "dex", "oi", "vanna", "charm", "by_expiry"}
+    rows = {"gex", "dex", "oi", "vanna", "charm", "strike_rows_by_expiry"}
     left_out = {"gex_left_out", "dex_left_out", "vanna_left_out", "charm_left_out"}
     assert set(ps) == rows | {"settled"} | left_out, (
         f"each book needs its rows; a missing one is an empty panel. got {sorted(ps)}"
     )
-    books = {"all": ps, **ps["by_expiry"]}
+    books = {"all": ps, **ps["strike_rows_by_expiry"]}
     for book, view in books.items():
         assert view["settled"] == 0, f"{book}: a live chain has no settled contract"
         for scope in ("gex", "dex", "oi", "vanna", "charm"):
@@ -73,5 +73,5 @@ def test_rows_are_the_shape_the_panel_renders():
 def test_absence_renders_as_absence_not_as_stale_data():
     """With no chain there must be no fabricated per-strike data."""
     snap = compute_terrain(TICKER, [], SPOT, now=NOW, sessions=sessions())
-    assert not snap.per_strike["gex"] and not snap.per_strike["by_expiry"]
+    assert not snap.per_strike["gex"] and not snap.per_strike["strike_rows_by_expiry"]
     assert snap.error

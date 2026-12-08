@@ -176,14 +176,14 @@ class PublishedLevels:
     #: (server.restamp_open_surfaces) reads it every second for every ticker
     surface_symbols: frozenset[str]
     #: the chain as Schwab sent it, and as priced with the values pushed since
-    chain: list[OptionContract]
+    sent_chain: list[OptionContract]
     priced_chain: list[OptionContract]
     #: what each priced contract took its newest values from (calc.math_exposure_core
     #: .overlay_sources): a reprice keeps a contract whose source is still that record as priced,
     #: and the chain screens overlay only a contract whose source is newer
     overlaid_from: Mapping[str, OverlaySource]
     #: the contracts Schwab listed in the newest chain, each record by its symbol
-    contracts: Mapping[str, OptionContract]
+    contracts_by_symbol: Mapping[str, OptionContract]
     #: the prior market day's levels, read from the stored captures, recomputed only when
     #: `captures_key` changes
     prior_day: TerrainSnapshot | None
@@ -196,7 +196,7 @@ class PublishedLevels:
     @cached_property
     def chain_by_expiry(self) -> dict[str | None, list[OptionContract]]:
         """Return the chain's contracts as sent by expiry (_by_expiry), grouped at the first ask."""
-        return _by_expiry(self.chain)
+        return _by_expiry(self.sent_chain)
 
     @cached_property
     def priced_by_expiry(self) -> dict[str | None, list[OptionContract]]:
@@ -267,4 +267,6 @@ def listing_ticker(sym: str) -> str | None:
     $SPX's).
     """
     with _lock:
-        return next((tk for tk, levels in _levels.items() if sym in levels.contracts), None)
+        return next(
+            (tk for tk, levels in _levels.items() if sym in levels.contracts_by_symbol), None
+        )

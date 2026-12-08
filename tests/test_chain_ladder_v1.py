@@ -179,6 +179,8 @@ def test_a_number_schwab_did_not_send_is_absent_and_an_unknown_side_is_not_a_cal
         if leg is not None and leg.get("symbol") == first["symbol"]
     )
     assert (
-        "delta" in shown and shown["delta"] is None and row["strikePrice"] == first["strikePrice"]
+        "contract_delta" in shown
+        and shown["contract_delta"] is None
+        and row["strikePrice"] == first["strikePrice"]
     )
     assert unplaced == 1 and all(leg.get("symbol") != "CRWD-ODD" for leg in placed(rows))

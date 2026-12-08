@@ -1126,8 +1126,8 @@ def test_d5_the_levels_spot_is_judged_at_the_time_they_are_served_for():
             lmp._by_ticker.pop("SPY", None)
             mark_feed_down()
         served[live] = (row["LAST_PRICE"], row["spot_source"], row["trade_time_ct"])
-        priced = [r for r in body["levels"] if r["price"] is not None]
-        assert all(r["distance"] == r["price"] - 767.39 for r in priced), live
+        priced = [r for r in body["levels"] if r["key_level_price"] is not None]
+        assert all(r["distance"] == r["key_level_price"] - 767.39 for r in priced), live
         assert not {"spot", "spot_text", "spot_time_ct", "spot_source"} & body.keys(), live
     assert (
         served[True] == served[False] == (767.39, server.SPOT_SOURCE_PLANE, "Fri 10/02 10:00 AM CT")
@@ -1161,7 +1161,7 @@ def test_d5_while_closed_the_price_levels_are_the_last_sessions():
             hold_schwab_daily(tk)
             server._publish_price_levels(tk, closed)
             body = push_levels.levels_payload(tk, "1", closed)
-            served = {r["id"]: r["price"] for r in body["levels"]}
+            served = {r["id"]: r["key_level_price"] for r in body["levels"]}
             assert {"VWAP", "TODAY_POC", "TODAY_VAH", "TODAY_VAL", "ORB_HIGH", "ORB_LOW"} <= set(
                 served
             ), (tk, body["families_absent"])

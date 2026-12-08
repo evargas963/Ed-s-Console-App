@@ -192,7 +192,8 @@ def test_a_greek_is_served_as_a_plain_decimal_with_every_digit_schwab_sent():
     assert sides
     for c in sides:
         for k in ("delta", "gamma"):
-            want = None if c[k] is None else np.format_float_positional(c[k], trim="-")
+            held = c[f"contract_{k}"]  # the record's: the newest Schwab timed of three sources
+            want = None if held is None else np.format_float_positional(held, trim="-")
             assert c[f"{k}_text"] == want, (c["symbol"], k)
 
 
@@ -263,10 +264,10 @@ def test_every_price_the_levels_panels_draw_is_served_with_two_decimals():
             assert "spot_text" not in lv, (name, tf)
             assert lv["levels"], (name, tf)
             for r in lv["levels"]:
-                assert r["price_text"] == price(r["price"]), (name, tf, r["id"])
+                assert r["price_text"] == price(r["key_level_price"]), (name, tf, r["id"])
             for r in lv["zero_dte"]:
                 assert (r["price_text"], r["whole_book_price_text"]) == (
-                    price(r["price"]),
+                    price(r["key_level_price"]),
                     price(r["whole_book_price"]),
                 )
             vp = lv["volume_profile"]

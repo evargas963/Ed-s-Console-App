@@ -102,8 +102,9 @@ def test_the_live_surface_is_served_with_the_live_price():
     # 2026-09-02 has no /markets answer held: the levels, and so the surface, are not live
     assert d["available"] is True and d["levels_state"] == "NOT LIVE"
     assert [c["gex"] for c in d["cells"]] == [c["gex"] for c in surface["cells"]]  # served verbatim
-    # computed at the chain's price (the levels' own, snap.spot); the row marked is the live price's
-    assert levels.snap.spot == _CRWD["spot"] and "spot" not in d
+    # computed at the chain's price (the levels' own, snap.computed_spot); the row marked is the
+    # live price's
+    assert levels.snap.computed_spot == _CRWD["spot"] and "spot" not in d
     assert [c["strikePrice"] for c in d["cells"] if c["at_spot"]] == [
         min(surface["strikes"], key=lambda k: abs(k - 206.0))
     ]

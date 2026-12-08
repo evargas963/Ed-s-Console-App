@@ -1040,7 +1040,7 @@ def _published_surface(
 
     With it, every contract its cells name (_surface_symbols), read once here.
     """
-    projected = project_gamma_surface(p.priced, snap.books)
+    projected = project_gamma_surface(p.priced, snap.exposure_books)
     cells, by_expiry = _stamp_gamma_surface_cell_stream_state(
         projected["cells"], projected["expirations"], p.streamed, p.feed_live, p.held
     )
@@ -1102,20 +1102,20 @@ def _publish_levels(
     # the levels a tick reprices (no chain passed in); None when a chain is priced
     kept = None
     if chain is None or fetched_ts is None:
-        if previous is None or not previous.chain:
+        if previous is None or not previous.sent_chain:
             return None
-        kept, chain, fetched_ts = previous, previous.chain, previous.computed_ts_utc
+        kept, chain, fetched_ts = previous, previous.sent_chain, previous.computed_ts_utc
     begun = datetime.fromtimestamp(fetched_ts, ET)
     valued_at = valuation_instant(begun if capture is not None else now, product)
     priced_at = _priced_at(tk, chain_spot, kept, now)
     spot = priced_at[0]
     # the ticker's contracts are the ones Schwab listed in its newest chain
-    listed = {c.symbol: c for c in chain if c.symbol} if kept is None else kept.contracts
+    listed = {c.symbol: c for c in chain if c.symbol} if kept is None else kept.contracts_by_symbol
     p = _price_chain_values(tk, chain, listed, closed is None, kept, now)
     snap = compute_terrain(tk, p.priced, spot, now=valued_at, sessions=sessions())
     captures_key, prior = _prior(tk, previous, kept, captures, fetched_ts)
     surface, surface_symbols = None, frozenset[str]()
-    if spot is not None and snap.books:
+    if spot is not None and snap.exposure_books:
         surface, surface_symbols = _published_surface(tk, p, snap, now)
     last_total_gamma = previous and previous.total_gamma
     if p.received:
@@ -1136,10 +1136,10 @@ def _publish_levels(
         gamma_surface=surface,
         surface_symbols=surface_symbols,
         # every ticker keeps its chain and its heatmap, so a ticker put on screen shows at once
-        chain=chain,
+        sent_chain=chain,
         priced_chain=p.priced,
         overlaid_from=p.sources,
-        contracts=listed,
+        contracts_by_symbol=listed,
         prior_day=prior,
         captures_key=captures_key,
         total_gamma=total_gamma,
@@ -1216,11 +1216,11 @@ CROSS_WAIT_SEC = 10.0
 class _Crosses:
     """A price's level crosses handed to the Recorder (_log_level_crosses), with its answer."""
 
-    tk: str
-    spot: float
-    crosses: list[tuple[float, str, str]]  # as _level_crosses_at found them, for the log
-    events: list[LevelCrossEvent]
-    stored: StoredFirst  # told once the Recorder commits them (CaptureWriter.store_crosses)
+    ticker: str
+    spot_at_cross: float
+    found_crosses: list[tuple[float, str, str]]  # as _level_crosses_at found them, for the log
+    cross_events: list[LevelCrossEvent]
+    stored_first: StoredFirst  # told once the Recorder commits them (CaptureWriter.store_crosses)
 
 
 #: the prices' level crosses the Recorder did not commit in CROSS_WAIT_SEC, oldest first, kept
@@ -1260,7 +1260,7 @@ def _log_level_crosses(
         return
     msg = {"ticker": tk, "ts_utc": now, "crosses": [asdict(e) for e in events]}
     handed = _Crosses(tk, spot, crosses, events, daemon.writer.store_crosses(msg))
-    outcome = handed.stored.outcome(CROSS_WAIT_SEC)
+    outcome = handed.stored_first.outcome(CROSS_WAIT_SEC)
     if outcome == CAPTURE_HELD:
         log.warning(
             "level crosses of %s at %s not committed by the Recorder in %g s: kept until it "
@@ -1279,11 +1279,12 @@ def _log_level_crosses(
 
 def _hold_crosses(handed: _Crosses) -> None:
     """Hold a price's crosses the Recorder committed for the live readers; tell the open pages."""
-    ids = cross_ids(handed.stored)
+    ids = cross_ids(handed.stored_first)
     cross_store.add(
-        handed.tk, [StoredCross(**asdict(e), cross_id=i) for e, i in zip(handed.events, ids)]
+        handed.ticker,
+        [StoredCross(**asdict(e), cross_id=i) for e, i in zip(handed.cross_events, ids)],
     )
-    _levels_changed(handed.tk)
+    _levels_changed(handed.ticker)
 
 
 def _hold_answered_crosses() -> None:
@@ -1295,16 +1296,16 @@ def _hold_answered_crosses() -> None:
     them, and the console's next start reads what was written.
     """
     for handed in list(_crosses_unanswered):
-        outcome = handed.stored.outcome()
+        outcome = handed.stored_first.outcome()
         if outcome == CAPTURE_HELD:
             continue
         _crosses_unanswered.remove(handed)
         log.warning(
             "level crosses of %s at %s %s by the Recorder after their wait: %s",
-            handed.tk,
-            handed.spot,
+            handed.ticker,
+            handed.spot_at_cross,
             outcome,
-            handed.crosses,
+            handed.found_crosses,
         )
         if outcome == CAPTURE_STORED:
             _hold_crosses(handed)

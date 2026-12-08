@@ -146,7 +146,7 @@ def test_every_panel_that_serves_a_price_serves_the_live_spot_and_no_other(held)
     now = _NOW
     served, printed, instant, drawn = {}, {}, set(), {}
     for kind, panel in server.PAGE_PANELS.items():
-        contract = next(iter(held.contracts))
+        contract = next(iter(held.contracts_by_symbol))
         body = drawn[kind] = panel(Asked(TK, now, {**ASKED, "contract": contract}))
         if {"spot", "priced_at_spot"} & set(body):
             served[kind] = {"spot", "priced_at_spot"} & set(body)

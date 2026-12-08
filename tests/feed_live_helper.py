@@ -433,7 +433,7 @@ def repriced(levels: PublishedLevels) -> list[str | None]:
     """
     return [
         priced.symbol
-        for sent, priced in zip(levels.chain, levels.priced_chain, strict=True)
+        for sent, priced in zip(levels.sent_chain, levels.priced_chain, strict=True)
         if priced is not sent
     ]
 

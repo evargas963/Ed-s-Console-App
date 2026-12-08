@@ -88,6 +88,16 @@ def _same(was, now, path: str) -> None:
     assert was == now, (path, was, now)
 
 
+#: the snapshot's own fields named since the record was written: the price the levels were
+#: computed at and the exposure books they were priced from (docs/derived_fields.csv)
+RENAMED = {"spot": "computed_spot", "books": "exposure_books"}
+
+
+def _own_keys(record: list, rename: dict[str, str]) -> list:
+    """Return a written-out terrain with its own fields' keys renamed, each value as written."""
+    return [[d, rename.get(key, key), value] for d, key, value in record]
+
+
 def _per_strike_keys(record: list, rename: dict[str, str], drop: set[str]) -> list:
     """Return a written-out terrain with its per-strike rows' keys renamed and some dropped."""
     return [
@@ -205,7 +215,9 @@ def test_every_value_is_what_it_was():
     and text exactly; every number within a double's last digits (REL_TOL, ABS_TOL). The record
     was written while the whole book's GEX rows were keyed `all`, beside the fixed `near` and
     `far` DTE buckets the one expiry choice deleted; the whole book's rows are now `gex`, and each
-    expiry's own (`by_expiry`, new) are proved in tests/test_strikes_follow_the_expiry_v1.py. It
+    expiry's own (`strike_rows_by_expiry`, new) are proved in
+    tests/test_strikes_follow_the_expiry_v1.py; the snapshot's `spot` and `books` are named
+    `computed_spot` and `exposure_books` since (RENAMED), each value as it was. It
     was written, too, while each expiry's ATM IV was its strike nearest the price's; it is read
     where the two sides of the forward meet now, which takes the contracts' quotes, and these
     chains were stored without them (ATM_IV: its expiries and their order are what they were;
@@ -231,16 +243,16 @@ def test_every_value_is_what_it_was():
     chains = {c.ticker: read_chain(c.chain) for c in (CRWD, TSLA, MRVL)}
     chains["SPY"] = read_chain(_SPY["chain"])
     for tk, snap in terrains.items():
-        buckets = [b for book, _diag in snap.books.values() for b in book.values()]
+        buckets = [b for book, _diag in snap.exposure_books.values() for b in book.values()]
         sided = [c for c in chains[tk] if c.strikePrice is not None and c.putCall is not None]
         assert sum(b["contract_count"] for b in buckets) == len(sided), tk
         assert sum(b["settled"] for b in buckets) == snap.per_strike["settled"] == 0, tk
-        diags = [diag for _book, diag in snap.books.values()]
+        diags = [diag for _book, diag in snap.exposure_books.values()]
         priced = [c for c in sided if None not in (c.openInterest, c.multiplier, c.contract_gamma)]
         assert sum(d.gex_priced for d in diags) == len(priced), tk
-        assert [terrain_engine.gex_left_out(b.values()) for b, _d in snap.books.values()] == [
-            (0, 0.0, 0)
-        ] * len(diags), tk
+        assert [
+            terrain_engine.gex_left_out(b.values()) for b, _d in snap.exposure_books.values()
+        ] == [(0, 0.0, 0)] * len(diags), tk
         held = [c for c in sided if c.openInterest]
         for call, put in PRICED[:3]:
             assert sum(b[call] + b[put] for b in buckets) == len(held), (tk, call)
@@ -263,9 +275,10 @@ def test_every_value_is_what_it_was():
             out = [c for c in held if None in (greek_of(c), c.multiplier)]
             sent_oi = sum(c.openInterest for c in out if c.openInterest is not None)
             assert snap.per_strike[key] == (len(out), sent_oi, no_oi), (tk, key)
-        was = _as_said_now(_per_strike_keys(BEFORE[tk], {"all": "gex"}, {"near", "far"}))
+        was = _own_keys(BEFORE[tk], RENAMED)
+        was = _as_said_now(_per_strike_keys(was, {"all": "gex"}, {"near", "far"}))
         was = _deleted_unread(_dex_unread(was))
-        now = _dex_unread(_per_strike_keys(canonical(snap), {}, {"by_expiry", "charm"}))
+        now = _dex_unread(_per_strike_keys(canonical(snap), {}, {"strike_rows_by_expiry", "charm"}))
         now = _counts_unread(now)
         assert _field(now, VALUED_AT) == VALUED[tk], tk
         assert _field(now, SAME_DAY_LEFT_OUT) is None, tk
@@ -317,6 +330,6 @@ def test_each_value_is_computed_once_and_nothing_unread_is_computed():
     # that Schwab sent under more than one days to expiry (its book merged once, expiry_book; an
     # expiry of one book is that book)
     dated = {c.expiry for c in chain if c.expiry is not None}
-    several = [e for e in dated if sum(1 for x, _dte in snap.books if x == e) > 1]
+    several = [e for e in dated if sum(1 for x, _dte in snap.exposure_books if x == e) > 1]
     assert counts["merge_exposure_books"] == 3 + len(several), counts
     assert not DELETED & set(snap.to_dict()), "no unread value served"

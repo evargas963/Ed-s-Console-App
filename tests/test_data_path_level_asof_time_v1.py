@@ -36,7 +36,7 @@ def test_the_levels_page_carries_each_levels_time():
         snap = price_level_store.canonical_price_level_snapshot("SPY", closed)
         assert snap is not None, "SPY's price levels are built"
         held = snap.levels["VWAP"]
-        assert vwap["price"] is not None and held.as_of_ts_utc is not None
+        assert vwap["key_level_price"] is not None and held.as_of_ts_utc is not None
         # the level's time is served once, as the text the page shows: no second, raw copy
         assert vwap["staleness"] == {"as_of_time_ct": ct_label(held.as_of_ts_utc)}
     finally:

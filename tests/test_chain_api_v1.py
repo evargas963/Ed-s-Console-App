@@ -100,6 +100,9 @@ _SHOWN = (
     "delta",
     *LISTED,
 )
+#: the two Greeks are served under the record's names: of the stream's, /quotes' and /chains',
+#: the one Schwab timed newest (option_contract.ChainRow)
+_SERVED_AS = {"gamma": "contract_gamma", "delta": "contract_delta"}
 
 
 def _as_shown(contracts):
@@ -120,7 +123,7 @@ def _as_shown(contracts):
 
     return [
         {
-            **{k: c[k] for k in _SHOWN if k in c},
+            **{_SERVED_AS.get(k, k): c[k] for k in _SHOWN if k in c},
             "oi_text": text(c.get("openInterest"), counted),
             "volume_text": text(c.get("totalVolume"), counted),
             "iv_text": text(c.get("volatility"), lambda v: decimals(v, 2)),
@@ -335,8 +338,8 @@ def test_a_later_streamed_gamma_is_the_streams():
     )
     body = _get(ticker="TSLA")
     overlaid = _served(body)[target["symbol"]]
-    assert overlaid["volume_text"] == counted(volume) and overlaid.get("gamma") == gamma
-    assert "gamma" in overlaid and overlaid["gamma"] != target["gamma"]
+    assert overlaid["volume_text"] == counted(volume) and overlaid.get("contract_gamma") == gamma
+    assert "contract_gamma" in overlaid and overlaid["contract_gamma"] != target["gamma"]
     assert overlaid["oi_text"] == counted(target["openInterest"])  # the chain's
     assert repriced(levels_of("TSLA")) == [target["symbol"]]
 

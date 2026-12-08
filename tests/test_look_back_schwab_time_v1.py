@@ -79,8 +79,8 @@ def test_a_value_is_filed_in_the_minute_schwab_sent_it():
     force then is the one Schwab sent at 08:33:49.040.
     """
     look = _look(_take(_messages(AT_THE_MONEY)), AT_THE_MONEY, MINUTE_0834)
-    assert look.volume == (8547.0, 8604.0)
-    assert look.iv == (28.89722028, 28.81422894)
+    assert look.volume_ends == (8547.0, 8604.0)
+    assert look.iv_ends == (28.89722028, 28.81422894)
 
 
 def test_a_reader_that_fell_behind_takes_every_value_the_versions_it_merged_brought():
@@ -93,8 +93,8 @@ def test_a_reader_that_fell_behind_takes_every_value_the_versions_it_merged_brou
     start = int(messages[0]["timestamp"] // 60_000) + 1  # after the record's one minute: the newest
     kept_up = _look(_take(messages), DEEP, start)
     behind = _look(_take(messages, behind=BROUGHT), DEEP, start)
-    assert kept_up.iv == (313.45315934, 313.45315934)
-    assert behind.iv == kept_up.iv
+    assert kept_up.iv_ends == (313.45315934, 313.45315934)
+    assert behind.iv_ends == kept_up.iv_ends
 
 
 @pytest.fixture

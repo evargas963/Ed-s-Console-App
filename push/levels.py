@@ -112,7 +112,7 @@ class CarriedLevelRow(Placement):
     """One of the terrain's levels carried on the ladder beside the session's, at its own time."""
 
     id: str
-    price: float
+    key_level_price: float
     family: str
     label: str
     short: str
@@ -123,14 +123,14 @@ class CarriedLevelRow(Placement):
 
 
 class SameDayRow(TypedDict):
-    """A level on the 0DTE basis (`price`) beside the whole book's of the same name.
+    """A level on the 0DTE basis (`key_level_price`) beside the whole book's of the same name.
 
     The whole book's is `whole_book_price`.
     """
 
     id: str
     label: str
-    price: float | None
+    key_level_price: float | None
     same_day_note: str | None
     whole_book_price: float | None
     price_text: str | None
@@ -386,7 +386,7 @@ def _carried_rows(published: PublishedLevels, price: float | None) -> list[Carri
     return [
         {
             "id": gid,
-            "price": level,
+            "key_level_price": level,
             "family": "gamma",
             "label": label,
             "short": label,
@@ -412,7 +412,7 @@ def _same_day_rows(published: PublishedLevels | None) -> list[SameDayRow]:
             {
                 "id": gid,
                 "label": label,
-                "price": None,
+                "key_level_price": None,
                 "same_day_note": None,
                 "whole_book_price": None,
                 "price_text": None,
@@ -426,7 +426,7 @@ def _same_day_rows(published: PublishedLevels | None) -> list[SameDayRow]:
         {
             "id": gid,
             "label": label,
-            "price": snap.same_day[gid],
+            "key_level_price": snap.same_day[gid],
             "same_day_note": same_day_note(snap),
             "whole_book_price": snap.level(gid),
             "price_text": price_text(snap.same_day[gid]),
@@ -515,11 +515,13 @@ def levels_payload(tk: str, tf: str, now: datetime) -> LevelsPanel:
     if published is not None:
         levels += _carried_rows(published, spot)
     # the ladder in price order (highest first), and the order by distance to spot
-    levels.sort(key=lambda r: r["price"], reverse=True)
+    levels.sort(key=lambda r: r["key_level_price"], reverse=True)
     # the order the chart draws them in: nearest Schwab's last price (spot, with its trade time)
     by_distance: list[str] = []
     if spot is not None:
-        by_distance = [r["id"] for r in sorted(levels, key=lambda r: abs(r["price"] - spot))]
+        by_distance = [
+            r["id"] for r in sorted(levels, key=lambda r: abs(r["key_level_price"] - spot))
+        ]
 
     return {
         "ticker": tk,

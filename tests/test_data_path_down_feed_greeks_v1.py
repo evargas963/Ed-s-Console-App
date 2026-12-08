@@ -47,10 +47,10 @@ def test_a_streamed_value_whose_feed_is_down_in_session_still_prices_the_levels(
     rth, closed = out[11], out[22]
     rth_row = next(r for r in rth.snap.per_strike["gex"] if r[0] == strike)
     closed_row = next(r for r in closed.snap.per_strike["gex"] if r[0] == strike)
-    assert rth.snap.spot == _SPOT and rth.priced_at[1] == server.SPOT_SOURCE_PLANE
+    assert rth.snap.computed_spot == _SPOT and rth.priced_at[1] == server.SPOT_SOURCE_PLANE
     sent = sum(ct["totalVolume"] for ct in _CONTRACTS if round(ct["strikePrice"], 2) == strike)
     assert rth_row[2] >= 999999 and closed_row[2] == rth_row[2] != sent
     assert repriced(rth) == [_A]
     rth_states = states(rth.gamma_surface)
     assert rth_states and "live" not in rth_states
-    assert closed.snap.spot == _SPOT
+    assert closed.snap.computed_spot == _SPOT

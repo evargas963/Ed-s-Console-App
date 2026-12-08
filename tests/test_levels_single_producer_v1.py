@@ -114,12 +114,14 @@ def test_api_levels_b1_contract_single_session_prior_day():
     ids = [lv["id"] for lv in payload["levels"]]
     assert len(ids) == len(set(ids)), "level ids must be UNIQUE per payload (RC-88)"
     by_id = {lv["id"]: lv for lv in payload["levels"]}
-    assert by_id["PDH"]["price"] == 105 and by_id["PDL"]["price"] == 95, (
+    assert by_id["PDH"]["key_level_price"] == 105 and by_id["PDL"]["key_level_price"] == 95, (
         "prior_day must be the SINGLE most recent prior RTH session"
     )
-    assert by_id["PDC"]["price"] == 102
+    assert by_id["PDC"]["key_level_price"] == 102
     for lv in payload["levels"]:
-        assert lv["price"] not in (110, 90), "multi-session union value served — RC-213 reopened"
+        assert lv["key_level_price"] not in (110, 90), (
+            "multi-session union value served — RC-213 reopened"
+        )
         assert set(lv["staleness"]) == {"as_of_time_ct"}, "a level's time is served as its label"
         if lv["family"] == "prior_day":
             provenance = lv["provenance"]
@@ -205,13 +207,13 @@ def test_api_levels_prior_day_is_the_whole_recorded_prior_session():
         monday = _rth(_DAEMON_BARS, tk, "2026-10-01")
         assert len(monday) == 390, tk
         by_id = {lv["id"]: lv for lv in payloads[tk]["levels"]}
-        assert by_id["PDL"]["price"] == min(r["low"] for r in monday), (
+        assert by_id["PDL"]["key_level_price"] == min(r["low"] for r in monday), (
             tk,
             "PDL is not the whole prior session's min",
         )
-        assert by_id["PDH"]["price"] == max(r["high"] for r in monday), tk
+        assert by_id["PDH"]["key_level_price"] == max(r["high"] for r in monday), tk
         thursday = _sent_daily(tk, "2026-10-01")
-        assert by_id["PDC"]["price"] == thursday["close"] != monday[-1]["close"], tk
+        assert by_id["PDC"]["key_level_price"] == thursday["close"] != monday[-1]["close"], tk
         assert by_id["PDL"]["provenance"]["vendor_basis"] == DAILY_CANDLE_BASIS, (
             "provenance names Schwab's daily candle"
         )
@@ -274,8 +276,8 @@ def test_the_bar_writer_publishes_the_levels_and_the_route_only_serves_them():
         # the route reads no bar: with the ticker's bars gone from memory it serves the same levels
         kept = bar_store._bars.pop(tk)
         again = push_levels.levels_payload(tk, "15", now)
-        assert [(r["id"], r["price"]) for r in again["levels"]] == [
-            (r["id"], r["price"]) for r in served["levels"]
+        assert [(r["id"], r["key_level_price"]) for r in again["levels"]] == [
+            (r["id"], r["key_level_price"]) for r in served["levels"]
         ]
         for bar in kept:  # the bars back, each kept as the stream's bars are
             bar_store.keep_bar(tk, bar)
@@ -285,7 +287,7 @@ def test_the_bar_writer_publishes_the_levels_and_the_route_only_serves_them():
         monday = _dt(2026, 10, 5, 7, 30, tzinfo=ET)  # pre-market (Schwab's: 07:00)
         srv._publish_missing_price_levels([tk], monday)
         nextday = push_levels.levels_payload(tk, "1", monday)
-        assert {lv["id"]: lv["price"] for lv in nextday["levels"]}["PDH"] == _sent_daily(
+        assert {lv["id"]: lv["key_level_price"] for lv in nextday["levels"]}["PDH"] == _sent_daily(
             tk, "2026-10-02"
         )["high"]
     finally:

@@ -39,12 +39,12 @@ pytestmark = pytest.mark.rail
 
 ROOT = Path(__file__).resolve().parent.parent
 #: the database's columns named neither Schwab's way nor by a registered name
-STORED_UNNAMED = 18
+STORED_UNNAMED = 7
 #: the served fields named neither way; a name of one meaning is registered once, as AIP-140 asks
 #: (docs/SOURCES.md google-aip-field-names)
-SERVED_UNNAMED = 14
+SERVED_UNNAMED = 1
 #: the fields of the product's typed records in neither dictionary
-RECORD_FIELDS_UNLISTED = 69
+RECORD_FIELDS_UNLISTED = 7
 #: a typed record: a class made a dataclass, or built on TypedDict or NamedTuple
 RECORD_BASES = {"TypedDict", "NamedTuple"}
 
@@ -124,12 +124,17 @@ def _classes() -> dict[str, ast.ClassDef]:
 
 
 def _records() -> set[tuple[str, str]]:
-    """Return each (module.Class, field) of every typed record in the product's tracked files."""
+    """Return each (module.Class, field) of every typed record in the product's tracked files.
+
+    A class built on a typed record, directly or through others, is a typed record too: its kind
+    is its base's (StrikeRows on MeasureRows, a TypedDict).
+    """
+    classes, heirs = _classes(), _heirs()
+    kinds = {name for name, node in classes.items() if _is_record(node)}
     return {
         (name, item.target.id)
-        for name, node in _classes().items()
-        if _is_record(node)
-        for item in node.body
+        for name in kinds.union(*(heirs.get(kind, set()) for kind in kinds))
+        for item in classes[name].body
         if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
     }
 
@@ -287,6 +292,18 @@ def test_the_typed_records_fields_no_dictionary_holds_only_fall() -> None:
         if not any((r, field) in held for r in {record} | heirs.get(record, set()))
     )
     assert len(unlisted) <= RECORD_FIELDS_UNLISTED, (len(unlisted), unlisted[:20])
+
+
+def test_a_record_built_on_a_record_is_counted_with_its_own_fields() -> None:
+    """A class whose base is a typed record is one too, through any number of others.
+
+    StrikeRows is built on MeasureRows (a TypedDict) and PerStrikeView on StrikeRows: the fields
+    each adds are a typed record's, counted and named like any other.
+    """
+    assert {
+        ("calc.terrain_engine.StrikeRows", "gex"),
+        ("calc.terrain_engine.PerStrikeView", "strike_rows_by_expiry"),
+    } <= _records()
 
 
 def test_a_schwab_field_named_its_own_way_passes_and_any_other_name_does_not() -> None:

@@ -127,7 +127,7 @@ def _served(rows: Sequence[ServedRow]) -> dict[float, float | None]:
 
 
 def test_a_chosen_expirys_gex_by_strike_is_its_own_contracts_alone(published):
-    spot = published.snap.spot
+    spot = published.snap.computed_spot
     listed = sorted({c["expirationDate"][:10] for c in FRIDAY["contracts"]})
     assert len(listed) == 6
     for expiry in listed:
@@ -149,7 +149,7 @@ def test_a_chosen_expirys_gex_by_strike_is_its_own_contracts_alone(published):
 def test_all_expirations_is_every_expirys_contracts(published):
     body = _strikes(None)
     assert (body["expiry"], body["expiry_text"]) == (None, "All Expirations")
-    want = _net_gex(FRIDAY["contracts"], published.snap.spot)
+    want = _net_gex(FRIDAY["contracts"], published.snap.computed_spot)
     got = _served(body["today"])
     assert set(got) == set(want)
     for k, v in want.items():
@@ -208,7 +208,7 @@ def test_an_expiry_that_is_not_a_date_or_none_is_said():
 
 
 def test_the_migration_compares_the_same_expiry_on_the_prior_day(published):
-    spot_then = published.prior_day.spot
+    spot_then = published.prior_day.computed_spot
     body = _strikes(CHOSEN)
     m = body["migration"]
     prior_want = _net_gex(_of(THURSDAY["contracts"], CHOSEN), spot_then)
@@ -297,12 +297,15 @@ def _bars(key: BarKey, expiry: str | None) -> dict[float, float | None]:
 def test_vanna_and_charm_by_strike_are_the_chosen_expirys_alone(published):
     """Each expiry's vanna is the net vanna of its own priced contracts, its charm its own map's.
 
-    The producer priced each expiry once (snap.books by (expiry, DTE), snap.charm_by_expiry):
+    The producer priced each expiry once (snap.exposure_books by (expiry, DTE),
+    snap.charm_by_expiry):
     the chosen expiry's rows are those of its contracts alone; All Expirations the whole book's.
     """
     snap = published.snap
     for expiry in sorted({c["expirationDate"][:10] for c in FRIDAY["contracts"]}):
-        own, _ = merge_exposure_books(b for (e, _d), b in snap.books.items() if e == expiry)
+        own, _ = merge_exposure_books(
+            b for (e, _d), b in snap.exposure_books.items() if e == expiry
+        )
         # every strike of the expiry, one whose value is not known with None (drawn '-')
         want = {k: bucket_metric(b, "net_vanna") for k, b in own.items()}
         assert _bars("vanna", expiry) == want, expiry

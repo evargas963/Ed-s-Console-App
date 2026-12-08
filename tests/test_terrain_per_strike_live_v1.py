@@ -41,9 +41,11 @@ def test_an_unknown_dte_keeps_its_contract_in_its_own_expiry():
         SPY_FULL.ticker, contracts, SPY_FULL.spot, now=SPY_FULL.now, sessions=time_et.sessions()
     ).per_strike
     # every expiry Schwab listed is a choice, the three's own included
-    assert set(view["by_expiry"]) == {r["expirationDate"][:10] for r in rows}
+    assert set(view["strike_rows_by_expiry"]) == {r["expirationDate"][:10] for r in rows}
     for c in contracts[:3]:
-        assert c.strikePrice in {r.strike for r in view["by_expiry"][expiry_of(c)]["gex"]}
+        assert c.strikePrice in {
+            r.strike for r in view["strike_rows_by_expiry"][expiry_of(c)]["gex"]
+        }
 
 
 def test_a_book_priced_with_no_price_has_no_dollar_rows_and_keeps_its_counts():
@@ -90,7 +92,7 @@ def test_per_strike_is_excluded_from_to_dict_but_timestamp_is_not():
     Same reason `profile` is excluded. computed_ts_utc MUST survive: every consumer has to be
     able to render an age.
     """
-    snap = TerrainSnapshot(ticker=SPY_FULL.ticker, spot=SPY_FULL.spot)
+    snap = TerrainSnapshot(ticker=SPY_FULL.ticker, computed_spot=SPY_FULL.spot)
     d = snap.to_dict()
     assert "per_strike" not in d
     assert "profile" not in d
@@ -98,10 +100,18 @@ def test_per_strike_is_excluded_from_to_dict_but_timestamp_is_not():
 
 
 def test_snapshot_defaults_are_absent_not_fabricated():
-    snap = TerrainSnapshot(ticker=SPY_FULL.ticker, spot=SPY_FULL.spot)
+    snap = TerrainSnapshot(ticker=SPY_FULL.ticker, computed_spot=SPY_FULL.spot)
     assert snap.per_strike == per_strike_view({}, {}, {}, {}), "no book priced: the producer's view"
     counts = ("settled", "gex_left_out", "dex_left_out", "vanna_left_out", "charm_left_out")
-    assert set(snap.per_strike) == {"gex", "dex", "oi", "vanna", "charm", "by_expiry", *counts}
+    assert set(snap.per_strike) == {
+        "gex",
+        "dex",
+        "oi",
+        "vanna",
+        "charm",
+        "strike_rows_by_expiry",
+        *counts,
+    }
     assert all(not v for k, v in snap.per_strike.items() if k not in counts), "no row fabricated"
     # no contract, so none settled and none left out: counts of nothing, each 0
     assert [snap.per_strike[k] for k in counts] == [0, *[(0, 0, 0)] * 4]
