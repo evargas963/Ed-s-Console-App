@@ -151,7 +151,6 @@ class LevelCrossEvent:
 
     ticker: str
     ts_utc: float
-    ts_et: str
     level_name: str  # its name in the one list (Gamma Call, Gamma Put, Gamma Flip, Gamma Total)
     level_value: float
     direction: str  # 'up', 'down'
@@ -266,7 +265,7 @@ class EdDB:
             ).fetchone():
                 return []
             rows = conn.execute(
-                "SELECT cross_id, ticker, ts_utc, ts_et, level_name, level_value, direction, "
+                "SELECT cross_id, ticker, ts_utc, level_name, level_value, direction, "
                 "LAST_PRICE FROM level_crosses "
                 "WHERE ticker = ? "
                 "AND ts_utc >= (SELECT MAX(ts_utc) FROM level_crosses WHERE ticker = ?) - ? "

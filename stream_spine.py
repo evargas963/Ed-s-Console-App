@@ -221,12 +221,13 @@ CREATE INDEX IF NOT EXISTS idx_swf_ts ON stream_write_failures(refused_ts);
 -- retired (operator, message 58): our zone labels, recorded 2026-05-26 to 2026-09-25 and kept as
 -- history; a cross written since leaves them empty. So is timeframe (message 59): "1m" on every
 -- cross recorded before, kept; a cross is found at each streamed quote, so one written since
--- leaves it empty.
+-- leaves it empty. And ts_et (messages 62, 63): the trade time ts_utc holds, as Eastern Time text,
+-- on every cross recorded before, kept; one written since leaves it empty.
 CREATE TABLE IF NOT EXISTS level_crosses (
     cross_id        INTEGER PRIMARY KEY AUTOINCREMENT,
     ticker          TEXT    NOT NULL,
     ts_utc          REAL    NOT NULL,
-    ts_et           TEXT    NOT NULL,
+    ts_et           TEXT,
     level_name      TEXT    NOT NULL,
     level_value     REAL    NOT NULL,
     direction       TEXT    NOT NULL,
@@ -361,6 +362,9 @@ READ_INDEXES = {
 #:    checkpoints' (`cut_ts`, `cut_et_date`, `previous_cut_ts`, `look_back_changes`) and the spill
 #:    write-back's `spill_file`.
 #: 7: a level cross's price, Schwab's LAST_PRICE, by its own name (operator, message 60).
+#: 8: level_crosses' ts_et allowed empty, so a cross written since leaves it so (operator,
+#:    messages 62 to 64): ALTER COLUMN ... DROP NOT NULL, SQLite 3.53.0 on (docs/SOURCES.md
+#:    sqlite-alter-column), which changes the column's definition alone, never a row.
 SCHEMA_CHANGES: tuple[tuple[str, ...], ...] = (
     (
         "DROP INDEX IF EXISTS idx_complete_chain_captures_latest",
@@ -439,6 +443,7 @@ SCHEMA_CHANGES: tuple[tuple[str, ...], ...] = (
         "ALTER TABLE stream_spill_progress RENAME COLUMN spill TO spill_file",
     ),
     ("ALTER TABLE level_crosses RENAME COLUMN spot_at_cross TO LAST_PRICE",),
+    ("ALTER TABLE level_crosses ALTER COLUMN ts_et DROP NOT NULL",),
 )
 
 WAL_SIZE_LIMIT_BYTES = 256 * 1024 * 1024
@@ -1634,7 +1639,6 @@ CROSS, CROSS_TABLE = "cross", "level_crosses"
 CROSS_COLUMNS = (
     "ticker",
     "ts_utc",
-    "ts_et",
     "level_name",
     "level_value",
     "direction",

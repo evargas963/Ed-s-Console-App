@@ -42,7 +42,6 @@ def _cross() -> LevelCrossEvent:
     return LevelCrossEvent(
         ticker="SPY",
         ts_utc=SPY["capture_ts_utc"],
-        ts_et="2026-09-30 15:31:57 ET",
         level_name="Call wall",
         level_value=766.0,
         direction="up",

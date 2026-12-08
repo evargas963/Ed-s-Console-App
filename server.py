@@ -141,7 +141,6 @@ from time_et import (
     ET,
     ct_label,
     et_date,
-    et_stamp,
     market_hours,
     market_session_date,
     option_close_product,
@@ -1229,7 +1228,7 @@ _crosses_unanswered: list[_Crosses] = []
 
 
 def _log_level_crosses(
-    tk: str, spot: float, crosses: list[tuple[float, str, str]], now: float, now_text: str
+    tk: str, spot: float, crosses: list[tuple[float, str, str]], now: float
 ) -> None:
     """Store the crosses _level_crosses_at found, hold them for live readers, tell the open pages.
 
@@ -1243,7 +1242,6 @@ def _log_level_crosses(
         LevelCrossEvent(
             ticker=tk,
             ts_utc=now,
-            ts_et=now_text,
             level_name=name,
             level_value=value,
             direction=side,
@@ -1351,7 +1349,6 @@ def _on_stream_tick(sym: str) -> None:
                     spot,
                     crosses,
                     traded,
-                    et_stamp(traded),
                 ).add_done_callback(_pricing_job_ended)
     if tk and _gamma_surface_wanted(tk):
         _reprice_from_tick(tk)

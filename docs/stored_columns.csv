@@ -11,7 +11,7 @@ complete_chain_captures,chains,schwab:chains,Schwab's /chains answer for the exp
 level_crosses,cross_id,ours:stream_spine.cross_ids,The row's number; given by the database,stream_spine._crosses_written
 level_crosses,ticker,watchlist:ticker,The watchlist ticker whose price crossed,server._log_level_crosses
 level_crosses,ts_utc,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,The trade time Schwab put on the price that crossed; in seconds,server._log_level_crosses
-level_crosses,ts_et,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,The same trade time as Eastern Time text,server._log_level_crosses
+level_crosses,ts_et,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS|ours:stream_spine._crosses_written,Retired: the trade time ts_utc holds as Eastern Time text on each cross recorded before 2026-12-08 and kept as history; empty in each cross written since,stream_spine._crosses_written
 level_crosses,level_name,derived:server._level_crosses_at,The level's name in the one list (OPTION_LEVELS),server._log_level_crosses
 level_crosses,level_value,derived:server._level_crosses_at,The level's price,server._log_level_crosses
 level_crosses,direction,derived:server._level_crosses_at,Which way the price crossed,server._log_level_crosses
