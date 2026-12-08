@@ -151,16 +151,16 @@ def test_each_cross_is_served_as_recorded_and_the_chart_draws_the_newest_at_each
     assert items
     by_key = {f"x{r.cross_id}": r for r in rows}
     for it in items:
-        r = by_key[it["key"]]
+        r = by_key[it["item_key"]]
         assert (it["price"], it["dir"], it["ts"]) == (r.level_value, r.direction, r.ts_utc)
     newest_at = {}
     for it in sorted(items, key=lambda it: it["ts"]):
         newest_at[it["price"]] = it
     want = {
-        it["key"]
+        it["item_key"]
         for it in sorted(newest_at.values(), key=lambda it: it["ts"])[-push_desk.DESK_MARKERS :]
     }
-    assert {it["key"] for it in items if it["marker"]} == want
+    assert {it["item_key"] for it in items if it["marker"]} == want
 
 
 def test_a_marker_before_the_charts_first_bar_is_counted_and_worded():
@@ -366,7 +366,7 @@ def test_a_breached_wall_on_the_desk_carries_no_copy_of_the_price_and_follows_ea
         lmp.record_from_level_one_equity("SPY", msg["content"], received_ts=msg["ts_recv"])
         levels_ts = levels_of("SPY").levels_ts_utc
         when = datetime.fromtimestamp(msg["ts_recv"], ET)
-        items = {it["key"]: it for it in push_desk._terrain_items("SPY", when)}
+        items = {it["item_key"]: it for it in push_desk._terrain_items("SPY", when)}
     finally:
         with level_store._lock:
             level_store._levels.pop("SPY", None)

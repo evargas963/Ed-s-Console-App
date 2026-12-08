@@ -84845,7 +84845,7 @@
       "window_label": "this session",
       "items": [
         {
-          "key": "pw",
+          "item_key": "pw",
           "ts": 1794497978.944,
           "dom": "OPTIONS",
           "dir": "down",
@@ -84857,7 +84857,7 @@
           "time_ct": "Thu 11/12 09:39 AM CT"
         },
         {
-          "key": "x41910",
+          "item_key": "x41910",
           "ts": 1794497316.622052,
           "dom": "LEVELS",
           "dir": "down",
@@ -84872,7 +84872,7 @@
           "time_ct": "Thu 11/12 09:28 AM CT"
         },
         {
-          "key": "x41907",
+          "item_key": "x41907",
           "ts": 1794497313.705883,
           "dom": "LEVELS",
           "dir": "up",
@@ -84887,7 +84887,7 @@
           "time_ct": "Thu 11/12 09:28 AM CT"
         },
         {
-          "key": "x41901",
+          "item_key": "x41901",
           "ts": 1794497254.429677,
           "dom": "LEVELS",
           "dir": "down",
@@ -84902,7 +84902,7 @@
           "time_ct": "Thu 11/12 09:27 AM CT"
         },
         {
-          "key": "x41898",
+          "item_key": "x41898",
           "ts": 1794497248.3891263,
           "dom": "LEVELS",
           "dir": "up",
@@ -84917,7 +84917,7 @@
           "time_ct": "Thu 11/12 09:27 AM CT"
         },
         {
-          "key": "x41884",
+          "item_key": "x41884",
           "ts": 1794496898.2108688,
           "dom": "LEVELS",
           "dir": "down",
@@ -84932,7 +84932,7 @@
           "time_ct": "Thu 11/12 09:21 AM CT"
         },
         {
-          "key": "x41881",
+          "item_key": "x41881",
           "ts": 1794496888.9454207,
           "dom": "LEVELS",
           "dir": "up",
@@ -84947,7 +84947,7 @@
           "time_ct": "Thu 11/12 09:21 AM CT"
         },
         {
-          "key": "x41875",
+          "item_key": "x41875",
           "ts": 1794496726.9288695,
           "dom": "LEVELS",
           "dir": "up",
@@ -84962,7 +84962,7 @@
           "time_ct": "Thu 11/12 09:18 AM CT"
         },
         {
-          "key": "x41873",
+          "item_key": "x41873",
           "ts": 1794496723.2410872,
           "dom": "LEVELS",
           "dir": "down",
@@ -84977,7 +84977,7 @@
           "time_ct": "Thu 11/12 09:18 AM CT"
         },
         {
-          "key": "x41821",
+          "item_key": "x41821",
           "ts": 1794494223.8817232,
           "dom": "LEVELS",
           "dir": "up",
@@ -84992,7 +84992,7 @@
           "time_ct": "Thu 11/12 08:37 AM CT"
         },
         {
-          "key": "x41800",
+          "item_key": "x41800",
           "ts": 1794493839.5704474,
           "dom": "LEVELS",
           "dir": "down",
@@ -85007,7 +85007,7 @@
           "time_ct": "Thu 11/12 08:30 AM CT"
         },
         {
-          "key": "x41798",
+          "item_key": "x41798",
           "ts": 1794493838.6845555,
           "dom": "LEVELS",
           "dir": "up",
@@ -85038,7 +85038,7 @@
       "window_label": "last 4 h",
       "items": [
         {
-          "key": "pw",
+          "item_key": "pw",
           "ts": 1794497978.944,
           "dom": "OPTIONS",
           "dir": "down",
@@ -85050,7 +85050,7 @@
           "time_ct": "Thu 11/12 09:39 AM CT"
         },
         {
-          "key": "x41910",
+          "item_key": "x41910",
           "ts": 1794497316.622052,
           "dom": "LEVELS",
           "dir": "down",
@@ -85065,7 +85065,7 @@
           "time_ct": "Thu 11/12 09:28 AM CT"
         },
         {
-          "key": "x41907",
+          "item_key": "x41907",
           "ts": 1794497313.705883,
           "dom": "LEVELS",
           "dir": "up",
@@ -85080,7 +85080,7 @@
           "time_ct": "Thu 11/12 09:28 AM CT"
         },
         {
-          "key": "x41901",
+          "item_key": "x41901",
           "ts": 1794497254.429677,
           "dom": "LEVELS",
           "dir": "down",
@@ -85095,7 +85095,7 @@
           "time_ct": "Thu 11/12 09:27 AM CT"
         },
         {
-          "key": "x41898",
+          "item_key": "x41898",
           "ts": 1794497248.3891263,
           "dom": "LEVELS",
           "dir": "up",
@@ -85110,7 +85110,7 @@
           "time_ct": "Thu 11/12 09:27 AM CT"
         },
         {
-          "key": "x41884",
+          "item_key": "x41884",
           "ts": 1794496898.2108688,
           "dom": "LEVELS",
           "dir": "down",
@@ -85125,7 +85125,7 @@
           "time_ct": "Thu 11/12 09:21 AM CT"
         },
         {
-          "key": "x41881",
+          "item_key": "x41881",
           "ts": 1794496888.9454207,
           "dom": "LEVELS",
           "dir": "up",
@@ -85140,7 +85140,7 @@
           "time_ct": "Thu 11/12 09:21 AM CT"
         },
         {
-          "key": "x41875",
+          "item_key": "x41875",
           "ts": 1794496726.9288695,
           "dom": "LEVELS",
           "dir": "up",
@@ -85155,7 +85155,7 @@
           "time_ct": "Thu 11/12 09:18 AM CT"
         },
         {
-          "key": "x41873",
+          "item_key": "x41873",
           "ts": 1794496723.2410872,
           "dom": "LEVELS",
           "dir": "down",
@@ -85170,7 +85170,7 @@
           "time_ct": "Thu 11/12 09:18 AM CT"
         },
         {
-          "key": "x41821",
+          "item_key": "x41821",
           "ts": 1794494223.8817232,
           "dom": "LEVELS",
           "dir": "up",
@@ -85185,7 +85185,7 @@
           "time_ct": "Thu 11/12 08:37 AM CT"
         },
         {
-          "key": "x41800",
+          "item_key": "x41800",
           "ts": 1794493839.5704474,
           "dom": "LEVELS",
           "dir": "down",
@@ -85200,7 +85200,7 @@
           "time_ct": "Thu 11/12 08:30 AM CT"
         },
         {
-          "key": "x41798",
+          "item_key": "x41798",
           "ts": 1794493838.6845555,
           "dom": "LEVELS",
           "dir": "up",
@@ -85215,7 +85215,7 @@
           "time_ct": "Thu 11/12 08:30 AM CT"
         },
         {
-          "key": "x41783",
+          "item_key": "x41783",
           "ts": 1794493596.553574,
           "dom": "LEVELS",
           "dir": "down",
@@ -85230,7 +85230,7 @@
           "time_ct": "Thu 11/12 08:26 AM CT"
         },
         {
-          "key": "x41781",
+          "item_key": "x41781",
           "ts": 1794493585.3768673,
           "dom": "LEVELS",
           "dir": "up",
@@ -85245,7 +85245,7 @@
           "time_ct": "Thu 11/12 08:26 AM CT"
         },
         {
-          "key": "x41779",
+          "item_key": "x41779",
           "ts": 1794493529.1375084,
           "dom": "LEVELS",
           "dir": "down",
@@ -85260,7 +85260,7 @@
           "time_ct": "Thu 11/12 08:25 AM CT"
         },
         {
-          "key": "x41777",
+          "item_key": "x41777",
           "ts": 1794493525.0473802,
           "dom": "LEVELS",
           "dir": "up",
@@ -85275,7 +85275,7 @@
           "time_ct": "Thu 11/12 08:25 AM CT"
         },
         {
-          "key": "x41775",
+          "item_key": "x41775",
           "ts": 1794493439.1601028,
           "dom": "LEVELS",
           "dir": "up",
@@ -85290,7 +85290,7 @@
           "time_ct": "Thu 11/12 08:23 AM CT"
         },
         {
-          "key": "x41773",
+          "item_key": "x41773",
           "ts": 1794493392.4410791,
           "dom": "LEVELS",
           "dir": "down",
@@ -85305,7 +85305,7 @@
           "time_ct": "Thu 11/12 08:23 AM CT"
         },
         {
-          "key": "x41771",
+          "item_key": "x41771",
           "ts": 1794493377.4819887,
           "dom": "LEVELS",
           "dir": "up",
@@ -85320,7 +85320,7 @@
           "time_ct": "Thu 11/12 08:22 AM CT"
         },
         {
-          "key": "x41769",
+          "item_key": "x41769",
           "ts": 1794493310.4478507,
           "dom": "LEVELS",
           "dir": "up",
@@ -85335,7 +85335,7 @@
           "time_ct": "Thu 11/12 08:21 AM CT"
         },
         {
-          "key": "x41767",
+          "item_key": "x41767",
           "ts": 1794493307.2430234,
           "dom": "LEVELS",
           "dir": "down",
@@ -85350,7 +85350,7 @@
           "time_ct": "Thu 11/12 08:21 AM CT"
         },
         {
-          "key": "x41763",
+          "item_key": "x41763",
           "ts": 1794492969.0571077,
           "dom": "LEVELS",
           "dir": "down",
@@ -85365,7 +85365,7 @@
           "time_ct": "Thu 11/12 08:16 AM CT"
         },
         {
-          "key": "x41761",
+          "item_key": "x41761",
           "ts": 1794492744.7500792,
           "dom": "LEVELS",
           "dir": "up",
@@ -85380,7 +85380,7 @@
           "time_ct": "Thu 11/12 08:12 AM CT"
         },
         {
-          "key": "x41739",
+          "item_key": "x41739",
           "ts": 1794491517.395982,
           "dom": "LEVELS",
           "dir": "up",
@@ -85395,7 +85395,7 @@
           "time_ct": "Thu 11/12 07:51 AM CT"
         },
         {
-          "key": "x41737",
+          "item_key": "x41737",
           "ts": 1794491465.4261303,
           "dom": "LEVELS",
           "dir": "down",
@@ -85410,7 +85410,7 @@
           "time_ct": "Thu 11/12 07:51 AM CT"
         },
         {
-          "key": "x41735",
+          "item_key": "x41735",
           "ts": 1794491456.909304,
           "dom": "LEVELS",
           "dir": "up",
@@ -85425,7 +85425,7 @@
           "time_ct": "Thu 11/12 07:50 AM CT"
         },
         {
-          "key": "x41733",
+          "item_key": "x41733",
           "ts": 1794491401.42639,
           "dom": "LEVELS",
           "dir": "down",
@@ -85440,7 +85440,7 @@
           "time_ct": "Thu 11/12 07:50 AM CT"
         },
         {
-          "key": "x41731",
+          "item_key": "x41731",
           "ts": 1794491338.5445533,
           "dom": "LEVELS",
           "dir": "down",
@@ -85455,7 +85455,7 @@
           "time_ct": "Thu 11/12 07:48 AM CT"
         },
         {
-          "key": "x41729",
+          "item_key": "x41729",
           "ts": 1794491337.5159242,
           "dom": "LEVELS",
           "dir": "up",
@@ -85470,7 +85470,7 @@
           "time_ct": "Thu 11/12 07:48 AM CT"
         },
         {
-          "key": "x41727",
+          "item_key": "x41727",
           "ts": 1794491267.780874,
           "dom": "LEVELS",
           "dir": "down",
@@ -85485,7 +85485,7 @@
           "time_ct": "Thu 11/12 07:47 AM CT"
         },
         {
-          "key": "x41725",
+          "item_key": "x41725",
           "ts": 1794491229.2621586,
           "dom": "LEVELS",
           "dir": "up",
@@ -85500,7 +85500,7 @@
           "time_ct": "Thu 11/12 07:47 AM CT"
         },
         {
-          "key": "x41723",
+          "item_key": "x41723",
           "ts": 1794491190.4083517,
           "dom": "LEVELS",
           "dir": "down",
@@ -85515,7 +85515,7 @@
           "time_ct": "Thu 11/12 07:46 AM CT"
         },
         {
-          "key": "x41721",
+          "item_key": "x41721",
           "ts": 1794489729.706021,
           "dom": "LEVELS",
           "dir": "down",
@@ -85530,7 +85530,7 @@
           "time_ct": "Thu 11/12 07:22 AM CT"
         },
         {
-          "key": "x41719",
+          "item_key": "x41719",
           "ts": 1794489728.7468507,
           "dom": "LEVELS",
           "dir": "up",
@@ -85545,7 +85545,7 @@
           "time_ct": "Thu 11/12 07:22 AM CT"
         },
         {
-          "key": "x41709",
+          "item_key": "x41709",
           "ts": 1794488991.6867557,
           "dom": "LEVELS",
           "dir": "up",
@@ -85560,7 +85560,7 @@
           "time_ct": "Thu 11/12 07:09 AM CT"
         },
         {
-          "key": "x41707",
+          "item_key": "x41707",
           "ts": 1794488977.0433023,
           "dom": "LEVELS",
           "dir": "down",
@@ -85575,7 +85575,7 @@
           "time_ct": "Thu 11/12 07:09 AM CT"
         },
         {
-          "key": "x41693",
+          "item_key": "x41693",
           "ts": 1794488719.150149,
           "dom": "LEVELS",
           "dir": "down",
@@ -85590,7 +85590,7 @@
           "time_ct": "Thu 11/12 07:05 AM CT"
         },
         {
-          "key": "x41691",
+          "item_key": "x41691",
           "ts": 1794488714.917598,
           "dom": "LEVELS",
           "dir": "up",
@@ -126193,7 +126193,7 @@
     "window_label": "last 4 h",
     "items": [
       {
-        "key": "pw",
+        "item_key": "pw",
         "ts": 1794497978.944,
         "dom": "OPTIONS",
         "dir": "down",
@@ -126205,7 +126205,7 @@
         "time_ct": "Thu 11/12 09:39 AM CT"
       },
       {
-        "key": "x41910",
+        "item_key": "x41910",
         "ts": 1794497316.622052,
         "dom": "LEVELS",
         "dir": "down",
@@ -126220,7 +126220,7 @@
         "time_ct": "Thu 11/12 09:28 AM CT"
       },
       {
-        "key": "x41907",
+        "item_key": "x41907",
         "ts": 1794497313.705883,
         "dom": "LEVELS",
         "dir": "up",
@@ -126235,7 +126235,7 @@
         "time_ct": "Thu 11/12 09:28 AM CT"
       },
       {
-        "key": "x41901",
+        "item_key": "x41901",
         "ts": 1794497254.429677,
         "dom": "LEVELS",
         "dir": "down",
@@ -126250,7 +126250,7 @@
         "time_ct": "Thu 11/12 09:27 AM CT"
       },
       {
-        "key": "x41898",
+        "item_key": "x41898",
         "ts": 1794497248.3891263,
         "dom": "LEVELS",
         "dir": "up",
@@ -126265,7 +126265,7 @@
         "time_ct": "Thu 11/12 09:27 AM CT"
       },
       {
-        "key": "x41884",
+        "item_key": "x41884",
         "ts": 1794496898.2108688,
         "dom": "LEVELS",
         "dir": "down",
@@ -126280,7 +126280,7 @@
         "time_ct": "Thu 11/12 09:21 AM CT"
       },
       {
-        "key": "x41881",
+        "item_key": "x41881",
         "ts": 1794496888.9454207,
         "dom": "LEVELS",
         "dir": "up",
@@ -126295,7 +126295,7 @@
         "time_ct": "Thu 11/12 09:21 AM CT"
       },
       {
-        "key": "x41875",
+        "item_key": "x41875",
         "ts": 1794496726.9288695,
         "dom": "LEVELS",
         "dir": "up",
@@ -126310,7 +126310,7 @@
         "time_ct": "Thu 11/12 09:18 AM CT"
       },
       {
-        "key": "x41873",
+        "item_key": "x41873",
         "ts": 1794496723.2410872,
         "dom": "LEVELS",
         "dir": "down",
@@ -126325,7 +126325,7 @@
         "time_ct": "Thu 11/12 09:18 AM CT"
       },
       {
-        "key": "x41821",
+        "item_key": "x41821",
         "ts": 1794494223.8817232,
         "dom": "LEVELS",
         "dir": "up",
@@ -126340,7 +126340,7 @@
         "time_ct": "Thu 11/12 08:37 AM CT"
       },
       {
-        "key": "x41800",
+        "item_key": "x41800",
         "ts": 1794493839.5704474,
         "dom": "LEVELS",
         "dir": "down",
@@ -126355,7 +126355,7 @@
         "time_ct": "Thu 11/12 08:30 AM CT"
       },
       {
-        "key": "x41798",
+        "item_key": "x41798",
         "ts": 1794493838.6845555,
         "dom": "LEVELS",
         "dir": "up",
@@ -126370,7 +126370,7 @@
         "time_ct": "Thu 11/12 08:30 AM CT"
       },
       {
-        "key": "x41783",
+        "item_key": "x41783",
         "ts": 1794493596.553574,
         "dom": "LEVELS",
         "dir": "down",
@@ -126385,7 +126385,7 @@
         "time_ct": "Thu 11/12 08:26 AM CT"
       },
       {
-        "key": "x41781",
+        "item_key": "x41781",
         "ts": 1794493585.3768673,
         "dom": "LEVELS",
         "dir": "up",
@@ -126400,7 +126400,7 @@
         "time_ct": "Thu 11/12 08:26 AM CT"
       },
       {
-        "key": "x41779",
+        "item_key": "x41779",
         "ts": 1794493529.1375084,
         "dom": "LEVELS",
         "dir": "down",
@@ -126415,7 +126415,7 @@
         "time_ct": "Thu 11/12 08:25 AM CT"
       },
       {
-        "key": "x41777",
+        "item_key": "x41777",
         "ts": 1794493525.0473802,
         "dom": "LEVELS",
         "dir": "up",
@@ -126430,7 +126430,7 @@
         "time_ct": "Thu 11/12 08:25 AM CT"
       },
       {
-        "key": "x41775",
+        "item_key": "x41775",
         "ts": 1794493439.1601028,
         "dom": "LEVELS",
         "dir": "up",
@@ -126445,7 +126445,7 @@
         "time_ct": "Thu 11/12 08:23 AM CT"
       },
       {
-        "key": "x41773",
+        "item_key": "x41773",
         "ts": 1794493392.4410791,
         "dom": "LEVELS",
         "dir": "down",
@@ -126460,7 +126460,7 @@
         "time_ct": "Thu 11/12 08:23 AM CT"
       },
       {
-        "key": "x41771",
+        "item_key": "x41771",
         "ts": 1794493377.4819887,
         "dom": "LEVELS",
         "dir": "up",
@@ -126475,7 +126475,7 @@
         "time_ct": "Thu 11/12 08:22 AM CT"
       },
       {
-        "key": "x41769",
+        "item_key": "x41769",
         "ts": 1794493310.4478507,
         "dom": "LEVELS",
         "dir": "up",
@@ -126490,7 +126490,7 @@
         "time_ct": "Thu 11/12 08:21 AM CT"
       },
       {
-        "key": "x41767",
+        "item_key": "x41767",
         "ts": 1794493307.2430234,
         "dom": "LEVELS",
         "dir": "down",
@@ -126505,7 +126505,7 @@
         "time_ct": "Thu 11/12 08:21 AM CT"
       },
       {
-        "key": "x41763",
+        "item_key": "x41763",
         "ts": 1794492969.0571077,
         "dom": "LEVELS",
         "dir": "down",
@@ -126520,7 +126520,7 @@
         "time_ct": "Thu 11/12 08:16 AM CT"
       },
       {
-        "key": "x41761",
+        "item_key": "x41761",
         "ts": 1794492744.7500792,
         "dom": "LEVELS",
         "dir": "up",
@@ -126535,7 +126535,7 @@
         "time_ct": "Thu 11/12 08:12 AM CT"
       },
       {
-        "key": "x41739",
+        "item_key": "x41739",
         "ts": 1794491517.395982,
         "dom": "LEVELS",
         "dir": "up",
@@ -126550,7 +126550,7 @@
         "time_ct": "Thu 11/12 07:51 AM CT"
       },
       {
-        "key": "x41737",
+        "item_key": "x41737",
         "ts": 1794491465.4261303,
         "dom": "LEVELS",
         "dir": "down",
@@ -126565,7 +126565,7 @@
         "time_ct": "Thu 11/12 07:51 AM CT"
       },
       {
-        "key": "x41735",
+        "item_key": "x41735",
         "ts": 1794491456.909304,
         "dom": "LEVELS",
         "dir": "up",
@@ -126580,7 +126580,7 @@
         "time_ct": "Thu 11/12 07:50 AM CT"
       },
       {
-        "key": "x41733",
+        "item_key": "x41733",
         "ts": 1794491401.42639,
         "dom": "LEVELS",
         "dir": "down",
@@ -126595,7 +126595,7 @@
         "time_ct": "Thu 11/12 07:50 AM CT"
       },
       {
-        "key": "x41731",
+        "item_key": "x41731",
         "ts": 1794491338.5445533,
         "dom": "LEVELS",
         "dir": "down",
@@ -126610,7 +126610,7 @@
         "time_ct": "Thu 11/12 07:48 AM CT"
       },
       {
-        "key": "x41729",
+        "item_key": "x41729",
         "ts": 1794491337.5159242,
         "dom": "LEVELS",
         "dir": "up",
@@ -126625,7 +126625,7 @@
         "time_ct": "Thu 11/12 07:48 AM CT"
       },
       {
-        "key": "x41727",
+        "item_key": "x41727",
         "ts": 1794491267.780874,
         "dom": "LEVELS",
         "dir": "down",
@@ -126640,7 +126640,7 @@
         "time_ct": "Thu 11/12 07:47 AM CT"
       },
       {
-        "key": "x41725",
+        "item_key": "x41725",
         "ts": 1794491229.2621586,
         "dom": "LEVELS",
         "dir": "up",
@@ -126655,7 +126655,7 @@
         "time_ct": "Thu 11/12 07:47 AM CT"
       },
       {
-        "key": "x41723",
+        "item_key": "x41723",
         "ts": 1794491190.4083517,
         "dom": "LEVELS",
         "dir": "down",
@@ -126670,7 +126670,7 @@
         "time_ct": "Thu 11/12 07:46 AM CT"
       },
       {
-        "key": "x41721",
+        "item_key": "x41721",
         "ts": 1794489729.706021,
         "dom": "LEVELS",
         "dir": "down",
@@ -126685,7 +126685,7 @@
         "time_ct": "Thu 11/12 07:22 AM CT"
       },
       {
-        "key": "x41719",
+        "item_key": "x41719",
         "ts": 1794489728.7468507,
         "dom": "LEVELS",
         "dir": "up",
@@ -126700,7 +126700,7 @@
         "time_ct": "Thu 11/12 07:22 AM CT"
       },
       {
-        "key": "x41709",
+        "item_key": "x41709",
         "ts": 1794488991.6867557,
         "dom": "LEVELS",
         "dir": "up",
@@ -126715,7 +126715,7 @@
         "time_ct": "Thu 11/12 07:09 AM CT"
       },
       {
-        "key": "x41707",
+        "item_key": "x41707",
         "ts": 1794488977.0433023,
         "dom": "LEVELS",
         "dir": "down",
@@ -126730,7 +126730,7 @@
         "time_ct": "Thu 11/12 07:09 AM CT"
       },
       {
-        "key": "x41693",
+        "item_key": "x41693",
         "ts": 1794488719.150149,
         "dom": "LEVELS",
         "dir": "down",
@@ -126745,7 +126745,7 @@
         "time_ct": "Thu 11/12 07:05 AM CT"
       },
       {
-        "key": "x41691",
+        "item_key": "x41691",
         "ts": 1794488714.917598,
         "dom": "LEVELS",
         "dir": "up",

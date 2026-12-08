@@ -511,7 +511,7 @@ push.desk.CrossItem,badge,derived:push.desk.desk_events_payload,The cross's numb
 push.desk.CrossItem,detail,ours:push.desk._cross_items,The level's price and the price at the cross as the screen shows them
 push.desk.CrossItem,dir,derived:calc.terrain_read.crossed,The cross's direction: up or down
 push.desk.CrossItem,dom,ours:push.desk._cross_items,Always LEVELS: the item's domain
-push.desk.CrossItem,key,ours:push.desk._cross_items,What tells the item from every other: its cross's id
+push.desk.CrossItem,item_key,ours:push.desk._cross_items,What tells the item from every other: its cross's id
 push.desk.CrossItem,marker,derived:push.desk.desk_events_payload,Whether the chart marks the cross: the newest cross at each level; for the newest six levels
 push.desk.CrossItem,marker_said,ours:push.desk._cross_items,The marker's words: the direction crossed
 push.desk.CrossItem,price,derived:calc.terrain_read.crossed,The price of the level crossed
@@ -534,7 +534,7 @@ push.desk.QueueItem,badge,ours:push.desk._item,The item's mark: a dot; it is not
 push.desk.QueueItem,detail,ours:push.desk._terrain_items,The wall by name with its price; or why the levels are stale; None when there is nothing to add
 push.desk.QueueItem,dir,ours:push.desk._terrain_items,The breach's direction: up through Gamma Call or down through Gamma Put; None for stale levels
 push.desk.QueueItem,dom,ours:push.desk._terrain_items,The item's domain: OPTIONS for a wall breached or DATA for stale levels
-push.desk.QueueItem,key,ours:push.desk._terrain_items,What tells the item from every other: cw or pw (a wall breached) or ls (stale levels)
+push.desk.QueueItem,item_key,ours:push.desk._terrain_items,What tells the item from every other: cw or pw (a wall breached) or ls (stale levels)
 push.desk.QueueItem,src,ours:push.desk._terrain_items,Always gamma levels: where the item comes from
 push.desk.QueueItem,time_ct,text:ts,The event's time as the screen shows it; in Central Time; None with no time
 push.desk.QueueItem,title,derived:calc.terrain_engine.price_relations|derived:push.verdict.terrain_staleness,The item's words: that the price is through a wall (the wall's state is breached) or that the gamma levels are stale

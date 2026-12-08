@@ -1329,7 +1329,7 @@ test.describe("Trade Desk renders served values", () => {
       localStorage.setItem("ed.desk.tf", "15");
     });
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    const marked = REAL.desk["15"].items.filter((it) => it.marker).map((it) => it.key);
+    const marked = REAL.desk["15"].items.filter((it) => it.marker).map((it) => it.item_key);
     expect(marked).toHaveLength(3);
     await expect
       .poll(async () =>
@@ -1387,7 +1387,7 @@ test.describe("Trade Desk renders served values", () => {
       localStorage.setItem("ed.desk.tf", "15");
     });
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    const marked = queue.items.filter((it) => it.marker).map((it) => it.key);
+    const marked = queue.items.filter((it) => it.marker).map((it) => it.item_key);
     expect(marked).toHaveLength(3);
     const drawn = () => page.evaluate(() => window.EdTradeDeskMap.state().chart.callouts);
     await expect.poll(async () => (await drawn()).map((c) => c.id).sort()).toEqual(marked.sort());

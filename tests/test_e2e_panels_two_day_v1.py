@@ -493,7 +493,7 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
     # the queue's crosses are the day's recorded ones, inside the timeframe's window
     recorded = {f"x{row['cross_id']}" for row in real.desk["crosses"]}
     for queue in panels["desk"].values():
-        crossed = {item["key"] for item in queue["items"] if item["src"] == "level_crosses"}
+        crossed = {item["item_key"] for item in queue["items"] if item["src"] == "level_crosses"}
         assert crossed and crossed <= recorded
     # every marker of the full charts has a bar; the newest hour's chart leaves the older out
     assert {queue["markers_off_chart"] for queue in panels["desk"].values()} == {0}

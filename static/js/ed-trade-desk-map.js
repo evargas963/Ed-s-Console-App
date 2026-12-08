@@ -422,13 +422,13 @@
         })
         .map(function (q) {
           return {
-            id: q.key,
+            id: q.item_key,
             time: q.ts,
             price: q.price,
             num: q.badge, // served: the cross's number (push.desk)
             text: q.marker_said, // served: the marker's words (push.desk)
             color: q.dir === "up" ? P.up : P.down,
-            meta: q.key,
+            meta: q.item_key,
           };
         }),
       function (key) {
@@ -474,9 +474,9 @@
         return (
           '<button type="button" class="tdm-q ' +
           (q.warn ? "warn" : q.dir === "up" ? "up" : q.dir === "down" ? "dn" : "") +
-          (q.key === S.sel ? " sel" : "") +
+          (q.item_key === S.sel ? " sel" : "") +
           '" data-q="' +
-          esc(q.key) +
+          esc(q.item_key) +
           '">' +
           '<span class="tdm-q-n">' +
           esc(q.badge) +
@@ -504,7 +504,7 @@
     var el = document.querySelector('#tdmQueue [data-q="' + key + '"]');
     if (el) el.scrollIntoView({ block: "nearest" });
     var q = S.queue.filter(function (x) {
-      return x.key === key;
+      return x.item_key === key;
     })[0];
     if (S.chart) S.chart.selectMarker(key); // the entry's own marker, drawn larger
     if (scroll && q && q.marker && S.chart) S.chart.scrollToTime(q.ts);
@@ -1424,7 +1424,7 @@
         tf: S.tf,
         bars: S.bars.length,
         queue: S.queue.map(function (q) {
-          return { key: q.key, badge: q.badge, marker: !!q.marker, ts: q.ts };
+          return { item_key: q.item_key, badge: q.badge, marker: !!q.marker, ts: q.ts };
         }),
         sel: S.sel,
         chart: S.chart ? S.chart.state() : null,

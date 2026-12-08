@@ -50,7 +50,7 @@ class QueueItem(TypedDict):
     None for an event with no time.
     """
 
-    key: str
+    item_key: str
     ts: float | None
     dom: str
     dir: str | None
@@ -70,7 +70,7 @@ class CrossItem(TypedDict):
     keys are a QueueItem's, `time_ct` last.
     """
 
-    key: str
+    item_key: str
     ts: float
     dom: str
     dir: str
@@ -182,7 +182,7 @@ def _off_chart_text(off: int, marked: int, chart: list[Candle]) -> str:
 
 
 def _item(
-    key: str,
+    item_key: str,
     ts: float | None,
     dom: str,
     direction: str | None,
@@ -194,7 +194,7 @@ def _item(
 ) -> QueueItem:
     """Return one item of the desk's queue as the page draws it: its time, domain, mark, words."""
     return {
-        "key": key,
+        "item_key": item_key,
         "ts": ts,
         "dom": dom,
         "dir": direction,
@@ -217,7 +217,7 @@ def _cross_items(in_window: list[MergedCross]) -> list[CrossItem]:
         c = merged.cross
         items.append(
             {
-                "key": f"x{c.cross_id}",
+                "item_key": f"x{c.cross_id}",
                 "ts": c.ts_utc,
                 "dom": "LEVELS",
                 "dir": c.direction,

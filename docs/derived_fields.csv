@@ -251,6 +251,7 @@ id,"An item's identifier: a level's among its list (a session level, a terrain o
 imbalance,The bid total less the ask total over their sum; None when a side has no level,derived:calc.order_flow._views
 imbalance_text,The imbalance as the screen shows it: three decimals,text:imbalance
 interpretation_notes,The zone's note in words: which levels it holds,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones
+item_key,"What tells a Desk queue item from every other: x and a cross's id; cw or pw (a wall breached); ls (stale levels)",ours:push.desk._cross_items|ours:push.desk._terrain_items
 items,"The entries a list holds, newest first: the Desk queue's events; the news line's stories",derived:push.desk.desk_events_payload|derived:state.news_store.take
 iv,The strike's volatility: the blend of Schwab's volatility over its calls and puts; in percent; None when not known,derived:calc.confluence_composite.iv_by_strike
 iv_change,The strike's volatility blend now less at the look-back's start; in vol points; None when not known,derived:calc.option_window.strike_look_back
