@@ -1032,12 +1032,14 @@ def test_the_book_heatmaps_window_and_cells_are_schwabs_book_as_sent() -> None:
             assert heatmap[field] == content[name] / 1000, (venue, field)
         sent: dict[float, dict[str, object]] = {}
         for prefix, side in LEVELS.items():
-            tied = {f: n for f, n in _answers(CELL, prefix).items() if f != "price"}
+            tied = {f: n for f, n in _answers(CELL, prefix).items() if f != "level_price"}
             assert tied == {f"{side}_size": "TOTAL_VOLUME"}, (prefix, tied)
-            price, size = _answers(CELL, prefix)["price"], tied[f"{side}_size"]
+            price, size = _answers(CELL, prefix)["level_price"], tied[f"{side}_size"]
             for level in content[prefix.split(".")[-3]]:
                 sent.setdefault(level[price], {"bid": None, "ask": None})[side] = level[size]
-        drawn = {c["price"]: {"bid": c["bid_size"], "ask": c["ask_size"]} for c in heatmap["cells"]}
+        drawn = {
+            c["level_price"]: {"bid": c["bid_size"], "ask": c["ask_size"]} for c in heatmap["cells"]
+        }
         assert len(drawn) == len(heatmap["cells"]) > 2 and drawn == sent, venue
 
 

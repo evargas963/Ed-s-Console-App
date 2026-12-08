@@ -46,10 +46,10 @@ class Cell(TypedDict):
     """One cell of the book heatmap: its time bucket, price, each side's size, the side shown."""
 
     t: int
-    price: float
+    level_price: float
     #: the book level's price as the screen shows it (numeric_contract.price_text): the price the
     #: cell's sizes rest at, which a readout of the cell names
-    price_text: str
+    level_price_text: str
     bid_size: float | None
     ask_size: float | None
     #: each side's size as the screen shows it (numeric_contract.count_text)
@@ -248,7 +248,7 @@ def _display_window(cells: list[Cell]) -> tuple[float, float]:
     """
     totals: dict[float, float] = {}
     for c in cells:
-        totals[c["price"]] = totals.get(c["price"], 0.0) + sum(
+        totals[c["level_price"]] = totals.get(c["level_price"], 0.0) + sum(
             v for v in (c["bid_size"], c["ask_size"]) if v is not None
         )
     prices = sorted(totals)
@@ -407,8 +407,8 @@ def _heatmap_cells(
         (
             {
                 "t": k[0],
-                "price": k[1],
-                "price_text": price_text(k[1]),
+                "level_price": k[1],
+                "level_price_text": price_text(k[1]),
                 "bid_size": v["bid"],
                 "ask_size": v["ask"],
                 "bid_size_text": count_text(v["bid"]),
@@ -417,7 +417,7 @@ def _heatmap_cells(
             }
             for k, v in cells.items()
         ),
-        key=lambda c: (c["t"], c["price"]),
+        key=lambda c: (c["t"], c["level_price"]),
     )
 
 

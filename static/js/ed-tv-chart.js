@@ -468,8 +468,8 @@
           var bw = Math.max(1, ts.options().barSpacing);
           h.cells.forEach(function (cell) {
             var x = ts.timeToCoordinate(h.bucket_ts[cell.t]);
-            var y1 = self._series.priceToCoordinate(cell.price + self.step / 2),
-              y2 = self._series.priceToCoordinate(cell.price - self.step / 2);
+            var y1 = self._series.priceToCoordinate(cell.level_price + self.step / 2),
+              y2 = self._series.priceToCoordinate(cell.level_price - self.step / 2);
             if (x == null || y1 == null || y2 == null) return;
             // the served side: BID green, ASK red, EVEN (equal sizes) neutral
             var side = cell.dominant_side;
@@ -506,7 +506,7 @@
       var ps = h
         ? h.cells
             .map(function (c) {
-              return c.price;
+              return c.level_price;
             })
             .sort(function (a, b) {
               return a - b;
@@ -528,9 +528,9 @@
       var best = null,
         bestPx = Infinity;
       h.cells.forEach(function (c) {
-        var cy = self._series.priceToCoordinate(c.price),
-          y1 = self._series.priceToCoordinate(c.price + self.step / 2),
-          y2 = self._series.priceToCoordinate(c.price - self.step / 2);
+        var cy = self._series.priceToCoordinate(c.level_price),
+          y1 = self._series.priceToCoordinate(c.level_price + self.step / 2),
+          y2 = self._series.priceToCoordinate(c.level_price - self.step / 2);
         if (c.t !== t || y == null || cy == null || y1 == null || y2 == null) return;
         var px = Math.abs(cy - y);
         if (px <= Math.max(Math.abs(y2 - y1) / 2, HIT_PX) && px < bestPx) {
@@ -993,7 +993,7 @@
           "</span>" +
           '<button type="button" class="tvc-pin-x" title="Close (Esc)">&#215;</button></div>' +
           '<div class="tvc-pin-g"><span>Price</span><b>' +
-          esc(orDash(cell ? cell.price_text : null)) +
+          esc(orDash(cell ? cell.level_price_text : null)) +
           "</b><span>Bid size</span><b>" +
           esc(orDash(cell ? cell.bid_size_text : null)) +
           "</b><span>Ask size</span><b>" +

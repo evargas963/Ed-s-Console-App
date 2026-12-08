@@ -75,13 +75,13 @@ def test_each_cell_names_the_price_its_sizes_rest_at(heat):
     between two levels, so the click's place is never the cell's price.
     """
     for c in heat["cells"]:
-        assert c["price_text"] == decimals(c["price"], 2), c
+        assert c["level_price_text"] == decimals(c["level_price"], 2), c
 
 
 def test_the_default_window_drops_the_thin_tails(heat):
     totals = {}
     for c in heat["cells"]:
-        totals[c["price"]] = totals.get(c["price"], 0.0) + sum(_sizes(c))
+        totals[c["level_price"]] = totals.get(c["level_price"], 0.0) + sum(_sizes(c))
     whole, cum, inside = sum(totals.values()), 0.0, []
     for px in sorted(totals):  # the share below it, and the share up to it, each end's own rule
         below = cum
@@ -100,7 +100,9 @@ def test_a_wall_at_either_end_stays_in_the_default_window():
     """
 
     def cells(sizes: dict[float, float]) -> list:
-        return [{"price": px, "bid_size": size, "ask_size": None} for px, size in sizes.items()]
+        return [
+            {"level_price": px, "bid_size": size, "ask_size": None} for px, size in sizes.items()
+        ]
 
     top = cells({100.0: 1.0, 100.01: 1.0, 100.02: 98.0})
     bottom = cells({100.0: 98.0, 100.01: 1.0, 100.02: 1.0})
@@ -124,7 +126,7 @@ def test_a_book_at_one_price_is_served_its_one_price_with_no_width_of_ours():
     rows = [r for r in rows if r[2]["BIDS"][0]["BID_PRICE"] == price]
     d = book_heatmap_for_ticker("TSLA", "NASDAQ_BOOK", minutes=240, books=_books(rows))
     assert "cells" in d, d
-    assert {c["price"] for c in d["cells"]} == {price}
+    assert {c["level_price"] for c in d["cells"]} == {price}
     assert (d["display_lo"], d["display_hi"]) == (price, price)
 
 

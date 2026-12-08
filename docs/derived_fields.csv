@@ -293,7 +293,7 @@ left_share_text,The left share as the screen shows it,text:left_share
 left_text,The left total as the screen shows it,text:left
 level,The fixed level type's name as the screen shows it,ours:push.liquidity.hold_rates
 level_moves_said,The moves of Gamma Call and Gamma Put and Gamma Flip since the prior close as one sentence; a level with a day not known left out; None with none known,derived:calc.terrain_engine.level_moves
-level_price,"A book level's price as Schwab sent it: a bid level's BID_PRICE, an ask level's ASK_PRICE; the side is the list it is in",schwab:streaming.content.*.BIDS.*.BID_PRICE|schwab:streaming.content.*.ASKS.*.ASK_PRICE|derived:calc.order_flow._book_pressure_curve
+level_price,"A book level's price as Schwab sent it: a bid level's BID_PRICE, an ask level's ASK_PRICE; on the depth-pressure ladder the side is the list it is in; in a book heatmap cell, the price its sizes rest at",schwab:streaming.content.*.BIDS.*.BID_PRICE|schwab:streaming.content.*.ASKS.*.ASK_PRICE|derived:calc.order_flow._book_pressure_curve|derived:app.options.order_flow.history.book_heatmap_for_ticker
 level_price_text,The book level's price as the screen shows it,text:level_price
 level_size,"A book level's size as Schwab sent it: its TOTAL_VOLUME, on the side of the list it is in",schwab:streaming.content.*.BIDS.*.TOTAL_VOLUME|schwab:streaming.content.*.ASKS.*.TOTAL_VOLUME|derived:calc.order_flow._book_pressure_curve
 level_size_text,The book level's size as the screen shows it,text:level_size

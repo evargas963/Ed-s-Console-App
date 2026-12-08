@@ -78,11 +78,16 @@ test("the heatmap paints the served cells, and a click pins a readout, without a
   const mid = (st.priceTop + st.priceBottom) / 2;
   const cell = HEAT.cells
     .filter(
-      (c) => c.t === t && c.bid_size != null && c.price < st.priceTop && c.price > st.priceBottom,
+      (c) =>
+        c.t === t &&
+        c.bid_size != null &&
+        c.level_price < st.priceTop &&
+        c.level_price > st.priceBottom,
     )
-    .sort((a, b) => Math.abs(a.price - mid) - Math.abs(b.price - mid))[0];
+    .sort((a, b) => Math.abs(a.level_price - mid) - Math.abs(b.level_price - mid))[0];
   const h = await plot.locator(".tvc-plot").evaluate((p) => p.clientHeight);
-  const y = ((st.priceTop - cell.price) / (st.priceTop - st.priceBottom)) * Math.max(1, h - 30);
+  const y =
+    ((st.priceTop - cell.level_price) / (st.priceTop - st.priceBottom)) * Math.max(1, h - 30);
   // two clicks at once at two spots, inside a double-click's time: each pins where it lands (the
   // chart library reports no click for the second; TradingView pins both)
   await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5);
@@ -91,7 +96,9 @@ test("the heatmap paints the served cells, and a click pins a readout, without a
   await expect(plot.locator(".tvc-pin")).toContainText("Bid size" + cell.bid_size);
   // the cell's own price, served (the level its sizes rest at), never the click's place on the
   // scale, which can lie between two levels
-  await expect(plot.locator(".tvc-pin")).toContainText("Price" + cell.price_text + "Bid size");
+  await expect(plot.locator(".tvc-pin")).toContainText(
+    "Price" + cell.level_price_text + "Bid size",
+  );
   // the cell readout's close button lets the pin go, as the bar readout's does
   await plot.locator(".tvc-pin .tvc-pin-x").click();
   await expect(plot.locator(".tvc-pin")).toBeHidden();
