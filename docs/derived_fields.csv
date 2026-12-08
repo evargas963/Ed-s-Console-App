@@ -372,6 +372,7 @@ no_zones_text,What the map's zone list says when the levels make no zone; None w
 none_said,What a screen says with nothing to draw: no bar; no chain row; no queue item; no level near the price; no per-strike row; no surface; None with something to draw,ours:push.bars._no_bars_said|ours:push.chain.chain|ours:push.desk.desk_events_payload|ours:push.levels.levels_payload|ours:push.strikes._no_rows_said|ours:push.surface._no_surface
 note,"Why a strike window's rows are not around the price: no live price and no pan; None when they are",ours:push.strike_rows.window
 notes,What the rows leave out in words: the window's note and the contracts the gamma could not price and those each exposure sum leaves out; none when nothing is,ours:push.confluence._matrix
+oi,"A strike's open interest, its calls' and puts' as Schwab sent them: their total; or in each column drawn, the call's, the put's and the total; None when not known",derived:calc.math_exposure_core.strike_total_oi|derived:calc.math_exposure_core.strike_oi_legs
 oi_change,The open interest less the prior day's at this strike; None when not known or the strike is new,derived:calc.confluence_composite.readings
 oi_change_hover,The change by leg: calls and puts; shown on hover,derived:calc.confluence_composite.readings
 oi_change_reason,Why the change is not known; None when it is or the strike is new,derived:calc.confluence_composite.readings
