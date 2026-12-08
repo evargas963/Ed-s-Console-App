@@ -3,8 +3,54 @@ calc.forming_bar.BuiltMinute,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.T
 calc.l1_trade_observation.SentPrint,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE|schwab:streaming.LevelOneOption.LAST_PRICE,The last trade's price a LEVELONE message carries; as sent; None when sent as no number
 calc.l1_trade_observation.SentPrint,LAST_SIZE,schwab:streaming.LevelOneEquity.LAST_SIZE|schwab:streaming.LevelOneOption.LAST_SIZE,The last trade's size a LEVELONE message carries; as sent; None when sent as no number
 calc.l1_trade_observation.SentPrint,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS|schwab:streaming.LevelOneOption.TRADE_TIME_MILLIS,The last trade's time a LEVELONE message carries; in milliseconds since the epoch
+calc.liquidity_models.PlaybookConfig,clustering_threshold_pct,ours:push.liquidity.liquidity_snapshot,How near adjacent levels merge into one zone
+calc.liquidity_models.PlaybookConfig,max_zone_width,ours:push.liquidity.liquidity_snapshot,The widest a zone may be; 0: no cap
+calc.liquidity_models.SnapshotOutput,snapshot_type,ours:calc.liquidity_value_engine.build_zone_snapshot,Premarket or live
+calc.liquidity_models.SnapshotOutput,summary,derived:calc.liquidity_value_engine.value_area_relation|derived:calc.liquidity_value_engine.vwap_against_value,Where today's value area sits against the prior day's and VWAP against today's
+calc.liquidity_models.SnapshotOutput,ticker,watchlist:ticker|asked:ticker,The ticker the zones are for
+calc.liquidity_models.SnapshotOutput,zones,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones,"The session's zones, nearest the live price first"
 calc.liquidity_models.SnapshotSummary,value_state,derived:calc.liquidity_value_engine.value_area_relation,Where today's value area sits against the prior day's; by its id; None when not known
 calc.liquidity_models.SnapshotSummary,vwap_relation,derived:calc.liquidity_value_engine.vwap_against_value,Where VWAP sits against today's value area: above or below or inside; by its id; None when not known
+calc.liquidity_models.VolumeProfile,bars_read,derived:calc.liquidity_models.volume_profile,How many bars the profile was given
+calc.liquidity_models.VolumeProfile,bars_without_volume,derived:calc.liquidity_models.volume_profile,"The bars Schwab sent with no volume, not in the profile"
+calc.liquidity_models.VolumeProfile,bins,derived:calc.liquidity_models.volume_profile,"The profile's bins: each (price, estimated volume), in price order"
+calc.liquidity_models.VolumeProfile,poc,derived:calc.liquidity_models.volume_profile,The point of control: the bin with the most estimated volume
+calc.liquidity_models.VolumeProfile,vah,derived:calc.liquidity_models.volume_profile,The value area's high
+calc.liquidity_models.VolumeProfile,val,derived:calc.liquidity_models.volume_profile,The value area's low
+calc.liquidity_models.Zone,confluence_score,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones,How many levels the zone holds
+calc.liquidity_models.Zone,interpretation_notes,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones,The zone's note in words: which levels it holds
+calc.liquidity_models.Zone,source_levels,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones,The levels the zone is clustered from
+calc.liquidity_models.Zone,zone_high,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones,The zone's high edge
+calc.liquidity_models.Zone,zone_low,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones,The zone's low edge
+calc.liquidity_models.Zone,zone_type,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones,What the zone is by its levels
+calc.liquidity_value_engine.HoldCount,baseline_holds,derived:calc.liquidity_value_engine.hold_counts,How many of the baseline's touches held
+calc.liquidity_value_engine.HoldCount,baseline_touches,derived:calc.liquidity_value_engine.hold_counts,The baseline's random levels' touches over the same sessions
+calc.liquidity_value_engine.HoldCount,holds,derived:calc.liquidity_value_engine.hold_counts,How many of those touches held at the horizon
+calc.liquidity_value_engine.HoldCount,touches,derived:calc.liquidity_value_engine.hold_counts,The level type's touches at the horizon over the sessions counted
+calc.liquidity_value_engine.HoldCounts,counts_by_level,derived:calc.liquidity_value_engine.hold_counts,Each fixed level type's counts at each horizon
+calc.liquidity_value_engine.HoldCounts,sessions_counted,derived:calc.liquidity_value_engine.hold_counts,How many completed sessions were counted
+calc.liquidity_value_engine.HoldRates,baseline_rate,derived:calc.liquidity_value_engine.HoldCount.rates,The random levels' bounce frequency
+calc.liquidity_value_engine.HoldRates,excess_points,derived:calc.liquidity_value_engine.HoldCount.rates,"The level's frequency less the random levels', in points"
+calc.liquidity_value_engine.HoldRates,hold_rate,derived:calc.liquidity_value_engine.HoldCount.rates,The level type's bounce frequency
+calc.liquidity_value_engine.HoldRates,wilson_high,derived:calc.liquidity_value_engine.HoldCount.rates,The high end of the level's 95% Wilson interval
+calc.liquidity_value_engine.HoldRates,wilson_low,derived:calc.liquidity_value_engine.HoldCount.rates,The low end of the level's 95% Wilson interval
+calc.liquidity_value_engine.OpeningRange,orb_high,derived:calc.liquidity_value_engine.compute_opening_range,The highest high of the opening minutes' bars
+calc.liquidity_value_engine.OpeningRange,orb_low,derived:calc.liquidity_value_engine.compute_opening_range,The lowest low of the opening minutes' bars
+calc.liquidity_value_engine.OpeningRange,orb_mid,derived:calc.liquidity_value_engine.compute_opening_range,The midpoint of the opening range's high and low
+calc.liquidity_value_engine.OvernightRange,overnight_high,derived:calc.liquidity_value_engine.get_overnight_levels,The highest high of the overnight window's bars
+calc.liquidity_value_engine.OvernightRange,overnight_low,derived:calc.liquidity_value_engine.get_overnight_levels,The lowest low of the overnight window's bars
+calc.liquidity_value_engine.PriorDayLevels,pdc,schwab:pricehistory.candles.*.close|derived:calc.liquidity_value_engine.get_previous_day_levels,The prior session's daily candle close as Schwab sent it
+calc.liquidity_value_engine.PriorDayLevels,pdh,schwab:pricehistory.candles.*.high|derived:calc.liquidity_value_engine.get_previous_day_levels,The prior session's daily candle high as Schwab sent it
+calc.liquidity_value_engine.PriorDayLevels,pdl,schwab:pricehistory.candles.*.low|derived:calc.liquidity_value_engine.get_previous_day_levels,The prior session's daily candle low as Schwab sent it
+calc.liquidity_value_engine.PriorDayLevels,prior_date,derived:calc.liquidity_value_engine.get_previous_day_levels,The prior session's date (ET)
+calc.liquidity_value_engine.PriorDayLevels,profile,derived:calc.liquidity_value_engine.get_previous_day_levels,Its volume profile from those bars; None where they make none
+calc.liquidity_value_engine.PriorDayLevels,rth_bars,derived:calc.liquidity_value_engine.get_previous_day_levels,How many of its regular-hours 1-minute bars are held
+calc.liquidity_value_engine._Absent,family,ours:calc.liquidity_value_engine.build_price_level_snapshot,The family with no levels
+calc.liquidity_value_engine._Absent,reason,ours:calc.liquidity_value_engine.build_price_level_snapshot,"Why it has none, in words"
+calc.liquidity_value_engine._Family,prices,ours:calc.liquidity_value_engine.build_price_level_snapshot,"The family's level prices: each (level id, price)"
+calc.liquidity_value_engine._Family,producer,ours:calc.liquidity_value_engine.build_price_level_snapshot,"The function that found the family's levels, by name"
+calc.liquidity_value_engine._Family,vendor_basis,ours:calc.liquidity_value_engine.build_price_level_snapshot,Which of Schwab's data the family was read from in words
+calc.liquidity_value_engine._Family,window,ours:calc.liquidity_value_engine.build_price_level_snapshot,The dates and hours the family's levels were read over in words
 calc.math_exposure_core.Bucket,call_delta,derived:calc.math_exposure_core.compute_exposures_by_strike,"A strike's call leg's delta exposure in shares: Schwab's signed delta times open interest times multiplier, summed over its calls that carry all three"
 calc.math_exposure_core.Bucket,call_delta_priced,derived:calc.math_exposure_core.compute_exposures_by_strike,"Of a strike's calls with open interest above 0, those that carry a delta exposure term: Schwab sent their delta"
 calc.math_exposure_core.Bucket,call_delta_unreported,derived:calc.math_exposure_core.compute_exposures_by_strike,A strike's calls whose delta cannot be known: open interest or multiplier not sent or open interest above 0 and no delta sent
@@ -54,6 +100,12 @@ calc.math_exposure_core.Bucket,vanna_left_out,derived:calc.math_exposure_core.co
 calc.math_exposure_core.Bucket,vanna_left_out_oi,derived:calc.math_exposure_core.compute_exposures_by_strike,The open interest of a strike's contracts vanna's sums leave out
 calc.math_exposure_core.Bucket,vanna_not_known,derived:calc.math_exposure_core.compute_exposures_by_strike,A strike's contracts with time left whose open interest Schwab did not send: vanna's sums cannot know them
 calc.math_exposure_core.Bucket,volume_unreported,derived:calc.math_exposure_core.compute_exposures_by_strike,A strike's contracts whose volume Schwab did not send
+calc.math_levels.CharmBucket,call_charm,derived:calc.math_levels.compute_charm_by_strike,The strike's calls' charm exposure; None when not known
+calc.math_levels.CharmBucket,left_out_count,derived:calc.math_levels.compute_charm_by_strike,The strike's contracts with open interest its sums cannot price
+calc.math_levels.CharmBucket,left_out_oi,derived:calc.math_levels.compute_charm_by_strike,Their open interest
+calc.math_levels.CharmBucket,net_charm,derived:calc.math_levels.compute_charm_by_strike,The strike's net charm exposure; None when not known
+calc.math_levels.CharmBucket,not_known,derived:calc.math_levels.compute_charm_by_strike,The strike's contracts whose open interest Schwab did not send
+calc.math_levels.CharmBucket,put_charm,derived:calc.math_levels.compute_charm_by_strike,The strike's puts' charm exposure; None when not known
 calc.math_levels.GammaSupport,grc,derived:calc.math_levels.compute_gamma_support_levels,GRC: the Gamma Resistance Ceiling; the lowest price above the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
 calc.math_levels.GammaSupport,gsf,derived:calc.math_levels.compute_gamma_support_levels,GSF: the Gamma Support Floor; the highest price below the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
 calc.order_flow.Book,BOOK_TIME,schwab:streaming.Book.BOOK_TIME,Schwab's time of the book; in milliseconds since the epoch; as sent; None with no time sent
@@ -80,6 +132,34 @@ calc.order_flow.ReadoutView,pct,derived:calc.order_flow._views,The view's imbala
 calc.order_flow.ReadoutView,span_ask,derived:calc.order_flow._views,How far the view's ask levels reach in price
 calc.order_flow.ReadoutView,span_bid,derived:calc.order_flow._views,How far the view's bid levels reach in price
 calc.order_flow.ReadoutView,total_depth,derived:calc.order_flow._views,The view's bid total plus its ask total
+calc.terrain_atr.Atr,atr_daily,derived:calc.terrain_atr.compute_atrs,The daily ATR(14) in price points; None with too few candles
+calc.terrain_atr.Atr,atr_monthly,derived:calc.terrain_atr.compute_atrs,The monthly ATR(14) in price points; None with too few candles
+calc.terrain_atr.Atr,atr_weekly,derived:calc.terrain_atr.compute_atrs,The weekly ATR(14) in price points; None with too few candles
+calc.terrain_engine.AtmRead,atm_iv,derived:calc.terrain_engine.atm_by_expiry,"The expiry's at-the-money implied volatility, a fraction"
+calc.terrain_engine.AtmRead,strike_above,derived:calc.terrain_engine.atm_by_expiry,The listed strike above the forward it is read at
+calc.terrain_engine.AtmRead,strike_below,derived:calc.terrain_engine.atm_by_expiry,The listed strike below the forward it is read at
+calc.terrain_engine.LeftOut,left_out_count,derived:calc.terrain_engine.gex_left_out|derived:calc.terrain_engine.dex_left_out|derived:calc.terrain_engine.vanna_left_out|derived:calc.terrain_engine.charm_left_out|derived:calc.math_levels.compute_charm_by_strike,The contracts with open interest above 0 the sums cannot price
+calc.terrain_engine.LeftOut,left_out_oi,derived:calc.terrain_engine.gex_left_out|derived:calc.terrain_engine.dex_left_out|derived:calc.terrain_engine.vanna_left_out|derived:calc.terrain_engine.charm_left_out|derived:calc.math_levels.compute_charm_by_strike,Their open interest
+calc.terrain_engine.LeftOut,not_known,derived:calc.terrain_engine.gex_left_out|derived:calc.terrain_engine.dex_left_out|derived:calc.terrain_engine.vanna_left_out|derived:calc.terrain_engine.charm_left_out|derived:calc.math_levels.compute_charm_by_strike,The contracts whose open interest Schwab did not send
+calc.terrain_engine.LevelMove,id,ours:calc.terrain_engine.level_moves,"The Key Level's field name: call_wall, put_wall or gamma_flip"
+calc.terrain_engine.LevelMove,prior_strike,derived:calc.terrain_engine.level_moves,Its strike the prior session; None when not known
+calc.terrain_engine.LevelMove,strike_change,derived:calc.terrain_engine.level_moves,Today's strike less the prior session's; None without both
+calc.terrain_engine.LevelMove,today_strike,derived:calc.terrain_engine.level_moves,Its strike today; None when not known
+calc.terrain_engine.MigrationRow,net_gex_change,derived:calc.terrain_engine.positioning_migration,Today's net GEX less the prior session's; None without both
+calc.terrain_engine.MigrationRow,prior,derived:calc.terrain_engine.positioning_migration,The strike's net GEX the prior session; None when that day holds none
+calc.terrain_engine.MigrationRow,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice|derived:calc.terrain_engine.positioning_migration,The strike
+calc.terrain_engine.MigrationRow,value,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net GEX today in dollars per 1% move; None when not known
+calc.terrain_engine.PinStrike,pin_candidate,derived:calc.terrain_engine.pin_by_open_interest,The strike with the most open interest within one expected move
+calc.terrain_engine.PinStrike,pin_expected_moves,derived:calc.terrain_engine.pin_by_open_interest,Its distance from the price in expected moves
+calc.terrain_engine.PinStrike,pin_minutes_to_close,derived:calc.terrain_engine.pin_by_open_interest,The minutes to the close its expiry settles at
+calc.terrain_engine.PinStrike,pin_strike_widths,derived:calc.terrain_engine.pin_by_open_interest,Its distance in strike widths; None: no other strike listed
+calc.terrain_engine.PositioningMigration,busiest,derived:calc.terrain_engine.positioning_migration,The two strikes with the most option volume this session
+calc.terrain_engine.PositioningMigration,busiest_vs_walls,derived:calc.terrain_engine.positioning_migration,Where the busiest strikes sit against Gamma Call and Gamma Put
+calc.terrain_engine.PositioningMigration,compared,derived:calc.terrain_engine.positioning_migration,Whether any strike has a net GEX on both days
+calc.terrain_engine.PositioningMigration,grew,derived:calc.terrain_engine.positioning_migration,The two strikes whose net GEX grew most
+calc.terrain_engine.PositioningMigration,rows,derived:calc.terrain_engine.positioning_migration,Each strike's net GEX today against the prior session's
+calc.terrain_engine.PositioningMigration,shrank,derived:calc.terrain_engine.positioning_migration,The two strikes whose net GEX shrank most
+calc.terrain_engine.PositioningMigration,volume_total,derived:calc.terrain_engine.positioning_migration,The session's option volume over every strike
 calc.terrain_engine.PriceRelations,call_wall_lean,derived:calc.terrain_engine.price_relations,Gamma Call's label on the chart when breached: where the price is from it; None while it contains and without both
 calc.terrain_engine.PriceRelations,call_wall_state,derived:calc.terrain_engine.price_relations,Whether Gamma Call is where its label claims: containing (above the live price) or breached (the price at or through it); None without both
 calc.terrain_engine.PriceRelations,flip_relation,derived:calc.terrain_engine.price_relations,The live price's side of Gamma Flip: above or below or at; None without both
@@ -89,17 +169,25 @@ calc.terrain_engine.PriceRelations,put_wall_state,derived:calc.terrain_engine.pr
 calc.terrain_engine.SameDayLevels,same_day,derived:calc.terrain_engine.same_day_levels,Each same-day (0DTE) level by its id: from the nearest listed expiry's contracts alone; None for one not known
 calc.terrain_engine.SameDayLevels,same_day_left_out,derived:calc.math_levels.unpriced_note,"Which contracts the same-day levels' gamma curve could not price, in words; None when it priced every one or they are absent"
 calc.terrain_engine.SameDayLevels,same_day_repriced_from,derived:calc.terrain_engine.same_day_levels,"The expiry the same-day levels were re-priced from to today's close; None when they are today's own expiry as held, or absent"
+calc.terrain_engine.StrikeRow,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice|derived:calc.terrain_engine.per_strike_rows,The strike
+calc.terrain_engine.StrikeRow,strike_volume,derived:calc.math_exposure_core.strike_total_volume,The strike's option volume this session; None when not known
+calc.terrain_engine.StrikeRow,value,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net GEX in dollars per 1% move; None when not known
+calc.terrain_engine.StrikeValue,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice|derived:calc.terrain_engine._strike_rows|derived:calc.terrain_engine._per_strike_measure_rows,The strike
+calc.terrain_engine.StrikeValue,value,derived:calc.math_exposure_core.compute_exposures_by_strike|derived:calc.math_exposure_core.strike_total_oi|derived:calc.math_levels.compute_charm_by_strike,"The strike's value of the measure (net DEX $, OI, net vanna or charm)"
 calc.terrain_engine.TerrainSnapshot,absolute_gamma_strike,derived:calc.math_exposure_core.pick_absolute_gamma_strike,Gamma Total: the strike with the largest total gamma; None when not known
 calc.terrain_engine.TerrainSnapshot,atm_iv_pct_by_expiry,derived:calc.terrain_engine.atm_by_expiry,Each expiry's at-the-money implied volatility in percent; None for one without both ATM legs priced
 calc.terrain_engine.TerrainSnapshot,atm_strikes_by_expiry,derived:calc.terrain_engine.atm_by_expiry,"Each expiry's two strikes either side of the forward its at-the-money volatility is read between (below, above); None for one without both ATM legs priced"
 calc.terrain_engine.TerrainSnapshot,call_charm_wall,derived:calc.math_levels.pick_charm_wall_strikes,Charm Call: the strike with the largest call charm; None when not known
 calc.terrain_engine.TerrainSnapshot,call_delta_wall,derived:calc.math_exposure_core.pick_delta_wall_strikes,Delta Call: the strike with the largest call delta; None when not known
 calc.terrain_engine.TerrainSnapshot,call_wall,derived:calc.math_exposure_core.pick_gamma_wall_strikes,Gamma Call: the strike with the largest call gamma; None when not known
+calc.terrain_engine.TerrainSnapshot,charm_by_expiry,derived:calc.math_levels.compute_charm_by_strike,Each expiry's charm buckets by strike
+calc.terrain_engine.TerrainSnapshot,charm_by_strike,derived:calc.math_levels.compute_charm_by_strike,Each strike's charm bucket over the whole book
 calc.terrain_engine.TerrainSnapshot,computed_ts_utc,clock:chain-received,Our clock when the chain the levels were computed from was received; in seconds since the epoch; a reprice on a kept chain does not move it; None before any levels
 calc.terrain_engine.TerrainSnapshot,contracts_used,derived:calc.math_exposure_core.compute_exposures_by_strike,How many contracts the exposures were computed from
 calc.terrain_engine.TerrainSnapshot,dollarized,ours:calc.terrain_engine.compute_terrain,Whether the exposures are in dollars: true when the levels were computed with a price
 calc.terrain_engine.TerrainSnapshot,error,ours:calc.terrain_engine.compute_terrain,Why the levels could not be computed in words; empty when they were
 calc.terrain_engine.TerrainSnapshot,expiries,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The expiries Schwab's chain lists; in date order
+calc.terrain_engine.TerrainSnapshot,expiry_dte,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration|ours:calc.terrain_engine.compute_terrain,Each expiry's day count as Schwab sent it
 calc.terrain_engine.TerrainSnapshot,flip_note,derived:calc.terrain_engine.flip_note|derived:calc.math_levels.unpriced_note,"What the screen says beside Gamma Flip: that Schwab's gamma at the price and the flip's curve there differ in sign, and which contracts the curve leaves out; None when neither"
 calc.terrain_engine.TerrainSnapshot,gamma_flip,derived:calc.math_levels.gamma_flip_from_profile,Gamma Flip: the price where the book's gamma curve crosses zero; None when not known
 calc.terrain_engine.TerrainSnapshot,grc,derived:calc.math_levels.compute_gamma_support_levels,GRC: the Gamma Resistance Ceiling; the lowest price above the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
@@ -107,6 +195,7 @@ calc.terrain_engine.TerrainSnapshot,gsf,derived:calc.math_levels.compute_gamma_s
 calc.terrain_engine.TerrainSnapshot,headline,derived:calc.terrain_read.build_terrain_read,The regime's one-line read in words
 calc.terrain_engine.TerrainSnapshot,headline_source,derived:calc.terrain_read.build_terrain_read,What the headline is read from in words
 calc.terrain_engine.TerrainSnapshot,hvp,derived:calc.math_exposure_core.pick_volatility_point_strikes,Gamma Net Negative: the strike with the most negative net GEX; None when not known
+calc.terrain_engine.TerrainSnapshot,iv_by_expiry,derived:calc.confluence_composite.iv_by_strike,Each expiry's implied volatility by strike
 calc.terrain_engine.TerrainSnapshot,key_delta_strike,derived:calc.math_exposure_core.pick_key_delta_strike,Delta Total: the strike with the largest total delta; None when not known
 calc.terrain_engine.TerrainSnapshot,lvp,derived:calc.math_exposure_core.pick_volatility_point_strikes,Gamma Net Positive: the strike with the most positive net GEX; None when not known
 calc.terrain_engine.TerrainSnapshot,max_pain,derived:calc.math_levels.compute_max_pain,Max Pain: the strike where the front expiry's open interest pays out least; None when not known
@@ -117,6 +206,7 @@ calc.terrain_engine.TerrainSnapshot,pcr_all,derived:calc.math_exposure_core.put_
 calc.terrain_engine.TerrainSnapshot,pcr_by_expiry,derived:calc.math_exposure_core.put_call_oi_ratio,Each expiry's put/call open interest ratio; None for one with a strike's open interest unknown or no call open interest
 calc.terrain_engine.TerrainSnapshot,pcr_volume_all,derived:calc.math_exposure_core.put_call_volume_ratio,The put/call volume ratio over every expiry; None with a contract's volume unreported or no call traded
 calc.terrain_engine.TerrainSnapshot,pcr_volume_by_expiry,derived:calc.math_exposure_core.put_call_volume_ratio,Each expiry's put/call volume ratio; None for one with a contract's volume unreported or no call traded
+calc.terrain_engine.TerrainSnapshot,per_strike,derived:calc.terrain_engine.per_strike_view,The per-strike rows the walls were picked from
 calc.terrain_engine.TerrainSnapshot,pin_candidate,derived:calc.terrain_engine.pin_by_open_interest,OI Pin: the strike with the most open interest within one expected move; of the expiry settling at today's close; None when not known
 calc.terrain_engine.TerrainSnapshot,pin_expected_moves,derived:calc.terrain_engine.pin_by_open_interest,"OI Pin's distance from the price in expected moves: ln(price/strike) / (sigma * sqrt(T)); None when OI Pin is not known"
 calc.terrain_engine.TerrainSnapshot,pin_minutes_to_close,derived:calc.terrain_engine.pin_by_open_interest,The minutes from the read to the close OI Pin's expiry settles at; None when OI Pin is not known
@@ -131,9 +221,23 @@ calc.terrain_engine.TerrainSnapshot,same_day_repriced_from,derived:calc.terrain_
 calc.terrain_engine.TerrainSnapshot,schema_version,ours:calc.terrain_engine.compute_terrain,The snapshot's layout version
 calc.terrain_engine.TerrainSnapshot,strikes_used,derived:calc.terrain_engine.compute_terrain,How many strikes the exposures cover
 calc.terrain_engine.TerrainSnapshot,ticker,watchlist:ticker|asked:ticker,The ticker the levels are computed for: one the operator listed or one the page asked for (SPX is $SPX)
+calc.terrain_engine.TerrainSnapshot,valued_at,clock:valued,The instant every time to expiry was taken at
 calc.terrain_engine.TotalGammaChange,absolute_gamma_strike_after,derived:calc.terrain_engine.total_gamma_record,Gamma Total's strike after a move: the book's largest total gamma strike now
 calc.terrain_engine.TotalGammaChange,absolute_gamma_strike_before,derived:calc.terrain_engine.total_gamma_record,Gamma Total's strike before a move: the book's largest total gamma strike last known
 calc.terrain_engine.TotalGammaChange,book,derived:calc.terrain_engine.total_gamma_record,"Which book a Gamma Total move is of: ""Regular"" (every expiry) or ""0DTE"" (the same-day expiry)"
+calc.terrain_engine.TotalGammaMove,changes,derived:calc.terrain_engine.total_gamma_record,The books whose largest total gamma strike moved
+calc.terrain_engine.TotalGammaMove,levels_ts_utc,derived:server._publish_levels,The levels' time
+calc.terrain_engine.TotalGammaRecord,known,derived:calc.terrain_engine.total_gamma_record,Each column's largest total gamma strike last known
+calc.terrain_engine.TotalGammaRecord,move,derived:calc.terrain_engine.total_gamma_record,The newest move; None: none yet
+calc.terrain_engine._ByExpiry,call_charm_wall,derived:calc.math_levels.pick_charm_wall_strikes,Charm Call
+calc.terrain_engine._ByExpiry,charm_by_expiry,derived:calc.math_levels.compute_charm_by_strike,Each expiry's charm buckets by strike
+calc.terrain_engine._ByExpiry,charm_by_strike,derived:calc.math_levels.compute_charm_by_strike,Each strike's charm bucket over the whole book
+calc.terrain_engine._ByExpiry,iv_by_expiry,derived:calc.confluence_composite.iv_by_strike,Each expiry's implied volatility by strike
+calc.terrain_engine._ByExpiry,put_charm_wall,derived:calc.math_levels.pick_charm_wall_strikes,Charm Put
+calc.terrain_engine._ExpiryFields,expiries,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate|ours:calc.terrain_engine.compute_terrain,"The expiries the chain lists, ascending"
+calc.terrain_engine._ExpiryFields,expiry_dte,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration|ours:calc.terrain_engine.compute_terrain,Each expiry's day count as Schwab sent it
+calc.terrain_engine._ExpiryFields,pcr_by_expiry,derived:calc.math_exposure_core.put_call_oi_ratio,Each expiry's put/call open interest ratio
+calc.terrain_engine._ExpiryFields,pcr_volume_by_expiry,derived:calc.math_exposure_core.put_call_volume_ratio,Each expiry's put/call volume ratio
 calc.terrain_engine._Flip,flip_note,derived:calc.terrain_engine.flip_note|derived:calc.math_levels.unpriced_note,"What the screen says beside Gamma Flip: that Schwab's gamma at the price and the flip's curve there differ in sign, and which contracts the curve leaves out; None when neither"
 calc.terrain_engine._Flip,gamma_flip,derived:calc.math_levels.gamma_flip_from_profile,Gamma Flip: the price where the book's gamma curve crosses zero; None when not known
 calc.terrain_engine._Flip,grc,derived:calc.math_levels.compute_gamma_support_levels,GRC: the Gamma Resistance Ceiling; the lowest price above the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known

@@ -173,7 +173,7 @@ def level_moves_said(moves: list[LevelMove]) -> str | None:
     with none known there is no sentence (None), never one with "-" in it (AGENTS.md rule 5).
     """
     known = [
-        f"{LEVEL_TEXT[m.level]} {strike_text(m.prior)} → {strike_text(m.today)}"
+        f"{LEVEL_TEXT[m.id]} {strike_text(m.prior_strike)} → {strike_text(m.today_strike)}"
         f" ({level_change_text(m.strike_change)})"
         for m in moves
         if m.strike_change is not None

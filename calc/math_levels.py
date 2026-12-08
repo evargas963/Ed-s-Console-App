@@ -41,15 +41,15 @@ class CharmBucket(TypedDict):
 
     Each the sum over its contracts that can be priced; None when none with open interest can be
     and one cannot, or when every contract at the strike has settled (compute_charm_by_strike).
-    The contracts with time left its sums leave out: `left_out`, with open interest above 0 that
-    cannot be priced from what Schwab sent, holding `left_out_oi` open interest, and `not_known`,
-    whose open interest Schwab did not send.
+    The contracts with time left its sums leave out: `left_out_count`, with open interest above 0
+    that cannot be priced from what Schwab sent, holding `left_out_oi` open interest, and
+    `not_known`, whose open interest Schwab did not send.
     """
 
     call_charm: float | None
     put_charm: float | None
     net_charm: float | None
-    left_out: int
+    left_out_count: int
     left_out_oi: float
     not_known: int
 
@@ -172,7 +172,7 @@ def charm_map(terms: Iterable[CharmTerm | None]) -> dict[float, CharmBucket]:
                 "call_charm": None,
                 "put_charm": None,
                 "net_charm": None,
-                "left_out": 0,
+                "left_out_count": 0,
                 "left_out_oi": 0.0,
                 "not_known": 0,
             },
@@ -185,7 +185,7 @@ def charm_map(terms: Iterable[CharmTerm | None]) -> dict[float, CharmBucket]:
             if t.open_interest is None:
                 b["not_known"] += 1
             else:
-                b["left_out"] += 1
+                b["left_out_count"] += 1
                 b["left_out_oi"] += t.open_interest
     at = {k: i for i, k in enumerate(out)}
     sides = 2 * len(at)

@@ -155,7 +155,7 @@ LEFT_OUT = (
     "vanna_left_out",
     "vanna_left_out_oi",
     "vanna_not_known",
-    "left_out",
+    "left_out_count",
     "left_out_oi",
     "not_known",
     "charm_left_out",

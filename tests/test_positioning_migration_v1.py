@@ -68,7 +68,10 @@ def test_the_migration_matches_the_two_days_rows(two_days):
 
     # the walls and the flip, each day's own, and the move between them: no drift word
     assert "drift" not in m
-    moves = {v.level: (v.prior, v.today, v.strike_change) for v in level_moves(snap, prior_snap)}
+    moves = {
+        v.id: (v.prior_strike, v.today_strike, v.strike_change)
+        for v in level_moves(snap, prior_snap)
+    }
     assert snap.call_wall is not None and prior_snap.call_wall is not None
     assert moves == {
         name: (
@@ -97,9 +100,11 @@ def test_a_level_that_did_not_move_is_said_unchanged(two_days):
 def test_busiest_strikes_and_volume_total_come_from_schwabs_volume(two_days):
     (_prior, _), (today, snap) = two_days
     m = positioning_migration(today["gex"], [], snap.call_wall, snap.put_wall)
-    vols = {r.strike: r.volume for r in today["gex"] if r.volume}
+    vols = {r.strike: r.strike_volume for r in today["gex"] if r.strike_volume}
     assert m["busiest"] == sorted(sorted(vols, key=lambda k: -vols[k])[:2])
-    assert m["volume_total"] == sum(r.volume for r in today["gex"] if r.volume is not None)
+    assert m["volume_total"] == sum(
+        r.strike_volume for r in today["gex"] if r.strike_volume is not None
+    )
     # no prior day: nothing is compared, and no level's move is known, so no sentence of them
     assert not m["compared"] and [v.strike_change for v in level_moves(snap, None)] == [None] * 3
     assert push_strikes.level_moves_said(level_moves(snap, None)) is None
@@ -113,8 +118,8 @@ def test_the_busiest_strikes_are_left_out_while_a_strikes_volume_is_not_known(tw
     """
     (_prior, _), (today, snap) = two_days
     rows = today["gex"]
-    quiet = next(r for r in rows if r.volume == 0)
-    unknown = [r._replace(volume=None) if r is quiet else r for r in rows]
+    quiet = next(r for r in rows if r.strike_volume == 0)
+    unknown = [r._replace(strike_volume=None) if r is quiet else r for r in rows]
     assert positioning_migration(rows, [], snap.call_wall, snap.put_wall)["busiest"]
     m = positioning_migration(unknown, [], snap.call_wall, snap.put_wall)
     assert (m["busiest"], m["busiest_vs_walls"]) == ([], None)

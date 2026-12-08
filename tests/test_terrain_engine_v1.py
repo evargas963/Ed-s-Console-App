@@ -197,13 +197,13 @@ def test_the_atm_iv_takes_one_strike_from_each_side_of_the_step_at_the_forward()
     gaps = {k: _mid_gap(chain, expiry, k) for k in (275.0, 280.0, 285.0, 290.0)}
     assert min(gaps, key=lambda k: abs(gaps[k])) == 285.0 and gaps[285.0] < 0, gaps
     read = atm_by_expiry(chain, spot)[expiry]
-    assert read is not None and (read.below, read.above) == (280.0, 285.0)
-    assert math.isclose(read.sigma, (below + above) / 2.0, rel_tol=1e-12)
-    assert math.isclose(100.0 * read.sigma, 35.9677, abs_tol=5e-5)
-    assert _strike_sigma(chain, expiry, 270.0) < read.sigma and below < read.sigma < above
+    assert read is not None and (read.strike_below, read.strike_above) == (280.0, 285.0)
+    assert math.isclose(read.atm_iv, (below + above) / 2.0, rel_tol=1e-12)
+    assert math.isclose(100.0 * read.atm_iv, 35.9677, abs_tol=5e-5)
+    assert _strike_sigma(chain, expiry, 270.0) < read.atm_iv and below < read.atm_iv < above
     snap = compute_terrain("AMZN", chain, spot, now=quoted("amzn").now, sessions=sessions())
     atm_iv = _known(snap.atm_iv_pct_by_expiry[expiry])
-    assert math.isclose(atm_iv, 100.0 * read.sigma, rel_tol=1e-12)
+    assert math.isclose(atm_iv, 100.0 * read.atm_iv, rel_tol=1e-12)
     assert snap.atm_strikes_by_expiry[expiry] == (280.0, 285.0)
 
 
@@ -225,9 +225,9 @@ def test_a_step_beside_the_options_own_forward_is_where_the_atm_iv_is_read() -> 
     gaps = {k: _mid_gap(chain, expiry, k) for k in (757.0, 758.0, 759.0, 760.0)}
     assert min(gaps, key=lambda k: abs(gaps[k])) == 759.0 and gaps[759.0] > 0, gaps
     read = atm_by_expiry(chain, spot)[expiry]
-    assert read is not None and (read.below, read.above) == (758.0, 759.0)
-    assert math.isclose(read.sigma, (lower + upper) / 2.0, rel_tol=1e-12)
-    assert math.isclose(100.0 * read.sigma, 13.2919, abs_tol=5e-5)
+    assert read is not None and (read.strike_below, read.strike_above) == (758.0, 759.0)
+    assert math.isclose(read.atm_iv, (lower + upper) / 2.0, rel_tol=1e-12)
+    assert math.isclose(100.0 * read.atm_iv, 13.2919, abs_tol=5e-5)
 
 
 def test_a_step_past_the_options_own_forward_is_found_up_to_the_price_plus_interest() -> None:
@@ -251,11 +251,11 @@ def test_a_step_past_the_options_own_forward_is_found_up_to_the_price_plus_inter
     by_interest = spot * (1.0 + rate / 100.0 * days / 365.0)
     assert 820.0 <= by_interest < 825.0
     read = atm_by_expiry(chain, spot)[expiry]
-    assert read is not None and (read.below, read.above) == (820.0, 825.0)
-    assert math.isclose(read.sigma, (lower + upper) / 2.0, rel_tol=1e-12)
-    assert math.isclose(100.0 * read.sigma, 16.8608, abs_tol=5e-5)
+    assert read is not None and (read.strike_below, read.strike_above) == (820.0, 825.0)
+    assert math.isclose(read.atm_iv, (lower + upper) / 2.0, rel_tol=1e-12)
+    assert math.isclose(100.0 * read.atm_iv, 16.8608, abs_tol=5e-5)
     own = (_strike_sigma(chain, expiry, 810.0) + _strike_sigma(chain, expiry, 815.0)) / 2.0
-    assert read.sigma - own > 0.06
+    assert read.atm_iv - own > 0.06
 
 
 def test_a_price_of_another_moment_than_the_quotes_reads_the_same_steps() -> None:
@@ -287,9 +287,9 @@ def test_with_no_step_the_atm_iv_is_read_at_the_options_own_forward() -> None:
     gaps = {k: _mid_gap(chain, expiry, k) for k in sigma}
     assert min(gaps, key=lambda k: abs(gaps[k])) == 758.0 and gaps[758.0] < 0, gaps
     read = atm_by_expiry(chain, spot)[expiry]
-    assert read is not None and (read.below, read.above) == (757.0, 758.0)
-    assert math.isclose(read.sigma, (sigma[757.0] + sigma[758.0]) / 2.0, rel_tol=1e-12)
-    assert math.isclose(100.0 * read.sigma, 22.4002, abs_tol=5e-5)
+    assert read is not None and (read.strike_below, read.strike_above) == (757.0, 758.0)
+    assert math.isclose(read.atm_iv, (sigma[757.0] + sigma[758.0]) / 2.0, rel_tol=1e-12)
+    assert math.isclose(100.0 * read.atm_iv, 22.4002, abs_tol=5e-5)
 
 
 def test_on_the_expirys_own_day_no_step_is_looked_for() -> None:
@@ -313,12 +313,12 @@ def test_on_the_expirys_own_day_no_step_is_looked_for() -> None:
 
     same_day, next_day = "2026-11-12", "2026-11-13"
     as_sent = atm_by_expiry(chain, spot)[same_day]
-    assert as_sent is not None and as_sent.sigma == pytest.approx(0.224002, abs=5e-7)
+    assert as_sent is not None and as_sent.atm_iv == pytest.approx(0.224002, abs=5e-7)
     assert atm_by_expiry(jumped(same_day), spot)[same_day] == as_sent
     above, jump = _strike_sigma(chain, next_day, 758.0), _strike_sigma(chain, next_day, 759.0)
     read = atm_by_expiry(jumped(next_day), spot)[next_day]
-    assert read is not None and (read.below, read.above) == (758.0, 759.0)
-    assert math.isclose(read.sigma, (above + jump + 0.05) / 2.0, rel_tol=1e-9)
+    assert read is not None and (read.strike_below, read.strike_above) == (758.0, 759.0)
+    assert math.isclose(read.atm_iv, (above + jump + 0.05) / 2.0, rel_tol=1e-9)
 
 
 def test_the_atm_iv_is_the_same_whichever_way_the_chain_is_ordered() -> None:
@@ -426,8 +426,8 @@ def test_an_atm_contract_with_no_iv_is_never_replaced_by_the_next_strikes() -> N
     assert atm_by_expiry(chain, 700.0) == {"2026-10-02": None}
     sent = [replace(chain[0], volatility=26.0), *chain[1:]]
     read = atm_by_expiry(sent, 700.0)["2026-10-02"]
-    assert read is not None and (read.below, read.above) == (700.0, 705.0)
-    assert read.sigma == pytest.approx((0.25 + 0.30) / 2.0)
+    assert read is not None and (read.strike_below, read.strike_above) == (700.0, 705.0)
+    assert read.atm_iv == pytest.approx((0.25 + 0.30) / 2.0)
 
 
 def test_every_expiry_carries_its_atm_iv_by_the_one_rule() -> None:

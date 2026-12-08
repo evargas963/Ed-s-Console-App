@@ -31,7 +31,7 @@ def test_the_range_is_the_bars_from_schwabs_open_for_the_configured_minutes():
     ]
     day = datetime(2026, 10, 5).date()
     assert compute_opening_range(bars, day, sessions=sessions()) == (
-        OpeningRange(high=106, low=100, mid=103.0)
+        OpeningRange(orb_high=106, orb_low=100, orb_mid=103.0)
     )
 
 
@@ -47,7 +47,7 @@ def test_the_range_so_far_is_not_the_opening_range_before_its_minutes_pass():
     assert compute_opening_range(bars, on, sessions=sessions()) is None
     bars.append(_bar(day, "09:45", 130, 70))
     assert compute_opening_range(bars, on, sessions=sessions()) == (
-        OpeningRange(high=106, low=100, mid=103.0)
+        OpeningRange(orb_high=106, orb_low=100, orb_mid=103.0)
     )
 
 

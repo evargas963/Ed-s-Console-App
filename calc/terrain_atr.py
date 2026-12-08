@@ -27,9 +27,9 @@ class Atr:
     missing number.
     """
 
-    daily: float | None
-    weekly: float | None
-    monthly: float | None
+    atr_daily: float | None
+    atr_weekly: float | None
+    atr_monthly: float | None
 
 
 def compute_atrs(daily: list[Candle], weekly: list[Candle], monthly: list[Candle]) -> Atr:

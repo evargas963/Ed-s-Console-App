@@ -78,7 +78,7 @@ def test_daily_weekly_and_monthly_atr_are_wilders(ticker):
     atr = compute_atrs(*series)
     expected = [_wilder_unrolled(_period_candles(candles, lambda d: d)) for candles in series]
     assert expected[0] is not None and (ticker == "$SPX" or None not in expected)
-    for got, want in zip((atr.daily, atr.weekly, atr.monthly), expected, strict=True):
+    for got, want in zip((atr.atr_daily, atr.atr_weekly, atr.atr_monthly), expected, strict=True):
         assert (got is None) == (want is None)
         if want is not None:
             assert got == pytest.approx(want, rel=1e-12)
@@ -89,8 +89,8 @@ def test_weekly_and_monthly_atr_are_of_schwabs_weekly_and_monthly_candles(ticker
     """104 weekly and 24 monthly candles as Schwab sent them: Wilder's ATR(14) of each."""
     sent = _weekly_monthly()[ticker]
     atr = compute_atrs([], sent["1w"], sent["1mo"])
-    assert (len(sent["1w"]), len(sent["1mo"]), atr.daily) == (104, 24, None)
-    for got, candles in ((atr.weekly, sent["1w"]), (atr.monthly, sent["1mo"])):
+    assert (len(sent["1w"]), len(sent["1mo"]), atr.atr_daily) == (104, 24, None)
+    for got, candles in ((atr.atr_weekly, sent["1w"]), (atr.atr_monthly, sent["1mo"])):
         want = _wilder_unrolled([(c.high, c.low, c.close) for c in candles])
         assert want is not None and got == pytest.approx(want, rel=1e-12)
 
@@ -98,8 +98,8 @@ def test_weekly_and_monthly_atr_are_of_schwabs_weekly_and_monthly_candles(ticker
 def test_fewer_than_fourteen_true_ranges_is_none():
     """SPY's first 14 daily candles give 13 true ranges: no ATR. 15 give 14: the simple mean."""
     daily = _daily()["SPY"]
-    assert compute_atrs(daily[:14], [], []).daily is None
+    assert compute_atrs(daily[:14], [], []).atr_daily is None
     first = _period_candles(daily[:15], lambda d: d)
-    assert compute_atrs(daily[:15], [], []).daily == pytest.approx(
+    assert compute_atrs(daily[:15], [], []).atr_daily == pytest.approx(
         _wilder_unrolled(first), rel=1e-12
     )

@@ -169,9 +169,9 @@ def hold_text(c: HoldCount) -> str:
     if r is None:
         return f"- ({count_text(c.touches)} hits)"
     return (
-        f"bounced {share_text(r.rate)} of {count_text(c.touches)} hits; random "
-        f"{share_text(r.baseline)}; "
-        f"{signed_text(r.points, 0)} points (95%: {share_text(r.low)} to {share_text(r.high)})"
+        f"bounced {share_text(r.hold_rate)} of {count_text(c.touches)} hits; random "
+        f"{share_text(r.baseline_rate)}; {signed_text(r.excess_points, 0)} points "
+        f"(95%: {share_text(r.wilson_low)} to {share_text(r.wilson_high)})"
     )
 
 
@@ -214,7 +214,7 @@ def hold_rates(counts: HoldCounts | None) -> list[HoldRate]:
             "level": LEVEL_NAMES[lid][0],
             "text": level_hold_text(by),
         }
-        for lid, by in counts.levels.items()
+        for lid, by in counts.counts_by_level.items()
     ]
 
 
@@ -335,5 +335,5 @@ def liquidity_snapshot(ticker: str, now: datetime) -> LiquidityPanel | NoLiquidi
         "summary": _summary(out.summary),
         "location_said": _location_said(zones_payload, spot_for_zones),
         "hold_rates": hold_rates(counts),
-        "hold_note": NOT_COUNTED_NOTE if counts is None else hold_note(counts.sessions),
+        "hold_note": NOT_COUNTED_NOTE if counts is None else hold_note(counts.sessions_counted),
     }
