@@ -543,6 +543,7 @@ spot_line,Whether the live price sits under this strike: where the spot line is 
 spot_source,The word streaming_plane while the row holds a price; None with no price,ours:live_price_rows.price_row
 spread_pts,The ticker's ask less its bid; in points; None without both,derived:calc.order_flow.compute_book_microstructure
 spread_pts_text,The spread as the screen shows it,text:spread_pts
+src,"The feed a bus message came from: a Schwab stream service's (schwab_l1, schwab_chart, schwab_options_l1, schwab_news, schwab_book), a Schwab REST answer's (schwab_chains, schwab_chain, schwab_expirations, schwab_quotes, schwab_pricehistory, schwab_markets) or the watchlist's (daemon_watchlist)",ours:feed.connection.bus_message|ours:feed.chain_sweep.chain_messages|ours:feed.chain_sweep.chain_answer_message|ours:feed.chain_sweep.chain_failure_message|ours:feed.chain_sweep.expirations_answer_message|ours:feed.chain_sweep.quotes_answer_message|ours:feed.chain_sweep.ChainSweep.take_quotes|ours:feed.chain_sweep.price_history_message|ours:feed.chain_sweep.markets_message|ours:app.market_data.schwab.streaming.capture.watchlist_message
 stale,How many of them have streamed but are not delivered now,derived:push.surface._stream_coverage
 staleness,The terrain's own time; its LevelStamp,ours:push.levels._stamp
 start_text,The window's first minute as the screen shows it; in Central Time; None with no window,derived:push.confluence._window_start

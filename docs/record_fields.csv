@@ -63,7 +63,15 @@ option_contract.StreamedTop,BID_SIZE,schwab:streaming.LevelOneEquity.BID_SIZE|sc
 option_contract.StreamedTop,MARK,schwab:streaming.LevelOneEquity.MARK|schwab:streaming.LevelOneOption.MARK,The symbol's mark its LEVELONE stream last sent; None until one is sent
 option_contract.StreamedTop,MONEY_INTRINSIC_VALUE,schwab:streaming.LevelOneOption.MONEY_INTRINSIC_VALUE,The contract's intrinsic value LEVELONE_OPTIONS last sent; None until one is sent
 option_contract.StreamedTop,QUOTE_TIME_MILLIS,schwab:streaming.LevelOneEquity.QUOTE_TIME_MILLIS|schwab:streaming.LevelOneOption.QUOTE_TIME_MILLIS,The symbol's quote time its LEVELONE stream last sent; in milliseconds since the epoch; None until one is sent
+stream_spine.BarMessage,src,ours:feed.connection.bus_message,The feed the bar came from: schwab_chart
+stream_spine.ChainAnswerMessage,src,ours:feed.chain_sweep.chain_answer_message,The feed the answer came from: schwab_chains
+stream_spine.ExpirationsAnswerMessage,src,ours:feed.chain_sweep.expirations_answer_message,The feed the answer came from: schwab_expirations
 stream_spine.KeptFailure,refused_message,ours:stream_spine.KeptFailure,The message a write refused as it was handed to the writer
 stream_spine.KeptFailure,refused_topic,ours:stream_spine.KeptFailure,The topic of the message a write refused
 stream_spine.KeptFailure,refused_ts,clock:refused,Our clock when a write was refused
 stream_spine.KeptFailure,write_error,ours:stream_spine.KeptFailure,The error's type and text when a write was refused
+stream_spine.LookBackSeed,src,ours:feed.connection.bus_message,The feed the recorded version came from: schwab_options_l1
+stream_spine.MarketsMessage,src,ours:feed.chain_sweep.markets_message,The feed the answer came from: schwab_markets
+stream_spine.QuotesAnswerMessage,src,ours:feed.chain_sweep.quotes_answer_message,The feed the answer came from: schwab_quotes
+stream_spine.VerbatimMessage,src,ours:feed.connection.bus_message,"The stream service's feed the item came from: schwab_l1, schwab_options_l1, schwab_news or schwab_book"
+stream_spine.WatchlistMessage,src,ours:app.market_data.schwab.streaming.capture.watchlist_message,The watchlist's own label: daemon_watchlist
