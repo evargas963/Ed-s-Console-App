@@ -93,9 +93,8 @@ def _sizes(sent: dict, side: str) -> dict:
     return {level[price]: level["TOTAL_VOLUME"] for level in sent[side]}
 
 
-def _shown(d: BookHeatmap, side: Literal["bid", "ask"]) -> dict:
-    """Return the sizes the grid shows on one side: (column, price) -> size."""
-    size = f"{side}_size"
+def _shown(d: BookHeatmap, size: Literal["bid_size", "ask_size"]) -> dict:
+    """Return the sizes the grid shows on one side, by its field: (column, price) -> size."""
     return {(c["bucket"], c["level_price"]): c[size] for c in d["cells"] if c[size] is not None}
 
 
@@ -115,7 +114,7 @@ def test_repeated_unchanged_levels_do_not_inflate_the_cell():
     d = book_heatmap_for_ticker(SYM, NYSE, minutes=60, books=_books(sent))
     assert d["available"] is True
     assert d["rows_scanned"] == 141 and d["bucket_sec"] == (_at(sent[-1]) - _at(sent[0])) / 90
-    bids = _shown(d, "bid")
+    bids = _shown(d, "bid_size")
     assert bids[(3, 759.6)] == 840  # not 1680
     assert bids[(7, 760.39)] == 1480  # not 2960
 
@@ -150,8 +149,8 @@ def test_books_within_one_second_keep_only_the_newest():
     assert older[2]["BIDS"] != newer[2]["BIDS"]
     d = _grid(NYSE, 60, _books([older, newer]))
     assert d["rows_scanned"] == 1 and d["until_ts"] == _at(newer) == 1794414811.984
-    assert {p: v for (_, p), v in _shown(d, "bid").items()} == _sizes(newer[2], "BIDS")
-    assert {p: v for (_, p), v in _shown(d, "ask").items()} == _sizes(newer[2], "ASKS")
+    assert {p: v for (_, p), v in _shown(d, "bid_size").items()} == _sizes(newer[2], "BIDS")
+    assert {p: v for (_, p), v in _shown(d, "ask_size").items()} == _sizes(newer[2], "ASKS")
 
 
 def test_books_more_than_the_minutes_kept_before_the_newest_are_dropped():
@@ -236,7 +235,7 @@ def test_each_venue_shows_only_its_own_book():
     for venue, (_, _, sent) in first.items():
         d = _grid(venue, 60, books)
         assert d["venue"] == venue and d["rows_scanned"] == 1
-        assert (_shown(d, "bid"), _shown(d, "ask")) == (
+        assert (_shown(d, "bid_size"), _shown(d, "ask_size")) == (
             {(0, p): v for p, v in _sizes(sent, "BIDS").items()},
             {(0, p): v for p, v in _sizes(sent, "ASKS").items()},
         )
