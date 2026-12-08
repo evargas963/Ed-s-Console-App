@@ -72,7 +72,7 @@ def _regular(day: date) -> Windows:
     """`day`'s regular session as Schwab's /markets answered it (tests/conftest.py holds it)."""
     held = session(day.isoformat())
     assert held is not None, day
-    return held.regular
+    return held.regular_hours
 
 
 def test_the_prior_days_high_low_and_close_are_schwabs_daily_candle_as_sent():

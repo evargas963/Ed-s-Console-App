@@ -36,9 +36,9 @@ class Leg:
     """
 
     symbol: str
-    bid: float | None
-    ask: float | None
-    volume: float | None
+    resting_bid: float | None
+    resting_ask: float | None
+    contract_volume: float | None
 
 
 def leg(symbol: str, book: Book | None, volume: float | None) -> Leg:
@@ -84,8 +84,8 @@ def book_rows(listed: Sequence[tuple[float, str, Leg]]) -> list[BookRow]:
             booked = (
                 call is not None
                 and put is not None
-                and call.bid is not None
-                and put.bid is not None
+                and call.resting_bid is not None
+                and put.resting_bid is not None
             )
             rows.append(BookRow(strike, call, put, booked))
     return rows
@@ -99,14 +99,14 @@ class Scales:
     """
 
     resting: float | None
-    volume: float | None
+    max_volume: float | None
 
 
 def scales(rows: Sequence[BookRow]) -> Scales:
     """Return the rows' scales: resting sizes on one, volumes on their own."""
     legs = [x for r in rows for x in (r.call, r.put) if x is not None]
-    resting = [v for x in legs for v in (x.bid, x.ask) if v is not None]
-    volume = [x.volume for x in legs if x.volume is not None]
+    resting = [v for x in legs for v in (x.resting_bid, x.resting_ask) if v is not None]
+    volume = [x.contract_volume for x in legs if x.contract_volume is not None]
     return Scales(max(resting, default=None), max(volume, default=None))
 
 
@@ -136,17 +136,17 @@ def split(left: float | None, right: float | None) -> Split:
 class Lean:
     """The options lean: the plain average of three readings, each from -1 to +1.
 
-    `calls`: the calls' resting (bid - ask) / (bid + ask); `puts`: the puts' resting
-    (ask - bid) / (bid + ask), put buyers waiting read as protection, defensive; `volume`:
-    (calls - puts) / (calls + puts) of volume today. `value` is None unless all three are known;
-    `zone` its place among ZONES (`zone_index`), and `needle_deg` the gauge needle's angle from
-    upright, positive to the right.
+    `calls_reading`: the calls' resting (bid - ask) / (bid + ask); `puts_reading`: the puts'
+    resting (ask - bid) / (bid + ask), put buyers waiting read as protection, defensive;
+    `volume_reading`: (calls - puts) / (calls + puts) of volume today. `lean_value` is None unless
+    all three are known; `zone` its place among ZONES (`zone_index`), and `needle_deg` the gauge
+    needle's angle from upright, positive to the right.
     """
 
-    calls: float | None
-    puts: float | None
-    volume: float | None
-    value: float | None
+    calls_reading: float | None
+    puts_reading: float | None
+    volume_reading: float | None
+    lean_value: float | None
     zone_index: int | None
     zone: str | None
     needle_deg: float | None
@@ -170,16 +170,17 @@ def lean(calls: Split, puts: Split, volume: Split) -> Lean:
 class BookSummary:
     """The summary of the rows: over the rows whose call and put both have a book.
 
-    `strikes`: those rows' strikes, ascending; `left_out`: the rows shown and not summed. The
-    calls' and the puts' resting bid against ask, volume today calls against puts, and the lean.
+    `summed_strikes`: those rows' strikes, ascending; `rows_left_out`: the rows shown and not
+    summed. The calls' and the puts' resting bid against ask, volume today calls against puts,
+    and the lean.
     """
 
-    strikes: tuple[float, ...]
-    left_out: int
-    calls: Split
-    puts: Split
-    volume: Split
-    lean: Lean
+    summed_strikes: tuple[float, ...]
+    rows_left_out: int
+    calls_bar: Split
+    puts_bar: Split
+    volume_bar: Split
+    options_lean: Lean
 
 
 def summary(rows: Sequence[BookRow]) -> BookSummary:
@@ -187,9 +188,14 @@ def summary(rows: Sequence[BookRow]) -> BookSummary:
     summed = [r for r in rows if r.summed]
     calls = [r.call for r in summed if r.call is not None]
     puts = [r.put for r in summed if r.put is not None]
-    c = split(side_total([x.bid for x in calls]), side_total([x.ask for x in calls]))
-    p = split(side_total([x.bid for x in puts]), side_total([x.ask for x in puts]))
-    v = split(side_total([x.volume for x in calls]), side_total([x.volume for x in puts]))
+    c = split(
+        side_total([x.resting_bid for x in calls]), side_total([x.resting_ask for x in calls])
+    )
+    p = split(side_total([x.resting_bid for x in puts]), side_total([x.resting_ask for x in puts]))
+    v = split(
+        side_total([x.contract_volume for x in calls]),
+        side_total([x.contract_volume for x in puts]),
+    )
     return BookSummary(
         tuple(sorted({r.strike for r in summed})),
         len(rows) - len(summed),

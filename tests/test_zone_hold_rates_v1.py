@@ -63,9 +63,9 @@ def _closed_days(symbol: str, now: datetime) -> dict[date, list[dict]]:
     for c in sorted(raw, key=lambda c: c["datetime"]):
         dt = datetime.fromtimestamp(c["datetime"] / 1000, ET)
         s = session(dt.date().isoformat())
-        if s is None or not s.regular:
+        if s is None or not s.regular_hours:
             continue
-        o, cl = s.regular[0][0], s.regular[-1][1]
+        o, cl = s.regular_hours[0][0], s.regular_hours[-1][1]
         if o <= dt < cl and cl <= now:
             days.setdefault(dt.date(), []).append({**c, "dt": dt})
     return days
@@ -204,7 +204,7 @@ def test_a_session_closing_at_now_is_counted_and_its_bars_are_read_to_its_close(
     held = sessions()
     monday = session("2026-10-06")
     assert monday is not None, "Schwab's /markets answer for 2026-10-06 is held"
-    close = monday.regular[-1][1]
+    close = monday.regular_hours[-1][1]
     assert any(b["_dt"] == close for b in bars), "no bar at the close: the check would be vacuous"
     oldest = sorted(_closed_days("SPY", close))[-HOLD_WINDOW_SESSIONS:][0]
     start = levels_start(daily, oldest, held).timestamp()
@@ -212,7 +212,7 @@ def test_a_session_closing_at_now_is_counted_and_its_bars_are_read_to_its_close(
         c for c in candles if start <= c.ts < close.timestamp()
     ]
     # before the first regular close Schwab's /markets answers hold, no session is closed: no bar
-    first = min(s.regular[-1][1] for s in held.values() if s.regular)
+    first = min(s.regular_hours[-1][1] for s in held.values() if s.regular_hours)
     assert hold_window(candles, daily, first - timedelta(minutes=1), held) == []
     assert hold_counts(bars, daily, close, sessions=held) == hold_counts(
         bars, daily, EVENING, sessions=held

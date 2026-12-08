@@ -36,9 +36,9 @@ LAST_OPENS = 10
 
 @dataclass(frozen=True)
 class Open:
-    """One open: its day, the overnight gap and the first five minutes, each a fraction."""
+    """One open: its date, the overnight gap and the first five minutes, each a fraction."""
 
-    day: date
+    open_date: date
     gap: float
     first_five: float
 
@@ -52,10 +52,10 @@ class Open:
 class Followed:
     """How many opens of one gap direction the first five minutes followed."""
 
-    opens: int
-    matched: int
-    low: float  # the 95% Wilson interval of matched / opens
-    high: float
+    opens_counted: int
+    opens_followed: int
+    wilson_low: float  # the 95% Wilson interval of opens_followed / opens_counted
+    wilson_high: float
 
 
 @dataclass(frozen=True)
@@ -63,8 +63,8 @@ class OpenGapRecord:
     """One ticker's opens, and how the up gaps and the down gaps were followed."""
 
     opens: tuple[Open, ...]  # oldest first
-    up: Followed | None  # None: no up gap counted
-    down: Followed | None
+    up_gaps: Followed | None  # None: no up gap counted
+    down_gaps: Followed | None
 
 
 def _followed(opens: Sequence[Open]) -> Followed | None:
@@ -133,9 +133,10 @@ def today_open(candles: Sequence[Candle], today: Session, prior: Session, now: f
     pre-market bar or no bar of the prior session; or an open with no direction, no gap or an
     open bar that did not move.
     """
-    opened_at = today.regular[0][0]
+    opened_at = today.regular_hours[0][0]
     opened = opened_at.timestamp()
-    prior_start, prior_end = prior.regular[0][0].timestamp(), prior.regular[-1][1].timestamp()
+    windows = prior.regular_hours
+    prior_start, prior_end = windows[0][0].timestamp(), windows[-1][1].timestamp()
     first = [c for c in candles if c.ts == opened]
     pre = [c for c in candles if c.ts < opened and et_date(c.ts) == opened_at.date()]
     before = [c for c in candles if prior_start <= c.ts < prior_end]

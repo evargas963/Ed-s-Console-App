@@ -440,14 +440,14 @@ def test_the_zones_are_five_equal_fifths(lean_value, zone):
     """INDUCED: three equal readings, each `lean_value`, so their average is `lean_value`."""
     a, b = 1.0 + lean_value, 1.0 - lean_value
     got = lean(split(a, b), split(b, a), split(a, b))
-    assert got.value == pytest.approx(lean_value) and got.zone == zone
+    assert got.lean_value == pytest.approx(lean_value) and got.zone == zone
 
 
 def test_a_reading_with_nothing_on_either_side_leaves_the_lean_unknown():
     """INDUCED: no put volume and no call volume traded: no volume reading, so no lean."""
     got = lean(split(10.0, 5.0), split(5.0, 10.0), split(0.0, 0.0))
-    assert got.volume is None and got.value is None and got.zone is None
-    assert got.calls == pytest.approx(1 / 3) and got.puts == pytest.approx(1 / 3)
+    assert got.volume_reading is None and got.lean_value is None and got.zone is None
+    assert got.calls_reading == pytest.approx(1 / 3) and got.puts_reading == pytest.approx(1 / 3)
 
 
 def test_each_quote_and_book_of_a_contract_sends_the_option_book_again():

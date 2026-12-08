@@ -108,6 +108,33 @@ calc.math_levels.CharmBucket,not_known,derived:calc.math_levels.compute_charm_by
 calc.math_levels.CharmBucket,put_charm,derived:calc.math_levels.compute_charm_by_strike,The strike's puts' charm exposure; None when not known
 calc.math_levels.GammaSupport,grc,derived:calc.math_levels.compute_gamma_support_levels,GRC: the Gamma Resistance Ceiling; the lowest price above the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
 calc.math_levels.GammaSupport,gsf,derived:calc.math_levels.compute_gamma_support_levels,GSF: the Gamma Support Floor; the highest price below the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
+calc.option_book.BookRow,call,derived:calc.option_book.book_rows,The call listed at the strike: its Leg; None when none is listed
+calc.option_book.BookRow,put,derived:calc.option_book.book_rows,The put listed at the strike: its Leg; None when none is listed
+calc.option_book.BookRow,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice|derived:calc.option_book.book_rows,The row's strike
+calc.option_book.BookRow,summed,derived:calc.option_book.book_rows,Whether its call and its put both have a book
+calc.option_book.BookSummary,calls_bar,derived:calc.option_book.summary,The calls' resting bid against resting ask
+calc.option_book.BookSummary,options_lean,derived:calc.option_book.lean,The options lean of the three bars
+calc.option_book.BookSummary,puts_bar,derived:calc.option_book.summary,The puts' resting bid against resting ask
+calc.option_book.BookSummary,rows_left_out,derived:calc.option_book.summary,The rows shown and not summed
+calc.option_book.BookSummary,summed_strikes,derived:calc.option_book.summary,"The summed rows' strikes, ascending"
+calc.option_book.BookSummary,volume_bar,derived:calc.option_book.summary,The calls' volume today against the puts'
+calc.option_book.Lean,calls_reading,derived:calc.option_book.lean,The calls' resting bid less ask over their sum; -1 to +1
+calc.option_book.Lean,lean_value,derived:calc.option_book.lean,The plain average of the three readings; None unless all are known
+calc.option_book.Lean,needle_deg,derived:calc.option_book.lean,The gauge needle's angle from upright; None with no lean
+calc.option_book.Lean,puts_reading,derived:calc.option_book.lean,The puts' resting ask less bid over their sum; -1 to +1
+calc.option_book.Lean,volume_reading,derived:calc.option_book.lean,The calls' volume less the puts' over their sum; -1 to +1
+calc.option_book.Lean,zone,derived:calc.option_book.lean,The lean's zone by name; None with no lean
+calc.option_book.Lean,zone_index,derived:calc.option_book.lean,The zone's place among ZONES; None with no lean
+calc.option_book.Leg,contract_volume,schwab:chains.callExpDateMap.*.totalVolume|schwab:chains.putExpDateMap.*.totalVolume|schwab:quotes.quote.totalVolume|schwab:streaming.LevelOneOption.TOTAL_VOLUME|derived:calc.math_exposure_core.overlay_contract,The contract's volume today as the chain screens show it; None when not known
+calc.option_book.Leg,resting_ask,derived:calc.option_book.leg,The sum of TOTAL_VOLUME over every ask level of the contract's newest OPTIONS_BOOK; None while no book is held
+calc.option_book.Leg,resting_bid,derived:calc.option_book.leg,The sum of TOTAL_VOLUME over every bid level of the contract's newest OPTIONS_BOOK; None while no book is held
+calc.option_book.Leg,symbol,schwab:chains.callExpDateMap.*.symbol|schwab:chains.putExpDateMap.*.symbol,The contract's option symbol as Schwab listed it
+calc.option_book.Scales,max_volume,derived:calc.order_flow.compute_book_microstructure|derived:push.levels._profile|derived:calc.option_book.scales,The largest volume of the rows
+calc.option_book.Scales,resting,derived:calc.option_book.scales,The largest resting size of the rows
+calc.option_book.Split,left,derived:calc.option_book.summary,The bar's left total; None when not known
+calc.option_book.Split,left_share,derived:calc.option_book.summary,The left total's share of the two; None unless both are known
+calc.option_book.Split,right,derived:calc.option_book.summary,The bar's right total; None when not known
+calc.option_book.Split,right_share,derived:calc.option_book.summary,The right total's share of the two; None unless both are known
 calc.order_flow.Book,BOOK_TIME,schwab:streaming.Book.BOOK_TIME,Schwab's time of the book; in milliseconds since the epoch; as sent; None with no time sent
 calc.order_flow.CanonicalBook,ASK_PRICE,schwab:streaming.LevelOneEquity.ASK_PRICE|schwab:streaming.LevelOneOption.ASK_PRICE,The ask price as Schwab last streamed it on the top of book; None until one is sent
 calc.order_flow.CanonicalBook,ASK_SIZE,schwab:streaming.LevelOneEquity.ASK_SIZE|schwab:streaming.LevelOneOption.ASK_SIZE,The ask size as Schwab last streamed it on the top of book; None until one is sent
@@ -289,6 +316,19 @@ live_market_plane.QuoteRow,TOTAL_VOLUME,schwab:streaming.LevelOneEquity.TOTAL_VO
 live_market_plane.QuoteRow,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,The last trade time Schwab sent for the symbol; in milliseconds since the epoch; None until one is sent
 live_market_plane.QuoteRow,ticker,watchlist:ticker|asked:ticker,The symbol's storage key: a ticker the operator listed or one the page asked for
 live_market_plane.QuoteRow,ts_recv,clock:received,Our clock when the row's newest message was read; in seconds since the epoch
+live_price_rows.BarChange,chg,derived:live_price_rows.bar_change,The bar's close less its open
+live_price_rows.BarChange,chg_pct,derived:live_price_rows.bar_change,That change as a percent of the open; None when the open is 0
+live_price_rows.BarChange,chg_text,derived:live_price_rows.bar_change,That change as the screen shows it
+open_gap.Followed,opens_counted,derived:open_gap._followed,The opens of the direction counted
+open_gap.Followed,opens_followed,derived:open_gap._followed,Those whose first five minutes followed the gap
+open_gap.Followed,wilson_high,derived:open_gap._followed,The high end of the 95% Wilson interval of the share followed
+open_gap.Followed,wilson_low,derived:open_gap._followed,The low end of the 95% Wilson interval of the share followed
+open_gap.Open,first_five,derived:open_gap._open,The first five minutes' move; a fraction
+open_gap.Open,gap,derived:open_gap._open,The overnight gap; a fraction
+open_gap.Open,open_date,derived:open_gap._open,The open's ET date
+open_gap.OpenGapRecord,down_gaps,derived:open_gap.open_gap_record,How the down gaps were followed; None when none is counted
+open_gap.OpenGapRecord,opens,derived:open_gap.open_gap_record,"The opens counted, oldest first"
+open_gap.OpenGapRecord,up_gaps,derived:open_gap.open_gap_record,How the up gaps were followed; None when none is counted
 option_contract.StreamedGreeks,DELTA,schwab:streaming.LevelOneOption.DELTA,The contract's delta LEVELONE_OPTIONS last sent and Schwab's time on it; not sent until it is
 option_contract.StreamedGreeks,GAMMA,schwab:streaming.LevelOneOption.GAMMA,The contract's gamma LEVELONE_OPTIONS last sent and Schwab's time on it; not sent until it is
 option_contract.StreamedGreeks,RHO,schwab:streaming.LevelOneOption.RHO,The contract's rho LEVELONE_OPTIONS last sent and Schwab's time on it; not sent until it is
@@ -328,3 +368,12 @@ stream_spine.MarketsMessage,src,ours:feed.chain_sweep.markets_message,The feed t
 stream_spine.QuotesAnswerMessage,src,ours:feed.chain_sweep.quotes_answer_message,The feed the answer came from: schwab_quotes
 stream_spine.VerbatimMessage,src,ours:feed.connection.bus_message,"The stream service's feed the item came from: schwab_l1, schwab_options_l1, schwab_news or schwab_book"
 stream_spine.WatchlistMessage,src,ours:app.market_data.schwab.streaming.capture.watchlist_message,The watchlist's own label: daemon_watchlist
+time_et.Held,first_trade,derived:time_et.record_trade,The earliest stock trade streamed each ET date
+time_et.Held,sessions,derived:time_et.record_markets,"Every date's sessions, by ET date"
+time_et.Session,date,schwab:market_hours.equity.EQ.date|schwab:market_hours.equity.equity.date,The market date as Schwab sent it (YYYY-MM-DD)
+time_et.Session,isOpen,schwab:market_hours.equity.EQ.isOpen|schwab:market_hours.equity.equity.isOpen,"Whether the stock market is open that date, as Schwab sent it"
+time_et.Session,option_hours,derived:time_et.record_markets,"Each option market's windows, its pre-market included"
+time_et.Session,options,derived:time_et.record_markets,"Each option market's regular and post-market windows, joined"
+time_et.Session,post_hours,derived:time_et.record_markets,"The post-market windows, in ET"
+time_et.Session,pre_hours,derived:time_et.record_markets,"The pre-market windows, in ET"
+time_et.Session,regular_hours,derived:time_et.record_markets,"The regular-session windows, in ET"

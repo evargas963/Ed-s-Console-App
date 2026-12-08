@@ -227,18 +227,18 @@ Windows = tuple[tuple[datetime, datetime], ...]
 class Session:
     """One market date as Schwab's /markets answered it.
 
-    It holds whether the stock market is open, each stock-market window it sent as (start, end)
-    in ET, each option market's regular and post-market windows, joined where they meet
-    (`options`: product -> windows; the stock options' post-market runs 16:00 to 16:15 ET), and
-    every window of any option market, its pre-market included (`option_hours`). A closed date
-    has no windows.
+    It holds its `date` and `isOpen` as Schwab sent them, each stock-market window it sent as
+    (start, end) in ET (`pre_hours`, `regular_hours`, `post_hours`), each option market's regular
+    and post-market windows, joined where they meet (`options`: product -> windows; the stock
+    options' post-market runs 16:00 to 16:15 ET), and every window of any option market, its
+    pre-market included (`option_hours`). A closed date has no windows.
     """
 
-    day: str
-    is_open: bool
-    pre: Windows
-    regular: Windows
-    post: Windows
+    date: str
+    isOpen: bool
+    pre_hours: Windows
+    regular_hours: Windows
+    post_hours: Windows
     options: tuple[tuple[str, Windows], ...]
     option_hours: tuple[tuple[str, Windows], ...]
 
@@ -338,7 +338,7 @@ def record_markets(answer: dict[str, Any]) -> Session:
             for product, entry in answer["option"].items()
         ),
     )
-    HELD.sessions = {**HELD.sessions, s.day: s}  # a new dict, never an insert (Held)
+    HELD.sessions = {**HELD.sessions, s.date: s}  # a new dict, never an insert (Held)
     return s
 
 
@@ -379,12 +379,16 @@ def session_label(now: datetime) -> str:
     s = session(et_date(now).isoformat())
     if s is None:
         return UNKNOWN
-    for state, windows in ((PRE_MARKET, s.pre), (RTH, s.regular), (AFTER_HOURS, s.post)):
+    for state, windows in (
+        (PRE_MARKET, s.pre_hours),
+        (RTH, s.regular_hours),
+        (AFTER_HOURS, s.post_hours),
+    ):
         if any(start <= now < end for start, end in windows):
             return state
-    starts = [start for start, _end in (*s.pre, *s.regular)]
+    starts = [start for start, _end in (*s.pre_hours, *s.regular_hours)]
     first = HELD.first_trade
-    if s.day in first and starts and first[s.day] <= now < min(starts):
+    if s.date in first and starts and first[s.date] <= now < min(starts):
         return PRE_MARKET
     return CLOSED
 
@@ -409,9 +413,9 @@ def auction(now: datetime) -> str | None:
     s = session(et_date(now).isoformat())
     if s is None:
         return None
-    if not s.regular:
+    if not s.regular_hours:
         return NO_AUCTION
-    opens, ends = s.regular[0][0], s.regular[-1][1]
+    opens, ends = s.regular_hours[0][0], s.regular_hours[-1][1]
     if opens - AUCTION_OPEN <= now < opens:
         return OPEN_AUCTION
     if ends - AUCTION_CLOSE <= now < ends:
@@ -530,7 +534,7 @@ def closed_since(now: datetime) -> datetime | None:
     ended = [
         end
         for s in HELD.sessions.values()
-        for _start, end in (*s.pre, *s.regular, *s.post)
+        for _start, end in (*s.pre_hours, *s.regular_hours, *s.post_hours)
         if end <= now
     ]
     return max(ended) if ended else None
@@ -551,7 +555,9 @@ def last_open(now: datetime) -> datetime | None:
 
     None: none held.
     """
-    begun = [start for s in HELD.sessions.values() for start, _end in s.regular if start <= now]
+    begun = [
+        start for s in HELD.sessions.values() for start, _end in s.regular_hours if start <= now
+    ]
     return max(begun) if begun else None
 
 
@@ -563,9 +569,9 @@ def sessions_since(now: datetime, n: int) -> datetime | None:
     held.
     """
     begun = sorted(
-        s.day
+        s.date
         for s in HELD.sessions.values()
-        if s.is_open and any(start <= now for start, _end in s.regular)
+        if s.isOpen and any(start <= now for start, _end in s.regular_hours)
     )
     if len(begun) < n:
         return None
