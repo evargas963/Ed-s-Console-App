@@ -2142,7 +2142,6 @@ class SchwabCapability(TypedDict):
 class HealthAnswer(TypedDict):
     """/api/health: the app alive, the market's session and hours and Schwab's state (health)."""
 
-    status: str
     market_session: str
     market_hours: bool | None
     capabilities: SchwabCapability
@@ -2170,7 +2169,6 @@ def health():
         capability["schwab_reason"] = NO_DAEMON_HEARTBEAT if st is None else st["schwab_down"]
     at = datetime.fromtimestamp(now, ET)
     answer: HealthAnswer = {
-        "status": "ok",
         "market_session": session_label(at),
         "market_hours": market_hours(at),
         "capabilities": capability,
