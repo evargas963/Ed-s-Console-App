@@ -15,7 +15,7 @@ level_crosses,ts_et,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,The same t
 level_crosses,level_name,derived:server._level_crosses_at,The level's name in the one list (OPTION_LEVELS),server._log_level_crosses
 level_crosses,level_value,derived:server._level_crosses_at,The level's price,server._log_level_crosses
 level_crosses,direction,derived:server._level_crosses_at,Which way the price crossed,server._log_level_crosses
-level_crosses,spot_at_cross,schwab:streaming.LevelOneEquity.LAST_PRICE,The price that crossed: Schwab's last price,server._log_level_crosses
+level_crosses,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE,The price that crossed: Schwab's last price,server._log_level_crosses
 level_crosses,zone_before,ours:stream_spine._crosses_written,Retired: our zone label before the cross; recorded 2026-05-26 to 2026-09-25 and kept as history; empty in each cross written since,stream_spine._crosses_written
 level_crosses,zone_after,ours:stream_spine._crosses_written,Retired: our zone label after the cross; recorded 2026-05-26 to 2026-09-25 and kept as history; empty in each cross written since,stream_spine._crosses_written
 level_crosses,timeframe,ours:stream_spine._crosses_written,"Retired: ""1m"" on each cross recorded before 2026-12-08 and kept as history; empty in each cross written since",stream_spine._crosses_written

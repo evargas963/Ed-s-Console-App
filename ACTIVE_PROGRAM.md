@@ -139,9 +139,10 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   ladder's rows (a session level, a carried level, a 0DTE level) took `key_level_price` and the
   cross queue's item the crossed level's `level_value`, read by the liquidity map and the trade
   desk: 5 -> 1. Next: /api/health's `status`, the health-check format's own name, which the operator
-  decides; and the 4 stored columns, after the operator's decisions: `level_crosses`' `ts_et` kept
-  or dropped, its `spot_at_cross` and `ts_utc`, Schwab's LAST_PRICE and trade time under names of
-  ours, and `complete_chain_captures.spot`, renamed in the table or kept. `zone_before`/
+  decides; and the 3 stored columns, after the operator's decisions: `level_crosses`' `ts_et` kept
+  or dropped, its `ts_utc`, Schwab's trade time under a name of ours, and
+  `complete_chain_captures.spot`, renamed in the table or kept. The crosses' `spot_at_cross` is
+  Schwab's `LAST_PRICE` by its own name (operator, message 60; the Recorder's schema change 7). `zone_before`/
   `zone_after` are retired (operator, message 58): the 14,312 crosses recorded with a zone,
   2026-05-26 to 2026-09-25, keep it as history; so is `timeframe` (message 59), "1m" on the
   73,993 crosses recorded before and kept, though a cross is found at each streamed quote. A cross

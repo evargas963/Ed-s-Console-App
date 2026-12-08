@@ -1217,7 +1217,7 @@ class _Crosses:
     """A price's level crosses handed to the Recorder (_log_level_crosses), with its answer."""
 
     ticker: str
-    spot_at_cross: float
+    LAST_PRICE: float  # Schwab's LAST_PRICE, the price that crossed
     found_crosses: list[tuple[float, str, str]]  # as _level_crosses_at found them, for the log
     cross_events: list[LevelCrossEvent]
     stored_first: StoredFirst  # told once the Recorder commits them (CaptureWriter.store_crosses)
@@ -1247,7 +1247,7 @@ def _log_level_crosses(
             level_name=name,
             level_value=value,
             direction=side,
-            spot_at_cross=spot,
+            LAST_PRICE=spot,
         )
         for value, name, side in crosses
     ]
@@ -1300,7 +1300,7 @@ def _hold_answered_crosses() -> None:
         log.warning(
             "level crosses of %s at %s %s by the Recorder after their wait: %s",
             handed.ticker,
-            handed.spot_at_cross,
+            handed.LAST_PRICE,
             outcome,
             handed.found_crosses,
         )

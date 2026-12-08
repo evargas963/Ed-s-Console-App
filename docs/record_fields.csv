@@ -457,6 +457,7 @@ config.AppConfig,callback_url,ours:config.build_config,The callback address
 config.AppConfig,token_path,ours:config.build_config,"The token file, absolute"
 db.ColumnInventory,column_name,ours:db.inventory,The column's name
 db.ColumnInventory,default_sql,ours:db.inventory,Its DEFAULT clause; None when it has none
+db.LevelCrossEvent,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE,The price that crossed: Schwab's last price as sent
 db.LevelCrossEvent,direction,derived:server._level_crosses_at|ours:server._log_level_crosses,Which way the price crossed the level: up or down
 db.LevelCrossEvent,level_name,derived:server._level_crosses_at|ours:server._log_level_crosses,"The crossed level's name in the one list (Gamma Call, Gamma Put, Gamma Flip, Gamma Total)"
 db.LevelCrossEvent,level_value,derived:server._level_crosses_at|ours:server._log_level_crosses,The crossed level's price
@@ -624,6 +625,7 @@ server.FlowContract,contract,asked:contract,The contract the page selected; None
 server.Services,bar_writer,ours:server.start_bar_writer,The bar writer's thread
 server.Services,levels_stop,ours:server.start_terrain_loop,The levels loop's stop
 server.Services,read_back,ours:server.start_bar_writer,Set once the record read back is written
+server._Crosses,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE,The price that crossed: Schwab's last price as sent
 server._Crosses,cross_events,ours:server._log_level_crosses,"A price's crosses as stored, one event each"
 server._Crosses,found_crosses,derived:server._level_crosses_at,"A price's crosses as found, (level price, level name, direction) each, for the log"
 server._Crosses,stored_first,ours:stream_spine.StoredFirst,"The Recorder's answer, told once it commits the crosses"

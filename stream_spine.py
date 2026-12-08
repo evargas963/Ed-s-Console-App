@@ -230,7 +230,7 @@ CREATE TABLE IF NOT EXISTS level_crosses (
     level_name      TEXT    NOT NULL,
     level_value     REAL    NOT NULL,
     direction       TEXT    NOT NULL,
-    spot_at_cross   REAL    NOT NULL,
+    LAST_PRICE      REAL    NOT NULL,
     zone_before     TEXT,
     zone_after      TEXT,
     timeframe       TEXT
@@ -360,6 +360,7 @@ READ_INDEXES = {
 #:    `refused_message`, `write_error`), the posted levels' `posted_snapshot`, the look-back
 #:    checkpoints' (`cut_ts`, `cut_et_date`, `previous_cut_ts`, `look_back_changes`) and the spill
 #:    write-back's `spill_file`.
+#: 7: a level cross's price, Schwab's LAST_PRICE, by its own name (operator, message 60).
 SCHEMA_CHANGES: tuple[tuple[str, ...], ...] = (
     (
         "DROP INDEX IF EXISTS idx_complete_chain_captures_latest",
@@ -437,6 +438,7 @@ SCHEMA_CHANGES: tuple[tuple[str, ...], ...] = (
         "ALTER TABLE lookback_checkpoints RENAME COLUMN body TO look_back_changes",
         "ALTER TABLE stream_spill_progress RENAME COLUMN spill TO spill_file",
     ),
+    ("ALTER TABLE level_crosses RENAME COLUMN spot_at_cross TO LAST_PRICE",),
 )
 
 WAL_SIZE_LIMIT_BYTES = 256 * 1024 * 1024
@@ -1636,7 +1638,7 @@ CROSS_COLUMNS = (
     "level_name",
     "level_value",
     "direction",
-    "spot_at_cross",
+    "LAST_PRICE",
 )
 _CROSS_INSERT = (
     f"INSERT INTO {CROSS_TABLE}({','.join(CROSS_COLUMNS)}) "

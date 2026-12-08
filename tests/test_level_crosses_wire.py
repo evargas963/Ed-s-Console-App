@@ -70,6 +70,7 @@ from tests.real_chains import (
 )
 from tests.shared_helpers import decimals
 from tests.test_data_path_capture_whole_v1 import _running, _until_counted
+from tests.test_data_path_writer_failures_v1 import _as_before_the_changes
 from time_et import ET, age_text, ct_label
 
 ON_A_STRIKE = SPY_PRINT_ON_A_STRIKE["content"]["LAST_PRICE"]
@@ -92,7 +93,7 @@ def _cross(name: str = "Gamma Call", value: float | None = 765.0) -> LevelCrossE
         level_name=name,
         level_value=value,
         direction=CROSSED_UP,
-        spot_at_cross=STRIKE_AWAY,
+        LAST_PRICE=STRIKE_AWAY,
     )
 
 
@@ -158,7 +159,7 @@ def _forget(tk: str = "SPY") -> None:
 
 
 def _named(rows: list) -> dict:
-    return {c.level_name: (c.direction, c.level_value, c.spot_at_cross) for c in rows}
+    return {c.level_name: (c.direction, c.level_value, c.LAST_PRICE) for c in rows}
 
 
 def test_each_cross_is_found_at_the_live_price_in_the_order_schwab_sent_the_prints():
@@ -651,7 +652,7 @@ def test_a_stored_cross_is_the_row_read_back(tmp_path: Path) -> None:
     writer = CaptureWriter(tmp_path / "level_crosses.db")
     edb = EdDB(tmp_path / "level_crosses.db")
     stored = stored_crosses(writer, [_cross()])
-    assert [(c.level_name, c.level_value, c.direction, c.spot_at_cross) for c in stored] == [
+    assert [(c.level_name, c.level_value, c.direction, c.LAST_PRICE) for c in stored] == [
         ("Gamma Call", 765.0, CROSSED_UP, STRIKE_AWAY)
     ]
     # a cross recorded live and the same cross loaded at startup are the same row, cross_id included
@@ -779,7 +780,7 @@ def test_a_recorded_zone_is_kept_and_a_cross_written_now_leaves_the_retired_colu
     with closing(sqlite3.connect(db)) as conn, conn:
         conn.execute(
             "INSERT INTO level_crosses(cross_id, ticker, ts_utc, ts_et, level_name, level_value, "
-            "direction, spot_at_cross, zone_before, zone_after, timeframe) "
+            "direction, LAST_PRICE, zone_before, zone_after, timeframe) "
             "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             list(recorded.values()),
         )
@@ -802,6 +803,35 @@ def test_a_recorded_zone_is_kept_and_a_cross_written_now_leaves_the_retired_colu
     assert kept == tuple(recorded.values())
     assert written == (None, None, None)
     assert ids == [14312, new_id]
+
+
+def test_a_recorded_cross_keeps_its_price_through_schema_change_7(tmp_path: Path) -> None:
+    """The crosses' spot_at_cross becomes Schwab's LAST_PRICE by name, every value kept.
+
+    The operator's decision (message 60). A database in production's form before the schema
+    changes (tests/fixtures/real_ed_db_schema_before_the_changes_2026_12_06.json) holds the last
+    real SPY cross of tests/fixtures/real_spy_level_crosses.json under the column it was recorded
+    in; one start runs the changes, and the console's reader reads the same price as LAST_PRICE.
+    """
+    rows = json.loads(
+        (Path(__file__).parent / "fixtures" / "real_spy_level_crosses.json").read_text(
+            encoding="utf-8"
+        )
+    )["rows"]
+    recorded = {k: v for k, v in rows[0].items() if k != "created_at"}
+    db = tmp_path / "old" / "stream_capture.db"
+    _as_before_the_changes(db)
+    with closing(sqlite3.connect(db)) as conn, conn:
+        conn.execute(
+            "INSERT INTO level_crosses(cross_id, ticker, ts_utc, ts_et, level_name, level_value, "
+            "direction, spot_at_cross, zone_before, zone_after, timeframe) "
+            "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            list(recorded.values()),
+        )
+    CaptureWriter(db)  # the start: each schema change the database lacks
+    read = EdDB(db).get_recent_crosses("SPY", within_sec=0.0)
+    assert [(c.cross_id, c.LAST_PRICE, c.level_value) for c in read] == [(14312, 771.5, 769.977)]
+    assert recorded["LAST_PRICE"] == 771.5
 
 
 def test_levels_crossed_together_are_one_event_naming_every_level() -> None:

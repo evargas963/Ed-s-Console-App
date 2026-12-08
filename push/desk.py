@@ -224,7 +224,7 @@ def _cross_items(in_window: list[MergedCross]) -> list[CrossItem]:
                 "warn": False,
                 "title": f"Crossed {_CROSS_WORD[c.direction]} {' + '.join(merged.level_names)}",
                 "detail": f"{price_text(c.level_value)} · spot "
-                f"{price_text(c.spot_at_cross)} at the cross",
+                f"{price_text(c.LAST_PRICE)} at the cross",
                 "item_source": "level_crosses",
                 "badge": count_text(i + 1),
                 "level_value": c.level_value,
