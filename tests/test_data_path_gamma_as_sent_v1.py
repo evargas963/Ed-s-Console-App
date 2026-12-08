@@ -72,14 +72,14 @@ def _symbol(leg: ChainLeg) -> str:
 
 def _gamma(leg: ChainLeg) -> float | None:
     """Return a served leg's gamma as the record holds it: a leg sent a gamma carries it."""
-    assert "gamma" in leg, leg
-    return leg["gamma"]
+    assert "contract_gamma" in leg, leg
+    return leg["contract_gamma"]
 
 
 def _delta(leg: ChainLeg) -> float | None:
     """Return a served leg's delta as the record holds it: a leg sent a delta carries it."""
-    assert "delta" in leg, leg
-    return leg["delta"]
+    assert "contract_delta" in leg, leg
+    return leg["contract_delta"]
 
 
 @pytest.mark.usefixtures("published")

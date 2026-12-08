@@ -458,7 +458,7 @@ class Shades(TypedDict):
     charm: float | None
     vanna: float | None
     iv: float | None
-    volume: float | None
+    look_volume: float | None
     vol_oi: float | None
     visits: float | None
     bought_sold: float | None
@@ -482,7 +482,7 @@ def _shades(r: StrikeReadings) -> Shades:
         "charm": r.charm,
         "vanna": r.vanna,
         "iv": r.iv,
-        "volume": r.look_volume,
+        "look_volume": r.look_volume,
         "vol_oi": r.vol_oi,
         "visits": r.touches,
         "bought_sold": r.bought_sold,
@@ -536,7 +536,7 @@ def build_matrix(
             r.gamma_here,
             {
                 "positioning": _share(r.net_gex, peaks["net_gex"]),
-                "option trades": _share(r.look_volume, peaks["volume"]),
+                "option trades": _share(r.look_volume, peaks["look_volume"]),
                 "volatility": _share(r.look.iv_change, peaks["iv_change"]),
                 # measured on the price row only (decision 64, O-1), not yet on the matrix
                 "stock book": None,

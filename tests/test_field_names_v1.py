@@ -42,7 +42,7 @@ ROOT = Path(__file__).resolve().parent.parent
 STORED_UNNAMED = 7
 #: the served fields named neither way; a name of one meaning is registered once, as AIP-140 asks
 #: (docs/SOURCES.md google-aip-field-names)
-SERVED_UNNAMED = 13
+SERVED_UNNAMED = 5
 #: the fields of the product's typed records in neither dictionary
 RECORD_FIELDS_UNLISTED = 7
 #: a typed record: a class made a dataclass, or built on TypedDict or NamedTuple

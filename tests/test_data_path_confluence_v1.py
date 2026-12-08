@@ -634,8 +634,8 @@ def test_each_key_level_is_a_tag_on_the_row_of_its_nearest_strike():
         level_store._levels.pop("SPY", None)
     top, bottom = body["rows"][0]["strikePrice"], body["rows"][-1]["strikePrice"]
     assert top > bottom, "the rows run highest strike first"
-    assert all(lv["price"] > top for lv in body["levels_above"])
-    assert all(lv["price"] < bottom for lv in body["levels_below"])
+    assert all(lv["key_level_price"] > top for lv in body["levels_above"])
+    assert all(lv["key_level_price"] < bottom for lv in body["levels_below"])
     strikes = [r["strikePrice"] for r in body["rows"]]
     tagged = {r["strikePrice"]: [t["text"] for t in r["tags"]] for r in body["rows"]}
     # this close's key levels all sit inside its strikes; one past them is
@@ -694,7 +694,7 @@ def test_the_prior_close_has_no_hold_rate_while_a_start_holds_the_posted_levels(
         c for c in daily["candles"] if et_date(c["datetime"] / 1000) < SPY_CLOSE.now.date()
     ][-1]
     assert held == 1
-    assert [t["price"] for t in tags] == [prior_close["close"]]
+    assert [t["key_level_price"] for t in tags] == [prior_close["close"]]
     assert tags[0]["hover"].endswith("hold rate: no record yet")
 
 
@@ -1018,10 +1018,11 @@ def test_the_mrvl_answers_the_browser_draws_are_the_routes_own():
     assert set(front["peaks"]) == Shades.__required_keys__ | {"composite"}
     assert front["peaks"]["composite"] == COMPOSITE_PEAK == 1.0
     # the kind of move with the word that says it is an estimate, served beside it
-    assert front["headline"]["text"] is not None and front["headline"]["estimate_said"] == "est."
+    headline = front["composite_headline"]
+    assert headline["text"] is not None and headline["estimate_said"] == "est."
     # the regime on its card, as the screen says it: served, the page picks no words
     regime = next(c for c in front["cards"] if c["label"] == "GAMMA REGIME")
-    assert (regime["value"], regime["tone"]) == ("Positive gamma", "pos")
+    assert (regime["value_text"], regime["tone"]) == ("Positive gamma", "pos")
     assert any(r["net_gex"] is not None and r["net_gex"] < 0 for r in front["rows"])
 
 
@@ -1379,7 +1380,7 @@ def test_the_look_back_since_the_open_starts_at_schwabs_open_and_before_it_says_
         None,
         "the regular session has not opened",
     )
-    assert "the look-back's hedging flow is not known" in json.dumps(before["headline"])
+    assert "the look-back's hedging flow is not known" in json.dumps(before["composite_headline"])
 
 
 def test_a_day_with_no_regular_session_says_so_never_that_it_has_not_opened():
@@ -2008,7 +2009,7 @@ def test_the_matrix_shows_the_live_price():
     assert not copies & body.keys(), copies & body.keys()
     # the SPOT card is the price row's place: no value of the matrix's own
     (spot,) = [c for c in body["cards"] if c.get("live_price")]
-    assert (spot["label"], spot["value"], spot["sub"]) == ("SPOT", None, None)
+    assert (spot["label"], spot["value_text"], spot["sub"]) == ("SPOT", None, None)
     assert all(
         r["distance_text"] is not None
         and abs(float(r["distance_text"]) - (r["strikePrice"] - live)) <= 0.005
@@ -2113,5 +2114,5 @@ def test_the_headline_says_the_live_prices_side_of_the_flip_as_the_terrain_panel
         side = said[panel["flip_relation_text"]]
         assert side == ("above" if negative else "below"), tk
         flip = price_text(snap.gamma_flip)
-        note = body["headline"]["note"]
+        note = body["composite_headline"]["move_note"]
         assert note.endswith(f" The price is {side} the Gamma Flip ({flip})."), (tk, note)

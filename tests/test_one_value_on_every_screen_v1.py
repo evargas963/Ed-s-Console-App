@@ -100,7 +100,7 @@ def test_each_option_level_is_at_one_price_on_every_screen_that_marks_it():
     shown += matrix["levels_above"] + matrix["levels_below"]
     named = [(name, levels[key]) for key, name in push_confluence.KEY_OPTION_LEVELS]
     names = {name for name, _price in named}  # the whole book's; the 0DTE copies are their own
-    tagged = {lv["abbrev"]: lv["price"] for lv in shown if lv["abbrev"] in names}
+    tagged = {lv["abbrev"]: lv["key_level_price"] for lv in shown if lv["abbrev"] in names}
     assert [name for name, price in named if price is not None], named
     assert {name: price for name, price in named if price is not None} == tagged
     marked = {m["kind"]: row["strikePrice"] for row in panel["today"] for m in row["marks"]}

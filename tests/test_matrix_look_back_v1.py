@@ -212,7 +212,7 @@ def test_a_column_whose_every_value_is_zero_is_measured_at_zero():
     matrix = build_matrix(
         book, {}, iv_by_strike(chain), _underlying(None), gamma, None, {}, by_strike
     )
-    assert (matrix.peaks["volume"], matrix.peaks["iv_change"]) == (0.0, 0.0)
+    assert (matrix.peaks["look_volume"], matrix.peaks["iv_change"]) == (0.0, 0.0)
     assert all(matrix.readings[k].net_gex is None for k in (721.0, 722.0)), "as captured"
     for k in (721.0, 722.0):
         assert matrix.composites[k] == Composite(-1.0, 0.0, ("option trades", "volatility")), k

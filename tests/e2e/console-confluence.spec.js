@@ -424,7 +424,7 @@ test("the regime card says MRVL's regime in the served words and tone", async ({
   // MRVL's real answer: net GEX at the price is positive
   const body = served(FRONT);
   const card = body.cards.find((c) => c.label === "GAMMA REGIME");
-  expect([card.value, card.tone]).toEqual(["Positive gamma", "pos"]);
+  expect([card.value_text, card.tone]).toEqual(["Positive gamma", "pos"]);
   await mockPriceSocket(page, [], undefined, { confluence: body });
   await openMatrix(page);
   await expect(regimeCell(page)).toHaveText("Positive gamma");
@@ -441,7 +441,7 @@ for (const [words, tone] of [
   test(`the regime card draws the served words ${words}`, async ({ page }) => {
     const body = served(FRONT);
     const cards = body.cards.map((c) =>
-      c.label === "GAMMA REGIME" ? Object.assign({}, c, { value: words, tone: tone }) : c,
+      c.label === "GAMMA REGIME" ? Object.assign({}, c, { value_text: words, tone: tone }) : c,
     );
     await mockPriceSocket(page, [], undefined, {
       confluence: Object.assign({}, body, { cards: cards }),
@@ -465,7 +465,9 @@ test("a look-back picked is asked for, and the served one is drawn on with its s
       return Object.assign({}, body, {
         lookback: Object.assign({}, body.lookback, {
           chosen: chosen,
-          choices: body.lookback.choices.map((c) => Object.assign({}, c, { on: c.key === chosen })),
+          choices: body.lookback.choices.map((c) =>
+            Object.assign({}, c, { on: c.choice_key === chosen }),
+          ),
         }),
       });
     },
@@ -483,8 +485,9 @@ test("the headline says the kind of move in the served words, untested", async (
   const body = served(FRONT);
   await mockPriceSocket(page, [], undefined, { confluence: body });
   await openMatrix(page);
-  await expect(page.locator("#cmBody .cm-kind")).toContainText(body.headline.text);
-  await expect(page.locator("#cmBody .cm-kind")).toHaveClass(new RegExp(body.headline.tone));
+  const headline = body.composite_headline;
+  await expect(page.locator("#cmBody .cm-kind")).toContainText(headline.text);
+  await expect(page.locator("#cmBody .cm-kind")).toHaveClass(new RegExp(headline.tone));
   await expect(page.locator("#cmBody .cm-record")).toContainText("untested");
 });
 

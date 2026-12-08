@@ -50,15 +50,17 @@ class ChainRow(Listing, total=False):
     """A contract as the chain screens show it, under Schwab's field names (chain_row).
 
     Its LISTED terms, then each of these Schwab sent or the record holds a value for (a streamed
-    Greek): a field with neither is not there.
+    Greek): a field with neither is not there. Its gamma and delta are the record's
+    (`contract_gamma`, `contract_delta`): of the stream's, /quotes' and /chains', the one Schwab
+    timed newest.
     """
 
     symbol: str | None
     settlementType: object
     multiplier: float | None
     nonStandard: bool | None
-    gamma: float | None
-    delta: float | None
+    contract_gamma: float | None
+    contract_delta: float | None
 
 
 @dataclass(frozen=True)
@@ -626,7 +628,7 @@ def chain_row(c: OptionContract) -> ChainRow:
     if _shows(c, "nonStandard", c.nonStandard):
         row["nonStandard"] = c.nonStandard
     if _shows(c, "gamma", c.contract_gamma):
-        row["gamma"] = c.contract_gamma
+        row["contract_gamma"] = c.contract_gamma
     if _shows(c, "delta", c.contract_delta):
-        row["delta"] = c.contract_delta
+        row["contract_delta"] = c.contract_delta
     return row

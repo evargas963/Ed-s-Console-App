@@ -166,7 +166,7 @@ class Level(Distance):
 
     lane: str
     abbrev: str
-    price: float
+    key_level_price: float
     price_text: str
     title: str
     text: str
@@ -278,7 +278,7 @@ def _screen_levels(
             {
                 "lane": marker["lane"],
                 "abbrev": marker["short"],
-                "price": float(price),
+                "key_level_price": float(price),
                 "price_text": shown,
                 "title": marker["title"],
                 "text": f"{marker['short']} {shown}",
@@ -303,13 +303,14 @@ def _tags(levels: list[Level], rows: list[ShownRow]) -> Tags:
     top, bottom = strikes[0], strikes[-1]
     tags: dict[float, list[Level]] = {s: [] for s in strikes}
     for lv in levels:
-        at = nearest_strike(strikes, lv["price"]) if bottom <= lv["price"] <= top else None
+        price = lv["key_level_price"]
+        at = nearest_strike(strikes, price) if bottom <= price <= top else None
         if at is not None:
             tags[at].append(lv)
     return {
         "rows": [{**r, "tags": tags[k]} for r, k in zip(rows, strikes, strict=True)],
-        "levels_above": [lv for lv in levels if lv["price"] > top],
-        "levels_below": [lv for lv in levels if lv["price"] < bottom],
+        "levels_above": [lv for lv in levels if lv["key_level_price"] > top],
+        "levels_below": [lv for lv in levels if lv["key_level_price"] < bottom],
     }
 
 
@@ -445,13 +446,13 @@ class Headline(TypedDict):
     """The Composite's headline: the kind of move, its tone and note, and the families' cards.
 
     `estimate_said`: the word beside the kind of move that says it is an estimate (None with no
-    kind of move).
+    kind of move); `move_note`: what the gamma at the price does, in words (_kind_note).
     """
 
     text: str | None
     estimate_said: str | None
     tone: str | None
-    note: str
+    move_note: str
     record: str
     families: list[Family]
     grade_text: str | None
@@ -480,7 +481,7 @@ def _headline(
         "text": None if kind is None else kind[0],
         "estimate_said": None if kind is None else ESTIMATE,
         "tone": None if kind is None else kind[1],
-        "note": GAMMA_UNKNOWN if kind is None else _kind_note(live, kind[2], live_spot),
+        "move_note": GAMMA_UNKNOWN if kind is None else _kind_note(live, kind[2], live_spot),
         "record": UNTESTED,
         "families": families,
         "grade_text": None
@@ -509,13 +510,13 @@ def _kind_note(live: TerrainSnapshot, effect: str, live_spot: float | None) -> s
 
 
 class Card(TypedDict):
-    """One summary card: its label, value, line beneath, tone and hover.
+    """One summary card: its label, value as the screen shows it, line beneath, tone and hover.
 
     `live_price`: the SPOT card, where the page draws the price row.
     """
 
     label: str
-    value: str | None
+    value_text: str | None
     sub: str | None
     tone: str | None
     hover: str | None
@@ -542,7 +543,7 @@ def _cards(
     return [
         {
             "label": "SPOT",
-            "value": None,
+            "value_text": None,
             "sub": None,
             "tone": None,
             "hover": None,
@@ -550,14 +551,14 @@ def _cards(
         },
         {
             "label": "GAMMA REGIME",
-            "value": REGIME_TEXT[live.regime],
+            "value_text": REGIME_TEXT[live.regime],
             "sub": "est. · the convention's sign",
             "tone": tone,
             "hover": f"The sign of the whole book's net gamma at the price, on {ASSUMPTION}.",
         },
         {
             "label": "GAMMA FLIP",
-            "value": price_text(live.gamma_flip),
+            "value_text": price_text(live.gamma_flip),
             "sub": None
             if flip is None
             else " · ".join(
@@ -569,7 +570,7 @@ def _cards(
         },
         {
             "label": "OI PIN (EXPIRY DAY)",
-            "value": price_text(live.pin_candidate),
+            "value_text": price_text(live.pin_candidate),
             "sub": None
             if pin is None or minutes is None
             else " · ".join(
@@ -590,7 +591,7 @@ def _cards(
         },
         {
             "label": f"AT-THE-MONEY IV · {chosen}",
-            "value": iv_text(live.atm_iv_pct_by_expiry[chosen]),
+            "value_text": iv_text(live.atm_iv_pct_by_expiry[chosen]),
             "sub": "derived · the two strikes the price is between",
             "tone": None,
             "hover": "The chosen expiry's at-the-money volatility: the mean of Schwab's volatility "
@@ -636,7 +637,7 @@ def _held_window(
 class LookbackChoice(TypedDict):
     """One look-back the page offers: its key, its words, and whether it is the one chosen."""
 
-    key: str
+    choice_key: str
     text: str
     on: bool
 
@@ -667,7 +668,7 @@ class MatrixAnswer(Tags):
     reason: None
     expiry: str
     status_text: str
-    headline: Headline
+    composite_headline: Headline
     lookback: Lookback
     cards: list[Card]
 
@@ -679,7 +680,7 @@ def _lookback(choice: str, start: int | str) -> Lookback:
     """
     return {
         "chosen": choice,
-        "choices": [{"key": k, "text": t, "on": k == choice} for k, t in LOOKBACKS.items()],
+        "choices": [{"choice_key": k, "text": t, "on": k == choice} for k, t in LOOKBACKS.items()],
         "start_text": None if isinstance(start, str) else f"since {ct_label(start * 60.0)}",
         "reason": start if isinstance(start, str) else None,
     }
@@ -762,7 +763,7 @@ def confluence_payload(
             now.timestamp(),
         ),
         **_tags(levels, rows),
-        "headline": _headline(
+        "composite_headline": _headline(
             live,
             family_votes(
                 (live.regime, live.net_gex_at_spot),

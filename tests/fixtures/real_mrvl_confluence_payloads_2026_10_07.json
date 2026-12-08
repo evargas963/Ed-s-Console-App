@@ -14,7 +14,7 @@
     "charm": 31096.66703997757,
     "vanna": 549392.1619142124,
     "iv": 313.54237241,
-    "volume": null,
+    "look_volume": null,
     "vol_oi": 0.8269896193771626,
     "visits": 0.0,
     "bought_sold": null,
@@ -43,7 +43,7 @@
      "charm": 7554.741208367406,
      "vanna": -138844.4691648355,
      "iv": 69.84390359429035,
-     "volume": null,
+     "look_volume": null,
      "vol_oi": 0.4397477814105558,
      "visits": 0,
      "bought_sold": null,
@@ -113,7 +113,7 @@
      "charm": 1158.7968733884527,
      "vanna": -21086.38353230856,
      "iv": 70.04638664167554,
-     "volume": null,
+     "look_volume": null,
      "vol_oi": 0.3971202972596377,
      "visits": 0,
      "bought_sold": null,
@@ -183,7 +183,7 @@
      "charm": 5310.675197038056,
      "vanna": -95053.81193626023,
      "iv": 71.19439301304084,
-     "volume": null,
+     "look_volume": null,
      "vol_oi": 0.17595307917888564,
      "visits": 0,
      "bought_sold": null,
@@ -244,7 +244,7 @@
       {
        "lane": "options",
        "abbrev": "Gamma Put",
-       "price": 270.0,
+       "key_level_price": 270.0,
        "price_text": "270.00",
        "title": "Gamma Put",
        "text": "Gamma Put 270.00",
@@ -266,7 +266,7 @@
      "charm": -390.53093304908634,
      "vanna": 6879.534932230025,
      "iv": 72.40760987,
-     "volume": null,
+     "look_volume": null,
      "vol_oi": 0.28230980751604035,
      "visits": 0,
      "bought_sold": null,
@@ -336,7 +336,7 @@
      "charm": -3910.7302748938528,
      "vanna": 68359.4364045784,
      "iv": 72.86854458,
-     "volume": null,
+     "look_volume": null,
      "vol_oi": 0.4894347596407818,
      "visits": 0,
      "bought_sold": null,
@@ -406,7 +406,7 @@
      "charm": -4283.199518352656,
      "vanna": 73482.32762291552,
      "iv": 74.1740494,
-     "volume": null,
+     "look_volume": null,
      "vol_oi": 0.07152941176470588,
      "visits": 0,
      "bought_sold": null,
@@ -476,7 +476,7 @@
      "charm": -5783.42797174112,
      "vanna": 97468.37896286984,
      "iv": 75.45619496,
-     "volume": null,
+     "look_volume": null,
      "vol_oi": 0.13830734966592428,
      "visits": 0,
      "bought_sold": null,
@@ -546,7 +546,7 @@
      "charm": -2028.6008052517896,
      "vanna": 32853.29712982689,
      "iv": 78.44313467191911,
-     "volume": null,
+     "look_volume": null,
      "vol_oi": 0.06703397612488522,
      "visits": 0,
      "bought_sold": null,
@@ -616,7 +616,7 @@
      "charm": -2218.441818036479,
      "vanna": 35661.89040995425,
      "iv": 78.97351512745331,
-     "volume": null,
+     "look_volume": null,
      "vol_oi": 0.06398448860882211,
      "visits": 0,
      "bought_sold": null,
@@ -686,7 +686,7 @@
      "charm": -1128.5923698460895,
      "vanna": 17350.893788458485,
      "iv": 82.60036186,
-     "volume": null,
+     "look_volume": null,
      "vol_oi": 0.035685963521015066,
      "visits": 0,
      "bought_sold": null,
@@ -756,7 +756,7 @@
      "charm": -4993.267028743839,
      "vanna": 75905.72641428745,
      "iv": 83.50422821,
-     "volume": null,
+     "look_volume": null,
      "vol_oi": 0.08122792719369737,
      "visits": 0,
      "bought_sold": null,
@@ -820,7 +820,7 @@
     {
      "lane": "options",
      "abbrev": "Gamma Call",
-     "price": 300.0,
+     "key_level_price": 300.0,
      "price_text": "300.00",
      "title": "Gamma Call",
      "text": "Gamma Call 300.00",
@@ -832,7 +832,7 @@
     {
      "lane": "options",
      "abbrev": "Gamma Total",
-     "price": 300.0,
+     "key_level_price": 300.0,
      "price_text": "300.00",
      "title": "Gamma Total",
      "text": "Gamma Total 300.00",
@@ -846,7 +846,7 @@
     {
      "lane": "options",
      "abbrev": "Gamma Flip",
-     "price": 249.97153629136815,
+     "key_level_price": 249.97153629136815,
      "price_text": "249.97",
      "title": "Gamma Flip",
      "text": "Gamma Flip 249.97",
@@ -856,11 +856,11 @@
      "sigma_text": null
     }
    ],
-   "headline": {
+   "composite_headline": {
     "text": "Calmer, reverting moves",
     "estimate_said": "est.",
     "tone": "pos",
-    "note": "The options' gamma at the price is positive gamma (the convention: dealers long calls, short puts), so the hedging absorbs moves: smaller ranges and more reversals.",
+    "move_note": "The options' gamma at the price is positive gamma (the convention: dealers long calls, short puts), so the hedging absorbs moves: smaller ranges and more reversals.",
     "record": "untested \u00b7 direction words wait for 20 ordinary sessions and the test (decision 56)",
     "families": [
      {
@@ -890,37 +890,37 @@
     "chosen": "5",
     "choices": [
      {
-      "key": "1",
+      "choice_key": "1",
       "text": "1 min",
       "on": false
      },
      {
-      "key": "3",
+      "choice_key": "3",
       "text": "3 min",
       "on": false
      },
      {
-      "key": "5",
+      "choice_key": "5",
       "text": "5 min",
       "on": true
      },
      {
-      "key": "15",
+      "choice_key": "15",
       "text": "15 min",
       "on": false
      },
      {
-      "key": "30",
+      "choice_key": "30",
       "text": "30 min",
       "on": false
      },
      {
-      "key": "60",
+      "choice_key": "60",
       "text": "60 min",
       "on": false
      },
      {
-      "key": "open",
+      "choice_key": "open",
       "text": "since the open",
       "on": false
      }
@@ -931,7 +931,7 @@
    "cards": [
     {
      "label": "SPOT",
-     "value": null,
+     "value_text": null,
      "sub": null,
      "tone": null,
      "hover": null,
@@ -939,28 +939,28 @@
     },
     {
      "label": "GAMMA REGIME",
-     "value": "Positive gamma",
+     "value_text": "Positive gamma",
      "sub": "est. \u00b7 the convention's sign",
      "tone": "pos",
      "hover": "The sign of the whole book's net gamma at the price, on the convention: dealers long calls, short puts."
     },
     {
      "label": "GAMMA FLIP",
-     "value": "249.97",
+     "value_text": "249.97",
      "sub": "model \u00b7 whole book",
      "tone": null,
      "hover": "The modelled price where the whole book's net gamma changes sign; no published test of it as a level."
     },
     {
      "label": "OI PIN (EXPIRY DAY)",
-     "value": null,
+     "value_text": null,
      "sub": null,
      "tone": null,
      "hover": null
     },
     {
      "label": "AT-THE-MONEY IV \u00b7 2026-10-09",
-     "value": null,
+     "value_text": null,
      "sub": "derived \u00b7 the two strikes the price is between",
      "tone": null,
      "hover": "The chosen expiry's at-the-money volatility: the mean of Schwab's volatility at the two strikes the price lies between (docs/derived_register.md)."
@@ -980,7 +980,7 @@
     "charm": 18349.517841404617,
     "vanna": 1494091.6610103934,
     "iv": 236.22027897,
-    "volume": null,
+    "look_volume": null,
     "vol_oi": 2.0813397129186604,
     "visits": 0.0,
     "bought_sold": null,
@@ -1009,7 +1009,7 @@
      "charm": -966.698537896813,
      "vanna": 78655.8283792238,
      "iv": 63.19750973863636,
-     "volume": null,
+     "look_volume": null,
      "vol_oi": 0.2960235640648012,
      "visits": 0,
      "bought_sold": null,
@@ -1079,7 +1079,7 @@
      "charm": 0.0,
      "vanna": 0.0,
      "iv": 62.72912551,
-     "volume": null,
+     "look_volume": null,
      "vol_oi": null,
      "visits": 0,
      "bought_sold": null,
@@ -1149,7 +1149,7 @@
      "charm": -7342.192505445739,
      "vanna": 600666.3926988769,
      "iv": 62.65728141776446,
-     "volume": null,
+     "look_volume": null,
      "vol_oi": 0.05874549933674436,
      "visits": 0,
      "bought_sold": null,
@@ -1219,7 +1219,7 @@
      "charm": 0.0,
      "vanna": 0.0,
      "iv": 62.25486567,
-     "volume": null,
+     "look_volume": null,
      "vol_oi": null,
      "visits": 0,
      "bought_sold": null,
@@ -1289,7 +1289,7 @@
      "charm": -1291.782355084047,
      "vanna": 106049.78641361251,
      "iv": 62.15992837,
-     "volume": null,
+     "look_volume": null,
      "vol_oi": 0.14405986903648269,
      "visits": 0,
      "bought_sold": null,
@@ -1359,7 +1359,7 @@
      "charm": 0.0,
      "vanna": 0.0,
      "iv": 61.66602819,
-     "volume": null,
+     "look_volume": null,
      "vol_oi": null,
      "visits": 0,
      "bought_sold": null,
@@ -1429,7 +1429,7 @@
      "charm": -18349.517841404617,
      "vanna": 1494091.6610103934,
      "iv": 62.23376767,
-     "volume": null,
+     "look_volume": null,
      "vol_oi": 0.15055751971716072,
      "visits": 0,
      "bought_sold": null,
@@ -1490,7 +1490,7 @@
       {
        "lane": "options",
        "abbrev": "Gamma Call",
-       "price": 300.0,
+       "key_level_price": 300.0,
        "price_text": "300.00",
        "title": "Gamma Call",
        "text": "Gamma Call 300.00",
@@ -1502,7 +1502,7 @@
       {
        "lane": "options",
        "abbrev": "Gamma Total",
-       "price": 300.0,
+       "key_level_price": 300.0,
        "price_text": "300.00",
        "title": "Gamma Total",
        "text": "Gamma Total 300.00",
@@ -1524,7 +1524,7 @@
      "charm": -2062.2610209771715,
      "vanna": 168299.8351883207,
      "iv": 61.76060007574988,
-     "volume": null,
+     "look_volume": null,
      "vol_oi": 0.020438683948155532,
      "visits": 0,
      "bought_sold": null,
@@ -1594,7 +1594,7 @@
      "charm": -1882.5262637871706,
      "vanna": 152207.80094505273,
      "iv": 61.87646878215213,
-     "volume": null,
+     "look_volume": null,
      "vol_oi": 0.08912446014919513,
      "visits": 0,
      "bought_sold": null,
@@ -1664,7 +1664,7 @@
      "charm": -75.86526303579403,
      "vanna": 6095.551270913005,
      "iv": 61.53418120908537,
-     "volume": null,
+     "look_volume": null,
      "vol_oi": 0.569377990430622,
      "visits": 0,
      "bought_sold": null,
@@ -1734,7 +1734,7 @@
      "charm": -3750.666802187423,
      "vanna": 294722.7909691059,
      "iv": 61.84808497,
-     "volume": null,
+     "look_volume": null,
      "vol_oi": 0.07815398886827458,
      "visits": 0,
      "bought_sold": null,
@@ -1799,7 +1799,7 @@
     {
      "lane": "options",
      "abbrev": "Gamma Put",
-     "price": 270.0,
+     "key_level_price": 270.0,
      "price_text": "270.00",
      "title": "Gamma Put",
      "text": "Gamma Put 270.00",
@@ -1811,7 +1811,7 @@
     {
      "lane": "options",
      "abbrev": "Gamma Flip",
-     "price": 249.97153629136815,
+     "key_level_price": 249.97153629136815,
      "price_text": "249.97",
      "title": "Gamma Flip",
      "text": "Gamma Flip 249.97",
@@ -1821,11 +1821,11 @@
      "sigma_text": null
     }
    ],
-   "headline": {
+   "composite_headline": {
     "text": "Calmer, reverting moves",
     "estimate_said": "est.",
     "tone": "pos",
-    "note": "The options' gamma at the price is positive gamma (the convention: dealers long calls, short puts), so the hedging absorbs moves: smaller ranges and more reversals.",
+    "move_note": "The options' gamma at the price is positive gamma (the convention: dealers long calls, short puts), so the hedging absorbs moves: smaller ranges and more reversals.",
     "record": "untested \u00b7 direction words wait for 20 ordinary sessions and the test (decision 56)",
     "families": [
      {
@@ -1855,37 +1855,37 @@
     "chosen": "5",
     "choices": [
      {
-      "key": "1",
+      "choice_key": "1",
       "text": "1 min",
       "on": false
      },
      {
-      "key": "3",
+      "choice_key": "3",
       "text": "3 min",
       "on": false
      },
      {
-      "key": "5",
+      "choice_key": "5",
       "text": "5 min",
       "on": true
      },
      {
-      "key": "15",
+      "choice_key": "15",
       "text": "15 min",
       "on": false
      },
      {
-      "key": "30",
+      "choice_key": "30",
       "text": "30 min",
       "on": false
      },
      {
-      "key": "60",
+      "choice_key": "60",
       "text": "60 min",
       "on": false
      },
      {
-      "key": "open",
+      "choice_key": "open",
       "text": "since the open",
       "on": false
      }
@@ -1896,7 +1896,7 @@
    "cards": [
     {
      "label": "SPOT",
-     "value": null,
+     "value_text": null,
      "sub": null,
      "tone": null,
      "hover": null,
@@ -1904,28 +1904,28 @@
     },
     {
      "label": "GAMMA REGIME",
-     "value": "Positive gamma",
+     "value_text": "Positive gamma",
      "sub": "est. \u00b7 the convention's sign",
      "tone": "pos",
      "hover": "The sign of the whole book's net gamma at the price, on the convention: dealers long calls, short puts."
     },
     {
      "label": "GAMMA FLIP",
-     "value": "249.97",
+     "value_text": "249.97",
      "sub": "model \u00b7 whole book",
      "tone": null,
      "hover": "The modelled price where the whole book's net gamma changes sign; no published test of it as a level."
     },
     {
      "label": "OI PIN (EXPIRY DAY)",
-     "value": null,
+     "value_text": null,
      "sub": null,
      "tone": null,
      "hover": null
     },
     {
      "label": "AT-THE-MONEY IV \u00b7 2026-10-16",
-     "value": null,
+     "value_text": null,
      "sub": "derived \u00b7 the two strikes the price is between",
      "tone": null,
      "hover": "The chosen expiry's at-the-money volatility: the mean of Schwab's volatility at the two strikes the price lies between (docs/derived_register.md)."
