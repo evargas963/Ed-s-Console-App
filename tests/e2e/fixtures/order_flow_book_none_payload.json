@@ -116,10 +116,10 @@
         "no_number_text": "No book for this symbol right now",
         "one_sided_text": null,
         "source_text": "Schwab NYSE_BOOK + NASDAQ_BOOK \u00b7 aggregate, newest quote of each exchange \u00b7 no book for this symbol right now",
-        "touch_flag": null,
+        "touch_state_text": null,
         "touch_pct": null,
         "touch_state": null,
-        "touch_text": null,
+        "touch_pct_text": null,
         "views": {
           "1": {
             "pct": null,
@@ -157,10 +157,10 @@
         "no_number_text": "No book for this symbol right now",
         "one_sided_text": null,
         "source_text": "Schwab NASDAQ_BOOK \u00b7 no book for this symbol right now",
-        "touch_flag": null,
+        "touch_state_text": null,
         "touch_pct": null,
         "touch_state": null,
-        "touch_text": null,
+        "touch_pct_text": null,
         "views": {
           "1": {
             "pct": null,
@@ -198,10 +198,10 @@
         "no_number_text": "No book for this symbol right now",
         "one_sided_text": null,
         "source_text": "Schwab NYSE_BOOK \u00b7 no book for this symbol right now",
-        "touch_flag": null,
+        "touch_state_text": null,
         "touch_pct": null,
         "touch_state": null,
-        "touch_text": null,
+        "touch_pct_text": null,
         "views": {
           "1": {
             "pct": null,

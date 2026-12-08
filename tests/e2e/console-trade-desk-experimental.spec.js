@@ -25,7 +25,7 @@ test("today's card, the record and the last 10 opens are drawn as served", async
   const rec = EXPERIMENTAL.records[0];
   await expect(body).toContainText(rec.main.count_text);
   await expect(body).toContainText(EXPERIMENTAL.today_open.results[0].five_text);
-  await expect(body).toContainText(rec.last_opens_title);
+  await expect(body).toContainText(rec.last_opens_text);
   expect(errs).toEqual([]);
 });
 

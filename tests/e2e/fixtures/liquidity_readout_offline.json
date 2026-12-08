@@ -188,10 +188,10 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NYSE_BOOK + NASDAQ_BOOK \u00b7 aggregate, newest quote of each exchange \u00b7 book Mon 11/02 09:02 AM CT \u00b7 1s old \u00b7 not live",
-        "touch_flag": null,
+        "touch_state_text": null,
         "touch_pct": -37.93103448275862,
         "touch_state": null,
-        "touch_text": "-38%",
+        "touch_pct_text": "-38%",
         "views": {
           "1": {
             "ask_total": 800.0,
@@ -597,10 +597,10 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NASDAQ_BOOK \u00b7 book Mon 11/02 09:02 AM CT \u00b7 1s old \u00b7 not live",
-        "touch_flag": null,
+        "touch_state_text": null,
         "touch_pct": 46.666666666666664,
         "touch_state": null,
-        "touch_text": "+47%",
+        "touch_pct_text": "+47%",
         "views": {
           "1": {
             "ask_total": 40.0,
@@ -1006,10 +1006,10 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NYSE_BOOK \u00b7 book Mon 11/02 09:02 AM CT \u00b7 1s old \u00b7 not live",
-        "touch_flag": null,
+        "touch_state_text": null,
         "touch_pct": -37.93103448275862,
         "touch_state": null,
-        "touch_text": "-38%",
+        "touch_pct_text": "-38%",
         "views": {
           "1": {
             "ask_total": 800.0,

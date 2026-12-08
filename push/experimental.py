@@ -81,7 +81,7 @@ class GapRecord(TypedDict):
     main: GapFollowed
     others: list[GapFollowed]
     last_opens: list[OpenRow]
-    last_opens_title: str
+    last_opens_text: str
     footer: str
 
 
@@ -252,7 +252,7 @@ def _record_served(record: OpenGapRecord, *, down_first: bool) -> GapRecord:
         "main": blocks[0],
         "others": blocks[1:],
         "last_opens": [_open_served(o) for o in last],
-        "last_opens_title": (
+        "last_opens_text": (
             f"Last {count_text(len(last))} opens · the gap called "
             f"{count_text(sum(o.called for o in last))} of {count_text(len(last))}"
         ),

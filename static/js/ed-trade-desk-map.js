@@ -902,7 +902,7 @@
       "ORDER BOOK IMBALANCE · TOP " +
       view +
       "</span>" +
-      (r.touch_flag ? '<span class="liq-pill">' + esc(r.touch_flag) + "</span>" : "") +
+      (r.touch_state_text ? '<span class="liq-pill">' + esc(r.touch_state_text) + "</span>" : "") +
       (r.live ? "" : '<span class="liq-pill">BOOK ' + esc(r.feed_label) + "</span>") +
       "</div>" +
       (one
@@ -972,7 +972,7 @@
         : "") +
       "</div>" +
       '<div><div class="liq-lbl"><span>TOP OF BOOK</span><b>' +
-      esc(orDash(r.touch_text)) +
+      esc(orDash(r.touch_pct_text)) +
       "</b></div>" +
       '<div class="liq-gauge">' +
       (r.touch_pct == null ? "" : '<i style="left:' + liqLeft(r.touch_pct) + '"></i>') +
