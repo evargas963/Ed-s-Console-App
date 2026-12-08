@@ -144,7 +144,7 @@ def _heirs() -> dict[str, set[str]]:
     by_short: dict[str, list[str]] = {}
     for name in classes:
         by_short.setdefault(name.rsplit(".", 1)[1], []).append(name)
-    parents: dict[str, set[str]] = {}
+    parents: dict[str, set[str]] = {name: set() for name in classes}
     for name, node in classes.items():
         module = name.rsplit(".", 1)[0]
         for base in node.bases:
@@ -152,15 +152,15 @@ def _heirs() -> dict[str, set[str]]:
             local = f"{module}.{short}"
             found = [local] if local in classes else by_short.get(str(short), [])
             if len(found) == 1:
-                parents.setdefault(name, set()).add(found[0])
+                parents[name].add(found[0])
     heirs: dict[str, set[str]] = {}
     for name in classes:
-        todo = list(parents.get(name, ()))
+        todo = list(parents[name])
         while todo:
             parent = todo.pop()
             if name not in heirs.setdefault(parent, set()):
                 heirs[parent].add(name)
-                todo += parents.get(parent, ())
+                todo += parents[parent]
     return heirs
 
 
