@@ -698,7 +698,7 @@ push.liquidity.ZoneRow,zone_low_text,text:zone_low,The low edge as the screen sh
 push.liquidity.ZoneRow,zone_side,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones,The zone's side as the map colours it: support or resistance or value
 push.news.NewsItem,headline,schwab:streaming.content.*.4|ours:feed.connection.news_headline,"The headline, its HTML entities written as their characters"
 push.news.NewsItem,source,schwab:streaming.content.*.9,The story's source; None when Schwab sent none
-push.news.NewsItem,symbols_text,schwab:streaming.content.*.key,The display name of each symbol Schwab sent the story under
+push.news.NewsItem,symbols_text,schwab:streaming.content.*.key|ours:instrument_identity.display_symbol,The display name of each symbol Schwab sent the story under
 push.news.NewsItem,time_ct,schwab:streaming.content.*.1,"The story's own time as the line shows it, in Central Time"
 push.news.NewsLine,items,derived:state.news_store.take,"The stories the line holds, newest first"
 push.news.NewsLine,left_out,derived:state.news_store.take,"The line's rule and the count of messages it left out since the program started, in a sentence"

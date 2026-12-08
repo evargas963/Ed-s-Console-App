@@ -559,6 +559,7 @@ surface_seq,The grid's revision: new with every publication and restamp,ours:ser
 symbols,"A heatmap cell's side on the stream, its contracts: each symbol as Schwab listed it, gathered for the side's stream state",schwab:chains.callExpDateMap.*.symbol|schwab:chains.putExpDateMap.*.symbol|ours:server._stamp_gamma_surface_cell_stream_state
 symbols_held,How many symbols a feed is subscribed to at the check,ours:app.market_data.schwab.streaming.capture.record_feed_status
 symbols_json,The symbols the request named; a JSON list,asked:keys
+symbols_text,"The display name of each symbol Schwab sent a news story under, joined by middle dots",schwab:streaming.content.*.key|ours:instrument_identity.display_symbol
 tags,The key levels whose price is nearest this strike; each its Level with its own price,derived:push.confluence._tags
 tape_flow,"A contract's tape flow estimates: its trade imbalances, its cumulative delta proxy and slope, its top-of-book pressure, each number's kind and the note that says what the estimate is",ours:app.options.order_flow.live_payload.flow_block
 tape_pressure_2m,The trade imbalance of the tape's prints in the last 2 minutes; estimated from where each landed against its quote; None with no signed print,derived:calc.l1_trade_observation.compute_tape_pressure
