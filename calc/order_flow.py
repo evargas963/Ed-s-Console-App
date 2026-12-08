@@ -851,13 +851,13 @@ class CardView(TypedDict):
     tilt_text: str | None
     held_sec: int | None
     held_open: bool
-    held_text: str | None
+    held_sec_text: str | None
     sentence: str | None
     flips_2m: int
     bid_total_text: str | None
     ask_total_text: str | None
     difference_text: str | None
-    total_text: str | None
+    total_depth_text: str | None
     span_bid_text: str | None
     span_ask_text: str | None
     lean_series: dict[str, LeanSeries]
@@ -920,13 +920,15 @@ def _card_view(r: Readout, points: Points, v: str, view: str, last: int) -> Card
         "tilt_text": tilt_text,
         "held_sec": held,
         "held_open": since is not None and since == known_from,
-        "held_text": None if held is None else f"FOR {'≥' if since == known_from else ''}{held}s",
+        "held_sec_text": None
+        if held is None
+        else f"FOR {'≥' if since == known_from else ''}{held}s",
         "sentence": _CROSSED_SENTENCE if r.touch_state == "CROSSED" else _sentence(bid, ask),
         "flips_2m": _flips(shown, first, last),
         "bid_total_text": count_text(bid),
         "ask_total_text": count_text(ask),
         "difference_text": count_text(snap.difference),
-        "total_text": count_text(snap.total_depth),
+        "total_depth_text": count_text(snap.total_depth),
         # how far the book's levels reach in price
         "span_bid_text": price_text(snap.span_bid),
         "span_ask_text": price_text(snap.span_ask),

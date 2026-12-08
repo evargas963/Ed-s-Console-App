@@ -852,7 +852,7 @@ def test_held_is_at_least_when_the_values_began_inside_the_window():
         held = w["held_sec"]
         assert held is not None, v
         assert w["held_open"] is (end - held == known), v
-        assert w["held_text"] == f"FOR {'≥' if w['held_open'] else ''}{w['held_sec']}s"
+        assert w["held_sec_text"] == f"FOR {'≥' if w['held_open'] else ''}{w['held_sec']}s"
 
 
 def test_the_headline_is_the_value_standing_at_the_last_second():

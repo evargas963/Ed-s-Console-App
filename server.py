@@ -2135,7 +2135,6 @@ class SchwabCapability(TypedDict):
 class HealthAnswer(TypedDict):
     """/api/health: the app alive and Schwab's state (health)."""
 
-    status: str
     capabilities: SchwabCapability
 
 
@@ -2154,7 +2153,7 @@ def health():
     }
     if capability["schwab"] == "UNAVAILABLE":
         capability["schwab_reason"] = NO_DAEMON_HEARTBEAT if st is None else st["schwab_down"]
-    answer: HealthAnswer = {"status": "ok", "capabilities": capability}
+    answer: HealthAnswer = {"capabilities": capability}
     return answer
 
 

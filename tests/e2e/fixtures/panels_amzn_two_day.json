@@ -69536,8 +69536,8 @@
           "iv_text": "134.24",
           "bid_text": "0.00",
           "ask_text": "0.01",
-          "delta_text": "0.00088596",
-          "gamma_text": "0.00014338"
+          "contract_delta_text": "0.00088596",
+          "contract_gamma_text": "0.00014338"
         },
         "put": {
           "pennyPilot": true,
@@ -69555,8 +69555,8 @@
           "iv_text": "134.24",
           "bid_text": "74.05",
           "ask_text": "76.45",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -69593,8 +69593,8 @@
           "iv_text": "126.99",
           "bid_text": "0.00",
           "ask_text": "0.01",
-          "delta_text": "0.00093204",
-          "gamma_text": "0.00015881"
+          "contract_delta_text": "0.00093204",
+          "contract_gamma_text": "0.00015881"
         },
         "put": {
           "pennyPilot": true,
@@ -69612,8 +69612,8 @@
           "iv_text": "126.99",
           "bid_text": "69.10",
           "ask_text": "71.45",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -69650,8 +69650,8 @@
           "iv_text": "138.27",
           "bid_text": "0.00",
           "ask_text": "0.05",
-          "delta_text": "0.0038329",
-          "gamma_text": "0.00052688"
+          "contract_delta_text": "0.0038329",
+          "contract_gamma_text": "0.00052688"
         },
         "put": {
           "pennyPilot": true,
@@ -69669,8 +69669,8 @@
           "iv_text": "138.27",
           "bid_text": "64.05",
           "ask_text": "66.60",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -69707,8 +69707,8 @@
           "iv_text": "174.65",
           "bid_text": "0.00",
           "ask_text": "0.52",
-          "delta_text": "0.02596097",
-          "gamma_text": "0.0022066"
+          "contract_delta_text": "0.02596097",
+          "contract_gamma_text": "0.0022066"
         },
         "put": {
           "pennyPilot": true,
@@ -69726,8 +69726,8 @@
           "iv_text": "174.65",
           "bid_text": "59.10",
           "ask_text": "61.65",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -69764,8 +69764,8 @@
           "iv_text": "163.18",
           "bid_text": "0.00",
           "ask_text": "0.71",
-          "delta_text": "0.02703658",
-          "gamma_text": "0.00244317"
+          "contract_delta_text": "0.02703658",
+          "contract_gamma_text": "0.00244317"
         },
         "put": {
           "pennyPilot": true,
@@ -69783,8 +69783,8 @@
           "iv_text": "163.18",
           "bid_text": "54.10",
           "ask_text": "56.50",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -69821,8 +69821,8 @@
           "iv_text": "96.41",
           "bid_text": "0.00",
           "ask_text": "0.01",
-          "delta_text": "0.00119889",
-          "gamma_text": "0.0002635"
+          "contract_delta_text": "0.00119889",
+          "contract_gamma_text": "0.0002635"
         },
         "put": {
           "pennyPilot": true,
@@ -69840,8 +69840,8 @@
           "iv_text": "96.41",
           "bid_text": "49.05",
           "ask_text": "51.45",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -69878,8 +69878,8 @@
           "iv_text": "140.61",
           "bid_text": "0.00",
           "ask_text": "0.40",
-          "delta_text": "0.02476838",
-          "gamma_text": "0.00263505"
+          "contract_delta_text": "0.02476838",
+          "contract_gamma_text": "0.00263505"
         },
         "put": {
           "pennyPilot": true,
@@ -69897,8 +69897,8 @@
           "iv_text": "140.61",
           "bid_text": "46.60",
           "ask_text": "49.05",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -69935,8 +69935,8 @@
           "iv_text": "139.93",
           "bid_text": "0.00",
           "ask_text": "0.50",
-          "delta_text": "0.03028651",
-          "gamma_text": "0.00313134"
+          "contract_delta_text": "0.03028651",
+          "contract_gamma_text": "0.00313134"
         },
         "put": {
           "pennyPilot": true,
@@ -69954,8 +69954,8 @@
           "iv_text": "139.93",
           "bid_text": "44.05",
           "ask_text": "46.75",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -69992,8 +69992,8 @@
           "iv_text": "131.22",
           "bid_text": "0.00",
           "ask_text": "0.44",
-          "delta_text": "0.02859146",
-          "gamma_text": "0.00318333"
+          "contract_delta_text": "0.02859146",
+          "contract_gamma_text": "0.00318333"
         },
         "put": {
           "pennyPilot": true,
@@ -70011,8 +70011,8 @@
           "iv_text": "131.22",
           "bid_text": "41.60",
           "ask_text": "43.95",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -70049,8 +70049,8 @@
           "iv_text": "108.62",
           "bid_text": "0.00",
           "ask_text": "0.17",
-          "delta_text": "0.01445039",
-          "gamma_text": "0.00215716"
+          "contract_delta_text": "0.01445039",
+          "contract_gamma_text": "0.00215716"
         },
         "put": {
           "pennyPilot": true,
@@ -70068,8 +70068,8 @@
           "iv_text": "108.62",
           "bid_text": "39.05",
           "ask_text": "41.50",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -70106,8 +70106,8 @@
           "iv_text": "75.83",
           "bid_text": "0.00",
           "ask_text": "0.01",
-          "delta_text": "0.00149411",
-          "gamma_text": "0.00040967"
+          "contract_delta_text": "0.00149411",
+          "contract_gamma_text": "0.00040967"
         },
         "put": {
           "pennyPilot": true,
@@ -70125,8 +70125,8 @@
           "iv_text": "75.93",
           "bid_text": "36.55",
           "ask_text": "39.20",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -70163,8 +70163,8 @@
           "iv_text": "71.55",
           "bid_text": "0.00",
           "ask_text": "0.01",
-          "delta_text": "0.00157513",
-          "gamma_text": "0.00045559"
+          "contract_delta_text": "0.00157513",
+          "contract_gamma_text": "0.00045559"
         },
         "put": {
           "pennyPilot": true,
@@ -70182,8 +70182,8 @@
           "iv_text": "71.55",
           "bid_text": "34.05",
           "ask_text": "36.75",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -70220,8 +70220,8 @@
           "iv_text": "67.22",
           "bid_text": "0.00",
           "ask_text": "0.01",
-          "delta_text": "0.00166871",
-          "gamma_text": "0.00051113"
+          "contract_delta_text": "0.00166871",
+          "contract_gamma_text": "0.00051113"
         },
         "put": {
           "pennyPilot": true,
@@ -70239,8 +70239,8 @@
           "iv_text": "67.22",
           "bid_text": "31.55",
           "ask_text": "34.00",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -70277,8 +70277,8 @@
           "iv_text": "62.82",
           "bid_text": "0.00",
           "ask_text": "0.01",
-          "delta_text": "0.00177544",
-          "gamma_text": "0.00057867"
+          "contract_delta_text": "0.00177544",
+          "contract_gamma_text": "0.00057867"
         },
         "put": {
           "pennyPilot": true,
@@ -70296,8 +70296,8 @@
           "iv_text": "62.82",
           "bid_text": "29.05",
           "ask_text": "31.50",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -70334,8 +70334,8 @@
           "iv_text": "62.11",
           "bid_text": "0.00",
           "ask_text": "0.02",
-          "delta_text": "0.00328825",
-          "gamma_text": "0.00102222"
+          "contract_delta_text": "0.00328825",
+          "contract_gamma_text": "0.00102222"
         },
         "put": {
           "pennyPilot": true,
@@ -70353,8 +70353,8 @@
           "iv_text": "62.11",
           "bid_text": "26.55",
           "ask_text": "29.25",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -70391,8 +70391,8 @@
           "iv_text": "53.83",
           "bid_text": "0.00",
           "ask_text": "0.01",
-          "delta_text": "0.00204516",
-          "gamma_text": "0.00076803"
+          "contract_delta_text": "0.00204516",
+          "contract_gamma_text": "0.00076803"
         },
         "put": {
           "pennyPilot": true,
@@ -70410,8 +70410,8 @@
           "iv_text": "53.83",
           "bid_text": "24.90",
           "ask_text": "25.90",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -70448,8 +70448,8 @@
           "iv_text": "49.22",
           "bid_text": "0.00",
           "ask_text": "0.01",
-          "delta_text": "0.00221927",
-          "gamma_text": "0.00090457"
+          "contract_delta_text": "0.00221927",
+          "contract_gamma_text": "0.00090457"
         },
         "put": {
           "pennyPilot": true,
@@ -70467,8 +70467,8 @@
           "iv_text": "49.22",
           "bid_text": "22.25",
           "ask_text": "23.40",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -70505,8 +70505,8 @@
           "iv_text": "49.89",
           "bid_text": "0.01",
           "ask_text": "0.02",
-          "delta_text": "0.00603209",
-          "gamma_text": "0.00218791"
+          "contract_delta_text": "0.00603209",
+          "contract_gamma_text": "0.00218791"
         },
         "put": {
           "pennyPilot": true,
@@ -70524,8 +70524,8 @@
           "iv_text": "49.89",
           "bid_text": "19.75",
           "ask_text": "21.15",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -70562,8 +70562,8 @@
           "iv_text": "47.58",
           "bid_text": "0.02",
           "ask_text": "0.03",
-          "delta_text": "0.00999392",
-          "gamma_text": "0.00357727"
+          "contract_delta_text": "0.00999392",
+          "contract_gamma_text": "0.00357727"
         },
         "put": {
           "pennyPilot": true,
@@ -70581,8 +70581,8 @@
           "iv_text": "47.46",
           "bid_text": "17.10",
           "ask_text": "18.90",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -70619,8 +70619,8 @@
           "iv_text": "43.81",
           "bid_text": "0.03",
           "ask_text": "0.04",
-          "delta_text": "0.01441074",
-          "gamma_text": "0.00533611"
+          "contract_delta_text": "0.01441074",
+          "contract_gamma_text": "0.00533611"
         },
         "put": {
           "pennyPilot": true,
@@ -70638,8 +70638,8 @@
           "iv_text": "43.69",
           "bid_text": "14.85",
           "ask_text": "16.05",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -70676,8 +70676,8 @@
           "iv_text": "41.65",
           "bid_text": "0.06",
           "ask_text": "0.07",
-          "delta_text": "0.02633955",
-          "gamma_text": "0.00936714"
+          "contract_delta_text": "0.02633955",
+          "contract_gamma_text": "0.00936714"
         },
         "put": {
           "pennyPilot": true,
@@ -70695,8 +70695,8 @@
           "iv_text": "41.65",
           "bid_text": "12.80",
           "ask_text": "13.45",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": null,
         "put_itm": null,
@@ -70733,8 +70733,8 @@
           "iv_text": "40.15",
           "bid_text": "0.13",
           "ask_text": "0.14",
-          "delta_text": "0.05160571",
-          "gamma_text": "0.01683075"
+          "contract_delta_text": "0.05160571",
+          "contract_gamma_text": "0.01683075"
         },
         "put": {
           "pennyPilot": true,
@@ -70752,8 +70752,8 @@
           "iv_text": "40.15",
           "bid_text": "9.85",
           "ask_text": "10.80",
-          "delta_text": "-0.94762422",
-          "gamma_text": "0.01410437"
+          "contract_delta_text": "-0.94762422",
+          "contract_gamma_text": "0.01410437"
         },
         "call_itm": null,
         "put_itm": null,
@@ -70790,8 +70790,8 @@
           "iv_text": "39.35",
           "bid_text": "0.28",
           "ask_text": "0.30",
-          "delta_text": "0.10188025",
-          "gamma_text": "0.02888924"
+          "contract_delta_text": "0.10188025",
+          "contract_gamma_text": "0.02888924"
         },
         "put": {
           "pennyPilot": true,
@@ -70809,8 +70809,8 @@
           "iv_text": "39.35",
           "bid_text": "8.10",
           "ask_text": "8.45",
-          "delta_text": "-0.90063745",
-          "gamma_text": "0.02848519"
+          "contract_delta_text": "-0.90063745",
+          "contract_gamma_text": "0.02848519"
         },
         "call_itm": null,
         "put_itm": null,
@@ -70847,8 +70847,8 @@
           "iv_text": "38.87",
           "bid_text": "0.62",
           "ask_text": "0.64",
-          "delta_text": "0.18780217",
-          "gamma_text": "0.04429257"
+          "contract_delta_text": "0.18780217",
+          "contract_gamma_text": "0.04429257"
         },
         "put": {
           "pennyPilot": true,
@@ -70866,8 +70866,8 @@
           "iv_text": "38.87",
           "bid_text": "5.95",
           "ask_text": "6.25",
-          "delta_text": "-0.81461037",
-          "gamma_text": "0.04464402"
+          "contract_delta_text": "-0.81461037",
+          "contract_gamma_text": "0.04464402"
         },
         "call_itm": null,
         "put_itm": null,
@@ -70904,8 +70904,8 @@
           "iv_text": "39.53",
           "bid_text": "1.26",
           "ask_text": "1.29",
-          "delta_text": "0.31804932",
-          "gamma_text": "0.05766815"
+          "contract_delta_text": "0.31804932",
+          "contract_gamma_text": "0.05766815"
         },
         "put": {
           "pennyPilot": true,
@@ -70923,8 +70923,8 @@
           "iv_text": "39.53",
           "bid_text": "4.10",
           "ask_text": "4.30",
-          "delta_text": "-0.68335825",
-          "gamma_text": "0.0580131"
+          "contract_delta_text": "-0.68335825",
+          "contract_gamma_text": "0.0580131"
         },
         "call_itm": null,
         "put_itm": null,
@@ -70961,8 +70961,8 @@
           "iv_text": "40.32",
           "bid_text": "2.24",
           "ask_text": "2.32",
-          "delta_text": "0.47216644",
-          "gamma_text": "0.06308289"
+          "contract_delta_text": "0.47216644",
+          "contract_gamma_text": "0.06308289"
         },
         "put": {
           "pennyPilot": true,
@@ -70980,8 +70980,8 @@
           "iv_text": "40.32",
           "bid_text": "2.69",
           "ask_text": "2.76",
-          "delta_text": "-0.52860569",
-          "gamma_text": "0.06321287"
+          "contract_delta_text": "-0.52860569",
+          "contract_gamma_text": "0.06321287"
         },
         "call_itm": null,
         "put_itm": null,
@@ -71018,8 +71018,8 @@
           "iv_text": "40.64",
           "bid_text": "3.55",
           "ask_text": "3.80",
-          "delta_text": "0.62743941",
-          "gamma_text": "0.05952207"
+          "contract_delta_text": "0.62743941",
+          "contract_gamma_text": "0.05952207"
         },
         "put": {
           "pennyPilot": true,
@@ -71037,8 +71037,8 @@
           "iv_text": "40.64",
           "bid_text": "1.62",
           "ask_text": "1.69",
-          "delta_text": "-0.37300471",
-          "gamma_text": "0.05959406"
+          "contract_delta_text": "-0.37300471",
+          "contract_gamma_text": "0.05959406"
         },
         "call_itm": null,
         "put_itm": null,
@@ -71075,8 +71075,8 @@
           "iv_text": "41.66",
           "bid_text": "5.35",
           "ask_text": "5.65",
-          "delta_text": "0.75985953",
-          "gamma_text": "0.04772636"
+          "contract_delta_text": "0.75985953",
+          "contract_gamma_text": "0.04772636"
         },
         "put": {
           "pennyPilot": true,
@@ -71094,8 +71094,8 @@
           "iv_text": "41.66",
           "bid_text": "0.91",
           "ask_text": "0.95",
-          "delta_text": "-0.24045435",
-          "gamma_text": "0.04775701"
+          "contract_delta_text": "-0.24045435",
+          "contract_gamma_text": "0.04775701"
         },
         "call_itm": null,
         "put_itm": null,
@@ -71132,8 +71132,8 @@
           "iv_text": "43.51",
           "bid_text": "7.35",
           "ask_text": "8.00",
-          "delta_text": "0.85368105",
-          "gamma_text": "0.03372085"
+          "contract_delta_text": "0.85368105",
+          "contract_gamma_text": "0.03372085"
         },
         "put": {
           "pennyPilot": true,
@@ -71151,8 +71151,8 @@
           "iv_text": "43.51",
           "bid_text": "0.50",
           "ask_text": "0.54",
-          "delta_text": "-0.14659985",
-          "gamma_text": "0.03372806"
+          "contract_delta_text": "-0.14659985",
+          "contract_gamma_text": "0.03372806"
         },
         "call_itm": null,
         "put_itm": null,
@@ -71189,8 +71189,8 @@
           "iv_text": "45.19",
           "bid_text": "9.60",
           "ask_text": "10.25",
-          "delta_text": "0.91608749",
-          "gamma_text": "0.02184285"
+          "contract_delta_text": "0.91608749",
+          "contract_gamma_text": "0.02184285"
         },
         "put": {
           "pennyPilot": true,
@@ -71208,8 +71208,8 @@
           "iv_text": "45.19",
           "bid_text": "0.26",
           "ask_text": "0.28",
-          "delta_text": "-0.08418708",
-          "gamma_text": "0.02184505"
+          "contract_delta_text": "-0.08418708",
+          "contract_gamma_text": "0.02184505"
         },
         "call_itm": null,
         "put_itm": null,
@@ -71246,8 +71246,8 @@
           "iv_text": "47.78",
           "bid_text": "12.00",
           "ask_text": "12.60",
-          "delta_text": "0.95104912",
-          "gamma_text": "0.01362086"
+          "contract_delta_text": "0.95104912",
+          "contract_gamma_text": "0.01362086"
         },
         "put": {
           "pennyPilot": true,
@@ -71265,8 +71265,8 @@
           "iv_text": "47.78",
           "bid_text": "0.15",
           "ask_text": "0.16",
-          "delta_text": "-0.0492211",
-          "gamma_text": "0.0136236"
+          "contract_delta_text": "-0.0492211",
+          "contract_gamma_text": "0.0136236"
         },
         "call_itm": null,
         "put_itm": null,
@@ -71303,8 +71303,8 @@
           "iv_text": "50.77",
           "bid_text": "14.40",
           "ask_text": "15.10",
-          "delta_text": "0.97128851",
-          "gamma_text": "0.00834301"
+          "contract_delta_text": "0.97128851",
+          "contract_gamma_text": "0.00834301"
         },
         "put": {
           "pennyPilot": true,
@@ -71322,8 +71322,8 @@
           "iv_text": "50.77",
           "bid_text": "0.08",
           "ask_text": "0.10",
-          "delta_text": "-0.02907108",
-          "gamma_text": "0.00834462"
+          "contract_delta_text": "-0.02907108",
+          "contract_gamma_text": "0.00834462"
         },
         "call_itm": true,
         "put_itm": false,
@@ -71360,8 +71360,8 @@
           "iv_text": "53.90",
           "bid_text": "16.90",
           "ask_text": "18.05",
-          "delta_text": "0.98252823",
-          "gamma_text": "0.00520544"
+          "contract_delta_text": "0.98252823",
+          "contract_gamma_text": "0.00520544"
         },
         "put": {
           "pennyPilot": true,
@@ -71379,8 +71379,8 @@
           "iv_text": "53.90",
           "bid_text": "0.05",
           "ask_text": "0.06",
-          "delta_text": "-0.01783038",
-          "gamma_text": "0.00520554"
+          "contract_delta_text": "-0.01783038",
+          "contract_gamma_text": "0.00520554"
         },
         "call_itm": true,
         "put_itm": false,
@@ -71417,8 +71417,8 @@
           "iv_text": "57.29",
           "bid_text": "19.40",
           "ask_text": "20.45",
-          "delta_text": "0.98898193",
-          "gamma_text": "0.00332638"
+          "contract_delta_text": "0.98898193",
+          "contract_gamma_text": "0.00332638"
         },
         "put": {
           "pennyPilot": true,
@@ -71436,8 +71436,8 @@
           "iv_text": "57.29",
           "bid_text": "0.03",
           "ask_text": "0.04",
-          "delta_text": "-0.01137755",
-          "gamma_text": "0.00332569"
+          "contract_delta_text": "-0.01137755",
+          "contract_gamma_text": "0.00332569"
         },
         "call_itm": true,
         "put_itm": false,
@@ -71474,8 +71474,8 @@
           "iv_text": "61.30",
           "bid_text": "21.45",
           "ask_text": "23.35",
-          "delta_text": "0.99244708",
-          "gamma_text": "0.00226301"
+          "contract_delta_text": "0.99244708",
+          "contract_gamma_text": "0.00226301"
         },
         "put": {
           "pennyPilot": true,
@@ -71493,8 +71493,8 @@
           "iv_text": "61.30",
           "bid_text": "0.02",
           "ask_text": "0.03",
-          "delta_text": "-0.00791361",
-          "gamma_text": "0.00226216"
+          "contract_delta_text": "-0.00791361",
+          "contract_gamma_text": "0.00226216"
         },
         "call_itm": true,
         "put_itm": false,
@@ -71531,8 +71531,8 @@
           "iv_text": "67.60",
           "bid_text": "24.30",
           "ask_text": "25.35",
-          "delta_text": "0.99321988",
-          "gamma_text": "0.00187463"
+          "contract_delta_text": "0.99321988",
+          "contract_gamma_text": "0.00187463"
         },
         "put": {
           "pennyPilot": true,
@@ -71550,8 +71550,8 @@
           "iv_text": "67.60",
           "bid_text": "0.02",
           "ask_text": "0.03",
-          "delta_text": "-0.00714118",
-          "gamma_text": "0.00187385"
+          "contract_delta_text": "-0.00714118",
+          "contract_gamma_text": "0.00187385"
         },
         "call_itm": true,
         "put_itm": false,
@@ -71588,8 +71588,8 @@
           "iv_text": "72.13",
           "bid_text": "26.05",
           "ask_text": "28.40",
-          "delta_text": "0.99487439",
-          "gamma_text": "0.00139127"
+          "contract_delta_text": "0.99487439",
+          "contract_gamma_text": "0.00139127"
         },
         "put": {
           "pennyPilot": true,
@@ -71607,8 +71607,8 @@
           "iv_text": "72.02",
           "bid_text": "0.01",
           "ask_text": "0.03",
-          "delta_text": "-0.00549641",
-          "gamma_text": "0.00139503"
+          "contract_delta_text": "-0.00549641",
+          "contract_gamma_text": "0.00139503"
         },
         "call_itm": true,
         "put_itm": false,
@@ -71645,8 +71645,8 @@
           "iv_text": "78.29",
           "bid_text": "29.20",
           "ask_text": "30.25",
-          "delta_text": "0.99534499",
-          "gamma_text": "0.00118355"
+          "contract_delta_text": "0.99534499",
+          "contract_gamma_text": "0.00118355"
         },
         "put": {
           "pennyPilot": true,
@@ -71664,8 +71664,8 @@
           "iv_text": "78.18",
           "bid_text": "0.01",
           "ask_text": "0.03",
-          "delta_text": "-0.00502338",
-          "gamma_text": "0.0011862"
+          "contract_delta_text": "-0.00502338",
+          "contract_gamma_text": "0.0011862"
         },
         "call_itm": true,
         "put_itm": false,
@@ -71702,8 +71702,8 @@
           "iv_text": "82.36",
           "bid_text": "31.60",
           "ask_text": "33.40",
-          "delta_text": "0.99655317",
-          "gamma_text": "0.00087953"
+          "contract_delta_text": "0.99655317",
+          "contract_gamma_text": "0.00087953"
         },
         "put": {
           "pennyPilot": true,
@@ -71721,8 +71721,8 @@
           "iv_text": "82.36",
           "bid_text": "0.00",
           "ask_text": "0.03",
-          "delta_text": "-0.00380963",
-          "gamma_text": "0.00087908"
+          "contract_delta_text": "-0.00380963",
+          "contract_gamma_text": "0.00087908"
         },
         "call_itm": true,
         "put_itm": false,
@@ -71759,8 +71759,8 @@
           "iv_text": "90.86",
           "bid_text": "33.90",
           "ask_text": "34.75",
-          "delta_text": "0.99601816",
-          "gamma_text": "0.00089679"
+          "contract_delta_text": "0.99601816",
+          "contract_gamma_text": "0.00089679"
         },
         "put": {
           "pennyPilot": true,
@@ -71778,8 +71778,8 @@
           "iv_text": "90.86",
           "bid_text": "0.01",
           "ask_text": "0.03",
-          "delta_text": "-0.00434434",
-          "gamma_text": "0.00089634"
+          "contract_delta_text": "-0.00434434",
+          "contract_gamma_text": "0.00089634"
         },
         "call_itm": true,
         "put_itm": false,
@@ -71816,8 +71816,8 @@
           "iv_text": "109.67",
           "bid_text": "35.80",
           "ask_text": "38.45",
-          "delta_text": "0.99102409",
-          "gamma_text": "0.00146245"
+          "contract_delta_text": "0.99102409",
+          "contract_gamma_text": "0.00146245"
         },
         "put": {
           "pennyPilot": true,
@@ -71835,8 +71835,8 @@
           "iv_text": "109.67",
           "bid_text": "0.01",
           "ask_text": "0.10",
-          "delta_text": "-0.00933608",
-          "gamma_text": "0.00146203"
+          "contract_delta_text": "-0.00933608",
+          "contract_gamma_text": "0.00146203"
         },
         "call_itm": true,
         "put_itm": false,
@@ -71873,8 +71873,8 @@
           "iv_text": "96.94",
           "bid_text": "38.50",
           "ask_text": "40.95",
-          "delta_text": "0.99814069",
-          "gamma_text": "0.00045957"
+          "contract_delta_text": "0.99814069",
+          "contract_gamma_text": "0.00045957"
         },
         "put": {
           "pennyPilot": true,
@@ -71892,8 +71892,8 @@
           "iv_text": "96.94",
           "bid_text": "0.00",
           "ask_text": "0.02",
-          "delta_text": "-0.00222278",
-          "gamma_text": "0.00045946"
+          "contract_delta_text": "-0.00222278",
+          "contract_gamma_text": "0.00045946"
         },
         "call_itm": true,
         "put_itm": false,
@@ -71930,8 +71930,8 @@
           "iv_text": "96.73",
           "bid_text": "40.90",
           "ask_text": "43.45",
-          "delta_text": "0.99919924",
-          "gamma_text": "0.00025531"
+          "contract_delta_text": "0.99919924",
+          "contract_gamma_text": "0.00025531"
         },
         "put": {
           "pennyPilot": true,
@@ -71949,8 +71949,8 @@
           "iv_text": "96.73",
           "bid_text": "0.00",
           "ask_text": "0.01",
-          "delta_text": "-0.00116411",
-          "gamma_text": "0.00025543"
+          "contract_delta_text": "-0.00116411",
+          "contract_gamma_text": "0.00025543"
         },
         "call_itm": true,
         "put_itm": false,
@@ -71987,8 +71987,8 @@
           "iv_text": "109.36",
           "bid_text": "43.30",
           "ask_text": "45.95",
-          "delta_text": "0.99833817",
-          "gamma_text": "0.00037437"
+          "contract_delta_text": "0.99833817",
+          "contract_gamma_text": "0.00037437"
         },
         "put": {
           "pennyPilot": true,
@@ -72006,8 +72006,8 @@
           "iv_text": "109.36",
           "bid_text": "0.00",
           "ask_text": "0.06",
-          "delta_text": "-0.00202532",
-          "gamma_text": "0.0003743"
+          "contract_delta_text": "-0.00202532",
+          "contract_gamma_text": "0.0003743"
         },
         "call_itm": true,
         "put_itm": false,
@@ -72044,8 +72044,8 @@
           "iv_text": "126.22",
           "bid_text": "45.85",
           "ask_text": "48.40",
-          "delta_text": "0.99636162",
-          "gamma_text": "0.0005997"
+          "contract_delta_text": "0.99636162",
+          "contract_gamma_text": "0.0005997"
         },
         "put": {
           "pennyPilot": true,
@@ -72063,8 +72063,8 @@
           "iv_text": "126.22",
           "bid_text": "0.00",
           "ask_text": "0.05",
-          "delta_text": "-0.00400101",
-          "gamma_text": "0.00059939"
+          "contract_delta_text": "-0.00400101",
+          "contract_gamma_text": "0.00059939"
         },
         "call_itm": true,
         "put_itm": false,
@@ -72101,8 +72101,8 @@
           "iv_text": "114.27",
           "bid_text": "48.75",
           "ask_text": "50.90",
-          "delta_text": "0.99936884",
-          "gamma_text": "0.00018704"
+          "contract_delta_text": "0.99936884",
+          "contract_gamma_text": "0.00018704"
         },
         "put": {
           "pennyPilot": true,
@@ -72120,8 +72120,8 @@
           "iv_text": "114.27",
           "bid_text": "0.00",
           "ask_text": "0.01",
-          "delta_text": "-0.0009944",
-          "gamma_text": "0.00018718"
+          "contract_delta_text": "-0.0009944",
+          "contract_gamma_text": "0.00018718"
         },
         "call_itm": true,
         "put_itm": false,
@@ -72158,8 +72158,8 @@
           "iv_text": "120.21",
           "bid_text": "50.85",
           "ask_text": "53.45",
-          "delta_text": "0.99941496",
-          "gamma_text": "0.00017019"
+          "contract_delta_text": "0.99941496",
+          "contract_gamma_text": "0.00017019"
         },
         "put": {
           "pennyPilot": true,
@@ -72177,8 +72177,8 @@
           "iv_text": "120.21",
           "bid_text": "0.00",
           "ask_text": "0.01",
-          "delta_text": "-0.00094779",
-          "gamma_text": "0.00017011"
+          "contract_delta_text": "-0.00094779",
+          "contract_gamma_text": "0.00017011"
         },
         "call_itm": true,
         "put_itm": false,
@@ -72215,8 +72215,8 @@
           "iv_text": "126.20",
           "bid_text": "53.60",
           "ask_text": "55.90",
-          "delta_text": "0.9994576",
-          "gamma_text": "0.00015539"
+          "contract_delta_text": "0.9994576",
+          "contract_gamma_text": "0.00015539"
         },
         "put": {
           "pennyPilot": true,
@@ -72234,8 +72234,8 @@
           "iv_text": "126.20",
           "bid_text": "0.00",
           "ask_text": "0.01",
-          "delta_text": "-0.00090515",
-          "gamma_text": "0.00015533"
+          "contract_delta_text": "-0.00090515",
+          "contract_gamma_text": "0.00015533"
         },
         "call_itm": true,
         "put_itm": false,
@@ -72272,8 +72272,8 @@
           "iv_text": "132.25",
           "bid_text": "55.70",
           "ask_text": "58.45",
-          "delta_text": "0.99949686",
-          "gamma_text": "0.00014236"
+          "contract_delta_text": "0.99949686",
+          "contract_gamma_text": "0.00014236"
         },
         "put": {
           "pennyPilot": true,
@@ -72291,8 +72291,8 @@
           "iv_text": "132.25",
           "bid_text": "0.00",
           "ask_text": "0.01",
-          "delta_text": "-0.00086627",
-          "gamma_text": "0.00014249"
+          "contract_delta_text": "-0.00086627",
+          "contract_gamma_text": "0.00014249"
         },
         "call_itm": true,
         "put_itm": false,
@@ -72329,8 +72329,8 @@
           "iv_text": "208.20",
           "bid_text": "58.60",
           "ask_text": "60.95",
-          "delta_text": "0.98352526",
-          "gamma_text": "0.00128308"
+          "contract_delta_text": "0.98352526",
+          "contract_gamma_text": "0.00128308"
         },
         "put": {
           "pennyPilot": true,
@@ -72348,8 +72348,8 @@
           "iv_text": "208.20",
           "bid_text": "0.00",
           "ask_text": "0.41",
-          "delta_text": "-0.01683394",
-          "gamma_text": "0.0012831"
+          "contract_delta_text": "-0.01683394",
+          "contract_gamma_text": "0.0012831"
         },
         "call_itm": true,
         "put_itm": false,
@@ -72386,8 +72386,8 @@
           "iv_text": "224.11",
           "bid_text": "60.70",
           "ask_text": "63.45",
-          "delta_text": "0.98132575",
-          "gamma_text": "0.00132359"
+          "contract_delta_text": "0.98132575",
+          "contract_gamma_text": "0.00132359"
         },
         "put": {
           "pennyPilot": true,
@@ -72405,8 +72405,8 @@
           "iv_text": "224.11",
           "bid_text": "0.00",
           "ask_text": "0.63",
-          "delta_text": "-0.01903357",
-          "gamma_text": "0.00132369"
+          "contract_delta_text": "-0.01903357",
+          "contract_gamma_text": "0.00132369"
         },
         "call_itm": true,
         "put_itm": false,
@@ -72443,8 +72443,8 @@
           "iv_text": "200.08",
           "bid_text": "63.10",
           "ask_text": "65.95",
-          "delta_text": "0.99244465",
-          "gamma_text": "0.00069355"
+          "contract_delta_text": "0.99244465",
+          "contract_gamma_text": "0.00069355"
         },
         "put": {
           "pennyPilot": true,
@@ -72462,8 +72462,8 @@
           "iv_text": "200.08",
           "bid_text": "0.00",
           "ask_text": "0.17",
-          "delta_text": "-0.00791597",
-          "gamma_text": "0.00069333"
+          "contract_delta_text": "-0.00791597",
+          "contract_gamma_text": "0.00069333"
         },
         "call_itm": true,
         "put_itm": false,
@@ -72500,8 +72500,8 @@
           "iv_text": "243.61",
           "bid_text": "65.95",
           "ask_text": "68.45",
-          "delta_text": "0.98211156",
-          "gamma_text": "0.00117474"
+          "contract_delta_text": "0.98211156",
+          "contract_gamma_text": "0.00117474"
         },
         "put": {
           "pennyPilot": true,
@@ -72519,8 +72519,8 @@
           "iv_text": "243.61",
           "bid_text": "0.00",
           "ask_text": "0.53",
-          "delta_text": "-0.01824776",
-          "gamma_text": "0.00117483"
+          "contract_delta_text": "-0.01824776",
+          "contract_gamma_text": "0.00117483"
         },
         "call_itm": true,
         "put_itm": false,
@@ -72557,8 +72557,8 @@
           "iv_text": "200.68",
           "bid_text": "68.60",
           "ask_text": "70.95",
-          "delta_text": "0.9959346",
-          "gamma_text": "0.00041299"
+          "contract_delta_text": "0.9959346",
+          "contract_gamma_text": "0.00041299"
         },
         "put": {
           "pennyPilot": true,
@@ -72576,8 +72576,8 @@
           "iv_text": "200.68",
           "bid_text": "0.00",
           "ask_text": "0.09",
-          "delta_text": "-0.00442765",
-          "gamma_text": "0.00041279"
+          "contract_delta_text": "-0.00442765",
+          "contract_gamma_text": "0.00041279"
         },
         "call_itm": true,
         "put_itm": false,
@@ -72614,8 +72614,8 @@
           "iv_text": "261.32",
           "bid_text": "71.00",
           "ask_text": "73.45",
-          "delta_text": "0.98353533",
-          "gamma_text": "0.00102176"
+          "contract_delta_text": "0.98353533",
+          "contract_gamma_text": "0.00102176"
         },
         "put": {
           "pennyPilot": true,
@@ -72633,8 +72633,8 @@
           "iv_text": "261.32",
           "bid_text": "0.00",
           "ask_text": "0.64",
-          "delta_text": "-0.01682399",
-          "gamma_text": "0.0010218"
+          "contract_delta_text": "-0.01682399",
+          "contract_gamma_text": "0.0010218"
         },
         "call_itm": true,
         "put_itm": false,
@@ -72671,8 +72671,8 @@
           "iv_text": "176.25",
           "bid_text": "73.40",
           "ask_text": "75.95",
-          "delta_text": "0.9997039",
-          "gamma_text": "0.00008301"
+          "contract_delta_text": "0.9997039",
+          "contract_gamma_text": "0.00008301"
         },
         "put": {
           "pennyPilot": true,
@@ -72690,8 +72690,8 @@
           "iv_text": "176.25",
           "bid_text": "0.00",
           "ask_text": "0.01",
-          "delta_text": "-0.00065897",
-          "gamma_text": "0.00008312"
+          "contract_delta_text": "-0.00065897",
+          "contract_gamma_text": "0.00008312"
         },
         "call_itm": true,
         "put_itm": false,
@@ -72728,8 +72728,8 @@
           "iv_text": "218.35",
           "bid_text": "78.25",
           "ask_text": "80.95",
-          "delta_text": "0.99796148",
-          "gamma_text": "0.00021889"
+          "contract_delta_text": "0.99796148",
+          "contract_gamma_text": "0.00021889"
         },
         "put": {
           "pennyPilot": true,
@@ -72747,8 +72747,8 @@
           "iv_text": "218.35",
           "bid_text": "0.00",
           "ask_text": "0.05",
-          "delta_text": "-0.00240172",
-          "gamma_text": "0.0002188"
+          "contract_delta_text": "-0.00240172",
+          "contract_gamma_text": "0.0002188"
         },
         "call_itm": true,
         "put_itm": false,
@@ -72785,8 +72785,8 @@
           "iv_text": "202.94",
           "bid_text": "83.60",
           "ask_text": "85.95",
-          "delta_text": "0.99978703",
-          "gamma_text": "0.00006364"
+          "contract_delta_text": "0.99978703",
+          "contract_gamma_text": "0.00006364"
         },
         "put": {
           "pennyPilot": true,
@@ -72804,8 +72804,8 @@
           "iv_text": "202.94",
           "bid_text": "0.00",
           "ask_text": "0.01",
-          "delta_text": "-0.0005757",
-          "gamma_text": "0.00006374"
+          "contract_delta_text": "-0.0005757",
+          "contract_gamma_text": "0.00006374"
         },
         "call_itm": true,
         "put_itm": false,
@@ -72842,8 +72842,8 @@
           "iv_text": "237.55",
           "bid_text": "88.55",
           "ask_text": "90.90",
-          "delta_text": "0.99898766",
-          "gamma_text": "0.00012115"
+          "contract_delta_text": "0.99898766",
+          "contract_gamma_text": "0.00012115"
         },
         "put": {
           "pennyPilot": true,
@@ -72861,8 +72861,8 @@
           "iv_text": "237.55",
           "bid_text": "0.00",
           "ask_text": "0.03",
-          "delta_text": "-0.00137568",
-          "gamma_text": "0.00012116"
+          "contract_delta_text": "-0.00137568",
+          "contract_gamma_text": "0.00012116"
         },
         "call_itm": true,
         "put_itm": false,
@@ -72899,8 +72899,8 @@
           "iv_text": "230.94",
           "bid_text": "93.60",
           "ask_text": "95.90",
-          "delta_text": "0.99985429",
-          "gamma_text": "0.00004984"
+          "contract_delta_text": "0.99985429",
+          "contract_gamma_text": "0.00004984"
         },
         "put": {
           "pennyPilot": true,
@@ -72918,8 +72918,8 @@
           "iv_text": "230.94",
           "bid_text": "0.00",
           "ask_text": "0.01",
-          "delta_text": "-0.00050832",
-          "gamma_text": "0.00004992"
+          "contract_delta_text": "-0.00050832",
+          "contract_gamma_text": "0.00004992"
         },
         "call_itm": true,
         "put_itm": false,
@@ -72956,8 +72956,8 @@
           "iv_text": "245.50",
           "bid_text": "98.60",
           "ask_text": "100.90",
-          "delta_text": "0.99988338",
-          "gamma_text": "0.00004439"
+          "contract_delta_text": "0.99988338",
+          "contract_gamma_text": "0.00004439"
         },
         "put": {
           "pennyPilot": true,
@@ -72975,8 +72975,8 @@
           "iv_text": "245.50",
           "bid_text": "0.00",
           "ask_text": "0.01",
-          "delta_text": "-0.00047918",
-          "gamma_text": "0.00004447"
+          "contract_delta_text": "-0.00047918",
+          "contract_gamma_text": "0.00004447"
         },
         "call_itm": true,
         "put_itm": false,
@@ -73013,8 +73013,8 @@
           "iv_text": "260.46",
           "bid_text": "103.60",
           "ask_text": "105.85",
-          "delta_text": "0.99991",
-          "gamma_text": "0.00003968"
+          "contract_delta_text": "0.99991",
+          "contract_gamma_text": "0.00003968"
         },
         "put": {
           "pennyPilot": true,
@@ -73032,8 +73032,8 @@
           "iv_text": "260.46",
           "bid_text": "0.00",
           "ask_text": "0.01",
-          "delta_text": "-0.0004525",
-          "gamma_text": "0.00003976"
+          "contract_delta_text": "-0.0004525",
+          "contract_gamma_text": "0.00003976"
         },
         "call_itm": true,
         "put_itm": false,
@@ -73070,8 +73070,8 @@
           "iv_text": "275.85",
           "bid_text": "108.55",
           "ask_text": "110.85",
-          "delta_text": "0.99993448",
-          "gamma_text": "0.00003558"
+          "contract_delta_text": "0.99993448",
+          "contract_gamma_text": "0.00003558"
         },
         "put": {
           "pennyPilot": true,
@@ -73089,8 +73089,8 @@
           "iv_text": "275.85",
           "bid_text": "0.00",
           "ask_text": "0.01",
-          "delta_text": "-0.00042797",
-          "gamma_text": "0.00003566"
+          "contract_delta_text": "-0.00042797",
+          "contract_gamma_text": "0.00003566"
         },
         "call_itm": true,
         "put_itm": false,
@@ -73127,8 +73127,8 @@
           "iv_text": "291.70",
           "bid_text": "113.45",
           "ask_text": "115.90",
-          "delta_text": "0.99995709",
-          "gamma_text": "0.00003199"
+          "contract_delta_text": "0.99995709",
+          "contract_gamma_text": "0.00003199"
         },
         "put": {
           "pennyPilot": true,
@@ -73146,8 +73146,8 @@
           "iv_text": "291.70",
           "bid_text": "0.00",
           "ask_text": "0.01",
-          "delta_text": "-0.00040531",
-          "gamma_text": "0.00003206"
+          "contract_delta_text": "-0.00040531",
+          "contract_gamma_text": "0.00003206"
         },
         "call_itm": true,
         "put_itm": false,
@@ -73184,8 +73184,8 @@
           "iv_text": "368.41",
           "bid_text": "118.50",
           "ask_text": "120.90",
-          "delta_text": "0.99814336",
-          "gamma_text": "0.00012079"
+          "contract_delta_text": "0.99814336",
+          "contract_gamma_text": "0.00012079"
         },
         "put": {
           "pennyPilot": true,
@@ -73203,8 +73203,8 @@
           "iv_text": "368.41",
           "bid_text": "0.00",
           "ask_text": "0.08",
-          "delta_text": "-0.00221964",
-          "gamma_text": "0.00012074"
+          "contract_delta_text": "-0.00221964",
+          "contract_gamma_text": "0.00012074"
         },
         "call_itm": true,
         "put_itm": false,
@@ -73241,8 +73241,8 @@
           "iv_text": "363.79",
           "bid_text": "123.45",
           "ask_text": "125.90",
-          "delta_text": "0.99917538",
-          "gamma_text": "0.00006916"
+          "contract_delta_text": "0.99917538",
+          "contract_gamma_text": "0.00006916"
         },
         "put": {
           "pennyPilot": true,
@@ -73260,8 +73260,8 @@
           "iv_text": "363.79",
           "bid_text": "0.00",
           "ask_text": "0.04",
-          "delta_text": "-0.00118778",
-          "gamma_text": "0.00006918"
+          "contract_delta_text": "-0.00118778",
+          "contract_gamma_text": "0.00006918"
         },
         "call_itm": true,
         "put_itm": false,
@@ -73298,8 +73298,8 @@
           "iv_text": "342.38",
           "bid_text": "128.35",
           "ask_text": "130.85",
-          "delta_text": "1.00001576",
-          "gamma_text": "0.00002356"
+          "contract_delta_text": "1.00001576",
+          "contract_gamma_text": "0.00002356"
         },
         "put": {
           "pennyPilot": true,
@@ -73317,8 +73317,8 @@
           "iv_text": "342.38",
           "bid_text": "0.00",
           "ask_text": "0.01",
-          "delta_text": "-0.00034651",
-          "gamma_text": "0.0000236"
+          "contract_delta_text": "-0.00034651",
+          "contract_gamma_text": "0.0000236"
         },
         "call_itm": true,
         "put_itm": false,
@@ -73375,8 +73375,8 @@
           "iv_text": "98.82",
           "bid_text": "0.00",
           "ask_text": "0.48",
-          "delta_text": "0.02323658",
-          "gamma_text": "0.00191763"
+          "contract_delta_text": "0.02323658",
+          "contract_gamma_text": "0.00191763"
         },
         "put": {
           "pennyPilot": true,
@@ -73394,8 +73394,8 @@
           "iv_text": "98.82",
           "bid_text": "64.05",
           "ask_text": "66.55",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -73432,8 +73432,8 @@
           "iv_text": "92.80",
           "bid_text": "0.00",
           "ask_text": "0.47",
-          "delta_text": "0.02406006",
-          "gamma_text": "0.00210262"
+          "contract_delta_text": "0.02406006",
+          "contract_gamma_text": "0.00210262"
         },
         "put": {
           "pennyPilot": true,
@@ -73451,8 +73451,8 @@
           "iv_text": "92.80",
           "bid_text": "59.05",
           "ask_text": "61.50",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -73489,8 +73489,8 @@
           "iv_text": "85.76",
           "bid_text": "0.00",
           "ask_text": "0.43",
-          "delta_text": "0.02378945",
-          "gamma_text": "0.00225374"
+          "contract_delta_text": "0.02378945",
+          "contract_gamma_text": "0.00225374"
         },
         "put": {
           "pennyPilot": true,
@@ -73508,8 +73508,8 @@
           "iv_text": "85.76",
           "bid_text": "54.05",
           "ask_text": "56.45",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -73546,8 +73546,8 @@
           "iv_text": "79.81",
           "bid_text": "0.00",
           "ask_text": "0.43",
-          "delta_text": "0.02528477",
-          "gamma_text": "0.00254903"
+          "contract_delta_text": "0.02528477",
+          "contract_gamma_text": "0.00254903"
         },
         "put": {
           "pennyPilot": true,
@@ -73565,8 +73565,8 @@
           "iv_text": "79.81",
           "bid_text": "49.05",
           "ask_text": "51.50",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -73603,8 +73603,8 @@
           "iv_text": "67.87",
           "bid_text": "0.00",
           "ask_text": "0.25",
-          "delta_text": "0.01797621",
-          "gamma_text": "0.00224632"
+          "contract_delta_text": "0.01797621",
+          "contract_gamma_text": "0.00224632"
         },
         "put": {
           "pennyPilot": true,
@@ -73622,8 +73622,8 @@
           "iv_text": "67.87",
           "bid_text": "44.05",
           "ask_text": "46.50",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -73660,8 +73660,8 @@
           "iv_text": "52.46",
           "bid_text": "0.00",
           "ask_text": "0.07",
-          "delta_text": "0.00715782",
-          "gamma_text": "0.00130615"
+          "contract_delta_text": "0.00715782",
+          "contract_gamma_text": "0.00130615"
         },
         "put": {
           "pennyPilot": true,
@@ -73679,8 +73679,8 @@
           "iv_text": "52.46",
           "bid_text": "39.05",
           "ask_text": "41.45",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -73717,8 +73717,8 @@
           "iv_text": "42.78",
           "bid_text": "0.00",
           "ask_text": "0.03",
-          "delta_text": "0.00388568",
-          "gamma_text": "0.00093026"
+          "contract_delta_text": "0.00388568",
+          "contract_gamma_text": "0.00093026"
         },
         "put": {
           "pennyPilot": true,
@@ -73736,8 +73736,8 @@
           "iv_text": "42.78",
           "bid_text": "34.05",
           "ask_text": "36.55",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -73774,8 +73774,8 @@
           "iv_text": "41.48",
           "bid_text": "0.01",
           "ask_text": "0.03",
-          "delta_text": "0.00519585",
-          "gamma_text": "0.00124368"
+          "contract_delta_text": "0.00519585",
+          "contract_gamma_text": "0.00124368"
         },
         "put": {
           "pennyPilot": true,
@@ -73793,8 +73793,8 @@
           "iv_text": "41.48",
           "bid_text": "31.55",
           "ask_text": "34.20",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -73831,8 +73831,8 @@
           "iv_text": "38.93",
           "bid_text": "0.01",
           "ask_text": "0.03",
-          "delta_text": "0.00561529",
-          "gamma_text": "0.00141996"
+          "contract_delta_text": "0.00561529",
+          "contract_gamma_text": "0.00141996"
         },
         "put": {
           "pennyPilot": true,
@@ -73850,8 +73850,8 @@
           "iv_text": "38.93",
           "bid_text": "29.05",
           "ask_text": "31.60",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -73888,8 +73888,8 @@
           "iv_text": "37.17",
           "bid_text": "0.02",
           "ask_text": "0.03",
-          "delta_text": "0.00717733",
-          "gamma_text": "0.00184802"
+          "contract_delta_text": "0.00717733",
+          "contract_gamma_text": "0.00184802"
         },
         "put": {
           "pennyPilot": true,
@@ -73907,8 +73907,8 @@
           "iv_text": "37.17",
           "bid_text": "27.30",
           "ask_text": "28.85",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -73945,8 +73945,8 @@
           "iv_text": "35.81",
           "bid_text": "0.02",
           "ask_text": "0.05",
-          "delta_text": "0.01006418",
-          "gamma_text": "0.00258074"
+          "contract_delta_text": "0.01006418",
+          "contract_gamma_text": "0.00258074"
         },
         "put": {
           "pennyPilot": true,
@@ -73964,8 +73964,8 @@
           "iv_text": "35.81",
           "bid_text": "24.05",
           "ask_text": "26.60",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -74002,8 +74002,8 @@
           "iv_text": "33.44",
           "bid_text": "0.03",
           "ask_text": "0.05",
-          "delta_text": "0.01207354",
-          "gamma_text": "0.00323771"
+          "contract_delta_text": "0.01207354",
+          "contract_gamma_text": "0.00323771"
         },
         "put": {
           "pennyPilot": true,
@@ -74021,8 +74021,8 @@
           "iv_text": "33.44",
           "bid_text": "22.45",
           "ask_text": "24.20",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -74059,8 +74059,8 @@
           "iv_text": "32.54",
           "bid_text": "0.05",
           "ask_text": "0.08",
-          "delta_text": "0.01909079",
-          "gamma_text": "0.00493149"
+          "contract_delta_text": "0.01909079",
+          "contract_gamma_text": "0.00493149"
         },
         "put": {
           "pennyPilot": true,
@@ -74078,8 +74078,8 @@
           "iv_text": "32.54",
           "bid_text": "19.10",
           "ask_text": "21.40",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -74116,8 +74116,8 @@
           "iv_text": "30.22",
           "bid_text": "0.07",
           "ask_text": "0.09",
-          "delta_text": "0.02449717",
-          "gamma_text": "0.00655593"
+          "contract_delta_text": "0.02449717",
+          "contract_gamma_text": "0.00655593"
         },
         "put": {
           "pennyPilot": true,
@@ -74135,8 +74135,8 @@
           "iv_text": "30.22",
           "bid_text": "16.60",
           "ask_text": "19.10",
-          "delta_text": "-1",
-          "gamma_text": "0"
+          "contract_delta_text": "-1",
+          "contract_gamma_text": "0"
         },
         "call_itm": false,
         "put_itm": true,
@@ -74173,8 +74173,8 @@
           "iv_text": "29.91",
           "bid_text": "0.14",
           "ask_text": "0.16",
-          "delta_text": "0.04289231",
-          "gamma_text": "0.01051261"
+          "contract_delta_text": "0.04289231",
+          "contract_gamma_text": "0.01051261"
         },
         "put": {
           "pennyPilot": true,
@@ -74192,8 +74192,8 @@
           "iv_text": "29.91",
           "bid_text": "14.40",
           "ask_text": "16.45",
-          "delta_text": "-0.95104497",
-          "gamma_text": "0.00715689"
+          "contract_delta_text": "-0.95104497",
+          "contract_gamma_text": "0.00715689"
         },
         "call_itm": false,
         "put_itm": true,
@@ -74230,8 +74230,8 @@
           "iv_text": "29.29",
           "bid_text": "0.24",
           "ask_text": "0.28",
-          "delta_text": "0.07004131",
-          "gamma_text": "0.01581214"
+          "contract_delta_text": "0.07004131",
+          "contract_gamma_text": "0.01581214"
         },
         "put": {
           "pennyPilot": true,
@@ -74249,8 +74249,8 @@
           "iv_text": "29.29",
           "bid_text": "12.25",
           "ask_text": "13.95",
-          "delta_text": "-0.9291113",
-          "gamma_text": "0.01426796"
+          "contract_delta_text": "-0.9291113",
+          "contract_gamma_text": "0.01426796"
         },
         "call_itm": false,
         "put_itm": true,
@@ -74287,8 +74287,8 @@
           "iv_text": "28.92",
           "bid_text": "0.44",
           "ask_text": "0.47",
-          "delta_text": "0.1132483",
-          "gamma_text": "0.022893"
+          "contract_delta_text": "0.1132483",
+          "contract_gamma_text": "0.022893"
         },
         "put": {
           "pennyPilot": true,
@@ -74306,8 +74306,8 @@
           "iv_text": "28.92",
           "bid_text": "10.00",
           "ask_text": "11.35",
-          "delta_text": "-0.8881104",
-          "gamma_text": "0.02243924"
+          "contract_delta_text": "-0.8881104",
+          "contract_gamma_text": "0.02243924"
         },
         "call_itm": false,
         "put_itm": true,
@@ -74344,8 +74344,8 @@
           "iv_text": "28.88",
           "bid_text": "0.77",
           "ask_text": "0.83",
-          "delta_text": "0.17811122",
-          "gamma_text": "0.03112472"
+          "contract_delta_text": "0.17811122",
+          "contract_gamma_text": "0.03112472"
         },
         "put": {
           "pennyPilot": true,
@@ -74363,8 +74363,8 @@
           "iv_text": "28.88",
           "bid_text": "8.55",
           "ask_text": "8.80",
-          "delta_text": "-0.82364743",
-          "gamma_text": "0.03116635"
+          "contract_delta_text": "-0.82364743",
+          "contract_gamma_text": "0.03116635"
         },
         "call_itm": false,
         "put_itm": true,
@@ -74401,8 +74401,8 @@
           "iv_text": "28.87",
           "bid_text": "1.30",
           "ask_text": "1.37",
-          "delta_text": "0.26381269",
-          "gamma_text": "0.03903493"
+          "contract_delta_text": "0.26381269",
+          "contract_gamma_text": "0.03903493"
         },
         "put": {
           "pennyPilot": true,
@@ -74420,8 +74420,8 @@
           "iv_text": "28.87",
           "bid_text": "6.60",
           "ask_text": "6.85",
-          "delta_text": "-0.73762744",
-          "gamma_text": "0.03921561"
+          "contract_delta_text": "-0.73762744",
+          "contract_gamma_text": "0.03921561"
         },
         "call_itm": false,
         "put_itm": true,
@@ -74458,8 +74458,8 @@
           "iv_text": "29.25",
           "bid_text": "2.09",
           "ask_text": "2.18",
-          "delta_text": "0.36959066",
-          "gamma_text": "0.04450354"
+          "contract_delta_text": "0.36959066",
+          "contract_gamma_text": "0.04450354"
         },
         "put": {
           "pennyPilot": true,
@@ -74477,8 +74477,8 @@
           "iv_text": "29.25",
           "bid_text": "4.85",
           "ask_text": "5.15",
-          "delta_text": "-0.63138986",
-          "gamma_text": "0.04465638"
+          "contract_delta_text": "-0.63138986",
+          "contract_gamma_text": "0.04465638"
         },
         "call_itm": false,
         "put_itm": true,
@@ -74515,8 +74515,8 @@
           "iv_text": "29.64",
           "bid_text": "3.20",
           "ask_text": "3.30",
-          "delta_text": "0.48438465",
-          "gamma_text": "0.04638183"
+          "contract_delta_text": "0.48438465",
+          "contract_gamma_text": "0.04638183"
         },
         "put": {
           "pennyPilot": true,
@@ -74534,8 +74534,8 @@
           "iv_text": "29.64",
           "bid_text": "3.45",
           "ask_text": "3.75",
-          "delta_text": "-0.51631671",
-          "gamma_text": "0.04643923"
+          "contract_delta_text": "-0.51631671",
+          "contract_gamma_text": "0.04643923"
         },
         "call_itm": false,
         "put_itm": true,
@@ -74572,8 +74572,8 @@
           "iv_text": "30.02",
           "bid_text": "4.50",
           "ask_text": "4.75",
-          "delta_text": "0.59858016",
-          "gamma_text": "0.04442228"
+          "contract_delta_text": "0.59858016",
+          "contract_gamma_text": "0.04442228"
         },
         "put": {
           "pennyPilot": true,
@@ -74591,8 +74591,8 @@
           "iv_text": "30.02",
           "bid_text": "2.45",
           "ask_text": "2.55",
-          "delta_text": "-0.40189789",
-          "gamma_text": "0.04446452"
+          "contract_delta_text": "-0.40189789",
+          "contract_gamma_text": "0.04446452"
         },
         "call_itm": true,
         "put_itm": false,
@@ -74629,8 +74629,8 @@
           "iv_text": "30.36",
           "bid_text": "6.15",
           "ask_text": "6.45",
-          "delta_text": "0.70162501",
-          "gamma_text": "0.03942105"
+          "contract_delta_text": "0.70162501",
+          "contract_gamma_text": "0.03942105"
         },
         "put": {
           "pennyPilot": true,
@@ -74648,8 +74648,8 @@
           "iv_text": "30.51",
           "bid_text": "1.64",
           "ask_text": "1.72",
-          "delta_text": "-0.29763085",
-          "gamma_text": "0.03918694"
+          "contract_delta_text": "-0.29763085",
+          "contract_gamma_text": "0.03918694"
         },
         "call_itm": true,
         "put_itm": false,
@@ -74686,8 +74686,8 @@
           "iv_text": "31.19",
           "bid_text": "8.05",
           "ask_text": "8.35",
-          "delta_text": "0.78769333",
-          "gamma_text": "0.03210076"
+          "contract_delta_text": "0.78769333",
+          "contract_gamma_text": "0.03210076"
         },
         "put": {
           "pennyPilot": true,
@@ -74705,8 +74705,8 @@
           "iv_text": "31.31",
           "bid_text": "1.06",
           "ask_text": "1.14",
-          "delta_text": "-0.21192909",
-          "gamma_text": "0.03191645"
+          "contract_delta_text": "-0.21192909",
+          "contract_gamma_text": "0.03191645"
         },
         "call_itm": true,
         "put_itm": false,
@@ -74743,8 +74743,8 @@
           "iv_text": "32.11",
           "bid_text": "9.85",
           "ask_text": "11.00",
-          "delta_text": "0.85522654",
-          "gamma_text": "0.02448506"
+          "contract_delta_text": "0.85522654",
+          "contract_gamma_text": "0.02448506"
         },
         "put": {
           "pennyPilot": true,
@@ -74762,8 +74762,8 @@
           "iv_text": "32.11",
           "bid_text": "0.67",
           "ask_text": "0.74",
-          "delta_text": "-0.14508406",
-          "gamma_text": "0.02448778"
+          "contract_delta_text": "-0.14508406",
+          "contract_gamma_text": "0.02448778"
         },
         "call_itm": true,
         "put_itm": false,
@@ -74800,8 +74800,8 @@
           "iv_text": "33.20",
           "bid_text": "12.25",
           "ask_text": "13.90",
-          "delta_text": "0.9025204",
-          "gamma_text": "0.01792659"
+          "contract_delta_text": "0.9025204",
+          "contract_gamma_text": "0.01792659"
         },
         "put": {
           "pennyPilot": true,
@@ -74819,8 +74819,8 @@
           "iv_text": "33.20",
           "bid_text": "0.43",
           "ask_text": "0.47",
-          "delta_text": "-0.09778757",
-          "gamma_text": "0.01792763"
+          "contract_delta_text": "-0.09778757",
+          "contract_gamma_text": "0.01792763"
         },
         "call_itm": true,
         "put_itm": false,
@@ -74857,8 +74857,8 @@
           "iv_text": "34.34",
           "bid_text": "14.10",
           "ask_text": "16.25",
-          "delta_text": "0.93563574",
-          "gamma_text": "0.01268064"
+          "contract_delta_text": "0.93563574",
+          "contract_gamma_text": "0.01268064"
         },
         "put": {
           "pennyPilot": true,
@@ -74876,8 +74876,8 @@
           "iv_text": "34.34",
           "bid_text": "0.27",
           "ask_text": "0.30",
-          "delta_text": "-0.06466973",
-          "gamma_text": "0.01268242"
+          "contract_delta_text": "-0.06466973",
+          "contract_gamma_text": "0.01268242"
         },
         "call_itm": true,
         "put_itm": false,
@@ -74914,8 +74914,8 @@
           "iv_text": "36.09",
           "bid_text": "16.40",
           "ask_text": "18.20",
-          "delta_text": "0.95558121",
-          "gamma_text": "0.0090091"
+          "contract_delta_text": "0.95558121",
+          "contract_gamma_text": "0.0090091"
         },
         "put": {
           "pennyPilot": true,
@@ -74933,8 +74933,8 @@
           "iv_text": "36.09",
           "bid_text": "0.18",
           "ask_text": "0.21",
-          "delta_text": "-0.04472113",
-          "gamma_text": "0.00901092"
+          "contract_delta_text": "-0.04472113",
+          "contract_gamma_text": "0.00901092"
         },
         "call_itm": true,
         "put_itm": false,
@@ -74971,8 +74971,8 @@
           "iv_text": "38.09",
           "bid_text": "19.10",
           "ask_text": "21.15",
-          "delta_text": "0.96842471",
-          "gamma_text": "0.00647544"
+          "contract_delta_text": "0.96842471",
+          "contract_gamma_text": "0.00647544"
         },
         "put": {
           "pennyPilot": true,
@@ -74990,8 +74990,8 @@
           "iv_text": "38.09",
           "bid_text": "0.12",
           "ask_text": "0.16",
-          "delta_text": "-0.03187527",
-          "gamma_text": "0.00647669"
+          "contract_delta_text": "-0.03187527",
+          "contract_gamma_text": "0.00647669"
         },
         "call_itm": true,
         "put_itm": false,
@@ -75028,8 +75028,8 @@
           "iv_text": "39.67",
           "bid_text": "21.20",
           "ask_text": "23.55",
-          "delta_text": "0.97846804",
-          "gamma_text": "0.00453242"
+          "contract_delta_text": "0.97846804",
+          "contract_gamma_text": "0.00453242"
         },
         "put": {
           "pennyPilot": true,
@@ -75047,8 +75047,8 @@
           "iv_text": "39.67",
           "bid_text": "0.08",
           "ask_text": "0.10",
-          "delta_text": "-0.02183062",
-          "gamma_text": "0.00453285"
+          "contract_delta_text": "-0.02183062",
+          "contract_gamma_text": "0.00453285"
         },
         "call_itm": true,
         "put_itm": false,
@@ -75085,8 +75085,8 @@
           "iv_text": "43.69",
           "bid_text": "23.30",
           "ask_text": "26.05",
-          "delta_text": "0.9802097",
-          "gamma_text": "0.00383619"
+          "contract_delta_text": "0.9802097",
+          "contract_gamma_text": "0.00383619"
         },
         "put": {
           "pennyPilot": true,
@@ -75104,8 +75104,8 @@
           "iv_text": "43.69",
           "bid_text": "0.03",
           "ask_text": "0.16",
-          "delta_text": "-0.02008891",
-          "gamma_text": "0.00383642"
+          "contract_delta_text": "-0.02008891",
+          "contract_gamma_text": "0.00383642"
         },
         "call_itm": true,
         "put_itm": false,
@@ -75142,8 +75142,8 @@
           "iv_text": "46.88",
           "bid_text": "26.60",
           "ask_text": "28.55",
-          "delta_text": "0.98323087",
-          "gamma_text": "0.00311136"
+          "contract_delta_text": "0.98323087",
+          "contract_gamma_text": "0.00311136"
         },
         "put": {
           "pennyPilot": true,
@@ -75161,8 +75161,8 @@
           "iv_text": "46.88",
           "bid_text": "0.03",
           "ask_text": "0.14",
-          "delta_text": "-0.01706775",
-          "gamma_text": "0.00311134"
+          "contract_delta_text": "-0.01706775",
+          "contract_gamma_text": "0.00311134"
         },
         "call_itm": true,
         "put_itm": false,
@@ -75199,8 +75199,8 @@
           "iv_text": "45.91",
           "bid_text": "28.65",
           "ask_text": "31.00",
-          "delta_text": "0.99145525",
-          "gamma_text": "0.00179804"
+          "contract_delta_text": "0.99145525",
+          "contract_gamma_text": "0.00179804"
         },
         "put": {
           "pennyPilot": true,
@@ -75218,8 +75218,8 @@
           "iv_text": "45.91",
           "bid_text": "0.03",
           "ask_text": "0.05",
-          "delta_text": "-0.00884489",
-          "gamma_text": "0.00179744"
+          "contract_delta_text": "-0.00884489",
+          "contract_gamma_text": "0.00179744"
         },
         "call_itm": true,
         "put_itm": false,
@@ -75256,8 +75256,8 @@
           "iv_text": "53.30",
           "bid_text": "31.50",
           "ask_text": "33.50",
-          "delta_text": "0.98752947",
-          "gamma_text": "0.00213259"
+          "contract_delta_text": "0.98752947",
+          "contract_gamma_text": "0.00213259"
         },
         "put": {
           "pennyPilot": true,
@@ -75275,8 +75275,8 @@
           "iv_text": "53.30",
           "bid_text": "0.01",
           "ask_text": "0.13",
-          "delta_text": "-0.01276962",
-          "gamma_text": "0.00213227"
+          "contract_delta_text": "-0.01276962",
+          "contract_gamma_text": "0.00213227"
         },
         "call_itm": true,
         "put_itm": false,
@@ -75313,8 +75313,8 @@
           "iv_text": "50.29",
           "bid_text": "33.55",
           "ask_text": "36.00",
-          "delta_text": "0.99504779",
-          "gamma_text": "0.00103595"
+          "contract_delta_text": "0.99504779",
+          "contract_gamma_text": "0.00103595"
         },
         "put": {
           "pennyPilot": true,
@@ -75332,8 +75332,8 @@
           "iv_text": "50.29",
           "bid_text": "0.01",
           "ask_text": "0.04",
-          "delta_text": "-0.00525402",
-          "gamma_text": "0.00103544"
+          "contract_delta_text": "-0.00525402",
+          "contract_gamma_text": "0.00103544"
         },
         "call_itm": true,
         "put_itm": false,
@@ -75370,8 +75370,8 @@
           "iv_text": "54.92",
           "bid_text": "36.00",
           "ask_text": "38.50",
-          "delta_text": "0.99457751",
-          "gamma_text": "0.00102374"
+          "contract_delta_text": "0.99457751",
+          "contract_gamma_text": "0.00102374"
         },
         "put": {
           "pennyPilot": true,
@@ -75389,8 +75389,8 @@
           "iv_text": "54.92",
           "bid_text": "0.02",
           "ask_text": "0.04",
-          "delta_text": "-0.00572404",
-          "gamma_text": "0.00102326"
+          "contract_delta_text": "-0.00572404",
+          "contract_gamma_text": "0.00102326"
         },
         "call_itm": true,
         "put_itm": false,
@@ -75427,8 +75427,8 @@
           "iv_text": "61.42",
           "bid_text": "38.50",
           "ask_text": "41.00",
-          "delta_text": "0.99277622",
-          "gamma_text": "0.00116592"
+          "contract_delta_text": "0.99277622",
+          "contract_gamma_text": "0.00116592"
         },
         "put": {
           "pennyPilot": true,
@@ -75446,8 +75446,8 @@
           "iv_text": "61.42",
           "bid_text": "0.01",
           "ask_text": "0.08",
-          "delta_text": "-0.00752445",
-          "gamma_text": "0.00116547"
+          "contract_delta_text": "-0.00752445",
+          "contract_gamma_text": "0.00116547"
         },
         "call_itm": true,
         "put_itm": false,
@@ -75484,8 +75484,8 @@
           "iv_text": "65.17",
           "bid_text": "41.05",
           "ask_text": "43.50",
-          "delta_text": "0.99317952",
-          "gamma_text": "0.00104679"
+          "contract_delta_text": "0.99317952",
+          "contract_gamma_text": "0.00104679"
         },
         "put": {
           "pennyPilot": true,
@@ -75503,8 +75503,8 @@
           "iv_text": "65.17",
           "bid_text": "0.01",
           "ask_text": "0.08",
-          "delta_text": "-0.00712133",
-          "gamma_text": "0.00104635"
+          "contract_delta_text": "-0.00712133",
+          "contract_gamma_text": "0.00104635"
         },
         "call_itm": true,
         "put_itm": false,
@@ -75541,8 +75541,8 @@
           "iv_text": "68.94",
           "bid_text": "43.35",
           "ask_text": "46.00",
-          "delta_text": "0.99354105",
-          "gamma_text": "0.00094502"
+          "contract_delta_text": "0.99354105",
+          "contract_gamma_text": "0.00094502"
         },
         "put": {
           "pennyPilot": true,
@@ -75560,8 +75560,8 @@
           "iv_text": "68.94",
           "bid_text": "0.00",
           "ask_text": "0.09",
-          "delta_text": "-0.00675995",
-          "gamma_text": "0.00094461"
+          "contract_delta_text": "-0.00675995",
+          "contract_gamma_text": "0.00094461"
         },
         "call_itm": true,
         "put_itm": false,
@@ -75598,8 +75598,8 @@
           "iv_text": "69.46",
           "bid_text": "45.65",
           "ask_text": "48.50",
-          "delta_text": "0.99565989",
-          "gamma_text": "0.00067173"
+          "contract_delta_text": "0.99565989",
+          "contract_gamma_text": "0.00067173"
         },
         "put": {
           "pennyPilot": true,
@@ -75617,8 +75617,8 @@
           "iv_text": "69.40",
           "bid_text": "0.00",
           "ask_text": "0.06",
-          "delta_text": "-0.00464666",
-          "gamma_text": "0.00067267"
+          "contract_delta_text": "-0.00464666",
+          "contract_gamma_text": "0.00067267"
         },
         "call_itm": true,
         "put_itm": false,
@@ -75655,8 +75655,8 @@
           "iv_text": "73.14",
           "bid_text": "48.40",
           "ask_text": "50.95",
-          "delta_text": "0.99587806",
-          "gamma_text": "0.00061109"
+          "contract_delta_text": "0.99587806",
+          "contract_gamma_text": "0.00061109"
         },
         "put": {
           "pennyPilot": true,
@@ -75674,8 +75674,8 @@
           "iv_text": "73.09",
           "bid_text": "0.00",
           "ask_text": "0.06",
-          "delta_text": "-0.00443382",
-          "gamma_text": "0.00061247"
+          "contract_delta_text": "-0.00443382",
+          "contract_gamma_text": "0.00061247"
         },
         "call_itm": true,
         "put_itm": false,
@@ -75712,8 +75712,8 @@
           "iv_text": "79.36",
           "bid_text": "50.75",
           "ask_text": "53.45",
-          "delta_text": "0.99495863",
-          "gamma_text": "0.00066639"
+          "contract_delta_text": "0.99495863",
+          "contract_gamma_text": "0.00066639"
         },
         "put": {
           "pennyPilot": true,
@@ -75731,8 +75731,8 @@
           "iv_text": "79.36",
           "bid_text": "0.01",
           "ask_text": "0.07",
-          "delta_text": "-0.00534304",
-          "gamma_text": "0.00066607"
+          "contract_delta_text": "-0.00534304",
+          "contract_gamma_text": "0.00066607"
         },
         "call_itm": true,
         "put_itm": false,
@@ -75769,8 +75769,8 @@
           "iv_text": "80.68",
           "bid_text": "53.75",
           "ask_text": "55.95",
-          "delta_text": "0.99622419",
-          "gamma_text": "0.00051503"
+          "contract_delta_text": "0.99622419",
+          "contract_gamma_text": "0.00051503"
         },
         "put": {
           "pennyPilot": true,
@@ -75788,8 +75788,8 @@
           "iv_text": "80.68",
           "bid_text": "0.00",
           "ask_text": "0.06",
-          "delta_text": "-0.00407816",
-          "gamma_text": "0.00051478"
+          "contract_delta_text": "-0.00407816",
+          "contract_gamma_text": "0.00051478"
         },
         "call_itm": true,
         "put_itm": false,
@@ -75826,8 +75826,8 @@
           "iv_text": "107.67",
           "bid_text": "56.10",
           "ask_text": "58.45",
-          "delta_text": "0.98281713",
-          "gamma_text": "0.00138284"
+          "contract_delta_text": "0.98281713",
+          "contract_gamma_text": "0.00138284"
         },
         "put": {
           "pennyPilot": true,
@@ -75845,8 +75845,8 @@
           "iv_text": "107.67",
           "bid_text": "0.00",
           "ask_text": "0.41",
-          "delta_text": "-0.01748184",
-          "gamma_text": "0.00138288"
+          "contract_delta_text": "-0.01748184",
+          "contract_gamma_text": "0.00138288"
         },
         "call_itm": true,
         "put_itm": false,
@@ -75883,8 +75883,8 @@
           "iv_text": "113.14",
           "bid_text": "58.65",
           "ask_text": "60.95",
-          "delta_text": "0.98286017",
-          "gamma_text": "0.00131324"
+          "contract_delta_text": "0.98286017",
+          "contract_gamma_text": "0.00131324"
         },
         "put": {
           "pennyPilot": true,
@@ -75902,8 +75902,8 @@
           "iv_text": "113.14",
           "bid_text": "0.00",
           "ask_text": "0.43",
-          "delta_text": "-0.01743883",
-          "gamma_text": "0.0013133"
+          "contract_delta_text": "-0.01743883",
+          "contract_gamma_text": "0.0013133"
         },
         "call_itm": true,
         "put_itm": false,
@@ -75940,8 +75940,8 @@
           "iv_text": "118.66",
           "bid_text": "61.20",
           "ask_text": "63.45",
-          "delta_text": "0.98291777",
-          "gamma_text": "0.00124857"
+          "contract_delta_text": "0.98291777",
+          "contract_gamma_text": "0.00124857"
         },
         "put": {
           "pennyPilot": true,
@@ -75959,8 +75959,8 @@
           "iv_text": "118.66",
           "bid_text": "0.00",
           "ask_text": "0.45",
-          "delta_text": "-0.01738126",
-          "gamma_text": "0.00124863"
+          "contract_delta_text": "-0.01738126",
+          "contract_gamma_text": "0.00124863"
         },
         "call_itm": true,
         "put_itm": false,
@@ -75997,8 +75997,8 @@
           "iv_text": "123.81",
           "bid_text": "63.65",
           "ask_text": "65.95",
-          "delta_text": "0.98328473",
-          "gamma_text": "0.00117506"
+          "contract_delta_text": "0.98328473",
+          "contract_gamma_text": "0.00117506"
         },
         "put": {
           "pennyPilot": true,
@@ -76016,8 +76016,8 @@
           "iv_text": "123.81",
           "bid_text": "0.00",
           "ask_text": "0.46",
-          "delta_text": "-0.01701431",
-          "gamma_text": "0.00117509"
+          "contract_delta_text": "-0.01701431",
+          "contract_gamma_text": "0.00117509"
         },
         "call_itm": true,
         "put_itm": false,
@@ -76054,8 +76054,8 @@
           "iv_text": "134.76",
           "bid_text": "68.10",
           "ask_text": "70.95",
-          "delta_text": "0.98366852",
-          "gamma_text": "0.00105867"
+          "contract_delta_text": "0.98366852",
+          "contract_gamma_text": "0.00105867"
         },
         "put": {
           "pennyPilot": true,
@@ -76073,8 +76073,8 @@
           "iv_text": "134.76",
           "bid_text": "0.00",
           "ask_text": "0.49",
-          "delta_text": "-0.01663056",
-          "gamma_text": "0.0010587"
+          "contract_delta_text": "-0.01663056",
+          "contract_gamma_text": "0.0010587"
         },
         "call_itm": true,
         "put_itm": false,
@@ -76111,8 +76111,8 @@
           "iv_text": "145.16",
           "bid_text": "73.30",
           "ask_text": "75.95",
-          "delta_text": "0.98449347",
-          "gamma_text": "0.00094095"
+          "contract_delta_text": "0.98449347",
+          "contract_gamma_text": "0.00094095"
         },
         "put": {
           "pennyPilot": true,
@@ -76130,8 +76130,8 @@
           "iv_text": "145.16",
           "bid_text": "0.00",
           "ask_text": "0.50",
-          "delta_text": "-0.01580565",
-          "gamma_text": "0.00094098"
+          "contract_delta_text": "-0.01580565",
+          "contract_gamma_text": "0.00094098"
         },
         "call_itm": true,
         "put_itm": false,
@@ -76168,8 +76168,8 @@
           "iv_text": "155.78",
           "bid_text": "78.60",
           "ask_text": "80.95",
-          "delta_text": "0.98524524",
-          "gamma_text": "0.00084087"
+          "contract_delta_text": "0.98524524",
+          "contract_gamma_text": "0.00084087"
         },
         "put": {
           "pennyPilot": true,
@@ -76187,8 +76187,8 @@
           "iv_text": "155.78",
           "bid_text": "0.00",
           "ask_text": "0.51",
-          "delta_text": "-0.01505393",
-          "gamma_text": "0.00084087"
+          "contract_delta_text": "-0.01505393",
+          "contract_gamma_text": "0.00084087"
         },
         "call_itm": true,
         "put_itm": false,
@@ -76225,8 +76225,8 @@
           "iv_text": "166.19",
           "bid_text": "83.50",
           "ask_text": "85.95",
-          "delta_text": "0.98613539",
-          "gamma_text": "0.00074792"
+          "contract_delta_text": "0.98613539",
+          "contract_gamma_text": "0.00074792"
         },
         "put": {
           "pennyPilot": true,
@@ -76244,8 +76244,8 @@
           "iv_text": "166.19",
           "bid_text": "0.00",
           "ask_text": "0.51",
-          "delta_text": "-0.01416384",
-          "gamma_text": "0.00074789"
+          "contract_delta_text": "-0.01416384",
+          "contract_gamma_text": "0.00074789"
         },
         "call_itm": true,
         "put_itm": false,
@@ -76282,8 +76282,8 @@
           "iv_text": "176.83",
           "bid_text": "88.05",
           "ask_text": "90.95",
-          "delta_text": "0.98694639",
-          "gamma_text": "0.00066805"
+          "contract_delta_text": "0.98694639",
+          "contract_gamma_text": "0.00066805"
         },
         "put": {
           "pennyPilot": true,
@@ -76301,8 +76301,8 @@
           "iv_text": "176.83",
           "bid_text": "0.00",
           "ask_text": "0.51",
-          "delta_text": "-0.01335291",
-          "gamma_text": "0.00066802"
+          "contract_delta_text": "-0.01335291",
+          "contract_gamma_text": "0.00066802"
         },
         "call_itm": true,
         "put_itm": false,
@@ -76339,8 +76339,8 @@
           "iv_text": "188.27",
           "bid_text": "93.40",
           "ask_text": "95.95",
-          "delta_text": "0.98749647",
-          "gamma_text": "0.00060507"
+          "contract_delta_text": "0.98749647",
+          "contract_gamma_text": "0.00060507"
         },
         "put": {
           "pennyPilot": true,
@@ -76358,8 +76358,8 @@
           "iv_text": "188.27",
           "bid_text": "0.00",
           "ask_text": "0.52",
-          "delta_text": "-0.0128029",
-          "gamma_text": "0.00060503"
+          "contract_delta_text": "-0.0128029",
+          "contract_gamma_text": "0.00060503"
         },
         "call_itm": true,
         "put_itm": false,
@@ -76396,8 +76396,8 @@
           "iv_text": "199.49",
           "bid_text": "98.60",
           "ask_text": "100.95",
-          "delta_text": "0.98817993",
-          "gamma_text": "0.00054455"
+          "contract_delta_text": "0.98817993",
+          "contract_gamma_text": "0.00054455"
         },
         "put": {
           "pennyPilot": true,
@@ -76415,8 +76415,8 @@
           "iv_text": "199.49",
           "bid_text": "0.00",
           "ask_text": "0.52",
-          "delta_text": "-0.01211951",
-          "gamma_text": "0.00054452"
+          "contract_delta_text": "-0.01211951",
+          "contract_gamma_text": "0.00054452"
         },
         "call_itm": true,
         "put_itm": false,
@@ -76453,8 +76453,8 @@
           "iv_text": "210.98",
           "bid_text": "103.40",
           "ask_text": "105.95",
-          "delta_text": "0.98881938",
-          "gamma_text": "0.00049125"
+          "contract_delta_text": "0.98881938",
+          "contract_gamma_text": "0.00049125"
         },
         "put": {
           "pennyPilot": true,
@@ -76472,8 +76472,8 @@
           "iv_text": "210.98",
           "bid_text": "0.00",
           "ask_text": "0.52",
-          "delta_text": "-0.01148015",
-          "gamma_text": "0.00049119"
+          "contract_delta_text": "-0.01148015",
+          "contract_gamma_text": "0.00049119"
         },
         "call_itm": true,
         "put_itm": false,
@@ -76718,13 +76718,13 @@
                 "tilt_text": "no book",
                 "held_sec": null,
                 "held_open": false,
-                "held_text": null,
+                "held_sec_text": null,
                 "sentence": null,
                 "flips_2m": 0,
                 "bid_total_text": null,
                 "ask_total_text": null,
                 "difference_text": null,
-                "total_text": null,
+                "total_depth_text": null,
                 "span_bid_text": null,
                 "span_ask_text": null,
                 "lean_series": {
@@ -76938,13 +76938,13 @@
                 "tilt_text": "no book",
                 "held_sec": null,
                 "held_open": false,
-                "held_text": null,
+                "held_sec_text": null,
                 "sentence": null,
                 "flips_2m": 0,
                 "bid_total_text": null,
                 "ask_total_text": null,
                 "difference_text": null,
-                "total_text": null,
+                "total_depth_text": null,
                 "span_bid_text": null,
                 "span_ask_text": null,
                 "lean_series": {
@@ -77158,13 +77158,13 @@
                 "tilt_text": "no book",
                 "held_sec": null,
                 "held_open": false,
-                "held_text": null,
+                "held_sec_text": null,
                 "sentence": null,
                 "flips_2m": 0,
                 "bid_total_text": null,
                 "ask_total_text": null,
                 "difference_text": null,
-                "total_text": null,
+                "total_depth_text": null,
                 "span_bid_text": null,
                 "span_ask_text": null,
                 "lean_series": {
@@ -77401,13 +77401,13 @@
                 "tilt_text": "sell-heavy",
                 "held_sec": 22,
                 "held_open": false,
-                "held_text": "FOR 22s",
+                "held_sec_text": "FOR 22s",
                 "sentence": "200 more shares offered than bid.",
                 "flips_2m": 11,
                 "bid_total_text": "20",
                 "ask_total_text": "220",
                 "difference_text": "200",
-                "total_text": "240",
+                "total_depth_text": "240",
                 "span_bid_text": "0.00",
                 "span_ask_text": "0.00",
                 "lean_series": {
@@ -77621,13 +77621,13 @@
                 "tilt_text": "buy-heavy",
                 "held_sec": 27,
                 "held_open": false,
-                "held_text": "FOR 27s",
+                "held_sec_text": "FOR 27s",
                 "sentence": "520 more shares bid than offered.",
                 "flips_2m": 10,
                 "bid_total_text": "1,060",
                 "ask_total_text": "540",
                 "difference_text": "520",
-                "total_text": "1,600",
+                "total_depth_text": "1,600",
                 "span_bid_text": "0.07",
                 "span_ask_text": "0.02",
                 "lean_series": {
@@ -77841,13 +77841,13 @@
                 "tilt_text": "buy-heavy",
                 "held_sec": 33,
                 "held_open": false,
-                "held_text": "FOR 33s",
+                "held_sec_text": "FOR 33s",
                 "sentence": "520 more shares bid than offered.",
                 "flips_2m": 8,
                 "bid_total_text": "1,300",
                 "ask_total_text": "780",
                 "difference_text": "520",
-                "total_text": "2,080",
+                "total_depth_text": "2,080",
                 "span_bid_text": "0.54",
                 "span_ask_text": "0.08",
                 "lean_series": {
@@ -78084,13 +78084,13 @@
                 "tilt_text": "sell-heavy",
                 "held_sec": 0,
                 "held_open": false,
-                "held_text": "FOR 0s",
+                "held_sec_text": "FOR 0s",
                 "sentence": "200 more shares offered than bid.",
                 "flips_2m": 11,
                 "bid_total_text": "20",
                 "ask_total_text": "220",
                 "difference_text": "200",
-                "total_text": "240",
+                "total_depth_text": "240",
                 "span_bid_text": "0.00",
                 "span_ask_text": "0.00",
                 "lean_series": {
@@ -78304,13 +78304,13 @@
                 "tilt_text": "buy-heavy",
                 "held_sec": 5,
                 "held_open": false,
-                "held_text": "FOR 5s",
+                "held_sec_text": "FOR 5s",
                 "sentence": "520 more shares bid than offered.",
                 "flips_2m": 10,
                 "bid_total_text": "1,060",
                 "ask_total_text": "540",
                 "difference_text": "520",
-                "total_text": "1,600",
+                "total_depth_text": "1,600",
                 "span_bid_text": "0.07",
                 "span_ask_text": "0.02",
                 "lean_series": {
@@ -78524,13 +78524,13 @@
                 "tilt_text": "buy-heavy",
                 "held_sec": 11,
                 "held_open": false,
-                "held_text": "FOR 11s",
+                "held_sec_text": "FOR 11s",
                 "sentence": "520 more shares bid than offered.",
                 "flips_2m": 8,
                 "bid_total_text": "1,300",
                 "ask_total_text": "780",
                 "difference_text": "520",
-                "total_text": "2,080",
+                "total_depth_text": "2,080",
                 "span_bid_text": "0.54",
                 "span_ask_text": "0.08",
                 "lean_series": {
