@@ -359,15 +359,18 @@ def undeclared(changes: list[str], body: str) -> list[str]:
     ]
 
 
-def violations(root: Path, base: str, body: str | None = None) -> list[str]:
+def violations(root: Path, base: str) -> list[str]:
     files = changed(root, base)
-    declared = [] if body is None else undeclared(changed_expectations(root, base, files), body)
     return [
         *lost_assertions(root, base, files),
         *duplicate_tests(root),
         *added_markers(root, base),
-        *declared,
     ]
+
+
+def unsourced(root: Path, base: str, body: str) -> list[str]:
+    """Return each test expectation the change moved that its description `body` leaves bare."""
+    return undeclared(changed_expectations(root, base, changed(root, base)), body)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -376,8 +379,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--body-file", type=Path, help="the pull request's description")
     a = ap.parse_args(argv)
     try:
-        body = None if a.body_file is None else a.body_file.read_text(encoding="utf-8")
-        found = violations(Path.cwd(), a.base, body)
+        found = violations(Path.cwd(), a.base)
+        if a.body_file is not None:  # a pull request's run; a push has no description
+            found += unsourced(Path.cwd(), a.base, a.body_file.read_text(encoding="utf-8"))
     except (ToolError, OSError, SyntaxError) as e:  # a test file that does not parse: exit 2
         print(f"the check failed: {e}", file=sys.stderr)
         return 2

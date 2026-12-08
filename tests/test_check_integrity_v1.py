@@ -364,7 +364,7 @@ NO_TEST_CHANGES = "## Test changes\n\nnone\n"
 
 def _declared(repo: Path, body: str) -> list[str]:
     """Return what the check refuses with `body` as the description, the change committed."""
-    return [v for v in ci.violations(repo, "main", body) if "## Test changes" in v]
+    return ci.unsourced(repo, "main", body)
 
 
 def test_a_changed_expectation_with_no_source_is_refused_and_with_one_passes(repo):
