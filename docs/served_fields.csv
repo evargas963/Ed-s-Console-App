@@ -116,7 +116,7 @@ calc.order_flow.CardView,difference_text,text:difference,The difference as the s
 calc.order_flow.CardView,flips_2m,derived:calc.order_flow.readout_card,How many times the headline changed side; buy to sell or back; in the two minutes to the view's end second
 calc.order_flow.CardView,held_open,derived:calc.order_flow.readout_card,Whether the tilt has stood since the first value known; so it has held at least held_sec
 calc.order_flow.CardView,held_sec,derived:calc.order_flow.readout_card,The seconds the tilt has held to the view's end second; None with no tilt known
-calc.order_flow.CardView,held_text,text:held_sec,The held seconds as the card says them; with its at-least mark while held_open
+calc.order_flow.CardView,held_sec_text,text:held_sec,The held seconds as the card says them; with its at-least mark while held_open
 calc.order_flow.CardView,lean_series,ours:calc.order_flow.readout_card,The view's lean sparklines by name: each its LeanSeries
 calc.order_flow.CardView,pct,derived:calc.order_flow.readout_card,The headline: the order book imbalance standing at the view's end second; in percent; None with none known
 calc.order_flow.CardView,pct_text,text:pct,The headline as the screen shows it
@@ -127,7 +127,7 @@ calc.order_flow.CardView,span_bid_text,derived:calc.order_flow._views,How far th
 calc.order_flow.CardView,tilt,derived:calc.order_flow.readout_card,The headline's tilt: BALANCED within the tilt threshold; else BID_HEAVY or OFFER_HEAVY; None with no value
 calc.order_flow.CardView,tilt_text,text:side_word,The side word as running text says it: in lower case
 calc.order_flow.CardView,total_depth,derived:calc.order_flow._views,The bid total plus the ask total; in shares; None when a side has no level
-calc.order_flow.CardView,total_text,text:total_depth,The total as the screen shows it
+calc.order_flow.CardView,total_depth_text,text:total_depth,The total as the screen shows it
 calc.order_flow.DepthPressure,ask_levels,derived:calc.order_flow._book_pressure_curve,The book's best five ask levels; best first; each with the running sum of sizes to it
 calc.order_flow.DepthPressure,bid_levels,derived:calc.order_flow._book_pressure_curve,The book's best five bid levels; best first; each with the running sum of sizes to it
 calc.order_flow.DepthPressure,max_volume,derived:calc.order_flow.compute_book_microstructure,The ladder's scale: the largest size among the levels it draws; None with none
