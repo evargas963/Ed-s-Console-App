@@ -197,7 +197,7 @@ families_said,What each level family the Desk chart switches holds in words; Non
 family,"A level's family by its id: prior_day, extended_hours, opening_range, vwap, value_area or gamma (the terrain's)",ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict|ours:calc.liquidity_value_engine.absent_family|ours:push.levels._carried_rows
 feed_health,The contract's three feeds; its FeedHealth,ours:app.options.order_flow.streaming.get_option_contract_streaming_diagnostics
 feed_service,The Schwab service a feed status row is about,asked:service
-feed_label,"The word of a value's state: LIVE, OFFLINE or NOT LIVE",derived:live_market_plane.live_state
+feed_label,"The word of a value's state: LIVE, OFFLINE or NOT LIVE; a two-book venue's is its first book's that is not live",derived:live_market_plane.live_state|derived:push.book.liquidity_readout
 feed_live,Whether the row's values are updating now: the feed delivering them and their market trading,derived:live_market_plane.live_state
 first,Whether the row is the first of its strike: a second contract at one strike and side has a row of its own,derived:calc.terrain_engine.chain_ladder
 first_ts_recv,The earliest ts_recv among an archive block's rows,ours:stream_spine.CaptureWriter._archive_part
@@ -298,6 +298,7 @@ levels_text,The count of the venue's bid and ask levels in words; shown while a 
 levels_time_ct,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels,derived:server._publish_levels
 levels_ts_utc,The levels' time: the newest time Schwab put on a value they were priced with; in seconds since the epoch,derived:server._publish_levels
 line,"A header line as the header prints it: the counts left out with their names; what to do about the sign-in; the Record's cell title",ours:app.market_data.schwab.streaming.capture.sign_in_line|ours:app.market_data.schwab.streaming.live_ui.left_out_line|ours:stream_spine._record_line
+live,Whether a value is live by the one live rule; a two-book venue only while both its books are,derived:live_market_plane.live_state|derived:push.book.liquidity_readout
 live_price,True on the SPOT card alone: the page draws the price row there; absent on the others,ours:push.confluence._cards
 location_said,Where the price sits among the zones as one sentence: the zone it is inside; else the nearest above and below; None without a price or a zone,derived:push.liquidity._location_said
 look_back_changes,Each option contract changed since the previous look-back checkpoint: its look-back record and newest values,ours:app.options.order_flow.state.OrderFlowState.checkpoint
