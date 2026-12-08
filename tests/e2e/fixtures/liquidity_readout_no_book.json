@@ -68,8 +68,8 @@
     }
   },
   "depth_pressure": {
-    "ask": [],
-    "bid": [],
+    "ask_levels": [],
+    "bid_levels": [],
     "max_volume": null
   },
   "microprice": 760.1822222222222,

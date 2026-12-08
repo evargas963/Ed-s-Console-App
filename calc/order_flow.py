@@ -238,10 +238,10 @@ class PressureLevel(TypedDict):
     `cum` is the size shown from the best level to this one.
     """
 
-    price: float
-    price_text: str | None
-    volume: float
-    volume_text: str | None
+    level_price: float
+    level_price_text: str | None
+    level_size: float
+    level_size_text: str | None
     cum: float
 
 
@@ -256,10 +256,10 @@ def _book_pressure_curve(levels: Levels, max_levels: int) -> list[PressureLevel]
         cum += vol
         out.append(
             {
-                "price": price,
-                "price_text": price_text(price),
-                "volume": vol,
-                "volume_text": count_text(vol),
+                "level_price": price,
+                "level_price_text": price_text(price),
+                "level_size": vol,
+                "level_size_text": count_text(vol),
                 "cum": cum,
             }
         )
@@ -328,8 +328,8 @@ class DepthPressure(TypedDict):
     `max_volume` is the largest size of the levels it draws; None with none.
     """
 
-    bid: list[PressureLevel]
-    ask: list[PressureLevel]
+    bid_levels: list[PressureLevel]
+    ask_levels: list[PressureLevel]
     max_volume: float | None
 
 
@@ -444,8 +444,8 @@ def compute_book_microstructure(data: FlowInput, *, now_ts: float) -> BookMicros
         "spread_pts_text": price_text(spread_pts),
         "depth": _depth_ladder(bid_levels, ask_levels),
         "depth_pressure": {
-            "bid": _book_pressure_curve(bid_levels, OF_BOOK_DEPTH_DEEP),
-            "ask": _book_pressure_curve(ask_levels, OF_BOOK_DEPTH_DEEP),
+            "bid_levels": _book_pressure_curve(bid_levels, OF_BOOK_DEPTH_DEEP),
+            "ask_levels": _book_pressure_curve(ask_levels, OF_BOOK_DEPTH_DEEP),
             # the ladder's scale: the largest size of the levels it draws; None with none
             "max_volume": max(
                 (v for _p, v in bid_levels[:OF_BOOK_DEPTH_DEEP] + ask_levels[:OF_BOOK_DEPTH_DEEP]),

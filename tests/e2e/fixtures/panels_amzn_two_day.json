@@ -76562,77 +76562,77 @@
         }
       },
       "depth_pressure": {
-        "bid": [
+        "bid_levels": [
           {
-            "price": 269.4,
-            "price_text": "269.40",
-            "volume": 20.0,
-            "volume_text": "20",
+            "level_price": 269.4,
+            "level_price_text": "269.40",
+            "level_size": 20.0,
+            "level_size_text": "20",
             "cum": 20.0
           },
           {
-            "price": 269.39,
-            "price_text": "269.39",
-            "volume": 1000.0,
-            "volume_text": "1,000",
+            "level_price": 269.39,
+            "level_price_text": "269.39",
+            "level_size": 1000.0,
+            "level_size_text": "1,000",
             "cum": 1020.0
           },
           {
-            "price": 269.33,
-            "price_text": "269.33",
-            "volume": 40.0,
-            "volume_text": "40",
+            "level_price": 269.33,
+            "level_price_text": "269.33",
+            "level_size": 40.0,
+            "level_size_text": "40",
             "cum": 1060.0
           },
           {
-            "price": 268.95,
-            "price_text": "268.95",
-            "volume": 200.0,
-            "volume_text": "200",
+            "level_price": 268.95,
+            "level_price_text": "268.95",
+            "level_size": 200.0,
+            "level_size_text": "200",
             "cum": 1260.0
           },
           {
-            "price": 268.86,
-            "price_text": "268.86",
-            "volume": 40.0,
-            "volume_text": "40",
+            "level_price": 268.86,
+            "level_price_text": "268.86",
+            "level_size": 40.0,
+            "level_size_text": "40",
             "cum": 1300.0
           }
         ],
-        "ask": [
+        "ask_levels": [
           {
-            "price": 269.46,
-            "price_text": "269.46",
-            "volume": 220.0,
-            "volume_text": "220",
+            "level_price": 269.46,
+            "level_price_text": "269.46",
+            "level_size": 220.0,
+            "level_size_text": "220",
             "cum": 220.0
           },
           {
-            "price": 269.47,
-            "price_text": "269.47",
-            "volume": 120.0,
-            "volume_text": "120",
+            "level_price": 269.47,
+            "level_price_text": "269.47",
+            "level_size": 120.0,
+            "level_size_text": "120",
             "cum": 340.0
           },
           {
-            "price": 269.48,
-            "price_text": "269.48",
-            "volume": 200.0,
-            "volume_text": "200",
+            "level_price": 269.48,
+            "level_price_text": "269.48",
+            "level_size": 200.0,
+            "level_size_text": "200",
             "cum": 540.0
           },
           {
-            "price": 269.5,
-            "price_text": "269.50",
-            "volume": 40.0,
-            "volume_text": "40",
+            "level_price": 269.5,
+            "level_price_text": "269.50",
+            "level_size": 40.0,
+            "level_size_text": "40",
             "cum": 580.0
           },
           {
-            "price": 269.54,
-            "price_text": "269.54",
-            "volume": 200.0,
-            "volume_text": "200",
+            "level_price": 269.54,
+            "level_price_text": "269.54",
+            "level_size": 200.0,
+            "level_size_text": "200",
             "cum": 780.0
           }
         ],

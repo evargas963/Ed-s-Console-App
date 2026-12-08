@@ -838,13 +838,13 @@ def test_a_tickers_book_panel_serves_schwabs_quote_clocks_and_levels_as_sent() -
             assert panel[field] == _as_served(field, content[name]), (venue, field)
         for prefix, side in LEVELS.items():
             tied = _answers(LEVEL, prefix)
-            assert set(tied) == {"price", "volume"}, (prefix, tied)
+            assert set(tied) == {"level_price", "level_size"}, (prefix, tied)
             best_first = sorted(
-                content[prefix.split(".")[-3]], key=lambda level: level[tied["price"]]
+                content[prefix.split(".")[-3]], key=lambda level: level[tied["level_price"]]
             )
             if side == "bid":
                 best_first.reverse()
-            drawn = panel["depth_pressure"][side]
+            drawn = panel["depth_pressure"][f"{side}_levels"]
             assert len(drawn) > 1, (venue, side)
             for level, was_sent in zip(drawn, best_first, strict=False):
                 assert {f: level[f] for f in tied} == {f: was_sent[n] for f, n in tied.items()}

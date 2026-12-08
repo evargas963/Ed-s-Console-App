@@ -65,43 +65,43 @@
     }
   },
   "depth_pressure": {
-    "ask": [
+    "ask_levels": [
       {
         "cum": 44.0,
-        "price": 0.61,
-        "price_text": "0.61",
-        "volume": 44.0,
-        "volume_text": "44"
+        "level_price": 0.61,
+        "level_price_text": "0.61",
+        "level_size": 44.0,
+        "level_size_text": "44"
       },
       {
         "cum": 149.0,
-        "price": 0.62,
-        "price_text": "0.62",
-        "volume": 105.0,
-        "volume_text": "105"
+        "level_price": 0.62,
+        "level_price_text": "0.62",
+        "level_size": 105.0,
+        "level_size_text": "105"
       },
       {
         "cum": 151.0,
-        "price": 0.76,
-        "price_text": "0.76",
-        "volume": 2.0,
-        "volume_text": "2"
+        "level_price": 0.76,
+        "level_price_text": "0.76",
+        "level_size": 2.0,
+        "level_size_text": "2"
       }
     ],
-    "bid": [
+    "bid_levels": [
       {
         "cum": 289.0,
-        "price": 0.58,
-        "price_text": "0.58",
-        "volume": 289.0,
-        "volume_text": "289"
+        "level_price": 0.58,
+        "level_price_text": "0.58",
+        "level_size": 289.0,
+        "level_size_text": "289"
       },
       {
         "cum": 301.0,
-        "price": 0.55,
-        "price_text": "0.55",
-        "volume": 12.0,
-        "volume_text": "12"
+        "level_price": 0.55,
+        "level_price_text": "0.55",
+        "level_size": 12.0,
+        "level_size_text": "12"
       }
     ],
     "max_volume": 289.0

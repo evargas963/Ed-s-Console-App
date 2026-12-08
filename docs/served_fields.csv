@@ -128,8 +128,8 @@ calc.order_flow.CardView,tilt,derived:calc.order_flow.readout_card,The headline'
 calc.order_flow.CardView,tilt_text,text:side_word,The side word as running text says it: in lower case
 calc.order_flow.CardView,total_depth,derived:calc.order_flow._views,The bid total plus the ask total; in shares; None when a side has no level
 calc.order_flow.CardView,total_text,text:total_depth,The total as the screen shows it
-calc.order_flow.DepthPressure,ask,derived:calc.order_flow._book_pressure_curve,The book's best five ask levels; best first; each with the running sum of sizes to it
-calc.order_flow.DepthPressure,bid,derived:calc.order_flow._book_pressure_curve,The book's best five bid levels; best first; each with the running sum of sizes to it
+calc.order_flow.DepthPressure,ask_levels,derived:calc.order_flow._book_pressure_curve,The book's best five ask levels; best first; each with the running sum of sizes to it
+calc.order_flow.DepthPressure,bid_levels,derived:calc.order_flow._book_pressure_curve,The book's best five bid levels; best first; each with the running sum of sizes to it
 calc.order_flow.DepthPressure,max_volume,derived:calc.order_flow.compute_book_microstructure,The ladder's scale: the largest size among the levels it draws; None with none
 calc.order_flow.DepthTotals,ask_total,derived:calc.order_flow._views,The sum of the sizes of the book's best ask levels to this depth; None with no ask level
 calc.order_flow.DepthTotals,ask_total_text,text:ask_total,The ask total as the screen shows it
@@ -146,10 +146,10 @@ calc.order_flow.NoView,side_word,derived:calc.order_flow.readout_card,The book's
 calc.order_flow.NoView,tilt,ours:calc.order_flow.readout_card,Always None: the venue has no end second; so no tilt
 calc.order_flow.NoView,tilt_text,text:side_word,The side word as running text says it: in lower case
 calc.order_flow.PressureLevel,cum,derived:calc.order_flow._book_pressure_curve,The size shown from the side's best level to this one
-calc.order_flow.PressureLevel,price,schwab:streaming.content.*.BIDS.*.BID_PRICE|schwab:streaming.content.*.ASKS.*.ASK_PRICE,The level's price as Schwab sent it: a bid level's BID_PRICE; an ask level's ASK_PRICE
-calc.order_flow.PressureLevel,price_text,text:price,The level's price as the screen shows it
-calc.order_flow.PressureLevel,volume,schwab:streaming.content.*.BIDS.*.TOTAL_VOLUME|schwab:streaming.content.*.ASKS.*.TOTAL_VOLUME,The level's size as Schwab sent it: its TOTAL_VOLUME
-calc.order_flow.PressureLevel,volume_text,text:volume,The level's size as the screen shows it
+calc.order_flow.PressureLevel,level_price,schwab:streaming.content.*.BIDS.*.BID_PRICE|schwab:streaming.content.*.ASKS.*.ASK_PRICE,The level's price as Schwab sent it: a bid level's BID_PRICE; an ask level's ASK_PRICE
+calc.order_flow.PressureLevel,level_price_text,text:level_price,The level's price as the screen shows it
+calc.order_flow.PressureLevel,level_size,schwab:streaming.content.*.BIDS.*.TOTAL_VOLUME|schwab:streaming.content.*.ASKS.*.TOTAL_VOLUME,The level's size as Schwab sent it: its TOTAL_VOLUME
+calc.order_flow.PressureLevel,level_size_text,text:level_size,The level's size as the screen shows it
 calc.order_flow.TopOfBook,ASK_PRICE,schwab:streaming.LevelOneEquity.ASK_PRICE|schwab:streaming.LevelOneOption.ASK_PRICE,The ask price as Schwab last streamed it: a ticker's on LEVELONE_EQUITIES; a contract's on LEVELONE_OPTIONS; None until the stream sends one
 calc.order_flow.TopOfBook,ASK_PRICE_text,text:ASK_PRICE,The ask price as the screen shows it
 calc.order_flow.TopOfBook,ASK_SIZE,schwab:streaming.LevelOneEquity.ASK_SIZE|schwab:streaming.LevelOneOption.ASK_SIZE,The ask size as Schwab last streamed it; in Schwab's unit; None until the stream sends one
