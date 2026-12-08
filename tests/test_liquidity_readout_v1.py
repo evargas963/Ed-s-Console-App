@@ -461,7 +461,7 @@ def test_any_code_in_both_books_counts_once():
                 x["EXCHANGE"] = x["EXCHANGE"].upper()
     r = _readout({"NYSE_BOOK": as_nyse, "NASDAQ_BOOK": newer})
     alone = _readout({"NYSE_BOOK": None, "NASDAQ_BOOK": newer})
-    assert r["COMPOSITE"].status == "ok"
+    assert r["COMPOSITE"].book_status == "ok"
     for view in e.READOUT_VIEWS:
         got, one = r["COMPOSITE"].views[view], alone["COMPOSITE"].views[view]
         assert (got.bid_total, got.ask_total) == (one.bid_total, one.ask_total), view
@@ -523,7 +523,7 @@ def test_a_book_with_no_levels_adds_nothing_to_the_composite():
         assert (comp.bid_total, comp.ask_total) == (one.bid_total, one.ask_total)
     books = {"NYSE_BOOK": {**nyse, "ASKS": []}, "NASDAQ_BOOK": nq}
     r = _readout(books)
-    assert r[e.COMPOSITE].status == "ok"
+    assert r[e.COMPOSITE].book_status == "ok"
     for view in e.READOUT_VIEWS:
         bt, at, _pct = _expected(_merged(books), view)
         got = r[e.COMPOSITE].views[view]
@@ -721,7 +721,7 @@ def test_a_book_with_no_tilt_serves_the_state_that_is_why_as_the_card_says_it():
             assert w["tilt"] is None and (w["side_word"], w["tilt_text"]) == words
     pair = _pair_readout()
     for v, venue in e.readout_card(pair, [], _NO_END)["venues"].items():
-        assert venue["status"] == "ok", v
+        assert venue["book_status"] == "ok", v
         assert all(
             (w["side_word"], w["tilt_text"]) == (None, None) for w in venue["views"].values()
         )
@@ -965,14 +965,14 @@ def test_the_route_serves_the_readout_of_both_books_and_the_composite_live():
         view: push_book.DISAGREE_SAID if opposite else None
         for view, opposite in expected["disagree"].items()
     }
-    assert set(rd["disagree_said"]) == {"1", "3", "5"} and "weights" not in rd["detail"]
+    assert set(rd["disagree_said"]) == {"1", "3", "5"} and "weights" not in rd["explanations"]
     assert (rd["auction"], rd["auction_text"]) == ("NONE", None)
     assert [rd["venues"][v]["source_text"] for v in (*e.BOOK_VENUES, e.COMPOSITE)] == [
         "Schwab NYSE_BOOK · live book",
         "Schwab NASDAQ_BOOK · live book",
         "Schwab NYSE_BOOK + NASDAQ_BOOK · aggregate, newest quote of each exchange",
     ]
-    assert rd["detail"] == e.READOUT_DETAIL
+    assert rd["explanations"] == e.READOUT_DETAIL
     # the readout served is the one the intake computed on the newest book, not a second one
     assert rd["venues"]["COMPOSITE"]["BOOK_TIME"] == readout["COMPOSITE"].BOOK_TIME
     # the payload's own book fields stay the one venue asked for
@@ -1057,7 +1057,7 @@ def test_a_book_that_stopped_is_read_to_its_own_last_book_while_the_other_runs()
 def test_no_book_serves_no_number():
     p = build_readout_payload(rows=[])
     for got in p["readout"]["venues"].values():
-        assert got["status"] == "no_book" and got["touch_pct"] is None
+        assert got["book_status"] == "no_book" and got["touch_pct"] is None
         assert all(v["pct"] is None for v in got["views"].values())
         assert got["no_number_text"] == "No book for this symbol right now"
         assert got["no_number_head"] == "NO BOOK"
@@ -1072,7 +1072,7 @@ def test_a_one_sided_book_shows_the_side_it_has_and_no_percentage():
     nyse = json.loads(json.dumps(_PAIR["NYSE_BOOK"]["content"]))
     nyse["ASKS"] = []
     r = _readout({"NYSE_BOOK": nyse, "NASDAQ_BOOK": None})["NYSE_BOOK"]
-    assert r.status == "one_sided"
+    assert r.book_status == "one_sided"
     assert all(v.pct is None and v.ask_total is None for v in r.views.values())
     assert r.views["5"].bid_total == 800
     assert r.one_sided_text == "Only the bid side has levels in this book: no percentage."
@@ -1083,7 +1083,7 @@ def test_a_book_with_no_levels_says_so_in_words():
     nyse = json.loads(json.dumps(_PAIR["NYSE_BOOK"]["content"]))
     nyse["BIDS"] = nyse["ASKS"] = []
     r = _readout({"NYSE_BOOK": nyse, "NASDAQ_BOOK": None})["NYSE_BOOK"]
-    assert r.status == "empty"
+    assert r.book_status == "empty"
     got = _served(_readout({"NYSE_BOOK": nyse, "NASDAQ_BOOK": None}))["NYSE_BOOK"]
     assert (got["no_number_head"], got["no_number_text"]) == (
         "NO LEVELS",

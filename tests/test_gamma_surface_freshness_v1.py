@@ -100,7 +100,7 @@ def test_the_live_surface_is_served_with_the_live_price():
     surface = surface_of(levels)
     assert "cells" in d, d
     # 2026-09-02 has no /markets answer held: the levels, and so the surface, are not live
-    assert d["source"] == "terrain_live_cache" and d["levels_state"] == "NOT LIVE"
+    assert d["available"] is True and d["levels_state"] == "NOT LIVE"
     assert [c["gex"] for c in d["cells"]] == [c["gex"] for c in surface["cells"]]  # served verbatim
     # computed at the chain's price (the levels' own, snap.spot); the row marked is the live price's
     assert levels.snap.spot == _CRWD["spot"] and "spot" not in d
@@ -208,5 +208,5 @@ def test_fallback_is_labelled_not_live_never_intraday():
     with level_store._lock:
         level_store._levels.pop(tk, None)
     d = _call(tk)
-    assert "source" in d, d
-    assert (d["available"], d["source"]) == (False, "unavailable")
+    assert "available" in d, d
+    assert d["available"] is False

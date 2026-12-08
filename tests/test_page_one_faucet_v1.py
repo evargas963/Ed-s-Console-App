@@ -161,7 +161,7 @@ def test_every_panel_that_serves_a_price_serves_the_live_spot_and_no_other(held)
     assert printed == {}
     # the heatmap, the chain and the bars are drawn, the price's row marked on their rows: no
     # key beside it
-    assert drawn["surface"]["available"] and drawn["chain"]["status"] == "ok"
+    assert drawn["surface"]["available"] and drawn["chain"]["available"] is True
     assert drawn["vanna"]["available"] and drawn["charm"]["available"]
     for kind in ("surface", "chain", "vanna", "charm"):
         assert not {"spot_source", "spot_strike"} & set(drawn[kind]), kind
@@ -526,9 +526,9 @@ def test_the_largest_gex_strike_is_served(held):
         "strikePrice": top.strike,
         "strikePrice_text": strike_text(top.strike),
         "value": top.value,
-        "volume": top.volume,
+        "strike_volume": top.volume,
         "text": dollars_text(top.value),
-        "volume_text": count_text(top.volume),
+        "strike_volume_text": count_text(top.volume),
         "marks": _marks_at(top.strike, held.snap, [r.strike for r in rows]),
     }
 

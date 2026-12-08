@@ -11,6 +11,7 @@
   "book_age_text": "28d",
   "book_feed_label": "OFFLINE",
   "book_said": "OFFLINE \u00b7 Fri 09/25 09:30 AM CT",
+  "book_status": "ok",
   "book_time_ct": "Fri 09/25 09:30 AM CT",
   "book_when_age_text": "Fri 09/25 09:30 AM CT \u00b7 28d",
   "classification": {
@@ -159,21 +160,22 @@
   "readout": {
     "auction": "NONE",
     "auction_text": null,
-    "detail": {
-      "books": "NYSE_BOOK is each exchange's best quote grouped by price, not order depth. NASDAQ_BOOK carries Nasdaq's own quote and market makers' quotes.",
-      "construction": "Aggregate: every exchange's and market maker's quote from the books Schwab sends for this symbol, one per contributor by side; where a contributor quotes in both books (Nasdaq's NSDQ, for SPY and IWM), the copy with the newer quote time Schwab sent; then the shares summed at each distinct price and the best five prices per side. With one book, the aggregate is that book. Never the two books' level totals summed.",
-      "spans": "Top 5 covers different price ranges on the two venues \u2014 the percentages are over different prices, so compare directions, not magnitudes. The top of book is the only like-for-like comparison across venues.",
-      "tilt": "Order book imbalance: the bid shares less the ask shares over the two together, each second, as it is. NEUTRAL under 10%; BUY-HEAVY or SELL-HEAVY from 10% (the line Bookmap's Imbalance indicator changes colour at): direction only, not strength. A flip is a change of side, buy to sell or back."
-    },
     "disagree_said": {
       "1": null,
       "3": null,
       "5": null
     },
+    "explanations": {
+      "books": "NYSE_BOOK is each exchange's best quote grouped by price, not order depth. NASDAQ_BOOK carries Nasdaq's own quote and market makers' quotes.",
+      "construction": "Aggregate: every exchange's and market maker's quote from the books Schwab sends for this symbol, one per contributor by side; where a contributor quotes in both books (Nasdaq's NSDQ, for SPY and IWM), the copy with the newer quote time Schwab sent; then the shares summed at each distinct price and the best five prices per side. With one book, the aggregate is that book. Never the two books' level totals summed.",
+      "spans": "Top 5 covers different price ranges on the two venues \u2014 the percentages are over different prices, so compare directions, not magnitudes. The top of book is the only like-for-like comparison across venues.",
+      "tilt": "Order book imbalance: the bid shares less the ask shares over the two together, each second, as it is. NEUTRAL under 10%; BUY-HEAVY or SELL-HEAVY from 10% (the line Bookmap's Imbalance indicator changes colour at): direction only, not strength. A flip is a change of side, buy to sell or back."
+    },
     "venues": {
       "COMPOSITE": {
         "BOOK_TIME": 1790346600097.0,
         "book_age_text": "28d",
+        "book_status": "ok",
         "book_time_ct": "Fri 09/25 09:30 AM CT",
         "books": ["NYSE_BOOK"],
         "dedup_partial": false,
@@ -186,7 +188,6 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NYSE_BOOK \u00b7 aggregate, newest quote of each exchange \u00b7 book Fri 09/25 09:30 AM CT \u00b7 28d old \u00b7 not live",
-        "status": "ok",
         "touch_flag": null,
         "touch_pct": -11.11111111111111,
         "touch_state": null,
@@ -857,6 +858,7 @@
       "NASDAQ_BOOK": {
         "BOOK_TIME": null,
         "book_age_text": null,
+        "book_status": "no_book",
         "book_time_ct": null,
         "books": null,
         "dedup_partial": null,
@@ -869,7 +871,6 @@
         "no_number_text": "No book for this symbol right now",
         "one_sided_text": null,
         "source_text": "Schwab NASDAQ_BOOK \u00b7 no book for this symbol right now",
-        "status": "no_book",
         "touch_flag": null,
         "touch_pct": null,
         "touch_state": null,
@@ -1540,6 +1541,7 @@
       "NYSE_BOOK": {
         "BOOK_TIME": 1790346600097.0,
         "book_age_text": "28d",
+        "book_status": "ok",
         "book_time_ct": "Fri 09/25 09:30 AM CT",
         "books": null,
         "dedup_partial": null,
@@ -1552,7 +1554,6 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NYSE_BOOK \u00b7 book Fri 09/25 09:30 AM CT \u00b7 28d old \u00b7 not live",
-        "status": "ok",
         "touch_flag": null,
         "touch_pct": -11.11111111111111,
         "touch_state": null,
@@ -2225,7 +2226,6 @@
   "spread_pts": 0.010000000000104592,
   "spread_pts_text": "0.01",
   "state_word": null,
-  "status": "ok",
   "ticker": "SPY",
   "top_feed_label": "OFFLINE",
   "top_of_book": {

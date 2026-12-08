@@ -49,7 +49,7 @@ class Coverage(TypedDict):
     unavailable: int
     state: str
     label: str
-    title: str
+    tooltip: str
 
 
 class StampedColumn(SurfaceColumn):
@@ -105,10 +105,8 @@ class SurfacePanel(LevelsVerdict, SurfaceState):
     """
 
     ticker: str
-    symbol: str
     available: Literal[True]
     reason: None
-    source: str
     chain_basis: str
     expirations: list[StampedColumn]
     strikes: list[float]
@@ -127,8 +125,6 @@ class NoSurface(TypedDict):
 
     ticker: str
     available: Literal[False]
-    symbol: str
-    source: str
     warming: bool
     requested: bool
     reason: str
@@ -160,7 +156,7 @@ def _stream_coverage(cells: list[ShownCell], cols: list[int], expired_only: bool
     `expired_only`: every column drawn has expired). Only cells with a contract count: a strike an
     expiry does not list was never a data point, and has no stream state. Returns the counts by
     cell state, the share live rounded down (100 only when every cell is live), and the header's
-    words: `state`, `label`, `title`.
+    words: `state`, `label`, `tooltip`.
     """
     counts = {"live": 0, "partial": 0, "stale": 0, "pending": 0, "unavailable": 0}
     for cell in cells:
@@ -201,7 +197,7 @@ def _stream_coverage(cells: list[ShownCell], cols: list[int], expired_only: bool
         "unavailable": counts["unavailable"],
         "state": state,
         "label": label,
-        "title": title,
+        "tooltip": title,
     }
 
 
@@ -390,10 +386,8 @@ def gamma_surface_payload(
     return {
         # every cell Schwab listed is drawn: a cell without a value is None, drawn "-"
         "ticker": tk,
-        "symbol": tk,
         "available": True,
         "reason": None,
-        "source": "terrain_live_cache",
         **verdict,
         "chain_basis": live.chain_basis,
         "expirations": columns,
@@ -461,8 +455,6 @@ def _no_surface(
     return {
         "ticker": tk,
         "available": False,
-        "symbol": tk,
-        "source": "unavailable",
         "warming": requested and warming,
         "requested": requested,
         "reason": " — ".join(r for r in why if r),

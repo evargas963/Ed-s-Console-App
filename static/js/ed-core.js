@@ -669,11 +669,11 @@
       esc(orDash(x.zone)) +
       "</span></div>" +
       '<div class="olg-parts"><span>Calls resting <b>' +
-      esc(orDash(x.calls_text)) +
+      esc(orDash(x.calls_reading_text)) +
       "</b></span><span>Puts resting <b>" +
-      esc(orDash(x.puts_text)) +
+      esc(orDash(x.puts_reading_text)) +
       "</b></span><span>Volume <b>" +
-      esc(orDash(x.volume_text)) +
+      esc(orDash(x.volume_reading_text)) +
       "</b></span></div></div>"
     );
   }

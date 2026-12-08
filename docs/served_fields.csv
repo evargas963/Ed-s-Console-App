@@ -24,7 +24,7 @@ app.options.order_flow.history.Cell,bid,schwab:streaming.content.*.BIDS.*.TOTAL_
 app.options.order_flow.history.Cell,bid_text,text:bid,The bid size as the screen shows it
 app.options.order_flow.history.Cell,price,schwab:streaming.content.*.BIDS.*.BID_PRICE|schwab:streaming.content.*.ASKS.*.ASK_PRICE,The price the cell's sizes rest at: a book level's price as Schwab sent it
 app.options.order_flow.history.Cell,price_text,text:price,The price as the screen shows it
-app.options.order_flow.history.Cell,side,derived:app.options.order_flow.history.book_heatmap_for_ticker,The side the cell is drawn as: the one with the larger size
+app.options.order_flow.history.Cell,dominant_side,derived:app.options.order_flow.history.book_heatmap_for_ticker,The side the cell is drawn as: the one with the larger size
 app.options.order_flow.history.Cell,t,derived:app.options.order_flow.history.book_heatmap_for_ticker,The cell's time column: its index among the buckets; from its book's BOOK_TIME
 app.options.order_flow.history.TapeRow,ASK_PRICE,schwab:streaming.LevelOneOption.ASK_PRICE|derived:calc.l1_trade_observation.quote_in_force,The ask of the quote in force when the print traded; as Schwab sent it; None when none is known
 app.options.order_flow.history.TapeRow,ASK_PRICE_text,text:ASK_PRICE,The ask as the screen shows it
@@ -45,10 +45,10 @@ app.options.order_flow.history.TapeRow,TOTAL_VOLUME_text,text:TOTAL_VOLUME,The d
 app.options.order_flow.history.TapeRow,TRADE_TIME_MILLIS,schwab:streaming.LevelOneOption.TRADE_TIME_MILLIS,Schwab's time of the trade; in milliseconds since the epoch; as sent; None when the message carried none
 app.options.order_flow.history.TapeRow,VOLATILITY,schwab:streaming.LevelOneOption.VOLATILITY,The contract's implied volatility as the stream had sent it when the print was kept; None until it sends one
 app.options.order_flow.history.TapeRow,VOLATILITY_text,text:VOLATILITY,The implied volatility as the screen shows it
-app.options.order_flow.history.TapeRow,classification,derived:app.options.order_flow.history.quoted,Where the print landed against the bid and ask of the quote in force: below the bid; at it; inside the spread; at the ask; above it; or no quote when none is known or it is crossed
-app.options.order_flow.history.TapeRow,classification_text,text:classification,Where the print landed in the words of the tape's vs Market column
 app.options.order_flow.history.TapeRow,expiry,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The contract's expiry: the day of Schwab's expirationDate (YYYY-MM-DD); None while no chain the console holds lists it
 app.options.order_flow.history.TapeRow,expiry_text,text:expiry,The expiry as the tape labels it
+app.options.order_flow.history.TapeRow,landed,derived:app.options.order_flow.history.quoted,Where the print landed against the bid and ask of the quote in force: below the bid; at it; inside the spread; at the ask; above it; or no quote when none is known or it is crossed
+app.options.order_flow.history.TapeRow,landed_text,text:landed,Where the print landed in the words of the tape's vs Market column
 app.options.order_flow.history.TapeRow,openInterest,schwab:chains.callExpDateMap.*.openInterest|schwab:chains.putExpDateMap.*.openInterest,The contract's open interest as its chain record holds it; None while no chain the console holds lists it
 app.options.order_flow.history.TapeRow,openInterest_text,text:openInterest,The open interest as the screen shows it
 app.options.order_flow.history.TapeRow,premium,derived:app.options.order_flow.history.tape_row,The print's premium: its price times its size times the contract's multiplier; in dollars; None without a size or a multiplier
@@ -257,7 +257,7 @@ push.book.BookPanel,readout,ours:push.book.liquidity_readout,The Desk Liquidity 
 push.book.BookPanel,spread_pts,derived:calc.order_flow.compute_book_microstructure,The ticker's ask less its bid; in points; None without both
 push.book.BookPanel,spread_pts_text,text:spread_pts,The spread as the screen shows it
 push.book.BookPanel,state_word,ours:push.book.order_flow_microstructure,The book's state as every screen says it when that state is why it has nothing to show; None while it has levels
-push.book.BookPanel,status,ours:calc.order_flow.compute_book_microstructure,ok while a book of the venue is held; no_book otherwise
+push.book.BookPanel,book_status,ours:calc.order_flow.compute_book_microstructure,ok while a book of the venue is held; no_book otherwise
 push.book.BookPanel,ticker,asked:ticker,The ticker the page selected; as its storage key (SPX is $SPX)
 push.book.BookPanel,top_feed_label,derived:live_market_plane.live_state,The state of the ticker's top of book on its price row: LIVE or OFFLINE or NOT LIVE
 push.book.BookPanel,top_of_book,ours:calc.order_flow.compute_book_microstructure,The ticker's bid and ask and their sizes as Schwab last streamed each; each with its text
@@ -265,8 +265,8 @@ push.book.BookPanel,top_outage,derived:live_market_plane.live_state,Why the tick
 push.book.BookPanel,venue,asked:venue,The Schwab book the page asked for: NYSE_BOOK (exchanges) or NASDAQ_BOOK (market makers)
 push.book.LiquidityCard,auction,derived:time_et.auction,The exchange auction window at the card's instant; from Schwab's session for today; None while Schwab's answer for today is not held
 push.book.LiquidityCard,auction_text,text:auction,The auction window as the card says it
-push.book.LiquidityCard,detail,ours:calc.order_flow.readout_card,The card's fixed explanations; by name
 push.book.LiquidityCard,disagree_said,derived:calc.order_flow.readout_card,At each depth: the card's words when the two books' headlines lean opposite ways; None where they do not
+push.book.LiquidityCard,explanations,ours:calc.order_flow.readout_card,The card's fixed explanations; by name
 push.book.LiquidityCard,venues,ours:push.book.liquidity_readout,Each venue on the card: both Schwab books and their aggregate; each its ServedVenue
 push.book.ServedVenue,BOOK_TIME,schwab:streaming.Book.BOOK_TIME,Schwab's time of the venue's newest book message; in milliseconds since the epoch; as sent; the aggregate's is its older book's; None with no book or no time sent
 push.book.ServedVenue,book_age_text,derived:time_et.age_text,The age of the venue's book time at the card's instant as the screen shows it; None with no book time
@@ -282,7 +282,7 @@ push.book.ServedVenue,no_number_head,ours:push.book._no_number,The card's headin
 push.book.ServedVenue,no_number_text,ours:push.book._no_number,The card's line for a venue with no number: why; None when it has one
 push.book.ServedVenue,one_sided_text,derived:calc.order_flow._readout,Which side has no levels as the card says it; when only one side has any; None otherwise
 push.book.ServedVenue,source_text,ours:push.book._source_text,The card's source line for the venue: Schwab's book; then why it has no number; or live; or its time and age and not live
-push.book.ServedVenue,status,derived:calc.order_flow._readout|derived:calc.order_flow.book_readout,The readout's state: ok; one_sided when one side has no levels; empty when neither has; no_book when none is held
+push.book.ServedVenue,book_status,derived:calc.order_flow._readout|derived:calc.order_flow.book_readout,The readout's state: ok; one_sided when one side has no levels; empty when neither has; no_book when none is held
 push.book.ServedVenue,touch_flag,text:touch_state,The touch state as the card flags it; None with neither
 push.book.ServedVenue,touch_pct,derived:calc.order_flow._views,The order book imbalance of each side's best level alone; in percent; None when a side has none
 push.book.ServedVenue,touch_state,derived:calc.order_flow._readout,CROSSED when the best bid is above the best ask; LOCKED when they are equal; None otherwise or with a side missing
@@ -317,7 +317,7 @@ push.chain.ChainPanel,levels_time_ct,derived:server._publish_levels,The time of 
 push.chain.ChainPanel,n_strikes,derived:calc.terrain_engine.chain_ladder,The ladder's distinct strikes; counted; a second contract at one strike and side adds a row and no strike
 push.chain.ChainPanel,none_said,ours:push.chain.chain,What the chain screens say with no row to draw; None with rows
 push.chain.ChainPanel,chain_scope,ours:push.chain.chain,The answer's scope: its kind and the kind as the chain's badge says it
-push.chain.ChainPanel,status,ours:push.chain.chain,Always ok: one expiry's contracts are answered
+push.chain.ChainPanel,available,ours:push.chain.chain,Always true: one expiry's contracts are answered
 push.chain.ChainPanel,ticker,asked:ticker,The ticker the page selected; as its storage key (SPX is $SPX)
 push.chain.ChainScope,kind,ours:push.chain.chain,The scope's kind: always complete_single_expiry; every contract of one expiry
 push.chain.ChainScope,kind_text,text:kind,The kind as the chain's badge says it: complete (ALL)
@@ -330,7 +330,7 @@ push.chain.NoChain,levels_state,derived:push.verdict.terrain_staleness,The level
 push.chain.NoChain,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
 push.chain.NoChain,none_said,ours:push.chain.chain,What the chain screens say with no chain to answer from; its reason in it
 push.chain.NoChain,chain_scope,ours:push.chain.chain,The answer's scope: unavailable and why there is no chain
-push.chain.NoChain,status,ours:push.chain.chain,Always unavailable: no chain to answer from
+push.chain.NoChain,available,ours:push.chain.chain,Always false: no chain to answer from
 push.chain.NoChain,ticker,asked:ticker,The ticker the page selected; as its storage key (SPX is $SPX)
 push.chain.NoChainScope,kind,ours:push.chain.chain,The scope's kind: always unavailable
 push.chain.NoChainScope,kind_text,text:kind,The kind as the chain's badge says it: unavailable
@@ -359,7 +359,7 @@ push.confluence.Card,live_price,ours:push.confluence._cards,True on the SPOT car
 push.confluence.Card,sub,derived:calc.confluence_composite.distance,The line beneath: the level's distance from the live price in dollars and implied moves with what it is; the minutes to the close on the pin; None when not known
 push.confluence.Card,tone,derived:calc.terrain_read.build_terrain_read,The regime card's tone: neg in negative gamma and pos in positive; None on every other card and when the gamma is not known
 push.confluence.Card,value,derived:calc.terrain_read.build_terrain_read|derived:calc.math_levels.gamma_flip_from_profile|derived:calc.terrain_engine.compute_terrain,The card's value as the screen shows it: the regime's words or the flip's price or the pin's price or the expiry's at-the-money volatility; None on the SPOT card and when not known
-push.confluence.Centre,centre,ours:push.confluence._held_window,The strike the rows are centred on: the one the page asked with while the live price lies within the rows; else the strike nearest the price; None with no strike
+push.confluence.Centre,centre,derived:calc.terrain_engine.strike_window,The strike the rows are centred on: the one the page asked with while the live price lies within the rows; else the strike nearest the price; None with no strike
 push.confluence.Family,text,derived:calc.confluence_composite.family_votes,What the family measured and how it voted in words; or why it has no vote
 push.confluence.Family,title,ours:push.confluence._headline,The family's card title: what it read
 push.confluence.Family,tone,derived:calc.confluence_composite.family_votes,The vote's tone: neg for wider and continuing; pos for calmer and reverting; None with no vote
@@ -498,7 +498,7 @@ push.contract.ContractPanel,quote_time_ct,schwab:streaming.LevelOneOption.QUOTE_
 push.contract.ContractPanel,quote_when_age_text,text:quote_time_ct,The quote's time with its age as the screen shows them; either alone when the other is missing; None with neither
 push.contract.ContractPanel,spread_pts,derived:calc.order_flow.compute_book_microstructure,The contract's ask less its bid; in points; None without both
 push.contract.ContractPanel,spread_pts_text,text:spread_pts,The spread as the screen shows it
-push.contract.ContractPanel,status,ours:calc.order_flow.compute_book_microstructure,ok while a book of the contract is held; no_book otherwise
+push.contract.ContractPanel,book_status,ours:calc.order_flow.compute_book_microstructure,ok while a book of the contract is held; no_book otherwise
 push.contract.ContractPanel,streaming_plane,ours:app.options.order_flow.streaming.get_option_contract_streaming_diagnostics,Whether the daemon streams the contract and is receiving it; with the Flow panel's badge and each feed's state
 push.contract.ContractPanel,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,Schwab's strike of the contract as its chain record holds it; as sent; None while no chain the console holds lists it
 push.contract.ContractPanel,strikePrice_text,text:strikePrice,The contract's strike as the screen shows it: to the cent; no trailing zeros; None while no chain the console holds lists it
@@ -511,7 +511,7 @@ push.desk.CrossItem,badge,derived:push.desk.desk_events_payload,The cross's numb
 push.desk.CrossItem,detail,ours:push.desk._cross_items,The level's price and the price at the cross as the screen shows them
 push.desk.CrossItem,dir,derived:calc.terrain_read.crossed,The cross's direction: up or down
 push.desk.CrossItem,dom,ours:push.desk._cross_items,Always LEVELS: the item's domain
-push.desk.CrossItem,key,ours:push.desk._cross_items,What tells the item from every other: its cross's id
+push.desk.CrossItem,item_key,ours:push.desk._cross_items,What tells the item from every other: its cross's id
 push.desk.CrossItem,marker,derived:push.desk.desk_events_payload,Whether the chart marks the cross: the newest cross at each level; for the newest six levels
 push.desk.CrossItem,marker_said,ours:push.desk._cross_items,The marker's words: the direction crossed
 push.desk.CrossItem,price,derived:calc.terrain_read.crossed,The price of the level crossed
@@ -534,7 +534,7 @@ push.desk.QueueItem,badge,ours:push.desk._item,The item's mark: a dot; it is not
 push.desk.QueueItem,detail,ours:push.desk._terrain_items,The wall by name with its price; or why the levels are stale; None when there is nothing to add
 push.desk.QueueItem,dir,ours:push.desk._terrain_items,The breach's direction: up through Gamma Call or down through Gamma Put; None for stale levels
 push.desk.QueueItem,dom,ours:push.desk._terrain_items,The item's domain: OPTIONS for a wall breached or DATA for stale levels
-push.desk.QueueItem,key,ours:push.desk._terrain_items,What tells the item from every other: cw or pw (a wall breached) or ls (stale levels)
+push.desk.QueueItem,item_key,ours:push.desk._terrain_items,What tells the item from every other: cw or pw (a wall breached) or ls (stale levels)
 push.desk.QueueItem,src,ours:push.desk._terrain_items,Always gamma levels: where the item comes from
 push.desk.QueueItem,time_ct,text:ts,The event's time as the screen shows it; in Central Time; None with no time
 push.desk.QueueItem,title,derived:calc.terrain_engine.price_relations|derived:push.verdict.terrain_staleness,The item's words: that the price is through a wall (the wall's state is breached) or that the gamma levels are stale
@@ -542,12 +542,12 @@ push.desk.QueueItem,ts,derived:server._publish_levels,The levels' time: the even
 push.desk.QueueItem,warn,ours:push.desk._terrain_items,Whether the item is a warning: true for stale levels
 push.experimental.ExperimentalTab,records,derived:open_gap.open_gap_record,The ticker's open-gap record as the tab shows it; one GapRecord; none until Schwab's two bar answers have arrived with an open that counts
 push.experimental.ExperimentalTab,ticker,asked:ticker,The ticker the page selected; as its storage key (SPX is $SPX)
-push.experimental.ExperimentalTab,today,ours:push.experimental._today_served,Today's card; its TodayCard
+push.experimental.ExperimentalTab,today_open,ours:push.experimental._today_served,Today's card; its TodayCard
 push.experimental.GapFollowed,band_left,derived:open_gap.open_gap_record,The interval's low end; in percent of the bar's width
 push.experimental.GapFollowed,band_width,derived:open_gap.open_gap_record,The interval's width; in percent of the bar's width
 push.experimental.GapFollowed,count_text,derived:open_gap.open_gap_record,How many of that direction's opens followed the gap; of how many; in words
-push.experimental.GapFollowed,line,derived:open_gap.open_gap_record,The same count and share and interval as the one line the other direction is shown by
 push.experimental.GapFollowed,range_text,derived:open_gap.open_gap_record,The share's 95% interval as the screen shows it
+push.experimental.GapFollowed,reference_said,derived:open_gap.open_gap_record,The same count and share and interval as the one line the other direction is shown by
 push.experimental.GapFollowed,share_pct,derived:open_gap.open_gap_record,The share; in percent of the bar's width
 push.experimental.GapFollowed,share_text,derived:open_gap.open_gap_record,The share of that direction's opens whose first 5 minutes followed the gap as the screen shows it
 push.experimental.GapFollowed,title,ours:push.experimental._followed_served,The block's heading: the gap's direction and that the first 5 minutes went the same way
@@ -584,7 +584,7 @@ push.levels.CarriedLevelRow,family,ours:push.levels._carried_rows,Always gamma: 
 push.levels.CarriedLevelRow,from_spot_text,text:distance,The distance and side in words as the screen shows them; None with no live price
 push.levels.CarriedLevelRow,id,ours:push.levels._carried_rows,The level's id among the terrain's option levels (call_wall; put_wall; gamma_flip and the rest)
 push.levels.CarriedLevelRow,label,ours:push.levels._carried_rows,The level's industry name as the screen shows it
-push.levels.CarriedLevelRow,note,derived:push.levels.pin_note,The OI Pin's hover note: what it is and the price's distance from it; None for every other level and without that strike
+push.levels.CarriedLevelRow,pin_note,derived:push.levels.pin_note,The OI Pin's hover note: what it is and the price's distance from it; None for every other level and without that strike
 push.levels.CarriedLevelRow,price,derived:calc.terrain_engine.compute_terrain,The level's price as the terrain computed it from Schwab's option values; a level not known has no row
 push.levels.CarriedLevelRow,price_text,text:price,The level's price as the screen shows it
 push.levels.CarriedLevelRow,provenance,ours:push.levels._carried_rows,Where the level comes from; its CarriedProvenance
@@ -592,7 +592,6 @@ push.levels.CarriedLevelRow,reference_line,ours:push.levels._placed,Always false
 push.levels.CarriedLevelRow,short,ours:push.levels._carried_rows,The same name: the terrain's levels have no shorter one
 push.levels.CarriedLevelRow,side,derived:calc.terrain_read.level_side,Which side of the live price the level is on: above or below or at; None with no live price
 push.levels.CarriedLevelRow,staleness,ours:push.levels._stamp,The terrain's own time; its LevelStamp
-push.levels.CarriedProvenance,carried,ours:push.levels._carried_rows,Always true: the level is the terrain's and is carried here
 push.levels.CarriedProvenance,producer,ours:push.levels._carried_rows,The function that computes the terrain's levels; by name
 push.levels.LevelStamp,as_of_time_ct,schwab:streaming.ChartEquity.CHART_TIME_MILLIS|schwab:pricehistory.candles.*.datetime|derived:server._publish_levels,The level's own time as the screen shows it; in Central Time: a session level's is Schwab's time of the newest bar its snapshot read; a terrain level's the levels' time; None when unknown
 push.levels.LevelsPanel,bar_source,ours:calc.liquidity_value_engine.build_price_level_snapshot,Where the snapshot's bars come from in words; None with no snapshot
@@ -641,7 +640,7 @@ push.levels.SameDayRow,carried,derived:calc.terrain_engine.compute_terrain,The w
 push.levels.SameDayRow,carried_text,text:carried,The whole book's level as the screen shows it
 push.levels.SameDayRow,id,ours:push.levels._same_day_rows,The level's id among the same-day levels
 push.levels.SameDayRow,label,ours:push.levels._same_day_rows,The level's industry name as the screen shows it
-push.levels.SameDayRow,note,ours:push.levels.same_day_note,The same-day levels' hover note: that they are modeled from the next expiry when none expires today; and which contracts could not be priced; None with neither
+push.levels.SameDayRow,same_day_note,ours:push.levels.same_day_note,The same-day levels' hover note: that they are modeled from the next expiry when none expires today; and which contracts could not be priced; None with neither
 push.levels.SameDayRow,price,derived:calc.terrain_engine.same_day_levels,The level on the 0DTE basis: from the nearest listed expiry's contracts alone; None when not known or before any levels
 push.levels.SameDayRow,price_text,text:price,The 0DTE level as the screen shows it
 push.levels.SameDayRow,staleness,ours:push.levels._stamp,The terrain's own time; its LevelStamp
@@ -704,7 +703,7 @@ push.news.NewsItem,time_ct,schwab:streaming.content.*.1,"The story's own time as
 push.news.NewsLine,items,derived:state.news_store.take,"The stories the line holds, newest first"
 push.news.NewsLine,left_out,derived:state.news_store.take,"The line's rule and the count of messages it left out since the program started, in a sentence"
 push.option_book.BarScales,resting,derived:calc.option_book.scales,The largest resting size of the rows shown: the full length of a resting bar; None when no row has one
-push.option_book.BarScales,volume,derived:calc.option_book.scales,The largest volume of the rows shown: the full length of a volume bar; None when no row has one
+push.option_book.BarScales,max_volume,derived:calc.option_book.scales,The largest volume of the rows shown: the full length of a volume bar; None when no row has one
 push.option_book.NoOptionBook,available,ours:push.option_book.option_book,Always false: the expiry has no contract to show
 push.option_book.NoOptionBook,expiry,asked:expiry|derived:calc.terrain_engine.front_expiry,The expiry asked for; else the chain's front expiry; None with neither
 push.option_book.NoOptionBook,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
@@ -741,26 +740,26 @@ push.option_book.ServedBookRow,put,ours:push.option_book._served_leg,The put lis
 push.option_book.ServedBookRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price: its call's and its put's strikePrice as sent
 push.option_book.ServedBookRow,strikePrice_text,text:strikePrice,The strike as the screen shows it: to the cent with no trailing zeros
 push.option_book.ServedBookRow,summed,derived:calc.option_book.summary,Whether the row is in the summary: its call and its put both have a book
-push.option_book.ServedLean,calls,derived:calc.option_book.lean,The calls' reading: resting bid less resting ask over their sum; -1 to +1; None when not known
-push.option_book.ServedLean,calls_text,text:calls,The calls' reading as the screen shows it: signed; to two decimals
+push.option_book.ServedLean,calls_reading,derived:calc.option_book.lean,The calls' reading: resting bid less resting ask over their sum; -1 to +1; None when not known
+push.option_book.ServedLean,calls_reading_text,text:calls_reading,The calls' reading as the screen shows it: signed; to two decimals
 push.option_book.ServedLean,needle_deg,derived:calc.option_book.lean,The gauge needle's angle from upright; in degrees; positive to the right; None with no lean
-push.option_book.ServedLean,puts,derived:calc.option_book.lean,The puts' reading: resting ask less resting bid over their sum; put buyers waiting read as defensive; -1 to +1; None when not known
-push.option_book.ServedLean,puts_text,text:puts,The puts' reading as the screen shows it: signed; to two decimals
+push.option_book.ServedLean,puts_reading,derived:calc.option_book.lean,The puts' reading: resting ask less resting bid over their sum; put buyers waiting read as defensive; -1 to +1; None when not known
+push.option_book.ServedLean,puts_reading_text,text:puts_reading,The puts' reading as the screen shows it: signed; to two decimals
 push.option_book.ServedLean,value,derived:calc.option_book.lean,The options lean: the plain average of its three readings; -1 to +1; None unless all three are known
 push.option_book.ServedLean,value_text,text:value,The lean as the screen shows it: signed; to two decimals
-push.option_book.ServedLean,volume,derived:calc.option_book.lean,The volume reading: the calls' volume today less the puts' over their sum; -1 to +1; None when not known
-push.option_book.ServedLean,volume_text,text:volume,The volume reading as the screen shows it: signed; to two decimals
+push.option_book.ServedLean,volume_reading,derived:calc.option_book.lean,The volume reading: the calls' volume today less the puts' over their sum; -1 to +1; None when not known
+push.option_book.ServedLean,volume_reading_text,text:volume_reading,The volume reading as the screen shows it: signed; to two decimals
 push.option_book.ServedLean,zone,derived:calc.option_book.lean,The lean's zone by name; None with no lean
 push.option_book.ServedLean,zone_index,derived:calc.option_book.lean,The zone's place among the panel's zones; None with no lean
-push.option_book.ServedLeg,ask,derived:calc.option_book.leg,The contract's resting ask: the sum of TOTAL_VOLUME over every ask level of its newest OPTIONS_BOOK; 0 with no ask level; None while no book is held
-push.option_book.ServedLeg,ask_text,text:ask,The resting ask as the screen shows it
-push.option_book.ServedLeg,bid,derived:calc.option_book.leg,The contract's resting bid: the sum of TOTAL_VOLUME over every bid level of its newest OPTIONS_BOOK; 0 with no bid level; None while no book is held
-push.option_book.ServedLeg,bid_text,text:bid,The resting bid as the screen shows it
 push.option_book.ServedLeg,book_live,derived:live_market_plane.live_state,Whether the contract's book is live by the one live rule; None while no book is held
 push.option_book.ServedLeg,book_when_text,schwab:streaming.Book.BOOK_TIME|derived:time_et.age_text,The time of the contract's newest book as Schwab sent it; in Central Time; with its age; None with no book or no time sent
+push.option_book.ServedLeg,contract_volume,schwab:chains.callExpDateMap.*.totalVolume|schwab:chains.putExpDateMap.*.totalVolume|schwab:quotes.quote.totalVolume|schwab:streaming.LevelOneOption.TOTAL_VOLUME,The contract's volume today as the chain screens show it: the stream's or its /quotes answer's; whichever Schwab timed newest; /chains' until one has a value; None with none
+push.option_book.ServedLeg,contract_volume_text,text:contract_volume,The volume as the screen shows it
+push.option_book.ServedLeg,resting_ask,derived:calc.option_book.leg,The contract's resting ask: the sum of TOTAL_VOLUME over every ask level of its newest OPTIONS_BOOK; 0 with no ask level; None while no book is held
+push.option_book.ServedLeg,resting_ask_text,text:resting_ask,The resting ask as the screen shows it
+push.option_book.ServedLeg,resting_bid,derived:calc.option_book.leg,The contract's resting bid: the sum of TOTAL_VOLUME over every bid level of its newest OPTIONS_BOOK; 0 with no bid level; None while no book is held
+push.option_book.ServedLeg,resting_bid_text,text:resting_bid,The resting bid as the screen shows it
 push.option_book.ServedLeg,symbol,schwab:chains.callExpDateMap.*.symbol|schwab:chains.putExpDateMap.*.symbol,The contract's option symbol as Schwab listed it
-push.option_book.ServedLeg,volume,schwab:chains.callExpDateMap.*.totalVolume|schwab:chains.putExpDateMap.*.totalVolume|schwab:quotes.quote.totalVolume|schwab:streaming.LevelOneOption.TOTAL_VOLUME,The contract's volume today as the chain screens show it: the stream's or its /quotes answer's; whichever Schwab timed newest; /chains' until one has a value; None with none
-push.option_book.ServedLeg,volume_text,text:volume,The volume as the screen shows it
 push.option_book.ServedSplit,left,derived:calc.option_book.summary,The bar's left total over the rows summed: resting bid; or the calls' volume; None when not known
 push.option_book.ServedSplit,left_share,derived:calc.option_book.summary,The left total's share of the two; 0 to 1; None unless both are known and their sum is above 0
 push.option_book.ServedSplit,left_share_text,text:left_share,The left share as the screen shows it
@@ -769,14 +768,14 @@ push.option_book.ServedSplit,right,derived:calc.option_book.summary,The bar's ri
 push.option_book.ServedSplit,right_share,derived:calc.option_book.summary,The right total's share of the two; 0 to 1; None unless both are known and their sum is above 0
 push.option_book.ServedSplit,right_share_text,text:right_share,The right share as the screen shows it
 push.option_book.ServedSplit,right_text,text:right,The right total as the screen shows it
-push.option_book.ServedSummary,calls,ours:push.option_book._served_split,The calls' bar: resting bid against resting ask; its ServedSplit
+push.option_book.ServedSummary,calls_bar,ours:push.option_book._served_split,The calls' bar: resting bid against resting ask; its ServedSplit
 push.option_book.ServedSummary,left_out_text,derived:calc.option_book.summary,How many rows shown the summary leaves out in words; None when it leaves none out
-push.option_book.ServedSummary,puts,ours:push.option_book._served_split,The puts' bar: resting bid against resting ask; its ServedSplit
+push.option_book.ServedSummary,puts_bar,ours:push.option_book._served_split,The puts' bar: resting bid against resting ask; its ServedSplit
 push.option_book.ServedSummary,summed_text,derived:calc.option_book.summary,Which strikes the summary sums in words: those whose call and put both have a Schwab book
-push.option_book.ServedSummary,volume,ours:push.option_book._served_split,The volume bar: the calls' volume today against the puts'; its ServedSplit
+push.option_book.ServedSummary,volume_bar,ours:push.option_book._served_split,The volume bar: the calls' volume today against the puts'; its ServedSplit
 push.strike_bars.StrikeBarPanel,available,ours:push.strike_bars.strike_bar_payload,Whether there is a bar to draw: the expiry has a row
 push.strike_bars.StrikeBarPanel,expiry,asked:expiry,The expiry the page chose; None for every expiry
-push.strike_bars.StrikeBarPanel,left_out,ours:push.strike_rows.left_out_said,Which contracts the sums leave out in sentences: settled ones; ones that cannot be priced; ones with no open interest sent; None when none
+push.strike_bars.StrikeBarPanel,left_out_said,ours:push.strike_rows.left_out_said,Which contracts the sums leave out in sentences: settled ones; ones that cannot be priced; ones with no open interest sent; None when none
 push.strike_bars.StrikeBarPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
 push.strike_bars.StrikeBarPanel,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
 push.strike_bars.StrikeBarPanel,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
@@ -799,8 +798,8 @@ push.strike_rows.ServedRow,strikePrice,schwab:chains.callExpDateMap.*.strikePric
 push.strike_rows.ServedRow,strikePrice_text,text:strikePrice,The strike as the screen shows it
 push.strike_rows.ServedRow,text,text:value,The net GEX as the screen shows it; in dollars; None when not known
 push.strike_rows.ServedRow,value,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net gamma exposure; in dollars per 1% move; None when not known
-push.strike_rows.ServedRow,volume,derived:calc.math_exposure_core.strike_total_volume,The strike's option volume this session: its calls' and puts' as Schwab sent them summed; None when one is not known
-push.strike_rows.ServedRow,volume_text,text:volume,The volume as the screen shows it
+push.strike_rows.ServedRow,strike_volume,derived:calc.math_exposure_core.strike_total_volume,The strike's option volume this session: its calls' and puts' as Schwab sent them summed; None when one is not known
+push.strike_rows.ServedRow,strike_volume_text,text:strike_volume,The volume as the screen shows it
 push.strike_rows.ServedValue,marks,ours:push.strike_rows.served,The marks the row carries: each kind whose strike is the row's; each its Mark
 push.strike_rows.ServedValue,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price as Schwab listed it
 push.strike_rows.ServedValue,strikePrice_text,text:strikePrice,The strike as the screen shows it
@@ -817,14 +816,14 @@ push.strikes.GexRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwa
 push.strikes.GexRow,strikePrice_text,text:strikePrice,The strike as the screen shows it
 push.strikes.GexRow,text,text:value,The net GEX as the screen shows it; in dollars; None when not known
 push.strikes.GexRow,value,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net gamma exposure; in dollars per 1% move; None when not known
-push.strikes.GexRow,volume,derived:calc.math_exposure_core.strike_total_volume,The strike's option volume this session: its calls' and puts' as Schwab sent them summed; None when one is not known
-push.strikes.GexRow,volume_text,text:volume,The volume as the screen shows it
+push.strikes.GexRow,strike_volume,derived:calc.math_exposure_core.strike_total_volume,The strike's option volume this session: its calls' and puts' as Schwab sent them summed; None when one is not known
+push.strikes.GexRow,strike_volume_text,text:strike_volume,The volume as the screen shows it
 push.strikes.GexView,centre,derived:calc.terrain_engine.strike_window,The strike the window's rows are centred on: the one the page panned to; else the listed strike nearest the live price; None with no strike
 push.strikes.GexView,centre_text,text:centre,The centre strike as the screen shows it
 push.strikes.GexView,max_abs,derived:push.strike_rows.windowed,The largest magnitude of net GEX in the window: the bar and colour scale; None when no value is known
 push.strikes.GexView,max_abs_with_prior,derived:push.strikes._scale_with_prior,The largest magnitude the migration panel draws: today's and the prior day's of the strikes in the window; None when none has a value
 push.strikes.GexView,note,ours:push.strike_rows.window,Why the rows are not around the price: no live price and no pan; None when they are
-push.strikes.MeasureWindow,left_out,ours:push.strike_rows.left_out_said,Which contracts the profile's sums leave out in sentences; None when none; always None for open interest
+push.strikes.MeasureWindow,left_out_said,ours:push.strike_rows.left_out_said,Which contracts the profile's sums leave out in sentences; None when none; always None for open interest
 push.strikes.MeasureWindow,max_abs_row,derived:push.strike_rows.max_abs_served,The profile's row with the largest magnitude of every strike; on screen or not; None with none above 0
 push.strikes.MeasureWindow,rows,derived:calc.terrain_engine.strike_window,The profile's rows in the window as the page draws them; each its ServedValue
 push.strikes.MeasureWindow,view,derived:calc.terrain_engine.strike_window,The window's view; its BarView
@@ -843,14 +842,14 @@ push.strikes.ShownMigration,busiest_where_said,text:busiest_vs_walls,Where the b
 push.strikes.ShownMigration,compared,derived:calc.terrain_engine.positioning_migration,Whether any strike has a net GEX on both days
 push.strikes.ShownMigration,grew,derived:calc.terrain_engine.positioning_migration,The two strikes whose net GEX grew most since the prior session
 push.strikes.ShownMigration,moved_said,text:grew|text:shrank,Where gamma grew and shrank most as one sentence; None while nothing is compared
-push.strikes.ShownMigration,note,ours:push.strikes._not_compared,Why the migration compares no strike: no prior day held; the prior chain not listing the expiry; or no strike on both days; None when it compares
+push.strikes.ShownMigration,migration_note,ours:push.strikes._not_compared,Why the migration compares no strike: no prior day held; the prior chain not listing the expiry; or no strike on both days; None when it compares
 push.strikes.ShownMigration,shrank,derived:calc.terrain_engine.positioning_migration,The two strikes whose net GEX shrank most since the prior session
 push.strikes.ShownMigration,volume_total,derived:calc.terrain_engine.positioning_migration,The session's option volume over every strike; None when not known
 push.strikes.ShownMigration,volume_zero_text,ours:push.strikes._shown_migration,What a session volume of 0 means in words: by whether the levels are stale; None unless the volume is 0
 push.strikes.ShownMigration,warming_said,ours:push.strikes._shown_migration,That the migration is warming up while it compares nothing; None when it compares
 push.strikes.StrikesPanel,expiry,asked:expiry,The expiry the page chose; None for every expiry
 push.strikes.StrikesPanel,expiry_text,text:expiry,The expiry as the screen names it: MM/DD/YYYY; All Expirations for every expiry
-push.strikes.StrikesPanel,left_out,ours:push.strike_rows.left_out_said,Which contracts the GEX sums leave out in sentences; None when none
+push.strikes.StrikesPanel,left_out_said,ours:push.strike_rows.left_out_said,Which contracts the GEX sums leave out in sentences; None when none
 push.strikes.StrikesPanel,level_moves_said,derived:calc.terrain_engine.level_moves,The moves of Gamma Call and Gamma Put and Gamma Flip since the prior close as one sentence; a level with a day not known left out; None with none known
 push.strikes.StrikesPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
 push.strikes.StrikesPanel,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
@@ -871,7 +870,7 @@ push.surface.Coverage,partial,derived:push.surface._stream_coverage,How many of 
 push.surface.Coverage,pending,derived:push.surface._stream_coverage,How many of them the daemon holds with no tick landed yet
 push.surface.Coverage,stale,derived:push.surface._stream_coverage,How many of them have streamed but are not delivered now
 push.surface.Coverage,state,derived:push.surface._stream_coverage,The header chip's state: live (every cell on screen) or partial or warming (no cell has a contract yet) or expired (every column drawn has)
-push.surface.Coverage,title,derived:push.surface._stream_coverage,The chip's tooltip: how many cells stream and how many are in each other state
+push.surface.Coverage,tooltip,derived:push.surface._stream_coverage,The chip's tooltip: how many cells stream and how many are in each other state
 push.surface.Coverage,unavailable,derived:push.surface._stream_coverage,How many of them the daemon does not stream
 push.surface.HeatView,centre,derived:calc.terrain_engine.strike_window,The strike the window's rows are centred on: the one the page panned to; else the listed strike nearest the live price; None with no strike
 push.surface.HeatView,centre_text,text:centre,The centre strike as the screen shows it
@@ -885,8 +884,6 @@ push.surface.NoSurface,banner_said,ours:push.surface._no_surface,The heatmap's b
 push.surface.NoSurface,none_said,ours:push.surface._no_surface,The heatmap's heading with no surface
 push.surface.NoSurface,reason,ours:push.surface._no_surface,Why there is no live surface in words: the daemon not reporting; the ticker off the watchlist; or the levels' own reasons
 push.surface.NoSurface,requested,ours:push.surface._no_surface,Whether a page shows the ticker
-push.surface.NoSurface,source,ours:push.surface._no_surface,Always unavailable: nothing stands in for the live surface
-push.surface.NoSurface,symbol,asked:ticker,The same ticker
 push.surface.NoSurface,ticker,asked:ticker,The ticker the page selected; as the levels' own key (SPX is $SPX)
 push.surface.NoSurface,warming,ours:push.surface._no_surface,Whether a page shows the ticker and its chain is coming: it is on the watchlist
 push.surface.ShownCell,contracts,schwab:chains.callExpDateMap.*.symbol|schwab:chains.putExpDateMap.*.symbol,The contracts behind the cell in each column drawn: every call's and every put's symbol as Schwab listed it; its CellContracts
@@ -920,11 +917,9 @@ push.surface.SurfacePanel,levels_time_ct,derived:server._publish_levels,The time
 push.surface.SurfacePanel,missing_said,ours:push.surface.gamma_surface_payload,What the heatmap says when the selected expiry is not in the surface; None while it is
 push.surface.SurfacePanel,no_expiry,ours:server.project_gamma_surface,How many contracts Schwab sent with a missing or malformed expiry: no column holds them
 push.surface.SurfacePanel,reason,ours:push.surface.gamma_surface_payload,Always None: nothing is missing
-push.surface.SurfacePanel,source,ours:push.surface.gamma_surface_payload,Always terrain_live_cache: the grid the published levels hold
 push.surface.SurfacePanel,stream_by_expiry,derived:server._stamp_gamma_surface_cell_stream_state,Each column's stream state from its cells'; by expiry
 push.surface.SurfacePanel,strikes,derived:calc.terrain_engine.strike_window,The strikes of the rows in the window; ascending
 push.surface.SurfacePanel,surface_seq,ours:server._publish_levels,The grid's revision: new with every publication and restamp
-push.surface.SurfacePanel,symbol,asked:ticker,The same ticker
 push.surface.SurfacePanel,ticker,asked:ticker,The ticker the page selected; as the levels' own key (SPX is $SPX)
 push.surface.SurfacePanel,view,ours:push.surface._surface_view,The heatmap's view; its HeatView
 push.tape.NoTape,available,ours:push.tape._no_tape,Always false: there is no tape to show
@@ -1112,7 +1107,7 @@ state.level_store.CellContracts,put,schwab:chains.putExpDateMap.*.symbol,Every p
 state.level_store.CellStream,call,derived:server._stamp_gamma_surface_cell_stream_state,The call side on the stream; its StreamLeg; absent where no call is listed
 state.level_store.CellStream,put,derived:server._stamp_gamma_surface_cell_stream_state,The put side on the stream; its StreamLeg; absent where no put is listed
 state.level_store.CellStream,state,derived:server._stamp_gamma_surface_cell_stream_state,The cell's stream state from its legs': live when all are; partial when some are; else stale or pending or unavailable
-state.level_store.CellStream,title,derived:server._stamp_gamma_surface_cell_stream_state,The cell's tooltip when it is not live: its state in words with when Schwab last sent it; None for a live cell
+state.level_store.CellStream,tooltip,derived:server._stamp_gamma_surface_cell_stream_state,The cell's tooltip when it is not live: its state in words with when Schwab last sent it; None for a live cell
 state.level_store.StreamLeg,at,derived:server._stamp_gamma_surface_cell_stream_state,When Schwab last sent the oldest of the side's contracts a streamed value; in seconds since the epoch; None when none is known
 state.level_store.StreamLeg,state,derived:server._stamp_gamma_surface_cell_stream_state,The side's stream state over its contracts: live or partial or stale or pending or unavailable
 state.level_store.StreamLeg,symbols,schwab:chains.callExpDateMap.*.symbol|schwab:chains.putExpDateMap.*.symbol,The side's contracts by symbol as Schwab listed them

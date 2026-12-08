@@ -100,7 +100,7 @@ def _data() -> dict:
 
 def test_top_of_book_is_native():
     m = _micro(_data(), now_ts=1787233772.0)
-    assert m["status"] == "ok"
+    assert m["book_status"] == "ok"
     tob = m["top_of_book"]
     assert tob == {
         "BID_PRICE": 712.47,
@@ -175,7 +175,7 @@ def test_ages_from_native_timestamps():
 
 def test_fail_closed_no_book():
     m = _micro({"content": []}, now_ts=1787233772.0)
-    assert m["status"] == "no_book"
+    assert m["book_status"] == "no_book"
     assert m["depth"]["5"]["imbalance"] is None
     assert m["provenance"]["book_source"] == "unavailable"
 
@@ -229,7 +229,7 @@ def test_every_emitted_metric_is_classified():
     # itself, the explicit deferral list and the status flag.
     # A metric's text (`<metric>_text`, as the screen shows it) is that metric: it is classified
     # by the metric's entry, which must exist.
-    meta = {"classification", "deferred", "status"}
+    meta = {"classification", "deferred", "book_status"}
     metrics = {key.removesuffix("_text") for key in m}
     assert {f"{k}_text" for k in ("MARK", "microprice", "spread_pts")} <= set(m)
     unclassified = [
@@ -383,7 +383,7 @@ def test_a_one_sided_book_schwab_sent_is_the_latest_book_never_the_older_two_sid
         "NASDAQ_BOOK",
     )
     m = _micro({"content": [st.newest_book("ONESIDE", "NASDAQ_BOOK")]}, now_ts=2.0)
-    assert m["status"] == "ok"
+    assert m["book_status"] == "ok"
     assert m["depth"]["1"]["ask_total"] == 77.0 and m["depth"]["1"]["bid_total"] is None
     assert m["crossed"] is None  # no bid: whether the book is crossed is unknown, not "no"
 

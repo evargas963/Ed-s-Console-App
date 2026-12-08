@@ -80,7 +80,7 @@ class LiquidityCard(TypedDict):
     #: at each depth, what the card says when the two books lean opposite ways (DISAGREE_SAID);
     #: None where they do not
     disagree_said: dict[str, str | None]
-    detail: dict[str, str]
+    explanations: dict[str, str]
     auction: str | None
     auction_text: str | None
 
@@ -194,11 +194,13 @@ def order_flow_microstructure(ticker: str, venue: str, now: float) -> BookPanel:
         "ticker": t,
         "venue": venue,
         "no_book_text": (
-            None if micro["status"] == "ok" else _no_book_text(book_label, book_outage, t, venue)
+            None
+            if micro["book_status"] == "ok"
+            else _no_book_text(book_label, book_outage, t, venue)
         ),
         # the book's state as every screen says it when that state is why it has nothing to
         # show (STATE_WORDS); None while it has levels
-        "state_word": None if micro["status"] == "ok" else STATE_WORDS[micro["status"]],
+        "state_word": (None if micro["book_status"] == "ok" else STATE_WORDS[micro["book_status"]]),
         "asks_none_said": None if micro["depth_pressure"]["ask"] else NO_ASKS,
         "bids_none_said": None if micro["depth_pressure"]["bid"] else NO_BIDS,
         **times,
@@ -271,7 +273,7 @@ def _source_text(
     auction windows are not known, that.
     """
     parts = [_source(venue, r["books"])]
-    why = _no_number(r["status"])
+    why = _no_number(r["book_status"])
     if why is not None:
         parts.append(why[0])
     elif live:
@@ -328,7 +330,7 @@ def liquidity_readout(t: str, now: float) -> LiquidityCard:
         book_time_ct = None if book_ms is None else ct_label(book_ms / 1000.0)
         age = book_age_sec(book_ms, now)
         book_age_text = None if age is None else age_text(age)
-        why = _no_number(r["status"])
+        why = _no_number(r["book_status"])
         venues[v] = {
             **r,
             "feed_label": labels[v],
@@ -351,7 +353,7 @@ def liquidity_readout(t: str, now: float) -> LiquidityCard:
         "disagree_said": {
             view: DISAGREE_SAID if opposite else None for view, opposite in card["disagree"].items()
         },
-        "detail": card["detail"],
+        "explanations": card["explanations"],
         "auction": window,
         "auction_text": _AUCTION_TEXT[window],
     }

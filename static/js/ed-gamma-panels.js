@@ -366,16 +366,16 @@
     // rows: each strike's net GEX $ (value), session volume and change since the prior session of
     // the same expiry, with their texts; the volume is a count, never coloured
     drawStrikeBars(host, rows, d.view, _gbsPan, loadGbs, {
-      leftOut: d.left_out, // served: the contracts the GEX sums leave out (null: none)
+      leftOut: d.left_out_said, // served: the contracts the GEX sums leave out (null: none)
       // a click selects the strike in the expiry these rows are (null: every expiry's)
       expiry: d.expiry,
       attrs: function (r) {
-        return ' data-volume="' + (r.volume == null ? "" : r.volume) + '"';
+        return ' data-volume="' + (r.strike_volume == null ? "" : r.strike_volume) + '"';
       },
       cells: function (r) {
         return (
           '<span class="gbs-vol" title="session volume">' +
-          esc(orDash(r.volume_text)) +
+          esc(orDash(r.strike_volume_text)) +
           "</span>" +
           '<span class="gbs-chg" title="net GEX change vs the previous session">' +
           esc(orDash(r.net_gex_change_text)) +
@@ -539,7 +539,10 @@
       // vanna and charm are delta-shares (per vol point, per day), not dollars: no '$'
       // the rows of the expiry served (null: every expiry's), and the served sentence saying the
       // settled contracts the sums leave out
-      drawStrikeBars(host, d.rows, d.view, pan, ask, { leftOut: d.left_out, expiry: d.expiry });
+      drawStrikeBars(host, d.rows, d.view, pan, ask, {
+        leftOut: d.left_out_said,
+        expiry: d.expiry,
+      });
     }
     function ask() {
       if (!inSub()) {
@@ -741,9 +744,9 @@
           esc(orDash(r.DELTA_text)) +
           "</td>" +
           '<td><span class="of-cls ' +
-          esc(r.classification) + // always served: where it landed, NO_QUOTE when not known
+          esc(r.landed) + // always served: where it landed, NO_QUOTE when not known
           '">' +
-          esc(orDash(r.classification_text)) + // served: where the print landed, in words
+          esc(orDash(r.landed_text)) + // served: where the print landed, in words
           "</span></td></tr>"
         );
       })

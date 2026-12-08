@@ -1,7 +1,7 @@
 {
   "type": "experimental",
   "ticker": "TSLA",
-  "today": {
+  "today_open": {
     "label": "Today's gap · at the open",
     "gap_text": "▼ -0.58%",
     "gap_up": false,
@@ -23,7 +23,7 @@
         "share_text": "65%",
         "count_text": "42 of 65 opens",
         "range_text": "95% range 52%-75%",
-        "line": "Down gaps, for reference: down 42 of 65 (65%, range 52%-75%)",
+        "reference_said": "Down gaps, for reference: down 42 of 65 (65%, range 52%-75%)",
         "band_left": 52.47510601023302,
         "band_width": 22.64943552548122,
         "share_pct": 64.61538461538461
@@ -34,7 +34,7 @@
           "share_text": "58%",
           "count_text": "43 of 74 opens",
           "range_text": "95% range 47%-69%",
-          "line": "Up gaps, for reference: up 43 of 74 (58%, range 47%-69%)",
+          "reference_said": "Up gaps, for reference: up 43 of 74 (58%, range 47%-69%)",
           "band_left": 46.740284450779704,
           "band_width": 21.93538062174243,
           "share_pct": 58.108108108108105

@@ -105,7 +105,7 @@
         "warn",
       );
     }
-    if (d.status === "no_book") {
+    if (d.book_status === "no_book") {
       // the book's state and why, as the program says them (push.book state_word, no_book_text)
       return stage(
         1,
@@ -329,7 +329,12 @@
     var out = "";
     if (!m.compared) {
       // served: why no strike is compared (no prior day yet, or the prior day lacks this expiry)
-      out += '<div class="mig-coach"><b>' + esc(m.warming_said) + "</b>" + esc(m.note) + "</div>";
+      out +=
+        '<div class="mig-coach"><b>' +
+        esc(m.warming_said) +
+        "</b>" +
+        esc(m.migration_note) +
+        "</div>";
     } else {
       out +=
         '<div class="mig-coach">' +
@@ -416,8 +421,8 @@
         : "") +
       (view.note ? '<div class="gbs-allexp">' + esc(view.note) + "</div>" : "") + // why not around the price
       // served: the contracts the GEX sums leave out (push.strike_rows.left_out_said; null: none)
-      (strikesD.left_out != null
-        ? '<div class="gbs-allexp">' + esc(strikesD.left_out) + "</div>"
+      (strikesD.left_out_said != null
+        ? '<div class="gbs-allexp">' + esc(strikesD.left_out_said) + "</div>"
         : "");
     var maxAbs = view.max_abs_with_prior; // served: today's and the prior day's bars, one scale
     var rows = "";
@@ -469,7 +474,7 @@
         "</span>" +
         (_migGhost ? deltaHtml : "") +
         '<span class="gbs-vol" title="session volume">' +
-        esc(orDash(r.volume_text)) +
+        esc(orDash(r.strike_volume_text)) +
         "</span>" +
         r.marks
           .map(function (mk) {
@@ -672,7 +677,7 @@
       "</span><span>coin flip at 50%</span></div>" +
       others
         .map(function (o) {
-          return '<div class="xp-sub" style="margin-top:8px">' + esc(o.line) + "</div>";
+          return '<div class="xp-sub" style="margin-top:8px">' + esc(o.reference_said) + "</div>";
         })
         .join("") +
       "</div>"
@@ -743,14 +748,14 @@
       '<div class="xp-view"><div class="xp-head"><span class="xp-sym">' +
       esc(d.ticker) +
       '</span><span class="xp-lab">Open gap</span></div><div class="xp-top">' +
-      todayCard(d.today) +
+      todayCard(d.today_open) +
       d.records
         .map(function (rec) {
           return followedCard(rec.main, rec.others);
         })
         .join("") +
       "</div>" +
-      d.today.results.map(resultRow).join("") +
+      d.today_open.results.map(resultRow).join("") +
       d.records.map(lastTable).join("") +
       "</div>";
   }

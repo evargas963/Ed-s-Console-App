@@ -7,11 +7,11 @@
       {
         "strikePrice": 752.0,
         "value": -177450296.7887278,
-        "volume": 65582.0,
+        "strike_volume": 65582.0,
         "strikePrice_text": "752",
         "text": "-$177.45M",
         "marks": [],
-        "volume_text": "65,582",
+        "strike_volume_text": "65,582",
         "prior": -45318566.3251445,
         "net_gex_change": -132131730.46358329,
         "net_gex_change_text": "\u25bc$132.13M"
@@ -19,11 +19,11 @@
       {
         "strikePrice": 753.0,
         "value": -362586865.49272823,
-        "volume": 76003.0,
+        "strike_volume": 76003.0,
         "strikePrice_text": "753",
         "text": "-$362.59M",
         "marks": [],
-        "volume_text": "76,003",
+        "strike_volume_text": "76,003",
         "prior": -72570120.76870957,
         "net_gex_change": -290016744.7240187,
         "net_gex_change_text": "\u25bc$290.02M"
@@ -31,11 +31,11 @@
       {
         "strikePrice": 754.0,
         "value": 5509052.014012337,
-        "volume": 100225.0,
+        "strike_volume": 100225.0,
         "strikePrice_text": "754",
         "text": "$5.51M",
         "marks": [],
-        "volume_text": "100,225",
+        "strike_volume_text": "100,225",
         "prior": 149210005.4624221,
         "net_gex_change": -143700953.44840977,
         "net_gex_change_text": "\u25bc$143.70M"
@@ -43,11 +43,11 @@
       {
         "strikePrice": 755.0,
         "value": -1003351581.6109934,
-        "volume": 182014.0,
+        "strike_volume": 182014.0,
         "strikePrice_text": "755",
         "text": "-$1.00B",
         "marks": [],
-        "volume_text": "182,014",
+        "strike_volume_text": "182,014",
         "prior": -77208948.23288381,
         "net_gex_change": -926142633.3781096,
         "net_gex_change_text": "\u25bc$926.14M"
@@ -55,11 +55,11 @@
       {
         "strikePrice": 756.0,
         "value": -827021373.7748513,
-        "volume": 184928.0,
+        "strike_volume": 184928.0,
         "strikePrice_text": "756",
         "text": "-$827.02M",
         "marks": [],
-        "volume_text": "184,928",
+        "strike_volume_text": "184,928",
         "prior": 126315341.57267267,
         "net_gex_change": -953336715.3475239,
         "net_gex_change_text": "\u25bc$953.34M"
@@ -67,7 +67,7 @@
       {
         "strikePrice": 757.0,
         "value": -550596326.2939118,
-        "volume": 219172.0,
+        "strike_volume": 219172.0,
         "strikePrice_text": "757",
         "text": "-$550.60M",
         "marks": [
@@ -76,7 +76,7 @@
             "label": "SPOT"
           }
         ],
-        "volume_text": "219,172",
+        "strike_volume_text": "219,172",
         "prior": -96977457.77727199,
         "net_gex_change": -453618868.5166398,
         "net_gex_change_text": "\u25bc$453.62M"
@@ -84,11 +84,11 @@
       {
         "strikePrice": 758.0,
         "value": -139202617.711199,
-        "volume": 180421.0,
+        "strike_volume": 180421.0,
         "strikePrice_text": "758",
         "text": "-$139.20M",
         "marks": [],
-        "volume_text": "180,421",
+        "strike_volume_text": "180,421",
         "prior": 255720490.51432732,
         "net_gex_change": -394923108.22552633,
         "net_gex_change_text": "\u25bc$394.92M"
@@ -96,11 +96,11 @@
       {
         "strikePrice": 759.0,
         "value": 56919593.135600686,
-        "volume": 127067.0,
+        "strike_volume": 127067.0,
         "strikePrice_text": "759",
         "text": "$56.92M",
         "marks": [],
-        "volume_text": "127,067",
+        "strike_volume_text": "127,067",
         "prior": 525482297.1623802,
         "net_gex_change": -468562704.02677953,
         "net_gex_change_text": "\u25bc$468.56M"
@@ -108,7 +108,7 @@
       {
         "strikePrice": 760.0,
         "value": -768884566.8236277,
-        "volume": 187791.0,
+        "strike_volume": 187791.0,
         "strikePrice_text": "760",
         "text": "-$768.88M",
         "marks": [
@@ -117,7 +117,7 @@
             "label": "Gamma Put"
           }
         ],
-        "volume_text": "187,791",
+        "strike_volume_text": "187,791",
         "prior": 5215035534.699577,
         "net_gex_change": -5983920101.523205,
         "net_gex_change_text": "\u25bc$5.98B"
@@ -125,11 +125,11 @@
       {
         "strikePrice": 761.0,
         "value": 245327730.05607867,
-        "volume": 95929.0,
+        "strike_volume": 95929.0,
         "strikePrice_text": "761",
         "text": "$245.33M",
         "marks": [],
-        "volume_text": "95,929",
+        "strike_volume_text": "95,929",
         "prior": 881979570.3046169,
         "net_gex_change": -636651840.2485383,
         "net_gex_change_text": "\u25bc$636.65M"
@@ -137,17 +137,17 @@
       {
         "strikePrice": 762.0,
         "value": 111186029.74572825,
-        "volume": 77978.0,
+        "strike_volume": 77978.0,
         "strikePrice_text": "762",
         "text": "$111.19M",
         "marks": [],
-        "volume_text": "77,978",
+        "strike_volume_text": "77,978",
         "prior": 532438124.4628003,
         "net_gex_change": -421252094.71707207,
         "net_gex_change_text": "\u25bc$421.25M"
       }
     ],
-    "left_out": null,
+    "left_out_said": null,
     "measures": {
       "dex": {
         "rows": [
@@ -257,7 +257,7 @@
             }
           ]
         },
-        "left_out": null
+        "left_out_said": null
       },
       "oi": {
         "rows": [
@@ -362,7 +362,7 @@
           "text": "540,732",
           "marks": []
         },
-        "left_out": null
+        "left_out_said": null
       }
     },
     "view": {
@@ -375,7 +375,7 @@
     "max_abs_row": {
       "strikePrice": 775.0,
       "value": 1503567229.88173,
-      "volume": 9877.0,
+      "strike_volume": 9877.0,
       "strikePrice_text": "775",
       "text": "$1.50B",
       "marks": [
@@ -384,7 +384,7 @@
           "label": "Gamma Call"
         }
       ],
-      "volume_text": "9,877"
+      "strike_volume_text": "9,877"
     },
     "migration": {
       "compared": true,
@@ -397,7 +397,7 @@
       "moved_said": "Gamma grew most at 775/770; shrank most at 756/760.",
       "busiest_said": "Heaviest option trading at 757\u2013760",
       "busiest_where_said": "That is across Gamma Put.",
-      "note": null,
+      "migration_note": null,
       "volume_zero_text": null
     },
     "level_moves_said": "Levels since the prior close: Gamma Call 760 \u2192 775 (+15) \u00b7 Gamma Put 760 \u2192 760 (unchanged) \u00b7 Gamma Flip 760.77 \u2192 761.22 (+0.45)",
@@ -416,11 +416,11 @@
       {
         "strikePrice": 746.0,
         "value": -75214191.77458419,
-        "volume": 15124.0,
+        "strike_volume": 15124.0,
         "strikePrice_text": "746",
         "text": "-$75.21M",
         "marks": [],
-        "volume_text": "15,124",
+        "strike_volume_text": "15,124",
         "prior": -48913919.82159295,
         "net_gex_change": -26300271.95299124,
         "net_gex_change_text": "\u25bc$26.30M"
@@ -428,11 +428,11 @@
       {
         "strikePrice": 747.0,
         "value": -119428126.45180996,
-        "volume": 19371.0,
+        "strike_volume": 19371.0,
         "strikePrice_text": "747",
         "text": "-$119.43M",
         "marks": [],
-        "volume_text": "19,371",
+        "strike_volume_text": "19,371",
         "prior": -66155096.46383798,
         "net_gex_change": -53273029.98797198,
         "net_gex_change_text": "\u25bc$53.27M"
@@ -440,11 +440,11 @@
       {
         "strikePrice": 748.0,
         "value": -160916128.4090858,
-        "volume": 25712.0,
+        "strike_volume": 25712.0,
         "strikePrice_text": "748",
         "text": "-$160.92M",
         "marks": [],
-        "volume_text": "25,712",
+        "strike_volume_text": "25,712",
         "prior": -117995593.54201455,
         "net_gex_change": -42920534.867071256,
         "net_gex_change_text": "\u25bc$42.92M"
@@ -452,11 +452,11 @@
       {
         "strikePrice": 749.0,
         "value": -78942362.97000182,
-        "volume": 28090.0,
+        "strike_volume": 28090.0,
         "strikePrice_text": "749",
         "text": "-$78.94M",
         "marks": [],
-        "volume_text": "28,090",
+        "strike_volume_text": "28,090",
         "prior": 10130014.554908633,
         "net_gex_change": -89072377.52491045,
         "net_gex_change_text": "\u25bc$89.07M"
@@ -464,11 +464,11 @@
       {
         "strikePrice": 750.0,
         "value": -1030946068.0959808,
-        "volume": 138817.0,
+        "strike_volume": 138817.0,
         "strikePrice_text": "750",
         "text": "-$1.03B",
         "marks": [],
-        "volume_text": "138,817",
+        "strike_volume_text": "138,817",
         "prior": -689883572.2412372,
         "net_gex_change": -341062495.8547436,
         "net_gex_change_text": "\u25bc$341.06M"
@@ -476,11 +476,11 @@
       {
         "strikePrice": 751.0,
         "value": -139816758.45660648,
-        "volume": 63930.0,
+        "strike_volume": 63930.0,
         "strikePrice_text": "751",
         "text": "-$139.82M",
         "marks": [],
-        "volume_text": "63,930",
+        "strike_volume_text": "63,930",
         "prior": -53727664.52125335,
         "net_gex_change": -86089093.93535313,
         "net_gex_change_text": "\u25bc$86.09M"
@@ -488,11 +488,11 @@
       {
         "strikePrice": 752.0,
         "value": -177450296.7887278,
-        "volume": 65582.0,
+        "strike_volume": 65582.0,
         "strikePrice_text": "752",
         "text": "-$177.45M",
         "marks": [],
-        "volume_text": "65,582",
+        "strike_volume_text": "65,582",
         "prior": -45318566.3251445,
         "net_gex_change": -132131730.46358329,
         "net_gex_change_text": "\u25bc$132.13M"
@@ -500,11 +500,11 @@
       {
         "strikePrice": 753.0,
         "value": -362586865.49272823,
-        "volume": 76003.0,
+        "strike_volume": 76003.0,
         "strikePrice_text": "753",
         "text": "-$362.59M",
         "marks": [],
-        "volume_text": "76,003",
+        "strike_volume_text": "76,003",
         "prior": -72570120.76870957,
         "net_gex_change": -290016744.7240187,
         "net_gex_change_text": "\u25bc$290.02M"
@@ -512,11 +512,11 @@
       {
         "strikePrice": 754.0,
         "value": 5509052.014012337,
-        "volume": 100225.0,
+        "strike_volume": 100225.0,
         "strikePrice_text": "754",
         "text": "$5.51M",
         "marks": [],
-        "volume_text": "100,225",
+        "strike_volume_text": "100,225",
         "prior": 149210005.4624221,
         "net_gex_change": -143700953.44840977,
         "net_gex_change_text": "\u25bc$143.70M"
@@ -524,11 +524,11 @@
       {
         "strikePrice": 755.0,
         "value": -1003351581.6109934,
-        "volume": 182014.0,
+        "strike_volume": 182014.0,
         "strikePrice_text": "755",
         "text": "-$1.00B",
         "marks": [],
-        "volume_text": "182,014",
+        "strike_volume_text": "182,014",
         "prior": -77208948.23288381,
         "net_gex_change": -926142633.3781096,
         "net_gex_change_text": "\u25bc$926.14M"
@@ -536,11 +536,11 @@
       {
         "strikePrice": 756.0,
         "value": -827021373.7748513,
-        "volume": 184928.0,
+        "strike_volume": 184928.0,
         "strikePrice_text": "756",
         "text": "-$827.02M",
         "marks": [],
-        "volume_text": "184,928",
+        "strike_volume_text": "184,928",
         "prior": 126315341.57267267,
         "net_gex_change": -953336715.3475239,
         "net_gex_change_text": "\u25bc$953.34M"
@@ -548,7 +548,7 @@
       {
         "strikePrice": 757.0,
         "value": -550596326.2939118,
-        "volume": 219172.0,
+        "strike_volume": 219172.0,
         "strikePrice_text": "757",
         "text": "-$550.60M",
         "marks": [
@@ -557,7 +557,7 @@
             "label": "SPOT"
           }
         ],
-        "volume_text": "219,172",
+        "strike_volume_text": "219,172",
         "prior": -96977457.77727199,
         "net_gex_change": -453618868.5166398,
         "net_gex_change_text": "\u25bc$453.62M"
@@ -565,11 +565,11 @@
       {
         "strikePrice": 758.0,
         "value": -139202617.711199,
-        "volume": 180421.0,
+        "strike_volume": 180421.0,
         "strikePrice_text": "758",
         "text": "-$139.20M",
         "marks": [],
-        "volume_text": "180,421",
+        "strike_volume_text": "180,421",
         "prior": 255720490.51432732,
         "net_gex_change": -394923108.22552633,
         "net_gex_change_text": "\u25bc$394.92M"
@@ -577,11 +577,11 @@
       {
         "strikePrice": 759.0,
         "value": 56919593.135600686,
-        "volume": 127067.0,
+        "strike_volume": 127067.0,
         "strikePrice_text": "759",
         "text": "$56.92M",
         "marks": [],
-        "volume_text": "127,067",
+        "strike_volume_text": "127,067",
         "prior": 525482297.1623802,
         "net_gex_change": -468562704.02677953,
         "net_gex_change_text": "\u25bc$468.56M"
@@ -589,7 +589,7 @@
       {
         "strikePrice": 760.0,
         "value": -768884566.8236277,
-        "volume": 187791.0,
+        "strike_volume": 187791.0,
         "strikePrice_text": "760",
         "text": "-$768.88M",
         "marks": [
@@ -598,7 +598,7 @@
             "label": "Gamma Put"
           }
         ],
-        "volume_text": "187,791",
+        "strike_volume_text": "187,791",
         "prior": 5215035534.699577,
         "net_gex_change": -5983920101.523205,
         "net_gex_change_text": "\u25bc$5.98B"
@@ -606,11 +606,11 @@
       {
         "strikePrice": 761.0,
         "value": 245327730.05607867,
-        "volume": 95929.0,
+        "strike_volume": 95929.0,
         "strikePrice_text": "761",
         "text": "$245.33M",
         "marks": [],
-        "volume_text": "95,929",
+        "strike_volume_text": "95,929",
         "prior": 881979570.3046169,
         "net_gex_change": -636651840.2485383,
         "net_gex_change_text": "\u25bc$636.65M"
@@ -618,11 +618,11 @@
       {
         "strikePrice": 762.0,
         "value": 111186029.74572825,
-        "volume": 77978.0,
+        "strike_volume": 77978.0,
         "strikePrice_text": "762",
         "text": "$111.19M",
         "marks": [],
-        "volume_text": "77,978",
+        "strike_volume_text": "77,978",
         "prior": 532438124.4628003,
         "net_gex_change": -421252094.71707207,
         "net_gex_change_text": "\u25bc$421.25M"
@@ -630,11 +630,11 @@
       {
         "strikePrice": 763.0,
         "value": -348013332.6918063,
-        "volume": 75222.0,
+        "strike_volume": 75222.0,
         "strikePrice_text": "763",
         "text": "-$348.01M",
         "marks": [],
-        "volume_text": "75,222",
+        "strike_volume_text": "75,222",
         "prior": 164073132.7887708,
         "net_gex_change": -512086465.4805771,
         "net_gex_change_text": "\u25bc$512.09M"
@@ -642,11 +642,11 @@
       {
         "strikePrice": 764.0,
         "value": 235649727.63233793,
-        "volume": 57669.0,
+        "strike_volume": 57669.0,
         "strikePrice_text": "764",
         "text": "$235.65M",
         "marks": [],
-        "volume_text": "57,669",
+        "strike_volume_text": "57,669",
         "prior": 239474506.25951222,
         "net_gex_change": -3824778.627174288,
         "net_gex_change_text": "\u25bc$3.82M"
@@ -654,11 +654,11 @@
       {
         "strikePrice": 765.0,
         "value": 382472511.4421925,
-        "volume": 75151.0,
+        "strike_volume": 75151.0,
         "strikePrice_text": "765",
         "text": "$382.47M",
         "marks": [],
-        "volume_text": "75,151",
+        "strike_volume_text": "75,151",
         "prior": 383199469.92069495,
         "net_gex_change": -726958.4785024524,
         "net_gex_change_text": "\u25bc$726.96K"
@@ -666,11 +666,11 @@
       {
         "strikePrice": 766.0,
         "value": 219401108.7308855,
-        "volume": 37074.0,
+        "strike_volume": 37074.0,
         "strikePrice_text": "766",
         "text": "$219.40M",
         "marks": [],
-        "volume_text": "37,074",
+        "strike_volume_text": "37,074",
         "prior": 94746517.40135479,
         "net_gex_change": 124654591.32953072,
         "net_gex_change_text": "\u25b2$124.65M"
@@ -678,11 +678,11 @@
       {
         "strikePrice": 767.0,
         "value": 160119972.46737558,
-        "volume": 28555.0,
+        "strike_volume": 28555.0,
         "strikePrice_text": "767",
         "text": "$160.12M",
         "marks": [],
-        "volume_text": "28,555",
+        "strike_volume_text": "28,555",
         "prior": 144876170.19002137,
         "net_gex_change": 15243802.27735421,
         "net_gex_change_text": "\u25b2$15.24M"
@@ -690,17 +690,17 @@
       {
         "strikePrice": 768.0,
         "value": 87945945.2219958,
-        "volume": 21415.0,
+        "strike_volume": 21415.0,
         "strikePrice_text": "768",
         "text": "$87.95M",
         "marks": [],
-        "volume_text": "21,415",
+        "strike_volume_text": "21,415",
         "prior": 75159033.19250622,
         "net_gex_change": 12786912.029489577,
         "net_gex_change_text": "\u25b2$12.79M"
       }
     ],
-    "left_out": null,
+    "left_out_said": null,
     "measures": {
       "dex": {
         "rows": [
@@ -894,7 +894,7 @@
             }
           ]
         },
-        "left_out": null
+        "left_out_said": null
       },
       "oi": {
         "rows": [
@@ -1083,7 +1083,7 @@
           "text": "540,732",
           "marks": []
         },
-        "left_out": null
+        "left_out_said": null
       }
     },
     "view": {
@@ -1096,7 +1096,7 @@
     "max_abs_row": {
       "strikePrice": 775.0,
       "value": 1503567229.88173,
-      "volume": 9877.0,
+      "strike_volume": 9877.0,
       "strikePrice_text": "775",
       "text": "$1.50B",
       "marks": [
@@ -1105,7 +1105,7 @@
           "label": "Gamma Call"
         }
       ],
-      "volume_text": "9,877"
+      "strike_volume_text": "9,877"
     },
     "migration": {
       "compared": true,
@@ -1118,7 +1118,7 @@
       "moved_said": "Gamma grew most at 775/770; shrank most at 756/760.",
       "busiest_said": "Heaviest option trading at 757\u2013760",
       "busiest_where_said": "That is across Gamma Put.",
-      "note": null,
+      "migration_note": null,
       "volume_zero_text": null
     },
     "level_moves_said": "Levels since the prior close: Gamma Call 760 \u2192 775 (+15) \u00b7 Gamma Put 760 \u2192 760 (unchanged) \u00b7 Gamma Flip 760.77 \u2192 761.22 (+0.45)",
@@ -1137,11 +1137,11 @@
       {
         "strikePrice": 752.0,
         "value": -47564422.83793801,
-        "volume": 5172.0,
+        "strike_volume": 5172.0,
         "strikePrice_text": "752",
         "text": "-$47.56M",
         "marks": [],
-        "volume_text": "5,172",
+        "strike_volume_text": "5,172",
         "prior": -24064780.29644516,
         "net_gex_change": -23499642.54149285,
         "net_gex_change_text": "\u25bc$23.50M"
@@ -1149,11 +1149,11 @@
       {
         "strikePrice": 753.0,
         "value": -169904291.29198775,
-        "volume": 5964.0,
+        "strike_volume": 5964.0,
         "strikePrice_text": "753",
         "text": "-$169.90M",
         "marks": [],
-        "volume_text": "5,964",
+        "strike_volume_text": "5,964",
         "prior": -94347128.23575735,
         "net_gex_change": -75557163.0562304,
         "net_gex_change_text": "\u25bc$75.56M"
@@ -1161,11 +1161,11 @@
       {
         "strikePrice": 754.0,
         "value": 47011763.30032177,
-        "volume": 9400.0,
+        "strike_volume": 9400.0,
         "strikePrice_text": "754",
         "text": "$47.01M",
         "marks": [],
-        "volume_text": "9,400",
+        "strike_volume_text": "9,400",
         "prior": 64386387.107104555,
         "net_gex_change": -17374623.806782782,
         "net_gex_change_text": "\u25bc$17.37M"
@@ -1173,11 +1173,11 @@
       {
         "strikePrice": 755.0,
         "value": -525046914.9646573,
-        "volume": 19444.0,
+        "strike_volume": 19444.0,
         "strikePrice_text": "755",
         "text": "-$525.05M",
         "marks": [],
-        "volume_text": "19,444",
+        "strike_volume_text": "19,444",
         "prior": -52559007.268550396,
         "net_gex_change": -472487907.6961069,
         "net_gex_change_text": "\u25bc$472.49M"
@@ -1185,11 +1185,11 @@
       {
         "strikePrice": 756.0,
         "value": 7102332.125531703,
-        "volume": 22133.0,
+        "strike_volume": 22133.0,
         "strikePrice_text": "756",
         "text": "$7.10M",
         "marks": [],
-        "volume_text": "22,133",
+        "strike_volume_text": "22,133",
         "prior": 51639722.60030914,
         "net_gex_change": -44537390.47477744,
         "net_gex_change_text": "\u25bc$44.54M"
@@ -1197,7 +1197,7 @@
       {
         "strikePrice": 757.0,
         "value": -116146688.22816335,
-        "volume": 21506.0,
+        "strike_volume": 21506.0,
         "strikePrice_text": "757",
         "text": "-$116.15M",
         "marks": [
@@ -1206,7 +1206,7 @@
             "label": "SPOT"
           }
         ],
-        "volume_text": "21,506",
+        "strike_volume_text": "21,506",
         "prior": 1068819.970845461,
         "net_gex_change": -117215508.19900881,
         "net_gex_change_text": "\u25bc$117.22M"
@@ -1214,11 +1214,11 @@
       {
         "strikePrice": 758.0,
         "value": -48441245.65248084,
-        "volume": 16713.0,
+        "strike_volume": 16713.0,
         "strikePrice_text": "758",
         "text": "-$48.44M",
         "marks": [],
-        "volume_text": "16,713",
+        "strike_volume_text": "16,713",
         "prior": 33609524.80513314,
         "net_gex_change": -82050770.45761397,
         "net_gex_change_text": "\u25bc$82.05M"
@@ -1226,11 +1226,11 @@
       {
         "strikePrice": 759.0,
         "value": -3535367.5323397964,
-        "volume": 8873.0,
+        "strike_volume": 8873.0,
         "strikePrice_text": "759",
         "text": "-$3.54M",
         "marks": [],
-        "volume_text": "8,873",
+        "strike_volume_text": "8,873",
         "prior": 73462985.55691086,
         "net_gex_change": -76998353.08925065,
         "net_gex_change_text": "\u25bc$77.00M"
@@ -1238,7 +1238,7 @@
       {
         "strikePrice": 760.0,
         "value": -656248588.0282998,
-        "volume": 19638.0,
+        "strike_volume": 19638.0,
         "strikePrice_text": "760",
         "text": "-$656.25M",
         "marks": [
@@ -1247,7 +1247,7 @@
             "label": "Gamma Put"
           }
         ],
-        "volume_text": "19,638",
+        "strike_volume_text": "19,638",
         "prior": -382002136.01403654,
         "net_gex_change": -274246452.0142633,
         "net_gex_change_text": "\u25bc$274.25M"
@@ -1255,11 +1255,11 @@
       {
         "strikePrice": 761.0,
         "value": 62963067.45762968,
-        "volume": 10296.0,
+        "strike_volume": 10296.0,
         "strikePrice_text": "761",
         "text": "$62.96M",
         "marks": [],
-        "volume_text": "10,296",
+        "strike_volume_text": "10,296",
         "prior": 166097653.5479383,
         "net_gex_change": -103134586.0903086,
         "net_gex_change_text": "\u25bc$103.13M"
@@ -1267,17 +1267,17 @@
       {
         "strikePrice": 762.0,
         "value": 119126107.81920847,
-        "volume": 8919.0,
+        "strike_volume": 8919.0,
         "strikePrice_text": "762",
         "text": "$119.13M",
         "marks": [],
-        "volume_text": "8,919",
+        "strike_volume_text": "8,919",
         "prior": 156828198.44085193,
         "net_gex_change": -37702090.621643454,
         "net_gex_change_text": "\u25bc$37.70M"
       }
     ],
-    "left_out": null,
+    "left_out_said": null,
     "measures": {
       "dex": {
         "rows": [
@@ -1387,7 +1387,7 @@
             }
           ]
         },
-        "left_out": null
+        "left_out_said": null
       },
       "oi": {
         "rows": [
@@ -1492,7 +1492,7 @@
           "text": "51,784",
           "marks": []
         },
-        "left_out": null
+        "left_out_said": null
       }
     },
     "view": {
@@ -1505,7 +1505,7 @@
     "max_abs_row": {
       "strikePrice": 760.0,
       "value": -656248588.0282998,
-      "volume": 19638.0,
+      "strike_volume": 19638.0,
       "strikePrice_text": "760",
       "text": "-$656.25M",
       "marks": [
@@ -1514,7 +1514,7 @@
           "label": "Gamma Put"
         }
       ],
-      "volume_text": "19,638"
+      "strike_volume_text": "19,638"
     },
     "migration": {
       "compared": true,
@@ -1527,7 +1527,7 @@
       "moved_said": "Gamma grew most at 766/740; shrank most at 760/755.",
       "busiest_said": "Heaviest option trading at 756\u2013757",
       "busiest_where_said": "That is BELOW Gamma Put.",
-      "note": null,
+      "migration_note": null,
       "volume_zero_text": null
     },
     "level_moves_said": "Levels since the prior close: Gamma Call 760 \u2192 775 (+15) \u00b7 Gamma Put 760 \u2192 760 (unchanged) \u00b7 Gamma Flip 760.77 \u2192 761.22 (+0.45)",
@@ -1553,7 +1553,7 @@
     "expiry": null,
     "expiry_text": "All Expirations",
     "today": [],
-    "left_out": null,
+    "left_out_said": null,
     "measures": {
       "dex": {
         "rows": [],
@@ -1564,7 +1564,7 @@
           "max_abs": null
         },
         "max_abs_row": null,
-        "left_out": null
+        "left_out_said": null
       },
       "oi": {
         "rows": [],
@@ -1575,7 +1575,7 @@
           "max_abs": null
         },
         "max_abs_row": null,
-        "left_out": null
+        "left_out_said": null
       }
     },
     "view": {
@@ -1597,7 +1597,7 @@
       "moved_said": null,
       "busiest_said": null,
       "busiest_where_said": null,
-      "note": "The first day-over-day comparison lands after the next wide morning capture.",
+      "migration_note": "The first day-over-day comparison lands after the next wide morning capture.",
       "volume_zero_text": null
     },
     "level_moves_said": null,
@@ -1632,7 +1632,7 @@
         "id": "call_wall",
         "label": "Gamma Call",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1644,7 +1644,7 @@
         "id": "put_wall",
         "label": "Gamma Put",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1656,7 +1656,7 @@
         "id": "gamma_flip",
         "label": "Gamma Flip",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1668,7 +1668,7 @@
         "id": "absolute_gamma_strike",
         "label": "Gamma Total",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1680,7 +1680,7 @@
         "id": "gsf",
         "label": "GSF",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1692,7 +1692,7 @@
         "id": "grc",
         "label": "GRC",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1704,7 +1704,7 @@
         "id": "hvp",
         "label": "Gamma Net Negative",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1716,7 +1716,7 @@
         "id": "lvp",
         "label": "Gamma Net Positive",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1728,7 +1728,7 @@
         "id": "key_delta_strike",
         "label": "Delta Total",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1740,7 +1740,7 @@
         "id": "call_delta_wall",
         "label": "Delta Call",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1752,7 +1752,7 @@
         "id": "put_delta_wall",
         "label": "Delta Put",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1764,7 +1764,7 @@
         "id": "call_charm_wall",
         "label": "Charm Call",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -1776,7 +1776,7 @@
         "id": "put_charm_wall",
         "label": "Charm Put",
         "price": null,
-        "note": null,
+        "same_day_note": null,
         "carried": null,
         "price_text": null,
         "carried_text": null,
@@ -2075,10 +2075,8 @@
   },
   "surface": {
     "ticker": "SPY",
-    "symbol": "SPY",
     "available": true,
     "reason": null,
-    "source": "terrain_live_cache",
     "levels_state": "LIVE",
     "levels_stale_reason": "",
     "levels_age_text": "0s",
@@ -2904,7 +2902,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -2918,7 +2916,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -2932,7 +2930,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -2946,7 +2944,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -2960,7 +2958,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -2974,7 +2972,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -2988,7 +2986,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -3002,7 +3000,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -3016,7 +3014,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -3030,7 +3028,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -3044,7 +3042,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -3058,7 +3056,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -3072,7 +3070,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -3086,7 +3084,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -3100,7 +3098,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -3114,7 +3112,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -3128,7 +3126,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -3143,7 +3141,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -3158,7 +3156,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           null,
@@ -3175,7 +3173,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -3190,7 +3188,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -3205,7 +3203,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           null,
@@ -3871,7 +3869,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -3885,7 +3883,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -3899,7 +3897,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -3913,7 +3911,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -3927,7 +3925,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -3941,7 +3939,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -3955,7 +3953,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -3969,7 +3967,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -3983,7 +3981,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -3997,7 +3995,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -4011,7 +4009,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -4025,7 +4023,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -4039,7 +4037,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -4053,7 +4051,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -4067,7 +4065,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -4081,7 +4079,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -4095,7 +4093,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -4110,7 +4108,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -4125,7 +4123,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           null,
@@ -4142,7 +4140,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -4157,7 +4155,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -4172,7 +4170,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           null,
@@ -4838,7 +4836,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -4852,7 +4850,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -4866,7 +4864,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -4880,7 +4878,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -4894,7 +4892,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -4908,7 +4906,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -4922,7 +4920,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -4936,7 +4934,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -4950,7 +4948,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -4964,7 +4962,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -4978,7 +4976,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -4992,7 +4990,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -5006,7 +5004,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -5020,7 +5018,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -5034,7 +5032,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -5048,7 +5046,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -5062,7 +5060,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -5077,7 +5075,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -5092,7 +5090,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           null,
@@ -5109,7 +5107,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -5124,7 +5122,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -5139,7 +5137,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           null,
@@ -5826,7 +5824,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -5840,7 +5838,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -5854,7 +5852,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -5868,7 +5866,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -5882,7 +5880,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -5896,7 +5894,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -5910,7 +5908,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -5924,7 +5922,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -5938,7 +5936,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -5952,7 +5950,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -5966,7 +5964,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -5980,7 +5978,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -5994,7 +5992,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6008,7 +6006,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6022,7 +6020,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6036,7 +6034,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6050,7 +6048,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6064,7 +6062,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6078,7 +6076,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6092,7 +6090,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6106,7 +6104,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6120,7 +6118,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6134,7 +6132,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6148,7 +6146,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6162,7 +6160,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6176,7 +6174,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6190,7 +6188,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6204,7 +6202,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6218,7 +6216,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6232,7 +6230,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6246,7 +6244,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6260,7 +6258,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6274,7 +6272,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6288,7 +6286,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": false,
@@ -6949,7 +6947,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6963,7 +6961,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6977,7 +6975,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -6991,7 +6989,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -7005,7 +7003,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -7019,7 +7017,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -7033,7 +7031,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -7047,7 +7045,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -7061,7 +7059,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -7075,7 +7073,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -7089,7 +7087,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -7103,7 +7101,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -7117,7 +7115,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -7131,7 +7129,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -7145,7 +7143,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -7159,7 +7157,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -7173,7 +7171,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -7188,7 +7186,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -7203,7 +7201,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           null,
@@ -7220,7 +7218,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -7235,7 +7233,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -7250,7 +7248,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           null,
@@ -7916,7 +7914,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -7930,7 +7928,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -7944,7 +7942,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -7958,7 +7956,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -7972,7 +7970,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -7986,7 +7984,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -8000,7 +7998,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -8014,7 +8012,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -8028,7 +8026,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -8042,7 +8040,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -8056,7 +8054,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -8070,7 +8068,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -8084,7 +8082,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -8098,7 +8096,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -8112,7 +8110,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -8126,7 +8124,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -8140,7 +8138,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -8155,7 +8153,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -8170,7 +8168,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           null,
@@ -8187,7 +8185,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -8202,7 +8200,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -8217,7 +8215,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           null,
@@ -8883,7 +8881,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -8897,7 +8895,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -8911,7 +8909,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -8925,7 +8923,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -8939,7 +8937,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -8953,7 +8951,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -8967,7 +8965,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -8981,7 +8979,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -8995,7 +8993,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -9009,7 +9007,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -9023,7 +9021,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -9037,7 +9035,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -9051,7 +9049,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -9065,7 +9063,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -9079,7 +9077,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -9093,7 +9091,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -9107,7 +9105,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -9122,7 +9120,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -9137,7 +9135,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           null,
@@ -9154,7 +9152,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -9169,7 +9167,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -9184,7 +9182,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           null,
@@ -9850,7 +9848,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -9864,7 +9862,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -9878,7 +9876,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -9892,7 +9890,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -9906,7 +9904,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -9920,7 +9918,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -9934,7 +9932,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -9948,7 +9946,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -9962,7 +9960,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -9976,7 +9974,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -9990,7 +9988,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -10004,7 +10002,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -10018,7 +10016,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -10032,7 +10030,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -10046,7 +10044,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -10060,7 +10058,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -10074,7 +10072,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -10089,7 +10087,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -10104,7 +10102,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           null,
@@ -10121,7 +10119,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -10136,7 +10134,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -10151,7 +10149,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           null,
@@ -10838,7 +10836,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -10852,7 +10850,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -10866,7 +10864,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -10880,7 +10878,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -10894,7 +10892,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -10908,7 +10906,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -10922,7 +10920,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -10936,7 +10934,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -10950,7 +10948,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -10964,7 +10962,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -10978,7 +10976,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -10992,7 +10990,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11006,7 +11004,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11020,7 +11018,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11034,7 +11032,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11048,7 +11046,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11062,7 +11060,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11076,7 +11074,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11090,7 +11088,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11104,7 +11102,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11118,7 +11116,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11132,7 +11130,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11146,7 +11144,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11160,7 +11158,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11174,7 +11172,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11188,7 +11186,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11202,7 +11200,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11216,7 +11214,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11230,7 +11228,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11244,7 +11242,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11258,7 +11256,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11272,7 +11270,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11286,7 +11284,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11300,7 +11298,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": false,
@@ -11961,7 +11959,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11975,7 +11973,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -11989,7 +11987,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -12003,7 +12001,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -12017,7 +12015,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -12031,7 +12029,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -12045,7 +12043,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -12059,7 +12057,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -12073,7 +12071,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -12087,7 +12085,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -12101,7 +12099,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -12115,7 +12113,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -12129,7 +12127,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -12143,7 +12141,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -12157,7 +12155,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -12171,7 +12169,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -12185,7 +12183,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -12200,7 +12198,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -12215,7 +12213,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           null,
@@ -12232,7 +12230,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -12247,7 +12245,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -12262,7 +12260,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           null,
@@ -12928,7 +12926,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -12942,7 +12940,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -12956,7 +12954,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -12970,7 +12968,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -12984,7 +12982,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -12998,7 +12996,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -13012,7 +13010,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -13026,7 +13024,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -13040,7 +13038,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -13054,7 +13052,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -13068,7 +13066,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -13082,7 +13080,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -13096,7 +13094,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -13110,7 +13108,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -13124,7 +13122,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -13138,7 +13136,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           {
             "call": {
@@ -13152,7 +13150,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -13167,7 +13165,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -13182,7 +13180,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           null,
@@ -13199,7 +13197,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -13214,7 +13212,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           {
@@ -13229,7 +13227,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           },
           null,
           null,
@@ -13439,7 +13437,7 @@
         "unavailable": 266,
         "state": "partial",
         "label": "0% STREAMING",
-        "title": "0 of 266 cells streaming \u00b7 266 unavailable"
+        "tooltip": "0 of 266 cells streaming \u00b7 266 unavailable"
       },
       "max_abs": {
         "gex": 805098646.2411408,
@@ -13454,10 +13452,8 @@
   },
   "surface_missing_expiry": {
     "ticker": "SPY",
-    "symbol": "SPY",
     "available": true,
     "reason": null,
-    "source": "terrain_live_cache",
     "levels_state": "LIVE",
     "levels_stale_reason": "",
     "levels_age_text": "0s",
@@ -13718,7 +13714,7 @@
         "unavailable": 0,
         "state": "warming",
         "label": "WARMING",
-        "title": "no cell on screen has a contract yet"
+        "tooltip": "no cell on screen has a contract yet"
       },
       "max_abs": {
         "gex": null,
@@ -13733,10 +13729,8 @@
   },
   "surface_second_expiry": {
     "ticker": "SPY",
-    "symbol": "SPY",
     "available": true,
     "reason": null,
-    "source": "terrain_live_cache",
     "levels_state": "LIVE",
     "levels_stale_reason": "",
     "levels_age_text": "0s",
@@ -13794,7 +13788,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": false,
@@ -13844,7 +13838,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": false,
@@ -13894,7 +13888,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": false,
@@ -13944,7 +13938,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": false,
@@ -13994,7 +13988,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": false,
@@ -14044,7 +14038,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": true,
@@ -14094,7 +14088,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": false,
@@ -14144,7 +14138,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": false,
@@ -14194,7 +14188,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": false,
@@ -14244,7 +14238,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": false,
@@ -14294,7 +14288,7 @@
               "at": null
             },
             "state": "unavailable",
-            "title": "not streaming"
+            "tooltip": "not streaming"
           }
         ],
         "spot": false,
@@ -14359,7 +14353,7 @@
         "unavailable": 11,
         "state": "partial",
         "label": "0% STREAMING",
-        "title": "0 of 11 cells streaming \u00b7 11 unavailable"
+        "tooltip": "0 of 11 cells streaming \u00b7 11 unavailable"
       },
       "max_abs": {
         "gex": 656248588.0282998,
@@ -16435,7 +16429,7 @@
     "levels_age_text": "0s",
     "levels_time_ct": "Thu 11/12 09:31 AM CT",
     "levels_said": "LIVE \u00b7 Thu 11/12 09:31 AM CT",
-    "status": "ok",
+    "available": true,
     "ladder": [
       {
         "strikePrice": 840.0,
@@ -23808,7 +23802,7 @@
     "levels_age_text": "0s",
     "levels_time_ct": "Thu 11/12 09:31 AM CT",
     "levels_said": "LIVE \u00b7 Thu 11/12 09:31 AM CT",
-    "status": "ok",
+    "available": true,
     "ladder": [
       {
         "strikePrice": 930.0,
@@ -33569,7 +33563,7 @@
     "ticker": "SPY",
     "expiry": "2026-11-14",
     "ladder": [],
-    "status": "unavailable",
+    "available": false,
     "levels_state": "LIVE",
     "levels_stale_reason": "",
     "levels_age_text": "0s",
@@ -33584,7 +33578,7 @@
   },
   "book": {
     "NASDAQ_BOOK": {
-      "status": "ok",
+      "book_status": "ok",
       "top_of_book": {
         "BID_PRICE": 757.05,
         "ASK_PRICE": 757.07,
@@ -33762,7 +33756,7 @@
       "readout": {
         "venues": {
           "NYSE_BOOK": {
-            "status": "ok",
+            "book_status": "ok",
             "BOOK_TIME": 1794497440942.0,
             "touch_state": null,
             "one_sided_text": null,
@@ -34445,7 +34439,7 @@
             "name": "NYSE"
           },
           "NASDAQ_BOOK": {
-            "status": "ok",
+            "book_status": "ok",
             "BOOK_TIME": 1794497440943.0,
             "touch_state": null,
             "one_sided_text": null,
@@ -35128,7 +35122,7 @@
             "name": "Nasdaq"
           },
           "COMPOSITE": {
-            "status": "ok",
+            "book_status": "ok",
             "BOOK_TIME": 1794497440942.0,
             "touch_state": null,
             "one_sided_text": null,
@@ -35816,7 +35810,7 @@
           "3": "VENUES DISAGREE",
           "5": null
         },
-        "detail": {
+        "explanations": {
           "tilt": "Order book imbalance: the bid shares less the ask shares over the two together, each second, as it is. NEUTRAL under 10%; BUY-HEAVY or SELL-HEAVY from 10% (the line Bookmap's Imbalance indicator changes colour at): direction only, not strength. A flip is a change of side, buy to sell or back.",
           "construction": "Aggregate: every exchange's and market maker's quote from the books Schwab sends for this symbol, one per contributor by side; where a contributor quotes in both books (Nasdaq's NSDQ, for SPY and IWM), the copy with the newer quote time Schwab sent; then the shares summed at each distinct price and the best five prices per side. With one book, the aggregate is that book. Never the two books' level totals summed.",
           "spans": "Top 5 covers different price ranges on the two venues \u2014 the percentages are over different prices, so compare directions, not magnitudes. The top of book is the only like-for-like comparison across venues.",
@@ -35827,7 +35821,7 @@
       }
     },
     "NYSE_BOOK": {
-      "status": "ok",
+      "book_status": "ok",
       "top_of_book": {
         "BID_PRICE": 757.05,
         "ASK_PRICE": 757.07,
@@ -36005,7 +35999,7 @@
       "readout": {
         "venues": {
           "NYSE_BOOK": {
-            "status": "ok",
+            "book_status": "ok",
             "BOOK_TIME": 1794497440942.0,
             "touch_state": null,
             "one_sided_text": null,
@@ -36688,7 +36682,7 @@
             "name": "NYSE"
           },
           "NASDAQ_BOOK": {
-            "status": "ok",
+            "book_status": "ok",
             "BOOK_TIME": 1794497440943.0,
             "touch_state": null,
             "one_sided_text": null,
@@ -37371,7 +37365,7 @@
             "name": "Nasdaq"
           },
           "COMPOSITE": {
-            "status": "ok",
+            "book_status": "ok",
             "BOOK_TIME": 1794497440942.0,
             "touch_state": null,
             "one_sided_text": null,
@@ -38059,7 +38053,7 @@
           "3": "VENUES DISAGREE",
           "5": null
         },
-        "detail": {
+        "explanations": {
           "tilt": "Order book imbalance: the bid shares less the ask shares over the two together, each second, as it is. NEUTRAL under 10%; BUY-HEAVY or SELL-HEAVY from 10% (the line Bookmap's Imbalance indicator changes colour at): direction only, not strength. A flip is a change of side, buy to sell or back.",
           "construction": "Aggregate: every exchange's and market maker's quote from the books Schwab sends for this symbol, one per contributor by side; where a contributor quotes in both books (Nasdaq's NSDQ, for SPY and IWM), the copy with the newer quote time Schwab sent; then the shares summed at each distinct price and the best five prices per side. With one book, the aggregate is that book. Never the two books' level totals summed.",
           "spans": "Top 5 covers different price ranges on the two venues \u2014 the percentages are over different prices, so compare directions, not magnitudes. The top of book is the only like-for-like comparison across venues.",
@@ -38389,13 +38383,12 @@
           "short": "Gamma Call",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 17.924999999999955,
           "side": "ABOVE",
           "from_spot_text": "17.92 above spot",
@@ -38410,13 +38403,12 @@
           "short": "Gamma Net Positive",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 17.924999999999955,
           "side": "ABOVE",
           "from_spot_text": "17.92 above spot",
@@ -38431,13 +38423,12 @@
           "short": "Delta Call",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 17.924999999999955,
           "side": "ABOVE",
           "from_spot_text": "17.92 above spot",
@@ -38452,13 +38443,12 @@
           "short": "Charm Call",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 7.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "7.92 above spot",
@@ -38521,13 +38511,12 @@
           "short": "Gamma Flip",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 4.147505563218829,
           "side": "ABOVE",
           "from_spot_text": "4.15 above spot",
@@ -38590,13 +38579,12 @@
           "short": "Gamma Put",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 2.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "2.92 above spot",
@@ -38611,13 +38599,12 @@
           "short": "Gamma Total",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 2.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "2.92 above spot",
@@ -38632,13 +38619,12 @@
           "short": "Delta Put",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 2.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "2.92 above spot",
@@ -38749,13 +38735,12 @@
           "short": "Max Pain",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -0.07500000000004547,
           "side": "BELOW",
           "from_spot_text": "0.08 below spot",
@@ -38842,13 +38827,12 @@
           "short": "OI Pin",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
+          "pin_note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
           "distance": -1.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "1.08 below spot",
@@ -38959,13 +38943,12 @@
           "short": "Gamma Net Negative",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -7.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "7.08 below spot",
@@ -38980,13 +38963,12 @@
           "short": "Delta Total",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -7.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "7.08 below spot",
@@ -39001,13 +38983,12 @@
           "short": "Charm Put",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -7.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "7.08 below spot",
@@ -39054,7 +39035,7 @@
           "id": "call_wall",
           "label": "Gamma Call",
           "price": 759.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 775.0,
           "price_text": "759.00",
           "carried_text": "775.00",
@@ -39066,7 +39047,7 @@
           "id": "put_wall",
           "label": "Gamma Put",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 760.0,
           "price_text": "756.00",
           "carried_text": "760.00",
@@ -39078,7 +39059,7 @@
           "id": "gamma_flip",
           "label": "Gamma Flip",
           "price": 759.8723887322883,
-          "note": null,
+          "same_day_note": null,
           "carried": 761.2225055632189,
           "price_text": "759.87",
           "carried_text": "761.22",
@@ -39090,7 +39071,7 @@
           "id": "absolute_gamma_strike",
           "label": "Gamma Total",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 760.0,
           "price_text": "756.00",
           "carried_text": "760.00",
@@ -39102,7 +39083,7 @@
           "id": "gsf",
           "label": "GSF",
           "price": null,
-          "note": null,
+          "same_day_note": null,
           "carried": null,
           "price_text": null,
           "carried_text": null,
@@ -39114,7 +39095,7 @@
           "id": "grc",
           "label": "GRC",
           "price": null,
-          "note": null,
+          "same_day_note": null,
           "carried": null,
           "price_text": null,
           "carried_text": null,
@@ -39126,7 +39107,7 @@
           "id": "hvp",
           "label": "Gamma Net Negative",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 750.0,
           "price_text": "756.00",
           "carried_text": "750.00",
@@ -39138,7 +39119,7 @@
           "id": "lvp",
           "label": "Gamma Net Positive",
           "price": 761.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 775.0,
           "price_text": "761.00",
           "carried_text": "775.00",
@@ -39150,7 +39131,7 @@
           "id": "key_delta_strike",
           "label": "Delta Total",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 750.0,
           "price_text": "756.00",
           "carried_text": "750.00",
@@ -39162,7 +39143,7 @@
           "id": "call_delta_wall",
           "label": "Delta Call",
           "price": 754.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 775.0,
           "price_text": "754.00",
           "carried_text": "775.00",
@@ -39174,7 +39155,7 @@
           "id": "put_delta_wall",
           "label": "Delta Put",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 760.0,
           "price_text": "756.00",
           "carried_text": "760.00",
@@ -39186,7 +39167,7 @@
           "id": "call_charm_wall",
           "label": "Charm Call",
           "price": 765.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 765.0,
           "price_text": "765.00",
           "carried_text": "765.00",
@@ -39198,7 +39179,7 @@
           "id": "put_charm_wall",
           "label": "Charm Put",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 750.0,
           "price_text": "756.00",
           "carried_text": "750.00",
@@ -39408,13 +39389,12 @@
           "short": "Max Pain",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -0.07500000000004547,
           "side": "BELOW",
           "from_spot_text": "0.08 below spot",
@@ -39501,13 +39481,12 @@
           "short": "OI Pin",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
+          "pin_note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
           "distance": -1.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "1.08 below spot",
@@ -40251,13 +40230,12 @@
           "short": "Gamma Call",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 17.924999999999955,
           "side": "ABOVE",
           "from_spot_text": "17.92 above spot",
@@ -40272,13 +40250,12 @@
           "short": "Gamma Net Positive",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 17.924999999999955,
           "side": "ABOVE",
           "from_spot_text": "17.92 above spot",
@@ -40293,13 +40270,12 @@
           "short": "Delta Call",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 17.924999999999955,
           "side": "ABOVE",
           "from_spot_text": "17.92 above spot",
@@ -40314,13 +40290,12 @@
           "short": "Charm Call",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 7.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "7.92 above spot",
@@ -40383,13 +40358,12 @@
           "short": "Gamma Flip",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 4.147505563218829,
           "side": "ABOVE",
           "from_spot_text": "4.15 above spot",
@@ -40452,13 +40426,12 @@
           "short": "Gamma Put",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 2.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "2.92 above spot",
@@ -40473,13 +40446,12 @@
           "short": "Gamma Total",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 2.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "2.92 above spot",
@@ -40494,13 +40466,12 @@
           "short": "Delta Put",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 2.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "2.92 above spot",
@@ -40611,13 +40582,12 @@
           "short": "Max Pain",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -0.07500000000004547,
           "side": "BELOW",
           "from_spot_text": "0.08 below spot",
@@ -40704,13 +40674,12 @@
           "short": "OI Pin",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
+          "pin_note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
           "distance": -1.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "1.08 below spot",
@@ -40821,13 +40790,12 @@
           "short": "Gamma Net Negative",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -7.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "7.08 below spot",
@@ -40842,13 +40810,12 @@
           "short": "Delta Total",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -7.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "7.08 below spot",
@@ -40863,13 +40830,12 @@
           "short": "Charm Put",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -7.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "7.08 below spot",
@@ -40916,7 +40882,7 @@
           "id": "call_wall",
           "label": "Gamma Call",
           "price": 759.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 775.0,
           "price_text": "759.00",
           "carried_text": "775.00",
@@ -40928,7 +40894,7 @@
           "id": "put_wall",
           "label": "Gamma Put",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 760.0,
           "price_text": "756.00",
           "carried_text": "760.00",
@@ -40940,7 +40906,7 @@
           "id": "gamma_flip",
           "label": "Gamma Flip",
           "price": 759.8723887322883,
-          "note": null,
+          "same_day_note": null,
           "carried": 761.2225055632189,
           "price_text": "759.87",
           "carried_text": "761.22",
@@ -40952,7 +40918,7 @@
           "id": "absolute_gamma_strike",
           "label": "Gamma Total",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 760.0,
           "price_text": "756.00",
           "carried_text": "760.00",
@@ -40964,7 +40930,7 @@
           "id": "gsf",
           "label": "GSF",
           "price": null,
-          "note": null,
+          "same_day_note": null,
           "carried": null,
           "price_text": null,
           "carried_text": null,
@@ -40976,7 +40942,7 @@
           "id": "grc",
           "label": "GRC",
           "price": null,
-          "note": null,
+          "same_day_note": null,
           "carried": null,
           "price_text": null,
           "carried_text": null,
@@ -40988,7 +40954,7 @@
           "id": "hvp",
           "label": "Gamma Net Negative",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 750.0,
           "price_text": "756.00",
           "carried_text": "750.00",
@@ -41000,7 +40966,7 @@
           "id": "lvp",
           "label": "Gamma Net Positive",
           "price": 761.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 775.0,
           "price_text": "761.00",
           "carried_text": "775.00",
@@ -41012,7 +40978,7 @@
           "id": "key_delta_strike",
           "label": "Delta Total",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 750.0,
           "price_text": "756.00",
           "carried_text": "750.00",
@@ -41024,7 +40990,7 @@
           "id": "call_delta_wall",
           "label": "Delta Call",
           "price": 754.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 775.0,
           "price_text": "754.00",
           "carried_text": "775.00",
@@ -41036,7 +41002,7 @@
           "id": "put_delta_wall",
           "label": "Delta Put",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 760.0,
           "price_text": "756.00",
           "carried_text": "760.00",
@@ -41048,7 +41014,7 @@
           "id": "call_charm_wall",
           "label": "Charm Call",
           "price": 765.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 765.0,
           "price_text": "765.00",
           "carried_text": "765.00",
@@ -41060,7 +41026,7 @@
           "id": "put_charm_wall",
           "label": "Charm Put",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 750.0,
           "price_text": "756.00",
           "carried_text": "750.00",
@@ -41270,13 +41236,12 @@
           "short": "Max Pain",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -0.07500000000004547,
           "side": "BELOW",
           "from_spot_text": "0.08 below spot",
@@ -41363,13 +41328,12 @@
           "short": "OI Pin",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
+          "pin_note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
           "distance": -1.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "1.08 below spot",
@@ -42065,13 +42029,12 @@
           "short": "Gamma Call",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 17.924999999999955,
           "side": "ABOVE",
           "from_spot_text": "17.92 above spot",
@@ -42086,13 +42049,12 @@
           "short": "Gamma Net Positive",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 17.924999999999955,
           "side": "ABOVE",
           "from_spot_text": "17.92 above spot",
@@ -42107,13 +42069,12 @@
           "short": "Delta Call",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 17.924999999999955,
           "side": "ABOVE",
           "from_spot_text": "17.92 above spot",
@@ -42128,13 +42089,12 @@
           "short": "Charm Call",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 7.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "7.92 above spot",
@@ -42197,13 +42157,12 @@
           "short": "Gamma Flip",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 4.147505563218829,
           "side": "ABOVE",
           "from_spot_text": "4.15 above spot",
@@ -42266,13 +42225,12 @@
           "short": "Gamma Put",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 2.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "2.92 above spot",
@@ -42287,13 +42245,12 @@
           "short": "Gamma Total",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 2.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "2.92 above spot",
@@ -42308,13 +42265,12 @@
           "short": "Delta Put",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": 2.9249999999999545,
           "side": "ABOVE",
           "from_spot_text": "2.92 above spot",
@@ -42425,13 +42381,12 @@
           "short": "Max Pain",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -0.07500000000004547,
           "side": "BELOW",
           "from_spot_text": "0.08 below spot",
@@ -42518,13 +42473,12 @@
           "short": "OI Pin",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
+          "pin_note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
           "distance": -1.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "1.08 below spot",
@@ -42635,13 +42589,12 @@
           "short": "Gamma Net Negative",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -7.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "7.08 below spot",
@@ -42656,13 +42609,12 @@
           "short": "Delta Total",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -7.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "7.08 below spot",
@@ -42677,13 +42629,12 @@
           "short": "Charm Put",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -7.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "7.08 below spot",
@@ -42730,7 +42681,7 @@
           "id": "call_wall",
           "label": "Gamma Call",
           "price": 759.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 775.0,
           "price_text": "759.00",
           "carried_text": "775.00",
@@ -42742,7 +42693,7 @@
           "id": "put_wall",
           "label": "Gamma Put",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 760.0,
           "price_text": "756.00",
           "carried_text": "760.00",
@@ -42754,7 +42705,7 @@
           "id": "gamma_flip",
           "label": "Gamma Flip",
           "price": 759.8723887322883,
-          "note": null,
+          "same_day_note": null,
           "carried": 761.2225055632189,
           "price_text": "759.87",
           "carried_text": "761.22",
@@ -42766,7 +42717,7 @@
           "id": "absolute_gamma_strike",
           "label": "Gamma Total",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 760.0,
           "price_text": "756.00",
           "carried_text": "760.00",
@@ -42778,7 +42729,7 @@
           "id": "gsf",
           "label": "GSF",
           "price": null,
-          "note": null,
+          "same_day_note": null,
           "carried": null,
           "price_text": null,
           "carried_text": null,
@@ -42790,7 +42741,7 @@
           "id": "grc",
           "label": "GRC",
           "price": null,
-          "note": null,
+          "same_day_note": null,
           "carried": null,
           "price_text": null,
           "carried_text": null,
@@ -42802,7 +42753,7 @@
           "id": "hvp",
           "label": "Gamma Net Negative",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 750.0,
           "price_text": "756.00",
           "carried_text": "750.00",
@@ -42814,7 +42765,7 @@
           "id": "lvp",
           "label": "Gamma Net Positive",
           "price": 761.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 775.0,
           "price_text": "761.00",
           "carried_text": "775.00",
@@ -42826,7 +42777,7 @@
           "id": "key_delta_strike",
           "label": "Delta Total",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 750.0,
           "price_text": "756.00",
           "carried_text": "750.00",
@@ -42838,7 +42789,7 @@
           "id": "call_delta_wall",
           "label": "Delta Call",
           "price": 754.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 775.0,
           "price_text": "754.00",
           "carried_text": "775.00",
@@ -42850,7 +42801,7 @@
           "id": "put_delta_wall",
           "label": "Delta Put",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 760.0,
           "price_text": "756.00",
           "carried_text": "760.00",
@@ -42862,7 +42813,7 @@
           "id": "call_charm_wall",
           "label": "Charm Call",
           "price": 765.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 765.0,
           "price_text": "765.00",
           "carried_text": "765.00",
@@ -42874,7 +42825,7 @@
           "id": "put_charm_wall",
           "label": "Charm Put",
           "price": 756.0,
-          "note": null,
+          "same_day_note": null,
           "carried": 750.0,
           "price_text": "756.00",
           "carried_text": "750.00",
@@ -43084,13 +43035,12 @@
           "short": "Max Pain",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": null,
+          "pin_note": null,
           "distance": -0.07500000000004547,
           "side": "BELOW",
           "from_spot_text": "0.08 below spot",
@@ -43177,13 +43127,12 @@
           "short": "OI Pin",
           "evidence_tier": "DERIVED",
           "provenance": {
-            "producer": "calc.terrain_engine.compute_terrain",
-            "carried": true
+            "producer": "calc.terrain_engine.compute_terrain"
           },
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           },
-          "note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
+          "pin_note": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close.",
           "distance": -1.0750000000000455,
           "side": "BELOW",
           "from_spot_text": "1.08 below spot",
@@ -43882,7 +43831,7 @@
       "window_label": "this session",
       "items": [
         {
-          "key": "pw",
+          "item_key": "pw",
           "ts": 1794497493.68,
           "dom": "OPTIONS",
           "dir": "down",
@@ -43894,7 +43843,7 @@
           "time_ct": "Thu 11/12 09:31 AM CT"
         },
         {
-          "key": "x41914",
+          "item_key": "x41914",
           "ts": 1794497441.4881577,
           "dom": "LEVELS",
           "dir": "up",
@@ -43909,7 +43858,7 @@
           "time_ct": "Thu 11/12 09:30 AM CT"
         },
         {
-          "key": "x41913",
+          "item_key": "x41913",
           "ts": 1794497420.121338,
           "dom": "LEVELS",
           "dir": "down",
@@ -43924,7 +43873,7 @@
           "time_ct": "Thu 11/12 09:30 AM CT"
         },
         {
-          "key": "x41904",
+          "item_key": "x41904",
           "ts": 1794497295.8145125,
           "dom": "LEVELS",
           "dir": "up",
@@ -43939,7 +43888,7 @@
           "time_ct": "Thu 11/12 09:28 AM CT"
         },
         {
-          "key": "x41902",
+          "item_key": "x41902",
           "ts": 1794497259.4563353,
           "dom": "LEVELS",
           "dir": "down",
@@ -43954,7 +43903,7 @@
           "time_ct": "Thu 11/12 09:27 AM CT"
         },
         {
-          "key": "x41895",
+          "item_key": "x41895",
           "ts": 1794497231.8430533,
           "dom": "LEVELS",
           "dir": "up",
@@ -43969,7 +43918,7 @@
           "time_ct": "Thu 11/12 09:27 AM CT"
         },
         {
-          "key": "x41892",
+          "item_key": "x41892",
           "ts": 1794497120.3212173,
           "dom": "LEVELS",
           "dir": "down",
@@ -43984,7 +43933,7 @@
           "time_ct": "Thu 11/12 09:25 AM CT"
         },
         {
-          "key": "x41891",
+          "item_key": "x41891",
           "ts": 1794497115.8663905,
           "dom": "LEVELS",
           "dir": "up",
@@ -43999,7 +43948,7 @@
           "time_ct": "Thu 11/12 09:25 AM CT"
         },
         {
-          "key": "x41886",
+          "item_key": "x41886",
           "ts": 1794496930.1333094,
           "dom": "LEVELS",
           "dir": "down",
@@ -44014,7 +43963,7 @@
           "time_ct": "Thu 11/12 09:22 AM CT"
         },
         {
-          "key": "x41885",
+          "item_key": "x41885",
           "ts": 1794496916.4691591,
           "dom": "LEVELS",
           "dir": "up",
@@ -44029,7 +43978,7 @@
           "time_ct": "Thu 11/12 09:21 AM CT"
         },
         {
-          "key": "x41877",
+          "item_key": "x41877",
           "ts": 1794496802.6880965,
           "dom": "LEVELS",
           "dir": "down",
@@ -44044,7 +43993,7 @@
           "time_ct": "Thu 11/12 09:20 AM CT"
         },
         {
-          "key": "x41876",
+          "item_key": "x41876",
           "ts": 1794496784.513868,
           "dom": "LEVELS",
           "dir": "up",
@@ -44059,7 +44008,7 @@
           "time_ct": "Thu 11/12 09:19 AM CT"
         },
         {
-          "key": "x41871",
+          "item_key": "x41871",
           "ts": 1794496615.6179922,
           "dom": "LEVELS",
           "dir": "down",
@@ -44074,7 +44023,7 @@
           "time_ct": "Thu 11/12 09:16 AM CT"
         },
         {
-          "key": "x41870",
+          "item_key": "x41870",
           "ts": 1794496581.9935322,
           "dom": "LEVELS",
           "dir": "up",
@@ -44089,7 +44038,7 @@
           "time_ct": "Thu 11/12 09:16 AM CT"
         },
         {
-          "key": "x41865",
+          "item_key": "x41865",
           "ts": 1794496316.8522117,
           "dom": "LEVELS",
           "dir": "down",
@@ -44104,7 +44053,7 @@
           "time_ct": "Thu 11/12 09:11 AM CT"
         },
         {
-          "key": "x41864",
+          "item_key": "x41864",
           "ts": 1794496315.6999006,
           "dom": "LEVELS",
           "dir": "up",
@@ -44119,7 +44068,7 @@
           "time_ct": "Thu 11/12 09:11 AM CT"
         },
         {
-          "key": "x41857",
+          "item_key": "x41857",
           "ts": 1794495669.2290735,
           "dom": "LEVELS",
           "dir": "up",
@@ -44134,7 +44083,7 @@
           "time_ct": "Thu 11/12 09:01 AM CT"
         },
         {
-          "key": "x41856",
+          "item_key": "x41856",
           "ts": 1794495649.4883432,
           "dom": "LEVELS",
           "dir": "down",
@@ -44149,7 +44098,7 @@
           "time_ct": "Thu 11/12 09:00 AM CT"
         },
         {
-          "key": "x41841",
+          "item_key": "x41841",
           "ts": 1794494711.2967591,
           "dom": "LEVELS",
           "dir": "up",
@@ -44164,7 +44113,7 @@
           "time_ct": "Thu 11/12 08:45 AM CT"
         },
         {
-          "key": "x41840",
+          "item_key": "x41840",
           "ts": 1794494708.1251445,
           "dom": "LEVELS",
           "dir": "down",
@@ -44179,7 +44128,7 @@
           "time_ct": "Thu 11/12 08:45 AM CT"
         },
         {
-          "key": "x41835",
+          "item_key": "x41835",
           "ts": 1794494436.8142967,
           "dom": "LEVELS",
           "dir": "down",
@@ -44194,7 +44143,7 @@
           "time_ct": "Thu 11/12 08:40 AM CT"
         },
         {
-          "key": "x41834",
+          "item_key": "x41834",
           "ts": 1794494435.2832503,
           "dom": "LEVELS",
           "dir": "up",
@@ -44209,7 +44158,7 @@
           "time_ct": "Thu 11/12 08:40 AM CT"
         },
         {
-          "key": "x41832",
+          "item_key": "x41832",
           "ts": 1794494360.8117473,
           "dom": "LEVELS",
           "dir": "up",
@@ -44224,7 +44173,7 @@
           "time_ct": "Thu 11/12 08:39 AM CT"
         },
         {
-          "key": "x41830",
+          "item_key": "x41830",
           "ts": 1794494359.5066679,
           "dom": "LEVELS",
           "dir": "down",
@@ -44239,7 +44188,7 @@
           "time_ct": "Thu 11/12 08:39 AM CT"
         },
         {
-          "key": "x41827",
+          "item_key": "x41827",
           "ts": 1794494297.7683234,
           "dom": "LEVELS",
           "dir": "down",
@@ -44254,7 +44203,7 @@
           "time_ct": "Thu 11/12 08:38 AM CT"
         },
         {
-          "key": "x41825",
+          "item_key": "x41825",
           "ts": 1794494295.4871762,
           "dom": "LEVELS",
           "dir": "up",
@@ -44269,7 +44218,7 @@
           "time_ct": "Thu 11/12 08:38 AM CT"
         },
         {
-          "key": "x41822",
+          "item_key": "x41822",
           "ts": 1794494226.0006518,
           "dom": "LEVELS",
           "dir": "down",
@@ -44284,7 +44233,7 @@
           "time_ct": "Thu 11/12 08:37 AM CT"
         },
         {
-          "key": "x41820",
+          "item_key": "x41820",
           "ts": 1794494219.9182777,
           "dom": "LEVELS",
           "dir": "up",
@@ -44315,7 +44264,7 @@
       "window_label": "last 4 h",
       "items": [
         {
-          "key": "pw",
+          "item_key": "pw",
           "ts": 1794497493.68,
           "dom": "OPTIONS",
           "dir": "down",
@@ -44327,7 +44276,7 @@
           "time_ct": "Thu 11/12 09:31 AM CT"
         },
         {
-          "key": "x41914",
+          "item_key": "x41914",
           "ts": 1794497441.4881577,
           "dom": "LEVELS",
           "dir": "up",
@@ -44342,7 +44291,7 @@
           "time_ct": "Thu 11/12 09:30 AM CT"
         },
         {
-          "key": "x41913",
+          "item_key": "x41913",
           "ts": 1794497420.121338,
           "dom": "LEVELS",
           "dir": "down",
@@ -44357,7 +44306,7 @@
           "time_ct": "Thu 11/12 09:30 AM CT"
         },
         {
-          "key": "x41904",
+          "item_key": "x41904",
           "ts": 1794497295.8145125,
           "dom": "LEVELS",
           "dir": "up",
@@ -44372,7 +44321,7 @@
           "time_ct": "Thu 11/12 09:28 AM CT"
         },
         {
-          "key": "x41902",
+          "item_key": "x41902",
           "ts": 1794497259.4563353,
           "dom": "LEVELS",
           "dir": "down",
@@ -44387,7 +44336,7 @@
           "time_ct": "Thu 11/12 09:27 AM CT"
         },
         {
-          "key": "x41895",
+          "item_key": "x41895",
           "ts": 1794497231.8430533,
           "dom": "LEVELS",
           "dir": "up",
@@ -44402,7 +44351,7 @@
           "time_ct": "Thu 11/12 09:27 AM CT"
         },
         {
-          "key": "x41892",
+          "item_key": "x41892",
           "ts": 1794497120.3212173,
           "dom": "LEVELS",
           "dir": "down",
@@ -44417,7 +44366,7 @@
           "time_ct": "Thu 11/12 09:25 AM CT"
         },
         {
-          "key": "x41891",
+          "item_key": "x41891",
           "ts": 1794497115.8663905,
           "dom": "LEVELS",
           "dir": "up",
@@ -44432,7 +44381,7 @@
           "time_ct": "Thu 11/12 09:25 AM CT"
         },
         {
-          "key": "x41886",
+          "item_key": "x41886",
           "ts": 1794496930.1333094,
           "dom": "LEVELS",
           "dir": "down",
@@ -44447,7 +44396,7 @@
           "time_ct": "Thu 11/12 09:22 AM CT"
         },
         {
-          "key": "x41885",
+          "item_key": "x41885",
           "ts": 1794496916.4691591,
           "dom": "LEVELS",
           "dir": "up",
@@ -44462,7 +44411,7 @@
           "time_ct": "Thu 11/12 09:21 AM CT"
         },
         {
-          "key": "x41877",
+          "item_key": "x41877",
           "ts": 1794496802.6880965,
           "dom": "LEVELS",
           "dir": "down",
@@ -44477,7 +44426,7 @@
           "time_ct": "Thu 11/12 09:20 AM CT"
         },
         {
-          "key": "x41876",
+          "item_key": "x41876",
           "ts": 1794496784.513868,
           "dom": "LEVELS",
           "dir": "up",
@@ -44492,7 +44441,7 @@
           "time_ct": "Thu 11/12 09:19 AM CT"
         },
         {
-          "key": "x41871",
+          "item_key": "x41871",
           "ts": 1794496615.6179922,
           "dom": "LEVELS",
           "dir": "down",
@@ -44507,7 +44456,7 @@
           "time_ct": "Thu 11/12 09:16 AM CT"
         },
         {
-          "key": "x41870",
+          "item_key": "x41870",
           "ts": 1794496581.9935322,
           "dom": "LEVELS",
           "dir": "up",
@@ -44522,7 +44471,7 @@
           "time_ct": "Thu 11/12 09:16 AM CT"
         },
         {
-          "key": "x41865",
+          "item_key": "x41865",
           "ts": 1794496316.8522117,
           "dom": "LEVELS",
           "dir": "down",
@@ -44537,7 +44486,7 @@
           "time_ct": "Thu 11/12 09:11 AM CT"
         },
         {
-          "key": "x41864",
+          "item_key": "x41864",
           "ts": 1794496315.6999006,
           "dom": "LEVELS",
           "dir": "up",
@@ -44552,7 +44501,7 @@
           "time_ct": "Thu 11/12 09:11 AM CT"
         },
         {
-          "key": "x41857",
+          "item_key": "x41857",
           "ts": 1794495669.2290735,
           "dom": "LEVELS",
           "dir": "up",
@@ -44567,7 +44516,7 @@
           "time_ct": "Thu 11/12 09:01 AM CT"
         },
         {
-          "key": "x41856",
+          "item_key": "x41856",
           "ts": 1794495649.4883432,
           "dom": "LEVELS",
           "dir": "down",
@@ -44582,7 +44531,7 @@
           "time_ct": "Thu 11/12 09:00 AM CT"
         },
         {
-          "key": "x41841",
+          "item_key": "x41841",
           "ts": 1794494711.2967591,
           "dom": "LEVELS",
           "dir": "up",
@@ -44597,7 +44546,7 @@
           "time_ct": "Thu 11/12 08:45 AM CT"
         },
         {
-          "key": "x41840",
+          "item_key": "x41840",
           "ts": 1794494708.1251445,
           "dom": "LEVELS",
           "dir": "down",
@@ -44612,7 +44561,7 @@
           "time_ct": "Thu 11/12 08:45 AM CT"
         },
         {
-          "key": "x41835",
+          "item_key": "x41835",
           "ts": 1794494436.8142967,
           "dom": "LEVELS",
           "dir": "down",
@@ -44627,7 +44576,7 @@
           "time_ct": "Thu 11/12 08:40 AM CT"
         },
         {
-          "key": "x41834",
+          "item_key": "x41834",
           "ts": 1794494435.2832503,
           "dom": "LEVELS",
           "dir": "up",
@@ -44642,7 +44591,7 @@
           "time_ct": "Thu 11/12 08:40 AM CT"
         },
         {
-          "key": "x41832",
+          "item_key": "x41832",
           "ts": 1794494360.8117473,
           "dom": "LEVELS",
           "dir": "up",
@@ -44657,7 +44606,7 @@
           "time_ct": "Thu 11/12 08:39 AM CT"
         },
         {
-          "key": "x41830",
+          "item_key": "x41830",
           "ts": 1794494359.5066679,
           "dom": "LEVELS",
           "dir": "down",
@@ -44672,7 +44621,7 @@
           "time_ct": "Thu 11/12 08:39 AM CT"
         },
         {
-          "key": "x41827",
+          "item_key": "x41827",
           "ts": 1794494297.7683234,
           "dom": "LEVELS",
           "dir": "down",
@@ -44687,7 +44636,7 @@
           "time_ct": "Thu 11/12 08:38 AM CT"
         },
         {
-          "key": "x41825",
+          "item_key": "x41825",
           "ts": 1794494295.4871762,
           "dom": "LEVELS",
           "dir": "up",
@@ -44702,7 +44651,7 @@
           "time_ct": "Thu 11/12 08:38 AM CT"
         },
         {
-          "key": "x41822",
+          "item_key": "x41822",
           "ts": 1794494226.0006518,
           "dom": "LEVELS",
           "dir": "down",
@@ -44717,7 +44666,7 @@
           "time_ct": "Thu 11/12 08:37 AM CT"
         },
         {
-          "key": "x41820",
+          "item_key": "x41820",
           "ts": 1794494219.9182777,
           "dom": "LEVELS",
           "dir": "up",
@@ -44732,7 +44681,7 @@
           "time_ct": "Thu 11/12 08:36 AM CT"
         },
         {
-          "key": "x41695",
+          "item_key": "x41695",
           "ts": 1794488823.5598404,
           "dom": "LEVELS",
           "dir": "down",
@@ -44747,7 +44696,7 @@
           "time_ct": "Thu 11/12 07:07 AM CT"
         },
         {
-          "key": "x41694",
+          "item_key": "x41694",
           "ts": 1794488821.4482646,
           "dom": "LEVELS",
           "dir": "up",
@@ -44762,7 +44711,7 @@
           "time_ct": "Thu 11/12 07:07 AM CT"
         },
         {
-          "key": "x41675",
+          "item_key": "x41675",
           "ts": 1794488671.7454448,
           "dom": "LEVELS",
           "dir": "down",
@@ -44777,7 +44726,7 @@
           "time_ct": "Thu 11/12 07:04 AM CT"
         },
         {
-          "key": "x41674",
+          "item_key": "x41674",
           "ts": 1794488670.6663928,
           "dom": "LEVELS",
           "dir": "up",
@@ -44792,7 +44741,7 @@
           "time_ct": "Thu 11/12 07:04 AM CT"
         },
         {
-          "key": "x41669",
+          "item_key": "x41669",
           "ts": 1794488556.073081,
           "dom": "LEVELS",
           "dir": "down",
@@ -44807,7 +44756,7 @@
           "time_ct": "Thu 11/12 07:02 AM CT"
         },
         {
-          "key": "x41668",
+          "item_key": "x41668",
           "ts": 1794488553.9276521,
           "dom": "LEVELS",
           "dir": "up",
@@ -44822,7 +44771,7 @@
           "time_ct": "Thu 11/12 07:02 AM CT"
         },
         {
-          "key": "x41659",
+          "item_key": "x41659",
           "ts": 1794488287.2044606,
           "dom": "LEVELS",
           "dir": "down",
@@ -44837,7 +44786,7 @@
           "time_ct": "Thu 11/12 06:58 AM CT"
         },
         {
-          "key": "x41592",
+          "item_key": "x41592",
           "ts": 1794486862.860725,
           "dom": "LEVELS",
           "dir": "up",
@@ -44852,7 +44801,7 @@
           "time_ct": "Thu 11/12 06:34 AM CT"
         },
         {
-          "key": "x41591",
+          "item_key": "x41591",
           "ts": 1794486855.5316885,
           "dom": "LEVELS",
           "dir": "down",
@@ -44867,7 +44816,7 @@
           "time_ct": "Thu 11/12 06:34 AM CT"
         },
         {
-          "key": "x41580",
+          "item_key": "x41580",
           "ts": 1794486570.9009337,
           "dom": "LEVELS",
           "dir": "down",
@@ -44882,7 +44831,7 @@
           "time_ct": "Thu 11/12 06:29 AM CT"
         },
         {
-          "key": "x41579",
+          "item_key": "x41579",
           "ts": 1794486559.8646545,
           "dom": "LEVELS",
           "dir": "up",
@@ -44897,7 +44846,7 @@
           "time_ct": "Thu 11/12 06:29 AM CT"
         },
         {
-          "key": "x41576",
+          "item_key": "x41576",
           "ts": 1794486490.5005279,
           "dom": "LEVELS",
           "dir": "up",
@@ -44912,7 +44861,7 @@
           "time_ct": "Thu 11/12 06:28 AM CT"
         },
         {
-          "key": "x41575",
+          "item_key": "x41575",
           "ts": 1794486488.478674,
           "dom": "LEVELS",
           "dir": "down",
@@ -44927,7 +44876,7 @@
           "time_ct": "Thu 11/12 06:28 AM CT"
         },
         {
-          "key": "x41506",
+          "item_key": "x41506",
           "ts": 1794485180.1504984,
           "dom": "LEVELS",
           "dir": "up",
@@ -44942,7 +44891,7 @@
           "time_ct": "Thu 11/12 06:06 AM CT"
         },
         {
-          "key": "x41505",
+          "item_key": "x41505",
           "ts": 1794485177.1419759,
           "dom": "LEVELS",
           "dir": "down",
@@ -44957,7 +44906,7 @@
           "time_ct": "Thu 11/12 06:06 AM CT"
         },
         {
-          "key": "x41504",
+          "item_key": "x41504",
           "ts": 1794485018.6127462,
           "dom": "LEVELS",
           "dir": "up",
@@ -44972,7 +44921,7 @@
           "time_ct": "Thu 11/12 06:03 AM CT"
         },
         {
-          "key": "x41502",
+          "item_key": "x41502",
           "ts": 1794485018.6127462,
           "dom": "LEVELS",
           "dir": "up",
@@ -44987,7 +44936,7 @@
           "time_ct": "Thu 11/12 06:03 AM CT"
         },
         {
-          "key": "x41500",
+          "item_key": "x41500",
           "ts": 1794485015.6027606,
           "dom": "LEVELS",
           "dir": "down",
@@ -45002,7 +44951,7 @@
           "time_ct": "Thu 11/12 06:03 AM CT"
         },
         {
-          "key": "x41498",
+          "item_key": "x41498",
           "ts": 1794485015.6027606,
           "dom": "LEVELS",
           "dir": "down",
@@ -45017,7 +44966,7 @@
           "time_ct": "Thu 11/12 06:03 AM CT"
         },
         {
-          "key": "x41490",
+          "item_key": "x41490",
           "ts": 1794484954.1396265,
           "dom": "LEVELS",
           "dir": "up",
@@ -45032,7 +44981,7 @@
           "time_ct": "Thu 11/12 06:02 AM CT"
         },
         {
-          "key": "x41488",
+          "item_key": "x41488",
           "ts": 1794484954.1396265,
           "dom": "LEVELS",
           "dir": "up",
@@ -45047,7 +44996,7 @@
           "time_ct": "Thu 11/12 06:02 AM CT"
         },
         {
-          "key": "x41487",
+          "item_key": "x41487",
           "ts": 1794484951.1290452,
           "dom": "LEVELS",
           "dir": "down",
@@ -45062,7 +45011,7 @@
           "time_ct": "Thu 11/12 06:02 AM CT"
         },
         {
-          "key": "x41485",
+          "item_key": "x41485",
           "ts": 1794484951.1290452,
           "dom": "LEVELS",
           "dir": "down",
@@ -45077,7 +45026,7 @@
           "time_ct": "Thu 11/12 06:02 AM CT"
         },
         {
-          "key": "x41452",
+          "item_key": "x41452",
           "ts": 1794484894.0338907,
           "dom": "LEVELS",
           "dir": "up",
@@ -45092,7 +45041,7 @@
           "time_ct": "Thu 11/12 06:01 AM CT"
         },
         {
-          "key": "x41450",
+          "item_key": "x41450",
           "ts": 1794484894.0338907,
           "dom": "LEVELS",
           "dir": "up",
@@ -45107,7 +45056,7 @@
           "time_ct": "Thu 11/12 06:01 AM CT"
         },
         {
-          "key": "x41449",
+          "item_key": "x41449",
           "ts": 1794484890.978507,
           "dom": "LEVELS",
           "dir": "down",
@@ -45122,7 +45071,7 @@
           "time_ct": "Thu 11/12 06:01 AM CT"
         },
         {
-          "key": "x41447",
+          "item_key": "x41447",
           "ts": 1794484890.978507,
           "dom": "LEVELS",
           "dir": "down",
@@ -45137,7 +45086,7 @@
           "time_ct": "Thu 11/12 06:01 AM CT"
         },
         {
-          "key": "x41438",
+          "item_key": "x41438",
           "ts": 1794484830.6100879,
           "dom": "LEVELS",
           "dir": "up",
@@ -45152,7 +45101,7 @@
           "time_ct": "Thu 11/12 06:00 AM CT"
         },
         {
-          "key": "x41436",
+          "item_key": "x41436",
           "ts": 1794484829.5627196,
           "dom": "LEVELS",
           "dir": "down",
@@ -45167,7 +45116,7 @@
           "time_ct": "Thu 11/12 06:00 AM CT"
         },
         {
-          "key": "x41434",
+          "item_key": "x41434",
           "ts": 1794484808.9737067,
           "dom": "LEVELS",
           "dir": "up",
@@ -45182,7 +45131,7 @@
           "time_ct": "Thu 11/12 06:00 AM CT"
         },
         {
-          "key": "x41433",
+          "item_key": "x41433",
           "ts": 1794484804.7858725,
           "dom": "LEVELS",
           "dir": "down",
@@ -45197,7 +45146,7 @@
           "time_ct": "Thu 11/12 06:00 AM CT"
         },
         {
-          "key": "x41432",
+          "item_key": "x41432",
           "ts": 1794484691.1892517,
           "dom": "LEVELS",
           "dir": "up",
@@ -45212,7 +45161,7 @@
           "time_ct": "Thu 11/12 05:58 AM CT"
         },
         {
-          "key": "x41431",
+          "item_key": "x41431",
           "ts": 1794484653.039495,
           "dom": "LEVELS",
           "dir": "down",
@@ -45227,7 +45176,7 @@
           "time_ct": "Thu 11/12 05:57 AM CT"
         },
         {
-          "key": "x41430",
+          "item_key": "x41430",
           "ts": 1794484585.7314866,
           "dom": "LEVELS",
           "dir": "up",
@@ -45242,7 +45191,7 @@
           "time_ct": "Thu 11/12 05:56 AM CT"
         },
         {
-          "key": "x41429",
+          "item_key": "x41429",
           "ts": 1794484579.6555607,
           "dom": "LEVELS",
           "dir": "down",
@@ -45257,7 +45206,7 @@
           "time_ct": "Thu 11/12 05:56 AM CT"
         },
         {
-          "key": "x41428",
+          "item_key": "x41428",
           "ts": 1794484518.4264698,
           "dom": "LEVELS",
           "dir": "up",
@@ -45272,7 +45221,7 @@
           "time_ct": "Thu 11/12 05:55 AM CT"
         },
         {
-          "key": "x41427",
+          "item_key": "x41427",
           "ts": 1794484517.4208007,
           "dom": "LEVELS",
           "dir": "down",
@@ -85551,7 +85500,7 @@
     "window_label": "last 4 h",
     "items": [
       {
-        "key": "pw",
+        "item_key": "pw",
         "ts": 1794497493.68,
         "dom": "OPTIONS",
         "dir": "down",
@@ -85563,7 +85512,7 @@
         "time_ct": "Thu 11/12 09:31 AM CT"
       },
       {
-        "key": "x41914",
+        "item_key": "x41914",
         "ts": 1794497441.4881577,
         "dom": "LEVELS",
         "dir": "up",
@@ -85578,7 +85527,7 @@
         "time_ct": "Thu 11/12 09:30 AM CT"
       },
       {
-        "key": "x41913",
+        "item_key": "x41913",
         "ts": 1794497420.121338,
         "dom": "LEVELS",
         "dir": "down",
@@ -85593,7 +85542,7 @@
         "time_ct": "Thu 11/12 09:30 AM CT"
       },
       {
-        "key": "x41904",
+        "item_key": "x41904",
         "ts": 1794497295.8145125,
         "dom": "LEVELS",
         "dir": "up",
@@ -85608,7 +85557,7 @@
         "time_ct": "Thu 11/12 09:28 AM CT"
       },
       {
-        "key": "x41902",
+        "item_key": "x41902",
         "ts": 1794497259.4563353,
         "dom": "LEVELS",
         "dir": "down",
@@ -85623,7 +85572,7 @@
         "time_ct": "Thu 11/12 09:27 AM CT"
       },
       {
-        "key": "x41895",
+        "item_key": "x41895",
         "ts": 1794497231.8430533,
         "dom": "LEVELS",
         "dir": "up",
@@ -85638,7 +85587,7 @@
         "time_ct": "Thu 11/12 09:27 AM CT"
       },
       {
-        "key": "x41892",
+        "item_key": "x41892",
         "ts": 1794497120.3212173,
         "dom": "LEVELS",
         "dir": "down",
@@ -85653,7 +85602,7 @@
         "time_ct": "Thu 11/12 09:25 AM CT"
       },
       {
-        "key": "x41891",
+        "item_key": "x41891",
         "ts": 1794497115.8663905,
         "dom": "LEVELS",
         "dir": "up",
@@ -85668,7 +85617,7 @@
         "time_ct": "Thu 11/12 09:25 AM CT"
       },
       {
-        "key": "x41886",
+        "item_key": "x41886",
         "ts": 1794496930.1333094,
         "dom": "LEVELS",
         "dir": "down",
@@ -85683,7 +85632,7 @@
         "time_ct": "Thu 11/12 09:22 AM CT"
       },
       {
-        "key": "x41885",
+        "item_key": "x41885",
         "ts": 1794496916.4691591,
         "dom": "LEVELS",
         "dir": "up",
@@ -85698,7 +85647,7 @@
         "time_ct": "Thu 11/12 09:21 AM CT"
       },
       {
-        "key": "x41877",
+        "item_key": "x41877",
         "ts": 1794496802.6880965,
         "dom": "LEVELS",
         "dir": "down",
@@ -85713,7 +85662,7 @@
         "time_ct": "Thu 11/12 09:20 AM CT"
       },
       {
-        "key": "x41876",
+        "item_key": "x41876",
         "ts": 1794496784.513868,
         "dom": "LEVELS",
         "dir": "up",
@@ -85728,7 +85677,7 @@
         "time_ct": "Thu 11/12 09:19 AM CT"
       },
       {
-        "key": "x41871",
+        "item_key": "x41871",
         "ts": 1794496615.6179922,
         "dom": "LEVELS",
         "dir": "down",
@@ -85743,7 +85692,7 @@
         "time_ct": "Thu 11/12 09:16 AM CT"
       },
       {
-        "key": "x41870",
+        "item_key": "x41870",
         "ts": 1794496581.9935322,
         "dom": "LEVELS",
         "dir": "up",
@@ -85758,7 +85707,7 @@
         "time_ct": "Thu 11/12 09:16 AM CT"
       },
       {
-        "key": "x41865",
+        "item_key": "x41865",
         "ts": 1794496316.8522117,
         "dom": "LEVELS",
         "dir": "down",
@@ -85773,7 +85722,7 @@
         "time_ct": "Thu 11/12 09:11 AM CT"
       },
       {
-        "key": "x41864",
+        "item_key": "x41864",
         "ts": 1794496315.6999006,
         "dom": "LEVELS",
         "dir": "up",
@@ -85788,7 +85737,7 @@
         "time_ct": "Thu 11/12 09:11 AM CT"
       },
       {
-        "key": "x41857",
+        "item_key": "x41857",
         "ts": 1794495669.2290735,
         "dom": "LEVELS",
         "dir": "up",
@@ -85803,7 +85752,7 @@
         "time_ct": "Thu 11/12 09:01 AM CT"
       },
       {
-        "key": "x41856",
+        "item_key": "x41856",
         "ts": 1794495649.4883432,
         "dom": "LEVELS",
         "dir": "down",
@@ -85818,7 +85767,7 @@
         "time_ct": "Thu 11/12 09:00 AM CT"
       },
       {
-        "key": "x41841",
+        "item_key": "x41841",
         "ts": 1794494711.2967591,
         "dom": "LEVELS",
         "dir": "up",
@@ -85833,7 +85782,7 @@
         "time_ct": "Thu 11/12 08:45 AM CT"
       },
       {
-        "key": "x41840",
+        "item_key": "x41840",
         "ts": 1794494708.1251445,
         "dom": "LEVELS",
         "dir": "down",
@@ -85848,7 +85797,7 @@
         "time_ct": "Thu 11/12 08:45 AM CT"
       },
       {
-        "key": "x41835",
+        "item_key": "x41835",
         "ts": 1794494436.8142967,
         "dom": "LEVELS",
         "dir": "down",
@@ -85863,7 +85812,7 @@
         "time_ct": "Thu 11/12 08:40 AM CT"
       },
       {
-        "key": "x41834",
+        "item_key": "x41834",
         "ts": 1794494435.2832503,
         "dom": "LEVELS",
         "dir": "up",
@@ -85878,7 +85827,7 @@
         "time_ct": "Thu 11/12 08:40 AM CT"
       },
       {
-        "key": "x41832",
+        "item_key": "x41832",
         "ts": 1794494360.8117473,
         "dom": "LEVELS",
         "dir": "up",
@@ -85893,7 +85842,7 @@
         "time_ct": "Thu 11/12 08:39 AM CT"
       },
       {
-        "key": "x41830",
+        "item_key": "x41830",
         "ts": 1794494359.5066679,
         "dom": "LEVELS",
         "dir": "down",
@@ -85908,7 +85857,7 @@
         "time_ct": "Thu 11/12 08:39 AM CT"
       },
       {
-        "key": "x41827",
+        "item_key": "x41827",
         "ts": 1794494297.7683234,
         "dom": "LEVELS",
         "dir": "down",
@@ -85923,7 +85872,7 @@
         "time_ct": "Thu 11/12 08:38 AM CT"
       },
       {
-        "key": "x41825",
+        "item_key": "x41825",
         "ts": 1794494295.4871762,
         "dom": "LEVELS",
         "dir": "up",
@@ -85938,7 +85887,7 @@
         "time_ct": "Thu 11/12 08:38 AM CT"
       },
       {
-        "key": "x41822",
+        "item_key": "x41822",
         "ts": 1794494226.0006518,
         "dom": "LEVELS",
         "dir": "down",
@@ -85953,7 +85902,7 @@
         "time_ct": "Thu 11/12 08:37 AM CT"
       },
       {
-        "key": "x41820",
+        "item_key": "x41820",
         "ts": 1794494219.9182777,
         "dom": "LEVELS",
         "dir": "up",
@@ -85968,7 +85917,7 @@
         "time_ct": "Thu 11/12 08:36 AM CT"
       },
       {
-        "key": "x41695",
+        "item_key": "x41695",
         "ts": 1794488823.5598404,
         "dom": "LEVELS",
         "dir": "down",
@@ -85983,7 +85932,7 @@
         "time_ct": "Thu 11/12 07:07 AM CT"
       },
       {
-        "key": "x41694",
+        "item_key": "x41694",
         "ts": 1794488821.4482646,
         "dom": "LEVELS",
         "dir": "up",
@@ -85998,7 +85947,7 @@
         "time_ct": "Thu 11/12 07:07 AM CT"
       },
       {
-        "key": "x41675",
+        "item_key": "x41675",
         "ts": 1794488671.7454448,
         "dom": "LEVELS",
         "dir": "down",
@@ -86013,7 +85962,7 @@
         "time_ct": "Thu 11/12 07:04 AM CT"
       },
       {
-        "key": "x41674",
+        "item_key": "x41674",
         "ts": 1794488670.6663928,
         "dom": "LEVELS",
         "dir": "up",
@@ -86028,7 +85977,7 @@
         "time_ct": "Thu 11/12 07:04 AM CT"
       },
       {
-        "key": "x41669",
+        "item_key": "x41669",
         "ts": 1794488556.073081,
         "dom": "LEVELS",
         "dir": "down",
@@ -86043,7 +85992,7 @@
         "time_ct": "Thu 11/12 07:02 AM CT"
       },
       {
-        "key": "x41668",
+        "item_key": "x41668",
         "ts": 1794488553.9276521,
         "dom": "LEVELS",
         "dir": "up",
@@ -86058,7 +86007,7 @@
         "time_ct": "Thu 11/12 07:02 AM CT"
       },
       {
-        "key": "x41659",
+        "item_key": "x41659",
         "ts": 1794488287.2044606,
         "dom": "LEVELS",
         "dir": "down",
@@ -86073,7 +86022,7 @@
         "time_ct": "Thu 11/12 06:58 AM CT"
       },
       {
-        "key": "x41592",
+        "item_key": "x41592",
         "ts": 1794486862.860725,
         "dom": "LEVELS",
         "dir": "up",
@@ -86088,7 +86037,7 @@
         "time_ct": "Thu 11/12 06:34 AM CT"
       },
       {
-        "key": "x41591",
+        "item_key": "x41591",
         "ts": 1794486855.5316885,
         "dom": "LEVELS",
         "dir": "down",
@@ -86103,7 +86052,7 @@
         "time_ct": "Thu 11/12 06:34 AM CT"
       },
       {
-        "key": "x41580",
+        "item_key": "x41580",
         "ts": 1794486570.9009337,
         "dom": "LEVELS",
         "dir": "down",
@@ -86118,7 +86067,7 @@
         "time_ct": "Thu 11/12 06:29 AM CT"
       },
       {
-        "key": "x41579",
+        "item_key": "x41579",
         "ts": 1794486559.8646545,
         "dom": "LEVELS",
         "dir": "up",
@@ -86133,7 +86082,7 @@
         "time_ct": "Thu 11/12 06:29 AM CT"
       },
       {
-        "key": "x41576",
+        "item_key": "x41576",
         "ts": 1794486490.5005279,
         "dom": "LEVELS",
         "dir": "up",
@@ -86148,7 +86097,7 @@
         "time_ct": "Thu 11/12 06:28 AM CT"
       },
       {
-        "key": "x41575",
+        "item_key": "x41575",
         "ts": 1794486488.478674,
         "dom": "LEVELS",
         "dir": "down",
@@ -86163,7 +86112,7 @@
         "time_ct": "Thu 11/12 06:28 AM CT"
       },
       {
-        "key": "x41506",
+        "item_key": "x41506",
         "ts": 1794485180.1504984,
         "dom": "LEVELS",
         "dir": "up",
@@ -86178,7 +86127,7 @@
         "time_ct": "Thu 11/12 06:06 AM CT"
       },
       {
-        "key": "x41505",
+        "item_key": "x41505",
         "ts": 1794485177.1419759,
         "dom": "LEVELS",
         "dir": "down",
@@ -86193,7 +86142,7 @@
         "time_ct": "Thu 11/12 06:06 AM CT"
       },
       {
-        "key": "x41504",
+        "item_key": "x41504",
         "ts": 1794485018.6127462,
         "dom": "LEVELS",
         "dir": "up",
@@ -86208,7 +86157,7 @@
         "time_ct": "Thu 11/12 06:03 AM CT"
       },
       {
-        "key": "x41502",
+        "item_key": "x41502",
         "ts": 1794485018.6127462,
         "dom": "LEVELS",
         "dir": "up",
@@ -86223,7 +86172,7 @@
         "time_ct": "Thu 11/12 06:03 AM CT"
       },
       {
-        "key": "x41500",
+        "item_key": "x41500",
         "ts": 1794485015.6027606,
         "dom": "LEVELS",
         "dir": "down",
@@ -86238,7 +86187,7 @@
         "time_ct": "Thu 11/12 06:03 AM CT"
       },
       {
-        "key": "x41498",
+        "item_key": "x41498",
         "ts": 1794485015.6027606,
         "dom": "LEVELS",
         "dir": "down",
@@ -86253,7 +86202,7 @@
         "time_ct": "Thu 11/12 06:03 AM CT"
       },
       {
-        "key": "x41490",
+        "item_key": "x41490",
         "ts": 1794484954.1396265,
         "dom": "LEVELS",
         "dir": "up",
@@ -86268,7 +86217,7 @@
         "time_ct": "Thu 11/12 06:02 AM CT"
       },
       {
-        "key": "x41488",
+        "item_key": "x41488",
         "ts": 1794484954.1396265,
         "dom": "LEVELS",
         "dir": "up",
@@ -86283,7 +86232,7 @@
         "time_ct": "Thu 11/12 06:02 AM CT"
       },
       {
-        "key": "x41487",
+        "item_key": "x41487",
         "ts": 1794484951.1290452,
         "dom": "LEVELS",
         "dir": "down",
@@ -86298,7 +86247,7 @@
         "time_ct": "Thu 11/12 06:02 AM CT"
       },
       {
-        "key": "x41485",
+        "item_key": "x41485",
         "ts": 1794484951.1290452,
         "dom": "LEVELS",
         "dir": "down",
@@ -86313,7 +86262,7 @@
         "time_ct": "Thu 11/12 06:02 AM CT"
       },
       {
-        "key": "x41452",
+        "item_key": "x41452",
         "ts": 1794484894.0338907,
         "dom": "LEVELS",
         "dir": "up",
@@ -86328,7 +86277,7 @@
         "time_ct": "Thu 11/12 06:01 AM CT"
       },
       {
-        "key": "x41450",
+        "item_key": "x41450",
         "ts": 1794484894.0338907,
         "dom": "LEVELS",
         "dir": "up",
@@ -86343,7 +86292,7 @@
         "time_ct": "Thu 11/12 06:01 AM CT"
       },
       {
-        "key": "x41449",
+        "item_key": "x41449",
         "ts": 1794484890.978507,
         "dom": "LEVELS",
         "dir": "down",
@@ -86358,7 +86307,7 @@
         "time_ct": "Thu 11/12 06:01 AM CT"
       },
       {
-        "key": "x41447",
+        "item_key": "x41447",
         "ts": 1794484890.978507,
         "dom": "LEVELS",
         "dir": "down",
@@ -86373,7 +86322,7 @@
         "time_ct": "Thu 11/12 06:01 AM CT"
       },
       {
-        "key": "x41438",
+        "item_key": "x41438",
         "ts": 1794484830.6100879,
         "dom": "LEVELS",
         "dir": "up",
@@ -86388,7 +86337,7 @@
         "time_ct": "Thu 11/12 06:00 AM CT"
       },
       {
-        "key": "x41436",
+        "item_key": "x41436",
         "ts": 1794484829.5627196,
         "dom": "LEVELS",
         "dir": "down",
@@ -86403,7 +86352,7 @@
         "time_ct": "Thu 11/12 06:00 AM CT"
       },
       {
-        "key": "x41434",
+        "item_key": "x41434",
         "ts": 1794484808.9737067,
         "dom": "LEVELS",
         "dir": "up",
@@ -86418,7 +86367,7 @@
         "time_ct": "Thu 11/12 06:00 AM CT"
       },
       {
-        "key": "x41433",
+        "item_key": "x41433",
         "ts": 1794484804.7858725,
         "dom": "LEVELS",
         "dir": "down",
@@ -86433,7 +86382,7 @@
         "time_ct": "Thu 11/12 06:00 AM CT"
       },
       {
-        "key": "x41432",
+        "item_key": "x41432",
         "ts": 1794484691.1892517,
         "dom": "LEVELS",
         "dir": "up",
@@ -86448,7 +86397,7 @@
         "time_ct": "Thu 11/12 05:58 AM CT"
       },
       {
-        "key": "x41431",
+        "item_key": "x41431",
         "ts": 1794484653.039495,
         "dom": "LEVELS",
         "dir": "down",
@@ -86463,7 +86412,7 @@
         "time_ct": "Thu 11/12 05:57 AM CT"
       },
       {
-        "key": "x41430",
+        "item_key": "x41430",
         "ts": 1794484585.7314866,
         "dom": "LEVELS",
         "dir": "up",
@@ -86478,7 +86427,7 @@
         "time_ct": "Thu 11/12 05:56 AM CT"
       },
       {
-        "key": "x41429",
+        "item_key": "x41429",
         "ts": 1794484579.6555607,
         "dom": "LEVELS",
         "dir": "down",
@@ -86493,7 +86442,7 @@
         "time_ct": "Thu 11/12 05:56 AM CT"
       },
       {
-        "key": "x41428",
+        "item_key": "x41428",
         "ts": 1794484518.4264698,
         "dom": "LEVELS",
         "dir": "up",
@@ -86508,7 +86457,7 @@
         "time_ct": "Thu 11/12 05:55 AM CT"
       },
       {
-        "key": "x41427",
+        "item_key": "x41427",
         "ts": 1794484517.4208007,
         "dom": "LEVELS",
         "dir": "down",
@@ -87732,11 +87681,11 @@
       {
         "strikePrice": 752.0,
         "value": -177450296.7887278,
-        "volume": 0.0,
+        "strike_volume": 0.0,
         "strikePrice_text": "752",
         "text": "-$177.45M",
         "marks": [],
-        "volume_text": "0",
+        "strike_volume_text": "0",
         "prior": null,
         "net_gex_change": null,
         "net_gex_change_text": null
@@ -87744,11 +87693,11 @@
       {
         "strikePrice": 753.0,
         "value": -362586865.49272823,
-        "volume": 0.0,
+        "strike_volume": 0.0,
         "strikePrice_text": "753",
         "text": "-$362.59M",
         "marks": [],
-        "volume_text": "0",
+        "strike_volume_text": "0",
         "prior": null,
         "net_gex_change": null,
         "net_gex_change_text": null
@@ -87756,11 +87705,11 @@
       {
         "strikePrice": 754.0,
         "value": 5509052.014012337,
-        "volume": 0.0,
+        "strike_volume": 0.0,
         "strikePrice_text": "754",
         "text": "$5.51M",
         "marks": [],
-        "volume_text": "0",
+        "strike_volume_text": "0",
         "prior": null,
         "net_gex_change": null,
         "net_gex_change_text": null
@@ -87768,11 +87717,11 @@
       {
         "strikePrice": 755.0,
         "value": -1003351581.6109934,
-        "volume": 0.0,
+        "strike_volume": 0.0,
         "strikePrice_text": "755",
         "text": "-$1.00B",
         "marks": [],
-        "volume_text": "0",
+        "strike_volume_text": "0",
         "prior": null,
         "net_gex_change": null,
         "net_gex_change_text": null
@@ -87780,11 +87729,11 @@
       {
         "strikePrice": 756.0,
         "value": -827021373.7748513,
-        "volume": 0.0,
+        "strike_volume": 0.0,
         "strikePrice_text": "756",
         "text": "-$827.02M",
         "marks": [],
-        "volume_text": "0",
+        "strike_volume_text": "0",
         "prior": null,
         "net_gex_change": null,
         "net_gex_change_text": null
@@ -87792,7 +87741,7 @@
       {
         "strikePrice": 757.0,
         "value": -550596326.2939118,
-        "volume": 0.0,
+        "strike_volume": 0.0,
         "strikePrice_text": "757",
         "text": "-$550.60M",
         "marks": [
@@ -87801,7 +87750,7 @@
             "label": "SPOT"
           }
         ],
-        "volume_text": "0",
+        "strike_volume_text": "0",
         "prior": null,
         "net_gex_change": null,
         "net_gex_change_text": null
@@ -87809,11 +87758,11 @@
       {
         "strikePrice": 758.0,
         "value": -139202617.711199,
-        "volume": 0.0,
+        "strike_volume": 0.0,
         "strikePrice_text": "758",
         "text": "-$139.20M",
         "marks": [],
-        "volume_text": "0",
+        "strike_volume_text": "0",
         "prior": null,
         "net_gex_change": null,
         "net_gex_change_text": null
@@ -87821,11 +87770,11 @@
       {
         "strikePrice": 759.0,
         "value": 56919593.135600686,
-        "volume": 0.0,
+        "strike_volume": 0.0,
         "strikePrice_text": "759",
         "text": "$56.92M",
         "marks": [],
-        "volume_text": "0",
+        "strike_volume_text": "0",
         "prior": null,
         "net_gex_change": null,
         "net_gex_change_text": null
@@ -87833,7 +87782,7 @@
       {
         "strikePrice": 760.0,
         "value": -768884566.8236277,
-        "volume": 0.0,
+        "strike_volume": 0.0,
         "strikePrice_text": "760",
         "text": "-$768.88M",
         "marks": [
@@ -87842,7 +87791,7 @@
             "label": "Gamma Put"
           }
         ],
-        "volume_text": "0",
+        "strike_volume_text": "0",
         "prior": null,
         "net_gex_change": null,
         "net_gex_change_text": null
@@ -87850,11 +87799,11 @@
       {
         "strikePrice": 761.0,
         "value": 245327730.05607867,
-        "volume": 0.0,
+        "strike_volume": 0.0,
         "strikePrice_text": "761",
         "text": "$245.33M",
         "marks": [],
-        "volume_text": "0",
+        "strike_volume_text": "0",
         "prior": null,
         "net_gex_change": null,
         "net_gex_change_text": null
@@ -87862,17 +87811,17 @@
       {
         "strikePrice": 762.0,
         "value": 111186029.74572825,
-        "volume": 0.0,
+        "strike_volume": 0.0,
         "strikePrice_text": "762",
         "text": "$111.19M",
         "marks": [],
-        "volume_text": "0",
+        "strike_volume_text": "0",
         "prior": null,
         "net_gex_change": null,
         "net_gex_change_text": null
       }
     ],
-    "left_out": null,
+    "left_out_said": null,
     "measures": {
       "dex": {
         "rows": [
@@ -87982,7 +87931,7 @@
             }
           ]
         },
-        "left_out": null
+        "left_out_said": null
       },
       "oi": {
         "rows": [
@@ -88087,7 +88036,7 @@
           "text": "540,732",
           "marks": []
         },
-        "left_out": null
+        "left_out_said": null
       }
     },
     "view": {
@@ -88100,7 +88049,7 @@
     "max_abs_row": {
       "strikePrice": 775.0,
       "value": 1503567229.88173,
-      "volume": 0.0,
+      "strike_volume": 0.0,
       "strikePrice_text": "775",
       "text": "$1.50B",
       "marks": [
@@ -88109,7 +88058,7 @@
           "label": "Gamma Call"
         }
       ],
-      "volume_text": "0"
+      "strike_volume_text": "0"
     },
     "migration": {
       "compared": false,
@@ -88122,7 +88071,7 @@
       "moved_said": null,
       "busiest_said": null,
       "busiest_where_said": null,
-      "note": "The first day-over-day comparison lands after the next wide morning capture.",
+      "migration_note": "The first day-over-day comparison lands after the next wide morning capture.",
       "volume_zero_text": "no option volume yet this session \u2014 the counter resets at the new session and fills from the open"
     },
     "level_moves_said": null,

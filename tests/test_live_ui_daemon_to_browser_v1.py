@@ -1338,10 +1338,10 @@ def _per_strike(tk) -> list:
         {
             "strikePrice": r.strike,
             "value": r.value,
-            "volume": r.volume,
+            "strike_volume": r.volume,
             "strikePrice_text": strike_text(r.strike),
             "text": dollars_text(r.value),
-            "volume_text": count_text(r.volume),
+            "strike_volume_text": count_text(r.volume),
             "marks": marks(r.strike),
             "prior": None,
             "net_gex_change": None,
@@ -1605,8 +1605,9 @@ def test_each_chain_reader_gets_its_own_expiry_at_once_with_no_get():
             )
             seen = await _frames_of(ws, ("chain:ladder", "chain:detail"))
             front, second = seen["chain:ladder"], seen["chain:detail"]
-            assert front["ticker"] == B and front["status"] == "ok" and front["expiry"] == exps[0]
-            assert second["status"] == "ok" and second["expiry"] == exps[1]
+            assert front["ticker"] == B and front["expiry"] == exps[0]
+            assert front["available"] is True and second["available"] is True
+            assert second["expiry"] == exps[1]
 
             def served(frame):
                 return {c["symbol"] for r in frame["ladder"] for c in (r["call"], r["put"]) if c}
@@ -1614,7 +1615,7 @@ def test_each_chain_reader_gets_its_own_expiry_at_once_with_no_get():
             assert served(front) and served(second)
             assert served(front).isdisjoint(served(second))
             await _select(ws, B, {"chain:ladder": {}})  # a reader that names no expiry
-            assert (await _next(ws, "chain:ladder"))["status"] == "unavailable"
+            assert (await _next(ws, "chain:ladder"))["available"] is False
 
     asyncio.run(_serve_panels(body, clock=clock_from(CAPTURED)))
     assert "/api/chain" not in served_paths(server.app.routes)
@@ -1626,7 +1627,7 @@ def test_before_the_tickers_chain_the_chain_says_why_with_no_contract():
         async with connect(url) as ws:
             await _select(ws, A, {"chain:ladder": {"expiry": None}})
             frame = await _next(ws, "chain:ladder")
-            assert frame["status"] == "unavailable" and frame["ladder"] == []
+            assert frame["available"] is False and frame["ladder"] == []
             assert frame["chain_scope"]["reason"] == push_chain.NO_CHAIN_YET
 
     asyncio.run(_serve_panels(body))
@@ -1640,11 +1641,11 @@ def test_new_levels_reach_only_the_pages_showing_the_chain_on_that_ticker():
             await _select(on_b, B, {"chain:ladder": {"expiry": None}})
             await _select(list_only, A)
             for ws in (on_a, on_b):
-                assert (await _next(ws, "chain:ladder"))["status"] == "unavailable"
+                assert (await _next(ws, "chain:ladder"))["available"] is False
             await _next(list_only, "expiries")
             await asyncio.to_thread(_publish, CRWD)
             frame = await _next(on_a, "chain:ladder")
-            assert frame["ticker"] == A and frame["status"] == "ok"
+            assert frame["ticker"] == A and frame["available"] is True
             assert frame["expiry"] == levels_of(A).snap.expiries[0]
             assert _kind(await _select(on_b, B, {}), "chain:ladder") == []
             assert _kind(await _select(list_only, A), "chain:ladder") == []

@@ -355,7 +355,7 @@ class BookAges(TypedDict):
 class BookMicrostructure(TypedDict):
     """The canonical L2 book microstructure of one symbol (compute_book_microstructure)."""
 
-    status: str
+    book_status: str
     top_of_book: TopOfBook
     crossed: bool | None
     MARK: float | None
@@ -408,8 +408,8 @@ def compute_book_microstructure(data: FlowInput, *, now_ts: float) -> BookMicros
     the exchange's quote clock as Schwab sent it; `data.book_live` is the live rule's answer for
     the book's service (absent: not live). Pure: computed from the book given on every call
     (about 30 us on a real book). Only the ages and the provenance's `server_received_ts` depend
-    on `now`. Fail-closed: no book snapshot -> status 'no_book' with null metrics (no fabricated
-    values).
+    on `now`. Fail-closed: no book snapshot -> book_status 'no_book' with null metrics (no
+    fabricated values).
     """
     now = now_ts
     cb = extract_canonical_book(data)
@@ -424,7 +424,7 @@ def compute_book_microstructure(data: FlowInput, *, now_ts: float) -> BookMicros
     quoted = data.QUOTE_TIME_MILLIS
     age = book_age_sec(cb.BOOK_TIME, now)
     return {
-        "status": "ok" if cb.has_book else "no_book",
+        "book_status": "ok" if cb.has_book else "no_book",
         "top_of_book": {
             "BID_PRICE": bid,
             "ASK_PRICE": ask,
@@ -628,14 +628,14 @@ _NO_VIEWS: Mapping[str, ReadoutView] = dict.fromkeys(
 class Readout(NamedTuple):
     """The imbalance readout of one Schwab book, or of the composite (book_readout).
 
-    `status`: "ok", "one_sided" (one side has no levels), "empty" (neither has) or "no_book"
+    `book_status`: "ok", "one_sided" (one side has no levels), "empty" (neither has) or "no_book"
     (none held: no number in any view, and no touch, count of levels or one-sided words).
     `levels`: the count of its bid and of its ask levels. `books` and `dedup_partial` are the
     composite's alone: the books it is built from, and whether a level or a quote could not be
     told apart between them.
     """
 
-    status: str
+    book_status: str
     BOOK_TIME: float | None
     views: Mapping[str, ReadoutView]
     touch_state: str | None = None
@@ -681,13 +681,15 @@ def _readout(bids: Levels, asks: Levels, book_time: float | None) -> Readout:
         touch = (
             "CROSSED" if bids[0][0] > asks[0][0] else "LOCKED" if bids[0][0] == asks[0][0] else None
         )
-    status = "ok" if bids and asks else "one_sided" if bids or asks else "empty"
+    book_status = "ok" if bids and asks else "one_sided" if bids or asks else "empty"
     return Readout(
-        status=status,
+        book_status=book_status,
         BOOK_TIME=book_time,
         views=_views(bids, asks),
         touch_state=touch,
-        one_sided_text=_ONE_SIDED["BIDS" if bids else "ASKS"] if status == "one_sided" else None,
+        one_sided_text=(
+            _ONE_SIDED["BIDS" if bids else "ASKS"] if book_status == "one_sided" else None
+        ),
         levels=(len(bids), len(asks)),
     )
 
@@ -871,7 +873,7 @@ class NoView(TypedDict):
 class VenueCard(TypedDict):
     """One venue on the Liquidity card (readout_card): its readout's state, and its views."""
 
-    status: str
+    book_status: str
     BOOK_TIME: float | None
     touch_state: str | None
     one_sided_text: str | None
@@ -889,7 +891,7 @@ class ReadoutCard(TypedDict):
 
     venues: dict[str, VenueCard]
     disagree: dict[str, bool]
-    detail: dict[str, str]
+    explanations: dict[str, str]
 
 
 def _card_view(r: Readout, points: Points, v: str, view: str, last: int) -> CardView:
@@ -902,7 +904,7 @@ def _card_view(r: Readout, points: Points, v: str, view: str, last: int) -> Card
     snap = r.views[view]
     bid, ask = snap.bid_total, snap.ask_total
     held = None if since is None else last - since
-    side_word, tilt_text = _lean_words(tilt, r.status)
+    side_word, tilt_text = _lean_words(tilt, r.book_status)
     return {
         "bid_total": bid,
         "ask_total": ask,
@@ -958,7 +960,7 @@ def readout_card(
     for v, r in readout.items():
         end = ends[v]
         views: dict[str, CardView | NoView] = {}
-        side_word, tilt_text = _lean_words(None, r.status)
+        side_word, tilt_text = _lean_words(None, r.book_status)
         for view in READOUT_VIEWS:
             if end is None:
                 views[view] = {
@@ -971,7 +973,7 @@ def readout_card(
             views[view] = _card_view(r, points, v, view, int(end))
         touch = r.views["1"].pct
         venues[v] = {
-            "status": r.status,
+            "book_status": r.book_status,
             "BOOK_TIME": r.BOOK_TIME,
             "touch_state": r.touch_state,
             "one_sided_text": r.one_sided_text,
@@ -994,7 +996,7 @@ def readout_card(
             )
             for view in READOUT_VIEWS
         },
-        "detail": READOUT_DETAIL,
+        "explanations": READOUT_DETAIL,
     }
 
 

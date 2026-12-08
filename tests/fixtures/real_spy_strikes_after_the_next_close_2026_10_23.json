@@ -1,7 +1,7 @@
 {
  "expiry": null,
  "expiry_text": "All Expirations",
- "left_out": null,
+ "left_out_said": null,
  "level_moves_said": null,
  "levels_age_text": "24h",
  "levels_said": "STALE \u00b7 Thu 10/22 03:15 PM CT",
@@ -17,14 +17,14 @@
   ],
   "strikePrice": 764.0,
   "strikePrice_text": "764",
+  "strike_volume": 814582.0,
+  "strike_volume_text": "814,582",
   "text": "-$1.32B",
-  "value": -1316801139.68217,
-  "volume": 814582.0,
-  "volume_text": "814,582"
+  "value": -1316801139.68217
  },
  "measures": {
   "dex": {
-   "left_out": null,
+   "left_out_said": null,
    "max_abs_row": {
     "marks": [],
     "strikePrice": 772.0,
@@ -124,7 +124,7 @@
    }
   },
   "oi": {
-   "left_out": null,
+   "left_out_said": null,
    "max_abs_row": {
     "marks": [],
     "strikePrice": 776.0,
@@ -234,8 +234,8 @@
   "busiest_where_said": "That is BELOW Gamma Put.",
   "compared": false,
   "grew": [],
+  "migration_note": "The first day-over-day comparison lands after the next wide morning capture.",
   "moved_said": null,
-  "note": "The first day-over-day comparison lands after the next wide morning capture.",
   "shrank": [],
   "volume_total": 9570957.0,
   "volume_zero_text": null,
@@ -251,10 +251,10 @@
    "prior": null,
    "strikePrice": 768.0,
    "strikePrice_text": "768",
+   "strike_volume": 422376.0,
+   "strike_volume_text": "422,376",
    "text": "-$39.93M",
-   "value": -39931287.640042946,
-   "volume": 422376.0,
-   "volume_text": "422,376"
+   "value": -39931287.640042946
   },
   {
    "marks": [],
@@ -263,10 +263,10 @@
    "prior": null,
    "strikePrice": 769.0,
    "strikePrice_text": "769",
+   "strike_volume": 288663.0,
+   "strike_volume_text": "288,663",
    "text": "-$16.52M",
-   "value": -16523703.255162042,
-   "volume": 288663.0,
-   "volume_text": "288,663"
+   "value": -16523703.255162042
   },
   {
    "marks": [],
@@ -275,10 +275,10 @@
    "prior": null,
    "strikePrice": 770.0,
    "strikePrice_text": "770",
+   "strike_volume": 291441.0,
+   "strike_volume_text": "291,441",
    "text": "-$5.38M",
-   "value": -5379257.901601046,
-   "volume": 291441.0,
-   "volume_text": "291,441"
+   "value": -5379257.901601046
   },
   {
    "marks": [],
@@ -287,10 +287,10 @@
    "prior": null,
    "strikePrice": 771.0,
    "strikePrice_text": "771",
+   "strike_volume": 230826.0,
+   "strike_volume_text": "230,826",
    "text": "$4.85M",
-   "value": 4846865.9310600385,
-   "volume": 230826.0,
-   "volume_text": "230,826"
+   "value": 4846865.9310600385
   },
   {
    "marks": [],
@@ -299,10 +299,10 @@
    "prior": null,
    "strikePrice": 772.0,
    "strikePrice_text": "772",
+   "strike_volume": 156732.0,
+   "strike_volume_text": "156,732",
    "text": "-$10.89M",
-   "value": -10893452.32429789,
-   "volume": 156732.0,
-   "volume_text": "156,732"
+   "value": -10893452.32429789
   },
   {
    "marks": [
@@ -316,10 +316,10 @@
    "prior": null,
    "strikePrice": 773.0,
    "strikePrice_text": "773",
+   "strike_volume": 95213.0,
+   "strike_volume_text": "95,213",
    "text": "$938.38K",
-   "value": 938375.7204155028,
-   "volume": 95213.0,
-   "volume_text": "95,213"
+   "value": 938375.7204155028
   },
   {
    "marks": [],
@@ -328,10 +328,10 @@
    "prior": null,
    "strikePrice": 774.0,
    "strikePrice_text": "774",
+   "strike_volume": 99846.0,
+   "strike_volume_text": "99,846",
    "text": "$5.20M",
-   "value": 5197339.936038183,
-   "volume": 99846.0,
-   "volume_text": "99,846"
+   "value": 5197339.936038183
   },
   {
    "marks": [],
@@ -340,10 +340,10 @@
    "prior": null,
    "strikePrice": 775.0,
    "strikePrice_text": "775",
+   "strike_volume": 54431.0,
+   "strike_volume_text": "54,431",
    "text": "$12.16M",
-   "value": 12158454.964166764,
-   "volume": 54431.0,
-   "volume_text": "54,431"
+   "value": 12158454.964166764
   },
   {
    "marks": [],
@@ -352,10 +352,10 @@
    "prior": null,
    "strikePrice": 776.0,
    "strikePrice_text": "776",
+   "strike_volume": 35540.0,
+   "strike_volume_text": "35,540",
    "text": "$23.17M",
-   "value": 23173260.295047093,
-   "volume": 35540.0,
-   "volume_text": "35,540"
+   "value": 23173260.295047093
   },
   {
    "marks": [],
@@ -364,10 +364,10 @@
    "prior": null,
    "strikePrice": 777.0,
    "strikePrice_text": "777",
+   "strike_volume": 20667.0,
+   "strike_volume_text": "20,667",
    "text": "$5.28M",
-   "value": 5275141.800939364,
-   "volume": 20667.0,
-   "volume_text": "20,667"
+   "value": 5275141.800939364
   },
   {
    "marks": [],
@@ -376,10 +376,10 @@
    "prior": null,
    "strikePrice": 778.0,
    "strikePrice_text": "778",
+   "strike_volume": 17001.0,
+   "strike_volume_text": "17,001",
    "text": "$5.62M",
-   "value": 5617988.353640684,
-   "volume": 17001.0,
-   "volume_text": "17,001"
+   "value": 5617988.353640684
   }
  ],
  "view": {

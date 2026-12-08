@@ -35,7 +35,7 @@
         max_abs_row: x.max_abs_row,
         name: m === "oi" ? "OI" : "DEX",
         signed: m !== "oi",
-        left_out: x.left_out,
+        left_out_said: x.left_out_said,
       };
     return {
       rows: sd.today,
@@ -43,7 +43,7 @@
       max_abs_row: sd.max_abs_row,
       name: "GEX",
       signed: true,
-      left_out: sd.left_out,
+      left_out_said: sd.left_out_said,
     };
   }
   var ticker = window.EdShell.ticker;
@@ -253,7 +253,9 @@
         : "") +
       "</div>" +
       // the contracts the profile's sums leave out, in the served sentence
-      (prof.left_out != null ? '<div class="gbs-allexp">' + esc(prof.left_out) + "</div>" : "");
+      (prof.left_out_said != null
+        ? '<div class="gbs-allexp">' + esc(prof.left_out_said) + "</div>"
+        : "");
     window.EdShell.paintLivePrice(el);
   }
 

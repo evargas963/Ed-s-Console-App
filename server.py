@@ -493,7 +493,7 @@ def _with_page_settings(html: str) -> str:
     scopes its strike windows take are calc.terrain_engine.SCOPES, each with its word; each
     option level's name is the one list's (calc.terrain_engine.OPTION_LEVELS, AGENTS.md rule 17),
     by its key; the words for an expiry column's streaming state are STREAM_WORDS' column words
-    (a cell's is its served title); and the words for the states
+    (a cell's is its served tooltip); and the words for the states
     only the page can see, its own connection to the program and the viewer's expiry choice, are
     PAGE_WORDS. A page without a setting's empty meta is refused, never served without it.
     """
@@ -668,7 +668,7 @@ def _stamp_gamma_surface_cell_stream_state(
                 continue
             state = _stream_state_of(leg_states)
             title = _stream_cell_title(state, min(received) if received else None)
-            state_row.append({**legs, "state": state, "title": title})
+            state_row.append({**legs, "state": state, "tooltip": title})
             by_column[j].append(state)
         cells.append({**cell, "stream": state_row})
     return cells, {
@@ -677,8 +677,8 @@ def _stamp_gamma_surface_cell_stream_state(
     }
 
 
-#: The words for each streaming state (_stream_state_of): a heatmap cell's tooltip, served in its
-#: title (_stream_cell_title), and an expiry column's, served in the page (meta ed-stream-words)
+#: The words for each streaming state (_stream_state_of): a heatmap cell's tooltip, served as its
+#: tooltip (_stream_cell_title), and an expiry column's, served in the page (meta ed-stream-words)
 STREAM_WORDS = {
     "cell": {
         "partial": "one side of this cell is streaming",

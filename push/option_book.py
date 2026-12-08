@@ -53,12 +53,12 @@ class ServedLeg(TypedDict):
     """
 
     symbol: str
-    bid: float | None
-    ask: float | None
-    volume: float | None
-    bid_text: str | None
-    ask_text: str | None
-    volume_text: str | None
+    resting_bid: float | None
+    resting_ask: float | None
+    contract_volume: float | None
+    resting_bid_text: str | None
+    resting_ask_text: str | None
+    contract_volume_text: str | None
     book_live: bool | None
     book_when_text: str | None
 
@@ -104,19 +104,19 @@ class ServedLean(TypedDict):
     zone: str | None
     zone_index: int | None
     needle_deg: float | None
-    calls: float | None
-    calls_text: str | None
-    puts: float | None
-    puts_text: str | None
-    volume: float | None
-    volume_text: str | None
+    calls_reading: float | None
+    calls_reading_text: str | None
+    puts_reading: float | None
+    puts_reading_text: str | None
+    volume_reading: float | None
+    volume_reading_text: str | None
 
 
 class BarScales(TypedDict):
     """Each bar's full length: the rows' largest resting size and their largest volume."""
 
     resting: float | None
-    volume: float | None
+    max_volume: float | None
 
 
 class ServedSummary(TypedDict):
@@ -124,9 +124,9 @@ class ServedSummary(TypedDict):
 
     summed_text: str
     left_out_text: str | None
-    calls: ServedSplit
-    puts: ServedSplit
-    volume: ServedSplit
+    calls_bar: ServedSplit
+    puts_bar: ServedSplit
+    volume_bar: ServedSplit
 
 
 class OptionBookPanel(LevelsVerdict):
@@ -186,12 +186,12 @@ def _served_leg(
     book = books.get(cells.symbol)
     return {
         "symbol": cells.symbol,
-        "bid": cells.bid,
-        "ask": cells.ask,
-        "volume": cells.volume,
-        "bid_text": count_text(cells.bid),
-        "ask_text": count_text(cells.ask),
-        "volume_text": count_text(cells.volume),
+        "resting_bid": cells.bid,
+        "resting_ask": cells.ask,
+        "contract_volume": cells.volume,
+        "resting_bid_text": count_text(cells.bid),
+        "resting_ask_text": count_text(cells.ask),
+        "contract_volume_text": count_text(cells.volume),
         "book_live": None if book is None else cells.symbol in live,
         "book_when_text": _book_when(book, now),
     }
@@ -235,12 +235,12 @@ def _served_lean(x: Lean) -> ServedLean:
         "zone": x.zone,
         "zone_index": x.zone_index,
         "needle_deg": x.needle_deg,
-        "calls": x.calls,
-        "calls_text": signed_text(x.calls, 2),
-        "puts": x.puts,
-        "puts_text": signed_text(x.puts, 2),
-        "volume": x.volume,
-        "volume_text": signed_text(x.volume, 2),
+        "calls_reading": x.calls,
+        "calls_reading_text": signed_text(x.calls, 2),
+        "puts_reading": x.puts,
+        "puts_reading_text": signed_text(x.puts, 2),
+        "volume_reading": x.volume,
+        "volume_reading_text": signed_text(x.volume, 2),
     }
 
 
@@ -342,13 +342,13 @@ def option_book(
         **asked.verdict,
         "view": view,
         "rows": [_served_row(r, spot_strike, books, live, now) for r in rows],
-        "scales": {"resting": scale.resting, "volume": scale.volume},
+        "scales": {"resting": scale.resting, "max_volume": scale.volume},
         "summary": {
             "summed_text": _summed_text(held),
             "left_out_text": _left_out_text(held),
-            "calls": _served_split(held.calls),
-            "puts": _served_split(held.puts),
-            "volume": _served_split(held.volume),
+            "calls_bar": _served_split(held.calls),
+            "puts_bar": _served_split(held.puts),
+            "volume_bar": _served_split(held.volume),
         },
         "lean": _served_lean(held.lean),
         "zones": list(ZONES),

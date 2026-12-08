@@ -84,10 +84,12 @@
     // the 0DTE rows, each with both prices, then the levels served beside them (beside_zero_dte)
     d.zero_dte.forEach(function (r) {
       var when = r.staleness.as_of_time_ct;
-      body += pairRow(r.label, r.carried_text, when, r.price_text, when, true, r.note);
+      body += pairRow(r.label, r.carried_text, when, r.price_text, when, true, r.same_day_note);
     });
     d.beside_zero_dte.forEach(function (r) {
-      body += pairRow(r.label, r.price_text, r.staleness.as_of_time_ct, null, null, false, r.note);
+      var when = r.staleness.as_of_time_ct;
+      // a carried level's hover note: the OI Pin's (push.levels.pin_note); none on another row
+      body += pairRow(r.label, r.price_text, when, null, null, false, r.pin_note);
     });
     // the price the levels' distances are from: the header's own row, painted by the shell (its
     // price, and its trade time, or why it is not live)

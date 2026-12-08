@@ -205,14 +205,14 @@ def test_each_contract_shows_its_book_summed_and_its_volume_as_sent():
     booked = [x for x in shown if x["symbol"] in BOOKS]
     assert len(booked) == 24  # every contract Schwab streamed a book for: 731 to 742, both sides
     for x in booked:
-        assert (x["bid"], x["ask"]) == (
+        assert (x["resting_bid"], x["resting_ask"]) == (
             _resting(x["symbol"], "BIDS"),
             _resting(x["symbol"], "ASKS"),
         )
-        assert x["bid_text"] == counted(x["bid"]) and x["book_live"] is True
+        assert x["resting_bid_text"] == counted(x["resting_bid"]) and x["book_live"] is True
     for x in shown:
-        assert x["volume"] == _volume(x["symbol"])
-        assert x["volume_text"] == counted(_volume(x["symbol"]))
+        assert x["contract_volume"] == _volume(x["symbol"])
+        assert x["contract_volume_text"] == counted(_volume(x["symbol"]))
 
 
 def test_a_contract_with_no_book_streamed_is_unknown_never_zero():
@@ -222,12 +222,13 @@ def test_a_contract_with_no_book_streamed_is_unknown_never_zero():
     assert len(panel["rows"]) == 23 and unbooked
     for r in unbooked:
         assert r["summed"] is False
-        assert (r["call"]["bid"], r["call"]["bid_text"], r["call"]["book_live"]) == (
+        call = r["call"]
+        assert (call["resting_bid"], call["resting_bid_text"], call["book_live"]) == (
             None,
             None,
             None,
         )
-        assert r["call"]["volume"] is not None  # the volume is still Schwab's
+        assert call["contract_volume"] is not None  # the volume is still Schwab's
     assert panel["summary"]["left_out_text"] == (
         f"{len(unbooked)} rows shown without a Schwab book on both sides: not summed"
     )
@@ -248,18 +249,20 @@ def test_the_summary_and_the_lean_are_the_books_worked_out_from_the_raw_messages
     call_vol = sum(_volume(s) for s in calls)
     put_vol = sum(_volume(s) for s in puts)
     s = panel["summary"]
-    assert (s["calls"]["left"], s["calls"]["right"]) == (call_bid, call_ask)
-    assert (s["puts"]["left"], s["puts"]["right"]) == (put_bid, put_ask)
-    assert (s["volume"]["left"], s["volume"]["right"]) == (call_vol, put_vol)
-    assert s["calls"]["left_share"] == pytest.approx(call_bid / (call_bid + call_ask))
-    assert s["calls"]["left_share_text"] == f"{decimals(call_bid / (call_bid + call_ask), 0, 2)}%"
+    assert (s["calls_bar"]["left"], s["calls_bar"]["right"]) == (call_bid, call_ask)
+    assert (s["puts_bar"]["left"], s["puts_bar"]["right"]) == (put_bid, put_ask)
+    assert (s["volume_bar"]["left"], s["volume_bar"]["right"]) == (call_vol, put_vol)
+    assert s["calls_bar"]["left_share"] == pytest.approx(call_bid / (call_bid + call_ask))
+    share = decimals(call_bid / (call_bid + call_ask), 0, 2)
+    assert s["calls_bar"]["left_share_text"] == f"{share}%"
     assert (
         s["summed_text"] == "11 strikes 732–742: those whose call and put both have a Schwab book"
     )
     assert s["left_out_text"] is None
     c, p, v = _tilt(call_bid, call_ask), -_tilt(put_bid, put_ask), _tilt(call_vol, put_vol)
     got = panel["lean"]
-    assert (got["calls"], got["puts"], got["volume"]) == pytest.approx((c, p, v))
+    readings = (got["calls_reading"], got["puts_reading"], got["volume_reading"])
+    assert readings == pytest.approx((c, p, v))
     value = (c + p + v) / 3
     assert got["value"] == pytest.approx(value)
     assert got["value_text"] == signed(value, 2)
@@ -309,7 +312,7 @@ def test_books_that_stopped_stand_marked_not_live():
     legs = [x for r in panel["rows"] for x in (r["call"], r["put"])]
     shown = [x for x in legs if x is not None]
     assert shown == legs, "every row shows its call and its put"
-    assert all(x["bid"] is not None and x["book_live"] is False for x in shown)
+    assert all(x["resting_bid"] is not None and x["book_live"] is False for x in shown)
     assert panel["book_state"] == lmp.NOT_LIVE
     assert panel["book_outage"] in {
         f"{x['symbol']} is not streamed on Schwab OPTIONS_BOOK" for x in shown
@@ -332,7 +335,7 @@ def test_with_no_book_taken_in_the_books_say_no_book_as_every_screen_does():
     assert panel["books_said"] == "NO BOOK"  # no book's time: the word alone
     assert panel["books_age_text"] is None
     legs = [x for r in panel["rows"] for x in (r["call"], r["put"]) if x is not None]
-    assert legs and all(x["book_live"] is None and x["bid"] is None for x in legs)
+    assert legs and all(x["book_live"] is None and x["resting_bid"] is None for x in legs)
     assert panel["books_held_text"] == f"0 of {len(legs)} contracts shown have a Schwab book"
 
 
@@ -361,7 +364,13 @@ def test_a_chain_no_longer_delivered_stands_marked_stale_with_its_time_and_age()
 
     def stands(panel: dict) -> list:
         return [
-            (r["strikePrice"], x["symbol"], x["bid"], x["ask"], x["volume"])
+            (
+                r["strikePrice"],
+                x["symbol"],
+                x["resting_bid"],
+                x["resting_ask"],
+                x["contract_volume"],
+            )
             for r in panel["rows"]
             for x in (r["call"], r["put"])
         ]

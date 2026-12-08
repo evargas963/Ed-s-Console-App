@@ -393,7 +393,7 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
         assert changed["pcr_text"] == decimals(terrain["pcr_by_expiry"][expiry], 2)
     # two expiries, each its own contracts
     second = panels["chain_second_expiry"]
-    assert second["status"] == "ok" and second["expiry"] != panels["chain"]["expiry"]
+    assert second["available"] is True and second["expiry"] != panels["chain"]["expiry"]
     assert second["ladder"][0]["call"]["symbol"] != panels["chain"]["ladder"][0]["call"]["symbol"]
     assert panels["surface_missing_expiry"]["view"]["missing_expiry"] == MISSING_EXPIRY
     # a ticker held nothing for: no row and no level, each with the program's words for why
@@ -403,7 +403,7 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
     # the first day before the first option trade: rows, nothing compared and why, the 0 said
     first = panels["strikes_first_day"]
     assert first["today"] and first["levels_state"] == "LIVE"
-    assert (first["migration"]["compared"], first["migration"]["note"]) == (
+    assert (first["migration"]["compared"], first["migration"]["migration_note"]) == (
         False,
         push_strikes.NO_PRIOR_DAY,
     )
@@ -442,7 +442,7 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
         }[terrain["regime"]]
     )
     # the desk: Schwab's books at the price, zones and session levels built from its bars
-    assert {book["status"] for book in panels["book"].values()} == {"ok"}
+    assert {book["book_status"] for book in panels["book"].values()} == {"ok"}
     assert panels["liquidity"]["zones"]
     assert panels["liquidity"]["no_zones_text"] is None  # a list with a zone has no words for none
     assert all(levels["levels"] for levels in panels["levels"].values())
@@ -493,7 +493,7 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
     # the queue's crosses are the day's recorded ones, inside the timeframe's window
     recorded = {f"x{row['cross_id']}" for row in real.desk["crosses"]}
     for queue in panels["desk"].values():
-        crossed = {item["key"] for item in queue["items"] if item["src"] == "level_crosses"}
+        crossed = {item["item_key"] for item in queue["items"] if item["src"] == "level_crosses"}
         assert crossed and crossed <= recorded
     # every marker of the full charts has a bar; the newest hour's chart leaves the older out
     assert {queue["markers_off_chart"] for queue in panels["desk"].values()} == {0}

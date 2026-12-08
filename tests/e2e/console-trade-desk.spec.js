@@ -1329,7 +1329,7 @@ test.describe("Trade Desk renders served values", () => {
       localStorage.setItem("ed.desk.tf", "15");
     });
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    const marked = REAL.desk["15"].items.filter((it) => it.marker).map((it) => it.key);
+    const marked = REAL.desk["15"].items.filter((it) => it.marker).map((it) => it.item_key);
     expect(marked).toHaveLength(3);
     await expect
       .poll(async () =>
@@ -1387,7 +1387,7 @@ test.describe("Trade Desk renders served values", () => {
       localStorage.setItem("ed.desk.tf", "15");
     });
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    const marked = queue.items.filter((it) => it.marker).map((it) => it.key);
+    const marked = queue.items.filter((it) => it.marker).map((it) => it.item_key);
     expect(marked).toHaveLength(3);
     const drawn = () => page.evaluate(() => window.EdTradeDeskMap.state().chart.callouts);
     await expect.poll(async () => (await drawn()).map((c) => c.id).sort()).toEqual(marked.sort());
@@ -1797,7 +1797,7 @@ test.describe("Trade Desk renders served values", () => {
     // the program's book panel when Schwab has sent no book (held to the producer by
     // tests/test_order_flow_book_payload_v1.py), for the venue it names
     const NONE = require(path.join(__dirname, "fixtures", "order_flow_book_none_payload.json"));
-    expect(NONE.status).toBe("no_book");
+    expect(NONE.book_status).toBe("no_book");
     await intercept(page);
     await page.addInitScript((v) => localStorage.setItem("ed_book_venue", v), NONE.venue);
     deskPanels().book = NONE;
@@ -2401,12 +2401,12 @@ test.describe("Trade Desk renders served values", () => {
     page.on("pageerror", (e) => errors.push(String(e)));
     await intercept(page);
     // every captured chain prices every contract: no sentence served, none drawn
-    expect(STRIKES.left_out).toBeNull();
+    expect(STRIKES.left_out_said).toBeNull();
     // INDUCED: the sentence push.strike_rows.left_out_said serves when contracts with open
     // interest cannot be priced
     const said =
       "Leaves out 1 contract with open interest whose GEX cannot be priced from what Schwab sent (open interest 1,234).";
-    deskPanels().strikes = Object.assign({}, STRIKES, { left_out: said });
+    deskPanels().strikes = Object.assign({}, STRIKES, { left_out_said: said });
     await openView(page, "trade-desk", "right-now");
     await expect(page.locator("#tdMigration .gbs-k")).toHaveText(listed(STRIKES));
     await expect(page.locator("#tdMigration .gbs-allexp")).toHaveText(said);
@@ -2532,7 +2532,7 @@ test.describe("Trade Desk renders served values", () => {
     await expect(migration.locator(".mig-row")).toHaveCount(FIRST.today.length);
     // why nothing is compared, the program's two sentences; no prior day's bar or change
     await expect(migration.locator(".mig-coach")).toHaveText(
-      FIRST.migration.warming_said + FIRST.migration.note,
+      FIRST.migration.warming_said + FIRST.migration.migration_note,
     );
     await expect(migration.locator(".mig-ghost")).toHaveCount(0);
     // the session's volume of 0, said as the levels are live

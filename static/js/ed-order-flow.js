@@ -115,7 +115,7 @@
   function render(h, tk, d) {
     var down = window.EdShell.priceDown(); // the header's word while the price's push is down
     _drawnDown = down;
-    if (d.status === "no_book") {
+    if (d.book_status === "no_book") {
       h.innerHTML =
         '<div class="fl-head"><div class="fl-c"><span class="fl-lab">Ticker</span><span class="fl-sym">' +
         esc(tk) +

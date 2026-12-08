@@ -325,9 +325,10 @@ test.describe("Options/Gamma Chart subview", () => {
       dex: "Leaves out 2 contracts with open interest whose DEX cannot be priced from what Schwab sent (open interest 56).",
     };
     const measures = Object.assign({}, STRIKES.measures, {
-      dex: Object.assign({}, STRIKES.measures.dex, { left_out: said.dex }),
+      dex: Object.assign({}, STRIKES.measures.dex, { left_out_said: said.dex }),
     });
-    await intercept(page, TERRAIN, Object.assign({}, STRIKES, { left_out: said.gex, measures }));
+    const strikes = Object.assign({}, STRIKES, { left_out_said: said.gex, measures });
+    await intercept(page, TERRAIN, strikes);
     const note = page.locator("#chartBody .gchart-head .gbs-allexp");
     for (const [sub, expected] of [
       ["gamma", said.gex],

@@ -106,7 +106,7 @@ test.describe("the Gamma presentation scope", () => {
     // interest cannot be priced (every captured chain prices them all)
     const said =
       "Leaves out 1 contract with open interest whose GEX cannot be priced from what Schwab sent (open interest 1,234).";
-    panels.strikes = Object.assign({}, strikesFor("auto"), { left_out: said });
+    panels.strikes = Object.assign({}, strikesFor("auto"), { left_out_said: said });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#gbsBody .gbs-allexp")).toHaveText(said);
     await expect(page.locator("#gbsBody .gbs-row")).toHaveCount(WINDOW.auto.length);

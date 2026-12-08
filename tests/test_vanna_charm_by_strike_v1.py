@@ -418,10 +418,10 @@ def test_the_panels_say_how_many_settled_contracts_they_leave_out():
         for key in ("vanna", "charm"):
             every = _panel(key, tk, at, ALL)
             next_day = _panel(key, tk, at, {**ALL, "expiry": "2026-11-13"})
-            assert every["left_out"] == (
+            assert every["left_out_said"] == (
                 f"Leaves out {settled} settled contracts: no time left, so no {key}."
             )
-            assert next_day["left_out"] is None
+            assert next_day["left_out_said"] is None
     finally:
         with level_store._lock:
             level_store._levels.pop(tk, None)
@@ -519,7 +519,7 @@ def test_the_panels_say_the_contracts_with_open_interest_they_cannot_price():
             for expiry in (None, "2027-12-17"):
                 n, oi = unpriced(expiry)
                 panel = _panel(key, tk, at, {**ALL, "expiry": expiry})
-                assert panel["left_out"] == (
+                assert panel["left_out_said"] == (
                     f"Leaves out {n} contracts with open interest whose {key} cannot be priced"
                     f" from what Schwab sent (open interest {oi:,})."
                 ), (key, expiry)
@@ -560,9 +560,9 @@ def test_every_screen_of_the_books_says_the_contracts_their_gex_and_dex_cannot_p
     for asked in (None, expiry):
         panel = push_strikes.strikes(TK, at, {**ALL, "expiry": asked})
         assert "today" in panel, panel
-        assert panel["left_out"] == gex_said, asked
-        assert panel["measures"]["dex"]["left_out"] == dex_said, asked
-        assert panel["measures"]["oi"]["left_out"] is None, asked
+        assert panel["left_out_said"] == gex_said, asked
+        assert panel["measures"]["dex"]["left_out_said"] == dex_said, asked
+        assert panel["measures"]["oi"]["left_out_said"] is None, asked
     heatmap = push_surface.gamma_surface_payload(
         TK, "all", None, 0, None, None, CRWD.now, requested=False
     )

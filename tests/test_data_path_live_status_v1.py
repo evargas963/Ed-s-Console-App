@@ -259,7 +259,7 @@ def test_the_desks_stale_levels_item_carries_the_levels_time():
     at = datetime.fromisoformat("2026-10-05T16:20:00-04:00").timestamp()
     _beat(at - 0.5, options=[SYM])
     queue = push_desk.desk_events_payload(TK, "1", datetime.fromtimestamp(at, ET), 120)
-    (stale,) = [it for it in queue["items"] if it["key"] == "ls"]
+    (stale,) = [it for it in queue["items"] if it["item_key"] == "ls"]
     published = level_store.published_levels(TK)
     assert published is not None
     assert stale["ts"] is not None, "never an item with no time"
@@ -326,7 +326,7 @@ def test_a_closed_socket_keeps_the_last_option_value_and_names_its_time():
     assert kept and ofls.streamed_values([SYM]) == kept
     assert after == gex
     assert cells and all(col["state"] == "stale" for col in cells)
-    title = cells[0]["title"]
+    title = cells[0]["tooltip"]
     assert title is not None, "a stale cell says why"
     assert title.startswith("this cell has stopped streaming")
     # the word and the time the value was last received; no age, which would be read hours

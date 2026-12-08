@@ -224,7 +224,7 @@ def test_the_migration_compares_the_same_expiry_on_the_prior_day(published):
             compared += 1
         else:
             assert r["net_gex_change"] is None and r["net_gex_change_text"] is None
-    assert m["compared"] and compared > 10 and m["note"] is None
+    assert m["compared"] and compared > 10 and m["migration_note"] is None
     # like with like: the prior day's whole book is not what this expiry is compared with
     whole = _net_gex(THURSDAY["contracts"], spot_then)
     assert any(
@@ -242,7 +242,7 @@ def test_an_expiry_the_prior_day_did_not_list_shows_no_change(published):
     assert all(r["prior"] is None and r["net_gex_change"] is None for r in body["today"])
     assert all(r["net_gex_change_text"] is None for r in body["today"])
     assert not m["compared"] and m["grew"] == [] and m["shrank"] == []
-    assert m["note"] == "The prior day's chain lists no contracts for 2026-10-30."
+    assert m["migration_note"] == "The prior day's chain lists no contracts for 2026-10-30."
     # the expiry the prior day did list is still compared
     assert _strikes(CHOSEN)["migration"]["compared"]
 
@@ -250,7 +250,7 @@ def test_an_expiry_the_prior_day_did_not_list_shows_no_change(published):
 def test_with_no_prior_day_the_migration_says_so(published):
     level_store.publish(TK, replace(published, prior_day=None))
     m = _strikes(CHOSEN)["migration"]
-    assert not m["compared"] and m["note"] == push_strikes.NO_PRIOR_DAY
+    assert not m["compared"] and m["migration_note"] == push_strikes.NO_PRIOR_DAY
 
 
 def test_a_prior_day_with_no_value_known_at_any_strike_says_so(published):
@@ -267,7 +267,7 @@ def test_a_prior_day_with_no_value_known_at_any_strike_says_so(published):
     assert len(body["today"]) > 10
     assert all(r["prior"] is None and r["net_gex_change"] is None for r in body["today"])
     assert not m["compared"] and (m["grew"], m["shrank"]) == ([], [])
-    assert m["note"] == "No strike has a net GEX on both days."
+    assert m["migration_note"] == "No strike has a net GEX on both days."
 
 
 def test_each_level_is_served_against_the_prior_days_own_with_its_texts(published):
@@ -362,7 +362,7 @@ def test_an_expiry_with_no_value_known_has_no_bar_and_says_so():
                 "scope": "all",
                 "reason": None,
                 "method": method,
-                "left_out": (
+                "left_out_said": (
                     f"Leaves out {unsent} contracts whose open interest Schwab did not send."
                 ),
             }, key
