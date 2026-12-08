@@ -64,7 +64,7 @@ def test_a_strike_with_no_resolvable_gamma_draws_no_bar():
             del ct["gamma"]
     rows = [r for r in terrain_engine.per_strike_rows(crwd_exposures(chain)) if r[0] == 270.0]
     assert [r.value for r in rows] == [None], f"drew a bar for a strike with no gamma: {rows}"
-    assert rows[0].volume == sum(ct["totalVolume"] for ct in _at(270.0).values())
+    assert rows[0].strike_volume == sum(ct["totalVolume"] for ct in _at(270.0).values())
 
 
 def test_a_measured_gamma_still_draws_its_bar():
