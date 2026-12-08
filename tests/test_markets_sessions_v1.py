@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import json
 import sqlite3
+import threading
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -106,7 +107,7 @@ def test_the_daemon_asks_each_date_once_and_records_every_answer_as_sent(tmp_pat
         sweep = asyncio.run(go())
         assert sweep is not None, "the daemon ran its chain sweep"
         # the sweep's next pass asks for the same dates (ChainSweep.step): none is asked again
-        sweep.fetch_markets(lambda: client, sorted(wanted))
+        sweep.fetch_markets(lambda: client, sorted(wanted), threading.Event())
     finally:
         schwab.close()
     asked = [q["date"] for q in schwab.asked(MARKETS)]
@@ -143,7 +144,7 @@ def test_the_sweep_holds_each_200_answer_never_a_400_and_the_console_writes_none
     try:
         client = schwab.client(tmp_path, 100)
         time_et.HELD.sessions = {d: s for d, s in held.items() if d != "2026-10-07"}
-        sweep.fetch_markets(lambda: client, ["2026-09-29", "2026-10-07"])
+        sweep.fetch_markets(lambda: client, ["2026-09-29", "2026-10-07"], threading.Event())
         recorded, before = time_et.session("2026-10-07"), time_et.session("2026-09-29")
         time_et.HELD.sessions = {d: s for d, s in held.items() if d != "2026-10-07"}
         for topic, msg in published:
