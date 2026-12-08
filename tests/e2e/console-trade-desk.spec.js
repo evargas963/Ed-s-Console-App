@@ -809,7 +809,7 @@ test("Desk: the chain age keeps the chain's time", async ({ page }) => {
     levels_age_text: "4s",
     levels_state: "LIVE",
     levels_time_ct: CHAIN_TIME,
-    levels_said: "LIVE · " + CHAIN_TIME,
+    levels_state_text: "LIVE · " + CHAIN_TIME,
   });
   await holdClock(page); // the silence watch fires only when the test moves the page's time
   await openView(page, "trade-desk", "desk");
@@ -1927,7 +1927,7 @@ test.describe("Trade Desk renders served values", () => {
     const laterTerrain = Object.assign({}, TERRAIN, REAL.later.terrain);
     const laterStrikes = Object.assign({}, STRIKES, {
       levels_state: laterTerrain.levels_state,
-      levels_said: laterTerrain.levels_said,
+      levels_state_text: laterTerrain.levels_state_text,
       levels_stale_reason: laterTerrain.levels_stale_reason,
       levels_age_text: laterTerrain.levels_age_text,
     });

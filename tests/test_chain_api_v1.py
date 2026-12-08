@@ -129,8 +129,8 @@ def _as_shown(contracts):
             "iv_text": text(c.get("volatility"), lambda v: decimals(v, 2)),
             "bid_text": None,
             "ask_text": None,
-            "delta_text": greek(c.get("delta")),
-            "gamma_text": greek(c.get("gamma")),
+            "contract_delta_text": greek(c.get("delta")),
+            "contract_gamma_text": greek(c.get("gamma")),
         }
         for c in contracts
     ]
