@@ -610,7 +610,7 @@ span_ask_text,How far this view's ask levels reach in price as the screen shows 
 span_bid,How far a view's bid levels reach in price: from the best bid to its depth's last level (the side's last when it has fewer); None for a side with no level,derived:calc.order_flow._views
 span_bid_text,How far this view's bid levels reach in price as the screen shows it; None with no span,derived:calc.order_flow._views
 spill,The spill file being written back to the database; None when there is none,ours:stream_spine.CaptureWriter.status
-spill_file,A spill file's name,ours:stream_spine.CaptureWriter._write_back
+spill_file,A spill file's name,ours:stream_spine.CaptureWriter._write_back|ours:stream_spine._Spill.status
 spills_after,The spill files after it in order; the last takes new messages,ours:stream_spine.CaptureWriter.status
 spot_line,Whether the live price sits under this strike: where the spot line is drawn,ours:calc.confluence_composite.at_price
 spot_source,The word streaming_plane while the row holds a price; None with no price,ours:live_price_rows.price_row
