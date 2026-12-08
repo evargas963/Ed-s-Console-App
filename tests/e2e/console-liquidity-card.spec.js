@@ -240,7 +240,11 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
       "Asks",
       w.ask_total_text,
       w.sentence,
-      "Difference: " + w.difference_text + " shares · Total depth: " + w.total_depth_text + " shares",
+      "Difference: " +
+        w.difference_text +
+        " shares · Total depth: " +
+        w.total_depth_text +
+        " shares",
       "VENUES",
       "TOP OF BOOK",
       LIVE_COMP.touch_text,
