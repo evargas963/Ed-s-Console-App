@@ -1,0 +1,37 @@
+record,field,source,holds
+live_market_plane.QuoteRow,ASK_PRICE,schwab:streaming.LevelOneEquity.ASK_PRICE,The last ask price Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,ASK_SIZE,schwab:streaming.LevelOneEquity.ASK_SIZE,The last ask size Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,BID_PRICE,schwab:streaming.LevelOneEquity.BID_PRICE,The last bid price Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,BID_SIZE,schwab:streaming.LevelOneEquity.BID_SIZE,The last bid size Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,HIGH_PRICE,schwab:streaming.LevelOneEquity.HIGH_PRICE,The day's high Schwab last sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE,The last trade price Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,LAST_SIZE,schwab:streaming.LevelOneEquity.LAST_SIZE,The last trade size Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,LOW_PRICE,schwab:streaming.LevelOneEquity.LOW_PRICE,The day's low Schwab last sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,MARK,schwab:streaming.LevelOneEquity.MARK,The last mark Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,NET_CHANGE,schwab:streaming.LevelOneEquity.NET_CHANGE,The last net change Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,NET_CHANGE_PERCENT,schwab:streaming.LevelOneEquity.NET_CHANGE_PERCENT,The last net change percent Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,OPEN_PRICE,schwab:streaming.LevelOneEquity.OPEN_PRICE,The day's open Schwab last sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,QUOTE_TIME_MILLIS,schwab:streaming.LevelOneEquity.QUOTE_TIME_MILLIS,The last quote time Schwab sent for the symbol; in milliseconds since the epoch; None until one is sent
+live_market_plane.QuoteRow,REGULAR_MARKET_CHANGE_PERCENT,schwab:streaming.LevelOneEquity.REGULAR_MARKET_CHANGE_PERCENT,The last regular-session change percent Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,REGULAR_MARKET_LAST_PRICE,schwab:streaming.LevelOneEquity.REGULAR_MARKET_LAST_PRICE,The last regular-session price Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,REGULAR_MARKET_TRADE_MILLIS,schwab:streaming.LevelOneEquity.REGULAR_MARKET_TRADE_MILLIS,The last regular-session trade time Schwab sent for the symbol; in milliseconds since the epoch; None until one is sent
+live_market_plane.QuoteRow,SECURITY_STATUS,schwab:streaming.LevelOneEquity.SECURITY_STATUS,The last security status Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,TOTAL_VOLUME,schwab:streaming.LevelOneEquity.TOTAL_VOLUME,The last total volume Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,The last trade time Schwab sent for the symbol; in milliseconds since the epoch; None until one is sent
+live_market_plane.QuoteRow,ticker,watchlist:ticker|asked:ticker,The symbol's storage key: a ticker the operator listed or one the page asked for
+live_market_plane.QuoteRow,ts_recv,clock:received,Our clock when the row's newest message was read; in seconds since the epoch
+option_contract.StreamedGreeks,DELTA,schwab:streaming.LevelOneOption.DELTA,The contract's delta LEVELONE_OPTIONS last sent and Schwab's time on it; not sent until it is
+option_contract.StreamedGreeks,GAMMA,schwab:streaming.LevelOneOption.GAMMA,The contract's gamma LEVELONE_OPTIONS last sent and Schwab's time on it; not sent until it is
+option_contract.StreamedGreeks,RHO,schwab:streaming.LevelOneOption.RHO,The contract's rho LEVELONE_OPTIONS last sent and Schwab's time on it; not sent until it is
+option_contract.StreamedGreeks,THETA,schwab:streaming.LevelOneOption.THETA,The contract's theta LEVELONE_OPTIONS last sent and Schwab's time on it; not sent until it is
+option_contract.StreamedGreeks,TOTAL_VOLUME,schwab:streaming.LevelOneEquity.TOTAL_VOLUME|schwab:streaming.LevelOneOption.TOTAL_VOLUME,The symbol's total volume its LEVELONE record last sent and Schwab's time on it; not sent until it is
+option_contract.StreamedGreeks,UNDERLYING_PRICE,schwab:streaming.LevelOneOption.UNDERLYING_PRICE,The stock's price the contract's record last carried (the price its DELTA is at) and Schwab's time on it; not sent until it is
+option_contract.StreamedGreeks,VEGA,schwab:streaming.LevelOneOption.VEGA,The contract's vega LEVELONE_OPTIONS last sent and Schwab's time on it; not sent until it is
+option_contract.StreamedGreeks,VOLATILITY,schwab:streaming.LevelOneOption.VOLATILITY,The contract's implied volatility LEVELONE_OPTIONS last sent and Schwab's time on it; not sent until it is
+option_contract.StreamedTop,ASK_PRICE,schwab:streaming.LevelOneEquity.ASK_PRICE|schwab:streaming.LevelOneOption.ASK_PRICE,The symbol's ask price its LEVELONE stream last sent; None until one is sent
+option_contract.StreamedTop,ASK_SIZE,schwab:streaming.LevelOneEquity.ASK_SIZE|schwab:streaming.LevelOneOption.ASK_SIZE,The symbol's ask size its LEVELONE stream last sent; None until one is sent
+option_contract.StreamedTop,BID_PRICE,schwab:streaming.LevelOneEquity.BID_PRICE|schwab:streaming.LevelOneOption.BID_PRICE,The symbol's bid price its LEVELONE stream last sent; None until one is sent
+option_contract.StreamedTop,BID_SIZE,schwab:streaming.LevelOneEquity.BID_SIZE|schwab:streaming.LevelOneOption.BID_SIZE,The symbol's bid size its LEVELONE stream last sent; None until one is sent
+option_contract.StreamedTop,MARK,schwab:streaming.LevelOneEquity.MARK|schwab:streaming.LevelOneOption.MARK,The symbol's mark its LEVELONE stream last sent; None until one is sent
+option_contract.StreamedTop,MONEY_INTRINSIC_VALUE,schwab:streaming.LevelOneOption.MONEY_INTRINSIC_VALUE,The contract's intrinsic value LEVELONE_OPTIONS last sent; None until one is sent
+option_contract.StreamedTop,QUOTE_TIME_MILLIS,schwab:streaming.LevelOneEquity.QUOTE_TIME_MILLIS|schwab:streaming.LevelOneOption.QUOTE_TIME_MILLIS,The symbol's quote time its LEVELONE stream last sent; in milliseconds since the epoch; None until one is sent

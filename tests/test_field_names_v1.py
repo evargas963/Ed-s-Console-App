@@ -4,8 +4,9 @@ The operator's order (2026-12-06, message 23): "we need to use the proper schwab
 those derived field names that are canonical. all field names throughout the repo including db,
 test, code, etc. etc. must all tie together", and "we can only have one producer periods". A data
 dictionary gives each element one name and one definition (ISO/IEC 11179; BCBS 239 Principle 2,
-`docs/SOURCES.md` bcbs-239). So a field of a database table (`docs/stored_columns.csv`) or of a
-record the page is served (`docs/served_fields.csv`) is named one of two ways:
+`docs/SOURCES.md` bcbs-239). So a field of a database table (`docs/stored_columns.csv`), of a
+record the page is served (`docs/served_fields.csv`) or of a record the program keeps in memory
+(`docs/record_fields.csv`) is named one of two ways:
 
 - Schwab's: its source is one Schwab field and its name is that field's own name, the last part of
   its row of `docs/schwab_fields.csv` (`schwab:chains.underlyingPrice` is `underlyingPrice`), or
@@ -32,7 +33,7 @@ from typing import get_type_hints, is_typeddict
 import pytest
 
 import stream_spine
-from tests.shared_helpers import defined, dictionary_rows, origins
+from tests.shared_helpers import defined, dictionary_rows, off_schwabs_list, origins
 
 pytestmark = pytest.mark.rail
 
@@ -43,7 +44,7 @@ STORED_UNNAMED = 18
 #: (docs/SOURCES.md google-aip-field-names)
 SERVED_UNNAMED = 14
 #: the fields of the product's typed records in neither dictionary
-RECORD_FIELDS_UNLISTED = 741
+RECORD_FIELDS_UNLISTED = 705
 #: a typed record: a class made a dataclass, or built on TypedDict or NamedTuple
 RECORD_BASES = {"TypedDict", "NamedTuple"}
 
@@ -242,13 +243,34 @@ def test_the_fields_named_neither_way_only_fall(half: str, column: str, most: in
     assert len(unnamed) <= most, unnamed[:20]
 
 
+def test_each_kept_records_row_is_a_field_of_a_record_named_its_own_way() -> None:
+    """Each row of the kept records' half is one field of a typed record, listed once, and named.
+
+    Its Schwab origins are fields of Schwab's list, and its name is Schwab's or its registered
+    row's (named): the half lists a field only once its name ties.
+    """
+    rows = dictionary_rows("record_fields.csv")
+    keys = [(r["record"], r["field"]) for r in rows]
+    assert keys == sorted(keys) and len(set(keys)) == len(keys), "sorted, each field once"
+    assert set(keys) <= _records(), sorted(set(keys) - _records())
+    registered = _registered()
+    for r in rows:
+        assert r["holds"], r
+        assert not off_schwabs_list(origins(r["source"])), r
+        assert named(r["field"], r["source"], registered), r
+
+
 def test_the_typed_records_fields_no_dictionary_holds_only_fall() -> None:
     """The count of typed-record fields that neither dictionary half holds only falls.
 
     A field a record takes from the record it is built on is one element (ISO/IEC 11179), held
     when a half lists it under either: DaemonStatus's fields are the served Beat's.
     """
-    held = {(r["record"], r["field"]) for r in dictionary_rows("served_fields.csv")} | _stored()
+    held = {
+        (r["record"], r["field"])
+        for half in ("served_fields.csv", "record_fields.csv")
+        for r in dictionary_rows(half)
+    } | _stored()
     heirs = _heirs()
     unlisted = sorted(
         (record, field)
