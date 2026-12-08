@@ -581,7 +581,7 @@ def get_option_contract_streaming_diagnostics(for_contract: str, now: float) -> 
     trading); one not held reads NOT STREAMED.
     """
     c = ticker_storage_key(for_contract)
-    levelone = _lmp.feed_now(now).held.get("LEVELONE_OPTIONS")
+    levelone = _lmp.feed_now(now).held_symbols.get("LEVELONE_OPTIONS")
     l1 = _service_feed(c, "LEVELONE_OPTIONS", now)
     healthy = bool(FEED.running and l1["state"] == _lmp.LIVE)
     subscribed = levelone is not None and c in levelone
