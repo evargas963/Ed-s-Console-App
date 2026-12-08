@@ -260,7 +260,7 @@ def _trading(c: OptionContract, at: datetime, product: str, held: Mapping[str, S
     answered) has not settled.
     """
     ends = settles_at(
-        c.expiration, at, sessions=held, settlement_type=c.settlement, product=product
+        c.expirationDate, at, sessions=held, settlement_type=c.settlementType, product=product
     )
     return ends is None or ends > at
 
@@ -290,12 +290,12 @@ def shown_first(
     """
     at = datetime.fromtimestamp(now, ET)
     listed = [
-        (c.expires_at, c.strike, c.side, c.symbol, c.gamma)
+        (c.expires_at, c.strikePrice, c.putCall, c.symbol, c.contract_gamma)
         for c in contracts
         if c.symbol
-        and c.strike is not None
+        and c.strikePrice is not None
         and c.expires_at is not None
-        and c.side is not None
+        and c.putCall is not None
         and _trading(c, at, product, held)
     ]
     expirations = sorted({expires for expires, *_ in listed})
@@ -335,10 +335,14 @@ def strike_ladders(
     by: dict[float, dict[float, list[str]]] = {}
     ends: dict[float, list[float]] = {}
     for c in contracts:
-        if c.symbol and c.strike is not None and c.expires_at is not None:
-            by.setdefault(c.expires_at, {}).setdefault(c.strike, []).append(c.symbol)
+        if c.symbol and c.strikePrice is not None and c.expires_at is not None:
+            by.setdefault(c.expires_at, {}).setdefault(c.strikePrice, []).append(c.symbol)
             settles = settles_at(
-                c.expiration, at, sessions=held, settlement_type=c.settlement, product=product
+                c.expirationDate,
+                at,
+                sessions=held,
+                settlement_type=c.settlementType,
+                product=product,
             )
             if settles is not None:
                 ends.setdefault(c.expires_at, []).append(settles.timestamp())

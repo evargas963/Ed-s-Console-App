@@ -765,17 +765,17 @@ def chain_ladder[L](
     by_k: dict[float, dict[str, list[tuple[OptionContract, L]]]] = {}
     unplaced = 0
     for c, row in zip(contracts, shown, strict=True):
-        if c.strike is None or c.side is None:
+        if c.strikePrice is None or c.putCall is None:
             unplaced += 1
             continue
-        by_k.setdefault(c.strike, {"call": [], "put": []})[c.side.lower()].append((c, row))
+        by_k.setdefault(c.strikePrice, {"call": [], "put": []})[c.putCall.lower()].append((c, row))
     spot_k = nearest_strike(by_k, spot)
 
     def leg(legs: list[tuple[OptionContract, L]], i: int) -> L | None:
         return legs[i][1] if i < len(legs) else None
 
     def itm(legs: list[tuple[OptionContract, L]], i: int) -> bool | None:
-        value = legs[i][0].money_intrinsic if i < len(legs) else None
+        value = legs[i][0].contract_intrinsic_value if i < len(legs) else None
         return None if value is None else value > 0
 
     rows: list[LadderRow[L]] = []
@@ -819,12 +819,12 @@ def atm_by_expiry(contracts: list[OptionContract], spot: float) -> dict[str | No
     interest: dict[str | None, set[float]] = {}
     for c in contracts:
         legs = strikes.setdefault(c.expiry, {})
-        if c.strike is None or c.side is None:
+        if c.strikePrice is None or c.putCall is None:
             continue
-        legs.setdefault(c.strike, {}).setdefault(c.side, c)
-        if c.interest_rate is not None and c.days_to_expiry is not None:
+        legs.setdefault(c.strikePrice, {}).setdefault(c.putCall, c)
+        if c.interestRate is not None and c.daysToExpiration is not None:
             interest.setdefault(c.expiry, set()).add(
-                schwab_percent(c.interest_rate) * c.days_to_expiry / _DAYS_PER_YEAR
+                schwab_percent(c.interestRate) * c.daysToExpiration / _DAYS_PER_YEAR
             )
     out: dict[str | None, AtmRead | None] = {}
     # a contract with no expiry date keeps its own key (None), last
@@ -858,7 +858,7 @@ def _read_at_the_step(
     sigmas: dict[int, float] = {}
     for n, strike in enumerate(listed):
         mids = _call_and_put(legs[strike], _mid)
-        vols = _call_and_put(legs[strike], lambda c: schwab_iv_to_sigma(c.volatility))
+        vols = _call_and_put(legs[strike], lambda c: schwab_iv_to_sigma(c.contract_volatility))
         if mids is not None:
             gaps[n] = mids[0] - mids[1]
         if vols is not None:
@@ -904,9 +904,14 @@ def _mid(c: OptionContract) -> float | None:
     The price of an option in Cboe's VIX methodology is the midpoint of its bid and its ask,
     and only an option with a non-zero bid is counted (docs/SOURCES.md); an ask of 0 is no ask.
     """
-    if c.bid is None or c.ask is None or c.bid <= 0.0 or c.ask <= 0.0:
+    if (
+        c.contract_bid is None
+        or c.contract_ask is None
+        or c.contract_bid <= 0.0
+        or c.contract_ask <= 0.0
+    ):
         return None
-    return (c.bid + c.ask) / 2.0
+    return (c.contract_bid + c.contract_ask) / 2.0
 
 
 def _per_strike_measure_rows(exposures: dict[float, Bucket]) -> MeasureRows:
@@ -1207,16 +1212,16 @@ def pin_by_open_interest(
     sigmas: dict[float, list[float]] = {}
     unknown: set[float] = set()  # a strike with a contract whose open interest is not known
     for c in contracts:
-        if c.expiry != today or c.settlement == SETTLEMENT_AM or c.strike is None:
+        if c.expiry != today or c.settlementType == SETTLEMENT_AM or c.strikePrice is None:
             continue
-        listed.add(c.strike)
-        if c.open_interest is None:
-            unknown.add(c.strike)
+        listed.add(c.strikePrice)
+        if c.openInterest is None:
+            unknown.add(c.strikePrice)
             continue
-        oi[c.strike] = oi.get(c.strike, 0.0) + c.open_interest
-        sigma = schwab_iv_to_sigma(c.volatility)
+        oi[c.strikePrice] = oi.get(c.strikePrice, 0.0) + c.openInterest
+        sigma = schwab_iv_to_sigma(c.contract_volatility)
         if sigma is not None and sigma > 0:
-            sigmas.setdefault(c.strike, []).append(sigma)
+            sigmas.setdefault(c.strikePrice, []).append(sigma)
     near: list[tuple[float, float, float, float]] = []  # (open interest, -|z|, strike, z)
     for k, k_oi in oi.items():
         if k in unknown or k not in sigmas or k <= 0:
@@ -1664,7 +1669,9 @@ def front_expiry(
         )
         return ends is None or ends > at
 
-    listed = {(c.expiry, c.expiration, c.settlement) for c in contracts if c.expiry is not None}
+    listed = {
+        (c.expiry, c.expirationDate, c.settlementType) for c in contracts if c.expiry is not None
+    }
     return min((e for e, x, s in listed if trading(x, s)), default=None)
 
 

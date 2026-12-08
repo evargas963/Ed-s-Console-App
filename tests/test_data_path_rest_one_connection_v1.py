@@ -51,6 +51,7 @@ from stream_spine import (
     held_key,
     verbatim_msg,
 )
+from tests.real_chains import greeks_of
 from tests.schwab_rest_standin import (
     CHAIN,
     CHAINS,
@@ -265,7 +266,8 @@ def test_a_rotation_asks_schwab_as_documented_one_request_at_a_time_with_exact_g
     ), lines
     record = _held_record(daemon)
     content = record["content"]
-    assert {f: getattr(spy[HELD], f) for f in GREEKS} == {f: content[f.upper()] for f in GREEKS}
+    streamed = greeks_of(spy[HELD])
+    assert {f: streamed[f] for f in GREEKS} == {f: content[f.upper()] for f in GREEKS}
     assert spy[HELD].greeks_time == {f: record["field_ts"][f.upper()][0] for f in GREEKS}
     rounded = {ct["symbol"]: ct["gamma"] for ct in SPY["chain"]}
     # each /quotes answer went to the console at once as Schwab sent it, its quoteTime included,
@@ -276,22 +278,27 @@ def test_a_rotation_asks_schwab_as_documented_one_request_at_a_time_with_exact_g
     for sym, ct in spy.items():
         if sym != HELD:
             quote = SPY_QUOTES[sym]["quote"]
-            assert {f: getattr(ct, f) for f in GREEKS} == {f: quote[f] for f in GREEKS}, sym
+            assert {f: greeks_of(ct)[f] for f in GREEKS} == {f: quote[f] for f in GREEKS}, sym
             assert sent[sym] == quote, sym
-    assert any(rounded[s] != spy[s].gamma for s in spy), "the chain's rounded Greeks are not kept"
+    assert any(rounded[s] != spy[s].contract_gamma for s in spy), (
+        "the chain's rounded Greeks are not kept"
+    )
     # bid, ask and volume are the quote's as sent; the chain's are not used, and the held
     # contract, not asked on /quotes, carries the stream's as the stream held them when its
     # chain was complete, so the chain as delivered and as stored has a quote for every contract
     for sym, ct in spy.items():
         if sym != HELD:
             quote = SPY_QUOTES[sym]["quote"]
-            assert (ct.bid, ct.ask) == (quote["bidPrice"], quote["askPrice"]), sym
-            assert ct.volume == quote["totalVolume"], sym
+            assert (ct.contract_bid, ct.contract_ask) == (quote["bidPrice"], quote["askPrice"]), sym
+            assert ct.contract_volume == quote["totalVolume"], sym
             assert ct.listing.get("quote") is None, "the answer is read, not listed"
     # (these twelve records carry TOTAL_VOLUME and no BID_PRICE or ASK_PRICE: Change delivery)
     assert content["TOTAL_VOLUME"] == 486836 and not {"BID_PRICE", "ASK_PRICE"} & set(content)
-    assert (spy[HELD].bid, spy[HELD].ask, spy[HELD].volume) == (None, None, 486836)
-    assert all(ct.volume is not None for ct in spy.values()), "no contract without a volume"
+    kept = spy[HELD]
+    assert (kept.contract_bid, kept.contract_ask, kept.contract_volume) == (None, None, 486836)
+    assert all(ct.contract_volume is not None for ct in spy.values()), (
+        "no contract without a volume"
+    )
     # 10:15 ET is in the session: the chains are live and none is stored (the close capture only)
     assert last_capture_per_day(tmp_path / "ed_console.db", "SPY", 1) == []
     # so the chain as delivered, with nothing laid over it (the close values), has a put/call
@@ -305,14 +312,14 @@ def test_a_rotation_asks_schwab_as_documented_one_request_at_a_time_with_exact_g
     )
     assert put_call_volume_ratio(book.values()) is not None
     unknown, _diag = compute_exposures_by_strike(
-        [replace(ct, volume=None) if sym == HELD else ct for sym, ct in spy.items()],
+        [replace(ct, contract_volume=None) if sym == HELD else ct for sym, ct in spy.items()],
         spot=SPY["spot"],
         now=datetime.fromtimestamp(et_ts("2026-10-01 10:15"), ET),
         sessions=held,
     )
     assert put_call_volume_ratio(unknown.values()) is None
     assert all(
-        getattr(ct, f) is None and ct.greeks_time is None and "greeksTime" in ct.sent
+        greeks_of(ct)[f] is None and ct.greeks_time is None and "greeksTime" in ct.sent_fields
         for ct in tsla.values()
         for f in GREEKS
     ), "a Greek Schwab did not send is absent"
@@ -493,8 +500,8 @@ def test_a_streamed_no_value_code_does_not_block_the_quote(tmp_path):
     assert HELD in [s for q in schwab.asked(QUOTES) for s in q["symbols"].split(",")]
     quote = SPY_QUOTES[HELD]["quote"]
     got = delivered(published, "SPY")[HELD]
-    assert {f: getattr(got, f) for f in GREEKS} == {f: quote[f] for f in GREEKS}
-    assert got.gamma is not None, "Schwab's quote, never its no-value"
+    assert {f: greeks_of(got)[f] for f in GREEKS} == {f: quote[f] for f in GREEKS}
+    assert got.contract_gamma is not None, "Schwab's quote, never its no-value"
 
 
 def test_a_streamed_no_value_volatility_keeps_the_streams_greeks(tmp_path):
@@ -518,8 +525,8 @@ def test_a_streamed_no_value_volatility_keeps_the_streams_greeks(tmp_path):
     got = delivered(published, "SPY")[HELD]
     streamed = GREEKS[:5]
     assert all(isinstance(content[f.upper()], float) for f in streamed)
-    assert {f: getattr(got, f) for f in streamed} == {f: content[f.upper()] for f in streamed}
-    assert got.volatility == SPY_QUOTES[HELD]["quote"]["volatility"] != -999
+    assert {f: greeks_of(got)[f] for f in streamed} == {f: content[f.upper()] for f in streamed}
+    assert got.contract_volatility == SPY_QUOTES[HELD]["quote"]["volatility"] != -999
     assert isinstance(got.greeks_time, dict), "the stream's Greeks carry their times by field"
     assert set(got.greeks_time) == set(streamed)
 
@@ -543,7 +550,7 @@ def test_a_contract_no_quote_came_back_for_keeps_the_volume_chains_sent(tmp_path
     finally:
         schwab.close()
     got = delivered(published, "SPY")[left_out["symbol"]]
-    assert got.volume == 0 and got.bid is None and got.gamma is None
+    assert got.contract_volume == 0 and got.contract_bid is None and got.contract_gamma is None
 
 
 def test_a_contract_schwab_sent_with_no_symbol_stays_in_the_chain_unasked(tmp_path, caplog):
@@ -565,8 +572,8 @@ def test_a_contract_schwab_sent_with_no_symbol_stays_in_the_chain_unasked(tmp_pa
     finally:
         schwab.close()
     got = delivered(published, "SPY")
-    assert got[None].open_interest == named["openInterest"] and got[None].gamma is None
-    assert got[named["symbol"]].gamma is not None, "the named contract is quoted as ever"
+    assert got[None].openInterest == named["openInterest"] and got[None].contract_gamma is None
+    assert got[named["symbol"]].contract_gamma is not None, "the named contract is quoted as ever"
     asked = [s for q in schwab.asked(QUOTES) for s in q["symbols"].split(",")]
     assert asked and "" not in asked and "None" not in asked
     said = [r.getMessage() for r in caplog.records if "came with no symbol" in r.getMessage()]
@@ -738,9 +745,8 @@ def test_a_contract_the_stream_no_longer_holds_takes_its_quotes_greeks(tmp_path)
         schwab.close()
     assert HELD in [s for q in schwab.asked(QUOTES) for s in q["symbols"].split(",")]
     quote = SPY_QUOTES[HELD]["quote"]
-    assert {f: getattr(delivered(published, "SPY")[HELD], f) for f in GREEKS} == {
-        f: quote[f] for f in GREEKS
-    }
+    quoted = greeks_of(delivered(published, "SPY")[HELD])
+    assert {f: quoted[f] for f in GREEKS} == {f: quote[f] for f in GREEKS}
 
 
 def test_a_quotes_answer_that_is_not_json_fails_its_tickers_and_the_sweep_goes_on(tmp_path):
@@ -813,14 +819,16 @@ def test_contracts_schwab_names_invalid_get_no_greeks_and_every_ticker_in_the_re
     spy = delivered(published, "SPY")
     assert len(spy) == len(SPY["chain"]) + len(named)
     assert all(
-        getattr(spy[s], f) is None and spy[s].greeks_time is None and "greeksTime" in spy[s].sent
+        greeks_of(spy[s])[f] is None
+        and spy[s].greeks_time is None
+        and "greeksTime" in spy[s].sent_fields
         for s in named
         for f in GREEKS
     )
     for sym, ct in spy.items():
         if sym not in named and sym != HELD:
             quote = SPY_QUOTES[sym]["quote"]
-            assert {f: getattr(ct, f) for f in GREEKS} == {f: quote[f] for f in GREEKS}, sym
+            assert {f: greeks_of(ct)[f] for f in GREEKS} == {f: quote[f] for f in GREEKS}, sym
     assert len(delivered(published, "TSLA")) == len(TSLA["chain"])
     logged = [r.getMessage() for r in caplog.records]
     in_request = [[s for s in symbols if s in named] for symbols in answered]

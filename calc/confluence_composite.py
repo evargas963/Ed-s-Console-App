@@ -211,8 +211,8 @@ def iv_by_strike(contracts: list[OptionContract]) -> dict[float, float | None]:
     """
     grouped: dict[float, list[OptionContract]] = {}
     for c in contracts:
-        if c.strike is not None:
-            grouped.setdefault(float(c.strike), []).append(c)
+        if c.strikePrice is not None:
+            grouped.setdefault(float(c.strikePrice), []).append(c)
     return {strike: _blend(rows) for strike, rows in grouped.items()}
 
 
@@ -223,14 +223,14 @@ def _blend(rows: list[OptionContract]) -> float | None:
     one needs both counts: one not known leaves the blend unknown (None), never the others' alone.
     Weights that sum to 0 give the simple mean. None when no contract carries a volatility.
     """
-    priced = [(c, c.volatility) for c in rows if c.volatility is not None]
+    priced = [(c, c.contract_volatility) for c in rows if c.contract_volatility is not None]
     ivs = [iv for _c, iv in priced]
     if len(set(ivs)) <= 1:
         return ivs[0] if ivs else None
     weights = [
-        float(c.open_interest) + float(c.volume)
+        float(c.openInterest) + float(c.contract_volume)
         for c, _iv in priced
-        if c.open_interest is not None and c.volume is not None
+        if c.openInterest is not None and c.contract_volume is not None
     ]
     if len(weights) != len(priced):
         return None

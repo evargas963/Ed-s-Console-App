@@ -104,10 +104,10 @@ def test_charm_by_strike_fails_closed() -> None:
     assert compute_charm_by_strike([], 100.0, now=NOW, sessions=held) == {}
     chain, _ = spy_0dte_book()
     at_zero = compute_charm_by_strike(chain, 0.0, now=NOW, sessions=held)
-    assert set(at_zero) == {c.strike for c in chain}
+    assert set(at_zero) == {c.strikePrice for c in chain}
     assert all(
-        at_zero[c.strike]["net_charm"] is None
+        at_zero[c.strikePrice]["net_charm"] is None
         for c in chain
-        if c.open_interest and c.strike is not None
+        if c.openInterest and c.strikePrice is not None
     )
     assert pick_charm_wall_strikes({}) == (None, None)

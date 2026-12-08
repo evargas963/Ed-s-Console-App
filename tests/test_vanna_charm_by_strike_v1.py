@@ -386,7 +386,9 @@ def test_the_charm_panel_keeps_every_strike_of_a_settled_expiry_as_vanna_does():
     """
     tk = server.ticker_storage_key("SPY")
     chain = read_chain(SPY_BOOK.chain)
-    listed = sorted({c.strike for c in chain if c.expiry == SETTLED_DAY and c.strike is not None})
+    listed = sorted(
+        {c.strikePrice for c in chain if c.expiry == SETTLED_DAY and c.strikePrice is not None}
+    )
     at = AFTER_CLOSE.timestamp()
     asked = {**ALL, "expiry": SETTLED_DAY}
     try:
@@ -483,7 +485,7 @@ def test_an_expiry_is_the_front_until_its_last_contract_settles():
     contracts = read_chain(fx["contracts"])
     held, product = time_et.sessions(), time_et.option_close_product(fx["ticker"])
     at = datetime(2026, 10, 16, 10, 0, tzinfo=time_et.ET)
-    monthly = [c for c in contracts if c.settlement == time_et.SETTLEMENT_AM]
+    monthly = [c for c in contracts if c.settlementType == time_et.SETTLEMENT_AM]
     assert monthly and len(monthly) < len(contracts)
     assert front_expiry(contracts, at, sessions=held, product=product) == "2026-10-16"
     assert front_expiry(monthly, at, sessions=held, product=product) is None

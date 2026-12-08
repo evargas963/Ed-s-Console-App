@@ -1311,7 +1311,7 @@ def test_every_contract_the_heatmap_shows_is_in_the_tickers_share_of_schwabs_lim
     first, last, _centre = strike_window(strikes, real.spot, "auto")
     rows = set(strikes[first : last + 1])
     columns = set(sorted({_ends(c) for c in listed})[: len(rows)])
-    shown = {symbol_of(c) for c in listed if c.strike in rows and c.expires_at in columns}
+    shown = {symbol_of(c) for c in listed if c.strikePrice in rows and c.expires_at in columns}
     product = time_et.option_close_product(real.ticker)
     ranked = capture.shown_first(listed, real.spot, now, product, time_et.sessions())
     share = set(ranked[: SCHWAB_LIMITS[L1] // 8])
@@ -1329,7 +1329,7 @@ def test_an_expiration_whose_settlement_is_not_yet_known_has_no_end():
     """
     fx = json.loads((_FX / "real_spx_chain_contracts_2026_09_28.json").read_text(encoding="utf-8"))
     chain = read_chain(fx["contracts"])
-    monthly = [c for c in chain if c.settlement == time_et.SETTLEMENT_AM]
+    monthly = [c for c in chain if c.settlementType == time_et.SETTLEMENT_AM]
     product = time_et.option_close_product(fx["ticker"])
     assert monthly and len(monthly) < len(chain)
     ((_expires, alone, _strikes),) = capture.strike_ladders(monthly, fx["ts_utc"], product, {})
@@ -1360,8 +1360,8 @@ def test_an_expiring_contract_streams_and_is_recorded_until_its_option_day_ends(
     time_et.record_markets(fx["body"])
     raw = json.loads((_FX / fixture).read_text(encoding="utf-8"))
     chain, spot = read_chain(raw["chain"]), float(raw["spot"])
-    expiring = {c.symbol for c in chain if c.expiration[:10] == "2026-11-11"}
-    assert expiring and {c.expiration for c in chain if c.symbol in expiring} == {
+    expiring = {c.symbol for c in chain if c.expirationDate[:10] == "2026-11-11"}
+    assert expiring and {c.expirationDate for c in chain if c.symbol in expiring} == {
         "2026-11-11T21:00:00.000+00:00"
     }
     product, held = time_et.option_close_product(ticker), time_et.sessions()

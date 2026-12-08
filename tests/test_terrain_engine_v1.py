@@ -59,7 +59,11 @@ def _strike_sigma(chain: list, expiry: str, strike: float) -> float:
 
     The mean of its call's and its put's Schwab volatility (a percent), as a fraction.
     """
-    legs = {c.side: c.volatility for c in chain if c.expiry == expiry and c.strike == strike}
+    legs = {
+        c.putCall: c.contract_volatility
+        for c in chain
+        if c.expiry == expiry and c.strikePrice == strike
+    }
     return (legs["CALL"] + legs["PUT"]) / 200.0
 
 
@@ -69,7 +73,9 @@ def _mid_gap(chain: list, expiry: str, strike: float) -> float:
     Each mid the midpoint of the contract's bid and ask as its quote sent them.
     """
     mids = {
-        c.side: (c.bid + c.ask) / 2.0 for c in chain if c.expiry == expiry and c.strike == strike
+        c.putCall: (c.contract_bid + c.contract_ask) / 2.0
+        for c in chain
+        if c.expiry == expiry and c.strikePrice == strike
     }
     return mids["CALL"] - mids["PUT"]
 
@@ -111,7 +117,7 @@ def test_levels_are_real_strikes_or_absent() -> None:
     """
     chain, spot = spy_0dte_book()
     snap = compute_terrain("SPY", chain, spot, now=NOW, sessions=sessions())
-    strikes = {c.strike for c in chain if c.strike is not None}
+    strikes = {c.strikePrice for c in chain if c.strikePrice is not None}
     served = {**snap.to_dict(), **price_relations(snap.to_dict(), spot).to_dict()}
 
     for name in (
@@ -247,7 +253,7 @@ def test_a_step_past_the_options_own_forward_is_found_up_to_the_price_plus_inter
     gaps = {k: _mid_gap(chain, expiry, k) for k in (805.0, 810.0, 815.0, 820.0, 825.0)}
     assert min(gaps, key=lambda k: abs(gaps[k])) == 815.0 and gaps[815.0] < 0, gaps
     terms = next(c for c in chain if c.expiry == expiry)
-    rate, days = _known(terms.interest_rate), _known(terms.days_to_expiry)
+    rate, days = _known(terms.interestRate), _known(terms.daysToExpiration)
     by_interest = spot * (1.0 + rate / 100.0 * days / 365.0)
     assert 820.0 <= by_interest < 825.0
     read = atm_by_expiry(chain, spot)[expiry]
@@ -305,8 +311,8 @@ def test_on_the_expirys_own_day_no_step_is_looked_for() -> None:
 
     def jumped(expiry: str) -> list[OptionContract]:
         return [
-            replace(c, volatility=_known(c.volatility) + 5.0)
-            if c.expiry == expiry and c.strike == 759.0
+            replace(c, contract_volatility=_known(c.contract_volatility) + 5.0)
+            if c.expiry == expiry and c.strikePrice == 759.0
             else c
             for c in chain
         ]
@@ -339,7 +345,7 @@ def test_a_chain_kept_without_its_quotes_has_no_atm_iv() -> None:
     options: every expiry's value is unknown, never the strike nearest the price's.
     """
     chain = read_chain(NFLX.chain)
-    assert all(c.bid is None and c.ask is None for c in chain)
+    assert all(c.contract_bid is None and c.contract_ask is None for c in chain)
     assert set(atm_by_expiry(chain, NFLX.spot).values()) == {None}
 
 
@@ -355,11 +361,13 @@ def test_the_atm_iv_is_unknown_without_a_rate_days_a_quote_or_a_volatility_at_th
     as_sent = atm_by_expiry(chain, spot)
     assert as_sent[expiry] is not None
     withheld = {
-        "the rate": lambda c: replace(c, interest_rate=None),
-        "the days": lambda c: replace(c, days_to_expiry=None),
-        "a call's bid": lambda c: replace(c, bid=0.0) if c.side == "CALL" else c,
+        "the rate": lambda c: replace(c, interestRate=None),
+        "the days": lambda c: replace(c, daysToExpiration=None),
+        "a call's bid": lambda c: replace(c, contract_bid=0.0) if c.putCall == "CALL" else c,
         "a volatility": lambda c: (
-            replace(c, volatility=None) if (c.side, c.strike) == ("CALL", 760.0) else c
+            replace(c, contract_volatility=None)
+            if (c.putCall, c.strikePrice) == ("CALL", 760.0)
+            else c
         ),
     }
     for name, withhold in withheld.items():
@@ -374,7 +382,7 @@ def test_the_nearest_strike_is_one_rule_for_a_list_in_order_and_a_list_that_is_n
     nearest_strike (every panel's spot row) agree with the nearest by distance, lower on a tie.
     """
     chain, spot = spy_0dte_book()
-    strikes = sorted({_known(c.strike) for c in chain})
+    strikes = sorted({_known(c.strikePrice) for c in chain})
     lower = max(k for k in strikes if k <= spot)
     upper = min(k for k in strikes if k > lower)
     cases = (
@@ -424,7 +432,7 @@ def test_an_atm_contract_with_no_iv_is_never_replaced_by_the_next_strikes() -> N
         ]
     )
     assert atm_by_expiry(chain, 700.0) == {"2026-10-02": None}
-    sent = [replace(chain[0], volatility=26.0), *chain[1:]]
+    sent = [replace(chain[0], contract_volatility=26.0), *chain[1:]]
     read = atm_by_expiry(sent, 700.0)["2026-10-02"]
     assert read is not None and (read.strike_below, read.strike_above) == (700.0, 705.0)
     assert read.atm_iv == pytest.approx((0.25 + 0.30) / 2.0)
@@ -457,12 +465,12 @@ def test_an_expiry_whose_contracts_carry_two_dtes_is_one_expiry() -> None:
     now = quoted("amzn").now
     expiry = sorted({_expiry(c) for c in chain})[2]
     last = max(i for i, c in enumerate(chain) if c.expiry == expiry)
-    induced = [*chain[:last], replace(chain[last], days_to_expiry=None), *chain[last + 1 :]]
+    induced = [*chain[:last], replace(chain[last], daysToExpiration=None), *chain[last + 1 :]]
     snap = compute_terrain("AMZN", induced, spot, now=now, sessions=sessions())
     as_sent = compute_terrain("AMZN", chain, spot, now=now, sessions=sessions())
     legs = [c for c in chain if c.expiry == expiry]
-    puts = sum(_known(c.open_interest) for c in legs if c.side == "PUT")
-    calls = sum(_known(c.open_interest) for c in legs if c.side == "CALL")
+    puts = sum(_known(c.openInterest) for c in legs if c.putCall == "PUT")
+    calls = sum(_known(c.openInterest) for c in legs if c.putCall == "CALL")
     pcr = _known(snap.pcr_by_expiry[expiry])
     assert calls > 0 and math.isclose(pcr, puts / calls, rel_tol=1e-12)
     assert snap.atm_iv_pct_by_expiry[expiry] == as_sent.atm_iv_pct_by_expiry[expiry] is not None

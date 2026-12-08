@@ -268,7 +268,14 @@ _PUSHED_SET = {
 def _as_pushed(record):
     """`record` with _PUSHED_SET's values, as the levels take them."""
     return replace(
-        record, gamma=0.9, delta=0.5, theta=-0.1, vega=0.2, rho=0.01, volatility=55.0, volume=0
+        record,
+        contract_gamma=0.9,
+        contract_delta=0.5,
+        contract_theta=-0.1,
+        contract_vega=0.2,
+        contract_rho=0.01,
+        contract_volatility=55.0,
+        contract_volume=0,
     )
 
 
@@ -342,7 +349,8 @@ def _per_strike_streamed(gammas: dict[str, float]):
     stream's volume of 0, every other contract the chain's.
     """
     records = [
-        replace(r, gamma=gammas[r.symbol], volume=0) if r.symbol in gammas else r for r in _RECORDS
+        replace(r, contract_gamma=gammas[r.symbol], contract_volume=0) if r.symbol in gammas else r
+        for r in _RECORDS
     ]
     return compute_terrain(TK, records, _SPOT, now=_AT, sessions=time_et.sessions()).per_strike
 
@@ -411,7 +419,7 @@ def test_repeated_reprices_start_from_the_raw_chain_never_a_prior_overlay():
     _daemon(held=[])  # the daemon no longer streams A
     _publish()
     c = levels_of(TK)
-    assert c.chain is _RECORDS and _RECORDS[0].gamma != 0.9
+    assert c.chain is _RECORDS and _RECORDS[0].contract_gamma != 0.9
     assert repriced(c) == []
     assert (
         c.snap.per_strike
@@ -441,7 +449,7 @@ def test_a_streamed_contracts_volume_is_the_streams_and_its_open_interest_the_ch
     _put_chain(fetched_ts=_T - 30.0)
     _streamed(_A, {"OPEN_INTEREST": 99999}, _T)
     _publish()
-    a = replace(_RECORDS[0], volume=777)
+    a = replace(_RECORDS[0], contract_volume=777)
     assert levels_of(TK).snap.per_strike == (
         compute_terrain(
             TK, [a, *_RECORDS[1:]], _SPOT, now=_AT, sessions=time_et.sessions()

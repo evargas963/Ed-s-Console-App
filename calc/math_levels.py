@@ -133,11 +133,11 @@ def charm_terms(
     priced: list[tuple[int, CharmTerm]] = []  # the terms to price, with their places
     inputs: list[tuple[float, ...]] = []  # their pricing inputs (NaN: it cannot be priced)
     for c in contracts:
-        if c.strike is None or c.side is None:
+        if c.strikePrice is None or c.putCall is None:
             terms.append(None)
             continue
-        years = t_years if t_years is not None else tte(c.expiration, c.settlement)
-        term = CharmTerm(c.strike, c.side == "CALL", years != 0, None, c.open_interest)
+        years = t_years if t_years is not None else tte(c.expirationDate, c.settlementType)
+        term = CharmTerm(c.strikePrice, c.putCall == "CALL", years != 0, None, c.openInterest)
         terms.append(term)
         row = None if years == 0 else _profile_row(c, years)  # settled: no time left, no charm
         if row is None or row == ZERO_OPEN_INTEREST:  # no contract open: it adds nothing
@@ -296,7 +296,7 @@ def contract_inputs(
     price, by reason.
     """
     tte = expiry_years(now, product, sessions)
-    return _counted(_profile_row(c, tte(c.expiration, c.settlement)) for c in contracts)
+    return _counted(_profile_row(c, tte(c.expirationDate, c.settlementType)) for c in contracts)
 
 
 def _profile_row(c: OptionContract, t_years: float | None) -> ProfileRow | str:
@@ -308,7 +308,7 @@ def _profile_row(c: OptionContract, t_years: float | None) -> ProfileRow | str:
     contract sent without either is not priced (NO_RATE).
     """
     row = _contract_inputs(c, t_years)
-    rate, dividend = c.interest_rate, c.dividend_yield
+    rate, dividend = c.interestRate, c.dividendYield
     if isinstance(row, tuple) and rate is not None and dividend is not None:
         return (*row, schwab_percent(rate), schwab_percent(dividend))
     return row if isinstance(row, str) else NO_RATE
@@ -329,7 +329,10 @@ def repriced_to_close(
         bsm_gamma_delta(spot, r[0], *r[3:]) if isinstance(r, tuple) else (None, None) for r in rows
     )
     return (
-        [replace(c, gamma=g, delta=d) for c, (g, d) in zip(contracts, greeks, strict=True)],
+        [
+            replace(c, contract_gamma=g, contract_delta=d)
+            for c, (g, d) in zip(contracts, greeks, strict=True)
+        ],
         *_counted(rows),
     )
 
@@ -343,21 +346,21 @@ def _contract_inputs(
     (calc.math_exposure_core.expiry_years, time_et.time_to_expiry_years) or the horizon it prices at
     (repriced_to_close); None: not known, so the contract is not priced (NO_EXPIRY).
     """
-    strike, oi, mult = c.strike, c.open_interest, c.multiplier
+    strike, oi, mult = c.strikePrice, c.openInterest, c.multiplier
     if oi == 0:
         return ZERO_OPEN_INTEREST
     if t_years == 0:
         return SETTLED
     if oi is None:
         return NO_OPEN_INTEREST
-    if strike is None or strike <= 0 or mult is None or c.side is None:
+    if strike is None or strike <= 0 or mult is None or c.putCall is None:
         return INVALID
-    sigma = schwab_iv_to_sigma(c.volatility)
+    sigma = schwab_iv_to_sigma(c.contract_volatility)
     if sigma is None or sigma <= 0:
         return NO_VOLATILITY
     if t_years is None:
         return NO_EXPIRY
-    return strike, oi, mult, t_years, sigma, (1 if c.side == "CALL" else -1)
+    return strike, oi, mult, t_years, sigma, (1 if c.putCall == "CALL" else -1)
 
 
 #: the equal steps the curve is computed at between two candidate prices where it changes sign
@@ -408,7 +411,9 @@ def expiry_gamma(
     With the contracts it could not price, counted by reason.
     """
     parsed, unpriced = contract_inputs(contracts, now, sessions=sessions, product=product)
-    return gamma_at_strikes(parsed, (c.strike for c in contracts if c.strike is not None)), unpriced
+    return gamma_at_strikes(
+        parsed, (c.strikePrice for c in contracts if c.strikePrice is not None)
+    ), unpriced
 
 
 def gamma_at_strikes(parsed: list[ProfileRow], strikes: Iterable[float]) -> dict[float, float]:

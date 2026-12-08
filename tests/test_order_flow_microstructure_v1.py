@@ -321,7 +321,7 @@ def test_invalid_sizes_are_rejected():
                 "BOOK_TIME": 1,
             }
         ],
-        "top": streamed_record(record).top,
+        "top": streamed_record(record).top_of_book,
     }
     m = _micro(bad, now_ts=2.0)
     # only the two valid bid levels (1000 + 80) survive into the depth total
@@ -518,7 +518,7 @@ def test_a_contracts_record_merges_real_partial_ticks_per_field():
     def top(sym: str, tick: dict | None = None) -> StreamedTop:
         if tick is not None:
             on_the_bus(bus, OPT, {**tick, "key": sym}, 1.0)
-        return streamed_record(bus.current.get(held_key(OPT, sym))).top
+        return streamed_record(bus.current.get(held_key(OPT, sym))).top_of_book
 
     for tick in tsla_l1[:4]:
         top(tsla["symbol"], tick)
@@ -593,8 +593,10 @@ def test_size_g_the_live_push_seam_threads_each_messages_schwab_time_into_push_l
         ofs._ingest_pushed(*on_the_bus(bus, EQ, eq["content"], eq["ts_recv"], eq["timestamp"]))
         ofs._ingest_pushed(*on_the_bus(bus, OPT, opt["content"], opt["ts_recv"], opt["timestamp"]))
         live = ofls._LIVE_STATE
-        assert live.streamed(EQ, eq_sym).greeks.TOTAL_VOLUME.at == eq["timestamp"] / 1000
-        assert live.streamed(OPT, opt_sym).greeks.GAMMA.at == opt["timestamp"] / 1000
+        assert (
+            live.streamed(EQ, eq_sym).greeks_sent.TOTAL_VOLUME.schwab_ts == eq["timestamp"] / 1000
+        )
+        assert live.streamed(OPT, opt_sym).greeks_sent.GAMMA.schwab_ts == opt["timestamp"] / 1000
     finally:
         ofls.clear_all_live_state()
 

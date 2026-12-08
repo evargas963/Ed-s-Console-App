@@ -441,8 +441,8 @@ def test_on_a_closed_day_a_delivered_chain_keeps_the_close_counts_schwab_blanks(
     priced = {c.symbol: c for c in balance.priced_chain}
     assert len(blanked) == 46
     assert balance.computed_ts_utc == friday["ts_utc"]
-    assert {s: priced[s].open_interest for s in blanked} == {s: close_oi[s] for s in blanked}
-    assert {s: sent[s].open_interest for s in blanked} == dict.fromkeys(blanked, 0)
+    assert {s: priced[s].openInterest for s in blanked} == {s: close_oi[s] for s in blanked}
+    assert {s: sent[s].openInterest for s in blanked} == dict.fromkeys(blanked, 0)
     # no option market trades on Sunday, so there is no same-day close to reprice to: no 0DTE level
     # is made from the next expiry
     assert same_day and all(v is None for v in same_day.values()), same_day

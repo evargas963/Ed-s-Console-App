@@ -34,16 +34,16 @@ def test_an_unknown_dte_keeps_its_contract_in_its_own_expiry():
     del rows[1]["daysToExpiration"]
     rows[2]["daysToExpiration"] = float("inf")
     contracts = read_chain(rows)
-    assert contracts[0].days_to_expiry is None
-    assert contracts[1].days_to_expiry is None
-    assert contracts[2].days_to_expiry is None
+    assert contracts[0].daysToExpiration is None
+    assert contracts[1].daysToExpiration is None
+    assert contracts[2].daysToExpiration is None
     view = compute_terrain(
         SPY_FULL.ticker, contracts, SPY_FULL.spot, now=SPY_FULL.now, sessions=time_et.sessions()
     ).per_strike
     # every expiry Schwab listed is a choice, the three's own included
     assert set(view["by_expiry"]) == {r["expirationDate"][:10] for r in rows}
     for c in contracts[:3]:
-        assert c.strike in {r.strike for r in view["by_expiry"][expiry_of(c)]["gex"]}
+        assert c.strikePrice in {r.strike for r in view["by_expiry"][expiry_of(c)]["gex"]}
 
 
 def test_a_book_priced_with_no_price_has_no_dollar_rows_and_keeps_its_counts():

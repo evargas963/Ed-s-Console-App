@@ -37,8 +37,8 @@ from tests.test_rest_quotes_reach_the_levels_v1 import _daemon as _rq_daemon
 from tests.test_rest_quotes_reach_the_levels_v1 import _put_chain as _rq_put_chain
 from time_et import ET
 
-#: one call for each contract overlaid from its streamed record (overlay_contract), as on main
-OVERLAID = {"overlaid": option_contract.streamed_quote.__code__}
+#: one call for each contract overlaid from its streamed record (overlay_contract)
+OVERLAID = {"overlaid": option_contract.streamed_contract.__code__}
 #: the two contracts the stream holds
 LIVE = _TSLA_CONTRACTS[:2]
 

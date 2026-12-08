@@ -53,8 +53,8 @@ def test_an_older_quote_arriving_later_never_replaces_the_newer_one():
     for sym, (at, values) in held.items():
         quote = _SECOND["answer"][sym]["quote"]
         assert at == newest_time(quote, QUOTE_TIMES)  # Schwab's time, never our receipt
-        assert values["bid"] == quote["bidPrice"]
-    assert held[_SYMBOL][1]["bid"] == 178.5
+        assert values["bidPrice"] == quote["bidPrice"]
+    assert held[_SYMBOL][1]["bidPrice"] == 178.5
 
 
 def _streamed_at(at: float) -> Streamed:

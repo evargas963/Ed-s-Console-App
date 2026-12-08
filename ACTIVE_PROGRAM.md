@@ -101,20 +101,24 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   `news_source`, the watchlist answer's `outcome`, the server-error waits and the database
   inventory: 354 -> 254. Then the bar message's copies of CHART_EQUITY's fields went (a bar is
   Schwab's item, read once under Schwab's names), and a bar held in memory took names of its own
-  (`bar_start_ts`, `bar_open`, ...): 254 -> 229. Next: the last 14 served names (the key levels'
-  `price`, the matrix's own, a chain leg's chosen `delta` and `gamma`; /api/health's `status`, the
-  health-check format's own name), the 229 records' fields (`contracts` and `chain` hold several
-  meanings across records; `option_contract`'s lowercase fields, like `ChainLeg`'s, carry the
-  chain's spelling of values Schwab also streams), and level_crosses after the operator's three
-  decisions. Left: one name per meaning in the database, which that dictionary counts (names with
-  several meanings: `ts`, `ts_utc`, `body`, `spot`); `stream_feed_status.schwab_last_frame_ts`, our
-  clock under Schwab's name. The served half is `docs/served_fields.csv`: each of the 1,141 fields
-  of the 115 typed records the program serves (read from the producers of `server.PAGE_PANELS`, the
-  price row, the beat and the news line, all sent to the page, and from /api/health and /api/build,
-  which the launcher, the command guards and a deploy read and no page script does), held both ways
-  by `tests/test_served_fields_v1.py`. Traced: the price row, the news line, the status beat, the
-  two HTTP answers, the Chain view's 99 fields, the Book panel's 62, the Liquidity card's 54, the
-  option tape's 32 and its panel's 7, a contract's flow block (23), Options Level II's 71, the book
+  (`bar_start_ts`, `bar_open`, ...): 254 -> 229. Then a chain contract's fields took Schwab's names
+  where one field of Schwab's is the source (`putCall`, `strikePrice`, `openInterest`, ...) and
+  registered names where the value is the newest of the stream's, /quotes' and /chains'
+  (`contract_bid`, `contract_gamma`, ...); the sweep stores the stream's quote under
+  `streamed_quote`, and a chain stored before is read by the names it was written with: 229 -> 178.
+  Next: the last 14 served names (the key levels' `price`, the matrix's own, a chain leg's chosen
+  `delta` and `gamma`; /api/health's `status`, the health-check format's own name), the 178 records'
+  fields (`contracts` and `chain` hold several meanings across records; the Confluence matrix's
+  `StrikeReadings`, the sweep's `_Chain`), and level_crosses after the operator's three decisions.
+  Left: one name per meaning in the database, which that dictionary counts (names with several
+  meanings: `ts`, `ts_utc`, `body`, `spot`); `stream_feed_status.schwab_last_frame_ts`, our clock
+  under Schwab's name. The served half is `docs/served_fields.csv`: each of the 1,141 fields of the
+  115 typed records the program serves (read from the producers of `server.PAGE_PANELS`, the price
+  row, the beat and the news line, all sent to the page, and from /api/health and /api/build, which
+  the launcher, the command guards and a deploy read and no page script does), held both ways by
+  `tests/test_served_fields_v1.py`. Traced: the price row, the news line, the status beat, the two
+  HTTP answers, the Chain view's 99 fields, the Book panel's 62, the Liquidity card's 54, the option
+  tape's 32 and its panel's 7, a contract's flow block (23), Options Level II's 71, the book
   heatmap's 27, the levels panel's 89, the terrain panel's 160, the per-strike panels' 93, the gamma
   heatmap's 75, the liquidity panel's 38, the Trade Desk queue's 35, the chart bars' 11, a
   contract's stream status (9), the Experimental tab's 33 and the Confluence matrix's 122 (all 1,141

@@ -198,13 +198,13 @@ def _shown(contracts: list[OptionContract]) -> list[ChainLeg]:
     return [
         {
             **chain_row(c),
-            "oi_text": count_text(c.open_interest),
-            "volume_text": count_text(c.volume),
-            "iv_text": iv_text(c.volatility),
-            "bid_text": price_text(c.bid),
-            "ask_text": price_text(c.ask),
-            "delta_text": greek_text(c.delta),
-            "gamma_text": greek_text(c.gamma),
+            "oi_text": count_text(c.openInterest),
+            "volume_text": count_text(c.contract_volume),
+            "iv_text": iv_text(c.contract_volatility),
+            "bid_text": price_text(c.contract_bid),
+            "ask_text": price_text(c.contract_ask),
+            "delta_text": greek_text(c.contract_delta),
+            "gamma_text": greek_text(c.contract_gamma),
         }
         for c in contracts
     ]
@@ -285,7 +285,7 @@ DUPLICATES_SAID = "duplicate contracts retained"
 
 def _duplicates_said(contracts: list[OptionContract]) -> str | None:
     """Say that Schwab lists two contracts at one (strike, side); None when each is listed once."""
-    listed_once = len({(c.strike, c.side) for c in contracts}) == len(contracts)
+    listed_once = len({(c.strikePrice, c.putCall) for c in contracts}) == len(contracts)
     return None if listed_once else DUPLICATES_SAID
 
 

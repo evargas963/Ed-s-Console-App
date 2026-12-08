@@ -311,8 +311,8 @@ def spy_0dte_book() -> tuple[list[OptionContract], float]:
 
 def strike_of(c: OptionContract) -> float:
     """Return a captured contract's strike, as Schwab sent it: every captured contract has one."""
-    assert c.strike is not None, c.symbol
-    return c.strike
+    assert c.strikePrice is not None, c.symbol
+    return c.strikePrice
 
 
 def expiry_of(c: OptionContract) -> str:
@@ -323,8 +323,20 @@ def expiry_of(c: OptionContract) -> str:
 
 def symbol_of(c: OptionContract) -> str:
     """Return a captured contract's symbol, as Schwab sent it: every captured contract has one."""
-    assert c.symbol is not None, (c.strike, c.expiry, c.side)
+    assert c.symbol is not None, (c.strikePrice, c.expiry, c.putCall)
     return c.symbol
+
+
+def greeks_of(c: OptionContract) -> dict[str, float | None]:
+    """Return a contract record's Greeks and volatility by the chain's names (GREEK_FIELDS)."""
+    return {
+        "gamma": c.contract_gamma,
+        "delta": c.contract_delta,
+        "theta": c.contract_theta,
+        "vega": c.contract_vega,
+        "rho": c.contract_rho,
+        "volatility": c.contract_volatility,
+    }
 
 
 SPY_CLOSE = _load("real_spy_close_capture_and_after_hours_print_2026_10_22.json")

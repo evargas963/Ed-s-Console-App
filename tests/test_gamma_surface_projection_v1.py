@@ -118,14 +118,10 @@ def test_fixture_preconditions_are_real_two_expiry_input():
     chain = _chain()
     assert (E1, E2) == ("2026-10-09", "2026-10-16")
     # open interest Schwab sent, above 0 (a row with none sent is not counted: missing is not zero)
-    assert sum(
-        1 for ct in _slice(chain, E1) if ct.open_interest is not None and ct.open_interest > 0
-    )
-    assert sum(
-        1 for ct in _slice(chain, E2) if ct.open_interest is not None and ct.open_interest > 0
-    )
+    assert sum(1 for ct in _slice(chain, E1) if ct.openInterest is not None and ct.openInterest > 0)
+    assert sum(1 for ct in _slice(chain, E2) if ct.openInterest is not None and ct.openInterest > 0)
     # the native stamp is the ISO form production feeds the projection, not a bare date
-    assert "T" in str(chain[0].expiration)
+    assert "T" in str(chain[0].expirationDate)
 
 
 # A. EXACT CELL EQUALITY — a surface cell equals the canonical faucet on that expiry's slice.
@@ -204,7 +200,7 @@ def test_input_projection_coverage():
     # native DTE carried onto the column header, not inferred
     native_dte = {
         exp: next(
-            int(ct.days_to_expiry) for ct in _slice(chain, exp) if ct.days_to_expiry is not None
+            int(ct.daysToExpiration) for ct in _slice(chain, exp) if ct.daysToExpiration is not None
         )
         for exp in (E1, E2)
     }
@@ -388,7 +384,7 @@ def test_a_strike_absent_from_one_expirys_own_slice_reports_null_there_not_zero(
     chain = _chain()
     surface = _surface(chain, SPOT)
     e1_col = [i for i, e in enumerate(surface["expirations"]) if e["expiry"] == E1][0]
-    e1_strikes = {ct.strike for ct in _slice(chain, E1)}
+    e1_strikes = {ct.strikePrice for ct in _slice(chain, E1)}
     e2_only_strikes = [k for k in surface["strikes"] if k not in e1_strikes]
     assert e2_only_strikes, (
         "the two real expiries must not share every strike, or this proves nothing"

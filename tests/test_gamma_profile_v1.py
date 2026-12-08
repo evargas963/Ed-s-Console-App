@@ -54,8 +54,8 @@ def _gamma_at(prof: list[tuple[float, float]], price: float) -> float:
 
 def _strike(c: OptionContract) -> float:
     """Return the contract's strike, as Schwab sent it: every captured contract has one."""
-    assert c.strike is not None, c.symbol
-    return c.strike
+    assert c.strikePrice is not None, c.symbol
+    return c.strikePrice
 
 
 def _one(symbol: str) -> list[tuple[float, float]]:
@@ -175,7 +175,7 @@ def test_the_curve_reaches_as_far_as_the_chain_does() -> None:
 def test_profile_uses_dealer_sign_convention() -> None:
     """Calls add, puts subtract: an all-call book must be positive at every price."""
     chain, spot = spy_0dte_book()
-    calls = [c for c in chain if c.side == "CALL"]
+    calls = [c for c in chain if c.putCall == "CALL"]
     assert calls, "fixture must contain calls"
     prof = _profile(calls, spot)
     assert prof and all(v >= 0 for _, v in prof)
@@ -224,7 +224,7 @@ def test_regime_is_defined_even_when_the_profile_never_crosses_zero() -> None:
 
     # a strictly one-signed profile (the chain's calls alone) yields no flip but still reports a
     # usable value, halfway between two of its points their mean
-    calls = _profile([c for c in chain if c.side == "CALL"], spot)
+    calls = _profile([c for c in chain if c.putCall == "CALL"], spot)
     (p0, v0), (p1, v1) = calls[len(calls) // 2 : len(calls) // 2 + 2]
     assert gamma_flip_from_profile(calls, spot) is None
     assert math.isclose(_gamma_at(calls, (p0 + p1) / 2), (v0 + v1) / 2, rel_tol=1e-9)
@@ -253,7 +253,9 @@ def test_flip_detects_positive_to_negative_crossing():
     below and short gamma above, a boundary the other way.
     """
     chain, spot = spy_0dte_book()
-    half = [c for c in chain if (_strike(c) < 777) == (c.side == "CALL") and c.strike != 777]
+    half = [
+        c for c in chain if (_strike(c) < 777) == (c.putCall == "CALL") and c.strikePrice != 777
+    ]
     prof = _profile(half, spot)
     ((below, above),) = _crossings(prof, 1)
     flip = gamma_flip_from_profile(prof, spot)
@@ -282,7 +284,7 @@ def test_flip_picks_the_crossing_nearest_spot():
     down below 774 and up again below 779.
     """
     chain, spot = spy_0dte_book()
-    band = [c for c in chain if (774 <= _strike(c) <= 779) == (c.side == "PUT")]
+    band = [c for c in chain if (774 <= _strike(c) <= 779) == (c.putCall == "PUT")]
     prof = _profile(band, spot)
     ((down_lo, down_hi),) = _crossings(prof, 1)
     ((up_lo, up_hi),) = _crossings(prof, -1)
@@ -295,8 +297,8 @@ def test_flip_picks_the_crossing_nearest_spot():
 
 def test_flip_none_when_one_signed():
     chain, spot = spy_0dte_book()
-    puts = _profile([c for c in chain if c.side == "PUT"], spot)
-    calls = _profile([c for c in chain if c.side == "CALL"], spot)
+    puts = _profile([c for c in chain if c.putCall == "PUT"], spot)
+    calls = _profile([c for c in chain if c.putCall == "CALL"], spot)
     assert all(v < 0 for _, v in puts) and gamma_flip_from_profile(puts, spot) is None
     assert all(v > 0 for _, v in calls) and gamma_flip_from_profile(calls, spot) is None
     assert gamma_flip_from_profile([], spot) is None

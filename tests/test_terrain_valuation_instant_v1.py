@@ -20,7 +20,7 @@ from time_et import sessions
 
 def _real_chain():
     chain = read_chain(TSLA.chain)
-    expiry = datetime.fromisoformat(chain[0].expiration.replace("Z", "+00:00"))
+    expiry = datetime.fromisoformat(chain[0].expirationDate.replace("Z", "+00:00"))
     strikes = sorted(strike_of(c) for c in chain)
     return chain, expiry, strikes[len(strikes) // 2]
 
