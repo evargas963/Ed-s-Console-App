@@ -1116,9 +1116,11 @@ def test_a_one_minute_chart_bar_is_schwabs_bar_as_sent() -> None:
     newest = sent[max(sent)]
     apart = [b for b in panel["bars"] if len({b[key] for key in CHART_BAR}) == len(CHART_BAR)]
     assert apart, "no bar held tells its five values apart"
-    (stamp,) = (r["source"] for r in _rows() if (r["record"], r["field"]) == (LAST_BAR, "t"))
+    (stamp,) = (
+        r["source"] for r in _rows() if (r["record"], r["field"]) == (LAST_BAR, "bar_start")
+    )
     assert set(origins(stamp)) == BAR_TIMES, stamp
-    assert panel["bars"][-1]["t"] == panel["last_bar"]["t"] == max(sent)
+    assert panel["bars"][-1]["t"] == panel["last_bar"]["bar_start"] == max(sent)
     assert panel["last_bar"]["label"] == _ct(newest["bar_start_ms"])
 
 

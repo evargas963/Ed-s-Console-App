@@ -66852,7 +66852,7 @@
       ],
       "tf": "1",
       "last_bar": {
-        "t": 1794497340.0,
+        "bar_start": 1794497340.0,
         "label": "Thu 11/12 09:29 AM CT"
       },
       "none_said": null,
@@ -78047,7 +78047,7 @@
       ],
       "tf": "5",
       "last_bar": {
-        "t": 1794497340.0,
+        "bar_start": 1794497340.0,
         "label": "Thu 11/12 09:29 AM CT"
       },
       "none_said": null,
@@ -85480,7 +85480,7 @@
       ],
       "tf": "15",
       "last_bar": {
-        "t": 1794497340.0,
+        "bar_start": 1794497340.0,
         "label": "Thu 11/12 09:29 AM CT"
       },
       "none_said": null,
@@ -86558,7 +86558,7 @@
     ],
     "tf": "15",
     "last_bar": {
-      "t": 1794497340.0,
+      "bar_start": 1794497340.0,
       "label": "Thu 11/12 09:29 AM CT"
     },
     "none_said": null,
@@ -87655,7 +87655,7 @@
     ],
     "tf": "1",
     "last_bar": {
-      "t": 1794497340.0,
+      "bar_start": 1794497340.0,
       "label": "Thu 11/12 09:29 AM CT"
     },
     "none_said": null,
