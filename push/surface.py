@@ -156,7 +156,7 @@ def _stream_coverage(cells: list[ShownCell], cols: list[int], expired_only: bool
     `expired_only`: every column drawn has expired). Only cells with a contract count: a strike an
     expiry does not list was never a data point, and has no stream state. Returns the counts by
     cell state, the share live rounded down (100 only when every cell is live), and the header's
-    words: `state`, `label`, `title`.
+    words: `state`, `label`, `tooltip`.
     """
     counts = {"live": 0, "partial": 0, "stale": 0, "pending": 0, "unavailable": 0}
     for cell in cells:
